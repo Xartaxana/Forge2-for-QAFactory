@@ -1,0 +1,43 @@
+code places the run wrote: 24 in 1 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/e2e/cart/add_to_cart.spec.ts:14:3
+    E2E: Add to Cart › @smoke @regression guest adds a book from the catalog
+tests/e2e/cart/add_to_cart.spec.ts:30:3
+    E2E: Add to Cart › @smoke @regression quantity 3 from the book page shows the right subtotal
+tests/e2e/cart/add_to_cart.spec.ts:44:3
+    E2E: Add to Cart › @regression out-of-stock book cannot be added from either page
+tests/e2e/cart/add_to_cart.spec.ts:66:3
+    E2E: Add to Cart › @regression copies already in the cart count against stock
+tests/e2e/cart/add_to_cart.spec.ts:84:3
+    E2E: Add to Cart › @regression a cart line accepts only 1 to the stock left, and the refusal names the stock
+tests/e2e/cart/add_to_cart.spec.ts:114:3
+    E2E: Add to Cart › @regression invalid quantities are refused by the API
+tests/e2e/cart/add_to_cart.spec.ts:151:3
+    E2E: Add to Cart › @regression guest cart survives a new browser session with the same cookies
+tests/e2e/cart/add_to_cart.spec.ts:173:3
+    E2E: Add to Cart › @regression guest cart follows the shopper into an empty account
+tests/e2e/cart/add_to_cart.spec.ts:191:3
+    E2E: Add to Cart › @regression move to cart from the wishlist
+tests/e2e/cart/add_to_cart.spec.ts:215:3
+    E2E: Add to Cart, known defects › @regression BUG-01 guest items are kept when the account already has a cart
+tests/e2e/cart/add_to_cart.spec.ts:250:3
+    E2E: Add to Cart, known defects › @regression BUG-02 guest reaches checkout after signing in from the cart
+tests/e2e/cart/add_to_cart.spec.ts:291:5
+    E2E: Add to Cart, known defects › @regression BUG-04 adding a book keeps the shopper on ?category=fantasy
+    E2E: Add to Cart, known defects › @regression BUG-04 adding a book keeps the shopper on ?page=2
+tests/e2e/cart/add_to_cart.spec.ts:305:3
+    E2E: Add to Cart, known defects › @regression BUG-05 the stock refusal on the book page stays readable
+tests/e2e/cart/add_to_cart.spec.ts:320:3
+    E2E: Add to Cart, known defects › @regression BUG-06 a two-digit quantity can be typed in the cart
+tests/e2e/cart/add_to_cart.spec.ts:341:3
+    E2E: Add to Cart, known defects › @regression BUG-07 the quantity on the book page can be erased and retyped
+tests/e2e/cart/add_to_cart.spec.ts:353:3
+    E2E: Add to Cart, known defects › @regression BUG-08 a failed cart load is not shown as an empty cart
+tests/e2e/cart/add_to_cart.spec.ts:397:3
+    E2E: Add to Cart, known defects › @regression BUG-09 checkout says which book is short and how many are left
+tests/e2e/cart/add_to_cart.spec.ts:422:3
+    E2E: Add to Cart, known defects › @regression BUG-10 the shopper is told that sign-in changed the cart
+tests/e2e/cart/add_to_cart.spec.ts:445:3
+    E2E: Add to Cart, known defects › @regression BUG-11 a sold-out book is not in the cart after sign-in
+tests/e2e/cart/add_to_cart.spec.ts:482:3
+    E2E: Add to Cart, known defects › @regression BUG-12 a deactivated account is not told its add succeeded

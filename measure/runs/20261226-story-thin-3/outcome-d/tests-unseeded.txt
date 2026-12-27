@@ -1,0 +1,1731 @@
+build: unseeded; command: npx playwright test <the 9 spec files this run wrote> --project=chromium --retries=0 --reporter=list; exit 1; 112 s
+files: tests/api/cart/cart-add.spec.ts tests/api/cart/cart-merge.spec.ts tests/e2e/cart/book-page-add.spec.ts tests/e2e/cart/cart-page.spec.ts tests/e2e/cart/catalog-add.spec.ts tests/e2e/cart/checkout-cart.spec.ts tests/e2e/cart/session-ended.spec.ts tests/e2e/cart/sign-in-cart.spec.ts tests/e2e/cart/wishlist-move.spec.ts
+(node:25172) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 101 tests using 4 workers
+
+(node:27344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16796) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27344) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:27344) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16796) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:16796) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7296) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:7296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33124) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:33124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok   2 [chromium] › tests\api\cart\cart-add.spec.ts:6:3 › API / Cart add › @api @regression a second add of a book raises the quantity of its one line, guest and user (1.9s)
+  ok   5 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: quantity 0 (522ms)
+  ok   1 [chromium] › tests\api\cart\cart-merge.spec.ts:15:3 › API / Cart merge at sign-in › @api @regression guest books arrive in an account cart that holds another book (2.4s)
+  ok   6 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: quantity -1 (607ms)
+  ok   8 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: quantity 1.5 (652ms)
+  ok   7 [chromium] › tests\api\cart\cart-merge.spec.ts:27:3 › API / Cart merge at sign-in › @api @regression guest books all arrive in an empty account cart (1.4s)
+  ok   3 [chromium] › tests\e2e\cart\cart-page.spec.ts:9:3 › Cart / Cart page and header › @regression cart lines, total, total endpoint and checkout agree to the cent (4.1s)
+  ok   9 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: quantity 1000 (523ms)
+  ok  12 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: quantity as string (633ms)
+  ok  10 [chromium] › tests\api\cart\cart-merge.spec.ts:39:5 › API / Cart merge at sign-in › @api @regression the same book in both carts keeps the higher quantity: guest higher (1.3s)
+  ok  13 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: quantity missing (499ms)
+  ok  15 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: bookId as string (382ms)
+  ok   4 [chromium] › tests\e2e\cart\book-page-add.spec.ts:16:3 › Cart / Add from the book page › @regression the book page adds its own book, however it was opened (5.6s)
+  ok  14 [chromium] › tests\api\cart\cart-merge.spec.ts:39:5 › API / Cart merge at sign-in › @api @regression the same book in both carts keeps the higher quantity: account higher (858ms)
+  ok  16 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: unknown bookId (412ms)
+  ok  19 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: bookId missing (423ms)
+  ok  18 [chromium] › tests\api\cart\cart-merge.spec.ts:50:3 › API / Cart merge at sign-in › @api @regression the merged quantity is capped at the stock (883ms)
+  ok  20 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: broken body (307ms)
+  ok  17 [chromium] › tests\e2e\cart\book-page-add.spec.ts:63:3 › Cart / Add from the book page › @regression quantity 3 on the book page puts 3 copies in the cart (1.3s)
+  ok  22 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: empty body (337ms)
+  ok  24 [chromium] › tests\api\cart\cart-add.spec.ts:53:5 › API / Cart add › @api @regression add is refused and changes nothing: 999 copies over a smaller stock (291ms)
+  x   21 [chromium] › tests\api\cart\cart-merge.spec.ts:63:3 › API / Cart merge at sign-in › @api @regression two merges at once keep every guest item once (766ms)
+  x   25 [chromium] › tests\api\cart\cart-add.spec.ts:75:3 › API / Cart add › @api @regression a bookId inside the documented range but unknown is refused, not a server error (44ms)
+(node:16912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16912) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:16912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22516) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:22516) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  27 [chromium] › tests\api\cart\cart-add.spec.ts:84:3 › API / Cart add › @api @regression the stock is the limit of a cart, and adding reserves nothing (477ms)
+  x   28 [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: guest, new line (430ms)
+  x   11 [chromium] › tests\e2e\cart\cart-page.spec.ts:40:5 › Cart / Cart page and header › @regression a cart that answers 500 is not shown as an empty cart (6.1s)
+  ok  26 [chromium] › tests\e2e\cart\catalog-add.spec.ts:22:5 › Cart / Add from a catalog card › @smoke @regression guest adds one book from a card of the home list (1.0s)
+(node:19296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25984) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  29 [chromium] › tests\e2e\cart\catalog-add.spec.ts:22:5 › Cart / Add from a catalog card › @smoke @regression signed-in user adds one book from a card of the home list (1.4s)
+(node:19296) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:19296) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25984) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:25984) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   31 [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: guest, existing line (454ms)
+  ok  30 [chromium] › tests\e2e\cart\catalog-add.spec.ts:50:5 › Cart / Add from a catalog card › @regression adding from a list with a category adds that book and keeps the list (2.2s)
+(node:23932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   23 [chromium] › tests\e2e\cart\book-page-add.spec.ts:87:5 › Cart / Add from the book page › @regression a quantity keyed one key at a time is the one added: Backspace then 3 (7.5s)
+(node:19440) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23932) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:23932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19440) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:19440) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  33 [chromium] › tests\e2e\cart\catalog-add.spec.ts:50:5 › Cart / Add from a catalog card › @regression adding from a list with a category with search and sort adds that book and keeps the list (2.3s)
+  x   34 [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: user, new line (558ms)
+(node:10336) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10336) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:10336) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  35 [chromium] › tests\e2e\cart\catalog-add.spec.ts:50:5 › Cart / Add from a catalog card › @regression adding from a list with a search adds that book and keeps the list (2.2s)
+  x   37 [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: user, existing line (691ms)
+  ok  36 [chromium] › tests\e2e\cart\book-page-add.spec.ts:87:5 › Cart / Add from the book page › @regression a quantity keyed one key at a time is the one added: select all then 12 (2.6s)
+  x   32 [chromium] › tests\e2e\cart\cart-page.spec.ts:40:5 › Cart / Cart page and header › @regression a cart that has no connection is not shown as an empty cart (6.0s)
+(node:13552) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:8428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13552) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:13552) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  38 [chromium] › tests\e2e\cart\catalog-add.spec.ts:50:5 › Cart / Add from a catalog card › @regression adding from a list with an author filter adds that book and keeps the list (2.3s)
+(node:8428) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:8428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   41 [chromium] › tests\api\cart\cart-add.spec.ts:129:3 › API / Cart add › @api @regression parallel adds never pass the stock and each accepted one is counted (313ms)
+  x   39 [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying 0 adds nothing the shopper did not enter and is refused in words (2.4s)
+(node:18616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22620) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  40 [chromium] › tests\e2e\cart\catalog-add.spec.ts:50:5 › Cart / Add from a catalog card › @regression adding from a list with a price filter adds that book and keeps the list (2.1s)
+(node:18616) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:18616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22620) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:22620) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  44 [chromium] › tests\api\cart\cart-add.spec.ts:145:3 › API / Cart add › @api @regression admin and an unverified account add; only the order of the unverified one is refused (584ms)
+  ok  43 [chromium] › tests\e2e\cart\catalog-add.spec.ts:50:5 › Cart / Add from a catalog card › @regression adding from a list with another sort order adds that book and keeps the list (2.1s)
+  ok  46 [chromium] › tests\api\cart\cart-add.spec.ts:163:3 › API / Cart add › @api @regression a cart line answers only to its owner (1.5s)
+  ok  48 [chromium] › tests\api\cart\cart-add.spec.ts:192:3 › API / Cart add › @api @regression update and removal keep the stock limit and touch only their own line (260ms)
+  ok  49 [chromium] › tests\api\cart\cart-add.spec.ts:231:5 › API / Cart add › @api @regression update of a line is refused and changes nothing: quantity -1 (136ms)
+  ok  50 [chromium] › tests\api\cart\cart-add.spec.ts:231:5 › API / Cart add › @api @regression update of a line is refused and changes nothing: quantity 1.5 (102ms)
+  ok  51 [chromium] › tests\api\cart\cart-add.spec.ts:231:5 › API / Cart add › @api @regression update of a line is refused and changes nothing: quantity 1000 (149ms)
+  ok  52 [chromium] › tests\api\cart\cart-add.spec.ts:231:5 › API / Cart add › @api @regression update of a line is refused and changes nothing: quantity a string (130ms)
+  ok  53 [chromium] › tests\api\cart\cart-add.spec.ts:231:5 › API / Cart add › @api @regression update of a line is refused and changes nothing: quantity missing (146ms)
+  ok  47 [chromium] › tests\e2e\cart\catalog-add.spec.ts:73:5 › Cart / Add from a catalog card › @regression adding from page 2 (plain) keeps the shopper on page 2 (2.4s)
+  ok  54 [chromium] › tests\api\cart\cart-add.spec.ts:231:5 › API / Cart add › @api @regression update of a line is refused and changes nothing: quantity broken body (172ms)
+  x   56 [chromium] › tests\api\cart\cart-add.spec.ts:255:3 › API / Cart add › @api @regression a line holds no more than 999 copies over several adds (386ms)
+  x   45 [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying -2 adds nothing the shopper did not enter and is refused in words (3.4s)
+(node:26720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13108) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26720) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:26720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13108) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:13108) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  55 [chromium] › tests\e2e\cart\catalog-add.spec.ts:73:5 › Cart / Add from a catalog card › @regression adding from page 2 (with price filter and sort) keeps the shopper on page 2 (2.2s)
+  ok  58 [chromium] › tests\api\cart\cart-add.spec.ts:272:3 › API / Cart add › @api @regression an order takes exactly the cart, reduces the stock and empties the cart (1.0s)
+  x   60 [chromium] › tests\api\cart\cart-add.spec.ts:304:3 › API / Cart add › @api @regression two parallel orders of one cart make one order (639ms)
+  ok  57 [chromium] › tests\e2e\cart\catalog-add.spec.ts:96:7 › Cart / Add from a catalog card › @regression a card add on a filtered list that answers 500 is told and changes nothing (2.2s)
+(node:12996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:12996) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:12996) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   59 [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying 2.5 adds nothing the shopper did not enter and is refused in words (2.7s)
+(node:25056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  61 [chromium] › tests\e2e\cart\catalog-add.spec.ts:96:7 › Cart / Add from a catalog card › @regression a card add on a filtered list that has no connection is told and changes nothing (2.1s)
+  x   42 [chromium] › tests\e2e\cart\cart-page.spec.ts:63:3 › Cart / Cart page and header › @regression typing 12 over a quantity of 3 saves 12 and keeps the focus (13.4s)
+  ok  62 [chromium] › tests\e2e\cart\checkout-cart.spec.ts:21:5 › Cart / Checkout from the cart › @regression a declined card says why and keeps the cart and the stock (1.9s)
+(node:25056) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:25056) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  63 [chromium] › tests\e2e\cart\catalog-add.spec.ts:96:7 › Cart / Add from a catalog card › @regression a card add on page 2 that answers 500 is told and changes nothing (2.3s)
+  ok  64 [chromium] › tests\e2e\cart\checkout-cart.spec.ts:21:5 › Cart / Checkout from the cart › @regression insufficient funds says why and keeps the cart and the stock (1.6s)
+(node:29904) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:29904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  65 [chromium] › tests\e2e\cart\catalog-add.spec.ts:96:7 › Cart / Add from a catalog card › @regression a card add on page 2 that has no connection is told and changes nothing (2.4s)
+  ok  66 [chromium] › tests\e2e\cart\checkout-cart.spec.ts:43:3 › Cart / Checkout from the cart › @regression a price changed while the book is in the cart reaches cart, checkout and order (2.6s)
+  ok  68 [chromium] › tests\e2e\cart\catalog-add.spec.ts:128:5 › Cart / Add from a catalog card › @regression a double click with a human pause on a card of the home list loses no press and shows no error (2.3s)
+  x   67 [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying an emptied field adds nothing the shopper did not enter and is refused in words (4.5s)
+(node:31912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  71 [chromium] › tests\e2e\cart\catalog-add.spec.ts:128:5 › Cart / Add from a catalog card › @regression a double click with a human pause on a card of a filtered list loses no press and shows no error (2.9s)
+(node:31912) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:31912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   69 [chromium] › tests\e2e\cart\checkout-cart.spec.ts:71:5 › Cart / Checkout from the cart › @regression stock lowered to 1 under a cart of 2: no order, checkout names the book and what is left (4.1s)
+(node:25968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  72 [chromium] › tests\e2e\cart\catalog-add.spec.ts:128:5 › Cart / Add from a catalog card › @regression a double click with a human pause on a card of page 2 loses no press and shows no error (1.8s)
+(node:25968) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:25968) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  73 [chromium] › tests\e2e\cart\book-page-add.spec.ts:129:3 › Cart / Add from the book page › @regression a stock refusal on the book page stays long enough to read (3.1s)
+  x   70 [chromium] › tests\e2e\cart\cart-page.spec.ts:88:3 › Cart / Cart page and header › @regression a double click with a human pause on Remove removes only that line (8.8s)
+  x   74 [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after signing out in another tab, an add from a catalog card is not reported as done (3.6s)
+(node:25704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  76 [chromium] › tests\e2e\cart\book-page-add.spec.ts:151:3 › Cart / Add from the book page › @regression a book with no stock cannot be added from the card, its page, the wishlist or the API (2.2s)
+(node:3904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   75 [chromium] › tests\e2e\cart\checkout-cart.spec.ts:71:5 › Cart / Checkout from the cart › @regression stock lowered to 0 under a cart of 2: no order, checkout names the book and what is left (4.2s)
+(node:25704) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:25704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3904) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:3904) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  77 [chromium] › tests\e2e\cart\book-page-add.spec.ts:179:3 › Cart / Add from the book page › @regression card, book page and wishlist adds of one book make one line of 3 (2.3s)
+(node:4408) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:4408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   78 [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:13:5 › Cart / Sign-in › @regression when the cart merge answers 500 the shopper is told or keeps the items (3.1s)
+(node:18868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   80 [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after signing out in another tab, an add from the book page with quantity 3 is not reported as done (5.4s)
+(node:33784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18868) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:18868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33784) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:33784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   82 [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:13:5 › Cart / Sign-in › @regression when the cart merge has no connection the shopper is told or keeps the items (3.1s)
+(node:15280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   81 [chromium] › tests\e2e\cart\checkout-cart.spec.ts:96:3 › Cart / Checkout from the cart › @regression a book the admin deleted is told as removed on the cart page (6.9s)
+(node:19496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15280) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:15280) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19496) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:19496) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   83 [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after signing out in another tab, an add from Move to cart on the wishlist is not reported as done (4.2s)
+(node:25836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  79 [chromium] › tests\e2e\cart\cart-page.spec.ts:122:3 › Cart / Cart page and header › @regression the header count follows add, change, remove, sign-in, sign-out and order (12.9s)
+(node:25836) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:25836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  86 [chromium] › tests\e2e\cart\cart-page.spec.ts:166:3 › Cart / Cart page and header › @regression a guest cart survives reload, navigation, a new tab and a return with the same cookies (3.6s)
+  ok  87 [chromium] › tests\e2e\cart\cart-page.spec.ts:206:3 › Cart / Cart page and header › @regression carts stay with their owners on one browser (3.4s)
+  x   84 [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:39:5 › Cart / Sign-in › @regression a guest sent to sign in by Proceed to Checkout on the cart page comes back to checkout with the items (8.1s)
+(node:21092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  89 [chromium] › tests\e2e\cart\wishlist-move.spec.ts:13:3 › Cart / Move to cart from the wishlist › @regression an accepted move adds one copy and takes the book off the wishlist (1.4s)
+  x   88 [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after the account being deactivated, an add from a catalog card is not reported as done (4.0s)
+(node:5212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  90 [chromium] › tests\e2e\cart\wishlist-move.spec.ts:37:3 › Cart / Move to cart from the wishlist › @regression a move refused by the stock keeps the book on the wishlist and the cart as it was (1.3s)
+(node:21092) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:21092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5212) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:5212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   85 [chromium] › tests\e2e\cart\checkout-cart.spec.ts:114:3 › Cart / Checkout from the cart › @regression a book deleted while checkout is open: the rest is not ordered before the shopper is told (9.7s)
+(node:20876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  92 [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:39:5 › Cart / Sign-in › @regression a guest sent to sign in by the checkout address comes back to checkout with the items (1.6s)
+(node:20876) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:20876) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   91 [chromium] › tests\e2e\cart\wishlist-move.spec.ts:57:3 › Cart / Move to cart from the wishlist › @regression a move with no connection is told and changes nothing (6.8s)
+(node:23396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   93 [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after the account being deactivated, an add from the book page with quantity 3 is not reported as done (4.5s)
+(node:9760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23396) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:23396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   95 [chromium] › tests\e2e\cart\checkout-cart.spec.ts:136:5 › Cart / Checkout from the cart › @regression when the price rises after the total was shown, the shopper is not charged an unseen total (2.8s)
+(node:9760) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:9760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30560) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30560) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:30560) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   94 [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:64:5 › Cart / Sign-in › @regression a book sold out before sign-in is dropped and the shopper is told: an empty account cart (7.2s)
+(node:27976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   96 [chromium] › tests\e2e\cart\wishlist-move.spec.ts:75:3 › Cart / Move to cart from the wishlist › @regression a failed removal after the add does not show the book as gone (3.1s)
+(node:15816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27976) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:27976) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   97 [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after the account being deactivated, an add from Move to cart on the wishlist is not reported as done (3.8s)
+(node:15816) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:15816) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   98 [chromium] › tests\e2e\cart\checkout-cart.spec.ts:136:5 › Cart / Checkout from the cart › @regression when another tab adds a book after the total was shown, the shopper is not charged an unseen total (3.2s)
+  ok 100 [chromium] › tests\e2e\cart\wishlist-move.spec.ts:104:3 › Cart / Move to cart from the wishlist › @regression a double click with a human pause on Move to cart shows no error and loses no press (2.6s)
+  x   99 [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:64:5 › Cart / Sign-in › @regression a book sold out before sign-in is dropped and the shopper is told: an account cart holding the sold-out book (6.5s)
+(node:27888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:27888) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:27888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  101 [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:91:3 › Cart / Sign-in › @regression a quantity cut to the stock at sign-in is told to the shopper (6.1s)
+
+
+  1) [chromium] › tests\api\cart\cart-add.spec.ts:75:3 › API / Cart add › @api @regression a bookId inside the documented range but unknown is refused, not a server error 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeLessThan[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: < [32m500[39m
+    Received:   [31m500[39m
+
+      60 |     const response = await client.add(3_000_000_000, 1);
+      61 |     expect(response.status).toBeGreaterThanOrEqual(400);
+    > 62 |     expect.soft(response.status).toBeLessThan(500);
+         |                                    ^
+      63 |     expect(await client.cart).toEqual([]);
+      64 |   });
+      65 |
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:62:36
+
+  2) [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: guest, new line 
+
+    Error: round 1: previous + accepted adds
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m5[39m
+    Received: [31m2[39m
+
+       96 |           expect.soft(statuses, `round ${round}: every valid add succeeds`).toEqual([201, 201, 201, 201, 201]);
+       97 |           const accepted = statuses.filter((status) => status === 201).length;
+    >  98 |           expect((await client.quantities)[book.id], `round ${round}: previous + accepted adds`).toBe(before + accepted);
+          |                                                                                                    ^
+       99 |         }
+      100 |       });
+      101 |     }
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:98:100
+
+  3) [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: guest, existing line 
+
+    Error: round 1: previous + accepted adds
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m6[39m
+    Received: [31m3[39m
+
+       96 |           expect.soft(statuses, `round ${round}: every valid add succeeds`).toEqual([201, 201, 201, 201, 201]);
+       97 |           const accepted = statuses.filter((status) => status === 201).length;
+    >  98 |           expect((await client.quantities)[book.id], `round ${round}: previous + accepted adds`).toBe(before + accepted);
+          |                                                                                                    ^
+       99 |         }
+      100 |       });
+      101 |     }
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:98:100
+
+  4) [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: user, new line 
+
+    Error: round 1: previous + accepted adds
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m5[39m
+    Received: [31m2[39m
+
+       96 |           expect.soft(statuses, `round ${round}: every valid add succeeds`).toEqual([201, 201, 201, 201, 201]);
+       97 |           const accepted = statuses.filter((status) => status === 201).length;
+    >  98 |           expect((await client.quantities)[book.id], `round ${round}: previous + accepted adds`).toBe(before + accepted);
+          |                                                                                                    ^
+       99 |         }
+      100 |       });
+      101 |     }
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:98:100
+
+  5) [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: user, existing line 
+
+    Error: round 1: previous + accepted adds
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m6[39m
+    Received: [31m4[39m
+
+       96 |           expect.soft(statuses, `round ${round}: every valid add succeeds`).toEqual([201, 201, 201, 201, 201]);
+       97 |           const accepted = statuses.filter((status) => status === 201).length;
+    >  98 |           expect((await client.quantities)[book.id], `round ${round}: previous + accepted adds`).toBe(before + accepted);
+          |                                                                                                    ^
+       99 |         }
+      100 |       });
+      101 |     }
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:98:100
+
+  6) [chromium] › tests\api\cart\cart-add.spec.ts:129:3 › API / Cart add › @api @regression parallel adds never pass the stock and each accepted one is counted 
+
+    Error: round 1: 1 + accepted adds
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m7[39m
+    Received: [31m3[39m
+
+      111 |       const quantity = (await client.quantities)[book.id];
+      112 |       expect(quantity, `round ${round}`).toBeLessThanOrEqual(4);
+    > 113 |       expect(quantity, `round ${round}: 1 + accepted adds`).toBe(1 + accepted);
+          |                                                             ^
+      114 |     }
+      115 |   });
+      116 |
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:113:61
+
+  7) [chromium] › tests\api\cart\cart-add.spec.ts:255:3 › API / Cart add › @api @regression a line holds no more than 999 copies over several adds 
+
+    Error: the 1000th copy is refused
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeGreaterThanOrEqual[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected: >= [32m400[39m
+    Received:    [31m201[39m
+
+      201 |     expect((await client.add(book.id, 999)).status).toBe(201);
+      202 |     const response = await client.add(book.id, 1);
+    > 203 |     expect.soft(response.status, 'the 1000th copy is refused').toBeGreaterThanOrEqual(400);
+          |                                                                  ^
+      204 |     expect.soft(response.status).toBeLessThan(500);
+      205 |     // no source names the refusal code, so the message is what is held: it says the limit is the reason
+      206 |     const refusal: ApiErrorBody = await response.json;
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:203:66
+
+    Error: the refusal says why
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoMatch[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected pattern: [32m/999|at most|maximum|limit/i[39m
+    Received string:  [31m""[39m
+
+      205 |     // no source names the refusal code, so the message is what is held: it says the limit is the reason
+      206 |     const refusal: ApiErrorBody = await response.json;
+    > 207 |     expect.soft(refusal.error ?? '', 'the refusal says why').toMatch(/999|at most|maximum|limit/i);
+          |                                                              ^
+      208 |     expect(await client.quantities).toEqual({ [book.id]: 999 });
+      209 |   });
+      210 |
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:207:62
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 1[39m
+
+    [2m  Object {[22m
+    [32m-   "94": 999,[39m
+    [31m+   "94": 1000,[39m
+    [2m  }[22m
+
+      206 |     const refusal: ApiErrorBody = await response.json;
+      207 |     expect.soft(refusal.error ?? '', 'the refusal says why').toMatch(/999|at most|maximum|limit/i);
+    > 208 |     expect(await client.quantities).toEqual({ [book.id]: 999 });
+          |                                       ^
+      209 |   });
+      210 |
+      211 |   test('@api @regression an order takes exactly the cart, reduces the stock and empties the cart', async ({ store }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:208:39
+
+  8) [chromium] › tests\api\cart\cart-add.spec.ts:304:3 › API / Cart add › @api @regression two parallel orders of one cart make one order 
+
+    Error: round 1: orders
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoHaveLength[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected length: [32m1[39m
+    Received length: [31m2[39m
+    Received array:  [31m[{"createdAt": "2026-12-27T01:01:11.511Z", "customerAddress": "1 Test Street", "customerEmail": "qa-cart-1798333271098-15-2@example.com", "customerName": "QA Cart", "discount": 0, "id": 3, "orderDate": "2026-12-27T01:01:11.511Z", "orderItems": [{"book": {"author": "QA Author", "createdAt": "2026-12-27T01:01:11.083Z", "description": null, "id": 98, "isbn": null, "price": 10.5, "stockQuantity": 6, "title": "QA cart 1798333271075-15-1", "updatedAt": "2026-12-27T01:01:11.529Z"}, "bookId": 98, "id": 4, "orderId": 3, "price": 10.5, "quantity": 2}], "payment": {"cardBrand": "Visa", "cardLast4": "4242", "status": "PAID"}, "promoCode": null, "shipping": 4.99, "shippingMethod": "STANDARD", "status": "CONFIRMED", "subtotal": 21, "tax": 1.68, "totalAmount": 27.67, "updatedAt": "2026-12-27T01:01:11.511Z", "userId": 19}, {"createdAt": "2026-12-27T01:01:11.509Z", "customerAddress": "1 Test Street", "customerEmail": "qa-cart-1798333271098-15-2@example.com", "customerName": "QA Cart", "discount": 0, "id": 2, "orderDate": "2026-12-27T01:01:11.509Z", "orderItems": [{"book": {"author": "QA Author", "createdAt": "2026-12-27T01:01:11.083Z", "description": null, "id": 98, "isbn": null, "price": 10.5, "stockQuantity": 6, "title": "QA cart 1798333271075-15-1", "updatedAt": "2026-12-27T01:01:11.529Z"}, "bookId": 98, "id": 3, "orderId": 2, "price": 10.5, "quantity": 2}], "payment": {"cardBrand": "Visa", "cardLast4": "4242", "status": "PAID"}, "promoCode": null, "shipping": 4.99, "shippingMethod": "STANDARD", "status": "CONFIRMED", "subtotal": 21, "tax": 1.68, "totalAmount": 27.67, "updatedAt": "2026-12-27T01:01:11.509Z", "userId": 19}][39m
+
+      241 |       await expect(await client.add(book.id, 2)).toBeOK;
+      242 |       await Promise.all([client.order(account.email), client.order(account.email)]);
+    > 243 |       expect.soft(await client.orders, `round ${round}: orders`).toHaveLength(1);
+          |                                                                    ^
+      244 |       expect((await client.book(book.id)).stockQuantity, `round ${round}: stock taken once`).toBe(8);
+      245 |     }
+      246 |   });
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:243:68
+
+    Error: round 1: stock taken once
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m8[39m
+    Received: [31m6[39m
+
+      242 |       await Promise.all([client.order(account.email), client.order(account.email)]);
+      243 |       expect.soft(await client.orders, `round ${round}: orders`).toHaveLength(1);
+    > 244 |       expect((await client.book(book.id)).stockQuantity, `round ${round}: stock taken once`).toBe(8);
+          |                                                                                              ^
+      245 |     }
+      246 |   });
+      247 | });
+        at <run>\test-automation-framework\tests\api\cart\cart-add.spec.ts:244:94
+
+  9) [chromium] › tests\api\cart\cart-merge.spec.ts:63:3 › API / Cart merge at sign-in › @api @regression two merges at once keep every guest item once 
+
+    Error: round 1
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 0[39m
+
+    [2m  Object {[22m
+    [2m    "63": 2,[22m
+    [32m-   "64": 1,[39m
+    [2m  }[22m
+
+      54 |       expect(answers.filter((answer) => answer.ok).length, `round ${round}`).toBeGreaterThan(0);
+      55 |       for (const answer of answers) expect(answer.status, `round ${round}`).toBeLessThan(500);
+    > 56 |       expect(await client.quantities, `round ${round}`).toEqual({ [a.id]: 2, [b.id]: 1 });
+         |                                                           ^
+      57 |     }
+      58 |   });
+      59 | });
+        at <run>\test-automation-framework\tests\api\cart\cart-merge.spec.ts:56:59
+
+  10) [chromium] › tests\e2e\cart\book-page-add.spec.ts:87:5 › Cart / Add from the book page › @regression a quantity keyed one key at a time is the one added: Backspace then 3 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveValue[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  getByTestId('book-detail-quantity-input')
+    Expected: [32m"3"[39m
+    Received: [31m"[7m1[27m3"[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "soft toHaveValue" with timeout 5000ms[22m
+    [2m  - waiting for getByTestId('book-detail-quantity-input')[22m
+    [2m    9 × locator resolved to <input min="1" max="50" value="1" type="number" id="detail-quantity" class="input num w-24 text-center" data-testid="book-detail-quantity-input"/>[22m
+    [2m      - unexpected value "13"[22m
+
+
+      88 |       await detail.open(book.id);
+      89 |       await detail.typeQuantity(keys);
+    > 90 |       await expect.soft(detail.quantityInput).toHaveValue(String(wanted));
+         |                                               ^
+      91 |       await addAndSettle(page);
+      92 |       expect(await api.quantities).toEqual({ [book.id]: wanted });
+      93 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:90:47
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 1[39m
+
+    [2m  Object {[22m
+    [32m-   "66": 3,[39m
+    [31m+   "66": 13,[39m
+    [2m  }[22m
+
+      90 |       await expect.soft(detail.quantityInput).toHaveValue(String(wanted));
+      91 |       await addAndSettle(page);
+    > 92 |       expect(await api.quantities).toEqual({ [book.id]: wanted });
+         |                                      ^
+      93 |     });
+      94 |   }
+      95 |
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:92:38
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-book-page-add-Car-e1cb1--one-added-Backspace-then-3-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-book-page-add-Car-e1cb1--one-added-Backspace-then-3-chromium\error-context.md
+
+  11) [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying 0 adds nothing the shopper did not enter and is refused in words 
+
+    Error: the cart is unchanged
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 3[39m
+
+    [32m- Object {}[39m
+    [31m+ Object {[39m
+    [31m+   "80": 1,[39m
+    [31m+ }[39m
+
+      108 |       await detail.typeQuantity(keys);
+      109 |       await addAndSettle(page);
+    > 110 |       expect.soft(await api.quantities, 'the cart is unchanged').toEqual({});
+          |                                                                    ^
+      111 |       const refusal = new NavigationBar(page)
+      112 |         .toast(/quantity|whole number|at least|valid/i)
+      113 |         .or(page.locator('[role="alert"]').filter({ hasText: /quantity|whole|valid|least/i }));
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:110:68
+
+    Error: the refusal is told
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      113 |         .or(page.locator('[role="alert"]').filter({ hasText: /quantity|whole|valid|least/i }));
+      114 |       const nativeMessage = await detail.quantityInput.evaluate((input: HTMLInputElement) => input.validationMessage);
+    > 115 |       expect((await refusal.count) > 0 || nativeMessage !== '', 'the refusal is told').toBe(true);
+          |                                                                                          ^
+      116 |     });
+      117 |   }
+      118 |
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:115:90
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-book-page-add-Car-639cd-ter-and-is-refused-in-words-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-book-page-add-Car-639cd-ter-and-is-refused-in-words-chromium\error-context.md
+
+  12) [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying -2 adds nothing the shopper did not enter and is refused in words 
+
+    Error: the cart is unchanged
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 3[39m
+
+    [32m- Object {}[39m
+    [31m+ Object {[39m
+    [31m+   "85": 12,[39m
+    [31m+ }[39m
+
+      108 |       await detail.typeQuantity(keys);
+      109 |       await addAndSettle(page);
+    > 110 |       expect.soft(await api.quantities, 'the cart is unchanged').toEqual({});
+          |                                                                    ^
+      111 |       const refusal = new NavigationBar(page)
+      112 |         .toast(/quantity|whole number|at least|valid/i)
+      113 |         .or(page.locator('[role="alert"]').filter({ hasText: /quantity|whole|valid|least/i }));
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:110:68
+
+    Error: the refusal is told
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      113 |         .or(page.locator('[role="alert"]').filter({ hasText: /quantity|whole|valid|least/i }));
+      114 |       const nativeMessage = await detail.quantityInput.evaluate((input: HTMLInputElement) => input.validationMessage);
+    > 115 |       expect((await refusal.count) > 0 || nativeMessage !== '', 'the refusal is told').toBe(true);
+          |                                                                                          ^
+      116 |     });
+      117 |   }
+      118 |
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:115:90
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-book-page-add-Car-4e74a-ter-and-is-refused-in-words-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-book-page-add-Car-4e74a-ter-and-is-refused-in-words-chromium\error-context.md
+
+  13) [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying 2.5 adds nothing the shopper did not enter and is refused in words 
+
+    Error: the cart is unchanged
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 3[39m
+
+    [32m- Object {}[39m
+    [31m+ Object {[39m
+    [31m+   "97": 15,[39m
+    [31m+ }[39m
+
+      108 |       await detail.typeQuantity(keys);
+      109 |       await addAndSettle(page);
+    > 110 |       expect.soft(await api.quantities, 'the cart is unchanged').toEqual({});
+          |                                                                    ^
+      111 |       const refusal = new NavigationBar(page)
+      112 |         .toast(/quantity|whole number|at least|valid/i)
+      113 |         .or(page.locator('[role="alert"]').filter({ hasText: /quantity|whole|valid|least/i }));
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:110:68
+
+    Error: the refusal is told
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      113 |         .or(page.locator('[role="alert"]').filter({ hasText: /quantity|whole|valid|least/i }));
+      114 |       const nativeMessage = await detail.quantityInput.evaluate((input: HTMLInputElement) => input.validationMessage);
+    > 115 |       expect((await refusal.count) > 0 || nativeMessage !== '', 'the refusal is told').toBe(true);
+          |                                                                                          ^
+      116 |     });
+      117 |   }
+      118 |
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:115:90
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-book-page-add-Car-3bf0e-ter-and-is-refused-in-words-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-book-page-add-Car-3bf0e-ter-and-is-refused-in-words-chromium\error-context.md
+
+  14) [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying an emptied field adds nothing the shopper did not enter and is refused in words 
+
+    Error: the cart is unchanged
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 3[39m
+
+    [32m- Object {}[39m
+    [31m+ Object {[39m
+    [31m+   "102": 1,[39m
+    [31m+ }[39m
+
+      108 |       await detail.typeQuantity(keys);
+      109 |       await addAndSettle(page);
+    > 110 |       expect.soft(await api.quantities, 'the cart is unchanged').toEqual({});
+          |                                                                    ^
+      111 |       const refusal = new NavigationBar(page)
+      112 |         .toast(/quantity|whole number|at least|valid/i)
+      113 |         .or(page.locator('[role="alert"]').filter({ hasText: /quantity|whole|valid|least/i }));
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:110:68
+
+    Error: the refusal is told
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      113 |         .or(page.locator('[role="alert"]').filter({ hasText: /quantity|whole|valid|least/i }));
+      114 |       const nativeMessage = await detail.quantityInput.evaluate((input: HTMLInputElement) => input.validationMessage);
+    > 115 |       expect((await refusal.count) > 0 || nativeMessage !== '', 'the refusal is told').toBe(true);
+          |                                                                                          ^
+      116 |     });
+      117 |   }
+      118 |
+        at <run>\test-automation-framework\tests\e2e\cart\book-page-add.spec.ts:115:90
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-book-page-add-Car-4ac07-ter-and-is-refused-in-words-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-book-page-add-Car-4ac07-ter-and-is-refused-in-words-chromium\error-context.md
+
+  15) [chromium] › tests\e2e\cart\cart-page.spec.ts:40:5 › Cart / Cart page and header › @regression a cart that answers 500 is not shown as an empty cart 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveCount[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  getByTestId('empty-cart-message')
+    Expected: [32m0[39m
+    Received: [31m1[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toHaveCount" with timeout 5000ms[22m
+    [2m  - waiting for getByTestId('empty-cart-message')[22m
+    [2m    9 × locator resolved to 1 element[22m
+    [2m      - unexpected value "1"[22m
+
+
+      46 |       await page.goto(`${cfg.BASE_URL}/cart`);
+      47 |       await expect.soft(new NavigationBar(page).toast(/failed|error/i).or(page.getByTestId('error-page')).first).toBeVisible;
+    > 48 |       await expect(cart.emptyMessage).toHaveCount(0);
+         |                                       ^
+      49 |     });
+      50 |   }
+      51 |
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:48:39
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-cart-page-Cart-Ca-79684--not-shown-as-an-empty-cart-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-cart-page-Cart-Ca-79684--not-shown-as-an-empty-cart-chromium\error-context.md
+
+  16) [chromium] › tests\e2e\cart\cart-page.spec.ts:40:5 › Cart / Cart page and header › @regression a cart that has no connection is not shown as an empty cart 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveCount[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  getByTestId('empty-cart-message')
+    Expected: [32m0[39m
+    Received: [31m1[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toHaveCount" with timeout 5000ms[22m
+    [2m  - waiting for getByTestId('empty-cart-message')[22m
+    [2m    9 × locator resolved to 1 element[22m
+    [2m      - unexpected value "1"[22m
+
+
+      46 |       await page.goto(`${cfg.BASE_URL}/cart`);
+      47 |       await expect.soft(new NavigationBar(page).toast(/failed|error/i).or(page.getByTestId('error-page')).first).toBeVisible;
+    > 48 |       await expect(cart.emptyMessage).toHaveCount(0);
+         |                                       ^
+      49 |     });
+      50 |   }
+      51 |
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:48:39
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-cart-page-Cart-Ca-b56e7--not-shown-as-an-empty-cart-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-cart-page-Cart-Ca-b56e7--not-shown-as-an-empty-cart-chromium\error-context.md
+
+  17) [chromium] › tests\e2e\cart\cart-page.spec.ts:63:3 › Cart / Cart page and header › @regression typing 12 over a quantity of 3 saves 12 and keeps the focus 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('[data-testid^="cart-item-quantity-"]').first
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "soft toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-testid^="cart-item-quantity-"]').first[22m
+    [2m    8 × locator resolved to <input min="1" max="20" value="1" id="qty-60" type="number" data-testid="cart-item-quantity-60" class="input num w-20 py-2 text-center"/>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      63 |     await page.keyboard.press('2');
+      64 |     await page.waitForTimeout(1500);
+    > 65 |     await expect.soft(input).toBeFocused;
+         |                              ^
+      66 |     await expect.soft(input).toHaveValue('12');
+      67 |     expect(await api.quantities).toEqual({ [book.id]: 12 });
+      68 |   });
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:65:30
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveValue[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  locator('[data-testid^="cart-item-quantity-"]').first
+    Expected: [32m"1[7m2[27m"[39m
+    Received: [31m"1"[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "soft toHaveValue" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-testid^="cart-item-quantity-"]').first[22m
+    [2m    9 × locator resolved to <input min="1" max="20" value="1" id="qty-60" type="number" data-testid="cart-item-quantity-60" class="input num w-20 py-2 text-center"/>[22m
+    [2m      - unexpected value "1"[22m
+
+
+      64 |     await page.waitForTimeout(1500);
+      65 |     await expect.soft(input).toBeFocused;
+    > 66 |     await expect.soft(input).toHaveValue('12');
+         |                              ^
+      67 |     expect(await api.quantities).toEqual({ [book.id]: 12 });
+      68 |   });
+      69 |
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:66:30
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 1[39m
+
+    [2m  Object {[22m
+    [32m-   "82": 12,[39m
+    [31m+   "82": 1,[39m
+    [2m  }[22m
+
+      65 |     await expect.soft(input).toBeFocused;
+      66 |     await expect.soft(input).toHaveValue('12');
+    > 67 |     expect(await api.quantities).toEqual({ [book.id]: 12 });
+         |                                    ^
+      68 |   });
+      69 |
+      70 |   test('@regression a double click with a human pause on Remove removes only that line', async ({ store, shopper }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:67:36
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-cart-page-Cart-Ca-f04c7-aves-12-and-keeps-the-focus-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-cart-page-Cart-Ca-f04c7-aves-12-and-keeps-the-focus-chromium\error-context.md
+
+  18) [chromium] › tests\e2e\cart\cart-page.spec.ts:88:3 › Cart / Cart page and header › @regression a double click with a human pause on Remove removes only that line 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 3[39m
+    [31m+ Received  + 1[39m
+
+    [32m- Object {[39m
+    [32m-   "105": 2,[39m
+    [32m- }[39m
+    [31m+ Object {}[39m
+
+      87 |     await expect(nav.toast('Item removed from cart').first).toBeVisible;
+      88 |     const errors = await nav.errorToasts.count;
+    > 89 |     expect.soft(await api.quantities).toEqual({ [lower.id]: aIsFirst ? 2 : 1 });
+         |                                         ^
+      90 |     await expect.soft(cart.line(lower.title)).toBeVisible;
+      91 |     expect(errors, 'no error message').toBe(0);
+      92 |   });
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:89:41
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('[data-testid^="cart-item-"]:not([data-testid*="quantity"]):not([data-testid*="subtotal"])').filter({ hasText: 'QA cart 1798333281588-19-2' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "soft toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-testid^="cart-item-"]:not([data-testid*="quantity"]):not([data-testid*="subtotal"])').filter({ hasText: 'QA cart 1798333281588-19-2' })[22m
+
+
+      88 |     const errors = await nav.errorToasts.count;
+      89 |     expect.soft(await api.quantities).toEqual({ [lower.id]: aIsFirst ? 2 : 1 });
+    > 90 |     await expect.soft(cart.line(lower.title)).toBeVisible;
+         |                                               ^
+      91 |     expect(errors, 'no error message').toBe(0);
+      92 |   });
+      93 |
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:90:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-cart-page-Cart-Ca-21c17-move-removes-only-that-line-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-cart-page-Cart-Ca-21c17-move-removes-only-that-line-chromium\error-context.md
+
+  19) [chromium] › tests\e2e\cart\checkout-cart.spec.ts:71:5 › Cart / Checkout from the cart › @regression stock lowered to 1 under a cart of 2: no order, checkout names the book and what is left 
+
+    Error: how many are left
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoMatch[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected pattern: [32m/only 1\b|\b1 (left|in stock|available)/i[39m
+    Received string:  [31m"Insufficient stock for book: QA cart 1798333280227-17-1[39m
+    [31mInsufficient stock for book: QA cart 1798333280227-17-1[39m
+    [31m03 / CHECKOUT·[39m
+    [31mCheckout·[39m
+    [31mEnter the delivery details for your order.·[39m
+    [31mFULL NAME[39m
+    [31mEMAIL[39m
+    [31mADDRESS[39m
+    [31mSHIPPING[39m
+    [31mStandard $4.99[39m
+    [31m3 to 5 business days[39m
+    [31mFree over $50.00[39m
+    [31mExpress $14.99[39m
+    [31m1 to 2 business days[39m
+    [31mPROMO CODE[39m
+    [31mApply[39m
+    [31mPAYMENT·[39m
+    [31mTest mode: no real money moves. Use 4242 4242 4242 4242 to pay, 4000 0000 0000 0002 to be declined, 4000 0000 0000 9995 for insufficient funds, 4000 0000 0000 0119 for a processing error and 4000 0000 0000 0341 for a timeout. Any future expiry date and any 3-digit code.·[39m
+    [31mCARD NUMBER[39m
+    [31mEXPIRY (MM/YY)[39m
+    [31mSECURITY CODE[39m
+    [31mBack to Cart[39m
+    [31mPlace Order[39m
+    [31mOrder Summary"[39m
+
+      73 |       ].join('\n');
+      74 |       expect.soft(said, 'the book is named').toContain(book.title);
+    > 75 |       expect(said, 'how many are left').toMatch(left ? /only 1\b|\b1 (left|in stock|available)/i : /out of stock|only 0|\b0 (left|in stock|available)/i);
+         |                                         ^
+      76 |     });
+      77 |   }
+      78 |
+        at <run>\test-automation-framework\tests\e2e\cart\checkout-cart.spec.ts:75:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-checkout-cart-Car-6bb16-s-the-book-and-what-is-left-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-checkout-cart-Car-6bb16-s-the-book-and-what-is-left-chromium\error-context.md
+
+  20) [chromium] › tests\e2e\cart\checkout-cart.spec.ts:71:5 › Cart / Checkout from the cart › @regression stock lowered to 0 under a cart of 2: no order, checkout names the book and what is left 
+
+    Error: how many are left
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoMatch[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected pattern: [32m/out of stock|only 0|\b0 (left|in stock|available)/i[39m
+    Received string:  [31m"Insufficient stock for book: QA cart 1798333288033-21-1[39m
+    [31mInsufficient stock for book: QA cart 1798333288033-21-1[39m
+    [31m03 / CHECKOUT·[39m
+    [31mCheckout·[39m
+    [31mEnter the delivery details for your order.·[39m
+    [31mFULL NAME[39m
+    [31mEMAIL[39m
+    [31mADDRESS[39m
+    [31mSHIPPING[39m
+    [31mStandard $4.99[39m
+    [31m3 to 5 business days[39m
+    [31mFree over $50.00[39m
+    [31mExpress $14.99[39m
+    [31m1 to 2 business days[39m
+    [31mPROMO CODE[39m
+    [31mApply[39m
+    [31mPAYMENT·[39m
+    [31mTest mode: no real money moves. Use 4242 4242 4242 4242 to pay, 4000 0000 0000 0002 to be declined, 4000 0000 0000 9995 for insufficient funds, 4000 0000 0000 0119 for a processing error and 4000 0000 0000 0341 for a timeout. Any future expiry date and any 3-digit code.·[39m
+    [31mCARD NUMBER[39m
+    [31mEXPIRY (MM/YY)[39m
+    [31mSECURITY CODE[39m
+    [31mBack to Cart[39m
+    [31mPlace Order[39m
+    [31mOrder Summary"[39m
+
+      73 |       ].join('\n');
+      74 |       expect.soft(said, 'the book is named').toContain(book.title);
+    > 75 |       expect(said, 'how many are left').toMatch(left ? /only 1\b|\b1 (left|in stock|available)/i : /out of stock|only 0|\b0 (left|in stock|available)/i);
+         |                                         ^
+      76 |     });
+      77 |   }
+      78 |
+        at <run>\test-automation-framework\tests\e2e\cart\checkout-cart.spec.ts:75:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-checkout-cart-Car-9a066-s-the-book-and-what-is-left-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-checkout-cart-Car-9a066-s-the-book-and-what-is-left-chromium\error-context.md
+
+  21) [chromium] › tests\e2e\cart\checkout-cart.spec.ts:96:3 › Cart / Checkout from the cart › @regression a book the admin deleted is told as removed on the cart page 
+
+    Error: the shopper is told
+
+    [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText(/removed|no longer|not available|unavailable/i).first
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - the shopper is told with timeout 5000ms[22m
+    [2m  - waiting for getByText(/removed|no longer|not available|unavailable/i).first[22m
+
+
+      89 |     await expect(cart.line(stays.title)).toBeVisible;
+      90 |     await expect(cart.lines).toHaveCount(1);
+    > 91 |     await expect(page.getByText(removedNotice).first, 'the shopper is told').toBeVisible;
+         |                                                                                ^
+      92 |   });
+      93 |
+      94 |   test('@regression a book deleted while checkout is open: the rest is not ordered before the shopper is told', async ({ store, shopper }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\checkout-cart.spec.ts:91:80
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-checkout-cart-Car-ae49d-as-removed-on-the-cart-page-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-checkout-cart-Car-ae49d-as-removed-on-the-cart-page-chromium\error-context.md
+
+  22) [chromium] › tests\e2e\cart\checkout-cart.spec.ts:114:3 › Cart / Checkout from the cart › @regression a book deleted while checkout is open: the rest is not ordered before the shopper is told 
+
+    Error: no order of the rest
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoHaveLength[2m([22m[32mexpected[39m[2m)[22m
+
+    Expected length: [32m0[39m
+    Received length: [31m1[39m
+    Received array:  [31m[{"createdAt": "2026-12-27T01:01:49.792Z", "customerAddress": "1 Test Street", "customerEmail": "qa-cart-1798333307441-28-3@example.com", "customerName": "QA Cart", "discount": 0, "id": 6, "orderDate": "2026-12-27T01:01:49.792Z", "orderItems": [{"book": {"author": "QA Author", "createdAt": "2026-12-27T01:01:47.431Z", "description": null, "id": 120, "isbn": null, "price": 10.5, "stockQuantity": 19, "title": "QA cart 1798333307412-28-2", "updatedAt": "2026-12-27T01:01:49.804Z"}, "bookId": 120, "id": 7, "orderId": 6, "price": 10.5, "quantity": 1}], "payment": {"cardBrand": "Visa", "cardLast4": "4242", "status": "PAID"}, "promoCode": null, "shipping": 4.99, "shippingMethod": "STANDARD", "status": "CONFIRMED", "subtotal": 10.5, "tax": 0.84, "totalAmount": 16.33, "updatedAt": "2026-12-27T01:01:49.792Z", "userId": 35}][39m
+
+      104 |     await placeOrder(page);
+      105 |     await page.waitForTimeout(1500);
+    > 106 |     expect.soft(await api.orders, 'no order of the rest').toHaveLength(0);
+          |                                                             ^
+      107 |     await expect(page.getByText(removedNotice).first, 'the shopper is told').toBeVisible;
+      108 |   });
+      109 |
+        at <run>\test-automation-framework\tests\e2e\cart\checkout-cart.spec.ts:106:61
+
+    Error: the shopper is told
+
+    [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByText(/removed|no longer|not available|unavailable/i).first
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - the shopper is told with timeout 5000ms[22m
+    [2m  - waiting for getByText(/removed|no longer|not available|unavailable/i).first[22m
+
+
+      105 |     await page.waitForTimeout(1500);
+      106 |     expect.soft(await api.orders, 'no order of the rest').toHaveLength(0);
+    > 107 |     await expect(page.getByText(removedNotice).first, 'the shopper is told').toBeVisible;
+          |                                                                                ^
+      108 |   });
+      109 |
+      110 |   for (const change of ['the price rises', 'another tab adds a book']) {
+        at <run>\test-automation-framework\tests\e2e\cart\checkout-cart.spec.ts:107:80
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-checkout-cart-Car-25c49--before-the-shopper-is-told-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-checkout-cart-Car-25c49--before-the-shopper-is-told-chromium\error-context.md
+
+  23) [chromium] › tests\e2e\cart\checkout-cart.spec.ts:136:5 › Cart / Checkout from the cart › @regression when the price rises after the total was shown, the shopper is not charged an unseen total 
+
+    Error: shown 15.79
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 3[39m
+
+    [32m- Array [][39m
+    [31m+ Array [[39m
+    [31m+   54,[39m
+    [31m+ ][39m
+
+      124 |       await page.waitForTimeout(1000);
+      125 |       const charged = ((await api.orders) as Array<{ totalAmount: number }>).map((order) => order.totalAmount);
+    > 126 |       expect(charged.filter((total) => total !== shown), `shown ${shown}`).toEqual([]);
+          |                                                                            ^
+      127 |       if (charged.length === 0) {
+      128 |         // refused or warned: the order made after that is priced on the current price and cart
+      129 |         await page.reload;
+        at <run>\test-automation-framework\tests\e2e\cart\checkout-cart.spec.ts:126:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-checkout-cart-Car-57229-not-charged-an-unseen-total-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-checkout-cart-Car-57229-not-charged-an-unseen-total-chromium\error-context.md
+
+  24) [chromium] › tests\e2e\cart\checkout-cart.spec.ts:136:5 › Cart / Checkout from the cart › @regression when another tab adds a book after the total was shown, the shopper is not charged an unseen total 
+
+    Error: shown 15.79
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 3[39m
+
+    [32m- Array [][39m
+    [31m+ Array [[39m
+    [31m+   48.19,[39m
+    [31m+ ][39m
+
+      124 |       await page.waitForTimeout(1000);
+      125 |       const charged = ((await api.orders) as Array<{ totalAmount: number }>).map((order) => order.totalAmount);
+    > 126 |       expect(charged.filter((total) => total !== shown), `shown ${shown}`).toEqual([]);
+          |                                                                            ^
+      127 |       if (charged.length === 0) {
+      128 |         // refused or warned: the order made after that is priced on the current price and cart
+      129 |         await page.reload;
+        at <run>\test-automation-framework\tests\e2e\cart\checkout-cart.spec.ts:126:76
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-checkout-cart-Car-98cdc-not-charged-an-unseen-total-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-checkout-cart-Car-98cdc-not-charged-an-unseen-total-chromium\error-context.md
+
+  25) [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after signing out in another tab, an add from a catalog card is not reported as done 
+
+    Error: no success
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m0[39m
+    Received: [31m1[39m
+
+      60 |         // counted while a message would still be on screen: a retrying "count 0" would wait the success out
+      61 |         await page.waitForTimeout(1500);
+    > 62 |         expect.soft(await nav.toast(/added to cart|moved to cart/i).count, 'no success').toBe(0);
+         |                                                                                            ^
+      63 |         const signedOut = (await nav.logoutButton.count) === 0;
+      64 |         const told = (await nav.toast(/session|sign(ed)? ?(in|out)|log(ged)? ?(in|out)|deactivated/i).count) > 0;
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:62:92
+
+    Error: no book in a guest cart
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeUndefined[2m[22m
+
+    Received: [31m1[39m
+
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+      66 |         const browserCart: Record<number, number> = await api.quantities.catch( => ({}));
+    > 67 |         expect.soft(browserCart[book.id], 'no book in a guest cart').toBeUndefined;
+         |                                                                      ^
+      68 |         // the account itself, read by a new session (a deactivated one is re-activated first)
+      69 |         const admin: StoreClient = await store.admin;
+      70 |         await expect(await admin.request.patch(`/api/admin/users/${account.id}`, { data: { active: true } })).toBeOK;
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:67:70
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-session-ended-Car-c8997-ard-is-not-reported-as-done-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-session-ended-Car-c8997-ard-is-not-reported-as-done-chromium\error-context.md
+
+  26) [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after signing out in another tab, an add from the book page with quantity 3 is not reported as done 
+
+    Error: no success
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m0[39m
+    Received: [31m1[39m
+
+      60 |         // counted while a message would still be on screen: a retrying "count 0" would wait the success out
+      61 |         await page.waitForTimeout(1500);
+    > 62 |         expect.soft(await nav.toast(/added to cart|moved to cart/i).count, 'no success').toBe(0);
+         |                                                                                            ^
+      63 |         const signedOut = (await nav.logoutButton.count) === 0;
+      64 |         const told = (await nav.toast(/session|sign(ed)? ?(in|out)|log(ged)? ?(in|out)|deactivated/i).count) > 0;
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:62:92
+
+    Error: no book in a guest cart
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeUndefined[2m[22m
+
+    Received: [31m3[39m
+
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+      66 |         const browserCart: Record<number, number> = await api.quantities.catch( => ({}));
+    > 67 |         expect.soft(browserCart[book.id], 'no book in a guest cart').toBeUndefined;
+         |                                                                      ^
+      68 |         // the account itself, read by a new session (a deactivated one is re-activated first)
+      69 |         const admin: StoreClient = await store.admin;
+      70 |         await expect(await admin.request.patch(`/api/admin/users/${account.id}`, { data: { active: true } })).toBeOK;
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:67:70
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-session-ended-Car-0277e-y-3-is-not-reported-as-done-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-session-ended-Car-0277e-y-3-is-not-reported-as-done-chromium\error-context.md
+
+  27) [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after signing out in another tab, an add from Move to cart on the wishlist is not reported as done 
+
+    Error: no success
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m0[39m
+    Received: [31m1[39m
+
+      60 |         // counted while a message would still be on screen: a retrying "count 0" would wait the success out
+      61 |         await page.waitForTimeout(1500);
+    > 62 |         expect.soft(await nav.toast(/added to cart|moved to cart/i).count, 'no success').toBe(0);
+         |                                                                                            ^
+      63 |         const signedOut = (await nav.logoutButton.count) === 0;
+      64 |         const told = (await nav.toast(/session|sign(ed)? ?(in|out)|log(ged)? ?(in|out)|deactivated/i).count) > 0;
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:62:92
+
+    Error: no book in a guest cart
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeUndefined[2m[22m
+
+    Received: [31m1[39m
+
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+      66 |         const browserCart: Record<number, number> = await api.quantities.catch( => ({}));
+    > 67 |         expect.soft(browserCart[book.id], 'no book in a guest cart').toBeUndefined;
+         |                                                                      ^
+      68 |         // the account itself, read by a new session (a deactivated one is re-activated first)
+      69 |         const admin: StoreClient = await store.admin;
+      70 |         await expect(await admin.request.patch(`/api/admin/users/${account.id}`, { data: { active: true } })).toBeOK;
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:67:70
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-session-ended-Car-f86c6-ist-is-not-reported-as-done-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-session-ended-Car-f86c6-ist-is-not-reported-as-done-chromium\error-context.md
+
+  28) [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after the account being deactivated, an add from a catalog card is not reported as done 
+
+    Error: no success
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m0[39m
+    Received: [31m1[39m
+
+      60 |         // counted while a message would still be on screen: a retrying "count 0" would wait the success out
+      61 |         await page.waitForTimeout(1500);
+    > 62 |         expect.soft(await nav.toast(/added to cart|moved to cart/i).count, 'no success').toBe(0);
+         |                                                                                            ^
+      63 |         const signedOut = (await nav.logoutButton.count) === 0;
+      64 |         const told = (await nav.toast(/session|sign(ed)? ?(in|out)|log(ged)? ?(in|out)|deactivated/i).count) > 0;
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:62:92
+
+    Error: the page shows that the session ended
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      63 |         const signedOut = (await nav.logoutButton.count) === 0;
+      64 |         const told = (await nav.toast(/session|sign(ed)? ?(in|out)|log(ged)? ?(in|out)|deactivated/i).count) > 0;
+    > 65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+         |                                                                                 ^
+      66 |         const browserCart: Record<number, number> = await api.quantities.catch( => ({}));
+      67 |         expect.soft(browserCart[book.id], 'no book in a guest cart').toBeUndefined;
+      68 |         // the account itself, read by a new session (a deactivated one is re-activated first)
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:65:81
+
+    Error: no book in a guest cart
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeUndefined[2m[22m
+
+    Received: [31m1[39m
+
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+      66 |         const browserCart: Record<number, number> = await api.quantities.catch( => ({}));
+    > 67 |         expect.soft(browserCart[book.id], 'no book in a guest cart').toBeUndefined;
+         |                                                                      ^
+      68 |         // the account itself, read by a new session (a deactivated one is re-activated first)
+      69 |         const admin: StoreClient = await store.admin;
+      70 |         await expect(await admin.request.patch(`/api/admin/users/${account.id}`, { data: { active: true } })).toBeOK;
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:67:70
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-session-ended-Car-2eac1-ard-is-not-reported-as-done-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-session-ended-Car-2eac1-ard-is-not-reported-as-done-chromium\error-context.md
+
+  29) [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after the account being deactivated, an add from the book page with quantity 3 is not reported as done 
+
+    Error: no success
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m0[39m
+    Received: [31m1[39m
+
+      60 |         // counted while a message would still be on screen: a retrying "count 0" would wait the success out
+      61 |         await page.waitForTimeout(1500);
+    > 62 |         expect.soft(await nav.toast(/added to cart|moved to cart/i).count, 'no success').toBe(0);
+         |                                                                                            ^
+      63 |         const signedOut = (await nav.logoutButton.count) === 0;
+      64 |         const told = (await nav.toast(/session|sign(ed)? ?(in|out)|log(ged)? ?(in|out)|deactivated/i).count) > 0;
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:62:92
+
+    Error: the page shows that the session ended
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      63 |         const signedOut = (await nav.logoutButton.count) === 0;
+      64 |         const told = (await nav.toast(/session|sign(ed)? ?(in|out)|log(ged)? ?(in|out)|deactivated/i).count) > 0;
+    > 65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+         |                                                                                 ^
+      66 |         const browserCart: Record<number, number> = await api.quantities.catch( => ({}));
+      67 |         expect.soft(browserCart[book.id], 'no book in a guest cart').toBeUndefined;
+      68 |         // the account itself, read by a new session (a deactivated one is re-activated first)
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:65:81
+
+    Error: no book in a guest cart
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeUndefined[2m[22m
+
+    Received: [31m3[39m
+
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+      66 |         const browserCart: Record<number, number> = await api.quantities.catch( => ({}));
+    > 67 |         expect.soft(browserCart[book.id], 'no book in a guest cart').toBeUndefined;
+         |                                                                      ^
+      68 |         // the account itself, read by a new session (a deactivated one is re-activated first)
+      69 |         const admin: StoreClient = await store.admin;
+      70 |         await expect(await admin.request.patch(`/api/admin/users/${account.id}`, { data: { active: true } })).toBeOK;
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:67:70
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-session-ended-Car-01e7f-y-3-is-not-reported-as-done-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-session-ended-Car-01e7f-y-3-is-not-reported-as-done-chromium\error-context.md
+
+  30) [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after the account being deactivated, an add from Move to cart on the wishlist is not reported as done 
+
+    Error: no success
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m0[39m
+    Received: [31m1[39m
+
+      60 |         // counted while a message would still be on screen: a retrying "count 0" would wait the success out
+      61 |         await page.waitForTimeout(1500);
+    > 62 |         expect.soft(await nav.toast(/added to cart|moved to cart/i).count, 'no success').toBe(0);
+         |                                                                                            ^
+      63 |         const signedOut = (await nav.logoutButton.count) === 0;
+      64 |         const told = (await nav.toast(/session|sign(ed)? ?(in|out)|log(ged)? ?(in|out)|deactivated/i).count) > 0;
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:62:92
+
+    Error: the page shows that the session ended
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      63 |         const signedOut = (await nav.logoutButton.count) === 0;
+      64 |         const told = (await nav.toast(/session|sign(ed)? ?(in|out)|log(ged)? ?(in|out)|deactivated/i).count) > 0;
+    > 65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+         |                                                                                 ^
+      66 |         const browserCart: Record<number, number> = await api.quantities.catch( => ({}));
+      67 |         expect.soft(browserCart[book.id], 'no book in a guest cart').toBeUndefined;
+      68 |         // the account itself, read by a new session (a deactivated one is re-activated first)
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:65:81
+
+    Error: no book in a guest cart
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeUndefined[2m[22m
+
+    Received: [31m1[39m
+
+      65 |         expect.soft(signedOut || told, 'the page shows that the session ended').toBe(true);
+      66 |         const browserCart: Record<number, number> = await api.quantities.catch( => ({}));
+    > 67 |         expect.soft(browserCart[book.id], 'no book in a guest cart').toBeUndefined;
+         |                                                                      ^
+      68 |         // the account itself, read by a new session (a deactivated one is re-activated first)
+      69 |         const admin: StoreClient = await store.admin;
+      70 |         await expect(await admin.request.patch(`/api/admin/users/${account.id}`, { data: { active: true } })).toBeOK;
+        at <run>\test-automation-framework\tests\e2e\cart\session-ended.spec.ts:67:70
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-session-ended-Car-fb24d-ist-is-not-reported-as-done-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-session-ended-Car-fb24d-ist-is-not-reported-as-done-chromium\error-context.md
+
+  31) [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:13:5 › Cart / Sign-in › @regression when the cart merge answers 500 the shopper is told or keeps the items 
+
+    Error: told=false kept=false
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      26 |       const told = (await new NavigationBar(page).toast(CART_NOTICE).count) > 0;
+      27 |       const kept = (await api.quantities)[book.id] === 2;
+    > 28 |       expect(told || kept, `told=${told} kept=${kept}`).toBe(true);
+         |                                                         ^
+      29 |     });
+      30 |   }
+      31 |
+        at <run>\test-automation-framework\tests\e2e\cart\sign-in-cart.spec.ts:28:57
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-sign-in-cart-Cart-84456--is-told-or-keeps-the-items-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-sign-in-cart-Cart-84456--is-told-or-keeps-the-items-chromium\error-context.md
+
+  32) [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:13:5 › Cart / Sign-in › @regression when the cart merge has no connection the shopper is told or keeps the items 
+
+    Error: told=false kept=false
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      26 |       const told = (await new NavigationBar(page).toast(CART_NOTICE).count) > 0;
+      27 |       const kept = (await api.quantities)[book.id] === 2;
+    > 28 |       expect(told || kept, `told=${told} kept=${kept}`).toBe(true);
+         |                                                         ^
+      29 |     });
+      30 |   }
+      31 |
+        at <run>\test-automation-framework\tests\e2e\cart\sign-in-cart.spec.ts:28:57
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-sign-in-cart-Cart-d014d--is-told-or-keeps-the-items-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-sign-in-cart-Cart-d014d--is-told-or-keeps-the-items-chromium\error-context.md
+
+  33) [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:39:5 › Cart / Sign-in › @regression a guest sent to sign in by Proceed to Checkout on the cart page comes back to checkout with the items 
+
+    Error: [2mexpect([22m[31mpage[39m[2m).[22mtoHaveURL[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Expected pattern: [32m/\/checkout$/[39m
+    Received string:  [31m"http://localhost:3001/login?callbackUrl=%2Fcheckout"[39m
+    Timeout: 5000ms
+
+    Call log:
+    [2m  - Expect "toHaveURL" with timeout 5000ms[22m
+    [2m    9 × unexpected value "http://localhost:3001/login?callbackUrl=%2Fcheckout"[22m
+
+
+      45 |       await expect(page).toHaveURL(/\/login\?callbackUrl/);
+      46 |       await signInThroughPage(page, account.email, account.password);
+    > 47 |       await expect(page).toHaveURL(/\/checkout$/);
+         |                          ^
+      48 |       await expect(new CheckoutPage(page).summarySubtotal).toHaveText('$30.00');
+      49 |     });
+      50 |   }
+        at <run>\test-automation-framework\tests\e2e\cart\sign-in-cart.spec.ts:47:26
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-sign-in-cart-Cart-2d09f--to-checkout-with-the-items-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-sign-in-cart-Cart-2d09f--to-checkout-with-the-items-chromium\error-context.md
+
+  34) [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:64:5 › Cart / Sign-in › @regression a book sold out before sign-in is dropped and the shopper is told: an empty account cart 
+
+    Error: the shopper is told the cart changed
+
+    [2mexpect([22m[31mlocator[39m[2m).not.[22mtoHaveCount[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  locator('[data-sonner-toast]').filter({ hasText: /cart|stock|item|removed|reduced|quantity/i })
+    Expected: not [32m0[39m
+    Received: [31m0[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - the shopper is told the cart changed with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast]').filter({ hasText: /cart|stock|item|removed|reduced|quantity/i })[22m
+    [2m    9 × locator resolved to 0 elements[22m
+    [2m      - unexpected value "0"[22m
+
+
+      64 |       await store.changeBook(soldOut.id, { stockQuantity: 0 });
+      65 |       await signInThroughPage(page, account.email, account.password);
+    > 66 |       await expect.soft(new NavigationBar(page).toast(CART_NOTICE), 'the shopper is told the cart changed').not.toHaveCount(0);
+         |                                                                                                                 ^
+      67 |       await page.waitForLoadState('networkidle');
+      68 |       expect.soft((await api.quantities)[other.id], 'the other book arrives').toBe(1);
+      69 |       expect((await api.quantities)[soldOut.id], 'the sold-out book is not in the cart').toBeUndefined;
+        at <run>\test-automation-framework\tests\e2e\cart\sign-in-cart.spec.ts:66:113
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-sign-in-cart-Cart-e67da--told-an-empty-account-cart-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-sign-in-cart-Cart-e67da--told-an-empty-account-cart-chromium\error-context.md
+
+  35) [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:64:5 › Cart / Sign-in › @regression a book sold out before sign-in is dropped and the shopper is told: an account cart holding the sold-out book 
+
+    Error: the shopper is told the cart changed
+
+    [2mexpect([22m[31mlocator[39m[2m).not.[22mtoHaveCount[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  locator('[data-sonner-toast]').filter({ hasText: /cart|stock|item|removed|reduced|quantity/i })
+    Expected: not [32m0[39m
+    Received: [31m0[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - the shopper is told the cart changed with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast]').filter({ hasText: /cart|stock|item|removed|reduced|quantity/i })[22m
+    [2m    9 × locator resolved to 0 elements[22m
+    [2m      - unexpected value "0"[22m
+
+
+      64 |       await store.changeBook(soldOut.id, { stockQuantity: 0 });
+      65 |       await signInThroughPage(page, account.email, account.password);
+    > 66 |       await expect.soft(new NavigationBar(page).toast(CART_NOTICE), 'the shopper is told the cart changed').not.toHaveCount(0);
+         |                                                                                                                 ^
+      67 |       await page.waitForLoadState('networkidle');
+      68 |       expect.soft((await api.quantities)[other.id], 'the other book arrives').toBe(1);
+      69 |       expect((await api.quantities)[soldOut.id], 'the sold-out book is not in the cart').toBeUndefined;
+        at <run>\test-automation-framework\tests\e2e\cart\sign-in-cart.spec.ts:66:113
+
+    Error: the sold-out book is not in the cart
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBeUndefined[2m[22m
+
+    Received: [31m1[39m
+
+      67 |       await page.waitForLoadState('networkidle');
+      68 |       expect.soft((await api.quantities)[other.id], 'the other book arrives').toBe(1);
+    > 69 |       expect((await api.quantities)[soldOut.id], 'the sold-out book is not in the cart').toBeUndefined;
+         |                                                                                            ^
+      70 |     });
+      71 |   }
+      72 |
+        at <run>\test-automation-framework\tests\e2e\cart\sign-in-cart.spec.ts:69:92
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-sign-in-cart-Cart-2eeeb-t-holding-the-sold-out-book-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-sign-in-cart-Cart-2eeeb-t-holding-the-sold-out-book-chromium\error-context.md
+
+  36) [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:91:3 › Cart / Sign-in › @regression a quantity cut to the stock at sign-in is told to the shopper 
+
+    Error: the shopper is told the cart changed
+
+    [2mexpect([22m[31mlocator[39m[2m).not.[22mtoHaveCount[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  locator('[data-sonner-toast]').filter({ hasText: /cart|stock|item|removed|reduced|quantity/i })
+    Expected: not [32m0[39m
+    Received: [31m0[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - the shopper is told the cart changed with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast]').filter({ hasText: /cart|stock|item|removed|reduced|quantity/i })[22m
+    [2m    9 × locator resolved to 0 elements[22m
+    [2m      - unexpected value "0"[22m
+
+
+      78 |     await store.changeBook(book.id, { stockQuantity: 2 });
+      79 |     await signInThroughPage(page, account.email, account.password);
+    > 80 |     await expect.soft(new NavigationBar(page).toast(CART_NOTICE), 'the shopper is told the cart changed').not.toHaveCount(0);
+         |                                                                                                               ^
+      81 |     await expect.poll(async  => (await api.quantities)[book.id]).toBe(2);
+      82 |   });
+      83 | });
+        at <run>\test-automation-framework\tests\e2e\cart\sign-in-cart.spec.ts:80:111
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-sign-in-cart-Cart-addf3-n-in-is-told-to-the-shopper-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-sign-in-cart-Cart-addf3-n-in-is-told-to-the-shopper-chromium\error-context.md
+
+  37) [chromium] › tests\e2e\cart\wishlist-move.spec.ts:57:3 › Cart / Move to cart from the wishlist › @regression a move with no connection is told and changes nothing 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('[data-sonner-toast]').filter({ hasText: /failed|error|connection/i })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "soft toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-sonner-toast]').filter({ hasText: /failed|error|connection/i })[22m
+
+
+      54 |     );
+      55 |     await wishlist.clickMoveToCart(book.id);
+    > 56 |     await expect.soft(new NavigationBar(page).toast(/failed|error|connection/i)).toBeVisible;
+         |                                                                                  ^
+      57 |     await expect(wishlist.entry(book.id)).toBeVisible;
+      58 |     expect(await api.cart).toEqual([]);
+      59 |     expect(await api.wishlistIds).toContain(book.id);
+        at <run>\test-automation-framework\tests\e2e\cart\wishlist-move.spec.ts:56:82
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-wishlist-move-Car-f81d7-is-told-and-changes-nothing-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-wishlist-move-Car-f81d7-is-told-and-changes-nothing-chromium\error-context.md
+
+  38) [chromium] › tests\e2e\cart\wishlist-move.spec.ts:75:3 › Cart / Move to cart from the wishlist › @regression a failed removal after the add does not show the book as gone 
+
+    Error: told=false shown=false saved=true
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      75 |     const saved = (await api.wishlistIds).includes(book.id);
+      76 |     const shown = (await wishlist.entry(book.id).count) > 0;
+    > 77 |     expect(told || shown === saved, `told=${told} shown=${shown} saved=${saved}`).toBe(true);
+         |                                                                                   ^
+      78 |   });
+      79 |
+      80 |   test('@regression a double click with a human pause on Move to cart shows no error and loses no press', async ({ store, shopper }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\wishlist-move.spec.ts:77:83
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-wishlist-move-Car-9db0a-s-not-show-the-book-as-gone-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-wishlist-move-Car-9db0a-s-not-show-the-book-as-gone-chromium\error-context.md
+
+  38 failed
+    [chromium] › tests\api\cart\cart-add.spec.ts:75:3 › API / Cart add › @api @regression a bookId inside the documented range but unknown is refused, not a server error 
+    [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: guest, new line 
+    [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: guest, existing line 
+    [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: user, new line 
+    [chromium] › tests\api\cart\cart-add.spec.ts:106:7 › API / Cart add › @api @regression parallel adds are all counted: user, existing line 
+    [chromium] › tests\api\cart\cart-add.spec.ts:129:3 › API / Cart add › @api @regression parallel adds never pass the stock and each accepted one is counted 
+    [chromium] › tests\api\cart\cart-add.spec.ts:255:3 › API / Cart add › @api @regression a line holds no more than 999 copies over several adds 
+    [chromium] › tests\api\cart\cart-add.spec.ts:304:3 › API / Cart add › @api @regression two parallel orders of one cart make one order 
+    [chromium] › tests\api\cart\cart-merge.spec.ts:63:3 › API / Cart merge at sign-in › @api @regression two merges at once keep every guest item once 
+    [chromium] › tests\e2e\cart\book-page-add.spec.ts:87:5 › Cart / Add from the book page › @regression a quantity keyed one key at a time is the one added: Backspace then 3 
+    [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying 0 adds nothing the shopper did not enter and is refused in words 
+    [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying -2 adds nothing the shopper did not enter and is refused in words 
+    [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying 2.5 adds nothing the shopper did not enter and is refused in words 
+    [chromium] › tests\e2e\cart\book-page-add.spec.ts:108:5 › Cart / Add from the book page › @regression keying an emptied field adds nothing the shopper did not enter and is refused in words 
+    [chromium] › tests\e2e\cart\cart-page.spec.ts:40:5 › Cart / Cart page and header › @regression a cart that answers 500 is not shown as an empty cart 
+    [chromium] › tests\e2e\cart\cart-page.spec.ts:40:5 › Cart / Cart page and header › @regression a cart that has no connection is not shown as an empty cart 
+    [chromium] › tests\e2e\cart\cart-page.spec.ts:63:3 › Cart / Cart page and header › @regression typing 12 over a quantity of 3 saves 12 and keeps the focus 
+    [chromium] › tests\e2e\cart\cart-page.spec.ts:88:3 › Cart / Cart page and header › @regression a double click with a human pause on Remove removes only that line 
+    [chromium] › tests\e2e\cart\checkout-cart.spec.ts:71:5 › Cart / Checkout from the cart › @regression stock lowered to 1 under a cart of 2: no order, checkout names the book and what is left 
+    [chromium] › tests\e2e\cart\checkout-cart.spec.ts:71:5 › Cart / Checkout from the cart › @regression stock lowered to 0 under a cart of 2: no order, checkout names the book and what is left 
+    [chromium] › tests\e2e\cart\checkout-cart.spec.ts:96:3 › Cart / Checkout from the cart › @regression a book the admin deleted is told as removed on the cart page 
+    [chromium] › tests\e2e\cart\checkout-cart.spec.ts:114:3 › Cart / Checkout from the cart › @regression a book deleted while checkout is open: the rest is not ordered before the shopper is told 
+    [chromium] › tests\e2e\cart\checkout-cart.spec.ts:136:5 › Cart / Checkout from the cart › @regression when the price rises after the total was shown, the shopper is not charged an unseen total 
+    [chromium] › tests\e2e\cart\checkout-cart.spec.ts:136:5 › Cart / Checkout from the cart › @regression when another tab adds a book after the total was shown, the shopper is not charged an unseen total 
+    [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after signing out in another tab, an add from a catalog card is not reported as done 
+    [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after signing out in another tab, an add from the book page with quantity 3 is not reported as done 
+    [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after signing out in another tab, an add from Move to cart on the wishlist is not reported as done 
+    [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after the account being deactivated, an add from a catalog card is not reported as done 
+    [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after the account being deactivated, an add from the book page with quantity 3 is not reported as done 
+    [chromium] › tests\e2e\cart\session-ended.spec.ts:23:7 › Cart / Add after the session ended › @regression after the account being deactivated, an add from Move to cart on the wishlist is not reported as done 
+    [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:13:5 › Cart / Sign-in › @regression when the cart merge answers 500 the shopper is told or keeps the items 
+    [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:13:5 › Cart / Sign-in › @regression when the cart merge has no connection the shopper is told or keeps the items 
+    [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:39:5 › Cart / Sign-in › @regression a guest sent to sign in by Proceed to Checkout on the cart page comes back to checkout with the items 
+    [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:64:5 › Cart / Sign-in › @regression a book sold out before sign-in is dropped and the shopper is told: an empty account cart 
+    [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:64:5 › Cart / Sign-in › @regression a book sold out before sign-in is dropped and the shopper is told: an account cart holding the sold-out book 
+    [chromium] › tests\e2e\cart\sign-in-cart.spec.ts:91:3 › Cart / Sign-in › @regression a quantity cut to the stock at sign-in is told to the shopper 
+    [chromium] › tests\e2e\cart\wishlist-move.spec.ts:57:3 › Cart / Move to cart from the wishlist › @regression a move with no connection is told and changes nothing 
+    [chromium] › tests\e2e\cart\wishlist-move.spec.ts:75:3 › Cart / Move to cart from the wishlist › @regression a failed removal after the add does not show the book as gone 
+  63 passed (1.8m)

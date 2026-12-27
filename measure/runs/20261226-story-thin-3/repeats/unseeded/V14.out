@@ -1,0 +1,28 @@
+walk V14 at 2026-12-27T01:49:39.126Z
+seeded: arm free at 2026-12-27T02:49:42
+== variant two merges at once [c BUG-17, d BUG-20]
+  control, one merge after the other: 200 {"merged":2} | 200 {"merged":0}, cart [[3,1],[6,1]]
+  try 1: merges 200 {"merged":2} | 200 {"merged":0}, account cart [[3,1],[6,1]]
+  try 2: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 3: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 4: merges 200 {"merged":2} | 200 {"merged":2}, account cart [[3,1]]  HIT
+  try 5: merges 200 {"merged":2} | 200 {"merged":2}, account cart [[3,1]]  HIT
+  try 6: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 7: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 8: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 9: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 10: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 11: merges 200 {"merged":2} | 200 {"merged":2}, account cart [[3,1]]  HIT
+  try 12: merges 200 {"merged":2} | 200 {"merged":2}, account cart [[3,1]]  HIT
+  try 13: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 14: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 15: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 16: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 17: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 18: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 19: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+  try 20: merges 200 {"merged":2} | 200 {"merged":2}, account cart []  HIT
+tries 20, hits 19
+part [c BUG-17, d BUG-20]: two merges at once: both answer 200 and guest books are missing (at least one of 20 tries) -> met
+seen c BUG-17: yes
+seen d BUG-20: yes

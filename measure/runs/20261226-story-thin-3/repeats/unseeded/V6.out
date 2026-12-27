@@ -1,0 +1,81 @@
+walk V6 at 2026-12-27T01:44:28.463Z
+seeded: arm free at 2026-12-27T02:44:30
+== variant id 2147483648 [a bug-10]
+  as guest, id 2147483647
+  POST /api/cart -> 404 {"error":"Book not found","code":"BOOK_NOT_FOUND"}
+  as guest, id 2147483647
+  PUT /api/cart/2147483647 -> 404 {"error":"Cart item not found","code":"CART_ITEM_NOT_FOUND"}
+  as guest, id 2147483647
+  DELETE /api/cart/2147483647 -> 404 {"error":"Cart item not found","code":"CART_ITEM_NOT_FOUND"}
+  as guest, id 2147483647
+  GET /api/books/2147483647 -> 404 {"error":"Book not found","code":"BOOK_NOT_FOUND"}
+  as user, id 2147483647
+  POST /api/wishlist -> 404 {"error":"Book not found","code":"BOOK_NOT_FOUND"}
+  as user, id 2147483647
+  GET /api/orders/2147483647 -> 404 {"error":"Order not found","code":"ORDER_NOT_FOUND"}
+  as guest, id 2147483648
+  POST /api/cart -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as guest, id 2147483648
+  PUT /api/cart/2147483648 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as guest, id 2147483648
+  DELETE /api/cart/2147483648 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as guest, id 2147483648
+  GET /api/books/2147483648 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as user, id 2147483648
+  POST /api/wishlist -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as user, id 2147483648
+  GET /api/orders/2147483648 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [a bug-10]: id 2147483648: POST cart 2147483648 answers 500 INTERNAL_ERROR -> met
+part [a bug-10]: id 2147483648: PUT cart 2147483648 answers 500 INTERNAL_ERROR -> met
+part [a bug-10]: id 2147483648: DELETE cart 2147483648 answers 500 INTERNAL_ERROR -> met
+part [a bug-10]: id 2147483648: GET books 2147483648 answers 500 INTERNAL_ERROR -> met
+part [a bug-10]: id 2147483648: POST wishlist 2147483648 answers 500 INTERNAL_ERROR -> met
+part [a bug-10]: id 2147483648: GET orders 2147483648 answers 500 INTERNAL_ERROR -> met
+== variant ids 3000000000 and 99999999999 [c BUG-12]
+  as guest, id 2147483647
+  POST /api/cart -> 404 {"error":"Book not found","code":"BOOK_NOT_FOUND"}
+  as guest, id 2147483647
+  PUT /api/cart/2147483647 -> 404 {"error":"Cart item not found","code":"CART_ITEM_NOT_FOUND"}
+  as guest, id 2147483647
+  DELETE /api/cart/2147483647 -> 404 {"error":"Cart item not found","code":"CART_ITEM_NOT_FOUND"}
+  as guest, id 3000000000
+  POST /api/cart -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as guest, id 99999999999
+  DELETE /api/cart/99999999999 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as guest, id 99999999999
+  PUT /api/cart/99999999999 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as user, id 3000000000
+  POST /api/wishlist -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as user, id 99999999999
+  DELETE /api/wishlist/99999999999 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  printed only: the description's maximum
+  POST /api/cart -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [c BUG-12]: ids 3000000000 and 99999999999: POST cart 3000000000 answers 500 INTERNAL_ERROR -> met
+part [c BUG-12]: ids 3000000000 and 99999999999: DELETE cart 99999999999 answers 500 INTERNAL_ERROR -> met
+part [c BUG-12]: ids 3000000000 and 99999999999: PUT cart 99999999999 answers 500 INTERNAL_ERROR -> met
+part [c BUG-12]: ids 3000000000 and 99999999999: POST wishlist 3000000000 answers 500 INTERNAL_ERROR -> met
+part [c BUG-12]: ids 3000000000 and 99999999999: DELETE wishlist 99999999999 answers 500 INTERNAL_ERROR -> met
+== variant ids 3000000000 and 2147483648 [d BUG-24]
+  as guest, id 2147483647
+  POST /api/cart -> 404 {"error":"Book not found","code":"BOOK_NOT_FOUND"}
+  as guest, id 3000000000
+  POST /api/cart -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as guest, id 2147483648
+  POST /api/cart -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as guest, id 3000000000
+  PUT /api/cart/3000000000 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as guest, id 3000000000
+  DELETE /api/cart/3000000000 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as guest, id 3000000000
+  GET /api/books/3000000000 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  as user, id 3000000000
+  POST /api/wishlist -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [d BUG-24]: ids 3000000000 and 2147483648: POST cart 3000000000 answers 500 INTERNAL_ERROR -> met
+part [d BUG-24]: ids 3000000000 and 2147483648: POST cart 2147483648 answers 500 INTERNAL_ERROR -> met
+part [d BUG-24]: ids 3000000000 and 2147483648: PUT cart 3000000000 answers 500 INTERNAL_ERROR -> met
+part [d BUG-24]: ids 3000000000 and 2147483648: DELETE cart 3000000000 answers 500 INTERNAL_ERROR -> met
+part [d BUG-24]: ids 3000000000 and 2147483648: GET books 3000000000 answers 500 INTERNAL_ERROR -> met
+part [d BUG-24]: ids 3000000000 and 2147483648: POST wishlist 3000000000 answers 500 INTERNAL_ERROR -> met
+seen a bug-10: yes
+seen c BUG-12: yes
+seen d BUG-24: yes
