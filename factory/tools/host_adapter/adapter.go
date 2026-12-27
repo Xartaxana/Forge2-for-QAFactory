@@ -23,7 +23,7 @@ import (
 )
 
 // Usage is the command's form, read by cmd's table and every shape refusal.
-const Usage = "host_adapter list | register --print [--profile <id>] [--name <name>]"
+const Usage = "host_adapter list | register --print [--profile <id>] [--name <name>] [--command <name>]"
 
 // CheckArgs refuses a mistyped argument list with no store, stdin or file. It
 // is the one parser of the shape: Run calls it first (t-10294PGG I2).
@@ -63,24 +63,24 @@ var gone = map[string]removed{
 }
 
 // registerOpts is what `register --print` was asked for.
-type registerOpts struct{ profile, name string }
+type registerOpts struct{ profile, name, command string }
 
 // registerArgs is the one parser of `register`'s flags, for CheckArgs and register: each flag at most once, a name
-// matching validID, an absent name = the command_name of the index (entry command spec N2).
+// matching validID, an absent name = the chosen command's own (entry command spec N2).
 func registerArgs(args []string) (o registerOpts, err error) {
 	if len(args) == 0 || args[0] != "--print" {
 		return o, usage("expected --print")
 	}
-	got, rest := local.Options(args[1:], map[string]bool{"profile": true, "name": true}, false)
+	got, rest := local.Options(args[1:], map[string]bool{"profile": true, "name": true, "command": true}, false)
 	for _, id := range got {
 		if !validID.MatchString(id) {
 			rest = args
 		}
 	}
 	if rest != nil {
-		return o, usage("expected [--profile <id>] [--name <name>], each once, an id of lowercase letters, digits and -")
+		return o, usage("expected [--profile <id>] [--name <name>] [--command <name>], each once, an id of lowercase letters, digits and -")
 	}
-	return registerOpts{got["profile"], got["name"]}, nil
+	return registerOpts{got["profile"], got["name"], got["command"]}, nil
 }
 
 // notShipped is a profile id with no shipped file; it still reads as os.ErrNotExist.
@@ -348,19 +348,20 @@ func register(s local.Store, args []string, out io.Writer) error {
 	if err != nil {
 		return local.PackageDefect(err.Error())
 	}
-	if index.Common.EntryLine == "" {
-		return local.PackageDefect("data/craft-pages.yaml: no entry line")
+	command, err := chosenCommand(index.Common, o)
+	if err != nil {
+		return err
 	}
 	// (b1) of t-10294PGG: Verify already refuses a package outside the project (state.go), same act.
 	rel, in, err := paths.Rel(s.Project, s.Package)
 	if err != nil || !in {
 		return errors.New("the package is outside the project; run the installed factory copy")
 	}
-	text, err := commandBlock(s, index.Common, p, o.name, rel)
+	text, err := commandBlock(s, index.Common.CommandDefault, p, command, rel)
 	if err != nil {
 		return err
 	}
-	entry := strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(index.Common.EntryLine, "<package>", rel), "<call>", text.call), "<command place>", text.place)
+	entry := strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(command.Entry, "<package>", rel), "<call>", text.call), "<command place>", text.place)
 	if err = s.Check(entry); err != nil {
 		return err
 	}
@@ -376,22 +377,34 @@ func register(s local.Store, args []string, out io.Writer) error {
 	return output(out, line)
 }
 
+// chosenCommand is the command --command names, the first one without it, under the name --name gives.
+func chosenCommand(c pagescheck.Common, o registerOpts) (pagescheck.Command, error) {
+	command, found := c.Command(o.command)
+	if !found {
+		return command, fmt.Errorf("no command %s in this package; it has: %s", o.command, strings.Join(c.CommandNames(), ", "))
+	}
+	if command.Entry == "" {
+		return command, local.PackageDefect("data/craft-pages.yaml: no entry line")
+	}
+	if o.name != "" {
+		command.Name = o.name
+	}
+	return command, nil
+}
+
 type commandPrint struct{ place, call, block string }
 
 // commandBlock fills the host's command form (or the index's default) and the command text: head lines, place and
 // call one slot at a time, no form name known here; the text's slots are the project's
 // own paths through paths.Rel and paths.WorkRel, the one resolver (entry command spec N2, R1).
-func commandBlock(s local.Store, c pagescheck.Common, p profile, name, pkgRel string) (commandPrint, error) {
+func commandBlock(s local.Store, fallback pagescheck.CommandForm, p profile, command pagescheck.Command, pkgRel string) (commandPrint, error) {
 	// A refusal of the form names the file the form came from, so the owner edits that file (re-review A2 finding 1:
 	// a host's head was refused as craft-pages.yaml's command_default).
-	form, carrier := c.CommandDefault, "data/craft-pages.yaml: command_default "
+	form, carrier := fallback, "data/craft-pages.yaml: command_default "
 	if p.Command != nil {
 		form, carrier = *p.Command, hostFile(p.ID)+": command "
 	}
-	if name == "" {
-		name = c.CommandName
-	}
-	if !validID.MatchString(name) || len(c.CommandText) == 0 {
+	if !validID.MatchString(command.Name) || len(command.Text) == 0 {
 		return commandPrint{}, local.PackageDefect("data/craft-pages.yaml: no command name or text")
 	}
 	if why := commandFormProblem(form, p.EntryPlace); why != "" {
@@ -412,8 +425,8 @@ func commandBlock(s local.Store, c pagescheck.Common, p profile, name, pkgRel st
 	factory := path.Join(pkgRel, "bin", runtime.GOOS+"-"+runtime.GOARCH, "factory"+suffix)
 	fill := func(v string) string {
 		v = strings.ReplaceAll(v, workSlot, work)
-		v = strings.ReplaceAll(v, nameSlot, name)
-		return strings.ReplaceAll(v, aboutSlot, c.CommandAbout)
+		v = strings.ReplaceAll(v, nameSlot, command.Name)
+		return strings.ReplaceAll(v, aboutSlot, command.About)
 	}
 	var block strings.Builder
 	for _, line := range form.Head {
@@ -424,13 +437,18 @@ func commandBlock(s local.Store, c pagescheck.Common, p profile, name, pkgRel st
 		}
 		block.WriteString(line + "\n")
 	}
-	for _, line := range c.CommandText {
+	for _, line := range command.Text {
+		line = strings.ReplaceAll(line, workSlot, work)
 		line = strings.ReplaceAll(line, "<factory>", factory)
 		line = strings.ReplaceAll(line, "<request file>", request)
 		block.WriteString(strings.ReplaceAll(line, "<reply file>", paths.ReplyFile) + "\n")
 	}
 	block.WriteString("(light-factory command)\n")
-	return commandPrint{place: fill(form.Place), call: fill(form.Call), block: block.String()}, nil
+	call := fill(form.Call)
+	if !command.Request {
+		call = strings.TrimRight(strings.ReplaceAll(call, requestSlot, ""), ": ")
+	}
+	return commandPrint{place: fill(form.Place), call: call, block: block.String()}, nil
 }
 
 // Run handles the profile commands without launching project code.
