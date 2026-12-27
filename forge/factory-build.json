@@ -8,7 +8,7 @@
     {"goos": "darwin", "goarch": "amd64"},
     {"goos": "linux", "goarch": "arm64"}
   ],
-  "package": ["START.md", "craft", "data", ".gitattributes"],
+  "package": ["START.md", "README.md", "docs", "craft", "data", ".gitattributes"],
   "out": "factory/bin",
   "flags": {"CGO_ENABLED": "0", "build": ["-trimpath", "-buildvcs=false"], "ldflags": "-s -w -buildid="}
 }
