@@ -224,3 +224,24 @@ On GitHub Actions (run 52029988972, head cab9d893, the first with the whole mode
 its start and end stamps (00:14:59Z to 00:15:49Z), the 14 runs took 42 s of it, the longest `journal-main` 10.5 s; the
 four main runs gave the same state counts as here. Carrier: `build/actions-tlc-52029988972.txt` (the job's verdict lines)
 and `gh api repos/Xartaxana/Forge2-for-QAFactory/actions/runs/52029988972/jobs`. The plan's ceiling for the job is 120 s.
+
+## The ties: the replayer, ten traces, the joint file
+
+The Lead's own run on the builder's clean tree at 0ee620fb, before the code review (`build/mech-B.txt`):
+
+| what | result |
+|---|---|
+| `forge/tests/test_writers_model.py` | 26 passed in 5.5 s |
+| the ten traces on the fixed tools | ten `ok`, 0.4 to 2.3 s each |
+| `replay.py --joint` | exit 0 |
+| `nowait`, `nosession`, `nomark` on the tools before the fixes (9721dfb3) | three `RED`, at steps 3, 4 and 7: the three defects the model's review found, now fixed |
+| the same three on the fixed tools | three `ok` |
+| `ids-nolock` and `adds-notes` with the lock taken out | two `RED`: step 2 (two equal ids) and step 1 (a traceback of the unlocked save) |
+| nonblank lines | `replay.py` 801, the test file 105, `joint.json` 60 |
+
+Review t-11141NVY (blocker, cause: the spec), as it states its numbers: 540 replays of the untouched code left nothing in
+the temporary folder; `test_a_missing_protection_shows[hold-nolock]` failed in 4 of 60 replays idle and 4 of 60 under four
+CPU burners, on correct code (the replay is red as it must be, the test asked for one of its two texts); a note whose text
+stands inside another's could be lost with `kept` green; nine checks were held by no test. The test file's time: 5.6 s
+idle, 8.0 to 8.4 s under four burners on 4 cores, 9.6 to 10.9 s under eight. Every finding has its fix in that review's
+fix block; the fix round's numbers follow below once it is accepted.

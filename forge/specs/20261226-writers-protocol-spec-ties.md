@@ -594,3 +594,27 @@ three tools lock through `journal.take_lock`; a clash exits 1, a refused `set` 2
 
 Not measured (no shell), estimates: the size of `replay.py` (`grep -c .`); the test file's time (`--durations=0`); landing
 in one second on the CI runner (the run's verdicts). No trace was replayed: outcomes come from `out.txt` and the code.
+
+## 12. Amended after the code review t-11141NVY (blocker, cause: this spec)
+
+The review's fix block is the text of these rules; where a section above says otherwise, this section holds.
+
+- **A step that would be green whatever the tools did is refused at load** (3.3, F3): `distinct` with fewer than two
+  texts, `record` with empty `holds`, `entries` with an empty `match`, `together` with `ok_min` below 1, a `merge` with
+  `exit` 1 and no `says` (a crash of the driver must not pass for a refusal).
+- **`kept` and the texts** (4.5, F2): `kept` finds a write by its text, so a trace with a `kept` step is refused at load
+  when the text of a take, release, note or take-over is empty or stands inside another write's text.
+- **Red at run time** (4.5, F3): a `merge` of a commit the root holds already; a `kept` over roots where no call wrote.
+- **A protection taken out** (5, 6 row T2, F1): with the lock off two unlocked saves can meet on the one temporary file
+  in ANY held write, not in `adds-notes` alone; the replay is red either way, as `step N (...)` or as `step N.M (...): a
+  traceback`. T2 accepts both forms of its step.
+- **Checks the tests hold** (6 row T4, F4): seven more small traces in the red table (a record that differs, a missing
+  entry, a forbidden word, an absent word, one base where two are asked, a note never merged, no line to read), one
+  line for `landed`, and the run's own `TMPDIR`. Two checks stay with no test, named in the review: the traceback check
+  and "a refused merge changed the list".
+- **The joint file** (2.2, 2.3, F5, F6): an invariant row's `controls` of a wrong type is a problem, not a traceback;
+  `PrepareAgain` also names `dispatch.py::clash_of`; `MergeRefused` also names `worklist.py::merge_appended` and
+  `::merge_records`; `UniqueIds` drops `test_worklist.py::test_add_issues_tagged_id_and_needs_a_session` (list ids, not
+  task ids).
+- **Size** (4.6): the estimate of 380 to 450 nonblank lines was wrong; the review audited the 801 and found nothing dead
+  or doubled.
