@@ -23,7 +23,7 @@ from test_ratchets_root import judge
 from test_start_cloud import FORGE, QA, sst
 from test_start_tools import EDIT_A, EDIT_B, STORE, cut_file_check
 
-# the fixtures of other files, by assignment: the two autouse ones keep git's variables off the module's repository
+# the fixtures of other files, by assignment: the two autouse ones run every test here in tmp_path, without GIT_*, FORGE_SESSION and CLAUDE_ENV_FILE
 no_harness_env_file, cwd_in_tmp_no_git_env = test_hooks.no_harness_env_file, test_hooks.cwd_in_tmp_no_git_env
 leaky, world, root_link = test_hooks.leaky, test_ratchets_root.world, test_ratchets_root.root_link
 PRICE = "measure/tools/price.py check --base HEAD"
@@ -60,7 +60,7 @@ def test_real_secret_table_passes_itself(leaky):
     assert out[0] == 0 and tok() not in out[1]
 
 
-# expected from: L-76 and the t-10318WAS plan review; the five rows read the real logs/retro/ file and logs/journal/
+# expected from: L-457WAS, the t-10318WAS re-review fixes 1-2 and the t-10332WAS plan review; the five rows read the real logs/retro/ file and logs/journal/
 @pytest.mark.parametrize("day,calls,tx,edits,code,note", [
     (None, (), False, [], 0, STORE), (None, (), False, [EDIT_A], 1, STORE), (None, (), False, [EDIT_B], 1, STORE),  # untouched, (a), (b)
     (None, (), False, [EDIT_A, EDIT_B], 1, STORE), (None, (), False, [("refuse (words.py): 31\n", "")], 1, STORE),  # (c); a store line gone
@@ -69,7 +69,7 @@ def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, 
     cut_file_check(tmp_path, day, calls, tx, edits, code, note)
 
 
-# expected from: C1-8, C1-9, TESTING rule 7; reads forge/ci-jobs.json
+# expected from: the N1 card of 20261220-ci-groups-draft.md (T1); reads forge/ci-jobs.json
 def test_real_list_every_built_row_in_one_entry():
     rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
     ran = [i for e in ci.entries(rows) for i in ci.expand(rows, e["id"])[0]]
@@ -78,7 +78,7 @@ def test_real_list_every_built_row_in_one_entry():
 
 # reads .github/workflows/board-data.yml
 def test_workflow_publishes_from_main_only():
-    """expected from: the same spec, item 2 (data joint: the workflow read as text)."""
+    """expected from: spec 20261223-board-queue-digest item 2 (data joint: the workflow read as text)."""
     text = (ROOT / ".github/workflows/board-data.yml").read_text(encoding="utf-8")
     assert "pull_request" not in text
     assert re.findall(r"branches.*", text) == ["branches: [main]"]
@@ -89,7 +89,7 @@ def test_workflow_publishes_from_main_only():
     assert re.search(r"(?m)^concurrency:\n  group: .*github\.ref", text)  # review F1: another ref never cancels main
 
 
-# reads forge/ci-jobs.json and .github/workflows/ci.yml
+# expected from: the N1 card of 20261220-ci-groups-draft.md (T6, T7); the two tests read forge/ci-jobs.json, the second .github/workflows/ci.yml too
 def test_ci_real_list_setup():
     rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
     for r in (r for r in rows if r["state"] == "built"):
@@ -121,7 +121,7 @@ def test_ci_real_list_local_false_set():
         ("go-windows", "windows-latest"), ("install-smoke-windows", "windows-latest")]
 
 
-# reads factory/ and forge/product-docs.json
+# expected from: forge/specs/20261227-release-readme-spec.md, section 8, test 2; reads factory/, forge/product-docs.json and the 1.3.0 notes in forge/specs/
 def test_readme_of_the_real_overview_and_data_is_written(tmp_path, capsys):
     root = product_docs.ratchets.ROOT
     shutil.copytree(os.path.join(root, "factory", "docs"), tmp_path / "rel" / "package" / "docs")
@@ -135,6 +135,7 @@ def test_readme_of_the_real_overview_and_data_is_written(tmp_path, capsys):
     assert code == 0 and made, out
 
 
+# expected from: forge/specs/20261227-product-docs-tool-spec.md, section 5.5; reads forge/product-docs.json and the folders its kinds name
 def test_real_file_kinds_list_from_the_real_tree():
     root = product_docs.ratchets.ROOT
     kinds = product_docs.ratchets.read_json(os.path.join(root, "forge", "product-docs.json"), "data")["kinds"]
@@ -142,7 +143,7 @@ def test_real_file_kinds_list_from_the_real_tree():
     assert listed and all(listed)
 
 
-# reads the real checkout through the start text, and forge/budgets.json
+# expected from: L-462WAS (the cloud block inside CAP); reads the real checkout through the start text, and forge/budgets.json
 def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(monkeypatch):
     ceiling = json.load(open(os.path.join(FORGE, "budgets.json"), encoding="utf-8"))["rows"]["boot_page"]["ceiling"]
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
@@ -151,7 +152,7 @@ def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(monkeypatch):
     assert sst.emitted(out) <= sst.CAP and "\nold factory repos: " + QA in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.startswith("B" * ceiling + "\n")
 
 
-# reads factory/data/secret-patterns.yaml
+# expected from: card C1-5; reads factory/data/secret-patterns.yaml
 def test_table_real_seed_rows():
     rows = ss.load_table(str(ROOT))
     blob = {"aws": "AKIA" + "ABCDEFGHIJ012345", "gh": "gh" + "p_" + "a1" * 18, "pat": "github" + "_pat_" + "a" * 22,
@@ -173,7 +174,7 @@ def test_table_real_seed_rows():
 
 
 # expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
-# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header")
+# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header"); reads factory/data/secret-patterns.yaml
 def test_secret_moved_rules_python():
     rows, v = ss.load_table(str(ROOT)), "z" * 20
     head = "Author" + "ization"
