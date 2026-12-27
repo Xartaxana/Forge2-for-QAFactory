@@ -66,7 +66,7 @@ func TestRequestNumbers(t *testing.T) {
 	// Story road, part A sections 2, 9 and 10 (A5): the start row's flow is the route, a check_return is a return, no plan is written.
 	table, err := os.ReadFile("../../data/free-stages.yaml")
 	testpkg.Must(t, err)
-	trip := storeWrite(t, "data/free-stages.yaml", strings.NewReplacer(`"rows": [`, `"flows":["trip"],"rows": [`,
+	trip := storeWrite(t, "data/free-stages.yaml", strings.NewReplacer(`"flows": ["story"]`, `"flows": ["story","trip"]`,
 		`"T4"}`, `"T4"},{"id":"go","label":"x","runs_on":["trip"],"exit":"T4","core":[{"moment":"m","pages":["p"]}]}`).Replace(string(table)))
 	story := append(append([]string{line(map[string]any{"kind": "start", "flow": "trip"})}, record[1:]...),
 		line(map[string]any{"kind": "check_return", "at": stamp("10:00:10"), "stage": "free_execute", "problems": []string{"sent back by the check"}}))

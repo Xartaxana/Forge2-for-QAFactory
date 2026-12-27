@@ -50,8 +50,8 @@ Readers: **G** gate, **W** the writer's own rule, **1** and **2** the stops, **P
 | | touches: list | what else the change can reach | 1 P S |
 | `requirements` REQ; sources, plan, test; text, sources | text: text | one behaviour that can be checked | 1 P T C R |
 | | sources: refs:sources | what says so | 1 C R |
-| `targets` TGT; plan, test; name, weight | name: text | a part of the scope or a way in | G T S |
-| | weight: text, known main, ordinary | what a miss here would cost | G T S |
+| `targets` TGT; plan, test; name, weight | name: text | a part of the scope or a way in | G T S C |
+| | weight: text, known main, ordinary | what a miss here would cost | G T S C |
 | `findings` FND; all five; text / about, looks / about, not_looked | about: refs:* | the rows it speaks of; targets in an account | G T C R |
 | | text: text | what was seen and what follows; one thing a row | 2 T C R |
 | | looks: count | times each target in `about` was looked at | G R |
@@ -67,13 +67,13 @@ Readers: **G** gate, **W** the writer's own rule, **1** and **2** the stops, **P
 | | page: text | a page id of the index | G, the feed |
 | | why: text | the project's need | 2 |
 | `delivery` DEL; plan, test, report; doc, path / doc, why | doc: text, known requirements, cases, autotests, bugs, questions, report | which result | G 2 |
-| | path: place | its file or folder; several rows may name one doc | G 2 T R, the change question |
+| | path: place | its file or folder; several rows may name one doc | G 2 T C R, the change question |
 | | why: text | why there is none | G 2 C R |
 | `checks` CHK; plan, test; requirements, what, then, level, mode / requirements, not_checked | requirements: refs:requirements | what it checks, one or more | G C R |
 | | what: text | setup and action in a line | 2 T C |
 | | then: list | expected results, each one observable thing | G 2 T C |
 | | level: text | the project's own word, else as the page on levels | 2 T C |
-| | mode: text, known auto, manual, person | who does it | G 2 T |
+| | mode: text, known auto, manual, person | who does it | G 2 T C |
 | | rests_on: refs:* | when `then` rests on more than the requirement: a source (a person's answer is a source, `where` its question), an assumption | C R |
 | | risk: text | what breaks, for whom; sets the order | 2 T |
 | | not_checked: text | why this requirement gets no check | G 2 C R |
@@ -194,11 +194,11 @@ Left, with what holds the case now:
 | call, each with `--task <id>` | prints |
 |---|---|
 | `add --file <rows>` | one line, the ids in the file's order: `LNK-4 RES-9 RES-10` |
-| `revise --file <rows>`, rows `{"id","fields"}`, one or many | a line each: `CHK-12 replaces CHK-3; named by LNK-4 RES-9` |
+| `revise --file <rows>`, rows `{"id","fields"}`, one or many | a line each: `CHK-12 replaces CHK-3; named by LNK-4 RES-9`; `named by nothing` when no live row names it; a file with no rows is refused, here and in `add` |
 | `stale --id <a,b> --reason <words>` | `ended RUN-2 RES-7; still named by RED-1` |
-| `load` | a line per filled section, `checks 61 (CHK-1..CHK-64)`; never the whole record |
+| `load` | a line per section that was written, `checks 61 (CHK-1..CHK-64)`: how many are live, and the range to the last number given; all ended, `results 0 (RES-1..RES-9)`; never the whole record |
 | `load --section <a,b>` | live rows, a JSON object a line: `id` and fields; `findings` also `step` and `checker` |
-| `load --id <a,b>` | those rows, an ended one with its reason |
+| `load --id <a,b>` | those rows, an ended one with its reason (`row_ended`), a replaced one with `replaced_by` and after it the row that stands there now |
 | `load --trace` | a line per expected result: `REQ-3 CHK-7.2 auto failed RES-12,RES-14 LNK-9 TST-4 BUG-3` (the link's row holds the assert), `-` where nothing stands; then the `was failed` lines of section 4 |
 | `load --open` | the gate's problems for the step in flight, or `nothing is open; end your step` |
 
@@ -354,7 +354,7 @@ Ruled by the Lead (seams file, S11).
 - **F1. Where a step's asks stand.** Key `asks` in the story's rows of `free-stages.yaml`, one rule T6, as drafted. The other way, five rules in `gate-rules.yaml`, would loosen its "exactly one rule a predicate" and give the report a second exit beside T4.
 - **F2. `due.go`, its test, the rule T6**: node A6, with the rows. The one line of `walk_check_test.go` for the new table: N1.
 - **F3. "A file that exists" for each of the six results**: a folder with a file in it counts too, and a `doc` may have several rows, as drafted.
-- **F4. The bound of S10.** Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. The bound is a tripwire of 2,500 lines (D-159CWD), not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
+- **F4. The bound of S10.** Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. The bound is a tripwire of 2,500 added lines (D-159CWD), read net of code that only moved (a line deleted in one counted file and added unchanged in another; the Architect, 27.12.2026: both numbers are reported, with the command), not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
 
 ## 15. Small choices closed
 

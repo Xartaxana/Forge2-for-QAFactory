@@ -62,6 +62,9 @@ var walkCases = []walkCase{
 	{name: "test page absent", file: "free-stages", old: `,"test_page":"deep-look"`, want: "needs test_page", refused: true},
 	{name: "no groups_max row", file: "free-stages", old: `,"groups_max":2`, want: "no row has groups_max", refused: true},
 	// N3 of the project-knowledge spec: the onboarding row's page is a craft page, and the row is never grouped.
+	{name: "a later part with no moment row", file: "assignments", old: `"stage": "first_run"`, replacement: `"stage": "other"`, want: "moment first_run"},
+	{name: "stop word that is no section", file: "free-stages", old: `"stop":["sources"`, replacement: `"stop":["sauces"`, want: "names sauces"},
+	{name: "a part's page outside the index", file: "free-stages", old: `["red-analysis"]`, replacement: `["nope"]`, want: "page nope of story_test"},
 	{name: "onboarding page outside the index", file: "free-stages", old: `"page":"onboarding"`, replacement: `"page":"nope"`, want: "page nope of free_onboard is not a page"},
 	{name: "onboarding row grouped", file: "free-stages", old: `"onboarding":true`, replacement: `"onboarding":true,"groups_max":1`, want: "an onboarding row is neither", refused: true},
 }

@@ -146,7 +146,7 @@ func TestStoryAsks(t *testing.T) {
 			}},
 		{"account", "story_test", 0, func(t *testing.T, r *runner) {
 			tell(t, r, planner, draft("targets", rec{"name": "cart", "weight": "main"}))
-		}, []string{"target 'cart' of the plan has no entry", "; add a findings row whose about names the target, with looks or not_looked"},
+		}, []string{"no account of 'cart'", "; add a findings row whose about names the target, with looks or not_looked"},
 			func(t *testing.T, r *runner) {
 				tell(t, r, teller, draft("findings", rec{"about": "TGT-1", "looks": 1.0}))
 			}},

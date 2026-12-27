@@ -126,6 +126,7 @@ the block written anew by `blocks --write`. A defect of the product met on the w
    `readme` builds the release's README from the overview inside the package, the key `release` of the data file and
    those notes. The README is never edited by hand: a wrong line is mended where it came from, the old file is deleted,
    and `readme` runs again.
+   In the move of the publication the Lead of the release closes the release's milestone record with the commit of the release notes.
 
 ## D. The sweep after a change of the idea
 
@@ -144,6 +145,9 @@ the texts, so step 2 reads the key `texts` by hand.
 2. **Texts.** `inventory` prints the live texts by the key `texts` of the data file: the files, the texts a role reads
    elsewhere, the documents that open records name. A `no` in it is a path with no file: the key or the record is mended
    first. Archives, journals, runs, closed records, verdicts and recon reports are history and are not read.
+   The open work-list records are texts of intent of the sweep: `worklist.py list --state open --grep <file name of each replaced spec>` (the same
+   with `held` and `in_work`), then by the pair's words; each found gets a row and a verdict, and the record of the
+   change names by id the cards it replaces (`worklist.py check --base` is red on a named card left as it was).
 3. **Places.** Scouts read whole files with the pairs and return each place with a verdict proposed. A candidate word
    is not a verdict. A searched absence has its positive control.
 4. **List**, `forge/specs/recon/<date>-<change>-docs-sweep-list.md`: one row a place (a sentence repeated in N files is one row

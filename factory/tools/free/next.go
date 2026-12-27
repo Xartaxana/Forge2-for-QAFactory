@@ -231,10 +231,11 @@ func (r *runner) replyNote(st rows.FreeStage, k, page int) string {
 }
 
 // door prints the way to run the brief: the worker of that stage knows the work when the step goes on from his (a page, a
-// return, an answer turn, a cut, the last stage's second look), and a fresh one would read all of it again.
+// return, an answer turn, a cut, the last stage's second look), and a fresh one would read all of it again. A flow's step that
+// goes on after another step stood between is a fresh one's: it reads the record, and the old context is paid whole again (D-163CWD).
 func (r *runner) door(rs []Row, st rows.FreeStage, name string, same bool) (string, error) {
 	kind, slots := "part_next_led", map[string]string{"brief": r.rec.Rel + "/" + name, "task_id": r.rec.ID}
-	if same || r.reopened(rs) {
+	if (same || r.reopened(rs)) && (st.Flow == "" || rs[lastKind(rs, "stage_start")]["stage"] == st.ID) {
 		kind, slots["stage"] = "part_next_same", st.Label
 	}
 	return r.render(kind, "", slots)

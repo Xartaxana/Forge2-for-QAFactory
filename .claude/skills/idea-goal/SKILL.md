@@ -7,7 +7,8 @@ description: Turn a new idea of the owner into its GOAL document, the short top-
 
 The deliverable is ONE file, `forge/specs/<YYYYMMDD>-<slug>-plan.md`, written in Russian in plain words: the owner reads
 it and decides; after her yes the same file is the designer's intent brief (no second document). It is a document, not
-nodes: nodes are opened at step 7, from the accepted spec.
+nodes: nodes are opened at step 7, from the accepted spec. A node of a large idea is a line of its spec and a dispatch,
+not a work-list record: the idea keeps its one record (D-157CWD).
 
 Its bar: the designer can draft the spec without asking one question about INTENT. Implementable without questions is
 the bar of the SPEC (CLAUDE.md, the dispatch form), not of this file; the plan stays short.
@@ -132,6 +133,8 @@ Axes of the variety walk, one line each; other invariants and principles; siblin
 
 ## Пересечения с работой в ходу
 Ideas and specs in flight; who does what.
+The work-list cards the idea replaces or changes, by id: `worklist.py list --state open --grep <file name of each spec it replaces>`, then
+two words in both languages; the record of the owner's yes names them.
 
 ## Цена
 Build: roles, nodes. Every later run: dearer or cheaper, as measured.
@@ -169,7 +172,7 @@ Question, options with pros and cons, recommendation.
 - [ ] world practice looked up: the section is filled, or `nothing relevant: <queries tried>`
 - [ ] One line per axis of the variety walk; touched invariants and principles named with how they are kept.
 - [ ] Siblings named by `forge/siblings.md`; no second road.
-- [ ] Intersections written, or "no intersections: <where looked>".
+- [ ] Intersections written, the cards the idea replaces listed by id, or "no intersections: <where looked>".
 - [ ] Every phase gives something on its own; parallel phases marked.
 - [ ] Every exclusion has a reason; no retired framing left; the title matches the final framing.
 - [ ] Cost written for the build and for a later run.

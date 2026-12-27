@@ -144,8 +144,11 @@ func requestText(s local.Store, rec Record) (string, error) {
 	return request, nil
 }
 
-// shared fills the two slots a row of either road takes by naming them.
+// shared fills the slots a row of either road takes by naming them.
 func (f *fill) shared(text string) {
+	if strings.Contains(text, "%(aim)s") { // the aim of the whole work: one home for both roads (D-161CWD)
+		f.out["aim"] = f.part("part_aim", "", nil)
+	}
 	if strings.Contains(text, "%(runs)s") { // the rows that run autotests name the slot; only a request with a tab shows runs and the build
 		f.out["runs"] = ""
 		if f.plan != nil && f.plan.TestsProduct {

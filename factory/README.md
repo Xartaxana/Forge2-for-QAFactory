@@ -19,7 +19,9 @@ It is meant for fairly large projects. In our measured runs the tokens of a fini
 
 You do not have to run commands yourself. The agent in your chat saves your words to a file, starts the request and then does what the program prints.
 
-The first step is a planner. It reads the request and picks one of three *routes* (how heavy the handling is) and says why:
+A request goes one of two ways. An ordinary one (a *free request*) is planned first; a *story* (a story, a task or a feature tested as a whole: requirements, check plan, testing, report) goes on a fixed route with no planner, started with `--flow story` or the chat command `qa-story`.
+
+For a free request the first step is a planner. It reads the request and picks one of three *routes* (how heavy the handling is) and says why:
 
 - `answer`: the planner alone; its answer is written to `answer.md` in the request record.
 - `work`: the planner, then one agent that does the work; its last message is the answer, which it also keeps in a file.
@@ -47,6 +49,11 @@ flowchart TD
     X2 --> C["Checking, up to two checkers in turn"]
     C --> F["The final answer"]
     O --> K["Project knowledge is saved"]
+    S -->|"a story"| T1["Sources and understanding"]
+    T1 -->|"you agree"| T2["The check plan"]
+    T2 -->|"you agree"| T3["Testing"]
+    T3 --> T4["Two checkers, one return to the tester"]
+    T4 --> T5["The report"]
 ```
 
 ## What it consists of
@@ -58,7 +65,7 @@ flowchart TD
 - Your chat agent and the helper agents. They are not part of the program; they do the reading, testing and writing.
 - Your project: the factory's files live in the folder `.light-factory` inside it.
 
-You call it from chat with a command, by default `qa-factory`. `factory host_adapter register --print` prints the text that sets this command up; you or your agent put it in place. The command name can be changed with `--name`. The package ships a second chat command, `qa-collect`; `factory host_adapter register --print --command qa-collect` prints its text. Its text tells the agent to act only when you ask: first to ask you what went wrong and what the factory should do differently, unless your call already says it, and to record your reply, then to run `factory collect pack`. That command gathers records from `.light-factory/collect/` and, when it can count your free requests, figures about them (route, stage times, returns, and price where it was measured) into one new file under `.light-factory/collect/pack/`; the file can hold your own words. The page [docs/collect.md](docs/collect.md) says what the file holds and what is cleaned in it. `factory collect pack` sends nothing: you read the file and send it yourself if you wish.
+You call it from chat with a command, by default `qa-factory`. `factory host_adapter register --print` prints the text that sets this command up; you or your agent put it in place. The command name can be changed with `--name`. The package also ships `qa-story`, which starts a story, and `qa-collect`; `factory host_adapter register --print --command qa-collect` prints its text. Its text tells the agent to act only when you ask: first to ask you what went wrong and what the factory should do differently, unless your call already says it, and to record your reply, then to run `factory collect pack`. That command gathers records from `.light-factory/collect/` and, when it can count your free requests, figures about them (route, stage times, returns, and price where it was measured) into one new file under `.light-factory/collect/pack/`; the file can hold your own words. The page [docs/collect.md](docs/collect.md) says what the file holds and what is cleaned in it. `factory collect pack` sends nothing: you read the file and send it yourself if you wish.
 
 Installing is a copy of a release package into the project, checked against a digest you approve: `factory install --project <folder> --trust-sha256 <approved digest>`.
 
@@ -80,6 +87,7 @@ flowchart LR
 
 ## Where it stops and asks you
 
+- **The two stops of a story.** After the sources and after the check plan you see what the step recorded, and agree with `go_on` or answer in your own words. See [the story](docs/story.md).
 - **A question from a step.** Something only you can answer, and the step depends on it. You answer in your own words or with the offered word.
 - **Permission to write.** A step asks to create and change files matching a pattern, such as test files. You choose `allow` or `deny`. An `allow` given during a request holds on the git branch where it was given, in later requests too; an `allow` given at the onboarding holds on every branch. To take it back, delete the matching lines of `.light-factory/opened.jsonl`.
 - **A dead end.** A step cannot go on. You choose `retry` or `stop`, or say what to do differently.
@@ -151,7 +159,7 @@ A *ticket* here is a name that groups requests. You can give it with `--ticket`;
 - The gates check form, not meaning: that files exist, are complete and point to things that exist.
 - Some texts are checked against the shipped secret patterns, and against one pattern of your own if one is on record from your answer to a question and the knowledge file can be read. A request or a knowledge row that holds a match is refused. Text sent to `factory collect words` or `factory collect finding` is stored with each match, and each mail address the program recognises, masked, and is refused for a match only if one still stands after that. Your name and folder paths are not masked at that point; the pack replaces your user name and the project and home folder paths later, within the limits [docs/collect.md](docs/collect.md) names. Questions and answers are masked when the program prints them. Files are not cleaned: your answer to a question is stored as you gave it, in `questions/` of the request record and in the brief that passes it on, and so is whatever the agents write. A pattern-based check can only find what its patterns describe.
 - The dashboard is no bill: it shows list price, and a model with no rate shows `unmeasured`.
-- It has one way to work, the free request described here. A second, fixed flow for whole stories is not built.
+- A story sends nothing out, and after the check it has one return to the tester, never a second.
 
 ## Commands
 
@@ -164,12 +172,13 @@ usage: factory knowledge add | list [--all] | set <key> | stale <id>, each with 
 usage: factory journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>) | remind --days <n or never>
 usage: factory collect words --file <file> | collect finding [--kind <word>] [--task <id>] --file <file> | collect pack [--questions <word>]
 usage: factory free start --request-file <file> [--ticket <n>] [--flow <word>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry or go_on>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo|go_on>) | free said --task <id> --checker <n> --page <p> --file <file> | free said --task <id> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]
+usage: factory record add --task <id> --file <rows> | record revise --task <id> --file <rows> | record stale --task <id> --id <a,b> --reason <words> | record load --task <id> [--section <a,b> | --id <a,b> | --trace | --open]
 usage: factory dashboard page [--end] | dashboard archive <id>... | dashboard show <id>...
 usage: factory stop [--lift]
 ```
 <!-- /generated -->
 
-The free request has its own page: [docs/free-request.md](docs/free-request.md).
+The free request has its own page: [docs/free-request.md](docs/free-request.md), and the story: [docs/story.md](docs/story.md).
 
 Installing and updating the program, and printing the text that sets up the chat command, are on the page [docs/install.md](docs/install.md).
 

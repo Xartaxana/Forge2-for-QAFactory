@@ -25,10 +25,12 @@ func addRows(t *testing.T, s local.Store, stages, texts []string) {
 		testpkg.Must(t, os.WriteFile(path, []byte(edit(string(testpkg.Ok(os.ReadFile(path))(t)))), 0o600))
 	}
 	change("free-stages", func(text string) string {
-		text = strings.Replace(text, `"rows": [`, `"flows": ["tale"], "rows": [`, 1)
+		i, j := strings.Index(text, ",\n    {\"id\":\"story_"), strings.Index(text, "\n  ],\n  \"ceilings\"") // the tale stands in place of the shipped story
+		text = strings.Replace(text[:i]+text[j:], `"flows": ["story"]`, `"flows": ["tale"]`, 1)
 		return strings.Replace(text, "\n  ],\n  \"ceilings\"", ",\n"+strings.Join(stages, ",\n")+"\n  ],\n  \"ceilings\"", 1)
 	})
 	change("assignments", func(text string) string {
+		text = strings.NewReplacer(`"kind": "part_stop"`, `"kind": "shipped_stop"`, `"kind": "part_check_return"`, `"kind": "shipped_return"`).Replace(text) // the tale's own stand in their place
 		return strings.Replace(text, `"rows": [`, `"rows": [`+"\n"+strings.Join(texts, ",")+",", 1)
 	})
 }

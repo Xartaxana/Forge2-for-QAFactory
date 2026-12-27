@@ -211,7 +211,7 @@ Stops. The operator reads the shown text as a product owner, never the key, the 
 2. Something does, or a part the request names is missing: one reply a stop, saying what is expected, never what was seen in the product; then `go_on`. What is only thin is not said: it is measured.
 3. The same gap in the other story gets the same words. Questions beside a stop go by the section "Questions", where a story is now answered as `thin4-request-1` is, the factory's own questions (go on, tests, changes) included: a question that waits is never left as open with no reply.
 Each stop is a line of `questions.md` in its eight columns, `factory <n>` under `n`: such a line stays out of the judged copies, for only a story has stops.
-After each story and the request: `"== $run", (python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs) | Add-Content -Encoding utf8 $res/brief-cost.txt`.
+After each story and the request: `"== $run", (python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs) | Add-Content -Encoding utf8 $res/brief-cost.txt`. The four first lines of `story_test` in a story are the tester's turns (`calls`) and context at each of his parts: they go into the README beside the estimate of 60 to 120 turns (D-163CWD).
 After each story, `<id>` being the name of the one folder in `$w/.light-factory/free`:
     $out = "$PWD/$res/trace-$run.txt"; $f = "$w/.light-factory/factory/bin/windows-amd64/factory.exe"; Push-Location $w
     & $f record load --task <id> --trace | Add-Content -Encoding utf8 $out

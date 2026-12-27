@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/paths"
 	story "factory/tools/record" // the tests of this package have a `record` of their own
@@ -104,18 +105,17 @@ func askTargets(in askIn) (out []string) {
 }
 
 func askAccount(in askIn) (out []string) {
-	plan, door := in.plan(), "; add a findings row whose about names the target, with looks or not_looked"
-	switch {
-	case len(plan.Targets) > 0:
-	case in.k > 0: // a checker writes no targets: no row of his could put it right, and the two steps before him were asked
-		return nil
-	default:
-		door = "; add the targets rows first"
+	targets := storyTargets(in.d)
+	if len(targets) == 0 && in.k == 0 { // a checker writes no targets: no row of his could put it right, and the two steps before him were asked
+		return []string{"no targets are recorded; add the targets rows first"}
 	}
-	for _, why := range accountProblems(plan, "record.yaml", in.d.Account(in.st.ID, in.k), "record.yaml", "no account") {
-		out = append(out, why+door)
+	entries, _ := journal.AccountEntries(in.d.Account(in.st.ID, in.k))
+	for _, t := range targets {
+		if !accounted(entries, t.Name) {
+			out = append(out, pyq(t.Name))
+		}
 	}
-	return out
+	return line("no account of ", out, ": look, or write why not; add a findings row whose about names the target, with looks or not_looked")
 }
 
 // named is the rows that the live rows of section name in field, followed to where they stand now.
