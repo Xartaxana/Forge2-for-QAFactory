@@ -1,0 +1,184 @@
+# card: L-705ZSB
+"""Data-joint tests of the project data file reader, on an invented product in tmp_path.
+
+expected from: the node draft forge/specs/20261227-forge-standalone-n1-data-file-spec.md, sections 2-5 and 8."""
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import project  # noqa: E402
+
+GOOD = {
+    "schema": "project/1", "forge_home": True,
+    "names": [{"id": "crumb", "kind": "regex", "value": "(?i:crumb)"}, {"id": "bakery", "kind": "folder", "value": "bakery"}],
+    "project_files": ["forge/project/**", "forge/baselines/**", "forge/specs/*.md"],
+    "product_root": "bakery", "product_scope": "bread", "product_rules": "bakery/RULES.md", "product_design": "bakery/d.md",
+    "docs_data": "bakery/docs.json", "code": [{"path": "bakery", "uses": ["ratchet", "refs"]}],
+    "counted_rows": [{"path": "bakery/g.yaml", "prefix": "gate"}], "measure_root": "runs", "rates": None, "price_module": None,
+    "calibration_tool": None, "other_vendor_adapter": None, "carry_ledgers": None, "secret_patterns": "bakery/s.yaml",
+    "protected_roots": ["C:\\oven", "/srv/oven"], "other_repos": [{"repo": "a/b", "note": "n"}],
+    "board_areas": [{"id": "a", "label": "A", "plan": "p", "epics": "e", "goal": "g", "aim": "m"}],
+    "chat_language": "en", "first_task": None,
+}
+
+
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch):
+    for k in [k for k in os.environ if k.startswith("GIT_")] + ["FORGE_BASE"]:
+        monkeypatch.delenv(k, raising=False)
+
+
+def put(root, rel, content):
+    path = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(content if isinstance(content, bytes) else json.dumps(content).encode("utf-8"))
+
+
+def doc(**changes):
+    return dict(GOOD, **changes)
+
+
+def twice(key, value):  # the good file with one more `key` at its end
+    return (json.dumps(GOOD)[:-1] + ', "%s": %s}' % (key, value)).encode()
+
+
+def code(path="bakery", uses=("refs",), **extra):
+    return doc(code=[dict(path=path, uses=list(uses), **extra)])
+
+
+def sized(size):
+    return json.dumps(GOOD).encode().ljust(size)
+
+
+@pytest.mark.parametrize("content,keys,piece", [
+    (None, {None}, "absent (door: restore it from git"), (b"", {None}, "empty"), (b" \n", {None}, "empty"),
+    (b"\xff{}", {None}, "not UTF-8"), (b"{", {None}, "not valid JSON"), (b'{"a": NaN}', {None}, "not valid JSON"),
+    (b"[" * 100000, {None}, "not valid JSON"), (b"[]", {None}, "not one JSON object"),
+    (sized(262144), set(), ""), (sized(262145), {None}, "over 262144 bytes"),
+    (doc(names={}), {"names"}, "must be a list"), (doc(first_task="1"), {"first_task"}, "whole number"),
+    (doc(first_task=True), {"first_task"}, "whole number"), (doc(first_task=0), {"first_task"}, "whole number"),
+    (doc(code=["x"]), {"code"}, "row 1"), (twice("rates", "null"), {"rates"}, "stands twice"),
+    (json.dumps(GOOD).replace('"uses"', '"path": "a", "uses"').encode(), {"code"}, "stands twice"),
+    (doc(oven=1), {"oven"}, "unknown: remove it"), (doc(schema="project/2"), {"schema"}, "project/1"),
+    (doc(forge_home=None), {"forge_home"}, "null is not legal"), (doc(secret_patterns=None), {"secret_patterns"}, "not legal"),
+    (doc(names=None), {"names"}, "write [] for none"), (doc(rates=None), set(), ""),
+    (doc(names=[{"id": "n", "kind": "regex", "value": "("}]), {"names"}, "does not compile"),
+    (doc(names=[{"id": "n", "kind": "regex", "value": "x*"}]), {"names"}, "empty text"),
+    (doc(names=[{"id": "n", "kind": "folder", "value": "a/b"}]), {"names"}, "one path part"),
+    (doc(names=[{"id": "n", "kind": "word", "value": "a"}]), {"names"}, "folder or regex"),
+    (doc(names=GOOD["names"] + GOOD["names"][:1]), {"names"}, "row 3"), (doc(product_scope="forge"), {"product_scope"}, "forge"),
+    (doc(product_root="a\\b"), {"product_root"}, "a/b"), (doc(product_root="/a"), {"product_root"}, "leaves the repository"),
+    (doc(product_root="C:/a"), {"product_root"}, "leaves the repository"), (doc(product_root="a/../b"), {"product_root"}, "leaves"),
+    (doc(product_root="a//b"), {"product_root"}, "empty"), (doc(product_root="a/"), {"product_root"}, "trailing"),
+    (doc(product_root="a\tb"), {"product_root"}, "control"), (doc(product_root="a/*"), {"product_root"}, "one path"),
+    (doc(product_root="пекарня a/b c", project_files=["a/**", "b?"]), set(), ""),
+    (doc(protected_roots=["rel/x"]), {"protected_roots"}, "absolute"), (code(uses=["bake"]), {"code"}, "bake"),
+    (code(uses=[]), {"code"}, "non-empty"), (code(note="x"), {"code"}, "extra field note"),
+    (doc(code=code()["code"] * 2), {"code"}, "row 2"), (doc(chat_language="english"), {"chat_language"}, "lower-case"),
+])
+def test_load_battery(tmp_path, content, keys, piece):
+    if content is not None:
+        put(tmp_path, project.REL, content)
+    data, problems = project.load(str(tmp_path))
+    assert {p.key for p in problems} == keys
+    assert all(p.text.startswith(project.REL + ": ") and piece in p.text for p in problems)
+    assert not keys & set(data) and (None not in keys or data == {})
+
+
+def test_read_stops_only_on_its_key(tmp_path):
+    put(tmp_path, project.REL, doc(first_task=0))
+    said = []
+    assert project.read(str(tmp_path), ("schema",), out=said.append) == {"schema": "project/1"}
+    assert len(said) == 1 and "first_task" in said[0]
+    with pytest.raises(project.Broken, match="first_task"):
+        project.read(str(tmp_path), ("first_task",))
+
+
+def test_every_key_is_named_when_missing_or_null(tmp_path):
+    null_legal = {"product_root", "product_scope", "product_rules", "product_design", "docs_data", "measure_root", "rates",
+                  "price_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task"}
+    assert set(project.KEYS) == set(GOOD)
+    for key, (_, _, means) in project.KEYS.items():
+        put(tmp_path, project.REL, {k: v for k, v in GOOD.items() if k != key})
+        assert [(p.key, means in p.text) for p in project.load(str(tmp_path))[1]] == [(key, True)]
+        put(tmp_path, project.REL, doc(**{key: None}))
+        assert bool(project.load(str(tmp_path))[1]) == (key not in null_legal), key
+
+
+M, C, B, R = ("forge/mechanisms.json", "forge/ci-jobs.json", "forge/budgets.json", "forge/refs.json")
+
+
+@pytest.mark.parametrize("table,general,twin,want", [
+    (M, {"rows": [{"id": "a"}]}, None, {"rows": [{"id": "a"}]}),
+    (M, {"rows": [{"id": "b"}]}, {"rows": [{"id": "a"}]}, {"rows": [{"id": "b"}, {"id": "a"}]}),
+    (C, [{"id": "a"}], [{"id": "b"}], [{"id": "a"}, {"id": "b"}]),
+    (B, {"rows": {"a": 1}, "schema": "s"}, {"rows": {"b": 2}}, {"rows": {"a": 1, "b": 2}, "schema": "s"}),
+    (R, {"allow": [{"file": "f", "token": "t"}], "scan": ["x"]}, {"allow": [{"file": "f", "token": "u"}]},
+     {"allow": [{"file": "f", "token": "t"}, {"file": "f", "token": "u"}], "scan": ["x"]}),
+    (M, None, None, "forge/mechanisms.json: absent"), (M, b"{", None, "forge/mechanisms.json: not valid"),
+    (M, {"rows": []}, b"x", "forge/project/mechanisms.json: not valid"),
+    (M, {"rows": []}, b'{"rows": [], "rows": []}', "stands twice"),
+    (M, {"rows": []}, b" " * 1048577, "over 1048576"),
+    (M, {"rows": [{"id": "a"}]}, {"rows": [{"id": "a"}]}, "mechanisms.json and forge/project/mechanisms.json.*row a"),
+    (B, {"rows": {"a": 1}}, {"rows": {"a": 2}}, "row a"), (M, {"rows": []}, {"schema": "s"}, "schema does not join"),
+    (M, {"rows": []}, {"rows": {}}, "forge/project/mechanisms.json: rows"), (C, [], {}, "forge/project/ci-jobs.json"),
+    (R, {"scan": []}, {}, {"scan": []}), (R, {}, {"scan": []}, "forge/refs.json: no list scan"),
+    ("forge/caps.json", {}, None, "no split table"),
+])
+def test_rows_joins_a_split_table(tmp_path, table, general, twin, want):
+    for rel, half in ((table, general), ("forge/project/" + table.split("/")[1], twin)):
+        if half is not None:
+            put(tmp_path, rel, half)
+    if isinstance(want, str):
+        with pytest.raises(project.Broken, match=want):
+            project.rows(str(tmp_path), table)
+    else:
+        assert project.rows(str(tmp_path), table) == want
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t"] + list(args),
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+def commit(root, message):
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "--allow-empty", "-m", message)
+    return git(root, "rev-parse", "HEAD")
+
+
+def test_a_commit_is_read_by_its_revision(tmp_path, monkeypatch):
+    git(tmp_path, "init", "-q")
+    born = commit(tmp_path, "none")
+    put(tmp_path, project.REL, doc(chat_language="de"))
+    older = commit(tmp_path, "older")
+    put(tmp_path, project.REL, GOOD)
+    commit(tmp_path, "newer")
+    for foreign in (None, str(tmp_path / "elsewhere")):
+        if foreign:
+            monkeypatch.setenv("GIT_DIR", foreign)
+        assert project.load(str(tmp_path), born) == (None, []) and project.read(str(tmp_path), ("schema",), born) is None
+        assert project.rows(str(tmp_path), M, born) is None
+        assert project.read(str(tmp_path), ("chat_language",), older) == {"chat_language": "de"}
+        data, problems = project.load(str(tmp_path), "0" * 40)
+        assert data == {} and problems[0].key is None and problems[0].text.startswith("0" * 12 + ":" + project.REL)
+        assert "door" not in problems[0].text
+
+
+def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
+    put(tmp_path, project.REL, doc(first_task=0, oven=1))
+    assert project.main(["check", "--root", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert "key first_task" in out and "key oven" in out and "key secret_patterns: not there: bakery/s.yaml" in out
+    put(tmp_path, project.REL, GOOD)
+    assert project.check(str(tmp_path)) == 1  # at home a lost path alone is red
+    put(tmp_path, project.REL, doc(forge_home=False))
+    capsys.readouterr()
+    assert project.check(str(tmp_path)) == 0
+    out = capsys.readouterr().out
+    assert "not there: bakery/s.yaml" in out and "project: green, 23 keys, " in out

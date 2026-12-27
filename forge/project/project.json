@@ -1,0 +1,74 @@
+{
+  "schema": "project/1",
+  "forge_home": true,
+  "names": [
+    {"id": "factory", "kind": "regex", "value": "(?i:(?<!qa)(?<!qa-)(?<!tmp_path_)(?<!default_)(?<!row_)(?<!satis)factor(?:y|ies)|фабри[кч])"},
+    {"id": "measure", "kind": "folder", "value": "measure"},
+    {"id": "mybooks", "kind": "regex", "value": "(?i:mybooks)"},
+    {"id": "ao3", "kind": "regex", "value": "(?i:(?<![a-z0-9])ao3(?![a-z0-9]))"},
+    {"id": "qafactory", "kind": "regex", "value": "(?i:qa-?factory|xartaxana|(?<![a-z0-9])i_mas(?![a-z0-9]))"},
+    {"id": "forge-2", "kind": "regex", "value": "(?i:forge[ -]?2(?![0-9]))"},
+    {"id": "go-gates", "kind": "regex", "value": "go_checks|go_metrics|gofmt|golangci|staticcheck|errcheck|crap4go|(?<![\\w-])go-(?:fmt|vet|test|mod|dead|crap|cognitive|clone|race|fuzz|windows|cover)(?![\\w-])"},
+    {"id": "old-forge", "kind": "regex", "value": "(?<![\\w-])(?:F[HSR]-|FG)\\d|(?<![\\w:])f[rp]:[A-Z]|dev1\\.jsonl|forge-repo"}
+  ],
+  "project_files": [
+    "README.md", "factory/**", "measure/**", "logs/**",
+    "forge/project/**", "forge/specs/**", "forge/archive/**", "forge/baselines/**",
+    "forge/BOOT.md", "forge/FACTORY.md", "forge/rule-origins.md",
+    "forge/worklist.yaml", "forge/worklist-rows.yaml", "forge/owner-words.yaml",
+    "forge/remote.json", "forge/factory-build.json", "forge/product-docs.json", "forge/universality-names.json",
+    "forge/board/check_coverage.py",
+    "forge/tools/factory_build.py", "forge/tools/go_checks.py", "forge/tools/go_metrics/**", "forge/tools/install_smoke.py",
+    "forge/tools/universality.py", "forge/tools/carry.py",
+    ".github/workflows/ci.yml", ".github/workflows/release.yml", ".github/workflows/board-data.yml"
+  ],
+  "product_root": "factory",
+  "product_scope": "factory",
+  "product_rules": "factory/RULES.md",
+  "product_design": "forge/FACTORY.md",
+  "docs_data": "forge/product-docs.json",
+  "code": [
+    {"path": "factory", "uses": ["ratchet", "mutate-go"]},
+    {"path": "forge/tools", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mechanism", "go", "product-lines", "forge-lines"]},
+    {"path": "forge/hooks", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mechanism", "product-lines", "forge-lines"]},
+    {"path": "forge/board", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "product-lines", "forge-lines"]},
+    {"path": "measure/tools", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mechanism", "product-lines", "forge-lines"]},
+    {"path": "forge/tests", "uses": ["tests", "test-lines"]},
+    {"path": "forge/mods", "uses": ["refs"]},
+    {"path": "factory/tools", "uses": ["refs", "rule-code", "mechanism", "go", "product-lines"]},
+    {"path": "factory/cmd", "uses": ["refs", "rule-code", "go"]},
+    {"path": "factory/data", "uses": ["mechanism"]},
+    {"path": ".github/workflows/release.yml", "uses": ["mechanism"]},
+    {"path": ".github/workflows/board-data.yml", "uses": ["mechanism"]},
+    {"path": "forge", "uses": ["suppress"]},
+    {"path": "measure", "uses": ["suppress"]},
+    {"path": "factory", "uses": ["suppress", "suppress-go"]}
+  ],
+  "counted_rows": [
+    {"path": "factory/data/gate-rules.yaml", "prefix": "gate"},
+    {"path": "factory/data/dashboard.yaml", "prefix": "view"}
+  ],
+  "measure_root": "measure",
+  "rates": "measure/rates.yaml",
+  "price_module": "measure/tools/price.py",
+  "calibration_tool": "measure/tools/calibration.py",
+  "other_vendor_adapter": "measure/tools/codex_arm.py",
+  "carry_ledgers": "forge/specs/recon/carry",
+  "secret_patterns": "factory/data/secret-patterns.yaml",
+  "protected_roots": [
+    "C:/QAFactory/ao3-wrapper", "C:/QAFactory/mybooks-stand/MyBooks",
+    "C:/QAFactory/mybooks-stand/test-automation-framework", "C:/QAFactory/forge-repo"
+  ],
+  "other_repos": [
+    {"repo": "Xartaxana/QAFactory", "note": "qa-factory/"},
+    {"repo": "Xartaxana/Forge-for-QAFactory", "note": "old forge, frozen 25.11.2026, ai-packages/qa-factory/"}
+  ],
+  "board_areas": [
+    {"id": "factory", "label": "Фабрика", "plan": "План фабрики", "epics": "Эпики фабрики",
+     "goal": "Цель фабрики — повышать качество выпускаемого продукта.", "aim": "Повышать качество выпускаемого продукта"},
+    {"id": "forge", "label": "Forge", "plan": "План Forge", "epics": "Эпики Forge",
+     "goal": "Forge создаёт и поддерживает инструменты для разработки фабрики.", "aim": "Создавать и развивать лёгкую QA-фабрику"}
+  ],
+  "chat_language": "ru",
+  "first_task": null
+}
