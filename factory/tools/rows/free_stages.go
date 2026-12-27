@@ -104,23 +104,19 @@ func flowOf(row freeRow, flows []string) string {
 
 // flowsProblem checks the top-level list against the first row, which stays the planner's: so no flow row is first.
 func flowsProblem(flows []string, raw []freeRow) string {
-	for i, word := range flows {
+	for _, word := range flows {
 		switch {
 		case !identifier.MatchString(word):
 			return fmt.Sprintf("flows (%s): not an identifier", word)
-		case slices.Contains(flows[:i], word):
-			return fmt.Sprintf("flows (%s): repeated", word)
 		case slices.Contains(raw[0].RunsOn, word):
 			return fmt.Sprintf("flows (%s): a route word of row 1, which stays the planner's (a flow's row is never first)", word)
-		case !slices.ContainsFunc(raw, func(row freeRow) bool { return flowOf(row, flows) == word }):
-			return fmt.Sprintf("flows (%s): no row runs on it", word)
 		}
 	}
 	return ""
 }
 
 // flowRowProblem names what is wrong with the keys only a flow's row holds, or "": a wrong one would surface in a paid run as
-// an empty brief. seen holds the ids, and keys with a "/": the moments, each flow's rows, its checkers row and checker ids.
+// an empty brief. seen holds the ids, and keys with a "/": the moments, each flow's rows and its checkers row.
 func flowRowProblem(row freeRow, seen map[string]bool, flow string) string {
 	if flow == "" {
 		if row.Core != nil || row.Checkers != nil || row.Stop != nil || row.Asks != nil || row.Back != "" {
@@ -133,7 +129,7 @@ func flowRowProblem(row freeRow, seen map[string]bool, flow string) string {
 		return "onboarding, page and groups_max belong to a row with no flow"
 	case (row.Core == nil) == (row.Checkers == nil):
 		return "a flow's row holds core or checkers, one of them"
-	case row.Back != "" && (row.Checkers == nil || !seen[flow+"/"+row.Back]):
+	case row.Back != "" && (row.Checkers == nil || !seen["row/"+flow+"/"+row.Back]):
 		return "back belongs to a row with checkers and names an earlier row of its flow"
 	case row.Stop != nil && row.Checkers != nil:
 		return "stop is a step's, not a checker's: none beside checkers"
@@ -169,15 +165,13 @@ func checkersProblem(checkers []Checker, seen map[string]bool, flow string) stri
 		return "a second row with checkers in one flow"
 	}
 	seen["checkers/"+flow] = true
-	for _, c := range checkers {
-		// A flow has one such row, so unique in the flow is unique in the row.
+	for i, c := range checkers {
 		switch {
-		case !identifier.MatchString(c.ID) || seen["checker/"+flow+"/"+c.ID]:
+		case !identifier.MatchString(c.ID) || slices.ContainsFunc(checkers[:i], func(o Checker) bool { return o.ID == c.ID }):
 			return "invalid or repeated checker id"
 		case strings.TrimSpace(c.Label) == "":
 			return "a checker needs a label"
 		}
-		seen["checker/"+flow+"/"+c.ID] = true
 		if why := cmp.Or(asksProblem(c.Asks), portionsProblem(c.Core, seen)); why != "" {
 			return why
 		}
@@ -318,7 +312,7 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 		onboarding = onboarding || row.Onboarding
 		stage := stageOf(row, flow)
 		grouped = grouped || row.GroupsMax != nil
-		seen[row.ID], seen[flow+"/"+row.ID] = true, true
+		seen[row.ID], seen["row/"+flow+"/"+row.ID] = true, true
 		out = append(out, stage)
 	}
 	if !grouped {

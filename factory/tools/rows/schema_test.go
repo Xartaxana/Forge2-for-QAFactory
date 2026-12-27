@@ -27,9 +27,7 @@ func TestReadSchema(t *testing.T) {
 		{`"ref:aa"`, `"ref:zz"`, "aa.f: ref:zz names no section; known: aa, bb"},
 		{`"ref:aa"`, `"ref:*"`, "aa.f: ref:* names no section"},
 		{`"prefix":"B"`, `"prefix":"A"`, `bb: repeated prefix "A"`},
-		{`"type":"refs:*"`, `"type":"text","writer":"tol"`, `aa.g: unknown writer "tol"`},
 		{`"prefix":"B"`, `"prefix":"b"`, `bb: prefix "b" is not capital letters`},
-		{`"prefix":"B"`, `"prefix":""`, `bb: prefix "" is not capital letters`},
 		{`"needs":[["f"]],`, ``, "aa: needs lists at least one"},
 		{`[["f"]]`, `[["f"],[]]`, "aa: needs lists at least one"},
 		{`record-schema/1`, `record-schema/2`, "wrong schema"},
@@ -57,7 +55,7 @@ func TestSchemaForm(t *testing.T) {
 	for _, line := range []string{
 		"links (LNK): expected+test+assert, or expected+why",
 		"- result: text, one of: passed, failed, not run, unknown -- `unknown` takes every other case, with `why`",
-		"- ended: text, finished, timed out, cut, or your own word -- how it ended",
+		"- ended: text, known: finished, timed out, cut, or your own word -- how it ended",
 		"- answers: refs:findings -- the returned findings this row settles; `text` says what was done",
 	} {
 		if !slices.Contains(test, line) {

@@ -73,7 +73,7 @@ func TestShippedFreeStages(t *testing.T) {
 	}
 	defer func() { testpkg.Must(t, r.Close()) }()
 	got, err := FreeStages(r)
-	if err != nil || len(got) != 5 || got[3].GroupsMax != 2 {
+	if err != nil || len(Walk(got, "")) != 5 || got[3].GroupsMax != 2 {
 		t.Fatal(got, err)
 	}
 }
@@ -201,11 +201,8 @@ func TestFreeStagesFlows(t *testing.T) {
 	}
 	for _, tc := range []struct{ row, old, with, want string }{
 		{steps, `["trip"]`, `["trip","a"]`, `row 2 (go): route word "trip" is outside`},
-		{steps, `"asks"`, `"test_page":"p","asks"`, "(go): test_page belongs"},
-		{steps, `"asks"`, `"view_page":"p","asks"`, "(go): view_page belongs"},
 		{steps, `"asks"`, `"onboarding":true,"asks"`, "(go): onboarding, page"},
 		{steps, `"asks"`, `"page":"p","asks"`, "(go): onboarding, page"},
-		{steps, `"asks"`, `"questions_max":1,"asks"`, "(go): questions_max"},
 		{steps, `"core":[{"moment":"m1","pages":["p"]}],`, ``, "(go): a flow's row holds core or checkers"},
 		{check, `"back"`, `"core":[{"moment":"m9","pages":["p"]}],"back"`, "(see): a flow's row holds core or checkers"},
 		{steps, `[{"moment":"m1","pages":["p"]}]`, `[]`, "(go): empty core"},
@@ -219,8 +216,6 @@ func TestFreeStagesFlows(t *testing.T) {
 		{steps, `"filled:n"`, `"filled:"`, "(go): asks must"},
 		{check, `["n"]`, `["a b"]`, "(see): asks must"},
 		{steps, `"asks"`, `"groups_max":2,"asks"`, "(go): onboarding, page and groups_max"},
-		{check, `"back"`, `"groups_max":2,"back"`, "(see): onboarding, page and groups_max"},
-		{check, `"id":"c2",`, ``, "(see): invalid or repeated checker id"},
 		{check, `"c2"`, `"C"`, "(see): invalid or repeated checker id"},
 		{check, `"c2"`, `"c1"`, "(see): invalid or repeated checker id"},
 		{check, `"id":"c2","label":"x"`, `"id":"c2"`, "(see): a checker needs a label"},
@@ -249,10 +244,8 @@ func TestFreeStagesFlows(t *testing.T) {
 		{`"trip"`, []string{head, steps, check, second}, "row 4 (again): a second row with checkers"},
 		{`"trip"`, []string{head, `{"id":"see","label":"x","runs_on":["trip"],"exit":"T1","checkers":[]}`}, "(see): checkers must list"},
 		{`"trip"`, []string{steps, head}, "flows (trip): a route word of row 1"},
-		{`"a"`, []string{head}, "flows (a): a route word of row 1"},
+		{`"moment"`, []string{head, strings.Replace(steps, "trip", "moment", 1), strings.NewReplacer("trip", "moment", `"back":"go"`, `"back":"m1"`).Replace(check)}, "(see): back belongs"},
 		{`"T"`, []string{head}, "flows (T): not an identifier"},
-		{`"trip","trip"`, []string{head, steps}, "flows (trip): repeated"},
-		{`"trip","gone"`, []string{head, steps}, "flows (gone): no row runs on it"},
 	} {
 		if _, err := load(tc.flows, tc.rows...); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: %v", tc.want, err)

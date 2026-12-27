@@ -98,8 +98,6 @@ func (s *Schema) fieldProblem(f Field) string {
 	kind, target, linked := strings.Cut(f.Type, ":")
 	ref := linked && (kind == "ref" || kind == "refs")
 	switch {
-	case f.Writer != "" && f.Writer != "tool":
-		return fmt.Sprintf("unknown writer %q; known: tool", f.Writer)
 	case !ref && (linked || !slices.Contains(fieldTypes, kind)):
 		return fmt.Sprintf("unknown type %q; known: %s, ref:<section>, refs:<section>, refs:*", f.Type, strings.Join(fieldTypes, ", "))
 	case ref && f.Type != "refs:*" && s.Sections[target].Fields == nil:
@@ -139,7 +137,7 @@ func (f Field) line(name string) string {
 		line += ", one of: " + strings.Join(f.OneOf, ", ")
 	}
 	if f.Known != nil {
-		line += ", " + strings.Join(f.Known, ", ") + ", or your own word"
+		line += ", known: " + strings.Join(f.Known, ", ") + ", or your own word"
 	}
 	return line + " -- " + f.Says
 }
