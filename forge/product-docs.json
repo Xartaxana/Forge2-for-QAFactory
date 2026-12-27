@@ -13,7 +13,7 @@
     "profiles": {"from": "files", "files": ["factory/data/hosts/*.yaml"], "item": "^factory/data/hosts/([^/]+)\\.yaml$"}
   },
   "blocks": {
-    "commands": {"kind": "commands"},
+    "commands": {"kind": "commands", "page": "factory/README.md"},
     "profiles": {"kind": "profiles"},
     "stages": {"table": "factory/data/free-stages.yaml", "rows": "rows", "columns": {"label": "Step", "runs_on": "Taken for"}},
     "ceilings": {"table": "factory/data/free-stages.yaml", "rows": "ceilings", "columns": {"label": "Limit", "max": "At most", "unit": "Unit"}},
