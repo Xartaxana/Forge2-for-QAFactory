@@ -33,7 +33,7 @@ func addRows(t *testing.T, s local.Store, stages, texts []string) {
 	})
 }
 
-// The stops' texts, shared with stop_test.go.
+// The flow's first row and the texts of its stop, as stopWorld of stop_test.go has them.
 const (
 	gather    = `{"id":"tale_gather","label":"gathering","runs_on":["tale"],"exit":"T4","core":[{"moment":"tale_start","pages":["report"]}],"stop":["sources","requirements","assumptions"]}`
 	stopTexts = `{"kind":"part_stop","stage":null,"text":"any step","lines":["Changed since you last looked:","The rest stands."]},{"kind":"part_stop","stage":"tale_gather","text":"%(shown)s\nopen: %(problems)s\nwhole: %(record)s\nprint cut: %(task)s; answer: --task %(task_id)s"}`
