@@ -195,3 +195,16 @@ Blind spot: a path built from parts is not found by a search for the whole path.
 - N14: once the last tie is gone `ties.py` exits 2 (`scanner found nothing`) until `ties.json` is deleted: both in one commit, with the lines `ratchet-raise: ties.json clear` and `ratchet-raise: ties.json basis`.
 - N15: "forge2" also stands in `forge/mods/cost-band/` and in the owner's settings key `cost-band@forge2-mods`; the folder joins N15's owns, the key stays (a host tie, R5).
 - The ties baseline is keyed by file and name (N1, fork 4), so a second line of a held name is red only after N14. Measured by the review on a prototype: 196 rows in 93 files today; `ties.py --home` takes 2.0 s.
+
+Found by the drafts of N13 and N6, ruled by the Architect:
+- N13 also writes seven test files beyond its row: `test_quality_ratchets`, `test_ratchets_root`, `test_start_cloud`, `test_ratchets`, `test_product_docs`, `test_journal_dispatch`, `test_token_tools`; then the node of each tool. So N7, the owner of `test_journal_dispatch.py`, waits for N13 too. Its owns also gain `forge/refs.json`, `forge/mechanisms.json`, `measure/seeded/EXAMS.md` and the lint and suppress baselines.
+- Real-file rows of general tests live in one project test file, `forge/tests/test_home.py` (N13 creates it).
+- N6: `test_worklist.py` takes an invented `worklist-rows.yaml` in place of the copied one, and its tests of `check_coverage.py` go to `test_home.py`. N15: the same for `test_serve.py`.
+- N13 keeps the two old test paths in `seeded.py::ALWAYS`: the exam's export is pinned to a commit from before the move; they leave with the change that pins a later commit.
+- N13 records one new row of the ties baseline, `forge/tools/lint_ratchet.py::measure`, and the wider lint basis by D-164ZSB; N2 drops that row.
+- N2: the token `{tests}` replaces the two literal paths; `lint_ratchet.py::EXTRA` and `size_ratchet.py::TESTS` come from `code`. N2 or N8: `test_home.py` reads `forge/ci-jobs.json` by path and expects the joined list; that read turns to `project.rows`.
+- N3 goes after N13 and N6: `refs.py::words_findings` prefixes every record with `words.REG`, wrong for a forge record, and needs `words.read_halves`. `test_band.py` and `test_other_vendor.py` use real measuring modules through their tools.
+- N5: `dispatch.py::READER_ROOTS` lists `measure/tools/` but not `measure/tests/`; `RECORDS` gains `forge/forge-words.yaml`.
+- N6 also owns the keys of 3.1 that `words.py` and `worklist.py` read, `chat_language` among them (section 5).
+- N9: the store list in `CLOUD.md` gains the second registry.
+- N14: adds the nullable key `plan_page` (`words.py::PLAN` holds this project's plan path) to `project.py` and `project.json`; sets `words.py::STRICT = True`; branches open at N14 must have merged N6 first.

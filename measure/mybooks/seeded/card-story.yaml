@@ -36,7 +36,7 @@ answers_dir: ../answers
 example_env: ../example-env.yaml
 truth_version: v2026-12-23-owner
 factory_mode: live                   # a stop waits for the operator, as the request's questions do
-# The label story-road: decided by the Lead. The runbook's step "Once" builds this package from main.
+# The label story-road: decided by the Lead. The runbook's step "Once" builds this package from the branch w/story-road.
 factory: C:/QAFactory/mybooks-runs/packages/story-road/bin/windows-amd64/factory.exe
 stand:
   script: ../stand/stand.ps1

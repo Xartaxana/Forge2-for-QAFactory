@@ -128,7 +128,7 @@ The globs that hold for every project (`forge/hooks/git/*`, `forge/*.json`, `for
 
 ### 3.3 `covers`
 
-Compare part by part, split at `/`: `**` as a whole part stands for any number of parts, none included; any other part goes through `fnmatch.fnmatchcase`, so `*` never crosses a folder. No matcher of today fits: `rule_cuts.in_set` and `size_ratchet.glob` know no `**`, `refs.glob_match` matches under any folder, `ratchets.files_of` reads the disk, not a commit.
+Compare part by part, split at `/`: `**` as a whole part stands for any number of parts, none included; any other part goes through `fnmatch.fnmatchcase`, so `*` never crosses a folder; `[` is an ordinary character. No matcher of today fits: `rule_cuts.in_set` and `size_ratchet.glob` know no `**`, `refs.glob_match` matches under any folder, `ratchets.files_of` reads the disk, not a commit.
 
 ### 3.4 Values for this repository: `forge/project/project.json`
 

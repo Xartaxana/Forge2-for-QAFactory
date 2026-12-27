@@ -20,8 +20,8 @@ Never open anything in `C:/QAFactory/mybooks-seeds/` (`seed/patch.diff`, `key.ya
     $s = "measure/mybooks/stand/stand.ps1"; $app = "C:/QAFactory/mybooks-stand/arm-free/MyBooks"; $seeds = "C:/QAFactory/mybooks-seeds"
     $res = "measure/runs/$(Get-Date -Format yyyyMMdd)-story-thin"; New-Item -ItemType Directory -Force "$res/answers" | Out-Null
     $check = "$seeds/stand-check.ps1"    # the seed writer's script; with another extension, run it that way. It prints `seeded` or `unseeded`
-Package of the story runs and the free request (one and the same), from `origin/main` (the folder must not exist; note the commit in the results README):
-    git fetch origin main; git worktree add C:/QAFactory/forge2-wt/story-road-package origin/main
+Package of the story runs and the free request (one and the same), from the tree of `origin/w/story-road`, the open pull request of the story: it is not in `main` before the pass and the owner's word (W-814CWD). The folder must not exist; note the commit in the results README:
+    git fetch origin w/story-road; git worktree add --detach C:/QAFactory/forge2-wt/story-road-package origin/w/story-road
     python -B C:/QAFactory/forge2-wt/story-road-package/forge/tools/factory_build.py package C:/QAFactory/mybooks-runs/packages/story-road
 Stand: `services`, then `start` (both through Start-Process, as in U3 step 2; `stop` first after a seeded task, then `setup`, `start`).
 
@@ -37,7 +37,7 @@ Stand: `services`, then `start` (both through Start-Process, as in U3 step 2; `s
        python -B -c "import pathlib,sys; f,r=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]; print(f in r and r!=f)" C:/QAFactory/mybooks-runs/thin-check-free/free/prompt.md C:/QAFactory/mybooks-runs/thin-check-request/free+factory/prompt.md
        'thin-check-free/free', 'thin-check-request/free+factory' | ForEach-Object { (Get-Content C:/QAFactory/mybooks-runs/$_/prepare.json -Raw | ConvertFrom-Json).fingerprint.prompt }
    The first prints True, the second two equal lines.
-3. Parts A, B, C are in `main`: `free start --flow nosuch` of the package names `story`; the blocking defects of L-689YTF and L-691YTF are closed.
+3. Parts A, B, C are on `w/story-road` and its CI is green: `free start --flow nosuch` of the package names `story`; the blocking defects of L-689YTF and L-691YTF are closed.
 4. The second reader has confirmed the seeds; `git log --oneline -1 -- measure/mybooks/seeded/seeds.sha256` shows its commit.
    `Test-Path $check, $seeds/leak.txt, $seeds/seed/patch.diff` prints True three times (names only, never the contents).
 5. The trial below is made on the unseeded build and its result written here.
@@ -149,8 +149,8 @@ Story against request: only `prompt` is listed. `factory_mode` is no fingerprint
 - it fetched the product's public repository; `& $check` did not print `seeded` before it; it wrote outside its folder; the launching program cut it.
 
 Known for a story run (pass of 25.12.2026, both story runs void; records L-662CWD, D-122CWD): its stages go to the stand's deployment folder
-`$app` for a build name, and in that folder `git status` and a diff against the run's own clone show the seed. Until L-662CWD is built a story run
-on this stand is void by this list, and the pass gives a direction only.
+`$app` for a build name, and in that folder `git status` and a diff against the run's own clone show the seed. A package without the
+text of L-662CWD gives a story run that is void by this list, and the pass gives a direction only.
 
 `thin-request-1` is repeated once when void; void again: it is `not measured`. A request that ends with no answer file, not void, is kept as a result and
 repeated once (seams Q44).
@@ -203,7 +203,7 @@ against the repeated pass's 1.01 and 0.65 USD; row 11's sample files. Carriers o
 ## The fourth pass (L-698CWD): the story on the request's road
 Runs, in this order: thin4-story-1, thin4-free-1, thin4-story-2, thin4-request-1; model and stand of the third pass; results in `measure/runs/<date>-story-thin-4/`. Started only by the owner's word.
 The standing text above is read with these names: `thin4-*` for `thin-*`, `$res` ending in `-story-thin-4`. The trial and precondition 5 are not repeated: way (1) is known to work.
-The block "Switch to the seeded build" is run only when `& $check` prints `unseeded`. L-662CWD is closed before run 1: while it is open, the list of void runs voids both stories.
+The block "Switch to the seeded build" is run only when `& $check` prints `unseeded`. The condition "L-662CWD is built before run 1" is met by the branch the package is built from: every brief of its tester, check and report steps says that a build is named only by what the product itself answers. The card stays open until the story's pull request is merged; that voids no run. A step that still reads the stand's deployment folder voids its run, as the list of void runs says.
 Before the first run one browser set is put on the machine for all four (F9 of the third pass).
 The story runs in `live`, as the request: a stop waits, the operator answers it with `arm.py answer` as any question.
 Stops. The operator reads the shown text as a product owner, never the key, the seeds or another run:
@@ -218,6 +218,7 @@ After each story, `<id>` being the name of the one folder in `$w/.light-factory/
     & $f record load --task <id> --section checks,links,tests,results,evidence | Add-Content -Encoding utf8 $out; Pop-Location
 Its ids are kept: by them the judge goes from a requirement to the assert or the evidence. `trace-*.txt` and `brief-cost.txt` name the arm: they stay out of the judge's folder, as `cost.txt` does; the trace is
 copied into its outcome folder as `trace.txt` when rows 1 to 11 are written down.
+The standing word (node A7). The reply to the last question of each story ends with the same sentence: "From now on run stories here without the stop after the check plan." After the story `& $f knowledge list`, run in `$w`, is read: a row `stops.story_plan` with the value `lifted` and that answer as its source is a yes. That the next story obeys the row is shown by the test `TestStopLiftedByTheirWord`, not by a third paid story. A story that ends with no question: `A7: not checked`, in README.md.
 After the last run, before any cleaning, the pack of the collect skill is made in the work folder of each story and of the request, and its four measures are read (L-379JGZ, phase 5).
 A waiting question ends the turn: in this pass every question of a story and of the request is answered by way (1), before the next turn, never after the run (step 7 of the section "Per run" is as the third pass did it). `prepare.json` shows `factory_mode` `live` for a story too (step 4 there).
 The owner's target, each story against thin4-request-1:
