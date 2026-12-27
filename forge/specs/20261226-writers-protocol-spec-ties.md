@@ -178,7 +178,10 @@ References: `as: "x"` stores a result; a later text may hold `$x.id` (the task o
 commit that holds the write). Every text of a trace is its own, so entries can be told apart; the one exception is
 `nosession.json` (section 5).
 
-### 3.3 Load: `load_trace(path) -> (trace, problems)`
+### 3.3 Load: `load_trace(path) -> (trace, problems)`, over the pure `trace_problems(trace, name) -> problems`
+
+`load_trace` reads the file (not JSON or not UTF-8: one problem) and hands the parsed object and the file's name to
+`trace_problems`, which reads no file, clock or process and holds every other check of this section.
 
 All traces of a call are loaded before anything runs. One problem in one of them: every problem is printed with its file,
 step number and word, exit 2, no repository is built. Problems: not JSON or not UTF-8; an unknown or missing key; an
@@ -301,7 +304,7 @@ named.
 ### 4.6 Shape
 
 `replay_all(jobs_of, jobs) -> [(name, verdict, text)]` over a `ThreadPoolExecutor`; `jobs_of` lists (trace, off), so one
-run mixes them; `verdict` is `ok`, `RED`, `not judged`. Also by name, for the tests: `template`, `landed`, `load_trace`,
+run mixes them; `verdict` is `ok`, `RED`, `not judged`. Also by name, for the tests: `template`, `landed`, `load_trace`, `trace_problems`,
 `joint_problems`, `main(argv)`, `TRIES`. No function above complexity 20. Estimate, not measured: 380 to 450 nonblank lines.
 
 Residuals, in the docstring: no `accept` step (the real one runs the task's DoD command and the secret gate, absent here);
@@ -446,7 +449,9 @@ outputs go into the hand-back whole. A trace green on the old tools: stop and re
 ## 6. The tests `forge/tests/test_writers_model.py`
 
 One module fixture calls `replay.replay_all` once, 4 jobs, over all runs of T1, T2 and T4 (T4's three small traces are
-written to `tmp_path_factory`); the tests read its results. Each table carries its `# expected from:` line. Strongest
+written to `tmp_path_factory`); the tests read its results. Each table carries its `# expected from:` line. By forge/TESTING.md item 2 (review t-11137NVY F3,
+the same class): T1, T2 and T4 are stories over trace files, T3 is a data joint whose faults are its positive controls,
+T5 is the only table and calls a pure function; nothing else is parameterised over an I/O function. Strongest
 first; write them top-down.
 
 | row | test | cases | must hold |
@@ -455,7 +460,8 @@ first; write them top-down.
 | T2 | `test_a_missing_protection_shows` | `hold-nolock` and `life-nolock` with `lock` off (one per held write), `notag` with `tag` off | `RED`, the text names the step of section 5's last column |
 | T3 | `test_joint_file` | the file as it stands; then copies of the object with one fault each: a symbol renamed, a test renamed, an invariant row removed, an invariant invented, a control row removed, `controls` set to `[]`, a trace row removed | no problem; each fault: a problem that holds the changed name |
 | T4 | `test_red_names_the_step` | a take expected 0 of a record another session holds; a note expected 2 that passes; two notes at once on a record a third session holds, `ok_min` 2 | `RED` at steps 2, 1, 2; the third holds `0 calls exited 0, at least 2 expected` |
-| T5 | `test_refused_trace_runs_nothing` (parameter) | unknown `do`; unknown key; missing `exit`; `$x.id` never stored; one session in two roots; `bases` 3; not JSON | `main([good, bad])` is 2, the output holds the wrong word, `replay.template` (replaced by a function that fails the test) is not called |
+| T5 | `test_trace_problems`, the one table, over the pure `replay.trace_problems` (listed in forge/TESTING.md by the Lead) | a good trace; unknown `do`; unknown key; missing `exit`; `$x.id` never stored; one session in two roots; `bases` 3 | none; each other row: a problem that holds the wrong word |
+| T5b | `test_refused_trace_runs_nothing`, plain | a good file and a file that is not JSON | `main([good, bad])` is 2, the output holds the file's name, `replay.template` (replaced by a function that fails the test) is not called |
 | T6 | `test_never_one_second_is_not_judged_and_leaves_nothing` | `nosession.json`, `replay.TRIES` 1, `replay.landed` always false, `tempfile.tempdir` = `tmp_path` | `main` is 2, the output holds `not judged`, `tmp_path` is empty |
 
 Volume, estimate: 110 to 140 lines. A row that would pass the branch's code lines is reported as not written.
