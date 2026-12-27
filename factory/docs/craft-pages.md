@@ -6,7 +6,7 @@ A craft page is written testing know-how on one topic, shipped with the program 
 
 A craft page is two things.
 
-- A file with a lowercase name under `factory/craft/` in the package. In your project the installed copy is `.light-factory/factory/craft/`.
+- A file with a lowercase name in the folder `craft/` of the package. In your project the installed copy is `.light-factory/factory/craft/`.
 - A row of the table `.light-factory/factory/data/craft-pages.yaml`, with the page's id, its file, its title and the actions it is for.
 
 The same table lists the actions. An action is something a tester does, with an id and a line of text, such as `write-bug`, writing a bug report. A page's row names the actions the page is for. One action can have several pages, and one page can serve several actions.
@@ -75,11 +75,11 @@ flowchart TD
 
 The diagram leaves out the onboarding, the final answer, and requests that end without a checker.
 
-A checker's pages come one at a time. After a page, the agent writes the checker's reply to a file and passes it with `factory free said --task <id> --checker <n> --page <p> --file <file>`. The program refuses in these cases:
+A checker's pages come one at a time. After a page, `factory free next` tells the agent to write the checker's reply to a file and pass it with `factory free said --task <id> --checker <n> --page <p> --file <file>`. The program refuses in these cases:
 
 - `next` while a reply is missing: "free: checker 1 page 1 has no reply yet", followed by the command that passes it;
 - a reply for a page the plan does not give that checker: "said: checker 1 page 3 is not in the plan";
-- a page copy gone from the record when a brief needs it: "brief: page ... of ...: is missing".
+- a page copy gone from the record when a brief needs it: "brief: page ... of ...: is missing"; when it is a checker's second or later page, the message begins "feed: page".
 
 The numbers in these messages are examples.
 
@@ -110,6 +110,7 @@ One stop can come from pages. If the plan's form still fails after it was handed
 | `free/<id>/pages/`, `free/<id>/index.md` | one request's copy of the pages and their index |
 | `free/<id>/briefs/` | the briefs, with the page text they handed over |
 | `free/<id>/checks/<n>.said.md` | a checker's replies, page by page |
+| `collect/paths/` | notes that finished requests leave: the actions, and the pages handed over whole |
 
 ## Your project's own practice
 
