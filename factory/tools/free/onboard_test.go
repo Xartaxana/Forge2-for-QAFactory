@@ -72,8 +72,8 @@ func TestGateOnboard(t *testing.T) {
 	rec := setup(t, s, "live")
 	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, "README.md"), []byte("x"), 0o600))
 	testpkg.Must(t, os.Mkdir(filepath.Join(rec.Dir, "questions"), 0o700))
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "2.json"), []byte(`{"id":2}`), 0o600))
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "1.json"), []byte(`{"id":1}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "2.json"), []byte(`{"id":2,"stage":"free_onboard"}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "questions", "1.json"), []byte(`{"id":1,"stage":"free_onboard"}`), 0o600))
 	testpkg.Ok(knowledge.Add(s, knowledge.Entry{Text: "row one", Source: "found:README.md", By: "session", Applies: "all", Scope: "project"}))(t)
 	r := testpkg.Ok(newRunner(s, rec))(t)
 	fact := `{"text":"t","source":"found:README.md","scope":"project"}`

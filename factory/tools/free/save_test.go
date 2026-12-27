@@ -131,6 +131,13 @@ func askedBy(t *testing.T, s local.Store, r *runner, stage string, n int, reply 
 	saidQ(t, s, r.rec, n, reply)
 }
 
+// later makes the next save of the same rows a later one, not the rerun of a cut step, which leaves a place with its row alone.
+func later(t *testing.T, r *runner) {
+	t.Helper()
+	rows := regexp.MustCompile(`,"place":"[^"]*"`).ReplaceAllString(readText(t, r.rec), "")
+	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, rowsFile), []byte(rows), 0o600))
+}
+
 // Expected from: spec N1 test 1 (W-659LOQ: one answer's rows came from two lists, the base wrote 8 where 6 belong): q1 asked by the
 // WorkForm stage, q2 by the CheckForm stage, q3 by the PlanForm stage. work.json: A (answer 1), B (another rule of 1), D (answer 3),
 // F (found); save.json: A' (A reworded), F' (F reworded), C (answer 2), G (found) -> A, B, D, F', C, G written; A' refused naming the
@@ -138,7 +145,7 @@ func askedBy(t *testing.T, s local.Store, r *runner, stage string, n int, reply 
 func TestOneWriterPerRow(t *testing.T) {
 	r, s := saver(t, checked, map[string]string{})
 	id := map[string]rows.FreeStage{}
-	for _, st := range r.table[1:] {
+	for _, st := range r.table {
 		p, err := r.predicate(st)
 		testpkg.Must(t, err)
 		id[p] = st
@@ -287,6 +294,7 @@ func TestKeyRowsFirst(t *testing.T) {
 		t.Errorf("found source for a person key: %v", bad)
 	}
 	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "save.json"), []byte(person("answer:"+r.rec.ID+"/1")), 0o600))
+	later(t, r)
 	if err := r.save(); err != nil {
 		t.Fatal(err)
 	}
@@ -370,6 +378,10 @@ func TestStaleKeyNameEndsTheOldValue(t *testing.T) {
 	testpkg.Must(t, r.save())
 	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "make" || len(rowsOf(t, r, "knowledge_not_written")) != 0 {
 		t.Errorf("live %v, refused %v", live, rowsOf(t, r, "knowledge_not_written"))
+	}
+	testpkg.Must(t, r.save()) // a step cut before `saved` runs the savers again: a place with its row is left alone
+	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "make" || len(rowsOf(t, r, "knowledge_written")) != 1 || len(rowsOf(t, r, "knowledge_staled")) != 1 || len(rowsOf(t, r, "knowledge_not_written")) != 0 {
+		t.Errorf("a second run: live %v, rows %v", live, rowsOf(t, r, "knowledge_written"))
 	}
 }
 
@@ -800,6 +812,7 @@ func TestNeedSaved(t *testing.T) {
 	}
 	_, _, err := knowledge.Set(s, "stand.name", "phone", "found:README.md", "project")
 	testpkg.Must(t, err)
+	later(t, r)
 	testpkg.Must(t, r.save())
 	texts := testpkg.Ok(knowledge.Texts(s))(t)
 	if strings.Count(strings.Join(texts, "|"), "the mobile address") != 1 {
@@ -813,6 +826,7 @@ func TestNeedSaved(t *testing.T) {
 	if again := testpkg.Ok(knowledge.Rows(s))(t); strings.Contains(again, "stand phone: ") {
 		t.Errorf("a copy stays at project: %s", again)
 	}
+	later(t, r)
 	testpkg.Must(t, r.save())
 	if again := testpkg.Ok(knowledge.Texts(s))(t); len(again) != len(texts) {
 		t.Errorf("the same rows were written twice: %q", again)
