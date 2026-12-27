@@ -390,7 +390,7 @@ One card, one branch, in this order:
 1. **The move and the leak together:** `git mv` of 2.1 and 2.4, then 2.6, 2.7 and all of section 4 but `mechanisms.json`. No commit of the branch holds the moved tests without the new `ALWAYS`.
 2. **The splits:** 3.1 to 3.3.
 3. **The project rows:** 3.4, 3.5, the texts of `mechanisms.json`.
-4. **Baselines:** section 5, with the raise lines.
+4. **Baselines:** section 5, with the raise line.
 
 Owns: `measure/tests/**`; every file of `forge/tests` named in 2.1, 2.2, 2.4 and in the first three rows of 2.3; `measure/tools/seeded.py`, `measure/seeded/EXAMS.md`, `forge/tools/lint_ratchet.py`, `forge/tools/size_ratchet.py`, `forge/ci-jobs.json`, `forge/project/project.json`, `forge/refs.json`, `forge/mechanisms.json`, `forge/baselines/{ties,suppress}.json`.
 
