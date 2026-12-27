@@ -34,7 +34,7 @@ func (w *walker) add(batch ...story.Draft) {
 }
 
 // a slot nobody filled, or a piece of the spec nobody replaced.
-var leftOver = regexp.MustCompile(`%\(\w*\)|\{[A-Z]+\}`)
+var leftOver = regexp.MustCompile(`%\(\w*\)|\{[A-Z]+\}|(?m)^ The aim of a story`)
 
 // next runs `next`, checks every brief it has handed, and returns its print and the last of them.
 func (w *walker) next() (out, brief string) {
@@ -121,7 +121,7 @@ func TestShippedStoryWalk(t *testing.T) {
 		w.next()
 	}
 	w.owes("have no result")
-	w.add(draft("runs", recOf("command", "pytest", "output", "out/run.log", "ended", "finished", "stand", "local", "build", "1.0")),
+	w.add(draft("runs", recOf("command", "run the tests", "output", "out/run.log", "ended", "finished", "stand", "local", "build", "1.0")),
 		draft("evidence", recOf("files", []any{"out/shot.png"}, "shows", "the list after the cancel", "run", "RUN-1")),
 		draft("tests", recOf("name", "test_cancel", "files", []any{"out/test_a.py"}, "origin", "new")),
 		draft("links", recOf("expected", "CHK-1.1", "test", "TST-1", "assert", "out/test_a.py:3")),
@@ -143,8 +143,9 @@ func TestShippedStoryWalk(t *testing.T) {
 		draft("findings", recOf("text", "a remark")))
 
 	// the return, then the report
-	_, brief := w.next()
-	holdsAll(t, brief, []string{"assert the message too", "What the check sent back"}, "a remark")
+	fresh := "Give this brief file to a subagent with a fresh context"
+	out, brief := w.next()
+	holdsAll(t, out+brief, []string{fresh, "assert the message too", "What the check sent back"}, "a remark")
 	w.owes("came back and is not answered")
 	w.add(draft("findings", recOf("text", "asserted it", "answers", []any{"FND-3"})))
 	w.next()
@@ -154,16 +155,16 @@ func TestShippedStoryWalk(t *testing.T) {
 	write(t, s, rec.Rel+"/save.json", `{"answer":"out/case.md","defects":[{"title":"it stays","severity":"major","file":"out/bug.md"}],"knowledge":[],"path":[]}`)
 	w.owes("verdict")
 	save(`,"questions_open":[{"title":"which total","text":"Which total is right?","waits_for":"your word"}]`)
-	out, _ := w.next()
+	out, _ = w.next()
 	holdsAll(t, out, []string{"said --task " + rec.ID + " --question 6 "})
 
 	// the reply to the final list goes to the tester, then to the report
 	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "6", "--file", wordsFile(t, "1 the shown one")))(t)
-	_, brief = w.next()
-	holdsAll(t, brief, []string{"You did the testing, so you take the answers in", "1 the shown one"})
+	out, brief = w.next()
+	holdsAll(t, out+brief, []string{fresh, "take the answers in. You may be new to this work", "1 the shown one"})
 	w.add(draft("findings", recOf("text", "nothing changes")))
-	_, brief = w.next()
-	holdsAll(t, brief, []string{"You closed this story with a report once"})
+	out, brief = w.next()
+	holdsAll(t, out+brief, []string{fresh, "This story was closed with a report once"})
 	save(`,"questions_open":[],"answers":[{"question":"1","effect":"nothing","checked":"the list"}]`)
 	w.next()
 

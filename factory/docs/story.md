@@ -58,15 +58,15 @@ As for any question, `factory free resume --task <id> --choice without` goes on 
 
 ## The check and the one return
 
-A checker may send a finding back: it names what the testing is to put right. After the last checker's gate, the findings that name it go to the step that did the testing, once. That step gets them together, with the file names of the pages it already had, and goes on in the same subagent where your harness can reach it. `next` then gates it as usual, and it has its own one return for what the gate finds missing. The report follows. The checkers do not look again, so a finding that still stands after the repair brings no second return. When no finding is sent back, the report follows the check at once.
+A checker may send a finding back: it names what the testing is to put right. After the last checker's gate, the findings that name it go to the step that did the testing, once. That step gets them together, with the file names of its pages, in a fresh subagent that reads the record and the files it names: by then the first one's long context would have to be paid for again. `next` then gates it as usual, and it has its own one return for what the gate finds missing. The report follows. The checkers do not look again, so a finding that still stands after the repair brings no second return. When no finding is sent back, the report follows the check at once.
 
-Your reply to the list of open questions at the end goes to the same step, and the report is then made again.
+Your reply to the list of open questions at the end goes to the same step, and the report is then made again, both by fresh subagents.
 
 ## The record and its links
 
 `record.yaml` in the request's folder is the one record of the story. A step adds rows with `factory record add --task <id> --file <rows>`, changes them with `revise`, ends them with `stale`, and reads them with `load`; `load --trace` prints a line per expected result and `load --open` what the gate would still ask. Each row has a number that later rows name, so a chain can be followed: a requirement names its sources, a check names requirements and lists expected results, a link names an expected result, its test and the assert, a result names the run or the evidence, a failure names its cause and its bug.
 
-The gates hold the record to form and not to meaning. After the sources the step must have recorded sources, understanding and requirements; after the plan every requirement must have a check or a reason, and every result a place or a reason; after testing every expected result needs a result, a link unless a person checks it, and a cause when it failed; a checker must record findings; the report needs a verdict and every place it names must hold a file or a reason. What is missing is handed back once, and after that recorded as a debt. No program reads whether a row is true.
+The gates hold the record to form and not to meaning. After the sources the step must have recorded sources, understanding and requirements; after the plan every requirement must have a check or a reason, and every result a place or a reason; after testing every expected result needs a result, a link to a test unless it is checked by hand, and a cause when it failed, every check a case or a reason, and every target an account; a checker must record findings; the report needs a verdict and every place it names must hold a file or a reason. What is missing is handed back once, and after that recorded as a debt. No program reads whether a row is true.
 
 ## The six results
 
@@ -83,4 +83,4 @@ The project's own practice changes place, form and words. Writing into your repo
 
 ## What it does not do
 
-It sends nothing out: no ticket, comment or merge request is posted. The checkers look once, and the tester's repair is read by nobody. There is one return after the check, never a second. It does not judge whether what was tested is right; that is the person's, with the report's words on how good it is. Its cost and duration have not been measured.
+It sends nothing out: no ticket, comment or merge request is posted. The checkers look once, and the tester's repair is read by nobody. There is one return after the check, never a second. The verdict speaks for the testing alone: whether to deliver is your decision. Its cost and duration have not been measured.
