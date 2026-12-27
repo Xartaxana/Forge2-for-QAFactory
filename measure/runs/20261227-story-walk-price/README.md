@@ -5,7 +5,8 @@ Asked by the Architect with the price recount of part C, section 7. No paid run:
 
 Files: `brief-bytes.txt` (22 hand-outs of the walk, and the record's size at its end; the record holds the least rows that
 pass each gate, so a real one is larger), `turns.py` and `turns.txt` (turns, context and tokens of every hand-out of the third
-pass), `price.py` and `price.txt` (the model, its check on five measured hand-outs, the table). Commands: the head of each script.
+pass), `price.py` and `price.txt` (the model, its check on five measured hand-outs, the table). `lines.py` counts the branch's code
+lines, all and net of moved ones; it is no part of the price. Commands: the head of each script.
 
 An **estimate**: the turns and the growth of the tester's context are taken from other work of the third pass.
 
