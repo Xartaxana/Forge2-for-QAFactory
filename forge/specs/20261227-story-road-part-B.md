@@ -187,7 +187,7 @@ Left, with what holds the case now:
 - `storage.go`: `Init(s, id) error` (A; a standing record is an error); `Load(s, id) (Story, error)` (A); `edit`. Bound 8 MiB, as on the branch.
 - `edit.go`: `Writer{Step string; Checker int}`; `Add(s, id, Writer, []Draft) ([]string, error)`; `Revise(s, id, Writer, []Change) ([]Moved, error)` with `Change{ID string; Fields map[string]any}`, `Moved{Old, New string; NamedBy []string}`; `Stale(s, id, Writer, ids []string, why string) (ended, namedBy []string, err error)`.
 - `fields.go`: the types, `needs`, `steps`, `resolve(expected) (string, bool)`, `proofShape`, `measure`.
-- `trace.go`: `Expected()` (id, check; live checks); `Outcomes() map[string][]Item` (the standing rows that decide each, all of one word, section 4); `ByExpected(section) map[string][]Item` (`links`, `reds`); `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
+- `trace.go`: `Expected()` (id, check; live checks); `Outcomes() map[string][]Item` (the standing rows that decide each, all of one word, section 4); `ByExpected(section) map[string][]Item` (`results`, `links`, `reds`); `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
 
 **`factory record`**, in `factory/cmd/factory/record_cli.go`; the step and checker come from the request (`free.StepOf`), never from the caller:
 
@@ -354,7 +354,7 @@ Ruled by the Lead (seams file, S11).
 - **F1. Where a step's asks stand.** Key `asks` in the story's rows of `free-stages.yaml`, one rule T6, as drafted. The other way, five rules in `gate-rules.yaml`, would loosen its "exactly one rule a predicate" and give the report a second exit beside T4.
 - **F2. `due.go`, its test, the rule T6**: node A6, with the rows. The one line of `walk_check_test.go` for the new table: N1.
 - **F3. "A file that exists" for each of the six results**: a folder with a file in it counts too, and a `doc` may have several rows, as drafted.
-- **F4. The bound of S10.** Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. The bound is a tripwire of 2,300 lines (D-154CWD), not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
+- **F4. The bound of S10.** Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. The bound is a tripwire of 2,500 lines (D-159CWD), not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
 
 ## 15. Small choices closed
 

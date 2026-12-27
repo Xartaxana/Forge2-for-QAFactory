@@ -1,0 +1,28 @@
+"""Count what the board sweep of 27.12.2026 changed: python -B <this file> <repo root> [base ref] [head ref]"""
+import collections
+import subprocess
+import sys
+
+import yaml
+
+root = sys.argv[1]
+base_ref = sys.argv[2] if len(sys.argv) > 2 else "cc65b8741^"
+head_ref = sys.argv[3] if len(sys.argv) > 3 else "7f689d1a6"
+
+
+def load(ref):
+    raw = subprocess.run(["git", "-C", root, "show", ref + ":forge/worklist.yaml"], capture_output=True).stdout
+    return {r["id"]: r for r in yaml.safe_load(raw.decode("utf-8"))["records"]}
+
+
+base, head = load(base_ref), load(head_ref)
+closed = ("done", "dropped")
+open_at_base = [i for i in base if base[i]["state"] not in closed]
+kinds = collections.defaultdict(list)
+for i in open_at_base:
+    if base[i] != head[i]:
+        state = head[i]["state"]
+        kinds[state if state in closed else "put right"].append(i)
+print("open at base", len(open_at_base), "changed", sum(len(v) for v in kinds.values()))
+for k in sorted(kinds):
+    print(k, len(kinds[k]), " ".join(kinds[k]))

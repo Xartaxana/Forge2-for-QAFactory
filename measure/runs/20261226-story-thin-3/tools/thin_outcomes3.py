@@ -1,19 +1,30 @@
 # card: L-646CWD
 # Builds the judge's folders of the thin pass: outcome-a..d, arm names and factory words taken out.
 # Full copies (with images) go to JUDGE (outside the repository); the text subset goes to the repository's results folder.
-# Usage: python -B thin_outcomes.py   (run from the repository root, after both test passes)
+# Usage: python -B thin_outcomes3.py   (run from the repository root, after both test passes); any pass: set THIN_RES, THIN_JUDGE, THIN_MAP
 import io, json, os, re, shutil, subprocess
 
 ROOT = "C:/QAFactory/" + "mybooks-" + "runs"
-RES = os.environ.get("THIN_RES") or "measure/runs/20261226-story-thin-3"      # the two variables point a trial build at other folders
+if len({bool(os.environ.get(x)) for x in ("THIN_RES", "THIN_JUDGE", "THIN_MAP")}) > 1:
+    raise SystemExit("set all three of THIN_RES, THIN_JUDGE, THIN_MAP or none: the judge's folder is deleted")
+RES = os.environ.get("THIN_RES") or "measure/runs/20261226-story-thin-3"      # the two variables point a trial build or another pass at other folders
 JUDGE = os.environ.get("THIN_JUDGE") or "C:/QAFactory/mybooks-judge-thin-3"
-MAP = {"a": ("thin3-story-2", "free+factory"), "b": ("thin3-free-1", "free"), "c": ("thin3-request-1", "free+factory"), "d": ("thin3-story-1b", "free+factory")}
+# THIN_MAP: {"a": ["<run>", "<arm>"], ...}, letters a to d
+MAP = json.loads(os.environ.get("THIN_MAP") or "null") or {"a": ("thin3-story-2", "free+factory"), "b": ("thin3-free-1", "free"), "c": ("thin3-request-1", "free+factory"), "d": ("thin3-story-1b", "free+factory")}
 TEXT = (".md", ".txt", ".out", ".json", ".ts", ".mjs", ".js", ".py", ".log", ".yaml", ".yml", ".csv", ".html", ".xml", ".sh", ".cjs", ".cts", ".mts", ".tsx", ".jsx")
-SUBS = [(re.compile(r"(?i)(C:|/c)[/\\]+QAFactory[/\\]+mybooks-runs[/\\]+(thin3-\w+-\d+b?|run)[/\\]+(free\+factory|free|arm)"), "<run>"), (re.compile(r"thin3-(story|free|request)-\d+b?"), "run"), (re.compile(r"(pass2|thin)-(story|free|request)-\d"), "an earlier run"), (re.compile(r"free\+factory"), "arm"), (re.compile(r"\br-[0-9a-f]{8}\b"), "r-xxxxxxxx"),
+# the prefixes of factory/data/record-schema.yaml; BUG stays: every arm names its bug files so. The first nine are no word of a test's code, so they need no hyphen
+IDS = ["CHK", "EVD", "TST", "LNK", "FND", "ASM", "ADP", "TGT", "UND", "REQ", "SRC", "DEL", "RUN", "CASE", "RES", "RED"]
+# where a number may begin: not after a letter, but after the \n of a string in raw JSON
+HEAD = r"(?:(?<![A-Za-z])|(?<=\\[nrt]))"
+ID = r"(?:(?:%s)-\d+(?:\.\d+)?|R\d+)" % "|".join(IDS)
+item = lambda m: "item%d-%s" % ((IDS + ["R"]).index((m[1] or m[2]).upper()) + 1, m[3]) if m.re.groups == 3 else "item1-" + m[2]
+# a record number inside a file name: the file is renamed the same way as the texts that name it; the prefix's place keeps two files apart
+NAME = (re.compile(r"(?i)%s(?:(%s|(?-i:R))-?|(%s)-)(\d+)(?=[\w.%%+/-]*\.[a-z])" % (HEAD, "|".join(IDS[:9]), "|".join(IDS[9:]))), item)
+SUBS = [(re.compile(r"(?i)[a-z]--QAFactory-mybooks-runs-thin\d+-\w+-\d+[a-z]?-(free-factory|free)"), "<run>"), (re.compile(r"(?i)(C:|/c)[/\\]+QAFactory[/\\]+mybooks-runs[/\\]+(thin\d+-\w+-\d+[a-z]?|run)[/\\]+(free\+factory|free|arm)"), "<run>"), (re.compile(r"thin\d+-(story|free|request)-\d+[a-z]?"), "run"), (re.compile(r"(pass\d+|thin)-(story|free|request)-\d+"), "an earlier run"), (re.compile(r"free\+factory"), "arm"), (re.compile(r"\br-[0-9a-f]{8}\b"), "r-xxxxxxxx"),
         (re.compile(r"\.light-factory"), ".work"), (re.compile(r"(?i)light[ -]factory"), "tool"), (re.compile(r"(?i)\bfactory(\.exe)?\b"), "tool"),
+        NAME,
         # a bracket that holds record numbers only goes whole; an empty call bracket of code stays as it is
-        (re.compile(r"\(\s*(?:(?:CHK|REQ)-\d+|R\d+)(?:\s*[,;]\s*(?:(?:CHK|REQ)-\d+|R\d+))*\s*\)"), ""), (re.compile(r"(?<![A-Za-z])(CHK|REQ)-\d+|\bR\d+\b"), ""), (re.compile(r"(?i)(?<![A-Za-z])chk-?(\d+)"), r"item\1")]
-NAME = SUBS[-1]   # a check's number inside a file name (chk6-after.png): the file is renamed the same way as the texts that name it
+        (re.compile(r"\(\s*%s(?:\s*[,;]\s*%s)*\s*\)" % (ID, ID)), ""), (re.compile(HEAD + ID + r"\b"), ""), (re.compile("(?i)" + HEAD + r"(chk)-?(\d+)"), item)]
 
 
 def scrub(text):
@@ -59,17 +70,17 @@ for letter, (run, arm) in MAP.items():
     print("outcome-%s: %d files to the judge's folder, %d test and helper files" % (letter, n, len(tests)))
 io.open(RES + "/arms.txt", "w", encoding="utf-8", newline="\n").write(
     "# which outcome is which run (not for the judge until rows 1 to 7 and 11 are written)\n" + "".join("outcome-%s = %s (%s)\n" % (k, v[0], v[1]) for k, v in MAP.items())
-    + "words replaced in every text file: run ids -> run; free+factory -> arm; r-<8 hex> -> r-xxxxxxxx; .light-factory -> .work; factory, light factory -> tool; record numbers CHK-<n>, REQ-<n>, R<n> cut\n"
-    + "the judge's folder with the images and all evidence: C:/QAFactory/mybooks-judge-thin-3/ (on the owner's computer, not in the repository); the repository holds the answer, the bug files, the questions and the spec files\n")
+    + "words replaced in every text file: run ids -> run; free+factory -> arm; r-<8 hex> -> r-xxxxxxxx; .light-factory -> .work; factory, light factory -> tool; record numbers (" + ", ".join(IDS) + ", R<n>) cut, in file names -> item<k>-<n>\n"
+    + "the judge's folder with the images and all evidence: %s/ (on the owner's computer, not in the repository); the repository holds the answer, the bug files, the questions and the spec files\n" % JUDGE)
 
 # the questions of each run with the answers given, without run, stage and times
-rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in io.open(RES + "/questions.md", encoding="utf-8") if l.startswith("| thin3-")]
+rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in io.open(RES + "/questions.md", encoding="utf-8") if re.match(r"\| thin\d*-", l)]
 for letter, (run, arm) in MAP.items():
     out = ["# Questions this outcome asked, and the answers it was given", "",
            "`her word`: a file of the owner's answers table, sent verbatim. `operator`: the operator's own answer from the product's logic (the owner's word W-808CWD); it is NOT her yes.", ""]
     n = 0
     for r in rows:
-        if r[0] != run or r[4].startswith("not put to a person") or "factory" in r[2] or "keep" in r[5]:
+        if r[0] != run or r[4].startswith("not put to a person") or "factory" in r[2] + r[5].split("/")[-1] or "keep" in r[5]:
             continue
         n += 1
         out += ["## %d. %s" % (n, scrub(r[3])), "who answered: " + scrub(r[4]), ""]
@@ -135,13 +146,13 @@ for letter, (run, arm) in MAP.items():
         body = ["code places the run wrote: %d in %d files (cases of one file:line:column are one place); in the sample: %d" % (len(order), len(fs), len(pick))]
         body += (["lines as the runner printed them, not the file's own, in: " + ", ".join(asis)] if asis else []) + [""]
         for p in pick:
-            body.append("%s:%d:%d" % p)
+            body.append(scrub("%s:%d:%d" % p))
             body += ["    " + scrub(x) for x in places[p]]
     for base in (RES, JUDGE):
         os.makedirs("%s/outcome-%s" % (base, letter), exist_ok=True)
         io.open("%s/outcome-%s/quality-sample.txt" % (base, letter), "w", encoding="utf-8", newline="\n").write("\n".join(body) + "\n")
     print("outcome-%s: sample %d of %d places in %d files; older than the run and left out: %d" % (letter, len(pick), len(order), len(fs), old))
-run, arm = MAP["b"]
+run, arm = next(iter(MAP.values()))
 prep = json.load(io.open("%s/%s/%s/prepare.json" % (ROOT, run, arm), encoding="utf-8"))
 w = prep["work"].replace("\\", "/"); head = prep["clones"]["test-automation-framework"]["head"]
 z = os.path.join(tempfile.mkdtemp(), "fw.zip")
@@ -158,10 +169,15 @@ with zipfile.ZipFile(z) as zf:
 print("framework/: %d files of the commit before any run" % len(names))
 
 left = []
+WORD = re.compile(r"(?i)\bfactory\b|light.factory|thin\d*-(story|free|request)|pass\d+-(story|free|request)|mybooks-runs[/\\-]+run")
+NUMBER = re.compile(r"%s(?:(?:%s)-\d|(?i:%s)-?\d|R\d+(?![A-Za-z0-9]))" % (HEAD, "|".join(IDS), "|".join(IDS[:9])))
 for r, _, fs in os.walk(JUDGE):
     for f in fs:
-        if f.lower().endswith(TEXT):
-            t = io.open(os.path.join(r, f), encoding="utf-8", errors="replace").read()
-            if re.search(r"(?i)\bfactory\b|light.factory|thin3-(story|free|request)|pass2-(story|free|request)|mybooks-runs[/\\]+run|\b(CHK|REQ)-\d+\b", t):
-                left.append(os.path.relpath(os.path.join(r, f), JUDGE))
-print("text files still holding an arm word:", len(left), left[:5])
+        name = os.path.relpath(os.path.join(r, f), JUDGE).replace("\\", "/")
+        text = io.open(os.path.join(r, f), encoding="utf-8", errors="replace").read() if f.lower().endswith(TEXT) else ""
+        unread = name.startswith("outcome-") and not f.lower().endswith(TEXT + (".png", ".jpg", ".jpeg", ".webp", ".gif"))
+        # a name the cuts would change differs from the texts that name it
+        if unread or scrub(name) != name or any(x.search(t) for x in (WORD, NUMBER) for t in (name, text)):
+            left.append(name + (" (not a text this script cuts: open it)" if unread else ""))
+print("files still holding an arm word or a record number, or not cut:", len(left), *left, sep="\n")
+raise SystemExit(1 if left else 0)
