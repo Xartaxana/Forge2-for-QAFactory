@@ -12,6 +12,7 @@ Exit: 0 green or counted, 1 a finding, 2 cannot judge.
 import argparse
 import collections
 import datetime
+import glob
 import itertools
 import json
 import os
@@ -26,6 +27,7 @@ LOOSE = re.compile(r"<!--\s*(?:generated\s*:|/\s*generated\b)", re.I)
 FENCE = re.compile(r"\s*(`{3,}(?=[^`]*$)|~{3,})")
 TYPES = {str: "text", int: "whole number", bool: "true or false", list: "list", dict: "object"}
 MUST = object()
+TIMEOUT_S = 300
 NAMED = r"(?<![\w-]){item}(?![\w-])"
 # what inline Markdown in a table cell reads as markup, so a cell shows as its data has it (spec 6.1)
 INLINE = re.compile(r"[\\|`*<\[~$]|(?<![^\W_])_|_(?![^\W_])|&(?=#?\w+;)")
@@ -88,19 +90,26 @@ def text_of(root, rel):
 
 
 def files_of(root, patterns):
-    """ratchets.files_of takes a folder it cannot list for an empty one, so each folder a glob reaches is listed first."""
+    """ratchets.files_of drops what it cannot reach, so each folder a glob reaches is listed and each find opened to a stat."""
     def refuse(exc):
-        if not isinstance(exc, FileNotFoundError):
+        if not isinstance(exc, FileNotFoundError) or os.path.lexists(exc.filename):
             raise ratchets.Refuse("%s: %s" % (os.path.relpath(exc.filename, root), ratchets.describe(exc)))
 
     for pattern in patterns:
         parts = pattern.split("/")
         first = next((at for at, part in enumerate(parts) if set(part) & set("*?[")), len(parts) - 1)
         top, below = os.path.join(root, *parts[:first]), len(parts) - first - 1
-        for folder, names, _ in os.walk(top, onerror=refuse):
+        for folder, names, _ in os.walk(top, onerror=refuse, followlinks=True):
             depth = 0 if folder == top else os.path.relpath(folder, top).count(os.sep) + 1
             if "**" not in pattern and depth >= below:
                 names.clear()
+        found = glob.glob(pattern, root_dir=root, recursive=True, include_hidden=True) if set(pattern) & set("*?[") else [pattern]
+        for rel in found:
+            try:
+                if there(root, rel):
+                    os.stat(os.path.join(root, rel))
+            except OSError as exc:
+                refuse(exc)
     return ratchets.files_of(root, patterns)
 
 
@@ -118,7 +127,7 @@ def skip_of(row, where):
 
 
 def output(root, kind, where):
-    command, cwd, limit = kind["command"], kind["cwd"], kind.get("timeout_s", 300)
+    command, cwd, limit = kind["command"], kind["cwd"], kind.get("timeout_s", TIMEOUT_S)
     try:
         done = subprocess.run(command, cwd=os.path.join(root, cwd), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=limit)
@@ -179,7 +188,7 @@ def sound(kind, where):
     absent list hides no fault of the definition."""
     source = need(kind, "from", str, where, default=None)
     if source == "command":
-        if not need(kind, "command", list, where) or need(kind, "timeout_s", int, where, default=300) < 1:
+        if not need(kind, "command", list, where) or need(kind, "timeout_s", int, where, default=TIMEOUT_S) < 1:
             raise ratchets.Refuse("%s: command is empty or timeout_s is below 1" % where)
         need(kind, "cwd", str, where)
         sub = need(kind, "sub", str, where, default=None)
