@@ -872,14 +872,19 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 	return r.hand(st, k, r.lastPage(st, k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
 }
 
-// takerOf is the stage an answer turn goes to: the route's work stage for a reply to the list (its new turn has its own one
-// return), else st. A route with no work stage, and a planner with no plan read yet, keep st.
+// takerOf is the stage an answer turn goes to: for a reply to the list (its new turn has its own one return) a flow's step
+// that a row's `back` names, else the route's work stage; else st. A flow with no `back`, a route with no work stage and a
+// planner with no plan read yet keep st.
 func (r *runner) takerOf(st rows.FreeStage, pend []Q) (rows.FreeStage, error) {
 	if !slices.ContainsFunc(pend, func(q Q) bool { return q.List }) {
 		return st, nil
 	}
 	r.returned = false // the same stage on a route that ends with its work: the first pass's return is not this turn's
-	if r.plan == nil {
+	if i := slices.IndexFunc(r.table, func(t rows.FreeStage) bool { return t.Back != "" }); i >= 0 {
+		b, err := r.at(r.table[i].Back)
+		return r.table[b], err
+	}
+	if r.plan == nil || st.Flow != "" {
 		return st, nil
 	}
 	forms, err := r.ran()

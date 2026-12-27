@@ -72,13 +72,22 @@ func portions(st rows.FreeStage, k int, added []story.Item) []rows.Portion {
 	return core
 }
 
+// load is the request's story record; an unread one is never an empty one.
+func (r *runner) load() (story.Story, error) {
+	d, err := story.Load(r.s, r.rec.ID)
+	if err != nil {
+		return d, fmt.Errorf("free: the story's record cannot be read (%w); see: factory record load --task %s; to end the request: factory free resume --task %s --choice stop", err, r.rec.ID, r.rec.ID)
+	}
+	return d, nil
+}
+
 // storyPlan gives a flow's request its plan, as onboardPlan gives the onboarding its own: no planner runs. A flow tests the
 // product, and its results go where the record says. An unread record is never an empty one. An added page the index does not
 // know is left out: the plan's gate named it and it is a debt, and past that gate no step could put its row right.
 func (r *runner) storyPlan(flow string) error {
-	d, err := story.Load(r.s, r.rec.ID)
+	d, err := r.load()
 	if err != nil {
-		return fmt.Errorf("free: the story's record cannot be read (%w); see: factory record load --task %s; to end the request: factory free resume --task %s --choice stop", err, r.rec.ID, r.rec.ID)
+		return err
 	}
 	r.added = slices.DeleteFunc(d.Live("added_pages"), func(row story.Item) bool { return !slices.Contains(r.index, row.Text("page")) })
 	r.noPlan, r.plan = true, &Plan{Route: flow, TestsProduct: true, Targets: storyTargets(d), TargetsSet: true}
