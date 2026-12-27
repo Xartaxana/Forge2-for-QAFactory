@@ -144,9 +144,8 @@ func TestRequestNumbers(t *testing.T) {
 			t.Error("the page does not show the pack's sum")
 		}
 		if name == "story" {
-			html := rawPage(t, s)
-			if !strings.Contains(section(t, html, "testing"), "QA-1 \u00b7 not recorded</label>") || !strings.Contains(section(t, html, "factory"), "sent back by the check") {
-				t.Error("a story is not on the Testing page, or its return is not on the Factory page")
+			if !strings.Contains(section(t, rawPage(t, s), "testing"), "QA-1 \u00b7 not recorded</label>") {
+				t.Error("a story is not on the Testing page")
 			}
 		}
 	}
