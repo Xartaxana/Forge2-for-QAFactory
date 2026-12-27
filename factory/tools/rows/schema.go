@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -31,7 +32,6 @@ type Section struct {
 	Prefix string           `json:"prefix"`
 	Steps  []string         `json:"steps"`
 	Needs  [][]string       `json:"needs"`
-	Writer string           `json:"writer"`
 	Fields map[string]Field `json:"fields"`
 }
 
@@ -40,6 +40,8 @@ type Schema struct {
 	Schema   string             `json:"schema"`
 	Sections map[string]Section `json:"sections"`
 }
+
+var capitals = regexp.MustCompile(`^[A-Z]+$`)
 
 // fieldTypes are the types that take no section; "ref" and "refs" take one after a colon, and "refs:*" takes any.
 var fieldTypes = []string{"count", "expected", "file", "files", "list", "place", "text"}
@@ -71,10 +73,12 @@ func ReadSchema(root string) (schema *Schema, err error) {
 func (s *Schema) sectionProblem(name string, prefixes map[string]bool) string {
 	section := s.Sections[name]
 	switch {
+	case !capitals.MatchString(section.Prefix):
+		return fmt.Sprintf("%s: prefix %q is not capital letters", name, section.Prefix)
 	case prefixes[section.Prefix]:
 		return fmt.Sprintf("%s: repeated prefix %q", name, section.Prefix)
-	case section.Writer != "" && section.Writer != "tool":
-		return fmt.Sprintf("%s: unknown writer %q; known: tool", name, section.Writer)
+	case len(section.Needs) == 0 || slices.ContainsFunc(section.Needs, func(a []string) bool { return len(a) == 0 }):
+		return name + ": needs lists at least one alternative, none empty"
 	}
 	prefixes[section.Prefix] = true
 	for _, field := range slices.Concat(section.Needs...) {
@@ -112,7 +116,7 @@ func (s *Schema) Form(step string) string {
 	var out []string
 	for _, name := range slices.Sorted(maps.Keys(s.Sections)) {
 		section := s.Sections[name]
-		if section.Writer == "tool" || !slices.Contains(section.Steps, step) {
+		if !slices.Contains(section.Steps, step) {
 			continue
 		}
 		var needs []string

@@ -31,9 +31,9 @@
     "about": {"type": "refs:*", "says": "the rows that stand on it"}
   }},
   "added_pages": {"prefix": "ADP", "steps": ["story_plan"], "needs": [["step", "page", "why"]], "fields": {
-    "step": {"type": "text", "says": "the step that gets the page"},
-    "checker": {"type": "count", "says": "which checker, when the step has two"},
-    "page": {"type": "text", "says": "a page id of the index"},
+    "step": {"type": "text", "says": "the step that gets the page", "shown": true},
+    "checker": {"type": "count", "says": "which checker, when the step has two", "shown": true},
+    "page": {"type": "text", "says": "a page id of the index", "shown": true},
     "why": {"type": "text", "says": "the project's need", "shown": true}
   }},
   "delivery": {"prefix": "DEL", "steps": ["story_plan", "story_test", "story_report"], "needs": [["doc", "path"], ["doc", "why"]], "fields": {

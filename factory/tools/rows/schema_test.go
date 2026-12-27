@@ -12,9 +12,10 @@ import (
 	"factory/tools/testpkg"
 )
 
-// Expected from: B section 3, the sentences on the types and the reader, and "refused with the known names" (B section 9).
+// Expected from: B section 3, the sentences on the types and the reader, and "refused with the known names" (B section 9); needs and
+// prefix: the Lead's ruling on Q3 of t-11183JHC.
 func TestReadSchema(t *testing.T) {
-	const good = `{"schema":"record-schema/1","sections":{"aa":{"prefix":"A","needs":[["f"]],"fields":{"f":{"type":"ref:aa"},"g":{"type":"refs:*"}}},"bb":{"prefix":"B","fields":{}}}}`
+	const good = `{"schema":"record-schema/1","sections":{"aa":{"prefix":"A","needs":[["f"]],"fields":{"f":{"type":"ref:aa"},"g":{"type":"refs:*"}}},"bb":{"prefix":"B","needs":[["h"]],"fields":{"h":{"type":"text"}}}}}`
 	root := t.TempDir()
 	testpkg.Must(t, os.Mkdir(filepath.Join(root, "data"), 0700))
 	for _, tc := range []struct{ old, with, want string }{
@@ -27,7 +28,10 @@ func TestReadSchema(t *testing.T) {
 		{`"ref:aa"`, `"ref:*"`, "aa.f: ref:* names no section"},
 		{`"prefix":"B"`, `"prefix":"A"`, `bb: repeated prefix "A"`},
 		{`"type":"refs:*"`, `"type":"text","writer":"tol"`, `aa.g: unknown writer "tol"`},
-		{`"prefix":"B"`, `"prefix":"B","writer":"tol"`, `bb: unknown writer "tol"`},
+		{`"prefix":"B"`, `"prefix":"b"`, `bb: prefix "b" is not capital letters`},
+		{`"prefix":"B"`, `"prefix":""`, `bb: prefix "" is not capital letters`},
+		{`"needs":[["f"]],`, ``, "aa: needs lists at least one"},
+		{`[["f"]]`, `[["f"],[]]`, "aa: needs lists at least one"},
 		{`record-schema/1`, `record-schema/2`, "wrong schema"},
 	} {
 		testpkg.Must(t, os.WriteFile(filepath.Join(root, "data", "record-schema.yaml"), []byte(strings.Replace(good, tc.old, tc.with, 1)), 0600))
