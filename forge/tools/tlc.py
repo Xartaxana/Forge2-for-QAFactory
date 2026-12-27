@@ -2,8 +2,8 @@
 """Run TLC, the TLA+ model checker, over the runs of a model folder (L-677NVY: the parallel-writers protocol).
 
 tlc.py [--models D] [--jar P] [--run NAME]   every run of D/runs.json (or the one named), one line per run
-A row of runs.json is of one of two kinds. A `main` run must end with exit 0, TLC naming no invariant, and each action of
-its `fires` list made at least one step. A `control` run must end with exit 12 (TLC's exit for a broken invariant) and TLC
+A row of runs.json is of one of two kinds. A `main` run must end with exit 0, TLC naming no invariant, its search at the
+end (TLC's closing line with 0 states left on queue) and each action of its `fires` list made at least one step. A `control` run must end with exit 12 (TLC's exit for a broken invariant) and TLC
 naming the row's `invariant` and no other.
 The jar is the pinned release named in runs.json (version, url, sha256): --jar P or FORGE_TLA_JAR names a file already
 here, else it is downloaded to a temporary folder; either way its SHA-256 is checked before java starts.
@@ -29,7 +29,7 @@ TAIL, SHOW, CAP_S = 30, 300, 600  # lines shown with no error, lines of a counte
 NEED = {"main": (0, "fires"), "control": (12, "invariant")}  # kind -> its expected exit and the key it must carry
 BROKEN = re.compile(r"^Error: Invariant (\w+) is violated", re.M)
 FIRED = re.compile(r"^<(\w+) line \d+.*>: \d+:(\d+)\s*$", re.M)  # <Name line ...>: distinct:generated
-STATES = re.compile(r"^([\d,]+) states generated, ([\d,]+) distinct states found", re.M)  # the last match counts
+STATES = re.compile(r"^([\d,]+) states generated, ([\d,]+) distinct states found, ([\d,]+) states left on queue", re.M)  # the last match counts
 
 
 class CannotJudge(Exception):
@@ -94,6 +94,9 @@ def problems(run, code, out):
     want, got = {run["invariant"]} if run["kind"] == "control" else set(), set(BROKEN.findall(out))
     if got != want:
         bad.append("TLC names %s, expected %s" % (", ".join(sorted(got)) or "none", ", ".join(want) or "none"))
+    left = (STATES.findall(out) or [("", "", "an unknown number of")])[-1][2]
+    if run["kind"] == "main" and left != "0":  # TLC ends 0 when stopped early too (review t-11137NVY F1)
+        bad.append("not searched to the end: %s states left on queue" % left)
     fired = {name for name, made in FIRED.findall(out) if int(made)}
     idle = [a for a in run.get("fires", ()) if a not in fired]
     return bad + (["never fired: %s" % ", ".join(idle)] if idle else [])
