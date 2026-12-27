@@ -115,11 +115,15 @@ func flowsProblem(flows []string, raw []freeRow) string {
 	return ""
 }
 
+func (k FlowKeys) none() bool {
+	return k.Core == nil && k.Checkers == nil && k.Stop == nil && k.Asks == nil && k.Back == ""
+}
+
 // flowRowProblem names what is wrong with the keys only a flow's row holds, or "": a wrong one would surface in a paid run as
 // an empty brief. seen holds the ids, and keys with a "/": the moments, each flow's rows and its checkers row.
 func flowRowProblem(row freeRow, seen map[string]bool, flow string) string {
 	if flow == "" {
-		if row.Core != nil || row.Checkers != nil || row.Stop != nil || row.Asks != nil || row.Back != "" {
+		if !row.none() {
 			return "core, checkers, stop, asks and back belong to a row of a flow only"
 		}
 		return ""
