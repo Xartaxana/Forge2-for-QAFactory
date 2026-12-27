@@ -120,6 +120,10 @@ func joined(text string) string {
 	return b.String()
 }
 
+// Plain is text as a model reads it, without the splitters: a character that hides nothing from a reader must not hide
+// a name from the collect pack's mask.
+func Plain(text string) string { return joined(ModelView(text)) }
+
 // zeroWidth is U+00AD, U+200B, U+2060 or U+FEFF: a splitter of a key to a model, and a word break in Thai and Khmer (U+200B).
 func zeroWidth(r rune) bool { return r == 0xAD || r == 0x200B || r == 0x2060 || r == 0xFEFF }
 
