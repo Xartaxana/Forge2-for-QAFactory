@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import symlink_to
 
 SERVER = Path(__file__).resolve().parents[2] / "measure" / "tools" / "tree_tools.py"
 sys.path.insert(0, str(SERVER.parent))
@@ -81,12 +82,7 @@ def test_inside_is_read_and_linked_outside_is_never_searched(tree):
 
 
 def test_a_file_link_to_outside_is_neither_read_nor_searched(tree):
-    try:
-        os.symlink(os.path.join(os.path.dirname(tree), "out", "secret.txt"), os.path.join(tree, "leak.txt"))
-    except OSError as exc:
-        if getattr(exc, "winerror", None) != 1314:
-            raise
-        pytest.skip("no right to make a file link: %s" % exc)
+    symlink_to(Path(tree, "leak.txt"), os.path.join(os.path.dirname(tree), "out", "secret.txt"))
     assert use(tree, "Read", file_path="leak.txt")[0] == OUTSIDE
     assert use(tree, "Grep", pattern="needle")[0] == "in.txt"  # an error reply does not name the link either
     listed = use(tree, "Glob", pattern="**")[0].split("\n")

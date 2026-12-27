@@ -53,7 +53,7 @@ func TestEveryShapeStandsAndLifts(t *testing.T) {
 	for shape, put := range shapes {
 		t.Run(shape, func(t *testing.T) {
 			work, flag := project(t)
-			put(t, flag)
+			testpkg.Must(t, put(t, flag))
 			if line, stands := Standing(work); !stands || !strings.Contains(line, unread) || strings.Contains(line, "\n") {
 				t.Fatalf("standing: %v %q", stands, line)
 			}

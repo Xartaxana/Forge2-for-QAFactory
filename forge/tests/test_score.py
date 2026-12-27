@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 import pytest
+from conftest import symlink_to
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "measure", "tools"))
 import arm  # noqa: E402
@@ -674,16 +675,6 @@ def test_prepare_installs_the_card_target_of_a_package(world, monkeypatch, env, 
         assert not (world.tmp / "log").exists() or (world.tmp / "log").read_text() == ""
 
 
-def link(at, to):
-    """Skips where Windows refuses a link for want of the privilege (winerror 1314); any other failure stands."""
-    try:
-        at.symlink_to(to)
-    except OSError as error:
-        if getattr(error, "winerror", None) != 1314:
-            raise
-        pytest.skip(f"no link on this system: {error}")
-
-
 @pytest.mark.parametrize("kind, frag", [("relative", None), ("bin", "is not an assembled package"), ("file", "is not an assembled package"), ("parent", None)])
 def test_package_gate_resolves_links_as_go_does(world, monkeypatch, kind, frag):
     # expected from: review t-10623LOQ F1 / N4 section 1: Go runs EvalSymlinks(os.Executable()), so a bin or a file linked into a source tree is that tree; a link to a real package passes
@@ -694,14 +685,14 @@ def test_package_gate_resolves_links_as_go_does(world, monkeypatch, kind, frag):
     (t / "srcbin" / "bin" / "linux-amd64" / "factory").chmod(0o755)
     if kind == "bin":
         (t / "lpkg").mkdir()
-        link(t / "lpkg" / "bin", t / "srcbin" / "bin")
+        symlink_to(t / "lpkg" / "bin", t / "srcbin" / "bin")
         exe = t / "lpkg" / "bin" / "linux-amd64" / "factory"
     elif kind == "file":
         (t / "lpkg" / "bin" / "linux-amd64").mkdir(parents=True)
-        link(t / "lpkg" / "bin" / "linux-amd64" / "factory", t / "srcbin" / "bin" / "linux-amd64" / "factory")
+        symlink_to(t / "lpkg" / "bin" / "linux-amd64" / "factory", t / "srcbin" / "bin" / "linux-amd64" / "factory")
         exe = t / "lpkg" / "bin" / "linux-amd64" / "factory"
     elif kind == "parent":
-        link(t / "alias", t / "pkg")
+        symlink_to(t / "alias", t / "pkg")
         exe = t / "alias" / "bin" / "linux-amd64" / "factory"
     else:
         monkeypatch.chdir(t / "src")  # re-review t-10631LOQ A: relative to the card's folder (like knowledge_store), not the cwd, at the gate and at install

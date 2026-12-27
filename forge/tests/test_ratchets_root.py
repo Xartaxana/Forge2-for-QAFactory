@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import symlink_to
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MSG, PRICE, C = "this copy of the tool measures", "measure/tools/price.py check --base HEAD", {"LC_ALL": "C", "PYTHONUTF8": "0"}
@@ -21,16 +22,6 @@ PASS = [(u % "--root={other}", "{other}", {}) for u in USERS] + [
     ("{own}/" + USERS[3] % "", "{own}", dict(C, PYTHONCOERCECLOCALE="0"))]
 
 
-def link(at, to):
-    """Skips where Windows refuses a link for want of the privilege (winerror 1314); any other failure stands."""
-    try:
-        at.symlink_to(to)
-    except OSError as error:
-        if getattr(error, "winerror", None) != 1314:
-            raise
-        pytest.skip(f"no link on this system: {error}")
-
-
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):  # a space, a non-ASCII letter and a byte no UTF-8 decodes in the paths
     out = str(tmp_path_factory.mktemp("w"))
@@ -44,12 +35,12 @@ def world(tmp_path_factory):  # a space, a non-ASCII letter and a byte no UTF-8 
 # a fixture per link: a refused link skips the rows that walk it, not the module
 @pytest.fixture(scope="module")
 def git_link(world):
-    link(Path(world["own"], "forge", "git"), shutil.which("git"))  # a PATH with git and no Go
+    symlink_to(Path(world["own"], "forge", "git"), shutil.which("git"))  # a PATH with git and no Go
 
 
 @pytest.fixture(scope="module")
 def root_link(world):
-    link(Path(world["out"], "link"), ROOT)
+    symlink_to(Path(world["out"], "link"), ROOT)
 
 
 def run(w, row, cwd, env):

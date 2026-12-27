@@ -13,6 +13,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from conftest import symlink_to
 from forge.tools import factory_build
 
 SOURCE = Path(__file__).resolve().parents[2]
@@ -50,16 +51,6 @@ else:
 
 LINUX = {"goos": "linux", "goarch": "amd64"}
 WIN = {"goos": "windows", "goarch": "amd64", "suffix": ".exe", "exec_bit": False}
-
-
-def link(at, to):
-    """Skips where Windows refuses a link for want of the privilege (winerror 1314); any other failure stands."""
-    try:
-        at.symlink_to(to)
-    except OSError as error:
-        if getattr(error, "winerror", None) != 1314:
-            raise
-        raise unittest.SkipTest(f"no link on this system: {error}")
 
 
 class BuildStory(unittest.TestCase):
@@ -253,7 +244,7 @@ class BuildStory(unittest.TestCase):
         bad = [None, [], ["bin"], ["."], [".."], [".git"], ["../x"], ["a/b"], ["a\\b"], ["data", "data"], "data", ["Bin"], [".GIT"], ["bin."], ["bin "]]
         fifo = [({}, lambda: os.mkfifo(self.root / "factory/data/f"), {}, 1, "data/f")] if hasattr(os, "mkfifo") else []
         rows = [({}, lambda: shutil.rmtree(self.root / "factory/data"), {}, 1, "factory/data"),
-                ({}, lambda: link(self.root / "factory/craft/link", "a.md"), {}, 1, "replace the link in factory/<part> by a file"),
+                ({}, lambda: symlink_to(self.root / "factory/craft/link", "a.md", skip=self.skipTest), {}, 1, "replace the link in factory/<part> by a file"),
                 ({}, None, {"FIXTURE_NO_OUTPUT": "1"}, 1, "build failed"),
                 ({}, None, {"FIXTURE_DIGEST_FAIL": "1"}, 1, "fix what install names"),
                 ({}, None, {"FIXTURE_DIGEST_JUNK": "1"}, 1, "expected one 64-digit hex digest"),

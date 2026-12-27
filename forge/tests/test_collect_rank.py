@@ -5,6 +5,7 @@ import pathlib
 import sys
 
 import pytest
+from conftest import symlink_to
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "measure" / "tools"))
@@ -23,17 +24,6 @@ def path(gap="no_page", name="2.json", action="write-test"):
 
 def pack(project=A, **sections):
     return dict({"schema": "collect-pack/1", "project": project}, **sections)
-
-
-def link(at, to, **kind):
-    """False where Windows refuses a link for want of the privilege (winerror 1314); any other failure stands."""
-    try:
-        at.symlink_to(to, **kind)
-    except OSError as error:
-        if getattr(error, "winerror", None) != 1314:
-            raise
-        return False
-    return True
 
 
 def rank(capsys, folder, packs, *flags):
@@ -132,7 +122,7 @@ def test_skips_and_goes_on(tmp_path, capsys, monkeypatch):
     }
     folder = tmp_path / "packs"
     (folder / "sub.json").mkdir(parents=True)
-    linked = [("link.json", "a link")] if link(folder / "link.json", folder / "good.json") else []
+    linked = [("link.json", "a link")] if symlink_to(folder / "link.json", folder / "good.json", skip=None) else []
     files = {name: body for name, (body, _) in bad.items()}
     files.update({"good.json": good + b" " * (300000 - len(good)), "same-projects.json": b"{"})
     files["rows.json"] = pack(B, findings=[finding(), {"name": "9.json"}], words=7)
@@ -153,7 +143,7 @@ def test_folder_and_call(tmp_path, capsys):
     other = tmp_path / "checkout"
     (other / "forge").mkdir(parents=True)
     (other / "forge" / "COORDINATOR.md").write_text("", encoding="utf-8")
-    into = [(tmp_path / "into", "outside this")] if link(tmp_path / "into", ROOT / "forge", target_is_directory=True) else []
+    into = [(tmp_path / "into", "outside this")] if symlink_to(tmp_path / "into", ROOT / "forge", skip=None, target_is_directory=True) else []
     for folder, said in [(tmp_path / "absent*", "no such folder"), ("", "no such folder"), (ROOT, "outside this"),
                          (other / "forge", "outside this")] + into:
         assert collect_rank.main([str(folder)]) == 2
