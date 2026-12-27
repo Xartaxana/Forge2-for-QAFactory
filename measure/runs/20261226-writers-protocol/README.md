@@ -267,3 +267,24 @@ where all are. Third re-review t-11144NVY, as it states its numbers: the seven t
 merged ones `ok`; the count of places compared with a real matching search on 1,299,480 cases, no difference; and a
 fourth blocker: the place of an add named no session, so two sessions that add one text under one id hid a lost add
 (the Architect's own run on 1a9fbfc4 with the tag out: `ok`; the control with two texts: red). Three lines close it.
+
+The fourth fix round (commit ca685659, `build/mech-B5.txt`): two adds of one text with the tag out are red; the ten
+shipped traces `ok`, `--joint` exit 0; 47 tests passed three times in 6.7 to 7.5 s; `replay.py` 835 nonblank lines, the
+test file 143. Fourth re-review t-11145NVY: fit, 0 blocking, 0 fixes. As it states its numbers: 120 random plays of
+all eight writing calls and real merges on the real tools, no place without a logged write of its session; 200,000
+random merges through `merge_appended`, none doubled an entry; the session check of an add killed by `mutate_once.py`.
+The node was accepted by its witness on the clean task tree at ca685659 and merged (c00fdd12). After the merge
+(`build/mech-merge.txt`): `size_ratchet.py` exit 0 (tests 34230 lines, product 41699 lines, ratio 0.82), `refs.py check`
+green, no `<SLOT` in `forge/mechanisms.json`, `test_writers_model.py` and `test_tlc.py` together 58 passed three times
+in 7.5 to 7.8 s.
+
+| the ties node, review by review | verdict | what it found |
+|---|---|---|
+| t-11141NVY, commit 0ee620fb | blocker | a test red about 1 run in 15 on correct code; `kept` green on a note whose text stands inside another's; idle steps green |
+| t-11142NVY, commit f8809cc8 | blocker | `kept` named a write by its text, not by who wrote it |
+| t-11143NVY, commit 75b6599d | blocker | two writes could lean on one history entry |
+| t-11144NVY, commit 1a9fbfc4 | blocker | the place of an add named no session |
+| t-11145NVY, commit ca685659 | fit | none; one residual left knowingly (decision F42) |
+
+All four blockers had one cause, the ties spec, and one class: a write that `kept` asks for was counted as standing
+when it did not. No shipped trace had any of the shapes, so the ten verdicts stood through all rounds.
