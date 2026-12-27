@@ -87,7 +87,7 @@ The ceiling is five prices of the free agent. On the third pass's figures (free 
 
 ## S10. Little code
 
-The owner wants little code (W-794CWD). The branch's story is about 11,400 inserted lines in `factory/`; this spec is not a port of it. Each function taken is named with the case it holds; what served six stages, groups, critics as authors or fix rounds stays behind. Each part gives its estimate of nonblank lines, code and tests apart; A and B together above 2,300 lines of code go to the Architect with the critics' tables of pieces, least useful first (D-154CWD; the bound was 1,500). Tests cover the scenarios that are needed and no more (W-859CWD).
+The owner wants little code (W-794CWD). The branch's story is about 11,400 inserted lines in `factory/`; this spec is not a port of it. Each function taken is named with the case it holds; what served six stages, groups, critics as authors or fix rounds stays behind. Each part gives its estimate of nonblank lines, code and tests apart; A and B together above 2,500 lines of code go to the Architect with the critics' tables of pieces, least useful first, before that node's accept (D-159CWD of 27.12.2026, after node A2: 2,166 built, 334 estimated; before it 2,300 by D-154CWD, first 1,500). Tests cover the scenarios that are needed and no more (W-859CWD).
 
 Measured on the four nodes built, 27.12.2026 (nonblank lines added against `origin/main` in non-test Go files, comments included, after the critic's cuts):
 
@@ -99,7 +99,7 @@ Measured on the four nodes built, 27.12.2026 (nonblank lines added against `orig
 | N2 | 445 | 675 | 1.52 |
 | together | 647 | 1,006 | 1.55 |
 
-Two critics read every built function and found 8 and about 20 lines to cut: the estimates were low, not the code fat. So each node not built is estimated again by 1.55: A3 163, N3 450, A2 349, A4 93, A6 8 with N4 194, A7 39, together 1,296; A 853 and B 1,449, the whole 2,302, with no reserve under the bound. A node over twice its new number goes to an audit (W-625LOQ). The critic of each node left gives the table of its pieces, least useful first, as the review of N2 did (D-154CWD).
+Two critics read every built function and found 8 and about 20 lines to cut: the estimates were low, not the code fat. So each node not built is estimated again by 1.55: A3 163, N3 450, A2 349, A4 93, A6 8 with N4 194, A7 39, together 1,296; A 853 and B 1,449, the whole 2,302, with no reserve under the bound of that day. A node over twice its new number goes to an audit (W-625LOQ). The critic of each node left gives the table of its pieces, least useful first, as the review of N2 did (D-154CWD).
 
 ## S11. Rulings on the forks of the drafts
 

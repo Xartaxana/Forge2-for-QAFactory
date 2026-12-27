@@ -354,7 +354,7 @@ Ruled by the Lead (seams file, S11).
 - **F1. Where a step's asks stand.** Key `asks` in the story's rows of `free-stages.yaml`, one rule T6, as drafted. The other way, five rules in `gate-rules.yaml`, would loosen its "exactly one rule a predicate" and give the report a second exit beside T4.
 - **F2. `due.go`, its test, the rule T6**: node A6, with the rows. The one line of `walk_check_test.go` for the new table: N1.
 - **F3. "A file that exists" for each of the six results**: a folder with a file in it counts too, and a `doc` may have several rows, as drafted.
-- **F4. The bound of S10.** Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. The bound is a tripwire of 2,300 lines (D-154CWD), not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
+- **F4. The bound of S10.** Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. The bound is a tripwire of 2,500 lines (D-159CWD), not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
 
 ## 15. Small choices closed
 
