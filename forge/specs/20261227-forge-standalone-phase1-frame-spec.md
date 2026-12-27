@@ -6,7 +6,7 @@ manifest-skip: readers of every touched file -- the frame names files by class; 
 Память: вынести фордж отдельный репозиторий фреймворк любые проекты / forge standalone framework separate repository any project -- ничего (a miss is no proof); nearest W-414JGZ, W-565PGG, both about the factory's release
 
 other-vendor: planned, one session, on the commit our plan critic reads (`.claude/skills/other-vendor/SKILL.md`, place 1); its verdict: `forge/specs/reviews/20261227-forge-standalone-phase1-frame-other-vendor-review.md`
-forks ruled by the Architect, 27.12.2026 (technical choices; the owner may undo each): F2 (a), F3 (a) without the key `ci_setups`, F4 (a), F5 (a) with its effect stated in 3.3: no commit in a project without the secret table, F6 (a). F1 is the owner's and blocks only N12.
+forks ruled by the Architect, 27.12.2026 (technical choices; the owner may undo each): F2 (a), F3 (a) without the key `ci_setups`, F4 (a), F5 (a) with its effect stated in 3.3: no commit in a project without the secret table, F6 (a). F1 is ruled by the owner (section 9).
 questions of the fix round, ruled by the Architect, 27.12.2026: Q1 (a), Q2 (a), section 9
 
 Goal document: `forge/specs/20261227-forge-standalone-plan.md`. This is a frame. Every node draft follows it and settles only what its row in section 7 leaves open. "Maps" are t-11217ZSB (tools), t-11218ZSB (hooks and data) and t-11219ZSB (rules).
@@ -66,7 +66,7 @@ Checks this frame adds or alters:
 | `ties.py --home` (the home's own CI row) | data (code); whether a widened boundary is right is the critic's | presence |
 | Duplicate row key across a split table | data (code) | xref |
 | `words.py check`: id in both registries; at home, a general file cites a project record; a principle key in both files | data (code) | xref |
-| Which records and principles are general | intent (the owner, F1); the Lead for records | judgment |
+| Which records and principles are general | intent (the owner, F1, ruled); the Lead for records | judgment |
 
 ## 2. The boundary
 
@@ -208,7 +208,7 @@ Code nodes land before tables, tables before texts. Owns are disjoint among node
 | N9 Coordinator's rules | `COORDINATOR.md`, `TESTING.md`, `CLOUD.md`, `siblings.md`, `forge/project/COORDINATOR.md` | N4, N8 | Class R1-R11 for each line, as a table |
 | N10 Roles and skills | `CLAUDE.md`, `AGENTS.md`, `.claude/agents/`, `.claude/skills/`, `.codex/agents/`, `forge/project/ROLES.md` | N5, N9 | The same table |
 | N11 Calibration and history | `calibration.md`, `rule-origins.md`, and the page Q1 names | N10, the answer to Q1 | Which calibration rows serve only the factory (K18, K19, K24, K25 are candidates) |
-| N12 Principles | `PRINCIPLES.md`, `forge/project/PRINCIPLES.md`; in `words.py` the `P` pattern row, the walk of `principle_findings` over both principle files and the pages of `forge/project/`, and the red line for a key that stands in both | N6, the owner's answer to F1 | Nothing beyond F1 |
+| N12 Principles | `PRINCIPLES.md`, `forge/project/PRINCIPLES.md`; in `words.py` the `P` pattern row, the walk of `principle_findings` over both principle files and the pages of `forge/project/`, and the red line for a key that stands in both | N6 | Nothing beyond the table F1 names |
 | N14 Close | `forge-words.yaml` and `owner-words.yaml` through `promote`; strict check on; `baselines/ties.json` removed; leftover names in comments of files no node owned; the separation check of section 6 | all | What the baseline still holds |
 
 Shared files, one writer at a time:
@@ -247,11 +247,7 @@ Part 2, section 8.
 
 ## 9. Forks
 
-- **F1. Which principles are general** (for the owner; blocks only N12). Test used: general if it says how agents, code and people work together; the project's if it says how software is tested or what the factory does.
-  - General (14): P1, P3, P9, P10, P11, P12, P13, P14, P15, P18, P22, P25, P27, P31.
-  - Project (18): P2, P4, P5, P6, P7, P8, P16, P17, P19, P20, P21, P23, P24, P26, P28, P29, P30, P32.
-  - General rule files today cite P1, P13, P18, P27 and P31, all in the general group.
-  - Four of the 14 hold the product's name (P13, P22, P25, P31); P27 holds testing examples. The owner asked for a table (W-884ZSB) and a re-check against other projects (W-885ZSB); the revised proposal, not approved yet, ships nine: `forge/specs/20261227-forge-standalone-principles-table.md`.
+- **F1. Which principles are general** -- ruled by the owner (W-885ZSB, W-886ZSB). Nine ship: P1, P9, P10, P11, P12, P14, P15 and the general parts of P22 and P27, in the words of `forge/specs/20261227-forge-standalone-principles-table.md` ("agent", not "role"; no stage, gate or tested project). Twenty-three stay with the factory; what is left of P27 and P22 stays there as P33 and P34. The same file names what follows for N10 and N12.
 - **F2. The forge's own words.** (a) A second registry file -- recommended: the package copies a whole file, and an update never touches the project's. (b) One file with a scope mark: no second path, but each update must merge into the project's own store, the trouble the goal document describes in the old kit.
 - **F3. Name and format of the data file.** (a) `forge/project/project.json` -- recommended: standard library, duplicate keys detectable, one folder for the whole layer. (b) YAML: comments allowed, but it needs a parser that hooks do not have. (c) A top-level folder: more visible, but a second root for every walker.
 - **F4. Tools under `measure/` that serve the forge itself** (`calibration.py`, `codex_arm.py`, `chat_gateway.py`). (a) Phase 1 reaches them by key; phase 2 decides which move into the package -- recommended, since the brief bars wider change under `measure/`. (b) Move them now: two more nodes. Until this is decided, a new project has calibration rules and no counting tool; the duty is the Architect's, by hand (R2).

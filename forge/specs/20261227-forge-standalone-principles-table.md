@@ -1,6 +1,6 @@
 # Forge as a standalone framework: which principles ship, and in what words (L-705ZSB, fork F1)
 
-Status: the Architect's proposal, second version, 27.12.2026, after the owner's words W-885ZSB; shown to her in chat; not approved yet. Nothing in `forge/PRINCIPLES.md` changes until her word. Node N12 of the frame applies it.
+Status: approved by the owner, 27.12.2026 (W-886ZSB: "Утверждаю девять"), after her re-check request W-885ZSB; she saw the nine texts in Russian in chat, and by the rule of `forge/PRINCIPLES.md` the Russian decides where the English is in doubt. `forge/PRINCIPLES.md` is unchanged until node N12 of the frame applies this table.
 
 ## What the re-check found
 
