@@ -126,7 +126,26 @@ What the readers of the dropped sections read now. `expectations`: the source is
 - **Stale** ends a row with a reason, and with it evidence of an ended run, links to an ended test, and results for which the proof rule no longer holds. Any other row that names it stays and is printed; the ask `refs` holds the next gate until it is put right.
 - **Who may write.** The `steps` of the section and of the field. A `findings` row is changed only by the step and checker that wrote it: the tester answers a finding, never edits it. Checkers write `findings` only (S7).
 - **The proof rule** (one function, `proofShape`). `passed` and `failed` need a run or evidence; the run's output is not empty; `passed` on a run whose `ended` is not `finished` needs evidence too, of that run or of a look by hand (no `run`): `passed on RUN-3, which ended "cut": save the part that shows it as a file and name it in evidence, or run the check again so that it finishes, or write unknown with why`. A run whose output file another live run holds with other bytes is refused: `RUN-1 keeps this file; save this output in a file of its own`.
-- **Several results for one expected result**: a repeat run is one new row, a correction replaces a row; a row with its corrections is one chain, and chains stand in the order of their first rows. The latest chain any row of which named the expected result decides it: the chain's last row when it stands and still names it, else the result is open. So an older pass never comes back by itself: not when it is put right after a later fail, not when the later row is ended, not when its correction names the result no more. Links add up.
+- **Several results for one expected result** (D-156CWD): no order decides. Of the standing rows that name it (neither ended nor replaced) one `failed` makes it failed; it is passed when there is at least one row and every one says `passed`; else it is open and shown by the word of the first row that does not say `passed`. No row: no result. Links add up.
+  - A `failed` that is no longer true is settled by the step that wrote it: `revise` or `stale` with why, its cause in a `reds` row. A pass added beside it changes nothing; a failure of the product stays and names its bug. Nothing refuses a mixed state: the error goes one way, to an extra red, and the trace, the critic and the report show it.
+  - What was settled stays visible: the trace's last cell names the `failed` rows, replaced or ended, of an expected result that is failed no more. Without it nobody after the tester could ask why a fail went.
+  - Retracted, wherever it was said (this file's earlier texts of 27.12.2026, the Architect's word on a corrected result keeping its first place, commit 7ec8faeff): the last row counts, a corrected row keeps the place of the first, the latest chain decides.
+
+| case | the outcome |
+|---|---|
+| two tests prove one expected result, one fails | failed: a true red |
+| a run fails, its repeat passes, nothing was changed | failed until the cause is known; then the row is corrected or ended, the cause in `reds` (test, data, environment); not found: it stays, `unclear` |
+| a fault of the test, put right, run again | the row revised to the new run and `passed`, or ended beside a new pass; the cause in `reds` |
+| a failure of the product, run twice, both recorded | failed; both rows stand, one `reds` row and one bug |
+| a pass, then a regression | failed; the pass may stand |
+| a row says failed for several, one of them passes now | the row revised to name the rest, a new pass for the one; the trace names the replaced row at the one |
+| a failed row revised to `unknown`, or to name one fewer with nothing in its place | open, or as its other rows say; the trace names the replaced row |
+| the only row ended | no result; the gate asks for one |
+| the check's text reworded | its place is freed with every row on it, settled or not: the new text is another expected result |
+
+  Measured, the price of the rule: how many expected results had a `failed` and a later `passed` in the third pass's two story records: 0 of 154 and 0 of 127; no expected result ended with two standing rows (`python -B measure/runs/20261226-story-thin-3/tools/fail_then_pass.py thin3-story-1b thin3-story-2`). Those testers wrote results after their repeats and replaced a row, so the act the rule asks for is the one they did.
+
+  Other readers of several rows: `ByExpected` and `SendBacks` are sets, no order in them; `proofShape` judges one row by what it names; `Account` takes the last of several rows on one target and stays: its one reader asks only that the target is spoken of, `looks` and `not_looked` both answer that, and its form holds one entry a target.
 
 ## 5. The branch's functions
 
@@ -167,7 +186,7 @@ Left, with what holds the case now:
 - `storage.go`: `Init(s, id) error` (A; a standing record is an error); `Load(s, id) (Story, error)` (A); `edit`. Bound 8 MiB, as on the branch.
 - `edit.go`: `Writer{Step string; Checker int}`; `Add(s, id, Writer, []Draft) ([]string, error)`; `Revise(s, id, Writer, []Change) ([]Moved, error)` with `Change{ID string; Fields map[string]any}`, `Moved{Old, New string; NamedBy []string}`; `Stale(s, id, Writer, ids []string, why string) (ended, namedBy []string, err error)`.
 - `fields.go`: the types, `needs`, `steps`, `resolve(expected) (string, bool)`, `proofShape`, `measure`.
-- `trace.go`: `Expected()` (id, check; live checks); `Outcomes() map[string]Item` (the counting result of each, section 4); `ByExpected(section) map[string][]Item` (`links`, `reds`); `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
+- `trace.go`: `Expected()` (id, check; live checks); `Outcomes() map[string][]Item` (the standing rows that decide each, all of one word, section 4); `ByExpected(section) map[string][]Item` (`links`, `reds`); `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
 
 **`factory record`**, in `factory/cmd/factory/record_cli.go`; the step and checker come from the request (`free.StepOf`), never from the caller:
 
@@ -179,7 +198,7 @@ Left, with what holds the case now:
 | `load` | a line per filled section, `checks 61 (CHK-1..CHK-64)`; never the whole record |
 | `load --section <a,b>` | live rows, a JSON object a line: `id` and fields; `findings` also `step` and `checker` |
 | `load --id <a,b>` | those rows, an ended one with its reason |
-| `load --trace` | a line per expected result: `REQ-3 CHK-7.2 auto failed RES-12 LNK-9 TST-4 BUG-3` (the link's row holds the assert); `-` where nothing stands |
+| `load --trace` | a line per expected result: `REQ-3 CHK-7.2 auto failed RES-12,RES-14 LNK-9 TST-4 BUG-3 -` (the link's row holds the assert; last, the failed rows settled since); `-` where nothing stands |
 | `load --open` | the gate's problems for the step in flight, or `nothing is open; end your step` |
 
 Two selections at once are refused with the call's form. Load works at any time, a standing stop flag included; the writes need a step in flight, else print the refusal of `free.StepOf`, which names `factory free next --task <id>`. A bad call names the form, a bad row its number and field.
@@ -218,7 +237,7 @@ An ask gives one line with all its ids, then the door:
 | `results` | a live expected result has no live result | `CHK-3.1, CHK-3.2 have no result: name them in a results row, or as not run with why` |
 | `links` | one of a check whose `mode` is neither `manual` nor `person` has no live link | `CHK-3.2 has no link: name its test and assert, or why no test proves it` |
 | `cases` | a live check with `then` stands in no live cases row | `CHK-5 stands in no case: name its file, or why it needs none` |
-| `reds` | an expected result whose counting outcome is `failed` stands in no live reds row | `CHK-8.1 failed and no reds row names it: say the cause, and the bug or why it is none` |
+| `reds` | an expected result that is failed (section 4) stands in no live reds row | `CHK-8.1 failed and no reds row names it: say the cause, and the bug or why it is none` |
 | `account` | `accountProblems` over `Account(step, checker)`; with no targets a checker is asked nothing | its texts, `; add a findings row whose about names the target, with looks or not_looked` |
 | `answers` | a finding of `SendBacks()` no live row of `story_test` names in `answers` | `FND-31 came back and is not answered: say what was done, or why nothing, in a findings row with answers` |
 | `refs` | a live row that the step in flight may change (`own`) names a row that was ended and not replaced | `CHK-9 names REQ-3, which was ended: revise it, or end it too` |
@@ -296,7 +315,7 @@ project differs: paths -- any place inside the project; a file outside is copied
 
 **N3. The trace and the gate.** owns: `factory/tools/record/trace.go`, `factory/tools/record/trace_test.go`, `factory/tools/free/story_gate.go`, `factory/tools/free/story_gate_test.go`, `factory/tools/free/gates.go` (the verdict lines of `wordProblems` become `noVerdict(doc, name)`). Code 450, tests 240.
 Does: `trace.go` and section 7 but its data: the rule T6, `StoryForm` in `due.go` and the asks of the shipped rows land in A6, because a rule no row names fails the walk test. The tests here call `storyAsks` directly.
-test: a table with one record per ask, once with the problem and its text, once put right the way the text names; `reason is any words`; a check of mode `automated` is asked a link; every ask of section 7 has a function, an unknown one is an error; an unreadable record is an error; the last result wins, a failed one that was ended leaves the result open though an older pass stands, and an expected result with one failed and one missing link traces right; a finding with `send_back` holds `story_test` until answered, and nothing is asked at the first pass; the second checker is asked no account; `six_results` with a folder, an empty folder, a missing file, a `why`, a bug absent from `defects`; the free gates' tests unchanged.
+test: a table with one record per ask, once with the problem and its text, once put right the way the text names; `reason is any words`; a check of mode `automated` is asked a link; every ask of section 7 has a function, an unknown one is an error; an unreadable record is an error; over random records and sequences of `add`, `revise`, `stale` an expected result is never passed while a standing failed row names it, always passed when every standing row says so, and a fail that went is named in the trace; an expected result with one failed and one missing link traces right; a finding with `send_back` holds `story_test` until answered, and nothing is asked at the first pass; the second checker is asked no account; `six_results` with a folder, an empty folder, a missing file, a `why`, a bug absent from `defects`; the free gates' tests unchanged.
 project differs: places of the results -- `delivery` holds the project's; the number of tests or cases is not counted. free agent: no worse: no free row has `asks`.
 
 **N4. The verb.** owns: `factory/cmd/factory/record_cli.go`, `factory/cmd/factory/record_cli_test.go`, the `record` row in `factory/cmd/factory/main.go`. Code 194, tests 60.
