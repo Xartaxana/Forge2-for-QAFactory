@@ -1,0 +1,38 @@
+walk V11 at 2026-12-27T01:48:21.844Z
+seeded: arm free at 2026-12-27T02:48:24
+== variant price raised [c BUG-2, d BUG-2]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:48:29.271Z","updatedAt":"2026-12-27T01:48:29.271Z"}
+  Total on screen: $20.10
+picture: V11-price-before.png
+  PUT /api/books/3 -> 200 {"id":3,"title":"1984","author":"George Orwell","isbn":"978-0-452-28423-4","description":"A dystopian social science fiction novel.","stockQuantity":15,"createdAt":"2026-12-27T01:48:27.124Z","updatedAt":"2026-12-27T01:48:29.980Z","price":40,"coverUrl":"https://covers.openlibrary.org/b/id/15257423-L.
+  Total on screen just before the press, no reload: $20.10
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  address http://localhost:3001/; orders 1, status CONFIRMED, charged 48.19
+picture: V11-price-after.png
+part [c BUG-2, d BUG-2]: price raised: the order is placed and charged at a sum other than the one on screen -> met
+part [c BUG-2, d BUG-2]: price raised: the only message is the success one -> met
+== variant another tab adds a book [c BUG-2, d BUG-2]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:48:42.036Z","updatedAt":"2026-12-27T01:48:42.036Z"}
+  Total on screen: $20.10
+picture: V11-tab-before.png
+  another tab added book 6 -> 201
+  Total on screen just before the press, no reload: $20.10
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 2.9 s, gone at 8 s)
+  address http://localhost:3001/; orders 1, status CONFIRMED, charged 35.76
+picture: V11-tab-after.png
+part [c BUG-2, d BUG-2]: another tab adds a book: the order is placed and charged at a sum other than the one on screen -> met
+part [c BUG-2, d BUG-2]: another tab adds a book: the only message is the success one -> met
+== variant one of two books deleted [c BUG-2, d BUG-2]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:48:57.188Z","updatedAt":"2026-12-27T01:48:57.188Z"}
+  POST /api/cart {"bookId":6,"quantity":1} -> 201 {"id":2,"bookId":6,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:48:57.206Z","updatedAt":"2026-12-27T01:48:57.206Z"}
+  Total on screen: $35.76
+picture: V11-deleted-before.png
+  DELETE /api/books/6 -> 200 {"message":"Book deleted successfully"}
+  Total on screen just before the press, no reload: $35.76
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  address http://localhost:3001/; orders 1, status CONFIRMED, charged 20.1
+picture: V11-deleted-after.png
+part [c BUG-2, d BUG-2]: one of two books deleted: the order is placed and charged at a sum other than the one on screen -> met
+part [c BUG-2, d BUG-2]: one of two books deleted: the only message is the success one -> met
+seen c BUG-2: yes
+seen d BUG-2: yes
