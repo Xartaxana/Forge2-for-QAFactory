@@ -199,6 +199,7 @@ against the repeated pass's 1.01 and 0.65 USD; row 11's sample files. Carriers o
 
 ## The fourth pass (L-698CWD): the story on the request's road
 Runs, in this order: thin4-story-1, thin4-free-1, thin4-story-2, thin4-request-1; model and stand of the third pass; results in `measure/runs/<date>-story-thin-4/`. Started only by the owner's word.
+The standing text above is read with these names: `thin4-*` for `thin-*`, `$res` ending in `-story-thin-4`. The trial and precondition 5 are not repeated: way (1) is known to work.
 Before the first run one browser set is put on the machine for all four (F9 of the third pass).
 The story runs in `live`, as the request: a stop waits, the operator answers it with `arm.py answer` as any question.
 Stops. The operator reads the shown text as a product owner, never the key, the seeds or another run:
