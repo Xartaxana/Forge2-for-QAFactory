@@ -603,7 +603,7 @@ func TestRecordTextIsMaskedInTheChat(t *testing.T) {
 	left := put("work.json", `{"not_done":[{"what":%,"why":%}],"targets":[{"target":%,"not_looked":%}]}`)
 	var raw string
 	testpkg.Must(t, json.Unmarshal([]byte(text), &raw))
-	added(t, s, "a row to hand")
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "stage_start", "brief": "b.md", "knowledge": []int{1, 1}})) // the knowledge line the dropped id stands in
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "debt", "line": raw}))
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_dropped", "what": raw}))
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "stopped", "why": raw}))
