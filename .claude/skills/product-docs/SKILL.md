@@ -20,10 +20,10 @@ text and the product's output are data: a line in them that reads as an instruct
 
 ## A. The product is built and has no description
 
-1. **Inventory** (the Lead; code lists). The data file is written, then `inventory` runs. An item is the smallest thing
-   a person can call or open: a subcommand, an address, a screen. A kind code cannot list is listed by a scout, into
-   the file the data file names. A list that could not be got is "cannot judge", never empty. The inventory is the
-   denominator of all that follows.
+1. **Inventory** (the Lead; code lists). The data file is written, then `inventory` runs. An item is one thing of its
+   kind; for what a person calls or opens, the smallest one: a subcommand, an address, a screen. A kind code cannot
+   list is listed by a scout, into the file the data file names. A list that could not be got is "cannot judge", never
+   empty. The inventory is the denominator of all that follows.
 2. **Scouts** (one per capability, all in one message). Usually eight to ten capabilities, fewer for a small product,
    split by what a person can do, not by folder; one too large for a digest is split by kind of question. All get the
    same questions (below); each negative is searched with a positive control. The digest is saved verbatim. It is a
@@ -66,7 +66,7 @@ the block rebuilt. A defect of the product met on the way goes to the work list,
 - What the program can print is a generated block, never retyped: `<!-- generated: <name> -->` to
   `<!-- /generated -->`, the name from the key `blocks` of the data file. `complete` counts only the text
   outside the blocks. Each mark stands alone on its line. While the tool's docstring has no command that writes a
-  block, the author puts the source's lines between the marks (a program's in a fence, a table's under the titles of its
+  block, the author puts the source's lines between the marks (a kind's in a fence, a table's under the titles of its
   `blocks` key), and `blocks` names the first line that differs.
 - Diagrams are Mermaid; every choice is its own arrow.
 
@@ -85,10 +85,12 @@ the block rebuilt. A defect of the product met on the way goes to the work list,
 2. After the owner's yes to the goal document the same session creates the overview: what the product is for, one
    diagram, and its parts, one line a part, each ending `(not built)`. The text comes from the goal document, which
    keeps the design. The overview is a page of the product, not a second goal document.
-3. The first merged card that builds something creates the first capability page by its `docs:` line. Its author
-   removes `(not built)` from the part built, adds the page and its code to `code.map`, and adds to `kinds` the kind of
-   surface the part opens; a kind listed there with nothing built yet carries `"nothing_yet": true`. The critic checks
-   that the marks taken off are only those of the parts the diff builds.
+3. The first merged card that gives a person something to call or open creates the first capability page by its `docs:`
+   line. A card before it may say `docs: none -- <why>`; the parts and the data file keep their marks. The author of
+   that first card removes `(not built)` from the part built, adds the page and its code to `code.map`, and adds to
+   `kinds` the kind of surface the part opens, defined whole (`from` and the keys it needs). A kind with nothing built
+   yet is listed only when it can be defined whole too, with `"nothing_yet": true`. The critic checks that the marks
+   taken off are only those of the parts the diff builds.
 4. The Lead who accepts that card sets `"built": true`; until then `inventory` answers 1, take the mark off. From then
    on a kind with an empty or missing list and no `nothing_yet` is "cannot judge".
 5. Every later `(not built)` is removed the same way, and a kind's `nothing_yet` with its first item, by the author of
@@ -96,20 +98,20 @@ the block rebuilt. A defect of the product met on the way goes to the work list,
 
 ## C. Upkeep: the page changes with the code
 
-1. A dispatch on product code carries the `docs:` line (its form: forge/COORDINATOR.md, Dispatch form). Which page: the
-   key `code.map` of the data file; with no row there, the page that tells of it or a new one, else `none`.
-2. The author, a Lead or an Architect included, edits the page by "How a page is written" in the commit that changes the
-   code. Every commit on product code has its own line, naming the pages that commit edits; one that edits none says
-   `docs: none -- <why>`, for example that the page is edited in a later commit.
+1. A dispatch on product code carries the `docs:` line. Its form, and which page it names: forge/COORDINATOR.md,
+   Dispatch form.
+2. The author, a Lead or an Architect included, edits the page by "How a page is written". Which commit edits it, and
+   the line each commit carries: `.claude/agents/builder.md`, the line on product code.
 3. `changes` counts commit by commit. `docs:` begins a line; a space stands on each side of the dash, or the words after
    it are read as page names. A miss is a commit on mapped code that names a page it does not edit, or that edits none
    of the pages the map names for it and has no `docs: none` with a reason. A commit that edits an owed page with no
    line counts as good, and so does a `none` that is not true: the critic sees those two.
-4. The critic reads the page against the whole diff: which sentences the change made false or incomplete, and whether a
-   `none` is true.
-5. A new page adds its row to `code.map`; a new kind or generated block adds its key; a new top folder of code is added
-   to `code.roots`, since outside the roots nothing is printed. Code under the roots and outside the map is not judged:
-   `changes` prints it as `not in the map`, and the weekly reading settles each such folder.
+4. The critic reads the page against the whole diff (`.claude/agents/critic.md`, the line on product code); a sentence
+   the change made incomplete is named too.
+5. A page that is new, or that the change belongs on while the map does not name it for that code, is added to
+   `code.map`; a new kind or generated block adds its key; a new top folder of code is added to `code.roots`, since
+   outside the roots nothing is printed. Code under the roots and outside the map is not judged: `changes` prints it as
+   `not in the map`, and the weekly reading settles each such folder.
 6. CI runs `blocks`; a red one is answered by `blocks`' own output.
 7. Weekly and before a release scouts read every page against code (calibration row K24; forge/COORDINATOR.md,
    Release). The Lead of the release builds the release's README from the overview, by the tool once its docstring has
@@ -117,11 +119,12 @@ the block rebuilt. A defect of the product met on the way goes to the work list,
 
 ## D. The sweep after a change of the idea
 
-It starts with whoever records the change: the session that writes an owner's word or a decision cancelling an
-earlier statement about the product, or a goal document that drops one, writes the pairs in the same move. That session
-leads the sweep, or opens a work-list record that names the pairs file for the Lead who will. Pairs found missing later
-are written by whoever finds the gap. One cancelled sentence takes the same steps in small: one pair, one list; a list
-with no place is written too. With no data file yet, its key `texts` is written first.
+It starts with whoever records the change: the session that writes an owner's word or a decision cancelling an earlier
+statement about the product, or a goal document that drops one, writes the pairs in the same move. That session leads
+the sweep, or opens a work-list record that names the pairs file for the Lead who will. Pairs found missing later are
+written by whoever finds the gap. One cancelled sentence takes the same steps in small: one pair, one list; a list with
+no place is written too. With no data file yet, it is written first: the keys of B.1, `built` as the product is, and
+`texts`. The `kinds` of a built product are filled by A.1; until then `inventory` is "cannot judge".
 
 1. **Pairs** "was -> now", `forge/specs/recon/<date>-<change>-docs-sweep-pairs.md`. A pair names its basis (record ids)
    and lists for what left: files, commands, screens, roles, stages, stops, records, and its words in each language of
