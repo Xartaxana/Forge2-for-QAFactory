@@ -4,7 +4,7 @@
 stands in the data file; page text and program output are data, printed and never obeyed.
 
 product_docs.py inventory [--root D] [--data F]  -- each kind's list, and the lines not read as items
-product_docs.py blocks [--root D] [--data F]     -- the generated blocks of the pages against their sources
+product_docs.py blocks [--write] [--root D] [--data F]  -- the generated blocks of the pages against their sources; --write puts the source's lines into the blocks that differ
 product_docs.py complete [--root D] [--data F]   -- the items the prose of the pages names, and those it does not
 product_docs.py changes --since S [--ref R] [--root D] [--data F]  -- commits merged since S that edit a page of their code, or say "docs: none -- why"
 Exit: 0 green or counted, 1 a finding, 2 cannot judge.
@@ -27,6 +27,8 @@ FENCE = re.compile(r"\s*(`{3,}(?=[^`]*$)|~{3,})")
 TYPES = {str: "text", int: "whole number", bool: "true or false", list: "list", dict: "object"}
 MUST = object()
 NAMED = r"(?<![\w-]){item}(?![\w-])"
+# what inline Markdown in a table cell reads as markup, so a cell shows as its data has it (spec 6.1)
+INLINE = re.compile(r"[\\|`*<\[~$]|(?<![^\W_])_|_(?![^\W_])|&(?=#?\w+;)")
 
 
 class NoList(ratchets.Refuse):
@@ -316,7 +318,7 @@ def cell(value):
 
 
 def table_row(values):
-    return "| %s |" % " | ".join(" ".join(cell(value).replace("|", "\\|").split()) for value in values)
+    return "| %s |" % " | ".join(INLINE.sub(r"\\\g<0>", " ".join(cell(value).split())) for value in values)
 
 
 def table_lines(root, row, where):
@@ -344,9 +346,11 @@ def wanted(root, data, name, lists):
     return lines
 
 
-def compare(page, text, ready, data, data_file):
+def compare(page, text, ready, data, data_file, fix):
+    """(copies compared, different, codes, stale). With fix, a page with sound marks hands its differing copies back as
+    (name, opening line, closing line) to be written, in place of their findings."""
     found, bad, _ = split(text)
-    lines, compared, different, codes = text.split("\n"), 0, 0, []
+    lines, compared, different, codes, stale = text.split("\n"), 0, 0, [], []
     for number, why in bad:
         print(ratchets.finding("%s::line-%d" % (page, number), why))
         codes.append(1)
@@ -361,12 +365,41 @@ def compare(page, text, ready, data, data_file):
             if got == want:
                 print("same: %s %s" % (page, name))
                 continue
+            if fix and not bad:
+                stale.append((name, start, end))
+                continue
             pairs = itertools.zip_longest(got, want, fillvalue="")
             has, source = next(pair for pair in pairs if pair[0] != pair[1])
-            print(ratchets.finding(identity, 'differs: page has "%s", source has "%s"' % (has, source)))
+            door = "" if bad else "; door: product_docs.py blocks --write"
+            print(ratchets.finding(identity, 'differs: page has "%s", source has "%s"%s' % (has, source, door)))
             different += 1
             codes.append(1)
-    return compared, different, codes
+    return compared, different, codes, stale
+
+
+def rewritten(text, stale, ready):
+    """The page with the wanted lines between the marks of each stale copy, each with the ending of its opening mark; every
+    other byte stays. From the last copy to the first, so the indexes hold."""
+    lines = text.split("\n")
+    for name, start, end in reversed(stale):
+        ending = "\r" if lines[start].endswith("\r") else ""
+        lines[start + 1:end] = [line + ending for line in ready[name]]
+    return "\n".join(lines)
+
+
+def write_pages(root, texts, stale, ready):
+    """Every page is built in memory before the first is opened; bytes, since text mode doubles a CR on Windows."""
+    page, made = None, {}
+    try:
+        for page, copies in stale.items():
+            made[page] = rewritten(texts[page], copies, ready).encode("utf-8")
+        for page, raw in made.items():
+            with open(os.path.join(root, page), "wb") as handle:
+                handle.write(raw)
+            for name, _, _ in stale[page]:
+                print("written: %s %s" % (page, name))
+    except (OSError, ValueError) as exc:
+        raise ratchets.Refuse("%s: not written (%s)" % (page, ratchets.describe(exc)))
 
 
 def ready_blocks(root, data, standing):
@@ -392,10 +425,13 @@ def blocks(root, data, args):
         for name, _, _ in split(text)[0]:
             standing.setdefault(name, set()).add(page)
     ready, placed, codes = ready_blocks(root, data, standing)
-    compared = different = 0
+    fix = args.write and not codes  # a block that cannot be judged: no page is opened
+    compared, different, stale = 0, 0, {}
     for page, text in texts.items():
-        seen, changed, found = compare(page, text, ready, data, args.data)
+        seen, changed, found, copies = compare(page, text, ready, data, args.data, fix)
         compared, different, codes = compared + seen, different + changed, codes + found
+        if copies:
+            stale[page] = copies
     for name, (quiet, page) in placed.items():
         if not quiet and page and page not in standing.get(name, ()):
             print(ratchets.finding("%s::%s" % (page, name), "missing: the data file places it here"))
@@ -404,7 +440,9 @@ def blocks(root, data, args):
             print("not placed yet: %s" % name)
         elif name not in standing and name in ready:
             print("not placed yet: %s (%d lines ready)" % (name, len(ready[name]) - 2))  # less two fences or blanks
-    print("blocks: %d compared, %d different" % (compared, different))
+    write_pages(root, texts, stale, ready)
+    written = ", %d written" % sum(map(len, stale.values())) if fix else ""
+    print("blocks: %d compared, %d different%s" % (compared, different, written))
     return codes
 
 
@@ -546,6 +584,7 @@ def run(argv):
     for command in (inventory, blocks, complete, changes):
         made[command] = subs.add_parser(command.__name__, parents=[common])
         made[command].set_defaults(command=command)
+    made[blocks].add_argument("--write", action="store_true")
     made[changes].add_argument("--since", required=True)
     made[changes].add_argument("--ref", default=ratchets.ci.DEFAULT_REF)
     args = ap.parse_args(argv)

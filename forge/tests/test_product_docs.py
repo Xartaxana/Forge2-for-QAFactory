@@ -33,8 +33,9 @@ ORDERS = {"docs/screens.md": "- Orders\n"}
 TABLED = {**data(), "blocks": {"t": {"table": "t.json", "rows": "rows", "columns": {"a": "A", "b": "B"}}}}
 FAULTY = {**data(), "blocks": {"gone": {"table": "t.json", "rows": "rows", "columns": {"c": "C"}},
                                "bad": {"table": "prog.py", "rows": "rows", "columns": {"a": "A"}}, "both": {"kind": "cli", "table": "t.json"}}}
-CELLS = {"t.json": '{"rows": [{"a": "x|y\\n z", "b": ["p", "q"]}, {"a": 2, "b": null}]}',
-         "docs/a.md": "<!-- generated: t -->\n\n| A | B |\n| --- | --- |\n| x\\|y z | p, q |\n| 2 |  |\n\n<!-- /generated -->\n"}
+CELLS = {"t.json": json.dumps({"rows": [{"a": "x|y\n z", "b": ["p", "q"]}, {"a": 2, "b": None}, {"a": "v.*.b, v.*.c_d `~$", "b": r"_x_ <n> [l](u) &lt; \|"}]}),
+         "docs/a.md": "<!-- generated: t -->\n\n| A | B |\n| --- | --- |\n| x\\|y z | p, q |\n| 2 |  |\n"
+                      r"| v.\*.b, v.\*.c_d \`\~\$ | \_x\_ \<n> \[l](u) \&lt; \\\| |" "\n\n<!-- /generated -->\n"}
 # (id, data, files, command, exit code, texts that must stand, texts that must not)
 ROWS = [
     ("prose over a line break", data(screens=ROLE), {"screens.md": "- Order view\n- Refunds\n- Stock\n", "docs/a.md": "Order\nview Stock-take\n<!-- generated: x -->\nRefunds\n<!-- /generated -->\n"},
@@ -84,6 +85,48 @@ def test_table(tmp_path, capsys, name, made, files, command, code, texts, absent
     out = capsys.readouterr().out
     assert got == code, out
     assert [t for t in texts if t not in out] + [t for t in absent if t in out] == [], out
+
+
+def test_blocks_write_changes_the_stale_copies_and_no_other_byte(tmp_path, capsys, monkeypatch):
+    kept = BLOCK.replace("```text", "```sh")
+    old = BLOCK.replace("tool stop", "tool halt")
+    pages = {"a": "x  \n" + old.replace("\n", "\r\n") + "y\t\n" + old + "end", "b": old + "<!--generated:z-->\n", "c": kept, "d": "no marks \n"}
+    made = {**data(), "blocks": {"cli": {"kind": "cli"}, "gone": {"kind": "gone"}}}
+    made["kinds"]["gone"] = {**CLI, "command": ["no-such-program"]}
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "prog.py").write_text(PROG)
+
+    def run(*more):
+        (tmp_path / "d.json").write_text(json.dumps(made))
+        code = product_docs.main(["blocks", *more, "--root", str(tmp_path), "--data", "d.json"])
+        return code, capsys.readouterr().out, {name: (tmp_path / "docs" / (name + ".md")).read_bytes() for name in pages}
+
+    for name, text in pages.items():
+        (tmp_path / "docs" / (name + ".md")).write_bytes(text.encode())
+    standing = {name: text.encode() for name, text in pages.items()}
+    (tmp_path / "docs" / "e.md").write_text("<!-- generated: gone -->\n<!-- /generated -->\n")
+    code, out, after = run("--write")
+    assert code == 2 and after == standing and "written" not in out, out
+    (tmp_path / "docs" / "e.md").unlink()
+    del made["blocks"]["gone"], made["kinds"]["gone"]
+    code, out, after = run("--write")
+    fixed = "x  \n" + BLOCK.replace("\n", "\r\n") + "y\t\n" + BLOCK + "end"
+    assert code == 1 and after == {**standing, "a": fixed.encode()}, out
+    assert out.count("written: docs/a.md cli") == 2 and "1 different, 2 written" in out, out
+    (tmp_path / "docs" / "b.md").unlink()
+    del pages["b"]
+    assert run()[0] == 0
+    (tmp_path / "docs" / "a.md").write_bytes(pages["a"].encode())
+    real = open
+
+    def refuse(path, mode="r", *args, **kwargs):
+        if mode == "wb":
+            raise PermissionError(13, "Permission denied")
+        return real(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(product_docs, "open", refuse, raising=False)
+    code, out, after = run("--write")
+    assert code == 2 and "docs/a.md: not written (PermissionError" in out and after["a"] == pages["a"].encode(), out
 
 
 def test_a_page_that_cannot_be_read_is_named(tmp_path, capsys, monkeypatch):
