@@ -122,7 +122,7 @@ A language, runner or tracker named here is an example, never a condition.
 
 Weak and good root cause, one failing check on a room-booking form (the guests field):
 
-- Weak: "test_guests_zero fails: assertion error, cause: test error." No reading was ruled out and the expected value may come from the code.
+- Weak: "test_guests_refused[zero] fails: assertion error, cause: test error." No reading was ruled out and the expected value may come from the code.
 - Good: "Entering 0 guests is accepted and the booking is saved. Requirement R-4 says the field takes 1 to 12. Readings weighed: the test sent a stale value (ruled out: the captured request holds 0); the stand's seed data lets 0 through (ruled out: a second stand gives the same result); the form omits the lower limit (confirmed: 0 saved, then read back through the booking list). Control: the same call before this story's change, on the previous build, also saves 0, so it was there before the change."
 
 Grouping:
@@ -132,7 +132,7 @@ Grouping:
 
 Changed test after a red (the entry):
 
-- `test_guests_zero`: the expected message was changed from "1 to 12 guests" to "between 1 and 12 guests". Kind: brought to an approved expectation (requirement R-4 wording). Fine.
+- `test_guests_refused[zero]`: the expected message was changed from "1 to 12 guests" to "between 1 and 12 guests". Kind: brought to an approved expectation (requirement R-4 wording). Fine.
 - The same file: the limit 12 was changed to 20. Kind: new expected outcome, with no newer requirement and no person's answer cited. A finding: the value is fixed by the requirement and is not changed after a red.
 
 Narrowing a failure down (a booking at 99.99 with a discount code of 10%; the requirement: prices are rounded down to whole cents; payment shows 90.00 where 89.99 is due):
