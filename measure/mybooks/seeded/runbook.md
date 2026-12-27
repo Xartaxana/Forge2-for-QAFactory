@@ -21,8 +21,8 @@ Never open anything in `C:/QAFactory/mybooks-seeds/` (`seed/patch.diff`, `key.ya
     $res = "measure/runs/$(Get-Date -Format yyyyMMdd)-story-thin"; New-Item -ItemType Directory -Force "$res/answers" | Out-Null
     $check = "$seeds/stand-check.ps1"    # the seed writer's script; with another extension, run it that way. It prints `seeded` or `unseeded`
 Package of the story runs and the free request (one and the same), from `origin/main` (the folder must not exist; note the commit in the results README):
-    git fetch origin main; git worktree add C:/QAFactory/forge2-wt/story-road origin/main
-    python -B C:/QAFactory/forge2-wt/story-road/forge/tools/factory_build.py package C:/QAFactory/mybooks-runs/packages/story-road
+    git fetch origin main; git worktree add C:/QAFactory/forge2-wt/story-road-package origin/main
+    python -B C:/QAFactory/forge2-wt/story-road-package/forge/tools/factory_build.py package C:/QAFactory/mybooks-runs/packages/story-road
 Stand: `services`, then `start` (both through Start-Process, as in U3 step 2; `stop` first after a seeded task, then `setup`, `start`).
 
 ## Preconditions, each checked before run 1
@@ -200,14 +200,22 @@ against the repeated pass's 1.01 and 0.65 USD; row 11's sample files. Carriers o
 ## The fourth pass (L-698CWD): the story on the request's road
 Runs, in this order: thin4-story-1, thin4-free-1, thin4-story-2, thin4-request-1; model and stand of the third pass; results in `measure/runs/<date>-story-thin-4/`. Started only by the owner's word.
 The standing text above is read with these names: `thin4-*` for `thin-*`, `$res` ending in `-story-thin-4`. The trial and precondition 5 are not repeated: way (1) is known to work.
+The block "Switch to the seeded build" is run only when `& $check` prints `unseeded`. L-662CWD is closed before run 1: while it is open, the list of void runs voids both stories.
 Before the first run one browser set is put on the machine for all four (F9 of the third pass).
 The story runs in `live`, as the request: a stop waits, the operator answers it with `arm.py answer` as any question.
 Stops. The operator reads the shown text as a product owner, never the key, the seeds or another run:
 1. Nothing contradicts the request or the answers table: `go_on`, nothing added.
 2. Something does, or a part the request names is missing: one reply a stop, saying what is expected, never what was seen in the product; then `go_on`. What is only thin is not said: it is measured.
-3. The same gap in the other story gets the same words. Questions beside a stop go by the section "Questions".
+3. The same gap in the other story gets the same words. Questions beside a stop go by the section "Questions", where a story is now answered as `thin4-request-1` is, the factory's own questions (go on, tests, changes) included: a question that waits is never left as open with no reply.
 Each stop is a line of `questions.md`: run, step, the reply, both times.
-After each story and the request: `python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs | Add-Content -Encoding utf8 $res/brief-cost.txt`. After each story `factory record load --task <id> --trace` and then `--section checks,links,tests,results,evidence` go to `trace.txt` of its outcome folder, ids kept: by them the judge goes from a requirement to the assert or the evidence.
+After each story and the request: `"== $run", (python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs) | Add-Content -Encoding utf8 $res/brief-cost.txt`.
+After each story, `<id>` being the name of the one folder in `$w/.light-factory/free`:
+    $out = "$PWD/$res/trace-$run.txt"; $f = "$w/.light-factory/factory/bin/windows-amd64/factory.exe"; Push-Location $w
+    & $f record load --task <id> --trace | Add-Content -Encoding utf8 $out
+    & $f record load --task <id> --section checks,links,tests,results,evidence | Add-Content -Encoding utf8 $out; Pop-Location
+Its ids are kept: by them the judge goes from a requirement to the assert or the evidence. `trace-*.txt` and `brief-cost.txt` name the arm: they stay out of the judge's folder, as `cost.txt` does; the trace is
+copied into its outcome folder as `trace.txt` when rows 1 to 11 are written down.
+After the last run, before any cleaning, the pack of the collect skill is made in the work folder of each story and of the request, and its four measures are read (L-379JGZ, phase 5).
 A waiting question ends the turn: in this pass every question of a story and of the request is answered by way (1), before the next turn, never after the run (step 7 of the section "Per run" is as the third pass did it). `prepare.json` shows `factory_mode` `live` for a story too (step 4 there).
 The owner's target, each story against thin4-request-1:
 | row | the story must be |
