@@ -56,7 +56,7 @@ Your agreement holds for what you were shown. When, before the work goes past th
 
 As for any question, `factory free resume --task <id> --choice without` goes on with no answer, and you are not asked at the second stop or by a later step either; `--choice stop` ends the request. In the `comparison` and `night` modes nobody is asked: the stop is written to the record folder and carried along.
 
-You can lift a stop for good: say in an answer that stories should run without it, and the report step records it for the next story (by hand: see [project knowledge](knowledge.md)). To get the stop back, say so in a request: on an answer of yours that row ends, and the next story stops again. For one story alone, ask for the look in its request: the step puts it to you as a question. A lifted stop is still written to the record folder and carried along; a question a step asks you, a ceiling of the request and the questions before a write outward still stop.
+You can lift a stop for good: say in an answer that stories should run without it, and the report step records it for the next story (by hand: see [project knowledge](knowledge.md)). To get the stop back, say so in an answer, or in a request and agree when you are asked: on that answer the row ends, and the next story stops again. For one story alone, ask for the look in its request: the step puts it to you as a question. A lifted stop is still written to the record folder and carried along; a question a step asks you, a ceiling of the request and the questions before a write outward still stop.
 
 ## The check and the one return
 
