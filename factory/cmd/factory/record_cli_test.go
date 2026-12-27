@@ -44,7 +44,7 @@ func TestRecordVerb(t *testing.T) {
 			t.Errorf("%s %v: %q, want %q", verb, args, got, out)
 		}
 	}
-	good := file("good.json", `{"rows":[{"section":"sources","fields":{"what":"ticket <ZETAKEY>`+string(rune(0x202E))+`","where":"T-1","read":"api"}},
+	good := file("good.json", `{"rows":[{"section":"sources","fields":{"what":"label Password:`+string(rune(0x202E))+`","where":"ZETA-1","read":"api"}},
 		{"section":"requirements","fields":{"text":"a total","sources":"SRC-1"}},{"section":"sources","fields":{"what":"page","where":"P","read":"api"}}]}`)
 
 	call(0, "", "load")
@@ -55,28 +55,28 @@ func TestRecordVerb(t *testing.T) {
 		t.Errorf("open: %q", got)
 	}
 	call(1, "row 2: colour", "add", "--file", file("bad.json", `{"rows":[{"section":"sources","none":"."},{"section":"sources","fields":{"colour":"red"}}]}`))
+	call(1, "no rows in it", "revise", "--file", file("none.json", `{"rows":[]}`))
 	call(1, "file is empty", "add", "--file", file("empty.json", ""))
-	call(1, "no JSON", "add", "--file", file("text.json", "rows"))
+	call(1, "must hold", "add", "--file", file("text.json", "rows"))
 	call(0, "", "load")
 	call(0, "SRC-1 REQ-1 SRC-2\n", "add", "--file", good)
 	call(0, "requirements 1 (REQ-1..REQ-1)\nsources 2 (SRC-1..SRC-2)\n", "load")
 	call(0, "SRC-3 replaces SRC-1; named by REQ-1\n", "revise", "--file", file("change.json", `{"rows":[{"id":"SRC-1","fields":{"read":"page"}}]}`))
 	call(0, "ended SRC-3; still named by REQ-1\n", "stale", "--id", "SRC-3", "--reason", "not needed")
 	call(0, `{"id":"REQ-1","sources":["SRC-1"],"text":"a total"}`+"\n"+`{"id":"SRC-2","read":"api","what":"page","where":"P"}`+"\n", "load", "--section", "requirements,sources,cases")
-	ended := `{"asked":"SRC-1","id":"SRC-3","read":"page","row_ended":"not needed","what":"ticket <ZETAKEY>","where":"T-1"}` + "\n"
-	call(0, ended, "load", "--id", "SRC-1") // the control of the masked print below: the control character is gone, the word stands
-	edit(t, pkg, "secret-patterns", `"rows": [`, `"rows": [{"id":"zeta","kind":"token_regex","pattern":"ZETAKEY","what":"newer than the row"},`)
-	if got := invoke(t, pkg, 0, "record", "load", "--task", id, "--id", "SRC-3"); !strings.Contains(got, `"row_ended":"not needed"`) || strings.Contains(got, "ZETAKEY") {
-		t.Errorf("a secret is printed: %q", got)
-	}
+	call(0, "requirements 1 (REQ-1..REQ-1)\nsources 1 (SRC-1..SRC-3)\n", "load") // the last number given, an ended row's too
+	old := `{"id":"SRC-1","read":"api","replaced_by":"SRC-3","what":"label Password:","where":"ZETA-1"}` + "\n"
+	now := `{"id":"SRC-3","read":"page","row_ended":"not needed","what":"label Password:","where":"ZETA-1"}` + "\n"
+	call(0, old+now, "load", "--id", "SRC-1") // the control character is gone, the words beside "Password:" stand
+	edit(t, pkg, "secret-patterns", `"rows": [`, `"rows": [{"id":"zeta","kind":"token_regex","pattern":"ZETA[^ ]+","what":"newer than the row"},`)
+	call(0, strings.Replace(now, "ZETA-1", "<secret>", 1), "load", "--id", "SRC-3") // the value alone, never the JSON beside it
+	call(0, "FND-1\n", "add", "--file", file("found.json", `{"rows":[{"section":"findings","fields":{"text":"seen"}}]}`))
+	call(0, `{"checker":0,"id":"FND-1","step":"story_sources","text":"seen"}`+"\n", "load", "--section", "findings")
 	call(0, "", "load", "--trace")
 	call(1, `section "nosuch" is unknown; known: added_pages, `, "load", "--section", "nosuch")
 	call(1, "SRC-9: no such row", "load", "--id", "SRC-2,SRC-9")
 	call(2, "name one selection; use factory record add", "load", "--trace", "--open")
 	call(2, "a required flag is missing: --reason", "stale", "--id", "SRC-2")
-	if got := invoke(t, pkg, 2, "record", "load"); !strings.Contains(got, "a required flag is missing: --task") {
-		t.Errorf("no task: %q", got)
-	}
 	invoke(t, pkg, 0, "stop")
 	call(1, "factory stop --lift", "add", "--file", good)
 	call(0, "", "load", "--section", "cases")

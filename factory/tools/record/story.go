@@ -68,6 +68,9 @@ func (row Item) List(name string) []string {
 	return nil
 }
 
+// Sections is the schema's sections, by name.
+func (d Story) Sections() map[string]rows.Section { return d.table.Sections }
+
 func (d *Story) index(i int) {
 	row := &d.Rows[i]
 	prefix, _, _ := strings.Cut(row.ID, "-")
@@ -87,15 +90,28 @@ func (d *Story) add(row Item) {
 	d.index(len(d.Rows) - 1)
 }
 
-// nextID counts every row of the section, replaced and ended ones too, so no id is used again.
-func (d Story) nextID(section string) string {
-	prefix, n := d.table.Sections[section].Prefix, 1
+// given counts every row of the section, replaced and ended ones too, so no id is used again.
+func (d Story) given(section string) (n int) {
 	for _, row := range d.Rows {
-		if strings.HasPrefix(row.ID, prefix+"-") {
+		if row.section == section {
 			n++
 		}
 	}
-	return fmt.Sprintf("%s-%d", prefix, n)
+	return n
+}
+
+func (d Story) nextID(section string) string {
+	return fmt.Sprintf("%s-%d", d.table.Sections[section].Prefix, d.given(section)+1)
+}
+
+// Filled is a line per section with rows: how many are live, and the ids given, so that a number missing among them is seen.
+func (d Story) Filled() (out []string) {
+	for _, name := range slices.Sorted(maps.Keys(d.table.Sections)) {
+		if n, prefix := d.given(name), d.table.Sections[name].Prefix; n > 0 {
+			out = append(out, fmt.Sprintf("%s %d (%s-1..%s-%d)", name, len(d.Live(name)), prefix, prefix, n))
+		}
+	}
+	return out
 }
 
 func (d Story) row(id string) (Item, bool) {

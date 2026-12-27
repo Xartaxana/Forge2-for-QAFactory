@@ -35,9 +35,6 @@ type Moved struct {
 func Add(s local.Store, id string, w Writer, batch []Draft) ([]string, error) {
 	var ids []string
 	err := edit(s, id, func(d *Story) error {
-		if len(batch) == 0 {
-			return errors.New("no rows; write one, or a row with none and why")
-		}
 		var bad []error
 		for i, draft := range batch {
 			row := Item{ID: d.nextID(draft.Section), Step: w.Step, Checker: w.Checker, None: strings.TrimSpace(draft.None), section: draft.Section}

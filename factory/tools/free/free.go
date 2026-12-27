@@ -52,38 +52,24 @@ const goneRunner goneError = "the factory no longer runs stages by itself; go on
 
 var gone = map[string]error{"run": goneRunner, "wait": goneRunner}
 
-// parse reads `<verb> --flag value ...`; unknown verbs and flags, repeats and missing values are shape refusals.
-func parse(args []string) (verb string, got map[string]string, err error) {
-	if len(args) == 0 {
-		return "", nil, local.Usage("name a subcommand", Usage)
+// parse is local.Verb; a verb that is gone names the one to use now.
+func parse(args []string) (map[string]string, error) {
+	if len(args) > 0 && gone[args[0]] != nil {
+		return nil, gone[args[0]]
 	}
-	if err := gone[args[0]]; err != nil {
-		return "", nil, err
-	}
-	sub, ok := subcommands[args[0]]
-	if !ok {
-		return "", nil, local.Usage(fmt.Sprintf("%q is not a free subcommand", args[0]), Usage)
-	}
-	got, rest := local.Options(args[1:], sub.flags, false)
-	if rest != nil {
-		return "", nil, local.Usage(fmt.Sprintf("bad or missing value near %q", rest[0]), Usage)
-	}
-	for _, need := range sub.need {
-		if got[need] == "" {
-			return "", nil, local.Usage("a required flag is missing: --"+need, Usage)
-		}
-	}
-	return args[0], got, nil
+	return local.Verb(args, "free", Usage, func(verb string) (map[string]bool, []string) {
+		return subcommands[verb].flags, subcommands[verb].need
+	})
 }
 
-func CheckArgs(args []string) error { _, _, err := parse(args); return err }
+func CheckArgs(args []string) error { _, err := parse(args); return err }
 
 func Run(s local.Store, args []string, out io.Writer) error {
-	verb, got, err := parse(args)
+	got, err := parse(args)
 	if err != nil {
 		return err
 	}
-	return subcommands[verb].run(s, got, out)
+	return subcommands[args[0]].run(s, got, out)
 }
 
 // readRequestFile is the person's request: missing, empty and over the record read bound are refused.
