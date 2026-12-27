@@ -1,0 +1,70 @@
+== head: 0ee620fbf630763aad2ab29714041e672850925c; tree: 0 dirty paths
+== python -B -m pytest forge/tests/test_writers_model.py -q -p no:cacheprovider --durations=5
+..........................                                               [100%]
+============================= slowest 5 durations ==============================
+4.15s setup    forge/tests/test_writers_model.py::test_traces[adds-notes]
+0.69s call     forge/tests/test_writers_model.py::test_joint_file
+0.63s call     forge/tests/test_writers_model.py::test_never_one_second_is_not_judged_and_leaves_nothing
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+26 passed in 5.52s
+== python -B forge/tools/replay.py
+ok          adds-notes  1.4 s
+ok          crisscross  1.1 s
+ok          hold-nolock  1.3 s
+ok          ids-nolock  1.5 s
+ok          life-nolock  1.2 s
+ok          nomark  1.9 s
+ok          nosession  0.8 s
+ok          notag  0.4 s
+ok          nowait  2.3 s
+ok          take-note  0.4 s
+exit 0
+== python -B forge/tools/replay.py --joint
+exit 0
+== 5.1 (1) the tools before node C (9721dfb3): replay.py --tree <before-c> nowait.json nosession.json nomark.json
+RED         nowait  step 3 (prepare): exit 0, expected 1
+RED         nosession  step 4 (entries): 1 entries hold {"to": "in_work"}, expected 2
+RED         nomark  step 7 (merge): exit 0, expected 1
+exit 1
+== 5.1 (2) the fixed tools
+ok          nowait  1.7 s
+ok          nosession  0.7 s
+ok          nomark  1.8 s
+exit 0
+== 5.1 (3) --off lock ids-nolock.json adds-notes.json
+RED         ids-nolock  step 2 (distinct): not all different: t-9KZK, t-9KZK
+RED         adds-notes  step 1.4 (note): a traceback: FileNotFoundError: [Errno 2] No such file or directory: '/tmp/replay-xs7vg2xk/tmpvtn5zb64/a/forge/worklist.yaml.tmp' -> '/tmp/replay-xs7vg2xk/tmpv
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/home/user/wt/t-11140NVY/forge/tools/worklist.py", line 1141, in cmd_set
+        return locked(root, run)
+               ^^^^^^^^^^^^^^^^^
+      File "/home/user/wt/t-11140NVY/forge/tools/worklist.py", line 260, in locked
+        return fn()
+               ^^^^
+      File "/home/user/wt/t-11140NVY/forge/tools/worklist.py", line 1138, in run
+        save(root, data)
+      File "/home/user/wt/t-11140NVY/forge/tools/replay.py", line 257, in wrapped
+        result = real(*a, **k)
+                 ^^^^^^^^^^^^^
+      File "/home/user/wt/t-11140NVY/forge/tools/worklist.py", line 280, in save
+        os.replace(path + ".tmp", path)
+    FileNotFoundError: [Errno 2] No such file or directory: '/tmp/replay-xs7vg2xk/tmpvtn5zb64/a/forge/worklist.yaml.tmp' -> '/tmp/replay-xs7vg2xk/tmpvtn5zb64/a/forge/worklist.yaml'
+exit 1
+== owns: paths changed since dfc0b14e
+forge/mechanisms.json
+forge/models/writers/joint.json
+forge/models/writers/traces/adds-notes.json
+forge/models/writers/traces/crisscross.json
+forge/models/writers/traces/hold-nolock.json
+forge/models/writers/traces/ids-nolock.json
+forge/models/writers/traces/life-nolock.json
+forge/models/writers/traces/nomark.json
+forge/models/writers/traces/nosession.json
+forge/models/writers/traces/notag.json
+forge/models/writers/traces/nowait.json
+forge/models/writers/traces/take-note.json
+forge/tests/test_writers_model.py
+forge/tools/replay.py
+forge/tools/size_ratchet.py
+== after the runs: 0 dirty paths; nonblank lines: replay.py 801, test 105, joint.json 60
