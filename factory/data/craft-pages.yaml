@@ -448,6 +448,7 @@
         "extend versus new, merge or parametrise, structures used as the framework intends, deviations declared; an existing test is looked for before a new one is accepted",
         "a new file beside another group's file was forced: a note",
         "a failed probe is read in its run log before it is named: a failure at the mutated line counts; a timeout, a network error or a throw inside the check's own arguments does not; a failure that cannot be placed is rerun alone or recorded impossible with the quoted failure line, never counted failed",
+        "the tests a change took out of the run are found by the critic's own comparison of the before and the after, never taken from the author's list",
         "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
         "a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
         "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",

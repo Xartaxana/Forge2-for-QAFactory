@@ -1,0 +1,9 @@
+{"schema": "trace/1", "name": "take-note", "off": "none", "roots": ["a", "b"],
+ "says": "A take and a note of two clones both survive the merge.",
+ "steps": [
+  {"do": "take", "root": "a", "session": "s1", "text": "take s1", "exit": 0},
+  {"do": "note", "root": "b", "session": "s2", "text": "note s2", "exit": 0},
+  {"do": "merge", "root": "a", "from": "b", "bases": 1, "exit": 0},
+  {"do": "record", "root": "a", "holds": {"state": "in_work", "by": "s1"}},
+  {"do": "kept", "root": "a", "from": ["a", "b"]}
+ ]}

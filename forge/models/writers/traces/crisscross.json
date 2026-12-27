@@ -1,0 +1,13 @@
+{"schema": "trace/1", "name": "crisscross", "off": "none", "roots": ["a", "b"],
+ "says": "Two merge bases that do not disagree merge as before and keep the take-over's holder.",
+ "steps": [
+  {"do": "note", "root": "a", "session": "s1", "text": "note one", "as": "na", "exit": 0},
+  {"do": "take", "root": "b", "session": "s2", "text": "take s2", "as": "tb", "exit": 0},
+  {"do": "merge", "root": "a", "from": "$tb.commit", "bases": 1, "exit": 0},
+  {"do": "merge", "root": "b", "from": "$na.commit", "bases": 1, "exit": 0},
+  {"do": "take_over", "root": "a", "session": "s1", "text": "over to s1", "exit": 0},
+  {"do": "note", "root": "b", "session": "s2", "text": "note two", "exit": 0},
+  {"do": "merge", "root": "a", "from": "b", "bases": 2, "exit": 0},
+  {"do": "record", "root": "a", "holds": {"state": "in_work", "by": "s1"}},
+  {"do": "kept", "root": "a", "from": ["a", "b"]}
+ ]}

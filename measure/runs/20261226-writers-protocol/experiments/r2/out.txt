@@ -1,0 +1,145 @@
+== stamp.py
+none 8 exits [0, 0, 0, 0, 0, 0, 0, 0] wall 0.1 lines 8 []
+none 16 exits [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] wall 0.2 lines 16 []
+all 8 exits [0, 0, 0, 0, 0, 0, 0, 0] wall 6.6 lines 8 []
+all 16 exits [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1] wall 11.0 lines 12 ['chpad/L-677NVY-4/r-all-16/logs/journal/.lock held for over 10 s, nothing written']
+task 8 exits [0, 0, 0, 0, 0, 0, 0, 0] wall 0.1 lines 8 []
+task 16 exits [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] wall 0.2 lines 16 []
+   (exit 0, 18 s)
+== nosess.py
+add (0, 'L-1PIF\n')
+(0, 'set L-1PIF\n') (0, 'set L-1PIF\n') {'date': '2026-12-26T22:58:02Z', 'from': 'open', 'to': 'open', 'note': 'same'}
+exit 0 written [1, 1] kept 1
+   (exit 0, 1 s)
+== inner.py
+add (0, 'L-1PIF\n')
+today
+   cross 0 0 ['merged forge/worklist.yaml: 1 records'] ['merged forge/worklist.yaml: 1 records']
+   bases 2 exit 0 ['conflict: forge/worklist.yaml: L-1PIF state: changed on both sides', 'merged forge/worklist.yaml: 1 records'] s1
+add (0, 'L-1PIF\n')
+fixed
+   cross 0 0 ['merged forge/worklist.yaml: 1 records'] ['merged forge/worklist.yaml: 1 records']
+   bases 2 exit 1 ['merged forge/worklist.yaml: 1 records', 'conflict: forge/worklist.yaml: L-1PIF state: changed on both sides'] 
+  one side freed
+   bases 2 exit 1 ['merged forge/worklist.yaml: 1 records', 'conflict: forge/worklist.yaml: L-1PIF state: changed on both sides'] 
+   bases 2 exit 1 ['merged forge/worklist.yaml: 1 records', 'conflict: forge/worklist.yaml: L-1PIF state: changed on both sides'] 
+add (0, 'L-1PIF\n')
+halfcfg
+   cross 0 0 ['merged forge/worklist.yaml: 1 records'] ['merged forge/worklist.yaml: 1 records']
+   bases 2 exit 1 ['conflict: forge/worklist.yaml: base: forge/worklist.yaml:2: merge conflict marker'] 
+add (0, 'L-1PIF\n')
+oldtools
+   cross 0 0 ['merged forge/worklist.yaml: 1 records'] ['merged forge/worklist.yaml: 1 records']
+   bases 2 exit 0 ['driver fault: too many values to unpack (expected 4)', 'merged forge/worklist.yaml: 1 records'] s2
+## owner-set priority (owner_source at the ancestor)
+add (0, 'L-1PIF\n')
+today
+   cross 1 1 ["conflict: forge/worklist.yaml: L-1PIF: the owner's value changed without her (priority P2 -> P3)"] ["conflict: forge/worklist.yaml: L-1PIF: the owner's value changed without her (priority P2 -> P1)"]
+   bases 1 exit 128 [] 
+add (0, 'L-1PIF\n')
+fixed
+   cross 1 1 ['conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides'] ['conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides']
+   bases 1 exit 128 [] 
+## owner-set, both cross to other values, base owner_source, A: P1 then back impossible by value (pane ts)
+## scalar title-ru
+add (0, 'L-1PIF\n')
+today
+   start имя
+   cross 0 0 [] []
+   bases 2 exit 0 ['conflict: forge/worklist.yaml: L-1PIF title_ru: changed on both sides'] один
+add (0, 'L-1PIF\n')
+fixed
+   start имя
+   cross 0 0 [] []
+   bases 2 exit 1 ['merged forge/worklist.yaml: 1 records', 'conflict: forge/worklist.yaml: L-1PIF title_ru: changed on both sides'] 
+   (exit 0, 12 s)
+== owner.py
+add (0, 'L-1PIF\n')
+today
+ cross 1 1 ['conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides'] ['conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides'] 
+add (0, 'L-1PIF\n')
+fixed
+ cross 1 1 ['conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides'] ['conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides'] 
+/home/user/Forge2-for-QAFactory/forge/tools/worklist.py
+inner owner pair (same first field differs): ['L-1 priority: changed on both sides']
+inner discovered_from: ['L-1 discovered_from: changed on both sides']
+pick(mark,mark,X) -> ('X',)
+equal note with no session -> kept 1 of 2
+equal owner-set by one word -> kept 1 of 2
+equal repeats -> kept 1 of 2 []
+   (exit 0, 7 s)
+== owner2.py
+add (0, 'L-1PIF\n')
+today
+   cross 0 0 ['merged forge/worklist.yaml: 1 records'] ['merged forge/worklist.yaml: 1 records']
+   values ('P3', {'priority': 'W-3KZK'}) ('P1', {'priority': 'W-2KZK'})
+   bases 2 exit 0 ['conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides', 'merged forge/worklist.yaml: 1 records'] ('P3', {'priority': 'W-3KZK'})
+   bases 2 exit 0 ['conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides', 'merged forge/worklist.yaml: 1 records'] ('P3', {'priority': 'W-3KZK'})
+add (0, 'L-1PIF\n')
+fixed
+   cross 0 0 ['merged forge/worklist.yaml: 1 records'] ['merged forge/worklist.yaml: 1 records']
+   values ('P3', {'priority': 'W-3KZK'}) ('P1', {'priority': 'W-2KZK'})
+   bases 2 exit 0 ["conflict: forge/worklist.yaml: L-1PIF: the owner's value changed without her (priority P2 -> bases disagree)", 'merged forge/worklist.yaml: 1 records'] ('P1', {'priority': 'W-2KZK'})
+   bases 2 exit 0 ["conflict: forge/worklist.yaml: L-1PIF: the owner's value changed without her (priority P2 -> bases disagree)", 'merged forge/worklist.yaml: 1 records'] ('P3', {'priority': 'W-3KZK'})
+add (0, 'L-1PIF\n')
+fixed2
+   cross 0 0 ['merged forge/worklist.yaml: 1 records'] ['merged forge/worklist.yaml: 1 records']
+   values ('P3', {'priority': 'W-3KZK'}) ('P1', {'priority': 'W-2KZK'})
+   bases 2 exit 1 ['merged forge/worklist.yaml: 1 records', 'conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides'] 
+   bases 2 exit 1 ['merged forge/worklist.yaml: 1 records', 'conflict: forge/worklist.yaml: L-1PIF priority: changed on both sides'] 
+add (0, 'L-1PIF\n')
+   cross 0 0 ['merged forge/worklist.yaml: 1 records'] ['merged forge/worklist.yaml: 1 records']
+   bases 2 exit 1 ['merged forge/worklist.yaml: 1 records', 'conflict: forge/worklist.yaml: L-1PIF state: changed on both sides'] 
+   (exit 0, 8 s)
+== model.py
+every write its own second fix 3 3 {'bases1': 43925, 'refused': 11411, 'bases2': 3057, 'nested': 106} {}
+every write its own second today 3 3 {'bases1': 43921, 'refused': 11400, 'bases2': 3055, 'nested': 106} {'NoReturnedHold': 9}
+    NoReturnedHold [(1, 1, 'take'), (1, 2, 'rel'), (0, 3, 'take'), (1, 4, 'merge3'), (0, 5, 'rel'), (0, 6, 'merge1'), (1, 7, 'merge6')]
+several writes in one second fix 3 3 {'bases1': 42712, 'refused': 10889, 'bases2': 2978, 'nested': 103} {'NoReturnedHold': 1569}
+    NoReturnedHold [(0, 1, 'take'), (0, 2, 'rel'), (0, 3, 'take')]
+every write its own second fix 4 4 {'bases1': 44775, 'refused': 11732, 'bases2': 3109, 'nested': 125} {}
+   (exit 0, 29 s)
+== pure.py
+<scratch>/modeltools/forge/tools/worklist.py
+inner owner pair (same first field differs): ["L-1: the owner's value changed without her (priority P2 -> bases disagree)"]
+inner discovered_from: ['L-1: discovered_from: choose another record by its L-<n> id']
+pick(mark,mark,X) -> ('X',)
+equal note with no session -> kept 1 of 2
+equal owner-set by one word -> kept 1 of 2
+equal repeats -> kept 1 of 2 []
+2 bases bases disagree
+3rd base unchanged bases disagree | changed bases disagree | base marked too, third changed in_work
+check names a marked state : ["state 'bases disagree' unknown"]
+check names a marked title_ru : []
+   (exit 0, 0 s)
+== model2.py
+several writes in one second fix 3 3 {'bases1': 43726, 'refused': 11053, 'bases2': 3071, 'nested': 107} {}
+several writes in one second today 3 3 {'bases1': 43722, 'refused': 11042, 'bases2': 3069, 'nested': 107} {'NoReturnedHold': 9}
+    NoReturnedHold [(1, 1, 'take'), (1, 2, 'rel'), (0, 3, 'take'), (1, 4, 'merge3'), (0, 5, 'rel'), (0, 6, 'merge1'), (1, 7, 'merge6')]
+   (exit 0, 14 s)
+== hist.py
+686d1504 bases 2 SAME 0 0
+bb79ee8e bases 2 SAME 0 0
+c0de335a bases 2 SAME 0 0
+457c77b3 bases 2 SAME 0 0
+752b1ae9 bases 2 SAME 0 0
+7492d98a bases 2 SAME 0 0
+50351bf9 bases 2 SAME 0 0
+3c0d1145 bases 2 SAME 0 0
+5bf3ef66 bases 2 SAME 0 0
+77418894 bases 2 SAME 0 0
+b4e796a9 bases 2 SAME 1 1
+      CONFLICT (content): Merge conflict in logs/journal/git-hooks.jsonl
+      CONFLICT (content): Merge conflict in logs/journal/git-hooks.jsonl
+717e3d49 bases 2 SAME 0 0
+7fd2ac9c bases 2 SAME 0 0
+88200877 bases 3 SAME 0 0
+1d6753fa bases 2 SAME 0 0
+16c7c345 bases 2 SAME 0 0
+c75cd0fd bases 2 SAME 0 0
+522e1b6d bases 2 SAME 0 0
+0ae5f37c bases 2 SAME 0 0
+687e1359 bases 2 SAME 0 0
+f52709f1 bases 2 SAME 0 0
+criss-cross 21
+   (exit 0, 16 s)

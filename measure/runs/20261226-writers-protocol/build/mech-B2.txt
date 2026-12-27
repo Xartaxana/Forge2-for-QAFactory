@@ -1,0 +1,9 @@
+== head f8809cc86282ecc71b70475e412c21ee41204d90, 0 dirty paths
+== paths of the fix diff
+ forge/mechanisms.json             |  4 ++--
+ forge/models/writers/joint.json   |  6 +++---
+ forge/tests/test_writers_model.py | 20 +++++++++++++++++---
+ forge/tools/replay.py             | 30 +++++++++++++++++++++++++++++-
+ 4 files changed, 51 insertions(+), 9 deletions(-)
+== the diff of replay.py and the test file against the verdict's fix block (added and removed lines, sorted): empty means equal
+equal

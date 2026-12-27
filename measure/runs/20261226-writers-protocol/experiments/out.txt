@@ -1,0 +1,86 @@
+== e1.py
+add (0, 'L-1PIF\n')
+E4 0 0 t-9KZK t-9WHK
+E4 open after merge: t-9KZK@s1 PREPARED 0 min
+t-9WHK@s2 PREPARED 0 min
+
+take (0, 'set L-1PIF\n')
+E9 repeat by s2: (0, 'L-1PIF repeated (1)\n')
+E9 take history entry: [{'date': '2026-12-26T22:41:41Z', 'from': 'open', 'to': 'in_work', 'note': ''}]
+add (0, 'L-1PIF\n')
+E2 t-9KZK t-9KZK
+E2 merge 1 Auto-merging logs/journal/s1.jsonl
+CONFLICT (add/add): Merge conflict in logs/journal/s1.jsonl
+Automatic merge failed; fix conflicts and then commit the result.
+
+add (0, 'L-1PIF\n')
+E3b t-9KZK t-9KZK
+add (0, 'L-1PIF\n')
+E1 (0, 0, 0, ['2026-12-26T22:41:43Z', '2026-12-26T22:41:43Z'])
+E1 open: none
+
+E1 other task on p: 0 t-10VLH
+(2, 't-9HNK is closed: prepare it first (python -B forge/tools/dispatch.py new ... --task t-9HNK)\n')
+== e3.py
+add (0, 'L-1PIF\n')
+E5 1 ['conflict: forge/worklist.yaml: L-1PIF state: changed on both sides', 'door: git merge --abort (a cherry-pick, revert or rebase: its own --abort); remove the cause named above; run the git command again. A true conflict: set the record on one side to agree. A seal: worklist.py reseal --reason on that side (words: rewrite by words.render or restore from git). A clash (unreachable under tagged ids): the Lead remo
+E5 new during the stopped merge 1 ['held: cp by t-9WHK (open) -- accept or reject t-9WHK if it is done or dead (B14 rule 6), or narrow your owns; an open task holds the owns of the newest header of each role that names any']
+E5 other path 0 t-10KZK
+after abort s2 journal: False s1 line kept: True
+E5 cp after abort 0
+E5 release then merge 0 s2 [(None, 'P2', 'priority by s0'), (None, 1024, 'number by s0'), ('open', 'in_work', ''), ('in_work', 'open', '')]
+back 0
+add (0, 'L-1PIF\n')
+E7 0 0
+take-over in w 0
+merge bases ['ca1af5260e637640909494861249392fd4e1625c', 'd0ad3e14b9a6e9b93c3e8376da0aa023a4800834']
+E7 merge 0 merged forge/worklist.yaml: 1 records
+merged forge/worklist.yaml: 1 records
+Auto-merging forge/worklist.yaml
+ s1 ['priority by s0', 'number by s0', 'a1', '', 'take-over: r (s2 -> s1)', 'n2']
+E8 equal new entries on both sides kept: 1 []
+== e4.py
+add (0, 'L-1PIF\n')
+0 0 w holder s2 c holder s1
+bases 2
+exit 0 conflict: forge/worklist.yaml: L-1PIF state: changed on both sides
+door: git merge --abort (a cherry-pick, revert or rebase: its own --abort); remove the cause named above; run the git command again. A true conflict: set the record on one side to agree. A seal: worklist.py reseal --reason on that side (words: rewrite by words.render or restore from git). A clash (unreachable under tagged ids): the Lead removes the record on one side by hand, then worklist.py reseal --reason (words: 
+holder s2 ['take s1', 'release s1', 'take s2', 'release s2']
+bases 2
+exit 0 conflict: forge/worklist.yaml: L-1PIF state: changed on both sides
+door: git merge --abort (a cherry-pick, revert or rebase: its own --abort); remove the cause named above; run the git command again. A true conflict: set the record on one side to agree. A seal: worklist.py reseal --reason on that side (words: rewrite by words.render or restore from git). A clash (unreachable under tagged ids): the Lead removes the record on one side by hand, then worklist.py reseal --reason (words: 
+holder s2 ['take s2', 'release s2', 'take s1', 'release s1']
+== e4fix.py
+== fixed False
+add (0, 'L-1PIF\n')
+E4b cross 0 0 w holder s2 c holder s1
+ bases 2 exit 0 ['conflict: forge/worklist.yaml: L-1PIF state: changed on both sides', 'merged forge/worklist.yaml: 1 records'] holder s2
+ bases 2 exit 0 ['conflict: forge/worklist.yaml: L-1PIF state: changed on both sides', 'merged forge/worklist.yaml: 1 records'] holder s2
+ door 0 0
+ door 0 0
+ bases 2 exit 0 ['conflict: forge/worklist.yaml: L-1PIF state: changed on both sides', 'merged forge/worklist.yaml: 1 records'] holder None
+ bases 2 exit 0 ['conflict: forge/worklist.yaml: L-1PIF state: changed on both sides', 'merged forge/worklist.yaml: 1 records'] holder None
+add (0, 'L-1PIF\n')
+E7 cross 0 0
+ take-over in w 0
+ bases 2 exit 0 ['merged forge/worklist.yaml: 1 records', 'merged forge/worklist.yaml: 1 records'] holder s1
+ bases 2 exit 0 ['merged forge/worklist.yaml: 1 records', 'merged forge/worklist.yaml: 1 records'] holder s1
+== fixed True
+add (0, 'L-1PIF\n')
+E4b cross 0 0 w holder s2 c holder s1
+ bases 2 exit 1 ['merged forge/worklist.yaml: 1 records', 'conflict: forge/worklist.yaml: L-1PIF state: changed on both sides'] holder -
+ bases 2 exit 1 ['merged forge/worklist.yaml: 1 records', 'conflict: forge/worklist.yaml: L-1PIF state: changed on both sides'] holder -
+ door 0 0
+ door 0 0
+ bases 2 exit 0 ['merged forge/worklist.yaml: 1 records', 'merged forge/worklist.yaml: 1 records'] holder None
+ bases 2 exit 0 ['merged forge/worklist.yaml: 1 records', 'merged forge/worklist.yaml: 1 records'] holder None
+add (0, 'L-1PIF\n')
+E7 cross 0 0
+ take-over in w 0
+ bases 2 exit 0 ['merged forge/worklist.yaml: 1 records', 'merged forge/worklist.yaml: 1 records'] holder s1
+ bases 2 exit 0 ['merged forge/worklist.yaml: 1 records', 'merged forge/worklist.yaml: 1 records'] holder s1
+== e2.py
+add (0, 'L-1PIF\n')
+lock 10 rounds, violations seen: {'take': 0, 'add8': 0, 'path': 0, 'sameid': 0, 'ids8': 0, 'jl': 0} add8 wall max 0.35
+add (0, 'L-1PIF\n')
+NOLOCK 10 rounds, violations seen: {'take': 2, 'add8': 10, 'path': 10, 'sameid': 9, 'ids8': 0, 'jl': 0} add8 wall max 0.27
