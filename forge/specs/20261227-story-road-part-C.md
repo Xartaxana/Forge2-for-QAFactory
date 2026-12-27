@@ -1,6 +1,6 @@
 # Story on the request's road, part C: texts, pages, price, measuring files (27.12.2026)
 
-Card L-698CWD, dispatch t-11179JHC. Intent: `forge/specs/20261227-story-on-request-road-plan.md` (v4). Binding: the seams (S1 to S11), parts A and B. Memory: "story record", "tracing": nothing beyond W-859CWD to W-868CWD.
+Card L-698CWD, dispatch t-11179JHC. Intent: `forge/specs/20261227-story-on-request-road-plan.md` (v4). Binding: the seams (S1 to S13), parts A and B. Fixed after both critics (S13). Memory: "story record", "tracing": nothing beyond W-859CWD to W-868CWD.
 
 designer: this file. manifest-skip: none. Joined with A and B by the Lead; the measuring files (first section 8, nodes C2 and C3) stand in part M.
 
@@ -10,7 +10,7 @@ Data and texts only: the package gains no code, no key of A or B changes. Needs:
 
 **Variety walk** (axes of the frame spec): 1, 2, 3: no language, framework or runner is named (W-866CWD). 4: `not_checked` or `not run` with why. 5, 7: section 9. 6: the project's form and place. 8: a shell command and files. 9: two stops, one closing question. 10: slot `language`. 11: one tester. 12: core pages plus the planner's. 13: not touched. None is narrowed.
 
-**Invariants touched** (`factory/RULES.md`), with the change check: stage text is terse (bytes of each row counted after C1); a refusal's door is usable (`verbs_test.go`); a field read has a producer (test 2 of C1); every form is a default (places are shown at the second stop; the plan's words of 27.12.2026 on places are later than W-570PGG); every choice has an otherwise (section 9). P20, P23, P27 hold: sources, requirements, judgment by roles.
+**Invariants touched** (`factory/RULES.md`), with the change check: stage text is terse (bytes of each row counted after C1); a refusal's door is usable (`verbs_test.go`); a field read has a producer (the test of C1); every form is a default (places are shown at the second stop; the plan's words of 27.12.2026 on places are later than W-570PGG); every choice has an otherwise (section 9). P20, P23, P27 hold: sources, requirements, judgment by roles.
 
 **Checks added.** The critic's five questions: judgment, a role's; above it the person. The two stops: intent, the person's.
 
@@ -18,7 +18,7 @@ Data and texts only: the package gains no code, no key of A or B changes. Needs:
 
 ## 2. The performer rows
 
-`{HEAD}`, `{REC}`, `{WAIT}` stand for three pieces that repeat byte for byte; the builder puts the text itself into each row.
+`{HEAD}`, `{REC}`, `{WAIT}`, `{WAITC}` stand for four pieces that repeat byte for byte; the builder puts the text itself into each row.
 
 `{HEAD}`:
 
@@ -51,7 +51,7 @@ This step has %(minutes)d minutes; before that, lack of time is no reason to lea
 ```
 ## The story's record
 
-The next step gets nothing from you but the record. Write rows to a file and add them with `factory record add --task %(task_id)s --file <file>`: many rows a call, a few calls in all. `factory record load --task %(task_id)s --section <names>` reads rows; `revise --file <file>` corrects, `stale --id <ids> --reason <words>` ends them. A section you have nothing for gets one row with `none` and why. Never edit the record by hand. Before you end run `factory record load --task %(task_id)s --open` and put right what it names. The sections you write:
+The next step gets nothing from you but the record. Write rows to a file and add them with `factory record add --task %(task_id)s --file <file>`: many rows a call, a few calls in all. `factory record load --task %(task_id)s --section <names>` reads rows; `revise --file <file>` corrects, `stale --id <ids> --reason <words>` ends them. A section you have nothing for gets one row with `none` and why. Never edit the record by hand. Before your step ends (after its last part, when it comes in parts) run `factory record load --task %(task_id)s --open` and put right what it names. The sections you write:
 
 %(form)s
 ```
@@ -59,8 +59,10 @@ The next step gets nothing from you but the record. Write rows to a file and add
 `{WAIT}`:
 
 ```
-What the person answers decides. An answer a row rests on is a `sources` row whose `where` is `question <n>`; what outlives the request is kept by the last step, not by you.
+What the person answers decides. An answer a row rests on is a `sources` row whose `where` is `question <n>`; what outlives the request is kept by the last step, not by you. You write no `plan.json`, `work.json` or checks file, whatever a text on questions or answers names. A question nothing rests on is one `findings` row that begins `Open question:` and holds it whole, with the answers you foresee; the last step puts it to the person.
 ```
+
+`{WAITC}`, for the two checkers: the same but its second sentence, which is: "A finding that rests on an answer names `question <n>` in its text; what outlives the request is kept by the last step, not by you."
 
 ### 2.1 `performer` / `story_sources`
 
@@ -93,7 +95,7 @@ You are the test planner of one story: what is checked, at what level, by whom. 
 3. Read the change with the project's own version control or review tool, when there is one. A changed piece none of your checks covers is a `findings` row with `files`; a change you could not read is a finding that says what you tried.
 4. Look at how this project tests: its rules for tests, cases, bugs and reports, its tests and the ready means they use. What the tester must follow or take, and where it stands, is a `findings` row with `files`.
 5. Write `checks`, riskiest first. Every requirement gets a check, or a `not_checked` with why. `then` lists the expected results, each one observable thing with a source. One check may serve several requirements; the same action with the same results at another place is one check that names the places. How many tests there are is the tester's to decide. What a person sees or reads is looked at once by hand, by that person's steps, whatever else checks it.
-6. Write `delivery` for each of the six results (requirements, cases, autotests, bugs, questions, report): the place the request or the person gives, else the project's own practice, else `%(task)s/results/`. Cases go in the project's form; with none, one md file of cases with steps. Where there will be none, say why.
+6. Write `delivery` for each of the six results (requirements, cases, autotests, bugs, questions, report): the place the request or the person gives, else the project's own practice, else `%(task)s/results/`. Cases go in the project's form; with none, one md file of cases with steps. Where there will be none, say why. When the end of this brief tells how to ask the person, and a place lies in their repository where neither the request nor an answer named there allows changes, ask for it now with that command and `--ban write --glob`, one question a place: they answer it beside your plan, and the later steps write there without asking.
 7. Every step has its core pages. When this project's risk needs more (speed, security, accessibility, an interface between services, actions at once, a kind of device), name a page of `%(task)s/index.md` in `added_pages` for `story_test`, or for `story_check` with `checker` 1, the second tester. Few: a page is paid for on every turn.
 
 {WAIT} When they change the plan, change only the rows their words touch.
@@ -114,7 +116,7 @@ What must be there when you finish:
 - Every expected result has a result with its run or evidence, or `not run` with why. What you could not settle is `unknown` with why, never passed.
 - Every expected result of a check marked auto has a link: the test and the assert that proves it, or why no test can. One test may prove many, one may need several tests; how many tests there are follows from the page on automation, never from the number of checks.
 - Tests use the project's own means and rules, in its place; cases have the project's form, or stand in the md file the plan names.
-- Every failure has its cause in `reds`; one cause is one bug with its own file, and one red test shows it.
+- Every failure has its cause in `reds`; one cause is one bug with its own file, shown by one red test, or by its evidence and why no test can show it.
 - Every target has its account: a `findings` row whose `about` names it, with `looks` or `not_looked`.
 
 ## Part one: the product as it runs
@@ -123,6 +125,8 @@ Load `checks,requirements,targets,understanding,delivery,findings`. Bring up the
 %(targets)s
 Every target gets a first look before any gets a second; the main ones together get about half of your looks, none of them fewer than an ordinary one. The list is the least, not a limit. A look that finds something is a `findings` row at once, with its evidence; it becomes a bug when the page on bugs has come. What the plan lacks becomes a new check, or a new expected result at the end of `then`. With no stand, say what you tried and go on with what can be shown without one.
 When no source says whether a behaviour is a bug, ask the person, with the answers you foresee and what each means for the result, and go on.
+When the plan is more than you can test well in this work, ask the person what comes first, with your proposal; what is left out gets `not run` with why. Never cut it silently.
+For an existing test or case you changed, one `findings` row says what is different now and which check, if any, nothing makes any more.
 
 %(runs)s
 
@@ -149,7 +153,7 @@ You are the second tester of a story another tester has just finished. You look 
 
 %(runs)s
 
-{WAIT}
+{WAITC}
 
 {REC}
 
@@ -168,13 +172,13 @@ Load `--trace`, then `requirements,sources,checks,tests,links,cases,bugs,reds,fi
 1. Were the project's own means taken? Open its rules for tests and the shared parts its tests use, then the files of the new tests. A step done by hand that a ready means does is a finding that names the means and its place.
 2. Is any test extra? Read what the asserts prove, in `links` and in the file. A test is extra when others prove all it proves and no wrong change would turn it red alone; a second red of one cause is the same fault. Name the one that stays.
 3. Does a test fail when the product breaks? One seen red for the behaviour it names has answered. Of the green ones take the riskiest: copy it under `%(task)s/checks/`, give it the answer a broken product would give, leave the assert as it is, run it, keep the output, remove the copy. Where that cannot be done, say so and judge by reading. Never change a file of the project.
-4. Has every requirement a check and a result? A `-` in the trace, a `not_checked`, a `none`, a `not run`: does the reason hold? Does a source say something no requirement holds? For results reached by hand and a pass on a run that did not finish, open the evidence: does it show what the row says?
+4. Has every requirement a check and a result? A `-` in the trace, a `not_checked`, a `none`, a `not run`: does the reason hold? "The story was too big" holds only when the person said what comes first (above, or a `sources` row that names the question). Does a source say something no requirement holds? For results reached by hand and a pass on a run that did not finish, open the evidence (`load --id` of the result, then of what it names): does it show what the row says?
 5. Does every bug rest on a source? Open what `rests_on` names: does it say so? Do steps and proof show it, has the severity its reason, are two bugs one cause? A red put down to the test or the data: is that shown?
 
 What none of the five covers and would mislead the person is a finding too.
 Write one `findings` row a fault: `about` the rows, the file and place, what is wrong, how it should stand. Give it `send_back` only when a result, a bug, what a test proves or the verdict would change: there is one return, and taste is not worth it. Close with one row that answers each question in a line and says what you did not open.
 
-{WAIT}
+{WAITC}
 
 {REC}
 
@@ -188,9 +192,9 @@ You write the report of one story: one verdict a person can decide from. The wor
 
 {HEAD}
 
-1. Load `--trace`, then `requirements,sources,bugs,reds,findings,assumptions,delivery`. Every number you give is counted from these rows.
+1. Load `--trace`, then `requirements,sources,tests,results,runs,bugs,reds,findings,assumptions,delivery`. Every number you give is counted from these rows and the output of the latest runs; one you cannot count is null.
 2. Write the two results nobody has written yet, to their places in `delivery`: the requirements, each with its sources and what came of it (proven, broken with its bug, not proven with why); and the questions, each with the person's answer or as open. Cases, autotests and bugs stand where the tester put them: name them, do not write them again.
-3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. What was not checked is said as such, with why. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair.
+3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. Each requirement left `not run`, `unknown` or `not_checked` is named with its reason and never counted as checked, and the verdict is given with them in view. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair.
 4. Send nothing out. When a bug, a case, a commit or a message could go to a place others see, name it in the report and put one question for all of it into `questions_open`: whether to send, what, and where.
 5. Write `%(task)s/save.json`:
 {"answer": "<the report's file>",
@@ -201,7 +205,7 @@ You write the report of one story: one verdict a person can decide from. The wor
  "knowledge": [{"text": "<general and lasting, in your own words>", "source": "<found:<file>, page:<address> or answer:%(task_id)s/<n>>", "scope": "<project, stand:<name> or area:<name>>"}],
  "existing": [{"what": "<the existing test or case this story changed>", "where": "<the repository or the system>", "action": "<what was done, in a word>", "how": "<what is different now>", "lost": "<a check still needed that nothing makes now; else null>"}],
  "path": []}
-`defects`: every live bug of the record, gravest first; one its evidence does not show is `not confirmed`, never dropped. `scale` is the step of the common scale the project's word stands for. A test marked as a known fault that ran counts as failed, whatever its runner prints. A run nobody split into new and existing is one row with a null `origin`. `list`: every new test, and every existing one that did not pass. What nobody recorded is null. `knowledge`: each reply above that settles something lasting becomes a row; a result of this story does not. `questions_open`: at most 10, first the one whose answer changes most; none that a source or a reply settles. %(need)s
+`defects`: every live bug of the record, gravest first; one its evidence does not show is `not confirmed`, never dropped. `scale` is the step of the common scale the project's word stands for. A test marked as a known fault that ran counts as failed, whatever its runner prints. A run nobody split into new and existing is one row with a null `origin`. `list`: every new test, and every existing one that did not pass. What nobody recorded is null. `knowledge`: each reply above that settles something lasting becomes a row; a result of this story does not. `questions_open`: at most 10, first the one whose answer changes most; each `findings` row that begins `Open question:` and is still unsettled is one; none that a source or a reply settles. %(need)s
 
 %(runs)s
 
@@ -224,6 +228,8 @@ Your last message: the verdict and why, the bugs with their files, what was not 
 
 ## 3. The `moment` rows (`stage` is the moment's id)
 
+Each begins, under its heading, with one line: `The parts before this one are done: go on from the record and the replies above.` A fresh worker that gets the part needs it; the sample below leaves it out.
+
 `first_case`:
 
 ```
@@ -241,7 +247,7 @@ Write the cases of the checks first. Walk the checks marked manual, each with ev
 
 %(pages)s
 
-Run the first test, write the rest, run them all; the output of each launch is a file of its own. Every red gets its cause before anything in the test is changed; fold reds of one cause into one test. Record `runs`, `tests`, `links`, `results`, `reds`; a red that is the product's waits for its bug. End with your reply when every check has its outcome: the causes, a line each.
+Run the first test, write the rest, run them all; the output of each launch is a file of its own. Every red gets its cause before anything in the test is changed; fold reds of one cause into one test. Record `runs`, `tests`, `links`, `results`, and `reds` for every cause that is not the product's; a red of the product gets its `reds` row in the next part, together with its bug. End with your reply when every check has its outcome: the causes, a line each.
 ```
 
 `first_bug`:
@@ -271,6 +277,8 @@ Make on the running product the looks this page asks for that neither the first 
 ```
 The factory stopped after a step so that you can look before it goes on. What the step left:
 
+For the agent only: if this print reached you cut, the whole text is the field `text` of `%(task)s/questions/<n>.json`; show the person all of it.
+
 %(shown)s
 
 Still open by the factory's own check of the form (nothing stands here when all is in place):
@@ -285,16 +293,18 @@ For the agent only: when they agree and add nothing: factory free said --task %(
 
 `lines`: 0 `Changed since you last looked:`; 1 `The rest stands as you saw it.`
 
-**`part_stop` / `story_sources`** and **`story_plan`**: the text above, its first line and two answers replaced; written whole.
+**`part_stop` / `story_sources`** and **`story_plan`**: the text above, its first line and two answers replaced, the line on a cut print kept; written whole.
 
 ```
 Is this what the story is about? Below are the sources that were read, the factory's understanding, its requirements, and what it took as true without your word. Every check and the verdict are counted against this list.
+For the agent only: if this print reached you cut, the whole text is the field `text` of `%(task)s/questions/<n>.json`; show the person all of it.
 go_on: the check plan is made from this list. The factory: the next step, a small part of the story's cost. You: one more stop, at the plan.
-Or say in your own words what is wrong, missing or not needed: it is corrected and you see only what changed. Answer the questions beside this one too: the plan rests on them.
+Or say in your own words what is wrong, missing or not needed: it is corrected and you see only what changed. Answer the questions beside this one too: the plan rests on them, and if an answer changes the list you see that change once more.
 ```
 
 ```
 Is this the right set of checks? Below is what will be checked, what counts as right, what becomes an autotest and what is walked by hand, what will not be checked and why, and where each result will be put. The testing that follows is the dearest part of the story.
+For the agent only: if this print reached you cut, the whole text is the field `text` of `%(task)s/questions/<n>.json`; show the person all of it.
 go_on: testing starts by this plan, and the results go to the places named. The factory: testing, an independent check and the report. You: only a question the tester cannot settle alone.
 Or say in your own words what to add, drop, automate or put in another place: the plan is changed and you see only what changed.
 ```
@@ -400,7 +410,7 @@ project differs: forms, places, words of level and severity, means of testing: t
 | choice the texts hold | a case it does not name |
 |---|---|
 | levels, severities; causes of a red | the project's or the tester's own word |
-| `auto`, `manual`, `person` | kept (B), gets a result, no link |
+| `auto`, `manual`, `person` | kept (B); asked a result and a link, as `auto` |
 | `passed`, `failed`, `not run` | `unknown` with why |
 | six results | a seventh is one more `delivery` row, written by the tester |
 | what could be sent out | any place others see, one question for all |
@@ -412,7 +422,8 @@ project differs: forms, places, words of level and severity, means of testing: t
 
 | edge | what happens |
 |---|---|
-| no requirement found | `none` and a question, both at the first stop. Unanswered: checks come from the request's words and `assumptions`, the verdict says so |
+| no requirement found | `none` and a question, both at the first stop. Unanswered: checks name the `none` row and come from the request's words and `assumptions`, the verdict says so |
+| a story too big for one tester | he asks what comes first; what is left is `not run` with why, named in the report, never counted as checked; the critic takes that reason only on the person's word (D-151CWD) |
 | no autotests in the project | the page on automation ("No working test base"); `delivery` proposes a place or says why none; checks are `manual` |
 | no stand | what was tried; `not run` with why; the planner may add `no-environment` |
 | no tracker, no practice | the defaults, no question |
@@ -426,11 +437,10 @@ project differs: forms, places, words of level and severity, means of testing: t
 
 ## 10. Nodes (lines are estimates)
 
-**C1. The texts.** owns: `factory/data/assignments.yaml`, `factory/tools/rows/testdata/briefs/amend-rows.txt` (`part_stop`, `part_check_return`), `factory/tools/rows/story_rows_test.go` (new), `factory/craft/{check-selection,stand,test-data}.md` (one phrase each), `forge/universality-names.json` if its check asks. After A2, A3, B's N1; lands with A6. Data 260 lines, tests 45, code 0.
-Does: sections 2 to 4. In the three pages "one `check_group`" becomes "run one after another": the new record has no such field. `golden.json` does not change: it proves that no free text moved; one of the new texts would only prove a copy.
-test: each story, `moment`, `part_stop`, `part_check_return` row renders with A's slots and holds no `{HEAD}`, `{REC}`, `{WAIT}`.
+**C1. The texts.** One branch and one builder with A6 and N4. owns: `factory/data/assignments.yaml`, `factory/tools/rows/testdata/briefs/amend-rows.txt` (`part_stop`, `part_check_return`), `factory/tools/rows/story_rows_test.go` (new), `factory/craft/{check-selection,stand,test-data}.md` (one phrase each), `forge/universality-names.json` if its check asks. After A4. Data 265 lines, tests 15, code 0.
+Does: sections 2 to 4. In the three pages "one `check_group`" becomes "run one after another", "in the order of the check list" staying where it stands: neither the free request's plan nor the new record has such a field (a search of `factory/data` and `factory/tools`: only these pages name it), so both routes keep the rule. `golden.json` does not change: it proves that no free text moved; one of the new texts would only prove a copy.
+The walk of a whole story (A6) renders every text; its rows also hold no `{`-piece left unreplaced.
 test: every section a story row tells its step to write is in `record-schema.yaml` and lists that step.
-test: every top key of `save.json` in the text of `free_final` stands in that of `story_report`.
 DoD: `go test ./tools/rows ./tools/free ./cmd/factory` from `factory/`; the change checks of section 1; the critic reads each text as its reader.
 
 ### The product documentation (S12)
@@ -448,23 +458,22 @@ DoD: `go test ./tools/rows ./tools/free ./cmd/factory` from `factory/`; the chan
 | 7 The six results | places, defaults |
 | 8 What it does not do | sends nothing out, no second return |
 
-`code.map` gains, to `factory/docs/story.md`: `factory/tools/record/`, `factory/data/record-schema.yaml`, `factory/cmd/factory/record_cli.go`, `factory/tools/free/{flow,stop,back,story_gate}.go` (one path each). The row `factory/tools/free/` stays: whether a longer path wins over it is not read; the first node sees it in `product_docs.py changes`.
+`code.map` gains, to `factory/docs/story.md`: `factory/tools/record/`, `factory/data/record-schema.yaml`, `factory/cmd/factory/record_cli.go`, `factory/tools/free/{flow,stop,back,story_gate}.go` (one path each). The row `factory/tools/free/` stays and matches the story's files there too (`product_docs.py changes` collects every row a path fits; a commit that edits one of the pages, or says `docs: none -- <why>`, is good).
 `README.md`: "How a request goes" and its diagram get the second route, "Where it stops and asks you" the two stops, the last line the link. `free-request.md`: the block `stages` lists every row of the one table, so the story's five stand under the free ones with "Taken for" `story`; a sentence says so and links; the page says the two stops and the return after the check are the story's alone.
 
 | node | its section, or `none -- <why>` |
 |---|---|
 | A1, B-N1 | none -- a reader or schema nobody meets before the steps run |
-| A3; A7 | 4; 4, the standing word |
-| A2 | 1, 2, 3 (creates the page) |
+| A3 | `none -- story.md comes with A2` |
+| A2 | 1, 2, 3 and 4 (creates the page) |
+| A7 | 4, the standing word |
 | A4 | 5 |
 | A5 | none -- the numbers page keeps its form |
-| A6 | 3 (final labels), `README.md`, `free-request.md`, its block |
-| B-N2, B-N3 | none -- no verb yet: N4 writes it |
-| B-N4 | 6 |
-| C1 | 7, 8 |
+| B-N2, B-N3 | `none -- story.md comes with A2` |
+| A6 with N4 and C1 | 3 (final labels), 6, 7, 8, `README.md`, `free-request.md`, its block |
 | M1, M2 | none -- measuring files, not in the package |
 
-A3 is built before A2: A2 creates the page with A3's section 4 in it, and A3's `docs:` line says so. `code.map` rows come with the node that adds the file.
+A `docs:` line that names a page its commit does not edit counts as a miss, so the nodes before A2 say `none`. A2 adds the `code.map` rows of every file built by then (`record/`, the schema, `stop.go`, `story_gate.go`, `flow.go`, `back.go`); a later node adds the row of its own file.
 
 ## 11. Needs, and the answers to A 11 and B 13
 
@@ -481,7 +490,7 @@ A3 is built before A2: A2 creates the page with A3's section 4 in it, and A3's `
 ## 13. Small choices closed
 
 - The critic gets no `added_pages`. `path` in `save.json` is empty: `pathProblems` accepts it.
-- One twin stays, the `save.json` form in `free_final` and `story_report`, held by a test of C1: a shared row would change the free texts.
+- One twin stays, the `save.json` form in `free_final` and `story_report`, held by T4, which judges both files: a shared row would change the free texts.
 
 ## 14. Readers, by `readers-C.txt`
 

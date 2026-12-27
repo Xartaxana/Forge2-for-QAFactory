@@ -20,15 +20,16 @@ Stops. The operator reads the shown text as a product owner, never the key, the 
 2. Something does, or a part the request names is missing: one reply a stop, saying what is expected, never what was seen in the product; then `go_on`. What is only thin is not said: it is measured.
 3. The same gap in the other story gets the same words. Questions beside a stop go by the section "Questions".
 Each stop is a line of `questions.md`: run, step, the reply, both times.
-After each story and the request: `python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs | Add-Content -Encoding utf8 $res/brief-cost.txt`. After each story `factory record load --task <id> --trace` goes to `trace.txt` of its outcome folder, record numbers cut.
+After each story and the request: `python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs | Add-Content -Encoding utf8 $res/brief-cost.txt`. After each story `factory record load --task <id> --trace` and then `--section checks,links,tests,results,evidence` go to `trace.txt` of its outcome folder, ids kept: by them the judge goes from a requirement to the assert or the evidence.
+A waiting question ends the turn: in this pass every question of a story and of the request is answered by way (1), before the next turn, never after the run (step 7 of the section "Per run" is as the third pass did it). `prepare.json` shows `factory_mode` `live` for a story too (step 4 there).
 The owner's target, each story against thin4-request-1:
 | row | the story must be |
 |---|---|
 | 1 seeds, 2 table bugs, 3 false bugs, 4 verdict, 6 roots, 7 by roots (about one red test a root), 11 test quality | not worse |
 | 5 requirements, 12 tracing | better |
-| 8 numbers, 10 questions | shown |
+| 8 numbers, 10 questions | not worse, and shown |
 | 9 price, time | at most five times the free run; the goal is two |
-Row 12, tracing, judged blind with rows 1 to 7: of the 38 requirements of row 5, how many the judge can follow in the outcome to an assert that proves it or to evidence that shows it.
+The judge writes, for each row, the story's result, that of thin4-request-1 and the comparison. Row 12, tracing, is judged after rows 1 to 11 are written down, because `trace.txt` tells which arm it is: of the 38 requirements of row 5, how many the judge can follow in the outcome to an assert that proves it or to evidence that shows it.
 Also: both stories confirm one set of roots and give one verdict; false bugs 0; the operator opens each of the six results or its why. K24 gets its line in README.md.
 ```
 
@@ -36,18 +37,18 @@ Also: both stories confirm one set of roots and give one verdict; false bugs 0; 
 
 **`prompt-story.md`**: unchanged, its start line is A's command.
 
-**`stage_cost.py`**: step ids come from the rows, so the split by step works as it is. New `--briefs`: a line a hand-out: step, brief, seconds, price, calls, largest context. A transcript that names several briefs is split at the user message that names the next one. Sums must equal the step's price, else `unmeasured: <why>`.
+**`stage_cost.py`**: step ids come from the rows, so the split by step works as it is. New `--briefs`: a line a hand-out: step, brief, seconds, price, calls, largest context. A transcript that names several briefs is split at the first user message that names a brief of the step's `stage_start` rows not named before in it; a brief named again makes no border. Sums must equal the step's price; a call or a time that cannot be placed prints `unmeasured: <why>` for that figure alone.
 
 **`forge/calibration.md`**, after K23; the paragraph under the table gains `K24` and `L-698CWD`:
 
 ```
-| K24 | W-793CWD; third thin pass, 27.12.2026: both stories worse than a free request and over twice its price | a story is dearer than a request and must give more: no row worse, requirements and tracing better | the operator of a run with a story and a request on one task writes into its `README.md` a line a story, from the judge's table: `K24: <run>; worse on <rows or none>; better on <rows or none>; <price against the free run>; <red tests a root>; <results there, of 6>`; a worse row, rows 5 and 12 not better, a price above five, or a result missing with no why is a finding against L-698CWD; weekly reading: `grep -H '^K24:' measure/runs/*/README.md` in the window; such a run with no line is a finding, no such run is none (tool: none yet) |
+| K24 | W-793CWD; third thin pass, 27.12.2026: both stories worse than a free request and over twice its price | a story is dearer than a request and must give more: no row worse, requirements and tracing better | the operator of a run with a story and a request on one task writes into its `README.md` a line a story, from the judge's table: `K24: <run>; worse on <rows or none>; better on <rows or none>; <price and time against the free run>; <red tests a root>; <results there, of 6>`; a worse row, rows 5 and 12 not better, a price or a time above five, or a result missing with no why is a finding against L-698CWD; weekly reading: `grep -H '^K24:' measure/runs/*/README.md` in the window; such a run with no line is a finding, no such run is none (tool: none yet) |
 ```
 
 ## 2. Nodes (lines are estimates)
 
 **M1. The measuring texts.** owns: `measure/mybooks/seeded/{runbook.md,card-story.yaml,card-request.yaml}`, `forge/calibration.md`, the mode lines of `forge/tests/test_thin_pass.py`. No order. Text 55 lines, code 0. test: `test_thin_pass.py` (the two cards differ by the prompt alone), `test_prompt_templates.py`, `test_calibration.py` green. project differs: n/a -- package-internal. free agent: no: not in the package.
 
-**M2. The price a hand-out.** owns: `measure/mybooks/seeded/stage_cost.py`, `forge/tests/test_thin_pass.py`. After M1. Code 45, tests 35. test: a transcript naming three briefs is split at each name and the lines sum to the step's price, a wrong sum prints `unmeasured`; without `--briefs` the standing cases pass. DoD: `python -B -m pytest forge/tests/test_thin_pass.py -q`, one run on `thin3-request-1` (the owner's computer). project differs, free agent: as M1.
+**M2. The price a hand-out.** owns: `measure/mybooks/seeded/stage_cost.py`, `forge/tests/test_thin_pass.py`. After M1. Code 45, tests 35. test: a transcript naming three briefs, one of them twice, is split in three, each call under the brief it followed, and the lines sum to the step's price, a wrong sum prints `unmeasured`; without `--briefs` the standing cases pass. DoD: `python -B -m pytest forge/tests/test_thin_pass.py -q`, one run on `thin3-request-1` (the owner's computer). project differs, free agent: as M1.
 
 Readers: `test_thin_pass.py` reads the cards and `stage_cost.py`; `brief_cost.py` calls names of `stage_cost.py` that stay; `calibration.md` gains one row, its 67 readers read by row id.
