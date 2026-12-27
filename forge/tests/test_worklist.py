@@ -71,11 +71,11 @@ def box(tmp_path, monkeypatch, capsys, git_template):
         if "add" in args[:3] and "--title-ru" not in args and not cli.notitle:  # N1: add needs the Russian title; the box writes one
             args += ["--title-ru", "заголовок"]
         if "add" in args[:3] and "--priority" not in args and not cli.noprio:  # W-574MQX: a queue kind needs one; milestones stay without
-            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS)))["kinds"] if k.get("queue") is False}
+            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS), encoding="utf-8"))["kinds"] if k.get("queue") is False}
             if "--kind" in args and args[args.index("--kind") + 1] not in off:
                 args += ["--priority", "P2"]
         if "add" in args[:3] and "--feature" not in args and not cli.nofeature:  # a queue kind names its epic; milestones stay without
-            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS)))["kinds"] if k.get("queue") is False}
+            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS), encoding="utf-8"))["kinds"] if k.get("queue") is False}
             if "--kind" in args and args[args.index("--kind") + 1] not in off:
                 args += ["--feature", "queue"]
         code = wl.main(["--root", root] + args)
@@ -348,6 +348,30 @@ def test_discovery_is_not_a_blocker_or_a_release_mark(box, tmp_path):
     edit(box, lambda d: d.update(records=[before, before]))
     raw = (tmp_path / wl.LIST).read_bytes()
     assert box(*A, "--discovered-from", origin)[0] == 2 and (tmp_path / wl.LIST).read_bytes() == raw
+
+
+def test_every_entry_names_its_session(box):  # expected from: fixes spec section 3 and fork K1
+    a, b = (box("--session", "s%d" % n, "add", "--kind", "task", "--topic", "gates", "--text", "t%d" % n, "--source", "session:s1", "--new")[1].strip()
+            for n in (1, 2))
+    for s, *argv in (("s3", "set", a, "--note", "n"), ("s4", "set", a, "--state", "held", "--redecide", "2026-12-01"),
+                     ("s5", "set", a, "--probe-action", "ждём", "--probe-who", "lead"), ("s6", "set", a, "--priority", "P1"),
+                     ("s7", "set", a, "--state", "in_work"), ("s7", "set", a, "--state", "in_work", "--note", "again"),
+                     ("s8", "set", a, "--take-over", "--reason", "r"), ("s8", "set", a, "--state", "dropped", "--reason", "r"),
+                     ("s9", "repeat", a, "--source", "session:s1"), ("s10", "owner-set", a, "--priority", "P3", "--by", "pane")):
+        code, out = box("--session", s, *argv)
+        assert code == 0, (argv, out)
+    edit(box, lambda d: [r.update(number=n) for r, n in zip(d["records"], (1, 2))])
+    assert box("--session", "s11", "owner-set", b, "--before", a, "--by", "pane")[0] == 0
+    rows = [h for r in box.store()["records"] for h in r["history"] + r.get("repeats", [])]
+    assert {h.get("session") for h in rows} == {"s%d" % n for n in range(1, 12)}, rows
+    today = {"date", "from", "to", "note"}
+    for argv, key, want in ((("set", a, "--note", "q"), "history", today), (("repeat", a, "--source", "session:s1"), "repeats", {"date", "source"}),
+                            (("owner-set", a, "--priority", "P2", "--by", "pane"), "history", today | {"field"})):
+        assert box(*argv)[0] == 0 and set(wl.find(box.store(), a)[key][-1]) == want, argv
+    path = os.path.join(box.root, wl.LIST)
+    before = open(path, "rb").read()
+    for argv in (("repeat", a, "--source", "session:s1"), ("owner-set", a, "--priority", "P1", "--by", "pane")):
+        assert box("--session", "a b", *argv)[0] == 2 and open(path, "rb").read() == before, argv
 
 
 def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a record up; dropped reopens with its reason kept
@@ -677,6 +701,16 @@ def test_record_problems_arms(box, upd, want):
     assert wl.record_problems(dict(GOOD, **upd), wl.load_rows(box.root), box.root) == want
 
 
+def test_mark_is_red_in_any_field(box):  # expected from: fixes spec section 4: the mark in ANY field is red
+    rows = wl.load_rows(box.root)
+    for field in [f for f, rule in wl.MERGE_RULES.items() if rule == "scalar"] + list(wl.GROUPS):
+        probs = wl.record_problems(dict(GOOD, **{field: wl.MARK}), rows, box.root)
+        assert any(p.startswith(field + " holds the mark") for p in probs), (field, probs)
+    box.add()
+    edit(box, lambda d: d["records"][0].update(text=wl.MARK))
+    assert box("check")[0] == 1
+
+
 def test_cmd_check_unjudgeable_inputs(box):  # cmd_check arms: rows file gone, store unreadable, base ref bad, done commit unknown to git
     a = box.add()
     assert box("set", a, "--state", "done", "--commit", "abc1234")[0] == 0
@@ -781,7 +815,8 @@ def clone(world, tmp_path, capsys):
     sh(world, "clone", "-q", str(world), str(root))
     for d in ("tools", "board"):  # the driver resolves forge/tools/worklist.py at the work-tree top (M4)
         shutil.copytree(os.path.join(REPO, "forge", d), os.path.join(root, "forge", d), ignore=shutil.ignore_patterns("__pycache__"))
-    sh(root, "config", "merge.forge-store.driver", words.driver_want())
+    for key, value in words.driver_keys():
+        sh(root, "config", key, value)
     sh(root, "branch", "theirs")
     return root
 
@@ -842,6 +877,7 @@ def stopped(clone, config, ours, theirs):
         sh(clone, "config", "merge.forge-store.driver", config)
     else:
         sh(clone, "config", "--unset", "merge.forge-store.driver")
+        sh(clone, "config", "--unset", "merge.forge-store.recursive")  # a clone no start hook set: recursive alone ends git 128
     on(clone, "theirs", theirs)
     on(clone, "main", ours)
     r = sh(clone, "merge", "-q", "theirs", ok=False)
@@ -879,6 +915,62 @@ def test_merge_driver_states(clone, capsys, n, config):
     assert put(clone, "check", "--base", pre) == 0, capsys.readouterr().out
 
 
+@pytest.mark.parametrize("n", ["hold", "owner", "scalar"])
+def test_merge_two_bases_refuses_until_both_agree(clone, n):  # expected from: fixes spec section 4, a refusal where one side was picked
+    x = ids_at(clone)[0]
+
+    def does(br, s, *calls):
+        on(clone, br, *[lambda r, c=c: put(r, c[0], x, *c[1:], s=s) for c in calls])
+        return sh(clone, "rev-parse", "HEAD").stdout.strip()
+
+    if n == "owner":
+        for k in (1, 2, 3):
+            assert word_add(clone, k) == 0
+        w1, w2, w3 = ids_at(clone, words.REG)
+
+        def word(p, w):
+            return ("owner-set", "--priority", p, "--word", w)
+        does("main", "sa", word("P2", w1))
+        sh(clone, "branch", "-f", "theirs", "main")
+        a1, a2, b1, b2, door = word("P1", w2), word("P2", w1), word("P3", w3), word("P2", w1), [word("P2", w1)]
+    elif n == "hold":
+        a1, a2 = b1, b2 = ("set", "--state", "in_work"), ("set", "--state", "open")
+        door = [("set", "--take-over", "--reason", "r"), a2]
+    else:
+
+        def title(t):
+            return ("set", "--title-ru", t)
+        a1, a2, b1, b2, door = title("раз"), title("заголовок"), title("два"), title("заголовок"), [title("заголовок")]
+    first_a, _ = does("main", "sa", a1), does("main", "sa", a2)
+    first_b, _ = does("theirs", "sb", b1), does("theirs", "sb", b2)
+    for br, commit in (("main", first_b), ("theirs", first_a)):
+        sh(clone, "checkout", "-q", br), sh(clone, "merge", "-q", commit)
+    assert len(sh(clone, "merge-base", "--all", "main", "theirs").stdout.split()) == 2
+    sh(clone, "checkout", "-q", "main")
+    before = open(os.path.join(clone, STORE), "rb").read()
+    r = sh(clone, "merge", "-q", "theirs", ok=False)
+    assert r.returncode == 1 and "merge bases disagree" in r.stdout + r.stderr, r.stdout + r.stderr
+    sh(clone, "merge", "--abort")
+    assert open(os.path.join(clone, STORE), "rb").read() == before
+    does("main", "sa", *door), does("theirs", "sb", *door)
+    sh(clone, "checkout", "-q", "main")
+    assert sh(clone, "merge", "-q", "theirs", ok=False).returncode == 0 and put(clone, "check") == 0
+
+
+def test_equal_entries_of_two_sessions_both_stay(clone, monkeypatch):  # expected from: fixes spec section 3: one entry per call, none lost
+    monkeypatch.setattr(wl, "now_ts", lambda: "2026-11-27T10:00:00Z")
+    x = ids_at(clone)[0]
+    was = len(json.load(open(os.path.join(clone, STORE)))["records"][0]["history"])
+    calls = [("set", x, "--state", "in_work"), ("set", x, "--state", "open"), ("set", x, "--note", "same"),
+             ("repeat", x, "--source", "session:s1"), ("owner-set", x, "--priority", "P1", "--by", "pane")]
+    for br, s in (("theirs", "sb"), ("main", "sa")):
+        on(clone, br, *[lambda r, c=c, s=s: put(r, *c, s=s) for c in calls])
+    assert sh(clone, "merge", "-q", "theirs", ok=False).returncode == 0
+    rec = json.load(open(os.path.join(clone, STORE)))["records"][0]
+    kinds = [(h["from"], h["to"], h["note"]) for h in rec["history"][was:]]
+    assert sorted(kinds.count(k) for k in set(kinds)) == [2, 2, 2, 2] and len(rec["repeats"]) == 2, rec
+
+
 def test_merge_loss_detector(clone, capsys):
     """card N2 (7): stopped by `false`, concluded by hand (git add + merge --continue) -> check --base red naming theirs' id and its parent."""
     stopped(clone, "false", lambda r: rec_add(r, "ours"), lambda r: rec_add(r, "theirs", "sb"))
@@ -904,6 +996,20 @@ def test_merge_driver_own_fault_and_seal_sides(tmp_path, capsys):
     code = wl.merge_bytes(wl.LIST, b"", good, good.replace(b'"seal": "', b'"seal": "0'))
     assert code[0] is None and code[1][0].startswith("theirs: ")
     assert wl.merge_bytes(words.REG, b"", words.render([]).encode(), b'{"schema":"words/2","records":[]}')[1][0].startswith("theirs: ")
+
+
+def test_inner_driver_command(tmp_path):  # expected from: seams S2 (the command), fixes spec section 4
+    def inner(path, *sides):
+        files = [tmp_path / n for n in "oab"]
+        for f, raw in zip(files, sides):
+            f.write_bytes(raw.encode())
+        return wl.main(["merge", "--inner"] + [str(f) for f in files] + [path]), files[1].read_bytes()
+
+    one, two = ({"id": "W-%d" % n, "kind": "word"} for n in (1, 2))
+    code, a = inner(words.REG, words.render([]), words.render([one]), words.render([two]))
+    assert code == 0 and [r["id"] for r in json.loads(a)["records"]] == ["W-1", "W-2"]
+    held = wl.render([R("L-1", history=[{"note": "h"}])], [])
+    assert inner(wl.LIST, held, held, wl.render([R("L-1")], [])) == (1, held.encode())
 
 
 def R(i, **kw):
@@ -957,6 +1063,39 @@ def test_merge3_both_sides_and_rules():
     for bad in ("L-2", "L-9"):
         raw, problems = wl.merge_bytes(wl.LIST, good, good, discovered(bad))
         assert raw is None and problems[0].startswith("L-2: discovered_from")
+
+
+def test_merge3_inner_marks():  # expected from: the table of T3, fixes spec section 5
+    def merged(b, o, t, inner=True):
+        data, probs = wl.merge3(*(D(R("L-1", **side)) for side in (b, o, t)), inner=inner)
+        return data and data["records"][0], probs
+
+    mark = {"title_ru": wl.MARK}
+
+    def hold(s):
+        return {"state": "in_work", "by": s, "since": s}
+
+    def pr(p, src, w):
+        return {"priority": p, src: {"priority": w}}
+
+    a, b = {"title_ru": "a"}, {"title_ru": "b"}
+    for base, ours, theirs, want, absent in (
+            ({}, hold("sa"), hold("sb"), {"state": wl.MARK}, ("by", "since")),
+            (pr("P2", "owner_source", "W-1"), pr("P1", "owner_source", "W-2"), pr("P3", "owner_source", "W-3"), {"priority": wl.MARK}, ("owner_source",)),
+            ({}, {"discovered_from": "L-2"}, {"discovered_from": "L-3"}, {"discovered_from": wl.MARK}, ()),
+            (a, mark, a, mark, ()),
+            (mark, mark, b, mark, ()),
+            ({"state": wl.MARK}, {"state": wl.MARK}, {"state": "dropped", "reason": "b"}, {"state": wl.MARK}, ("reason",)),
+            ({}, pr("P2", "agent_source", "sa"), pr("P2", "owner_source", "W-1"), pr("P2", "owner_source", "W-1"), ("agent_source",)),
+            (a, b, a, b, ())):
+        rec, probs = merged(base, ours, theirs)
+        assert probs == [] and {k: rec.get(k) for k in want} == want and not set(absent) & set(rec), (base, ours, theirs, rec, probs)
+    assert merged({}, {"zzz": 1}, {})[1] == ["L-1 zzz: no merge rule"]
+    gone = {"history": [{"note": "h"}]}
+    assert merged(gone, gone, {})[1] == ["L-1 history: an entry of the base is gone on theirs"]
+    assert merged(mark, b, {"title_ru": "c"}, inner=False)[1] == ["L-1 title_ru: " + wl.DISAGREE]
+    rec, probs = merged(mark, b, b, inner=False)
+    assert probs == [] and rec["title_ru"] == "b"
 
 
 def test_check_base_cannot_judge(box, monkeypatch):

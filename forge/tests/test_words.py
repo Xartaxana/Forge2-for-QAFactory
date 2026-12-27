@@ -452,6 +452,11 @@ def test_add_merge_gate(tmp_path, monkeypatch):
     assert code == 2 and "MERGE_HEAD present" in out and "door: git merge --abort;" in out, out
     assert "git config merge.forge-store.driver '%s'" % words.driver_want() in out and open(path, "rb").read() == before
     _git(root, "config", "merge.forge-store.driver", words.driver_want())
+    out = added(root, rec_=issued(4))[1]  # fixes spec: today's key alone is half a configuration; the inner driver is named first
+    assert 0 <= out.find("git config merge.forge-store-inner.driver '") < out.find("git config merge.forge-store.recursive 'forge-store-inner'")
+    assert "git config merge.forge-store.driver " not in out, out
+    for key, value in words.driver_keys():
+        _git(root, "config", key, value)
     assert "driver is not set" not in added(root, rec_=issued(4))[1]
     _git(root, "merge", "--abort")
     _git(root, "cherry-pick", "side", check=False)

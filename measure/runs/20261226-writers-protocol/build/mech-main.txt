@@ -1,0 +1,14 @@
+== after merging origin/main (e8c3879c), head c4ad90fb
+mechanism rows: 103 of 151 items answered
+tests: 34914 lines, product: 42570 lines (ratio 0.82)
+size_ratchet exit 0
+refs: green
+joint exit 0
+ "state": "done",
+...............                                                          [100%]
+807 passed in 83.45s (0:01:23)
+rates: factory/data/rates.yaml matches
+ok   rates  0.2 s
+not run here: tlc (local: false; Actions runs it)
+not built: 0
+ci local exit 0
