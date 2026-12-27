@@ -4,6 +4,7 @@
 package record
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -77,9 +78,7 @@ func (d Story) Trace() (out []string) {
 		cells := []string{d.ids(check.List("requirements")), expected.ID, check.Text("mode"), word, strings.Join(results, ","),
 			strings.Join(ids, ","), d.ids(tests), d.ids(bugs)}
 		for i := range cells {
-			if cells[i] == "" {
-				cells[i] = "-"
-			}
+			cells[i] = cmp.Or(cells[i], "-")
 		}
 		out = append(out, strings.Join(strings.Fields(local.ModelView(strings.Join(cells, " "))), " "))
 	}
@@ -96,9 +95,9 @@ func (d Story) settled(outcomes map[string][]Item) (out []string) {
 		for _, expected := range row.List("expected") {
 			now, stands := d.resolve(expected)
 			if !stands {
-				now = expected
+				now = expected // no key of outcomes: they are names of live checks
 			}
-			if !stands || !Failed(outcomes[now]) {
+			if !Failed(outcomes[now]) {
 				out = append(out, "was failed: "+now+" "+row.ID)
 			}
 		}
