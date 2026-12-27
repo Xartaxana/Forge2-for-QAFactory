@@ -110,7 +110,7 @@ the block written anew by `blocks --write`. A defect of the product met on the w
    the landing does not edit. Otherwise it is good when a page the map names for that code is edited inside it, or when
    every commit of it on such code says `docs: none` with a reason; else it is a miss. A page edit that main already
    held, taken into the branch by a merge, is no edit of the landing: the commits on that code then say
-   `docs: none -- <the page already says it>`. A merge commit whose conflict was answered in mapped code owes the line
+   `docs: none -- <the page already says it, and where that landed>`. A merge commit whose conflict was answered in mapped code owes the line
    like any other. An edited page with no line and a `none` that is not true count as good: the critic sees those two.
 4. The critic reads the page against the whole diff (`.claude/agents/critic.md`, the line on product code); a sentence
    the change made incomplete is named too.
