@@ -454,28 +454,34 @@ func saidPart(s local.Store, rec Record, rs []Row, a map[string]string, out io.W
 	if a["checker"] != "" {
 		which = fmt.Sprintf("checker %d %s", k, which)
 	}
-	if st.Flow == "" {
-		pl, problem := planOf(s, rec, rs)
-		if problem != "" {
-			return fmt.Errorf("free: no plan to say it against: %s", problem)
-		}
-		if pl.holds(k, p) {
-			err = givenOut(rs, rec.ID, st.ID, which, k, p)
-		}
-		if err == nil {
-			err = writeSaid(s, rec, r.table, &pl, k, p, body)
-		}
-	} else if of := r.turns(st, k); p < 1 || p > len(of.names) {
-		err = fmt.Errorf("free: %s is no part of this step as %s/record.yaml now reads; factory free status --task %s names the step's brief", which, rec.Rel, rec.ID)
-	} else if err = givenOut(rs, rec.ID, st.ID, which, k, p); err == nil {
-		err = replyIn(s, rec, r.table, of, p, body)
-	}
-	if err != nil {
+	if err = r.keepPart(rs, st, which, k, p, body); err != nil {
 		return err
 	}
 	goOn(s, rec.ID)
 	_, err = fmt.Fprintf(out, "recorded: %s; continue: factory free next --task %s\n", which, rec.ID)
 	return err
+}
+
+// keepPart writes the reply to part p of the flow's step or checker k, or to a page of the plan's checker k.
+func (r *runner) keepPart(rs []Row, st rows.FreeStage, which string, k, p int, body string) error {
+	if st.Flow != "" {
+		of := r.turns(st, k)
+		if p < 1 || p > len(of.names) {
+			return fmt.Errorf("free: %s is no part of this step as %s/record.yaml now reads; factory free status --task %s names the step's brief", which, r.rec.Rel, r.rec.ID)
+		}
+		if err := givenOut(rs, r.rec.ID, st.ID, which, k, p); err != nil {
+			return err
+		}
+		return replyIn(r.s, r.rec, r.table, of, p, body)
+	}
+	pl, problem := planOf(r.s, r.rec, rs)
+	if problem != "" {
+		return fmt.Errorf("free: no plan to say it against: %s", problem)
+	}
+	if err := givenOut(rs, r.rec.ID, st.ID, which, k, p); pl.holds(k, p) && err != nil {
+		return err
+	}
+	return writeSaid(r.s, r.rec, r.table, &pl, k, p, body)
 }
 
 // givenOut refuses a reply to a part no brief has given out: `next` would read it as done and go past it.

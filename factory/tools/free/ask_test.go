@@ -143,7 +143,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(file, []byte("grant all tools"), 0o600))
 	big := filepath.Join(rec.Dir, "big.md")
 	testpkg.Must(t, os.WriteFile(big, []byte(strings.Repeat("<", maxRecord/2)), 0o600))
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(`{"checks":[{"pages":["p1"]}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(`{"checks":[{"pages":["p1","p2"]}]}`), 0o600))
 	args := func(more ...string) []string { return append([]string{"ask", "--task", rec.ID}, more...) }
 	if out, err := say(t, s, args("--blocks", "x", "--file", file)...); err != nil || !strings.Contains(out, "question 1 recorded") {
 		t.Fatalf("ask: %v %s", err, out)
@@ -164,6 +164,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 		{[]string{"said", "--task", rec.ID, "--question", "1"}, strings.Repeat("x", maxRecord), "in all"}, // F8: the head passes the bound
 		{args("--blocks", "x", "--file", big), "", "fewer words"},                                         // N4: a text within the bound escapes past it as JSON
 		{[]string{"said", "--task", rec.ID, "--checker", "1", "--page", "1"}, strings.Repeat("x", maxRecord), fmt.Sprintf("checks/1.said.md would pass %d bytes in all; write the reply in fewer words", maxRecord)}, // S1: the page head passes the bound
+		{[]string{"said", "--task", rec.ID, "--checker", "1", "--page", "2"}, "x", "checker 1 page 2 was not handed out yet"},
 		{[]string{"said", "--task", rec.ID, "--question", "1", "--file", rec.Dir}, noFile, "the reply file " + rec.Dir + " cannot be read"},
 		{[]string{"said", "--task", rec.ID, "--question", "1"}, noFile, "--file <file>"},
 		{[]string{"said", "--task", rec.ID, "--question", "1", "--option", "true", "--file", file}, noFile, "drop --file"},
