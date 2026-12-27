@@ -19,19 +19,7 @@ import (
 func stopWorld(t *testing.T, mode string) (*runner, Record, *strings.Builder) {
 	t.Helper()
 	s, _ := host(t, "happy")
-	for file, adds := range map[string]string{
-		"free-stages": `{"id":"tale_gather","label":"gathering","runs_on":["tale"],"exit":"T4","core":[{"moment":"tale_start","pages":["report"]}],"stop":["sources","requirements","assumptions"]}`,
-		"assignments": `{"kind":"part_stop","stage":null,"text":"any step","lines":["Changed since you last looked:","The rest stands."]},{"kind":"part_stop","stage":"tale_gather","text":"%(shown)s\nopen: %(problems)s\nwhole: %(record)s\nprint cut: %(task)s; answer: --task %(task_id)s"}`,
-	} {
-		path := filepath.Join(s.Package, "data", file+".yaml")
-		text := string(testpkg.Ok(os.ReadFile(path))(t))
-		text = strings.Replace(text, `"rows": [`, `"rows": [`+"\n"+map[bool]string{true: adds + ","}[file == "assignments"], 1)
-		if file == "free-stages" {
-			text = strings.Replace(text, `"rows": [`, `"flows": ["tale"], "rows": [`, 1)
-			text = strings.Replace(text, "\n  ],\n  \"ceilings\"", ",\n"+adds+"\n  ],\n  \"ceilings\"", 1)
-		}
-		testpkg.Must(t, os.WriteFile(path, []byte(text), 0o600))
-	}
+	addRows(t, s, []string{gather}, []string{stopTexts})
 	rec := staged(t, s, mode, Row{"kind": "stage_start", "stage": "tale_gather", "group": 0, "attempt": 1, "brief": "b.md", "replies": map[string]any{}})
 	out := &strings.Builder{}
 	r := testpkg.Ok(newRunner(s, rec))(t)
