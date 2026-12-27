@@ -1,6 +1,6 @@
 # Spec: the README of a release is built from the overview (L-686DJU, node N5)
 
-Draft of designer dispatch t-11182JZI, 27.12.2026. "The plan": `forge/specs/20261226-product-docs-plan.md`. "The tool spec": `forge/specs/20261227-product-docs-tool-spec.md`. "Recon": `forge/specs/recon/20261227-t-11180JZI-release-readme-recon.md`. One node, one builder. Revised by the Lead the same day: the forks are ruled (section 12), the link model is cut to one pattern (section 3); the prototype was run.
+Draft of designer dispatch t-11182JZI, 27.12.2026. "The plan": `forge/specs/20261226-product-docs-plan.md`. "The tool spec": `forge/specs/20261227-product-docs-tool-spec.md`. "Recon": `forge/specs/recon/20261227-t-11180JZI-release-readme-recon.md`. One node, one builder. Revised by the Lead the same day: the forks are ruled (section 12), the link model is cut to one pattern (section 3); the prototype was run. The plan critic's verdict (`forge/specs/reviews/20261227-release-readme-spec-review.md`, F1 to F9) is applied in the text.
 
 ## 1. Purpose and frame
 
@@ -51,7 +51,7 @@ Prints `written: <out> (version <v>)`, exit 0. Everything is computed before the
 | the notes: no title line, or two | `<notes>: <n> title lines, the notes have one` |
 | the notes: no closing rule, more than one, one right under a line of text, text above the title that no rule closes, nothing between title and rule | `<notes>: the notes run from the title to one line ---` ... |
 | a placeholder in `release.start` with no value (`{verison}`; `{systems}` when the folder holds none) | `release.start: {verison} has no value` |
-| a relative link to what the package does not hold | `<text>: the release holds no <path>: <the line>` |
+| a relative link to what the package does not hold | `<text>: the package holds no <path>: <the line>` |
 | a link form the model does not know | `<text>: a link form the tool does not know: <the line>` |
 
 A refusal names the line by its text (first 160 characters), not by a number: the parts are cut before they are read.
@@ -65,7 +65,7 @@ Because code is treated as live, the tool keeps no model of code spans and fence
 1. **Known links:** `](target)`, for links and pictures, where the target has no space, parenthesis, angle bracket or backslash.
    - `#...`, `http://`, `https://`, `mailto:`: untouched. An anchor is not checked.
    - any other: relative. It is joined to the folder of its text (`package/` for the overview, the release's root for the other two parts), normalised, looked up among the names of the package, and written from the release's root; its `#...` is kept. `%`, `&`, `?` in it are refused: they are spellings of another path.
-2. **Refused wherever it stands, code included:** any other `](`: a title, angle brackets, a space, a target on the next line; `]:`, a definition, and with it every reference link, since without a definition `[a][b]` is plain text; `href=`, `src=`, `srcset=`, the HTML forms.
+2. **Refused wherever it stands, code included:** any other `](`: a title, angle brackets, a space, a target on the next line; `]:`, a definition, and with it every reference link, since without a definition `[a][b]` is plain text; `href=`, `src=`, `srcset=`, the HTML forms; `click <node> "..."` with or without `href`, the link of a Mermaid diagram.
 3. Bare addresses and `<https://...>` are absolute, untouched.
 
 Measured by the Lead, 27.12.2026: over the overview, `START.md`, the eight pages and the four notes files the pattern finds 36 known links and refuses nothing.
@@ -76,7 +76,7 @@ The code; the Lead ran it as a prototype (section 11). Names and structure may c
 
 ```python
 RULE = re.compile(r" {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}")
-LINK = re.compile(r"\]\((?:((?:https?://|mailto:)[^\s()<>\\]+|[^\s()<>\\%&?]+)\))?|\]:|\b(?:href|src|srcset)\s*=", re.I)
+LINK = re.compile(r"\]\((?:((?:https?://|mailto:)[^\s()<>\\]+|[^\s()<>\\%&?]+)\))?|\]:|\b(?:href|src|srcset)\s*=|\bclick[ \t]+\S+[ \t]+(?:href[ \t]+)?[\"']", re.I)
 
 
 def relink(text, what, base, names):
@@ -89,7 +89,7 @@ def relink(text, what, base, names):
             return hit.group(0)
         full = posixpath.normpath(posixpath.join(base, path))
         if full not in names:
-            raise ratchets.Refuse("%s: the release holds no %s: %s" % (what, full, line))
+            raise ratchets.Refuse("%s: the package holds no %s: %s" % (what, full, line))
         return "](%s)" % (full + mark + part)
 
     return LINK.sub(target, text).strip("\n")
@@ -152,7 +152,7 @@ In `run`: `readme` joins the tuple of commands; `--package`, `--notes`, `--out` 
 
 ## 4. The home of each fact (fork F1)
 
-"Data" is `release.start` of `forge/product-docs.json`. The rule of the split: true only at the release's address -> data; true of the package wherever it lies -> a page; true of one version only -> its notes.
+"Data" is `release.start` of `forge/product-docs.json`. The rule of the split: true only at the release's address -> data; true of the package wherever it lies and of use to a reader who has it -> a page ("not signed" and "which ones we ran" serve the one who is still getting it: data); true of one version only -> its notes.
 
 | Fact of the old README | True today, carrier | Home |
 |---|---|---|
@@ -161,6 +161,7 @@ In `run`: `readme` joins the tuple of commands; `--package`, `--notes`, `--out` 
 | the systems | yes: `forge/factory-build.json::targets`, six | not typed: `{systems}` is the list of folders under `bin/` of the package read. `install.md` keeps its form without a list |
 | not signed | yes: no signing step (Grep `codesign\|signtool\|cosign\|sigstore\|notar\|gpg\|setup-go` over `.github`, `forge/tools/*.py`, `factory-build.json`, `ci-jobs.json`: only the control `setup-go`, twice, and a commit setting). Worded "carry no publisher's signature": Go's linker puts an ad-hoc one on macOS arm64 (`estimate, not verified`) | data |
 | which ones we ran | yes, Windows and Linux amd64: rows `install-smoke` (`ubuntu-latest`) and `install-smoke-windows` of `forge/ci-jobs.json` run the built program; no macOS or arm64 runner in `.github` or `ci-jobs.json`. That the two runners are amd64: `estimate, not verified`, command: the `install_smoke.py` log | data; the publisher rereads it (section 6, step 6) |
+| "You need: git in the project ... and a coding agent" | yes: the overview, "That look needs git"; `START.md` | none; no second copy |
 | "Nothing else is installed" | in the main yes, but the page says it: `install.md`, "downloads nothing" and "The files it keeps" | none; no second copy |
 | removal | yes: the program's own files stand under `.light-factory/` (the overview's table; Grep of file-creating calls in the non-test Go files of `factory/tools`: all in the packages that keep that folder, each path not traced); the entry line and the command file are placed by the person (`install.md`) | `factory/docs/install.md` |
 | who it is for, small requests | yes: W-696IMT, "the factory is needed only on fairly large projects", with "the release notes say who the factory is for" still open there | `factory/README.md` (fork F2) |
@@ -176,9 +177,9 @@ In `run`: `readme` joins the tuple of commands; `--package`, `--notes`, `--out` 
 
 No command does this. Delete by hand:
 
-- the folder `.light-factory/` of your project. With the installed copy it holds the records of your requests, the project knowledge, the places you allowed for writing and the dashboard;
-- each command file you placed outside that folder, such as `.claude/skills/<name>/SKILL.md` for Claude Code;
-- each entry line you added to the instructions file of your host.
+- the folder `.light-factory/` of your project. The answers and evidence saved in the records of your requests go with it; [the overview](../README.md#what-it-stores-in-your-project-and-where) says what else it holds;
+- each command file placed outside that folder, such as `.claude/skills/<name>/SKILL.md` for Claude Code;
+- each entry line added to the instructions file of your host.
 
 What your requests made elsewhere in the project, such as tests, stays.
 ```
@@ -188,10 +189,10 @@ and the bullet "It has no command to uninstall." becomes `It has no command to u
 **`factory/README.md`**, one paragraph at the end of "What it is for" (F2):
 
 ```markdown
-It is meant for fairly large projects. In our measured runs a request cost from about 3 to about 40 times the tokens' price of one agent given the same request, so put a small question to your agent directly.
+It is meant for fairly large projects. In our measured runs the tokens of a finished request cost several times those of one agent given the same request; on a project of 18 lines of code, about 30 to 40 times. For something small, ask your agent directly.
 ```
 
-Carriers of "from about 3 to about 40 times": 2.97 (`measure/runs/20261225-traps-1/README.md`), 4.5 and 6.2 (`measure/runs/phase4/free-path/two-roads/result.md`), 32 to 42 above.
+Carriers. "Fairly large projects": W-696IMT. "Several times", finished requests with the program: 2.97 (`measure/runs/20261225-traps-1/README.md`), 3.51 to 4.53, 3.63, 5.5 (the `story-thin` runs under `measure/runs/`), 4.5 to 6.2 (`two-roads/result.md`). The tiny project: 28 to 42 (`release-walk/result.md`). Left out: 1.08 and 1.22 of the first file, requests that stopped after planning, so not finished; 2.2 to 2.7 of `road/notes.md`, a hand-run prototype of the stages.
 
 ### Sentences of the overview read at the release's root (F-b)
 
@@ -235,17 +236,16 @@ Nothing in the overview is changed for the release's sake.
 Steps 1 to 4, the state paragraph and the paragraph after the steps stay as they are. At the end of the file's opening paragraph add: `Since node N5 of L-686DJU the README of a later release is built, not written: steps 5 to 7.` Step 5 is replaced by:
 
 ```markdown
-5. The notes, `forge/specs/<date>-<version>-release-notes.md`: the title `# Light test factory <version>`, a blank line, what changed, `## After you update` when the person must do something, a blank line, a line `---`; below it the publishing state. Links to pages are written `package/docs/<page>.md`. What changed is written by a person from the `docs:` lines of the merged changes; `<built from>` is the commit the last notes file names as `built from`:
-   `git fetch origin main`
-   `git log --no-merges -i -E --grep='^docs:' --format='== %h %s%n%b' <built from>..origin/main | grep -iE '^(==|docs:)'`
-   A line `docs: none -- why` is a change a user does not see. Changes that carry no line: `python -B forge/tools/product_docs.py changes --since <built from>`, its `miss:` lines and the folders it calls not in the map; read those commits too. A `==` line with nothing under it is a commit whose own title begins with `docs:`.
+5. The notes, `forge/specs/<date>-<version>-release-notes.md`: the title `# Light test factory <version>`, a blank line, what changed, `## After you update` when the person must do something, a blank line, a line `---`; below it the publishing state. Links to pages are written `package/docs/<page>.md`. What changed is written by a person from the `docs:` lines of the merged changes. `<built from>` is the commit the last notes file names as `built from`; `<commit>` is what the release run of step 2 built (`gh run view <id> --json headSha`), so the notes tell of nothing the package lacks:
+   `git log --no-merges --format='== %h %s%n%b' <built from>..<commit> -- factory forge/factory-build.json | grep -iE '^(==|docs:)'`
+   Every commit that changed the package is a `==` line. Under it stands its `docs:` line; `docs: none -- why` is a change a user does not see. No line under it: read the commit.
 6. The README, beside the downloaded `package/` and `digest.txt`, with absolute paths:
    `python -B forge/tools/product_docs.py readme --package <artifact>/package --notes forge/specs/<date>-<version>-release-notes.md --out <artifact>/README.md`
    A refusal names the line. A line of the overview is mended in `factory/README.md`, which makes a new package: steps 1 to 4 again. A line of the notes or of `release` in `forge/product-docs.json` is mended there and the command repeated. After a mend of something already written, delete `<artifact>/README.md` first. Read the result once, whole: is it still true which programs we have run (rows `install-smoke*` of `forge/ci-jobs.json`)? The README is never edited by hand.
-7. On the owner's word, the release repository gets the folder `<artifact>` as it stands: `package/` (deletions mirrored, executable bits set for Linux and macOS), `digest.txt`, `README.md`; tag `v<version>` and a GitHub release with the notes (from the title to the line `---`) and the digest. The digest is counted last, on a fresh clone of the tag.
+7. On the owner's word, the release repository gets the folder `<artifact>` as it stands: `package/` (deletions mirrored, executable bits set for Linux and macOS), `digest.txt`, `README.md`; tag `v<version>` and a GitHub release with the notes (from the title to the line `---`; each link `package/docs/...` written as `https://github.com/Xartaxana/AIQAFactory/blob/v<version>/package/docs/...`, since the release's own page stands at another address) and the digest. The digest is counted last, on a fresh clone of the tag.
 ```
 
-Run by the Lead with 056748d1 on main cf768857: it finds the `docs:` lines (control `--grep='^Co-Authored-By:'`: 309 commits). A `==` line with no `docs:` line under it is a commit whose title begins with `docs:`; the step's text says so.
+Run by the critic of this spec on 056748d1..cf768857: 67 commits, the same with `--full-history`. That GitHub leaves a relative link of a release text as it is: `estimate, not verified`; the full address is right either way.
 
 ## 7. Cases and edges
 
@@ -284,8 +284,8 @@ Run by the Lead with 056748d1 on main cf768857: it finds the `docs:` lines (cont
 
 1. test (own function): the overview in CRLF with a title, a link to `docs/a.md#t`, the same link in a fence (rewritten too), `#t`, `https://x.y/?a=1&b`, a mark alone on its line; the notes with a text and a rule above, state below. First with `[a](docs/a.md)` in the notes -> 2, no file; then `package/docs/a.md` -> 0 and the whole file equal to a literal byte string (no CR, `x-1, y-2`, no state); then again -> 2, the bytes the same
 2. test (own function, data joint): the real `release`, a copy of the real `factory/README.md`, `START.md`, `docs/` with one folder under `bin/`, and `forge/specs/20261225-1.3.0-release-notes.md` -> 0. It turns CI red when a page is renamed or the overview gets a link form the tool does not know, not on the day of a release
-3. test (one parametrised function, a line put into the notes) -> 2, the line shown, no file: `[a](package/Docs/a.md)`; `[a](<docs/a.md>)`; `[a](package/docs/a.md "t")`; `[a]: docs/a.md`; `<a href="docs/a.md">a</a>`; a target on the next line; an `<img` whose `src` and `=` stand on two lines; `[a](docs/a.md?x)`
-4. test (rows of the same function, whole notes) -> 2: no title; two titles; no rule; two rules after the title; the rule right under a line of text; a text above the title with no rule; nothing between title and rule
+3. test (one parametrised function, a line put into the notes) -> 2, the line shown, no file: `[a](package/Docs/a.md)`; `[a](<docs/a.md>)`; `[a](package/docs/a.md "t")`; `[a]: docs/a.md`; `<a href="docs/a.md">a</a>`; a target on the next line; an `<img` whose `src` and `=` stand on two lines; `[a](docs/a.md?x)`; a Mermaid block with `click A "docs/a.md"`. Each row names the piece of the message it expects: `a link form` for the unknown forms, `holds no` for `package/Docs/a.md`
+4. test (rows of the same function, whole notes, each with its piece of the message) -> 2: no title; two titles; no rule; two rules after the title; the rule right under a line of text; a text above the title with no rule; nothing between title and rule
 5. test (rows of the table) -> 2: `--out` in another folder; `{verison}` in `start`; an overview with no title line; no key `release`
 
 ## 9. Readers, mechanism rows
@@ -347,7 +347,7 @@ F1 (a), F2 (a) with the text of section 4, F3 (a), F4 (a) as recommended; F5: ne
 - **F2, who it is for** (brief F-a, "the price of a small request"). (a) The paragraph of section 4 in the overview. (b) In `release.start`: a second description of the product, against ruling 2. (c) Leave it out: a reader with a small question pays several times for it, and W-696IMT stays open. **Recommended: (a).** It is the one edit of the overview; without it the reader is misled by silence. The old numbers do not come back without a run on today's package.
 - **F3, the notes file** (brief F-c). The notes run from the title to the one rule after it. (a) The command judges no section. (b) It demands "After you update": 1.0.0 had none and a release may need none; a section would be written to please the tool. **Recommended: (a).**
 - **F4, an address in the data** (ruling 1: the tool "knows no address of a repository it could write to"). (a) The clone line in `release.start` holds the public address as text; the code neither reads nor opens it. (b) `<the address of this page>` in its place: the letter of the ruling kept in the data too, a worse line for a stranger. **Recommended: (a)**, reading the ruling as one about the code.
-- **F5, the size.** (a) About 185 lines with tests. (b) About 60: replace `](docs/` by `](package/docs/` and check those targets alone; any other relative link passes silently, against ruling 3. **Recommended: (a).**
+- **F5, the size.** (a) The first draft's model of code spans and fences, about 185 lines with tests. (b) About 60: replace `](docs/` by `](package/docs/` and check those targets alone; any other relative link passes silently, against ruling 3. **Recommended: (a).**
 
 ## 13. Small choices closed by the designer
 
@@ -361,6 +361,6 @@ F1 (a), F2 (a) with the text of section 4, F3 (a), F4 (a) as recommended; F5: ne
 
 Whole: the `given:` files (the tool spec before and during its amendment r2; r2's sections 4, 6.4, 6A), `forge/factory-build.json`, `.github/workflows/release.yml`, the 1.1.0 and 1.2.0 notes, the reader probe, `test_product_docs.py`, `forge/TESTING.md`, `builder.md`, `forge/siblings.md`, `night-decisions.md` of 22.12.2026, `release-walk/result.md`, `factory/tools/install/tree.go`. In part: `ratchets.py`, `verbs_test.go`, `COORDINATOR.md` (Dispatch form, Release), `mechanisms.json` (last rows), `two-roads/result.md`, `traps-1/README.md`, `other-vendor/SKILL.md`, `install_smoke.py`, W-696IMT.
 
-Checked by Grep: the overview and the four notes files hold no line with an odd number of backticks, an escaped backtick, `~~~`, `]:`, `href=`, `src=` outside fences (control: the same pattern finds the eight fence lines of the overview); the notes hold no `](`; an angle bracket followed by a letter, outside code spans and fences, stands only in the two marks of the overview; each notes file holds the rules section 7 says. So today's texts pass the model, by reading, not by a run. Axis one road: `product_docs.py` becomes the one builder of the text about the product at the release's root; `factory_build.py` copies the overview into the package and is unchanged.
+Axis one road: `product_docs.py` becomes the one builder of the text about the product at the release's root; `factory_build.py` copies the overview into the package and is unchanged.
 
-Not measured, no shell: everything marked `estimate`, the prototype, the anchor `#installing-and-updating` on GitHub (its form follows the heading), the search of step 5.
+Not measured: everything marked `estimate`, and the anchor `#installing-and-updating` on GitHub itself (pandoc makes the same one).
