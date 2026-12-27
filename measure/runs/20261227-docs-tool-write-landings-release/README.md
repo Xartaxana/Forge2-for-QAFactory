@@ -107,3 +107,28 @@ changes: good 0 of 48 (4f54aab9..refs/remotes/origin/main)
 ```
 
 Zero is the starting state: the pages came with the landing b94ef4f4 of 27.12.2026, which changed no code of the product and so is not counted, and no counted landing before it could edit them.
+
+## 5. `readme`: the first page of a release
+
+On 30b01bea (node N5 and origin/main 949d766d merged). The package was built by
+`GOTOOLCHAIN=go1.26.12 python -B forge/tools/factory_build.py package <scratch>/rel/package`; nothing was published and no
+release repository was read or written. The notes are those of 1.3.0, taken as a real text of the right form: 1.3.0 itself was
+published before this command, with a README written by hand.
+
+`python -B forge/tools/product_docs.py readme --package <scratch>/rel/package --notes forge/specs/20261225-1.3.0-release-notes.md --out <scratch>/rel/README.md`:
+
+```text
+written: <scratch>/rel/README.md (version 1.3.0)
+exit 0
+```
+
+The same command again:
+
+```text
+cannot judge: <scratch>/rel/README.md exists; door: name a file that does not exist
+exit 2
+```
+
+The page has 180 nonblank lines; pandoc finds 13 links in it, and each relative one names a file that is there.
+On the same head: `blocks: 5 compared, 0 different`; `complete: named 35 of 35`; `changes: good 0 of 48`; `68 passed` for
+`forge/tests/test_product_docs.py`; `go test ./cmd/factory/` ok.
