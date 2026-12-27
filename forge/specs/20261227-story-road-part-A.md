@@ -290,7 +290,7 @@ One branch and one builder with N4 (part B) and C1 (part C). The rows of section
 
 - after "run `factory free start --request-file <file>` once": "; when the person asks to test a story, a task or a feature as a whole (its requirements, cases, autotests and a report), add `--flow story`; when you cannot tell, ask which of the two they mean, saying that the story takes longer and costs more";
 - the onboarding clause ends "then start their request again with the same flags";
-- after the clause on the blocking question: "in a story the request stops twice for the person, after the sources and after the check plan: show the whole text; when they agree and add nothing, `factory free said --task <id> --question <n> --option go_on`; anything else they say goes back in their words with `--file`";
+- after the clause on the blocking question: "in a story the request stops twice for the person, after the sources and after the check plan, unless they lifted a stop for good: show the whole text; when they agree and add nothing, `factory free said --task <id> --question <n> --option go_on`; anything else they say goes back in their words with `--file`";
 - after the clause on a checker page's first reply: "a story's step may also come in parts: give the reply to each part back with `factory free said --task <id> --page <p> --file .light-factory/reply.md`".
 
 test, the first to write (`story_walk_test.go`): a story over the shipped package from `free start --flow story` to `done`: both stops answered, one with a blocking question beside it, one finding with `send_back`, one reply to the final list; the rows of `stages.jsonl` in order, no slot left empty, the record's gate green at each step. Nobody walks a story before the paid run but this test.
@@ -302,6 +302,7 @@ DoD: `go test ./tools/free ./tools/rows ./cmd/factory ./tools/pages_check` (`./t
 ### A7. The standing word
 
 Fork F1, ruled (a): the key `stops.<step id>` with the value `lifted`, its source the person's own answer only, as for `areas`; one read in `openStop` that carries the stop with the why "lifted by the person's standing word" and prints it. `project differs:` this node is that answer. `free agent:` no.
+The way back (the review of A7, F1 and F2): the report's step ends the row on the person's word (`stale`); a look asked for in one story under a lifted stop is a question of the step itself. Both are sentences of part C's rows, no code.
 test: lifted: no question, a `carried` row that says why; the same key from another source than the person is refused; another step's stop still opens.
 DoD: `go test ./tools/knowledge ./tools/free -run 'Stop|Keys'`.
 
