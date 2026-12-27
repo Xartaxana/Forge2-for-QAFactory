@@ -9,6 +9,7 @@ Phase 0 of `forge/specs/20261226-product-docs-plan.md` (v4), the procedure "the 
 - Step 2, scouts: ten tasks t-11134ERL to t-11143ERL, digests saved verbatim under `forge/specs/recon/20261227-t-<task>-<slug>.md`, each accepted by trail with a spot check.
 - Step 3, the capability map: `forge/specs/recon/20261227-factory-capability-map.md`; its page list is a proposal for the owner (work-list record L-689ERL).
 - Step 4, pages: `factory/README.md` (t-11144ERL) and `factory/docs/free-request.md` (t-11145ERL), each by its own builder in its own worktree; the pages are in `forge/factory-build.json::package` (`README.md`, `docs`), and `factory/cmd/factory/verbs_test.go` reads them (t-11146ERL).
+- After the owner's word of 27.12.2026 the seven capability pages were written and accepted in the same pull request: see the section "The seven capability pages" at the end of this file.
 - Step 5, the critic t-11148ERL: `forge/specs/reviews/20261227-product-docs-first-pages-review.md`, verdict blocker, six blocking findings, all text; one fix round by two fresh builders; the re-review and its result are in the pull request text.
 - Step 6, the reader test: `measure/runs/20261227-docs-reader-test/README.md`.
 - Step 7, the completeness count: in the pull request text and in the reader-test folder's neighbour section below (Counts).
@@ -82,3 +83,39 @@ Lessons for the skill.
 - Cost of following one product change: scout 113,064 tokens, builder 103,814, critic 95,664, fix builder 54,046, re-review 42,932; sum 409,520 tokens, about 25 minutes of wall time (02:00 to 02:16 UTC by the journal, plus the CI run). Carrier: each launch's task notification.
 
 Counts after the change. The inventory is 35 items (25 commands, 10 data files). Named anywhere on a page: 35 of 35 (the block holds all 25 commands). Named in the pages' own text by name: 15 of 35 (the 14 before and `collect pack`). Session C's tool counts by its own rule and printed `named 12 of 35` on this tree before the fix: the two counts use different rules for what "named" means, a question for the plan's Architect (which rule the completeness number in a pull request follows).
+
+## The seven capability pages (27.12.2026, after the owner's word on the page list)
+
+The owner confirmed the page list at about 12:14 UTC: all pages are needed, safety is its own page, the pages may be written by parallel workers. Decided by this session until her word: the journal and collect are two pages. Written: `factory/docs/install.md`, `knowledge.md`, `craft-pages.md`, `journal.md`, `dashboard.md`, `collect.md`, `safety.md`; the overview links them. All are accepted; the journal of session 1e5c3234 holds every round.
+
+How it went. Seven builders in parallel, one page each, each with the scout digests of its capability, the program in a scratch project and the truth edge. Four critics, two pages each (collect alone), sentence by sentence against code and runs. Then fix rounds by fresh builders and re-reviews on the fix diff alone.
+
+Counts (carrier: the verdict files `forge/specs/reviews/20261227-product-docs-pages-<a|b|c|d>-review.md`, `-rereview.md`, `-c-rereview2.md`, `-older-pages-review.md`; blocking + not blocking):
+
+| Page | First review | Re-review of the fix round | After that |
+|---|---|---|---|
+| install | 6 + 3 | 0 + 2 | last round, word for word |
+| craft-pages | 2 + 2 | 1 + 1 | last round, word for word |
+| dashboard | 6 + 2 | 1 + 0 | last round, word for word |
+| journal | 4 + 1 | 0 + 2 | last round, word for word |
+| safety | 3 + 4 | 0 + 2 | last round, word for word |
+| knowledge | 10 + 4 | 5 + 1 | a round of shorter texts; a second re-review, 1 + 1; a round that cut two sentences |
+| collect | 7 + 4 | 4 + 2 | a round of shorter texts, checked by the Architect against the verdict's run tables |
+| overview and free request (links, ten corrected sentences) | 4 + 1 | not sent again: the fix is the verdict's five sentences word for word | three twins in a small batch |
+
+No page passed its first review: 38 blocking sentences in seven pages written by builders who had run the program. No re-review was clean either: 11 blocking sentences in the fix diffs, and most of them were the first critic's own replacement texts, true for the cases that critic ran and false for one more (a stop at the closing list; a key outside the table; a table key at a stand the store does not know; an address with a mark right before the `@`; a price found by the start line when no session id is known).
+
+Lessons for the skill.
+
+- The loop "false sentence, replacement with one more condition, re-review" does not converge for a sentence about edge behaviour. Every condition added is a new universal claim over a grid nobody has run whole. What converged, at once, was the opposite direction: say less. A sentence states the main behaviour; an edge is named as an example ("for example", "can stay", "can be saved"), not as a rule; a clause that a run breaks is cut, never patched. The knowledge page went from 5 blocking to 1 in the round that did this, and the one left was cut too.
+- This belongs in the builder's edges from the first round, not in the third: "a sentence about what the program does in a case other than the main one is written only with the run of that case and of one neighbour case; where the cases form a grid (kinds of row, of stop, of address), the sentence either carries the whole grid, run, or says less and marks its examples as examples".
+- A replacement text is a new sentence whoever writes it: the critic's (11 of them false in a case), the dispatcher's (the Architect's shorter texts for the collect page were broken by the builder's runs in two places: "stays" for a name spelled otherwise, "one or two characters" for a name in another script), the builder's. The fix builder's rule that worked: copy as given, run the case and one neighbour, and if a run breaks the text, cut and report, never add.
+- The re-review must be told that the first critic's texts are not true by authority and to read each added sentence as new; told so, each re-review found what the first had brought.
+- A critic that gives a run table with a finding (the collect re-review's table of seven priced requests, the knowledge builder's grid of row kinds) makes the last round checkable by the coordinator without another critic: a shorter sentence is compared with each cell.
+- Describing a product at this precision is also a test of it: 32 observations of the program's own defects and rough edges came out of the same runs (`forge/specs/recon/20261227-factory-defects-met-by-docs.md`), among them a panic and an onboarding that ends `done` with no mark. They were kept out of the pages and out of the round.
+- The commit gate refuses a literal secret-variable name that a critic quotes in a verdict; the critic dispatch should say that the name of such a variable is written in words, as well as "mask any probe value".
+- Workers ran `ci.py --local` twice because the first run went through `tail` and lost the exit code; the dispatch should give the command without a pipe.
+
+Cost of the second half of this work (re-reviews, last rounds, the two older pages; carrier: each launch's task notification, `subagent_tokens`): three re-reviews 131,869, 147,361 and 175,546; five last rounds of one or two sentences 58,449, 58,915, 68,629, 55,473 and 58,079; the collect fix round 122,710 and its re-review 148,792; the knowledge round with the grid 150,320, its re-review 116,665 and the last cut 50,175; the collect last round 100,390; the older-pages builder 155,474, its critic 173,403 and its fix round 112,257. Sum 1,884,507 tokens. The first half (seven page builders, four first critics, six first fix rounds) was not summed: its notifications left the context at a compaction. A one-sentence fix costs 50 to 70 thousand tokens in a fresh builder, almost all of it reading the rules and the page.
+
+Counts at the end. 25 commands and subcommands by the program's usage output, 10 data files: 35 items. Commands named in the pages' own text, the generated block removed: 25 of 25. Data files named by file name: 5 of 10; the other five are described by what they hold. Counted by a script over `factory/README.md` and `factory/docs/*.md` searching `factory <command> <subcommand>` and each file name.
