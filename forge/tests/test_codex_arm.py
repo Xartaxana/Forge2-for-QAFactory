@@ -136,6 +136,12 @@ def test_launch_scores_only_the_ids_of_the_records_and_the_reroute(world, capsys
         assert str(row["tokens"]["m-1"]).startswith("unmeasured") and row["price"].startswith("unmeasured")
 
 
+def test_a_session_whose_tools_came_late_is_proven_and_says_so(world):  # late-tools spec part 4, rows 1 and 9
+    for scenario, late in (("late", True), ("plain", False), ("late-bare", True)):
+        code, doc = world.run(scenario)
+        assert (code, doc["result"], doc["harness"]["calls"], doc["harness"]["tools_late"]) == (0, "OK", 2, late), doc
+
+
 def nothing(world):
     pass
 
@@ -160,6 +166,9 @@ def nothing(world):
     (20, "kind", nothing), (20, "no-kinds", nothing), (20, "assistant-kind", nothing), (20, "deferred", nothing),
     (21, "effort", nothing), (22, "blank", nothing),
     (24, "dirty", nothing), (24, "plain", lambda w: (w.tree / "left.txt").write_text("x")),
+    (17, "late-unused", nothing), (17, "functions", nothing), (17, "late-third", nothing), (17, "late-tool", nothing),
+    (20, "late-user", nothing), (20, "late-kinds", nothing), (20, "end-message", nothing),
+    (17, "late-order", nothing), (17, "late-early", nothing), (20, "full-message", nothing),
 ])
 def test_each_failure_has_its_exit_and_never_scores(world, number, scenario, setup):
     setup(world)

@@ -17,8 +17,9 @@ model: opus
 - Check the builder's `similar:` and `friction:` against the diff.
 - Fit to the spec: every requirement, edge and key as written, in the spec's error direction -- no unknown becomes a pass. (case: dev1.jsonl:4669, an unknown passed: the dispatch was silent on that edge) (Q1)
 - The builder's decisions on points the spec left silent go the safe way and match the consumers the spec names. (case: dev1.jsonl:3791, a fail-open on an unreadable registry) (Q2)
-- Seams: files other nodes own or follow are touched additively and locally, nothing reordered. (case: docs/tasks/specs/reviews/20261113-cl4-1-topic-code-critic.md, a seam note naming the calls the next node must keep) (Q3)
-- Class-wide completeness: the defect's sibling axes (`forge/siblings.md`) and the neighbours in the same artifact are fixed in the round; a leftover carries an executor. (case: dev1.jsonl:401, a sibling in the same artifact; D-0044) (Q4)
+- Seams: files other nodes own or follow are touched additively and locally, nothing reordered. (Q3)
+- Class-wide completeness: the defect's sibling axes (`forge/siblings.md`) and the neighbours in the same artifact are fixed in the round; a leftover carries an executor. (Q4)
+- A diff on product code: the page its `docs:` line names is read against the diff; a sentence now false, a missing line, or `docs: none` where a person sees a change is a finding.
 - A new function over about 60 lines or 3 nesting levels, copy-paste, a dead branch, a lying name or an unread result is a finding with a severity, never a style pass. (Q7)
 - A diff adding or raising a row of a shrink-only ratchet: the verdict names each row (key, old to new, reason); an unnamed raise is a blocker. (case: review t-836 at 4d761605d, in the title of the old SIBLING_MAP axis 18: a raise in the diff that adds the site was green in-tree) (Q9)
 - A diff rewording a check's sentence (a check row, a refusal text) is read against the check's body: a sentence that claims more than the body checks is a finding.

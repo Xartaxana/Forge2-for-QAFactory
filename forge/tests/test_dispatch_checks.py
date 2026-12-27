@@ -2,6 +2,7 @@
 """Dispatch checks of L-518LOQ (forge/specs/20261219-dispatch-checks-spec.md items 1-4), through dispatch.main on a copy of one repo."""
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -14,7 +15,7 @@ FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CRAP = "python -B forge/tools/go_checks.py crap"
 IDS = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck")  # go-staticcheck: pull request 235, ST1005 red on CI after the accept
 JOBS = [{"id": i, "command": "python -B forge/tools/go_checks.py " + i[3:], "card": "C1-9", "state": "built", "local": False} for i in IDS]
-FILES = {"factory/own.go": "Alpha_Value here\n", "forge/tools/other.py": "alpha_value x.y\n", ".claude/agents/cy.md": "Значение и ЗНАЧЕНИЕ\n",
+FILES = {"factory/own.go": "Alpha_Value here\n", "factory/a/x.go": "", "forge/tools/other.py": "alpha_value x.y\n", ".claude/agents/cy.md": "Значение и ЗНАЧЕНИЕ\n",
          ".github/w.yml": "xzy\n", "forge/archive/old.md": "alpha_value\n", "forge/specs/r.md": "alpha_value\n",
          "forge/ci-jobs.json": json.dumps(JOBS)}
 
@@ -183,3 +184,32 @@ def test_ci_only_absent_id_and_owns_outside_factory(tpl, tmp_path, capsys):  # s
 def test_owns_missing_says_what_new_means(tmp_path, capsys):  # expected from: work-list record L-655BVV
     dispatch.check("task: t-1\nrole: critic\nowns:\nx.py\ny.py (new)\n", str(tmp_path), [])
     assert [x for x in capsys.readouterr().out.splitlines() if x.startswith("owns missing")] == ["owns missing: x.py (mark it (new)): the mark means absent under --root -- a new file, or one that lives only on another branch or worktree"]
+
+
+# expected from: docs-line spec K2 and tests 1, 2, 4; edges E1, E2
+MAP = {"code": {"roots": ["factory/"], "except": "_test\\.go$", "map": [{"paths": ["factory/a/"], "pages": ["P.md"]}, {"paths": ["factory/a/x.go"], "pages": ["Q.md", "P.md"]}]}}
+OWED = ('docs line: not given -- forge/product-docs.json maps these owns to: P.md, Q.md; no row for: factory/own.go; '
+        'write --docs "<page> -- <what changes on it>" or "none -- <why>"')
+TRIO = ("factory/a", "factory/a/x.go", "factory/own.go")
+
+
+@pytest.mark.parametrize("data,role,owns,extra,want,line", [
+    (MAP, "builder", TRIO, [], 0, OWED), (MAP, "builder", TRIO, ["--docs", " "], 0, OWED),
+    *[(d, "builder", ("factory/own.go",), [], 0, "docs line: not judged: ") for d in (None, "{", {})],
+    (MAP, "builder", ("forge/tools/other.py",), [], 0, ""), (MAP, "builder", ("factory/a_test.go (new)",), [], 0, ""), (MAP, "critic", TRIO, [], 0, ""),
+    (MAP, "builder", TRIO, ["--docs", "a\nb"], 2, "")])
+def test_docs_fact_line(tpl, tmp_path, capsys, data, role, owns, extra, want, line):
+    if data is not None:
+        put(tpl, "forge/product-docs.json", (data if isinstance(data, str) else json.dumps(data)).encode())
+    try:
+        code, out = go(tpl, tmp_path, capsys, extra, role=role, owns=owns)
+    finally:
+        (tpl / "forge" / "product-docs.json").unlink(missing_ok=True)
+    assert code == want and out.count("docs line: ") == bool(line) and line in out and "\ndocs:" not in out, out
+
+
+def test_docs_given_is_a_header_line(tpl, tmp_path, capsys):  # spec test 3: printed once, stored, no fact line
+    code, out = go(tpl, tmp_path, capsys, ["--docs", " none -- tests only "])
+    again = dispatch.main(["--root", str(tmp_path / "r"), "header", re.search(r"(?m)^task: (\S+)", out).group(1)])
+    stored = capsys.readouterr().out
+    assert (code, again) == (0, 0) and "docs line" not in out and [t.count("\ndocs: none -- tests only\nduties: ") for t in (out, stored)] == [1, 1], out + stored
