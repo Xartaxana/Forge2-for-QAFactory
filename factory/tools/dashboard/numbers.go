@@ -36,7 +36,7 @@ func Requests(s local.Store) ([]collect.RequestRow, string, error) {
 	}
 	by := groups(b.members, b.ticketKeys)
 	uncorrected, note := !corrected || len(loaded.Notes) > 0, ""
-	if uncorrected {
+	if uncorrected && loaded.Why == "" { // with no list there is no price the note could speak of
 		note = "rate correction unread"
 	}
 	var out []collect.RequestRow

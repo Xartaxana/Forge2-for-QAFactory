@@ -85,7 +85,7 @@ def has_form(kind, row):
 
 
 def count(value):
-    return type(value) is int and value >= 0  # type(): true is an int to isinstance
+    return type(value) is int and 0 <= value < 2 ** 63  # type(): true is an int to isinstance; 2 ** 63: the writer's int64, so every sum prints
 
 
 def amount(value):

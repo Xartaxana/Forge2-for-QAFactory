@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 
 	"factory/tools/local"
@@ -384,12 +383,8 @@ func TestProfileNotRegular(t *testing.T) {
 	s := store(t)
 	hosts := filepath.Join(s.Package, "data", "hosts")
 	ids := []string{"linked", "dir"}
-	// Windows without the symlink privilege (errno 1314) cannot make the link; any other failure stands.
-	if err := os.Symlink("fixture-one.yaml", filepath.Join(hosts, "linked.yaml")); errors.Is(err, syscall.Errno(1314)) {
-		t.Log("no link on this system:", err)
+	if !testpkg.Symlink(t, "fixture-one.yaml", filepath.Join(hosts, "linked.yaml")) {
 		ids = ids[1:]
-	} else if err != nil {
-		t.Fatal(err)
 	}
 	if err := os.Mkdir(filepath.Join(hosts, "dir.yaml"), 0700); err != nil {
 		t.Fatal(err)

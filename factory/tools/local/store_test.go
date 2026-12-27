@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"factory/tools/testpkg"
 )
 
 // Expected from C3-1, C4-15: exclusive creation and append under one lock.
@@ -85,8 +87,8 @@ func TestBoundaries(t *testing.T) {
 	if err := (Store{Work: filepath.Join(s.Work, "file")}).Create("x", nil); err == nil {
 		t.Fatal("bad root")
 	}
-	if err := os.Symlink("file", filepath.Join(s.Work, "link")); err != nil {
-		t.Skip(err)
+	if !testpkg.Symlink(t, "file", filepath.Join(s.Work, "link")) {
+		t.Skip("no link")
 	}
 	if _, err := s.Read("link"); err == nil {
 		t.Fatal("read through link")

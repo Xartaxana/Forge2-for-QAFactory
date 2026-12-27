@@ -343,8 +343,8 @@ func TestPageNotBuilt(t *testing.T) {
 		p := filepath.Join(s.Work, folder)
 		if kind == "file" {
 			testWrite(t, p, "x")
-		} else if err := os.Symlink(target, p); err != nil {
-			t.Skip(err)
+		} else if !testpkg.Symlink(t, target, p) {
+			t.Skip("no link")
 		}
 		err := page(s, built, &strings.Builder{})
 		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.HasSuffix(err.Error(), "free the folder") {

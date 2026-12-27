@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"factory/tools/testpkg"
 )
 
 const testVersion = "factory source example"
@@ -252,14 +254,14 @@ func TestInstallProhibitsLinks(t *testing.T) {
 	project, source := t.TempDir(), release(t, "release")
 	outside := t.TempDir()
 	link := filepath.Join(project, marker)
-	if err := os.Symlink(outside, link); err != nil {
-		t.Skip(err)
+	if !testpkg.Symlink(t, outside, link) {
+		t.Skip("no link")
 	}
 	_, err := execute(t, source, project)
 	refused(t, err, "symbolic links")
 	absent(t, filepath.Join(outside, current))
-	if err := os.Symlink(filepath.Join(source, "START.md"), filepath.Join(source, ".hidden")); err != nil {
-		t.Fatal(err)
+	if !testpkg.Symlink(t, filepath.Join(source, "START.md"), filepath.Join(source, ".hidden")) {
+		t.Skip("no link")
 	}
 	refused(t, Run(source, testVersion, []string{"--digest"}, io.Discard), "symbolic links")
 }
@@ -386,8 +388,8 @@ func TestApprovedReadsReceipt(t *testing.T) {
 	}
 	refused(t, approvedErr(dest, work), "factory install --project")
 	t.Run("link", func(t *testing.T) {
-		if err := os.Symlink(filepath.Join(source, "START.md"), filepath.Join(work, receipt)); err != nil {
-			t.Skip(err)
+		if !testpkg.Symlink(t, filepath.Join(source, "START.md"), filepath.Join(work, receipt)) {
+			t.Skip("no link")
 		}
 		refused(t, approvedErr(dest, work), "factory install --project")
 	})

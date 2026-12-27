@@ -202,8 +202,7 @@ func TestPack(t *testing.T) {
 			plant(t, s, "project.txt", number)
 		} else {
 			testpkg.Must(t, os.MkdirAll(filepath.Join(s.Work, "collect"), 0o700))
-			if err := os.Symlink(first, filepath.Join(s.Work, "collect", "project.txt")); err != nil {
-				t.Log("no link on this system:", err)
+			if !testpkg.Symlink(t, first, filepath.Join(s.Work, "collect", "project.txt")) {
 				continue
 			}
 		}
@@ -250,8 +249,7 @@ func TestPackLeavesOut(t *testing.T) {
 		bad(`findings/a\b`, "b", `findings/a\b`)
 	}
 	for link, to := range map[string]string{"findings/20261201T100000Z-1.json": outside, "doubt": filepath.Dir(outside)} {
-		if err := os.Symlink(to, filepath.Join(s.Work, "collect", filepath.FromSlash(link))); err != nil {
-			t.Log("no link on this system:", err)
+		if !testpkg.Symlink(t, to, filepath.Join(s.Work, "collect", filepath.FromSlash(link))) {
 			continue
 		}
 		files = append(files, filepath.Join(s.Work, "collect", filepath.FromSlash(link)))
@@ -285,7 +283,7 @@ func TestPackRequests(t *testing.T) {
 	defer func(old func(local.Store) ([]RequestRow, string, error)) { Requests = old }(Requests)
 	me := person{names: []string{"qzelda"}}
 	var s local.Store
-	for _, folder := range []string{"work", "plan", "2026", "12345"} {
+	for _, folder := range []string{"work", "plan", "2026", "12345", "usd"} {
 		s = fixture(t)
 		s.Package, s.Project = "../..", filepath.Join(s.Project, folder)
 		s.Work = filepath.Join(s.Project, ".light-factory")
@@ -293,7 +291,7 @@ func TestPackRequests(t *testing.T) {
 		Requests = func(local.Store) ([]RequestRow, string, error) {
 			return []RequestRow{
 				{Request: "r-12345abc", Route: "work_checked", Stages: []StageTime{{Stage: "free_plan"}, {Stage: "x/qzelda"}},
-					Price: []Money{{"USD", "0.2026", "0.2026"}, {"EUR", "1e5", "2"}}, Gaps: []string{"the qzelda gap"}},
+					Price: []Money{{"USD", "0.2026", "0.2026"}, {"EUR", "1e5", "2"}, {"qzelda", "1", "2"}}, Gaps: []string{"the qzelda gap"}},
 				{Request: "QA-7 secret"},
 				{Request: "r-0000000b", Route: "qzelda"},
 			}, "unread", nil

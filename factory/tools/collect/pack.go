@@ -90,10 +90,11 @@ var RequestGaps = []string{GapNoRates, GapRatesUncorrected, GapUnmeasured, GapPr
 // dashboard.Requests here, as dashboard imports collect. nil: no counter.
 var Requests func(local.Store) (rows []RequestRow, note string, err error)
 
-// wordRe and decimalRe are the forms a route or stage word and an amount may have at this boundary.
+// wordRe, currencyRe and decimalRe are the forms a route or stage word, a currency and an amount may have at this boundary.
 var (
-	wordRe    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
-	decimalRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
+	wordRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
+	currencyRe = regexp.MustCompile(`^[A-Z]{3}$`)
+	decimalRe  = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 )
 
 type packFinding struct {
@@ -236,8 +237,8 @@ func (g *gathering) requests() {
 	}
 }
 
-// sift keeps only the factory's own forms in a row, then cleans it. The id and the amounts, checked by form, skip the
-// hider: it would mask digits that spell a project's folder.
+// sift keeps only the factory's own forms in a row, then cleans it. The id, the currencies and the amounts, checked by
+// form, skip the hider: it would mask what spells a project's folder (a folder usd would merge its USD with another's EUR).
 func (g *gathering) sift(r *RequestRow) {
 	form := func(v *string) {
 		if !wordRe.MatchString(*v) {
@@ -256,7 +257,7 @@ func (g *gathering) sift(r *RequestRow) {
 	money := []Money{}
 	for _, m := range r.Price {
 		switch {
-		case decimalRe.MatchString(m.From) && decimalRe.MatchString(m.To):
+		case currencyRe.MatchString(m.Currency) && decimalRe.MatchString(m.From) && decimalRe.MatchString(m.To):
 			money = append(money, m)
 		case !slices.Contains(r.Gaps, GapPriceIncomplete):
 			r.Gaps = append(r.Gaps, GapPriceIncomplete)
@@ -267,7 +268,7 @@ func (g *gathering) sift(r *RequestRow) {
 	g.clean(reflect.ValueOf(r).Elem())
 	r.Request = id
 	for i, m := range money {
-		r.Price[i].From, r.Price[i].To = m.From, m.To
+		r.Price[i].Currency, r.Price[i].From, r.Price[i].To = m.Currency, m.From, m.To
 	}
 }
 
