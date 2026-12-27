@@ -64,12 +64,12 @@ def output(root, kind, where):
     command = need(kind, "command", list, where)
     cwd = need(kind, "cwd", str, where)
     limit = need(kind, "timeout_s", int, where, default=300)
-    if not command:
-        raise ratchets.Refuse("%s: command is empty" % where)
+    if not command or limit < 1:
+        raise ratchets.Refuse("%s: command is empty or timeout_s is below 1" % where)
     try:
         done = subprocess.run(command, cwd=os.path.join(root, cwd), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=limit)
-    except ValueError as exc:
+    except (ValueError, OverflowError) as exc:
         raise ratchets.Refuse("%s: command cannot be started (%s)" % (where, exc))
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise NoList("%s: %s" % (" ".join(command), exc))
@@ -90,7 +90,7 @@ def from_command(root, kind, where):
             continue
         name = hit.group(1)
         lines.append(text.rstrip())
-        finds = [] if sub is None else re.finditer(sub.replace("{name}", re.escape(name)), hit.group(2) or "")
+        finds = [] if sub is None else rx(sub.replace("{name}", re.escape(name)), where + ".sub", 1).finditer(hit.group(2) or "")
         found += ["%s %s" % (name, find.group(1)) for find in finds] or [name]
     if not lines:
         raise NoList("%s printed no known line: %s" % (" ".join(kind["command"]), "\n".join(printed)[-300:]))
@@ -171,9 +171,9 @@ def survey(root, data):
 
 def pages(root, data):
     files = need(need(data, "pages", dict, "top"), "files", list, "pages")
-    lists = {need(kind, "list", str, "kinds." + name) for name, kind in need(data, "kinds", dict, "top").items()
+    lists = {os.path.normpath(need(kind, "list", str, "kinds." + name)) for name, kind in need(data, "kinds", dict, "top").items()
              if need(kind, "from", str, "kinds." + name, default=None) == "role"}
-    return [page for page in ratchets.files_of(root, files) if page not in lists]
+    return [page for page in ratchets.files_of(root, files) if os.path.normpath(page) not in lists]
 
 
 def split(text):
@@ -214,8 +214,8 @@ def plain(lines):
         del lines[0]
     while lines and not lines[-1]:
         del lines[-1]
-    if lines and lines[0].startswith("```"):
-        lines[0] = "```"
+    if lines:
+        lines[0] = re.sub(r"^```[^`]*$", "```", lines[0])  # a longer run is another fence: it differs
     return lines
 
 
@@ -234,7 +234,7 @@ def source_of(data, name):
 def wanted(root, data, name):
     _, lines, _ = items_of(root, *source_of(data, name))
     for line in lines:
-        if line.startswith("```") or LOOSE.search(line):
+        if line.lstrip().startswith("```") or LOOSE.search(line):
             raise ratchets.Refuse("source line would break the block: %s" % line)
     return ["```text", *lines, "```"]
 
