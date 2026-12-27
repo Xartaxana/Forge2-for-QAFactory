@@ -280,7 +280,7 @@ DoD: `go test ./tools/free -run 'CheckReturn'`.
 
 ### A5. Numbers
 
-`numbers.go::route`: a `start` row with `flow` gives that word when the table has the flow, else `other`. `testing.go::plan`: for such a request a document `{"tests_product": true}` stands in the file's place, so its `save.json` fills the Testing page; its name comes from the request's text as for a record with no title. `factory.go::row` and `found`: `check_return` is counted as a return beside `gate_return`. `project differs:` n/a -- package-internal. `free agent:` no: a page.
+`numbers.go::route`: a `start` row with `flow` gives that word when the table has the flow, else `other`. `testing.go::plan`: for such a request a document `{"tests_product": true}` stands in the file's place, so its `save.json` fills the Testing page; its name there is the ticket and "not recorded", as for a record with no title or goal (the request's text is shown nowhere: the testing page's own spec). `check_return` is a return, not a hand-in. `factory.go::row` and `found`: `check_return` is counted as a return beside `gate_return`. `project differs:` n/a -- package-internal. `free agent:` no: a page.
 test: a story's request has route, returns and a line on the Testing page.
 DoD: `go test ./tools/dashboard`.
 
