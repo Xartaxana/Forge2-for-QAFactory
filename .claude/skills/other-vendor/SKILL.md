@@ -58,9 +58,9 @@ runs.
 
 ## How one use goes
 
-1. The given. Export the reviewed commit into a scratch folder (`git archive <sha>`), add `task.md` and `input/`, and
-   commit the folder locally. `task.md` at place 1 is the text our plan critic got; at places 2 and 3 it is a critic
-   dispatch over that diff and its spec, its lines printed by `dispatch.py` as for our critic (the id it issues is
+1. The given, built by the command of step 2: the reviewed commit exported into a scratch folder
+   (`git archive <sha>`), `task.md` and `input/` added, the folder committed locally. `task.md` at place 1 is the
+   text our plan critic got; at places 2 and 3 it is a critic dispatch over that diff and its spec, its lines printed by `dispatch.py` as for our critic (the id it issues is
    journaled like our critic's: `dispatch` before the session, `return` after it, `accept` once the marks stand, each
    note naming `other-vendor`). No class of defect is named in it. The session has Read, Glob and Grep only, so four
    things change: the worktree path becomes "this folder"; "write and commit the review file" becomes "your final
@@ -68,12 +68,12 @@ runs.
    run by the Lead and their output attached.
 2. The session. One session through the exam's adapter `measure/tools/codex_arm.py`, on the model
    `.codex/agents/critic.toml` binds, in the exam home: the sandbox flag is the adapter's own `read-only`, nothing
-   wider, no approval flag, AGENTS.md kept out, the home checked before and after. Until the command below is built
-   the launcher is the measurement's
-   `measure/runs/20261226-cross-vendor-critic/run_codex_critic.py <tree> <model> <out folder>`, a run record whose
-   program and home paths are its own (README, How the Codex critic was run). Before the launch
-   `git status --porcelain --ignored` prints nothing in the folder, and the out folder lies outside it: the adapter
-   refuses an unclean tree only after the session is spent.
+   wider, no approval flag, AGENTS.md kept out, the home checked before and after. The command is
+   `forge/tools/other_vendor.py` (its docstring holds the flags and exits): it builds the folder of step 1 from the
+   commit, the spec path, the task text and the inputs, refuses an unclean folder before the session, writes the
+   verdict file of step 3, and after a failed session names the vendor's session file. The program and the home are
+   its arguments: the pinned program of the adapter's spec (`forge/specs/20261224-codex-exam-adapter-spec.md`, G2)
+   and the signed-in exam home the README names (How the Codex critic was run).
 3. The verdict. One file a step, the parts one after another,
    `forge/specs/reviews/<date>-<slug>-other-vendor-review.md`; its first line names the model, the reviewed commit,
    the sessions spent and the parts not read (`none` when all were).
@@ -87,6 +87,9 @@ runs.
   failed session or a spent window the reason says what was tried. After a limit look into the exam home: a
   `paused.json` whose reset is `unknown` refuses every later session, the exam's too, until the Lead removes it once
   the window has reset.
+- After exit 4, exit 5 or a traceback of the command the answer is looked for before a new session is spent: in the
+  file the tool names, else in the newest `sessions/*/*/*/rollout-*.jsonl` of the exam home. The Lead adds it to the
+  verdict by hand and counts the session; after exit 4 the part's heading line says `unproved: exit <n>`.
 - A Lead whose machine has no such harness (Codex is signed in on the owner's computer only, so every cloud Lead)
   leaves a work-list record `--for lead` naming the commit and the spec, not a skip line; a local Lead runs it.
   Neither an idea's fix round nor a piece's close waits for it; a release does, since its moment is before
@@ -94,7 +97,7 @@ runs.
 
 ## State
 
-(tool: none yet: one command that builds the tree and the task text from a commit, a spec path and a task text, with
-the adapter's version pin kept, is owed under L-681YTF; discipline; detector: calibration row K22)
+(tool: `forge/tools/other_vendor.py` launches the session and writes the verdict; whether a planned review is run and
+marked: discipline; detector: calibration row K22)
 (case: t-11115JHC, accepted 26.12.2026 after two reviews of ours with the resume defect in it; the other vendor's
 critic named it, a run reproduced it: `defect_found` of 26.12.2026, L-687VTL)

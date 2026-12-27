@@ -1,6 +1,6 @@
 # Last round of the other-vendor command, checked by the Lead (t-11134VTL attempt 3, L-681YTF)
 
-fixes checked by Lead: `forge/specs/reviews/20261227-other-vendor-command-fix-review.md` (critic t-11143VTL,
+fixes checked by Lead: `forge/archive/reviews/20261227-other-vendor-command-fix-review.md` (critic t-11143VTL,
 `fit_with_fixes`, 0 blocking), border 0. Base: the reviewed head 542831b9 (the `reviewed:` token of that dispatch);
 fix commit f59d0afa on `w/t-11134VTL`; 542831b9 is an ancestor of it. The acceptor is above the builder's tier.
 
