@@ -259,7 +259,7 @@ Run the first test, write the rest, run them all; the output of each launch is a
 
 %(pages)s
 
-Write one bug file for each cause that is the product's, from the reds and from your looks, and its `bugs` row; then name it in `reds`. With no such cause, one `bugs` row with `none`. Close the account of every target. Run once more what you changed after its last run. Then run `factory record load --task %(task_id)s --open`, put right what it names, and end: what passed, failed and stayed open, the bugs, what you left unlooked.
+Write one bug file for each cause that is the product's, from the reds and from your looks, in the place `delivery` names for bugs, and its `bugs` row; when that place is outside this project or a tracker, `file` names a copy you keep in `%(task)s/results/bugs/`; then name it in `reds`. With no such cause, one `bugs` row with `none`. Close the account of every target. Run once more what you changed after its last run. Then run `factory record load --task %(task_id)s --open`, put right what it names, and end: what passed, failed and stayed open, the bugs, what you left unlooked.
 ```
 
 `second_walk` (second tester's second part):
