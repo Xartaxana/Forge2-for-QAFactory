@@ -2,7 +2,7 @@
 
 Card L-698CWD, dispatch t-11170JHC. Intent: `forge/specs/20261227-story-on-request-road-plan.md` (v4). Seams: `forge/specs/20261227-story-road-seams.md` (S0 to S10), binding. Read from `main` at 097afe91, designed against its state after part D (`forge/specs/20261227-free-request-defects-brief.md`); where D changes a function named here, its form stays and this part changes only what is said. Paths without a folder are under `factory/tools/free/`.
 
-designer: this file. manifest-skip: none.
+designer: this file. manifest-skip: none. Joined with part B by the Lead (seams file, S11): where the two drafts met, both now say the same.
 
 ## 1. The shape
 
@@ -33,9 +33,9 @@ Walk of a story: `free start --flow story` (`start` row with `"flow":"story"`) -
 "flows": ["story"],
 {"id":"story_sources","label":"sources and understanding","runs_on":["story"],"exit":"T6",
  "core":[{"moment":"sources_start","pages":[...]}],
- "stop":["sources","understanding","requirements"]},
+ "stop":["sources","understanding","requirements","assumptions"]},
 {"id":"story_plan","label":"the check plan","runs_on":["story"],"exit":"T6",
- "core":[{"moment":"plan_start","pages":[...]}], "stop":["checks","targets","delivery"]},
+ "core":[{"moment":"plan_start","pages":[...]}], "stop":["checks","assumptions","added_pages","delivery","findings"]},
 {"id":"story_test","label":"testing","runs_on":["story"],"exit":"T6",
  "core":[{"moment":"test_start","pages":[...]},{"moment":"first_run","pages":["red-analysis"]},{"moment":"first_bug","pages":["bug"]}]},
 {"id":"story_check","label":"checking","runs_on":["story"],"exit":"T6","back":"story_test",
@@ -43,7 +43,7 @@ Walk of a story: `free start --flow story` (`start` row with `"flow":"story"`) -
 {"id":"story_report","label":"the report","runs_on":["story"],"exit":"T4","core":[{"moment":"report_start","pages":[...]}]}
 ```
 
-The page lists and the cut into moments are part C's; `T6` with predicate `story_form` is part B's row of `gate-rules.yaml`. The five rows and `flows` land in the shipped table only in node A6, together with the performer rows and the rule: `walk_check_test.go` refuses a stage with no performer row or no rule.
+The page lists and the cut into moments are part C's; `asks` (left out of the sample) and the rule `T6` are part B, section 7. The five rows and `flows` land in the shipped table only in node A6, together with the performer rows and the rule: `walk_check_test.go` refuses a stage with no performer row or no rule.
 
 | key | where | absent | reader | refused (the message names file, row, reason, as today) |
 |---|---|---|---|---|
@@ -51,9 +51,10 @@ The page lists and the cut into moments are part C's; `T6` with predicate `story
 | `core` | a row with `Flow` | see right | `runner.parts`, `flowPlan` | on a row with no flow; empty; a portion with no `pages`; a moment that is no identifier or repeats in the whole table; a flow row with neither `core` nor `checkers`, or both |
 | `checkers` | a row with `Flow` | one performer | `parts`, `flowPlan`; the reader sets `GroupsMax = len(checkers)`, so `stageGroups`, `afterGate` and `roleOf`'s role stay as they are | fewer than one; an entry with no `id`, `label` or `core`; `groups_max` beside it |
 | `stop` | a row with `Flow` | no stop | `openStop` | empty; a word that is no identifier; beside `checkers` (a stop is the step's, not a checker's) |
+| `asks` | a row with `Flow`, or an entry of `checkers` | nothing of the record is asked | `storyAsks` (part B) | empty; a word that is no identifier; on a row with no flow |
 | `back` | a row with `checkers` | no return after the check | `checkReturn` | an id that is no earlier row of the same flow |
 
-Go: `type Portion struct{Moment string; Pages []string}`, `type Checker struct{ID, Label string; Core []Portion}`; `FreeStage` gains `Flow string; Core []Portion; Checkers []Checker; Stop []string; Back string`. A row's words are either all from the first row's list or exactly one word of `flows`; a mix is refused, so a misspelt route word is refused as today. `test_page`, `view_page`, `onboarding`, `questions_max` and `page` are refused on a flow row. In a file with no `flows` every accepted and refused input of today stays so.
+Go: `type Portion struct{Moment string; Pages []string}`, `type Checker struct{ID, Label string; Core []Portion; Asks []string}`; `FreeStage` gains `Flow string; Core []Portion; Checkers []Checker; Stop, Asks []string; Back string`. A row's words are either all from the first row's list or exactly one word of `flows`; a mix is refused, so a misspelt route word is refused as today. `test_page`, `view_page`, `onboarding`, `questions_max` and `page` are refused on a flow row. In a file with no `flows` every accepted and refused input of today stays so.
 
 New functions, and what gets worse without each: `flowRowProblem(row, seen, flows)`: a wrong row would surface in a paid run as an empty brief. `Walk(table []FreeStage, flow string) []FreeStage` (rows whose `Flow` equals the word, in order): without it every positional read needs its own condition. `Flows(table) []string`: the refusal of an unknown word could not name the known ones.
 
@@ -111,21 +112,21 @@ Found by a Grep over `factory/**/*.go` for `table[0]`, `raw[0]`, `len(table)-1`,
 
 **The row in `stages.jsonl`**: `stage_start` with `page` (the portion's number, as a checker's page), and for a flow `moment` and `of`. `status` in the middle: `stepLine` adds ` (part <page> of <of>)` to the step's name when `of` is above 1; the free request's rows have no `of`, its print does not change.
 
-**`flowSlots(st, k)`** fills: `request`, `task`, `task_id`, `language`, `knowledge` (`fill.knowledge` as for an executor: the project's rows and the pointer to the whole copy), `minutes`, `core`, `said` (every question asked so far with its reply or why it has none: the piece of `final` split out as `fill.questions()`, which counts `held` as today), `targets` (one line a target: name, weight), `id` and `checker` (the number and label of a checker, "" else), and the shared `runs` and `need`. A slot a row does not name is dropped, a slot named and unknown is an error, by the check of `slots`. What a performer reads of the record he reads with `factory record load`; the brief carries no rows.
+**`flowSlots(st, k)`** fills: `request`, `task`, `task_id`, `language`, `knowledge` (`fill.knowledge` as for an executor: the project's rows and the pointer to the whole copy), `minutes`, `core`, `form` (part B's `Schema.Form(step)`), `said` (every question asked so far with its reply or why it has none: the piece of `final` split out as `fill.questions()`, which counts `held` as today), `targets` (one line a target: name, weight), `id` and `checker` (the number and label of a checker, "" else), and the shared `runs` and `need`. A slot a row does not name is dropped, a slot named and unknown is an error, by the check of `slots`. What a performer reads of the record he reads with `factory record load`; the brief carries no rows.
 
-**The gate.** In `exitProblems`: predicate `story_form` calls part B's function for `st.ID` and k; a flow row with predicate `save_form` runs T4 as today and appends B's lines for that step. `ownFile` has no entry for `story_form`: `handCut` and `takenProblems` return nil when the entry is empty. A story step cut before it wrote anything therefore spends its one return on the gate's lines; `status` names the brief to hand again before that. After a return, leftovers become `debt` rows as for any stage.
+**The gate.** In `exitProblems`: for any row, or checker's entry, with `asks` the lines of part B's `r.storyAsks(asks, st, k)` are added after the row's own form (`T4` at the last step, none at the others). `predicate` takes a rule whose predicate is not in `Gates` when the row has `asks`. `ownFile` has no entry for such a predicate: `handCut` and `takenProblems` return nil when the entry is empty. A story step cut before it wrote anything therefore spends its one return on the gate's lines; `status` names the brief to hand again before that. After a return, leftovers become `debt` rows as for any stage.
 
-Worse without: `planOf` (each reader learns two worlds alone), `parts` (a second feed), `flowSlots` (role code by place would take the first step for a planner), `StepOf` (part B cannot tell whose row is written).
+Worse without: `planOf` (each reader learns two worlds alone), `parts` (a second feed), `flowSlots` (role code by place would take the first step for a planner), `form` (each brief repeats the record's fields and drifts).
 
 Harness that cannot reach a living subagent: `part_next_same` leads to a fresh one as today; it gets the brief, the page files by name, the replies and the new portion whole, and goes on from the record.
 
 ## 5. The stops (new file `stop.go`, edits in `ask.go`)
 
-A stop is `questions/<n>.json` with `"stop": true`, `"options": ["go_on"]` and `"seq"` (the record's `Seq` when it was asked). `Q` gains `Stop bool`, `Seq int`, and `passed()`: the last reply is `option: go_on`.
+A stop is `questions/<n>.json` with `"stop": true`, `"options": ["go_on"]` and `"shown"` (the ids of the rows its text showed). `Q` gains `Stop bool`, `Shown []string`, and `passed()`: the last reply is `option: go_on`.
 
 **`openStop(st, form []string) error`**, called by `gate` after the one return and before `openList`. Nothing when the row has no `stop`, or when the stage's last stop is passed, carried, open, or holds words not handed on yet. Else it writes the question. Text: the row `part_stop` of the step, slots `shown`, `problems`, `record`, `task`, `task_id`:
 
-- `shown`: for each section of the row's `stop`, its live rows, one a line, through B's `Line(row)`; at a repeat only the rows whose `Seq` is above the last stop's, under the row's line for "changed since", then the line that the rest stands as shown. Rows that ended meanwhile are named by id with their `why`.
+- `shown`: for each section of the row's `stop`, its live rows, one a line, through B's `Line(row)`; at a repeat only the rows whose id no earlier stop of this step showed (a corrected row has a new id), under the row's line for "changed since", then the line that the rest stands as shown. A shown row that was ended and not replaced is named by id with its `why`.
 - `problems`: form lines still open after the return, or "".
 - the record's path, so that the person can open the whole.
 
@@ -144,13 +145,13 @@ Modes. Live: `waiting`, as any question; `without` carries the stop, `stop` ends
 
 Before a write outward: no code. The last step's text (part C) names what could be sent and puts it into `questions_open`, the list `openList` already asks.
 
-**`StepOf(s, id) (step string, checker int, err error)`**: the step in flight through `askingStage`, for part B's record verbs.
+`StepOf`, the step in flight for the record's verbs, stands in part B's `story_gate.go` over `askingStage`.
 
 ## 6. The return after the check (new file `back.go`)
 
 `checkReturn(i int, rs []Row) error`, called by `stages` before it hands row i, when row i-1 has `back`:
 
-1. No `check_return` row yet: the live `findings` whose `returns` is anything but `no` are read from the record. None: go on. Else append `{"kind":"check_return","stage":<back>,"from":<row i-1>,"findings":[ids],"problems":[lines]}`, then `collect.Return(s, <row i-1>, 0, lines)`; a refusal of collect is a `save_note` row, as in `giveBack`.
+1. No `check_return` row yet: `SendBacks()` of the record (part B: the live findings of this step with `send_back`). None: go on. Else append `{"kind":"check_return","stage":<back>,"from":<row i-1>,"findings":[ids],"problems":[the `send_back` texts]}`, then `collect.Return(s, <row i-1>, 0, lines)`; a refusal of collect is a `save_note` row, as in `giveBack`.
 2. A `check_return` row with no later `stage_start` of its stage (cut between the two, or stopped at a ceiling): hand again, write nothing.
 3. A `check_return` row with a later `stage_start`: used; go on.
 
@@ -201,9 +202,9 @@ free agent: no. A free agent asks nothing and keeps no links; this part costs th
 | `flows` words at `--flow` | refused with the known words; without the flag the ordinary request takes any task |
 | a `start` row whose flow this package's table no longer has | refused: "this request was started as <word>, which this version of the package does not have; go on with the version that started it, or end it: ... --choice stop"; the record stays |
 | `added_pages.moment` not in the row | first portion (S6) |
-| `added_pages` of a checker the row does not have | the first checker's first portion; never dropped |
+| `added_pages` of a checker the row does not have | the gate of the plan names it (part B); left standing, the first checker's first portion |
 | `added_pages` page with no file | the refusal of `fill.page`, naming the page |
-| `returns` of a finding, any word but `no` | goes back |
+| a finding with `send_back`, whatever its words | goes back; with none it stays for the report |
 | a target's `weight`, a word of its own | shown as written |
 | an answer at a stop that is no `go_on` | words: go to the step |
 | a reply that ends in the middle | kept as said; the next portion goes on |
@@ -217,18 +218,19 @@ Owned files are disjoint within each wave. Every node runs in the cloud: Go test
 
 | node | owns | waits for | code / tests, nonblank lines (estimate) |
 |---|---|---|---|
-| A1 rows | `rows/free_stages.go`, its test, `rows/walk_check_test.go` | nothing | 90 / 60 |
+| A1 rows | `rows/free_stages.go`, its test | nothing | 90 / 60 |
 | A3 stop | `free/stop.go`, `free/stop_test.go`, `free/ask.go` | A1, D, B's record package | 95 / 80 |
-| A2 walk | `free/flow.go`, `flow_test.go`, `free/{free,onboard,next,run,brief,feed,state,changes}.go`, one line of `ask.go` (A3 is merged by then); creates `free/back.go` with `checkReturn` returning nil and `afterCheck` returning "not mine" | A1, A3, B's `StoryProblems` | 215 / 170 |
+| A2 walk | `free/flow.go`, `flow_test.go`, `free/{free,onboard,next,run,brief,feed,state,changes}.go`, one line of `ask.go` (A3 is merged by then); creates `free/back.go` with `checkReturn` returning nil and `afterCheck` returning "not mine" | A1, A3, B's N3 | 215 / 170 |
 | A4 return | `free/back.go`, `free/back_test.go` | A2 | 50 / 45 |
 | A5 numbers | `dashboard/{numbers,testing,factory}.go` and their tests | nothing (reads the `start` row's `flow`) | 25 / 20 |
-| A6 landing | `factory/data/free-stages.yaml`, `factory/START.md`, `rows/walk_test.go` | A4, B's gate, C's data | 0 code, 14 data and text / 10 |
+| A6 landing | `factory/data/{free-stages,gate-rules}.yaml`, `factory/START.md`, `pages_check/due.go` and the count in its test, `rows/{walk_test,walk_check_test}.go` | A4, N4, C's data | 5 code, 20 data and text / 15 |
+| A7 standing word | `knowledge/knowledge.go`, its test, `factory/data/knowledge-keys.yaml`, `free/stop.go`, `free/stop_test.go` | A6 | 25 / 15 |
 
-Order: A1 and A5 at once, beside B's record package; A3; A2; then A4 beside B's gate and commands; A6 with C. Together 475 code, 385 tests. `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
+Order: A1, A5 and B's N1 at once; N2; A3 and N3; A2; A4 and N4; A6 with C; A7. Together 505 code, 405 tests. `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
 
 ### A1. Rows
 
-Build section 2: types, keys, refusals, `Walk`, `Flows`. `project differs:` n/a -- package-internal. `free agent:` no: data read at start.
+Build section 2: types, keys (`asks` too), refusals, `Walk`, `Flows`. `project differs:` n/a -- package-internal. `free agent:` no: data read at start.
 test: a file with no `flows` gives the same stages as before, field by field (guard of the free walk).
 test: each refusal of the key table, one table row each, the message naming the row.
 test: `Walk` by "", by a flow, by an unknown word (empty).
@@ -237,10 +239,10 @@ DoD: `go test ./tools/rows -run 'FreeStages|Walk'` from the module root.
 
 ### A3. Stop
 
-Build section 5: `Q.Stop`, `Q.Seq`, `passed`, `openStop`, `StepOf`, the edits of `optionOffered`, `saidQuestion`, `partition`, `saidNext`, the refusal of a replaced stop. `openStop` is a method of `runner` called only in tests until A2. `project differs:` a person without stops: `without`, F1. `free agent:` no: two questions; words are taken in once and only the change is shown again.
+Build section 5: `Q.Stop`, `Q.Shown`, `passed`, `openStop`, the edits of `optionOffered`, `saidQuestion`, `partition`, `saidNext`, the refusal of a replaced stop. `openStop` is a method of `runner` called only in tests until A2. `project differs:` a person without stops: `without`, F1. `free agent:` no: two questions; words are taken in once and only the change is shown again.
 test: words never pass, `go_on` does, `go_on` then words goes back (partition over the three replies).
 test: `go_on` at a stop writes no row to `opened.jsonl`; `allow` at a permission still does.
-test: a second call of `openStop` with the question open, passed or carried writes nothing; after words were handed on it writes one with only the rows of a higher `Seq`.
+test: a second call of `openStop` with the question open, passed or carried writes nothing; after words were handed on it writes one with only the rows not shown yet.
 test: unattended: printed, no `waiting` row, the next `asked` carries it; an answer given between is taken.
 test: a blocking question beside the stop: one `waiting` row with both numbers.
 test: words to a replaced stop name the new number.
@@ -262,7 +264,7 @@ DoD: `go test ./tools/free`, the two searches of section 1.
 ### A4. Return
 
 Build section 6 in `back.go`. `project differs:` n/a -- package-internal. `free agent:` no: one more look at named findings, once.
-test: a finding with `returns` yes, one with `no`, one with an unknown word: the step is handed once with the first and the third; after its gate the last step follows, though the findings still stand.
+test: two findings with `send_back`, one without: the step is handed once with the first two; after its gate the last step follows, though the findings still stand.
 test: cut between the `check_return` row and the hand-out: handed, no second row, one collect file.
 test: no finding goes back: no row, the last step follows.
 DoD: `go test ./tools/free -run 'CheckReturn'`.
@@ -275,7 +277,7 @@ DoD: `go test ./tools/dashboard`.
 
 ### A6. Landing
 
-The rows of section 2 with C's pages. `START.md`, section "Work on one request", in the lines that stand there (no new list):
+The rows of section 2 with C's pages and B's `asks`; the rule `T6` and `StoryForm` in `due.go` (a rule no stage names, and a form no rule names, are both red, so the three land together); the walk test's check that every portion past the first has its `moment` row. `START.md`, section "Work on one request", in the lines that stand there (no new list):
 
 - after "run `factory free start --request-file <file>` once": "; when the person asks to test a story, a task or a feature as a whole (its requirements, cases, autotests and a report), add `--flow story`; when you cannot tell, ask which of the two they mean, saying that the story takes longer and costs more";
 - the onboarding clause ends "then start their request again with the same flags";
@@ -285,18 +287,15 @@ The rows of section 2 with C's pages. `START.md`, section "Work on one request",
 test: the shipped table walks: every flow row has its performer row, its rule, its `moment` rows, and pages of the index (`walk_test.go`, the existing walk over the shipped package).
 DoD: `go test ./tools/rows ./cmd/factory ./tools/pages_check`.
 
+### A7. The standing word
+
+Fork F1, ruled (a): the key `stops.<step id>` with the value `lifted`, its source the person's own answer only, as for `areas`; one read in `openStop` that carries the stop with the why "lifted by the person's standing word" and prints it. `project differs:` this node is that answer. `free agent:` no.
+test: lifted: no question, a `carried` row that says why; the same key from another source than the person is refused; another step's stop still opens.
+DoD: `go test ./tools/knowledge ./tools/free -run 'Stop|Keys'`.
+
 ## 11. What this part needs from the others
 
-**For part B.**
-1. `record.Init(s, id, ticket, flow)`; the entry argument has no reader here.
-2. `Story.Seq`, `Item.Seq` and `Item.Supersedes` stay, as on the branch: the "what changed" of a stop reads them.
-3. `Story.Line(row Item) string`: one line a person reads, the row's id and the fields the schema marks as shown; a control character or line break folded.
-4. `func StoryProblems(s local.Store, id, step string, checker int, index []string) ([]string, error)` in B's new file of package `free`; an unread record is an error, never an empty list. `index` is for `added_pages`.
-5. Predicate `story_form`, rule `T6`, in `gate-rules.yaml` and `pages_check`'s constant.
-6. The gate of `story_sources` and `story_plan` takes "waits for question n" as a reason: at a stop the form is judged before the person's answer.
-7. `findings.returns`: `yes` or `no`, required. `added_pages.checker`: the checker's `id` of the row, when the step has checkers. `delivery.path`: relative to the project, a file, folder or glob.
-8. The gate of `story_report`: the verdict is required (T4 asks it by `plan.json`, which a story does not have).
-9. The writer by step comes from `StepOf`; checkers may add `findings` and their account of looks only (S7).
+**From part B** (its sections 6, 7 and 12): `Init(s, id)`, `Load`, `Live`, `Line(row)`, `SendBacks()`, `Account`, `Schema.Form(step)`, `r.storyAsks`, `StepOf`. An unread record is an error, never an empty list. At a stop the form is judged before the person's answer, so a section that waits for it holds a row with `none` and the question's number.
 
 **For part C.** Performer rows for the five steps, with the slots of `flowSlots`; a row `moment` for each portion past the first, its `stage` the moment's id, slots `n`, `of`, `pages`, `task`, `id`, `task_id`; `part_stop` for `story_sources` and `story_plan`, slots of section 5, naming both answers and that a word of consent with nothing added is `go_on`; the line for "changed since" and "the rest as shown" (a kind-wide `part_stop` row with two `lines`, because a staged row holds none); `part_check_return`; `part_said_header` for `story_report`; `part_ask_led` read once against a message that holds a stop. The measuring operator answers a stop between two calls of `next`.
 
@@ -307,11 +306,12 @@ DoD: `go test ./tools/rows ./cmd/factory ./tools/pages_check`.
 
 ## 13. Forks for the Lead
 
-**F1. The person's standing word that lifts a stop for good (S8, W-374).** `main` has a store of the person's answers, `.light-factory/knowledge.yaml`, but no key for a stop: a Grep over `factory/tools/knowledge/knowledge.go` for `standing`, `lift`, `stops_` (no case) finds no line, while the same Grep with `secret_patterns` added finds three. What is needed: a key `stops.<step id>` with the value `lifted`, its source the person's answer only, as `areas`; one read in `openStop` that carries the stop with the why "lifted by the person's standing word" and says so in the print. (a) build it as a small node over `knowledge.go` and `stop.go`, about 25 code lines (estimate); (b) leave it: each story asks twice, and `without` lifts both for one request; (c) the leading agent answers from a text row of knowledge: an agent would answer for the person. Recommended: (a), after A4; the last question before a write outward has no such key.
+Ruled by the Lead (seams file, S11).
 
-**F2. The record's `questions` section (S4).** Every question and reply stands in `questions/<n>.*`, read by one reader, and the briefs carry them all. A second copy needs a mirror on `ask` and `said` (about 25 lines) and can disagree. (a) drop the section; a row names a question as `question <n>`; (b) keep it with the mirror, called in `writeQuestion` and `writeReply`. Recommended and drafted: (a).
+- **F1. The person's standing word that lifts a stop for good (S8, W-374).** `main` has a store of the person's answers, `.light-factory/knowledge.yaml`, but no key for a stop: a Grep over `factory/tools/knowledge/knowledge.go` for `standing`, `lift`, `stops_` (no case) finds no line, while the same Grep with `secret_patterns` added finds three. Ruled: built, node A7. The last question before a write outward has no such key.
+- **F2. The record's `questions` section (S4).** Every question and reply stands in `questions/<n>.*`, read by one reader, and the briefs carry them all in the slot `said`. Ruled: no such section. A person's answer a row rests on is a `sources` row whose `where` names the question.
+- **F3. Files S1 gives to nobody**: `free/onboard.go` (one line) and `dashboard/{numbers,testing,factory}.go`. Ruled: this part's.
 
-**F3. Files S1 gives to nobody.** `free/onboard.go` (one line) and `dashboard/{numbers,testing,factory}.go`. (a) this part owns them, as drafted; (b) the dashboard waits for a card of its own, and until then a story reads as "unknown" there. Recommended: (a).
 ## 14. Small choices closed by the designer
 
 - `flows` is one top-level list: `runs_on` names the flow already.
