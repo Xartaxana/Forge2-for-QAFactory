@@ -26,7 +26,7 @@ Data and texts, and three lines in `fill.shared` for the slot `aim`; no key of A
 The aim of the whole work is the quality of the product that gets delivered: QA answers for it. The request and the person's answers say what is asked this time; they and every limit or ban come before every aim in this brief. Where what they ask can be had only at a price to that quality which they do not name (a check lost, a failure hidden), do what can be done without paying it and ask the person about the rest. Where the text below leaves a choice within your step, choose what serves the aim. No aim widens what was asked or what you may do, or gives you another step's work.
 ```
 
-`{STORY}`, the aim of a story, after `{AIM}` in the story's six rows alone: what a free request is for only its own words say (W-882JHC, which stands above D-161CWD here):
+`{STORY}`, the aim of a story, after `{AIM}` in the story's six rows alone: what a free request is for only its own words say (W-882JHC, which stands above D-161CWD here). The owner read the aims of both roads in Russian and took them (W-883JHC):
 
 ```
 The aim of a story: from its report the person can decide whether what was tested may be delivered, and knows how good it is and where it is weak. For that, every requirement in the scope they gave is collected, and checked or named as unchecked with why; every pass and every failure has its proof; real bugs are found and none is invented.
