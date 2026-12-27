@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 import pytest
+from conftest import symlink_to
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
@@ -495,7 +496,7 @@ def env_prepare(tmp_path, files, arm_="free", field=EXAMPLE):
     if not src.exists():
         make_source(str(src))
         for name, data in files.items():
-            os.symlink(data, src / name) if isinstance(data, str) else (src / name).write_bytes(data)
+            symlink_to(src / name, data) if isinstance(data, str) else (src / name).write_bytes(data)
         run(src, "add", "-A")
         run(src, "commit", "--allow-empty", "-qm", "env")
     (tmp_path / "t.md").write_text("go")

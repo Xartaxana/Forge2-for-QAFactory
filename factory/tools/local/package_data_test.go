@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"factory/tools/testpkg"
 )
 
 // Expected from g2-F7: absent is (false, nil); a link, a directory, a
@@ -26,8 +28,8 @@ func TestPackageData(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "dir.json"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink("ok.json", filepath.Join(dir, "link.json")); err != nil {
-		t.Skip(err)
+	if !testpkg.Symlink(t, "ok.json", filepath.Join(dir, "link.json")) {
+		t.Skip("no link")
 	}
 	r, err := os.OpenRoot(dir)
 	if err != nil {

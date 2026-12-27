@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 func percent(text string) string {
@@ -115,8 +116,8 @@ func TestLoadNotRegular(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := filepath.Join(pkg, "data", "secret-patterns.yaml")
-	if err := os.Symlink("elsewhere", file); err != nil {
-		t.Fatal(err)
+	if !testpkg.Symlink(t, "elsewhere", file) {
+		t.Skip("no link")
 	}
 	if _, err := Load(pkg); err == nil || !strings.Contains(err.Error(), "ordinary file") || !strings.Contains(err.Error(), "restore the installed package") {
 		t.Fatalf("link: %v", err)

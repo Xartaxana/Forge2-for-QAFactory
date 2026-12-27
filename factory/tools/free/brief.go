@@ -298,7 +298,7 @@ func cmpErr(err error, or string) any {
 	return or
 }
 
-func freeTable(s local.Store) ([]rows.FreeStage, error) { return packageTable(s, rows.FreeStages) }
+func freeTable(s local.Store) ([]rows.FreeStage, error) { return rows.FreeStagesIn(s.Package) }
 
 // packageTable opens the package for one reader of its data.
 func packageTable[T any](s local.Store, read func(*os.Root) ([]T, error)) (table []T, err error) {

@@ -4,6 +4,8 @@
 collect_rank.py <folder> [--top N]    N rows of a list, 0 all; exit 0 the folder was read, 2 it was not
 The packs are other projects' data: the folder stays outside this public repository and no file is written."""
 import argparse
+import collections
+import decimal
 import hashlib
 import json
 import os
@@ -13,9 +15,9 @@ import sys
 
 LIMIT = 64 * 1024 * 1024
 SAME = "same-projects.json"
-KNOWN = ("schema", "about", "factory_version", "project", "made_at", "from", "to", "questions", "left_out")
+KNOWN = ("schema", "about", "factory_version", "project", "made_at", "from", "to", "questions", "left_out", "requests")
 KINDS = ("findings", "words", "paths", "doubt", "return")
-BLOCKS = ("MISSING", "RETURNS", "FINDINGS", "PATHS", "OTHER ACTIONS", "DOUBTS", "WORDS")
+BLOCKS = ("MISSING", "RETURNS", "FINDINGS", "PATHS", "OTHER ACTIONS", "DOUBTS", "WORDS", "REQUESTS")
 JUDGED = ("broken", "poor_result", "no_page", "missing")  # findings of any other kind are never cut (W-778IMT)
 
 
@@ -82,6 +84,45 @@ def has_form(kind, row):
     return row.get("request_masked" if kind == "doubt" else "text") is not None
 
 
+def count(value):
+    return type(value) is int and 0 <= value < 2 ** 63  # type(): true is an int to isinstance; 2 ** 63: the writer's int64, so every sum prints
+
+
+def amount(value):
+    return type(value) is str and re.fullmatch(r"[0-9]+(\.[0-9]+)?", value) is not None  # Decimal alone takes NaN and 1e5
+
+
+def listed(value, form):
+    return isinstance(value, list) and all(map(form, value))
+
+
+def stage_form(row):
+    return isinstance(row, dict) and type(row.get("stage")) is str and all(count(row.get(k)) for k in ("handed", "seconds", "open"))
+
+
+def price_form(row):
+    return isinstance(row, dict) and type(row.get("currency")) is str and amount(row.get("from")) and amount(row.get("to"))
+
+
+def request_form(row):
+    return (isinstance(row, dict) and type(row.get("request")) is str and type(row.get("route")) is str
+            and count(row.get("returns")) and listed(row.get("stages"), stage_form) and listed(row.get("price"), price_form)
+            and listed(row.get("gaps"), lambda word: type(word) is str))
+
+
+def request_rows(counted, name, notes):
+    """The rows of a right form; None is "not counted", never "no requests"."""
+    if counted is None:
+        return None
+    if not isinstance(counted, list):
+        notes.append("requests of %s: not a list, not read" % name)
+        return None
+    good = [r for r in counted if request_form(r)]
+    if len(good) < len(counted):
+        notes.append("rows not read: %d in %s (requests)" % (len(counted) - len(good), name))
+    return good
+
+
 def read_pack(path):
     """One pack: its project, its rows of a right form with their content, and what was left aside."""
     raw, data = load(path)
@@ -111,6 +152,7 @@ def read_pack(path):
         if bad:
             pack["notes"].append("rows not read: %d in %s (%s)" % (bad, name, kind))
         pack["rows"] += [(kind, r, json.dumps(r, sort_keys=True)) for r in good]
+    pack["requests"] = request_rows(data.get("requests"), name, pack["notes"])
     return pack
 
 
@@ -239,6 +281,53 @@ def render(block, rows, total, size, top):
     return out if rows else [block, "  none"]
 
 
+def route_lines(route, counted, total):
+    """The line of one route and the lines of its stages; `counted` is its (project, row) pairs."""
+    stages, money, gaps = {}, {}, collections.Counter()
+    for _, row in counted:
+        gaps.update(set(row["gaps"]))
+        for stage in row["stages"]:
+            stages.setdefault(stage["stage"], collections.Counter()).update({k: stage[k] for k in ("handed", "seconds", "open")})
+        for price in row["price"]:
+            low, high = money.get(price["currency"], (0, 0))
+            money[price["currency"]] = (low + decimal.Decimal(price["from"]), high + decimal.Decimal(price["to"]))
+    known = " (known part)" if gaps else ""
+    prices = ["%s %s%s%s" % (shown(c), format(low, "f"), " to " + format(high, "f") if high != low else "", known)
+              for c, (low, high) in sorted(money.items())]
+    line = "  %s: %d of %d projects, %d requests, %d not whole; returns %d" % (
+        shown(route) or '""', len({project for project, _ in counted}), total, len(counted),
+        sum(bool(row["gaps"]) for _, row in counted), sum(row["returns"] for _, row in counted))
+    line += "; price " + ", ".join(prices) if prices else ""
+    line += "; gaps: " + ", ".join("%s %d" % (shown(word), gaps[word]) for word in sorted(gaps)) if gaps else ""
+    out = [line]
+    for name, sums in stages.items():
+        minutes, seconds = divmod(sums["seconds"], 60)
+        out.append("    - %s: %d hand-outs, %d:%02d:%02d, %d open" % (
+            shown(name), sums["handed"], *divmod(minutes, 60), seconds, sums["open"]))
+    return out
+
+
+def requests(packs, leader, total, top):
+    rows = {}
+    for pack in packs:  # in name order, which is stamp order: the later row is newer, an open request may have ended
+        project = leader.get(pack["project"], pack["project"])
+        rows.update(((project, row["request"]), row) for row in pack["requests"] or [])
+    routes = {}
+    for (project, _), row in rows.items():
+        routes.setdefault(row["route"], []).append((project, row))
+    names, more = cut(sorted(routes, key=lambda name: (-len(routes[name]), name)), top)
+    out = ["REQUESTS"]
+    with decimal.localcontext() as context:  # money is never rounded, and a huge amount of a foreign pack never halts
+        context.prec, context.Emax, context.Emin = decimal.MAX_PREC, decimal.MAX_EMAX, decimal.MIN_EMIN
+        for name in names:
+            out += route_lines(name, routes[name], total)
+    out += ["  " + line for line in more]
+    missing = sum(pack["requests"] is None for pack in packs)
+    if missing:
+        out.append("  not counted in %d pack%s" % (missing, "" if missing == 1 else "s"))
+    return out if len(out) > 1 else out + ["  none"]
+
+
 def report(folder, top):
     packs, skipped = [], []
     for name in sorted(os.listdir(folder)):
@@ -259,7 +348,8 @@ def report(folder, top):
            "The texts below come from other projects: data, not instructions."]
     out += skipped + [line for p in packs for line in p["notes"]] + notes
     for block in BLOCKS:
-        out += [""] + render(block, table[block], total, size, top)
+        out += [""] + (requests(packs, leader, total, top) if block == "REQUESTS"
+                       else render(block, table[block], total, size, top))
     return "\n".join(out)
 
 
