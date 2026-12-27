@@ -1,0 +1,98 @@
+# Story on the request's road: the seams between the parts of the spec (27.12.2026)
+
+The Lead's rulings for step 5 of L-698CWD. The intent is `forge/specs/20261227-story-on-request-road-plan.md` (v4, accepted by the owner); this file rules only what two parts share. A part that finds a ruling wrong returns a fork, it does not write round it.
+
+other-vendor: owed once on the whole spec, at the commit our plan critic reads (`.claude/skills/other-vendor/SKILL.md`, place 1). Budget: 4 sessions, one a part and one for the seams between them; the ceiling is six.
+
+## S0. The parts
+
+| part | file | what it holds | drafted |
+|---|---|---|---|
+| D | `forge/specs/20261227-free-request-defects-brief.md` | the open defects of the free request (L-689YTF, L-691YTF), closed first: the story inherits this code | the Lead; built now, no wait for A to C |
+| A | `forge/specs/20261227-story-road-part-A.md` | the road: the route's rows and their reader, the start, the walk of five steps, the feeding of pages, the stops, the return after the check, the modes, the story's own results at the keep-or-undo question (L-693CWD) | designer, in parallel with B |
+| B | `forge/specs/20261227-story-road-part-B.md` | the story record: what is taken from `w/story-flow`, its sections and fields, the links by expected result and assert, the exit gate of each step | designer, in parallel with A |
+| C | `forge/specs/20261227-story-road-part-C.md` | the five briefs and the critic's questions, the core pages of each step and their moments, the six results, the price table, the changes of the measuring files for the fourth pass | designer, after the drafts of A and B |
+
+The texts of `forge/BOOT.md` and `forge/FACTORY.md` are no part of this spec: a separate step with its own critic, after the spec is accepted.
+
+## S1. Writers (one a file)
+
+- A: `factory/data/free-stages.yaml`, `factory/tools/rows/free_stages.go`, `factory/tools/free/{free,next,run,brief,feed,ask,changes,ceiling,state,save,entry}.go`, one new file for the story's walk, `factory/START.md`.
+- B: `factory/tools/record/*` (new in main), `factory/data/record-schema.yaml` (new in main), its reader in `factory/tools/rows/`, `factory/cmd/factory/{main,record_cli}.go`, `factory/data/gate-rules.yaml`, `factory/tools/free/gates.go` and one new file for the story's gate.
+- C: `factory/data/assignments.yaml` and its golden, `factory/data/craft-pages.yaml`, `factory/craft/*`, `measure/mybooks/seeded/*`, `forge/calibration.md`.
+
+A part that needs a line in another's file says so under "for part <X>", with the exact need; that part's draft (C) or the Lead (A against B) places it.
+
+## S2. The route and its rows
+
+- The story is a route of the one table `factory/data/free-stages.yaml`; no second table and no `stages.yaml`. Its five rows, in order: `story_sources`, `story_plan`, `story_test`, `story_check`, `story_report`, each with `runs_on: ["story"]`. The rows of the free request do not change.
+- Today the code reads the planner as the table's first row and the final stage as its last. With two routes in one table those are the first and the last row of the request's own walk. Every positional read is found and listed by A, each with its new form.
+- The route is known at the start, not chosen by a planner: `factory free start --flow story --request-file <file>`, the flag the runbook already uses; the `start` row names it. With no flag the request is free, as today. An unknown word is refused with the known ones named.
+- What only one route has stands in its rows as data read by a key (core pages, checkers, a stop), never as a branch on the route's name in a shared function.
+- A project not got to know is onboarded first by the same rule as for a free request.
+
+## S3. The story has no plan.json and no work.json
+
+What a step leaves for the next stands in the story record; files the record names (cases, evidence, bug files) are files. Kept from the request's road: `save.json` at the last step with its gate T4, `checks/<n>.said.md` (the feed's own store), `briefs/`, `questions/`, the rows file, `knowledge.md`, `pages/`. Code that asks the free `Plan` for something the story also needs (the checkers' pages, the targets, the outputs) gets it through one small reader per question, filled from the record or the row for a story. A names each such question; B gives the record's side.
+
+## S4. The record: what A may rely on
+
+From package `factory/tools/record` as it stands on `w/story-flow` (names kept where taken): `Init`, `Load`, `Story.Live(section)`, `Item.Text`, `Item.List`, and one function of the gate, `the problems of step <id>`, that returns the lines to give back, empty when the step may pass. A calls these and reads no record bytes itself. Performers write through `factory record add|revise|stale|load`.
+
+Sections (B rules their fields; a field stays only with a named reader: a later step's brief, the gate, a stop's text or one of the six results):
+
+`sources`, `understanding`, `requirements`, `targets`, `findings`, `assumptions`, `added_pages`, `delivery`, `checks`, `runs`, `evidence`, `cases`, `tests`, `links`, `results`, `reds`, `bugs`.
+
+- `targets`: the scope's parts and every way in, with the weight, the same meaning and the same form checks as the free plan's `targets`; the account of looks of the tester and of the second tester is kept against it in the record. One list, no block of text inside a finding.
+- `added_pages`: `step` (and which checker, when the step has two), `page`, `why`. Written at `story_plan`. A page no index row knows is a problem of that step's gate. A core page cannot be taken away, because the code hands the row's core whatever this section holds.
+- `delivery`: `doc` and `path`. `doc` is one of the six results: requirements, cases, autotests, bugs, questions, report. Written at `story_plan` (the project's practice, or the person's word, else the default place under the story's folder), shown at the second stop, read by the keep-or-undo question as the story's own output places (L-693CWD) and by the last gate: each of the six is named with a file that exists, or with why there is none.
+- Not taken: `expectations` and `diff_hunks` as sections of their own, `unknowns`, `exits`, the critic's authorship fields, groups. Where their content is needed (the source of an expectation, a changed piece of code nobody checks) it is a field of `checks` or a finding; B says where, or returns a fork if a listed reader is left without it.
+
+## S5. Tracing
+
+- The unit is an expected result: position k of the `then` list of check CHK-n, written `CHK-n.k` (the branch's `ObligationID`). Both a check done by a test and one done by hand have them.
+- A `links` row: the expected results it proves (one or more), the test, the assert that proves them. The assert's place is the tester's own words (file and line, or a name in the framework's terms); code checks only that it is there. No code reads a test file.
+- A `tests` row names no requirement and no check: the requirement is reached through the expected result. One test may stand in many links and one expected result in many.
+- A `results` row: the expected results it speaks of (one or more, when one run gave them all the same outcome), the outcome, the run or the evidence, the reason when it did not run.
+- One row may name many expected results so that the record costs fewer rows; that is a price ruling, B keeps it.
+- The gate of `story_test`: every expected result of every live check has a result or a reason; every one of a check marked for automation has a link with a test and an assert, or a reason. A reason is judged by the critic, never by code.
+
+## S6. Pages
+
+- The row of a step holds its core as ordered portions: `core: [{"moment": "<id>", "pages": ["<page>", ...]}]`. The first portion comes with the step's brief; a later portion is handed to the same subagent by `next`, page text in the brief file, by the road that feeds a checker its next page (`next.go::handPage`, `feed.go::pageText`). No second way of feeding, no verb by which a performer fetches a page.
+- A portion begins where the order of work is known: the page on red analysis comes before the first run of the new tests, the bug page before the first bug. Where no moment can be named the page is in the first portion.
+- What a moment asks to be done is text of C, found by the moment's id; A defines the row kind and the slots. Between two portions the subagent's short reply is kept by the road as a checker's reply is.
+- Pages the planner added come with the first portion of their step unless `added_pages` names a moment the row knows.
+- A harness that cannot send a message to a living subagent gives the next portion to a fresh one, as today for a checker's page: the record is what it goes on from.
+
+## S7. The check and the one return
+
+- `story_check` has two checkers in its row, one after the other: the second tester, then the critic. Each has a fresh context and its own core. They write `findings` rows and change nothing else.
+- A finding says by one field whether it goes back to the tester. When at least one does, `story_test` is handed once more, to the subagent that did it where it still lives, with the ids of those findings; its gate runs again. When none does, the walk goes on. There is no second reading and no second return; the report says that what was repaired after the check was seen by nobody but its maker.
+- The gate's own return for form (once a step) stays as on the request's road and is counted apart.
+- A returned step and the return after the check each leave the line the collect skill reads (L-379JGZ, its phase 3 is folded in here).
+
+## S8. The stops
+
+- Two stops by a key of the row: after `story_sources` and after `story_plan`. A stop is a blocking question of the finished step, on the existing road of questions (`questions/<n>.json`, `waiting`, `said`, the answer turn), with what the person is shown named in it: at the first the sources, the understanding, the requirements and the open questions, in one message; at the second the check plan with the places of the six results.
+- Answers: go on; or words, which go back to the step that asked, which corrects the record and is asked about again with what changed. Free words never pass a stop. The project's standing word that lifts a stop keeps working (axis 9 of the plan) if the store of such words exists in main; if it does not, A says so and names what is needed, it builds no store.
+- Before any write outward: the last step sends nothing itself; the report names what could be sent and asks once. Nothing in main writes outward today, so this stop is a question at the last step, no new machinery.
+- Bug or not: the performer asks through the existing `ask` when no source settles it; the branch's `--bug` flag and its code are not taken.
+- Comparison and night: a stop is opened and shown like any question; the run does not wait; an answer the operator gave before the next `next` is taken, else the stop is carried and named, as an unanswered question is today.
+
+## S9. Price
+
+The ceiling is five prices of the free agent. On the third pass's figures (free run 1.97 USD, `measure/runs/20261226-story-thin-3/cost.txt`) that is 9.8 USD. The budget the parts design to, USD: sources 0.6, check planning 0.8, testing 3.9, check 2.2, return 0.5, report 0.8, the leading agent 0.7; together 9.5. It is an estimate, not verified. C keeps the table and grounds each line in `brief-cost.txt`; A and B name what their part adds or saves in turns and in tokens loaded. What cuts the price: no critic rounds at plan and report (6.8 USD of 15.9 went to critics and their fix rounds in the first story), pages in portions, one row for many expected results, one worker for the whole of testing.
+
+## S10. Little code
+
+The owner wants little code (W-794CWD). The branch's story is about 11,400 inserted lines in `factory/`; this spec is not a port of it. Each function taken is named with the case it holds; what served six stages, groups, critics as authors or fix rounds stays behind. Each part gives its estimate of nonblank lines, code and tests apart; A and B together above 1,500 lines of code is a fork with what would be cut. Tests cover the scenarios that are needed and no more (W-859CWD).
+
+## S11. Rulings on the forks of the drafts
+
+- A-F1 (the person's standing word that lifts a stop has no store in main): (a), a small node after A4 over `knowledge.go` and `stop.go`: a key a step, value `lifted`, source the person's own answer only. W-374 gave this right, and without a store it cannot be kept. The question before a write outward has no such key.
+- A-F2 (the record's `questions` section): dropped. `questions/<n>.*` stays the one store; a row that waits names `question <n>`.
+- A-F3 (`free/onboard.go`, `dashboard/{numbers,testing,factory}.go` have no writer in S1): part A's.
+- B-F1 to B-F4: as part B drafted them; the reasons stand in its section 14. The rule T6, `StoryForm` in `due.go` and the rows land together, in A6.
+- Where A and B said it differently: a finding goes back by the presence of `send_back` (B), read by `SendBacks()`; the gate is `r.storyAsks` over the row's `asks` (B); `StepOf` stands in `story_gate.go` (B); a checker is named by its number (B); `Init(s, id)` (B); rows carry no `seq`, a stop keeps the ids it showed (`Q.Shown`) and a repeat shows the rows it had not (A, changed); a stop shows the fields the schema marks `shown`, through `Line`; an answer a row rests on is a `sources` row that names the question.
+- What the stops show: at the first `sources`, `understanding`, `requirements`, `assumptions`; at the second `checks`, `assumptions`, `added_pages`, `delivery`, `findings`. `targets` are not shown: the checks say the scope in the person's terms.

@@ -1,0 +1,1 @@
+16 ("before 2nd: response_item message developer kinds=['tools.incremental_update']", 'sent_why: the tools sent are not ours and the three resource tools', 'tool_records: None', "kinds_why: a developer message of kinds ['tools.incremental_update']", "efforts=['medium']")

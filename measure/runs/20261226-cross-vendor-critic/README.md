@@ -181,7 +181,7 @@ because 3 of 11 were false or taste and the severity labels run high.
 
 - The defect S-C4 is a `defect_found` line on t-11115JHC and, with S-P2a, S-P2b and S-P4, the work-list record L-687VTL
   (the fix is the exam tool's, another node's zone).
-- The rule draft, shaped by these numbers: `forge/specs/20261226-cross-vendor-critic-rule-draft.md`, a plan for the
+- The rule draft, shaped by these numbers: `forge/archive/20261226-cross-vendor-critic-rule-draft.md`, a plan for the
   Architect.
 - The rule landed as the skill page `.claude/skills/other-vendor/SKILL.md` (the Architect, 75e1a244), and the hand
   work of "How the Codex critic was run" became one command, `forge/tools/other_vendor.py` (merge a46d8484; spec

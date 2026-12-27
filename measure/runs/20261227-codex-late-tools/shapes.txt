@@ -1,0 +1,7 @@
+--- shapes (count: per-record namespaces)
+929 [[('functions', ['list_mcp_resource_templates', 'list_mcp_resources', 'read_mcp_resource']), ('mcp__files', ['Glob', 'Grep', 'Read'])]]
+16 [[('functions', ['list_mcp_resource_templates', 'list_mcp_resources', 'read_mcp_resource'])], [('mcp__files', ['Glob', 'Grep', 'Read'])]]
+5 []
+2 [[('functions', ['exec', 'wait'])]]
+2 [[('functions', ['exec', 'send_message_to_user_async', 'wait'])]]
+1 [[('functions', ['list_mcp_resource_templates', 'list_mcp_resources', 'read_mcp_resource'])]]

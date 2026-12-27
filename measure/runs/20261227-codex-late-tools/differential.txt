@@ -1,0 +1,52 @@
+changed 2026-12-25T21-37-29 tools records 2 done False
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T21-37-30 tools records 2 done False
+   sent_why: the tools sent are not ours and the three resource tools -> our tools came late and were not used after that
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T22-19-14 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T22-37-44 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T22-47-55 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T22-56-23 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T22-58-35 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T23-00-06 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T23-05-03 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T23-06-08 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T23-20-33 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T23-20-34 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T23-20-46 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T23-20-58 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-25T23-21-56 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+changed 2026-12-27T00-39-18 tools records 2 done True
+   sent_why: the tools sent are not ours and the three resource tools -> None
+   kinds_why: a developer message of kinds ['tools.incremental_update'] -> None
+files: 955, changed: 16
+two-record files, task_complete False, new proofs that refuse ['sent_why']: 1
+two-record files, task_complete False, new proofs that refuse none: 1
+two-record files, task_complete True, new proofs that refuse none: 14
