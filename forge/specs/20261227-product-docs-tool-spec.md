@@ -4,6 +4,8 @@ Draft of designer dispatch t-11136OFO, 27.12.2026, revision r1; amended as r2 by
 
 ## Revision r2
 
+The plan critic's verdict (`forge/specs/reviews/20261227-product-docs-tool-n3-spec-review.md`, B1, B2, F1 to F10) is applied in the text by the Lead, 27.12.2026; F4 without an edit of `landing.py`.
+
 Source: the brief of t-11179JZI (items 1 to 9) and the coordinator's message during it (items 10 and 11). "Vendor F1" to "vendor F9" are the findings of the other vendor's critic as the brief numbers them; F1 to F17 of r1 are another verdict's.
 
 - 1 -> `blocks --write` rewritten: writes what the compare calls different, all in memory first -> 6.2, 5.3
@@ -172,7 +174,7 @@ Commands: `inventory`, `blocks`, `complete` (N1); `changes --since <date or comm
 | `marks(data, kind=None)` | the marks set, as words: `the product is marked not built`, `the kind is marked nothing yet`. **Quiet**: not empty |
 | `there(root, rel)` (N3) | by `os.lstat`: True when something stands at the path; False only on `FileNotFoundError`; any other `OSError` or `ValueError` is `Refuse("<rel>: <ratchets.describe(exc)>")` |
 | `text_of(root, rel)` (N3) | `ratchets.text_file`; an `OSError` or `ValueError` of the read is the same `Refuse`. A folder or a dangling link in the file's place is therefore a refusal, never an absence |
-| `files_of(root, patterns)` (N3) | `ratchets.files_of`, which takes a folder it cannot read for an empty one. Before it, for each pattern, `os.walk` over the folder before the first of `*?[`, all depths when the pattern holds `**`, else its first level: a folder that cannot be listed is `Refuse` naming it relative to the root; an absent folder is lawful |
+| `files_of(root, patterns)` (N3) | `ratchets.files_of`, which takes a folder it cannot read for an empty one. Before it, for each pattern, `os.walk` from the folder that holds the first path part with one of `*?[` (with none of them: the folder that holds the file): all depths when the pattern holds `**`, else as many levels below that folder as `/` stands in the rest of the pattern: a folder that cannot be listed is `Refuse` naming it relative to the root; an absent folder is lawful |
 | `sound(kind, where)` (N3), `output(root, kind, where)`, `items_of(root, kind, where)` | 5.1 |
 | `survey(root, data)` | one judged line per kind, returns `(found, codes)`: 5.2 |
 | `split(text)`, `plain(lines)` | 5.3 |
@@ -190,7 +192,7 @@ Commands: `inventory`, `blocks`, `complete` (N1); `changes --since <date or comm
 
 ### 5.1 The list of one kind
 
-`sound(kind, where)` (N3) is the static part: it reads every key of the source and compiles every pattern of the kind, starts no program, opens no file, and returns the source word and the compiled `line` or `item`. The unknown `from`, the empty `command` and the `timeout_s` below 1 are judged in it. `items_of` calls it first, so an absent list hides no definition fault; the three readers then use the keys without checking them again. `items_of` returns `(items, lines, unread)`; items lose repeats and keep order; `unread` is the nonblank lines not read as items.
+`sound(kind, where)` (N3) is the static part: it reads every key of the source and compiles every pattern of the source (`named` stays with `check_named`), starts no program, opens no file, and returns the source word and the compiled `line` or `item`. The unknown `from`, the empty `command` and the `timeout_s` below 1 are judged in it. `items_of` calls it first, so an absent list hides no definition fault; the three readers then use the keys without checking them again. `items_of` returns `(items, lines, unread)`; items lose repeats and keep order; `unread` is the nonblank lines not read as items.
 
 **One list per kind per call** (N3): `blocks` asks `shared(lists, root, kind, where)`, which keeps in the dict `lists`, made anew by each call of the command, the answer of `items_of` for `where` or its refusal, and gives the same answer again. Two blocks of one kind start the program once, its failure and its timeout included, and show one snapshot; `--write` writes that same snapshot.
 
@@ -246,7 +248,7 @@ Compared: `plain(page lines) == plain(wanted lines)`; `plain` right-strips each 
 | Case | Line | Code |
 |---|---|---|
 | equal | `same: <page> <name>` | 0 |
-| different | `new: <page>::<name> differs: page has "<first differing line>", source has "<line>"; door: product_docs.py blocks --write` (no more lines: `""`; the door since N3) | 1 |
+| different | `new: <page>::<name> differs: page has "<first differing line>", source has "<line>"; door: product_docs.py blocks --write` (no more lines: `""`; the door since N3, left out when the page has a mark problem: its door is the `line-<n>` finding) | 1 |
 | a mark problem | `new: <page>::line-<n> <why>` | 1 |
 | a name the data file lacks | `new: <page>::<name> no such block in <data file>` | 1 |
 | not quiet, `page` given, not on that page | `new: <page>::<name> missing: the data file places it here` | 1 |
@@ -338,10 +340,10 @@ tier: <model of the builder>
 **What a reader sees is the text of the data (N3).** The model is the inline text of GitHub Flavored Markdown inside a table cell: a bar splits cells; a backslash before punctuation is eaten; a backtick opens code; `*` opens emphasis anywhere, `_` only where it has no letter or digit on one of its sides; `~` strikes out; `<` opens a tag or an address; `[` opens a link, a picture or a footnote; `&name;` and `&#n;` are characters. Block marks (`#`, `-`, `1.`) mean nothing inside a cell. The escaped set, a backslash before each match, once, over the finished cell text (a list already joined) and over the title cells by the same `table_row`:
 
 ```python
-INLINE = re.compile(r"[\\|`*<\[~]|(?<![^\W_])_|_(?![^\W_])|&(?=#?\w+;)")
+INLINE = re.compile(r"[\\|`*<\[~$]|(?<![^\W_])_|_(?![^\W_])|&(?=#?\w+;)")
 ```
 
-So `variants.*.build_identity` is written `variants.\*.build_identity`, and `work_s` stays as it is. Escaping the backslash too also repairs a cell that holds a backslash before a bar, which splits the row today. Allowed error: a needless backslash in the raw text (`a__b`, a lone `<`). Not allowed: a changed reading. Limits, none of them in a shipped table: `$...$` and `:word:` are GitHub's additions outside that model and are not escaped; in a bare web address an escaped character may show its backslash (estimate, not verified). Of the shipped table blocks (`stages`, `ceilings`, `knowledge-keys`, `craft-pages`) only `knowledge-keys` changes, and only where it shows the field paths; `commands` and `profiles` are fences and are never escaped.
+So `variants.*.build_identity` is written `variants.\*.build_identity`, and `work_s` stays as it is. Escaping the backslash too also repairs a cell that holds a backslash before a bar, which splits the row today. Allowed error: a needless backslash in the raw text (`a__b`, a lone `<`, a price's `$`). Not allowed: a changed reading. Limits, none of them in a shipped table: `:word:` is GitHub's addition outside that model and is not escaped (`$...$` is, by its `$`); in a bare web address an escaped character may show its backslash (estimate, not verified). Of the shipped table blocks (`stages`, `ceilings`, `knowledge-keys`, `craft-pages`) only `knowledge-keys` changes, and only where it shows the field paths; `commands` and `profiles` are fences and are never escaped.
 
 ### 6.2 `blocks --write` (node N3)
 
@@ -365,7 +367,7 @@ It runs the whole of 5.3 and then writes exactly the copies the compare calls di
 | a page cannot be written | the same line, the run ends there | pages before it stay written, pages after it are not opened | 2 |
 | a page with no marks, or nothing to replace | none | not opened | 0 |
 
-Last line with `--write`: `blocks: <n> compared, <m> different, <w> written`, `m` those still different; it is absent when a write failed. After a run that wrote, a plain `blocks` exits 0 unless one of the findings above stays. No temporary file (D6): a write cut in the middle leaves a broken page, which git holds.
+Last line of a `--write` run in which `ready_blocks` gave no code 2: `blocks: <n> compared, <m> different, <w> written`, `m` those still different; it is absent when a write failed. With a code 2 it is the line of 5.3. After a run that wrote, a plain `blocks` exits 0 unless one of the findings above stays. No temporary file (D6): a write cut in the middle leaves a broken page, which git holds.
 
 ### 6.3 The live texts in `inventory` (node N3)
 
@@ -384,7 +386,7 @@ After the kinds, their items and unread lines, whatever the kinds answered, `liv
 | a records file absent, unreadable or not JSON, no list of objects under `list`, a key of the row misformed, a document's path that cannot be reached | `cannot judge: texts.records: <why, the file named>`; the other rows are still read | 2 |
 | `texts` or another key of it misformed, a folder that cannot be listed | `cannot judge: ...`, the run ends | 2 |
 
-`record_texts(root, row)`: a record is live when its `state` value is in `live`. Its document is `prefix` + its `doc` value; it counts when the value is a text and `fits(path, [match])` holds. A live record with no `doc`, or with one outside `match`, is in `u`, never dropped. A live record with no id is shown as `no id`. `t` shows a renamed `state` field: `0 live of 900`. A review, a recon report or an archived file a record names is outside `match` on purpose: the goal calls it history. Error direction: a wrong `prefix` or `match` moves documents into `u`, which is printed; no document is lost quietly.
+`record_texts(root, row)`: a record is live when its `state` value is in `live`. Its document is `prefix` + its `doc` value; it counts when the value is a text and `fits(path, [match])` holds. A live record with no `doc`, or with one outside `match`, is in `u`, never dropped. A live record with no id is shown as `no id`, an id that is no text by `cell`. `t` shows a renamed `state` field: `0 live of 900`. A review, a recon report or an archived file a record names is outside `match` on purpose: the goal calls it history. Error direction: a wrong `prefix` or `match` moves documents into `u`, which is printed; no document is lost quietly.
 
 ### 6.4 `changes` (rewritten by node N3: it counts landings)
 
@@ -394,12 +396,12 @@ After the kinds, their items and unread lines, whatever the kinds answered, `liv
 
 1. Exit 2: the ref is no commit; `--since` is neither a date (`datetime.date.fromisoformat`) nor a commit (`ratchets.ci.commit_of(ref, root)`, always with the root); `git rev-parse --is-shallow-repository` says `true`; `git log` fails.
 2. A date becomes the commit `git rev-list -1 --first-parent --before=<date>T00:00:00Z <ref>`; none: the whole history. The landings are the first-parent commits in `<commit>..<ref>`: what was MERGED since, a commit written earlier included. A `--since` commit that lies inside a branch: the landing that brought it is counted whole.
-3. `history(root, span, *form)` is one `git log -z --no-renames --no-show-signature --no-relative --root --ignore-submodules=none --encoding=UTF-8 --name-only --format=%x01%H%x02%P%x02%B%x03`, split at the control characters into (sha, parents, message, files). After `%x03` stand a NUL, a newline, then the names, NUL separated: **strip the leading newline of the first name**, or a commit with one file matches no root. `landings(root, span)` calls it twice:
+3. `history(root, before, form, span)`, `before` (what stands before `log`), `form` and `span` lists, is one `git log -z --no-renames --no-show-signature --no-relative --root --ignore-submodules=none --encoding=UTF-8 --name-only --format=%x01%H%x02%P%x02%B%x03`, split at the control characters into (sha, parents, message, files). After `%x03` stand a NUL, a newline, then the names, NUL separated: **strip the leading newline of the first name**, or a commit with one file matches no root. `landings(root, span)` calls it twice, with `--` as the last argument; with no landing the second log is not run:
    - `--first-parent --diff-merges=first-parent <commit>..<ref>`: the landings and their files;
    - `--diff-merges=remerge <ref> ^<first parent of the oldest landing>` (no `^` when that is a root commit): every commit of all these landings and its own files. Not `^<since>`: it would hide commits of a landing whose branch holds the since commit, and a hidden commit is a quiet good.
 
    The commits are dealt out in Python: landings from the oldest to the newest, each walks the parents from its own sha and takes every commit not yet taken. What an older landing took is what `M^1` reaches, so the rest is `M^1..M`.
-4. A code path lies under `code.roots` and `skip_of(code)` does not hold. A map row is touched when `fits` holds for a code path and its `paths`. `owed(files, code)` gives, per code path, the pages of the rows it touches; it serves the landing's files and a commit's own files alike.
+4. A code path lies under `code.roots` and `skip_of(code)` does not hold. A map row is touched when `fits` holds for a code path and its `paths`. A map row with no page is exit 2: code that owes none stands in `code.unpaged`. `owed(files, code)` gives, per code path, the pages of the rows it touches; it serves the landing's files and a commit's own files alike.
 5. A landing whose files touch a map row is counted. The first that holds decides:
 
 | | Case | Answer |
@@ -410,12 +412,12 @@ After the kinds, their items and unread lines, whatever the kinds answered, `liv
 | d | at least one commit's own files touch a map row, and EVERY such commit carries `docs: none` with a reason | good |
 | e | else; no commit's own files showing the edit is here too, never a good over nothing | miss: `no page edited: <pages>` |
 
-   a and b are asked word by word, commit by commit, in one pass.
+   a and b are asked word by word, commit by commit, in one pass. In b and c a page counts as edited only when it also stands on disk (`there`): a deleted page is no edit.
 6. A code path of a landing's files that no map row covers is counted by its folder, once per landing: with the `why` of the first row of `code.unpaged` that `fits` it, else as not in the map. **The map wins**: a path in both owes its page, so a mapped subfolder may stand inside an unpaged folder. One folder may print both lines, for different files. An empty `why` is no reason: `not in the map`. `paths` or `why` missing or misformed is exit 2.
 
-Git starts: six per run, however many landings: the ref, the since value, the shallow test, the empty tree, two logs. `history` gives git 300 seconds in place of the 30 of `journal.git_text`; past them exit 2. A git that cannot answer the second log is exit 2 (below), never the older `dense-combined`, which lists files a clean merge joined.
+Git starts: six per run, however many landings: the ref, the since value, the shallow test, the empty tree, two logs; one more for the root when `--root` is not given. `history` gives git 300 seconds in place of the 30 of `journal.git_text`; past them exit 2. A git that cannot answer the second log is exit 2 (below), never the older `dense-combined`, which lists files a clean merge joined.
 
-**The second log merges again, so the project's own merge settings must not run in it.** Measured on main cf768857: this repository's merge driver for its stores (`.gitattributes`, `merge=forge-store`) was started for each such merge, its own output (174 lines `merged ...`) stood inside the log's output, and the call took 47 to 50 s; with the attributes off, 4.1 s, no foreign line, the same files under the product's folder. So the second log is `git --attr-source=<empty tree> -c merge.renames=true -c merge.directoryRenames=conflict -c merge.renameLimit=0 -c merge.default=text -c merge.renormalize=false log ...` (the settings of the landing kept-side spec, rule 1); the empty tree's name is what `git hash-object -t tree --stdin` answers to no input, a sixth start, so no hash form is typed in. The floor is git 2.43: that spec measured 2.40 refusing the option and 2.41, 2.42 crashing with it. Any failure of this log is exit 2 with git's words and `(a merge's own edits need git 2.43 or newer)`. What this gives up: a file only the driver could join is listed as the merge's own edit, a loud miss when it is mapped code, never a quiet good.
+**The second log merges again, so the merge settings of the tree and of the person must not run in it.** Measured on main cf768857: this repository's merge driver for its stores (`.gitattributes`, `merge=forge-store`) was started for each such merge, its own output (174 lines `merged ...`) stood inside the log's output, and the call took 47 to 50 s; with the attributes off, 4.1 s, no foreign line, the same files under the product's folder. So the second log is `git --attr-source=<empty tree> -c merge.renames=true -c merge.directoryRenames=conflict -c merge.renameLimit=0 -c merge.default=text -c merge.renormalize=false -c core.attributesFile=<os.devnull> log ...`. The five `merge.*` settings are not typed again: they are what stands in `landing.MERGE_TREE` before its word `merge-tree` (`landing` is imported late, in `landings` only; that file is not edited); the empty tree's name is `landing.git(root, "hash-object", "-t", "tree", "--stdin", feed="")`, a sixth start, so no hash form is typed in. The empty `feed` is owed: `journal.git_text` hands on the caller's stdin, and from a terminal git would wait on it, while pytest stays green. The floor is git 2.43: that spec measured 2.40 refusing the option and 2.41, 2.42 crashing with it. Any failure of this log is exit 2 with git's words and `(a merge's own edits need git 2.43 or newer)`. What this gives up: a file only the driver could join is listed as the merge's own edit, a loud miss when it is mapped code, never a quiet good. A driver named in `.git/info/attributes` still runs: a loud miss, or a foreign line among a commit's names.
 
 The one written rule for the message, on the raw body:
 
@@ -428,9 +430,9 @@ CUT = re.compile(r"[\s,;()\[\]<>`\"'*#]+")
 
 A `docs:` line counts in any letter case and only at the very start of a line; an indented line or one after `>` is a quotation. Page names stand in the DOCS text up to the first DASH: `CUT.split`, then `.:!?` stripped from the end of each word. Among the pages on disk and in the map, a word names the page whose whole path it equals; else it is a bare name, and fits each page whose file name, with or without its ending, it equals; one that fits several is a miss even when one of them was edited; any other word names nothing.
 
-This agrees with the builder's rule "the line in every commit that touches product code, the page edit anywhere in the same branch": who follows it is good by c or d. A person who answers a conflict in mapped code owes the line on that merge commit too, when no page is edited.
+This agrees with the builder's rule "the line in every commit that touches product code, the page edit anywhere in the same branch": who follows it is good by c or d, but for the loud cases below. A person who answers a conflict in mapped code owes the line on that merge commit too, when no page is edited.
 
-Error direction. Loud: an indented real line; a word before the dash that happens to be a page's name; a branch pushed to the ref without a merge commit, whose code commit and page commit are two landings. Quiet and accepted: a quoted `docs: none -- reason` at the start of a line; a landing over two rows with the page of one edited (Q5); a merge of three or more parents, whose own edits git does not show (estimate, not verified; case e catches it when nobody else touched the code); a ref that took a branch into which the ref itself had been merged, so the first parent is the branch and other people's landings lie inside one (Q10).
+Error direction. Loud: an indented real line; a word before the dash that happens to be a page's name; a branch pushed to the ref without a merge commit, whose code commit and page commit are two landings; a page edit the ref already held (the same edit reached it first by another road), so the landing's diff lacks it: "edited" is read by the diff everywhere, since the other reading makes a page edited and then reverted a quiet good. Quiet and accepted: a quoted `docs: none -- reason` at the start of a line; a landing over two rows with the page of one edited (Q5); a merge of three or more parents, whose own edits git does not show (measured on 2.43; its warning line lands among that commit's names and matches no root; case e catches it when nobody else touched the code); a ref that took a branch into which the ref itself had been merged, so the first parent is the branch and other people's landings lie inside one (Q10).
 
 Lines, landings from the oldest: `miss: <sha8> <subject>: <why>`, then, indented by two spaces, one line per commit whose own files touch a map row and that lacks the line: `no "docs: none -- why": <sha8> <subject>`, or `"docs: none" gives no reason: <sha8> <subject>`; `no page owed: <folder>/ (<n> landings): <why>` and `not in the map: <folder>/ (<n> landings)`, sorted by folder; last `changes: good <n> of <m> (<range>)`, landings. Exit 0 with any number, 0 of 0 included: never a gate.
 
@@ -490,7 +492,7 @@ product_docs.py changes --since S [--ref R] [--root D] [--data F]  -- landings s
 `expected from:` 6.1 to 6.4 and 6A.2. Rows of the two tables of the file where not said otherwise. The test lines added stay at or below the code lines added; what does not fit is left out from the bottom and named.
 
 1. test (own function): `blocks --write`. Page `a`: bytes outside the marks with trailing spaces, one differing copy in CRLF, one in LF, no newline at the end; `b`: a differing copy and a loose mark; `c`: a copy with info string `sh`; `d`: no marks. First with one more block whose program does not exist -> 2 and the bytes of all four as before; then without it -> 1, `a` equal to a literal byte string, `b`, `c`, `d` as before, `written: docs/a.md cli` twice, `1 different, 2 written`; `b` removed, plain `blocks` -> 0; `a` made to differ again and `open` refusing `"wb"` by `monkeypatch` -> 2, `docs/a.md: not written`
-2. test: `changes`, landings built with `merge --no-ff`: first commit changes code, second edits the page -> good; two code commits, one with `docs: none -- why`, one bare -> a miss with the bare commit's subject on its `no "docs: none -- why"` line and not the other's; every code commit with the line, merged cleanly -> good; commits that touch no mapped code, the merge's own edit does, no page -> a miss naming the merge; code changed and reverted inside -> not counted. One row: `good 2 of 4`. The repository of this test carries a `.gitattributes` with a merge driver over its files that prints a line and exits 1: the answers are the same
+2. test: `changes`, landings built with `merge --no-ff`: first commit changes code, second edits the page -> good; two code commits, one with `docs: none -- why`, one bare -> a miss with the bare commit's subject on its `no "docs: none -- why"` line and not the other's; every code commit with the line, merged cleanly -> good; commits that touch no mapped code, the merge's own edit does, no page -> a miss naming the merge; code changed and reverted inside -> not counted. One row: `good 2 of 4`. The repository of this test carries a `.gitattributes` with a merge driver over its files that prints a line and exits 1, put into the repository's config after the merges are made: the answers are the same. The first and the third landing's branches are cut from one commit and change different lines of one mapped file, so the third is a real three-way merge and the driver would be reached
 3. test: `inventory`, `built` false, a role's list that is a folder and a kind over `prog.py/*.md` -> 2, both named, no `nothing yet`
 4. test (the row `a table row under a mark`, widened): a table with no `rows`, a title that is a number, a kind whose `line` does not compile, none on a page -> 2, the three keys named, no `not placed yet`
 5. test: `blocks`, two blocks of one kind on a page, a program that prints another line at each start -> 0, `2 compared, 0 different`
@@ -511,7 +513,7 @@ Row `forge/tools/product_docs.py`:
 
 ```
 "protects": "a page shows the command list the program prints, and `blocks --write` puts it there; a table cell reads as the data has it; an item no page names is listed; landings that edited a page of their code are counted; the live texts are listed, with a no where a path or a record's document has no file; a list or file that could not be read is cannot judge, never empty."
-"cost": "<n> nonblank lines of code; one start of the product's program per kind and run, none in `changes`, which starts git six times."
+"cost": "<n> nonblank lines of code; one start of the product's program per kind and run, none in `changes`, which starts git at most seven times."
 "skip": "the `product-docs` job runs `blocks` without `--write`; `blocks --write`, `inventory`, `complete` and `changes` are on discipline alone."
 ```
 
@@ -620,7 +622,7 @@ For N3, 27.12.2026:
 - Measured by the designer: Grep on `forge/worklist.yaml`, a live `state` and a `doc` of `specs/<file>.md` on one line: 30 records, so 69 name none that fits; the control, live `state` alone: 99.
 - Readers of `product_docs.py`: its test -- changes in N3; the CI row -- unchanged, it runs `blocks` with no option, and its output gains the door only on a red line; `test_ratchets.py` (the file's name, twice) -- unchanged; `mechanisms.json` -- 6A.5; `.claude/agents/builder.md` (names `mechanisms.json`, prose) -- unchanged. Readers of `product-docs.json`: not edited by N3; the tool now reads `texts` and `code.unpaged`.
 - Blind spots: names -- Grep `product[-_]docs` over `dispatch.py::READER_ROOTS` less `RECORDS`: `ci-jobs.json`, `mechanisms.json`, `product-docs.json`, the tool, its test, `test_ratchets.py`; `.github` and `.claude` 0, controls `ci-jobs` and `mechanisms.json` found there. Pinned values -- `no tool reads the key`, `424 nonblank`: `mechanisms.json` only (6A.5). Printed forms -- `not in the map: `: the tool and its test only. Transitive -- nobody imports the tool but its test.
-- Sibling reader of landings: `landing.py` reads the store's history with `--diff-merges=first-parent`; other data, unchanged.
+- Sibling reader of landings: `landing.py` reads the store's history with `--diff-merges=first-parent`; other data, unchanged; `changes` takes its merge settings and its `git` from it, and neither is edited.
 
 Siblings, axis 1, unchanged: `factory_build.py` (version, digest); `verbs_test.go` (a command a text names exists; this tool, the opposite).
 
@@ -663,7 +665,7 @@ Ruled by the Lead, 27.12.2026: Q10 as recommended. Measured since 2026-12-10: on
 - r1: a fence never closed is a mark problem, or it would hide the blocks after it; the exit 2 of section 7 for a quiet block; a `docs:` dash needs a space before it (`free-request.md`).
 - r2: a page that cannot be written ends the run, since the next run repairs the rest; a records file that cannot be read is exit 2, as every other file a key names; the map wins over `unpaged`; a whole path wins over a bare name, or a page at the root could not be named beside its namesakes.
 - r2, widened within the tool: vendor F1 named the role's list and the page; a folder that cannot be listed made a `files` kind quietly empty by the same road, so `files_of` closes it. Limit: a folder that lists its names and lets none be opened still reads as empty; a list below a dangling folder link reads as absent.
-- r2: the person's `merge.*` settings and the attributes of the tree are pinned (6.4); `.git/info/attributes` and a user-wide attributes file still apply.
+- r2: the person's `merge.*` settings and the attributes of the tree are pinned (6.4); `.git/info/attributes` still applies.
 
 ## 14. Reading trail
 
