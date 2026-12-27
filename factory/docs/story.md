@@ -43,7 +43,7 @@ If the record cannot be read, `next` refuses and writes nothing. Restore the fil
 
 ## The two stops
 
-The story is designed to stop for you twice: after the sources and after the check plan. A stop is a question of the request. It shows, part by part, what the step recorded; a part with nothing in it says so. It names what the gate still found missing, if anything, and the path of the record, where you can read it all. If the step also asked you a question and you have not answered it yet, you get both in one message; an answer given before the stop goes to the step first.
+The story is designed to stop for you twice: after the sources and after the check plan. A stop is a question of the request. It shows, part by part, what the step recorded; a part with nothing in it says so. It names what the gate still found missing, if anything, and the path of the record, where you can read it all. If the step also asked you a question and you have not answered it yet, you get both in one message. An answer given before the stop goes to the step first; while another question of the step is still open, it may reach the step only after the stop.
 
 You answer a stop in one of two ways.
 
