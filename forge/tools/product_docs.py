@@ -3,7 +3,7 @@
 """The lists a product's own sources give, and the generated blocks of its pages. All that one product has of its own
 stands in the data file; page text and program output are data, printed and never obeyed.
 
-product_docs.py inventory [--root D] [--data F]  -- each kind's list, and the lines not read as items
+product_docs.py inventory [--root D] [--data F]  -- each kind's list, the lines not read as items, and the live texts
 product_docs.py blocks [--write] [--root D] [--data F]  -- the generated blocks of the pages against their sources; --write puts the source's lines into the blocks that differ
 product_docs.py complete [--root D] [--data F]   -- the items the prose of the pages names, and those it does not
 product_docs.py changes --since S [--ref R] [--root D] [--data F]  -- commits merged since S that edit a page of their code, or say "docs: none -- why"
@@ -102,6 +102,19 @@ def files_of(root, patterns):
             if "**" not in pattern and depth >= below:
                 names.clear()
     return ratchets.files_of(root, patterns)
+
+
+def fits(path, entries):
+    """The one path language of the map, `unpaged` and `match`."""
+    import dispatch  # late: only records and changes need it
+    return any(dispatch.hit(path, entry, False) for entry in entries)
+
+
+def skip_of(row, where):
+    """The test "the row's optional `except` is found in this path"; no key: never."""
+    pattern = need(row, "except", str, where, default=None)
+    skip = None if pattern is None else rx(pattern, where + ".except")
+    return lambda path: skip is not None and skip.search(path) is not None
 
 
 def output(root, kind, where):
@@ -446,6 +459,58 @@ def blocks(root, data, args):
     return codes
 
 
+def record_texts(root, row):
+    """The documents the live records of one file name. A live record with none that fits is counted, never dropped."""
+    where = "the row of %s" % (row.get("file") if isinstance(row, dict) else None)
+    file, key, ident, state, doc, match = [need(row, name, str, where) for name in ("file", "list", "id", "state", "doc", "match")]
+    live, prefix = need(row, "live", list, where), need(row, "prefix", str, where, default="")
+    records = need(ratchets.read_json(os.path.join(root, file), file), key, list, file, of=dict)
+    documents, count, none = {}, 0, 0
+    for record in records:
+        if record.get(state) not in live:
+            continue
+        count += 1
+        path = record.get(doc)
+        if isinstance(path, str) and fits(prefix + path, [match]):
+            documents.setdefault(prefix + path, []).append(cell(record.get(ident)) or "no id")
+        else:
+            none += 1
+    answers = [(path, "yes" if there(root, path) else "no") for path in sorted(documents)]  # all asked before a line stands
+    print("records of %s: %d live of %d, %d documents, %d live name none that fits %s"
+          % (file, count, len(records), len(documents), none, match))
+    for path, answer in answers:
+        print("  %s: %s (%s)" % (path, answer, ", ".join(documents[path])))
+
+
+def live_texts(root, data):
+    """Where the texts a role keeps true stand. A text that is not there is a line, never a finding."""
+    if "texts" not in data:
+        print("texts: none named in the data file")
+        return []
+    texts = need(data, "texts", dict, "top")
+    entries, skip = need(texts, "files", list, "texts"), skip_of(texts, "texts")
+    sentences = need(texts, "elsewhere", list, "texts", default=[])
+    rows = need(texts, "records", list, "texts", of=dict, default=[])
+    listed, codes = set(), []
+    for entry in entries:
+        files = files_of(root, [entry])
+        kept = [path for path in files if not skip(path)]
+        print("text: %s: %s, %d files" % (entry, "yes" if files else "no", len(kept)))
+        listed.update(kept)
+    print("texts: %d files" % len(listed))
+    for path in sorted(listed):
+        print("  " + path)
+    for sentence in sentences:
+        print("a role reads: " + sentence)
+    for row in rows:
+        try:
+            record_texts(root, row)
+        except ratchets.Refuse as exc:
+            print("cannot judge: texts.records: %s" % exc)
+            codes.append(2)
+    return codes
+
+
 def inventory(root, data, args):
     found, codes = survey(root, data)
     for items, _, unread in found.values():
@@ -453,7 +518,7 @@ def inventory(root, data, args):
             print("  " + item)
         for line in unread:
             print("  not read: " + line[:160])
-    return codes
+    return codes + live_texts(root, data)
 
 
 def complete(root, data, args):
