@@ -178,7 +178,7 @@ Outside that folder, in `.light-factory/`, a request can add to or update:
 - `opened.jsonl`, your answers on file changes;
 - `ceilings.jsonl`, your project-wide ceilings;
 - `reply.md`, the last words passed on;
-- `collect/`, local notes about the request's path and problems, in a folder with its own `.gitignore` that tells git to leave it out;
+- `collect/`, local notes about the request's path and problems; when the program finds no `.gitignore` there, or an empty one, it writes one with the line `*`, and git then leaves out every file of the folder that it does not already track;
 - `dashboard/`, a page rebuilt in the background when a request ends.
 
 In your repository itself, what a request leaves is what the agents wrote there: results such as reports, tests or evidence, where the plan and your permissions put them.
