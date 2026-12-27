@@ -6,7 +6,7 @@ This page is about putting the program `factory` into your project, updating it,
 
 The factory comes as a release package: a folder that holds `START.md`, the craft pages, data tables, documents and, under `bin/<os>-<arch>/`, one executable for each system it was built for (`factory.exe` on Windows). Installing copies that folder into your project, after checking it against a digest that you give.
 
-A digest here is a SHA-256 of the package's files, written as 64 hexadecimal digits.
+A digest here is one SHA-256, written as 64 hexadecimal digits, computed over the list of the package's files: each file's path and the SHA-256 of its content. It is not the digest of any single file.
 
 Setting up has a second part. The install does not tell your agent host about the factory. A second command prints the text for that, and you or your agent put it in place.
 
@@ -81,7 +81,7 @@ follow .light-factory/factory/START.md
 
 A project folder that does not exist is refused with the system's own message about the path.
 
-When `.light-factory` is a file, the line saying the factory is stopped is printed ahead of the refusal, though you set no stop.
+When `.light-factory` is a file, Windows prints the refusal alone; on other systems the line saying the factory is stopped can be printed ahead of it, though you set no stop.
 
 ### After an interrupted install
 
