@@ -1,6 +1,6 @@
 # card: A27
 # The free request (run thin-request-1; prepare --arm free+factory) of the thin pass of the story flow on the seeded MyBooks
-# (part D section 6; seams Q43): card-story.yaml but for prompt_template and factory_mode, `name` included. How to run: runbook.md.
+# (part D section 6; seams Q43): card-story.yaml but for prompt_template, `name` included. How to run: runbook.md.
 schema: project/1
 name: mybooks-thin-story
 sources:
@@ -36,8 +36,8 @@ answers_dir: ../answers
 example_env: ../example-env.yaml
 truth_version: v2026-12-23-owner
 factory_mode: live                   # in comparison mode a free request asks nobody, and the other arms get her answers (seams Q43)
-# The label story-thin: decided by the Lead. The runbook's step "Once" builds this package from the branch w/story-flow.
-factory: C:/QAFactory/mybooks-runs/packages/story-thin/bin/windows-amd64/factory.exe
+# The label story-road: decided by the Lead. The runbook's step "Once" builds this package from main.
+factory: C:/QAFactory/mybooks-runs/packages/story-road/bin/windows-amd64/factory.exe
 stand:
   script: ../stand/stand.ps1
   root: C:/QAFactory/mybooks-stand
