@@ -62,7 +62,7 @@ A source takes one of three forms:
 - `page:<address or name>` is meant for a page outside the project folder, such as a wiki page. The program does not open it.
 - `answer:<task>/<n>` is question `<n>` of request `<task>`, once it has a reply.
 
-If the stand or area of the scope is not known to project knowledge, the row is not refused. It is kept at `project` with the place written in front of its text, and a second line says `kept at project: <scope> is not known`. A stand is known through the keys `stand.name` and `stand.variants.<v>.<field>`, an area through the key `areas`.
+If the stand or area of the scope is not known to project knowledge, the row is not refused, with one exception: a `secret_patterns` row is refused at any scope but `project`. Otherwise it is kept at `project` with the place written in front of its text, and a second line says `kept at project: <scope> is not known`. Any other text given as the scope, except `request` and `this request`, is kept the same way. A stand is known through the keys `stand.name` and `stand.variants.<v>.<field>`, an area through the key `areas`.
 
 Refusals include `nothing to record: give --source <source>`, `--text is over 2000 bytes: a longer text is a paste, not a fact`, a source message that begins `a source is a place reached from the project root`, `a fact for this request only is not stored` for the scope `request`, and `no live entry <id> with this key and scope to supersede`. The command does not check whether the same text is already there.
 
