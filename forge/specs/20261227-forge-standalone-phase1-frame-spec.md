@@ -237,7 +237,7 @@ Before and after are compared by collected ids and results (section 6). Today 48
 
 **A leak N13 must close in the same commit.** `measure/tools/seeded.py::ALWAYS` hides `forge/tests/test_seeded.py`, `test_chat_gateway.py` and `forge/tests/fixtures` from a role under exam. Moved without that list, the exam's answers become readable. The list gains `measure/tests` and keeps `forge/tests/fixtures`. This is one path constant under `measure/`, a direct result of the move the brief allows.
 
-**Found by N1's draft, for the node drafts.** N8: `refs.json` scans `forge/*.md`, not `forge/project/*.md`; it adds that `scan` row. N13: the `code` row `{measure/tests: tests, test-lines}`. N14: deleting `ties.json` needs the lines `ratchet-raise: ties.json clear` and `basis`. N15: "forge2" also stands in `forge/mods/cost-band/` and in the owner's settings key `cost-band@forge2-mods`; the folder joins its owns, the key stays (a host tie, R5). N4: `test_start_cloud.py` pins the text of `OLD_REPOS`. The ties baseline is keyed by file and name (N1, fork 4), so a second line of a held name is red only after N14.
+**Found by N1's draft and its review, for the node drafts:** part 2, "Notes for the node drafts".
 
 **L-631EVD (held)** writes the same rule files. The sections this phase changes are, in `COORDINATOR.md`: Acceptance, Tiers and roles, Escalation and delegation, Delegation and roles, Parallel writers, Owner's words and questions, Journal sessions and retro, Measuring runs, Cost of a mechanism, Package changes, Release, Dispatch form; and in the role files, the lines of map t-11219ZSB. L-631EVD waits for N11, or takes only sections not listed.
 

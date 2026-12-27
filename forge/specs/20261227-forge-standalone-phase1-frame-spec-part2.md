@@ -184,3 +184,14 @@ Current tests of general tools use `factory/...` paths as examples. Each code no
 | `COORDINATOR.md` headings and quotes | `dispatch.py::SPEC_RULES` and its Dispatch form reader; the start hook's line range | N9 keeps the quoted texts; the existing guard test stays green |
 
 Blind spot: a path built from parts is not found by a search for the whole path. This is real here: `foreign_write.py` joins `"forge", "hooks", "protected-roots.json"`, `refs.py` joins `"forge", "worklist.yaml"`, and `band.py` joins `"measure", "tools"`. Every node draft searches the bare file name too. The same spot exists in `ties.py`, and its patterns therefore match a folder name standing as its own string. A name assembled at run time stays unseen by both; no detector.
+
+## Notes for the node drafts (found by N1's draft and its review)
+
+- N4: `test_start_cloud.py` pins the text of `OLD_REPOS`. `git/pre-push` uses `"measure"` as a step name in its tables `DOORS` and `STEP`; the folder pattern catches a quoted string, so N4 renames the step or its row never leaves the baseline.
+- N7: the door of a missing data file names `start_project.py`.
+- N8: `refs.json` scans `forge/*.md`, not `forge/project/*.md`; N8 adds that `scan` row, or nobody judges citations in the moved rules.
+- N10: one line in `critic.md`: read the `boundary:` lines of the CI row `ties` (the detector of the mechanism row of `ties.py`).
+- N13: the `code` row `{"path": "measure/tests", "uses": ["tests", "test-lines"]}`, or `lint` and the token `{tests}` lose the folder.
+- N14: once the last tie is gone `ties.py` exits 2 (`scanner found nothing`) until `ties.json` is deleted: both in one commit, with the lines `ratchet-raise: ties.json clear` and `ratchet-raise: ties.json basis`.
+- N15: "forge2" also stands in `forge/mods/cost-band/` and in the owner's settings key `cost-band@forge2-mods`; the folder joins N15's owns, the key stays (a host tie, R5).
+- The ties baseline is keyed by file and name (N1, fork 4), so a second line of a held name is red only after N14. Measured by the review on a prototype: 196 rows in 93 files today; `ties.py --home` takes 2.0 s.

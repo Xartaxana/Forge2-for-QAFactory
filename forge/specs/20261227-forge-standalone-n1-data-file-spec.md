@@ -1,6 +1,6 @@
 # Node N1: the project data file, its reader, the ties check (L-705ZSB, t-11242ZSB)
 
-designer: this file (first draft, for the Lead's acceptance)
+designer: this file; fix round by the Architect after the plan review `forge/specs/reviews/20261227-forge-standalone-n1-data-file-review.md` (fixes 1-9, texts as the review gives them)
 frame: `forge/specs/20261227-forge-standalone-phase1-frame-spec.md` and its part 2; section numbers "frame n" point there
 Память: файл данных проекта; проверка привязок к проекту; общий файл называет проект / project data file; ties check; a general file names the project -- found: three conversations hold the words "файл данных проекта" in another sense (the product's description, a task list); on the ties check: ничего
 variety: none -- no line under `factory/` changes; the forge's own question, "what if the project is built another way", is answered by the keys
@@ -31,16 +31,16 @@ First line `# card: L-705ZSB`, then the docstring. Standard library only, never 
 Constants: `REL = "forge/project/project.json"`, `LIMIT = 262144` bytes for the data file, `TABLE_LIMIT = 1048576` for one half of a split table (`mechanisms.json` is over a hundred KB, `estimate`; `wc -c forge/mechanisms.json`). A file of exactly the limit is read.
 
 `class Broken(Exception)`: the one error. Each caller turns it into its own refusal.
-`Problem(key, text)`: a namedtuple; `key` is `None` when the file as a whole cannot be read. `text` is one printed line and starts with `REL`.
+`Problem(key, text)`: a namedtuple; `key` is `None` when the file as a whole cannot be read. `text` is one printed line and starts with `REL`; with a `rev` it starts `<first 12 characters of rev>:<REL>: ` and carries no door.
 
 | Function | Behaviour |
 | --- | --- |
-| `load(root, rev=None)` -> `(data, problems)` | Never raises. `data` holds only sound keys. Whole file unreadable, or absent in the working tree: `({}, [Problem(None, ...)])`. Absent at a commit: `(None, [])`, "born", legal |
+| `load(root, rev=None)` -> `(data, problems)` | Never raises: a `Broken` of the byte reader becomes a problem with key `None`. `data` holds only sound keys. Whole file unreadable, or absent in the working tree: `({}, [Problem(None, ...)])`. Absent at a commit: `(None, [])`, "born", legal |
 | `read(root, keys, rev=None, out=print)` -> `{key: value}` | What every tool calls. Prints a problem of another key as one line through `out`; raises `Broken` with the joined lines for a problem of `keys` or of the whole file; `None` for "born" |
 | `rows(root, table, rev=None)` | Joins a split table, section 4 |
 | `covers(patterns, rel)` | True when `rel` matches one path or glob of `patterns`, section 3.3 |
 | `check(root, out=print)` -> exit code | Judges the whole file, section 5 |
-| `main(argv)` | `project.py check [--root D]`; `--root` defaults to the repository this file stands in. A usage error is argparse's exit 2 |
+| `main(argv)` | `project.py check [--root D]`; `--root` defaults to the repository this file stands in. It first sets `errors="backslashreplace"` on stdout and stderr, as `ratchets.guarded` does. A usage error is argparse's exit 2 |
 
 **Reading bytes.** One private function serves the data file and both halves of a table.
 - Working tree: read `limit + 1` bytes. `FileNotFoundError` is "absent"; any other `OSError` is "cannot be read (<strerror>)", with no absolute path.
@@ -102,7 +102,7 @@ The pairs hook returns a dict subclass that remembers its repeated keys. A top-l
 - **Absolute path** (`protected_roots`). A drive letter with either slash, or a leading `/`, as `foreign_write.py::load_roots` takes today; both slashes are legal; existence is not judged, since the folders live on one machine.
 - **Word.** `[a-z0-9][a-z0-9_-]*`. Used for `product_scope`, `prefix`, the `id` of an area and of a name.
 - **Rows.** Each row holds exactly its fields; a missing or extra field is a fault naming it. Text fields are non-empty strings. An `id` stands once in its list.
-- **Name row** `{id, kind, value}`. `kind` is `folder` or `regex`. A `folder` value is one path part. A `regex` value must compile and must not match the empty text.
+- **Name row** `{id, kind, value}`. `kind` is `folder` or `regex`. A `folder` value is one path part. A `regex` value must compile and must not match the empty text; `re.error`, `OverflowError` and `RecursionError` are each a fault of `names`.
 - **Code row** `{path, uses}`. `uses` is a non-empty list of words from the table below. A path may stand in several rows, a path with the same word once: the list tools keep their roots, in order, in the `basis` of their baselines, and `suppress` needs another order than `ratchet`.
 
 The words of `uses` are closed here, so N2 and N3 only read them. Each reproduces today's constant.
@@ -139,11 +139,11 @@ Write this file as it stands, UTF-8, LF, no BOM.
   "schema": "project/1",
   "forge_home": true,
   "names": [
-    {"id": "factory", "kind": "regex", "value": "(?i:(?<!qa)(?<!qa-)(?<!tmp_path_)factor(?:y|ies)|фабри[кч])"},
+    {"id": "factory", "kind": "regex", "value": "(?i:(?<!qa)(?<!qa-)(?<!tmp_path_)(?<!default_)(?<!row_)(?<!satis)factor(?:y|ies)|фабри[кч])"},
     {"id": "measure", "kind": "folder", "value": "measure"},
     {"id": "mybooks", "kind": "regex", "value": "(?i:mybooks)"},
     {"id": "ao3", "kind": "regex", "value": "(?i:(?<![a-z0-9])ao3(?![a-z0-9]))"},
-    {"id": "qafactory", "kind": "regex", "value": "(?i:qa-?factory|xartaxana|i_mas)"},
+    {"id": "qafactory", "kind": "regex", "value": "(?i:qa-?factory|xartaxana|(?<![a-z0-9])i_mas(?![a-z0-9]))"},
     {"id": "forge-2", "kind": "regex", "value": "(?i:forge[ -]?2(?![0-9]))"},
     {"id": "go-gates", "kind": "regex", "value": "go_checks|go_metrics|gofmt|golangci|staticcheck|errcheck|crap4go|(?<![\\w-])go-(?:fmt|vet|test|mod|dead|crap|cognitive|clone|race|fuzz|windows|cover)(?![\\w-])"},
     {"id": "old-forge", "kind": "regex", "value": "(?<![\\w-])(?:F[HSR]-|FG)\\d|(?<![\\w:])f[rp]:[A-Z]|dev1\\.jsonl|forge-repo"}
@@ -223,7 +223,7 @@ T1-T9 are the patterns in the Trail of map t-11217ZSB; the other two maps are na
 
 | `id` | Map row it comes from | Note |
 | --- | --- | --- |
-| `factory` | T1 (148 hits in 16 tools); t-11218ZSB and t-11219ZSB, `factory` | Any case. pytest's `tmp_path_factory` is excluded: general tests use it, the hits would never reach zero. The Russian word stands in `board.js` |
+| `factory` | T1 (148 hits in 16 tools); t-11218ZSB and t-11219ZSB, `factory` | Any case. pytest's `tmp_path_factory`, `default_factory`, `row_factory` and `satisfactory` are excluded: general code may use them, the hits would never reach zero. The Russian word stands in `board.js` |
 | `measure` | T2 `measure/`; t-11218ZSB row `git/pre-push` | A path form and a whole quoted string |
 | `mybooks`, `ao3` | T2; t-11218ZSB row `protected-roots.json` | |
 | `qafactory` | T5, `i_mas` included; T6; t-11218ZSB rows `session_start.py`, `remote.json` (the account name) | `factory` skips these hits |
@@ -257,6 +257,8 @@ It returns a document of the general file's shape: general rows first, then the 
 | the same row key in both halves | `Broken` naming both files and the key |
 | the twin holds a key that does not join (a scalar such as `schema`) | `Broken` naming the twin and the key |
 | a joined part of another type than the general one | `Broken` naming the twin |
+| a joined list the twin lacks | the general list as it is |
+| a joined list the twin holds and the general half lacks | `Broken` naming the general file and the list |
 | `table` is none of the six | `Broken`, "no split table" |
 
 A row with no key, or a row key twice inside one half, is left to the table's own checks on the joined result. No caller exists until N2 and N3.
@@ -321,7 +323,7 @@ The base arrives through `FORGE_BASE` (`ci.py::job_env`). `test_ci_setup_steps_i
 
 ## 8. Tests
 
-Fixtures use an invented product (root `bakery`, name `crumb`) in `tmp_path`; no row reads the real `project.json`: the CI rows judge it. Both files start with a card line and hold no `noqa` (the suppress ratchet counts it). `expected from:` names this draft's section. Rows are written top-down until the test lines reach the code lines; a row left out is named in the report.
+Fixtures use an invented product (root `bakery`, name `crumb`) in `tmp_path`; no row reads the real `project.json`: the CI rows judge it. `project_files` of the fixture holds `forge/baselines/**` (else the baseline's own `names` are a tie), and `FORGE_BASE` and every `GIT_*` are cleared (as `test_carry.py::clean_env`). Both files start with a card line and hold no `noqa` (the suppress ratchet counts it). `expected from:` names this draft's section. Rows are written top-down until the test lines reach the code lines; a row left out is named in the report.
 
 `test_project.py`
 
@@ -332,11 +334,11 @@ test: `rows` over one table of halves, one row for each outcome of section 4, an
 test: a commit: no data file is "born"; an older value comes from the older commit; an unknown revision is a fault; the same with a foreign `GIT_DIR` set
 test: `check`: two faults in one run, exit 1; a lost path is named, exit 1 at home and 0 elsewhere
 
-`test_ties.py` (a small git repository per row; the resolver of records replaced, as the registry is not under test)
+`test_ties.py` (one small git repository for the file: each row writes and adds its own files, only the base row commits; the resolver of records replaced, as the registry is not under test)
 
 test: one file's text and path -> exit and text: a name in a general file is red with file, line and id, in a project file (`**`, two folders deep) not; the folder as a path and as a quoted string is red, inside a longer word not
 test: `forge_home` false: exit 0 plain, 1 with `--home`; `names` empty or faulty, no git: 2; a fault in another key: judged, one line
-test: baseline: `--update --record` writes one row for a name on two lines, then green; the name removed is `stale`, 1, and `--update` drops the row; a changed pattern is 2 with the basis door
+test: baseline, two general files that each hold the name: `--update --record` writes one row per file, a name on two lines included, then green; the name removed from one file is `stale`, 1, and `--update` drops that row (the last row removed is exit 2, `scanner found nothing`: `ratchets.judge_list`); a changed pattern is 2 with the basis door
 test: untracked, binary and `forge-words.yaml` files are not judged, the last two said aloud; a file that is not UTF-8 is red; in `.gitignore` a name above the head is red, below it not
 test: against a base: an added `project_files` entry and a dropped name are printed; a base with no data file says "born"
 
@@ -383,13 +385,13 @@ The one reader is `project.py::load`. Rows of the first table of `test_project.p
 
 | Choice | A case it does not name |
 | --- | --- |
-| the set of keys | an unknown key is named, kept, stops no tool; `check` is red |
+| the set of keys | an unknown key is named, left in the file and out of `data`, stops no tool; `check` is red |
 | words of `uses`, `kind` of a name | a fault of that key listing the known words; only its readers stop |
 | `names` | a name not listed passes unseen; the critic and N14's leftover pass guard it |
 | `project_files` | a new file is general until listed, so a tie in it is red |
 | the general roots | a file elsewhere is the project's, not judged |
 | the six split tables | `Broken`, "no split table" |
-| a git fault, an unreadable file | exit 2; never "born", never green |
+| a git fault, an unreadable file | exit 2; never "born", never green; except in the comparison of the boundary, which is printed and never judged |
 
 ## 10. Estimate and manifest
 
@@ -421,17 +423,7 @@ In each, (a) is recommended and is what the draft holds.
 5. **`.gitattributes` and `.gitignore`.** The frame's definition of a general file leaves them out, yet it says the ties check skips their project block. (a) Judge both down to the head `# project lines`: both ship. (b) Leave them out: a product's line there is seen by no one.
 6. **`factory/**` and `measure/**` in `project_files`.** Section 2 of the frame does not list them. (a) List them: N14 deletes every path of `project_files` and then collects the tests; with `measure/` left in place that proof is empty. (b) Leave them out, and N14 names them itself.
 
-Questions for the Lead:
-
-1. Which live `word` or `decision` does the first baseline cite (`--record`)? Recommended: a decision record of the Lead that accepts this node. Blocks only the last build step.
-2. The owner's word on the ratchet settings: blocks the landing.
-
-For other nodes, found while reading:
-- N8: `refs.json` scans `forge/*.md`, not `forge/project/*.md`; without a new `scan` row nobody judges citations in the moved rules.
-- N14: deleting `ties.json` needs `ratchet-raise: ties.json clear` and `ratchet-raise: ties.json basis`, each with an id.
-- N13: add the `code` row `{"path": "measure/tests", "uses": ["tests", "test-lines"]}`, or `lint` and the token `{tests}` lose the folder.
-- N15: "forge2" also stands in `forge/mods/cost-band/`, outside its owns; `cost-band@forge2-mods` is a key in the owner's settings, so a rename changes that too.
-- N4: `test_start_cloud.py` pins the text of `OLD_REPOS`. N7: the door of a missing data file names `start_project.py`.
+Questions for the Lead: answered at the head (D-162ZSB, W-887ZSB). The findings for other nodes stand in the frame, part 2, "Notes for the node drafts".
 
 ## 12. Small choices closed
 
