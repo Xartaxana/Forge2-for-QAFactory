@@ -25,11 +25,11 @@ Phase 0, step 3 of `forge/specs/20261226-product-docs-plan.md` (v4). Drawn by th
 4. `factory/docs/knowledge.md` — project knowledge and onboarding.
 5. `factory/docs/safety.md` — safety and stop.
 6. `factory/docs/dashboard.md` — dashboard and cost.
-7. `factory/docs/journal-and-collect.md` — the request journal and collect. A neighbour session is building a collect `pack` command (pull request 319, card L-379JGZ): the page is written from what has landed by then.
+7. `factory/docs/journal.md` — the request journal; `factory/docs/collect.md` — collect: what the person and the agents pass to `factory collect`, what requests leave there, and the pack. Two pages instead of the one proposed first (see the owner's word below).
 8. `factory/docs/craft-pages.md` — craft pages: what a page is to the program and how it reaches an agent (not the craft itself).
 9. The story route: a page appears together with the route.
 
-Questions the list leaves to the owner: is one page for "journal and collect" right, or two; does "safety and stop" stand as its own page or as a section of the overview; what in the product matters most (the overview leads with the free request).
+The owner's word on the list, W-859ERL (27.12.2026): safety is its own page; all the pages are needed and parallel workers may write them. To the question "one page for journal and collect, or two" she answered with a question (is the collecting of findings what gets into collect: yes), so the split into two pages is decided by the Architect of session 1e5c3234 until her word: the journal is the person's list of requests and tickets, collect is notes about the factory itself for its developers, and the two share no command and no file. Work-list record L-689ERL is closed with this word.
 
 ## Inventory items by capability (the denominator of the completeness count)
 
