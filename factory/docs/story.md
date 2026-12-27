@@ -53,3 +53,9 @@ You answer a stop in one of two ways.
 Your agreement holds for what you were shown. When, before the work goes past the stop, a row you saw is replaced or ended, or a new row other than a source appears in those parts, the program stops again and shows the new rows and the ended ones. A later step can still change such a row, for example a requirement, and that opens no stop. An older stop that was asked again is no longer answered: the refusal names the new number. Words said after `go_on`, before the work goes past the stop, take the agreement back. Words said after it has gone past open nothing again: every later brief carries them.
 
 As for any question, `factory free resume --task <id> --choice without` goes on with no answer, and you are not asked at the second stop or by a later step either; `--choice stop` ends the request. In the `comparison` and `night` modes nobody is asked: the stop is written to the record folder and carried along.
+
+## The check and the one return
+
+A checker may send a finding back: it names what the testing is to put right. After the last checker's gate, the findings that name it go to the step that did the testing, once. That step gets them together, with the file names of the pages it already had, and goes on in the same subagent where your harness can reach it. `next` then gates it as usual, and it has its own one return for what the gate finds missing. The report follows. The checkers do not look again, so a finding that still stands after the repair brings no second return. When no finding is sent back, the report follows the check at once.
+
+Your reply to the list of open questions at the end goes to the same step, and the report is then made again.

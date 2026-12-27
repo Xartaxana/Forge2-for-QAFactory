@@ -292,11 +292,12 @@ func (r *runner) afterGate(rs []Row) (pos, error) {
 	if err != nil {
 		return pos{}, err
 	}
-	if p, mine := r.afterCheck(rs); mine {
-		return p, nil
-	}
 	if r.reopened(rs) { // the checkers are not run again over answers
 		return pos{len(r.table) - 1, 0}, nil
+	}
+	if c := lastKind(rs, "check_return"); c >= 0 && rs[c]["stage"] == rs[g]["stage"] { // past the checkers: nothing is checked twice
+		i, err = r.at(str(rs[c]["from"]))
+		return pos{i + 1, 0}, err
 	}
 	if r.table[i].GroupsMax > 0 {
 		return pos{i, num(rs[g], "group") + 1}, nil
@@ -403,6 +404,9 @@ func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
 	if text, err = r.withWords(rs, st, text); err != nil {
 		return "", err
 	}
+	if text, err = r.withReturn(rs, text); err != nil {
+		return "", err
+	}
 	kind, handed, err := r.listPart(rs, st.ID, r.answers)
 	if err != nil || kind == "" {
 		return text, err
@@ -416,7 +420,7 @@ func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
 		}
 		parts = append(parts, words)
 	}
-	part, err := r.render(kind, "", map[string]string{"task": r.rec.Rel})
+	part, err := r.render(kind, st.ID, map[string]string{"task": r.rec.Rel})
 	return strings.Join(append(parts, part), "\n\n"), err
 }
 
@@ -682,16 +686,24 @@ func (r *runner) giveBack(st rows.FreeStage, k int, all []string) error {
 		return err
 	}
 	if !returnKept(rs, st.ID, k) {
-		if err = appendRow(r.s, r.rec, Row{"kind": "gate_return", "stage": st.ID, "group": k, "problems": all}); err != nil {
+		if err = r.keepReturn(Row{"kind": "gate_return", "stage": st.ID, "group": k}, st.ID, k, all); err != nil {
 			return err
-		}
-		if _, err = collect.Return(r.s, st.ID, k, all); err != nil { // never blocks the request: a save_note row, as doubt does
-			if err = r.note("gate_return", "collect refused the entry: "+err.Error()); err != nil {
-				return err
-			}
 		}
 	}
 	return r.sendBack(st, k, text)
+}
+
+// keepReturn writes the row of a return, a gate's or a checker's, and keeps its lines for the collector, whose refusal never
+// blocks the request: a save_note row, as doubt does.
+func (r *runner) keepReturn(row Row, stage string, k int, lines []string) error {
+	row["problems"] = lines
+	if err := appendRow(r.s, r.rec, row); err != nil {
+		return err
+	}
+	if _, err := collect.Return(r.s, stage, k, lines); err != nil {
+		return r.note(kindOf(row), "collect refused the entry: "+err.Error())
+	}
+	return nil
 }
 
 // returnKept: a gate_return row of the stage and group stands after the stage's last stage_start.
