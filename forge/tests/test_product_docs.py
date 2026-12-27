@@ -1,12 +1,13 @@
 # card: L-686DJU
 """The product documentation tool over its own small product in a temporary folder.
-expected from: forge/specs/20261227-product-docs-tool-spec.md, sections 5.1 to 5.5, 6.1, 6.4, 6.5, 7 and 10."""
+expected from: forge/specs/20261227-product-docs-tool-spec.md, sections 5.1 to 5.5, 6.1 to 6.5, 6A.2, 7 and 10."""
 import json
 import os
 import subprocess
 import sys
 
 import pytest
+from conftest import symlink_to
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import product_docs
@@ -32,9 +33,10 @@ DRY = data(built=False, screens={**ROLE, "list": "docs/screens.md"})
 ORDERS = {"docs/screens.md": "- Orders\n"}
 TABLED = {**data(), "blocks": {"t": {"table": "t.json", "rows": "rows", "columns": {"a": "A", "b": "B"}}}}
 FAULTY = {**data(), "blocks": {"gone": {"table": "t.json", "rows": "rows", "columns": {"c": "C"}},
-                               "bad": {"table": "prog.py", "rows": "rows", "columns": {}}, "both": {"kind": "cli", "table": "t.json"}}}
-CELLS = {"t.json": '{"rows": [{"a": "x|y\\n z", "b": ["p", "q"]}, {"a": 2, "b": null}]}',
-         "docs/a.md": "<!-- generated: t -->\n\n| A | B |\n| --- | --- |\n| x\\|y z | p, q |\n| 2 |  |\n\n<!-- /generated -->\n"}
+                               "bad": {"table": "prog.py", "rows": "rows", "columns": {"a": "A"}}, "both": {"kind": "cli", "table": "t.json"}}}
+CELLS = {"t.json": json.dumps({"rows": [{"a": "x|y\n z", "b": ["p", "q"]}, {"a": 2, "b": None}, {"a": "v.*.b, v.*.c_d `~$", "b": r"_x_ <n> [l](u) &lt; \|"}]}),
+         "docs/a.md": "<!-- generated: t -->\n\n| A | B |\n| --- | --- |\n| x\\|y z | p, q |\n| 2 |  |\n"
+                      r"| v.\*.b, v.\*.c_d \`\~\$ | \_x\_ \<n> \[l](u) \&lt; \\\| |" "\n\n<!-- /generated -->\n"}
 # (id, data, files, command, exit code, texts that must stand, texts that must not)
 ROWS = [
     ("prose over a line break", data(screens=ROLE), {"screens.md": "- Order view\n- Refunds\n- Stock\n", "docs/a.md": "Order\nview Stock-take\n<!-- generated: x -->\nRefunds\n<!-- /generated -->\n"},
@@ -44,8 +46,26 @@ ROWS = [
     ("dry S2", data(screens={**ROLE, "list": "docs/screens.md"}), ORDERS | {"docs/orders.md": "The Orders screen\n"}, "complete", 0, ["screens: named 1 of 1"], []),
     ("table cells", TABLED, CELLS, "blocks", 0, ["same: docs/a.md t"], []),
     ("table faults", FAULTY, CELLS, "blocks", 2, ["t.json: column c", "prog.py: not valid UTF-8 JSON", "block both: "], []),
-    ("a table row under a mark", {**TABLED, "built": False, "blocks": {"t": {"table": "t.json"}}}, {}, "blocks", 2, ["blocks.t: key rows"], ["not placed yet"]),
-    ("absent program",data({**CLI, "command": ["no-such-program"]}, built=False), {"docs/a.md": BLOCK}, "blocks", 2, ["block cli: no-such-program"], ["same:"]),
+    ("a table row under a mark", {**TABLED, "built": False, "kinds": {"cli": {**CLI, "line": "(["}},
+      "blocks": {"t": {"table": "t.json"}, "u": {"table": "t.json", "rows": "rows", "columns": {"a": 1}}, "v": {"kind": "cli"}}},
+     {}, "blocks", 2, ["blocks.t: key rows", "blocks.u.columns: key a", "kinds.cli.line"], ["not placed yet"]),
+    ("lists that are there and unreadable", data(built=False, a={**ROLE, "list": "docs"}, b={"from": "files", "files": ["prog.py/*.md"], "item": "^(x)$"}),
+     {"docs/a.md": "x\n"}, "inventory", 2, ["kind a: docs: ", "kind b: prog.py: "], ["nothing yet"]),
+    ("live texts", {**data(ROLE), "texts": {"files": ["docs/*.md", "nothing/*.md"], "except": "skip", "elsewhere": ["the site"],
+                                           "records": [{"file": "w.json", "list": "r", "id": "id", "state": "s", "live": ["open"], "doc": "doc", "prefix": "docs/", "match": "docs/*.md"}]}},
+     {"screens.md": "- x\n", "docs/a.md": "t", "docs/skip.md": "t", "w.json": json.dumps({"r": [
+         {"id": i, "s": s, "doc": d} for i, s, d in (("A", "open", "a.md"), (7, "open", "a.md"), ("C", "open", None), ("D", "open", "sub/d.md"), (None, "open", "gone.md"), ("F", "done", "f.md"))]})},
+     "inventory", 0, ["text: docs/*.md: yes, 1 files", "text: nothing/*.md: no, 0 files", "texts: 1 files\n  docs/a.md\n", "a role reads: the site",
+                      "records of w.json: 5 live of 6, 2 documents, 2 live name none that fits docs/*.md", "docs/a.md: yes (A, 7)", "docs/gone.md: no (no id)"], []),
+    ("no records file", {**data(ROLE), "texts": {"files": [], "elsewhere": ["the site"], "records": [{"file": "w.json", "list": "r", "id": "id", "state": "s", "live": [], "doc": "d", "match": "*"}]}},
+     {"screens.md": "- x\n"}, "inventory", 2, ["cannot judge: texts.records: w.json: absent", "a role reads: the site"], []),
+    ("one snapshot for two blocks", {**data({**CLI, "command": [sys.executable, "count.py"]}), "blocks": {"cli": {"kind": "cli"}, "two": {"kind": "cli"}}},
+     {"count.py": "open('n', 'a').write('.'); print('usage: tool go' + str(len(open('n').read())))\n",
+      "docs/a.md": "".join("<!-- generated: %s -->\n```\nusage: tool go1\n```\n<!-- /generated -->\n" % name for name in ("cli", "two"))},
+     "blocks", 0, ["2 compared, 0 different"], []),
+    ("one refusal for two blocks", {**data({**CLI, "command": [sys.executable, "count.py"]}), "blocks": {"cli": {"kind": "cli"}, "two": {"kind": "cli"}}},
+     {"count.py": "open('n', 'a').write('.'); print('start' + str(len(open('n').read())))\n"}, "blocks", 2, ["block cli: ", "block two: ", "start1"], ["start2"]),
+    ("absent program", data({**CLI, "command": ["no-such-program"]}, built=False), {"docs/a.md": BLOCK}, "blocks", 2, ["block cli: no-such-program"], ["same:"]),
     ("faults under marks", data(built=False, a={"from": "comand"}, b={**ROLE, "line": "(["}, c={"from": "files", "files": ["*.md"], "item": "^(x)$"}), ORDERS | {"screens.md": "- x\n"},
      "inventory", 2, ["from comand", "kinds.b.line", "kinds.c.item"], ["nothing yet"]),
     ("no known line", data({**CLI, "line": "^nothing (x) (y)$"}), {}, "blocks", 2, ["no known line: noise"], []),
@@ -54,7 +74,7 @@ ROWS = [
     ("one list empty", data(cli=CLI, screens=ROLE), {"screens.md": "none\n"}, "inventory", 2, ["cli: 4 items", "kind screens: the list is empty"], []),
     ("bad marks", data(), {"docs/a.md": LOOSE}, "blocks", 1,
      ["no such block", "opened inside block cli", "not a mark in the one form", "opened and never closed", "closed with no open block"], []),
-    ("changed line", data(), {"docs/a.md": BLOCK.replace("tool stop", "tool halt"), "docs/b.md": BLOCK.replace("```text", "````text")}, "blocks", 1, ['"usage: tool halt", source has "usage: tool stop"', "docs/b.md::cli differs"], []),
+    ("changed line", data(), {"docs/a.md": BLOCK.replace("tool stop", "tool halt"), "docs/b.md": BLOCK.replace("```text", "````text")}, "blocks", 1, ['"usage: tool halt", source has "usage: tool stop"; door: product_docs.py blocks --write', "docs/b.md::cli differs"], []),
     ("placed page lacks it", data(page="docs/a.md"), {"docs/a.md": "text\n"}, "blocks", 1, ["docs/a.md::cli missing"], []),
     ("not built yet", data(page="docs/a.md", built=False), {"docs/a.md": "text\n"}, "blocks", 0, ["not placed yet: cli"], ["missing"]),
     ("fenced and foreign", data(), {"docs/a.md": "~~~~\n" + BLOCK + "~~~~\n<!-- generated by a tool -->\n"}, "blocks", 0,
@@ -76,6 +96,74 @@ def test_table(tmp_path, capsys, name, made, files, command, code, texts, absent
     out = capsys.readouterr().out
     assert got == code, out
     assert [t for t in texts if t not in out] + [t for t in absent if t in out] == [], out
+
+
+def test_blocks_write_changes_the_stale_copies_and_no_other_byte(tmp_path, capsys, monkeypatch):
+    kept = BLOCK.replace("```text", "```sh")
+    old = BLOCK.replace("usage: tool stop\n", "")
+    pages = {"a": "x  \n" + old.replace("\n", "\r\n") + "y\t\n" + old + "end", "b": old + "<!--generated:z-->\n", "c": kept, "d": "no marks \n"}
+    made = {**data(), "blocks": {"cli": {"kind": "cli"}, "gone": {"kind": "gone"}}}
+    made["kinds"]["gone"] = {**CLI, "command": ["no-such-program"]}
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "prog.py").write_text(PROG)
+
+    def run(*more):
+        (tmp_path / "d.json").write_text(json.dumps(made))
+        code = product_docs.main(["blocks", *more, "--root", str(tmp_path), "--data", "d.json"])
+        return code, capsys.readouterr().out, {name: (tmp_path / "docs" / (name + ".md")).read_bytes() for name in pages}
+
+    for name, text in pages.items():
+        (tmp_path / "docs" / (name + ".md")).write_bytes(text.encode())
+    standing = {name: text.encode() for name, text in pages.items()}
+    (tmp_path / "docs" / "e.md").write_text("<!-- generated: gone -->\n<!-- /generated -->\n")
+    code, out, after = run("--write")
+    assert code == 2 and after == standing and "written" not in out, out
+    (tmp_path / "docs" / "e.md").unlink()
+    del made["blocks"]["gone"], made["kinds"]["gone"]
+    code, out, after = run("--write")
+    fixed = "x  \n" + BLOCK.replace("\n", "\r\n") + "y\t\n" + BLOCK + "end"
+    assert code == 1 and after == {**standing, "a": fixed.encode()}, out
+    assert out.count("written: docs/a.md cli") == 2 and "1 different, 2 written" in out and "door:" not in out, out
+    (tmp_path / "docs" / "b.md").unlink()
+    del pages["b"]
+    assert run()[0] == 0
+    (tmp_path / "docs" / "a.md").write_bytes(pages["a"].encode())
+    real = open
+
+    def refuse(path, mode="r", *args, **kwargs):
+        if mode == "wb":
+            raise PermissionError(13, "Permission denied")
+        return real(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(product_docs, "open", refuse, raising=False)
+    code, out, after = run("--write")
+    assert code == 2 and "docs/a.md: not written (PermissionError" in out and after["a"] == pages["a"].encode(), out
+
+
+def test_a_page_that_cannot_be_read_is_named(tmp_path, capsys, monkeypatch):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "a.md").write_bytes(b"x")
+    (tmp_path / "d.json").write_text(json.dumps(data()))
+
+    def refuse(root, rel):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(product_docs.ratchets, "text_file", refuse)
+    assert product_docs.main(["blocks", "--root", str(tmp_path), "--data", "d.json"]) == 2
+    assert "cannot judge: docs/a.md: PermissionError" in capsys.readouterr().out
+    monkeypatch.undo()
+    if symlink_to(tmp_path / "docs" / "b.md", "gone", skip=None):
+        assert product_docs.main(["blocks", "--root", str(tmp_path), "--data", "d.json"]) == 2
+        assert "cannot judge: docs/b.md: FileNotFoundError" in capsys.readouterr().out
+    shut = tmp_path / "docs" / "shut"
+    shut.mkdir()
+    (shut / "a.md").write_bytes(b"x")
+    (tmp_path / "d.json").write_text(json.dumps({**data(), "pages": {"files": ["docs/*/a.md"]}}))
+    shut.chmod(0o444)
+    if not os.access(shut, os.X_OK):  # root and Windows enter it all the same
+        assert product_docs.main(["blocks", "--root", str(tmp_path), "--data", "d.json"]) == 2
+        assert "cannot judge: docs/shut/.: PermissionError" in capsys.readouterr().out
+    shut.chmod(0o755)
 
 
 def test_real_file_kinds_list_from_the_real_tree():
@@ -125,15 +213,80 @@ def repo(tmp_path_factory):
         git(root, "tag", "merged")
         git(root, "update-index", "--add", "--cacheinfo", "160000,%s,src/a/vendor" % ("1" * 40))
         git(root, "commit", "-q", "-m", "submodule", date="2026-05-01T12:00:00Z")
+        landed_branches(root)
+        commit(root, "whole\n\ndocs: docs/p.md", "src/a/x", "docs/p.md")
+        git(root, "tag", "whole")
+        two_of_a_name = {**CHANGES, "code": {**CHANGES["code"], "unpaged": [{"paths": ["src/c/", "src/a/"], "why": "made by a tool"}],
+                                             "map": [{"paths": ["src/a/"], "pages": ["docs/p.md", "docs/sub/p.md"]}]}}
+        (root / "d2.json").write_text(json.dumps(two_of_a_name))
+        (root / "d3.json").write_text(json.dumps({**CHANGES, "code": {**CHANGES["code"], "map": [{"paths": ["src/a/"], "pages": []}]}}))
+        (root / "src/b").mkdir(exist_ok=True)
+        (root / "src/b/b.go").write_text("changed")
+        git(root, "rm", "-q", "docs/q.md")
+        git(root, "add", "src/b/b.go")
+        git(root, "commit", "-q", "-m", "page deleted")
+        git(root, "tag", "deleted")
         yield root
+
+
+def merge(root, branch, message, *args):
+    git(root, "merge", "-q", "--no-ff", *args, "-m", message, branch, date="2026-06-01T12:00:00Z")
+
+
+def branch(root, name, start, *commits):
+    git(root, "checkout", "-q", "-b", name, start)
+    for message, *paths in commits:
+        commit(root, message, *paths, date="2026-06-01T12:00:00Z")
+    git(root, "checkout", "-q", "main")
+
+
+def landed_branches(root):
+    """Four landings above the tag `before`. The first and the third are cut from one commit and change different lines of
+    one mapped file, so the third is a three-way merge and a merge driver would be reached."""
+    (root / "src/a/f").write_text("1\n2\n3\n4\n5\n")
+    (root / ".gitattributes").write_text("src/** merge=noisy\n")
+    git(root, "add", "src/a/f", ".gitattributes")
+    commit(root, "setup\n\ndocs: none -- a fixture")
+    git(root, "tag", "before")
+    git(root, "checkout", "-q", "-b", "one-b", "before")
+    (root / "src/a/f").write_text("one\n2\n3\n4\n5\n")
+    git(root, "commit", "-q", "-a", "-m", "code first", date="2026-06-01T12:00:00Z")
+    commit(root, "page second", "docs/p.md", date="2026-06-01T12:00:00Z")
+    git(root, "checkout", "-q", "-b", "third-b", "before")
+    (root / "src/a/f").write_text("1\n2\n3\n4\nfive\n")
+    git(root, "commit", "-q", "-a", "-m", "third\n\ndocs: none -- tidy", date="2026-06-01T12:00:00Z")
+    git(root, "checkout", "-q", "main")
+    merge(root, "one-b", "good by page")
+    branch(root, "two-b", "main", ("with why\n\ndocs: none -- a rename", "src/a/x"), ("bare one", "src/a/y"))
+    merge(root, "two-b", "one bare")
+    merge(root, "third-b", "all say why")
+    branch(root, "four-b", "main", ("free", "other/z"))
+    git(root, "merge", "-q", "--no-ff", "--no-commit", "four-b")
+    commit(root, "merge edits", "src/a/own", date="2026-06-01T12:00:00Z")
+    branch(root, "five-b", "main", ("try", "src/a/gone"), ("undo", "other/undo"))
+    git(root, "checkout", "-q", "five-b")
+    git(root, "rm", "-q", "src/a/gone")
+    git(root, "commit", "-q", "-m", "revert", date="2026-06-01T12:00:00Z")
+    git(root, "checkout", "-q", "main")
+    merge(root, "five-b", "undone")
+    for name in ("six-b", "seven-b"):
+        branch(root, name, "main", (name, "other/" + name))
+    git(root, "merge", "-q", "--no-ff", "--no-commit", "six-b", "seven-b")
+    commit(root, "three parents", "src/a/three", date="2026-06-01T12:00:00Z")
+    git(root, "tag", "landed")
+    git(root, "config", "merge.noisy.driver", "echo driver ran; exit 1")
+    (root / ".git/person").write_text("src/** merge=noisy\n")
+    git(root, "config", "core.attributesFile", str(root / ".git/person"))
 
 
 # (id, since, ref, exit code, texts that must stand)
 SINCE = [
     ("first that holds decides", "base", "one", 0, ["good 2 of 6 (", "named: docs: names docs/p.md, not edited", "bare: no page edited: docs/p.md",
-                                                    "quoted: no page edited", "empty: docs: none without a reason", "not in the map: src/c/ (1 commits)"]),
+                                                    "quoted: no page edited", "empty: no page edited: docs/p.md", '"docs: none" gives no reason: ', "not in the map: src/c/ (1 landings)"]),
     ("every named page", "one", "two", 0, ["two: docs: names docs/q.md, not edited", "both: docs: names docs/p.md, not edited", "good 0 of 2"]),
-    ("merged since the date", "2026-04-01", "merged", 0, ["old: no page edited", "good 0 of 1"]),
+    ("merged since the date", "2026-04-01", "merged", 0, ["merge: no page edited: docs/p.md\n  no \"docs: none -- why\": ", " old\n", "good 0 of 1"]),
+    ("a landing is one merge", "before", "landed", 0, ["one bare: no page edited: docs/p.md\n  no \"docs: none -- why\": ", " bare one\nmiss: ",
+                                                       " merge edits: no page edited: docs/p.md", " three parents: no page edited: docs/p.md", "good 2 of 5 ("]),
     ("no commit before the date", "2000-01-01", "one", 0, ["good 2 of 7"]),
     ("no ref", "base", "nosuch", 2, ["ref nosuch is no commit"]),
     ("no since", "nosuch", "one", 2, ["since nosuch is neither a date nor a commit"]),
@@ -144,7 +297,17 @@ SINCE = [
 def test_changes(repo, capsys, name, since, ref, code, texts):
     got = product_docs.main(["changes", "--root", str(repo), "--data", "d.json", "--since", since, "--ref", ref])
     out = capsys.readouterr().out
-    assert got == code and [text for text in texts if text not in out] == [], out
+    assert got == code and [text for text in texts if text not in out] == [] and " with why" not in out, out
+
+
+@pytest.mark.parametrize("made,since,ref,code,texts", [
+    ("d2.json", "base", "two", 0, ["two: docs: p.md fits docs/p.md, docs/sub/p.md; write the path", "named: docs: p.md fits docs/p.md, docs/sub/p.md; write the path", "no page owed: src/c/ (1 landings): made by a tool"]),
+    ("d2.json", "landed", "whole", 0, ["good 1 of 1"]), ("d.json", "whole", "deleted", 0, ["page deleted: no page edited: docs/q.md", "good 0 of 1"]),
+    ("d3.json", "base", "one", 2, ["a row names no page"])], ids=["a bare name of two pages", "the whole path", "a deleted page", "a row with no page"])
+def test_changes_of_other_states(repo, capsys, made, since, ref, code, texts):
+    assert product_docs.main(["changes", "--root", str(repo), "--data", made, "--since", since, "--ref", ref]) == code
+    out = capsys.readouterr().out
+    assert [text for text in texts if text not in out] == [], out
 
 
 def test_changes_reads_the_same_under_a_hooks_environment_and_a_hiding_config(repo, capsys, monkeypatch):
