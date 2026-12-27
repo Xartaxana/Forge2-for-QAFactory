@@ -76,7 +76,7 @@ The code; the Lead ran it as a prototype (section 11). Names and structure may c
 
 ```python
 RULE = re.compile(r" {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}")
-LINK = re.compile(r"\]\((?:((?-i:https?://|mailto:)[^\s()<>\\]+|[^\s()<>\\%&?]+)\))?|\]:|\b(?:href|src|srcset)\s*=|\bclick[ \t]+\S+[ \t]+(?:href[ \t]+)?[\"']", re.I)
+LINK = re.compile(r"""\]\((?:((?:https?://|mailto:)[^\s()<>\\]+|[^\s()<>\\%&?]+)\))?|\]:|\b(?:href|src|srcset)\s*=|\bclick[ \t]+\S+[ \t]+(?:href[ \t]+)?["']|^[ \t]*links?[ \t][^\n"'@{]*["'@{]""", re.I | re.M)
 
 
 def relink(text, what, base, names):
@@ -177,9 +177,9 @@ In `run`: `readme` joins the tuple of commands; `--package`, `--notes`, `--out` 
 
 No command does this. Delete by hand:
 
-- the folder `.light-factory/` of your project. The answers and evidence saved in the records of your requests go with it; [the overview](../README.md#what-it-stores-in-your-project-and-where) says what else it holds;
+- the folder `.light-factory/` of your project. The answers and evidence saved in the records of your requests go with it, and so do bug reports for which nobody named another place; [the overview](../README.md#what-it-stores-in-your-project-and-where) says what else it holds;
 - each command file placed outside that folder, such as `.claude/skills/<name>/SKILL.md` for Claude Code;
-- each entry line added to the instructions file of your host.
+- each entry line added to the instructions file of your host; it ends with `(light-factory entry)`.
 
 What your requests made elsewhere in the project, such as tests, stays.
 ```
@@ -242,7 +242,7 @@ Steps 1 to 4, the state paragraph and the paragraph after the steps stay as they
 6. The README, beside the downloaded `package/` and `digest.txt`, with absolute paths:
    `python -B forge/tools/product_docs.py readme --package <artifact>/package --notes forge/specs/<date>-<version>-release-notes.md --out <artifact>/README.md`
    A refusal names the line. A line of the overview is mended in `factory/README.md`, which makes a new package: steps 1 to 4 again. A line of the notes or of `release` in `forge/product-docs.json` is mended there and the command repeated. After a mend of something already written, delete `<artifact>/README.md` first. Read the result once, whole: is it still true which programs we have run (rows `install-smoke*` of `forge/ci-jobs.json`)? The README is never edited by hand.
-7. On the owner's word, the release repository gets the folder `<artifact>` as it stands: `package/` (deletions mirrored, executable bits set for Linux and macOS), `digest.txt`, `README.md`; tag `v<version>` and a GitHub release with the notes (from the title to the line `---`; each link `package/docs/...` written as `https://github.com/Xartaxana/AIQAFactory/blob/v<version>/package/docs/...`, since the release's own page stands at another address) and the digest. The digest is counted last, on a fresh clone of the tag.
+7. On the owner's word, the release repository gets the folder `<artifact>` as it stands: `package/` (deletions mirrored, executable bits set for Linux and macOS), `digest.txt`, `README.md`; tag `v<version>` and a GitHub release with the notes (from the title to the line `---`; each link `package/...` written as `https://github.com/Xartaxana/AIQAFactory/blob/v<version>/package/...`, since the release's own page stands at another address) and the digest. The digest is counted last, on a fresh clone of the tag.
 ```
 
 Run by the critic of this spec on 056748d1..cf768857: 67 commits, the same with `--full-history`. That GitHub leaves a relative link of a release text as it is: `estimate, not verified`; the full address is right either way.
