@@ -187,7 +187,7 @@ Left, with what holds the case now:
 - `storage.go`: `Init(s, id) error` (A; a standing record is an error); `Load(s, id) (Story, error)` (A); `edit`. Bound 8 MiB, as on the branch.
 - `edit.go`: `Writer{Step string; Checker int}`; `Add(s, id, Writer, []Draft) ([]string, error)`; `Revise(s, id, Writer, []Change) ([]Moved, error)` with `Change{ID string; Fields map[string]any}`, `Moved{Old, New string; NamedBy []string}`; `Stale(s, id, Writer, ids []string, why string) (ended, namedBy []string, err error)`.
 - `fields.go`: the types, `needs`, `steps`, `resolve(expected) (string, bool)`, `proofShape`, `measure`.
-- `trace.go`: `Expected()` (id, check; live checks); `Outcomes() map[string][]Item` (the standing rows that decide each, all of one word, section 4); `ByExpected(section) map[string][]Item` (`links`, `reds`); `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
+- `trace.go`: `Expected()` (id, check; live checks); `Outcomes() map[string][]Item` (the standing rows that decide each, all of one word, section 4); `ByExpected(section) map[string][]Item` (`results`, `links`, `reds`); `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
 
 **`factory record`**, in `factory/cmd/factory/record_cli.go`; the step and checker come from the request (`free.StepOf`), never from the caller:
 
