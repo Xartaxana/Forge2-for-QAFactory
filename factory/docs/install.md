@@ -69,7 +69,7 @@ follow .light-factory/factory/START.md
 | What happened | What it says |
 |---|---|
 | An option is missing or misplaced, or the digest is not 64 hex digits | `name --digest, or --project and --trust-sha256 with a 64-digit hex digest`, then the command's form |
-| An option is unknown, or has no value after it | the problem, then the form |
+| An option is unknown, or one that takes a value has none after it | the problem, then the form |
 | An option is given twice | `use each option once`, then the form |
 | Your digest is not that of the package | `package digest differs from the approved digest; use the independently verified release copy` |
 | The package changed while it was copied | `package changed during copy; retry from the approved release` |
@@ -158,7 +158,6 @@ With `--profile`, that one is used. Without it, the environment variable `FACTOR
 - A chat command that does not exist: `no command <name> in this package; it has: qa-factory, qa-collect`.
 - A mistyped argument list: the problem, then the form of `factory host_adapter`.
 - The old words `probe` and `grant`: one line saying what to do in their place.
-- `register`, when the text it would print matches a secret pattern, shipped or your own.
 
 Both `list` and `register` also refuse in these cases:
 
@@ -166,6 +165,7 @@ Both `list` and `register` also refuse in these cases:
 - You run a copy other than the installed one: the line reads "run the installed factory copy".
 - There is no valid receipt: `no valid installation receipt in .light-factory (...)`.
 - The emergency stop is set: the line says that the factory is stopped and that you can lift it with `factory stop --lift`.
+- The text to print matches a secret pattern, shipped or your own: `secret detected: mask the value before recording it`.
 
 ## What you decide
 
