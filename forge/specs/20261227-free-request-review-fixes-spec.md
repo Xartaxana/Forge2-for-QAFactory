@@ -7,7 +7,7 @@ a folder are in `factory/tools/free/`.
 
 What holds for every point: a step is refused with a door, never by a panic and never silently; a repeat of a cut step
 writes nothing twice; the person's words are never lost; no point changes what a healthy request prints or writes, but
-for the new row fields named here. A record written before this change is read as before (a package may be updated between
+for the new row fields named here and the count line of 4.5. A record written before this change is read as before (a package may be updated between
 two launches of one request). A read verb (`free status`) still writes nothing.
 
 ## The points, by node
@@ -28,7 +28,9 @@ used by `evidenceFault`, the `answer` of `gateSave` and `defectProblems`. A path
 words ("is not a file here"); a regular file that does not open says "is a file here that cannot be opened" with the cause
 by `local.Cause`, never an absolute path. The regular-file test comes before the open: opening a pipe would hang.
 `isFile` stays as it is for `state.go::lastQuestions`, which asks whether a name exists.
-Test: a file with mode 000, skipped by name when the file still opens (root; Windows).
+Test: a file with mode 000, skipped by name when the file still opens (root; Windows); its red and green runs are made by an
+ordinary user (`go test -c`, then the binary under `setpriv`); a named pipe is a second row, red as root too, skipped where the
+system has none.
 
 **2.5: outputs that are not text.** `readPlan` keeps the placeholder "7 (not a string)" as an output place. Decision: only the
 string elements of `outputs` are kept, silently: the field is a help that widens what is not asked about, so dropping an
@@ -41,7 +43,9 @@ element can only ask more. Edges: `[7]` gives no outputs; `["docs", 7]` gives `d
 has ended". Decision: on an ended request (`journal.StateClosed` of the last state row) an offered option, by `--option` or as
 a bare word by `--file`, is kept as their words and acted on by nothing: no `opened.Add`, and the answer file gets the word
 itself (`allow`), not `option: allow`, which every print reads as an option code acted on. The print is today's line for an
-ended request, plus one sentence: no file was opened or closed by it; a new request asks again. `wordsNote` is silent on an
+ended request, plus one sentence. A permission question: "nothing was opened or closed by them; the answers that hold now:
+factory free status --task <id>; an allow is taken back by deleting its lines in .light-factory/opened.jsonl". A changes
+question: "the changed files stay as they are". `wordsNote` is silent on an
 ended request, because no `said --option` can settle anything there.
 Edges: allow, deny, keep and undo alike; an option the question did not offer, or a second option after a first, is refused
 as today; `dead_end` and a ceiling stop are not ends: the option acts there as today; a request that ends between the read
@@ -50,25 +54,33 @@ of its rows and the append of the option is not covered (they answered before th
 **3.2: a repeated option after a failed write.** `opened.Add` runs before the answer is composed and checked, so a reply the
 answer file cannot take (over the bound, unreadable) leaves the place opened and the question open, and the retry appends
 a second row that beats a later answer. Decision: (1) the whole new answer file is composed and checked, size included,
-before `opened.Add`; then the row, then the write. (2) When the log already holds a row of this request, question and
-option, nothing is added and the answer is finished. The rows in the log decide by their order, so a later answer about
-the same files stays in force; the print then says so in one line naming that later option.
-Edges: the write fails after `Add`, the retry gives one row in all; between them another question of the same glob was
-answered `deny`: the retry adds nothing, `deny` stands, the print says it; the retry with the other option is a new row;
-their line was deleted by hand before the retry: it is added again; the log cannot be read: refused, nothing written. The
+before `opened.Add`; then the row, then the write. (2) The last row of this request and question in the log
+decides. It holds another option, or there is none: the row is added. It holds this `allow`: nothing is added. It holds this
+`deny`: nothing is added when it is the last row of the log, else it is added again, since it can only close. After a repeated
+`allow` that added nothing, rows after it with `deny` for this branch or every branch are named in one line, glob and option.
+Edges: the write fails after `Add`, the retry gives one row in all; on one question, deny, allow, deny with every write failing
+ends closed, and allow, deny, allow ends open; between the tries another question of the same glob was answered `deny`: the
+retry of `allow` adds nothing, `deny` stands, the print says it; their line was deleted by hand before the retry: it is added
+again; the log cannot be read or is over its bound: refused, nothing written, naming `.light-factory/opened.jsonl`, the cause
+and the ways on: mend that file and say it again, or, once the request waits, `factory free resume --task <id> --choice
+without`. The
 comment that calls a duplicate harmless is corrected.
 
 **3.3: "continue" where nothing continues (the `said` half).** After words alone to a changes question (keep or undo), `said`
 prints that words settle nothing and then "recorded; continue: factory free next", which asks the same question again.
-Decision: while the wait holds a changes question answered in words only, `said` does not print the continue line; other
-questions still open are still named ("recorded; still open: 2"). A permission question keeps its line: its words go to the
-stage, which asks again. One predicate says it, used by node H for `status` too.
+Predicate: the last state row is `waiting`, its `open` names question n, and n is a changes question with `wordsOnly()`. While
+it holds, `said` (whichever question it answered) and `status` print, in place of the continue line and of `listNext`,
+`wordsNote`'s line for question n, once, ending "; if they choose none: factory free resume --task <id> --choice without".
+`said` prints "recorded" before it, and "still open: <n>" when others are open. A permission question keeps its line: its words
+go to the stage, which asks again. Edges: the list and the changes question in one wait, words on one and an answer to the
+other, in both orders; an older changes question of the same stage, words only, that this wait does not name: the line stays.
 
 **3.4: a question file that belongs to no stage (the reading half).** `{}` in `questions/<n>.json` reads as a question of no
 stage, so the gate passes it and nobody is asked. Decision: a missing, empty or non-text `stage` is an error like broken
 JSON. Both errors name the ways on: write the question into that file again as one JSON object with its `stage`, `blocks`
 and `text`, or end the request with `factory free resume --task <id> --choice stop`; never "delete it" (numbers are
-consecutive, so a deleted file hides the later ones). A stage word the table does not hold is not refused: a package
+consecutive, so a deleted file hides the later ones). The error holds its cause and its ways on apart: a request not ended
+prints both, an ended one the cause alone. A stage word the table does not hold is not refused: a package
 update may have renamed a stage of a request in flight.
 
 ### R: the record and its ends (`state.go`, `run.go::deadEnd`, `free.go`, `record.go`)
@@ -88,16 +100,22 @@ Edges: a ceiling and a form failure in comparison mode, a form failure in night 
 
 **4.3a, blocking: a row that makes the record unreadable.** Every command reads `stages.jsonl` through a 1 MiB bound; a row with
 many problems can pass it, and then no command works, `stop` included. Decision: `appendRow` and `claimRows` refuse rows
-after which the record would pass the bound, before anything is written. Size is the JSON of the rows, one measure with
-`wordsFit`. An ordinary row must leave `rowSlack` (4096 bytes) free; a row that ends the request (`journal.StateClosed` of
-its kind) may use that reserve, so a full record can always be stopped. The refusal names the record's file, its size, the
-row's size and the ways on: when the row is long because a step's file names many problems, correct that file and run
-`factory free next`; else `factory free resume --choice stop`.
+after which the record would pass the bound, before anything is written. Size is the file's own bytes, read
+under the same lock, plus the new lines as they will be written, plus one. `wordsFit` keeps its measure. An ordinary row must leave `rowSlack` (4096 bytes) free; a row that ends the request (`journal.StateClosed` of
+its kind) may use that reserve, so a full record can be stopped: a `stopped` claim must
+leave 1024 bytes for the note of `closeEnded`, a `done` row may use the whole reserve. The refusal names the record's file, its size, the
+row's size and the ways on. A `gate_return` or `gate` row: correct the step's file that names many problems and run `factory
+free next`, or `factory free resume --task <id> --choice stop`. Any other row: the stop alone. The person's own stop refused:
+move the request's folder aside. `closeList`, when its claim is refused for size, ends the request by `answerAt` with `stop`,
+as with an unreadable plan (node R).
 Order in `claimRows`: the precondition first (`wordsFit` keeps its own message), then the size, then `closeEnded`: a journal
-is never ended for a row that is then refused. The note `closeEnded` returns is short and is paid from the reserve.
+is never ended for a row that is then refused. A note that would still pass the bound is not written and goes to stderr, as
+`goOn`'s failure does; the `stopped` row is written.
 Error direction: a row may be refused that would have fitted by less than the reserve; never a record nobody can read.
 Edges: the record at the limit less one byte, at it and past it for an ordinary and for an ending row; a stop on a full
-record ends it, and `status` then reads it; a `stopped` row of `deadEnd` whose own reason is over the room: refused, and the
+record ends it, and `status` then reads it; a stop at the list with 4,196 bytes left ends as `stopped`; a `gate` row that
+fits with a `dead_end` that does not: the refusal names the stop alone, and it ends the request; a file with blank lines or
+spacing added by hand is measured as it stands; a `stopped` row of `deadEnd` whose own reason is over the room: refused, and the
 person's stop, whose row is short, still ends it; a record already over the bound (an older package wrote it) is not read,
 as today.
 
@@ -123,6 +141,8 @@ knowledge slot selected rows (every role but the planner and the onboarding, a s
 `knowledge: {"handed": n, "of": m}`: n the rows `Selected` showed, m every live row of the store then (`Index`'s second
 result, so n is never over m when rows of a stand or an area are handed). `status` and the last print take the last row
 that has the field. A step handed again after a cut carries its old row's field on, as `replies` does.
+This changes N4b (`20261216-free-stages-plan-amend.md`): a request that ends on the `answer` route prints no count, as no brief
+was made after its plan; and m counts live rows of every scope.
 Edges: no such field (no brief after the plan, an empty store, a record of an older package): no count is printed, and
 dropped ids, when there are any, are printed alone as `knowledge dropped: <ids>`; a row ended or added later changes
 nothing; a store that cannot be read at the brief: no field.
@@ -136,12 +156,13 @@ Edges: cut after the first of three rows: the rerun writes the other two; a refu
 no place (the store cannot be read) does not stop the rerun; two lists' rows never share a place. The dashboard reads
 `place` of `knowledge_not_written` rows alone and does not change.
 
-**3.3: the `status` half.** `questionsView` prints "answers in; continue" for the same wait. Decision: with the predicate of node Q
-it prints `wordsNote`'s line for that question in place of the continue line.
+**3.3: the `status` half.** `questionsView` prints "answers in; continue" for the same wait. Decision: node Q's predicate and
+its line, as written there.
 
 **3.4: the ends of a request whose questions cannot be read.** `resume --choice stop` must work there. Decision: `closeList` with
 unreadable questions is a plain end, as it is with an unreadable plan; `view` of an ended request prints one line, the
-questions cannot be read and the error, and goes on with the rest. On a request that has not ended `status` still fails
+questions cannot be read and the error, and goes on with the rest: for an ended request whose questions cannot be read,
+`changesNote` lists every change as if nobody had kept one (unsure is shown). On a request that has not ended `status` still fails
 with the error, which names the ways on (node Q).
 
 ## Dropped, and why
@@ -149,7 +170,8 @@ with the error, which names the ways on (node Q).
   (`20261219-free-request-quality-draft.md`, R2); a second `stop` ends it. 4.3 c is point 5.3 here.
 - 4.2, the onboarding marker appended twice: no effect, its reader takes the last one.
 - 3.3, "the question asked again has another text": the flow no longer leads to a repeat, so nothing is left to change.
-- The six findings already recorded and every finding marked false or taste: not touched.
+- 1.1, 2.1, 3.5, 4.4: accepted where the marks cite; 5.1: L-675GFU. 1.2 with 4.1 had no record: L-699CXD now.
+- Every finding marked false or taste: not touched.
 
 ## Nodes
 | node | owns (besides the named tests) | tests in | estimate, code lines |
@@ -157,12 +179,19 @@ with the error, which names the ways on (node Q).
 | G | `gates.go` | `gates_test.go` | 40 |
 | Q | `ask.go`, `feed.go` | `ask_test.go`, `changes_test.go` | 75 |
 | R | `state.go`, `run.go`, `free.go`, `record.go` | `state_test.go`, `run_test.go`, `free_test.go`, `record_test.go`, `ceiling_test.go` | 80 |
-| H | `next.go`, `feed.go`, `save.go`, `brief.go`, `state.go`, `run.go`, `free.go` | `next_test.go`, `save_test.go`, `brief_test.go`, `state_test.go`, `run_test.go`, `ask_test.go` | 90 |
+| H | `next.go`, `feed.go`, `save.go`, `brief.go`, `state.go`, `run.go`, `free.go`, `changes.go`, `factory/docs/knowledge.md`, `factory/docs/free-request.md` | `changes_test.go`, `next_test.go`, `save_test.go`, `brief_test.go`, `state_test.go`, `run_test.go`, `ask_test.go` | 90 |
 
-G, Q and R run in parallel; H starts from the three merged. Each point has a test that fails on the old code, shown by a run
+G, Q and R run in parallel; H starts from the three merged, on a base that holds `origin/main`. The two pages: the
+count is printed when a brief after the plan was given rows to choose from; T2's evidence files exist in the project and open.
+1.4 is also the first defect of L-696ERL (`free next` panics after `plan.json` is rewritten). Each point has a test that fails on the old code, shown by a run
 of that test with the fix taken out. Test lines stay at most the code lines of the branch (forge/TESTING.md item 5): rows
 in the tables that stand, not new functions, where a table fits.
 
 project differs: nothing here reads a project's form; paths are the record's own or the project's as the stage named them;
 file modes differ by system and only the test skips. free agent: outside a flow an agent meets none of this code.
-otherwise: named at each point (an older record, a journal that refuses, a file that cannot be opened).
+otherwise: an older record, a journal that refuses, a file that does not open, a log that does not read, a person who chooses
+none of the offered words, a full record at each kind of row: each has its door at its point.
+harness: nothing here reads a harness name; the savers act the same on one no file names.
+
+Read as a plan by critic t-11165CXD (`reviews/20261227-free-request-review-fixes-plan-review.md`, blocker): F1 to F11 are
+applied here.
