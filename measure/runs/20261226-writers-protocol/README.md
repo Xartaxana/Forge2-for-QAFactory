@@ -288,3 +288,12 @@ in 7.5 to 7.8 s.
 
 All four blockers had one cause, the ties spec, and one class: a write that `kept` asks for was counted as standing
 when it did not. No shipped trace had any of the shapes, so the ten verdicts stood through all rounds.
+
+The first Actions run of the merged ties node (run 52041413298, head c929d2b0) was red on two jobs that run on CI only,
+both on `forge/tools/replay.py`: `vulture` named seven step methods reached by a built name, `crap` named `row_problems`
+21.52, `check_joint` 30.00 and `main` 20.17 against the limit 20. Fixed in two builder tasks (decisions F44, F45):
+t-11146NVY, commit 038c3e1b, a table of the seven methods in `Play.run` (`replay.py` 838 nonblank lines); t-11147NVY,
+commit a09bd34c, four fault rows and two tests (49 tests, three runs in 6.6 to 7.2 s by the builder). Checked on a09bd34c
+with the coverage of the two test files (`build/mech-ci.txt`): `row_problems` 17.00, `check_joint` 5.00, `main` 19.00,
+no `new:` line for `replay.py` or `tlc.py`; `vulture_ratchet.py` exit 0 with no `new:` line. The other twelve jobs of
+that run were green, `tlc` among them.
