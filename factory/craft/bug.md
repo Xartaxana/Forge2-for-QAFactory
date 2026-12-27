@@ -45,7 +45,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 ### Manifestations, links, duplicates, look around
 
-- A bug with several manifestations lists each with its own input, steps from its own start and its own test, and every reproduction path found (several field values, several step sequences that show the same cause), so a fix of one never closes the rest unseen. Which reds make one bug is decided on the red-analysis page.
+- A bug with several manifestations lists each with its own input, steps from its own start and its own test (or, where the tests of one cause were folded as the `automate` page says, the output of the red run that showed it), and every reproduction path found (several field values, several step sequences that show the same cause), so a fix of one never closes the rest unseen. Which reds make one bug is decided on the red-analysis page.
 - The bug names the duplicate search: where you searched (the bugs this work already drafted, the project's tracker), what you asked (area and symptom), and what you found. A possible duplicate is named with why and the person decides. The route is the project's practice and your own tools; when the tracker cannot be reached, write `duplicates: not searched: <why>`, never imply it was done.
 - The bug records the look around: what you tried near it, or why none was possible.
 

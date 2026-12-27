@@ -45,8 +45,9 @@ two stories: a direction, not a rate.
 
 - `automate.md`: a test, a parameter row included, earns its place by a defect no other catches; one cause, one red.
   `test-code.md`: open the rules, base classes and surface objects first, use the smallest member, search your own files
-  at the end. Both also as questions to oneself and as lines the critic reads by. Pointers from `red-analysis.md` and
-  `check-selection.md`.
+  at the end. Both also as questions to oneself, which on `test-code` are the critic's criteria too; on `automate` the
+  number of tests is also a critic line. Pointers from `red-analysis.md` and `check-selection.md`; `bug.md` accepts the
+  red run's output in place of a folded test.
 - The free request's briefs: the executor and the last stage read the two pages and the project's own rules before the
   first test; one checker group always holds `test-code` when the plan writes tests; a checker's row may be a flaw of what
   the first tester wrote; the last stage puts such a flaw right.
