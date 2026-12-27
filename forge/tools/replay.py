@@ -140,6 +140,26 @@ def place_problems(step, do, at, roots, sessions):
     return out
 
 
+def idle_problems(step, do, at):
+    """A step that would be green whatever the tools did."""
+    of, least = step.get("of"), step.get("ok_min")
+    rows = [(do == "distinct" and isinstance(of, list) and len(of) < 2, "`of` holds fewer than two texts"),
+            (do == "record" and step.get("holds") == {}, "`holds` is empty"),
+            (do == "entries" and step.get("match") == {}, "`match` is empty"),
+            (do == "together" and type(least) is int and least < 1, "`ok_min` is below 1"),
+            (do == "merge" and step.get("exit") == 1 and not step.get("says"), "`exit` 1 needs `says`: the words of the refusal")]
+    return ["%s: %s" % (at, text) for hit, text in rows if hit]
+
+
+def kept_problems(steps):
+    """`kept` finds a write by its text: a text that is absent, or inside another write's text, would hide a loss."""
+    if not any(step["do"] == "kept" for step in steps):
+        return []
+    calls = {(c["do"], c.get("text") or "") for s in steps for c in s.get("calls", [s]) if c["do"] in ("take", "release", "note", "take_over")}
+    return ["top: with `kept`, the text %s of %s is empty or stands inside another write's text" % (json.dumps(text), do)
+            for do, text in sorted(calls) if not text or any((do, text) != other and text in other[1] for other in calls)]
+
+
 def step_problems(step, at, roots, stored, sessions, inside=False):
     do = step.get("do") if isinstance(step, dict) else None
     if not isinstance(do, str) or do not in STEPS:
@@ -152,6 +172,7 @@ def step_problems(step, at, roots, stored, sessions, inside=False):
     out = key_problems({k: v for k, v in step.items() if k != "do"}, required, optional, at)
     out += type_problems(step, do, at) + place_problems(step, do, at, roots, sessions)
     out += ref_problems({k: v for k, v in step.items() if k not in ("calls", "refused")}, stored, at)
+    out += idle_problems(step, do, at)
     if do == "merge":
         out += ["%s: `%s` %s is not %d or %d" % (at, k, json.dumps(step[k]), *ok)
                 for k, ok in (("bases", (1, 2)), ("exit", (0, 1))) if k in step and step[k] not in ok]
@@ -208,7 +229,7 @@ def trace_problems(trace, name):
     stored, sessions = {"rec": ("id",)}, {}
     for n, step in enumerate(steps, 1):
         out += step_problems(step, "step %d" % n, roots, stored, sessions)
-    return out
+    return out or kept_problems(steps)
 
 
 def load_trace(path):
@@ -564,6 +585,8 @@ class Play:
         bases = len(self.git(root, "merge-base", "--all", "HEAD", commit, ok=(0, 1)).stdout.split())
         if bases != step["bases"]:
             raise Red("%d merge bases, expected %d" % (bases, step["bases"]))
+        if self.git(root, "merge-base", "--is-ancestor", commit, "HEAD", ok=(0, 1)).returncode == 0:
+            raise Red("%s holds the commit already: nothing to merge" % root)
         before = self.records(root)
         p = self.git(root, "merge", "-q", "--no-edit", commit, ok=None)
         out = p.stdout + p.stderr
@@ -604,6 +627,8 @@ class Play:
 
     def do_kept(self, step):
         rows = [r for r in self.log if r["root"] in step["from"]]
+        if not rows:
+            raise Red("no call wrote in %s: nothing to keep" % ", ".join(step["from"]))
         key = [(r["id"], r["do"], r["text"], r.get("line")) for r in rows]
         lost = ["%s %s %r of root %s" % (r["do"], r["id"], r["text"], r["root"])
                 for r, k in zip(rows, key) if self.stands(step["root"], r) < key.count(k)]
@@ -745,6 +770,9 @@ def row_problems(table, row, at, required, optional, seen):
     for k, v in row.items():
         if k in ROW_TYPES and (type(v) is not ROW_TYPES[k] or (type(v) is list and any(type(x) is not str for x in v))):
             out.append("%s: `%s` has the wrong type" % (at, k))
+    held = row.get("controls", "")
+    if table == "invariants" and not isinstance(held, str) and not (isinstance(held, list) and all(isinstance(x, str) for x in held)):
+        out.append("%s: `controls` has the wrong type" % at)
     if table == "controls" and ("trace" in row) == ("test" in row):
         out.append("%s: exactly one of `trace` and `test` (%s)" % (at, row.get("run")))
     name = tuple(str(row.get(k)) for k in ROW_ID[table])

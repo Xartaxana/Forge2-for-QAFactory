@@ -16,7 +16,7 @@ SPEC.loader.exec_module(replay)
 FOLDER = os.path.join(FORGE, "models", "writers", "traces")
 NAMES = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(FOLDER, "*.json")))
 # expected from: section 5 of forge/specs/20261226-writers-protocol-spec-ties.md, the column "without the protection"
-UNPROTECTED = [("hold-nolock", "lock", "step 1 "), ("life-nolock", "lock", "step 1 "), ("notag", "tag", "step 3 ")]
+UNPROTECTED = [("hold-nolock", "lock", "step 1"), ("life-nolock", "lock", "step 1"), ("notag", "tag", "step 3")]
 
 
 def call(do, session, **more):
@@ -24,7 +24,7 @@ def call(do, session, **more):
 
 
 def made(name, steps):
-    return {"schema": "trace/1", "name": name, "says": "s", "off": "none", "roots": ["a"], "steps": steps}
+    return {"schema": "trace/1", "name": name, "says": "s", "off": "none", "roots": ["a", "b"], "steps": steps}
 
 
 # expected from: section 6 of the spec, row T4; a held record refuses every write that is no take-over (worklist.py, B14)
@@ -33,6 +33,15 @@ WRONG = [
     ("note-that-passes", [call("note", "s1", exit=2)], "step 1 "),
     ("all-refused", [call("take", "s1", exit=0), {"do": "together", "how": "at_once", "ok_min": 2,
                      "calls": [call("note", "s2"), call("note", "s3")]}], "step 2 (together): 0 calls exited 0, at least 2 expected"),
+    ("record-differs", [call("take", "s1", exit=0), {"do": "record", "root": "a", "holds": {"state": "open"}}], "step 2 "),
+    ("entry-missing", [call("take", "s1", exit=0), {"do": "entries", "root": "a", "match": {"to": "in_work"}, "count": 2}], "step 2 "),
+    ("word-forbidden", [call("take", "s1", exit=0), call("take", "s2", exit=2, lacks=["is held"])], "step 2 "),
+    ("word-absent", [call("take", "s1", exit=0), call("take", "s2", exit=2, says=["no such word"])], "step 2 "),
+    ("one-base-not-two", [call("note", "s1", exit=0), call("note", "s2", root="b", exit=0),
+                          {"do": "merge", "root": "a", "from": "b", "bases": 2, "exit": 0}], "step 3 "),
+    ("note-never-merged", [call("note", "s1", exit=0), call("note", "s2", root="b", exit=0),
+                           {"do": "kept", "root": "a", "from": ["a", "b"]}], "step 3 "),
+    ("no-line-to-read", [{"do": "read_order", "root": "a", "task": "t-8"}], "step 1 "),
 ]
 
 
@@ -64,7 +73,8 @@ def test_traces(played, name):
 @pytest.mark.parametrize("name,off,step", UNPROTECTED)
 def test_a_missing_protection_shows(played, name, off, step):
     verdict, text = played[name, off]
-    assert verdict == "RED" and text.startswith(step), text
+    # `step 1.2 (take): a traceback`: two unlocked saves met on the one temporary file (about 1 run in 15)
+    assert verdict == "RED" and text.startswith((step + " ", step + ".")), text
 
 
 @pytest.mark.parametrize("name,steps,red", WRONG)
@@ -85,6 +95,8 @@ TAKE = call("take", "s1", exit=0)
     (["a"], [dict(TAKE, id="$x.id")], "$x.id"),
     (["a", "b"], [TAKE, dict(TAKE, root="b")], "session s1"),
     (["a", "b"], [{"do": "merge", "root": "a", "from": "b", "bases": 3, "exit": 0}], "`bases` 3"),
+    (["a", "b"], [{"do": "merge", "root": "a", "from": "b", "bases": 1, "exit": 1}], "`says`"),
+    (["a"], [TAKE, call("note", "s1", text="s1", exit=0), {"do": "kept", "root": "a", "from": ["a"]}], "inside another"),
 ])
 def test_trace_problems(roots, steps, word):
     bad = replay.trace_problems(dict(made("t", steps), roots=roots), "t")
@@ -102,6 +114,8 @@ def test_refused_trace_runs_nothing(tmp_path, monkeypatch, capsys):
 
 def test_never_one_second_is_not_judged_and_leaves_nothing(tmp_path, monkeypatch, capsys):
     """expected from: section 4.3 (never landed is not judged) and 4.2 step 1 (the run's folder is removed)."""
+    assert replay.landed([5.1, 5.9]) and not any(replay.landed(m) for m in ([5.1, 6.0], [5.1, 5.97], [5.1, None]))
+    monkeypatch.setenv("TMPDIR", str(tmp_path))  # a call that drops the run's own folder leaves its lock file here
     monkeypatch.setattr(replay, "TRIES", 1)
     monkeypatch.setattr(replay, "landed", lambda marks: False)
     monkeypatch.setattr(replay.tempfile, "tempdir", str(tmp_path))
