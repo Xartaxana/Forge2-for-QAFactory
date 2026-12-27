@@ -665,7 +665,7 @@ def test_ci_matrix_groups(tmp_path, ci_repo):
 def test_ci_real_list_setup():
     rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
     for r in (r for r in rows if r["state"] == "built"):
-        need_go = any(w in r["command"] for w in ("go_checks.py", "go -C", "factory_build.py", "install_smoke.py"))
+        need_go = any(w in r["command"] for w in ("go_checks.py", "go -C", "factory_build.py", "install_smoke.py", "product_docs.py"))
         need_pip = any(w in r["command"] for w in ("pytest", "crap_ratchet", "lint_ratchet", "vulture_ratchet"))
         assert "go" in r.get("setup", ci.SETUP) or not need_go, r["id"]
         assert "pip" in r.get("setup", ci.SETUP) or not need_pip, r["id"]
@@ -699,7 +699,7 @@ def test_ci_real_list_local_false_set():
     assert {r["id"] for r in rows if r.get("local", True) is False} == {
         "tests", "factory-build", "vulture", "go-mod", "go-fmt", "go-test", "go-vet", "go-dead",
         "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows", "install-smoke",
-        "install-smoke-windows", "tlc"}
+        "install-smoke-windows", "product-docs", "tlc"}
     assert [(r["id"], r["runner"]) for r in rows if "runner" in r] == [
         ("go-windows", "windows-latest"), ("install-smoke-windows", "windows-latest")]
 
