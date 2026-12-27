@@ -86,7 +86,7 @@ Counts after the change. The inventory is 35 items (25 commands, 10 data files).
 
 ## The seven capability pages (27.12.2026, after the owner's word on the page list)
 
-The owner confirmed the page list at about 12:14 UTC: all pages are needed, safety is its own page, the pages may be written by parallel workers. Decided by this session until her word: the journal and collect are two pages. Written: `factory/docs/install.md`, `knowledge.md`, `craft-pages.md`, `journal.md`, `dashboard.md`, `collect.md`, `safety.md`; the overview links them. All are accepted; the journal of session 1e5c3234 holds every round.
+The owner confirmed the page list at about 12:14 UTC: all pages are needed, safety is its own page, the pages may be written by parallel workers. The journal and collect were made two pages by this session's decision; the owner confirmed it after the pages were written (W-860ERL: keep two; the page of the story route waits until the route is built, it is still changing). Written: `factory/docs/install.md`, `knowledge.md`, `craft-pages.md`, `journal.md`, `dashboard.md`, `collect.md`, `safety.md`; the overview links them. All are accepted; the journal of session 1e5c3234 holds every round.
 
 How it went. Seven builders in parallel, one page each, each with the scout digests of its capability, the program in a scratch project and the truth edge. Four critics, two pages each (collect alone), sentence by sentence against code and runs. Then fix rounds by fresh builders and re-reviews on the fix diff alone.
 
