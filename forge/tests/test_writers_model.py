@@ -65,3 +65,46 @@ def test_traces(played, name):
 def test_a_missing_protection_shows(played, name, off, step):
     verdict, text = played[name, off]
     assert verdict == "RED" and text.startswith(step), text
+
+
+@pytest.mark.parametrize("name,steps,red", WRONG)
+def test_red_names_the_step(played, name, steps, red):
+    verdict, text = played[name, "none"]
+    assert verdict == "RED" and text.startswith(red), text
+
+
+TAKE = call("take", "s1", exit=0)
+
+
+# expected from: section 3.3 of the spec; the rows of its section 6, T5
+@pytest.mark.parametrize("roots,steps,word", [
+    (["a"], [TAKE], None),
+    (["a"], [{"do": "steal", "root": "a"}], "steal"),
+    (["a"], [dict(TAKE, force=True)], "force"),
+    (["a"], [call("take", "s1")], "exit"),
+    (["a"], [dict(TAKE, id="$x.id")], "$x.id"),
+    (["a", "b"], [TAKE, dict(TAKE, root="b")], "session s1"),
+    (["a", "b"], [{"do": "merge", "root": "a", "from": "b", "bases": 3, "exit": 0}], "`bases` 3"),
+])
+def test_trace_problems(roots, steps, word):
+    bad = replay.trace_problems(dict(made("t", steps), roots=roots), "t")
+    assert any(word in p for p in bad) if word else bad == []
+
+
+def test_refused_trace_runs_nothing(tmp_path, monkeypatch, capsys):
+    """expected from: section 3.3: one problem in one trace of a call and no repository is built."""
+    bad = tmp_path / "bad.json"
+    bad.write_text("not JSON", encoding="utf-8")
+    monkeypatch.setattr(replay, "template", lambda *a: pytest.fail("a repository was built"))
+    assert replay.main([os.path.join(FOLDER, "take-note.json"), str(bad)]) == 2
+    assert "bad.json" in capsys.readouterr().out
+
+
+def test_never_one_second_is_not_judged_and_leaves_nothing(tmp_path, monkeypatch, capsys):
+    """expected from: section 4.3 (never landed is not judged) and 4.2 step 1 (the run's folder is removed)."""
+    monkeypatch.setattr(replay, "TRIES", 1)
+    monkeypatch.setattr(replay, "landed", lambda marks: False)
+    monkeypatch.setattr(replay.tempfile, "tempdir", str(tmp_path))
+    assert replay.main([os.path.join(FOLDER, "nosession.json")]) == 2
+    assert "not judged" in capsys.readouterr().out
+    assert os.listdir(tmp_path) == []
