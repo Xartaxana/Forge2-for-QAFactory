@@ -10,11 +10,11 @@ import subprocess
 import sys
 
 import pytest
-from conftest import symlink_to
+from helpers import symlink_to
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "measure", "tools"))
-import arm  # noqa: E402
-import price  # noqa: E402
+import arm
+import price
 
 A = '- {"model": "m-a", "in": 3.0, "out": 15.0, "cache_read": 0.30, "cache_write": 3.75, "currency": "USD", "tariff_date": "2026-01-01", "source": "s", "basis": "list_price"}\n'
 A2 = A.replace("3.0", "6.0").replace("2026-01-01", "2026-06-01")
@@ -111,7 +111,7 @@ def test_writer_and_ratchet(tmp_path, capsys, monkeypatch):
     # ratchets.py::base_of: a base that is no commit is refused (exit 2), a commit holding no file is born; edge F10:
     # prompt_over 1 is AT the limit (a positive integer); B12 edge: what add-rate writes reads back.
     p = rates(tmp_path, A)
-    git = lambda *x: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *x], check=True, capture_output=True)  # noqa: E731
+    git = lambda *x: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *x], check=True, capture_output=True)
     git("init", "-q"), git("commit", "-q", "--no-verify", "--allow-empty", "-m", "e")
     seen = []
     assert price.check("HEAD", p, seen.append) == [] and "born" in seen[0]
@@ -237,7 +237,7 @@ def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code,
     # expected from: card B4 Delivers (the commands `add-rate`, `check --base`, `--run <folder> [--at D]`; check red names the changed row
     # and exits 1, green prints `rates: append-only holds`; a refusal prints `refused: ...` and exits 2; no command prints help, exit 2).
     p = rates(tmp_path, A)
-    git = lambda *x: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *x], check=True, capture_output=True)  # noqa: E731
+    git = lambda *x: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *x], check=True, capture_output=True)
     git("init", "-q"), git("add", "-A"), git("commit", "-q", "--no-verify", "-m", "x")
     (tmp_path / "run").mkdir()
     (tmp_path / "run" / "journal.jsonl").write_text(J % ("a", "m-a", FULL) * 2, encoding="utf-8")
@@ -282,9 +282,9 @@ def edited(base, *edits):
     return doc
 
 
-R = lambda *e: {"raw": edited(RAW, *e)}  # noqa: E731
-N = lambda *e: {"run": edited(RUN, *e)}  # noqa: E731
-U_ = lambda k, v: R((MU + (k,), v))  # noqa: E731
+R = lambda *e: {"raw": edited(RAW, *e)}
+N = lambda *e: {"run": edited(RUN, *e)}
+U_ = lambda k, v: R((MU + (k,), v))
 HR = json.loads(json.dumps(RAW).replace(OPUS, HAIKU))
 TIER = OP % (HAIKU, "2026-11-01") + (OP % (HAIKU, "2026-11-01")).replace('"model": "%s"' % HAIKU, '"model": "%s", "prompt_over": 100000' % HAIKU)
 
@@ -382,8 +382,8 @@ def test_unknown_battery(cx, kw, field, want):
     assert not isinstance(row["price"], str) or (len(row["price"]) < 200 and "{" not in row["price"] and "costUSD" not in row["price"])
 
 
-MANY = lambda n: {"m%d" % i: edited(USAGE, (("canonicalModel",), "m%d" % i)) for i in range(n)}  # noqa: E731
-ONE = lambda n: {OPUS: edited(USAGE, (("inputTokens",), n))}  # noqa: E731
+MANY = lambda n: {"m%d" % i: edited(USAGE, (("canonicalModel",), "m%d" % i)) for i in range(n)}
+ONE = lambda n: {OPUS: edited(USAGE, (("inputTokens",), n))}
 
 
 @pytest.mark.parametrize("mu, take, want", [
@@ -422,7 +422,7 @@ def test_caps_at_and_beyond(cx, tmp_path, target, extra):
 def test_twice_same_bytes_and_evidence_untouched(cx):
     # expected from: draft N1 rule 9 and keys K3, K4 (sha256 of run.json, raw.txt, launch.json before and after; second collect, same bytes, one file)
     d = cx()[3]
-    sums = lambda: [hashlib.sha256((d / n).read_bytes()).hexdigest() for n in ("run.json", "raw.txt", "launch.json")]  # noqa: E731
+    sums = lambda: [hashlib.sha256((d / n).read_bytes()).hexdigest() for n in ("run.json", "raw.txt", "launch.json")]
     before, first = sums(), (d / "collected.json").read_bytes()
     assert arm.main(["collect", "--spec", str(d / "launch.json"), "--out", str(d)]) == 0
     assert (d / "collected.json").read_bytes() == first and sums() == before and sorted(os.listdir(d)) == ["collected.json", "launch.json", "raw.txt", "run.json"]

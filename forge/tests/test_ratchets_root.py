@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import symlink_to
+from helpers import symlink_to
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MSG, PRICE, C = "this copy of the tool measures", "measure/tools/price.py check --base HEAD", {"LC_ALL": "C", "PYTHONUTF8": "0"}

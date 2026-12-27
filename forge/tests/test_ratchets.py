@@ -13,12 +13,12 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
-import ci  # noqa: E402
-import clone_ratchet as clone  # noqa: E402
-import crap_ratchet as crap  # noqa: E402
-import lint_ratchet as lint  # noqa: E402
-import ratchets  # noqa: E402
-import universality as uni  # noqa: E402
+import ci
+import clone_ratchet as clone
+import crap_ratchet as crap
+import lint_ratchet as lint
+import ratchets
+import universality as uni
 
 # expected from: card B15 edges (non-UTF-8 or BOM -> the refusal names file and byte offset; a clean file reads as before)
 @pytest.mark.parametrize("raw,word", [(b"ab\xff", "f.md: not UTF-8 at byte offset 2"), (b"\xef\xbb\xbfx", "at byte offset 0: BOM"), (b"ok", "")])

@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 import pytest
-from conftest import symlink_to
+from helpers import symlink_to
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import product_docs

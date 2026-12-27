@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "measure" / "tools"))
-import chat_gateway as cg  # noqa: E402
+import chat_gateway as cg
 
 KEY = "TESTKEY-abc123456"  # 17 characters: key_refusal floors a key at 16 (W-357)
 MODEL = "test-model-1"

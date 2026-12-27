@@ -14,9 +14,9 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "measure", "tools"))
-import ratchets  # noqa: E402
-import size_ratchet as sz  # noqa: E402
-import universality as uni  # noqa: E402
+import ratchets
+import size_ratchet as sz
+import universality as uni
 
 REGF = "forge/owner-words.yaml"
 B = {"rules_worker": {"unit": "bytes", "paths": ["CLAUDE.md"], "ceiling": 12288},

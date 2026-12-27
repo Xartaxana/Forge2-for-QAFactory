@@ -19,8 +19,8 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
-import arm  # noqa: E402
-import seeded  # noqa: E402
+import arm
+import seeded
 
 MODEL = "claude-opus-5-5"
 ROLE_NEW = b"---\nname: critic\nmodel: opus\n---\nRules: CLAUDE.md section Critic.\n"
@@ -55,7 +55,8 @@ def world(tmp_path_factory):
                                         "measure/runs/forge-roles/critic/20261126/scores.jsonl": b"T1.D1 LOSS",
                                         "forge/COORDINATOR.md": b"c", "forge/BOOT.md": b"b", "code.py": b"x = 1\n",
                                         "measure/tools/t.py": b"s", "forge/tests/test_seeded.py": b"s",
-                                        "forge/tests/test_chat_gateway.py": b"s", "forge/tests/fixtures/h.py": b"s"})
+                                        "forge/tests/test_chat_gateway.py": b"s", "forge/tests/fixtures/h.py": b"s",
+                                        "measure/tests/test_seeded.py": b"s"})
     old = repo(os.path.join(tmp, "old"), {"CLAUDE.md": b"OLD RULES\n", ".claude/agents/critic.md": ROLE_OLD,
                                           "docs/TESTING.md": b"old testing\n"})
     py = [sys.executable, "-B", os.path.join(FIX, "harness.py")]
@@ -114,7 +115,7 @@ def test_tree_per_arm(world, who, present, absent, src):
     for rel, data in present.items():
         assert seeded.raw(os.path.join(dest, rel)) == data, (rel, src)
     always = ["measure/seeded", "forge/specs", "measure/runs/forge-roles", ".claude/settings.json", ".claude/skills",
-              "measure/tools", "forge/tests/test_seeded.py", "forge/tests/test_chat_gateway.py", "forge/tests/fixtures", "key.yaml"]  # measure/runs/forge-roles: I2 under read tools (critic t-2062 F6)
+              "measure/tools", "forge/tests/test_seeded.py", "forge/tests/test_chat_gateway.py", "forge/tests/fixtures", "measure/tests", "key.yaml"]  # measure/runs/forge-roles: I2 under read tools (critic t-2062 F6)
     assert [p for p in always + absent if os.path.exists(os.path.join(dest, p))] == [], src
     assert os.path.isfile(os.path.join(dest, "input", "d.diff")) and parts["tree"] == doc["export"]["sha"], src
     count = subprocess.run(["git", "-C", dest, "rev-list", "--count", "HEAD"], capture_output=True, text=True).stdout
