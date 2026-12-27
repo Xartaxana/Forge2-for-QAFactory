@@ -95,3 +95,37 @@ class completeness: walked axis 1 (`factory_build.py`, `install_smoke.py`, `verb
 - Not opened: `forge/specs/recon/20261227-factory-usage-output.txt` (the real program was run instead).
 - Run, scratch `t-11137OFO-3`: `adv.py`, `adv2.py` (the adversarial set), `fix.py` (the fixes, applied in clone `fixed`), the ratchets and tests named in k4, `mutate_once.py` three times on `clone`, `gh api .../actions/runs?head_sha=...`: 0.
 - The builder's worktree: status empty, HEAD 8f2d760a.
+
+## Fix round 1, checked by the coordinator (27.12.2026)
+
+Base: the reviewed head 8f2d760a, an ancestor of the fix commit eaba1386. The fix diff: tool 9 lines changed for 9, test 8 for 7, one mechanism row. Border 0: no new function, branch of logic, state or write path; every changed line is one the `fixes:` list writes.
+
+- fix 1: fixed -- `output`, `if not command or limit < 1`, the new message
+- fix 2: fixed -- `output`, `except (ValueError, OverflowError)`
+- fix 3: fixed -- `from_command`, `sub` compiled through `rx` with the real name
+- fix 4: fixed -- `plain`, the first line cut only when it is three backticks and an info string with no backtick
+- fix 5: fixed -- the source check, `line.lstrip().startswith`
+- fix 6: fixed -- `pages`, `os.path.normpath` on both sides
+- fix 7: fixed -- row `absent program`, `built=False`
+- fix 8: fixed -- row `faults under marks`, kind `c`, text `kinds.c.item`
+- fix 9: fixed -- `LOOSE` fixture and the text `closed with no open block`
+- fix 10: fixed -- row `changed line`, page `docs/b.md`
+- fix 11: fixed -- row `timeout is no limit` in place of `timeout is text`
+- fix 12: fixed -- new row `source breaks a block`
+- fix 13: fixed -- `pays` of the row `forge/product-docs.json`; the tool is still 280 lines
+
+- Q1 fit to the spec: the three edges the verdict named now answer as the dispatch wrote them; the spec's sentences in 5.1 and 5.3 are brought in line by the coordinator in the same commit
+- Q2 silent points: `timeout_s` below 1 is a definition fault under any mark
+- Q3 seams: no row moved, no file added
+- Q4 class completeness: the verdict's class walk stands; the fixes add no new class
+- Q5 tests: 16 rows; the two surviving mutants now have rows (fixes 7 and 8)
+- Q6 duplication: none added
+- Q7 quality: touched functions 3 to 12, limit 20 (the builder's list)
+- Q9 ratchet raises: none
+- Q10 architecture: unchanged
+- Q11 role's judgment in code: unchanged
+- Q12 one road: unchanged
+
+Run by the coordinator on eaba1386: `python -B -m pytest forge/tests/test_product_docs.py -q -p no:cacheprovider`: `16 passed in 0.33s`; `inventory`: 24, 8 and 2 items; nonblank lines 280 and 60.
+
+Dropped knowingly (seam notes of the verdict): a fence opened on a list bullet's own line is loud already and follows the spec's pattern; `blocks` with `built` true and empty `kinds` is exit 0 because spec 5.2 gives that refusal to `inventory`.

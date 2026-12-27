@@ -174,7 +174,7 @@ Commands: `inventory`, `blocks`, `complete` (N1); `blocks --write`, `changes --s
 - anything else, or none: `Refuse("from <value>: the tool knows command, files, role")`.
 - no item at all: `NoList("the list is empty, <k> lines not read as items")`.
 
-`output`: `subprocess.run(command, cwd=root/cwd, stdin=DEVNULL, stdout=PIPE, stderr=PIPE, timeout=timeout_s)`, no shell. An empty `command` or a `ValueError` is `Refuse`; `OSError`, `TimeoutExpired`: `NoList` with the command and the error text. Stdout, then stderr, decoded with replacement, are read by `splitlines()`; a line counts when `line` is found in it (`re.search`). None counts: `NoList` with the command and the last 300 characters it printed. The exit code is never read. Limit: on Windows a hung grandchild may hold the tool past the timeout (read from Python's source by the critic, not run); the CI row runs on Linux and is `local: false`.
+`output`: `subprocess.run(command, cwd=root/cwd, stdin=DEVNULL, stdout=PIPE, stderr=PIPE, timeout=timeout_s)`, no shell. An empty `command`, a `timeout_s` below 1, a `ValueError` or an `OverflowError` is `Refuse`; `OSError`, `TimeoutExpired`: `NoList` with the command and the error text. Stdout, then stderr, decoded with replacement, are read by `splitlines()`; a line counts when `line` is found in it (`re.search`). None counts: `NoList` with the command and the last 300 characters it printed. The exit code is never read. Limit: on Windows a hung grandchild may hold the tool past the timeout (read from Python's source by the critic, not run); the CI row runs on Linux and is `local: false`.
 
 **Model of a usage language and its error direction.** One output line per command; its forms are separated by a bar and a space; a form starts with the sub-command (a letter or `_`, then letters, digits, `_`, `-`), with or without the command's name before it. A bar with no space separates values. Allowed error: an extra item, which shows as unnamed. Bad error: a missed item. Lost forms, unseen by the tool: after a leading option (`db --dry add`), first in brackets (`[add | rm]` loses `add`), after a bar and a tab. So a role compares the first run on a product with the program (DoD row 3).
 
@@ -207,13 +207,13 @@ A fence that opens OUTSIDE a block runs to a line of only the same character, at
 
 Three functions, each under the complexity limit of 20 of `crap_ratchet.py`:
 
-- `wanted(root, data, name)`: the canonical lines of one block: the `lines` of its `kind` in a `text` fence. `Refuse`: no known source key; an unknown kind; a source line that starts with three backticks or holds LOOSE (it would break the block).
+- `wanted(root, data, name)`: the canonical lines of one block: the `lines` of its `kind` in a `text` fence. `Refuse`: no known source key; an unknown kind; a source line that, after leading spaces, starts with three backticks or holds LOOSE (it would break the block).
 - `compare(page, text, ready, data)`: prints one page; returns counts and codes.
 - `blocks(root, data, args)`: builds `ready`, calls `compare` per page, prints the placement lines and the last line.
 
 `ready` holds the wanted text of every block that is not quiet, on a page or not, and of a quiet one (its kind is quiet) only when it stands on a page. So the CI row tries the program and its patterns from the first day. A `Refuse`, here `NoList` too, is caught per block: `cannot judge: block <name>: <why>`, code 2; the others are still compared. A definition fault of a quiet kind whose block stands nowhere is seen by the other two commands.
 
-Compared: `plain(page lines) == plain(wanted lines)`; `plain` right-strips each line (a CR too), drops empty lines at both ends and cuts a first line that starts with three backticks down to them.
+Compared: `plain(page lines) == plain(wanted lines)`; `plain` right-strips each line (a CR too), drops empty lines at both ends and cuts a first line of exactly three backticks and an info string with no backtick down to the three; a longer run is another fence and differs.
 
 | Case | Line | Code |
 |---|---|---|
