@@ -297,3 +297,5 @@ commit a09bd34c, four fault rows and two tests (49 tests, three runs in 6.6 to 7
 with the coverage of the two test files (`build/mech-ci.txt`): `row_problems` 17.00, `check_joint` 5.00, `main` 19.00,
 no `new:` line for `replay.py` or `tlc.py`; `vulture_ratchet.py` exit 0 with no `new:` line. The other twelve jobs of
 that run were green, `tlc` among them.
+The run on the fixed head d623e2bb (Actions run 52042730410) is green on all fourteen jobs: `tlc` 54 s, `suite` 139 s,
+`quick-a` 55 s (`build/actions-52042730410.txt`).
