@@ -1,0 +1,10 @@
+{"schema": "trace/1", "name": "notag", "off": "tag", "roots": ["a", "b"],
+ "says": "Two clones issue two different ids, and their joined journals show no collision.",
+ "steps": [
+  {"do": "prepare", "root": "a", "session": "s1", "path": "p", "as": "t1", "exit": 0},
+  {"do": "prepare", "root": "b", "session": "s2", "path": "q", "as": "t2", "exit": 0},
+  {"do": "distinct", "of": ["$t1.id", "$t2.id"]},
+  {"do": "merge", "root": "a", "from": "b", "bases": 1, "exit": 0},
+  {"do": "open", "root": "a", "lacks": ["collision:"], "exit": 0},
+  {"do": "kept", "root": "a", "from": ["a", "b"]}
+ ]}
