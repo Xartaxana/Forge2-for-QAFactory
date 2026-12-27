@@ -244,4 +244,12 @@ the temporary folder; `test_a_missing_protection_shows[hold-nolock]` failed in 4
 CPU burners, on correct code (the replay is red as it must be, the test asked for one of its two texts); a note whose text
 stands inside another's could be lost with `kept` green; nine checks were held by no test. The test file's time: 5.6 s
 idle, 8.0 to 8.4 s under four burners on 4 cores, 9.6 to 10.9 s under eight. Every finding has its fix in that review's
-fix block; the fix round's numbers follow below once it is accepted.
+fix block.
+
+The first fix round (commit f8809cc8) applied that block line for line (`build/mech-B2.txt`). Re-review t-11142NVY, as
+it states its numbers: all seven findings fixed; `hold-nolock` and `life-nolock` with the lock off red in 100 of 100
+replays each (60 idle, 40 under four CPU burners), `hold-nolock` 10 times in the traceback form; the test file green 24
+of 24 runs idle and 24 of 24 under load; nine of the nine mutants the first review named are now killed; 9,430 odd
+traces gave no traceback. It is a second blocker all the same: `kept` still named a write by its text, so two sessions
+with one text hid a lost write (the Architect's own run on f8809cc8: a same-text trace printed `ok`, its control with
+the text `alone` was red). The spec's section 12 now names a write by its session and its whole note.

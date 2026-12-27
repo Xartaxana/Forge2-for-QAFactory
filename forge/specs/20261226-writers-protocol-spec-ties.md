@@ -595,23 +595,34 @@ three tools lock through `journal.take_lock`; a clash exits 1, a refused `set` 2
 Not measured (no shell), estimates: the size of `replay.py` (`grep -c .`); the test file's time (`--durations=0`); landing
 in one second on the CI runner (the run's verdicts). No trace was replayed: outcomes come from `out.txt` and the code.
 
-## 12. Amended after the code review t-11141NVY (blocker, cause: this spec)
+## 12. Amended after the code reviews t-11141NVY and t-11142NVY (both blockers, cause: this spec)
 
-The review's fix block is the text of these rules; where a section above says otherwise, this section holds.
+The two reviews' fix blocks are the text of these rules; where a section above says otherwise, this section holds.
+
+The Architect's judgment after the second reject (the task was judged before any further round): the builder
+followed the text both times. The cause is section 4.5, which let `kept` name a write by its text. The tools name
+a write otherwise: a history entry is its session, its state and its whole note. The first review's block narrowed
+the texts at load and left that identity; the rule below replaces it, and the load check stays as a second guard.
 
 - **A step that would be green whatever the tools did is refused at load** (3.3, F3): `distinct` with fewer than two
   texts, `record` with empty `holds`, `entries` with an empty `match`, `together` with `ok_min` below 1, a `merge` with
-  `exit` 1 and no `says` (a crash of the driver must not pass for a refusal).
+  `exit` 1 and no `says` (a crash of the driver must not pass for a refusal). A traceback in a merge's output is red
+  whatever its `says` (G2: git prints `CONFLICT` for a crashed driver too).
 - **`kept` and the texts** (4.5, F2): `kept` finds a write by its text, so a trace with a `kept` step is refused at load
   when the text of a take, release, note or take-over is empty or stands inside another write's text.
+- **The identity of a write** (4.5, G1): at run time a take, release or note stands when an entry holds its session
+  and exactly its text; a take-over, when an entry holds its session and begins `take-over: <text> (`. `kept` counts
+  the writes it asks for by session too, so two sessions with one text are two writes.
 - **Red at run time** (4.5, F3): a `merge` of a commit the root holds already; a `kept` over roots where no call wrote.
 - **A protection taken out** (5, 6 row T2, F1): with the lock off two unlocked saves can meet on the one temporary file
   in ANY held write, not in `adds-notes` alone; the replay is red either way, as `step N (...)` or as `step N.M (...): a
   traceback`. T2 accepts both forms of its step.
 - **Checks the tests hold** (6 row T4, F4): seven more small traces in the red table (a record that differs, a missing
   entry, a forbidden word, an absent word, one base where two are asked, a note never merged, no line to read), one
-  line for `landed`, and the run's own `TMPDIR`. Two checks stay with no test, named in the review: the traceback check
-  and "a refused merge changed the list".
+  line for `landed`, and the run's own `TMPDIR`; after the second review (G3) also: two sessions with one text, a text
+  by reference, a merge of a commit held already, a `kept` with nothing to keep, the four idle steps, and `controls`
+  of a wrong type. Two checks stay with no test, named in the reviews: the traceback check (no real tool state gives a
+  crash; review t-11142NVY drove a crashing driver by hand) and "a refused merge changed the list".
 - **The joint file** (2.2, 2.3, F5, F6): an invariant row's `controls` of a wrong type is a problem, not a traceback;
   `PrepareAgain` also names `dispatch.py::clash_of`; `MergeRefused` also names `worklist.py::merge_appended` and
   `::merge_records`; `UniqueIds` drops `test_worklist.py::test_add_issues_tagged_id_and_needs_a_session` (list ids, not
