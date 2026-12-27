@@ -65,7 +65,7 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 		} else if !found {
 			return out, nil
 		}
-		q, err := readQuestion(s, rec, n, text)
+		q, err := readQuestion(s, rec, rs, n, text)
 		if err != nil {
 			return nil, err
 		}
@@ -74,15 +74,53 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 				q.Carried = str(c["why"])
 			}
 		}
+		if err = stageKnown(s, rec, rs, q); err != nil {
+			return nil, err
+		}
 		out = append(out, q)
 	}
 }
 
+// torn is a question file nobody can answer. A request that has ended has no way on, and a citation (AnswerOf, no rows) cannot tell
+// whether it has, so there the cause stands alone. It never says "delete it": the numbers are consecutive, so every later question
+// would vanish with this one.
+func torn(rec Record, rs []Row, n int, why error) error {
+	err := fmt.Errorf("free: %s/questions/%d.json %w", rec.Rel, n, why)
+	if len(rs) == 0 || journal.StateClosed(lastState(rs)) {
+		return err
+	}
+	return fmt.Errorf("%w; write that question into the file again (`stage`, `blocks`, `text`), or end the request: factory free resume --task %s --choice stop", err, rec.ID)
+}
+
+// stageKnown refuses an open question whose stage the package's table does not hold: no wait would ever hold it. An answered or
+// carried one, and one of an ended request, reads as it stands, so a stage renamed since breaks no history.
+func stageKnown(s local.Store, rec Record, rs []Row, q Q) error {
+	if len(rs) == 0 || journal.StateClosed(lastState(rs)) || !q.open() {
+		return nil
+	}
+	table, err := freeTable(s)
+	if err != nil {
+		return err
+	}
+	var ids []string
+	for _, st := range table {
+		if st.ID == q.Stage {
+			return nil
+		}
+		ids = append(ids, st.ID)
+	}
+	return torn(rec, rs, q.N, fmt.Errorf("names the stage %q, which is none of %s", q.Stage, strings.Join(ids, ", ")))
+}
+
 // readQuestion is questions/<n>.json (its text) with their replies; split out of questionsOf for go-cognitive (a pure split).
-func readQuestion(s local.Store, rec Record, n int, text string) (Q, error) {
+func readQuestion(s local.Store, rec Record, rs []Row, n int, text string) (Q, error) {
 	var doc map[string]any
-	if err := json.Unmarshal([]byte(text), &doc); err != nil {
-		return Q{}, fmt.Errorf("free: %s/questions/%d.json is not a JSON object: %v", rec.Rel, n, err)
+	err := json.Unmarshal([]byte(text), &doc)
+	if err == nil && str(doc["stage"]) == "" { // `null` and `{}` read as a question of no stage, which no wait would ever hold
+		err = errors.New("it names no `stage`")
+	}
+	if err != nil {
+		return Q{}, torn(rec, rs, n, fmt.Errorf("is not a JSON object of a question (%w)", err))
 	}
 	reply, _, err := rec.read(s, fmt.Sprintf("questions/%d.answer.md", n))
 	if err != nil {
@@ -476,13 +514,8 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err != nil {
 		return err
 	}
-	if option != "" && qs[n-1].Changes == nil { // the row first: a failed Add leaves the question open, and a retry adds it again (a duplicate is harmless)
-		q := qs[n-1]
-		err = opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: rec.ID, Question: n, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
-	}
-	if err == nil {
-		err = saidWrite(s, rec, qs[n-1], option, file)
-	}
+	word := where(rs)
+	err = saidWrite(s, rec, qs[n-1], option, file, journal.StateClosed(word)) // an ended request opens nothing: their words are kept alone
 	if err == nil {
 		goOn(s, rec.ID) // after the write: a refused `said` counts no chat
 	}
@@ -494,11 +527,65 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err != nil {
 		return err
 	}
-	if err := wordsNote(out, qs[n-1], option, rec.ID); err != nil { // before the next step, so nobody goes on without the option
+	if err := wordsNote(out, qs[n-1], option, rec.ID, word); err != nil { // before the next step, so nobody goes on without the option
 		return err
 	}
-	_, err = fmt.Fprintln(out, saidNext(stateRow(rs), open, answerGiven(rs), rec.ID))
+	return saidOn(s, rec, rs, n, open, out)
+}
+
+// saidOn prints `said`'s way on; where a keep-or-undo question holds words only, its note is that way and no "continue" is.
+func saidOn(s local.Store, rec Record, rs []Row, n int, open []int, out io.Writer) error {
+	if len(open) == 0 {
+		held, ok, err := wordsHeld(s, rec, rs)
+		if err != nil || ok && held.N == n { // the note of question n is printed already
+			return err
+		}
+		if ok {
+			return wordsNote(out, held, "", rec.ID, "waiting")
+		}
+	}
+	_, err := fmt.Fprintln(out, saidNext(stateRow(rs), open, answerGiven(rs), rec.ID))
 	return err
+}
+
+// wordsHeld is a keep-or-undo question the standing wait holds that has words and no option: `next` asks it again, so
+// neither `said` nor `status` says the answers are in.
+func wordsHeld(s local.Store, rec Record, rs []Row) (Q, bool, error) {
+	i := lastKind(rs, stateKinds...)
+	if i < 0 || kindOf(rs[i]) != "waiting" {
+		return Q{}, false, nil
+	}
+	qs, err := questionsOf(s, rec, rs)
+	k := slices.IndexFunc(qs, func(q Q) bool {
+		return q.Changes != nil && q.Reply != "" && q.wordsOnly() && holds(rs[i], "open", q.N)
+	})
+	if err != nil || k < 0 {
+		return Q{}, false, err
+	}
+	return qs[k], true, nil
+}
+
+// openPlace writes their option on a permission to the permission log, once: the last row of this question decides. When it holds
+// this very answer (the write of the answer file failed after it), an allow is not added again, and a later answer for the same
+// place stands: the old word sent again would overturn their newer one.
+func openPlace(s local.Store, task string, q Q, option string) error {
+	log, _, err := opened.Read(s)
+	if err != nil {
+		return fmt.Errorf("free: .light-factory/%s cannot be read (%w), so no place is opened or closed; mend that file and say it again, or, once the request waits, factory free resume --task %s --choice without", opened.File, err, task)
+	}
+	mine := len(log) - 1
+	for mine >= 0 && (log[mine].Task != task || log[mine].Question != q.N) {
+		mine--
+	}
+	if mine < 0 || log[mine].Option != option || option == "deny" && mine < len(log)-1 { // a deny can only close, so it is said again
+		return opened.Add(s, opened.Row{Glob: q.Glob, Branch: q.Branch, Task: task, Question: q.N, Option: option, At: time.Now().UTC().Format(time.RFC3339)})
+	}
+	for _, r := range slices.Backward(log[mine+1:]) {
+		if r.Glob == q.Glob && (r.Branch == q.Branch || r.Branch == opened.Any || q.Branch == opened.Any) {
+			return fmt.Errorf("free: their later answer for %s stands (%s, question %d of request %s), so this %s adds nothing; to change that place they answer a new question about it; their words on this one: factory free said --task %s --question %d --file %s", q.Glob, r.Option, r.Question, r.Task, option, task, q.N, paths.ReplyFile)
+		}
+	}
+	return nil
 }
 
 // listNext is the way on once replies to the list are recorded: "the rest later" must not be run past.
@@ -550,18 +637,38 @@ func (q Q) wordsOnly() bool {
 }
 
 // wordsNote says, after words to a question with options and none chosen yet, that they settle nothing, and the way to her option.
-func wordsNote(out io.Writer, q Q, option, id string) error {
-	if option != "" || !q.wordsOnly() {
+// On an ended request no command to give an option is printed: a permission is said to be untouched, a change to stay.
+func wordsNote(out io.Writer, q Q, option, id, word string) error {
+	var note string
+	ended := journal.StateClosed(word)
+	switch {
+	case ended && q.Glob != "":
+		note = "nothing was opened or closed by these words; the answers that hold now: factory free status --task " + id + "; an allow is taken back by deleting its lines in .light-factory/opened.jsonl"
+	case ended && q.Changes != nil:
+		note = "the changed files stay as they are"
+	case ended || option != "" || !q.wordsOnly():
 		return nil
+	default:
+		note = fmt.Sprintf("words settle nothing: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>", strings.Join(q.Options, ", "), id, q.N)
+		if q.Changes != nil {
+			note += "; then factory free next --task " + id
+		}
+		if q.Changes != nil && word == "waiting" {
+			note += "; if they choose none: factory free resume --task " + id + " --choice without"
+		}
 	}
-	_, err := fmt.Fprintf(out, "words settle nothing: show them the offered words (%s) once more, never choose for them, then: factory free said --task %s --question %d --option <the word>\n", strings.Join(q.Options, ", "), id, q.N)
+	_, err := fmt.Fprintln(out, note)
 	return err
 }
 
 // saidWrite is their words read, checked and appended to question n's answer file; split out of saidQuestion for go-cyclo
-// (CI: 17 over 15), a pure split.
-func saidWrite(s local.Store, rec Record, q Q, option, file string) error {
+// (CI: 17 over 15), a pure split. A permission's row is written once the answer is known to fit and before the file, so a
+// failed Add leaves the question open.
+func saidWrite(s local.Store, rec Record, q Q, option, file string, ended bool) error {
 	body, err := "option: "+option, error(nil) // a closed answer is its token, never words from a file
+	if ended {
+		body = option // nothing acts on it any more, so it is kept as words, never under the mark of an answer code acted on
+	}
 	if option == "" {
 		body, err = readReply(file)
 		if err == nil && (q.Glob != "" || q.Changes != nil) && isOption(strings.TrimSpace(body)) { // it would read as an option code acted on
@@ -572,7 +679,12 @@ func saidWrite(s local.Store, rec Record, q Q, option, file string) error {
 		err = replyProblem(body)
 	}
 	if err == nil {
-		err = writeReply(s, rec, q.N, body)
+		err = writeReply(s, rec, q.N, body, func() error {
+			if option == "" || q.Changes != nil || ended {
+				return nil
+			}
+			return openPlace(s, rec.ID, q, option)
+		})
 	}
 	return err
 }

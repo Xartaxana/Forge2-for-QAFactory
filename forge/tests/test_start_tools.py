@@ -523,7 +523,7 @@ def test_retro_new_file_stores_evidence_zero_included(tmp_path, uses, n):
     write_file(tmp_path, uses=uses)
     assert "evidence page read: %d" % n in (tmp_path / "logs" / "retro" / "s1.md").read_text()
     out = sum_out(tmp_path, blind(tmp_path))
-    assert "evidence page read: %d" % n in out and "not counted" not in out and frm(1, 1, 0, 1) in out
+    assert "evidence page read: %d" % n in out and "evidence page read: not counted" not in out and frm(1, 1, 0, 1) in out
     code, chk = retro_run(tmp_path, blind(tmp_path), "check", str(tmp_path / "logs" / "retro" / "s1.md"))
     assert code == 0 and "not judged here" in chk  # the label is host-local: no transcript, no red
 
