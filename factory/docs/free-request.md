@@ -85,14 +85,14 @@ A checker receives its craft pages (written testing know-how) one at a time. Aft
 
 ## What each gate checks
 
-A gate is the program's check of the files a stage left. It checks their form: that fields are there and that what they name exists.
+A gate is the program's check of the files a stage left. It checks their form: that fields are there, that what they name exists, and that a file named as evidence, answer or defect can be opened.
 
 | Gate | Checks |
 |---|---|
 | T1, the plan | a goal and a reason for the kind; a kind the program knows; `answer.md` for `answer`; actions and risks for the later kinds; checkers for `work_checked` and only there; every named craft page exists and no two checkers share one; the targets (the parts of the product in scope) |
-| T2, the work | the lists are lists; each done item names evidence files that exist in the project; each item not done says what and why; every planned target is accounted for |
+| T2, the work | the lists are lists; each done item names evidence files that exist in the project and can be opened; each item not done says what and why; every planned target is accounted for |
 | T3, a check | the checker's file exists and accounts for every target |
-| T4, the final answer | the answer file exists (or the answer is the final message); each defect names an existing file; the verdict, when present, is `ready`, `ready after your checks`, `not ready` or `not decided`, and a request to test a product has one |
+| T4, the final answer | the answer file exists and can be opened (or the answer is the final message); each defect names an existing file that can be opened; the verdict, when present, is `ready`, `ready after your checks`, `not ready` or `not decided`, and a request to test a product has one |
 | T5, onboarding | a list of knowledge rows; each topic has an outcome with what that outcome needs |
 
 When a gate finds a problem, the stage is handed back once with the problems listed. If the plan's form is still wrong, the request stops; in the live mode it waits for your choice. A remaining problem with the project knowledge the plan names or adds does not stop it: a named row that does not exist is dropped, a faulty new row is recorded as a debt. For the other stages each remaining problem is recorded as a `debt` line and the request goes on. A step that left no record file and was not sent back before is handed out once more; that does not count as its one return, so a gate may still send it back.
@@ -115,11 +115,11 @@ The program cannot see who writes a reply: the agent shows you the question and 
 
 **Questions.** A stage asks only what it cannot settle itself, with `factory free ask --task <id> --blocks <what rests on it> --file <question file>`. The question file must be inside the request folder. The agent goes on with whatever does not depend on the answer. What rests on a missing answer is marked not done. After `without`, no question of a stage or about changed files is put to you again in that request; a dead end or a ceiling still waits for you.
 
-**The list at the end.** You get the whole answer first, then the questions left open. Closing the list with `stop` ends the request with what was done kept; an answer you already passed is not taken in.
+**The list at the end.** You get the whole answer first, then the questions left open. Closing the list with `stop` ends the request with what was done kept; an answer you already passed is not taken in. If the plan or a question file cannot be read, or the request's log is full, `stop` still ends the request, but the program then saves nothing to the project knowledge.
 
 **Changed files.** At the last stage of a request the program asks git what changed since the start. It does not ask about its own folder, about places you allowed, or about the places the plan names for the results (a file deleted there is still asked about). It undoes nothing. The check looks at the files after the fact; it does not stop an edit while it happens. It does not see files that git ignores or files outside the repository.
 
-**Permission.** A stage that means to write test files or the documents your project wants, where you have not allowed it, asks with `factory free ask ... --ban write --glob <pattern>`. An `allow` holds for the matching files on the current git branch (on every branch when asked at onboarding), in later requests too. To take it back, delete the matching lines of `.light-factory/opened.jsonl`.
+**Permission.** A stage that means to write test files or the documents your project wants, where you have not allowed it, asks with `factory free ask ... --ban write --glob <pattern>`. An `allow` holds for the matching files on the current git branch (on every branch when asked at onboarding), in later requests too. To take it back, delete the matching lines of `.light-factory/opened.jsonl`. An answer given after the request has ended opens and closes nothing.
 
 The briefs also tell the agents that acts such as deleting files, writing to a shared test environment or anything that cannot be undone need your word. That is an instruction to the agents; the program does not enforce it.
 
