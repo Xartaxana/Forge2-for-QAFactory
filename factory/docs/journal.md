@@ -37,7 +37,7 @@ With no journal yet, it prints nothing.
 
 `factory journal tickets --ticket <t>`
 
-It reads the journal and prints the requests now filed under the ticket, in the order they started: the request id, the start time, a status word and the words added about it, if any. A name the journal does not hold prints nothing.
+It reads the journal and prints the requests now filed under the ticket, in the order they started: the request id, the start time, a status word and the words added about it, if any. A name the journal does not hold prints nothing; one that cannot be a ticket name, such as a name with a slash, is refused.
 
 The status word comes from the journal alone:
 
@@ -79,7 +79,7 @@ It refuses:
 
 Another value is refused: `--days takes a whole number of days from 1 to 3650, or never`, followed by the usage line.
 
-The default is 7 days. The reminder is printed by `factory free start --request-file <file> [--ticket <n>] [--new]` when these hold:
+The default is 7 days. The reminder is printed by `factory free start --request-file <file> [--ticket <n>] [--new]`, the onboarding form included, when these hold:
 
 - you passed `--new` while other unfinished requests with a readable record exist, so the new one starts;
 - the mode is `live`;
@@ -102,14 +102,14 @@ The journal is `.light-factory/requests/journal.jsonl`, below the project root. 
 | Row kind | When it is written | What it holds besides |
 |---|---|---|
 | `free_start` | a request starts, the onboarding included | request id, ticket, whether you named it or it was assigned |
-| `free_on` | another chat session goes on with an unfinished request, through `next`, `said` or `resume`, and the host gives a session id | request id |
+| `free_on` | a chat session goes on, through `next`, `said` or `resume`, with an unfinished request that is not the one it last started, went on with or ended, and the host gives a session id | request id |
 | `free_refile` | `refile` changes the ticket or adds words | request id, ticket, words |
 | `path_end` | a request ends by a stop or by saving its result | end id, request id, ticket it started with, and the name of a file under `.light-factory/collect/` if one was written |
 | `remind` | `remind` is run | the term |
 
-An end can leave no row: for example, a stop of a request that started with no session id. The files under `collect/` are described on the [collect](collect.md) page. The [dashboard](dashboard.md) reads the journal too.
+An end can leave no row: for example, a stop from a chat whose agent host gives no session id. The listing can then still show the stopped request as `open`. The files under `collect/` are described on the [collect](collect.md) page. The [dashboard](dashboard.md) reads the journal too.
 
-The commands add rows and keep the earlier ones. A start that is refused or held adds none.
+The commands add rows and keep the earlier ones. A start that is held, or refused before the request is created, adds none; one that fails while its record folder is being written leaves its row.
 
 While a row is being written, `.light-factory/requests/journal.lock` exists. If it stays, a writing command waits about 10 seconds and refuses with `record busy: retry the operation`, the lock's path, and advice to delete it when no factory command is running.
 
