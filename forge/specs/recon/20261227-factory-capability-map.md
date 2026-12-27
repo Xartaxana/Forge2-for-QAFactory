@@ -48,3 +48,16 @@ Each is a statement of what code and data show, with its digest; none was fixed 
 - On the route `answer` the answer is `answer.md` in the request record; no command prints it, and `free status` shows an `answer:` line only from `save.json` (t-11136ERL).
 - `factory stop --lift` checks nothing about who calls it; the standing text tells agents never to lift, and that is text, not a check (t-11139ERL).
 - The word "authorized" in the package comment of `factory/tools/collect/collect.go` is defined nowhere in code (t-11141ERL).
+- After main e8c3879c, from the critic t-11153ERL (`forge/specs/reviews/20261227-product-docs-collect-change-review.md`, Siblings), three more of the same class, each shown by a run or by code:
+  - `factory/START.md`, setup step 2: "Git skips `.light-factory/collect/` by the factory's own rule" states no condition; `collect.go::ignore` keeps a person's non-empty `.gitignore`, and git keeps a file it already tracks.
+  - `factory/data/craft-pages.yaml`, the `qa-collect` text: "Git skips the folder by the factory's own rule", the same.
+  - `factory/data/craft-pages.yaml`, the `qa-collect` text: "their words go into the file as they are, less secrets and addresses"; `hide.go::newHider` also replaces the user name, the project folder's name and home paths in packed words (by code, not run).
+
+## After main e8c3879c (27.12.2026, about 02:00 UTC)
+
+Main moved while the pull request was open (pull request 324, the collect skill, card L-379JGZ). Carrier: the program's usage output on the merged tree and the scout digest `forge/specs/recon/20261227-t-11151ERL-collect-change-against-pages.md`.
+
+- Commands and subcommands are 25, not 24: `collect pack [--questions <word>]` is new (capability "Request journal and collect", now 6 commands). The inventory items are 35.
+- `host_adapter register --print` takes `--command <name>`: it chooses which chat command of the package is set up. The package ships a second chat command, `qa-collect` (`craft-pages.yaml`, `common.more_commands`).
+- New in the project's folder: `.light-factory/collect/pack/`, `.light-factory/collect/project.txt`, `.light-factory/collect/.gitignore` (one line, `*`, written before every collect record).
+- The proposed page `factory/docs/journal-and-collect.md` now has the pack to describe: what it gathers, what it masks and leaves out, and that nothing is sent. The two pages of this pull request name the command, the folder and the second chat command, and say nothing about the pack's masking.

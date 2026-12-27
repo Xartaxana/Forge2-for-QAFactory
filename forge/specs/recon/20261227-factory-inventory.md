@@ -508,3 +508,14 @@ run "ls forge/specs | grep -i 'release-notes'"
 run "git ls-files factory | grep -i '\\.md\$' | grep -v '^factory/craft/' "
 run "git ls-files | grep -ci 'readme'; git ls-files | grep -i 'readme' | head -20"
 ```
+
+## After main e8c3879c (27.12.2026)
+
+The output above was taken before main e8c3879c. On the merged tree `cd factory && GOTOOLCHAIN=go1.26.12 go run ./cmd/factory 2>&1 | grep '^usage:'` differs in two lines:
+
+```
+usage: factory host_adapter list | register --print [--profile <id>] [--name <name>] [--command <name>]
+usage: factory collect words --file <file> | collect finding [--kind <word>] [--task <id>] --file <file> | collect pack [--questions <word>]
+```
+
+Commands and subcommands: 25 (`collect pack` is new). Data files: unchanged, 10.
