@@ -294,6 +294,7 @@ One branch and one builder with N4 (part B) and C1 (part C). The rows of section
 - after the clause on a checker page's first reply: "a story's step may also come in parts: give the reply to each part back with `factory free said --task <id> --page <p> --file .light-factory/reply.md`".
 
 test, the first to write (`story_walk_test.go`): a story over the shipped package from `free start --flow story` to `done`: both stops answered, one with a blocking question beside it, one finding with `send_back`, one reply to the final list; the rows of `stages.jsonl` in order, no slot left empty, the record's gate green at each step. Nobody walks a story before the paid run but this test.
+The builder's report gives the bytes of each brief that walk writes, a line a hand-out; the Lead reads them against part C's price table before the paid pass is proposed to the owner (the Architect, 27.12.2026).
 test: the shipped table walks: every flow row has its performer row, its rule, its `moment` rows, and pages of the index (`walk_test.go`, the existing walk over the shipped package).
 DoD: `go test ./tools/free ./tools/rows ./cmd/factory ./tools/pages_check` (`./tools/free` holds the free request's own walk over the shipped table).
 
