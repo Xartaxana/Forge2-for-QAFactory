@@ -4,6 +4,8 @@ Card L-698CWD, dispatch t-11179JHC; cut from part C by the Lead, because its rea
 
 designer: this file. manifest-skip: none.
 
+Built 27.12.2026 (t-11209JHC). The runbook and the row K24 hold the texts as the critic corrected them (`forge/specs/reviews/20261227-story-road-nodes-m1-m2-code-review.md`): where they differ from the drafts below, they stand. L-662CWD, a condition before run 1, is closed when A6 lands: the tester's slot `runs` carries the free request's text on the build (D-122CWD).
+
 ## 1. The fourth pass
 
 Only by the owner's word; about 30 USD (the plan's estimate); also the live proof of L-697CWD. The paid run of the collect skill (L-379JGZ, phase 5) goes with it: the two stories and the request leave gate returns, the return after the check and `part_factory` findings in `.light-factory/collect`; after the last run, before any cleaning, the pack is made in each work folder and its four measures are read.
