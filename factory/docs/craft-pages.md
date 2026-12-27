@@ -11,7 +11,7 @@ A craft page is two things.
 
 The same table lists the actions. An action is something a tester does, with an id and a line of text, such as `write-bug`, writing a bug report. A page's row names the actions the page is for. One action can have several pages, and one page can serve several actions.
 
-This release's table lists 33 pages and 38 actions, and each of those actions has at least one page. The shipped page files have a section headed Outcome and a section headed How checked. The second holds questions for the author of a piece of work and criteria for whoever reviews it. The program hands a page over whole, with both sections.
+In this release each action has at least one page. The shipped page files have a section headed Outcome and a section headed How checked. The second holds questions for the author of a piece of work and criteria for whoever reviews it. The program hands a page over whole, with both sections.
 
 The row also holds review criteria. The page file carries its own copy of them, and the program that runs your request does not read them from the table.
 
@@ -19,7 +19,7 @@ The pages of that table:
 
 <!-- generated: craft-pages -->
 
-| Page | What it is about |
+| Page | Title |
 | --- | --- |
 | requirements | Requirements: find every source, give each sentence a home, ask what the text leaves open |
 | questions-to-person | Questions: ask a person only what only a person can decide |

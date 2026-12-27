@@ -127,7 +127,7 @@ The briefs also tell the agents that acts such as deleting files, writing to a s
 
 ## Ceilings
 
-A ceiling limits how far a request goes before it asks you again. There are two, with these defaults:
+A ceiling limits how far a request goes before it asks you again. The defaults:
 
 <!-- generated: ceilings -->
 

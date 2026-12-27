@@ -85,11 +85,10 @@ The keys come from the table `.light-factory/factory/data/knowledge-keys.yaml` o
 
 A name is `<key>.<field>`, or the key alone where the row lists no field; `*` stands for a variant's name. `any` accepts each of the three source forms, `person` only `answer:`.
 
-What the program does with a key:
+The program keeps a value as a row. Three keys do more:
 
-- `commands`: stores it and hands it on as a row.
 - `stand`: `stand.name` and the variant names make stand scopes known.
-- `secret_patterns`: adds your pattern to the secret check.
+- `secret_patterns`: adds your pattern, a regular expression, to the secret check; see [safety](safety.md).
 - `areas`: makes area scopes known; the value is names separated by commas, or `none`.
 
 A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Two exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` is refused unless the source is your answer.
