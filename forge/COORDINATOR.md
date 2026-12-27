@@ -128,10 +128,9 @@ For test-factory work, follow the factory design link in forge/BOOT.md before ro
 - A calibration overdue by more than 7 days shows as a Last Calibration line in the boot report; the Lead tells the owner once per session and opens one `--for architect` record if none is open. (tool: session_start.py, the calibration line; telling the owner and the record stay the Lead's)
 
 ## Measuring runs
-- A measuring run or a pilot story between releases starts on a fresh package: before its first story step `python -B forge/tools/factory_build.py package <its card's package folder>` is run in the run's tree (a non-zero exit: no run) and its digest line stands in the hand-back (C1-8).
+- A measuring run or a pilot story between releases starts on a fresh package: before its first request `python -B forge/tools/factory_build.py package <its card's package folder>` is run in the run's tree (a non-zero exit: no run) and its digest line stands in the hand-back (C1-8).
 - A measuring run does not stop for the owner: the operator answers from the ticket and the project's `measure/<project>/answers/` files (not built: C0-2, C0-3), takes the most conservative reading, marks it as its own answer, never passes it off as the owner's word, and gives the same answer to every later run.
-- The factory is run in the target project (now the MyBooks stand), never in this repository, and only by this repository's `factory/`: hooks and scripts of one generation. A comparison run leaves no traces in the project.
-- The factory's hooks are not wired into this repository's settings (they guard roles and hinder development); in target projects they are on.
+- The factory is run in the target project (now the MyBooks stand), never in this repository, and only by this repository's `factory/`. A comparison run leaves no traces in the project.
 - When a measuring run of the factory ends, its operator reads calibration rows K18 and K19 over the free records of all its projects and writes one line `K18: ...` and one line `K19: ...` into the run's `measure/runs/<date>-<run>/README.md`, made when absent, zeros included. (discipline; detector: the weekly reading of those rows)
 
 ## Cost of a mechanism and carry verdicts
@@ -154,7 +153,8 @@ For test-factory work, follow the factory design link in forge/BOOT.md before ro
 
 ## Release
 - The old repository is frozen since 25.11.2026 and is not pushed any more.
-- A release copy equals the package with deletions mirrored; the release fingerprint is checked last; no package update while a story's launch runs (`factory install` refuses it, C4-14; between launches a story continues on the new package, factory/RULES.md Universality across projects); publication only on the owner's word. (case: B-215 of the old plans/BACKLOG.md, 30.09.2026: a critic found that a copy over the release would keep the split-away test_story_run.py, which would time out in its selftest)
+- Before a release (skill `product-docs`, C): `product_docs.py blocks` is green, `complete` is read, scouts read the pages against the package, its README is built from the overview. (discipline; detector: calibration row K24)
+- A release copy equals the package with deletions mirrored; the release fingerprint is checked last; no package update while a request's step runs (discipline; no detector; between steps a request continues on the new package, factory/RULES.md Universality across projects); publication only on the owner's word. (case: B-215 of the old plans/BACKLOG.md, 30.09.2026: a critic found that a copy over the release would keep the split-away test_story_run.py, which would time out in its selftest)
 
 ## Dispatch form
 - A dispatch carries header lines outside fences and quotes, printed and checked by `python -B forge/tools/dispatch.py`, never typed by hand: `task:`, `role:`, `caps:`, `given:`, `owns:` (absolute paths), `non-goals:`, `handoff:`, `edges:`, `DoD:` (the verification command in backticks), `siblings:`, `test:`, and for a builder `carry:` (printed by `dispatch.py new --card <id>`, B15; `--carry-skip "<reason>"` is the Lead's informed pass) and `duties:` (tool: B18). (case: dev1.jsonl:1855, a builder dispatch the old manifest gate refused for a missing `designer:` line)
