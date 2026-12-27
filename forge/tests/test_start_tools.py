@@ -718,3 +718,13 @@ def test_retro_git_refusals_own_and_shared(tmp_path):  # expected from: the t-11
     edit_file(tmp_path, old, want)
     (logs / "git-hooks.jsonl").unlink()  # a host with no git-hooks journal reads the own part of the stored line
     assert all(l + "\n" in sum_out(tmp_path, blind(tmp_path)) for l in (mine, left))
+
+
+def test_cards_line_counts_a_closed_milestone(tmp_path):  # expected from: spec 3.3 H3, the start line
+    rec = lambda i, kind, state, **kw: dict(id=i, kind=kind, topic="t", text="x", source="s", created="2026-01-01", state=state, **kw)
+    (tmp_path / "forge").mkdir()
+    (tmp_path / "forge" / "worklist.yaml").write_text(json.dumps({"schema": "worklist/1", "records": [
+        rec("L-1", "milestone", "open", key="m1"), rec("L-2", "task", "done", milestones=["m1"])]}))
+    full, cut = sst.cards_text(str(tmp_path), [])
+    assert full == "cards to close or note: 1: L-1 (all 1 cards closed)"
+    assert cut == "cards to close or note: 1 [cut: names; python -B forge/tools/worklist.py unclosed]"

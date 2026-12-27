@@ -561,3 +561,16 @@ def test_add_help_names_the_fields(tmp_path, capsys):  # expected from: dispatch
         named = out.split(kind + ", required: ")[1].splitlines()[0].split(", ")
         body = {k: kind if k == "kind" else values[k] for k in named}
         assert run(root, "add", "-", stdin=json.dumps(body).encode())[0] == 0
+
+
+def test_add_names_it_open_cards(tmp_path):  # expected from: spec 3.3 H2
+    card = lambda i, state: dict(id=i, kind="task", topic="t", text="x", source="s", created="2026-01-01", state=state)
+    store = json.dumps({"schema": "worklist/1", "records": [card("L-1", "open"), card("L-2", "done")]})
+    root = world(tmp_path, [rec(1)], {words.WORKLIST: store})
+    code, out = added(root, rec_=issued(9, words="L-1, L-2"))
+    assert code == 0 and out.endswith("\nopen cards it names: L-1\n"), out
+    with open(os.path.join(root, words.WORKLIST), "w") as fh:
+        fh.write("{")
+    code, out = added(root, rec_=issued(9, words="L-1"))
+    assert code == 0 and "added W-" in out and "\nopen cards it names: unknown -- " in out, out
+    assert len(words.read_registry(root)[0]) == 3
