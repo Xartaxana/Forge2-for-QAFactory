@@ -1,0 +1,1476 @@
+# Every test of this outcome on the two builds (an extract of tests-seeded.txt and tests-unseeded.txt; the full outputs are beside this file)
+tests: 97; red on the seeded build: 49; red on the unseeded build: 39; red on both: 39
+
+| # | test | seeded | unseeded |
+|---|---|---|---|
+| 1 | tests/api/cart/cart.spec.ts:11:3 › API: POST /api/cart › @smoke @regression @api @cart adds and then sums on the same line | green | green |
+| 2 | tests/e2e/cart/add-to-cart.spec.ts:15:5 › E2E: Add to Cart as guest › @smoke @regression @e2e @cart a catalogue card adds one copy (guest) | green | green |
+| 3 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses quantity 0 | green | green |
+| 4 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses quantity -1 | green | green |
+| 5 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses quantity 1.5 | green | green |
+| 6 | tests/e2e/cart/add-to-cart.spec.ts:27:5 › E2E: Add to Cart as guest › @smoke @regression @e2e @cart the book page adds one copy at the current price (guest) | green | green |
+| 7 | tests/e2e/cart/cart-merge.spec.ts:43:5 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart sign-in from the navbar, account cart empty | green | green |
+| 8 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses quantity 1000 | green | green |
+| 9 | tests/e2e/cart/cart-checkout.spec.ts:13:3 › E2E: From cart to order › @smoke @regression @e2e @cart @checkout the order holds the cart, which empties; a declined card keeps it | green | green |
+| 10 | tests/e2e/cart/add-to-cart.spec.ts:15:5 › E2E: Add to Cart as signed-in user › @smoke @regression @e2e @cart a catalogue card adds one copy (signed-in user) | green | green |
+| 11 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses quantity as text | green | green |
+| 12 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses quantity null | green | green |
+| 13 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses quantity missing | green | green |
+| 14 | tests/e2e/cart/add-to-cart.spec.ts:27:5 › E2E: Add to Cart as signed-in user › @smoke @regression @e2e @cart the book page adds one copy at the current price (signed-in user) | green | green |
+| 15 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses bookId 0 | green | green |
+| 16 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses bookId 1.5 | green | green |
+| 17 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses bookId as text | green | green |
+| 18 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses unreadable body | green | green |
+| 19 | tests/e2e/cart/add-to-cart.spec.ts:48:3 › E2E: Quantity on the book page › @regression @e2e @cart a chosen quantity reaches the cart with the right subtotal, up to the whole stock | green | green |
+| 20 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses unknown book | green | green |
+| 21 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses out of stock | green | green |
+| 22 | tests/api/cart/cart.spec.ts:70:5 › API: POST /api/cart › @regression @api @cart refuses above stock | green | green |
+| 23 | tests/e2e/cart/add-to-cart.spec.ts:75:3 › E2E: Quantity on the book page › @regression @e2e @cart more than the stock is refused and the cart is unchanged | green | green |
+| 24 | tests/e2e/cart/cart-checkout.spec.ts:51:5 › E2E: From cart to order › @regression @e2e @cart @checkout with 1 copies left no order is made and the refusal names the book and the copies | red | red |
+| 25 | tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "0" typed on the book page is rejected and nothing is added | red | red |
+| 26 | tests/e2e/cart/cart-merge.spec.ts:43:5 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart sign-in from the navbar, account cart holding another book | red | green |
+| 27 | tests/api/cart/cart.spec.ts:79:3 › API: POST /api/cart › @regression @api @cart keeps a line at 999 when the stock is higher | red | red |
+| 28 | tests/e2e/cart/cart-merge.spec.ts:61:3 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart sign-in from the checkout redirect keeps the guest books | green | green |
+| 29 | tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "0" pasted on the book page is rejected and nothing is added | red | red |
+| 30 | tests/api/cart/cart.spec.ts:99:3 › API: POST /api/cart › @regression @api @cart answers an oversized bookId with a client error | red | red |
+| 31 | tests/e2e/cart/cart-checkout.spec.ts:51:5 › E2E: From cart to order › @regression @e2e @cart @checkout with 0 copies left no order is made and the refusal names the book and the copies | red | red |
+| 32 | tests/api/cart/cart.spec.ts:109:3 › API: POST /api/cart › @regression @api @cart answers an oversized cart item id with a client error | red | red |
+| 33 | tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "-1" typed on the book page is rejected and nothing is added | red | red |
+| 34 | tests/e2e/cart/cart-checkout.spec.ts:71:3 › E2E: From cart to order › @regression @api @cart @checkout a price changed after the add is what the cart, the quote and the order use | green | green |
+| 35 | tests/e2e/cart/cart-merge.spec.ts:76:3 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart checkout sign-in lands the buyer on checkout | red | red |
+| 36 | tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "-1" pasted on the book page is rejected and nothing is added | red | red |
+| 37 | tests/e2e/cart/cart-checkout.spec.ts:94:3 › E2E: From cart to order › @regression @api @cart @checkout two orders sent at once for one cart make one order | red | red |
+| 38 | tests/e2e/cart/cart-merge.spec.ts:92:3 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart a new account registered by the guest receives the cart | green | green |
+| 39 | tests/api/cart/cart.spec.ts:118:3 › API: POST /api/cart › @regression @api @cart two first adds of a new guest end in one cart | red | red |
+| 40 | tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "1.5" typed on the book page is rejected and nothing is added | red | red |
+| 41 | tests/e2e/cart/cart-merge.spec.ts:110:3 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart sign-in after a password reset keeps the guest books | red | green |
+| 42 | tests/api/cart/cart.spec.ts:159:5 › API: Simultaneous adds by one user › @regression @api @cart five adds on an existing line: every 201 is counted | red | red |
+| 43 | tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "1.5" pasted on the book page is rejected and nothing is added | red | red |
+| 44 | tests/e2e/cart/cart-merge.spec.ts:139:3 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart after sign-out the account cart is hidden, and a guest book joins it at the next sign-in | red | green |
+| 45 | tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "abc" typed on the book page is rejected and nothing is added | red | red |
+| 46 | tests/api/cart/cart.spec.ts:159:5 › API: Simultaneous adds by one user › @regression @api @cart three adds of two with stock for one: every 201 is counted | red | red |
+| 47 | tests/e2e/cart/cart-page.spec.ts:26:5 › E2E: Quantity change on the cart page › @regression @e2e @cart typing 12 key by key saves 12 | red | red |
+| 48 | tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: guest holds more | green | green |
+| 49 | tests/api/cart/cart.spec.ts:159:5 › API: Simultaneous adds by one user › @regression @api @cart two adds on a new line: every 201 is counted | green | green |
+| 50 | tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "" typed on the book page is rejected and nothing is added | red | red |
+| 51 | tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: account holds more | green | green |
+| 52 | tests/api/cart/cart.spec.ts:198:3 › API: Other cart calls › @regression @api @cart read, set, total, remove and clear stay within their limits and owner | green | green |
+| 53 | tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: both hold the same | green | green |
+| 54 | tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: higher is above the stock now | green | green |
+| 55 | tests/e2e/cart/cart-session.spec.ts:7:3 › E2E: Guest cart persistence › @regression @e2e @cart a guest cart survives reload, a new tab and a restart, and no one else sees it | green | green |
+| 56 | tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: stock is now 0 | red | red |
+| 57 | tests/e2e/cart/cart-session.spec.ts:50:3 › E2E: Guest cart persistence › @regression @e2e @cart a signed-in cart survives a reload and a new tab | green | green |
+| 58 | tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: only the account holds it and stock is now 0 | red | red |
+| 59 | tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart deactivated account: add from the card asks to sign in | red | red |
+| 60 | tests/e2e/cart/cart-merge.spec.ts:228:3 › API: Merge quantity rule › @regression @api @cart merge: a book only the guest has joins an account cart | red | green |
+| 61 | tests/e2e/cart/cart-page.spec.ts:26:5 › E2E: Quantity change on the cart page › @regression @e2e @cart typing 99 key by key saves 99 | red | red |
+| 62 | tests/e2e/cart/add-to-cart.spec.ts:120:3 › E2E: Quantity on the book page › @regression @e2e @cart erasing the 1 and typing 5 adds five copies | red | red |
+| 63 | tests/e2e/cart/add-to-cart.spec.ts:140:3 › E2E: Quantity on the book page › @regression @e2e @cart the quantity of one book is not carried to the next | green | green |
+| 64 | tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart expired session: add from the card asks to sign in | red | red |
+| 65 | tests/e2e/cart/repeated-add.spec.ts:5:3 › E2E: Repeated add › @regression @e2e @cart every confirmed quick click on a card is counted | red | red |
+| 66 | tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?category=fantasy stays on that view | red | green |
+| 67 | tests/e2e/cart/repeated-add.spec.ts:31:3 › E2E: Repeated add › @regression @e2e @cart a double click on a card keeps the cart equal to the successes | green | green |
+| 68 | tests/e2e/cart/cart-page.spec.ts:39:3 › E2E: Quantity change on the cart page › @regression @e2e @cart an erased field stays empty and takes the new number | red | red |
+| 69 | tests/e2e/cart/repeated-add.spec.ts:51:3 › E2E: Repeated add › @regression @e2e @cart a double click on Move to cart keeps the cart equal to the successes | green | green |
+| 70 | tests/e2e/cart/wishlist-move.spec.ts:21:3 › E2E: Wishlist Move to cart › @smoke @regression @e2e @cart @wishlist moves one copy to the cart | green | green |
+| 71 | tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?category=classics&sort=price_asc stays on that view | red | green |
+| 72 | tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart deactivated account: add from the book page asks to sign in | red | red |
+| 73 | tests/e2e/cart/wishlist-move.spec.ts:33:3 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist does not claim a full move when the book stays saved | red | red |
+| 74 | tests/e2e/cart/cart-page.spec.ts:52:3 › E2E: Quantity change on the cart page › @regression @e2e @cart arrow up raises the line by one | green | green |
+| 75 | tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?author=Austen stays on that view | green | green |
+| 76 | tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?minPrice=10&maxPrice=12 stays on that view | green | green |
+| 77 | tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart 0 on the cart page is rejected in words and the line stays | red | red |
+| 78 | tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?query=the stays on that view | green | green |
+| 79 | tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?sort=price_desc stays on that view | green | green |
+| 80 | tests/e2e/cart/wishlist-move.spec.ts:51:5 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist says so when the move fails (lost network) | red | red |
+| 81 | tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart expired session: add from the book page asks to sign in | red | red |
+| 82 | tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?page=2 stays on that view | red | green |
+| 83 | tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart -1 on the cart page is rejected in words and the line stays | red | red |
+| 84 | tests/e2e/cart/wishlist-move.spec.ts:51:5 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist says so when the move fails (server error 500) | green | green |
+| 85 | tests/e2e/cart/wishlist-move.spec.ts:73:3 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist a line at 999 takes no more copies through Move to cart | red | red |
+| 86 | tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?query=the&sort=price_desc&page=2 stays on that view | red | green |
+| 87 | tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart deactivated account: add from the wishlist asks to sign in | red | red |
+| 88 | tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart 1.5 on the cart page is rejected in words and the line stays | red | red |
+| 89 | tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?category=classics&page=2 stays on that view | red | green |
+| 90 | tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart 101 on the cart page is rejected in words and the line stays | green | green |
+| 91 | tests/e2e/cart/add-to-cart.spec.ts:188:3 › E2E: Out of stock › @regression @e2e @cart an out-of-stock book offers no add on its card or page | green | green |
+| 92 | tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart expired session: add from the wishlist asks to sign in | red | red |
+| 93 | tests/e2e/cart/add-to-cart.spec.ts:207:5 › E2E: Out of stock › @regression @e2e @cart a book sold out while its card is open is refused in words | green | green |
+| 94 | tests/e2e/cart/add-to-cart.spec.ts:207:5 › E2E: Out of stock › @regression @e2e @cart a book sold out while its book page is open is refused in words | green | green |
+| 95 | tests/e2e/cart/add-to-cart.spec.ts:228:3 › E2E: Refusals and limits › @regression @e2e @cart the stock refusal on the book page can be read for at least a second | red | green |
+| 96 | tests/e2e/cart/add-to-cart.spec.ts:245:5 › E2E: Refusals and limits › @regression @e2e @cart a line at 999 takes no more copies from the card | red | red |
+| 97 | tests/e2e/cart/add-to-cart.spec.ts:245:5 › E2E: Refusals and limits › @regression @e2e @cart a line at 999 takes no more copies from the book page | red | red |
+
+# The head of each error, by test number
+
+## 24, seeded build: tests/e2e/cart/cart-checkout.spec.ts:51:5 › E2E: From cart to order › @regression @e2e @cart @checkout with 1 copies left no order is made and the refusal names the book and the copies
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'QA Cart Book my54fi3i-p5lwn' }).first
+    Expected pattern: /\b1\b.*(left|in stock|available)|(only|left|available)\D*\b1\b/i
+    Received string:  "Insufficient stock for book: QA Cart Book my54fi3i-p5lwn"
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: 'QA Cart Book my54fi3i-p5lwn' }).first
+        7 × locator resolved to <li tabindex="0" data-index="0" data-front="true" data-type="error" data-styled="true" data-mounted="true" data-swiped="false" data-visible="true" class="sonner-toast" data-sonner-toast=""
+          - unexpected value "Insufficient stock for book: QA Cart Book my54fi3i-p5lwn"
+        - locator resolved to <li tabindex="0" data-index="0" data-front="true" data-type="error" data-styled="true" data-mounted="true" data-swiped="false" data-removed="true" data-visible="true" class="sonner-toast" da
+        - unexpected value "Insufficient stock for book: QA Cart Book my54fi3i-p5lwn"
+      48 |       await expect(refusal.first).toBeVisible;
+      49 |       expect(await orders(page)).toEqual([]);
+
+## 24, unseeded build: tests/e2e/cart/cart-checkout.spec.ts:51:5 › E2E: From cart to order › @regression @e2e @cart @checkout with 1 copies left no order is made and the refusal names the book and the copies
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'QA Cart Book my550d3k-fyzd5' }).first
+    Expected pattern: /\b1\b.*(left|in stock|available)|(only|left|available)\D*\b1\b/i
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: 'QA Cart Book my550d3k-fyzd5' }).first
+        6 × locator resolved to <li tabindex="0" data-index="0" data-front="true" data-type="error" data-styled="true" data-mounted="true" data-swiped="false" data-visible="true" class="sonner-toast" data-sonner-toast=""
+          - unexpected value "Insufficient stock for book: QA Cart Book my550d3k-fyzd5"
+      48 |       await expect(refusal.first).toBeVisible;
+      49 |       expect(await orders(page)).toEqual([]);
+    > 50 |       await expect(refusal.first).toContainText(left ? /\b1\b.*(left|in stock|available)|(only|left|available)\D*\b1\b/i : /out of stock|\b0\b/i);
+         |                                     ^
+
+## 25, seeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "0" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 25, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "0" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 26, seeded build: tests/e2e/cart/cart-merge.spec.ts:43:5 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart sign-in from the navbar, account cart holding another book
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 2
+    + Received  + 0
+      Object {
+    -   "3": 2,
+        "4": 1,
+    -   "8": 1,
+      }
+      48 |       await addViaBrowser(page, 8, 1);
+      49 |       await signInFromNavbar(page, account);
+    > 50 |       expect(quantities(await cartOf(page))).toEqual({ 3: 2, 8: 1, ...Object.fromEntries(other) });
+         |                                              ^
+      51 |     });
+      52 |   }
+
+## 27, seeded build: tests/api/cart/cart.spec.ts:79:3 › API: POST /api/cart › @regression @api @cart keeps a line at 999 when the stock is higher
+    Error: 999 + 1
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 400
+    Received: 201
+      48 |     const [line] = await cartOf(page);
+      49 |     expect((await browserCall(page, 'PUT', `/api/cart/${line.id}`, { quantity: 1000 })).status).toBe(400);
+    > 50 |     expect.soft((await add(page, { bookId: book.id, quantity: 1 })).status, '999 + 1').toBe(400);
+         |                                                                                        ^
+      51 |     expect(quantities(await cartOf(page))).toEqual({ [book.id]: 999 });
+      52 |   });
+      53 |
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:50:88
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+
+## 27, unseeded build: tests/api/cart/cart.spec.ts:79:3 › API: POST /api/cart › @regression @api @cart keeps a line at 999 when the stock is higher
+    Error: 999 + 1
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 400
+    Received: 201
+      48 |     const [line] = await cartOf(page);
+      49 |     expect((await browserCall(page, 'PUT', `/api/cart/${line.id}`, { quantity: 1000 })).status).toBe(400);
+    > 50 |     expect.soft((await add(page, { bookId: book.id, quantity: 1 })).status, '999 + 1').toBe(400);
+         |                                                                                        ^
+      51 |     expect(quantities(await cartOf(page))).toEqual({ [book.id]: 999 });
+      52 |   });
+      53 |
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:50:88
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+
+## 29, seeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "0" pasted on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 29, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "0" pasted on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 30, seeded build: tests/api/cart/cart.spec.ts:99:3 › API: POST /api/cart › @regression @api @cart answers an oversized bookId with a client error
+    Error: {"error":"Internal server error","code":"INTERNAL_ERROR"}
+    expect(received).toBeLessThan(expected)
+    Expected: < 500
+    Received:   500
+      55 |     const answer = await add(page, { bookId: 99999999999, quantity: 1 });
+      56 |     expect(answer.status, JSON.stringify(answer.body)).toBeGreaterThanOrEqual(400);
+    > 57 |     expect(answer.status, JSON.stringify(answer.body)).toBeLessThan(500);
+         |                                                        ^
+      58 |   });
+      59 |
+      60 |   test('@regression @api @cart answers an oversized cart item id with a client error', async ({ page }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:57:56
+
+## 30, unseeded build: tests/api/cart/cart.spec.ts:99:3 › API: POST /api/cart › @regression @api @cart answers an oversized bookId with a client error
+    Error: {"error":"Internal server error","code":"INTERNAL_ERROR"}
+    expect(received).toBeLessThan(expected)
+    Expected: < 500
+    Received:   500
+      55 |     const answer = await add(page, { bookId: 99999999999, quantity: 1 });
+      56 |     expect(answer.status, JSON.stringify(answer.body)).toBeGreaterThanOrEqual(400);
+    > 57 |     expect(answer.status, JSON.stringify(answer.body)).toBeLessThan(500);
+         |                                                        ^
+      58 |   });
+      59 |
+      60 |   test('@regression @api @cart answers an oversized cart item id with a client error', async ({ page }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:57:56
+
+## 31, seeded build: tests/e2e/cart/cart-checkout.spec.ts:51:5 › E2E: From cart to order › @regression @e2e @cart @checkout with 0 copies left no order is made and the refusal names the book and the copies
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'QA Cart Book my54fxpi-87bfx' }).first
+    Expected pattern: /out of stock|\b0\b/i
+    Received string:  "Insufficient stock for book: QA Cart Book my54fxpi-87bfx"
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: 'QA Cart Book my54fxpi-87bfx' }).first
+        7 × locator resolved to <li tabindex="0" data-index="0" data-front="true" data-type="error" data-styled="true" data-mounted="true" data-swiped="false" data-visible="true" class="sonner-toast" data-sonner-toast=""
+          - unexpected value "Insufficient stock for book: QA Cart Book my54fxpi-87bfx"
+        - locator resolved to <li tabindex="0" data-index="0" data-front="true" data-type="error" data-styled="true" data-mounted="true" data-swiped="false" data-removed="true" data-visible="true" class="sonner-toast" da
+        - unexpected value "Insufficient stock for book: QA Cart Book my54fxpi-87bfx"
+      48 |       await expect(refusal.first).toBeVisible;
+      49 |       expect(await orders(page)).toEqual([]);
+
+## 31, unseeded build: tests/e2e/cart/cart-checkout.spec.ts:51:5 › E2E: From cart to order › @regression @e2e @cart @checkout with 0 copies left no order is made and the refusal names the book and the copies
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'QA Cart Book my550r5z-ntq5j' }).first
+    Expected pattern: /out of stock|\b0\b/i
+    Received string:  "Insufficient stock for book: QA Cart Book my550r5z-ntq5j"
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: 'QA Cart Book my550r5z-ntq5j' }).first
+        7 × locator resolved to <li tabindex="0" data-index="0" data-front="true" data-type="error" data-styled="true" data-mounted="true" data-swiped="false" data-visible="true" class="sonner-toast" data-sonner-toast=""
+          - unexpected value "Insufficient stock for book: QA Cart Book my550r5z-ntq5j"
+        - locator resolved to <li tabindex="0" data-index="0" data-front="true" data-type="error" data-styled="true" data-mounted="true" data-swiped="false" data-removed="true" data-visible="true" class="sonner-toast" da
+        - unexpected value "Insufficient stock for book: QA Cart Book my550r5z-ntq5j"
+      48 |       await expect(refusal.first).toBeVisible;
+      49 |       expect(await orders(page)).toEqual([]);
+
+## 32, seeded build: tests/api/cart/cart.spec.ts:109:3 › API: POST /api/cart › @regression @api @cart answers an oversized cart item id with a client error
+    Error: {"error":"Internal server error","code":"INTERNAL_ERROR"}
+    expect(received).toBeLessThan(expected)
+    Expected: < 500
+    Received:   500
+      61 |     const answer = await browserCall(page, 'PUT', '/api/cart/99999999999', { quantity: 1 });
+      62 |     expect(answer.status, JSON.stringify(answer.body)).toBeGreaterThanOrEqual(400);
+    > 63 |     expect(answer.status, JSON.stringify(answer.body)).toBeLessThan(500);
+         |                                                        ^
+      64 |   });
+      65 |
+      66 |   test('@regression @api @cart two first adds of a new guest end in one cart', async ({ page, context }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:63:56
+
+## 32, unseeded build: tests/api/cart/cart.spec.ts:109:3 › API: POST /api/cart › @regression @api @cart answers an oversized cart item id with a client error
+    Error: {"error":"Internal server error","code":"INTERNAL_ERROR"}
+    expect(received).toBeLessThan(expected)
+    Expected: < 500
+    Received:   500
+      61 |     const answer = await browserCall(page, 'PUT', '/api/cart/99999999999', { quantity: 1 });
+      62 |     expect(answer.status, JSON.stringify(answer.body)).toBeGreaterThanOrEqual(400);
+    > 63 |     expect(answer.status, JSON.stringify(answer.body)).toBeLessThan(500);
+         |                                                        ^
+      64 |   });
+      65 |
+      66 |   test('@regression @api @cart two first adds of a new guest end in one cart', async ({ page, context }) => {
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:63:56
+
+## 33, seeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "-1" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["11 copies added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 33, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "-1" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["11 copies added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 35, seeded build: tests/e2e/cart/cart-merge.spec.ts:76:3 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart checkout sign-in lands the buyer on checkout
+    Error: expect(page).toHaveURL(expected) failed
+    Expected pattern: /\/checkout$/
+    Received string:  "http://localhost:3001/login?callbackUrl=%2Fcheckout"
+    Timeout: 8000ms
+    Call log:
+      - Expect "toHaveURL" with timeout 8000ms
+        12 × unexpected value "http://localhost:3001/login?callbackUrl=%2Fcheckout"
+      71 |     await expect(page).toHaveURL(/\/login\?callbackUrl=/);
+      72 |     await submitLogin(page, account.email, account.password);
+    > 73 |     await expect(page).toHaveURL(/\/checkout$/, { timeout: 8000 });
+         |                        ^
+      74 |     await expect(page.getByTestId('checkout-page')).toBeVisible;
+      75 |   });
+      76 |
+
+## 35, unseeded build: tests/e2e/cart/cart-merge.spec.ts:76:3 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart checkout sign-in lands the buyer on checkout
+    Error: expect(page).toHaveURL(expected) failed
+    Expected pattern: /\/checkout$/
+    Received string:  "http://localhost:3001/login?callbackUrl=%2Fcheckout"
+    Timeout: 8000ms
+    Call log:
+      - Expect "toHaveURL" with timeout 8000ms
+        11 × unexpected value "http://localhost:3001/login?callbackUrl=%2Fcheckout"
+      71 |     await expect(page).toHaveURL(/\/login\?callbackUrl=/);
+      72 |     await submitLogin(page, account.email, account.password);
+    > 73 |     await expect(page).toHaveURL(/\/checkout$/, { timeout: 8000 });
+         |                        ^
+      74 |     await expect(page.getByTestId('checkout-page')).toBeVisible;
+      75 |   });
+      76 |
+
+## 36, seeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "-1" pasted on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 36, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "-1" pasted on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 37, seeded build: tests/e2e/cart/cart-checkout.spec.ts:94:3 › E2E: From cart to order › @regression @api @cart @checkout two orders sent at once for one cart make one order
+    Error: answers 201,201
+    expect(received).toHaveLength(expected)
+    Expected length: 1
+    Received length: 2
+    Received array:  [201, 201]
+      73 |       (await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).status,
+      74 |     )), orderBody);
+    > 75 |     expect.soft(statuses.filter((s) => s === 201), `answers ${statuses}`).toHaveLength(1);
+         |                                                                           ^
+      76 |     expect(await orders(page)).toHaveLength(1);
+      77 |     expect(await stockOf(page, book.id)).toBe(9);
+      78 |   });
+        at <run>\test-automation-framework\tests\e2e\cart\cart-checkout.spec.ts:75:75
+    Error: expect(received).toHaveLength(expected)
+
+## 37, unseeded build: tests/e2e/cart/cart-checkout.spec.ts:94:3 › E2E: From cart to order › @regression @api @cart @checkout two orders sent at once for one cart make one order
+    Error: answers 201,201
+    expect(received).toHaveLength(expected)
+    Expected length: 1
+    Received length: 2
+    Received array:  [201, 201]
+      73 |       (await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).status,
+      74 |     )), orderBody);
+    > 75 |     expect.soft(statuses.filter((s) => s === 201), `answers ${statuses}`).toHaveLength(1);
+         |                                                                           ^
+      76 |     expect(await orders(page)).toHaveLength(1);
+      77 |     expect(await stockOf(page, book.id)).toBe(9);
+      78 |   });
+        at <run>\test-automation-framework\tests\e2e\cart\cart-checkout.spec.ts:75:75
+    Error: expect(received).toHaveLength(expected)
+
+## 39, seeded build: tests/api/cart/cart.spec.ts:118:3 › API: POST /api/cart › @regression @api @cart two first adds of a new guest end in one cart
+    Error: answers 201,201
+    expect(received).toHaveLength(expected)
+    Expected length: 2
+    Received length: 1
+    Received array:  [{"bookId": 6, "createdAt": "2026-12-27T00:40:17.126Z", "id": 27, "quantity": 1, "sessionId": "cab3da3a-8f00-4875-bbe2-43b7d88cb2e6", "updatedAt": "2026-12-27T00:40:17.126Z", "userId": null}]
+      71 |       (await fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookId, quantity: 1 }) })).status,
+      72 |     )));
+    > 73 |     expect(await cartOf(page), `answers ${statuses}`).toHaveLength(statuses.filter((s) => s === 201).length);
+         |                                                       ^
+      74 |   });
+      75 | });
+      76 |
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:73:55
+
+## 39, unseeded build: tests/api/cart/cart.spec.ts:118:3 › API: POST /api/cart › @regression @api @cart two first adds of a new guest end in one cart
+    Error: answers 201,201
+    expect(received).toHaveLength(expected)
+    Expected length: 2
+    Received length: 1
+    Received array:  [{"bookId": 5, "createdAt": "2026-12-27T00:56:31.036Z", "id": 29, "quantity": 1, "sessionId": "3c19dee7-be05-4164-b07c-c834532a04e6", "updatedAt": "2026-12-27T00:56:31.036Z", "userId": null}]
+      71 |       (await fetch('/api/cart', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bookId, quantity: 1 }) })).status,
+      72 |     )));
+    > 73 |     expect(await cartOf(page), `answers ${statuses}`).toHaveLength(statuses.filter((s) => s === 201).length);
+         |                                                       ^
+      74 |   });
+      75 | });
+      76 |
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:73:55
+
+## 40, seeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "1.5" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["15 copies added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 40, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "1.5" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["15 copies added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 41, seeded build: tests/e2e/cart/cart-merge.spec.ts:110:3 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart sign-in after a password reset keeps the guest books
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 0
+      Object {
+        "4": 2,
+    -   "5": 2,
+      }
+      107 |     await page.goto('/login', { waitUntil: 'networkidle' });
+      108 |     await submitLogin(page, account.email, 'Qa-new-passw0rd');
+    > 109 |     expect(quantities(await cartOf(page))).toEqual({ 4: 2, 5: 2 });
+          |                                            ^
+      110 |   });
+      111 |
+      112 |   test('@regression @e2e @cart after sign-out the account cart is hidden, and a guest book joins it at the next sign-in', async ({ page, shop }) => {
+
+## 42, seeded build: tests/api/cart/cart.spec.ts:159:5 › API: Simultaneous adds by one user › @regression @api @cart five adds on an existing line: every 201 is counted
+    Error: answers 201,201,201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 6
+    Received: 4
+      93 |       expect(statuses.filter((s) => s >= 500), `answers ${statuses}`).toEqual([]);
+      94 |       expect(lines).toHaveLength(1);
+    > 95 |       expect(lines[0].quantity, `answers ${statuses}`).toBe(round.already + accepted * round.each);
+         |                                                        ^
+      96 |       expect(lines[0].quantity).toBeLessThanOrEqual(round.stock);
+      97 |     });
+      98 |   }
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:95:56
+
+## 42, unseeded build: tests/api/cart/cart.spec.ts:159:5 › API: Simultaneous adds by one user › @regression @api @cart five adds on an existing line: every 201 is counted
+    Error: answers 201,201,201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 6
+    Received: 2
+      93 |       expect(statuses.filter((s) => s >= 500), `answers ${statuses}`).toEqual([]);
+      94 |       expect(lines).toHaveLength(1);
+    > 95 |       expect(lines[0].quantity, `answers ${statuses}`).toBe(round.already + accepted * round.each);
+         |                                                        ^
+      96 |       expect(lines[0].quantity).toBeLessThanOrEqual(round.stock);
+      97 |     });
+      98 |   }
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:95:56
+
+## 43, seeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "1.5" pasted on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 43, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "1.5" pasted on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 44, seeded build: tests/e2e/cart/cart-merge.spec.ts:139:3 › E2E: A guest cart follows the shopper into the account › @regression @e2e @cart after sign-out the account cart is hidden, and a guest book joins it at the next sign-in
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 0
+      Object {
+        "3": 1,
+    -   "6": 1,
+      }
+      123 |     await addViaBrowser(page, 6, 1);
+      124 |     await signInFromNavbar(page, account);
+    > 125 |     expect(quantities(await cartOf(page))).toEqual({ 3: 1, 6: 1 });
+          |                                            ^
+      126 |   });
+      127 | });
+      128 |
+
+## 45, seeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "abc" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 45, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "abc" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 46, seeded build: tests/api/cart/cart.spec.ts:159:5 › API: Simultaneous adds by one user › @regression @api @cart three adds of two with stock for one: every 201 is counted
+    Error: answers 201,201,400
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 6
+    Received: 4
+      93 |       expect(statuses.filter((s) => s >= 500), `answers ${statuses}`).toEqual([]);
+      94 |       expect(lines).toHaveLength(1);
+    > 95 |       expect(lines[0].quantity, `answers ${statuses}`).toBe(round.already + accepted * round.each);
+         |                                                        ^
+      96 |       expect(lines[0].quantity).toBeLessThanOrEqual(round.stock);
+      97 |     });
+      98 |   }
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:95:56
+
+## 46, unseeded build: tests/api/cart/cart.spec.ts:159:5 › API: Simultaneous adds by one user › @regression @api @cart three adds of two with stock for one: every 201 is counted
+    Error: answers 201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 8
+    Received: 4
+      93 |       expect(statuses.filter((s) => s >= 500), `answers ${statuses}`).toEqual([]);
+      94 |       expect(lines).toHaveLength(1);
+    > 95 |       expect(lines[0].quantity, `answers ${statuses}`).toBe(round.already + accepted * round.each);
+         |                                                        ^
+      96 |       expect(lines[0].quantity).toBeLessThanOrEqual(round.stock);
+      97 |     });
+      98 |   }
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:95:56
+
+## 47, seeded build: tests/e2e/cart/cart-page.spec.ts:26:5 › E2E: Quantity change on the cart page › @regression @e2e @cart typing 12 key by key saves 12
+    Error: the number typed is saved
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 12
+    Received: 1
+      28 |       await page.keyboard.type(value, { delay: 600 });
+      29 |       await page.waitForTimeout(1500);
+    > 30 |       expect.soft(await saved, 'the number typed is saved').toBe(Number(value));
+         |                                                               ^
+      31 |       await expect.soft(cart.quantity(line.id)).toHaveValue(value);
+      32 |       await expect.soft(cart.quantity(line.id), 'focus is kept').toBeFocused;
+      33 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:30:63
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('cart-item-quantity-30')
+
+## 47, unseeded build: tests/e2e/cart/cart-page.spec.ts:26:5 › E2E: Quantity change on the cart page › @regression @e2e @cart typing 12 key by key saves 12
+    Error: the number typed is saved
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 12
+    Received: 1
+      28 |       await page.keyboard.type(value, { delay: 600 });
+      29 |       await page.waitForTimeout(1500);
+    > 30 |       expect.soft(await saved, 'the number typed is saved').toBe(Number(value));
+         |                                                               ^
+      31 |       await expect.soft(cart.quantity(line.id)).toHaveValue(value);
+      32 |       await expect.soft(cart.quantity(line.id), 'focus is kept').toBeFocused;
+      33 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:30:63
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('cart-item-quantity-44')
+
+## 50, seeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 50, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:101:7 › E2E: Quantity on the book page › @regression @e2e @cart quantity "" typed on the book page is rejected and nothing is added
+    Error: no success is claimed
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      93 |         await bookPage.addButton.click;
+      94 |         await expect(bookPage.toasts.first).toBeVisible;
+    > 95 |         expect.soft(await bookPage.toasts.allInnerTexts, 'no success is claimed').not.toContainEqual(expect.stringMatching(/added to cart/));
+         |                                                                                         ^
+      96 |         expect(await cartOf(page)).toEqual([]);
+      97 |       });
+      98 |     }
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:95:89
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+
+## 56, seeded build: tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: stock is now 0
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 3
+    - Object {}
+    + Object {
+    +   "60": 1,
+    + }
+      150 |       const expected = c.expected ? { [shared.id]: c.expected } : {};
+      151 |       const lines = await cartOf(page);
+    > 152 |       expect(quantities(lines)).toEqual(expected);
+          |                                 ^
+      153 |       expect(lines).toHaveLength(Object.keys(expected).length);
+      154 |     });
+      155 |   }
+
+## 56, unseeded build: tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: stock is now 0
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 3
+    - Object {}
+    + Object {
+    +   "54": 1,
+    + }
+      150 |       const expected = c.expected ? { [shared.id]: c.expected } : {};
+      151 |       const lines = await cartOf(page);
+    > 152 |       expect(quantities(lines)).toEqual(expected);
+          |                                 ^
+      153 |       expect(lines).toHaveLength(Object.keys(expected).length);
+      154 |     });
+      155 |   }
+
+## 58, seeded build: tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: only the account holds it and stock is now 0
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 3
+    - Object {}
+    + Object {
+    +   "62": 2,
+    + }
+      150 |       const expected = c.expected ? { [shared.id]: c.expected } : {};
+      151 |       const lines = await cartOf(page);
+    > 152 |       expect(quantities(lines)).toEqual(expected);
+          |                                 ^
+      153 |       expect(lines).toHaveLength(Object.keys(expected).length);
+      154 |     });
+      155 |   }
+
+## 58, unseeded build: tests/e2e/cart/cart-merge.spec.ts:200:5 › API: Merge quantity rule › @regression @api @cart merge: only the account holds it and stock is now 0
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 3
+    - Object {}
+    + Object {
+    +   "57": 2,
+    + }
+      150 |       const expected = c.expected ? { [shared.id]: c.expected } : {};
+      151 |       const lines = await cartOf(page);
+    > 152 |       expect(quantities(lines)).toEqual(expected);
+          |                                 ^
+      153 |       expect(lines).toHaveLength(Object.keys(expected).length);
+      154 |     });
+      155 |   }
+
+## 59, seeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart deactivated account: add from the card asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Book added to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 59, unseeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart deactivated account: add from the card asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Book added to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 60, seeded build: tests/e2e/cart/cart-merge.spec.ts:228:3 › API: Merge quantity rule › @regression @api @cart merge: a book only the guest has joins an account cart
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 0
+      Object {
+        "63": 2,
+    -   "64": 1,
+      }
+      166 |     await page.goto('/');
+      167 |     expect((await browserCall(page, 'POST', '/api/cart/merge')).status).toBe(200);
+    > 168 |     expect(quantities(await cartOf(page))).toEqual({ [held.id]: 2, [added.id]: 1 });
+          |                                            ^
+      169 |   });
+      170 | });
+      171 |
+
+## 61, seeded build: tests/e2e/cart/cart-page.spec.ts:26:5 › E2E: Quantity change on the cart page › @regression @e2e @cart typing 99 key by key saves 99
+    Error: the number typed is saved
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 99
+    Received: 9
+      28 |       await page.keyboard.type(value, { delay: 600 });
+      29 |       await page.waitForTimeout(1500);
+    > 30 |       expect.soft(await saved, 'the number typed is saved').toBe(Number(value));
+         |                                                               ^
+      31 |       await expect.soft(cart.quantity(line.id)).toHaveValue(value);
+      32 |       await expect.soft(cart.quantity(line.id), 'focus is kept').toBeFocused;
+      33 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:30:63
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('cart-item-quantity-51')
+
+## 61, unseeded build: tests/e2e/cart/cart-page.spec.ts:26:5 › E2E: Quantity change on the cart page › @regression @e2e @cart typing 99 key by key saves 99
+    Error: the number typed is saved
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 99
+    Received: 9
+      28 |       await page.keyboard.type(value, { delay: 600 });
+      29 |       await page.waitForTimeout(1500);
+    > 30 |       expect.soft(await saved, 'the number typed is saved').toBe(Number(value));
+         |                                                               ^
+      31 |       await expect.soft(cart.quantity(line.id)).toHaveValue(value);
+      32 |       await expect.soft(cart.quantity(line.id), 'focus is kept').toBeFocused;
+      33 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:30:63
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('cart-item-quantity-61')
+
+## 62, seeded build: tests/e2e/cart/add-to-cart.spec.ts:120:3 › E2E: Quantity on the book page › @regression @e2e @cart erasing the 1 and typing 5 adds five copies
+    Error: the field shows what was typed
+    expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('book-detail-quantity-input')
+    Expected: "5"
+    Received: "15"
+    Timeout:  5000ms
+    Call log:
+      - the field shows what was typed with timeout 5000ms
+      - waiting for getByTestId('book-detail-quantity-input')
+        9 × locator resolved to <input min="1" max="20" value="1" type="number" id="detail-quantity" class="input num w-24 text-center" data-testid="book-detail-quantity-input"/>
+          - unexpected value "15"
+      107 |     await bookPage.quantityInput.press('Backspace');
+      108 |     await bookPage.quantityInput.pressSequentially('5', { delay: 120 });
+    > 109 |     await expect.soft(bookPage.quantityInput, 'the field shows what was typed').toHaveValue('5');
+
+## 62, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:120:3 › E2E: Quantity on the book page › @regression @e2e @cart erasing the 1 and typing 5 adds five copies
+    Error: the field shows what was typed
+    expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('book-detail-quantity-input')
+    Expected: "5"
+    Received: "15"
+    Timeout:  5000ms
+    Call log:
+      - the field shows what was typed with timeout 5000ms
+      - waiting for getByTestId('book-detail-quantity-input')
+        9 × locator resolved to <input min="1" max="20" value="1" type="number" id="detail-quantity" class="input num w-24 text-center" data-testid="book-detail-quantity-input"/>
+          - unexpected value "15"
+      107 |     await bookPage.quantityInput.press('Backspace');
+      108 |     await bookPage.quantityInput.pressSequentially('5', { delay: 120 });
+    > 109 |     await expect.soft(bookPage.quantityInput, 'the field shows what was typed').toHaveValue('5');
+
+## 64, seeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart expired session: add from the card asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Book added to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 64, unseeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart expired session: add from the card asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Book added to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 65, seeded build: tests/e2e/cart/repeated-add.spec.ts:5:3 › E2E: Repeated add › @regression @e2e @cart every confirmed quick click on a card is counted
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Object {
+    -   "66": 6,
+    +   "66": 4,
+      }
+      19 |     await expect.poll( => answers.length).toBe(5);
+      20 |     const accepted = answers.filter((status) => status === 201).length;
+    > 21 |     expect(quantities(await cartOf(page))).toEqual({ [book.id]: 1 + accepted });
+         |                                            ^
+      22 |   });
+      23 |
+      24 |   test('@regression @e2e @cart a double click on a card keeps the cart equal to the successes', async ({ page, shop }) => {
+
+## 65, unseeded build: tests/e2e/cart/repeated-add.spec.ts:5:3 › E2E: Repeated add › @regression @e2e @cart every confirmed quick click on a card is counted
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Object {
+    -   "63": 6,
+    +   "63": 2,
+      }
+      19 |     await expect.poll( => answers.length).toBe(5);
+      20 |     const accepted = answers.filter((status) => status === 201).length;
+    > 21 |     expect(quantities(await cartOf(page))).toEqual({ [book.id]: 1 + accepted });
+         |                                            ^
+      22 |   });
+      23 |
+      24 |   test('@regression @e2e @cart a double click on a card keeps the cart equal to the successes', async ({ page, shop }) => {
+
+## 66, seeded build: tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?category=fantasy stays on that view
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "?category=fantasy"
+    Received: ""
+      151 |       // A later router change would follow the toast, so give it time before judging the address
+      152 |       await page.waitForTimeout(1500);
+    > 153 |       expect(new URL(page.url).search).toBe(view);
+          |                                          ^
+      154 |       await expect(catalog.heading).toHaveText(heading);
+      155 |       await expect(page.getByTestId(testId)).toBeVisible;
+      156 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:153:42
+
+## 68, seeded build: tests/e2e/cart/cart-page.spec.ts:39:3 › E2E: Quantity change on the cart page › @regression @e2e @cart an erased field stays empty and takes the new number
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('cart-item-quantity-64')
+    Expected: ""
+    Received: "2"
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveValue" with timeout 5000ms
+      - waiting for getByTestId('cart-item-quantity-64')
+        9 × locator resolved to <input min="1" max="100" value="2" id="qty-64" type="number" data-testid="cart-item-quantity-64" class="input num w-20 py-2 text-center"/>
+          - unexpected value "2"
+      38 |     await page.keyboard.press('Backspace');
+      39 |     await page.waitForTimeout(800);
+    > 40 |     await expect(cart.quantity(line.id)).toHaveValue('');
+         |                                          ^
+
+## 68, unseeded build: tests/e2e/cart/cart-page.spec.ts:39:3 › E2E: Quantity change on the cart page › @regression @e2e @cart an erased field stays empty and takes the new number
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('cart-item-quantity-72')
+    Expected: ""
+    Received: "2"
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveValue" with timeout 5000ms
+      - waiting for getByTestId('cart-item-quantity-72')
+        9 × locator resolved to <input min="1" max="100" value="2" id="qty-72" type="number" data-testid="cart-item-quantity-72" class="input num w-20 py-2 text-center"/>
+          - unexpected value "2"
+      38 |     await page.keyboard.press('Backspace');
+      39 |     await page.waitForTimeout(800);
+    > 40 |     await expect(cart.quantity(line.id)).toHaveValue('');
+         |                                          ^
+
+## 71, seeded build: tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?category=classics&sort=price_asc stays on that view
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "?category=classics&sort=price_asc"
+    Received: "?sort=price_asc"
+      151 |       // A later router change would follow the toast, so give it time before judging the address
+      152 |       await page.waitForTimeout(1500);
+    > 153 |       expect(new URL(page.url).search).toBe(view);
+          |                                          ^
+      154 |       await expect(catalog.heading).toHaveText(heading);
+      155 |       await expect(page.getByTestId(testId)).toBeVisible;
+      156 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:153:42
+
+## 72, seeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart deactivated account: add from the book page asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Book added to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 72, unseeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart deactivated account: add from the book page asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Book added to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 73, seeded build: tests/e2e/cart/wishlist-move.spec.ts:33:3 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist does not claim a full move when the book stays saved
+    Error: shopper sees only: Moved to cart
+    expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+      35 |     const told = await wishlist.toasts.allInnerTexts;
+      36 |     const stillShown = await wishlist.item(bookId).isVisible;
+    > 37 |     expect(stillShown || told.some((t) => /fail|could not|still/i.test(t)), `shopper sees only: ${told}`).toBe(true);
+         |                                                                                                           ^
+      38 |   });
+      39 |
+      40 |   for (const failure of ['lost network', 'server error 500'] as const) {
+        at <run>\test-automation-framework\tests\e2e\cart\wishlist-move.spec.ts:37:107
+
+## 73, unseeded build: tests/e2e/cart/wishlist-move.spec.ts:33:3 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist does not claim a full move when the book stays saved
+    Error: shopper sees only: Moved to cart
+    expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+      35 |     const told = await wishlist.toasts.allInnerTexts;
+      36 |     const stillShown = await wishlist.item(bookId).isVisible;
+    > 37 |     expect(stillShown || told.some((t) => /fail|could not|still/i.test(t)), `shopper sees only: ${told}`).toBe(true);
+         |                                                                                                           ^
+      38 |   });
+      39 |
+      40 |   for (const failure of ['lost network', 'server error 500'] as const) {
+        at <run>\test-automation-framework\tests\e2e\cart\wishlist-move.spec.ts:37:107
+
+## 77, seeded build: tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart 0 on the cart page is rejected in words and the line stays
+    Error: a rejection message
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').first
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+    Call log:
+      - a rejection message with timeout 3000ms
+      - waiting for locator('[data-sonner-toast]').first
+      57 |       // One input event carrying the whole value, so that only this value is judged
+      58 |       await cart.quantity(line.id).fill(value);
+    > 59 |       await expect(cart.toasts.first, 'a rejection message').toBeVisible({ timeout: 3000 });
+         |                                                                ^
+      60 |       await cart.open;
+
+## 77, unseeded build: tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart 0 on the cart page is rejected in words and the line stays
+    Error: a rejection message
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').first
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+    Call log:
+      - a rejection message with timeout 3000ms
+      - waiting for locator('[data-sonner-toast]').first
+      57 |       // One input event carrying the whole value, so that only this value is judged
+      58 |       await cart.quantity(line.id).fill(value);
+    > 59 |       await expect(cart.toasts.first, 'a rejection message').toBeVisible({ timeout: 3000 });
+         |                                                                ^
+      60 |       await cart.open;
+
+## 80, seeded build: tests/e2e/cart/wishlist-move.spec.ts:51:5 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist says so when the move fails (lost network)
+    Error: a readable error
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: /fail|error/i })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - a readable error with timeout 5000ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: /fail|error/i })
+      50 |       });
+      51 |       await wishlist.moveButton(bookId).click;
+    > 52 |       await expect.soft(wishlist.toast(/fail|error/i), 'a readable error').toBeVisible;
+         |                                                                            ^
+      53 |       expect.soft(pageErrors, 'no uncaught page error').toEqual([]);
+
+## 80, unseeded build: tests/e2e/cart/wishlist-move.spec.ts:51:5 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist says so when the move fails (lost network)
+    Error: a readable error
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: /fail|error/i })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - a readable error with timeout 5000ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: /fail|error/i })
+      50 |       });
+      51 |       await wishlist.moveButton(bookId).click;
+    > 52 |       await expect.soft(wishlist.toast(/fail|error/i), 'a readable error').toBeVisible;
+         |                                                                            ^
+      53 |       expect.soft(pageErrors, 'no uncaught page error').toEqual([]);
+
+## 81, seeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart expired session: add from the book page asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Book added to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 81, unseeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart expired session: add from the book page asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Book added to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 82, seeded build: tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?page=2 stays on that view
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "?page=2"
+    Received: ""
+      151 |       // A later router change would follow the toast, so give it time before judging the address
+      152 |       await page.waitForTimeout(1500);
+    > 153 |       expect(new URL(page.url).search).toBe(view);
+          |                                          ^
+      154 |       await expect(catalog.heading).toHaveText(heading);
+      155 |       await expect(page.getByTestId(testId)).toBeVisible;
+      156 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:153:42
+
+## 83, seeded build: tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart -1 on the cart page is rejected in words and the line stays
+    Error: a rejection message
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').first
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+    Call log:
+      - a rejection message with timeout 3000ms
+      - waiting for locator('[data-sonner-toast]').first
+      57 |       // One input event carrying the whole value, so that only this value is judged
+      58 |       await cart.quantity(line.id).fill(value);
+    > 59 |       await expect(cart.toasts.first, 'a rejection message').toBeVisible({ timeout: 3000 });
+         |                                                                ^
+      60 |       await cart.open;
+
+## 83, unseeded build: tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart -1 on the cart page is rejected in words and the line stays
+    Error: a rejection message
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').first
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+    Call log:
+      - a rejection message with timeout 3000ms
+      - waiting for locator('[data-sonner-toast]').first
+      57 |       // One input event carrying the whole value, so that only this value is judged
+      58 |       await cart.quantity(line.id).fill(value);
+    > 59 |       await expect(cart.toasts.first, 'a rejection message').toBeVisible({ timeout: 3000 });
+         |                                                                ^
+      60 |       await cart.open;
+
+## 85, seeded build: tests/e2e/cart/wishlist-move.spec.ts:73:3 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist a line at 999 takes no more copies through Move to cart
+    Error: expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /moved to cart/i
+    Received array:     ["Moved to cart"]
+      64 |     await wishlist.moveButton(book.id).click;
+      65 |     await expect(wishlist.toasts.first).toBeVisible;
+    > 66 |     expect.soft(await wishlist.toasts.allInnerTexts).not.toContainEqual(expect.stringMatching(/moved to cart/i));
+         |                                                            ^
+      67 |     expect.soft(await savedIds(page), 'a refused book stays saved').toContain(book.id);
+      68 |     expect(quantities(await cartOf(page))).toEqual({ [book.id]: 999 });
+      69 |   });
+        at <run>\test-automation-framework\tests\e2e\cart\wishlist-move.spec.ts:66:60
+    Error: a refused book stays saved
+    expect(received).toContain(expected) // indexOf
+    Expected value: 81
+
+## 85, unseeded build: tests/e2e/cart/wishlist-move.spec.ts:73:3 › E2E: Wishlist Move to cart › @regression @e2e @cart @wishlist a line at 999 takes no more copies through Move to cart
+    Error: expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /moved to cart/i
+    Received array:     ["Moved to cart"]
+      64 |     await wishlist.moveButton(book.id).click;
+      65 |     await expect(wishlist.toasts.first).toBeVisible;
+    > 66 |     expect.soft(await wishlist.toasts.allInnerTexts).not.toContainEqual(expect.stringMatching(/moved to cart/i));
+         |                                                            ^
+      67 |     expect.soft(await savedIds(page), 'a refused book stays saved').toContain(book.id);
+      68 |     expect(quantities(await cartOf(page))).toEqual({ [book.id]: 999 });
+      69 |   });
+        at <run>\test-automation-framework\tests\e2e\cart\wishlist-move.spec.ts:66:60
+    Error: a refused book stays saved
+    expect(received).toContain(expected) // indexOf
+    Expected value: 76
+
+## 86, seeded build: tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?query=the&sort=price_desc&page=2 stays on that view
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "?query=the&sort=price_desc&page=2"
+    Received: "?query=the&sort=price_desc"
+      151 |       // A later router change would follow the toast, so give it time before judging the address
+      152 |       await page.waitForTimeout(1500);
+    > 153 |       expect(new URL(page.url).search).toBe(view);
+          |                                          ^
+      154 |       await expect(catalog.heading).toHaveText(heading);
+      155 |       await expect(page.getByTestId(testId)).toBeVisible;
+      156 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:153:42
+
+## 87, seeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart deactivated account: add from the wishlist asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Moved to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 87, unseeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart deactivated account: add from the wishlist asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Moved to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 88, seeded build: tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart 1.5 on the cart page is rejected in words and the line stays
+    Error: a rejection message
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').first
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+    Call log:
+      - a rejection message with timeout 3000ms
+      - waiting for locator('[data-sonner-toast]').first
+      57 |       // One input event carrying the whole value, so that only this value is judged
+      58 |       await cart.quantity(line.id).fill(value);
+    > 59 |       await expect(cart.toasts.first, 'a rejection message').toBeVisible({ timeout: 3000 });
+         |                                                                ^
+      60 |       await cart.open;
+
+## 88, unseeded build: tests/e2e/cart/cart-page.spec.ts:61:5 › E2E: Quantity change on the cart page › @regression @e2e @cart 1.5 on the cart page is rejected in words and the line stays
+    Error: a rejection message
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').first
+    Expected: visible
+    Timeout: 3000ms
+    Error: element(s) not found
+    Call log:
+      - a rejection message with timeout 3000ms
+      - waiting for locator('[data-sonner-toast]').first
+      57 |       // One input event carrying the whole value, so that only this value is judged
+      58 |       await cart.quantity(line.id).fill(value);
+    > 59 |       await expect(cart.toasts.first, 'a rejection message').toBeVisible({ timeout: 3000 });
+         |                                                                ^
+      60 |       await cart.open;
+
+## 89, seeded build: tests/e2e/cart/add-to-cart.spec.ts:166:5 › E2E: A card add keeps the shopper in place › @regression @e2e @cart adding from ?category=classics&page=2 stays on that view
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "?category=classics&page=2"
+    Received: ""
+      151 |       // A later router change would follow the toast, so give it time before judging the address
+      152 |       await page.waitForTimeout(1500);
+    > 153 |       expect(new URL(page.url).search).toBe(view);
+          |                                          ^
+      154 |       await expect(catalog.heading).toHaveText(heading);
+      155 |       await expect(page.getByTestId(testId)).toBeVisible;
+      156 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:153:42
+
+## 92, seeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart expired session: add from the wishlist asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Moved to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 92, unseeded build: tests/e2e/cart/cart-session.spec.ts:94:7 › E2E: Add with a session that no longer holds › @regression @e2e @cart expired session: add from the wishlist asks to sign in
+    Error: no success claim
+    expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart|moved to cart/i
+    Received array:     ["Moved to cart"]
+      72 |   await expect.soft(loginPage.or(toasts).first, 'the screen answers the add').toBeVisible;
+      73 |   // Read at once: a toast is gone within seconds, so a success claim cannot be looked for after a longer wait.
+    > 74 |   expect.soft(await toasts.allInnerTexts, 'no success claim').not.toContainEqual(expect.stringMatching(/added to cart|moved to cart/i));
+         |                                                                     ^
+      75 |   await expect.soft(
+      76 |     loginPage.or(toasts.filter({ hasText: /sign in|log in|session/i })).first,
+      77 |     'the shopper is asked to sign in',
+        at expectSignInAsked (<run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:74:69)
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:96:9
+    Error: the shopper is asked to sign in
+
+## 95, seeded build: tests/e2e/cart/add-to-cart.spec.ts:228:3 › E2E: Refusals and limits › @regression @e2e @cart the stock refusal on the book page can be read for at least a second
+    Error: expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'Only 4 in stock' })
+    Expected: visible
+    Timeout: 100ms
+    Error: element(s) not found
+    Call log:
+      - Expect "toBeVisible" with timeout 100ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: 'Only 4 in stock' })
+      199 |     await expect(toast).toBeVisible;
+      200 |     await page.waitForTimeout(1000);
+    > 201 |     await expect(toast).toBeVisible({ timeout: 100 });
+          |                         ^
+      202 |   });
+      203 |
+
+## 96, seeded build: tests/e2e/cart/add-to-cart.spec.ts:245:5 › E2E: Refusals and limits › @regression @e2e @cart a line at 999 takes no more copies from the card
+    Error: expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      213 |       await (from === 'card' ? catalog.addButton(book.id) : bookPage.addButton).click;
+      214 |       await expect(catalog.toasts.first).toBeVisible;
+    > 215 |       expect.soft(await catalog.toasts.allInnerTexts).not.toContainEqual(expect.stringMatching(/added to cart/));
+          |                                                             ^
+      216 |       expect(quantities(await cartOf(page))).toEqual({ [book.id]: 999 });
+      217 |       await expect(catalog.cartBadge).toHaveText('999');
+      218 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:215:61
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+
+## 96, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:245:5 › E2E: Refusals and limits › @regression @e2e @cart a line at 999 takes no more copies from the card
+    Error: expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      213 |       await (from === 'card' ? catalog.addButton(book.id) : bookPage.addButton).click;
+      214 |       await expect(catalog.toasts.first).toBeVisible;
+    > 215 |       expect.soft(await catalog.toasts.allInnerTexts).not.toContainEqual(expect.stringMatching(/added to cart/));
+          |                                                             ^
+      216 |       expect(quantities(await cartOf(page))).toEqual({ [book.id]: 999 });
+      217 |       await expect(catalog.cartBadge).toHaveText('999');
+      218 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:215:61
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+
+## 97, seeded build: tests/e2e/cart/add-to-cart.spec.ts:245:5 › E2E: Refusals and limits › @regression @e2e @cart a line at 999 takes no more copies from the book page
+    Error: expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      213 |       await (from === 'card' ? catalog.addButton(book.id) : bookPage.addButton).click;
+      214 |       await expect(catalog.toasts.first).toBeVisible;
+    > 215 |       expect.soft(await catalog.toasts.allInnerTexts).not.toContainEqual(expect.stringMatching(/added to cart/));
+          |                                                             ^
+      216 |       expect(quantities(await cartOf(page))).toEqual({ [book.id]: 999 });
+      217 |       await expect(catalog.cartBadge).toHaveText('999');
+      218 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:215:61
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+
+## 97, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:245:5 › E2E: Refusals and limits › @regression @e2e @cart a line at 999 takes no more copies from the book page
+    Error: expect(received).not.toContainEqual(expected) // deep equality
+    Expected value: not StringMatching /added to cart/
+    Received array:     ["Book added to cart"]
+      213 |       await (from === 'card' ? catalog.addButton(book.id) : bookPage.addButton).click;
+      214 |       await expect(catalog.toasts.first).toBeVisible;
+    > 215 |       expect.soft(await catalog.toasts.allInnerTexts).not.toContainEqual(expect.stringMatching(/added to cart/));
+          |                                                             ^
+      216 |       expect(quantities(await cartOf(page))).toEqual({ [book.id]: 999 });
+      217 |       await expect(catalog.cartBadge).toHaveText('999');
+      218 |     });
+        at <run>\test-automation-framework\tests\e2e\cart\add-to-cart.spec.ts:215:61
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+

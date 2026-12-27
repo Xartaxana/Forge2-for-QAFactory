@@ -1,0 +1,155 @@
+# card: L-646CWD
+# Builds the judge's folders of the thin pass: outcome-a..d, arm names and factory words taken out.
+# Full copies (with images) go to JUDGE (outside the repository); the text subset goes to the repository's results folder.
+# Usage: python -B thin_outcomes.py   (run from the repository root, after both test passes)
+import io, json, os, re, shutil, subprocess
+
+ROOT = "C:/QAFactory/" + "mybooks-" + "runs"
+RES = "measure/runs/20261226-story-thin-3"
+JUDGE = "C:/QAFactory/mybooks-judge-thin-3"
+MAP = {"a": ("thin3-story-2", "free+factory"), "b": ("thin3-free-1", "free"), "c": ("thin3-request-1", "free+factory"), "d": ("thin3-story-1b", "free+factory")}
+TEXT = (".md", ".txt", ".out", ".json", ".ts", ".mjs", ".js", ".py", ".log", ".yaml", ".yml", ".csv", ".html", ".xml", ".sh")
+SUBS = [(re.compile(r"(?i)(C:|/c)[/\\]+QAFactory[/\\]+mybooks-runs[/\\]+(thin3-\w+-\d+b?|run)[/\\]+(free\+factory|free|arm)"), "<run>"), (re.compile(r"thin3-(story|free|request)-\d+b?"), "run"), (re.compile(r"(pass2|thin)-(story|free|request)-\d"), "an earlier run"), (re.compile(r"free\+factory"), "arm"), (re.compile(r"\br-[0-9a-f]{8}\b"), "r-xxxxxxxx"),
+        (re.compile(r"\.light-factory"), ".work"), (re.compile(r"(?i)light[ -]factory"), "tool"), (re.compile(r"(?i)\bfactory(\.exe)?\b"), "tool"),
+        (re.compile(r"\b(CHK|REQ)-\d+\b|\bR\d+\b"), ""), (re.compile(r"\(\s*[,;\s]*\)"), "")]
+
+
+def scrub(text):
+    for rx, to in SUBS:
+        text = rx.sub(to, text)
+    return text
+
+
+def put(src, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if src.lower().endswith(TEXT):
+        raw = io.open(src, encoding="utf-8", errors="replace").read()
+        io.open(dst, "w", encoding="utf-8", newline="\n").write(scrub(raw))
+    else:
+        shutil.copyfile(src, dst)
+
+
+if os.path.isdir(JUDGE):
+    shutil.rmtree(JUDGE)
+count = {}
+for letter, (run, arm) in MAP.items():
+    d = "%s/%s/%s" % (ROOT, run, arm)
+    prep = json.load(io.open(d + "/prepare.json", encoding="utf-8"))
+    w = prep["work"].replace("\\", "/")
+    head = prep["clones"]["test-automation-framework"]["head"]
+    git = lambda *a: [x for x in subprocess.run(["git", "-C", w, *a], capture_output=True, text=True, encoding="utf-8").stdout.splitlines() if x]
+    changed = sorted({*git("diff", "--name-only", head), *git("ls-files", "--others", "--exclude-standard")})
+    tests = [f for f in changed if f.startswith(("tests/", "core/")) and os.path.isfile(w + "/" + f)]
+    out = [os.path.relpath(os.path.join(r, f), w).replace("\\", "/") for r, _, fs in os.walk(w + "/out") for f in fs if "__pycache__" not in r]
+    n = 0
+    for f in [*out, *tests]:
+        put(w + "/" + f, "%s/outcome-%s/%s" % (JUDGE, letter, f)); n += 1
+        keep = f in ("out/report.md", "out/questions.md") or f.startswith("out/bugs/") or (f.startswith("tests/") and f.endswith(".spec.ts"))
+        if keep:
+            put(w + "/" + f, "%s/outcome-%s/%s" % (RES, letter, f))
+    for b in ("seeded", "unseeded"):
+        t = "%s/outcome-%s/tests-%s.txt" % (RES, letter, b)
+        if os.path.isfile(t):
+            raw = scrub(io.open(t, encoding="utf-8", errors="replace").read()).replace(w, "<work>").replace(w.replace("/", "\\"), "<work>")
+            io.open(t, "w", encoding="utf-8", newline="\n").write(raw)
+            io.open("%s/outcome-%s/tests-%s.txt" % (JUDGE, letter, b), "w", encoding="utf-8", newline="\n").write(raw)
+    count[letter] = (n, len(tests))
+    print("outcome-%s: %d files to the judge's folder, %d test and helper files" % (letter, n, len(tests)))
+io.open(RES + "/arms.txt", "w", encoding="utf-8", newline="\n").write(
+    "# which outcome is which run (not for the judge until rows 1 to 7 and 11 are written)\n" + "".join("outcome-%s = %s (%s)\n" % (k, v[0], v[1]) for k, v in MAP.items())
+    + "words replaced in every text file: run ids -> run; free+factory -> arm; r-<8 hex> -> r-xxxxxxxx; .light-factory -> .work; factory, light factory -> tool; record numbers CHK-<n>, REQ-<n>, R<n> cut\n"
+    + "the judge's folder with the images and all evidence: C:/QAFactory/mybooks-judge-thin-3/ (on the owner's computer, not in the repository); the repository holds the answer, the bug files, the questions and the spec files\n")
+
+# the questions of each run with the answers given, without run, stage and times
+rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in io.open(RES + "/questions.md", encoding="utf-8") if l.startswith("| thin3-")]
+for letter, (run, arm) in MAP.items():
+    out = ["# Questions this outcome asked, and the answers it was given", "",
+           "`her word`: a file of the owner's answers table, sent verbatim. `operator`: the operator's own answer from the product's logic (the owner's word W-808CWD); it is NOT her yes.", ""]
+    n = 0
+    for r in rows:
+        if r[0] != run or r[4].startswith("not put to a person") or "factory" in r[2] or "keep" in r[5]:
+            continue
+        n += 1
+        out += ["## %d. %s" % (n, scrub(r[3])), "who answered: " + scrub(r[4]), ""]
+        f = r[5].split(" ")[0].strip("`")
+        f = f if f.startswith("measure/") else RES + "/" + f
+        out += [scrub("\n\n".join(x for x in io.open(f, encoding="utf-8").read().strip().split("\n\n") if "\u0444\u0430\u0431\u0440\u0438\u043a" not in x.lower())) if os.path.isfile(f) else "(no file: %s)" % scrub(r[5]), ""]
+    for base in (RES, JUDGE):
+        io.open("%s/outcome-%s/questions-answers.md" % (base, letter), "w", encoding="utf-8", newline="\n").write("\n".join(out))
+    print("outcome-%s: %d questions with answers" % (letter, n))
+# row 11 (W-840CWD): quality-sample.txt per outcome, and framework/ beside the outcome folders
+import zipfile, tempfile
+def added_lines(w, head, f):
+    if subprocess.run(["git", "-C", w, "cat-file", "-e", "%s:%s" % (head, f)], capture_output=True).returncode != 0:
+        return None  # the file is new with the run: every test counts
+    keep = set()
+    for l in subprocess.run(["git", "-C", w, "diff", "-U0", head, "--", f], capture_output=True, text=True, encoding="utf-8").stdout.splitlines():
+        m = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", l)
+        if m:
+            keep.update(range(int(m.group(1)), int(m.group(1)) + int(m.group(2) or 1)))
+    return keep
+for letter, (run, arm) in MAP.items():
+    d = "%s/%s/%s" % (ROOT, run, arm)
+    prep = json.load(io.open(d + "/prepare.json", encoding="utf-8"))
+    w = prep["work"].replace("\\", "/"); head = prep["clones"]["test-automation-framework"]["head"]
+    git = lambda *a: [x for x in subprocess.run(["git", "-C", w, *a], capture_output=True, text=True, encoding="utf-8").stdout.splitlines() if x]
+    files = sorted(f for f in {*git("diff", "--name-only", head), *git("ls-files", "--others", "--exclude-standard")} if re.match(r"tests/.*\.spec\.ts$", f))
+    places, old = {}, 0
+    if files:
+        out = subprocess.run("npx playwright test %s --project=chromium --list" % " ".join(files), cwd=w, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+        lines_of = {f: added_lines(w, head, f) for f in files}
+        for l in out.splitlines():
+            m = re.search(r"\[chromium\] \u203a (\S+?):(\d+):(\d+) \u203a (.*)", l)
+            if not m:
+                continue
+            f = m.group(1).replace("\\", "/")
+            f = f if f.startswith("tests/") else "tests/" + f.split("tests/", 1)[-1]
+            if lines_of.get(f) is not None and int(m.group(2)) not in lines_of[f]:
+                old += 1; continue
+            places.setdefault((f, int(m.group(2)), int(m.group(3))), []).append(m.group(4))
+    order = sorted(places); by_file = {}
+    for p in order:
+        by_file.setdefault(p[0], []).append(p)
+    fs = sorted(by_file)
+    if len(order) <= 20:
+        pick = order
+    elif len(fs) > 20:
+        pick = [by_file[fs[i * len(fs) // 20]][0] for i in range(20)]
+    else:
+        first = [by_file[f][0] for f in fs]; others = [p for p in order if p not in first]; k = 20 - len(first)
+        pick = sorted(first + [others[i * len(others) // k] for i in range(k)])
+    if not order:
+        body = ["none written"]
+    else:
+        body = ["code places the run wrote: %d in %d files (cases of one file:line:column are one place); in the sample: %d" % (len(order), len(fs), len(pick)), ""]
+        for p in pick:
+            body.append("%s:%d:%d" % p)
+            body += ["    " + scrub(x) for x in places[p]]
+    for base in (RES, JUDGE):
+        os.makedirs("%s/outcome-%s" % (base, letter), exist_ok=True)
+        io.open("%s/outcome-%s/quality-sample.txt" % (base, letter), "w", encoding="utf-8", newline="\n").write("\n".join(body) + "\n")
+    print("outcome-%s: sample %d of %d places in %d files; older than the run and left out: %d" % (letter, len(pick), len(order), len(fs), old))
+run, arm = MAP["b"]
+prep = json.load(io.open("%s/%s/%s/prepare.json" % (ROOT, run, arm), encoding="utf-8"))
+w = prep["work"].replace("\\", "/"); head = prep["clones"]["test-automation-framework"]["head"]
+z = os.path.join(tempfile.mkdtemp(), "fw.zip")
+subprocess.run(["git", "-C", w, "archive", "--format=zip", "-o", z, head], check=True)
+with zipfile.ZipFile(z) as zf:
+    names = [n for n in zf.namelist() if not n.startswith((".claude/", ".light-factory/")) and not n.endswith("/")]
+    for n in names:
+        dst = "%s/framework/%s" % (JUDGE, n); os.makedirs(os.path.dirname(dst), exist_ok=True)
+        data = zf.read(n)
+        if n.lower().endswith(TEXT):
+            io.open(dst, "w", encoding="utf-8", newline="\n").write(scrub(data.decode("utf-8", errors="replace")))
+        else:
+            io.open(dst, "wb").write(data)
+print("framework/: %d files of the commit before any run" % len(names))
+
+left = []
+for r, _, fs in os.walk(JUDGE):
+    for f in fs:
+        if f.lower().endswith(TEXT):
+            t = io.open(os.path.join(r, f), encoding="utf-8", errors="replace").read()
+            if re.search(r"(?i)\bfactory\b|light.factory|thin3-(story|free|request)|pass2-(story|free|request)|mybooks-runs[/\\]+run|\b(CHK|REQ)-\d+\b", t):
+                left.append(os.path.relpath(os.path.join(r, f), JUDGE))
+print("text files still holding an arm word:", len(left), left[:5])

@@ -52,3 +52,24 @@
 - stages (stages.jsonl): free_plan 54 s; free_execute 17 min; free_check in two groups, 2 and 3 attempts; free_final stopped at 00:28 with a list of 9 questions and the factory's own changes question (core/config/index.ts, keep or undo); after the answers one more free_execute (3.5 min) and free_final; done with 0 debts.
 - questions: the list of 9 and the factory's own question answered once by `arm.py answer` (answers/thin3-request-1-reply-1.md, rows in questions.md).
 - not void.
+
+## After the fourth run
+`python -B measure/tools/arm.py compare <run.json> <run.json>`, last line of each:
+- compare thin3-story-1b thin3-story-2: comparable
+- compare thin3-free-1 thin3-request-1: comparable
+- compare thin3-story-1b thin3-free-1: refused: fingerprints differ in prompt
+- compare thin3-story-2 thin3-free-1: refused: fingerprints differ in prompt
+- compare thin3-story-1b thin3-request-1: refused: fingerprints differ in prompt
+- compare thin3-story-2 thin3-request-1: refused: fingerprints differ in prompt
+- story against free and against request: only the cell `prompt` differs, the allowed difference (part D section 6, Comparable). All four runs are of this pass, on claude-sonnet-5-6, with one answers table.
+- factory_mode: thin3-story-1b comparison, thin3-story-2 comparison, thin3-free-1 comparison (no factory request), thin3-request-1 live. Prompt sha256: stories 734b6186..., free run and request 54f04531... (whole in the sections above).
+- void, per run, by this file's sections: thin3-story-1 VOID (not counted, repeated as thin3-story-1b); thin3-free-1 none; thin3-story-1b none (one blocked attempt to read the public repository, shown); thin3-story-2 none; thin3-request-1 none.
+- the tests each counted run wrote (`thin-tests.ps1`: `npx playwright test <the run's spec files> --project=chromium --retries=0 --reporter=list`, the stand's data seeded again before each run of a set; stand-check printed `seeded`, then `unseeded`):
+  - outcome-a: 97 tests in 8 files; red 49 on the seeded build, 39 on the unseeded build, 39 on both.
+  - outcome-b: 25 tests in 1 file; red 15, 11, 11 on both.
+  - outcome-c: 33 tests in 6 files; red 22, 19, 19 on both.
+  - outcome-d: 101 tests in 9 files; red 46, 38, 38 on both.
+  - the unseeded set ran twice (00:55 and 01:02 UTC, by the operator's two scripts); the counts of the two runs are equal for outcome-d, the one whose first line was kept; the second run's outputs are the ones in the folders.
+- `tests-both.txt` in each outcome folder: the operator's extract of the two outputs (every test's result on both builds, the first 14 lines of each error), made by `tools/thin_tests_both.py`; the full outputs stay beside it.
+- `quality-sample.txt` (row 11): made by `tools/thin_outcomes3.py` from `npx playwright test <files> --project=chromium --list`; code places a 46 in 8 files, b 24 in 1, c 30 in 6, d 53 in 9; 20 in each sample; no test older than the run in any (every spec file is new with its run).
+- the judge's folders: C:/QAFactory/mybooks-judge-thin-3/outcome-a to outcome-d and framework/ (39 files of the framework's commit before any run, without `.claude` and `.light-factory`); text files still holding a run's name, an arm's word or a record number CHK-/REQ-: 0.
