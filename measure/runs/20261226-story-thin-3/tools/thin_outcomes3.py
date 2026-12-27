@@ -12,7 +12,8 @@ TEXT = (".md", ".txt", ".out", ".json", ".ts", ".mjs", ".js", ".py", ".log", ".y
 SUBS = [(re.compile(r"(?i)(C:|/c)[/\\]+QAFactory[/\\]+mybooks-runs[/\\]+(thin3-\w+-\d+b?|run)[/\\]+(free\+factory|free|arm)"), "<run>"), (re.compile(r"thin3-(story|free|request)-\d+b?"), "run"), (re.compile(r"(pass2|thin)-(story|free|request)-\d"), "an earlier run"), (re.compile(r"free\+factory"), "arm"), (re.compile(r"\br-[0-9a-f]{8}\b"), "r-xxxxxxxx"),
         (re.compile(r"\.light-factory"), ".work"), (re.compile(r"(?i)light[ -]factory"), "tool"), (re.compile(r"(?i)\bfactory(\.exe)?\b"), "tool"),
         # a bracket that holds record numbers only goes whole; an empty call bracket of code stays as it is
-        (re.compile(r"\(\s*(?:(?:CHK|REQ)-\d+|R\d+)(?:\s*[,;]\s*(?:(?:CHK|REQ)-\d+|R\d+))*\s*\)"), ""), (re.compile(r"(?<![A-Za-z])(CHK|REQ)-\d+|\bR\d+\b"), "")]
+        (re.compile(r"\(\s*(?:(?:CHK|REQ)-\d+|R\d+)(?:\s*[,;]\s*(?:(?:CHK|REQ)-\d+|R\d+))*\s*\)"), ""), (re.compile(r"(?<![A-Za-z])(CHK|REQ)-\d+|\bR\d+\b"), ""), (re.compile(r"(?i)(?<![A-Za-z])chk-?(\d+)"), r"item\1")]
+NAME = SUBS[-1]   # a check's number inside a file name (chk6-after.png): the file is renamed the same way as the texts that name it
 
 
 def scrub(text):
@@ -44,7 +45,7 @@ for letter, (run, arm) in MAP.items():
     out = [os.path.relpath(os.path.join(r, f), w).replace("\\", "/") for r, _, fs in os.walk(w + "/out") for f in fs if "__pycache__" not in r]
     n = 0
     for f in [*out, *tests]:
-        put(w + "/" + f, "%s/outcome-%s/%s" % (JUDGE, letter, f)); n += 1
+        put(w + "/" + f, "%s/outcome-%s/%s" % (JUDGE, letter, NAME[0].sub(NAME[1], f))); n += 1
         keep = f in ("out/report.md", "out/questions.md") or f.startswith("out/bugs/") or (f.startswith("tests/") and f.endswith(".spec.ts"))
         if keep:
             put(w + "/" + f, "%s/outcome-%s/%s" % (RES, letter, f))
