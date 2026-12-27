@@ -112,7 +112,7 @@ Found by a Grep over `factory/**/*.go` for `table[0]`, `raw[0]`, `len(table)-1`,
 
 **The row in `stages.jsonl`**: `stage_start` with `page` (the portion's number, as a checker's page), and for a flow `moment` and `of`. `status` in the middle: `stepLine` adds ` (part <page> of <of>)` to the step's name when `of` is above 1; the free request's rows have no `of`, its print does not change.
 
-**`flowSlots(st, k)`** fills: `request`, `task`, `task_id`, `language`, `knowledge` (`fill.knowledge` as for an executor: the project's rows and the pointer to the whole copy), `minutes`, `core`, `form` (part B's `Schema.Form(step)`), `said` (every question asked so far with its reply or why it has none: the piece of `final` split out as `fill.questions()`, which counts `held` as today), `targets` (one line a target: name, weight), `id` and `checker` (the number and label of a checker, "" else), and the shared `runs` and `need`. A slot a row does not name is dropped, a slot named and unknown is an error, by the check of `slots`. What a performer reads of the record he reads with `factory record load`; the brief carries no rows.
+**The text of a flow row** is the `performer` row of the step's id, of a step with checkers the row of the checker's `id` (`runner.brief`; C-F2). **`flowSlots(st, k)`** fills: `request`, `task`, `task_id`, `language`, `knowledge` (`fill.knowledge` as for an executor: the project's rows and the pointer to the whole copy), `minutes`, `core`, `form` (part B's `Schema.Form(step)`), `said` (every question asked so far with its reply or why it has none: the piece of `final` split out as `fill.questions()`, which counts `held` as today), `targets` (one line a target: name, weight), `id` and `checker` (the number and label of a checker, "" else), and the shared `runs` and `need`. A slot a row does not name is dropped, a slot named and unknown is an error, by the check of `slots`. What a performer reads of the record he reads with `factory record load`; the brief carries no rows.
 
 **The gate.** In `exitProblems`: for any row, or checker's entry, with `asks` the lines of part B's `r.storyAsks(asks, st, k)` are added after the row's own form (`T4` at the last step, none at the others). `predicate` takes a rule whose predicate is not in `Gates` when the row has `asks`. `ownFile` has no entry for such a predicate: `handCut` and `takenProblems` return nil when the entry is empty. A story step cut before it wrote anything therefore spends its one return on the gate's lines; `status` names the brief to hand again before that. After a return, leftovers become `debt` rows as for any stage.
 
@@ -141,7 +141,7 @@ Answers, in `ask.go`:
 - Late words, after the walk went on: kept, printed by `saidNext` as "the stop is passed: every brief from the next on carries these words", and carried by the slot `said`. They reopen nothing.
 - Blocking questions answered together with `go_on`: the replies go to the step as an answer turn; the stop stands passed, no second question.
 
-Modes. Live: `waiting`, as any question; `without` carries the stop, `stop` ends the request. Comparison, night and after `without`: when `openStop` writes the question and `unattended(rs)`, it prints the same text and ends the `next` (`errHanded`) with no `waiting` row; the operator may answer with `said`; the following `next` takes the answer, or `asked` carries the stop (`carried` row, "nobody was asked: unattended") and the gate row follows. Without this turn the operator's table could never answer a stop: `asked` carries a question in the call that opened it.
+Modes. Live: `waiting`, as any question; `without` carries the stop, `stop` ends the request. Comparison, night and after `without`: the question is written and shown, and `asked` carries it in the same call, as every question there today (`carried` row, "nobody was asked: unattended"); a later answer reaches later steps by the slot `said`. No code of its own. A measured run whose operator answers the stops runs in `live` (C-F1).
 
 Before a write outward: no code. The last step's text (part C) names what could be sent and puts it into `questions_open`, the list `openList` already asks.
 
@@ -158,6 +158,8 @@ Before a write outward: no code. The last step's text (part C) names what could 
 The hand-out: the step's brief (its core by file names, section 4) plus the row `part_check_return` (slots `findings`, `task`, `task_id`), page the last one, `"back": true` in the `stage_start` row, the door "the one that did the step". The turn has its own one return for form, as an answer turn over the list has (`takerOf`).
 
 `afterGate`: when the last gate row is of the stage of a `check_return` row that stands before it, the walk goes on after row `from`; else as today. So nothing is checked twice, and a second return cannot start: the row is there.
+
+**The final list** (C-F3). For a flow `ask.go::takerOf` gives the person's reply to the open list to the step the row with `back` names, with its own gate, then the last step again; the rows `part_answer_list` and `part_final_again` are found by the step's id, else the general row. The check is not run again.
 
 The gate's return (`gate_return`) and this one (`check_return`) have their own kinds and are counted apart; both leave one collect file with their lines (S7, L-379JGZ).
 
@@ -221,12 +223,12 @@ Owned files are disjoint within each wave. Every node runs in the cloud: Go test
 | A1 rows | `rows/free_stages.go`, its test | nothing | 90 / 60 |
 | A3 stop | `free/stop.go`, `free/stop_test.go`, `free/ask.go` | A1, D, B's record package | 95 / 80 |
 | A2 walk | `free/flow.go`, `flow_test.go`, `free/{free,onboard,next,run,brief,feed,state,changes}.go`, one line of `ask.go` (A3 is merged by then); creates `free/back.go` with `checkReturn` returning nil and `afterCheck` returning "not mine" | A1, A3, B's N3 | 215 / 170 |
-| A4 return | `free/back.go`, `free/back_test.go` | A2 | 50 / 45 |
+| A4 return | `free/back.go`, `free/back_test.go`, `takerOf` and the list rows in `free/ask.go` | A2 | 60 / 55 |
 | A5 numbers | `dashboard/{numbers,testing,factory}.go` and their tests | nothing (reads the `start` row's `flow`) | 25 / 20 |
 | A6 landing | `factory/data/{free-stages,gate-rules}.yaml`, `factory/START.md`, `pages_check/due.go` and the count in its test, `rows/{walk_test,walk_check_test}.go` | A4, N4, C's data | 5 code, 20 data and text / 15 |
 | A7 standing word | `knowledge/knowledge.go`, its test, `factory/data/knowledge-keys.yaml`, `free/stop.go`, `free/stop_test.go` | A6 | 25 / 15 |
 
-Order: A1, A5 and B's N1 at once; N2; A3 and N3; A2; A4 and N4; A6 with C; A7. Together 505 code, 405 tests. `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
+Order: A1, A5 and B's N1 at once; N2; A3 and N3; A2; A4 and N4; A6 with C; A7. Together 510 code, 415 tests. `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
 
 ### A1. Rows
 
@@ -243,7 +245,7 @@ Build section 5: `Q.Stop`, `Q.Shown`, `passed`, `openStop`, the edits of `option
 test: words never pass, `go_on` does, `go_on` then words goes back (partition over the three replies).
 test: `go_on` at a stop writes no row to `opened.jsonl`; `allow` at a permission still does.
 test: a second call of `openStop` with the question open, passed or carried writes nothing; after words were handed on it writes one with only the rows not shown yet.
-test: unattended: printed, no `waiting` row, the next `asked` carries it; an answer given between is taken.
+test: unattended: the stop is carried and named, no `waiting` row, the walk goes on in the same call.
 test: a blocking question beside the stop: one `waiting` row with both numbers.
 test: words to a replaced stop name the new number.
 DoD: `go test ./tools/free -run 'Stop|Ask|Said'`.
@@ -267,6 +269,7 @@ Build section 6 in `back.go`. `project differs:` n/a -- package-internal. `free 
 test: two findings with `send_back`, one without: the step is handed once with the first two; after its gate the last step follows, though the findings still stand.
 test: cut between the `check_return` row and the hand-out: handed, no second row, one collect file.
 test: no finding goes back: no row, the last step follows.
+test: a reply to the open list goes to the tester, then the report is made again; a free request's list goes where it goes today.
 DoD: `go test ./tools/free -run 'CheckReturn'`.
 
 ### A5. Numbers
@@ -301,7 +304,7 @@ DoD: `go test ./tools/knowledge ./tools/free -run 'Stop|Keys'`.
 
 ## 12. Price, and what is not measured
 
-- Adds turns of the leading agent: about 2 a portion past the first, 2 a stop, in comparison 1 more a stop (estimate; command: `python -B measure/runs/20261226-story-thin-3/tools/brief_cost.py <run>` over a request run, whose checkers are fed this way).
+- Adds turns of the leading agent: about 2 a portion past the first, 2 a stop (estimate; command: `python -B measure/runs/20261226-story-thin-3/tools/brief_cost.py <run>` over a request run, whose checkers are fed this way).
 - Saves: the tester's core is 143 KB, about 36,000 tokens at four bytes a token (estimate); all at once every turn carries it. With `red-analysis` and `bug` (43,040 bytes, about 10,800 tokens) held to their moments, the turns before them do not; each later brief leaves out the first portion, about 25,000 tokens. The dollar effect is not measured: the fourth pass shows it.
 
 ## 13. Forks for the Lead

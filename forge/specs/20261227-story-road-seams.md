@@ -2,7 +2,7 @@
 
 The Lead's rulings for step 5 of L-698CWD. The intent is `forge/specs/20261227-story-on-request-road-plan.md` (v4, accepted by the owner); this file rules only what two parts share. A part that finds a ruling wrong returns a fork, it does not write round it.
 
-other-vendor: owed once on the whole spec, at the commit our plan critic reads (`.claude/skills/other-vendor/SKILL.md`, place 1). Budget: 4 sessions, one a part and one for the seams between them; the ceiling is six.
+other-vendor: owed once on the whole spec, at the commit our plan critic reads (`.claude/skills/other-vendor/SKILL.md`, place 1). Budget: 4 sessions, A, B, C with M, and one for the seams between them; the ceiling is six.
 
 ## S0. The parts
 
@@ -11,7 +11,8 @@ other-vendor: owed once on the whole spec, at the commit our plan critic reads (
 | D | `forge/specs/20261227-free-request-defects-brief.md` | the open defects of the free request (L-689YTF, L-691YTF), closed first: the story inherits this code | the Lead; built now, no wait for A to C |
 | A | `forge/specs/20261227-story-road-part-A.md` | the road: the route's rows and their reader, the start, the walk of five steps, the feeding of pages, the stops, the return after the check, the modes, the story's own results at the keep-or-undo question (L-693CWD) | designer, in parallel with B |
 | B | `forge/specs/20261227-story-road-part-B.md` | the story record: what is taken from `w/story-flow`, its sections and fields, the links by expected result and assert, the exit gate of each step | designer, in parallel with A |
-| C | `forge/specs/20261227-story-road-part-C.md` | the five briefs and the critic's questions, the core pages of each step and their moments, the six results, the price table, the changes of the measuring files for the fourth pass | designer, after the drafts of A and B |
+| C | `forge/specs/20261227-story-road-part-C.md` | the five briefs and the critic's questions, the core pages of each step and their moments, the six results, the price table | designer, after the drafts of A and B |
+| M | `forge/specs/20261227-story-road-part-M.md` | the measuring files of the fourth pass, cut from C by the Lead | with C |
 
 The texts of `forge/BOOT.md` and `forge/FACTORY.md` are no part of this spec: a separate step with its own critic, after the spec is accepted.
 
@@ -78,7 +79,7 @@ Sections (B rules their fields; a field stays only with a named reader: a later 
 - Answers: go on; or words, which go back to the step that asked, which corrects the record and is asked about again with what changed. Free words never pass a stop. The project's standing word that lifts a stop keeps working (axis 9 of the plan) if the store of such words exists in main; if it does not, A says so and names what is needed, it builds no store.
 - Before any write outward: the last step sends nothing itself; the report names what could be sent and asks once. Nothing in main writes outward today, so this stop is a question at the last step, no new machinery.
 - Bug or not: the performer asks through the existing `ask` when no source settles it; the branch's `--bug` flag and its code are not taken.
-- Comparison and night: a stop is opened and shown like any question; the run does not wait; an answer the operator gave before the next `next` is taken, else the stop is carried and named, as an unanswered question is today.
+- Comparison and night: a stop is opened, shown and carried like any question there; the run does not wait. A measured run whose operator answers the stops runs in `live` (C-F1).
 
 ## S9. Price
 
@@ -96,6 +97,9 @@ The owner wants little code (W-794CWD). The branch's story is about 11,400 inser
 - B-F1 to B-F4: as part B drafted them; the reasons stand in its section 14. The rule T6, `StoryForm` in `due.go` and the rows land together, in A6.
 - Where A and B said it differently: a finding goes back by the presence of `send_back` (B), read by `SendBacks()`; the gate is `r.storyAsks` over the row's `asks` (B); `StepOf` stands in `story_gate.go` (B); a checker is named by its number (B); `Init(s, id)` (B); rows carry no `seq`, a stop keeps the ids it showed (`Q.Shown`) and a repeat shows the rows it had not (A, changed); a stop shows the fields the schema marks `shown`, through `Line`; an answer a row rests on is a `sources` row that names the question.
 - What the stops show: at the first `sources`, `understanding`, `requirements`, `assumptions`; at the second `checks`, `assumptions`, `added_pages`, `delivery`, `findings`. `targets` are not shown: the checks say the scope in the person's terms.
+- C-F1: the story's card runs in `live`, as the request's. The plan's line "the operator answers at the stops, the run does not wait for a person" holds: the operator is the one who waits on nothing. In comparison mode nobody could answer a stop without code of its own.
+- C-F2: a checker's text is found by the entry's `id`. C-F3: the tester takes in the answers to the final list, then the report is made again.
+- C, node C1: "one `check_group`" becomes "run one after another" in three craft pages: the field it names is gone, the rule stays.
 
 ## S12. The product documentation (added 27.12.2026, after A and B)
 
