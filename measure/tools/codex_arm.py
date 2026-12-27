@@ -460,7 +460,7 @@ def sorted_form(payload):
         return None
 
 
-def tools_records(records):
+def sent_records(records):
     """[(position, sorted form)] of the additional_tools records."""
     return [(i, sorted_form(p)) for i, (kind, p) in enumerate(records)
             if (kind, p.get("type")) == ("response_item", "additional_tools")]
@@ -468,7 +468,7 @@ def tools_records(records):
 
 def sent_why(records):
     """The harness's own record of the tools it sent: a catalog override it ignored shows here and nowhere else."""
-    sent = tools_records(records)
+    sent = sent_records(records)
     seen = [form for _, form in sent]
     if seen and all(form == SENT for form in seen):
         return None
@@ -507,7 +507,7 @@ def kinds_why(records):
         if role == "assistant":
             fine = found == ["unknown"]
         elif role == "developer" and found == LATE_KINDS:  # the harness's own, only where it adds our tools
-            fine = tools_records(records[at + 1:at + 2]) == [(0, SENT[1:])]
+            fine = sent_records(records[at + 1:at + 2]) == [(0, SENT[1:])]
         else:
             fine = all(k in KINDS.get(role, ()) for k in found)
         if not fine:
@@ -560,7 +560,7 @@ def document(stream, path, records, log, events, level):
             "harness": {"serving": "requested, not reported", "thread": stream["thread"], "session_file": path, "log": log,
                         "responses": len(usage), "calls": sum(e.get("event") == "call" for e in events), "effort": level,
                         "usage": stream["usage"], "limits": {k: limits.get(k) for k in ("primary", "secondary")},
-                        "tools_late": [form for _, form in tools_records(records)] == LATE}}
+                        "tools_late": [form for _, form in sent_records(records)] == LATE}}
 
 
 def prove(a, state, tree, log, level, code, stream, before):

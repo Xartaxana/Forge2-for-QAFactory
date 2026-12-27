@@ -51,14 +51,13 @@ def tools_sent(s, *spaces):
 def late(s, rows, call, model):
     """The two-record session in the live order (late-tools spec part 5); `s` names its one deviation."""
     first, last = [("functions", EXTRA)], [("mcp__files", OURS + ["Write"] * (s == "late-tool"))]
-    last += [("web", ["search"])] * (s == "late-space")
     if s == "late-order":
         first, last = last, first
     second = tools_sent(s, *last)
     note = message("developer", ["tools.incremental_update"] + ["x"] * (s == "late-kinds"), content="stand-in: tools added")
     added = [message("assistant", ["unknown"]), ("response_item", {"type": "function_call", "name": "list_mcp_resources"}),
              ("token_usage_record", {"model": model, "response_id": "r0"}), ("response_item", {"type": "function_call_output"}),
-             *[note] * (s not in ("late-bare", "late-tool", "late-order", "late-space")),
+             *[note] * (s not in ("late-bare", "late-tool", "late-order")),
              *[message("user", ["user.text"])] * (s == "late-user"), second]
     rows[3], at = tools_sent(s, *first), rows.index(call) + 3 * (s == "late-early")  # early: a call, its usage and output first
     rows[at:at] = added
@@ -98,6 +97,7 @@ def records(s, thread, model):
         rows = late(s, rows, call, model)
     if s == "functions":
         rows[3] = tools_sent(s, ("functions", EXTRA))
+    rows[3:3] = [message("developer", ["tools.incremental_update"])] * (s == "full-message")
     rows += [message("developer", ["tools.incremental_update"])] * (s == "end-message")
     if s == "no-kinds":
         del rows[1][1]["internal_chat_message_metadata_passthrough"]
