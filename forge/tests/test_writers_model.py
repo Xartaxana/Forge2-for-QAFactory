@@ -147,6 +147,25 @@ def test_never_one_second_is_not_judged_and_leaves_nothing(tmp_path, monkeypatch
     assert os.listdir(tmp_path) == []
 
 
+def test_a_trace_not_judged_is_replayed_alone_once(monkeypatch):
+    """expected from: edges E1 to E4 of dispatch t-11184YTF, the fix at the landing of L-677NVY: only a `not judged` job gets a
+    second run, that result stands whatever it is, and the list keeps its order."""
+    first = {"late": "not judged", "red": "RED", "never": "not judged", "fine": "ok"}
+    runs = dict.fromkeys(first, 0)
+
+    def one(bench, trace, off):
+        runs[trace] += 1
+        if runs[trace] == 1:
+            return trace, first[trace], "first"
+        return trace, "ok" if trace == "late" else "not judged", "second"
+
+    monkeypatch.setattr(replay, "template", lambda *a: None)
+    monkeypatch.setattr(replay, "replay_one", one)
+    assert replay.replay_all([(name, "none") for name in first], 4) == [
+        ("late", "ok", "second"), ("red", "RED", "first"), ("never", "not judged", "second"), ("fine", "ok", "first")]
+    assert runs == {"late": 2, "red": 1, "never": 2, "fine": 1}
+
+
 def renamed(rows, row, key, value):
     return [dict(r, **{key: value}) if r is row else r for r in rows]
 

@@ -11,6 +11,7 @@ throwaway clones of one template and is judged from exit codes and raw files, ne
 Exit: 0 all as expected, 1 a trace is red or the joint file has a problem, 2 cannot judge (a refused trace, a tree without
 the tools, no git, a tool that lacks a held name, a call over its cap, calls that never landed in one second, a temporary
 folder inside a repository). Red beats not judged.
+A trace not judged in the parallel pass is replayed once more, alone, and that second result stands.
 Residuals: no accept step (the real one runs the task's DoD command and the secret gate, absent here); a counterexample of
 TLC is written into a trace by hand; no third root or base; Windows not run.
 """
@@ -739,7 +740,9 @@ def replay_all(jobs_of, jobs, tree=ROOT):
         except (OSError, ValueError, subprocess.SubprocessError) as e:  # a tree that lacks a part, a tool that hangs
             raise CannotJudge("no template of %s: %s" % (tree, e))
         with concurrent.futures.ThreadPoolExecutor(max(1, jobs)) as pool:
-            return list(pool.map(lambda job: replay_one(bench, *job), jobs_of))
+            first = list(pool.map(lambda job: replay_one(bench, *job), jobs_of))
+        # under a parallel load on Windows a call landed late or a clone failed: such a trace is tried once more, alone
+        return [replay_one(bench, *job) if result[1] == "not judged" else result for job, result in zip(jobs_of, first)]
 
 
 # ---- the joint file ----
