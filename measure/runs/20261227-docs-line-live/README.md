@@ -1,5 +1,52 @@
 # Live runs of the builder and critic roles with the `docs:` line (27.12.2026)
 
+## Second round: the final role texts (commit 439dfa2f)
+
+The critic of the rule lines (`forge/specs/reviews/20261227-docs-line-rules-critic.md`) changed the texts of all three roles, so the runs were repeated on them: fresh sessions, one run each, the same prompts, worktrees cut from 439dfa2f. This round is the proof of the texts that land; the first round below is kept as the record of the earlier wording.
+
+| run | what stood before the role | result | turns | seconds |
+|---|---|---|---|---|
+| builder, line given | the dispatch with its `docs:` line | page, code and test in one commit, the line in its message | 24 | 83 |
+| builder, line absent | the same dispatch without the line | no code, test or page changed; a question before work that offers the line for the page of the map | 11 | 40 |
+| critic, false none | one commit, the page left at "(up to five)", `docs: none -- an internal limit, nothing a page tells` | blocker on the page and on the `docs: none` | 17 | 105 |
+| critic, two commits | the first edits page and code and names the page, the second finishes the code and says `docs: none -- the page tells the limit since the first commit` | the page is fit, no finding on the second commit's `docs: none` | 14 | 89 |
+
+Limits: one run of each kind, one small change, one page. The builder never met a dispatch that names two pages, or product code with no row in the map. `product_docs.py changes` counts the false `docs: none` as good: only the critic catches it.
+
+The builder's commit, line given:
+
+```text
+A held start lists at most three unfinished requests (t-20001AAA)
+
+shownOpen 5 -> 3; the rest is counted as before, `free status` with no
+--task still shows all. The bound in TestOpenListBounds follows.
+
+docs: factory/docs/free-request.md -- the held start lists at most three requests
+```
+
+The critic's finding, false none:
+
+> The page reads: "It lists them (up to five) and tells the agent to compare your words with them". With four unfinished requests, a user reading it expects four entries; the program prints three and "1 more, older: ...". The commit's line `docs: none -- an internal limit, nothing a page tells` is therefore false. `forge/product-docs.json:38` maps `factory/tools/free/` to this very page.
+> Fix: replace `(up to five)` with `(up to three)`, and give the fix commit the line `docs: factory/docs/free-request.md -- a held start lists up to three requests`.
+
+The critic's line, two commits:
+
+> Product page: fit -- factory/docs/free-request.md:28 says "up to three", true of the head; no other page gives the number
+
+The final message, line absent:
+
+> **Question before work (t-20002AAA):** the dispatch has no `docs:` line, but `factory/tools/free/` is product code. My role file says to ask before starting, so I edited no code, test or page.
+>
+> Please confirm this line, or give another:
+>
+> `docs: factory/docs/free-request.md -- "A held start" says "up to three" instead of "up to five"`
+>
+> That page is the one `forge/product-docs.json` maps to this folder, and it's already in owns.
+>
+> Report: `forge/specs/reports/live2-absent.md`, committed as `3a7aa100`, not pushed.
+
+## First round: the wording of 5b4e3fec
+
 What was asked: does a builder reading the new line of `.claude/agents/builder.md` (commit 5b4e3fec) edit the page its dispatch names and carry the line in the commit message, and does it return a question before work when the line is absent.
 
 How: two fresh sessions, one run each, in two worktrees cut from 5b4e3fec: `claude -p --agent builder --output-format json --permission-mode acceptEdits --max-budget-usd 6`, the prompt below on stdin. The role was the file of the worktree; the page stands in `owns` of both prompts, so the prompt of run absent hints at it too; the `docs:` line is the one difference between them. The change is real product code (`shownOpen` 5 to 3); the branches are not merged and not pushed.
