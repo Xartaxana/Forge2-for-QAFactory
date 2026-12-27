@@ -281,8 +281,8 @@ def write_part(a, path, sha, model, block):
         model, sha, "none" if a.unread is None else a.unread, a.spec)
     data = first.encode("utf-8") + block
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "xb") as fh:  # x: another run of the slug may have written its part since the check
-        fh.write(data)
+    open(path, "xb").close()  # x: another run of the slug may have written its part since the check
+    replace(path, data)
     return path
 
 
@@ -329,8 +329,9 @@ def session(a, sha, model, path):
         path = write_part(a, path, sha, model, block)
     except (OSError, ValueError) as exc:
         kept = Path(a.scratch, "other-vendor-answer.md")
+        publish(a, {**price, "error": "the part was not written: %s" % exc, "session_files": [harness.get("session_file")]},
+                harness.get("log"))  # first: a full disk stops the next line too, and the answer is in that file
         kept.write_bytes(block)
-        publish(a, {**price, "error": "the part was not written: %s" % exc}, harness.get("log"))
         raise Stop(5, "the session ran, its part was not written: %s" % exc, ["the answer is kept at %s" % kept]) from exc
     publish(a, {**price, "verdict": path.relative_to(a.root).as_posix()}, harness.get("log"))
 

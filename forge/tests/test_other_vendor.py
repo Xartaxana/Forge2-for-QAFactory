@@ -89,14 +89,14 @@ def head(world, sessions, unread, model="m-1"):
             % (model, world.sha, sessions, unread, SPEC)).encode("utf-8")
 
 
-def test_real_sessions(world, capsys):
+def test_real_sessions(world, capfd):
     """One success and one failure through the adapter as a real process."""
     world.patch.setenv("FAKE_LOG", str(world.base / "fake.log"))
     world.patch.setenv("GIT_DIR", str(world.root / ".git"))  # the adapter's own git must not see it
     world.patch.setattr(ov, "ADAPTER", [sys.executable, "-B", "-c", WRAP.replace("sys.exit", "codex_arm.SETTLE = 0.02; sys.exit")])
     exe = ["--exe", FAKE, "--exe", "ok"]
-    assert world.run(*exe, input=world.input, out=world.out) == 0, capsys.readouterr().err
-    price = json.loads(capsys.readouterr().out)
+    assert world.run(*exe, input=world.input, out=world.out) == 0, capfd.readouterr().err
+    price = json.loads(capfd.readouterr().out)
     [verdict] = world.verdicts()
     assert verdict.read_bytes() == head(world, 1, "none") + b"## Part whole\n\nOK\n"
     assert set(price) == PRICE | HARNESS and price["exit"] == 0 and price["verdict"] == verdict.relative_to(world.root).as_posix()
@@ -107,10 +107,11 @@ def test_real_sessions(world, capsys):
     world.fresh()
     old = set(world.home.rglob("rollout-*"))
     assert world.run("--exe", FAKE, "--exe", "exit1", part="two") == 4
-    said = capsys.readouterr()
-    assert said.err.startswith("other-vendor: session failed: exit 15: ")
+    said = capfd.readouterr()
+    adapter, tool, *files = said.err.splitlines()  # the adapter's own stderr comes through
+    assert adapter.startswith("codex_arm: exit 15: ") and tool.startswith("other-vendor: session failed: exit 15: ")
     [left] = set(world.home.rglob("rollout-*")) - old
-    assert said.err.splitlines()[1:] == ["other-vendor: the session's file, if it ran: %s" % left]
+    assert files == ["other-vendor: the session's file, if it ran: %s" % left]
     failed = json.loads(said.out)
     assert failed["error"] and failed["verdict"] is None and failed["exit"] == 15
     assert failed["session_files"] == [str(left)]
@@ -227,6 +228,29 @@ def test_an_answer_that_cannot_be_written_is_kept(world, capsys, later):
     kept = world.scratch / "other-vendor-answer.md"
     assert kept.read_bytes() == "## Part two\n\nfound é\n".encode() and str(kept) in capsys.readouterr().err
     assert [p.read_bytes() for p in world.verdicts()] == [b"theirs\n"]
+
+
+@pytest.mark.parametrize("later", [False, True])
+def test_a_write_cut_short_leaves_no_half_answer(world, capsys, later):
+    """The new bytes cannot take the verdict's place: it keeps what it had, and a failed session's count is owed by hand."""
+    def full(source, target):
+        raise OSError("disk full")
+
+    world.no_tree()
+    world.stand_in()
+    world.patch.setattr(ov.os, "replace", full)
+    if later:
+        verdict(world)
+    before = [p.read_bytes() for p in world.verdicts()] or [b""]
+    world.reply = (0, json.dumps({"result": "A", "harness": {"session_file": "S"}}).encode())
+    assert world.run(part="two") == 5
+    price = json.loads(capsys.readouterr().out)
+    assert price["verdict"] is None and "disk full" in price["error"] and price["session_files"] == ["S"]
+    world.fresh()
+    world.reply = (7, b"{}")
+    assert world.run(part="two") == (4 if later else 2)  # an empty first file is refused, not added to
+    assert ("count it by hand" in capsys.readouterr().err) is later
+    assert [p.read_bytes() for p in world.reviews.iterdir()] == before
 
 
 def put(path, data=b"x"):
