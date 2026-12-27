@@ -14,7 +14,9 @@ two stories: a direction, not a rate.
    and no other page. `bug.md` is the page its brief orders read "before you write the first bug"; the pages of an action
    are only offered ("read a page when its action comes").
 2. **The project's rules reached it as one knowledge row.** KN-19 retells `TEST_AUTOMATION_BEST_PRACTICES.md` and does not
-   name `expectUrl`; no worker of the request opened the file itself. The plan lists it among `sources`.
+   name `expectUrl`; no worker of the request opened the file itself. The plan lists it among `sources`. The executor did
+   print `BasePage.ts`, where `expectUrl` stands, and still checked the address directly: seeing the member was not
+   enough here either, so the search of one's own files and the checker carry the weight.
 3. **No checker was asked about the tests.** The two checker groups are `deep-look, manual-pass` and `api-and-contract,
    concurrency, test-design`; `automate` and `test-code` are in none. The planner is told to take the checkers' pages from
    the actions that examine "the subject of the request itself", and it read the written tests as no part of it. Neither
@@ -48,7 +50,14 @@ two stories: a direction, not a rate.
 - The free request's briefs: the executor and the last stage read the two pages and the project's own rules before the
   first test; one checker group always holds `test-code` when the plan writes tests; a checker's row may be a flaw of what
   the first tester wrote; the last stage puts such a flaw right.
-- Calibration row K18 counts the plans that write tests and give no checker `test-code`.
+- Calibration row K18 counts the plans that write tests and give no checker `test-code`. It reads only the plan; extra
+  tests and passed-by members are read by rows 7 and 11 (c) of the next comparison.
+
+project differs: how many tests -- the person's or the project's word is followed; where the project's test rules and
+classes stand and what they are called -- the performer finds them; a project with none -- its existing tests are
+followed and that is said; a surface with no screens -- the page speaks of any interface.
+free agent: no worse: the same rights and tools, two pages read and one checking step more, only when autotests are
+written. Harness: text of pages and briefs only, no harness named.
 
 Siblings: `levels.md` (merge candidates) says when to join checks and stays; `test-design.md` chooses examples for looks
 and tests alike and is not narrowed, since fewer looks would lose bugs; `regression.md`, `test-case.md`: nothing on the
@@ -67,7 +76,9 @@ check.
 2. Only `test-code` goes to the checker, not `automate` too: one page more costs one more checking step, and the question
    about extra tests stands on `test-code`.
 3. The last stage may still write tests. Forbidding it would leave the checkers' own bugs without a failing test.
-4. Reds of one cause are folded to one before hand-over; a second needs a said reason.
+4. Of the three values at an edge two become rows of a test and the third stays a look (critic's finding F1): no wrong
+   edge turns the third red alone. The page's example lost two rows.
+5. Reds of one cause are folded to one before hand-over; a second needs a said reason.
 
 ## What is not proved
 

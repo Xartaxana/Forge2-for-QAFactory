@@ -446,8 +446,6 @@
         "would the test go red on the build before the change (with no such build, that is said and the next question carries the weight); the smallest wrong change of the product line it would miss is named",
         "the assert kind fits and is no stricter than the requirement (stricter is a note, no round)",
         "extend versus new, merge or parametrise, structures used as the framework intends, deviations declared; an existing test is looked for before a new one is accepted",
-        "an act or a check a member of the project's framework does, however small, done by hand in a test, a helper or a hook is a finding: name the place and the member",
-        "a test, a parameter row counted as one, that no wrong change turns red alone, or a second red of one cause with no reason to stay, is a finding: name the test that already catches it",
         "a new file beside another group's file was forced: a note",
         "a failed probe is read in its run log before it is named: a failure at the mutated line counts; a timeout, a network error or a throw inside the check's own arguments does not; a failure that cannot be placed is rerun alone or recorded impossible with the quoted failure line, never counted failed",
         "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
