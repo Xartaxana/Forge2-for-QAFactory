@@ -41,7 +41,7 @@ From package `factory/tools/record` as it stands on `w/story-flow` (names kept w
 
 Sections (B rules their fields; a field stays only with a named reader: a later step's brief, the gate, a stop's text or one of the six results):
 
-`sources`, `understanding`, `requirements`, `targets`, `questions` (written by the tool), `findings`, `assumptions`, `added_pages`, `delivery`, `checks`, `runs`, `evidence`, `cases`, `tests`, `links`, `results`, `reds`, `bugs`.
+`sources`, `understanding`, `requirements`, `targets`, `findings`, `assumptions`, `added_pages`, `delivery`, `checks`, `runs`, `evidence`, `cases`, `tests`, `links`, `results`, `reds`, `bugs`.
 
 - `targets`: the scope's parts and every way in, with the weight, the same meaning and the same form checks as the free plan's `targets`; the account of looks of the tester and of the second tester is kept against it in the record. One list, no block of text inside a finding.
 - `added_pages`: `step` (and which checker, when the step has two), `page`, `why`. Written at `story_plan`. A page no index row knows is a problem of that step's gate. A core page cannot be taken away, because the code hands the row's core whatever this section holds.
@@ -82,8 +82,25 @@ Sections (B rules their fields; a field stays only with a named reader: a later 
 
 ## S9. Price
 
-The ceiling is five prices of the free agent. On the third pass's figures (free run 1.97 USD, `measure/runs/20261226-story-thin-3/cost.txt`) that is 9.8 USD. The budget the parts design to, USD: sources 0.6, plan 0.8, testing 3.9, check 2.2, return 0.5, report 0.8, the leading agent 0.7; together 9.5. It is an estimate, not verified. C keeps the table and grounds each line in `brief-cost.txt`; A and B name what their part adds or saves in turns and in tokens loaded. What cuts the price: no critic rounds at plan and report (6.8 USD of 15.9 went to critics and their fix rounds in the first story), pages in portions, one row for many expected results, one worker for the whole of testing.
+The ceiling is five prices of the free agent. On the third pass's figures (free run 1.97 USD, `measure/runs/20261226-story-thin-3/cost.txt`) that is 9.8 USD. The budget the parts design to, USD: sources 0.6, check planning 0.8, testing 3.9, check 2.2, return 0.5, report 0.8, the leading agent 0.7; together 9.5. It is an estimate, not verified. C keeps the table and grounds each line in `brief-cost.txt`; A and B name what their part adds or saves in turns and in tokens loaded. What cuts the price: no critic rounds at plan and report (6.8 USD of 15.9 went to critics and their fix rounds in the first story), pages in portions, one row for many expected results, one worker for the whole of testing.
 
 ## S10. Little code
 
 The owner wants little code (W-794CWD). The branch's story is about 11,400 inserted lines in `factory/`; this spec is not a port of it. Each function taken is named with the case it holds; what served six stages, groups, critics as authors or fix rounds stays behind. Each part gives its estimate of nonblank lines, code and tests apart; A and B together above 1,500 lines of code is a fork with what would be cut. Tests cover the scenarios that are needed and no more (W-859CWD).
+
+## S11. Rulings on the forks of the drafts
+
+- A-F1 (the person's standing word that lifts a stop has no store in main): (a), a small node after A4 over `knowledge.go` and `stop.go`: a key a step, value `lifted`, source the person's own answer only. W-374 gave this right, and without a store it cannot be kept. The question before a write outward has no such key.
+- A-F2 (the record's `questions` section): dropped. `questions/<n>.*` stays the one store; a row that waits names `question <n>`.
+- A-F3 (`free/onboard.go`, `dashboard/{numbers,testing,factory}.go` have no writer in S1): part A's.
+- B-F1 to B-F4: as part B drafted them; the reasons stand in its section 14. The rule T6, `StoryForm` in `due.go` and the rows land together, in A6.
+- Where A and B said it differently: a finding goes back by the presence of `send_back` (B), read by `SendBacks()`; the gate is `r.storyAsks` over the row's `asks` (B); `StepOf` stands in `story_gate.go` (B); a checker is named by its number (B); `Init(s, id)` (B); rows carry no `seq`, a stop keeps the ids it showed (`Q.Shown`) and a repeat shows the rows it had not (A, changed); a stop shows the fields the schema marks `shown`, through `Line`; an answer a row rests on is a `sources` row that names the question.
+- What the stops show: at the first `sources`, `understanding`, `requirements`, `assumptions`; at the second `checks`, `assumptions`, `added_pages`, `delivery`, `findings`. `targets` are not shown: the checks say the scope in the person's terms.
+
+## S12. The product documentation (added 27.12.2026, after A and B)
+
+`factory/README.md` and the pages of `factory/docs` reached main with pull request 328, after A and B were drafted; `forge/product-docs.json` maps code to its page. W-860ERL: the page of the story route is written when the route is built. So:
+
+- Part C names the story's page `factory/docs/story.md` and its sections, its rows of `code.map` (`factory/tools/record/`, `factory/data/record-schema.yaml`, the new files of `factory/tools/free/`), and what changes in `factory/README.md` and `factory/docs/free-request.md`: the table of steps, the two stops, the return after the check.
+- The node that builds a step, a section of the record or a stop also writes its part of that page; the page has one writer at a time, in the order of the nodes. Every builder's dispatch carries a `docs:` line naming the page and the section, or `docs: none -- <why>`.
+- A pull request of the story shows the output of `product_docs.py changes` and `product_docs.py blocks` in its text.

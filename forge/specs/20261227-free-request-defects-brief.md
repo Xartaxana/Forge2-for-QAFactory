@@ -27,3 +27,15 @@ Edges to hold: 5 and 13 both change how rows are written, so the size check judg
 Tests: extend the nearest test each mark names, one row a point where a row can show it; no new file unless none fits. Two points one row can show share it. The tests of 1, 2, 4 and 5 come first.
 
 Estimate: 170 nonblank lines of code, not measured.
+
+## Added after the builder's start (27.12.2026, 14:30Z)
+
+The Architect's decisions `forge/specs/20261227-free-request-fixes-architect-decisions.md`, points A1 to A7, are part of this brief. They reached the builder after its first commits, so what its branch does not do yet goes into the fix round after the critic, not to the running builder. The critic judges the branch against both.
+
+- A1 (row 2): the size check comes before the journal is ended, and a `dead_end` row leaves the journal open.
+- A2 (row 5): the reserve is `rowSlack`; an ordinary row leaves it free, a row that ends the request may use it.
+- A3 (row 11): an open question whose stage word the table does not hold is the same error with the same ways on; written last, and returned as `tests not written` when it does not fit.
+- A4 (row 14): a start that fails after `journal.Start` closes its entry.
+- A5 (row 3): a page repeated in `executor_pages` is kept once too.
+- A6, an accepted residual (row 12): a cut between the store's write and its knowledge row leaves one false note at the next run. A later review reads it as known.
+- A7, dropped knowingly: the second half of part 4 F3, the onboarding marker appended twice, "the question asked again has another text".
