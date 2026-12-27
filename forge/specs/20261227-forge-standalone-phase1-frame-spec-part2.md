@@ -156,12 +156,12 @@ Current tests of general tools use `factory/...` paths as examples. Each code no
 
 **How moved rule lines stay visible to `rule_cuts.py`.** The tool applies HEAD's `files` globs to both trees and counts lines over the whole set, so a line moved between two files of the set is no cut. What follows from its code:
 
-- N1 adds `forge/project/*.md` to `files` before any text moves. That is a changed setting, so N1's commit carries `ratchet-raise: rule-cuts.json files -- <W-n>`. The basis is the owner's word on these settings, asked 27.12.2026 (slug forge-standalone-ratchet-basis); W-881ZSB does not speak of them. N1 is drafted and built without it and lands only with it. N8 changes nothing in the joined list and needs no line.
+- N1 adds `forge/project/*.md` to `files` before any text moves. That is a changed setting, so N1's commit carries `ratchet-raise: rule-cuts.json files -- W-887ZSB`. The basis is the owner's word on these settings, given 27.12.2026 (W-887ZSB: the two rule checks count the project's pages too; no ceiling rises). N8 changes nothing in the joined list and needs no line.
 - `carry:` and `rows:` ids moved to `forge/rule-origins.md` stay visible: ids are read there.
 - Any **other** text moved to `forge/rule-origins.md` is a cut: `rule_cuts.py::parse` reads only ids in that file. A case tail is not affected, since `(case: ...)` is stripped before the comparison. The dropped calibration rows and their legend are affected: question Q1.
 - A pointer removed from the open text of a sentence takes its digits along, and a sentence that lost a number is a cut even when its words stayed. The node writes `rule-reworded: "<old>" -- "<new>"` for it.
 
-**Byte ceilings.** `budgets.json::rules_worker` gains `forge/project/ROLES.md` and `rules_coordinator` gains `forge/project/COORDINATOR.md`, both ceilings unchanged, so a moved line is still counted. Changed paths read as "scan narrowed", so N8 writes `ratchet-raise: budgets.json <key> -- <W-n>` for these two rows and for `forge_code`, on the same word.
+**Byte ceilings.** `budgets.json::rules_worker` gains `forge/project/ROLES.md` and `rules_coordinator` gains `forge/project/COORDINATOR.md`, both ceilings unchanged, so a moved line is still counted. Changed paths read as "scan narrowed", so N8 writes `ratchet-raise: budgets.json <key> -- W-887ZSB` for these two rows and for `forge_code`, on the same word.
 
 ## 8. Readers
 
