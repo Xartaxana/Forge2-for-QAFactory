@@ -82,8 +82,14 @@ Sections (B rules their fields; a field stays only with a named reader: a later 
 
 ## S9. Price
 
-The ceiling is five prices of the free agent. On the third pass's figures (free run 1.97 USD, `measure/runs/20261226-story-thin-3/cost.txt`) that is 9.8 USD. The budget the parts design to, USD: sources 0.6, plan 0.8, testing 3.9, check 2.2, return 0.5, report 0.8, the leading agent 0.7; together 9.5. It is an estimate, not verified. C keeps the table and grounds each line in `brief-cost.txt`; A and B name what their part adds or saves in turns and in tokens loaded. What cuts the price: no critic rounds at plan and report (6.8 USD of 15.9 went to critics and their fix rounds in the first story), pages in portions, one row for many expected results, one worker for the whole of testing.
+The ceiling is five prices of the free agent. On the third pass's figures (free run 1.97 USD, `measure/runs/20261226-story-thin-3/cost.txt`) that is 9.8 USD. The budget the parts design to, USD: sources 0.6, check planning 0.8, testing 3.9, check 2.2, return 0.5, report 0.8, the leading agent 0.7; together 9.5. It is an estimate, not verified. C keeps the table and grounds each line in `brief-cost.txt`; A and B name what their part adds or saves in turns and in tokens loaded. What cuts the price: no critic rounds at plan and report (6.8 USD of 15.9 went to critics and their fix rounds in the first story), pages in portions, one row for many expected results, one worker for the whole of testing.
 
 ## S10. Little code
 
 The owner wants little code (W-794CWD). The branch's story is about 11,400 inserted lines in `factory/`; this spec is not a port of it. Each function taken is named with the case it holds; what served six stages, groups, critics as authors or fix rounds stays behind. Each part gives its estimate of nonblank lines, code and tests apart; A and B together above 1,500 lines of code is a fork with what would be cut. Tests cover the scenarios that are needed and no more (W-859CWD).
+
+## S11. Rulings on the forks of the drafts
+
+- A-F1 (the person's standing word that lifts a stop has no store in main): (a), a small node after A4 over `knowledge.go` and `stop.go`: a key a step, value `lifted`, source the person's own answer only. W-374 gave this right, and without a store it cannot be kept. The question before a write outward has no such key.
+- A-F2 (the record's `questions` section): dropped. `questions/<n>.*` stays the one store; a row that waits names `question <n>`. S4 is read without that section.
+- A-F3 (`free/onboard.go`, `dashboard/{numbers,testing,factory}.go` have no writer in S1): part A's.
