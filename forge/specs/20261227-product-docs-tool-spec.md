@@ -353,7 +353,7 @@ Rows of the same table where no git is needed; one module-scoped git repository 
 - test: `inventory`, a glob that finds nothing, an `elsewhere` sentence, a `records` entry -> 0, three lines
 - test: `changes`, a ref that is no commit -> 2
 
-DoD: the test file green; the tails of `changes --since 2026-12-10`, `blocks`, `inventory` on this tree, exit 0; rows 2 and 5 of 5.7; the nonblank lines added, measured against N1's commit: above 240 the builder stops and hands back what is written (`changes` is written last).
+DoD: the test file green; the tails of `changes --since 2026-12-10`, `blocks`, `inventory` on this tree, exit 0; rows 2 and 5 of 5.7; the nonblank lines added, measured against N1's commit: above 240 the builder stops and hands back what is written. Order: `complete`, table blocks, `changes`, the live texts, `--write` last; what does not fit is left out and named.
 
 ## 7. Edges with their invariants
 
