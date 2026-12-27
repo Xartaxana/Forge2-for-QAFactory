@@ -1,0 +1,44 @@
+"""Simulate the three triggers over the last N first-parent ranges of origin/main (parent..commit).
+A card is flagged when it is open at the head, unchanged between base and head, and in the range:
+ (a) a record its text or note names became closed; (b) an owner-words record that names it was added;
+ (c) a file its text or note names was changed. Prints per-trigger counts and the flagged cards."""
+import sys, re, json, subprocess, time, collections
+root, n = sys.argv[1], int(sys.argv[2])
+sys.path.insert(0, root + '/forge/tools')
+import worklist
+ID = re.compile(r'L-\d+[A-Z]*')
+PATH = re.compile(r'(?:forge|factory|measure|\.claude|\.github)/[A-Za-z0-9_./-]+\.(?:py|go|md|yaml|json|yml|js)')
+CLOSED = ('done', 'dropped')
+def git(*a):
+    return subprocess.run(['git', '-C', root] + list(a), capture_output=True, text=True, encoding='utf-8').stdout
+def store(ref):
+    d, err = worklist.git_list(root, ref)
+    return {r['id']: r for r in (d or {}).get('records', [])}
+def words_ids(ref):
+    out = git('show', ref + ':forge/owner-words.yaml')
+    return {m.group(1): line for line in out.splitlines() for m in [re.search(r'"id": "([WD]-\d+[A-Z]*)"', line)] if m}
+def body(r):
+    return ' '.join(str(r.get(k) or '') for k in ('text', 'note_ru'))
+def skip(p):
+    return '/specs/' in p or '/runs/' in p or p.endswith(('worklist.yaml', 'owner-words.yaml')) or p.startswith('logs/')
+shas = git('log', 'origin/main', '--first-parent', '-%d' % n, '--format=%h').split()
+t0 = time.time(); per = collections.Counter(); flagged = collections.defaultdict(set); ranges = 0; hit_ranges = 0
+for s in shas:
+    base, head = store(s + '^1'), store(s)
+    if not head: continue
+    ranges += 1
+    wb, wh = words_ids(s + '^1'), words_ids(s)
+    new_words = set(x for i in wh if i not in wb for x in ID.findall(wh[i]))
+    files = set(f for f in git('diff', '--name-only', s + '^1', s).split() if not skip(f))
+    closed_now = {i for i, r in head.items() if r['state'] in CLOSED and i in base and base[i]['state'] not in CLOSED}
+    got = False
+    for i, r in head.items():
+        if r['state'] in CLOSED or i not in base or base[i] != r: continue  # touched in the range, or new
+        t = body(r)
+        if set(ID.findall(t)) & closed_now: per['a'] += 1; flagged[i].add('a:' + s); got = True
+        if i in new_words: per['b'] += 1; flagged[i].add('b:' + s); got = True
+        if set(PATH.findall(t)) & files: per['c'] += 1; flagged[i].add('c:' + s); got = True
+    hit_ranges += got
+print('ranges', ranges, 'with a flag', hit_ranges, 'per trigger', dict(per), 'seconds', round(time.time() - t0))
+for i in sorted(flagged):
+    print(' ', i, len(flagged[i]), sorted(flagged[i])[:4])

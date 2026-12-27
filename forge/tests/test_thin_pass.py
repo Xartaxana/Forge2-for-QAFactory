@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SEEDED = ROOT / "measure" / "mybooks" / "seeded"
 sys.path.insert(0, str(ROOT / "measure" / "tools"))
 sys.path.insert(0, str(SEEDED))
-arm, stage_cost = (importlib.import_module(name) for name in ("arm", "stage_cost"))
+arm, stage_cost, outside_writes = (importlib.import_module(name) for name in ("arm", "stage_cost", "outside_writes"))
 
 # expected from: "under this one start line (Q23):"
 START_LINE = ("Start this request with `factory free start --flow story --request-file <request file>`, where `factory` is the "
@@ -29,7 +29,7 @@ def test_cards_and_prompts():
     # expected from: "the changes: relative paths from the new folder, `seed_target: MyBooks`, `leak_roots` with
     # `C:/QAFactory/mybooks-seeds`, `leak_phrases` LOCAL-1's six plus `v2026-12-23`, `truth_version: v2026-12-23-owner`, in the
     # free card and the request card `prompt_template: prompt-free.md`, in the request card also `factory_mode: live` and the
-    # package, and in the story card `factory_mode: comparison`, the package and `prompt_template: prompt-story.md`"
+    # package, and in the story card `factory_mode: comparison`, the package and `prompt_template: prompt-story.md`" (the story's mode since: part M)
     local1 = arm.load_card(LOCAL1)
     cards = {arm_: arm.load_card(SEEDED / ("card-%s.yaml" % arm_)) for arm_ in ("free", "story", "request")}
     paths = {"name", "seed_target", "leak_roots", "leak_phrases", "truth_version", "mcp_config", "answers_dir", "stand",
@@ -44,11 +44,11 @@ def test_cards_and_prompts():
         assert card["leak_phrases"] == local1["leak_phrases"] + ["v2026-12-23"]
         for rel in (card["mcp_config"], card["answers_dir"], card["stand"]["script"], card["prompt_template"]):
             assert (SEEDED / rel).exists(), rel
-    assert cards["story"]["factory_mode"] == "comparison" and cards["story"]["prompt_template"] == "prompt-story.md"
+    assert cards["story"]["factory_mode"] == "live" and cards["story"]["prompt_template"] == "prompt-story.md"
     assert (SEEDED / cards["story"]["knowledge_store"]).is_file()
-    # expected from: seams Q43, "the story card but for `prompt_template: prompt-free.md` and `factory_mode: live`"
+    # expected from: seams Q43, the story card but for the prompt; story-road part M: "`factory_mode` of the story becomes `live`"
     story_card, request = cards["story"], cards["request"]
-    assert {k for k in {*story_card, *request} if story_card.get(k) != request.get(k)} == {"prompt_template", "factory_mode"}
+    assert {k for k in {*story_card, *request} if story_card.get(k) != request.get(k)} == {"prompt_template"}
     assert request["factory_mode"] == "live" and {cards["free"]["prompt_template"], request["prompt_template"]} == {"prompt-free.md"}
     # expected from: seams Q45, the words, "directly after the paragraph that begins ..., before \"## What you have\"", and
     # "the text of `measure/free-path/LOCAL-1/prompt.md` ... plus this paragraph"
@@ -179,3 +179,55 @@ def test_reader_refused(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(arm, "by_path", refuse)
     assert stage_cost.main(["--prepared", prepared]) == 0
     assert "unmeasured: cannot load forge/hooks/usage_line.py" in capsys.readouterr().out
+
+
+# expected from: story-road part M, --briefs: "a line a hand-out: step, brief, seconds, price, calls, largest context", a brief
+# named again "makes no border", "Sums must equal the step's price"; 2 USD per million input tokens by hand
+@pytest.mark.parametrize("before, money", [([], ["0.002000 USD", "0.004000 USD", "0.004000 USD"]),
+                                           ([line("m0x", 100)], ["s, unmeasured: 1 calls of tests stand under no one brief"] * 3)])
+def test_briefs(tmp_path, monkeypatch, capsys, before, money):
+    handed = [row("stage_start", s, "tests", brief="briefs/%d-tests.md" % n) for n, s in ((1, 0), (2, 10), (3, 30))]
+    handed.insert(2, row("dead_end", 25))  # the wait for the person after it is no hand-out's time
+    worker = before + [brief("Read briefs/1-tests.md"), line("m1", 1000), brief("Read briefs\\2-tests.md"), line("m2", 500),
+                       brief("Again briefs/1-tests.md"), line("m3", 1500), brief("Read briefs/3-tests.md"), line("m4", 2000)]
+    assert stage_cost.main(["--prepared", run_dir(tmp_path, monkeypatch, handed + [row("gate", 60, "tests")], {"a": worker}),
+                            "--briefs"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert [x.split(": ")[0] for x in out] == ["tests %d-tests.md" % n for n in (1, 2, 3)]
+    assert [" %d.0 s, " % s in x and m in x for x, s, m in zip(out, (10, 15, 30), money)] == [True] * 3
+    if not before:
+        assert [x.split(" USD, ")[1] for x in out] == ["%d calls, largest context %d tokens" % c for c in ((1, 1000), (2, 1500), (1, 2000))]
+
+
+def call(name, cwd=None, **given):
+    return json.dumps({"cwd": cwd, "message": {"content": [{"type": "tool_use", "id": str(given), "name": name, "input": given}]}})
+
+
+# expected from: card L-694CWD (3): what the run wrote outside its folder, "a doubtful one is printed, never dropped"; 0 read, 2 not
+@pytest.mark.parametrize("name, given", [
+    ("Write", {"file_path": "/opt/e/a"}), ("Write", {"file_path": "sub/a.py", "content": "open('/opt/e/a', 'w')"}), ("Teleport", {"to": "Mars"}), ("Bash", {"cwd": "/opt/e", "command": "touch a"}), ("PowerShell", {"command": "ni $HOME\\a"}), *(("Bash", {"command": c}) for c in (
+        "echo a > /opt/e/a", 'echo "a > /opt/e/q"', "mkdir -p /opt/e", "cat > /opt/e/s <<'E'@x@E", "touch ../../a", "mkdir $TEMP/a",
+        "npx playwright install firefox", "cat /opt/e/a", "cd .. && touch ../a", "pip install x", "curl -sSL -o /opt/e/z https://h/z", "python -c \"urlretrieve(u, '/opt/e/x')\""))])
+def test_outside_write_found(tmp_path, monkeypatch, capsys, name, given):
+    given = {k: v.replace("@", chr(10)) for k, v in given.items()}
+    assert outside_writes.main([run_dir(tmp_path, monkeypatch, None, {"a": [call(name, **given)]})]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0].split("\t")[:2] == ["a.jsonl", name] and out[-1].startswith("to read: 1;") and len(out) == 2
+
+
+def test_outside_nothing_temp_and_unread(tmp_path, monkeypatch, capsys):
+    here, slug = str(tmp_path), arm.project_slug(str(tmp_path / "work"))
+    forms = [here + "/a", arm.posix_path(here) + "/a", "sub/a"] + ([here.upper() + "/a"] if arm.WINDOWS else [])
+    quiet = [call("Write", file_path=f) for f in forms] + [call("Read", file_path="/opt/e/a"), *(call("Bash", command=c) for c in (
+        "cat sub/a 2>/dev/null", "curl -o /dev/null https://h/api/x", "cd sub/deep && touch ../../a", "mkdir out && ls /cart"))]
+    temp = call("Bash", command="echo a > /tmp/claude-1/%s/t" % slug)
+    prepared = run_dir(tmp_path, monkeypatch, None, {"a": quiet + [temp]})
+    assert outside_writes.main([prepared]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert "harness temp: " in out[0] and out[1:] == ["to read: 0; in the harness's temp folder, not counted: 1"]
+    log = tmp_path / "home" / "projects" / arm.project_slug(str(tmp_path / "work")) / "s1.jsonl"
+    log.write_text("{torn", encoding="utf-8")
+    assert outside_writes.main([prepared]) == 2 and "not read: s1.jsonl line 1" in capsys.readouterr().out
+    for f in log.parent.rglob("*.jsonl"):
+        f.unlink()
+    assert outside_writes.main([prepared]) == 2 and "no transcript" in capsys.readouterr().out

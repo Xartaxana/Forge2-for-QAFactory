@@ -39,6 +39,7 @@ Layer-3 functions (one table each; the Lead adds a line):
 - `tlc.problems` (L-677NVY): a run's kind by TLC's exit by the invariant it names by the steps each action made by the states left on the queue; rows by those combinations.
 - `replay.trace_problems` (L-677NVY): a trace object by step kind, key set, the exit field, a stored name's reference, sessions per root and the base count; rows by those combinations.
 - `collect.hider.text` (L-379JGZ): one string by place form, name length and script, neighbours and labels; rows by those combinations.
+- `worklist.named_and_left` (t-11225CWD): one card by its state, the field that names an id, the id's borders, the named record's state on both sides, and what changed in the card; rows by those combinations.
 
 Kept outside the layers (a table that fits no layer, kept by the Lead with its reason; `budgets.json` row `layer3_kept`
 counts these lines and only shrinks):

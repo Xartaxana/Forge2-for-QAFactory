@@ -1,0 +1,41 @@
+import yaml, re, sys, json
+root = sys.argv[1]
+recs = yaml.safe_load(open(root + '/forge/worklist.yaml', encoding='utf-8'))['records']
+words = yaml.safe_load(open(root + '/forge/owner-words.yaml', encoding='utf-8'))
+wl = words['records'] if isinstance(words, dict) else words
+by = {r['id']: r for r in recs}
+CLOSED = ('done', 'dropped')
+ID = re.compile(r'L-\d+[A-Z]*')
+def last_change(r):
+    return max([str(h.get('date')) for h in (r.get('history') or []) if h.get('date')] + [str(r.get('created'))])
+def closed_on(r):
+    ds = [str(h.get('date')) for h in (r.get('history') or []) if h.get('to') in CLOSED and h.get('from') not in CLOSED]
+    return max(ds) if ds else None
+def body(r):
+    return ' '.join(str(r.get(k) or '') for k in ('text', 'note_ru', 'reason'))
+op = [r for r in recs if r.get('state') not in CLOSED]
+print('== A. open card names a record closed AFTER the card last changed')
+a = 0
+for r in op:
+    for i in sorted(set(ID.findall(body(r))) - {r['id']}):
+        x = by.get(i)
+        if x and x.get('state') in CLOSED:
+            c = closed_on(x)
+            if c and c > last_change(r):
+                a += 1
+                print('  %s (last change %s) names %s closed %s as %s' % (r['id'], last_change(r)[:10], i, c[:10], x['state']))
+print('  count', a)
+print('== B. open card named by an owner-words record dated AFTER the card last changed')
+b = 0; cards = set()
+for w in wl:
+    t = json.dumps(w, ensure_ascii=False)
+    d = str(w.get('date'))
+    for i in sorted(set(ID.findall(t))):
+        x = by.get(i)
+        if x and x.get('state') not in CLOSED and d > last_change(x)[:10]:
+            b += 1; cards.add(i)
+            print('  %s (last change %s) named by %s of %s' % (i, last_change(x)[:10], w.get('id'), d))
+print('  pairs', b, 'cards', len(cards))
+print('== C. totals: closed in the last 7 days, word records in the last 7 days')
+print('  closed since 2026-12-20:', sum(1 for r in recs if (closed_on(r) or '') >= '2026-12-20'))
+print('  owner-words since 2026-12-20:', sum(1 for w in wl if str(w.get('date')) >= '2026-12-20'), 'of', len(wl))
