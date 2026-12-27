@@ -4,8 +4,9 @@ Date 27.12.2026, the coordinator of cloud session c4f4b863. Record `L-684YTF`, t
 Source of the idea, read and never installed or copied: `forge/specs/recon/20261226-pdd-kit-sabotage-finder-second-pass.md`,
 item 6 and its section "Not taken, and why". This file is the spec of one builder node; it was written by the
 coordinator (a narrow node: the journal holds the `dispatch_skipped` line for the designer).
-Revised after the critic's verdict `forge/specs/reviews/t-11181TSQ-faked-check-signs.md` (blocker, cause spec): its
-fixes F1 to F11 are applied here, and section 3 is the text as it stands after them.
+Revised after the critic's verdict `forge/specs/reviews/t-11181TSQ-faked-check-signs.md` (blocker, cause spec): its fixes F1 to F9 and F11 are applied here, F10 in the decisions file;
+the re-review `forge/specs/reviews/t-11181TSQ-faked-check-signs-r2.md` (fit_with_fixes) added F12 and F13, applied too.
+Section 3 is the text as it stands after them.
 
 ## 1. What the pages hold today (measured in this clone, head cf768857)
 
@@ -51,7 +52,7 @@ as written; a wording it finds wrong is a question, not an edit.
 
 T1. A new Craft bullet, directly after the bullet that begins "Every new or changed test is probed by the critic":
 
-> - Masking reaches a test, or a parameter row, that a change took out of the run whole: deleted, skipped, commented out, moved or renamed out of what the runner collects, left out by a narrower run command or setting, or in any other way no longer run. Compare the tests before and after the change and, where both runs exist, their lists of tests run, never only the files handed over. A test gone from the run names where its asserts live now (the test and row that took them over) or the requirement that went, with its trace (for example the ticket or the person's word; the code's removal alone is no trace); failing both, its reason in its own words, which the critic weighs against what the test asserted. One that names none is a finding with the test and what it asserted, whatever the run's colour. Not this: a merge or a parametrisation that keeps every assert; a run of a chosen scope that says what it left out; a known-failure mark or skip the project's practice puts on an open bug, with the bug it cites (no leave to turn off a red of your own work).
+> - Masking reaches a test, or a parameter row, that a change took out of the run whole: deleted, skipped, commented out, moved or renamed out of what the runner collects, left out by a narrower run command or setting, or in any other way no longer run. Compare the tests before and after the change and, where both runs exist, their lists of tests run, never only the files handed over. A test gone from the run names where its asserts live now (the test and row that took them over) or the requirement that went, with its trace (for example the ticket or the person's word; the code's removal alone is no trace); failing both, its reason in its own words, which the critic weighs against what the test asserted. One that names none is a finding with the test and what it asserted, whatever the run's colour. Not this: a merge or a parametrisation that keeps every assert; one run of a chosen scope that says what it left out, the project's own run command and settings unchanged; a known-failure mark or skip the project's practice puts on an open bug, with the bug it cites (no leave to turn off a red of your own work).
 
 T2. A new Craft bullet, directly after T1:
 
@@ -59,7 +60,7 @@ T2. A new Craft bullet, directly after T1:
 
 T3. Two new self-check lines in How checked, directly after the line that begins "Is there a test, a parameter row counted as one, that adds nothing":
 
-> - Did the change take a test out of the run whole (deleted, commented out, no longer collected, left out by the command)? Name each with the test and row that took over its asserts, or the requirement that went and its trace, or the reason given.
+> - Did the change take a test out of the run whole (deleted, skipped, commented out, no longer collected, left out by the command)? Name each with the test and row that took over its asserts, or the requirement that went and its trace, or the reason given.
 > - In the change under test and at the product lines your checks guard, does product code single out a test's own value or learn that a test is watching? Name the place and what the green was proven for.
 
 T4. One new critic row of the page `test-code` in `factory/data/craft-pages.yaml`, `critic_criteria`, directly after
