@@ -1,0 +1,72 @@
+code places the run wrote: 53 in 9 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart-add.spec.ts:6:3
+    API / Cart add › @api @regression a second add of a book raises the quantity of its one line, guest and user
+tests/api/cart/cart-add.spec.ts:53:5
+    API / Cart add › @api @regression add is refused and changes nothing: quantity 0
+    API / Cart add › @api @regression add is refused and changes nothing: quantity -1
+    API / Cart add › @api @regression add is refused and changes nothing: quantity 1.5
+    API / Cart add › @api @regression add is refused and changes nothing: quantity 1000
+    API / Cart add › @api @regression add is refused and changes nothing: quantity as string
+    API / Cart add › @api @regression add is refused and changes nothing: quantity missing
+    API / Cart add › @api @regression add is refused and changes nothing: bookId as string
+    API / Cart add › @api @regression add is refused and changes nothing: unknown bookId
+    API / Cart add › @api @regression add is refused and changes nothing: bookId missing
+    API / Cart add › @api @regression add is refused and changes nothing: broken body
+    API / Cart add › @api @regression add is refused and changes nothing: empty body
+    API / Cart add › @api @regression add is refused and changes nothing: 999 copies over a smaller stock
+tests/api/cart/cart-add.spec.ts:129:3
+    API / Cart add › @api @regression parallel adds never pass the stock and each accepted one is counted
+tests/api/cart/cart-add.spec.ts:231:5
+    API / Cart add › @api @regression update of a line is refused and changes nothing: quantity -1
+    API / Cart add › @api @regression update of a line is refused and changes nothing: quantity 1.5
+    API / Cart add › @api @regression update of a line is refused and changes nothing: quantity 1000
+    API / Cart add › @api @regression update of a line is refused and changes nothing: quantity a string
+    API / Cart add › @api @regression update of a line is refused and changes nothing: quantity missing
+    API / Cart add › @api @regression update of a line is refused and changes nothing: quantity broken body
+tests/api/cart/cart-merge.spec.ts:15:3
+    API / Cart merge at sign-in › @api @regression guest books arrive in an account cart that holds another book
+tests/api/cart/cart-merge.spec.ts:27:3
+    API / Cart merge at sign-in › @api @regression guest books all arrive in an empty account cart
+tests/e2e/cart/book-page-add.spec.ts:16:3
+    Cart / Add from the book page › @regression the book page adds its own book, however it was opened
+tests/e2e/cart/book-page-add.spec.ts:63:3
+    Cart / Add from the book page › @regression quantity 3 on the book page puts 3 copies in the cart
+tests/e2e/cart/book-page-add.spec.ts:151:3
+    Cart / Add from the book page › @regression a book with no stock cannot be added from the card, its page, the wishlist or the API
+tests/e2e/cart/cart-page.spec.ts:9:3
+    Cart / Cart page and header › @regression cart lines, total, total endpoint and checkout agree to the cent
+tests/e2e/cart/cart-page.spec.ts:88:3
+    Cart / Cart page and header › @regression a double click with a human pause on Remove removes only that line
+tests/e2e/cart/catalog-add.spec.ts:22:5
+    Cart / Add from a catalog card › @smoke @regression guest adds one book from a card of the home list
+    Cart / Add from a catalog card › @smoke @regression signed-in user adds one book from a card of the home list
+tests/e2e/cart/catalog-add.spec.ts:50:5
+    Cart / Add from a catalog card › @regression adding from a list with a category adds that book and keeps the list
+    Cart / Add from a catalog card › @regression adding from a list with a category with search and sort adds that book and keeps the list
+    Cart / Add from a catalog card › @regression adding from a list with a search adds that book and keeps the list
+    Cart / Add from a catalog card › @regression adding from a list with an author filter adds that book and keeps the list
+    Cart / Add from a catalog card › @regression adding from a list with a price filter adds that book and keeps the list
+    Cart / Add from a catalog card › @regression adding from a list with another sort order adds that book and keeps the list
+tests/e2e/cart/checkout-cart.spec.ts:21:5
+    Cart / Checkout from the cart › @regression a declined card says why and keeps the cart and the stock
+    Cart / Checkout from the cart › @regression insufficient funds says why and keeps the cart and the stock
+tests/e2e/cart/checkout-cart.spec.ts:43:3
+    Cart / Checkout from the cart › @regression a price changed while the book is in the cart reaches cart, checkout and order
+tests/e2e/cart/checkout-cart.spec.ts:136:5
+    Cart / Checkout from the cart › @regression when the price rises after the total was shown, the shopper is not charged an unseen total
+    Cart / Checkout from the cart › @regression when another tab adds a book after the total was shown, the shopper is not charged an unseen total
+tests/e2e/cart/session-ended.spec.ts:23:7
+    Cart / Add after the session ended › @regression after signing out in another tab, an add from a catalog card is not reported as done
+    Cart / Add after the session ended › @regression after signing out in another tab, an add from the book page with quantity 3 is not reported as done
+    Cart / Add after the session ended › @regression after signing out in another tab, an add from Move to cart on the wishlist is not reported as done
+    Cart / Add after the session ended › @regression after the account being deactivated, an add from a catalog card is not reported as done
+    Cart / Add after the session ended › @regression after the account being deactivated, an add from the book page with quantity 3 is not reported as done
+    Cart / Add after the session ended › @regression after the account being deactivated, an add from Move to cart on the wishlist is not reported as done
+tests/e2e/cart/sign-in-cart.spec.ts:13:5
+    Cart / Sign-in › @regression when the cart merge answers 500 the shopper is told or keeps the items
+    Cart / Sign-in › @regression when the cart merge has no connection the shopper is told or keeps the items
+tests/e2e/cart/wishlist-move.spec.ts:13:3
+    Cart / Move to cart from the wishlist › @regression an accepted move adds one copy and takes the book off the wishlist
+tests/e2e/cart/wishlist-move.spec.ts:37:3
+    Cart / Move to cart from the wishlist › @regression a move refused by the stock keeps the book on the wishlist and the cart as it was
