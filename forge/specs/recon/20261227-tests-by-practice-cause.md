@@ -44,7 +44,7 @@ two stories: a direction, not a rate.
 ## What was changed (branch w/tests-by-practice)
 
 - `automate.md`: a test is judged by the expected results its asserts prove, not by the count of checks (W-863CWD); it
-  is extra when another test at the same or a lower level already asserts them all; one cause, one red.
+  is extra when other tests at the same or a lower level assert all it asserts and no wrong change turns it red alone; one cause, one red.
   `test-code.md`: open the rules, base classes and surface objects first, use the smallest member, search your own files
   at the end. Both also as questions to oneself, which on `test-code` are the critic's criteria too; on `automate` the
   number of tests is also a critic line. Pointers from `red-analysis.md` and `check-selection.md`; `bug.md` accepts the
@@ -81,6 +81,9 @@ check.
 4. Of the three values at an edge two become rows of a test and the third stays a look (critic's finding F1): no wrong
    edge turns the third red alone. The page's example lost two rows.
 5. Reds of one cause are folded to one before hand-over; a second needs a said reason.
+6. The Architect's measure, by the expected results the asserts prove, stands with one addition: the same expected result
+   alone does not make a test extra (two edges of one range share it and fail apart), so the wrong change stays the test.
+7. The seven fixes of the last verdict were checked by the Lead as a last round of wording, with no fourth critic pass.
 
 ## What is not proved
 
