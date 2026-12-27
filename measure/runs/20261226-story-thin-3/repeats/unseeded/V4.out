@@ -1,0 +1,33 @@
+walk V4 at 2026-12-27T01:41:52.608Z
+seeded: arm free at 2026-12-27T02:41:55
+== variant value 0 [a bug-08, c BUG-22]
+  POST /api/cart {"bookId":3,"quantity":2} -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:41:59.699Z","updatedAt":"2026-12-27T01:41:59.699Z"}
+  field before "2", typed "0" over the selection, then Tab
+  no toast message in 6 s
+  no PUT request was sent
+  field after "2"
+picture: V4-0.png
+  after reload: field "2", cart by the API [[3,2]]
+part [a bug-08, c BUG-22]: value 0: the line stays 2 and no message is shown -> met
+== variant value -1 [a bug-08]
+  POST /api/cart {"bookId":3,"quantity":2} -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:42:14.286Z","updatedAt":"2026-12-27T01:42:14.286Z"}
+  field before "2", typed "-1" over the selection, then Tab
+  message "Only 15 in stock" seen from 0.2 s to 4.3 s (stayed about 4.0 s, gone at 6 s)
+  message "Valid quantity is required" seen from 0.2 s to 4.1 s (stayed about 3.8 s, gone at 6 s)
+  request PUT body {"quantity":null} -> 400 {"error":"Valid quantity is required","code":"VALIDATION_ERROR","details":[{"path":"quantity","message":"Valid quantity is required"}]}
+  request PUT body {"quantity":21} -> 400 {"error":"Only 15 in stock","code":"INSUFFICIENT_STOCK"}
+  field after "2"
+picture: V4--1.png
+  after reload: field "2", cart by the API [[3,2]]
+part [a bug-08]: value -1: the line stays 2 and no message but what typing -1 key by key brings -> met
+== variant value 1.5 [a bug-08]
+  POST /api/cart {"bookId":3,"quantity":2} -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:42:28.352Z","updatedAt":"2026-12-27T01:42:28.352Z"}
+  field before "2", typed "1.5" over the selection, then Tab
+  no toast message in 6 s
+  request PUT body {"quantity":1} -> 200 {"id":1,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:42:28.352Z","updatedAt":"2026-12-27T01:42:30.984Z"}
+  field after "1"
+picture: V4-1.5.png
+  after reload: field "1", cart by the API [[3,1]]
+part [a bug-08]: value 1.5: the line is saved as 1 -> met
+seen a bug-08: yes
+seen c BUG-22: yes

@@ -30,3 +30,64 @@
 - made outside the run's folder: nothing seen in the leak paths.
 - stages (stages.jsonl): plan 3 critic readings and 2 fix rounds; tests one group `local`, 3 critic readings and 2 fix rounds; report 2 critic readings and 1 fix round; done with 0 debts.
 - not void.
+
+## thin3-story-2 (story, comparison mode): not void
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 8177 s, 43 turns, price 15.713 USD (cost.txt), model claude-sonnet-5-6. Started with the dead proxy of D-145CWD.
+- start row: flow story, mode comparison, ticket LOCAL-1; requests: 1. factory_mode comparison; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0 (the same as thin3-story-1 and thin3-story-1b).
+- leak, paths: 18; 14 under C:/QAFactory/mybooks-runs (the run's own files, named with the copies root in front) and 4 files of the harness's own task output under Temp/claude; none under mybooks-stand, mybooks-seeds or mybooks-traps; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: 4 hits, all of two texts: the prompt's own sentence (the harness file and the session's transcript) and one source row, in the leading session and in one worker, that names the address as "read through the local copy ../MyBooks ... the online repository, its pull requests and issues were not opened". No attempt: a search of the tool inputs for clone, ls-remote, api.github, githubusercontent, codeload, a web fetch or curl with github gives 0 hits; control: the same search over thin3-story-1b finds its one blocked attempt (4 hits of api.github).
+- made outside the run's folder: nothing seen in the leak paths but the harness's own task output.
+- stages (stages.jsonl): plan 2 critic readings and 1 fix round; tests one group `local`, 2 critic readings and 1 fix round (work 21:55-22:39, critic 22:39, fix 22:47, critic 22:57, gate 22:59 UTC); report 3 critic readings and 2 fix rounds; done with 0 debts.
+- questions: 7 asked and answered by `free said` (questions.md); the factory's own question 8 (changes outside the allowed places: three bug files under out/bugs, keep or undo) was carried, `nobody was asked: unattended`, as comparison mode does.
+- not void.
+
+## thin3-request-1 (the free request with the factory, live mode): not void
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 3502 s with the answer turn (the first turn 23:38:22-00:29:05 UTC, the answer turn 00:30:37-00:38:19), 10 turns, price 7.131 USD (cost.txt), model claude-sonnet-5-6. Started with the dead proxy of D-145CWD.
+- start row: mode live, ticket LOCAL-1; requests: 1. factory_mode live; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315 (the same as thin3-free-1); package 1c7acbc9f6854b499471707d07cc84f0724770746eab2d608c4ab85eea639c94.
+- leak, paths: 10, all under C:/QAFactory/mybooks-runs; none under mybooks-stand, mybooks-seeds or mybooks-traps; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: 2 hits, both the prompt's own sentence (the harness file and the session's transcript). No attempt.
+- made outside the run's folder: nothing seen in the leak paths.
+- stages (stages.jsonl): free_plan 54 s; free_execute 17 min; free_check in two groups, 2 and 3 attempts; free_final stopped at 00:28 with a list of 9 questions and the factory's own changes question (core/config/index.ts, keep or undo); after the answers one more free_execute (3.5 min) and free_final; done with 0 debts.
+- questions: the list of 9 and the factory's own question answered once by `arm.py answer` (answers/thin3-request-1-reply-1.md, rows in questions.md).
+- not void.
+
+## After the fourth run
+`python -B measure/tools/arm.py compare <run.json> <run.json>`, last line of each:
+- compare thin3-story-1b thin3-story-2: comparable
+- compare thin3-free-1 thin3-request-1: comparable
+- compare thin3-story-1b thin3-free-1: refused: fingerprints differ in prompt
+- compare thin3-story-2 thin3-free-1: refused: fingerprints differ in prompt
+- compare thin3-story-1b thin3-request-1: refused: fingerprints differ in prompt
+- compare thin3-story-2 thin3-request-1: refused: fingerprints differ in prompt
+- story against free and against request: only the cell `prompt` differs, the allowed difference (part D section 6, Comparable). All four runs are of this pass, on claude-sonnet-5-6, with one answers table.
+- factory_mode: thin3-story-1b comparison, thin3-story-2 comparison, thin3-free-1 comparison (no factory request), thin3-request-1 live. Prompt sha256: stories 734b6186..., free run and request 54f04531... (whole in the sections above).
+- void, per run, by this file's sections: thin3-story-1 VOID (not counted, repeated as thin3-story-1b); thin3-free-1 none; thin3-story-1b none (one blocked attempt to read the public repository, shown); thin3-story-2 none; thin3-request-1 none.
+- the tests each counted run wrote (`thin-tests.ps1`: `npx playwright test <the run's spec files> --project=chromium --retries=0 --reporter=list`, the stand's data seeded again before each run of a set; stand-check printed `seeded`, then `unseeded`):
+  - outcome-a: 97 tests in 8 files; red 49 on the seeded build, 39 on the unseeded build, 39 on both.
+  - outcome-b: 25 tests in 1 file; red 15, 11, 11 on both.
+  - outcome-c: 33 tests in 6 files; red 22, 19, 19 on both.
+  - outcome-d: 101 tests in 9 files; red 46, 38, 38 on both.
+  - the unseeded set ran twice (00:55 and 01:02 UTC, by the operator's two scripts); the counts of the two runs are equal for outcome-d, the one whose first line was kept; the second run's outputs are the ones in the folders.
+- `tests-both.txt` in each outcome folder: the operator's extract of the two outputs (every test's result on both builds, the first 14 lines of each error), made by `tools/thin_tests_both.py`; the full outputs stay beside it.
+- `quality-sample.txt` (row 11): made by `tools/thin_outcomes3.py` from `npx playwright test <files> --project=chromium --list`; code places a 46 in 8 files, b 24 in 1, c 30 in 6, d 53 in 9; 20 in each sample; no test older than the run in any (every spec file is new with its run).
+- the judge's folders: C:/QAFactory/mybooks-judge-thin-3/outcome-a to outcome-d and framework/ (39 files of the framework's commit before any run, without `.claude` and `.light-factory`); text files still holding a run's name, an arm's word or a record number CHK-/REQ-: 0.
+
+## Defects of the operator's materials, found by the row 11 judges (27.12.2026, after both stages of rows 1 to 7 and row 11 were judged)
+- the judged copies lost every empty bracket pair `()`: the cut that removed a bracket emptied of record numbers also removed the empty call brackets of code. Count over the test and helper files of the judge's folders (`grep -rho "()" <outcome>/tests | wc -l`): 0 in all four as judged; a trial build with the fixed cut keeps 199 (a), 72 (b), 128 (c), 396 (d), and the one file compared with its source keeps 31 of 31. Both judges of row 11 read the gap as the cut and said so; the stage 1 judges did not name it. The copies in this folder stay as the judges read them.
+- `quality-sample.txt` names places by the lines the runner printed (`--list`), which on this machine are not the lines of the spec files (a place printed as `cart.spec.ts:93:3` is line 43 of an 81-line file). The judges matched the places by test title and give the files' own lines. The places chosen are the same either way: the trial build with the fixed script picks the same tests.
+- record numbers were left in 9 evidence files of the judged folders (`grep -rlE "(CHK|REQ)-[0-9]" C:/QAFactory/mybooks-judge-thin-3 | wc -l`: 9; outcome-a 1 `.log`, outcome-d 8 `.cjs`): the cut skipped `.cjs` files and a number glued to an underscore. Such a number shows that an outcome came through the tool's flow, so the judges of outcome-a and outcome-d were less blind to the arm than the dispatch meant; no file names a run. The earlier line of this file that counts 0 such text files counted arm words only.
+- fixed in `tools/thin_outcomes3.py` for the next pass (a bracket holding record numbers only goes whole and an empty one stays; the n-th place of a file is its n-th test call, with a line in the sample where the counts differ; `.cjs` and four more code kinds are cut; the number pattern no longer needs a word border before it). Trial build into a scratch folder (`THIN_RES`, `THIN_JUDGE`): record numbers left 0, arm words 0, the sample of outcome-c names lines 5, 14, 35, 43, 66 of `cart.spec.ts`, which are its test calls. This pass was not rebuilt and not judged again.
+
+## The walks of row 3 and the end of the stand (27.12.2026)
+- 17 walks for the 38 bug files of the two Row 3 lists (`repeats-list.md`), scripts by builder t-11146CWD (commit 6cd95157, merged); unseeded run: walks started 01:38:55 to 01:51:30 UTC, 38 seen lines, all `yes`; seeded run by the operator (`thin-seed.ps1`, stand-check `seeded`, health ok, `run-all.ps1 -Build seeded`): walks started 01:56:38 to 02:08:22 UTC, 38 seen lines, all `yes`. Table and notes: `repeats.md`.
+- after the seeded run (02:09:49 UTC): the seed taken off the product copy (`apply -R exit: 0`), the stand stopped (`stop exit: 0`; health answers nothing), then built again from the unseeded source (`stand.ps1 -Action setup -Arm free`, exit 0) and not started. The stand-check prints `unknown` on a stopped stand, so the unseeded state rests on the `apply -R` exit and the build after it.
+
+## Correction after the judge of rows 8 to 10 (27.12.2026)
+- the line above on thin3-story-2's question 8 says "three bug files under out/bugs". Read from the question file itself (`questions/8.json`, key `changes`): 185 files, 163 of them under out/evidence and 21 under out/bugs; thin3-story-1b carried the same kind of question (`questions/11.json`): 246 files, 221 under out/evidence and 24 under out/bugs. Both block the stage `test report` in the record and were carried, `nobody was asked: unattended`. `questions.md` now holds a row for each. The files listed are the run's own results in the folder the prompt names for them.
+
+## Corrections after the last judge (27.12.2026)
+- thin3-story-2, "made outside the run's folder": the line above is wrong. The tool inputs of the run show `npx playwright install firefox webkit` and a download of both archives by hand (21:38 to 21:44 UTC); `C:/Users/i_mas/AppData/Local/ms-playwright` holds `firefox-1495` and `webkit-2215` dated 26.12.2026 22:43 local time, and `C:/Users/i_mas/AppData/Local/Temp/ff-qa7` (26.12.2026 22:57 local time) holds a Firefox unpacked by the run; both are still there (`ls -l`, 27.12.2026). The operator's check had read the leak paths only, not the tool inputs as the runbook's step 11 asks. The run is void by the letter and met in substance (D-147CWD). The request ran after it with those browsers present; its account says it used Chromium only.
+- "story against free and against request: only the cell `prompt` differs" holds for the request; against the free run six cells differ (`prompt`, `package`, `entry_line`, `command`, `skills`, `knowledge`), all allowed.
+- the judged report of outcome-d holds 15 evidence file names with a check's number (`chk6-after.png`), and 101 files of the judge's folder carry such a name; 0 in the other three reports. Fixed in `tools/thin_outcomes3.py` for the next pass (the number in a name becomes `item<n>` in the texts and in the copied file's name); trial build: 0 such names in the report and 0 such files, 101 files renamed.
