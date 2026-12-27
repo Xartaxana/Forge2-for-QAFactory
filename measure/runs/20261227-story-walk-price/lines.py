@@ -1,3 +1,4 @@
+# card: L-698CWD
 """Product code lines the branch adds, and how many of them only moved (their text stands on the minus side too).
 Run in the branch's worktree: python -B measure/runs/20261227-story-walk-price/lines.py origin/main
 The Architect's ruling (part B of the story road): the tripwire of 2,500 lines is read on the net number (D-159CWD)."""
