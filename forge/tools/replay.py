@@ -135,6 +135,8 @@ def place_problems(step, do, at, roots, sessions):
     if isinstance(session, str):
         if session == "s0":
             out.append("%s: session s0 is the template's" % at)
+        if REF.search(session):
+            out.append("%s: session %s is a reference: a session is written out" % (at, session))
         if sessions.setdefault(session, step.get("root")) != step.get("root"):
             out.append("%s: session %s stands in two roots" % (at, session))
     return out
@@ -615,28 +617,29 @@ class Play:
         if count != step["count"]:
             raise Red("%d entries hold %s, expected %d" % (count, json.dumps(match), step["count"]))
 
-    def stands(self, root, row):
-        """How many times what a call wrote stands in the raw files of a root."""
+    def places(self, root, row):
+        """The places in the raw files of a root that can be what a call wrote: a set."""
         if "line" in row:
-            path = os.path.join(self.roots[root], "logs", "journal", row["session"] + ".jsonl")
-            return self.journal(root, row["session"] + ".jsonl").count(row["line"]) if os.path.exists(path) else 0
+            name = row["session"] + ".jsonl"
+            lines = self.journal(root, name) if os.path.exists(os.path.join(self.roots[root], "logs", "journal", name)) else []
+            return {(name, n) for n, line in enumerate(lines) if line == row["line"]}
         found = [r for r in self.records(root) if r["id"] == row["id"]]
-        if row["do"] == "add" or not found:
-            return len(found)
+        if row["do"] == "add":
+            return {(row["id"], "record") for r in found if r["text"] == row["text"]}
         to = {"take": "in_work", "release": "open"}.get(row["do"])
-        if row["do"] == "take_over":  # worklist.py writes `take-over: <reason> (<from> -> <to>)`
-            wrote = [h for h in found[0].get("history", []) if h.get("note", "").startswith("take-over: %s (" % row["text"])]
-        else:
-            wrote = [h for h in found[0].get("history", []) if h.get("note") == row["text"]]
-        return sum(h.get("session") == row["session"] and (to is None or h.get("to") == to) for h in wrote)
+        begins = "take-over: %s (" % row["text"]  # worklist.py writes `take-over: <reason> (<from> -> <to>)`
+        return {(row["id"], n) for r in found for n, h in enumerate(r.get("history", []))
+                if h.get("session") == row["session"] and "field" not in h and (to is None or h.get("to") == to)
+                and (h.get("note", "").startswith(begins) if row["do"] == "take_over" else h.get("note") == row["text"])}
 
     def do_kept(self, step):
         rows = [r for r in self.log if r["root"] in step["from"]]
         if not rows:
             raise Red("no call wrote in %s: nothing to keep" % ", ".join(step["from"]))
-        key = [(r["id"], r["do"], r["session"], r["text"], r.get("line")) for r in rows]
+        at = [self.places(step["root"], r) for r in rows]
+        # one place is one write: the writes that can stand only within the places of a write need as many places
         lost = ["%s %s %r of root %s" % (r["do"], r["id"], r["text"], r["root"])
-                for r, k in zip(rows, key) if self.stands(step["root"], r) < key.count(k)]
+                for r, mine in zip(rows, at) if not mine or len(mine) < sum(bool(x) and x <= mine for x in at)]
         if lost:
             raise Red("root %s lost: %s" % (step["root"], "; ".join(lost)))
 

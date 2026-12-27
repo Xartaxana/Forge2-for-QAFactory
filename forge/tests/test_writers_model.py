@@ -47,10 +47,20 @@ WRONG = [
                            call("note", "s2", root="b", text="$n.session", exit=0),
                            {"do": "merge", "root": "a", "from": "$n.commit", "bases": 1, "exit": 0},
                            {"do": "kept", "root": "a", "from": ["b"]}], "step 4 "),
+    ("take-hides-note", [call("take", "s2", root="b", text="s2", exit=0, **{"as": "n"}),
+                         {"do": "merge", "root": "a", "from": "$n.commit", "bases": 1, "exit": 0},
+                         call("note", "s2", root="b", text="$n.session", exit=0), {"do": "kept", "root": "a", "from": ["b"]}], "step 4 "),
+    ("tool-entry-hides-note", [call("add", "s2", root="b", exit=0, **{"as": "r"}),
+                               {"do": "merge", "root": "a", "from": "$r.commit", "bases": 1, "exit": 0},
+                               call("note", "s2", root="b", text="number by s2", id="$r.id", exit=0),
+                               {"do": "kept", "root": "a", "from": ["b"]}], "step 4 "),
+    ("add-of-one-id", [call("add", "s1", exit=0), call("add", "s2", root="b", exit=0),
+                       {"do": "kept", "root": "a", "from": ["b"]}], "step 3 "),
     ("held-already", [call("note", "s1", exit=0), {"do": "merge", "root": "a", "from": "b", "bases": 1, "exit": 0}], "step 2 "),
     ("nothing-to-keep", [call("note", "s1", exit=0), {"do": "kept", "root": "a", "from": ["b"]}], "step 2 "),
     ("no-line-to-read", [{"do": "read_order", "root": "a", "task": "t-8"}], "step 1 "),
 ]
+WRONG_OFF = {"add-of-one-id": "tag"}  # adds of two sessions meet in one id only with the tag out
 
 
 def loaded(path):
@@ -68,7 +78,7 @@ def played(tmp_path_factory):
     for name, steps, _ in WRONG:
         path = folder / (name + ".json")
         path.write_text(json.dumps(made(name, steps)), encoding="utf-8")
-        jobs.append((loaded(path), "none"))
+        jobs.append((loaded(path), WRONG_OFF.get(name, "none")))
     return {(name, off): (verdict, text) for (name, verdict, text), (_, off) in zip(replay.replay_all(jobs, 4), jobs)}
 
 
@@ -87,7 +97,7 @@ def test_a_missing_protection_shows(played, name, off, step):
 
 @pytest.mark.parametrize("name,steps,red", WRONG)
 def test_red_names_the_step(played, name, steps, red):
-    verdict, text = played[name, "none"]
+    verdict, text = played[name, WRONG_OFF.get(name, "none")]
     assert verdict == "RED" and text.startswith(red), text
 
 
@@ -102,6 +112,7 @@ TAKE = call("take", "s1", exit=0)
     (["a"], [call("take", "s1")], "exit"),
     (["a"], [dict(TAKE, id="$x.id")], "$x.id"),
     (["a", "b"], [TAKE, dict(TAKE, root="b")], "session s1"),
+    (["a"], [call("take", "s1", exit=0, **{"as": "n"}), call("note", "$n.session", exit=0)], "is a reference"),
     (["a", "b"], [{"do": "merge", "root": "a", "from": "b", "bases": 3, "exit": 0}], "`bases` 3"),
     (["a", "b"], [{"do": "merge", "root": "a", "from": "b", "bases": 1, "exit": 1}], "`says`"),
     (["a"], [TAKE, call("note", "s1", text="s1", exit=0), {"do": "kept", "root": "a", "from": ["a"]}], "inside another"),
