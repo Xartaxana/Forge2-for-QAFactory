@@ -317,8 +317,8 @@ def requests(packs, leader, total, top):
         routes.setdefault(row["route"], []).append((project, row))
     names, more = cut(sorted(routes, key=lambda name: (-len(routes[name]), name)), top)
     out = ["REQUESTS"]
-    with decimal.localcontext() as context:  # money is never rounded, and a huge amount of a foreign pack never halts
-        context.prec, context.Emax, context.Emin = decimal.MAX_PREC, decimal.MAX_EMAX, decimal.MIN_EMIN
+    unbounded = decimal.Context(prec=decimal.MAX_PREC, Emax=decimal.MAX_EMAX, Emin=decimal.MIN_EMIN)
+    with decimal.localcontext(unbounded):  # money is never rounded, and a huge amount of a foreign pack never halts
         for name in names:
             out += route_lines(name, routes[name], total)
     out += ["  " + line for line in more]
