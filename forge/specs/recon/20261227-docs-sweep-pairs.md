@@ -1,6 +1,6 @@
 # Docs sweep 27.12.2026: the pairs "was -> now" for three changes of the idea
 
-DRAFT for the Architect's check (plan `forge/specs/20261226-product-docs-plan.md` v4, part "Смена замысла": the pairs of the first sweep are written by the sweep's coordinator from the owner's words and checked by the Architect, session 2cf7c849). The sweep of 27.12.2026 runs on this draft: scouts are given it whole, and the list `forge/specs/recon/20261227-docs-sweep-list.md` names a pair id for each place. A pair the Architect changes means the places under it are judged again.
+Confirmed by the Architect (D-150DJU, 27.12.2026); written as a draft for that check (plan `forge/specs/20261226-product-docs-plan.md` v4, part "Смена замысла": the pairs of the first sweep are written by the sweep's coordinator from the owner's words and checked by the Architect, session 2cf7c849). The sweep of 27.12.2026 runs on this draft: scouts are given it whole, and the list `forge/specs/recon/20261227-docs-sweep-list.md` names a pair id for each place. A pair the Architect changes means the places under it are judged again.
 
 How to read a pair. `was`: a statement that is no longer true. `now`: what the owner's later word or decision says. `basis`: the record ids (`python -B forge/tools/words.py show <id>`). `words that left`: candidate words, English and Russian; a candidate word is not a verdict (plan, mismatch 8): the sentence around it is judged. `still true`: uses of the same words that are not remains.
 

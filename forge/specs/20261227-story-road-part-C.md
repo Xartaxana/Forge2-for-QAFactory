@@ -175,7 +175,7 @@ Load `--trace`, then `requirements,sources,checks,tests,links,cases,bugs,reds,fi
 2. Is any test extra? Read what the asserts prove, in `links` and in the file. A test is extra when others prove all it proves and no wrong change would turn it red alone; a second red of one cause is the same fault. Name the one that stays.
 3. Does a test fail when the product breaks? One seen red for the behaviour it names has answered. Of the green ones take the riskiest: copy it under `%(task)s/checks/`, give it the answer a broken product would give, leave the assert as it is, run it, keep the output, remove the copy. Where that cannot be done, say so and judge by reading. Never change a file of the project.
 4. Has every requirement a check and a result? A `-` in the trace, a `not_checked`, a `none`, a `not run`: does the reason hold? "The story was too big" holds only when the person said what comes first (above, or a `sources` row that names the question). Does a source say something no requirement holds? For results reached by hand and a pass on a run that did not finish, open the evidence (`load --id` of the result, then of what it names): does it show what the row says?
-5. Does every bug rest on a source? Open what `rests_on` names: does it say so? Do steps and proof show it, has the severity its reason, are two bugs one cause? A red put down to the test or the data: is that shown?
+5. Does every bug rest on a source? Open what `rests_on` names: does it say so? Do steps and proof show it, has the severity its reason, are two bugs one cause? A red put down to the test or the data: is that shown? The last cell of the trace names failed results that were settled: has each a cause in `reds` that is not the product's, and is it shown?
 
 What none of the five covers and would mislead the person is a finding too.
 Write one `findings` row a fault: `about` the rows, the file and place, what is wrong, how it should stand. Give it `send_back` only when a result, a bug, what a test proves or the verdict would change: there is one return, and taste is not worth it. Close with one row that answers each question in a line and says what you did not open.
@@ -259,7 +259,7 @@ Run the first test, write the rest, run them all; the output of each launch is a
 
 %(pages)s
 
-Write one bug file for each cause that is the product's, from the reds and from your looks, in the place `delivery` names for bugs, and its `bugs` row; when that place is outside this project or a tracker, `file` names a copy you keep in `%(task)s/results/bugs/`; then name it in `reds`. With no such cause, one `bugs` row with `none`. Close the account of every target. Run once more what you changed after its last run. Then run `factory record load --task %(task_id)s --open`, put right what it names, and end: what passed, failed and stayed open, the bugs, what you left unlooked.
+Write one bug file for each cause that is the product's, from the reds and from your looks, in the place `delivery` names for bugs, and its `bugs` row; when that place is outside this project or a tracker, `file` names a copy you keep in `%(task)s/results/bugs/`; then name it in `reds`. With no such cause, one `bugs` row with `none`. Close the account of every target. Run once more what you changed after its last run. Read `factory record load --task %(task_id)s --trace`: a failed result that is no longer true is corrected, or ended with why, and its cause stands in `reds`; a pass added beside it changes nothing, and a failure of the product stays. Then run `factory record load --task %(task_id)s --open`, put right what it names, and end: what passed, failed and stayed open, the bugs, what you left unlooked.
 ```
 
 `second_walk` (second tester's second part):
@@ -320,7 +320,7 @@ Two independent readers looked at your work. These findings came back; nobody re
 
 %(findings)s
 
-Read them whole with `factory record load --task %(task_id)s --id <their ids>`; their files are under `%(task)s/checks/`. For each: look yourself, put right what it speaks of, and run again what you changed. Never make a test check less than its source asks. One you do not agree with stays as it is. Then write one `findings` row with `answers` naming the ids and `text` saying what was done, or why nothing. What was not sent back is finished. Before you end run `factory record load --task %(task_id)s --open`.
+Read them whole with `factory record load --task %(task_id)s --id <their ids>`; their files are under `%(task)s/checks/`. For each: look yourself, put right what it speaks of, and run again what you changed; a failed result that is no longer true is corrected, or ended with why. Never make a test check less than its source asks. One you do not agree with stays as it is. Then write one `findings` row with `answers` naming the ids and `text` saying what was done, or why nothing. What was not sent back is finished. Before you end run `factory record load --task %(task_id)s --open`.
 ```
 
 **`part_said_header` / `story_report`**: `### Reply %(id)s after %(pg)s` and an empty line.
@@ -328,7 +328,7 @@ Read them whole with `factory record load --task %(task_id)s --id <their ids>`; 
 **`part_answer_list` / `story_test`**, then **`part_final_again` / `story_report`** (fork C-F3):
 
 ```
-The person read the report and replied to its open questions, by their numbers in the list. You did the testing, so you take the answers in; the check is not run again. Look first whether what a question rests on still stands. Then do only what each answer changes: a behaviour they call wrong becomes a bug, shown on the product, by `%(task)s/pages/bug.md`; one they call right ends its bug, with the answer as the reason; a test that stood for the other reading is changed and run. No decision, or no answer: leave it open. A number you cannot place is asked again; work beyond this story is only named, in a `findings` row. If nothing changes, say that in one `findings` row and end.
+The person read the report and replied to its open questions, by their numbers in the list. You did the testing, so you take the answers in; the check is not run again. Look first whether what a question rests on still stands. Then do only what each answer changes: a behaviour they call wrong becomes a bug, shown on the product, by `%(task)s/pages/bug.md`; one they call right ends its bug, with the answer as the reason; a check and a test that stood for the other reading are changed, and run. No decision, or no answer: leave it open. A number you cannot place is asked again; work beyond this story is only named, in a `findings` row. If nothing changes, say that in one `findings` row and end.
 ```
 
 ```
