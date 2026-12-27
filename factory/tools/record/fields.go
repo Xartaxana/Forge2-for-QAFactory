@@ -9,7 +9,6 @@ import (
 	"maps"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,7 +18,7 @@ import (
 	"factory/tools/rows"
 )
 
-// outside are the fields that may name an absolute path out of the project: a project keeps its autotests in another
+// outside are the fields that may name a path out of the project: a project keeps its autotests in another
 // repository, or the person names another folder.
 var outside = []string{"tests.files", "cases.path", "bugs.file", "delivery.path"}
 
@@ -41,9 +40,9 @@ func (d Story) judge(s local.Store, w Writer, row *Item, changed map[string]any)
 	}
 	if row.None != "" {
 		if len(changed)+len(row.Fields) > 0 {
-			return errors.New("give fields or none, not both; to replace a none row, end it and add the data row")
+			return errors.New("give fields or none, not both; in place of a none row add a data row, it takes the none away")
 		}
-		if err := secretFree(s, row.None); err != nil {
+		if err := said(s, row.None); err != nil {
 			return fmt.Errorf("none: %w", err)
 		}
 		return nil
@@ -103,7 +102,11 @@ func needs(def rows.Section, row *Item) error {
 	return fmt.Errorf("needs %s; or none and why", strings.Join(alternatives, ", or "))
 }
 
-func secretFree(s local.Store, text string) error {
+// said refuses a text that says nothing or shows a secret.
+func said(s local.Store, text string) error {
+	if strings.TrimSpace(text) == "" {
+		return errors.New("an empty text; say it, or leave the field out")
+	}
 	if s.Check(text) != nil {
 		return errors.New("mask the secret value, then add again")
 	}
@@ -134,10 +137,7 @@ func (d Story) value(s local.Store, place string, field rows.Field, v any) (any,
 
 // text judges one text of a field.
 func (d Story) text(s local.Store, place string, field rows.Field, text string) error {
-	if strings.TrimSpace(text) == "" {
-		return errors.New("an empty text; say it, or leave the field out")
-	}
-	if err := secretFree(s, text); err != nil {
+	if err := said(s, text); err != nil {
 		return err
 	}
 	if field.OneOf != nil && !slices.Contains(field.OneOf, text) {
@@ -160,12 +160,12 @@ func (d Story) one(s local.Store, place, kind, target, text string) error {
 	switch kind {
 	case "ref", "refs":
 		// Of the none rows only the one of requirements may be named: elsewhere it would stand as a proof of nothing.
-		row, ok := d.row(text)
-		if !ok || !d.live(row) || target != "*" && row.section != target || row.None != "" && row.section != "requirements" {
-			return fmt.Errorf("%s names no live row it may; name one (factory record load)", text)
+		row, ok := d.Current(text)
+		if !ok || row.Ended != "" || target != "*" && row.section != target || row.None != "" && row.section != "requirements" {
+			return fmt.Errorf("%s is no live row this field takes (%s); name one (factory record load)", text, target)
 		}
 	case "expected":
-		if now, ok := d.resolve(text); !ok || now != text {
+		if _, ok := d.resolve(text); !ok {
 			return fmt.Errorf("%s names no expected result of a live check; name one as CHK-n.k (factory record load)", text)
 		}
 	case "file", "files", "place":
@@ -174,17 +174,22 @@ func (d Story) one(s local.Store, place, kind, target, text string) error {
 	return nil
 }
 
-// atPlace judges a path: inside the project unless the field may leave it, and for a file a regular file there now.
+// atPlace judges a path: inside the project unless the field may leave it, and for a file a regular file there now. An empty
+// one proves nothing; a run may print nothing, and a finding may speak of an empty file.
 func atPlace(s local.Store, place, kind, text string) error {
 	p, inside, ok := paths.Place(s.Project, text)
-	if !ok || !inside && (!slices.Contains(outside, place) || !filepath.IsAbs(filepath.FromSlash(text))) {
+	if !ok || !inside && !slices.Contains(outside, place) {
 		return fmt.Errorf("%s is outside the project or no path; copy the file into the project and name the copy", text)
 	}
 	if kind == "place" {
 		return nil
 	}
-	if info, err := os.Stat(p); err != nil || !info.Mode().IsRegular() {
+	info, err := os.Stat(p)
+	switch {
+	case err != nil || !info.Mode().IsRegular():
 		return fmt.Errorf("%s is no file; save it there, then add again", text)
+	case info.Size() == 0 && place != "runs.output" && place != "findings.files":
+		return fmt.Errorf("%s is empty and shows nothing; leave it out, or name a file that shows it (of an empty file, a listing with its size)", text)
 	}
 	return nil
 }
@@ -265,7 +270,7 @@ func (d Story) onRun(word, id string, shown []Item) error {
 		return fmt.Errorf("%s on %s, which was ended: name a run that stands, or write unknown with why", word, run.ID)
 	case run.Fields["bytes"] == float64(0):
 		return fmt.Errorf("%s on %s, whose output is empty: run it again so that it prints, or leave run out and name evidence, or write unknown with why", word, run.ID)
-	case word != "passed" || run.Text("ended") == "finished":
+	case word != "passed" || strings.EqualFold(run.Text("ended"), "finished"):
 		return nil
 	}
 	if slices.ContainsFunc(shown, func(e Item) bool {
@@ -274,5 +279,5 @@ func (d Story) onRun(word, id string, shown []Item) error {
 	}) {
 		return nil
 	}
-	return fmt.Errorf("passed on %s, which ended %q: save the part that shows it as a file and name it in evidence, or run the check again so that it finishes, or write unknown with why", run.ID, run.Text("ended"))
+	return fmt.Errorf("passed on %s, which ended %q: if it ran to its end, revise its ended to finished; else save the part that shows it as a file and name it in evidence, or run the check again so that it finishes, or write unknown with why", run.ID, run.Text("ended"))
 }

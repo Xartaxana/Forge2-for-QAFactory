@@ -114,6 +114,7 @@ func TestBadRows(t *testing.T) {
 		{row("evidence", f{"files": "../out.log", "shows": "x", "run": "RUN-3"}), "files"},
 		{row("evidence", f{"files": filepath.Join(t.TempDir(), "out.log"), "shows": "x", "run": "RUN-3"}), "outside the project"},
 		{row("evidence", f{"files": "none.log", "shows": "x", "run": "RUN-3"}), "no file"},
+		{row("evidence", f{"files": "empty.log", "shows": "x", "run": "RUN-1"}), "empty.log is empty"},
 		{row("runs", f{"sha256": "x"}), "sha256"},
 		{row("sorces", nil), "known: added_pages"},
 		{result("not run", nil), "why"},
@@ -180,6 +181,21 @@ func TestProof(t *testing.T) {
 	put(t, filepath.Join(s.Project, "full.log"), "again")
 	_, err = Add(s, "r-1", tester, []Draft{row("runs", f{"command": "go", "output": "full.log", "ended": "finished", "stand": "s", "build": "b"})})
 	refused(t, err, "RUN-3 keeps this file")
+
+	// Its own output, saved again, is no other run's; the result goes though its evidence was replaced after it.
+	for _, c := range []Change{{ID: "RUN-3", Fields: f{"output": "full.log"}}, {ID: "EVD-1", Fields: f{"shows": "all"}}} {
+		if _, err := Revise(s, "r-1", tester, []Change{c}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(t, s, tester, result("failed", f{"evidence": "EVD-1"}))
+	if _, err := Revise(s, "r-1", tester, []Change{{ID: "EVD-5", Fields: f{"shows": "more"}}}); err != nil {
+		t.Fatal(err)
+	}
+	ended, _, err = Stale(s, "r-1", tester, []string{"RUN-4"}, "wrong stand")
+	if got := strings.Join(ended, " "); err != nil || got != "RUN-4 RES-3 EVD-6 RES-7" {
+		t.Fatal(got, err)
+	}
 }
 
 // expected from: part B section 4, a reference follows the replacement; a revise keeps the rest.
@@ -204,6 +220,7 @@ func TestReplaced(t *testing.T) {
 	check(revise("CHK-2", f{"then": []any{"sum", "count", "more"}}), "CHK-3.1", "CHK-3.2")
 	d := revise("CHK-3", f{"risk": nil})
 	check(d, "CHK-4.1", "CHK-4.2")
+	must(t, s, tester, row("links", f{"expected": "CHK-1.1", "why": "."}), row("cases", f{"checks": "CHK-1", "why": "."}))
 	now, ok := d.Current("CHK-1")
 	if !ok || now.ID != "CHK-4" || now.Text("level") != "narrow" || now.Text("what") != "add two" || now.Fields["risk"] != nil {
 		t.Fatalf("%+v", now)
@@ -215,6 +232,8 @@ func TestReplaced(t *testing.T) {
 	check(revise("CHK-5", f{"then": []any{"count"}}), "", "")
 	_, err := Revise(s, "r-1", plan, []Change{{ID: "CHK-1"}})
 	refused(t, err, "CHK-6")
+	_, err = Add(s, "r-1", tester, []Draft{row("links", f{"expected": "CHK-1.1", "why": "."})})
+	refused(t, err, "CHK-1.1 names no expected result")
 
 	s = story(t)
 	check(revise("CHK-1", f{"what": "add three"}), "", "")
@@ -230,9 +249,9 @@ func TestWritersAndLine(t *testing.T) {
 	must(t, s, second, row("findings", f{"text": "one\ntwo", "send_back": "redo", "about": "CHK-1"}))
 	for _, w := range []Writer{tester, {Step: "story_check", Checker: 1}} {
 		_, err := Revise(s, "r-1", w, []Change{{ID: "FND-1", Fields: f{"text": "x"}}})
-		refused(t, err, "FND-1 is the checker's")
+		refused(t, err, "FND-1 is a finding of story_check")
 		_, _, err = Stale(s, "r-1", w, []string{"FND-1"}, "x")
-		refused(t, err, "FND-1 is the checker's")
+		refused(t, err, "FND-1 is a finding of story_check")
 	}
 	_, _, err := Stale(s, "r-1", tester, []string{"REQ-1"}, "private-value")
 	refused(t, err, "reason")
@@ -242,8 +261,13 @@ func TestWritersAndLine(t *testing.T) {
 	if got := d.Line(found); got != "FND-1; text: one two" {
 		t.Fatalf("%q", got)
 	}
-	// A none row stands beside a data row and shows its reason.
-	if got := d.Live("requirements"); len(got) != 2 || d.Line(got[1]) != "REQ-2; none: no source" {
+	// A data row of the section takes a none row away; a checker's stays beside another's findings and shows its reason.
+	if got := d.Live("requirements"); len(got) != 1 || got[0].ID != "REQ-1" {
+		t.Fatal(got)
+	}
+	must(t, s, Writer{Step: "story_check", Checker: 1}, Draft{Section: "findings", None: "all holds"})
+	d = loaded(t, s)
+	if got := d.Live("findings"); len(got) != 2 || d.Line(got[1]) != "FND-2; none: all holds" {
 		t.Fatal(got)
 	}
 }
@@ -252,7 +276,17 @@ func TestWritersAndLine(t *testing.T) {
 func TestStorage(t *testing.T) {
 	s := story(t)
 	refused(t, Init(s, "r-1"), "exists")
-	refused(t, Init(s, ".."), "request id")
+	refused(t, Init(s, ".."), "refused")
+	if err := Init(s, "r-2"); err != nil {
+		t.Fatal(err)
+	}
+	theirs, err := os.ReadFile(filepath.Join(s.Work, "free", "r-1", "record.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(s.Work, "free", "r-2", "record.yaml"), string(theirs))
+	_, err = Load(s, "r-2")
+	refused(t, err, "restore it") // another request's record
 
 	var group sync.WaitGroup
 	ids := make([]string, 2)

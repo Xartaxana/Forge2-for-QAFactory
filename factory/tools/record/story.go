@@ -8,8 +8,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"unicode"
 
+	"factory/tools/local"
 	"factory/tools/rows"
 )
 
@@ -116,11 +116,14 @@ func (d Story) Current(id string) (Item, bool) {
 
 func (d Story) live(row Item) bool { return row.Ended == "" && d.next[row.ID] == "" }
 
-// Live is the rows of a section neither replaced nor ended; "" is every section.
+// Live is the rows of a section neither replaced nor ended; "" is every section. A none row leaves with the first data row
+// of its section, a checker's with his own first one: his word that he found nothing is no word on another's findings.
 func (d Story) Live(section string) []Item {
 	var out []Item
 	for _, row := range d.Rows {
-		if d.live(row) && (section == "" || section == row.section) {
+		if d.live(row) && (section == "" || section == row.section) && (row.None == "" || !slices.ContainsFunc(d.Rows, func(o Item) bool {
+			return o.section == row.section && o.None == "" && d.live(o) && (row.Checker == 0 || o.Checker == row.Checker)
+		})) {
 			out = append(out, row)
 		}
 	}
@@ -142,10 +145,5 @@ func (d Story) Line(row Item) string {
 			parts = append(parts, fmt.Sprintf("%s: %v", name, v))
 		}
 	}
-	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || r == 0x2028 || r == 0x2029 {
-			return ' '
-		}
-		return r
-	}, strings.Join(parts, "; "))
+	return strings.Join(strings.Fields(local.ModelView(strings.Join(parts, "; "))), " ")
 }

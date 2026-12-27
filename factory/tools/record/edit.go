@@ -30,12 +30,13 @@ type Moved struct {
 	NamedBy  []string
 }
 
-// Add writes the whole batch or nothing; a row may name earlier rows of the batch by the ids they get.
+// Add writes the whole batch or nothing; a row may name earlier rows of the batch by the ids they get. Beside an error the
+// ids say nothing, here and in Revise and Stale.
 func Add(s local.Store, id string, w Writer, batch []Draft) ([]string, error) {
 	var ids []string
-	saved, err := edit(s, id, func(d *Story) (string, error) {
+	err := edit(s, id, func(d *Story) error {
 		if len(batch) == 0 {
-			return "", errors.New("no rows; write one, or a row with none and why")
+			return errors.New("no rows; write one, or a row with none and why")
 		}
 		var bad []error
 		for i, draft := range batch {
@@ -47,20 +48,16 @@ func Add(s local.Store, id string, w Writer, batch []Draft) ([]string, error) {
 			d.add(row)
 			ids = append(ids, row.ID)
 		}
-		return strings.Join(ids, " "), errors.Join(bad...)
+		return errors.Join(bad...)
 	})
-	if !saved {
-		ids = nil
-	}
 	return ids, err
 }
 
 // Revise replaces each row by one with the changed fields; the rest is carried over and not judged again.
 func Revise(s local.Store, id string, w Writer, changes []Change) ([]Moved, error) {
 	var moved []Moved
-	saved, err := edit(s, id, func(d *Story) (string, error) {
+	err := edit(s, id, func(d *Story) error {
 		var bad []error
-		var done []string
 		for i, change := range changes {
 			now, err := d.replace(s, w, change)
 			if err != nil {
@@ -68,19 +65,15 @@ func Revise(s local.Store, id string, w Writer, changes []Change) ([]Moved, erro
 				continue
 			}
 			moved = append(moved, Moved{Old: change.ID, New: now})
-			done = append(done, now)
 		}
 		if len(bad) == 0 {
 			bad = d.unproven()
 		}
 		for i := range moved {
-			moved[i].NamedBy = d.namedBy(moved[i].Old)
+			moved[i].NamedBy = d.namedBy(moved[i].New)
 		}
-		return strings.Join(done, " "), errors.Join(bad...)
+		return errors.Join(bad...)
 	})
-	if !saved {
-		moved = nil
-	}
 	return moved, err
 }
 
@@ -109,9 +102,9 @@ func (d Story) unproven() (bad []error) {
 
 // Stale ends rows with a reason, and with them what was proven by them. An ended row stays as it was ended.
 func Stale(s local.Store, id string, w Writer, ids []string, why string) (ended, namedBy []string, err error) {
-	saved, err := edit(s, id, func(d *Story) (string, error) {
-		if strings.TrimSpace(why) == "" || s.Check(why) != nil {
-			return "", errors.New("give a reason, with no secret in it")
+	err = edit(s, id, func(d *Story) error {
+		if said(s, why) != nil {
+			return errors.New("give a reason, with no secret in it")
 		}
 		var bad []error
 		for _, one := range ids {
@@ -129,11 +122,8 @@ func Stale(s local.Store, id string, w Writer, ids []string, why string) (ended,
 			ended = d.cascade(ended)
 			namedBy = d.namedBy(ended...)
 		}
-		return strings.Join(ended, " "), errors.Join(bad...)
+		return errors.Join(bad...)
 	})
-	if !saved {
-		return nil, nil, err
-	}
 	return ended, namedBy, err
 }
 
@@ -150,10 +140,8 @@ func (d Story) own(w Writer, id string) (Item, error) {
 		return row, fmt.Errorf("%s was replaced; name %s", id, now.ID)
 	case row.section != "findings" || row.Step == w.Step && row.Checker == w.Checker:
 		return row, d.mayWrite(row.section, w)
-	case row.Checker > 0:
-		return row, fmt.Errorf("%s is the checker's; answer it in a row with answers", id)
 	}
-	return row, fmt.Errorf("%s is the finding of %s; say yours in a findings row of your own", id, row.Step)
+	return row, fmt.Errorf("%s is a finding of %s; say yours in a findings row of your own (story_test: with answers)", id, row.Step)
 }
 
 // cascade ends, until nothing more falls, the evidence of an ended run, the links to an ended test and the results that
@@ -179,17 +167,13 @@ func (d Story) orphaned(row Item) error {
 	return d.proof(row)
 }
 
-// namedBy is the live rows that name one of ids, directly or through a row it replaced.
+// namedBy is the live rows that name one of ids, the ends of their chains, directly or by an id that was replaced.
 func (d Story) namedBy(ids ...string) []string {
 	var out []string
 	for _, row := range d.Live("") {
 		if slices.ContainsFunc(d.cited(row), func(ref string) bool {
-			for ; ref != ""; ref = d.next[ref] {
-				if slices.Contains(ids, ref) {
-					return true
-				}
-			}
-			return false
+			now, _ := d.Current(ref)
+			return slices.Contains(ids, now.ID)
 		}) {
 			out = append(out, row.ID)
 		}
