@@ -260,3 +260,10 @@ findings fixed, seven of seven mutants killed, a raising merge driver red; and a
 traces in which two writes lean on one history entry, or a write is taken for an entry it did not make, printed `ok`
 with one write lost (the Architect's own run on 75b6599d: a note hidden by a take of the same text printed `ok`). No
 shipped trace has such a shape. Section 12 now says that one entry is one write; the check is then a matching.
+
+The third fix round (commit 1a9fbfc4, `build/mech-B4.txt`): 47 tests passed three times in 6.6 to 7.0 s, `replay.py`
+833 nonblank lines; a take, a release and a note of one session with one text are red where one is not merged and `ok`
+where all are. Third re-review t-11144NVY, as it states its numbers: the seven traces of the last verdict red, ten
+merged ones `ok`; the count of places compared with a real matching search on 1,299,480 cases, no difference; and a
+fourth blocker: the place of an add named no session, so two sessions that add one text under one id hid a lost add
+(the Architect's own run on 1a9fbfc4 with the tag out: `ok`; the control with two texts: red). Three lines close it.

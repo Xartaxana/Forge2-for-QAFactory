@@ -595,9 +595,9 @@ three tools lock through `journal.take_lock`; a clash exits 1, a refused `set` 2
 Not measured (no shell), estimates: the size of `replay.py` (`grep -c .`); the test file's time (`--durations=0`); landing
 in one second on the CI runner (the run's verdicts). No trace was replayed: outcomes come from `out.txt` and the code.
 
-## 12. Amended after the code reviews t-11141NVY, t-11142NVY and t-11143NVY (all blockers, cause: this spec)
+## 12. Amended after the code reviews t-11141NVY, t-11142NVY, t-11143NVY and t-11144NVY (all blockers, cause: this spec)
 
-The three reviews' fix blocks are the text of these rules; where a section above says otherwise, this section holds.
+The four reviews' fix blocks are the text of these rules; where a section above says otherwise, this section holds.
 
 The Architect's judgment after the second reject (the task was judged before any further round): the builder
 followed the text both times. The cause is section 4.5, which let `kept` name a write by its text. The tools name
@@ -607,7 +607,10 @@ After the third reject the task was judged again: the second rule said when an e
 entry is one write. With that added the check is a matching of writes to places, and it is exact here: the places
 that fit the writes of one session on one record are nested or disjoint sets (a take's and a release's lie apart and
 both inside a note's with the same text; a take-over's are the entries that begin with its words), and for such sets
-the count over each write's own set is the whole condition for giving every write a place of its own.
+the count over each write's own set is the whole condition for giving every write a place of its own. The count
+proves that nothing is lost only because every place names the session that made it, and a session writes in one
+root; so the place of an add is judged by its session too (review t-11144NVY, J1; that review compared the count
+with a real matching search on 1,299,480 cases and found no difference).
 
 - **A step that would be green whatever the tools did is refused at load** (3.3, F3): `distinct` with fewer than two
   texts, `record` with empty `holds`, `entries` with an empty `match`, `together` with `ok_min` below 1, a `merge` with
@@ -618,10 +621,11 @@ the count over each write's own set is the whole condition for giving every writ
 - **The identity of a write** (4.5, G1, H1): at run time an entry fits a take, release or note when it holds its
   session, exactly its text and, for a take or release, its state; a take-over, when it holds its session and begins
   `take-over: <text> (`; an entry with a `field` key is the tool's own and fits none. A record fits an add when it
-  holds its id and its text. One entry, record or journal line is one write: writes that fit only the same places need
+  holds its id, its text and the tool's own entry `number by <session>` (J1: two sessions can meet in one id). One entry, record or journal line is one write: writes that fit only the same places need
   as many places, else `kept` is red and names them all. A session is written out, never a reference (H2). On tools
   whose entries carry no session (before the fixes, 9721dfb3) `kept` is red for every such write (H3). Not seen, and
-  left so knowingly: one merge that drops one of two entries with the same session and text and doubles the other
+  left so knowingly: a merge that drops one of two entries of one session that fit the same write (the same text, or
+  take-overs whose words begin alike) and doubles the other
   (two faults that cancel in one merge; closing it means comparing with the writer's own root, three more checks no
   real tool state can test).
 - **Red at run time** (4.5, F3): a `merge` of a commit the root holds already; a `kept` over roots where no call wrote.
@@ -633,7 +637,7 @@ the count over each write's own set is the whole condition for giving every writ
   line for `landed`, and the run's own `TMPDIR`; after the second review (G3) also: two sessions with one text, a text
   by reference, a merge of a commit held already, a `kept` with nothing to keep, the four idle steps, and `controls`
   of a wrong type; after the third (t-11143NVY): a take that hides a note, a tool's own entry that hides a note, two
-  adds of one id, and a session by reference. Two checks stay with no test, named in the reviews: the traceback check (no real tool state gives a
+  adds of one id and one text, and a session by reference. Two checks stay with no test, named in the reviews: the traceback check (no real tool state gives a
   crash; review t-11142NVY drove a crashing driver by hand) and "a refused merge changed the list".
 - **The joint file** (2.2, 2.3, F5, F6): an invariant row's `controls` of a wrong type is a problem, not a traceback;
   `PrepareAgain` also names `dispatch.py::clash_of`; `MergeRefused` also names `worklist.py::merge_appended` and
