@@ -74,6 +74,7 @@ rows: fr:A13
 - "Two failed attempts on one" (case: old rule 1047, returned by the owner 26.11.2026)
 - "A task that turns out" (case: old rule 1045, returned by the owner 26.11.2026)
 - "A second reject at the" (case: C1-5 t-1986 and C1-2 t-1995, 26.11.2026; t-10555LOQ, t-10557LOQ)
+- "After two rejects with `failure_class:" (case: owner's question 26.11.2026, why a fifth round when the ceiling is 2, W-189)
 - "Questions go up, work goes" (case: W-83; the old forge's architect queue; old rule 1053)
 - "When escalating to the Architect" (case: old rule 1054)
 - "A new owner decision opens" (case: old rule 2025)
@@ -102,6 +103,7 @@ rows: fr:A9, fr:B4, fr:B6, fr:A25, fr:A17, fr:A18, fp:A3, fp:A19
 
 carry: FR-1039, FR-2071, FR-1121
 rows: fr:A11
+- "Parallel writers own disjoint paths;" (case: W-84; plan 26.11.2026 about 02:24 item 3; W-248, her words of 13.11 and 16.11.2026 as the old forge recorded them, FH-6049's refusing code not carried; plan record 25.11.2026 23:50 point 4)
 - "A cross-deployment queue item exists" (case: old rule 1039)
 - "In the same move as" (case: old rule 2071)
 
@@ -109,6 +111,7 @@ rows: fr:A11
 
 carry: FR-93, FR-2005, FR-2006, FR-2043, FR-2044, FR-2045, FR-2068, FR-2074, FR-2078, FR-2079, FR-2080, FR-2054, FR-2057, FR-1080, FR-2076
 rows: fr:A8, fr:D4
+- "Owner away -- she said so," (case: W-92, B-forge-7; fr:E6)
 - "Every question to the owner" (case: W-82, B9)
 - "The Lead writes a discussion's" (case: plan record 25.11.2026 19:20, B3)
 - "A task, idea, bug or" (case: plan record 25.11.2026 22:20)
@@ -143,6 +146,7 @@ rows: fr:A15, fr:A26, fr:A28, fp:A26, fr:A24
 
 carry: FR-2039, FR-2042, FR-2040
 rows: fp:A11
+- "A measuring run or a" (case: D-40, GQ6 (b): no committed binary between releases)
 - "A measuring run does not" (case: owner 02.10.2026, fp:A11; C0-5)
 - "The factory is run in" (case: old rules 2039, 2042, B-014, P8)
 
@@ -191,9 +195,12 @@ rows: fr:A3, fr:A2, fr:A27
 rows: fr:A20, fp:A9, fr:C3, fp:A8
 carry: FR-19, FO-1004, FO-1007, FO-1010, FO-1011, FO-1015, FO-1019, FO-1022, FO-1023, FO-1025, FO-1027, FO-1032, FO-1042, FO-1046, FO-1049, FO-1050, FO-1052, FO-1059, FO-1061, FO-1064, FO-1069, FO-1060, FO-1031, FO-1036, FO-1018, FO-1055, FO-1076, FO-1077, FO-1078, FR-39, FO-1002, FO-1021, FO-1037, FO-1039, FO-1040, FO-1047, FO-1070, FO-1035, FO-1057
 - "Tests are few and strong" (case: W-85, W-86, W-87, W-100, fr:A20, fp:A9; P20)
+- "Before hand-back, for each new" (case: P12 of the old forge's OWNER_PRINCIPLES; plan catalog "test code: duplicate helpers")
 - "The first lines of every" (case: RELATED_WORK section 8 item 4)
+- "Add one hand-back line per" (case: B15, outside audit point 1: a row proves a decision exists, not that the content survived)
 - "A commit that adds a" (case: B16, digest K2, old rule 10)
 - "A doc-only witness (a key-presence" (case: docs/tasks/specs/reviews/20261113-stage-critics-removed-plan-critic.md, finding F-15)
+- "A builder changing `factory/` writes" (case: W-418JGZ, the per-card signal that replaced the factory_code ceiling)
 
 ## .claude/agents/critic.md::Critic
 
@@ -206,6 +213,8 @@ rows: fr:B3, fr:Q5, fr:A22, fr:Q11, fr:Q12, fr:A21, fp:A20, fr:A23, fp:A21, fr:Q
 - "One road, on a plan" (case: W-90, P31, fr:Q12; W-317)
 - "A factory node, on a" (case: W-315, L-114)
 - "Check the builder's `similar:` and" (case: P12, B6)
+- "Seams: files other nodes own" (case: docs/tasks/specs/reviews/20261113-cl4-1-topic-code-critic.md, a seam note naming the calls the next node must keep)
+- "Class-wide completeness: the defect's sibling" (case: dev1.jsonl:401, a sibling in the same artifact; D-0044)
 - "A new function over about" (case: dev1.jsonl:2667, a nesting finding)
 - "Architecture: which invariants of the" (case: D-0055)
 
