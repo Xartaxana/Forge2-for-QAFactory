@@ -1,6 +1,6 @@
 # First release of the light test factory: notes and publishing steps (the Lead, 22.12.2026)
 
-The part between the lines is the README of the release repository and the text of its release; the rest is for whoever publishes it. By the owner's word of 22.12.2026 this is version 1.0.0 in https://github.com/Xartaxana/AIQAFactory.
+The part between the lines is the README of the release repository and the text of its release; the rest is for whoever publishes it. By the owner's word of 22.12.2026 this is version 1.0.0 in https://github.com/Xartaxana/AIQAFactory. Since node N5 of L-686DJU the README of a later release is built, not written: steps 5 to 7.
 
 ---
 
@@ -50,7 +50,13 @@ State, 22.12.2026: all steps are done, on a868c933 (CI run 51000985423, release 
 2. `gh workflow run release.yml --ref main`: both hosts build, the bytes are equal, the artifact `factory-package` holds the package and `digest.txt`.
 3. The artifact is downloaded; the digest is counted again on Windows and equals `digest.txt`.
 4. The package is installed into an empty project by `START.md` as written, up to the first brief of an onboarding request.
-5. On the owner's word, in the release repository: `package/` (deletions mirrored, executable bits set for Linux and macOS), `digest.txt`, the notes above as `README.md`; tag `v<version>` and a GitHub release with the same text and the digest. The digest is counted last, on a fresh clone of the tag.
+5. The notes, `forge/specs/<date>-<version>-release-notes.md`: the title `# Light test factory <version>`, a blank line, what changed, `## After you update` when the person must do something, a blank line, a line `---`; below it the publishing state. Links to pages are written `package/docs/<page>.md`. What changed is written by a person from the `docs:` lines of the merged changes. `<built from>` is the commit the last notes file names as `built from`; `<commit>` is what the release run of step 2 built (`gh run view <id> --json headSha`), so the notes tell of nothing the package lacks:
+   `git log --no-merges --format='== %h %s%n%b' <built from>..<commit> -- factory forge/factory-build.json | grep -iE '^(==|docs:)'`
+   Every commit that changed the package is a `==` line. Under it stands its `docs:` line; `docs: none -- why` is a change a user does not see. No line under it: read the commit.
+6. The README, beside the downloaded `package/` and `digest.txt`, with absolute paths:
+   `python -B forge/tools/product_docs.py readme --package <artifact>/package --notes forge/specs/<date>-<version>-release-notes.md --out <artifact>/README.md`
+   A refusal names the line. A line of the overview is mended in `factory/README.md`, which makes a new package: steps 1 to 4 again. A line of the notes or of `release` in `forge/product-docs.json` is mended there and the command repeated. After a mend of something already written, delete `<artifact>/README.md` first. Read the result once, whole: is it still true which programs we have run (rows `install-smoke*` of `forge/ci-jobs.json`)? The README is never edited by hand.
+7. On the owner's word, the release repository gets the folder `<artifact>` as it stands: `package/` (deletions mirrored, executable bits set for Linux and macOS), `digest.txt`, `README.md`; tag `v<version>` and a GitHub release with the notes (from the title to the line `---`; each link `package/docs/...` written as `https://github.com/Xartaxana/AIQAFactory/blob/v<version>/package/docs/...`, since the release's own page stands at another address) and the digest. The digest is counted last, on a fresh clone of the tag.
 
 The release repository has no CI: it holds no sources, everything is checked here before publishing, and `factory install` itself refuses a package whose digest differs.
 
