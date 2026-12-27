@@ -7,7 +7,7 @@ product_docs.py inventory [--root D] [--data F]  -- each kind's list, the lines 
 product_docs.py blocks [--write] [--root D] [--data F]  -- the generated blocks of the pages against their sources; --write puts the source's lines into the blocks that differ
 product_docs.py complete [--root D] [--data F]   -- the items the prose of the pages names, and those it does not
 product_docs.py changes --since S [--ref R] [--root D] [--data F]  -- landings since S whose code has its page edited, or "docs: none -- why" in every commit that touches it
-product_docs.py readme --package P --notes N --out F [--root D] [--data F]  -- the first page of a release: the overview of the package P, how to get it, the notes N
+product_docs.py readme --package P --notes N --out F --version V [--root D] [--data F]  -- the first page of a release: the overview of the package P, how to get it, the notes N of version V
 Exit: 0 green or counted, 1 a finding, 2 cannot judge.
 """
 import argparse
@@ -761,8 +761,12 @@ def notes_of(text, what, title):
     return lines[head], title.search(lines[head]).group(1), body
 
 
+def folded(text):
+    return re.sub(r"\r\n?", "\n", text)
+
+
 def markdown(root, rel):
-    return re.sub(r"\r\n?", "\n", text_of(root, rel))
+    return folded(text_of(root, rel))
 
 
 def filled(text, values):
@@ -787,10 +791,27 @@ def write_new(out, text):
         raise ratchets.Refuse("%s: not written whole: %s" % (out, ratchets.describe(exc)))
 
 
+def overview_of(root, package, name, listed):
+    """The overview's text under its title. Only a file the package lists, spelled as listed: another path or case can
+    open here and is not what ships."""
+    if name not in listed:
+        raise ratchets.Refuse("%s: release.overview is no file of the package %s" % (name, package))
+    text = re.sub(r"\A(?:[ \t]*\n)+", "", markdown(root, os.path.join(package, name)))
+    first, _, body = text.partition("\n")
+    if not first.startswith("# "):
+        raise ratchets.Refuse("%s: its first line is no title" % name)
+    if not body.strip():
+        raise ratchets.Refuse("%s: nothing stands under its title" % name)
+    # a fence left open would swallow the install steps and the notes into code; counted, not parsed
+    if sum(line.startswith(("```", "~~~")) for line in text.split("\n")) % 2:
+        raise ratchets.Refuse("%s: an odd number of code fence lines" % name)
+    return body
+
+
 def readme(root, data, args):
     row = need(data, "release", dict, "top")
     overview, systems = need(row, "overview", str, "release"), need(row, "systems", str, "release")
-    start = "\n".join(need(row, "start", list, "release"))
+    start = folded("\n".join(need(row, "start", list, "release")))  # JSON can spell a CR the two files have lost
     title = rx(need(row, "title", str, "release"), "release.title", 1)
     package, out = (os.path.abspath(os.path.join(root, path)) for path in (args.package, args.out))
     if os.path.normcase(os.path.dirname(package)) != os.path.normcase(os.path.dirname(out)):
@@ -798,11 +819,10 @@ def readme(root, data, args):
     # the names as listed, not as the system answers for them: Windows and macOS find Docs/A.md, GitHub does not
     folder, files = os.path.basename(package), [path.split("/") for path in files_of(package, ["**"])]
     names = {"/".join([folder, *parts[:end]]) for parts in files for end in range(1, len(parts) + 1)}
-    text = re.sub(r"\A(?:[ \t]*\n)+", "", markdown(root, os.path.join(package, overview)))
-    first, _, body = text.partition("\n")
-    if not first.startswith("# "):
-        raise ratchets.Refuse("%s: its first line is no title" % overview)
+    body = overview_of(root, package, overview, ["/".join(parts) for parts in files])
     head, version, notes = notes_of(markdown(root, args.notes), args.notes, title)
+    if version != args.version:
+        raise ratchets.Refuse("%s: the notes are of version %s, --version is %s" % (args.notes, version, args.version))
     values = {"version": version, "systems": ", ".join(sorted({p[1] for p in files if p[0] == systems and len(p) > 2}))}
     parts = [relink(head, args.notes, "", names), relink(body, overview, posixpath.join(folder, posixpath.dirname(overview)), names),
              relink(filled(start, values), "release.start", "", names), relink(notes, args.notes, "", names)]
@@ -824,7 +844,7 @@ def run(argv):
     made[blocks].add_argument("--write", action="store_true")
     made[changes].add_argument("--since", required=True)
     made[changes].add_argument("--ref", default=ratchets.ci.DEFAULT_REF)
-    for flag in ("--package", "--notes", "--out"):
+    for flag in ("--package", "--notes", "--out", "--version"):
         made[readme].add_argument(flag, required=True)
     args = ap.parse_args(argv)
     root = ratchets.root_of(args)

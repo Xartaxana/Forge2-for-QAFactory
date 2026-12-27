@@ -39,8 +39,8 @@ CELLS = {"t.json": json.dumps({"rows": [{"a": "x|y\n z", "b": ["p", "q"]}, {"a":
          "docs/a.md": "<!-- generated: t -->\n\n| A | B |\n| --- | --- |\n| x\\|y z | p, q |\n| 2 |  |\n"
                       r"| v.\*.b, v.\*.c_d \`\~\$ | \_x\_ \<n> \[l](u) \&lt; \\\| |" "\n\n<!-- /generated -->\n"}
 RELEASE = {**data(), "release": {"overview": "README.md", "title": r"^# P (\d+\.\d+)$", "systems": "bin",
-                                 "start": ["## Get {version}", "", "Systems: {systems}. [Go](package/docs/a.md)."]}}
-README = "readme --package rel/package --notes n.md --out rel/README.md"
+                                 "start": ["## Get {version}\r\n", "Systems: {systems}. [Go](package/docs/a.md)."]}}
+README = "readme --package rel/package --notes n.md --out rel/README.md --version 2.0"
 SHIP = {"rel/package/README.md": "# Overview\n\nSee [page](docs/a.md#t).\n", "rel/package/docs/a.md": "a",
         "rel/package/bin/x-1/p": "", "rel/package/bin/y-2/p": "", "n.md": "# P 2.0\n\nNew.\n\n---\n"}
 # (id, data, files, command, exit code, texts that must stand, texts that must not)
@@ -94,6 +94,11 @@ ROWS = [
     ("unknown placeholder", {**RELEASE, "release": {**RELEASE["release"], "start": ["{verison}"]}}, SHIP, README, 2, ["{verison} has no value"], []),
     ("overview with no title", RELEASE, {**SHIP, "rel/package/README.md": "text"}, README, 2, ["README.md: its first line is no title"], []),
     ("no release key", data(), SHIP, README, 2, ["key release is missing"], []),
+    ("notes of another version", RELEASE, SHIP, README + " --version 2.1", 2, ["n.md: the notes are of version 2.0, --version is 2.1"], []),
+    ("overview outside the package", {**RELEASE, "release": {**RELEASE["release"], "overview": "../overview.md"}}, {**SHIP, "rel/overview.md": "# O\n\nText.\n"}, README, 2, ["../overview.md: release.overview is no file of the package"], []),
+    ("overview of another case", {**RELEASE, "release": {**RELEASE["release"], "overview": "readme.md"}}, SHIP, README, 2, ["readme.md: release.overview is no file of the package"], []),
+    ("overview of a title only", RELEASE, {**SHIP, "rel/package/README.md": "# O\n\n"}, README, 2, ["README.md: nothing stands under its title"], []),
+    ("overview with a fence not closed", RELEASE, {**SHIP, "rel/package/README.md": "# O\n\n~~~\nText.\n"}, README, 2, ["README.md: an odd number of code fence lines"], []),
 ]
 
 
@@ -109,12 +114,12 @@ def test_table(tmp_path, capsys, name, made, files, command, code, texts, absent
     assert not (tmp_path / "rel" / "README.md").exists() and not (tmp_path / "out.md").exists(), out
 
 
-def release(tmp_path, capsys, files, data_file="d.json"):
+def release(tmp_path, capsys, files, data_file="d.json", *more):
     """(exit code, output, the README's bytes or None) of `readme` over the files put under tmp_path."""
     for rel, text in {**files, "d.json": json.dumps(RELEASE)}.items():
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_bytes(text.encode("utf-8"))
-    code = product_docs.main([*README.split(), "--root", str(tmp_path), "--data", data_file])
+    code = product_docs.main([*README.split(), "--root", str(tmp_path), "--data", data_file, *more])
     out = tmp_path / "rel" / "README.md"
     return code, capsys.readouterr().out, out.read_bytes() if out.exists() else None
 
@@ -145,7 +150,7 @@ def test_readme_of_the_real_overview_and_data_is_written(tmp_path, capsys):
     (tmp_path / "rel" / "package" / "bin" / "x-1" / "p").write_bytes(b"")
     with open(os.path.join(root, "forge", "specs", "20261225-1.3.0-release-notes.md"), encoding="utf-8") as handle:
         files = {"n.md": handle.read()}
-    code, out, made = release(tmp_path, capsys, files, os.path.join(root, "forge", "product-docs.json"))
+    code, out, made = release(tmp_path, capsys, files, os.path.join(root, "forge", "product-docs.json"), "--version", "1.3.0")
     assert code == 0 and made, out
 
 
