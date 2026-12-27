@@ -88,9 +88,15 @@ func (b *builder) requestGaps(sp *Span, g group, uncorrected, open bool) (out []
 	return out
 }
 
-// route is the plan's route word when the first stage runs on it; with no plan read, an onboarding request has the word of
+// route is a flow's own word when the table has it, else other; of a free request the plan's route word when the first stage runs on it; with no plan read, an onboarding request has the word of
 // the onboarding stage when there is one.
 func (b *builder) route(sp *Span, table []freerows.FreeStage) string {
+	if flow := flowOf(sp); flow != "" {
+		if slices.Contains(freerows.Flows(table), flow) {
+			return flow
+		}
+		return "other"
+	}
 	if plan := b.plan(sp.Journal.ID); plan.err == nil {
 		word, ok := plan.doc["route"].(string)
 		switch {

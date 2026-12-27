@@ -136,7 +136,7 @@ func (b *builder) row(rs []map[string]any, i int) (kind int, stage string, texts
 	r := rs[i]
 	stage, _ = r["stage"].(string)
 	switch r["kind"] {
-	case "gate_return":
+	case "gate_return", "check_return":
 		return kindReturned, stage, listed(r["problems"])
 	case "gate":
 		if !overruled(rs, i) {
@@ -192,6 +192,8 @@ func (b *builder) found(sp *Span) (f found) {
 		text, _ := r["at"].(string)
 		at, _ := parse(text)
 		switch r["kind"] {
+		case "check_return": // a return, but nothing was handed in: the gate row before it counted that
+			f.returns = append(f.returns, at)
 		case "gate_return":
 			f.returns, f.handins = append(f.returns, at), append(f.handins, at)
 		case "gate":
@@ -246,6 +248,16 @@ func (b *builder) factoryPage() view {
 // onboarding says a request's start row has it set the project up.
 func onboarding(sp *Span) bool {
 	return slices.ContainsFunc(sp.Record, func(r map[string]any) bool { return r["kind"] == "start" && r["onboard"] == true })
+}
+
+// flowOf is the word of a request's start row that a flow started, "" for a free request.
+func flowOf(sp *Span) (flow string) {
+	for _, r := range sp.Record {
+		if r["kind"] == "start" {
+			flow, _ = r["flow"].(string)
+		}
+	}
+	return flow
 }
 
 // factoryTab is one request's empty tab; a request whose start row says it set the project up is named so.

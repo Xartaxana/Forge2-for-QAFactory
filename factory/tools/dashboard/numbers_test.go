@@ -63,6 +63,14 @@ func TestRequestNumbers(t *testing.T) {
 		return fmt.Sprintf("%s %s %d %s %v", route, stages, returns, price, gaps)
 	}
 	whole := row(plan, stages, 1, usd)
+	// Story road, part A sections 2, 9 and 10 (A5): the start row's flow is the route, a check_return is a return, no plan is written.
+	table, err := os.ReadFile("../../data/free-stages.yaml")
+	testpkg.Must(t, err)
+	trip := storeWrite(t, "data/free-stages.yaml", strings.NewReplacer(`"rows": [`, `"flows":["trip"],"rows": [`,
+		`"T4"}`, `"T4"},{"id":"go","label":"x","runs_on":["trip"],"exit":"T4","core":[{"moment":"m","pages":["p"]}]}`).Replace(string(table)))
+	story := append(append([]string{line(map[string]any{"kind": "start", "flow": "trip"})}, record[1:]...),
+		line(map[string]any{"kind": "check_return", "at": stamp("10:00:10"), "stage": "free_execute", "problems": []string{"sent back by the check"}}))
+	asStory := []func(local.Store){writeStages(t, story...), storeRemove(t, "free/r-00000001/plan.json")}
 	started := start("10:00:00", "C", "r-00000001", "QA-1", "named")
 	for name, c := range map[string]struct {
 		want  string
@@ -92,6 +100,8 @@ func TestRequestNumbers(t *testing.T) {
 		"no plan":             {want: row("unknown", stages, 1, usd), do: []func(local.Store){storeRemove(t, "free/r-00000001/plan.json")}},
 		"onboarding plan":     {want: whole, do: []func(local.Store){writeStages(t, onboard...)}},
 		"onboarding":          {want: row("onboard", stages, 1, usd), do: []func(local.Store){writeStages(t, onboard...), storeRemove(t, "free/r-00000001/plan.json")}},
+		"story":               {want: row("trip", stages, 2, usd), do: append(slices.Clone(asStory), trip)},
+		"story, flow unknown": {want: row("other", stages, 2, usd), do: asStory},
 		"no journal":          {want: "", do: []func(local.Store){storeRemove(t, requestJournal)}},
 		"journal a folder":    {want: "error", do: []func(local.Store){storeRemove(t, requestJournal), storeWrite(t, filepath.Join(requestJournal, "x"), "x")}},
 		"one line invalid":    {want: row(plan, stages, 1, usd, "journal_partly_read"), do: []func(local.Store){journalLines(t, started, "junk")}},
@@ -132,6 +142,12 @@ func TestRequestNumbers(t *testing.T) {
 		}
 		if name == "whole" && !strings.Contains(section(t, rawPage(t, s), "by_ticket"), `title="$0.000165"`) {
 			t.Error("the page does not show the pack's sum")
+		}
+		if name == "story" {
+			html := rawPage(t, s)
+			if !strings.Contains(section(t, html, "testing"), "QA-1 \u00b7 not recorded</label>") || !strings.Contains(section(t, html, "factory"), "sent back by the check") {
+				t.Error("a story is not on the Testing page, or its return is not on the Factory page")
+			}
 		}
 	}
 }
