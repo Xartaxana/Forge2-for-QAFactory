@@ -50,8 +50,8 @@ Readers: **G** gate, **W** the writer's own rule, **1** and **2** the stops, **P
 | | touches: list | what else the change can reach | 1 P S |
 | `requirements` REQ; sources, plan, test; text, sources | text: text | one behaviour that can be checked | 1 P T C R |
 | | sources: refs:sources | what says so | 1 C R |
-| `targets` TGT; plan, test; name, weight | name: text | a part of the scope or a way in | G T S |
-| | weight: text, known main, ordinary | what a miss here would cost | G T S |
+| `targets` TGT; plan, test; name, weight | name: text | a part of the scope or a way in | G T S C |
+| | weight: text, known main, ordinary | what a miss here would cost | G T S C |
 | `findings` FND; all five; text / about, looks / about, not_looked | about: refs:* | the rows it speaks of; targets in an account | G T C R |
 | | text: text | what was seen and what follows; one thing a row | 2 T C R |
 | | looks: count | times each target in `about` was looked at | G R |
@@ -67,13 +67,13 @@ Readers: **G** gate, **W** the writer's own rule, **1** and **2** the stops, **P
 | | page: text | a page id of the index | G, the feed |
 | | why: text | the project's need | 2 |
 | `delivery` DEL; plan, test, report; doc, path / doc, why | doc: text, known requirements, cases, autotests, bugs, questions, report | which result | G 2 |
-| | path: place | its file or folder; several rows may name one doc | G 2 T R, the change question |
+| | path: place | its file or folder; several rows may name one doc | G 2 T C R, the change question |
 | | why: text | why there is none | G 2 C R |
 | `checks` CHK; plan, test; requirements, what, then, level, mode / requirements, not_checked | requirements: refs:requirements | what it checks, one or more | G C R |
 | | what: text | setup and action in a line | 2 T C |
 | | then: list | expected results, each one observable thing | G 2 T C |
 | | level: text | the project's own word, else as the page on levels | 2 T C |
-| | mode: text, known auto, manual, person | who does it | G 2 T |
+| | mode: text, known auto, manual, person | who does it | G 2 T C |
 | | rests_on: refs:* | when `then` rests on more than the requirement: a source (a person's answer is a source, `where` its question), an assumption | C R |
 | | risk: text | what breaks, for whom; sets the order | 2 T |
 | | not_checked: text | why this requirement gets no check | G 2 C R |
@@ -196,7 +196,7 @@ Left, with what holds the case now:
 | `add --file <rows>` | one line, the ids in the file's order: `LNK-4 RES-9 RES-10` |
 | `revise --file <rows>`, rows `{"id","fields"}`, one or many | a line each: `CHK-12 replaces CHK-3; named by LNK-4 RES-9` |
 | `stale --id <a,b> --reason <words>` | `ended RUN-2 RES-7; still named by RED-1` |
-| `load` | a line per filled section, `checks 61 (CHK-1..CHK-64)`; never the whole record |
+| `load` | a line per filled section, `checks 61 (CHK-1..CHK-64)`: the range runs to the last number given, ended rows too; never the whole record |
 | `load --section <a,b>` | live rows, a JSON object a line: `id` and fields; `findings` also `step` and `checker` |
 | `load --id <a,b>` | those rows, an ended one with its reason |
 | `load --trace` | a line per expected result: `REQ-3 CHK-7.2 auto failed RES-12,RES-14 LNK-9 TST-4 BUG-3` (the link's row holds the assert), `-` where nothing stands; then the `was failed` lines of section 4 |

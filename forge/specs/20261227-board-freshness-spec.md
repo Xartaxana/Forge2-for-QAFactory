@@ -135,7 +135,7 @@ Each is ADDED where named; only R4 replaces words. The commit carries for R4 the
   decision." That is 26 bytes more; the file has 77 to its ceiling (`python -B forge/tools/size_ratchet.py`:
   rules_coordinator 63110 of 63187, COORDINATOR.md and BOOT.md together).
 - R5. The docstring of `worklist.py`, the line of `--probe-action`, gains: "a wait names the record it waits for here
-  (check --base reads this field); with --redecide the note names it".
+  (check --base reads this field); with --redecide name it in --note-ru (--note goes to history, which is not read)".
 
 ## 4. Awkward inputs, each a test row of `named_and_left`
 
