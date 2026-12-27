@@ -625,7 +625,9 @@ class Play:
             return {(name, n) for n, line in enumerate(lines) if line == row["line"]}
         found = [r for r in self.records(root) if r["id"] == row["id"]]
         if row["do"] == "add":
-            return {(row["id"], "record") for r in found if r["text"] == row["text"]}
+            by = "number by " + row["session"]  # worklist.py numbers every added record in its session's name
+            return {(row["id"], "record") for r in found if r["text"] == row["text"]
+                    and any(h.get("field") == "number" and h.get("note") == by for h in r.get("history", []))}
         to = {"take": "in_work", "release": "open"}.get(row["do"])
         begins = "take-over: %s (" % row["text"]  # worklist.py writes `take-over: <reason> (<from> -> <to>)`
         return {(row["id"], n) for r in found for n, h in enumerate(r.get("history", []))

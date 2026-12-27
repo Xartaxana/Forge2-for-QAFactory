@@ -54,7 +54,7 @@ WRONG = [
                                {"do": "merge", "root": "a", "from": "$r.commit", "bases": 1, "exit": 0},
                                call("note", "s2", root="b", text="number by s2", id="$r.id", exit=0),
                                {"do": "kept", "root": "a", "from": ["b"]}], "step 4 "),
-    ("add-of-one-id", [call("add", "s1", exit=0), call("add", "s2", root="b", exit=0),
+    ("add-of-one-id", [call("add", "s1", text="one", exit=0), call("add", "s2", root="b", text="one", exit=0),
                        {"do": "kept", "root": "a", "from": ["b"]}], "step 3 "),
     ("held-already", [call("note", "s1", exit=0), {"do": "merge", "root": "a", "from": "b", "bases": 1, "exit": 0}], "step 2 "),
     ("nothing-to-keep", [call("note", "s1", exit=0), {"do": "kept", "root": "a", "from": ["b"]}], "step 2 "),
