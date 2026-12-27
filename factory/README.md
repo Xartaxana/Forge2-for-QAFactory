@@ -50,13 +50,13 @@ flowchart TD
 ## What it consists of
 
 - The program `factory`. It keeps the records, writes the briefs, runs the gates and prints what to do next. It starts no agent itself.
-- Data tables shipped with it: the stages and ceilings, the texts of the briefs, the gate rules, the knowledge keys, the secret patterns, the dashboard settings and rates, the list of craft pages, and profiles for two agent hosts, Claude Code and Codex; for any other host the program prints a default form of the command.
+- Data tables shipped with it: the stages and ceilings, the texts of the briefs, the gate rules, the knowledge keys, the secret patterns, the dashboard settings and rates, the list of craft pages, and profiles for two agent hosts, Claude Code and Codex. The Claude Code profile carries its own form of the chat command; for Codex, and when no profile fits your session, the program prints a default form.
 - The craft pages.
 - `START.md`, the instructions for setting it up.
 - Your chat agent and the helper agents. They are not part of the program; they do the reading, testing and writing.
 - Your project: the factory's files live in the folder `.light-factory` inside it.
 
-You call it from chat with a command, by default `qa-factory`. `factory host_adapter register --print` prints the text that sets this command up; you or your agent put it in place. The command name can be changed with `--name`. The package ships a second chat command, `qa-collect`; `factory host_adapter register --print --command qa-collect` prints its text. Its text tells the agent to act only when you ask: first to ask you what went wrong and what the factory should do differently, unless your call already says it, and to record your reply, then to run `factory collect pack`. That command gathers records from `.light-factory/collect/` into one new file under `.light-factory/collect/pack/`; the file can hold your own words. `factory collect pack` sends nothing: you read the file and send it yourself if you wish.
+You call it from chat with a command, by default `qa-factory`. `factory host_adapter register --print` prints the text that sets this command up; you or your agent put it in place. The command name can be changed with `--name`. The package ships a second chat command, `qa-collect`; `factory host_adapter register --print --command qa-collect` prints its text. Its text tells the agent to act only when you ask: first to ask you what went wrong and what the factory should do differently, unless your call already says it, and to record your reply, then to run `factory collect pack`. That command gathers records from `.light-factory/collect/` and, when it can count your free requests, figures about them (route, stage times, returns, and price where it was measured) into one new file under `.light-factory/collect/pack/`; the file can hold your own words. The page [docs/collect.md](docs/collect.md) says what the file holds and what is cleaned in it. `factory collect pack` sends nothing: you read the file and send it yourself if you wish.
 
 Installing is a copy of a release package into the project, checked against a digest you approve: `factory install --project <folder> --trust-sha256 <approved digest>`.
 
@@ -87,7 +87,7 @@ flowchart LR
 - **Other unfinished requests.** A new start is held and lists them, so that you go on with one or add `--new`.
 - **A request waiting for your answer** can also go on without it (`without`): what rests on the question is marked as not done.
 
-The onboarding asks its questions in one turn, at most ten over the project by default.
+The onboarding asks its questions in one turn, at most ten under one onboarding version by default.
 
 Questions are asked in the default mode, `live`. The environment variable `FACTORY_MODE` can set `comparison` or `night`, in which nobody is asked: a dead end stops the request, and in `night` a ceiling still waits for your word.
 
@@ -147,7 +147,7 @@ A *ticket* here is a name that groups requests. You can give it with `--ticket`;
 - The program makes no network call. This says nothing of what your agents reach with their own tools.
 - The program starts no agent, runs no test and does not touch your product. It does not check whether the steps were really run by separate agents.
 - The gates check form, not meaning: that files exist, are complete and point to things that exist.
-- Some texts are checked against the shipped secret patterns and any you add. A request or a knowledge row that holds a match is refused, text sent to `factory collect` is stored with each match, and each mail address the program recognises, masked, and questions and answers are masked when the program prints them. Files are not cleaned: your answer to a question is stored as you gave it, in `questions/` of the request record and in the brief that passes it on, and so is whatever the agents write. A pattern-based check can only find what its patterns describe.
+- Some texts are checked against the shipped secret patterns, and against one pattern of your own if you have recorded it from your answer to a question and the knowledge file can be read. A request or a knowledge row that holds a match is refused. Text sent to `factory collect words` or `factory collect finding` is stored with each match, and each mail address the program recognises, masked, and is refused for a match only if one still stands after that. Your name and folder paths are not masked at that point; the pack replaces your user name and the project and home folder paths later, within the limits [docs/collect.md](docs/collect.md) names. Questions and answers are masked when the program prints them. Files are not cleaned: your answer to a question is stored as you gave it, in `questions/` of the request record and in the brief that passes it on, and so is whatever the agents write. A pattern-based check can only find what its patterns describe.
 - The dashboard is no bill: it shows list price, and a model with no rate shows `unmeasured`.
 - It has one way to work, the free request described here. A second, fixed flow for whole stories is not built.
 
@@ -168,3 +168,17 @@ usage: factory stop [--lift]
 <!-- /generated -->
 
 The free request has its own page: [docs/free-request.md](docs/free-request.md).
+
+Installing and updating the program, and printing the text that sets up the chat command, are on the page [docs/install.md](docs/install.md).
+
+Project knowledge and getting to know your project are on the page [docs/knowledge.md](docs/knowledge.md).
+
+Craft pages, the written testing know-how shipped with the program, are on the page [docs/craft-pages.md](docs/craft-pages.md).
+
+The request journal, the list of the requests started in your project with their tickets, is on the page [docs/journal.md](docs/journal.md).
+
+The dashboard, a local page on what your requests did and what their tokens cost at list price, is on the page [docs/dashboard.md](docs/dashboard.md).
+
+Notes about faults of the factory itself, and the pack you may send to its developers, are on the page [docs/collect.md](docs/collect.md).
+
+The emergency stop and the check for secrets in text are on the page [docs/safety.md](docs/safety.md).

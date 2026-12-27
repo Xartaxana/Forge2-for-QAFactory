@@ -29,7 +29,7 @@ The program creates the request, gives it an id and a record folder, and notes h
 
 `factory free status` with no `--task` lists the unfinished requests. `factory free status --task <id>` shows one: its state, the step handed out, the open questions, the record folder, the answers about file changes and the ceilings. It writes nothing, and it works while the emergency stop is set.
 
-**Onboarding.** `factory free start --onboard [--request-file <file>] [--new]` starts the one-time look at the project. A request file is optional here; what you say in it is treated as a lead about where to look. The onboarding has one step and no planner. Its brief tells the agent to read only, run and change nothing, and ask at most 10 questions in the whole onboarding, numbered, in one turn; a permission question to change files counts as one of them and is asked separately. It leaves knowledge rows about the project and a mark that onboarding is done. The program onboards a project again only when a newer version of the program asks for it.
+**Onboarding.** `factory free start --onboard [--request-file <file>] [--new]` starts the one-time look at the project. A request file is optional here; what you say in it is treated as a lead about where to look. The onboarding has one step and no planner. Its brief tells the agent to read only, run and change nothing, and ask at most 10 questions in the whole onboarding (the program counts them under one onboarding version), numbered, in one turn; a permission question to change files counts as one of them and is asked separately. When its file `onboard.json` can be read at the end, and the knowledge file can be read and written, it leaves the knowledge rows about the project that the program accepts and a mark that onboarding is done. Once the mark stands and the knowledge file can be read, the program onboards the project again only when a newer version of the program asks for it.
 
 ## Stages and kinds of request
 
@@ -178,8 +178,8 @@ Outside that folder, in `.light-factory/`, a request can add to or update:
 - `opened.jsonl`, your answers on file changes;
 - `ceilings.jsonl`, your project-wide ceilings;
 - `reply.md`, the last words passed on;
-- `collect/`, local notes about the request's path and problems; when the program finds no `.gitignore` there, or an empty one, it writes one with the line `*`, and git then leaves out every file of the folder that it does not already track;
-- `dashboard/`, a page rebuilt in the background when a request ends.
+- `collect/`, notes the request leaves about its path, its doubts and the problems a gate sent back, beside the words and fault notes given with `factory collect` and the files its pack makes (see [collect](collect.md)); when the program writes a record there and finds no `.gitignore` there, or an empty one, it writes one with the line `*`, and git then leaves out every file of the folder that it does not already track;
+- `dashboard/`, a page rebuilt in the background when a request's end is recorded in the journal.
 
 In your repository itself, what a request leaves is what the agents wrote there: results such as reports, tests or evidence, where the plan and your permissions put them.
 
