@@ -31,13 +31,13 @@ One file per request, `free/<id>/record.yaml`, written through one tool and read
 ]}
 ```
 
-`none` is the one empty outcome, allowed in every section: why this step has nothing to put there. It replaces `empty-outcomes.yaml`; a data row of the section beats it; the critic judges its reason. A check may name the `none` row of `requirements`: when no requirement is found, checks come from the request's words.
+`none` is the one empty outcome, allowed in every section: why this step has nothing to put there. It replaces `empty-outcomes.yaml`; a data row of the section takes it out of `Live`, a checker's only a data row of the same checker; a reader of values (targets, accounts, added pages, places) passes a `none` row by; the critic judges its reason. A check may name the `none` row of `requirements`: when no requirement is found, checks come from the request's words.
 
 ## 3. `factory/data/record-schema.yaml`, whole
 
 Shape: `{"schema":"record-schema/1","sections":{"links":{"prefix":"LNK","steps":["story_test"],"needs":[["expected","test","assert"],["expected","why"]],"fields":{"assert":{"type":"text","says":"..."}}}}}`. `needs` lists alternatives; a row holds every field of one. A field may carry `shown: true` (a stop shows it: the fields of readers 1 and 2), `steps` (only these write it), `one_of` (closed), `known` (open: any other word is kept). `says` is printed in the brief's form of the section. `"writer":"tool"` on a field refuses a performer (no section is code's whole). The reader refuses a section with no `needs`, an empty alternative or a prefix that is not capital letters; that each step it names is a step of the table is a line of `walk_check_test.go`, A6, when the rows land. The second stop shows the page, the step and the checker of `added_pages` beside its reason.
 
-Types: `text`; `list` (non-empty texts); `count` (whole number from 1); `ref:<section>`; `refs:<section>` or `refs:*` (live ids); `expected` (one or more `CHK-n.k`); `file`, `files` (a regular file, there at the write); `place` (a path that may not exist yet). `runs.output` and `evidence.files` stand inside the project; a test, a case, a bug file and a `delivery` place may also be an absolute path outside it (`paths.Place` says which): a project keeps its autotests in another repository, or the person names another folder.
+Types: `text`; `list` (non-empty texts); `count` (whole number from 1); `ref:<section>`; `refs:<section>` or `refs:*` (live ids); `expected` (one or more `CHK-n.k`); an id that was replaced stands for the row in its place; `file`, `files` (a regular file, there at the write, with a byte in it but for `runs.output` and `findings.files`); `place` (a path that may not exist yet). `runs.output` and `evidence.files` stand inside the project; a test, a case, a bug file and a `delivery` place may also be a path outside it (`paths.Place` says which): a project keeps its autotests in another repository, or the person names another folder.
 
 Readers: **G** gate, **W** the writer's own rule, **1** and **2** the stops, **P** plan, **T** test, **S** second tester, **C** critic, **R** report. A field with none was dropped.
 
@@ -135,7 +135,7 @@ What the readers of the dropped sections read now. `expectations`: the source is
 | `Story`, `Item`, `Draft`, `Text`, `List`, `Live` | taken, cut to section 2 | nothing reads the record |
 | `Init`, `initialize`, `Load`, `change`, `mutate`, `locked`, `openFile`, `read`, `write`, `encode`, `Digest`, `storyLock` | taken, cut to one `edit(s, id, fn)` and `load` | two workers lose each other's rows; a hand edit passes unseen |
 | `checkAccess` | cut to `journal.ValidTicket(id)` | an id with `..` leaves the folder |
-| `ErrSaved` | cut to a line `saved as <ids>; do not add again` | a repeat after a lock fault doubles rows |
+| `ErrSaved` | cut to a line `saved; do not write it again` | a repeat after a lock fault doubles rows |
 | `Add`, `add`, `appendBatch`, `append`, `nextID` | taken, cut to one loop | no ids, no all-or-nothing |
 | `AddTool` | left | questions and answers have their one store, `questions/` (A) |
 | `Revise`, `revision` | taken, changed as in section 4 | a correction rewrites the row and its neighbours |
@@ -222,7 +222,7 @@ An ask gives one line with all its ids, then the door:
 | `reds` | an expected result whose counting outcome is `failed` stands in no live reds row | `CHK-8.1 failed and no reds row names it: say the cause, and the bug or why it is none` |
 | `account` | `accountProblems` over `Account(step, checker)` | its texts, `; add a findings row whose about names the target, with looks or not_looked` |
 | `answers` | a finding of `SendBacks()` no live row of `story_test` names in `answers` | `FND-31 came back and is not answered: say what was done, or why nothing, in a findings row with answers` |
-| `refs` | a live row names a row that was ended and not replaced | `CHK-9 names REQ-3, which was ended: revise it, or end it too` |
+| `refs` | a live row that the step in flight may change (`own`) names a row that was ended and not replaced | `CHK-9 names REQ-3, which was ended: revise it, or end it too` |
 | `verdict` | `save.json` has no `verdict` | the text of `wordProblems`, split so that both routes call it |
 | `six_results` | one of the six words has no live row, or a `path` that is no file and no folder with a file in it; or a live bug's file is not in `defects` of `save.json` | `bugs: docs/bugs is not there: write it, or say why there is none (delivery)`; `BUG-4 (<file>) is not in defects` |
 
@@ -242,7 +242,7 @@ The bug line stands because nobody reads the report after its author.
 | a link with no assert and no why | refused at the write |
 | a result with no run and no evidence | `passed` and `failed` refused with the three doors |
 | `not run` with why for everything | the gate passes; the critic and the report judge it: the gate boundary |
-| the tester ends or edits a checker's finding | refused: `FND-31 is the checker's; answer it in a row with answers` |
+| the tester ends or edits a checker's finding | refused: `FND-31 is a finding of story_check; say yours in a findings row of your own (story_test: with answers)` |
 | `send_back` from another step | refused: the field's steps |
 | an added page that is already core | no problem; A gives it once |
 | record over 8 MiB; rows file over 1 MiB | nothing written; the refusal names the way: long text in a file, two files |
