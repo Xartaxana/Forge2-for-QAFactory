@@ -212,17 +212,22 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 		}
 		door = warn + door
 	}
-	if !returned && !again && r.replyDue(st, k, page) { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
-		who := "the reply"
-		if k > 0 {
-			who = "the checker's reply"
-		}
-		door += "Before that, give " + who + ": " + r.saidCommand(k, page) + "\n"
+	if !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
+		door += r.replyNote(st, k, page)
 	}
 	if _, err = fmt.Fprint(r.out, door+say); err != nil {
 		return err
 	}
 	return errHanded
+}
+
+// replyNote is the line that asks the chat's agent for the reply to the page being handed; empty where none is due.
+func (r *runner) replyNote(st rows.FreeStage, k, page int) string {
+	who := map[bool]string{true: "the checker's reply", false: "the reply"}[k > 0]
+	if !r.replyDue(st, k, page) {
+		return ""
+	}
+	return "Before that, give " + who + ": " + r.saidCommand(k, page) + "\n"
 }
 
 // door prints the way to run the brief: the worker of that stage knows the work when the step goes on from his (a page, a
