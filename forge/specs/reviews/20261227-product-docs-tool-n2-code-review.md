@@ -115,3 +115,39 @@ class completeness: walked axis 1 (all `git log` readers of both tool folders: `
 - Run, scratch `t-11138OFO-3`: `adv.py`, `adv2.py` (fixtures), `ind.py` (own count), `diffold.py` (old against new), `fix.py`, `fix2.py` (the fixes, in clone `fixed`), `mutate_once.py` three times on clone `mut`, coverage of the test file, the ratchets, `gh api .../actions/runs?head_sha=...`: 0.
 - One command, a checkout inside my own clone, was refused by the hook `foreign_write`; the clone already stood on 1c2353ef, so none was needed.
 - The builder's worktree: status empty, HEAD 1c2353ef.
+
+## Fix round 1, checked by the coordinator (27.12.2026)
+
+Base: the reviewed head 1c2353ef, an ancestor of the fix commit 0ebbb5fc. The fix diff: tool 5 lines for 6, test 22 for 22, two mechanism rows. Border 0: no new function of the tool, branch of logic, state or write path; every changed line is one the `fixes:` list writes.
+
+- fix 1: fixed -- `history`, `"--root"` in the `git log` call
+- fix 2: fixed -- `source_of` checks `rows` and `columns` before any mark is read; `table_lines` takes them from the row
+- fix 3: fixed -- row `a table row under a mark`
+- fix 4: fixed -- `Stock-take` in the page of row `prose over a line break`
+- fix 5: fixed -- `ONE`: `docs: none` on the commit that edits its page; a page name inside the reason
+- fix 6: fixed -- the date of `old`
+- fix 7: fixed -- the `root` commit in `base`; `good 2 of 7`
+- fix 8: fixed -- row `no since`
+- fix 9: fixed -- the two tests in place of `HOSTILE` and its test
+- fix 10: fixed -- the usage lines of `complete` and `changes`
+- fix 11: fixed -- `cost` of the tool's row (424, measured), `skip` of the data file's row
+
+- Q1 fit to the spec: a table row with a missing key is exit 2 under any mark
+- Q2 silent points: a root commit is counted under `log.showRoot=false`
+- Q3 seams: no row moved, no file added
+- Q4 class completeness: the verdict's walk stands; one analog outside this node is named below
+- Q5 tests: 31; the three surviving mutants are killed (the builder ran each on a scratch copy: rows `merged since the date`, `prose over a line break`, `first that holds decides`)
+- Q6 duplication: none added
+- Q7 quality: `changes` unchanged at complexity 20, fully covered by the test file; touched functions 4 and 9
+- Q9 ratchet raises: none
+- Q10 architecture: unchanged
+- Q11 role's judgment in code: unchanged
+- Q12 one road: unchanged
+
+Run by the coordinator on 0ebbb5fc: `python -B -m pytest forge/tests/test_product_docs.py -q -p no:cacheprovider`: `31 passed in 0.63s`; nonblank lines 424 and 138; `grep -c -i factory` on the tool: 0.
+
+Dropped knowingly:
+- the builder's snag (a), a table column title that is no text is quiet while `built` is false: it is exit 2 on the first run after the mark comes off, a table block of a product marked not built shows nothing, and moving the check is new logic for no wrong output;
+- the builder's snag (b), a block of a faulty kind that stands on no page is quiet under `blocks`: spec 5.3 gives that fault to `inventory` and `complete`;
+- the analog `measure/tools/calibration.py`, whose `git log --numstat` has no `--root`: its weekly window never reaches a root commit, and the calibration tool is outside this node;
+- the seam note of the verdict (`complete` counts a word inside an HTML comment or across a generated block): it follows the spec, and no page holds either.
