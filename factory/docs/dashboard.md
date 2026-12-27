@@ -23,7 +23,7 @@ The cards on the Cost tab give the number of requests, the spend, a price per ti
 
 | Section of the Cost tab | What it shows |
 |---|---|
-| Trends | spend per week and the share of it that the main chat agent used |
+| Trends | spend per week, and the share of the spend on requests that the main chat agent used, counted over the requests whose cost that week is known in full |
 | Summary | requests, model requests, active time, waiting, tokens, list price and the dates of the rates |
 | By request and stage | the same measures by stage, over the requests together and for one request at a time |
 | By ticket | one line for a ticket, then its requests, then a line `no ticket` |
@@ -46,7 +46,7 @@ For the tokens it reads the session files your agent host keeps outside your pro
 - Claude Code: `~/.claude/projects/*/<session>.jsonl`, and the files of its subagents beside it;
 - Codex: `~/.codex/sessions/*/*/*/rollout-*-<session>.jsonl`.
 
-A model request in those sessions that falls outside the factory's requests is counted under `no ticket`. Work just before a request starts, or after it ends, is counted with that request when no message of yours lies between.
+A model request in those sessions that falls outside the factory's requests is counted under `no ticket`. When some requests are archived and others are shown, the Cost cards and sections count such work only from the start of the earliest request shown, and the line reads `no ticket since` with that date; the weekly trends still count it all. Work just before a request starts, or after it ends, is counted with that request when no message of yours lies between.
 
 If the session file cannot be found, the page does not show a zero. It shows `unmeasured` or `unknown`, with the reason, such as `session not found`.
 
@@ -77,9 +77,9 @@ Server-side tool uses, such as a web search run by the model's service, have no 
 
 ## When the page is built
 
-The page is rebuilt when you run one of the commands below, and in the background when a request's end is recorded in the journal. That includes a request you stop.
+The page is rebuilt when you run one of the commands below, and in the background when a request's end is recorded in the journal. That includes a request you stop, unless your agent host gave the chat that stops it no session id: then no end is recorded and the page is not rebuilt.
 
-The background build has 60 seconds. If it fails or runs longer, the earlier page stays, and `build-error.txt` in the dashboard folder says why. That line also stands under Warnings on a page you build later. `factory dashboard page` does not clear it; a background build that succeeds does.
+The background build has 60 seconds. If it fails or runs longer, the earlier page stays, and `build-error.txt` in the dashboard folder says why, unless that folder itself cannot be used. That line also stands under Warnings on a page you build later. `factory dashboard page` does not clear it; a background build that succeeds does.
 
 `factory free status` for a request that is finished, stopped or at a dead end prints a `cost: see` line with the place of the page.
 
@@ -101,9 +101,9 @@ With no journal of requests yet, a page is still built, and its warnings say `no
 
 `factory dashboard page --end`
 
-This is the form the program starts for itself when a request ends; its output goes to `build.log`. You do not need to run it. Run by hand, it builds the page under the 60-second limit and prints the same `dashboard: built` line.
+This is the form the program starts for itself when a request's end is recorded in the journal; its output goes to `build.log`. You do not need to run it. Run by hand, it builds the page under the 60-second limit and prints the same `dashboard: built` line.
 
-When it cannot build, it prints `dashboard: not built: <reason>`, writes the reason to `build-error.txt` and ends with an error. A missing or zero time limit in the package's settings is such a case: `limit end_build_cap_s is missing or not positive`.
+When it cannot build, it prints `dashboard: not built: <reason>` and ends with an error. It also writes the reason to `build-error.txt`, unless the dashboard folder itself cannot be used.
 
 ### Move requests to the archive and back
 
@@ -113,9 +113,9 @@ When it cannot build, it prints `dashboard: not built: <reason>`, writes the rea
 
 An `<id>` is a request id, or a ticket name, which stands for the requests filed under it. `archive` moves them out of view and `show` brings them back. The choice is kept in `archive.json`, and the page is rebuilt. The request records are not changed.
 
-On success it prints `dashboard: moved to the archive: <ids>; built <page>` or `dashboard: shown: <ids>; built <page>`. It can add `also in the archive now:` with other requests that the page's own rule has since moved there.
+On success it prints `dashboard: moved to the archive: <ids>; built <page>` or `dashboard: shown: <ids>; built <page>`. It can add `also in the archive now:` with other requests that the page's own rule moved there because of this call.
 
-An unknown id or ticket is refused with `no request or ticket "<name>"` and the usage line, and no choice from that call is saved. If `archive.json` cannot be used, the command says so, asks you to mend or delete it, and does not write over it.
+An id or ticket the journal does not hold is refused with `no request or ticket`, the name and the usage line; a name that cannot be a ticket is refused with what is wrong in it. No choice from that call is saved. If `archive.json` cannot be used, the command says so, asks you to mend or delete it, and does not write over it.
 
 ## What you decide
 
@@ -139,7 +139,7 @@ The folder is `.light-factory/dashboard/`. When the program creates it, it puts 
 | `build-error.txt` | why the background build failed; empty after a good one |
 | `build.log` | the output of background builds |
 
-`weeks.json` keeps a past week when the host has since removed the session files. The page then shows the kept figure with `kept from` and a date. If the file cannot be used, the page says so and the program leaves it as it is.
+`weeks.json` keeps a past week when the host has since removed the session files. The page then shows the kept figure, and its hover text says `kept from` and a date. If the file cannot be used, the page says so and the program leaves it as it is.
 
 ## What it does not do and does not guard
 
