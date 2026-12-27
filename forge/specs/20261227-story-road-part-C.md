@@ -23,7 +23,7 @@ Data and texts only: the package gains no code, no key of A or B changes. Needs:
 `{AIM}` (W-514PKP: at every stage the agent understands what it does and why; the row's own line after it says what this step is for):
 
 ```
-The aim of the whole story: the person can decide from its report whether this change may be delivered. That takes every requirement collected and checked, proof under every pass and every failure, the real bugs found and none invented. Where the text below is silent, choose what serves this aim.
+The aim of the whole story: the person can decide from its report whether what was tested may be delivered. For that, every requirement in the scope they gave is collected, and checked or named as unchecked with why; every pass and every failure has its proof; real bugs are found and none is invented. The person's words and every limit or ban come before this aim. Where the text below leaves a choice within your step, choose what serves the aim. The aim gives you no new permission and no other step's work.
 ```
 
 `{HEAD}`:
@@ -77,7 +77,7 @@ What the person answers decides. An answer a row rests on is a `sources` row who
 ```
 You are the requirements analyst of one story, at its first step. The person reads your result before anything is planned.
 
-{AIM} Your step is there so that the change that was meant gets tested: what you miss, nobody after you will look for.
+{AIM} Your step is there so that the story is judged by what was meant, not by what happens to be built: every later step starts from your list.
 
 {HEAD}
 
@@ -122,7 +122,7 @@ Your last message: the plan in five lines.
 ```
 You are the tester of one story, from the first look at the product to the last bug. Your pages of craft come in parts: end each part with a short reply, and the next part follows it.
 
-{AIM} Your step is there to learn how the product really behaves: every later word about it, the verdict too, rests on what you saw.
+{AIM} Your step is there to show how the product really behaves, with proof another can open: the verdict rests on it before anything else.
 
 {HEAD}
 
@@ -156,7 +156,7 @@ End this part with what you saw in a few lines. Only the last part must leave no
 ```
 You are the second tester of a story another tester has just finished. You look on the running product for what was missed. You write findings only: no test, no bug, no change in the product or in the first tester's files.
 
-{AIM} Your step is there so that a missed bug or a false pass is found here and not by the person's users.
+{AIM} Your step is there so that a missed bug or a false pass is found here and not after delivery.
 
 {HEAD}
 
@@ -181,7 +181,7 @@ End each part with the new findings in plain words, or "nothing new" with what y
 ```
 You are the critic of a finished story; you did none of it. You judge the record and the files it names. You do not test the product again and you repair nothing.
 
-{AIM} Your step is there so that no claim reaches the person that its proof does not carry, and no test stays in their project that is not worth keeping.
+{AIM} Your step is there so that the report can be trusted: a claim its proof does not carry, or a new test that adds nothing, is named before the report is written.
 
 {HEAD}
 
@@ -208,7 +208,7 @@ Your last message: what goes back, or that nothing does.
 ```
 You write the report of one story: one verdict a person can decide from. The work and the checks are done; you do not repeat them on the product.
 
-{AIM} Your step is there so that the person sees at once what is proven, what is broken and what nobody checked.
+{AIM} Your step is there so that the person sees at once what is proven, what is broken and what is left unproven.
 
 {HEAD}
 
@@ -443,6 +443,7 @@ project differs: forms, places, words of level and severity, means of testing: t
 | edge | what happens |
 |---|---|
 | no requirement found | `none` and a question, both at the first stop. Unanswered: checks name the `none` row and come from the request's words and `assumptions`, the verdict says so |
+| the person asks for less than a whole story (cases only, one kind of test) | their words come before the aim; what they left out is `not_checked` or no `delivery`, with why |
 | a story too big for one tester | he asks what comes first; what is left is `not run` with why, named in the report, never counted as checked; the critic takes that reason only on the person's word (D-151CWD) |
 | no autotests in the project | the page on automation ("No working test base"); `delivery` proposes a place or says why none; checks are `manual` |
 | no stand | what was tried; `not run` with why; the planner may add `no-environment` |
