@@ -96,3 +96,11 @@ The owner wants little code (W-794CWD). The branch's story is about 11,400 inser
 - B-F1 to B-F4: as part B drafted them; the reasons stand in its section 14. The rule T6, `StoryForm` in `due.go` and the rows land together, in A6.
 - Where A and B said it differently: a finding goes back by the presence of `send_back` (B), read by `SendBacks()`; the gate is `r.storyAsks` over the row's `asks` (B); `StepOf` stands in `story_gate.go` (B); a checker is named by its number (B); `Init(s, id)` (B); rows carry no `seq`, a stop keeps the ids it showed (`Q.Shown`) and a repeat shows the rows it had not (A, changed); a stop shows the fields the schema marks `shown`, through `Line`; an answer a row rests on is a `sources` row that names the question.
 - What the stops show: at the first `sources`, `understanding`, `requirements`, `assumptions`; at the second `checks`, `assumptions`, `added_pages`, `delivery`, `findings`. `targets` are not shown: the checks say the scope in the person's terms.
+
+## S12. The product documentation (added 27.12.2026, after A and B)
+
+`factory/README.md` and the pages of `factory/docs` reached main with pull request 328, after A and B were drafted; `forge/product-docs.json` maps code to its page. W-860ERL: the page of the story route is written when the route is built. So:
+
+- Part C names the story's page `factory/docs/story.md` and its sections, its rows of `code.map` (`factory/tools/record/`, `factory/data/record-schema.yaml`, the new files of `factory/tools/free/`), and what changes in `factory/README.md` and `factory/docs/free-request.md`: the table of steps, the two stops, the return after the check.
+- The node that builds a step, a section of the record or a stop also writes its part of that page; the page has one writer at a time, in the order of the nodes. Every builder's dispatch carries a `docs:` line naming the page and the section, or `docs: none -- <why>`.
+- A pull request of the story shows the output of `product_docs.py changes` and `product_docs.py blocks` in its text.
