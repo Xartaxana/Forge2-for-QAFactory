@@ -103,11 +103,11 @@ def files_of(root, patterns):
             depth = 0 if folder == top else os.path.relpath(folder, top).count(os.sep) + 1
             if "**" not in pattern and depth >= below:
                 names.clear()
+            there(root, os.path.join(os.path.relpath(folder, root), os.curdir))  # a folder may list its names and not be entered
         found = glob.glob(pattern, root_dir=root, recursive=True, include_hidden=True) if set(pattern) & set("*?[") else [pattern]
-        for rel in found:
+        for path in (os.path.join(root, rel) for rel in found if there(root, rel)):
             try:
-                if there(root, rel):
-                    os.stat(os.path.join(root, rel))
+                os.stat(path)
             except OSError as exc:
                 refuse(exc)
     return ratchets.files_of(root, patterns)

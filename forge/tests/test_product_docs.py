@@ -155,6 +155,15 @@ def test_a_page_that_cannot_be_read_is_named(tmp_path, capsys, monkeypatch):
     if symlink_to(tmp_path / "docs" / "b.md", "gone", skip=None):
         assert product_docs.main(["blocks", "--root", str(tmp_path), "--data", "d.json"]) == 2
         assert "cannot judge: docs/b.md: FileNotFoundError" in capsys.readouterr().out
+    shut = tmp_path / "docs" / "shut"
+    shut.mkdir()
+    (shut / "a.md").write_bytes(b"x")
+    (tmp_path / "d.json").write_text(json.dumps({**data(), "pages": {"files": ["docs/*/a.md"]}}))
+    shut.chmod(0o444)
+    if not os.access(shut, os.X_OK):  # root and Windows enter it all the same
+        assert product_docs.main(["blocks", "--root", str(tmp_path), "--data", "d.json"]) == 2
+        assert "cannot judge: docs/shut/.: PermissionError" in capsys.readouterr().out
+    shut.chmod(0o755)
 
 
 def test_real_file_kinds_list_from_the_real_tree():
