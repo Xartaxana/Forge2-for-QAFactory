@@ -208,3 +208,5 @@ Found by the drafts of N13 and N6, ruled by the Architect:
 - N6 also owns the keys of 3.1 that `words.py` and `worklist.py` read, `chat_language` among them (section 5).
 - N9: the store list in `CLOUD.md` gains the second registry.
 - N14: adds the nullable key `plan_page` (`words.py::PLAN` holds this project's plan path) to `project.py` and `project.json`; sets `words.py::STRICT = True`; branches open at N14 must have merged N6 first.
+- N6 goes after N13: it writes `test_home.py`, which N13 creates (plan review of N6, F4).
+- N15 goes after N6 and before N14: `board/serve.py::snapshot` reads the project's registry by path and drops a card's decision that is not there; it turns to `words.read_registry` and puts both files' bytes into `revision` (plan review of N6, F7; the row of section 8 that calls `serve.py` unchanged is corrected by this line).
