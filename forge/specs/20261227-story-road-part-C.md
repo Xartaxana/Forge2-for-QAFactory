@@ -73,7 +73,7 @@ The file is `{"rows": [{"section": "<name>", "fields": {"<field>": <value>}}]}`;
 `{WAIT}`:
 
 ```
-What the person answers decides. An answer a row rests on is a `sources` row whose `where` is `question <n>`; what outlives the request is kept by the last step, not by you. You write no `plan.json`, `work.json` or checks file, whatever a text on questions or answers names. A question nothing rests on is one `findings` row that begins `Open question:` and holds it whole, with the answers you foresee; the last step puts it to the person.
+What the person answers decides. An answer a row rests on is a `sources` row whose `where` is `question <n>`; what outlives the request is kept by the last step, not by you. You write no `plan.json`, `work.json` or checks file, whatever a text on questions or answers names; what you left undone, left behind or left running, which a text below sends to "your record file", is a `findings` row. A question nothing rests on is one `findings` row that begins `Open question:` and holds it whole, with the answers you foresee; the last step puts it to the person.
 ```
 
 `{WAITC}`, for the two checkers: the same but its second sentence, which is: "A finding that rests on an answer names `question <n>` in its text; what outlives the request is kept by the last step, not by you."
@@ -218,7 +218,7 @@ You write the report of one story: one verdict a person can decide from. The wor
 
 {HEAD}
 
-1. Load `--trace`, then `requirements,sources,tests,results,runs,bugs,reds,findings,assumptions,delivery`. Every number you give is counted from these rows and the output of the latest runs; one you cannot count is null.
+1. Load `--trace`, then `requirements,sources,targets,checks,tests,results,runs,bugs,reds,findings,assumptions,delivery`. Every number you give is counted from these rows and the output of the latest runs; one you cannot count is null.
 2. Write the two results nobody has written yet, to their places in `delivery`: the requirements, each with its sources and what came of it (proven, broken with its bug, not proven with why); and the questions, each with the person's answer or as open. Cases, autotests and bugs stand where the tester put them: name them, do not write them again.
 3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. Each requirement left `not run`, `unknown` or `not_checked` is named with its reason and never counted as checked, and the verdict is given with them in view. Every open question and unclear point is in it, however many, a line each with what it means for the verdict; where the form's own limit leaves no room, the report says how many there are and where all of them stand: in the place `delivery` names for questions, or, with none, in your last message. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair. The report and the two results of step 2 speak the project's words: no row number of the record and no word of this tool (step, checker, record, brief); a requirement or a bug without the project's own number gets its title.
 4. Send nothing out. When a bug, a case, a commit or a message could go to a place others see, name it in the report and put one question for all of it into `questions_open`: whether to send, what, and where.
@@ -231,7 +231,7 @@ You write the report of one story: one verdict a person can decide from. The wor
  "knowledge": [{"text": "<general and lasting, in your own words>", "source": "<found:<file>, page:<address> or answer:%(task_id)s/<n>>", "scope": "<project, stand:<name> or area:<name>>"}],
  "existing": [{"what": "<the existing test or case this story changed>", "where": "<the repository or the system>", "action": "<what was done, in a word>", "how": "<what is different now>", "lost": "<a check still needed that nothing makes now; else null>"}],
  "path": []}
-`defects`: every live bug of the record, gravest first; one its evidence does not show is `not confirmed`, never dropped. `scale` is the step of the common scale the project's word stands for. A test marked as a known fault that ran counts as failed, whatever its runner prints. So does a test whose own failed result still stands, though its latest run is green. A run nobody split into new and existing is one row with a null `origin`. `list`: every new test, and every existing one that did not pass. What nobody recorded is null. `knowledge`: each reply above that settles something lasting becomes a row; a result of this story does not. `questions_open`: at most 10, first the one whose answer changes most; each `findings` row that begins `Open question:` and is still unsettled is one; none that a source or a reply settles. When more are left, the last entry says how many and names the file that holds them all, in this order and with these numbers. %(need)s
+`defects`: every live bug of the record, gravest first; one its evidence does not show is `not confirmed`, never dropped. `scale` is the step of the common scale the project's word stands for. A test marked as a known fault that ran counts as failed, whatever its runner prints. So does a test whose own failed result still stands, though its latest run is green. A run nobody split into new and existing is one row with a null `origin`. `list`: every new test, and every existing one that did not pass. What nobody recorded is null. `knowledge`: each reply above that settles something lasting becomes a row; a result of this story does not. When any answer of this request, one an earlier step took in included, says they want no stop in any story, write a row {"key": "stops.story_sources" (the stop after the sources) or "stops.story_plan" (after the check plan), "value": "lifted", "source": "answer:%(task_id)s/<n>", "scope": "project"}, both when they name neither, even when no knowledge above holds such a key; a wish for this story only is no row. `questions_open`: at most 10, first the one whose answer changes most; each `findings` row that begins `Open question:` and is still unsettled is one; none that a source or a reply settles. When more are left, the last entry says how many and names the file that holds them all, in this order and with these numbers. %(need)s
 
 %(runs)s
 
@@ -368,9 +368,9 @@ Or say in your own words what to add, drop, automate or put in another place: th
 **`part_check_return`, stage null**:
 
 ```
-## What the check sent back to you
+## What the check sent back
 
-Two independent readers looked at your work. These findings came back; nobody reads your repair after you, so repair with care:
+The testing of this story is done; do not do it again. Two independent readers looked at it, and these findings came back. You may be new to this work: what stands above says how it was done, the record says what was done. Load `checks,tests,cases,runs,results,links,evidence,reds,bugs,findings,delivery` first: `tests` and `cases` name the files, `runs` the commands, the stand and the build. Nobody reads your repair after you, so repair with care:
 
 %(findings)s
 
@@ -382,11 +382,11 @@ Read them whole with `factory record load --task %(task_id)s --id <their ids>`; 
 **`part_answer_list` / `story_test`**, then **`part_final_again` / `story_report`** (fork C-F3):
 
 ```
-The person read the report and replied to its open questions, by their numbers in the list. You did the testing, so you take the answers in; the check is not run again. Look first whether what a question rests on still stands. Then do only what each answer changes: a behaviour they call wrong becomes a bug, shown on the product, by `%(task)s/pages/bug.md`; one they call right ends its bug, with the answer as the reason; a check and a test that stood for the other reading are changed, and run. No decision, or no answer: leave it open. A number you cannot place is asked again; work beyond this story is only named, in a `findings` row. If nothing changes, say that in one `findings` row and end.
+The person read the report and replied to its open questions, by their numbers in the list. The testing is done; do not do it again, take the answers in. You may be new to this work: load `checks,tests,cases,runs,results,links,evidence,reds,bugs,findings,delivery` first, for what was done stands there. The check is not run again. First look whether what a question rests on still stands. Then do only what each answer changes: a behaviour they call wrong becomes a bug, shown on the product, by `%(task)s/pages/bug.md`; one they call right ends its bug, with the answer as the reason; a check and a test that stood for the other reading are changed, and run. No decision, or no answer: leave it open. A number you cannot place is asked again; work beyond this story is only named, in a `findings` row. If nothing changes, say that in one `findings` row and end.
 ```
 
 ```
-You closed this story with a report once. The person answered its open questions and the tester took the answers in. Hold each answer above against the newest rows; one missing there is named in the report as not taken in. Open the evidence of what changed: does it show the change? Bring the report, both lists and `%(task)s/save.json` in line, whole, with "answers": [{"question": "<number>", "effect": "<what it changed, nothing, or still open>", "checked": "<what you opened>"}]. What stays open keeps its "number" in `questions_open`; nobody is asked again. Your last message: what the answers changed, then the whole answer.
+This story was closed with a report once: `%(task)s/save.json` names it, and you may be new to it. The person answered its open questions and the tester took the answers in. Hold each answer above against the newest rows; one missing there is named in the report as not taken in. Open the evidence of what changed: does it show the change? Bring the report, both lists and `%(task)s/save.json` in line, whole, with "answers": [{"question": "<number>", "effect": "<what it changed, nothing, or still open>", "checked": "<what you opened>"}]. What stays open keeps its "number" in `questions_open`; nobody is asked again. Your last message: what the answers changed, then the whole answer.
 ```
 
 **Read and left as they are**: `part_ask_led` (a `For the agent only:` line with two commands fits it), `part_answer` (names no story step: only the last step writes lasting rows), every other general row, the command text of the index.
@@ -454,6 +454,21 @@ From `brief-cost.txt` and `cost.txt` of `measure/runs/20261226-story-thin-3/`. T
 **The weak line is testing**: its reasons are not measured on this road, and the first tests brief is priced whole (3.243, 4.102). Measuring step: M2 prints each hand-out, so the four parts show looks, writing, runs and bugs apart; until then the tester's text is not cut for price (part M).
 
 The critic loads `checks` and `results` whole since W-882JHC, about 13,000 tokens (estimate): M2 shows his hand-out apart. With A6, when the walk-through test gives the real size of every brief, the new total goes into this table beside the ceiling of 9.8 USD, with the command that counts it; above 9.8 it goes to the Architect before the fourth pass is proposed to the owner: the Architect decides what the critic stops reading.
+
+**By the real sizes of the briefs** (27.12.2026, node A6): an **estimate**, its carrier `measure/runs/20261227-story-walk-price/README.md`; `python -B measure/runs/20261227-story-walk-price/price.py` counts it.
+
+| step | the table above | by the real sizes, USD |
+|---|---|---|
+| sources | 0.6 | 0.65 to 0.78 |
+| plan | 0.8 | 0.52 to 0.92 |
+| testing | 3.9 | 3.53 to 6.06, by its turns: 60 or 120 |
+| check | 2.2 | 2.08 to 2.45 |
+| return after the check, by a fresh worker | 0.5 | 0.43 to 0.90 |
+| report | 0.8 | 0.75 to 1.11 |
+| leading agent | 0.7 | 0.70 to 0.80 |
+| together | 9.5 | 8.67 to 13.02; the ceiling stays 9.8 |
+
+D-163CWD: the return after the check, and the work after the person's reply to the final list, go to a fresh worker (node A6's fixes); the same one would pay his whole context again, together 9.78 to 14.43. The testing step stays as it is: the fourth pass shows the tester's turns and context at each of its four parts (`stage_cost.py --briefs`, part M). A measured story over the ceiling is not accepted; then the testing step is cut between writing and running, the second half by a fresh worker: a route row, decided, not built.
 
 **Over 9.8** the pass line fails. Cut first, in the step most over its line: (1) `test-data` and `levels` go to the planner's choice; (2) the critic breaks one green test and does not load `sources`; (3) `second_walk` goes; (4) `first_run` and `first_bug` become one part. Never: the source step, the red-analysis and bug pages, the five questions, the second tester's look. Not enough: the owner gets the table.
 

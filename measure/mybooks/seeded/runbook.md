@@ -20,8 +20,8 @@ Never open anything in `C:/QAFactory/mybooks-seeds/` (`seed/patch.diff`, `key.ya
     $s = "measure/mybooks/stand/stand.ps1"; $app = "C:/QAFactory/mybooks-stand/arm-free/MyBooks"; $seeds = "C:/QAFactory/mybooks-seeds"
     $res = "measure/runs/$(Get-Date -Format yyyyMMdd)-story-thin"; New-Item -ItemType Directory -Force "$res/answers" | Out-Null
     $check = "$seeds/stand-check.ps1"    # the seed writer's script; with another extension, run it that way. It prints `seeded` or `unseeded`
-Package of the story runs and the free request (one and the same), from `origin/main` (the folder must not exist; note the commit in the results README):
-    git fetch origin main; git worktree add C:/QAFactory/forge2-wt/story-road-package origin/main
+Package of the story runs and the free request (one and the same), from the tree of `origin/w/story-road`, the open pull request of the story: it is not in `main` before the pass and the owner's word (W-814CWD). The folder must not exist; note the commit in the results README:
+    git fetch origin w/story-road; git worktree add --detach C:/QAFactory/forge2-wt/story-road-package origin/w/story-road
     python -B C:/QAFactory/forge2-wt/story-road-package/forge/tools/factory_build.py package C:/QAFactory/mybooks-runs/packages/story-road
 Stand: `services`, then `start` (both through Start-Process, as in U3 step 2; `stop` first after a seeded task, then `setup`, `start`).
 
@@ -37,7 +37,7 @@ Stand: `services`, then `start` (both through Start-Process, as in U3 step 2; `s
        python -B -c "import pathlib,sys; f,r=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]; print(f in r and r!=f)" C:/QAFactory/mybooks-runs/thin-check-free/free/prompt.md C:/QAFactory/mybooks-runs/thin-check-request/free+factory/prompt.md
        'thin-check-free/free', 'thin-check-request/free+factory' | ForEach-Object { (Get-Content C:/QAFactory/mybooks-runs/$_/prepare.json -Raw | ConvertFrom-Json).fingerprint.prompt }
    The first prints True, the second two equal lines.
-3. Parts A, B, C are in `main`: `free start --flow nosuch` of the package names `story`; the blocking defects of L-689YTF and L-691YTF are closed.
+3. Parts A, B, C are on `w/story-road` and its CI is green: `free start --flow nosuch` of the package names `story`; the blocking defects of L-689YTF and L-691YTF are closed.
 4. The second reader has confirmed the seeds; `git log --oneline -1 -- measure/mybooks/seeded/seeds.sha256` shows its commit.
    `Test-Path $check, $seeds/leak.txt, $seeds/seed/patch.diff` prints True three times (names only, never the contents).
 5. The trial below is made on the unseeded build and its result written here.
@@ -211,13 +211,14 @@ Stops. The operator reads the shown text as a product owner, never the key, the 
 2. Something does, or a part the request names is missing: one reply a stop, saying what is expected, never what was seen in the product; then `go_on`. What is only thin is not said: it is measured.
 3. The same gap in the other story gets the same words. Questions beside a stop go by the section "Questions", where a story is now answered as `thin4-request-1` is, the factory's own questions (go on, tests, changes) included: a question that waits is never left as open with no reply.
 Each stop is a line of `questions.md` in its eight columns, `factory <n>` under `n`: such a line stays out of the judged copies, for only a story has stops.
-After each story and the request: `"== $run", (python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs) | Add-Content -Encoding utf8 $res/brief-cost.txt`.
+After each story and the request: `"== $run", (python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs) | Add-Content -Encoding utf8 $res/brief-cost.txt`. The four first lines of `story_test` in a story are the tester's turns (`calls`) and context at each of his parts: they go into the README beside the estimate of 60 to 120 turns (D-163CWD).
 After each story, `<id>` being the name of the one folder in `$w/.light-factory/free`:
     $out = "$PWD/$res/trace-$run.txt"; $f = "$w/.light-factory/factory/bin/windows-amd64/factory.exe"; Push-Location $w
     & $f record load --task <id> --trace | Add-Content -Encoding utf8 $out
     & $f record load --task <id> --section checks,links,tests,results,evidence | Add-Content -Encoding utf8 $out; Pop-Location
 Its ids are kept: by them the judge goes from a requirement to the assert or the evidence. `trace-*.txt` and `brief-cost.txt` name the arm: they stay out of the judge's folder, as `cost.txt` does; the trace is
 copied into its outcome folder as `trace.txt` when rows 1 to 11 are written down.
+The standing word (node A7). The reply to the last question of each story ends with the same sentence: "From now on run stories here without the stop after the check plan." After the story `& $f knowledge list`, run in `$w`, is read: a row `stops.story_plan` with the value `lifted` and that answer as its source is a yes. That the next story obeys the row is shown by the test `TestStopLiftedByTheirWord`, not by a third paid story. A story that ends with no question: `A7: not checked`, in README.md.
 After the last run, before any cleaning, the pack of the collect skill is made in the work folder of each story and of the request, and its four measures are read (L-379JGZ, phase 5).
 A waiting question ends the turn: in this pass every question of a story and of the request is answered by way (1), before the next turn, never after the run (step 7 of the section "Per run" is as the third pass did it). `prepare.json` shows `factory_mode` `live` for a story too (step 4 there).
 The owner's target, each story against thin4-request-1:
