@@ -4,7 +4,7 @@ Card L-698CWD, dispatch t-11179JHC; cut from part C by the Lead, because its rea
 
 designer: this file. manifest-skip: none.
 
-Built 27.12.2026 (t-11209JHC). The runbook and the row K24 hold the texts as the critic corrected them (`forge/specs/reviews/20261227-story-road-nodes-m1-m2-code-review.md`): where they differ from the drafts below, they stand. L-662CWD, a condition before run 1, is closed when A6 lands: the tester's slot `runs` carries the free request's text on the build (D-122CWD).
+Built 27.12.2026 (t-11209JHC). The runbook and the row K24 hold the texts as the critic corrected them (`forge/specs/reviews/20261227-story-road-nodes-m1-m2-code-review.md`): where they differ from the drafts below, they stand. The row landed as K25: K24 was taken by the product documentation. Node M3 (L-694CWD) adds what the card names and M1 and M2 left out: the wording of rows 5 and 11, the script of the judged copies for any pass, the search for writes outside the run's folder as a script. L-662CWD, a condition before run 1, is closed when A6 lands: the tester's slot `runs` carries the free request's text on the build (D-122CWD).
 
 ## 1. The fourth pass
 
