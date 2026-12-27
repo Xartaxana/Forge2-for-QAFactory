@@ -1,0 +1,59 @@
+code places the run wrote: 46 in 8 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart.spec.ts:11:3
+    API: POST /api/cart › @smoke @regression @api @cart adds and then sums on the same line
+tests/api/cart/cart.spec.ts:70:5
+    API: POST /api/cart › @regression @api @cart refuses quantity 0
+    API: POST /api/cart › @regression @api @cart refuses quantity -1
+    API: POST /api/cart › @regression @api @cart refuses quantity 1.5
+    API: POST /api/cart › @regression @api @cart refuses quantity 1000
+    API: POST /api/cart › @regression @api @cart refuses quantity as text
+    API: POST /api/cart › @regression @api @cart refuses quantity null
+    API: POST /api/cart › @regression @api @cart refuses quantity missing
+    API: POST /api/cart › @regression @api @cart refuses bookId 0
+    API: POST /api/cart › @regression @api @cart refuses bookId 1.5
+    API: POST /api/cart › @regression @api @cart refuses bookId as text
+    API: POST /api/cart › @regression @api @cart refuses unreadable body
+    API: POST /api/cart › @regression @api @cart refuses unknown book
+    API: POST /api/cart › @regression @api @cart refuses out of stock
+    API: POST /api/cart › @regression @api @cart refuses above stock
+tests/api/cart/cart.spec.ts:109:3
+    API: POST /api/cart › @regression @api @cart answers an oversized cart item id with a client error
+tests/api/cart/cart.spec.ts:198:3
+    API: Other cart calls › @regression @api @cart read, set, total, remove and clear stay within their limits and owner
+tests/e2e/cart/add-to-cart.spec.ts:15:5
+    E2E: Add to Cart as guest › @smoke @regression @e2e @cart a catalogue card adds one copy (guest)
+    E2E: Add to Cart as signed-in user › @smoke @regression @e2e @cart a catalogue card adds one copy (signed-in user)
+tests/e2e/cart/add-to-cart.spec.ts:75:3
+    E2E: Quantity on the book page › @regression @e2e @cart more than the stock is refused and the cart is unchanged
+tests/e2e/cart/add-to-cart.spec.ts:140:3
+    E2E: Quantity on the book page › @regression @e2e @cart the quantity of one book is not carried to the next
+tests/e2e/cart/add-to-cart.spec.ts:207:5
+    E2E: Out of stock › @regression @e2e @cart a book sold out while its card is open is refused in words
+    E2E: Out of stock › @regression @e2e @cart a book sold out while its book page is open is refused in words
+tests/e2e/cart/cart-checkout.spec.ts:13:3
+    E2E: From cart to order › @smoke @regression @e2e @cart @checkout the order holds the cart, which empties; a declined card keeps it
+tests/e2e/cart/cart-checkout.spec.ts:71:3
+    E2E: From cart to order › @regression @api @cart @checkout a price changed after the add is what the cart, the quote and the order use
+tests/e2e/cart/cart-merge.spec.ts:43:5
+    E2E: A guest cart follows the shopper into the account › @regression @e2e @cart sign-in from the navbar, account cart empty
+    E2E: A guest cart follows the shopper into the account › @regression @e2e @cart sign-in from the navbar, account cart holding another book
+tests/e2e/cart/cart-merge.spec.ts:76:3
+    E2E: A guest cart follows the shopper into the account › @regression @e2e @cart checkout sign-in lands the buyer on checkout
+tests/e2e/cart/cart-merge.spec.ts:139:3
+    E2E: A guest cart follows the shopper into the account › @regression @e2e @cart after sign-out the account cart is hidden, and a guest book joins it at the next sign-in
+tests/e2e/cart/cart-page.spec.ts:26:5
+    E2E: Quantity change on the cart page › @regression @e2e @cart typing 12 key by key saves 12
+    E2E: Quantity change on the cart page › @regression @e2e @cart typing 99 key by key saves 99
+tests/e2e/cart/cart-page.spec.ts:39:3
+    E2E: Quantity change on the cart page › @regression @e2e @cart an erased field stays empty and takes the new number
+tests/e2e/cart/cart-session.spec.ts:7:3
+    E2E: Guest cart persistence › @regression @e2e @cart a guest cart survives reload, a new tab and a restart, and no one else sees it
+tests/e2e/cart/cart-session.spec.ts:50:3
+    E2E: Guest cart persistence › @regression @e2e @cart a signed-in cart survives a reload and a new tab
+tests/e2e/cart/repeated-add.spec.ts:5:3
+    E2E: Repeated add › @regression @e2e @cart every confirmed quick click on a card is counted
+tests/e2e/cart/repeated-add.spec.ts:51:3
+    E2E: Repeated add › @regression @e2e @cart a double click on Move to cart keeps the cart equal to the successes
+tests/e2e/cart/wishlist-move.spec.ts:21:3
+    E2E: Wishlist Move to cart › @smoke @regression @e2e @cart @wishlist moves one copy to the cart

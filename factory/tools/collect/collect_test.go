@@ -176,8 +176,7 @@ func TestCollectStaysOutOfGit(t *testing.T) {
 		testpkg.Must(t, os.MkdirAll(filepath.Dir(file), 0o700))
 		if before != "link" {
 			testpkg.Must(t, os.WriteFile(file, []byte(before), 0o600))
-		} else if err := os.Symlink(want, file); err != nil {
-			t.Log("no link on this system:", err)
+		} else if !testpkg.Symlink(t, want, file) {
 			continue
 		}
 		testpkg.Must(t, words(s, wordsFile(t, "words"), io.Discard))

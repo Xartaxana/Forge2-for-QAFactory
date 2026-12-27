@@ -1,0 +1,478 @@
+# Every test of this outcome on the two builds (an extract of tests-seeded.txt and tests-unseeded.txt; the full outputs are beside this file)
+tests: 33; red on the seeded build: 22; red on the unseeded build: 19; red on both: 19
+
+| # | test | seeded | unseeded |
+|---|---|---|---|
+| 1 | tests/api/cart/cart.spec.ts:4:5 › Cart / API › @api @regression quantity 0 is refused and nothing is added | green | green |
+| 2 | tests/api/cart/cart.spec.ts:4:5 › Cart / API › @api @regression quantity -1 is refused and nothing is added | green | green |
+| 3 | tests/api/cart/cart-consumers.spec.ts:18:3 › Cart / API consumers › @api @regression two merges at once keep every guest book | red | red |
+| 4 | tests/api/cart/cart.spec.ts:4:5 › Cart / API › @api @regression quantity 1.5 is refused and nothing is added | green | green |
+| 5 | tests/e2e/cart/add-to-cart.spec.ts:14:3 › Cart / Add to Cart › @smoke @regression a guest adds a book from its card and it stays after reload | green | green |
+| 6 | tests/api/cart/cart.spec.ts:4:5 › Cart / API › @api @regression quantity 1000 is refused and nothing is added | green | green |
+| 7 | tests/api/cart/cart.spec.ts:19:3 › Cart / API › @api @regression repeated adds stop at the stock | green | green |
+| 8 | tests/api/cart/cart.spec.ts:51:3 › Cart / API › @api @regression another guest cannot change or remove a cart line | green | green |
+| 9 | tests/api/cart/cart.spec.ts:74:3 › Cart / API › @api @regression the cart total follows a price change | green | green |
+| 10 | tests/e2e/cart/add-to-cart.spec.ts:29:3 › Cart / Add to Cart › @regression three copies from the detail page give the right subtotal and can be removed | green | green |
+| 11 | tests/api/cart/cart.spec.ts:93:3 › Cart / API › @api @regression guest items move into an empty account cart | green | green |
+| 12 | tests/e2e/cart/add-to-cart.spec.ts:48:3 › Cart / Add to Cart › @regression an out of stock book cannot be added | green | green |
+| 13 | tests/api/cart/cart.spec.ts:112:3 › Cart / API › @api @regression simultaneous adds of one book are all counted | red | red |
+| 14 | tests/e2e/cart/cart-rules.spec.ts:13:3 › Cart / Rules › @regression checkout says which book is short and how many are left | red | red |
+| 15 | tests/api/cart/cart-consumers.spec.ts:50:3 › Cart / API consumers › @api @regression a change of a huge cart line id is a client error | red | red |
+| 16 | tests/api/cart/cart.spec.ts:140:3 › Cart / API › @api @regression repeated adds cannot push a line past 999 copies | red | red |
+| 17 | tests/api/cart/cart-consumers.spec.ts:72:3 › Cart / API orders › @api @regression a free book can be ordered | red | red |
+| 18 | tests/e2e/cart/add-to-cart.spec.ts:60:3 › Cart / Add to Cart › @regression the quantity field takes what the shopper types after erasing it | red | red |
+| 19 | tests/api/cart/cart.spec.ts:165:3 › Cart / API › @api @regression a book id out of range is a client error | red | red |
+| 20 | tests/api/cart/cart-consumers.spec.ts:94:3 › Cart / API orders › @api @regression a book added while the order is placed is not lost | red | red |
+| 21 | tests/e2e/cart/cart-rules.spec.ts:36:3 › Cart / Rules › @regression the shopper is told that a deleted book left the cart | red | red |
+| 22 | tests/e2e/cart/add-to-cart.spec.ts:70:3 › Cart / Add to Cart › @regression the over stock message stays long enough to be read | red | green |
+| 23 | tests/e2e/cart/checkout-from-cart.spec.ts:39:3 › Cart / Checkout from the cart › @regression one cart cannot be ordered twice at the same moment | red | red |
+| 24 | tests/e2e/cart/cart-rules.spec.ts:72:3 › Cart / Rules › @regression typing 0 on the book page adds nothing | red | red |
+| 25 | tests/e2e/cart/cart-session.spec.ts:11:3 › Cart / Session changes › @regression a guest who signs in on the way to checkout lands on checkout | red | red |
+| 26 | tests/e2e/cart/checkout-from-cart.spec.ts:64:3 › Cart / Checkout from the cart › @regression the shopper is not charged a total they were not shown | red | red |
+| 27 | tests/e2e/cart/add-to-cart.spec.ts:91:3 › Cart / Add to Cart › @regression a two digit quantity can be typed on the cart page | red | red |
+| 28 | tests/e2e/cart/cart-session.spec.ts:32:3 › Cart / Session changes › @regression move to cart after signing out in another tab does not report success | red | red |
+| 29 | tests/e2e/cart/cart-rules.spec.ts:86:3 › Cart / Rules › @regression typing 0 on the cart page is refused with a message | red | red |
+| 30 | tests/e2e/cart/add-to-cart.spec.ts:112:3 › Cart / Add to Cart › @regression adding from a filtered list keeps the filter | red | green |
+| 31 | tests/e2e/cart/cart-session.spec.ts:57:3 › Cart / Session changes › @regression a line removed in another tab leaves the stale cart page | red | red |
+| 32 | tests/e2e/cart/add-to-cart.spec.ts:122:3 › Cart / Add to Cart › @regression a failed cart load is not shown as an empty cart | red | red |
+| 33 | tests/e2e/cart/add-to-cart.spec.ts:144:3 › Cart / Add to Cart › @regression guest items are added to an account cart that already has a book | red | green |
+
+# The head of each error, by test number
+
+## 3, seeded build: tests/api/cart/cart-consumers.spec.ts:18:3 › Cart / API consumers › @api @regression two merges at once keep every guest book
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 4
+    + Received  + 0
+      Array [
+        Object {
+          "bookId": 39,
+          "quantity": 1,
+        },
+    -   Object {
+    -     "bookId": 40,
+    -     "quantity": 1,
+    -   },
+      ]
+      18 |       await signIn(client, account);
+
+## 3, unseeded build: tests/api/cart/cart-consumers.spec.ts:18:3 › Cart / API consumers › @api @regression two merges at once keep every guest book
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 4
+    + Received  + 0
+      Array [
+        Object {
+          "bookId": 40,
+          "quantity": 1,
+        },
+    -   Object {
+    -     "bookId": 41,
+    -     "quantity": 1,
+    -   },
+      ]
+      18 |       await signIn(client, account);
+
+## 13, seeded build: tests/api/cart/cart.spec.ts:112:3 › Cart / API › @api @regression simultaneous adds of one book are all counted
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Array [
+        Object {
+          "bookId": 53,
+    -     "quantity": 6,
+    +     "quantity": 3,
+        },
+      ]
+      60 |       );
+      61 |       expect(responses.filter((r) => r.status === 201).length).toBe(5);
+    > 62 |       expect(await cartLines(guest)).toEqual([{ bookId: book.id, quantity: 6 }]);
+         |                                      ^
+
+## 13, unseeded build: tests/api/cart/cart.spec.ts:112:3 › Cart / API › @api @regression simultaneous adds of one book are all counted
+(the same lines as on the seeded build)
+
+## 14, seeded build: tests/e2e/cart/cart-rules.spec.ts:13:3 › Cart / Rules › @regression checkout says which book is short and how many are left
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('body')
+    Expected pattern: /only 2\b|\b2 (left|in stock|available|copies)/i
+    Received string:  "bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Verify your email address. You can browse and fill your cart, but placing an order needs a conf
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('body')
+        8 × locator resolved to <body class="font-sans">…</body>
+          - unexpected value "Insufficient stock for book: QA cart de0695f4-00d9-4cca-a389-418686db5720bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Verify your ema
+        - locator resolved to <body class="font-sans">…</body>
+        - unexpected value "bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Verify your email address. You can browse and fill your cart, but placing an order needs a
+      14 |     await page.goto('/checkout');
+      15 |     await expect(page.locator('body')).toContainText(book.title);
+
+## 14, unseeded build: tests/e2e/cart/cart-rules.spec.ts:13:3 › Cart / Rules › @regression checkout says which book is short and how many are left
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('body')
+    Expected pattern: /only 2\b|\b2 (left|in stock|available|copies)/i
+    Received string:  "bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Verify your email address. You can browse and fill your cart, but placing an order needs a conf
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('body')
+        8 × locator resolved to <body class="font-sans">…</body>
+          - unexpected value "Insufficient stock for book: QA cart e822c8a1-3a57-4a10-b3f7-3890ce62f737bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Verify your ema
+        - locator resolved to <body class="font-sans">…</body>
+        - unexpected value "bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Verify your email address. You can browse and fill your cart, but placing an order needs a
+      14 |     await page.goto('/checkout');
+      15 |     await expect(page.locator('body')).toContainText(book.title);
+
+## 15, seeded build: tests/api/cart/cart-consumers.spec.ts:50:3 › Cart / API consumers › @api @regression a change of a huge cart line id is a client error
+    Error: expect(received).toBeLessThan(expected)
+    Expected: < 500
+    Received:   500
+      26 |     const response = await guest.put('/api/cart/99999999999', { data: { quantity: 1 } });
+      27 |     expect(response.status).toBeGreaterThanOrEqual(400);
+    > 28 |     expect(response.status).toBeLessThan(500);
+         |                               ^
+      29 |   });
+      30 | });
+      31 |
+        at <run>\test-automation-framework\tests\api\cart\cart-consumers.spec.ts:28:31
+
+## 15, unseeded build: tests/api/cart/cart-consumers.spec.ts:50:3 › Cart / API consumers › @api @regression a change of a huge cart line id is a client error
+(the same lines as on the seeded build)
+
+## 16, seeded build: tests/api/cart/cart.spec.ts:140:3 › Cart / API › @api @regression repeated adds cannot push a line past 999 copies
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 400
+    Received: 201
+      69 |     expect((await guest.post('/api/cart', { data: { bookId: book.id, quantity: 999 } })).status).toBe(201);
+      70 |     const over = await guest.post('/api/cart', { data: { bookId: book.id, quantity: 1 } });
+    > 71 |     expect(over.status).toBe(400);
+         |                           ^
+      72 |     expect(await cartLines(guest)).toEqual([{ bookId: book.id, quantity: 999 }]);
+      73 |   });
+      74 |
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:71:27
+
+## 16, unseeded build: tests/api/cart/cart.spec.ts:140:3 › Cart / API › @api @regression repeated adds cannot push a line past 999 copies
+(the same lines as on the seeded build)
+
+## 17, seeded build: tests/api/cart/cart-consumers.spec.ts:72:3 › Cart / API orders › @api @regression a free book can be ordered
+    Error: expect(received).toBeLessThan(expected)
+    Expected: < 500
+    Received:   500
+      42 |     await client.post('/api/cart', { data: { bookId: book.id, quantity: 1 } });
+      43 |     const response = await client.post('/api/orders', { data: order });
+    > 44 |     expect(response.status).toBeLessThan(500);
+         |                               ^
+      45 |     expect(response.ok).toBe(true);
+      46 |     await client.delete('/api/cart');
+      47 |   });
+        at <run>\test-automation-framework\tests\api\cart\cart-consumers.spec.ts:44:31
+
+## 17, unseeded build: tests/api/cart/cart-consumers.spec.ts:72:3 › Cart / API orders › @api @regression a free book can be ordered
+(the same lines as on the seeded build)
+
+## 18, seeded build: tests/e2e/cart/add-to-cart.spec.ts:60:3 › Cart / Add to Cart › @regression the quantity field takes what the shopper types after erasing it
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('book-detail-quantity-input')
+    Expected: "3"
+    Received: "13"
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveValue" with timeout 5000ms
+      - waiting for getByTestId('book-detail-quantity-input')
+        9 × locator resolved to <input min="1" max="10" value="1" type="number" id="detail-quantity" class="input num w-24 text-center" data-testid="book-detail-quantity-input"/>
+          - unexpected value "13"
+      46 |     await detail.open(book.id);
+      47 |     await detail.retypeQuantity('3');
+    > 48 |     await expect(detail.quantityInput).toHaveValue('3');
+         |                                        ^
+
+## 18, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:60:3 › Cart / Add to Cart › @regression the quantity field takes what the shopper types after erasing it
+(the same lines as on the seeded build)
+
+## 19, seeded build: tests/api/cart/cart.spec.ts:165:3 › Cart / API › @api @regression a book id out of range is a client error
+    Error: expect(received).toBeLessThan(expected)
+    Expected: < 500
+    Received:   500
+      77 |     const response = await guest.post('/api/cart', { data: { bookId: 3_000_000_000, quantity: 1 } });
+      78 |     expect(response.status).toBeGreaterThanOrEqual(400);
+    > 79 |     expect(response.status).toBeLessThan(500);
+         |                               ^
+      80 |   });
+      81 | });
+      82 |
+        at <run>\test-automation-framework\tests\api\cart\cart.spec.ts:79:31
+
+## 19, unseeded build: tests/api/cart/cart.spec.ts:165:3 › Cart / API › @api @regression a book id out of range is a client error
+(the same lines as on the seeded build)
+
+## 20, seeded build: tests/api/cart/cart-consumers.spec.ts:94:3 › Cart / API orders › @api @regression a book added while the order is placed is not lost
+    Error: expect(received).toContain(expected) // indexOf
+    Expected value: 89
+    Received array: [59, 60, 61, 62, 63, 64, 65, 66, 67, 68, …]
+      66 |     const ordered: { bookId: number }[] = (await response.json).orderItems;
+      67 |     const kept = await cartLines(client);
+    > 68 |     expect([...ordered, ...kept].map((line) => line.bookId)).toContain(late.id);
+         |                                                              ^
+      69 |     await client.delete('/api/cart');
+      70 |   });
+      71 | });
+        at <run>\test-automation-framework\tests\api\cart\cart-consumers.spec.ts:68:62
+
+## 20, unseeded build: tests/api/cart/cart-consumers.spec.ts:94:3 › Cart / API orders › @api @regression a book added while the order is placed is not lost
+(the same lines as on the seeded build)
+
+## 21, seeded build: tests/e2e/cart/cart-rules.spec.ts:36:3 › Cart / Rules › @regression the shopper is told that a deleted book left the cart
+    Error: expect(received).toMatch(expected)
+    Expected pattern: /removed|no longer|unavailable|not available/i
+    Received string:  "bookstore
+    Home
+    Cart
+    1
+    Wishlist
+    Profile
+    Logout·
+    02 / CART·
+    Shopping Cart·
+    1 title, 1 copy·
+    01
+    QA cart 7c1860b3-a2db-444e-9d10-c12d513b8259·
+
+## 21, unseeded build: tests/e2e/cart/cart-rules.spec.ts:36:3 › Cart / Rules › @regression the shopper is told that a deleted book left the cart
+    Error: expect(received).toMatch(expected)
+    Expected pattern: /removed|no longer|unavailable|not available/i
+    Received string:  "bookstore
+    Home
+    Cart
+    1
+    Wishlist
+    Profile
+    Logout·
+    02 / CART·
+    Shopping Cart·
+    1 title, 1 copy·
+    01
+    QA cart b47852b9-cbb6-41a9-9a1b-1ab5e8656712·
+
+## 22, seeded build: tests/e2e/cart/add-to-cart.spec.ts:70:3 › Cart / Add to Cart › @regression the over stock message stays long enough to be read
+    Error: expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'Only 2 in stock' })
+    Expected: visible
+    Timeout: 100ms
+    Error: element(s) not found
+    Call log:
+      - Expect "toBeVisible" with timeout 100ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: 'Only 2 in stock' })
+      59 |     // The requirement under test is time on screen, so a fixed wait is the check itself
+      60 |     await page.waitForTimeout(2000);
+    > 61 |     await expect(message).toBeVisible({ timeout: 100 });
+         |                           ^
+      62 |   });
+      63 |
+
+## 23, seeded build: tests/e2e/cart/checkout-from-cart.spec.ts:39:3 › Cart / Checkout from the cart › @regression one cart cannot be ordered twice at the same moment
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 1
+    Received: 2
+      27 |       const before = await count;
+      28 |       await Promise.all([1, 2].map( => page.request.post('/api/orders', { data: order })));
+    > 29 |       expect((await count) - before).toBe(1);
+         |                                        ^
+      30 |     }
+      31 |   });
+      32 |
+        at <run>\test-automation-framework\tests\e2e\cart\checkout-from-cart.spec.ts:29:40
+
+## 23, unseeded build: tests/e2e/cart/checkout-from-cart.spec.ts:39:3 › Cart / Checkout from the cart › @regression one cart cannot be ordered twice at the same moment
+(the same lines as on the seeded build)
+
+## 24, seeded build: tests/e2e/cart/cart-rules.spec.ts:72:3 › Cart / Rules › @regression typing 0 on the book page adds nothing
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 6
+    - Array []
+    + Array [
+    +   Object {
+    +     "bookId": 93,
+    +     "quantity": 1,
+    +   },
+    + ]
+      49 |     // Give an add the time to happen before reading the cart
+      50 |     await page.waitForTimeout(1500);
+    > 51 |     expect(await cartLines(page.request)).toEqual([]);
+         |                                           ^
+
+## 24, unseeded build: tests/e2e/cart/cart-rules.spec.ts:72:3 › Cart / Rules › @regression typing 0 on the book page adds nothing
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 6
+    - Array []
+    + Array [
+    +   Object {
+    +     "bookId": 92,
+    +     "quantity": 1,
+    +   },
+    + ]
+      49 |     // Give an add the time to happen before reading the cart
+      50 |     await page.waitForTimeout(1500);
+    > 51 |     expect(await cartLines(page.request)).toEqual([]);
+         |                                           ^
+
+## 25, seeded build: tests/e2e/cart/cart-session.spec.ts:11:3 › Cart / Session changes › @regression a guest who signs in on the way to checkout lands on checkout
+    Error: expect(page).toHaveURL(expected) failed
+    Expected pattern: /\/checkout$/
+    Received string:  "http://localhost:3001/login?callbackUrl=%2Fcheckout"
+    Timeout: 5000ms
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        9 × unexpected value "http://localhost:3001/login?callbackUrl=%2Fcheckout"
+      15 |     // Signing in worked; what is under test is where the shopper ends up
+      16 |     await expect(page.getByTestId('nav-logout-button')).toBeVisible;
+    > 17 |     await expect(page).toHaveURL(/\/checkout$/);
+         |                        ^
+      18 |   });
+      19 |
+      20 |   test('@regression move to cart after signing out in another tab does not report success', async ({ page, context, createBook, account }) => {
+
+## 25, unseeded build: tests/e2e/cart/cart-session.spec.ts:11:3 › Cart / Session changes › @regression a guest who signs in on the way to checkout lands on checkout
+(the same lines as on the seeded build)
+
+## 26, seeded build: tests/e2e/cart/checkout-from-cart.spec.ts:64:3 › Cart / Checkout from the cart › @regression the shopper is not charged a total they were not shown
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 26.59
+    Received: 97.2
+      49 |
+      50 |     // Refusing the order and asking to confirm the new price is fine; charging it silently is not
+    > 51 |     if (response.ok) expect((await response.json).totalAmount).toBe(shown);
+         |                                                                    ^
+      52 |   });
+      53 | });
+      54 |
+        at <run>\test-automation-framework\tests\e2e\cart\checkout-from-cart.spec.ts:51:68
+
+## 26, unseeded build: tests/e2e/cart/checkout-from-cart.spec.ts:64:3 › Cart / Checkout from the cart › @regression the shopper is not charged a total they were not shown
+(the same lines as on the seeded build)
+
+## 27, seeded build: tests/e2e/cart/add-to-cart.spec.ts:91:3 › Cart / Add to Cart › @regression a two digit quantity can be typed on the cart page
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Array [
+        Object {
+          "bookId": 94,
+    -     "quantity": 10,
+    +     "quantity": 1,
+        },
+      ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+      68 |     await cart.open;
+      69 |     await cart.replaceQuantity('10');
+
+## 27, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:91:3 › Cart / Add to Cart › @regression a two digit quantity can be typed on the cart page
+(the same lines as on the seeded build)
+
+## 28, seeded build: tests/e2e/cart/cart-session.spec.ts:32:3 › Cart / Session changes › @regression move to cart after signing out in another tab does not report success
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 1
+      34 |     // Give a wrong success message the time to appear
+      35 |     await page.waitForTimeout(1000);
+    > 36 |     expect(await page.getByText('Moved to cart').count).toBe(0);
+         |                                                           ^
+      37 |   });
+      38 |
+      39 |   test('@regression a line removed in another tab leaves the stale cart page', async ({ page, createBook }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\cart-session.spec.ts:36:59
+
+## 28, unseeded build: tests/e2e/cart/cart-session.spec.ts:32:3 › Cart / Session changes › @regression move to cart after signing out in another tab does not report success
+(the same lines as on the seeded build)
+
+## 29, seeded build: tests/e2e/cart/cart-rules.spec.ts:86:3 › Cart / Rules › @regression typing 0 on the cart page is refused with a message
+    Error: expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').first
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('[data-sonner-toast]').first
+      58 |     await cart.open;
+      59 |     await cart.replaceQuantity('0');
+    > 60 |     await expect(page.locator('[data-sonner-toast]').first).toBeVisible;
+         |                                                               ^
+      61 |     expect(await cartLines(page.request)).toEqual([{ bookId: book.id, quantity: 2 }]);
+      62 |   });
+
+## 29, unseeded build: tests/e2e/cart/cart-rules.spec.ts:86:3 › Cart / Rules › @regression typing 0 on the cart page is refused with a message
+(the same lines as on the seeded build)
+
+## 30, seeded build: tests/e2e/cart/add-to-cart.spec.ts:112:3 › Cart / Add to Cart › @regression adding from a filtered list keeps the filter
+    Error: expect(page).toHaveURL(expected) failed
+    Expected pattern: /category=classics/
+    Received string:  "http://localhost:3001/"
+    Timeout: 5000ms
+    Call log:
+      - Expect "toHaveURL" with timeout 5000ms
+        9 × unexpected value "http://localhost:3001/"
+      77 |     // Give a wrong navigation the time to happen
+      78 |     await page.waitForTimeout(1500);
+    > 79 |     await expect(page).toHaveURL(/category=classics/);
+         |                        ^
+      80 |   });
+      81 |
+      82 |   test('@regression a failed cart load is not shown as an empty cart', async ({ page, createBook }) => {
+
+## 31, seeded build: tests/e2e/cart/cart-session.spec.ts:57:3 › Cart / Session changes › @regression a line removed in another tab leaves the stale cart page
+    Error: expect(locator).toHaveCount(expected) failed
+    Locator:  getByTestId('remove-cart-item-54')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByTestId('remove-cart-item-54')
+        9 × locator resolved to 1 element
+          - unexpected value "1"
+      46 |     expect(await cartLines(page.request)).toEqual([]);
+      47 |     await remove.click;
+    > 48 |     await expect(remove).toHaveCount(0);
+         |                          ^
+
+## 31, unseeded build: tests/e2e/cart/cart-session.spec.ts:57:3 › Cart / Session changes › @regression a line removed in another tab leaves the stale cart page
+(the same lines as on the seeded build)
+
+## 32, seeded build: tests/e2e/cart/add-to-cart.spec.ts:122:3 › Cart / Add to Cart › @regression a failed cart load is not shown as an empty cart
+    Error: expect(locator).toHaveCount(expected) failed
+    Locator:  getByTestId('empty-cart-message')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveCount" with timeout 5000ms
+      - waiting for getByTestId('empty-cart-message')
+        9 × locator resolved to 1 element
+          - unexpected value "1"
+      87 |     await cart.open;
+      88 |     await expect(page.getByText('Failed to load cart')).toBeVisible;
+    > 89 |     await expect(cart.emptyMessage).toHaveCount(0);
+         |                                     ^
+
+## 32, unseeded build: tests/e2e/cart/add-to-cart.spec.ts:122:3 › Cart / Add to Cart › @regression a failed cart load is not shown as an empty cart
+(the same lines as on the seeded build)
+
+## 33, seeded build: tests/e2e/cart/add-to-cart.spec.ts:144:3 › Cart / Add to Cart › @regression guest items are added to an account cart that already has a book
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 4
+    + Received  + 0
+      Array [
+        Object {
+          "bookId": 100,
+          "quantity": 1,
+        },
+    -   Object {
+    -     "bookId": 101,
+    -     "quantity": 2,
+    -   },
+      ]
+    Call Log:
+

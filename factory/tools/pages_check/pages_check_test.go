@@ -248,8 +248,8 @@ func TestOutsideSymlink(t *testing.T) {
 	if err := os.WriteFile(outside, []byte("outside"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(outside, filepath.Join(root, "craft/one.md")); err != nil {
-		t.Skip(err)
+	if !testpkg.Symlink(t, outside, filepath.Join(root, "craft/one.md")) {
+		t.Skip("no link")
 	}
 	var out, errs bytes.Buffer
 	if run(root, true, &out, &errs) != 1 || !strings.Contains(out.String()+errs.String(), "is not regular") {

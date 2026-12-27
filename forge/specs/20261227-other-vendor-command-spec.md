@@ -78,6 +78,50 @@ With `--out`, the adapter's call log (`harness.log`, when that file exists) is c
 - `--part` or `--unread` holds a newline or `|`, or `--part` is longer than 80 characters.
 - The verdict file of the slug exists and: no `--part`; its first line is not of the form above; its commit or model
   differ; the part name is in it already. Two files match the slug.
+- An empty value of any flag but `--exe` (an empty `--part` or `--unread` would break a heading or the first line).
+
+Settled after the builder's first round (t-11134VTL), the Lead's word on its four silent edges:
+
+- A verdict file matches a slug only as eight digits, `-`, the slug, `-other-vendor-review.md`: slug `b` never finds the
+  file of slug `a-b`.
+- A flag given twice: the last value wins (`--exe` and `--input` collect). An `--exe` word that starts with `-` is
+  written `--exe=-x`.
+- A failed session still prints the price line, `verdict` null and no harness keys; when the wait ran out `exit` is
+  null and stderr says `exit none`.
+- `--root`, `--scratch` and `--home` are made absolute before use: the adapter runs with the scratch folder as its cwd.
+  An `--exe` word is passed as written, so a program path is given absolute.
+- `git archive` runs with `core.autocrlf=false` and `core.eol=lf`: the person's config never rewrites the reviewed bytes.
+
+Added on a live case (the Architect's session, 27.12.2026 00:39Z: the adapter ended a full review with exit 17, a proof
+of the exam that failed, and gave no result; the answer stood in the vendor's session file and was recovered by hand):
+
+- A failed session is not dropped silently. The tool lists `<home>/sessions/*/*/*/rollout-*.jsonl` before the launch
+  and after it; the files that are new are named, oldest first, on stderr after the failure line
+  (`other-vendor: the session's file, if it ran: <path>`, one line a file) and in the price line as `session_files`
+  (a list, empty when none appeared). The tool reads none of them and copies none: the vendor's record format is the
+  adapter's, and its prompt texts never enter git. The Lead recovers the answer by hand and saves it as a part marked
+  `unproved: exit <n>` in its heading line; the adapter's proofs are not loosened here.
+- A neighbour's session in the same home may be among the new files (the exam shares the home); the line says
+  "if it ran" for that reason.
+
+Added by the code review t-11137VTL (`forge/specs/reviews/20261227-other-vendor-command-code-review.md`, `blocker`,
+failure class spec: this text was silent on a write that fails after the session and on two runs of one slug):
+
+- Exit 5: the session ran and its part could not be written (the file changed, was held, or was created by another
+  run). The part stands in `<scratch>/other-vendor-answer.md`, named on stderr; the price line has `verdict` null and
+  `error`, and `session_files` with the one file the adapter named; it is printed before the answer is kept, so it
+  survives a full disk. The Lead adds the part and counts the session by hand.
+- The first part is created exclusively (never over a file another run wrote since the check); a later part and the
+  count of a failed session replace the file whole, through a temporary file beside it, or not at all.
+- Also refused with exit 2: `--root` that is not the top folder of a checkout; `--scratch` or `--out` inside `--home`
+  (the adapter refuses every later session on a foreign file there); a blank `--part` or `--unread`; a `--model` that
+  is blank or holds a newline or `|`; a top-level `task.md` or `input` in any letter case; a commit whose top level
+  cannot be listed.
+- In Children, "the one sha" reads "the one sha and the names of the commit's top level".
+- The adapter's stderr is passed through to the caller's: a crash with no JSON line keeps its reason.
+- A failed write of `--out` after the part is written is one stderr line, the exit stays 0.
+- The git cap of the build is 900 s (measured by the critic on this repository of 10,372 files: `git add -A -f` 118 s,
+  the whole build about 235 s); the tree's commit runs with `--no-verify`.
 
 ## Children
 
@@ -89,10 +133,16 @@ checkout. Git output is read as bytes and compared or decoded as UTF-8 with repl
 ## Exits
 
 0 a part was written; 2 a refused argument, nothing written; 3 the built tree is not clean or could not be built
-(the scratch folder left and named); 4 the session failed.
+(the scratch folder left and named); 4 the session failed; 5 the session ran and its part could not be written
+(Settled, Exit 5).
 
 ## Not here
 
 No diff building (the Lead attaches a diff's output by `--input`), no dispatch text, no journal line, no marks, no
 skip line, no look into the home (`paused.json` is the adapter's), no removal of the scratch folder, no machine path
 in the code (the program and the home are arguments).
+
+Added by the re-review t-11143VTL (`forge/specs/reviews/20261227-other-vendor-command-fix-review.md`, `fit_with_fixes`):
+
+- The first part too is written whole or not at all: the file is created empty, exclusively, and filled through the
+  temporary file. A write cut short leaves an empty file, which the next run of the slug refuses by its first line.

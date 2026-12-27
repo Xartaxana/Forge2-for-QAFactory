@@ -183,6 +183,31 @@ because 3 of 11 were false or taste and the severity labels run high.
   (the fix is the exam tool's, another node's zone).
 - The rule draft, shaped by these numbers: `forge/specs/20261226-cross-vendor-critic-rule-draft.md`, a plan for the
   Architect.
+- The rule landed as the skill page `.claude/skills/other-vendor/SKILL.md` (the Architect, 75e1a244), and the hand
+  work of "How the Codex critic was run" became one command, `forge/tools/other_vendor.py` (merge a46d8484; spec
+  `forge/specs/20261227-other-vendor-command-spec.md`). `run_codex_critic.py` here stays as the record of how these
+  runs were made.
+
+## The command's smoke (27.12.2026)
+
+One live session through the new command, on the cheapest model, reviewing the command's own diff (W-798CWD: one at a
+time, the cheaper first; no exam ran, checked by a process listing before the launch).
+
+`python -B <worktree of w/t-11134VTL>/forge/tools/other_vendor.py --root C:/QAFactory/forge2-repo --commit f59d0afa
+--spec forge/specs/20261227-other-vendor-command-spec.md --task <scratch>/smoke-cmd/task.md --slug
+other-vendor-command-smoke --scratch <scratch>/smoke-tree-2 --exe C:/QAFactory/codex-exam/0.179.0/codex.exe --home
+C:/QAFactory/codex-exam-home --input <scratch>/smoke-cmd/diff.txt --input <scratch>/smoke-cmd/spec-now.md --model
+gpt-6-luna --out measure/runs/20261226-cross-vendor-critic/smoke-command`
+
+- Exit 0, nothing on stderr. The tree of 10,372 files was built, found clean and committed; the adapter accepted it.
+- `smoke-command/price.json`: the session 34.5 s, 9 responses, 8 tool calls, 0 denials, 341,025 input tokens (287,444
+  cached), 855 output tokens; windows after it 62 % (five hours) and 68 % (week), the same whole numbers a neighbour
+  session's last run had left.
+- `smoke-command/review.md`: the verdict as the tool wrote it (first line: model, the full reviewed sha, `sessions: 1`,
+  `parts not read: none`), with the Lead's marks under it: 3 findings, 1 real (two refusal rows missing in the test),
+  1 false as written, 1 taste. `smoke-command/calls.jsonl`: what the session read (7 Read, 1 Glob).
+- After it `codex_arm.home_why` of the home answers `None` and the home holds no `paused.json`.
+- Not shown by one smoke: a later part, a failed session and exit 5 on the live program (the stand-in rows hold them).
 
 Not measured: the rate over more than one plan and one diff; a Codex critic with a shell (its own test runs and mutants);
 a higher effort level; whether the nine points only our second pass named are real.
