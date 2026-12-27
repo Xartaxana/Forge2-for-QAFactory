@@ -104,12 +104,14 @@ The commands below run from your project folder or a folder inside it, with the 
 
 ### Which hosts are known
 
-`factory host_adapter list` prints the profiles shipped with the package:
+`factory host_adapter list` prints one line for each profile shipped with the package: its id, then the host's name. The ids are:
 
+<!-- generated: profiles -->
+```text
+claude-code
+codex
 ```
-claude-code (shipped): Claude Code
-codex (shipped): Codex
-```
+<!-- /generated -->
 
 It writes nothing.
 
