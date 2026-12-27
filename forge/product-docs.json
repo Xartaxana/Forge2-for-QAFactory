@@ -14,7 +14,29 @@
   },
   "blocks": {
     "commands": {"kind": "commands"},
-    "profiles": {"kind": "profiles"}
+    "profiles": {"kind": "profiles"},
+    "stages": {"table": "factory/data/free-stages.yaml", "rows": "rows", "columns": {"label": "Step", "runs_on": "Taken for"}},
+    "ceilings": {"table": "factory/data/free-stages.yaml", "rows": "ceilings", "columns": {"label": "Limit", "max": "At most", "unit": "Unit"}},
+    "knowledge-keys": {"table": "factory/data/knowledge-keys.yaml", "rows": "keys", "columns": {"key": "Key", "absent_means": "When it is absent"}},
+    "craft-pages": {"table": "factory/data/craft-pages.yaml", "rows": "pages", "columns": {"id": "Page", "title": "What it is about"}}
+  },
+  "texts": {
+    "files": ["factory/README.md", "factory/docs/**/*.md", "factory/START.md", "factory/RULES.md", "factory/craft/*.md",
+      "factory/cmd/**/*.go", "factory/tools/**/*.go", "factory/data/**/*.yaml", "README.md", "visual/README.md", "CLAUDE.md",
+      ".claude/agents/*.md", "forge/BOOT.md", "forge/PRINCIPLES.md", "forge/COORDINATOR.md", "forge/FACTORY.md"],
+    "except": "(_test\\.go$|/testdata/)",
+    "elsewhere": ["the README of the public release repository: its root README.md at the last release tag",
+      "forge/owner-words.yaml: verbatim words, nobody corrects them"],
+    "records": [{"file": "forge/worklist.yaml", "list": "records", "id": "id", "state": "state", "live": ["open", "in_work", "held"],
+      "doc": "doc", "prefix": "forge/", "match": "forge/specs/*.md"}]
+  },
+  "code": {
+    "roots": ["factory/cmd/", "factory/tools/", "factory/data/", "factory/craft/"],
+    "except": "(_test\\.go$|/testdata/)",
+    "map": [
+      {"paths": ["factory/cmd/factory/"], "pages": ["factory/README.md"]},
+      {"paths": ["factory/tools/free/", "factory/data/free-stages.yaml"], "pages": ["factory/docs/free-request.md"]}
+    ]
   },
   "questions": {
     "overview": [

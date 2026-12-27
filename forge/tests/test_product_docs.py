@@ -1,8 +1,9 @@
 # card: L-686DJU
 """The product documentation tool over its own small product in a temporary folder.
-expected from: forge/specs/20261227-product-docs-tool-spec.md, sections 5.1 to 5.5, 7 and 10."""
+expected from: forge/specs/20261227-product-docs-tool-spec.md, sections 5.1 to 5.5, 6.1, 6.4, 6.5, 7 and 10."""
 import json
 import os
+import subprocess
 import sys
 
 import pytest
@@ -29,8 +30,20 @@ def data(kind=CLI, built=True, page=None, **kinds):
 
 DRY = data(built=False, screens={**ROLE, "list": "docs/screens.md"})
 ORDERS = {"docs/screens.md": "- Orders\n"}
+TABLED = {**data(), "blocks": {"t": {"table": "t.json", "rows": "rows", "columns": {"a": "A", "b": "B"}}}}
+FAULTY = {**data(), "blocks": {"gone": {"table": "t.json", "rows": "rows", "columns": {"c": "C"}},
+                               "bad": {"table": "prog.py", "rows": "rows", "columns": {}}, "both": {"kind": "cli", "table": "t.json"}}}
+CELLS = {"t.json": '{"rows": [{"a": "x|y\\n z", "b": ["p", "q"]}, {"a": 2, "b": null}]}',
+         "docs/a.md": "<!-- generated: t -->\n\n| A | B |\n| --- | --- |\n| x\\|y z | p, q |\n| 2 |  |\n\n<!-- /generated -->\n"}
 # (id, data, files, command, exit code, texts that must stand, texts that must not)
 ROWS = [
+    ("prose over a line break", data(screens=ROLE), {"screens.md": "- Order view\n- Refunds\n- Stock\n", "docs/a.md": "Order\nview\n<!-- generated: x -->\nRefunds\n<!-- /generated -->\n"},
+     "complete", 0, ["named 1 of 3", "unnamed: Refunds", "unnamed: Stock"], []),
+    ("prose unknown", data(screens=ROLE), {"screens.md": "- x\n", "docs/a.md": "<!-- /generated -->\n"}, "complete", 2, ["a.md line 1: closed with no open block; run blocks first"], ["complete:"]),
+    ("every item would count", data({**ROLE, "named": "x"}), {"screens.md": "- x\n"}, "complete", 2, ["no {item}", "kinds not judged: cli"], []),
+    ("dry S2", data(screens={**ROLE, "list": "docs/screens.md"}), ORDERS | {"docs/orders.md": "The Orders screen\n"}, "complete", 0, ["screens: named 1 of 1"], []),
+    ("table cells", TABLED, CELLS, "blocks", 0, ["same: docs/a.md t"], []),
+    ("table faults", FAULTY, CELLS, "blocks", 2, ["t.json: column c", "prog.py: not valid UTF-8 JSON", "block both: "], []),
     ("absent program", data({**CLI, "command": ["no-such-program"]}, built=False), {"docs/a.md": BLOCK}, "blocks", 2, ["block cli: no-such-program"], ["same:"]),
     ("faults under marks", data(built=False, a={"from": "comand"}, b={**ROLE, "line": "(["}, c={"from": "files", "files": ["*.md"], "item": "^(x)$"}), ORDERS | {"screens.md": "- x\n"},
      "inventory", 2, ["from comand", "kinds.b.line", "kinds.c.item"], ["nothing yet"]),
@@ -69,3 +82,84 @@ def test_real_file_kinds_list_from_the_real_tree():
     kinds = product_docs.ratchets.read_json(os.path.join(root, "forge", "product-docs.json"), "data")["kinds"]
     listed = [product_docs.items_of(root, kind, name)[0] for name, kind in kinds.items() if kind["from"] == "files"]
     assert listed and all(listed)
+
+
+CHANGES = {**data(), "code": {"roots": ["src/"], "except": "_test\\.go$", "map": [{"paths": ["src/a/"], "pages": ["docs/p.md"]}, {"paths": ["src/b/b.go"], "pages": ["docs/q.md"]}]}}
+ONE = [("edited", "src/a/x", "docs/p.md"), ("why\n\ndocs: none -- a rename", "src/a/x"), ("named\n\ndocs: p.md", "src/a/x"), ("bare", "src/a/x"),
+       ("quoted\n\n> docs: none -- x", "src/a/x"), ("empty\n\nDocs: none", "src/a/x"), ("tests", "src/a/x_test.go"), ("stray", "src/c/c.go")]
+TWO = [("two\n\ndocs: p.md, `q.md` -- both", "src/a/x", "src/b/b.go", "docs/p.md"), ("both\n\ndocs: p.md -- x\ndocs: none -- tests only", "src/a/x")]
+
+
+def git(root, *args, date="2026-03-01T12:00:00Z"):
+    env = dict(os.environ, GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
+    quiet = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=" + os.devnull]
+    subprocess.run(["git", "-C", str(root), *quiet, *args], env=env, check=True, capture_output=True)
+
+
+def commit(root, message, *paths, **when):
+    for rel in paths:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        with open(root / rel, "a") as handle:
+            handle.write(message)
+        git(root, "add", rel)
+    git(root, "commit", "-q", "--allow-empty", "-m", message, **when)
+
+
+@pytest.fixture(scope="module")
+def repo(tmp_path_factory):
+    with pytest.MonkeyPatch.context() as patch:  # the tool drops GIT_* from its process; this puts the run's own back
+        for key in [key for key in os.environ if key.startswith("GIT_")]:
+            patch.delenv(key)
+        root = tmp_path_factory.mktemp("repo")
+        git(root, "init", "-q", "-b", "main")
+        (root / "d.json").write_text(json.dumps(CHANGES))
+        for tag, made in (("base", [("base", "docs/p.md", "docs/q.md")]), ("one", ONE), ("two", TWO)):
+            for message, *paths in made:
+                commit(root, message, *paths, date="2026-01-01T12:00:00Z" if tag == "base" else "2026-03-01T12:00:00Z")
+            git(root, "tag", tag)
+        git(root, "checkout", "-q", "-b", "late")
+        commit(root, "old", "src/a/old", date="2025-12-01T12:00:00Z")  # written before the date, merged after it
+        git(root, "checkout", "-q", "main")
+        git(root, "merge", "-q", "--no-ff", "-m", "merge", "late", date="2026-05-01T12:00:00Z")
+        git(root, "tag", "merged")
+        git(root, "update-index", "--add", "--cacheinfo", "160000,%s,src/a/vendor" % ("1" * 40))
+        git(root, "commit", "-q", "-m", "submodule", date="2026-05-01T12:00:00Z")
+        yield root
+
+
+# (id, since, ref, exit code, texts that must stand)
+SINCE = [
+    ("first that holds decides", "base", "one", 0, ["good 2 of 6 (", "named: docs: names docs/p.md, not edited", "bare: no page edited: docs/p.md",
+                                                    "quoted: no page edited", "empty: docs: none without a reason", "not in the map: src/c/ (1 commits)"]),
+    ("every named page", "one", "two", 0, ["two: docs: names docs/q.md, not edited", "both: docs: names docs/p.md, not edited", "good 0 of 2"]),
+    ("merged since the date", "2026-04-01", "merged", 0, ["old: no page edited", "good 0 of 1"]),
+    ("no commit before the date", "2000-01-01", "one", 0, ["good 2 of 6"]),
+    ("no ref", "base", "nosuch", 2, ["ref nosuch is no commit"]),
+]
+
+
+@pytest.mark.parametrize("name,since,ref,code,texts", SINCE, ids=[row[0] for row in SINCE])
+def test_changes(repo, capsys, name, since, ref, code, texts):
+    got = product_docs.main(["changes", "--root", str(repo), "--data", "d.json", "--since", since, "--ref", ref])
+    out = capsys.readouterr().out
+    assert got == code and [text for text in texts if text not in out] == [], out
+
+
+HOSTILE = [("a git hook's environment", {}, {"GIT_DIR": "nowhere", "GIT_WORK_TREE": "nowhere"}),
+           ("submodules hidden", {"diff.ignoreSubmodules": "all"}, {})]
+
+
+@pytest.mark.parametrize("name,config,env", HOSTILE, ids=[row[0] for row in HOSTILE])
+def test_changes_reads_the_same_under(repo, capsys, monkeypatch, name, config, env):
+    kept = (repo / ".git" / "config").read_bytes()
+    try:
+        for key, value in config.items():
+            git(repo, "config", key, value)
+        monkeypatch.chdir(repo / "docs")
+        for key, value in env.items():
+            monkeypatch.setenv(key, value)
+        got = product_docs.main(["changes", "--root", str(repo), "--data", "d.json", "--since", "merged", "--ref", "main"])
+    finally:
+        (repo / ".git" / "config").write_bytes(kept)
+    out = capsys.readouterr().out
+    assert got == 0 and "submodule: no page edited" in out and "good 0 of 1" in out, out
