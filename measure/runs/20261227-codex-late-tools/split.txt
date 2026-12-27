@@ -1,0 +1,17 @@
+2026-12-25T21-37-29 records 33 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done False
+2026-12-25T21-37-30 records 21 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done False
+2026-12-25T22-19-14 records 73 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T22-37-44 records 60 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T22-47-55 records 85 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T22-56-23 records 90 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T22-58-35 records 90 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T23-00-06 records 76 tools at [2, 21] turn_context [7] task_started [1] first token_count [19] first call [(15, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T23-05-03 records 94 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T23-06-08 records 79 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T23-20-33 records 75 tools at [2, 22] turn_context [7] task_started [1] first token_count [20] first call [(16, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T23-20-34 records 71 tools at [2, 22] turn_context [7] task_started [1] first token_count [20] first call [(16, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T23-20-46 records 74 tools at [2, 22] turn_context [7] task_started [1] first token_count [20] first call [(16, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T23-20-58 records 41 tools at [2, 22] turn_context [7] task_started [1] first token_count [20] first call [(16, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-25T23-21-56 records 73 tools at [2, 22] turn_context [7] task_started [1] first token_count [20] first call [(16, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+2026-12-27T00-39-18 records 224 tools at [2, 20] turn_context [7] task_started [1] first token_count [18] first call [(14, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+split files: 16
