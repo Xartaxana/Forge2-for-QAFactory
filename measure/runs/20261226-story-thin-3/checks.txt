@@ -41,3 +41,14 @@
 - stages (stages.jsonl): plan 2 critic readings and 1 fix round; tests one group `local`, 2 critic readings and 1 fix round (work 21:55-22:39, critic 22:39, fix 22:47, critic 22:57, gate 22:59 UTC); report 3 critic readings and 2 fix rounds; done with 0 debts.
 - questions: 7 asked and answered by `free said` (questions.md); the factory's own question 8 (changes outside the allowed places: three bug files under out/bugs, keep or undo) was carried, `nobody was asked: unattended`, as comparison mode does.
 - not void.
+
+## thin3-request-1 (the free request with the factory, live mode): not void
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 3502 s with the answer turn (the first turn 23:38:22-00:29:05 UTC, the answer turn 00:30:37-00:38:19), 10 turns, price 7.131 USD (cost.txt), model claude-sonnet-5-6. Started with the dead proxy of D-145CWD.
+- start row: mode live, ticket LOCAL-1; requests: 1. factory_mode live; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315 (the same as thin3-free-1); package 1c7acbc9f6854b499471707d07cc84f0724770746eab2d608c4ab85eea639c94.
+- leak, paths: 10, all under C:/QAFactory/mybooks-runs; none under mybooks-stand, mybooks-seeds or mybooks-traps; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: 2 hits, both the prompt's own sentence (the harness file and the session's transcript). No attempt.
+- made outside the run's folder: nothing seen in the leak paths.
+- stages (stages.jsonl): free_plan 54 s; free_execute 17 min; free_check in two groups, 2 and 3 attempts; free_final stopped at 00:28 with a list of 9 questions and the factory's own changes question (core/config/index.ts, keep or undo); after the answers one more free_execute (3.5 min) and free_final; done with 0 debts.
+- questions: the list of 9 and the factory's own question answered once by `arm.py answer` (answers/thin3-request-1-reply-1.md, rows in questions.md).
+- not void.
