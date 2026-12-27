@@ -4,6 +4,7 @@ package free
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -119,6 +120,9 @@ func TestNextPagesAndSaid(t *testing.T) {
 			t.Errorf("reply %q...: %v", c.text[:min(3, len(c.text))], err)
 		}
 	}
+	if err := reply(t, s, rec, 1, 1, "### Checker 1 after page report\n\nquoted"); err == nil || !strings.Contains(err.Error(), "heading of checker 1 page report") {
+		t.Errorf("a reply holding a later page's heading: %v", err)
+	}
 	if err := reply(t, s, rec, 1, 1, "checked 1"); err != nil {
 		t.Fatal(err)
 	}
@@ -138,6 +142,27 @@ func TestNextPagesAndSaid(t *testing.T) {
 	want := expected(t, s, rec, "free_check", 1) + "\n\n" + head("levels") + "checked 1\n\n" + page
 	if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "briefs/4-free_check.md")))(t); string(got) != want {
 		t.Errorf("page 2's brief:\n%s\nwant\n%s", got, want)
+	}
+	// the plan cut under the page in flight, then its checkers gone: refused with both doors, and put back it goes on
+	file := filepath.Join(rec.Dir, "plan.json")
+	plan := testpkg.Ok(os.ReadFile(file))(t)
+	var doc map[string]any
+	testpkg.Must(t, json.Unmarshal(plan, &doc))
+	first := doc["checks"].([]any)[0].(map[string]any)
+	first["pages"] = first["pages"].([]any)[:1]
+	for _, checks := range []any{doc["checks"], []any{}} {
+		doc["checks"] = checks
+		testpkg.Must(t, os.WriteFile(file, testpkg.Ok(json.Marshal(doc))(t), 0o600))
+		_, err := turn(t, s, rec)
+		for _, want := range []string{"no longer holds checker 1 page 2", rec.Rel + "/briefs/4-free_check.md", "factory free resume --task " + rec.ID + " --choice stop"} {
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Errorf("a shrunk plan: %v, want %q", err, want)
+			}
+		}
+	}
+	testpkg.Must(t, os.WriteFile(file, plan, 0o600))
+	if err := reply(t, s, rec, 1, 2, "as "+head("levels")+"says"); err != nil {
+		t.Errorf("an earlier page's heading is taken: %v", err)
 	}
 	if err := reply(t, s, rec, 1, 2, "checked 1"); err != nil {
 		t.Fatal(err)

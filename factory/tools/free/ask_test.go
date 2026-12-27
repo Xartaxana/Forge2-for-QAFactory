@@ -180,6 +180,14 @@ func TestAskAndSaidRefusals(t *testing.T) {
 			t.Errorf("%s over the bound was written", f)
 		}
 	}
+	question := filepath.Join(rec.Dir, "questions/1.json")
+	for _, torn := range []string{"", "null", "{}", `{"stage":"free_pl`} {
+		testpkg.Must(t, os.WriteFile(question, []byte(torn), 0o600))
+		if _, err := say(t, s, "status", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "questions/1.json") || !strings.Contains(err.Error(), "--choice stop") {
+			t.Errorf("question file %q: %v", torn, err)
+		}
+	}
+	testpkg.Must(t, os.WriteFile(question, b, 0o600))
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "done"}))
 	before := sum(t, rec, s)
 	if out := saidQ(t, s, rec, 1, "late"); !strings.Contains(out, "this request has ended, so no stage reads them") || sum(t, rec, s) != before {
@@ -655,6 +663,39 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	if rows, _, err := opened.Read(r); err != nil || len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || len(openPlacesOf(rows)) != 1 {
 		t.Errorf("the retry opened nothing: %+v %v", rows, err)
 	}
+	log := func() []byte { return testpkg.Ok(os.ReadFile(filepath.Join(r.Work, opened.File)))(t) }
+	// their later deny stands over an allow whose answer was never written; an answer that does not fit writes no row
+	for n, c := range []struct{ option, answer, want string }{{"deny", "", "later answer for src/** stands (deny, question 7"}, {"", "", ""}, {"", strings.Repeat("x", maxRecord-10), "in all"}} {
+		r, rrec, rfile = banWorld(t, "live")
+		testpkg.Ok(askBan(t, r, rrec, rfile, "--ban", "write", "--glob", "src/**"))(t)
+		row := opened.Row{Glob: "src/**", Branch: "main", Task: rrec.ID, Question: 1, Option: "allow", At: "t"}
+		if c.answer == "" {
+			testpkg.Must(t, opened.Add(r, row))
+		} else {
+			testpkg.Must(t, os.WriteFile(filepath.Join(rrec.Dir, "questions/1.answer.md"), []byte(c.answer), 0o600))
+		}
+		if c.option != "" {
+			row.Question, row.Option = 7, c.option
+			testpkg.Must(t, opened.Add(r, row))
+		}
+		err := saidOption(t, r, rrec, 1, "allow")
+		rows, _, rerr := opened.Read(r)
+		want := []int{2, 1, 0}[n]
+		if rerr != nil || len(rows) != want || (c.want == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), c.want) {
+			t.Errorf("allow sent again %d: %v, rows %+v %v", n, err, rows, rerr)
+		}
+	}
+	// an ended request opens nothing, by the option or the bare word, and prints no command to give one
+	testpkg.Ok(askBan(t, r, rrec, rfile, "--ban", "write", "--glob", "src/**"))(t)
+	testpkg.Must(t, opened.Add(r, opened.Row{Glob: "x/**", Branch: "main", Task: "t", Question: 1, Option: "deny", At: "t"}))
+	testpkg.Must(t, appendRow(r, rrec, Row{"kind": "stopped"}))
+	before := string(log())
+	for _, args := range [][]string{{"--option", "allow"}, {"--file", wordsFile(t, "allow")}, {"--file", wordsFile(t, "go ahead")}} {
+		out, err := say(t, r, append([]string{"said", "--task", rrec.ID, "--question", "2"}, args...)...)
+		if err != nil || string(log()) != before || strings.Contains(out, "--option") || args[1] == "allow" && !strings.Contains(out, "the next request asks again") {
+			t.Errorf("%v on an ended request: %v %s", args, err, out)
+		}
+	}
 	// spec 20261223 item 7a: an unanswered question of 1.0.0 offers keep_closed; it is still answered and stands as a refusal
 	old, orec, _ := banWorld(t, "live")
 	testpkg.Must(t, os.MkdirAll(filepath.Join(orec.Dir, "questions"), 0o700))
@@ -798,6 +839,12 @@ func TestOpenListLaterAndClose(t *testing.T) {
 		}
 		if choice == "stop" {
 			saidQ(t, s, rec, 1, "1 yes, the rest later")
+			cut, crec := listWorld(t, []any{"a?"}, true) // the door a damaged question file names, at the list too
+			walk(t, cut, crec)
+			testpkg.Must(t, os.WriteFile(filepath.Join(crec.Dir, "questions/1.json"), nil, 0o600))
+			if out, err := say(t, cut, "resume", "--task", crec.ID, "--choice", "stop"); err != nil || lastState(testpkg.Ok(readRows(cut, crec))(t)) != "stopped" {
+				t.Errorf("stop over a damaged question: %v %s", err, out)
+			}
 		}
 		starts := count(testpkg.Ok(readRows(s, rec))(t), "stage_start")
 		testpkg.Must(t, os.Remove(filepath.Join(s.Project, "out/a.png"))) // review t-10895IMT F4: a file gone since

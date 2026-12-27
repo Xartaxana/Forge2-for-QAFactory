@@ -123,16 +123,33 @@ func lastKind(rows []Row, kinds ...string) int {
 	return -1
 }
 
-// writeRow appends one line; the caller holds the rows lock.
-func writeRow(s local.Store, rec Record, row Row) error {
-	if row["at"] == nil {
-		row["at"] = time.Now().UTC().Format(time.RFC3339Nano)
-	}
-	line, err := json.Marshal(row)
+// writeRow appends the rows in one write, so a cut leaves all of them or none; the caller holds the rows lock. Every reader
+// refuses the file over maxRecord, `stop` and `status` included, so a batch that would pass it is refused whole, and rowSlack
+// stays free for the rows that end the request: only a batch ending in `stopped` takes that room.
+func writeRow(s local.Store, rec Record, add ...Row) error {
+	held, _, err := rec.read(s, rowsFile)
 	if err != nil {
-		return err
+		return named(rec, rowsFile, err)
 	}
-	return s.Append(rec.name+"/"+rowsFile, append(line, '\n'))
+	var lines []byte
+	room := rowSlack
+	for _, row := range add {
+		if row["at"] == nil {
+			row["at"] = time.Now().UTC().Format(time.RFC3339Nano)
+		}
+		line, err := json.Marshal(row)
+		if err != nil {
+			return err
+		}
+		lines = append(append(lines, line...), '\n')
+		if kindOf(row) == "stopped" {
+			room = 0
+		}
+	}
+	if len(held)+1+len(lines)+room > maxRecord { // +1: Append ends a torn last line first
+		return fmt.Errorf("free: %s/%s holds %d bytes and this step's rows would pass what its readers take (%d); end the request: factory free resume --task %s --choice stop", rec.Rel, rowsFile, len(held), maxRecord, rec.ID)
+	}
+	return s.Append(rec.name+"/"+rowsFile, lines)
 }
 
 // stopsHere is the one predicate of a request no step continues: ended, or at a dead end waiting for the person.
@@ -191,12 +208,7 @@ func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, e
 		if err != nil {
 			return err
 		}
-		for _, b := range append(append(before, extra...), row) { // `before` rows only after pre held: a refused claim leaves none (F6)
-			if err = writeRow(s, rec, b); err != nil {
-				return err
-			}
-		}
-		return nil
+		return writeRow(s, rec, append(append(before, extra...), row)...) // `before` rows only after pre held: a refused claim leaves none (F6)
 	})
 }
 
@@ -296,9 +308,9 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		return err
 	}
 	p.printf("%s", door)
-	p.printf("%s", handed(s, rec, rs))
+	p.printf("%s", handed(s, rs))
 	if err = questionsView(s, rec, rs, word, p); err != nil {
-		return err
+		return endedAnyway(p, word, err)
 	}
 	if answerGiven(rs) { // the answer is out while the list waits: what the factory knows is missing is shown with it
 		if err = waitingNotes(s, rec, rs, p); err != nil {
@@ -327,6 +339,16 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p.printf("%s", timing(rs))
 	p.printf("cost: see %s (factory dashboard page builds it again)\n", dashboard.ShownPlace(s))
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
+}
+
+// endedAnyway: `stop` is the door a damaged question file's error names, so the print of an ended request says what it cannot
+// read and does not fail; a request still open fails with the error.
+func endedAnyway(p *printer, word string, err error) error {
+	if !journal.StateClosed(word) {
+		return err
+	}
+	p.printf("%v\n", err)
+	return p.err
 }
 
 // answerGiven: the request waits with its answer already written, on the list of its open questions.
@@ -613,36 +635,28 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	case answerGiven(rs):
 		p.printf("%s\n", listNext(rec.ID))
 	default:
+		held, ok, herr := wordsHeld(s, rec, rs)
+		if herr != nil || ok { // nothing is "in" while a keep-or-undo question holds words only
+			return cmp.Or(herr, wordsNote(p.w, held, "", rec.ID, false))
+		}
 		p.printf("answers in; continue: factory free next --task %s\n", rec.ID)
 	}
 	return err
 }
 
-// handed is the line "knowledge handed: <n> of <m> rows" with the dropped ids; nothing before T1 and none for an empty store.
-func handed(s local.Store, rec Record, rs []Row) string {
-	pl, problem := readPlan(s.Project, rec.Dir)
-	idx, _, err := knowledge.Index(s)
-	if lastKind(rs, "gate") < 0 || problem != "" || err != nil || idx == "" {
+// handed is the line "knowledge handed: <n> of <m> rows" with the dropped ids, from the counts the first hand-out after the
+// plan's gate kept (knowledgeCounts); a record without them prints no line.
+func handed(s local.Store, rs []Row) string {
+	var counts []any
+	for _, r := range kindRows(rs, "stage_start") {
+		if c, ok := r["knowledge"].([]any); ok && len(c) == 2 {
+			counts = c
+		}
+	}
+	if counts == nil {
 		return ""
 	}
-	_, shown, _, err := knowledge.Selected(s, pl.Knowledge, pl.Scope)
-	if err != nil {
-		return ""
-	}
-	// m leaves out this request's own saved rows: they did not exist when the briefs were made (one source, RULES Text shown);
-	// the index lines are rowLine's matches only (re-review R4), and a store empty at the briefs prints nothing (R3)
-	own := map[string]bool{}
-	for _, w := range kindRows(rs, "knowledge_written") {
-		own["- "+str(w["id"])+": "] = true
-	}
-	m := 0
-	for _, l := range rowLine.FindAllString(idx, -1) {
-		m += btoi(!own[l])
-	}
-	if m == 0 {
-		return ""
-	}
-	line := fmt.Sprintf("knowledge handed: %d of %d rows", len(shown), m)
+	line := fmt.Sprintf("knowledge handed: %v of %v rows", counts[0], counts[1])
 	var dropped []string
 	for _, r := range kindRows(rs, "knowledge_dropped") {
 		dropped = append(dropped, knowledge.OneLine(s, r["what"]))

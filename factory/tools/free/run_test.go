@@ -155,8 +155,15 @@ func TestStartRefusalsAndItsDoor(t *testing.T) {
 	if err := Run(s, []string{"start", "--request-file", none}, &strings.Builder{}); err == nil || !strings.Contains(err.Error(), none) {
 		t.Errorf("missing request file: %v", err)
 	}
-	if folders(t, s) != 0 { // N3: a refused request leaves no folder
-		t.Errorf("a refused request left %d folders", folders(t, s))
+	// an onboarding adds its own text: words at the bound pass the reader and are refused with them
+	s = fixture(t, "")
+	words := filepath.Join(t.TempDir(), "words.txt")
+	testpkg.Must(t, os.WriteFile(words, []byte(strings.Repeat("x", maxRecord)), 0o600))
+	if _, err := say(t, s, "start", "--onboard", "--request-file", words); err == nil || !strings.Contains(err.Error(), "a record file holds") {
+		t.Errorf("an onboarding over the bound: %v", err)
+	}
+	if n := len(testpkg.Ok(journal.Requests(s))(t)); folders(t, s) != 0 || n != 0 { // N3: a refused request leaves no folder, no line
+		t.Errorf("a refused request left %d folders, %d journal requests", folders(t, s), n)
 	}
 	rec, out := begin(t, s)
 	if rs := testpkg.Ok(readRows(s, rec))(t); !slices.Equal(kinds(rs), []string{"start"}) || !strings.Contains(out, "factory free next --task "+rec.ID) {
@@ -460,6 +467,27 @@ func TestStatusWritesNothingAndNamesABigRowsFile(t *testing.T) {
 	}
 }
 
+// Expected from: factory/RULES.md, Refusals and doors: a row that would take the record past what its readers hold is refused
+// with the door, a claim whole or not at all, and `stop` and `status` still work.
+func TestRowsFileFullKeepsItsDoor(t *testing.T) {
+	s := fixture(t, "")
+	rec := staged(t, s, "live")
+	pad := func(n int) Row { return Row{"kind": "beat", "pad": strings.Repeat("x", n)} }
+	testpkg.Must(t, appendRow(s, rec, pad(maxRecord-rowSlack-1000)))
+	before := sum(t, rec, s)
+	door := "factory free resume --task " + rec.ID + " --choice stop"
+	for _, err := range []error{appendRow(s, rec, pad(2000)), claim(s, rec, func([]Row) error { return nil }, pad(2000), pad(1))} {
+		if err == nil || !strings.Contains(err.Error(), door) || sum(t, rec, s) != before {
+			t.Errorf("a row past the bound: %v", err)
+		}
+	}
+	for _, args := range [][]string{{"resume", "--task", rec.ID, "--choice", "stop"}, {"status", "--task", rec.ID}} {
+		if out, err := say(t, s, args...); err != nil || !strings.Contains(out, "state: stopped") {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+}
+
 // Expected from: spec 20261218 (L-498LOQ): a step cut right after T1's gate row runs the doubt saver once.
 func TestDoubtAfterACutStep(t *testing.T) {
 	t.Parallel()
@@ -654,7 +682,12 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	added(t, s, "written by this request")
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // finding 3: its own saved row was not handed (its saver wrote KN-2)
 	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
-		t.Errorf("handed line:\n%s", out)
+		t.Errorf("handed line:\n%s", out) // the counts of the hand-out: the row added since is not in them
+	}
+	old := regexp.MustCompile(`"knowledge":\[[0-9,]*\],`).ReplaceAllString(readText(t, rec), "")
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(old), 0o600))
+	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "knowledge handed") {
+		t.Errorf("a record from before the counts:\n%s", out)
 	}
 }
 

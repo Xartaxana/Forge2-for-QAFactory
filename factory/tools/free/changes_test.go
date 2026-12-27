@@ -95,6 +95,8 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 		}
 		answer(t, r, n, "undo")
 	}
+	wait := func() { testpkg.Ok(endWaiting(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t)))(t) } // as `next` does first
+	wait()
 	if err := r.changes(st, 0); !errors.Is(err, errHanded) {
 		t.Fatalf("question 4: %v", err)
 	}
@@ -102,12 +104,17 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 	// option is taken after them as on a permission, and the first option stands.
 	for i, word := range []string{"", "undo", "keep"} {
 		n := 4 + i
-		if out := saidQ(t, r.s, r.rec, n, "leave it for now"); !strings.Contains(out, "words settle nothing") {
+		out := saidQ(t, r.s, r.rec, n, "leave it for now")
+		if !strings.Contains(out, "words settle nothing") || !strings.Contains(out, "then factory free next --task "+r.rec.ID) || strings.Contains(out, "recorded") {
 			t.Errorf("words to question %d name no way on: %s", n, out)
+		}
+		if out = testpkg.Ok(say(t, r.s, "status", "--task", r.rec.ID))(t); strings.Contains(out, "answers in; continue") || !strings.Contains(out, "then factory free next") {
+			t.Errorf("status over words alone, question %d: %s", n, out)
 		}
 		if word != "" {
 			answer(t, r, n, word)
 		}
+		wait()
 		if err := r.changes(st, 0); word == "keep" && err != nil || word != "keep" && !errors.Is(err, errHanded) {
 			t.Fatalf("question %d, %q after words: %v", n, word, err)
 		}
@@ -344,7 +351,7 @@ func TestOutputsAreNotAsked(t *testing.T) {
 	testpkg.Ok(takeBaseline(r.s, r.rec))(t) // the file is now in the baseline's dirty list
 	testpkg.Must(t, os.Remove(filepath.Join(r.s.Project, "gone/old.txt")))
 	testpkg.Must(t, os.WriteFile(filepath.Join(r.rec.Dir, "plan.json"), []byte(`{"outputs":["./bugs/","src/**/*_test.go","gone",".","**/*.go","*.md","notes/*",5]}`), 0o600))
-	for _, name := range []string{"bugs/BUG-1.md", "src/a/x_test.go", "src/a/x.go", "top.md", "kept.md", "notes/deep/x.md"} {
+	for _, name := range []string{"bugs/BUG-1.md", "src/a/x_test.go", "src/a/x.go", "top.md", "kept.md", "notes/deep/x.md", "5 (not a string)"} {
 		write(t, r.s, name, "y")
 	}
 	testpkg.Ok(writeQuestion(r.s, r.rec, Row{"stage": "free_execute"}, "b", "t", map[string]any{"options": []string{"keep"}, "changes": map[string]string{"gone/old.txt": "x", "kept.md": "x"}}))(t)
@@ -357,7 +364,7 @@ func TestOutputsAreNotAsked(t *testing.T) {
 		}
 		return out
 	}
-	if got := fmt.Sprint(names(made), names(left)); err != nil || got != "[bugs/BUG-1.md src/a/x_test.go] [gone/old.txt notes/deep/x.md src/a/x.go top.md]" {
+	if got := fmt.Sprint(names(made), names(left)); err != nil || got != "[bugs/BUG-1.md src/a/x_test.go] [5 (not a string) gone/old.txt notes/deep/x.md src/a/x.go top.md]" {
 		t.Errorf("made and left: %s %v", got, err)
 	}
 	for _, c := range []struct {

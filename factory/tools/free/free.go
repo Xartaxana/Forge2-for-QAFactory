@@ -157,6 +157,9 @@ func startLocked(s local.Store, out io.Writer, m *maker, text string, as opening
 
 // startRecord makes the request and prints what a start says of it.
 func startRecord(s local.Store, out io.Writer, m *maker, text string, as opening, remind bool) error {
+	if err := oversize(text); err != nil { // before the journal takes its line: a refused start leaves none
+		return err
+	}
 	req, err := journal.Start(s, as.ticket)
 	if err != nil {
 		return err
@@ -341,10 +344,8 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 	i := lastKind(rs, stateKinds...)
 	stage := str(rs[i]["stage"])
 	qs, err := questionsOf(s, rec, rs)
-	if err != nil {
-		return err
-	}
-	if _, problem := readPlan(s.Project, rec.Dir); problem != "" { // no gate and no saver runs without it: the close is a plain end
+	// no gate and no saver runs without the plan or past an unreadable question: the close is a plain end
+	if _, problem := readPlan(s.Project, rec.Dir); err != nil || problem != "" {
 		return answerAt(s, rec, i, rs[i], "stop", "", out)
 	}
 	before := unattendedFirst(true, "without", stage)

@@ -371,6 +371,10 @@ func TestStaleKeyNameEndsTheOldValue(t *testing.T) {
 	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "make" || len(rowsOf(t, r, "knowledge_not_written")) != 0 {
 		t.Errorf("live %v, refused %v", live, rowsOf(t, r, "knowledge_not_written"))
 	}
+	testpkg.Must(t, r.save()) // a step cut before `saved` runs the savers again: a place with its row is left alone
+	if live := testpkg.Ok(knowledge.Texts(s))(t); strings.Join(live, ",") != "make" || len(rowsOf(t, r, "knowledge_written")) != 1 || len(rowsOf(t, r, "knowledge_staled")) != 1 || len(rowsOf(t, r, "knowledge_not_written")) != 0 {
+		t.Errorf("a second run: live %v, rows %v", live, rowsOf(t, r, "knowledge_written"))
+	}
 }
 
 // Expected from: review t-10799IMT findings 11 and 15: a text ended and written again in a narrower scope stays, in that scope; a stale

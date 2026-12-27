@@ -672,6 +672,20 @@ type deadAsk struct {
 	reached []string
 }
 
+// writeDeadEnd writes the dead end's row. A request the factory stops by itself ends in the journal too, by the one ending
+// path of a stop (closeEnded), or the listing keeps it `open` with no command left that can close it.
+func writeDeadEnd(s local.Store, rec Record, row Row) error {
+	if row["kind"] != "stopped" {
+		return appendRow(s, rec, row)
+	}
+	return claimRows(s, rec, "stopped", func(rs []Row) ([]Row, error) {
+		if err := mayWrite(rs, rec.ID); err != nil {
+			return nil, err
+		}
+		return closeEnded(s, rec, rs), nil
+	}, row)
+}
+
 // deadEnd is the one dead-end step (ruling 7, N1): the start row's mode says whether a person is
 // asked (live: a priced `dead_end` question) or the request stops with its debts (comparison, night: `stopped`). A ceiling
 // stops in comparison alone: in night, or a mode nobody named, its question waits, so no work is lost.
@@ -699,7 +713,7 @@ func deadEnd(s local.Store, rec Record, st rows.FreeStage, why string, as deadAs
 			return m.err
 		}
 	}
-	if err = appendRow(s, rec, row); err != nil {
+	if err = writeDeadEnd(s, rec, row); err != nil {
 		return err
 	}
 	return errStop

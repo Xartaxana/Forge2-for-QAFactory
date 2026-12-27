@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/paths"
 	"factory/tools/rows"
@@ -230,11 +231,34 @@ func (r *runner) door(rs []Row, st rows.FreeStage, name string, same bool) (stri
 	return r.render(kind, "", slots)
 }
 
+// knowledgeCounts are the two counts of the knowledge line (rows handed, rows the store held), taken at the first hand-out
+// after the plan's gate and kept on its row: a store read later holds rows the briefs never had, or has lost rows they had.
+// nil: not that hand-out, or nothing to say (an empty or unreadable store).
+func (r *runner) knowledgeCounts(rs []Row, st rows.FreeStage) []int {
+	g := lastKind(rs, "gate")
+	if st.ID == r.table[0].ID || g < 0 || rs[g]["stage"] != r.table[0].ID || lastKind(rs, "stage_start") > g {
+		return nil
+	}
+	idx, _, err := knowledge.Index(r.s)
+	total := len(rowLine.FindAllString(idx, -1))
+	if err != nil || total == 0 {
+		return nil
+	}
+	_, shown, _, err := knowledge.Selected(r.s, r.plan.Knowledge, r.plan.Scope)
+	if err != nil {
+		return nil
+	}
+	return []int{len(shown), total}
+}
+
 // startRow is the stage_start row of the brief being handed.
 func (r *runner) startRow(rs []Row, st rows.FreeStage, k, page int, name string, returned bool) Row {
 	row := Row{"kind": "stage_start", "stage": st.ID, "group": k, "attempt": attempt(rs, st, k), "page": page, "brief": name}
 	if returned {
 		row["returned"] = true
+	}
+	if counts := r.knowledgeCounts(rs, st); counts != nil {
+		row["knowledge"] = counts
 	}
 	if r.cut {
 		row["cut"] = true
@@ -301,8 +325,27 @@ func (r *runner) handPage(st rows.FreeStage, k, p int) error {
 	return r.hand(st, k, p, text, false)
 }
 
+// holds is the one bounds check of a checker's page against the plan as it reads now (needSaid, writeSaid): the plan is a
+// file every stage can write, so a page handed out may be gone from it.
+func (p *Plan) holds(n, page int) bool {
+	return n >= 1 && n <= len(p.Checks) && page >= 1 && page <= len(p.Checks[n-1].Pages)
+}
+
+// shrunk is the refusal of a page the plan held at its hand-out and holds no more.
+func (r *runner) shrunk(n, p int) error {
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return err
+	}
+	row, _ := inFlight(rs)
+	return fmt.Errorf("free: %s/plan.json no longer holds checker %d page %d, whose brief %s/%s is in flight; to go on, give `checks` of plan.json its entry %d with at least %d page(s) again, as at that hand-out, then factory free next --task %s; or end the request: factory free resume --task %s --choice stop", r.rec.Rel, n, p, r.rec.Rel, str(row["brief"]), n, p, r.rec.ID, r.rec.ID)
+}
+
 // needSaid refuses while checker n's page p has no block in its said file (saidPages, the one reader).
 func (r *runner) needSaid(n, p int) error {
+	if !r.plan.holds(n, p) {
+		return r.shrunk(n, p)
+	}
 	have, err := saidPages(r.s, r.rec, r.table, r.plan, n)
 	if _, ok := have[r.plan.Checks[n-1].Pages[p-1]]; ok || err != nil {
 		return err
