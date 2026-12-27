@@ -21,7 +21,7 @@ the `calibration: ...` line (item 2 of L-95), the `archive: ...` line (L-76: onl
 the main checkout's session with no --root also starts it detached) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
 (8c) L-438PKP (owner W-554PKP), after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
 (one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <card> (last accept <task> <date>), ...]`
-(worklist.unclosed_cards); they only print, nothing is deleted or closed;
+(worklist.unclosed_cards, then worklist.closed_milestones: `<id> (all <n> cards closed)`); they only print, nothing is deleted or closed;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
 printed on every source, placed after the facts, absent when the tool is absent).
 (11) L-462WAS (ruling Q4(a)): after the where-to-look block, never cut, on every host: `old factory repos: <repo> (<note>); <repo> (<note>)`; on a cloud host (a CLOUD_HOSTS row's variable holds its value) each repo gains `: attached`, `: not attached` or `: unknown -- <why>` (beside the main checkout) and a three-line cloud block follows (how to attach another repository; the read road to another branch's stores and the own-branch road for records; the start script forge/tools/cloud_start.sh), cut LAST to two lines: the cut marker and the start script.
@@ -472,8 +472,8 @@ def listing(items, show):
 
 
 def cards_text(root, entries):
-    """(full, cut) text of the cards line: the work-list cards to close or note, chosen by worklist.unclosed_cards (the one selection) from
-    the journal entries compose already loaded. A broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is
+    """(full, cut) text of the cards line: the work-list cards to close or note, chosen by worklist.unclosed_cards from the journal
+    entries compose already loaded, and the milestones worklist.closed_milestones selects. A broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is
     closed here. The cut form keeps the count and names `worklist.py unclosed`, which prints the selection."""
     if spent():
         text = "cards to close or note: not collected: start budget"
@@ -484,11 +484,13 @@ def cards_text(root, entries):
         if error:
             text = "cards to close or note: unknown -- %s" % clip(error)
             return text, text
-        found = wl.unclosed_cards((data or {}).get("records", []), entries)
+        records = (data or {}).get("records", [])
+        found = ["%s (last accept %s %s)" % (c[0], c[1], c[2][:10]) for c in wl.unclosed_cards(records, entries)]
+        found += ["%s (all %d cards closed)" % m for m in wl.closed_milestones(records)]
     except Exception as exc:  # noqa: BLE001 -- a broken worklist.py is a line, never a crash of the start text
         text = "cards to close or note: unknown -- %s" % clip(exc)
         return text, text
-    return ("cards to close or note: %d%s" % (len(found), listing(found, lambda c: "%s (last accept %s %s)" % (c[0], c[1], c[2][:10]))),
+    return ("cards to close or note: %d%s" % (len(found), listing(found, str)),
             "cards to close or note: %d [cut: names; python -B forge/tools/worklist.py unclosed]" % len(found))
 
 
