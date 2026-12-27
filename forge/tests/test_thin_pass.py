@@ -29,7 +29,7 @@ def test_cards_and_prompts():
     # expected from: "the changes: relative paths from the new folder, `seed_target: MyBooks`, `leak_roots` with
     # `C:/QAFactory/mybooks-seeds`, `leak_phrases` LOCAL-1's six plus `v2026-12-23`, `truth_version: v2026-12-23-owner`, in the
     # free card and the request card `prompt_template: prompt-free.md`, in the request card also `factory_mode: live` and the
-    # package, and in the story card `factory_mode: comparison`, the package and `prompt_template: prompt-story.md`"
+    # package, and in the story card `factory_mode: comparison`, the package and `prompt_template: prompt-story.md`" (the story's mode since: part M)
     local1 = arm.load_card(LOCAL1)
     cards = {arm_: arm.load_card(SEEDED / ("card-%s.yaml" % arm_)) for arm_ in ("free", "story", "request")}
     paths = {"name", "seed_target", "leak_roots", "leak_phrases", "truth_version", "mcp_config", "answers_dir", "stand",
@@ -44,11 +44,11 @@ def test_cards_and_prompts():
         assert card["leak_phrases"] == local1["leak_phrases"] + ["v2026-12-23"]
         for rel in (card["mcp_config"], card["answers_dir"], card["stand"]["script"], card["prompt_template"]):
             assert (SEEDED / rel).exists(), rel
-    assert cards["story"]["factory_mode"] == "comparison" and cards["story"]["prompt_template"] == "prompt-story.md"
+    assert cards["story"]["factory_mode"] == "live" and cards["story"]["prompt_template"] == "prompt-story.md"
     assert (SEEDED / cards["story"]["knowledge_store"]).is_file()
-    # expected from: seams Q43, "the story card but for `prompt_template: prompt-free.md` and `factory_mode: live`"
+    # expected from: seams Q43, the story card but for the prompt; story-road part M: "`factory_mode` of the story becomes `live`"
     story_card, request = cards["story"], cards["request"]
-    assert {k for k in {*story_card, *request} if story_card.get(k) != request.get(k)} == {"prompt_template", "factory_mode"}
+    assert {k for k in {*story_card, *request} if story_card.get(k) != request.get(k)} == {"prompt_template"}
     assert request["factory_mode"] == "live" and {cards["free"]["prompt_template"], request["prompt_template"]} == {"prompt-free.md"}
     # expected from: seams Q45, the words, "directly after the paragraph that begins ..., before \"## What you have\"", and
     # "the text of `measure/free-path/LOCAL-1/prompt.md` ... plus this paragraph"
