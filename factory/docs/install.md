@@ -30,7 +30,7 @@ With an argument it refuses: `version takes no arguments; use factory version`.
 
 `factory install --digest` reads the package that the running executable lies in, which is the folder above its `bin/`, and prints the digest of that package. It writes nothing.
 
-The digest covers the paths and contents of the files in the package. It does not cover file permissions, empty folders or anything inside a `.git` folder.
+The digest covers the paths and contents of the files in the package. It does not cover file permissions, empty folders or a `.git` folder at the top of the package.
 
 It refuses when the folder lacks `START.md` or `bin/`, or holds a symbolic link or a special file. The refusal reports a package defect, holds the words `package unreadable:` and names the reason.
 
@@ -42,7 +42,7 @@ The digest you approve has to come from a place you trust. A digest computed by 
 
 The folder has to exist. The digest may be typed in upper or lower case.
 
-The program compares your digest with that of its own package before it writes into the project. Then it copies the package to `.light-factory/factory/`, compares the copy, and writes the receipt `.light-factory/install.json`, which records the digest. Files under `bin/` are made executable.
+The program compares your digest with that of its own package before it writes into the project. Then it copies the package into the working folder `.light-factory/factory.incoming/`, compares the copy, moves it to `.light-factory/factory/`, and writes the receipt `.light-factory/install.json`, which records the digest. Files under `bin/` are made executable.
 
 On success it prints:
 
@@ -58,7 +58,7 @@ follow .light-factory/factory/START.md
 - `ignore: kept` means a `.gitignore` was already there, and it was left as it was.
 - `ignore: absent` means there is none and none was written.
 
-**What the written `.gitignore` leaves out:** the installed copy, the install's working folders, the receipt, `request.md`, `reply.md` and the stop flag. Other files under `.light-factory/` are not listed in it, so git can see them.
+**What the written `.gitignore` leaves out:** the installed copy, the install's working folders, the receipt, `request.md`, `reply.md` and the stop flag. Other files under `.light-factory/` are not listed in it. The folders `collect/` and `dashboard/` get a `.gitignore` of their own, with the line `*`, when the program makes them. Git can see the rest, unless your own ignore rules leave it out.
 
 **An update** is the same command, run from the newer release with the digest of that release. The installed copy is replaced, and the old copy is not kept after a successful install. In the folder `.light-factory/` it rewrites the copy and the receipt and leaves your project's records beside them. After an update, print the chat command again (below) and replace what you placed before: the program does not change those files.
 
@@ -69,6 +69,7 @@ follow .light-factory/factory/START.md
 | What happened | What it says |
 |---|---|
 | An option is missing or misplaced, or the digest is not 64 hex digits | `name --digest, or --project and --trust-sha256 with a 64-digit hex digest`, then the command's form |
+| An option is unknown, or has no value after it | the problem, then the form |
 | An option is given twice | `use each option once`, then the form |
 | Your digest is not that of the package | `package digest differs from the approved digest; use the independently verified release copy` |
 | The package changed while it was copied | `package changed during copy; retry from the approved release` |
@@ -90,7 +91,7 @@ First make sure that no other install is running. Then run the same command with
 
 If the folder holds something the install does not put there, it refuses: `incoming directory contains unrelated files; move it aside manually`.
 
-A cut or failed install can also leave no receipt. Then commands of the installed copy refuse with `no valid installation receipt in .light-factory (...)` and name the install command to run. Other failures of the swap or of the receipt are reported in a line that says what to do next.
+A cut or failed install can also leave no receipt. Then the installed copy's commands, other than `version`, `install` and `stop`, refuse with `no valid installation receipt in .light-factory (...)` and name the install command to run. A failure of the swap, or of writing the new receipt, is reported in a line that says what to do next. If the old receipt cannot be removed, the line begins `remove the old receipt:` and gives only the cause: clear it and run the install again.
 
 ## Setting up the chat command
 
@@ -122,7 +123,7 @@ The flags follow `--print`:
 - `--command <name>` picks the chat command: `factory host_adapter register --print --command qa-collect`.
 - `--name <name>` gives the chosen command another name. Do not give both chat commands the same name: they would take the same file.
 
-A value is made of lowercase letters, digits and `-`, and does not start with `-`.
+A value is made of lowercase letters, digits and `-`, does not start with `-`, and has at most 64 characters.
 
 The output holds, in order:
 
@@ -157,6 +158,7 @@ With `--profile`, that one is used. Without it, the environment variable `FACTOR
 - A chat command that does not exist: `no command <name> in this package; it has: qa-factory, qa-collect`.
 - A mistyped argument list: the problem, then the form of `factory host_adapter`.
 - The old words `probe` and `grant`: one line saying what to do in their place.
+- `register`, when the text it would print matches a secret pattern, shipped or your own.
 
 Both `list` and `register` also refuse in these cases:
 
@@ -190,7 +192,7 @@ Paths are relative to the project folder.
 ## What it does not do and does not guard
 
 - It checks no signature and downloads nothing. The trust rests on the digest you give.
-- The digest is checked at install. Afterwards, the installed copy's commands that work on your project read the receipt and check where the running copy stands, but they do not compare the installed files with the digest again. A changed file there does not by itself stop a command. `factory install --digest` run with the installed copy prints the current digest, but the program doing the sum is the one being checked.
+- The digest is checked at install. Afterwards, the installed copy's commands, other than `version`, `install` and `stop`, read the receipt and check where the running copy stands, but they do not compare the installed files with the digest again. A changed file there does not by itself stop a command. `factory install --digest` run with the installed copy prints the current digest, but the program doing the sum is the one being checked.
 - It does not edit your host's instructions file or command files, and does not check that the text was placed or is current.
 - It does not start an agent or try the host out. A printed profile is no proof that your host reads the files as described.
 - It has no command to uninstall.
