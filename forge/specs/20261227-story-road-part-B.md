@@ -143,7 +143,7 @@ What the readers of the dropped sections read now. `expectations`: the source is
 | the only row ended | no result; the gate asks for one |
 | the check's text reworded | its place is freed with every row on it, settled or not: the new text is another expected result |
 
-  Measured, the price of the rule: how many expected results had a `failed` and a later `passed` in the third pass's two story records: 0 of 154 and 0 of 127; no expected result ended with two standing rows (`python -B measure/runs/20261226-story-thin-3/tools/fail_then_pass.py thin3-story-1b thin3-story-2`). Those testers wrote results after their repeats and replaced a row, so the act the rule asks for is the one they did.
+  Measured, the price of the rule: how many expected results had a `failed` and a later `passed` in the third pass's two story records: 0 of 154 and 0 of 127; no expected result ended with two standing rows (`python -B measure/runs/20261226-story-thin-3/tools/fail_then_pass.py thin3-story-1b thin3-story-2`). Those testers wrote results after their repeats and replaced a row: the number says the rule is cheap on that habit, not that a failure followed by a pass does not happen. The records of the fourth pass are the second measurement.
 
   Other readers of several rows: `ByExpected` and `SendBacks` are sets, no order in them; `proofShape` judges one row by what it names; `Account` takes the last of several rows on one target and stays: its one reader asks only that the target is spoken of, `looks` and `not_looked` both answer that, and its form holds one entry a target.
 
