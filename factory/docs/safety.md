@@ -8,7 +8,7 @@ You may want the factory to halt in a project: something looks wrong, or you wan
 
 You may also paste a key or a token into your words by mistake. The program compares some of the text that passes through it with a list of secret patterns. It refuses some text, masks some, and keeps some exactly as you gave it. The table below says which is which.
 
-The program acts only through its own commands. Besides the files handed to them, they read the factory's records, what git says has changed and, for the dashboard, the session files of your agent application. The program does not watch or hold back what an agent does with other tools.
+The program acts only through its own commands. Besides the files handed to them, they read the factory's records, what git says has changed and the content of those changed files, the names of files below your project root when an agent asks for a permission to write, whether a place named as a source exists and, for the dashboard and the pack, the session files of your agent application. The program does not watch or hold back what an agent does with other tools.
 
 ## Stopping the factory
 
