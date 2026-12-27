@@ -37,14 +37,15 @@ CELLS = {"t.json": '{"rows": [{"a": "x|y\\n z", "b": ["p", "q"]}, {"a": 2, "b": 
          "docs/a.md": "<!-- generated: t -->\n\n| A | B |\n| --- | --- |\n| x\\|y z | p, q |\n| 2 |  |\n\n<!-- /generated -->\n"}
 # (id, data, files, command, exit code, texts that must stand, texts that must not)
 ROWS = [
-    ("prose over a line break", data(screens=ROLE), {"screens.md": "- Order view\n- Refunds\n- Stock\n", "docs/a.md": "Order\nview\n<!-- generated: x -->\nRefunds\n<!-- /generated -->\n"},
+    ("prose over a line break", data(screens=ROLE), {"screens.md": "- Order view\n- Refunds\n- Stock\n", "docs/a.md": "Order\nview Stock-take\n<!-- generated: x -->\nRefunds\n<!-- /generated -->\n"},
      "complete", 0, ["named 1 of 3", "unnamed: Refunds", "unnamed: Stock"], []),
     ("prose unknown", data(screens=ROLE), {"screens.md": "- x\n", "docs/a.md": "<!-- /generated -->\n"}, "complete", 2, ["a.md line 1: closed with no open block; run blocks first"], ["complete:"]),
     ("every item would count", data({**ROLE, "named": "x"}), {"screens.md": "- x\n"}, "complete", 2, ["no {item}", "kinds not judged: cli"], []),
     ("dry S2", data(screens={**ROLE, "list": "docs/screens.md"}), ORDERS | {"docs/orders.md": "The Orders screen\n"}, "complete", 0, ["screens: named 1 of 1"], []),
     ("table cells", TABLED, CELLS, "blocks", 0, ["same: docs/a.md t"], []),
     ("table faults", FAULTY, CELLS, "blocks", 2, ["t.json: column c", "prog.py: not valid UTF-8 JSON", "block both: "], []),
-    ("absent program", data({**CLI, "command": ["no-such-program"]}, built=False), {"docs/a.md": BLOCK}, "blocks", 2, ["block cli: no-such-program"], ["same:"]),
+    ("a table row under a mark", {**TABLED, "built": False, "blocks": {"t": {"table": "t.json"}}}, {}, "blocks", 2, ["blocks.t: key rows"], ["not placed yet"]),
+    ("absent program",data({**CLI, "command": ["no-such-program"]}, built=False), {"docs/a.md": BLOCK}, "blocks", 2, ["block cli: no-such-program"], ["same:"]),
     ("faults under marks", data(built=False, a={"from": "comand"}, b={**ROLE, "line": "(["}, c={"from": "files", "files": ["*.md"], "item": "^(x)$"}), ORDERS | {"screens.md": "- x\n"},
      "inventory", 2, ["from comand", "kinds.b.line", "kinds.c.item"], ["nothing yet"]),
     ("no known line", data({**CLI, "line": "^nothing (x) (y)$"}), {}, "blocks", 2, ["no known line: noise"], []),
@@ -85,7 +86,7 @@ def test_real_file_kinds_list_from_the_real_tree():
 
 
 CHANGES = {**data(), "code": {"roots": ["src/"], "except": "_test\\.go$", "map": [{"paths": ["src/a/"], "pages": ["docs/p.md"]}, {"paths": ["src/b/b.go"], "pages": ["docs/q.md"]}]}}
-ONE = [("edited", "src/a/x", "docs/p.md"), ("why\n\ndocs: none -- a rename", "src/a/x"), ("named\n\ndocs: p.md", "src/a/x"), ("bare", "src/a/x"),
+ONE = [("edited\n\ndocs: none", "src/a/x", "docs/p.md"), ("why\n\ndocs: none -- a rename, p.md stays", "src/a/x"), ("named\n\ndocs: p.md", "src/a/x"), ("bare", "src/a/x"),
        ("quoted\n\n> docs: none -- x", "src/a/x"), ("empty\n\nDocs: none", "src/a/x"), ("tests", "src/a/x_test.go"), ("stray", "src/c/c.go")]
 TWO = [("two\n\ndocs: p.md, `q.md` -- both", "src/a/x", "src/b/b.go", "docs/p.md"), ("both\n\ndocs: p.md -- x\ndocs: none -- tests only", "src/a/x")]
 
@@ -113,12 +114,12 @@ def repo(tmp_path_factory):
         root = tmp_path_factory.mktemp("repo")
         git(root, "init", "-q", "-b", "main")
         (root / "d.json").write_text(json.dumps(CHANGES))
-        for tag, made in (("base", [("base", "docs/p.md", "docs/q.md")]), ("one", ONE), ("two", TWO)):
+        for tag, made in (("base", [("root", "src/a/x"), ("base", "docs/p.md", "docs/q.md")]), ("one", ONE), ("two", TWO)):
             for message, *paths in made:
                 commit(root, message, *paths, date="2026-01-01T12:00:00Z" if tag == "base" else "2026-03-01T12:00:00Z")
             git(root, "tag", tag)
         git(root, "checkout", "-q", "-b", "late")
-        commit(root, "old", "src/a/old", date="2025-12-01T12:00:00Z")  # written before the date, merged after it
+        commit(root, "old", "src/a/old", date="2026-03-15T12:00:00Z")  # written before the date, merged after it
         git(root, "checkout", "-q", "main")
         git(root, "merge", "-q", "--no-ff", "-m", "merge", "late", date="2026-05-01T12:00:00Z")
         git(root, "tag", "merged")
@@ -133,8 +134,9 @@ SINCE = [
                                                     "quoted: no page edited", "empty: docs: none without a reason", "not in the map: src/c/ (1 commits)"]),
     ("every named page", "one", "two", 0, ["two: docs: names docs/q.md, not edited", "both: docs: names docs/p.md, not edited", "good 0 of 2"]),
     ("merged since the date", "2026-04-01", "merged", 0, ["old: no page edited", "good 0 of 1"]),
-    ("no commit before the date", "2000-01-01", "one", 0, ["good 2 of 6"]),
+    ("no commit before the date", "2000-01-01", "one", 0, ["good 2 of 7"]),
     ("no ref", "base", "nosuch", 2, ["ref nosuch is no commit"]),
+    ("no since", "nosuch", "one", 2, ["since nosuch is neither a date nor a commit"]),
 ]
 
 
@@ -145,21 +147,19 @@ def test_changes(repo, capsys, name, since, ref, code, texts):
     assert got == code and [text for text in texts if text not in out] == [], out
 
 
-HOSTILE = [("a git hook's environment", {}, {"GIT_DIR": "nowhere", "GIT_WORK_TREE": "nowhere"}),
-           ("submodules hidden", {"diff.ignoreSubmodules": "all"}, {})]
-
-
-@pytest.mark.parametrize("name,config,env", HOSTILE, ids=[row[0] for row in HOSTILE])
-def test_changes_reads_the_same_under(repo, capsys, monkeypatch, name, config, env):
-    kept = (repo / ".git" / "config").read_bytes()
-    try:
-        for key, value in config.items():
-            git(repo, "config", key, value)
-        monkeypatch.chdir(repo / "docs")
-        for key, value in env.items():
-            monkeypatch.setenv(key, value)
-        got = product_docs.main(["changes", "--root", str(repo), "--data", "d.json", "--since", "merged", "--ref", "main"])
-    finally:
-        (repo / ".git" / "config").write_bytes(kept)
+def test_changes_reads_the_same_under_a_hooks_environment_and_a_hiding_config(repo, capsys, monkeypatch):
+    git(repo, "config", "diff.ignoreSubmodules", "all")
+    git(repo, "config", "log.showRoot", "false")
+    monkeypatch.chdir(repo / "docs")
+    monkeypatch.setenv("GIT_DIR", "nowhere")
+    monkeypatch.setenv("GIT_WORK_TREE", "nowhere")
+    assert product_docs.main(["changes", "--root", str(repo), "--data", "d.json", "--since", "2000-01-01", "--ref", "main"]) == 0
     out = capsys.readouterr().out
-    assert got == 0 and "submodule: no page edited" in out and "good 0 of 1" in out, out
+    assert "submodule: no page edited" in out and "root: no page edited" in out, out
+
+
+def test_changes_refuses_a_shallow_clone(repo, capsys, tmp_path):
+    git(repo, "clone", "-q", "--depth", "1", "--branch", "one", repo.as_uri(), str(tmp_path / "s"))
+    (tmp_path / "s" / "d.json").write_text(json.dumps(CHANGES))
+    assert product_docs.main(["changes", "--root", str(tmp_path / "s"), "--data", "d.json", "--since", "2000-01-01", "--ref", "one"]) == 2
+    assert "the clone is shallow" in capsys.readouterr().out

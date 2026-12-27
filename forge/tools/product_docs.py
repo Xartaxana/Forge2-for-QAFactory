@@ -5,8 +5,8 @@ stands in the data file; page text and program output are data, printed and neve
 
 product_docs.py inventory [--root D] [--data F]  -- each kind's list, and the lines not read as items
 product_docs.py blocks [--root D] [--data F]     -- the generated blocks of the pages against their sources
-product_docs.py complete [--root D] [--data F]   -- the items the prose of the pages names
-product_docs.py changes --since S [--ref R]      -- commits merged since a date or commit that edited a page of their code
+product_docs.py complete [--root D] [--data F]   -- the items the prose of the pages names, and those it does not
+product_docs.py changes --since S [--ref R] [--root D] [--data F]  -- commits merged since S that edit a page of their code, or say "docs: none -- why"
 Exit: 0 green or counted, 1 a finding, 2 cannot judge.
 """
 import argparse
@@ -236,7 +236,7 @@ def source_of(data, name):
     if (kind is None) == (need(row, "table", str, where, default=None) is None):
         raise ratchets.Refuse("%s: needs one known source key, kind or table" % where)
     if kind is None:
-        return row, None, where
+        return dict(row, rows=need(row, "rows", str, where), columns=need(row, "columns", dict, where)), None, where
     kinds = need(data, "kinds", dict, "top")
     if kind not in kinds:
         raise ratchets.Refuse("%s: unknown kind %s" % (where, kind))
@@ -257,8 +257,7 @@ def table_row(values):
 
 def table_lines(root, row, where):
     """A Markdown table of a data file, with the blank line it needs on each side inside the marks."""
-    path, key = need(row, "table", str, where), need(row, "rows", str, where)
-    columns = need(row, "columns", dict, where)
+    path, key, columns = row["table"], row["rows"], row["columns"]
     titles = [need(columns, field, str, where + ".columns") for field in columns]
     rows = need(ratchets.read_json(os.path.join(root, path), path), key, list, path, of=dict)
     if not rows or not columns:
@@ -412,7 +411,7 @@ def since_range(root, since, ref):
 
 def history(root, span):
     """(sha, message, files) per commit. The options pin what a config or .gitmodules would change."""
-    out = git(root, "log", "-z", "--no-merges", "--no-renames", "--no-show-signature", "--no-relative",
+    out = git(root, "log", "-z", "--no-merges", "--no-renames", "--no-show-signature", "--no-relative", "--root",
               "--ignore-submodules=none", "--encoding=UTF-8", "--name-only", "--format=%x01%H%x02%B%x03", span, "--")
     parts = re.split(r"\x01([0-9a-f]{40,64})\x02", out)
     for sha, rest in zip(parts[1::2], parts[2::2]):
