@@ -233,8 +233,8 @@ func TestUsageBeforeStore(t *testing.T) {
 		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
 		{[]string{"version", "x"}, "use factory version"},
 		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"},
-		// story-code-out spec, Edges: the two verbs that left answer as any unknown command.
-		{[]string{"record", "load", "--story", "S-1"}, "usage: factory version"}, {[]string{"exit_check", "--story", "S-1"}, "usage: factory version"}}...)
+		// story-code-out spec, Edges: a verb that left answers as any unknown command.
+		{[]string{"exit_check", "--story", "S-1"}, "usage: factory version"}}...)
 	for _, r := range rows {
 		errs.Reset()
 		var out bytes.Buffer
@@ -452,6 +452,7 @@ func TestStopHoldsEveryCommand(t *testing.T) {
 			to(false, "resume", "--task", id, "--choice", "stop"), to(false, "said", "--task", id, "--question", "1", "--file", file),
 			to(false, "ask", "--task", id, "--blocks", "x", "--file", file), to(false, "ceiling", "--set", "stages=50", "--task", id)},
 		"dashboard": {to(false, "page"), to(false, "page", "--end"), to(false, "archive", id)},
+		"record":    {to(false, "add", "--task", id, "--file", file), to(false, "stale", "--task", id, "--id", "RUN-1", "--reason", "x")},
 		"stop":      {to(true), to(true, "--lift")},
 	}
 	for _, c := range commands() {
