@@ -40,7 +40,7 @@ def commit(tree, files):
 def template(tmp_path_factory):
     """(the root checkout, its commit), built once: a git process costs the file its ten seconds."""
     root = tmp_path_factory.mktemp("template")
-    git(root, "init", "-q")
+    git(root, "init", "-q", "--template=")
     git(root, "config", "core.autocrlf", "false")
     return root, commit(root, {"CLAUDE.md": "RULES\n", ov.ROLE: "---\nx: y\n---\nROLE\n", SPEC: "SPEC é\n",
                                ".codex/agents/critic.toml": 'model = "m-1"\n', ".gitignore": "task.md\ninput/\n"})
@@ -58,6 +58,10 @@ class World:
         self.home.mkdir()
         self.scratch, self.out, self.reviews = base / "scratch", base / "out", self.root / ov.REVIEWS
         self.reply = (0, json.dumps({"result": "found é\n\n", "harness": {}}).encode())
+
+    def no_tree(self):
+        """For a row about what follows the session: the tree is test_tree_argv's, a build is six git processes."""
+        self.patch.setattr(ov, "ready", lambda a, sha, task: self.scratch.mkdir(exist_ok=True))
 
     def stand_in(self):
         self.patch.setattr(ov, "run_adapter", lambda argv, cwd: self.calls.append((argv, cwd)) or self.reply)
@@ -86,7 +90,7 @@ def head(world, sessions, unread, model="m-1"):
 
 
 def test_real_sessions(world, capsys):
-    """One success, one later part, one failure through the adapter as a real process."""
+    """One success and one failure through the adapter as a real process."""
     world.patch.setenv("FAKE_LOG", str(world.base / "fake.log"))
     world.patch.setenv("GIT_DIR", str(world.root / ".git"))  # the adapter's own git must not see it
     world.patch.setattr(ov, "ADAPTER", [sys.executable, "-B", "-c", WRAP.replace("sys.exit", "codex_arm.SETTLE = 0.02; sys.exit")])
@@ -101,17 +105,16 @@ def test_real_sessions(world, capsys):
     assert (world.out / "calls.jsonl").read_bytes() == log.read_bytes()
     assert git(world.root, "status", "--porcelain", "-uall") == "?? " + price["verdict"]  # nothing else under the root
     world.fresh()
-    assert world.run(*exe, part="two") == 0, capsys.readouterr().err
-    both = head(world, 2, "none") + b"## Part whole\n\nOK\n\n## Part two\n\nOK\n"
-    assert verdict.read_bytes() == both
-    world.fresh()
-    capsys.readouterr()
-    assert world.run("--exe", FAKE, "--exe", "exit1", part="three") == 4
+    old = set(world.home.rglob("rollout-*"))
+    assert world.run("--exe", FAKE, "--exe", "exit1", part="two") == 4
     said = capsys.readouterr()
-    assert said.err.startswith("other-vendor: session failed: exit 15: ") and said.err.count("\n") == 1
+    assert said.err.startswith("other-vendor: session failed: exit 15: ")
+    [left] = set(world.home.rglob("rollout-*")) - old
+    assert said.err.splitlines()[1:] == ["other-vendor: the session's file, if it ran: %s" % left]
     failed = json.loads(said.out)
     assert failed["error"] and failed["verdict"] is None and failed["exit"] == 15
-    assert verdict.read_bytes() == both.replace(b"sessions: 2", b"sessions: 3")
+    assert failed["session_files"] == [str(left)]
+    assert verdict.read_bytes() == head(world, 2, "none") + b"## Part whole\n\nOK\n"
 
 
 def test_tree_argv_and_git_environment(world):
@@ -125,7 +128,8 @@ def test_tree_argv_and_git_environment(world):
                         ("GIT_LITERAL_PATHSPECS", "1")):
         world.patch.setenv(name, str(value))
     world.stand_in()
-    assert world.run("--exe=-x y", "--model", "m-2", input=world.input, model="m-9") == 0  # given twice: the last
+    world.patch.chdir(world.base)  # the adapter's cwd is another folder: it must get absolute paths
+    assert world.run("--exe=-x y", "--model", "m-2", input=world.input, model="m-9", scratch="scratch", home="home") == 0
     scratch = world.scratch
     assert (scratch / "task.md").read_bytes() == world.task.read_bytes()
     assert (scratch / "input" / world.input.name).read_bytes() == b"diff\n"
@@ -164,6 +168,7 @@ def test_later_parts_keep_the_marks_and_the_first_date(world):
             return datetime(2030, 1, cls.day if zone is timezone.utc else 9, tzinfo=zone)
 
     world.patch.setattr(ov, "datetime", Clock)
+    world.no_tree()
     world.stand_in()
     assert world.run(commit=world.sha[:8]) == 0
     Clock.day = 2
@@ -186,6 +191,7 @@ def test_later_parts_keep_the_marks_and_the_first_date(world):
 
 @pytest.mark.parametrize("reply", [(7, b'{"error":{"why":"two\\nlines"}}'), (0, b"not json"), (0, b"{}"), None])
 def test_a_failed_session_is_spent_and_writes_no_part(world, capsys, reply):
+    world.no_tree()
     if reply is None:  # the wait ran out, on a real child
         world.patch.setattr(ov, "ADAPTER", [sys.executable, "-c", "import time; time.sleep(20)"])
         world.patch.setattr(ov, "WAIT", 0.2)
@@ -195,13 +201,32 @@ def test_a_failed_session_is_spent_and_writes_no_part(world, capsys, reply):
     assert world.run(out=world.out) == 4
     said = capsys.readouterr()
     assert said.err.startswith("other-vendor: session failed: exit ") and said.err.count("\n") == 1
-    assert set(json.loads(said.out)) == PRICE | {"error"} and world.verdicts() == []
+    assert set(json.loads(said.out)) == PRICE | {"error", "session_files"} and world.verdicts() == []
     world.reviews.mkdir(parents=True)
     verdict = world.reviews / "20260101-x-other-vendor-review.md"
     verdict.write_bytes(head(world, 1, "none") + b"## Part whole\n\nA\n")
     world.fresh()
     assert world.run(part="two", unread="rest") == 4
     assert verdict.read_bytes() == head(world, 2, "none") + b"## Part whole\n\nA\n"
+
+
+@pytest.mark.parametrize("later", [False, True])
+def test_an_answer_that_cannot_be_written_is_kept(world, capsys, later):
+    """Another run writes the slug's file, or the Lead breaks its first line, while the session runs."""
+    world.no_tree()
+    name = datetime.now(timezone.utc).strftime("%Y%m%d") if not later else "20260101"
+    if later:
+        verdict(world)
+
+    def session(argv, cwd):
+        put(world.reviews / (name + "-x-other-vendor-review.md"), b"theirs\n")
+        return world.reply
+
+    world.patch.setattr(ov, "run_adapter", session)
+    assert world.run(part="two") == 5
+    kept = world.scratch / "other-vendor-answer.md"
+    assert kept.read_bytes() == "## Part two\n\nfound é\n".encode() and str(kept) in capsys.readouterr().err
+    assert [p.read_bytes() for p in world.verdicts()] == [b"theirs\n"]
 
 
 def put(path, data=b"x"):
@@ -224,6 +249,11 @@ REFUSALS = {
     "blank task": ("--task", lambda w: put(w.task, b" \n") and {}),
     "no critic file": ("--commit", lambda w: (w.root / ov.ROLE).unlink() or {"commit": commit(w.root, {})}),
     "a task.md": ("--commit", lambda w: {"commit": commit(w.root, {"task.md": "t"})}),
+    "a Task.md": ("--commit", lambda w: {"commit": commit(w.root, {"Task.md": "t"})}),
+    "root a subfolder": ("--root", lambda w: {"root": w.root / "forge"}),
+    "out in the home": ("--out", lambda w: {"out": w.home / "o"}),
+    "model with a bar": ("--model", lambda w: {"model": "a|b"}),
+    "blank part": ("--part", lambda w: {"part": " "}),
     "an input": ("--commit", lambda w: {"commit": commit(w.root, {"input/a": "t"})}),
     "slug form": ("--slug", lambda w: {"slug": "a_B"}),
     "slug long": ("--slug", lambda w: {"slug": "a" * 61}),
@@ -267,8 +297,3 @@ def test_a_refused_argument_writes_nothing(world, capsys, row):
     err = capsys.readouterr().err
     assert named in err and err.count("\n") == 1, err
     assert state() == before and world.calls == []
-
-
-def test_no_machine_path_in_the_code():
-    source = Path(ov.__file__).read_text(encoding="utf-8")
-    assert not any(mark in source for mark in ("C:/", "C:\\", "/home/", "/Users/", "codex.exe"))

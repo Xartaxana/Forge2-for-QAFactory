@@ -7,7 +7,8 @@ python -B forge/tools/other_vendor.py --commit <rev> --spec <path> --task <file>
 [--out <folder>] [--root <checkout>]
 
 Exit 0 a part was written; 2 a refused argument, nothing written; 3 the built tree is not clean or could not be built
-(the scratch folder left and named); 4 the session failed."""
+(the scratch folder left and named); 4 the session failed; 5 the session ran and its part could not be written (the
+answer kept in the scratch folder, named)."""
 import argparse
 import json
 import os
@@ -36,9 +37,9 @@ HARNESS = ("serving", "responses", "calls", "effort", "usage", "limits")
 
 
 class Stop(Exception):
-    def __init__(self, code, why):
+    def __init__(self, code, why, more=()):
         super().__init__(why)
-        self.code = code
+        self.code, self.more = code, more
 
 
 def refuse(flag, why):
@@ -66,12 +67,17 @@ def parse(argv):
     return a
 
 
+def unfit(value):
+    """Whether a word would break the verdict's first line or a part's heading."""
+    return not value.strip() or any(c in value for c in "\r\n|")
+
+
 def check_words(a):
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.slug) or len(a.slug) > 60:
         refuse("--slug", "not lower-case words joined by '-', at most 60 characters")
     for flag, value in (("--part", a.part), ("--unread", a.unread)):
-        if value is not None and any(c in value for c in "\r\n|"):
-            refuse(flag, "holds a newline or '|'")
+        if value is not None and unfit(value):
+            refuse(flag, "blank, or holds a newline or '|'")
     if len(a.part or "") > 80:
         refuse("--part", "longer than 80 characters")
 
@@ -90,8 +96,11 @@ def check_commit(a):
         refuse("--spec", "%s does not exist at the commit" % a.spec)
     if not holds(ROLE):
         refuse("--commit", "the commit holds no %s" % ROLE)
-    for name in ("task.md", "input"):
-        if holds(name):
+    top, why = journal.git_text(a.root, ["ls-tree", "--name-only", sha])
+    if top is None:
+        refuse("--commit", "its top level cannot be listed: %s" % why)
+    for name in top.splitlines():
+        if name.casefold() in ("task.md", "input"):  # Windows writes task.md over Task.md
             refuse("--commit", "the commit holds a top-level %s" % name)
     return sha
 
@@ -119,6 +128,8 @@ def taken(folder):
 
 
 def check_places(a):
+    if not os.path.exists(os.path.join(a.root, ".git")):
+        refuse("--root", "not the top folder of a checkout")  # git archive in a subfolder packs that subfolder alone
     if taken(a.scratch):
         refuse("--scratch", "exists and is not an empty folder")
     if inside(a.scratch, a.root):
@@ -127,6 +138,9 @@ def check_places(a):
         refuse("--out", "is not an empty folder, or lies inside the scratch folder")
     if not os.path.isdir(a.home):
         refuse("--home", "not a folder")
+    for flag, path in (("--scratch", a.scratch), ("--out", a.out)):
+        if path and inside(path, a.home):
+            refuse(flag, "lies inside the home")  # the adapter refuses every later session on a foreign file there
     if not all(os.path.isfile(p) for p in a.input):
         refuse("--input", "not a file")
     if len({os.path.normcase(os.path.basename(p)) for p in a.input}) < len(a.input):
@@ -140,8 +154,8 @@ def model_of(a):
             model = tomllib.loads(Path(a.root, ".codex", "agents", "critic.toml").read_bytes().decode("utf-8"))["model"]
         except (OSError, ValueError, KeyError):
             model = None
-    if not isinstance(model, str) or not model:
-        refuse("--model", "none given, and .codex/agents/critic.toml has no readable model")
+    if not isinstance(model, str) or unfit(model):
+        refuse("--model", "blank, or holds a newline or '|', or none given and .codex/agents/critic.toml has no readable model")
     return model
 
 
@@ -169,7 +183,7 @@ def check_verdict(a, sha, model):
 
 
 def git_or_stop(folder, *args):
-    out, why = journal.git_text(str(folder), list(args), timeout=300)
+    out, why = journal.git_text(str(folder), list(args), timeout=900)
     if out is None:
         raise Stop(3, "git %s: %s" % (" ".join(args[:1]), why))
     return out
@@ -189,7 +203,7 @@ def build(a, sha, task):
         shutil.copyfile(source, os.path.join(a.scratch, "input", os.path.basename(source)))
     for args in (["init", "-q"], ["config", "core.autocrlf", "false"], ["add", "-A", "-f"],
                  ["-c", "user.name=other-vendor", "-c", "user.email=other-vendor@localhost", "-c", "commit.gpgsign=false",
-                  "commit", "-q", "-m", "the given"]):
+                  "commit", "-q", "--no-verify", "-m", "the given"]):
         git_or_stop(a.scratch, *args)
 
 
@@ -208,7 +222,8 @@ def run_adapter(argv, cwd):
     """(exit code, stdout bytes), (None, b"") when the wait ran out."""
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
     try:
-        done = subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=WAIT)
+        done = subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              timeout=WAIT)  # its stderr is ours: a crash of the adapter is seen
     except subprocess.TimeoutExpired:
         return None, b""
     return done.returncode, done.stdout
@@ -233,66 +248,101 @@ def read_answer(code, out):
 def spent(data, unread=None):
     """The verdict's bytes with one more session in the first line, and `parts not read` replaced when given."""
     head = HEAD.match(data)
+    if not head:
+        raise ValueError("the first line of the verdict file was changed during the session")
     kept = head["unread"] if unread is None else unread.encode("utf-8")
     return b"".join((data[:head.start("n")], b"%d" % (int(head["n"]) + 1),
                      data[head.end("n"):head.start("unread")], kept, data[head.end("unread"):]))
 
 
-def write_part(a, path, sha, model, answer):
+def part_of(a, answer):
     block = "## Part %s\n\n%s\n" % ("whole" if a.part is None else a.part, answer.rstrip("\r\n"))
-    block = block.encode("utf-8", "replace")
+    return block.encode("utf-8", "replace")
+
+
+def replace(path, data):
+    """The whole file or none of it: a write cut short would lose the earlier parts and the marks."""
+    new = path.with_name(path.name + ".tmp")
+    try:
+        new.write_bytes(data)
+        os.replace(new, path)
+    finally:
+        new.unlink(missing_ok=True)
+
+
+def write_part(a, path, sha, model, block):
     if path:
         data = spent(path.read_bytes(), a.unread)  # read now: marks written during the session stay
-        data += (b"" if data.endswith(b"\n") else b"\n") + b"\n" + block
-    else:
-        day = datetime.now(timezone.utc).strftime("%Y%m%d")
-        path = Path(a.root, REVIEWS, "%s-%s-other-vendor-review.md" % (day, a.slug))
-        first = "other-vendor review | model: %s | reviewed: %s | sessions: 1 | parts not read: %s\nspec: %s\n\n" % (
-            model, sha, "none" if a.unread is None else a.unread, a.spec)
-        data = first.encode("utf-8") + block
-        path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+        replace(path, data + (b"" if data.endswith(b"\n") else b"\n") + b"\n" + block)
+        return path
+    day = datetime.now(timezone.utc).strftime("%Y%m%d")
+    path = Path(a.root, REVIEWS, "%s-%s-other-vendor-review.md" % (day, a.slug))
+    first = "other-vendor review | model: %s | reviewed: %s | sessions: 1 | parts not read: %s\nspec: %s\n\n" % (
+        model, sha, "none" if a.unread is None else a.unread, a.spec)
+    data = first.encode("utf-8") + block
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "xb") as fh:  # x: another run of the slug may have written its part since the check
+        fh.write(data)
     return path
+
+
+def session_files(home):
+    return set(Path(home).glob("sessions/*/*/*/rollout-*.jsonl"))
 
 
 def publish(a, price, log):
     line = json.dumps(price)
     print(line)
-    if a.out:
+    if not a.out:
+        return
+    try:
         os.makedirs(a.out, exist_ok=True)
         Path(a.out, "price.json").write_bytes(line.encode("ascii") + b"\n")
         if log and os.path.isfile(log):
             shutil.copyfile(log, os.path.join(a.out, "calls.jsonl"))
+    except OSError as exc:  # the price line is out already
+        print("other-vendor: --out not written: %s" % exc, file=sys.stderr)
 
 
 def session(a, sha, model, path):
     """One session, its part and its price line."""
     argv = [*ADAPTER, "session", *(w for word in a.exe for w in ("--exe", word)), "--home", a.home, "--model", model,
             "--effort", "medium", "--role-file", os.path.join(a.scratch, *ROLE.split("/"))]
-    start = time.monotonic()
+    before, start = session_files(a.home), time.monotonic()
     code, out = run_adapter(argv, a.scratch)
     price = {"exit": code, "wall_s": round(time.monotonic() - start, 1), "model_asked": model, "verdict": None}
     doc, why = read_answer(code, out)
     if why:
-        if path:
-            path.write_bytes(spent(path.read_bytes()))
-        publish(a, {**price, "error": why}, None)
-        raise Stop(4, "session failed: exit %s: %s" % ("none" if code is None else code, why))
-    path = write_part(a, path, sha, model, doc["result"])
-    harness = doc.get("harness") or {}
-    price.update({k: harness.get(k) for k in HARNESS}, verdict=path.relative_to(a.root).as_posix(),
-                 models_recorded=sorted(doc.get("modelUsage") or {}), denials=len(doc.get("permission_denials") or []))
-    publish(a, price, harness.get("log"))
+        left = [str(p) for p in sorted(session_files(a.home) - before, key=lambda p: p.name)]
+        failed = "session failed: exit %s: %s" % ("none" if code is None else code, why)
+        publish(a, {**price, "error": why, "session_files": left}, None)
+        try:
+            if path:
+                replace(path, spent(path.read_bytes()))
+        except (OSError, ValueError) as exc:
+            failed += "; not counted in the verdict file, count it by hand: %s" % exc
+        raise Stop(4, failed, ["the session's file, if it ran: %s" % p for p in left])
+    harness, block = doc.get("harness") or {}, part_of(a, doc["result"])
+    price.update({k: harness.get(k) for k in HARNESS}, models_recorded=sorted(doc.get("modelUsage") or {}),
+                 denials=len(doc.get("permission_denials") or []))
+    try:
+        path = write_part(a, path, sha, model, block)
+    except (OSError, ValueError) as exc:
+        kept = Path(a.scratch, "other-vendor-answer.md")
+        kept.write_bytes(block)
+        publish(a, {**price, "error": "the part was not written: %s" % exc}, harness.get("log"))
+        raise Stop(5, "the session ran, its part was not written: %s" % exc, ["the answer is kept at %s" % kept]) from exc
+    publish(a, {**price, "verdict": path.relative_to(a.root).as_posix()}, harness.get("log"))
 
 
 def review(a):
     # the adapter runs with the scratch folder as its cwd: a relative path would be read from there
     a.root, a.scratch, a.home = (os.path.abspath(p) for p in (a.root, a.scratch, a.home))
     check_words(a)
-    sha = check_commit(a)
     task = check_task(a)
     check_places(a)
     model = model_of(a)
+    sha = check_commit(a)
     path = check_verdict(a, sha, model)
     ready(a, sha, task)
     session(a, sha, model, path)
@@ -302,7 +352,8 @@ def main(argv):
     try:
         review(parse(argv))
     except Stop as stop:
-        print("other-vendor: %s" % " ".join(str(stop).splitlines()), file=sys.stderr)
+        for line in (str(stop), *stop.more):
+            print("other-vendor: %s" % " ".join(line.splitlines()), file=sys.stderr)
         return stop.code
     return 0
 
