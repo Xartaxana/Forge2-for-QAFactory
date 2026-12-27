@@ -7,10 +7,13 @@ import os
 
 import pytest
 
-from test_project import GOOD, clean_env, commit, doc, git, put  # noqa: F401
-import project  # noqa: E402
-import ratchets  # noqa: E402
-import ties  # noqa: E402
+import test_project
+from test_project import GOOD, commit, doc, git, put
+import project
+import ratchets
+import ties
+
+clean_env = test_project.clean_env  # the autouse fixture holds here too
 
 
 @pytest.fixture(scope="module")
@@ -54,6 +57,7 @@ def run(capsys, root, *args):
     ("forge/tools/a.py", "x = 1\n# the CRUMB oven\n", "forge/tools/a.py:2: crumb"),
     (".claude/agents/a.md", "crumb\n" * 8, ".claude/agents/a.md:1: crumb, also lines 2, 3, 4, 5, 6 +2"),
     ("forge/project/deep/er/n.md", "crumb\n", None), ("README.md", "crumb\n", None),
+    ("forge/specs/a.md", "crumb\n", None), ("forge/specs/deep/a.md", "crumb\n", "a.md:1: crumb"),  # `*` stays in its folder
     ("forge/a.md", "see Bakery/x\n", "forge/a.md:1: bakery"), ("forge/a.md", "bakery\\x\n", ":1: bakery"),
     ("forge/a.py", 'join("bakery", "tools")\n', ":1: bakery"), ("forge/a.py", "d['bakery']\n", ":1: bakery"),
     ("forge/a.md", "mybakery/ a.bakery/ x-bakery/ the bakery opens \"bakery shop\"\n", None),

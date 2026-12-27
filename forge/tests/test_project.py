@@ -10,7 +10,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
-import project  # noqa: E402
+import project
 
 GOOD = {
     "schema": "project/1", "forge_home": True,
