@@ -32,7 +32,7 @@ DRY = data(built=False, screens={**ROLE, "list": "docs/screens.md"})
 ORDERS = {"docs/screens.md": "- Orders\n"}
 TABLED = {**data(), "blocks": {"t": {"table": "t.json", "rows": "rows", "columns": {"a": "A", "b": "B"}}}}
 FAULTY = {**data(), "blocks": {"gone": {"table": "t.json", "rows": "rows", "columns": {"c": "C"}},
-                               "bad": {"table": "prog.py", "rows": "rows", "columns": {}}, "both": {"kind": "cli", "table": "t.json"}}}
+                               "bad": {"table": "prog.py", "rows": "rows", "columns": {"a": "A"}}, "both": {"kind": "cli", "table": "t.json"}}}
 CELLS = {"t.json": '{"rows": [{"a": "x|y\\n z", "b": ["p", "q"]}, {"a": 2, "b": null}]}',
          "docs/a.md": "<!-- generated: t -->\n\n| A | B |\n| --- | --- |\n| x\\|y z | p, q |\n| 2 |  |\n\n<!-- /generated -->\n"}
 # (id, data, files, command, exit code, texts that must stand, texts that must not)
@@ -44,7 +44,15 @@ ROWS = [
     ("dry S2", data(screens={**ROLE, "list": "docs/screens.md"}), ORDERS | {"docs/orders.md": "The Orders screen\n"}, "complete", 0, ["screens: named 1 of 1"], []),
     ("table cells", TABLED, CELLS, "blocks", 0, ["same: docs/a.md t"], []),
     ("table faults", FAULTY, CELLS, "blocks", 2, ["t.json: column c", "prog.py: not valid UTF-8 JSON", "block both: "], []),
-    ("a table row under a mark", {**TABLED, "built": False, "blocks": {"t": {"table": "t.json"}}}, {}, "blocks", 2, ["blocks.t: key rows"], ["not placed yet"]),
+    ("a table row under a mark", {**TABLED, "built": False, "kinds": {"cli": {**CLI, "line": "(["}},
+      "blocks": {"t": {"table": "t.json"}, "u": {"table": "t.json", "rows": "rows", "columns": {"a": 1}}, "v": {"kind": "cli"}}},
+     {}, "blocks", 2, ["blocks.t: key rows", "blocks.u.columns: key a", "kinds.cli.line"], ["not placed yet"]),
+    ("lists that are there and unreadable", data(built=False, a={**ROLE, "list": "docs"}, b={"from": "files", "files": ["prog.py/*.md"], "item": "^(x)$"}),
+     {"docs/a.md": "x\n"}, "inventory", 2, ["kind a: docs: ", "kind b: prog.py: "], ["nothing yet"]),
+    ("one snapshot for two blocks", {**data({**CLI, "command": [sys.executable, "count.py"]}), "blocks": {"cli": {"kind": "cli"}, "two": {"kind": "cli"}}},
+     {"count.py": "open('n', 'a').write('.'); print('usage: tool go' + str(len(open('n').read())))\n",
+      "docs/a.md": "".join("<!-- generated: %s -->\n```\nusage: tool go1\n```\n<!-- /generated -->\n" % name for name in ("cli", "two"))},
+     "blocks", 0, ["2 compared, 0 different"], []),
     ("absent program",data({**CLI, "command": ["no-such-program"]}, built=False), {"docs/a.md": BLOCK}, "blocks", 2, ["block cli: no-such-program"], ["same:"]),
     ("faults under marks", data(built=False, a={"from": "comand"}, b={**ROLE, "line": "(["}, c={"from": "files", "files": ["*.md"], "item": "^(x)$"}), ORDERS | {"screens.md": "- x\n"},
      "inventory", 2, ["from comand", "kinds.b.line", "kinds.c.item"], ["nothing yet"]),
@@ -76,6 +84,19 @@ def test_table(tmp_path, capsys, name, made, files, command, code, texts, absent
     out = capsys.readouterr().out
     assert got == code, out
     assert [t for t in texts if t not in out] + [t for t in absent if t in out] == [], out
+
+
+def test_a_page_that_cannot_be_read_is_named(tmp_path, capsys, monkeypatch):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "a.md").write_bytes(b"x")
+    (tmp_path / "d.json").write_text(json.dumps(data()))
+
+    def refuse(root, rel):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(product_docs.ratchets, "text_file", refuse)
+    assert product_docs.main(["blocks", "--root", str(tmp_path), "--data", "d.json"]) == 2
+    assert "cannot judge: docs/a.md: PermissionError" in capsys.readouterr().out
 
 
 def test_real_file_kinds_list_from_the_real_tree():

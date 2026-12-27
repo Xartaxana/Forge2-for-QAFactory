@@ -67,12 +67,43 @@ def check_named(kind, where):
     return pattern
 
 
+def there(root, rel):
+    """True when something stands at the path, False only on a confirmed absence: an unreadable list is no empty list."""
+    try:
+        os.lstat(os.path.join(root, rel))
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError) as exc:
+        raise ratchets.Refuse("%s: %s" % (rel, ratchets.describe(exc)))
+    return True
+
+
+def text_of(root, rel):
+    try:
+        return ratchets.text_file(root, rel)
+    except (OSError, ValueError) as exc:
+        raise ratchets.Refuse("%s: %s" % (rel, ratchets.describe(exc)))
+
+
+def files_of(root, patterns):
+    """ratchets.files_of takes a folder it cannot list for an empty one, so each folder a glob reaches is listed first."""
+    def refuse(exc):
+        if not isinstance(exc, FileNotFoundError):
+            raise ratchets.Refuse("%s: %s" % (os.path.relpath(exc.filename, root), ratchets.describe(exc)))
+
+    for pattern in patterns:
+        parts = pattern.split("/")
+        first = next((at for at, part in enumerate(parts) if set(part) & set("*?[")), len(parts) - 1)
+        top, below = os.path.join(root, *parts[:first]), len(parts) - first - 1
+        for folder, names, _ in os.walk(top, onerror=refuse):
+            depth = 0 if folder == top else os.path.relpath(folder, top).count(os.sep) + 1
+            if "**" not in pattern and depth >= below:
+                names.clear()
+    return ratchets.files_of(root, patterns)
+
+
 def output(root, kind, where):
-    command = need(kind, "command", list, where)
-    cwd = need(kind, "cwd", str, where)
-    limit = need(kind, "timeout_s", int, where, default=300)
-    if not command or limit < 1:
-        raise ratchets.Refuse("%s: command is empty or timeout_s is below 1" % where)
+    command, cwd, limit = kind["command"], kind["cwd"], kind.get("timeout_s", 300)
     try:
         done = subprocess.run(command, cwd=os.path.join(root, cwd), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, timeout=limit)
@@ -83,11 +114,8 @@ def output(root, kind, where):
     return [line for raw in (done.stdout, done.stderr) for line in raw.decode("utf-8", "replace").splitlines()]
 
 
-def from_command(root, kind, where):
-    sub = need(kind, "sub", str, where, default=None)
-    line = rx(need(kind, "line", str, where), where + ".line", 1 if sub is None else 2)
-    if sub is not None:
-        rx(sub, where + ".sub", 1)
+def from_command(root, kind, where, line):
+    sub = kind.get("sub")
     printed = output(root, kind, where)
     found, lines, unread = [], [], []
     for text in printed:
@@ -116,34 +144,63 @@ def matched(pattern, texts):
     return found, unread
 
 
-def from_files(root, kind, where):
-    item = rx(need(kind, "item", str, where), where + ".item", 1)
-    found, missed = matched(item, ratchets.files_of(root, need(kind, "files", list, where)))
+def from_files(root, kind, where, item):
+    found, missed = matched(item, files_of(root, kind["files"]))
     if missed:
         raise ratchets.Refuse("%s.item: does not match the path %s" % (where, missed[0]))
     return found, found, []
 
 
-def from_role(root, kind, where):
-    line = rx(need(kind, "line", str, where), where + ".line", 1)
-    rel = need(kind, "list", str, where)
-    if not os.path.isfile(os.path.join(root, rel)):
+def from_role(root, kind, where, line):
+    rel = kind["list"]
+    if not there(root, rel):
         raise NoList("a role lists it at %s: no such file" % rel)
-    found, unread = matched(line, ratchets.text_file(root, rel).splitlines())
+    found, unread = matched(line, text_of(root, rel).splitlines())
     return found, found, unread
 
 
-def items_of(root, kind, where):
-    """(items, source lines, lines not read). Every key is read before a program starts or a file opens."""
+def sound(kind, where):
+    """The static part of a kind: its source word and compiled pattern. No program is started and no file opened, so an
+    absent list hides no fault of the definition."""
     source = need(kind, "from", str, where, default=None)
-    reader = {"command": from_command, "files": from_files, "role": from_role}.get(source)
-    if reader is None:
-        raise ratchets.Refuse("from %s: the tool knows command, files, role" % source)
-    found, lines, unread = reader(root, kind, where)
+    if source == "command":
+        if not need(kind, "command", list, where) or need(kind, "timeout_s", int, where, default=300) < 1:
+            raise ratchets.Refuse("%s: command is empty or timeout_s is below 1" % where)
+        need(kind, "cwd", str, where)
+        sub = need(kind, "sub", str, where, default=None)
+        if sub is not None:
+            rx(sub, where + ".sub", 1)
+        return source, rx(need(kind, "line", str, where), where + ".line", 1 if sub is None else 2)
+    if source == "files":
+        need(kind, "files", list, where)
+        return source, rx(need(kind, "item", str, where), where + ".item", 1)
+    if source == "role":
+        need(kind, "list", str, where)
+        return source, rx(need(kind, "line", str, where), where + ".line", 1)
+    raise ratchets.Refuse("from %s: the tool knows command, files, role" % source)
+
+
+def items_of(root, kind, where):
+    """(items, source lines, lines not read)."""
+    source, pattern = sound(kind, where)
+    reader = {"command": from_command, "files": from_files, "role": from_role}[source]
+    found, lines, unread = reader(root, kind, where, pattern)
     items = list(dict.fromkeys(found))
     if not items:
         raise NoList("the list is empty, %d lines not read as items" % len(unread))
     return items, lines if source == "command" else items, unread
+
+
+def shared(lists, root, kind, where):
+    """One list per kind per call: two blocks of one kind start the program once and show one snapshot."""
+    if where not in lists:
+        try:
+            lists[where] = items_of(root, kind, where)
+        except ratchets.Refuse as exc:
+            lists[where] = exc
+    if isinstance(lists[where], ratchets.Refuse):
+        raise lists[where]
+    return lists[where]
 
 
 def survey(root, data):
@@ -180,7 +237,7 @@ def pages(root, data):
     files = need(need(data, "pages", dict, "top"), "files", list, "pages")
     lists = {os.path.normpath(need(kind, "list", str, "kinds." + name)) for name, kind in need(data, "kinds", dict, "top").items()
              if need(kind, "from", str, "kinds." + name, default=None) == "role"}
-    return [page for page in ratchets.files_of(root, files) if os.path.normpath(page) not in lists]
+    return [page for page in files_of(root, files) if os.path.normpath(page) not in lists]
 
 
 def split(text):
@@ -236,10 +293,17 @@ def source_of(data, name):
     if (kind is None) == (need(row, "table", str, where, default=None) is None):
         raise ratchets.Refuse("%s: needs one known source key, kind or table" % where)
     if kind is None:
-        return dict(row, rows=need(row, "rows", str, where), columns=need(row, "columns", dict, where)), None, where
+        need(row, "rows", str, where)
+        columns = need(row, "columns", dict, where)
+        for field in columns:
+            need(columns, field, str, where + ".columns")
+        if not columns:
+            raise ratchets.Refuse("%s: no columns" % where)
+        return row, None, where
     kinds = need(data, "kinds", dict, "top")
     if kind not in kinds:
         raise ratchets.Refuse("%s: unknown kind %s" % (where, kind))
+    sound(kinds[kind], "kinds." + kind)
     return row, kinds[kind], "kinds." + kind
 
 
@@ -258,23 +322,22 @@ def table_row(values):
 def table_lines(root, row, where):
     """A Markdown table of a data file, with the blank line it needs on each side inside the marks."""
     path, key, columns = row["table"], row["rows"], row["columns"]
-    titles = [need(columns, field, str, where + ".columns") for field in columns]
     rows = need(ratchets.read_json(os.path.join(root, path), path), key, list, path, of=dict)
-    if not rows or not columns:
-        raise ratchets.Refuse("%s: no rows under %s of %s, or no columns" % (where, key, path))
+    if not rows:
+        raise ratchets.Refuse("%s: no rows under %s of %s" % (where, key, path))
     for field in columns:
         if not any(field in item for item in rows):
             raise ratchets.Refuse("%s: column %s is in no row" % (path, field))
     body = [table_row(item.get(field) for field in columns) for item in rows]
-    return ["", table_row(titles), table_row(["---"] * len(titles)), *body, ""]
+    return ["", table_row(columns.values()), table_row(["---"] * len(columns)), *body, ""]
 
 
-def wanted(root, data, name):
+def wanted(root, data, name, lists):
     row, kind, where = source_of(data, name)
     if kind is None:
         lines = table_lines(root, row, where)
     else:
-        lines = ["```text", *items_of(root, kind, where)[1], "```"]
+        lines = ["```text", *shared(lists, root, kind, where)[1], "```"]
     for line in lines[1:-1]:
         if line.lstrip().startswith("```") or LOOSE.search(line):
             raise ratchets.Refuse("source line would break the block: %s" % line)
@@ -306,23 +369,29 @@ def compare(page, text, ready, data, data_file):
     return compared, different, codes
 
 
-def blocks(root, data, args):
-    table = need(data, "blocks", dict, "top")
-    texts = {page: ratchets.text_file(root, page) for page in pages(root, data)}
-    standing = {}
-    for page, text in texts.items():
-        for name, _, _ in split(text)[0]:
-            standing.setdefault(name, set()).add(page)
-    ready, placed, codes = {}, {}, []
-    for name, row in table.items():
+def ready_blocks(root, data, standing):
+    """The wanted lines of every block that is not quiet or stands on a page, each block's marks and `page`, the codes."""
+    ready, placed, codes, lists = {}, {}, [], {}
+    for name, row in data["blocks"].items():
         try:
             quiet = marks(data, *source_of(data, name)[1:])
             placed[name] = quiet, need(row, "page", str, "blocks." + name, default=None)
             if not quiet or name in standing:
-                ready[name] = wanted(root, data, name)
+                ready[name] = wanted(root, data, name, lists)
         except ratchets.Refuse as exc:
             print("cannot judge: block %s: %s" % (name, exc))
             codes.append(2)
+    return ready, placed, codes
+
+
+def blocks(root, data, args):
+    need(data, "blocks", dict, "top")
+    texts = {page: text_of(root, page) for page in pages(root, data)}
+    standing = {}
+    for page, text in texts.items():
+        for name, _, _ in split(text)[0]:
+            standing.setdefault(name, set()).add(page)
+    ready, placed, codes = ready_blocks(root, data, standing)
     compared = different = 0
     for page, text in texts.items():
         seen, changed, found = compare(page, text, ready, data, args.data)
@@ -355,7 +424,7 @@ def complete(root, data, args):
         return codes
     prose = []
     for page in pages(root, data):
-        _, bad, text = split(ratchets.text_file(root, page))
+        _, bad, text = split(text_of(root, page))
         if bad:
             raise ratchets.Refuse("%s line %d: %s; run blocks first" % (page, *bad[0]))
         prose.append(text)
