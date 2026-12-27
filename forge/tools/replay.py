@@ -20,7 +20,6 @@ import collections
 import concurrent.futures
 import glob
 import importlib
-import itertools
 import json
 import os
 import re
@@ -129,7 +128,7 @@ def place_problems(step, do, at, roots, sessions):
     names = [step["root"]] if "root" in step else []
     if do == "kept" and isinstance(step.get("from"), list):
         names += step["from"]
-    elif do == "merge" and isinstance(step.get("from"), str) and not REF.fullmatch(step["from"]):
+    elif do == "merge" and isinstance(step.get("from"), str) and not (REF.fullmatch(step["from"]) and step["from"].endswith(".commit")):
         names.append(step["from"])
     out += ["%s: root %s is not in `roots`" % (at, json.dumps(n)) for n in names if n not in roots]
     session = step.get("session")
@@ -230,21 +229,21 @@ def mark(path, kind):
         fh.write("%s %.6f\n" % (kind, time.time()))
 
 
-def wait_for(done, cap, what):
+def wait_for(done, cap):
+    """Whether done() came true within cap seconds."""
     end = time.time() + cap
     while not done():
         if time.time() > end:
-            raise CannotJudge(what)
+            return False
         time.sleep(0.005)
+    return True
 
 
 def hold(spec):
     """The first write of a call held together with others: wait until two calls stand at the write, or the cap passes."""
     gate = spec["gate"]
     open(os.path.join(gate, "at-%d" % spec["k"]), "w").close()
-    end = time.time() + (HOLD_OFF_S if spec["off"] == "lock" else HOLD_S)
-    while time.time() < end and len(glob.glob(os.path.join(glob.escape(gate), "at-*"))) < 2:
-        time.sleep(0.005)
+    wait_for(lambda: len(glob.glob(os.path.join(glob.escape(gate), "at-*"))) >= 2, HOLD_OFF_S if spec["off"] == "lock" else HOLD_S)
 
 
 def wrap(module, name, spec, kind):
@@ -283,7 +282,9 @@ def child(path):
     if spec.get("gate"):
         go = os.path.join(spec["gate"], "go-%d" % spec["k"])
         open(os.path.join(spec["gate"], "ready-%d" % spec["k"]), "w").close()
-        wait_for(lambda: os.path.exists(go), CALL_S, "no go")
+        if not wait_for(lambda: os.path.exists(go), CALL_S):
+            print("replay: no go in %d s" % CALL_S)
+            return 70
     return tool.main(spec["args"])
 
 
@@ -504,8 +505,9 @@ class Play:
         try:
             for k, call in enumerate(step["calls"], 1):
                 running.append(self.spawn(call, gate=gate, how=step["how"], k=k))
-            wait_for(lambda: all(os.path.exists(os.path.join(gate, "ready-%d" % k)) or p.poll() is not None
-                                 for k, (p, _) in enumerate(running, 1)), CALL_S, "a call was not ready in %d s" % CALL_S)
+            if not wait_for(lambda: all(os.path.exists(os.path.join(gate, "ready-%d" % k)) or p.poll() is not None
+                                        for k, (p, _) in enumerate(running, 1)), CALL_S):
+                raise CannotJudge("a call was not ready in %d s" % CALL_S)
             go = [os.path.join(gate, "go-%d" % k) for k in range(1, len(running) + 1)]
             if step["how"] == "at_once":
                 for path in go:
@@ -532,7 +534,7 @@ class Play:
         for k, (call, (code, out, marks)) in enumerate(zip(calls, ended), 1):
             with at_call(k, call):
                 no_traceback(out)
-                if code == 0 and call["do"] != "open":
+                if code == 0:
                     passed.append((marks.get("done", 0), k, call, self.written(call, out)))
         count = sum(code == 0 for code, _, _ in ended)
         if "ok" in step and count != step["ok"]:
@@ -545,7 +547,7 @@ class Play:
             if code and "refused" in step:
                 with at_call(k, call):
                     self.judge_exit(step["refused"], code, out)
-        self.log += [row for _, _, _, row in sorted(passed, key=lambda x: x[:2])]
+        self.log += [row for _, _, _, row in sorted(passed, key=lambda x: x[:2]) if row["do"] != "open"]
         for root in sorted({c["root"] for c in calls}):
             names = [c.get("as") for c in calls if c["root"] == root]
             self.commit(root, names + [step.get("as") for _, _, c, _ in passed[:1] if c["root"] == root])
@@ -628,7 +630,7 @@ class Play:
             except Red as e:
                 sub = getattr(e, "call", None)
                 raise Red("%s: %s" % ("step %d.%d (%s)" % (n, *sub) if sub else where, e), e.out)
-            except (OSError, ValueError, KeyError) as e:  # a file the tools left unreadable is never green
+            except (OSError, ValueError, KeyError, IndexError, TypeError) as e:  # a file the tools left unreadable is never green
                 raise Red("%s: %s: %s" % (where, type(e).__name__, e))
             except NotLanded:
                 raise NotLanded(where)
@@ -678,11 +680,12 @@ def replay_one(bench, trace, off):
 
 
 def inside_repository(path, trees):
-    here, tops = os.path.realpath(path), {os.path.realpath(t) for t in trees}
-    for folder in itertools.accumulate(here.split(os.sep), lambda a, b: a + os.sep + b):
-        if (folder or os.sep) in tops or os.path.exists(os.path.join(folder or os.sep, ".git")):
-            return True
-    return False
+    folder, tops = os.path.realpath(path), {os.path.realpath(t) for t in trees}
+    while folder not in tops and not os.path.exists(os.path.join(folder, ".git")):
+        if os.path.dirname(folder) == folder:
+            return False
+        folder = os.path.dirname(folder)
+    return True
 
 
 def replay_all(jobs_of, jobs, tree=ROOT):
@@ -693,7 +696,10 @@ def replay_all(jobs_of, jobs, tree=ROOT):
         env = {k: v for k, v in os.environ.items()
                if not k.startswith("GIT_") and k not in ("FORGE_SESSION", "WORKLIST_TODAY")}
         env.update(TMPDIR=tmp, TEMP=tmp, TMP=tmp)
-        bench = template(os.path.abspath(tree), tmp, env)
+        try:
+            bench = template(os.path.abspath(tree), tmp, env)
+        except (OSError, ValueError, subprocess.SubprocessError) as e:  # a tree that lacks a part, a tool that hangs
+            raise CannotJudge("no template of %s: %s" % (tree, e))
         with concurrent.futures.ThreadPoolExecutor(max(1, jobs)) as pool:
             return list(pool.map(lambda job: replay_one(bench, *job), jobs_of))
 
@@ -817,6 +823,8 @@ def joint_model(joint, root):
     named = {n for v in joint["modules"].values() for n in v}
     out += ["modules: %s is a main run of runs.json or of `modules`, not of both" % n for n in sorted(mains ^ named)]
     actions = {(r["module"], r["action"]) for r in joint["actions"]}
+    out += ["%s: a row's module is not in `modules`" % m
+            for m in sorted({r["module"] for r in joint["actions"] + joint["invariants"]} - set(joint["modules"]))]
     for module, action in sorted(actions):
         tla = read_text(os.path.join(folder, module + ".tla"), out)
         if not re.search(r"(?m)^\s*%s\s*(\([^)]*\))?\s*==" % re.escape(action), tla):
