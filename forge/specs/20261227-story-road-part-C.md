@@ -260,7 +260,7 @@ Each of these rows gets one paragraph after its first: the slot `%(aim)s`, a spa
 |---|---|
 | `free_plan` | Your step is there so that nothing the person asked for is lost on the way, and the most care goes to what matters most to them. |
 | `free_execute` | Your step is there to do what was asked and to show, with proof another can open, what came of it and, where a product is tested, how it really behaves. |
-| `free_check` | Your step is there so that what the first tester missed or got wrong, on the product or in what they wrote, is found here and not by the person later. |
+| `free_check` | Your step is there so that what the first tester missed or got wrong, on the product or in what they wrote or changed, is found here and not by the person later. |
 | `free_final` | Your step is there so that the person sees at once what came of the request: what is done or proven, what is broken, what is left undone or unproven, and every question and unclear point still open. |
 | `free_onboard` | Your step is there so that every later request starts from what this project has already settled, and the person is not asked twice. |
 
