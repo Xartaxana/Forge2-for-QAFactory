@@ -45,7 +45,7 @@ The usage line of the program is:
 
 A refused command changes nothing in the file. A wrong form, such as a missing key or id or an unknown option, ends with exit code 2; the refusals about the content that are quoted below end with 1.
 
-### factory knowledge add
+### `factory knowledge add`
 
 Records a fact in your words or the agent's. It reads the knowledge file, adds a row, writes the file and prints `ok KN-<n>`.
 
@@ -66,24 +66,36 @@ If the stand or area of the scope is not known to project knowledge, the row is 
 
 Refusals include `nothing to record: give --source <source>`, `--text is over 2000 bytes: a longer text is a paste, not a fact`, a source message that begins `a source is a place reached from the project root`, `a fact for this request only is not stored` for the scope `request`, and `no live entry <id> with this key and scope to supersede`. The command does not check whether the same text is already there.
 
-### factory knowledge set <key>
+### `factory knowledge set <key>`
 
 Records a value under a name, for example `commands.test`. It takes `--value` and `--source`, both needed, and `--scope`. At `project`, and at a stand or area that is known, a new value of a key of the table replaces the earlier one of that scope, unless that one came from your answer. It prints `ok KN-<n>`.
 
 The keys come from the table `.light-factory/factory/data/knowledge-keys.yaml` of the installed copy:
 
-| Key and fields | Sources accepted | What the program does with it |
-|---|---|---|
-| `commands.build`, `.run`, `.test`, `.screenshot` | any of the three | stores it and hands it on as a row |
-| `stand.name`, `.address`, `.liveness`, `.build_identity`, `.build_identity_timeout_s`, `.sharing`, `.reset`; `stand.variants.<v>.` with `address`, `build_identity`, `sharing`, `reset` | any of the three | `stand.name` and the variant names make stand scopes known |
-| `secret_patterns` | your answer (`answer:`) | adds your pattern to the secret check |
-| `areas` | your answer (`answer:`) | makes area scopes known; the value is names separated by commas, or `none` |
+<!-- generated: knowledge-keys -->
+
+| Key | Fields | Source accepted |
+| --- | --- | --- |
+| commands | build, run, test, screenshot | any |
+| stand | address, liveness, build_identity, build_identity_timeout_s, variants.\*.address, variants.\*.build_identity, name, sharing, reset, variants.\*.sharing, variants.\*.reset | any |
+| secret_patterns |  | person |
+| areas |  | person |
+
+<!-- /generated -->
+
+A name is `<key>.<field>`, or the key alone where the row lists no field; `*` stands for a variant's name. `any` accepts each of the three source forms, `person` only `answer:`.
+
+The program keeps a value as a row. Three keys do more:
+
+- `stand`: `stand.name` and the variant names make stand scopes known.
+- `secret_patterns`: adds your pattern, a regular expression, to the secret check; see [safety](safety.md).
+- `areas`: makes area scopes known; the value is names separated by commas, or `none`.
 
 A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Two exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` is refused unless the source is your answer.
 
 For `secret_patterns` and `areas` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, or one area. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
 
-### factory knowledge stale <id>
+### `factory knowledge stale <id>`
 
 Ends a row that is no longer true. `<id>` is `KN-<n>`, or the name of a key; a key name is looked up at `project` unless `--scope` names another scope. `--why` and `--source` are needed. It adds a record that the row ended and prints `ok <id>`. The earlier record stays in the file.
 
@@ -93,7 +105,7 @@ It refuses an unknown row (`no live entry for "<id>"`), a key that lives at anot
 
 `factory knowledge set <key>` never replaces such a row: it is refused, or it adds another row beside it. `factory knowledge add` with `--supersedes` naming such a row is refused too; the message can also be `no live entry <id> with this key and scope to supersede`. For `areas` and `secret_patterns` a `set` whose source is not an answer is refused first, with the `set only from the person's answer` words. To change such a row, say so in a request. Only an answer you give in that request can replace it, so a stage has to ask you; the program saves the row the stage writes from that answer when the request finishes.
 
-### factory knowledge list
+### `factory knowledge list`
 
 With no option it prints the live rows, whole, of every scope, inside a data block, then two lines of guidance for agents. A row ends with its source in parentheses, or `(their answer)`. A row of another scope than `project` has the scope in parentheses in front of its text; a need has `(not known yet)` before that.
 

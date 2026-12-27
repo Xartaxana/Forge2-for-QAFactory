@@ -37,6 +37,8 @@ The weekly charts cover the last 12 weeks, the archive included.
 
 Active time is built from the gaps before model requests and the time the answers took to be written. A gap counts for at most 120 seconds. Waiting for you is counted whole, so a night shows as hours.
 
+Some of the page's settings, such as the 12 weeks of the charts, are in `.light-factory/factory/data/dashboard.yaml`.
+
 ## Where the numbers come from
 
 The program reads the journal of requests and the records of the requests below `.light-factory/`. The journal names the chat sessions the requests ran in.
