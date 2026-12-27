@@ -109,7 +109,8 @@ failure class spec: this text was silent on a write that fails after the session
 
 - Exit 5: the session ran and its part could not be written (the file changed, was held, or was created by another
   run). The part stands in `<scratch>/other-vendor-answer.md`, named on stderr; the price line has `verdict` null and
-  `error`. The Lead adds the part and counts the session by hand.
+  `error`, and `session_files` with the one file the adapter named; it is printed before the answer is kept, so it
+  survives a full disk. The Lead adds the part and counts the session by hand.
 - The first part is created exclusively (never over a file another run wrote since the check); a later part and the
   count of a failed session replace the file whole, through a temporary file beside it, or not at all.
 - Also refused with exit 2: `--root` that is not the top folder of a checkout; `--scratch` or `--out` inside `--home`
@@ -132,10 +133,16 @@ checkout. Git output is read as bytes and compared or decoded as UTF-8 with repl
 ## Exits
 
 0 a part was written; 2 a refused argument, nothing written; 3 the built tree is not clean or could not be built
-(the scratch folder left and named); 4 the session failed.
+(the scratch folder left and named); 4 the session failed; 5 the session ran and its part could not be written
+(Settled, Exit 5).
 
 ## Not here
 
 No diff building (the Lead attaches a diff's output by `--input`), no dispatch text, no journal line, no marks, no
 skip line, no look into the home (`paused.json` is the adapter's), no removal of the scratch folder, no machine path
 in the code (the program and the home are arguments).
+
+Added by the re-review t-11143VTL (`forge/specs/reviews/20261227-other-vendor-command-fix-review.md`, `fit_with_fixes`):
+
+- The first part too is written whole or not at all: the file is created empty, exclusively, and filled through the
+  temporary file. A write cut short leaves an empty file, which the next run of the slug refuses by its first line.
