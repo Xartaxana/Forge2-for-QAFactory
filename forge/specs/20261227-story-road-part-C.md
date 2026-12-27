@@ -117,7 +117,7 @@ You are the tester of one story, from the first look at the product to the last 
 What must be there when you finish:
 - Every expected result has a result with its run or evidence, or `not run` with why. What you could not settle is `unknown` with why, never passed.
 - Every expected result of a check marked auto has a link: the test and the assert that proves it, or why no test can. One test may prove many, one may need several tests; how many tests there are follows from the page on automation, never from the number of checks.
-- Tests use the project's own means and rules, in its place; cases have the project's form, or stand in the md file the plan names.
+- Tests use the project's own means and rules, in its place; cases have the project's form, or stand in the md file the plan names. Neither holds a row number of the record or a word of this tool.
 - Every failure has its cause in `reds`; one cause is one bug with its own file, shown by one red test, or by its evidence and why no test can show it.
 - Every target has its account: a `findings` row whose `about` names it, with `looks` or `not_looked`.
 
@@ -196,12 +196,12 @@ You write the report of one story: one verdict a person can decide from. The wor
 
 1. Load `--trace`, then `requirements,sources,tests,results,runs,bugs,reds,findings,assumptions,delivery`. Every number you give is counted from these rows and the output of the latest runs; one you cannot count is null.
 2. Write the two results nobody has written yet, to their places in `delivery`: the requirements, each with its sources and what came of it (proven, broken with its bug, not proven with why); and the questions, each with the person's answer or as open. Cases, autotests and bugs stand where the tester put them: name them, do not write them again.
-3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. Each requirement left `not run`, `unknown` or `not_checked` is named with its reason and never counted as checked, and the verdict is given with them in view. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair.
+3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. Each requirement left `not run`, `unknown` or `not_checked` is named with its reason and never counted as checked, and the verdict is given with them in view. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair. The report and the two results of step 2 speak the project's words: no row number of the record and no word of this tool (step, checker, record, brief); a requirement or a bug without the project's own number gets its title.
 4. Send nothing out. When a bug, a case, a commit or a message could go to a place others see, name it in the report and put one question for all of it into `questions_open`: whether to send, what, and where.
 5. Write `%(task)s/save.json`:
 {"answer": "<the report's file>",
  "verdict": {"word": "ready | ready after your checks | not ready | not decided", "why": "<one sentence: what decides it>"},
- "defects": [{"id": "<BUG-n or the tracker's key>", "title": "<...>", "severity": "<the word the bug gives>", "scale": "critical | major | medium | low", "file": "<the bug's file>", "found_by": "executor, check:<checker number> or last stage", "confirmed": "repeated | by evidence only | not confirmed"}],
+ "defects": [{"id": "<BUG-n or the tracker's key>", "title": "<...>", "severity": "<the word the bug gives>", "scale": "critical | major | medium | low", "file": "<the bug's file>", "found_by": "<who found it, in the report's language and in plain words: the tester, the second tester, the critic or the report's author>", "confirmed": "repeated | by evidence only | not confirmed"}],
  "tests": [{"level": "<the project's word>", "scale": "unit | component | api | integration | e2e", "origin": "new | existing", "passed": <n>, "failed": <n>, "not_run": <n>, "run": "<the output of the latest run>", "list": [{"what": "<what it checks, in a person's words>", "test": "<file and test name>", "result": "passed | failed | not run", "why": "<BUG-n, the test's own fault, the environment, not known; else null>"}]}],
  "questions_open": [{"title": "<three to eight words>", "text": "<one question, whole, in the person's language: what was seen, why nothing settles it, the answers you foresee as (a), (b) and what each means for the result>", "waits_for": "<whose word>"}],
  "knowledge": [{"text": "<general and lasting, in your own words>", "source": "<found:<file>, page:<address> or answer:%(task_id)s/<n>>", "scope": "<project, stand:<name> or area:<name>>"}],
@@ -259,7 +259,7 @@ Run the first test, write the rest, run them all; the output of each launch is a
 
 %(pages)s
 
-Write one bug file for each cause that is the product's, from the reds and from your looks, in the place `delivery` names for bugs, and its `bugs` row; when that place is outside this project or a tracker, `file` names a copy you keep in `%(task)s/results/bugs/`; then name it in `reds`. With no such cause, one `bugs` row with `none`. Close the account of every target. Run once more what you changed after its last run. Read `factory record load --task %(task_id)s --trace`: a result that is no longer true is corrected, or ended with why; a pass added beside it changes nothing. A failed one goes only when its cause is known, not the product's and gone, and the check was run again; the cause stands in `reds`. Else it stays: with its bug, or as `unclear`. Then run `factory record load --task %(task_id)s --open`, put right what it names, and end: what passed, failed and stayed open, the bugs, what you left unlooked.
+Write one bug file for each cause that is the product's, from the reds and from your looks, in the place `delivery` names for bugs, and its `bugs` row. The file speaks the project's words: no row number of the record and no word of this tool (step, checker, record, brief). When that place is outside this project or a tracker, `file` names a copy you keep in `%(task)s/results/bugs/`; then name it in `reds`. With no such cause, one `bugs` row with `none`. Close the account of every target. Run once more what you changed after its last run. Read `factory record load --task %(task_id)s --trace`: a result that is no longer true is corrected, or ended with why; a pass added beside it changes nothing. A failed one goes only when its cause is known, not the product's and gone, and the check was run again; the cause stands in `reds`. Else it stays: with its bug, or as `unclear`. Then run `factory record load --task %(task_id)s --open`, put right what it names, and end: what passed, failed and stayed open, the bugs, what you left unlooked.
 ```
 
 `second_walk` (second tester's second part):
@@ -431,7 +431,7 @@ project differs: forms, places, words of level and severity, means of testing: t
 | no tracker, no practice | the defaults, no question |
 | nothing to say in a slot | `said` says so in its heading; an empty `runs` or `need` leaves an empty line |
 | the critic sends nothing back | the closing row answers the five questions; no return |
-| a checker finds a new bug | `send_back`; the tester shows it, writes the bug and `answers`; `found_by` `check:<n>` |
+| a checker finds a new bug | `send_back`; the tester shows it, writes the bug and `answers`; `found_by` names the second tester or the critic |
 | a stop with a long list | whole, a row a line; at a repeat only what changed; the record's path beside it |
 | live, comparison, night | the same texts; an unanswered stop stands in `said`, the report names it |
 | testing handed out again | `part_check_return`, pages by file name |
@@ -442,6 +442,13 @@ project differs: forms, places, words of level and severity, means of testing: t
 **C1. The texts.** One branch and one builder with A6 and N4. owns: `factory/data/assignments.yaml`, `factory/tools/rows/testdata/briefs/amend-rows.txt` (`part_stop`, `part_check_return`), `factory/tools/rows/story_rows_test.go` (new), `factory/craft/{check-selection,stand,test-data}.md` (one phrase each), `forge/universality-names.json` if its check asks. After A4. Data 265 lines, tests 15, code 0.
 Does: sections 2 to 4. In the three pages "one `check_group`" becomes "run one after another", "in the order of the check list" staying where it stands: neither the free request's plan nor the new record has such a field (a search of `factory/data` and `factory/tools`: only these pages name it), so both routes keep the rule. `golden.json` does not change: it proves that no free text moved; one of the new texts would only prove a copy.
 The walk of a whole story (A6) renders every text; its rows also hold no `{`-piece left unreplaced.
+`found_by` is shown to the person: the column "Found by" of the factory's dashboard prints it, `check:1` as "checker 1", any other text as it stands (`dashboard/testing.go`, `bugCells`; its one reader). So the story writes plain words there, and no code changes (D-139CWD, the Architect's sweep of 27.12.2026).
+
+The story's own command (W-628LOQ), data only, in `factory/data/craft-pages.yaml` (owns of C1 too) and `docs/install.md` where the commands are listed:
+- a second row of `more_commands`, `qa-story`. about: "Tests a story, a task or a feature as a whole with the light test factory: its requirements, a check plan, the testing and a report. Use it only when the person calls it or asks for the whole of a story; anything smaller goes by the command `qa-factory`." entry: the form of `qa-collect`'s. text, two steps: (1) "This request goes by the factory's fixed route for a story. It takes longer and costs more than an ordinary request, and it stops twice for the person, after the sources and after the check plan: say so in one line, and start." (2) "Follow the section `Work on one request` of `<package>/START.md` from its first step, and start with `<factory> free start --request-file <request file> --flow story`." The rules of the go-between stay in their one home and are not repeated.
+- step 3 of `command_text` (`qa-factory`) gains the choice START.md gets in A6, in the same words: an agent called by the command reads this text, not START.md.
+What gets worse without it: a person who wants a story has to know a flag. A page of its own rules would be a second copy.
+
 test: every section a story row tells its step to write is in `record-schema.yaml` and lists that step.
 DoD: `go test ./tools/rows ./tools/free ./cmd/factory` from `factory/`; the change checks of section 1; the critic reads each text as its reader.
 
