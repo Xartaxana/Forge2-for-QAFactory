@@ -15,8 +15,9 @@ You do not have to type the commands. The chat command `qa-collect`, described b
 `factory collect words --file <file>` stores the text of a file as your words.
 
 - **Reads** the file you name. A relative path is taken from the folder the command runs in.
-- **Writes** `.light-factory/collect/words/<time>-<n>-request.txt`: your text with secrets replaced by `<secret>` and mail addresses by `[masked]`.
+- **Writes** `.light-factory/collect/words/<time>-<n>-request.txt`: your text with the secrets the program recognises replaced by `<secret>` and the mail addresses it recognises by `[masked]`.
 - **Prints** nothing when the text needed no change. Otherwise it prints "A secret or a mail address was removed from your words."
+- The command does not change or delete the file you name. If it holds a secret, remove it yourself.
 
 It refuses these, and writes no record of your words then.
 
@@ -34,14 +35,14 @@ It refuses these, and writes no record of your words then.
 `factory collect finding [--kind <word>] [--task <id>] --file <file>` stores one note about a fault of the factory. A note can be written for a request, with `--task`, or without one.
 
 - **Reads** the file you name, as above.
-- **Writes** `.light-factory/collect/findings/<time>-<n>.json` with the text, the kind, the request id, the program's version and the time. The text is cleaned of secrets and mail addresses in the same way as your words.
+- **Writes** `.light-factory/collect/findings/<time>-<n>.json` with the text, the kind, the request id, the program's version and the time. The text is cleaned of the secrets and mail addresses the program recognises, in the same way as your words.
 - **Prints** "A secret or a mail address was removed from your sentence." when the text changed. A change of blank space at the two ends is not counted.
 
 The kinds the program knows are `broken`, `poor_result`, `no_page` and `missing`. Another word is kept, cleaned and cut at 40 characters. With no `--kind` the note says `other`.
 
 The id after `--task` is checked for its form, not for whether such a request exists. For example, a slash in it is refused.
 
-A file that cannot be opened, is empty, is larger than 1 MiB or is not UTF-8 text is refused as for your words, and the message speaks of the finding. An empty file, for one, gives "the finding file is empty; write the finding in it". A file that is too large ends with "send a shorter sentence".
+A file that cannot be opened, is empty or is larger than 1 MiB is refused as for your words, and the message speaks of the finding. An empty file, for one, gives "the finding file is empty; write the finding in it". A file that is too large ends with "send a shorter sentence". Text that is not UTF-8 gives the same message as for your words. If a secret is still found after cleaning, the message is "secret detected: mask the value before recording it".
 
 ## When a command is typed wrong
 
@@ -68,7 +69,7 @@ It also reads, for the figures about your free requests:
 
 It asks git which files of `collect/` the repository already holds.
 
-A request is priced from the session files when the program learned the session id as the request ran. In a trial, requests run with no session id were marked as unmeasured.
+A request can be priced only when the program learned the session id as the request ran, the session file is still there and can be read, and the price list holds the model. Otherwise the price is missing or incomplete, and the words beside it say so. In a trial, requests run with no session id were marked as unmeasured.
 
 ### What the file holds
 
@@ -80,11 +81,11 @@ It is written to `.light-factory/collect/pack/<time>-<n>-<project number>.json`.
 | `factory_version`, `project`, `made_at` | the program's version, a random number for this project, when the file was made |
 | `from`, `to` | the earliest and latest record time, empty with no records |
 | `questions` | the word of `--questions` |
-| `left_out` | how many files of `collect/` were not taken |
+| `left_out` | how many entries of `collect/` were not taken; a folder that was left out counts as one |
 | `words` | your words |
 | `findings` | the fault notes, without the request id |
 | `paths` | the steps a request took: actions, craft pages read, and gaps, without the ticket name |
-| `doubt` | where the planner was unsure between two routes, why, and the request with names masked |
+| `doubt` | where the planner was unsure between two routes, why, and the text of the request; the planner is told to mask names in it, and the program does not check that it did |
 | `return` | the problem lines a gate sent back to the agent |
 | `requests` | figures of your free requests |
 
@@ -94,12 +95,12 @@ For a free request, `requests` gives its id, its route, the time and number of h
 
 There are two cleanings.
 
-1. **When a record is written.** Your words, fault notes, doubts and returns have secrets and mail addresses replaced. Names and paths stay as they are in the files under `collect/`.
-2. **When the pack is made.** The texts of the records are cleaned again of secrets and mail addresses. The project folder's path becomes `<project>`. A home folder, another person's under `home` or `Users` too, becomes `<home>`. Your user name, login and the words of your full name become `<user>`. The name of the project folder becomes `<project>`.
+1. **When a record is written.** In your words, fault notes, doubts and returns, the secrets and mail addresses the program recognises are replaced. Names and paths stay as they are in these records, except in a kind or a gap word too long to keep whole.
+2. **When the pack is made.** The texts of the records are cleaned again of the secrets and mail addresses the program recognises. The project folder's path becomes `<project>`. A home folder, another person's under `home` or `Users` too, becomes `<home>`. Your user name, login and the words of your full name become `<user>`, and the name of the project folder becomes `<project>`, within the limits below.
 
-Secrets are found by the shipped patterns and the ones you added to project knowledge. A secret that matches none of them stays.
+Secrets are found by the shipped patterns and the ones you added to project knowledge. A secret that matches none of them stays. A mail address is recognised by its usual form. One with no dot after the `@`, such as `name@intranet`, one with a quoted name, or one with a number address in square brackets stays. Of an address with an unusual mark before the `@`, such as an apostrophe, a part can stay.
 
-Neither cleaning knows the names of other people, firms or products. In a trial, the name of a made-up person and company went into the file as written. A path outside the home and project folders, such as one under `/srv`, stays too. Your user name, when it has one or two characters, is replaced inside paths alone.
+Neither cleaning knows the names of other people, firms or products. In a trial, the name of a made-up person and company went into the file as written. A path outside the home and project folders, such as one under `/srv`, stays too. How far a name is replaced depends on its length. One of one or two characters is, in most scripts, replaced inside paths alone. One of three or four Latin letters or digits is replaced only where no other Latin letter or digit touches it: `anna` stays in `annasmith`. Any other is replaced inside longer words too. The pack warns you about a user name of one or two characters, not about the other cases or a short project name. A path that reaches your project through a link is not recognised as the project's.
 
 The words of the program's own lists, such as kinds and stage names, are kept as they are. A text that cannot be cleaned is replaced whole by `<secret>`. The file is not encrypted: read it before you send it.
 
@@ -109,9 +110,9 @@ A first line counts what was packed, for example "Packed: 2 findings, 3 words, 2
 
 - "Requests: 3, with the route, stage times, returns and price of each", with a count of those not measured whole; or "Requests: not counted" with the cause.
 - A line saying that prices use the package's rates alone, when your correction file cannot be read.
-- "Left out: `collect/<name>` (`<reason>`)" for a file it did not take, such as a file unknown to the pack, one whose name is not a record's, or one that cannot be read. After twenty such lines, the rest are counted.
+- "Left out: `collect/<name>` (`<reason>`)" for a file or folder it did not take, such as a file unknown to the pack, one whose name is not a record's, or one that cannot be read. After twenty such lines, the rest are counted.
 - One line about the repository: no collect file is in it; or some are, and nothing there was changed; or git could not be asked, which is the case in a folder that is no git repository.
-- Words files that the repository holds are named and kept out of the pack, since they may be another person's.
+- Words files that the repository holds are named and kept out of the pack, since they may be another person's. Other records that the repository holds, such as fault notes, are packed, even if another person made them.
 - A warning when the `.gitignore` of the folder holds something other than the one line `*`.
 - A warning when your user name could not be read, or is too short to mask everywhere.
 - The path of the file, then "Nothing was sent: read the file, then send it yourself if you wish."
@@ -136,7 +137,7 @@ The text tells the agent to:
 - change the file on your yes;
 - if collect files are in your repository, tell you, and take them out on your word;
 - end with the path of the file and say that nothing was sent;
-- if the program cannot run, write a smaller file by hand.
+- if the program cannot run, write a smaller file by hand, leave out passwords, keys, addresses, user names and folder paths, and tell you that no program cleaned it.
 
 These are instructions to the agent. The program does not check that they were followed.
 
@@ -146,11 +147,11 @@ A free request writes some records with no collect command from you. See [free-r
 
 | File | When it is written |
 |---|---|
-| `paths/<time>-<n>.json` | when a request that did work ends, the onboarding included, if it has steps to list; an `answer` route leaves none |
+| `paths/<time>-<n>.json` | when a request that did work is finished, the onboarding included, if it has steps to list; an `answer` route leaves none, and neither does a request that was stopped |
 | `doubt/<time>-<n>.json` | after the gate has checked the plan, when the planner said it was unsure between two routes |
 | `return/<time>-<n>.json` | when a gate sends a stage back with problems |
 
-A return keeps the gate's problem lines, which can quote names from the plan, such as a target's name, and paths of the request record. In a doubt, masking names of people and companies in the request text is left to the planner, as its brief tells it to. The program itself masks secrets and mail addresses there.
+A return keeps the gate's problem lines, which can quote names from the plan, such as a target's name, and paths of the request record. In a doubt, masking names of people and companies in the request text is left to the planner, as its brief tells it to. The program itself masks the secrets and mail addresses it recognises there.
 
 The briefs also tell the agent to record a fault of the factory it meets as a fault note.
 
@@ -183,8 +184,8 @@ The program writes `.gitignore` when it records something there and finds none, 
 
 - It sends nothing, and it does not encrypt the file.
 - It does not judge whether your words or a note are right. It checks form: size, encoding and known secret patterns.
-- It does not recognise names of other people, firms or products, or secrets that match no pattern.
-- It does not mask names or paths in the records under `collect/`; the second cleaning is applied to the pack file.
+- It does not recognise names of other people, firms or products, secrets that match no pattern, or mail addresses of an unusual form.
+- It does not mask names or paths in the texts of the records under `collect/`; the second cleaning is applied to the pack file.
 - It does not take out of your repository what was already added to it.
 - It does not delete old records or old pack files. A new pack gathers the records that stand in the folders again.
 - Its price figures can be incomplete or unmeasured, as the words beside them say.
