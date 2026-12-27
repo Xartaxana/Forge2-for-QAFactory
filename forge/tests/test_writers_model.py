@@ -108,3 +108,29 @@ def test_never_one_second_is_not_judged_and_leaves_nothing(tmp_path, monkeypatch
     assert replay.main([os.path.join(FOLDER, "nosession.json")]) == 2
     assert "not judged" in capsys.readouterr().out
     assert os.listdir(tmp_path) == []
+
+
+def renamed(rows, row, key, value):
+    return [dict(r, **{key: value}) if r is row else r for r in rows]
+
+
+def test_joint_file():
+    """expected from: section 2.3 and row T3 of section 6: the file as it stands has no problem, and one fault in a copy is
+    named. The faults are the positive controls of the empty answer."""
+    root = os.path.dirname(FORGE)
+    with open(os.path.join(FORGE, "models", "writers", "joint.json"), encoding="utf-8") as fh:
+        joint = json.load(fh)
+    assert replay.joint_problems(joint, root) == []
+    actions, invariants, controls, traces = (joint[k] for k in ("actions", "invariants", "controls", "traces"))
+    last, first = invariants[-1], actions[0]
+    faults = {
+        "no_such_symbol": dict(joint, actions=renamed(actions, first, "code", ["forge/tools/journal.py::no_such_symbol"])),
+        "no_such_test": dict(joint, invariants=renamed(invariants, last, "tests", ["forge/tests/test_worklist.py::no_such_test"])),
+        "RecordKept": dict(joint, invariants=invariants[:-1]),
+        "Invented": dict(joint, invariants=invariants + [dict(last, invariant="Invented")]),
+        "nosession": dict(joint, controls=controls[:-1]),
+        "`controls` is": dict(joint, invariants=renamed(invariants, last, "controls", [])),
+        "nowait.json": dict(joint, traces=traces[:-1]),
+    }
+    for name, faulty in faults.items():
+        assert any(name in p for p in replay.joint_problems(faulty, root)), name
