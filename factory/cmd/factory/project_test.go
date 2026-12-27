@@ -164,6 +164,10 @@ func TestRegisterOnInstalledPackage(t *testing.T) {
 		if id == "claude-code" {
 			checkRegisterGolden(t, out.String())
 		}
+		out.Reset()
+		if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id, "--command", "qa-collect"}, &out); code != 0 || !strings.Contains(out.String(), "collect pack") || strings.Count(out.String(), ">>> command file") != 1 {
+			t.Fatalf("%s qa-collect: exit %d out %q err %q", id, code, out.String(), errs.String())
+		}
 	}
 }
 
@@ -443,7 +447,7 @@ func TestStopHoldsEveryCommand(t *testing.T) {
 		"host_adapter": {to(false, "list")},
 		"knowledge":    {to(false, "list")},
 		"journal":      {to(true, "tickets"), to(false, "refile", "--request", id, "--to", "QA-9"), to(false, "remind", "--days", "3")},
-		"collect":      {to(false, "words", "--file", file)},
+		"collect":      {to(false, "words", "--file", file), to(false, "pack")},
 		"free": {to(true, "status"), to(true, "status", "--task", id), to(false, "start", "--request-file", file), to(false, "next", "--task", id),
 			to(false, "resume", "--task", id, "--choice", "stop"), to(false, "said", "--task", id, "--question", "1", "--file", file),
 			to(false, "ask", "--task", id, "--blocks", "x", "--file", file), to(false, "ceiling", "--set", "stages=50", "--task", id)},

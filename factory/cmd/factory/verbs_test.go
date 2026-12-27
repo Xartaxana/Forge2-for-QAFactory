@@ -34,9 +34,18 @@ func TestNamedVerbsAreShipped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, problem := range append(append(rowVerbProblems(items), unshippedVerbs(spans, true)...), commandVerbProblems(index.Common.CommandText)...) {
+	for _, problem := range append(append(rowVerbProblems(items), unshippedVerbs(spans, true)...), commandVerbProblems(commandTexts(index.Common))...) {
 		t.Error(problem)
 	}
+}
+
+// commandTexts is the text of every command of the package.
+func commandTexts(c pagescheck.Common) (lines []string) {
+	for _, name := range c.CommandNames() {
+		command, _ := c.Command(name)
+		lines = append(lines, command.Text...)
+	}
+	return lines
 }
 
 // commandVerbProblems: the command text is prose with printed commands in it; `<factory>` stands for the executable

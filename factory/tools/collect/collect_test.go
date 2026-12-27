@@ -6,8 +6,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -104,6 +107,110 @@ func TestWords(t *testing.T) {
 	if err != nil || string(b) != "before <secret> after" || !strings.Contains(out.String(), "secret") {
 		t.Fatalf("words %q, notice %q, error %v", b, out.String(), err)
 	}
+	// expected from: spec 3.1 item 2 and edge E13: a mail address, plain or in percent form, and a password in a link
+	// (shipped secret table) leave no part in words or in a finding.
+	s = fixture(t)
+	s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs("../.."))(t)))(t)
+	head, tail := "Zq7"+"mk", "Rv9"+"xt"
+	input := wordsFile(t, "anna@acme.io anna%40acme.io postgres://app:"+head+"!"+tail+"@db.acme.io/x")
+	out.Reset()
+	testpkg.Must(t, words(s, input, &out))
+	testpkg.Must(t, finding(s, "", "", input, io.Discard))
+	stored := testpkg.Ok(filepath.Glob(filepath.Join(s.Work, "collect", "[fw]*", "*")))(t)
+	for _, file := range stored {
+		text := string(testpkg.Ok(os.ReadFile(file))(t))
+		if strings.Count(text, "[masked]") < 2 || strings.Contains(text, "anna") || strings.Contains(text, head) || strings.Contains(text, tail) {
+			t.Errorf("%s: %q", file, text)
+		}
+	}
+	if len(stored) != 2 || !strings.Contains(out.String(), "mail address") {
+		t.Fatal(stored, out.String())
+	}
+}
+
+// expected from: spec section 3.1 and edges E1, E2, E3 (W-848CWD): git sees no collect path.
+func TestCollectStaysOutOfGit(t *testing.T) {
+	for name, planted := range map[string]map[string]string{
+		"no rule":             nil,
+		"work folder tracked": {".light-factory/notes.md": "n"},
+		"root negates":        {".gitignore": "!.light-factory/collect/**\n"},
+		"earlier version":     {".light-factory/collect/findings/20000101T000000Z-1.json": "old"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := fixture(t)
+			git := gitIn(t, s.Project)
+			git("init", "-q")
+			for file, text := range planted {
+				path := filepath.Join(s.Project, filepath.FromSlash(file))
+				testpkg.Must(t, os.MkdirAll(filepath.Dir(path), 0o700))
+				testpkg.Must(t, os.WriteFile(path, []byte(text), 0o400))
+			}
+			if name == "work folder tracked" {
+				git("add", ".light-factory/notes.md")
+			}
+			input := wordsFile(t, "words")
+			testpkg.Must(t, finding(s, "", "", input, io.Discard))
+			testpkg.Must(t, words(s, input, io.Discard))
+			testpkg.Ok(Path(s, "", []Step{{Action: "write-test"}}))(t)
+			testpkg.Ok(Doubt(s, "a", "b", "c"))(t)
+			record := testpkg.Ok(Return(s, "free_plan", 0, []string{"p"}))(t)
+			if got := git("status", "--porcelain", "-uall"); strings.Contains(got, "collect/") {
+				t.Fatal(got)
+			}
+			for file, text := range planted {
+				if b, err := os.ReadFile(filepath.Join(s.Project, filepath.FromSlash(file))); err != nil || string(b) != text {
+					t.Fatal(file, string(b), err)
+				}
+			}
+			// The control: without the folder's own file git names the record.
+			testpkg.Must(t, os.Remove(filepath.Join(s.Work, "collect", ".gitignore")))
+			if got := git("status", "--porcelain", "-uall"); !strings.Contains(got, record) {
+				t.Fatal(record, got)
+			}
+		})
+	}
+	// E3: 0 bytes are a cut write and are filled; other content and a link are kept.
+	for before, want := range map[string]string{"": "*\n", "# mine\n": "# mine\n", "link": "elsewhere"} {
+		s := fixture(t)
+		file := filepath.Join(s.Work, "collect", ".gitignore")
+		testpkg.Must(t, os.MkdirAll(filepath.Dir(file), 0o700))
+		if before != "link" {
+			testpkg.Must(t, os.WriteFile(file, []byte(before), 0o600))
+		} else if err := os.Symlink(want, file); err != nil {
+			t.Log("no link on this system:", err)
+			continue
+		}
+		testpkg.Must(t, words(s, wordsFile(t, "words"), io.Discard))
+		got, err := os.Readlink(file)
+		if before != "link" {
+			b, readErr := os.ReadFile(file)
+			got, err = string(b), readErr
+		}
+		if err != nil || got != want {
+			t.Errorf("%q: %q %v", before, got, err)
+		}
+	}
+}
+
+// gitIn is git in dir for a test: no inherited GIT_ key (a hook's GIT_DIR would reach the live repository), no excludes
+// file of the machine (git ignores an absent one, while git on Windows refuses NUL), a fixed author; no git skips the test.
+func gitIn(t *testing.T, dir string) func(args ...string) string {
+	t.Helper()
+	bin, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git is absent:", err)
+	}
+	env := slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(v, "GIT_") })
+	excludes := filepath.Join(t.TempDir(), "no-excludes")
+	return func(args ...string) string {
+		cmd := exec.Command(bin, append([]string{"-C", dir, "-c", "core.excludesFile=" + excludes, "-c", "user.name=t", "-c", "user.email=t@t.invalid", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Env = env
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatal(args, string(out), err)
+		}
+		return string(out)
+	}
 }
 
 func TestRunUsage(t *testing.T) {
@@ -113,7 +220,8 @@ func TestRunUsage(t *testing.T) {
 	if !errors.As(err, &coded) || coded.ExitCode() != 2 || !strings.Contains(err.Error(), Usage) {
 		t.Fatalf("usage refusal: %v", err)
 	}
-	for args, want := range map[string]bool{"path": false, "words": false, "words --file x": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false} {
+	for args, want := range map[string]bool{"path": false, "words": false, "words --file x": true, "path --story X": false, "path --story": false, "doubt": false, "": false, "words x": false, "paths": false,
+		"pack": true, "pack --questions declined": true, "pack x": false, "pack --questions a --questions b": false} {
 		if got := CheckArgs(strings.Fields(args)) == nil; got != want {
 			t.Errorf("CheckArgs(%q) = %v", args, got)
 		}
