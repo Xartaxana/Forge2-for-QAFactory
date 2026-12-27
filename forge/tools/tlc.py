@@ -3,8 +3,8 @@
 
 tlc.py [--models D] [--jar P] [--run NAME]   every run of D/runs.json (or the one named), one line per run
 A row of runs.json is of one of two kinds. A `main` run must end with exit 0, TLC naming no invariant, its search at the
-end (TLC's closing line with 0 states left on queue) and each action of its `fires` list made at least one step. A `control` run must end with exit 12 (TLC's exit for a broken invariant) and TLC
-naming the row's `invariant` and no other.
+end (TLC's closing line with 0 states left on queue) and each action of its `fires` list made at least one step. A
+`control` run must end with exit 12 (TLC's exit for a broken invariant) and TLC naming the row's `invariant` and no other.
 The jar is the pinned release named in runs.json (version, url, sha256): --jar P or FORGE_TLA_JAR names a file already
 here, else it is downloaded to a temporary folder; either way its SHA-256 is checked before java starts.
 Exit: 0 every run as its row says, 1 a run ended otherwise, 2 cannot judge (no java, no jar, a hash mismatch, a malformed

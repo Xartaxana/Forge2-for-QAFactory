@@ -728,7 +728,7 @@ line that starts `tlc: cannot judge:`; expected from: the brief's edge "no java,
 and one plain line". The jar's bytes differ from the pin -> the line holds `sha256`; `which` returns None -> `no java`; a
 control row with no `invariant` -> `runs.json`. The other refusals (a failed download, `--jar` naming no file, an unknown
 `--run`, a run over its cap) have no row: a row per branch of an I/O function is refused by forge/TESTING.md item 2;
-review t-11137NVY drove each by hand (its Trail).
+reviews t-11137NVY and t-11139NVY drove them by hand (their Trails).
 
 test: `test_run_list_joins_its_files`, a data joint over `tlc.load(tlc.MODELS)`; expected from: seams S2:
 
