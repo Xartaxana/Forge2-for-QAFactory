@@ -25,6 +25,17 @@ def pack(project=A, **sections):
     return dict({"schema": "collect-pack/1", "project": project}, **sections)
 
 
+def link(at, to, **kind):
+    """False where Windows refuses a link for want of the privilege (winerror 1314); any other failure stands."""
+    try:
+        at.symlink_to(to, **kind)
+    except OSError as error:
+        if getattr(error, "winerror", None) != 1314:
+            raise
+        return False
+    return True
+
+
 def rank(capsys, folder, packs, *flags):
     """Write the packs (bytes as they are, objects as JSON) and run the tool: (exit, stdout)."""
     folder.mkdir(exist_ok=True)
@@ -101,9 +112,9 @@ def test_reads_the_shipped_shape(tmp_path, capsys, form):
     assert code == 0 and "records: 5, 0 repeated and not counted; left out by the packers: 1" in out
     rows = {b.split("\n")[0]: sum(line.startswith("  ") and line[2] != " " for line in b.split("\n"))
             for b in out.rstrip("\n").split("\n\n")[1:]}
-    assert rows == {"MISSING": 1, "RETURNS": 1, "FINDINGS": 1, "PATHS": 1, "OTHER ACTIONS": 1, "DOUBTS": 1, "WORDS": 1}
+    assert rows == {"MISSING": 1, "RETURNS": 1, "FINDINGS": 1, "PATHS": 1, "OTHER ACTIONS": 1, "DOUBTS": 1, "WORDS": 1, "REQUESTS": 1}
     assert "OTHER ACTIONS\n  none" in out and "<firm>" in out
-    assert list(rows) == ["MISSING", "RETURNS", "FINDINGS", "PATHS", "OTHER ACTIONS", "DOUBTS", "WORDS"]  # section 5.1
+    assert list(rows) == ["MISSING", "RETURNS", "FINDINGS", "PATHS", "OTHER ACTIONS", "DOUBTS", "WORDS", "REQUESTS"]  # phase 4 section 4
 
 
 def test_skips_and_goes_on(tmp_path, capsys, monkeypatch):
@@ -121,13 +132,13 @@ def test_skips_and_goes_on(tmp_path, capsys, monkeypatch):
     }
     folder = tmp_path / "packs"
     (folder / "sub.json").mkdir(parents=True)
-    (folder / "link.json").symlink_to(folder / "good.json")
+    linked = [("link.json", "a link")] if link(folder / "link.json", folder / "good.json") else []
     files = {name: body for name, (body, _) in bad.items()}
     files.update({"good.json": good + b" " * (300000 - len(good)), "same-projects.json": b"{"})
     files["rows.json"] = pack(B, findings=[finding(), {"name": "9.json"}], words=7)
     code, out = rank(capsys, folder, files)
-    assert code == 0 and "packs: 2 read, %d skipped; projects: 2; records: 2," % (len(bad) + 2) in out
-    for name, why in [(n, w) for n, (_, w) in bad.items()] + [("sub.json", "a folder"), ("link.json", "a link")]:
+    assert code == 0 and "packs: 2 read, %d skipped; projects: 2; records: 2," % (len(bad) + 1 + len(linked)) in out
+    for name, why in [(n, w) for n, (_, w) in bad.items()] + [("sub.json", "a folder")] + linked:
         assert "skipped: %s -- %s" % (name, why) in out
     assert "same-projects.json not used: not JSON" in out
     assert "rows not read: 1 in rows.json (findings)" in out and "rows not read: 1 in rows.json (words)" in out
@@ -138,13 +149,13 @@ def test_skips_and_goes_on(tmp_path, capsys, monkeypatch):
 def test_folder_and_call(tmp_path, capsys):
     # expected from: R13, section 5.1
     code, out = rank(capsys, tmp_path / "empty", {})
-    assert code == 0 and "packs: 0 read, 0 skipped; projects: 0; records: 0," in out and out.count("  none") == 7
+    assert code == 0 and "packs: 0 read, 0 skipped; projects: 0; records: 0," in out and out.count("  none") == 8
     other = tmp_path / "checkout"
     (other / "forge").mkdir(parents=True)
     (other / "forge" / "COORDINATOR.md").write_text("", encoding="utf-8")
-    (tmp_path / "into").symlink_to(ROOT / "forge", target_is_directory=True)
+    into = [(tmp_path / "into", "outside this")] if link(tmp_path / "into", ROOT / "forge", target_is_directory=True) else []
     for folder, said in [(tmp_path / "absent*", "no such folder"), ("", "no such folder"), (ROOT, "outside this"),
-                         (tmp_path / "into", "outside this"), (other / "forge", "outside this")]:
+                         (other / "forge", "outside this")] + into:
         assert collect_rank.main([str(folder)]) == 2
         assert said in capsys.readouterr().err
     with pytest.raises(SystemExit) as stop:
@@ -155,11 +166,38 @@ def test_folder_and_call(tmp_path, capsys):
 def test_unknown_section_is_ignored(tmp_path, capsys):
     # expected from: R9 (R5a)
     plain = rank(capsys, tmp_path / "one", {"p.json": ONE})[1].split("\n")
-    more = rank(capsys, tmp_path / "two", {"p.json": dict(ONE, requests=[{"route": "r"}], doubt=None)})[1].split("\n")
-    line = "section requests of p.json: unknown to this reader, ignored"
+    more = rank(capsys, tmp_path / "two", {"p.json": dict(ONE, later=[{"route": "r"}], doubt=None)})[1].split("\n")
+    line = "section later of p.json: unknown to this reader, ignored"
     assert line in more
     more.remove(line)
     assert more == plain
+
+
+def asked(route, stages=(), returns=0, price=(), gaps=(), request="r-0123abcd"):
+    return {"request": request, "route": route, "returns": returns, "gaps": list(gaps),
+            "stages": [dict(zip(("stage", "handed", "seconds", "open"), s)) for s in stages],
+            "price": [dict(zip(("currency", "from", "to"), m)) for m in price]}
+
+
+def test_requests_ranked(tmp_path, capsys):
+    # expected from: phase 4 spec section 4 items 1 to 3, E13, E14
+    bad = [asked("x", price=[("USD", v, "1")]) for v in (0.1, "sNaN", "NaN", "Infinity", "-1", "1e5", "1\n")]
+    bad += [asked("x", [("s", True, 1, 0)]), asked("x", [("s", 1, 1.5, 0)]), asked("x", returns=-1)]
+    later = asked("work_checked", [("free_plan", 2, 3600, 0)], 1, [("USD", "1.0", "1.0")])
+    other = asked("work_checked", [("free_plan", 4, 123, 1), ("free_execute", 1, 5, 0)], 2,
+                  [("USD", "0.2345", "0.2345"), ("EUR", "0.5", "0.7")], ["unmeasured", "later_word"])
+    packs = {"1.json": pack(requests=[asked("work", gaps=["stage_open"])]), "2.json": pack(requests=[later]),
+             "3.json": pack(B, requests=[other, asked("answer", gaps=["no_rates"], request="r-00000002")]),
+             "4.json": pack(C), "5.json": pack(C, requests=bad), "6.json": pack(C, requests="x")}
+    out = rank(capsys, tmp_path, packs)[1]
+    assert "rows not read: 10 in 5.json (requests)\n" in out and "requests of 6.json: not a list, not read\n" in out
+    assert out.split("REQUESTS\n")[1] == (
+        "  work_checked: 2 of 3 projects, 2 requests, 1 not whole; returns 3; "
+        "price EUR 0.5 to 0.7 (known part), USD 1.2345 (known part); gaps: later_word 1, unmeasured 1\n"
+        "    - free_plan: 6 hand-outs, 1:02:03, 1 open\n    - free_execute: 1 hand-outs, 0:00:05, 0 open\n"
+        "  answer: 1 of 3 projects, 1 requests, 1 not whole; returns 0; gaps: no_rates 1\n"
+        "  not counted in 2 packs\n")
+    assert "  and 1 more (--top 0 shows all)\n  not counted" in rank(capsys, tmp_path, {}, "--top", "1")[1]
 
 
 def test_hostile_text(tmp_path, capsys):
