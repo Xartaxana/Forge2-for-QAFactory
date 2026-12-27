@@ -1,0 +1,8 @@
+{"schema": "trace/1", "name": "life-nolock", "off": "lock", "roots": ["a"],
+ "says": "Of two prepares of one path at once one passes and the other names the task.",
+ "steps": [
+  {"do": "together", "how": "at_once", "ok": 1, "as": "won", "refused": {"exit": 1, "says": ["held: p by $won.id"]}, "calls": [
+     {"do": "prepare", "root": "a", "session": "s1", "path": "p"},
+     {"do": "prepare", "root": "a", "session": "s2", "path": "p"}]},
+  {"do": "kept", "root": "a", "from": ["a"]}
+ ]}

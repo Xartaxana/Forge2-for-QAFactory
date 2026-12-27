@@ -1,0 +1,55 @@
+# after CI run 52041413298 (head c929d2b0) was red on vulture and crap: the two fixes, checked on the task tree at a09bd34c
+## crap_ratchet.py --list --coverage-json (coverage of test_writers_model.py and test_tlc.py only, so other files print new:; none for replay.py or tlc.py)
+new: lines in all: 793; new: lines of replay.py or tlc.py: 0
+forge/tools/replay.py::Play.do_kept complexity 9 crap 9.00 coverage 100.0%
+forge/tools/replay.py::Play.do_merge complexity 7 crap 7.01 coverage 95.2%
+forge/tools/replay.py::Play.do_read_order complexity 10 crap 10.00 coverage 100.0%
+forge/tools/replay.py::Play.do_record complexity 5 crap 5.00 coverage 100.0%
+forge/tools/replay.py::Play.do_together complexity 19 crap 19.00 coverage 100.0%
+forge/tools/replay.py::Play.hold_group complexity 13 crap 13.43 coverage 86.4%
+forge/tools/replay.py::Play.places complexity 17 crap 17.00 coverage 100.0%
+forge/tools/replay.py::Play.resolve complexity 8 crap 8.06 coverage 90.0%
+forge/tools/replay.py::Play.run complexity 8 crap 8.42 coverage 81.2%
+forge/tools/replay.py::Play.says complexity 5 crap 5.00 coverage 100.0%
+forge/tools/replay.py::Play.written complexity 5 crap 5.03 coverage 90.0%
+forge/tools/replay.py::call_args complexity 11 crap 11.00 coverage 100.0%
+forge/tools/replay.py::cfg_invariants complexity 5 crap 5.00 coverage 100.0%
+forge/tools/replay.py::check_joint complexity 5 crap 5.00 coverage 100.0%
+forge/tools/replay.py::child complexity 9 crap 9.38 coverage 83.3%
+forge/tools/replay.py::defined complexity 8 crap 9.30 coverage 72.7%
+forge/tools/replay.py::idle_problems complexity 10 crap 10.00 coverage 100.0%
+forge/tools/replay.py::inside_repository complexity 5 crap 5.12 coverage 83.3%
+forge/tools/replay.py::joint_controls complexity 19 crap 19.42 coverage 89.5%
+forge/tools/replay.py::joint_model complexity 18 crap 18.72 coverage 87.0%
+forge/tools/replay.py::joint_shape complexity 12 crap 17.33 coverage 66.7%
+forge/tools/replay.py::joint_symbols complexity 13 crap 13.03 coverage 94.1%
+forge/tools/replay.py::joint_traces complexity 7 crap 7.00 coverage 100.0%
+forge/tools/replay.py::kept_problems complexity 10 crap 10.00 coverage 100.0%
+forge/tools/replay.py::landed complexity 6 crap 6.00 coverage 100.0%
+forge/tools/replay.py::main complexity 19 crap 19.00 coverage 100.0%
+forge/tools/replay.py::place_problems complexity 13 crap 13.04 coverage 93.8%
+forge/tools/replay.py::replay_all complexity 5 crap 5.15 coverage 81.8%
+forge/tools/replay.py::replay_one complexity 6 crap 6.10 coverage 85.7%
+forge/tools/replay.py::row_problems complexity 17 crap 17.00 coverage 100.0%
+forge/tools/replay.py::step_problems complexity 15 crap 15.05 coverage 94.1%
+forge/tools/replay.py::strings complexity 5 crap 5.00 coverage 100.0%
+forge/tools/replay.py::template complexity 8 crap 8.04 coverage 91.7%
+forge/tools/replay.py::together_problems complexity 15 crap 17.64 coverage 77.3%
+forge/tools/replay.py::trace_problems complexity 12 crap 18.92 coverage 63.6%
+forge/tools/replay.py::type_problems complexity 8 crap 8.30 coverage 83.3%
+forge/tools/replay.py::wrap.wrapped complexity 5 crap 5.00 coverage 100.0%
+forge/tools/tlc.py::jar_path complexity 5 crap 6.81 coverage 58.3%
+forge/tools/tlc.py::main complexity 8 crap 8.01 coverage 95.0%
+forge/tools/tlc.py::malformed complexity 14 crap 16.41 coverage 76.9%
+forge/tools/tlc.py::problems complexity 12 crap 12.00 coverage 100.0%
+forge/tools/tlc.py::run_one complexity 6 crap 6.13 coverage 84.6%
+## vulture_ratchet.py
+base: e8c3879c34a2904cb68e845b20aa551b19b44b97 (origin/main as last fetched; no --base given)
+exit 0
+## the red job lines of run 52041413298
+##[error]FAIL crap (exit 1)
+FAIL crap (exit 1)  1.4 s
+new: forge/tools/replay.py::check_joint crap 30.00 (complexity 5, coverage 0.0%)
+new: forge/tools/replay.py::main crap 20.17 (complexity 19, coverage 85.2%)
+new: forge/tools/replay.py::row_problems crap 21.52 (complexity 17, coverage 75.0%)
+FAIL vulture (exit 1): new: forge/tools/replay.py::method::do_distinct, do_entries, do_kept, do_merge, do_read_order, do_record, do_together (job quick-a 160910946865)

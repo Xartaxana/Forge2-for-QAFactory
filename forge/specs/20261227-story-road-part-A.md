@@ -115,7 +115,7 @@ Found by a Grep over `factory/**/*.go` for `table[0]`, `raw[0]`, `len(table)-1`,
 
 **The text of a flow row** is the `performer` row of the step's id, of a step with checkers the row of the checker's `id` (`runner.brief`; C-F2). **`flowSlots(st, k)`** fills: `request`, `task`, `task_id`, `language`, `knowledge` (`fill.knowledge` as for an executor: the project's rows and the pointer to the whole copy), `minutes`, `core`, `form` (part B's `Schema.Form(step)`), `said` (every question asked so far with its reply or why it has none: the piece of `final` split out as `fill.questions()`, which counts `held` as today), `targets` (one line a target: name, weight), `id` and `checker` (the number and label of a checker, "" else), and the shared `runs` and `need`. A slot a row does not name is dropped, a slot named and unknown is an error, by the check of `slots`. What a performer reads of the record he reads with `factory record load`; the brief carries no rows.
 
-**The gate.** In `exitProblems`: for any row, or checker's entry, with `asks` the lines of part B's `r.storyAsks(asks, st, k)` are added after the row's own form (`T4` at the last step, none at the others). `predicate` takes a rule whose predicate is not in `Gates` when the row, or each of its checkers, has `asks`. `ownFile` has no entry for such a predicate: `handCut` and `takenProblems` return nil when the entry is empty. A story step cut before it wrote anything therefore spends its one return on the gate's lines; `status` names the brief to hand again before that. After a return, leftovers become `debt` rows as for any stage.
+**The gate.** In `exitProblems`: for any row, or checker's entry, with `asks` the lines of part B's `r.storyAsks(st, k)` are added after the row's own form (`T4` at the last step, none at the others). `predicate` takes a rule whose predicate is not in `Gates` when the row, or each of its checkers, has `asks`. `ownFile` has no entry for such a predicate: `handCut` and `takenProblems` return nil when the entry is empty. A story step cut before it wrote anything therefore spends its one return on the gate's lines; `status` names the brief to hand again before that. After a return, leftovers become `debt` rows as for any stage.
 
 Worse without: `planOf` (each reader learns two worlds alone), `parts` (a second feed), `flowSlots` (role code by place would take the first step for a planner), `form` (each brief repeats the record's fields and drifts).
 
@@ -123,7 +123,7 @@ Harness that cannot reach a living subagent: `part_next_same` leads to a fresh o
 
 ## 5. The stops (new file `stop.go`, edits in `ask.go`)
 
-A stop is `questions/<n>.json` with `"stop": true`, `"options": ["go_on"]` and `"shown"` (the ids of the rows its text showed). `Q` gains `Stop bool`, `Shown []string`, and `passed()`: the last reply is `option: go_on`.
+A stop is `questions/<n>.json` with `"stop": true`, `"options": ["go_on"]` and `"shown"` (the ids of every live row of the stop's sections: consent holds for the whole). `Q` gains `Stop bool`, `Shown []string`, and `passed()`: the last reply is `option: go_on`.
 
 **`openStop(st, form []string) error`**, called by `gate` after the one return and before `openList`. Nothing when the row has no `stop`, or when the stage's last stop is carried, open, holds words not handed on yet, or is passed **and what it showed still stands**: none of its `Shown` rows was replaced or ended, and no row was added in the stop's sections but in `sources` (an answer taken in is a `sources` row; alone it changes nothing they agreed to). Else it writes the question. Text: the row `part_stop` of the step, slots `shown`, `problems`, `record`, `task`, `task_id`:
 
@@ -213,24 +213,24 @@ free agent: no. A free agent asks nothing and keeps no links; this part costs th
 | an answer at a stop that is no `go_on` | words: go to the step |
 | a reply that ends in the middle | kept as said; the next portion goes on |
 | `delivery` without a path | names no place; its changes are asked about |
-| a section of `stop` the record does not know, or with no live rows | the question says "<word>: no such section" or "<word>: nothing recorded" |
+| a section of `stop` with no live rows | the question says "<word>: nothing recorded"; that every word of `stop` is a section of the record is a line of `walk_check_test.go` (A6) |
 | a mode other than live; an unknown row kind in `stages.jsonl` | as today: unattended; passed over |
 
 ## 10. The nodes
 
 Owned files are disjoint within each wave. Every node runs in the cloud: Go tests over the repository, no stand, no paid run (the toolchain there: estimate, not verified; `go version`). Tests use a fixture package whose table has invented flow words, never `story`. Test lines stay at or under code lines; rows stand strongest first.
 
-| node | owns | waits for | code / tests, nonblank lines (estimate) |
+| node | owns | waits for | code / tests, nonblank lines (built, else estimated again by the ratio of S10) |
 |---|---|---|---|
-| A1 rows | `rows/free_stages.go`, its test | nothing | 92 / 62 |
-| A3 stop | `free/stop.go`, `free/stop_test.go`, `free/ask.go` | A1, D, N2 | 105 / 85 |
-| A2 walk | `free/flow.go`, `flow_test.go`, `free/{free,onboard,next,run,brief,feed,state,changes}.go`, one line of `ask.go` (A3 is merged by then); creates `free/back.go` with `checkReturn` returning nil and `afterCheck` returning "not mine" | A3, N3 (both after D) | 225 / 185 |
-| A4 return | `free/back.go`, `free/back_test.go`, `takerOf` and the list rows in `free/ask.go` | A2 | 60 / 55 |
-| A5 numbers | `dashboard/{numbers,testing,factory}.go` and their tests | A1 (`Flows`) | 25 / 20 |
-| A6 landing, with N4 and C1: one branch, one builder | `factory/data/{free-stages,gate-rules}.yaml`, `factory/START.md`, `pages_check/due.go` and the count in its test, `rows/{walk_test,walk_check_test}.go`, `free/story_walk_test.go` (new); the owns of N4 and C1 | A4 | 5 and N4's 125 / 140 for the three |
-| A7 standing word | `knowledge/knowledge.go`, its test, `factory/data/knowledge-keys.yaml`, `free/stop.go`, `free/stop_test.go` | A6 | 25 / 15 |
+| A1 rows | `rows/free_stages.go`, its test | nothing | built 176 / 62 |
+| A3 stop | `free/stop.go`, `free/stop_test.go`, `free/ask.go` | A1, D, N2 | 163 / 85 |
+| A2 walk | `free/flow.go`, `flow_test.go`, `free/{free,onboard,next,run,brief,feed,state,changes}.go`, one line of `ask.go` (A3 is merged by then), the end of `openAt` in `free/story_gate.go` (when `exitProblems` calls `storyAsks`, `openAt` calls it no more, or `load --open` prints each line twice); creates `free/back.go` with `checkReturn` returning nil and `afterCheck` returning "not mine" | A3, N3 (both after D) | 349 / 185 |
+| A4 return | `free/back.go`, `free/back_test.go`, `takerOf` and the list rows in `free/ask.go` | A2 | 93 / 55 |
+| A5 numbers | `dashboard/{numbers,testing,factory}.go` and their tests | A1 (`Flows`) | built 25 / 17 |
+| A6 landing, with N4 and C1: one branch, one builder | `factory/data/{free-stages,gate-rules}.yaml`, `factory/START.md`, `pages_check/due.go` and the count in its test, `rows/{walk_test,walk_check_test}.go`, `free/story_walk_test.go` (new); the owns of N4 and C1 | A4 | 8 and N4's 194 / 140 for the three |
+| A7 standing word | `knowledge/knowledge.go`, its test, `factory/data/knowledge-keys.yaml`, `free/stop.go`, `free/stop_test.go` | A6 | 39 / 15 |
 
-Order: D (in `main`); A1 and N1; A5 and N2; A3 and N3; A2; A4; A6 with N4 and C1; A7. All of it before the fourth pass. Code of A 537, of A and B 1,482 (B section 14); tests of the whole package 1,187 (A 85 + 62 + 185 + 55 + 20 + 15, B 625, the landing branch 140). `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
+Order: D (in `main`); A1 and N1; A5 and N2; A3 and N3; A2; A4; A6 with N4 and C1; A7. All of it before the fourth pass. The sums and the measured table stand in S10. `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
 
 ### A1. Rows
 

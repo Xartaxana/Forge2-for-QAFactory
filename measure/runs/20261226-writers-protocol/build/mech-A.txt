@@ -1,0 +1,41 @@
+== head: 754b0a1e658f6e1d21c30930f68f0c8512d6891b
+== DoD: FORGE_TLA_JAR=<jar v1.7.4> python -B forge/tools/tlc.py
+ok journal-main: 36271 distinct states, 5.2 s -- every protection on: ids, guard, reading order
+ok journal-life: 34323 distinct states, 4.2 s -- two sessions in one root, a task's life over four lines
+ok notag: 18 distinct states, 0.8 s -- with no tag two clones issue one id
+ok ids-nolock: 124 distinct states, 0.9 s -- with no lock two calls of one session issue one id
+ok life-nolock: 184 distinct states, 0.9 s -- with no lock two prepares take one path
+ok nowait: 121 distinct states, 0.8 s -- with no wait lines of one second are read in file order
+ok worklist-main: 58504 distinct states, 5.1 s -- every protection on: holds, entries and records survive every merge
+ok worklist-lock: 13322 distinct states, 1.8 s -- two sessions in one root, the lock on
+ok hold-nolock: 58 distinct states, 0.9 s -- with no lock the second take overwrites the first
+ok entry-nolock: 73 distinct states, 0.8 s -- with no lock a write drops another's entry
+ok add-nolock: 118 distinct states, 0.9 s -- with no lock a write drops another's record
+ok ours: 35 distinct states, 0.9 s -- a merge where ours wins drops the other side's hold
+ok nomark: 1001 distinct states, 1.2 s -- an inner merge that picks a base brings a released hold back
+ok nosession: 71 distinct states, 0.9 s -- equal entries with no session merge into one
+exit 0 wall 25 s
+== pytest
+...............                                                          [100%]
+15 passed in 0.56s
+== the spec's text against the built files (extract.py, then diff -r of *.tla and *.cfg)
+extract exit 0
+same Journal.tla
+same MCJournal.tla
+same MCWorklist.tla
+same Worklist.tla
+same add-nolock.cfg
+same entry-nolock.cfg
+same hold-nolock.cfg
+same ids-nolock.cfg
+same journal-life.cfg
+same journal-main.cfg
+same life-nolock.cfg
+same nomark.cfg
+same nosession.cfg
+same notag.cfg
+same nowait.cfg
+same ours.cfg
+same worklist-lock.cfg
+same worklist-main.cfg
+built files not in the spec: runs.json 
