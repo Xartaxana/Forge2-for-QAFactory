@@ -1577,6 +1577,7 @@ MANY = [C("L-%d" % i) for i in range(1, 31)]
     ([AFTER, OPEN], [C("L-1", "after L-2", history=[{"note": "seen"}]), SHUT], [], [], []),
     ([AFTER, OPEN], [C("L-1", "after L-2", priority="P1", milestones=["m"], feature="f", history=[{"note": "n", "field": "priority"}]), SHUT],
      [], [LEFT], []),
+    ([AFTER, OPEN], [C("L-1", "after L-2", history=[{"note": "", "to": "in_work"}, {"note": "", "to": "open"}]), SHUT], [], [LEFT], []),  # taken and freed
     ([AFTER, SHUT], [AFTER, SHUT], [], [], []),  # closed at the base already
     ([AFTER, OPEN], [AFTER, C("L-2", history=[{"to": "done"}, {"to": "open"}])], [], [], []),  # closed and opened again inside
     (MANY, [C(r["id"], history=[{"note": "seen"}]) for r in MANY[:28]] + MANY[28:], [{"id": "D-7", "text": " ".join(r["id"] for r in MANY)}],
@@ -1622,6 +1623,11 @@ def test_named_and_left_in_a_repo_and_names_it(box):  # expected from: spec sect
     assert box("check", "--base", "HEAD")[0] == 0
     with open(os.path.join(box.root, "forge", "owner-words.yaml"), "w") as fh:
         fh.write("{")
+    code, out = box("check", "--base", "HEAD")
+    assert (code, out.startswith("cannot judge: ")) == (2, True), out
+    subprocess.run(g + ["add", "forge/owner-words.yaml"], check=True)
+    subprocess.run(g + ["commit", "-q", "-m", "broken words"], check=True)
+    words_file(*edited)  # the base is the broken side now
     code, out = box("check", "--base", "HEAD")
     assert (code, out.startswith("cannot judge: ")) == (2, True), out
 

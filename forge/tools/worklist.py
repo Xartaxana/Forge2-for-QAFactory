@@ -12,7 +12,7 @@ worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] 
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
     --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card);
-    a wait names the record it waits for here (check --base reads this field); with --redecide the note names it
+    a wait names the record it waits for here (check --base reads this field); with --redecide name it in --note-ru (--note goes to history, which is not read)
 worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py show L-n (one record whole, as JSON, in any state; reads only)
