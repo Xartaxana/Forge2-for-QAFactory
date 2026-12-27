@@ -13,7 +13,7 @@ the tools, no git, a tool that lacks a held name, a call over its cap, calls tha
 folder inside a repository). Red beats not judged.
 A trace not judged in the parallel pass is replayed once more, alone, and that second result stands.
 Residuals: no accept step (the real one runs the task's DoD command and the secret gate, absent here); a counterexample of
-TLC is written into a trace by hand; no third root or base; Windows not run.
+TLC is written into a trace by hand; no third root or base; on Windows run by hand on the owner's computer (27.12.2026), never by CI.
 """
 import argparse
 import ast
