@@ -719,7 +719,7 @@ def changes(root, data, args):
 RULE = re.compile(r" {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}")
 # The one known link form, then every form that is refused wherever it stands: code spans and fences are read as live text, so
 # live text is never taken for code. A scheme counts in lower case only; any other spelling is a relative path, so it is refused.
-LINK = re.compile(r"""\]\((?:((?-i:https?://|mailto:)[^\s()<>\\]+|[^\s()<>\\%&?]+)\))?|\]:|\b(?:href|src|srcset)\s*=|\bclick[ \t]+\S+[ \t]+(?:href[ \t]+)?["']""", re.I)
+LINK = re.compile(r"""\]\((?:((?:https?://|mailto:)[^\s()<>\\]+|[^\s()<>\\%&?]+)\))?|\]:|\b(?:href|src|srcset)\s*=|\bclick[ \t]+\S+[ \t]+(?:href[ \t]+)?["']|^[ \t]*links?[ \t][^\n"'@{]*["'@{]""", re.I | re.M)
 
 
 def relink(text, what, base, names):
@@ -772,9 +772,10 @@ def filled(text, values):
 
 def write_new(out, text):
     """"xb": what stands is never overwritten, and no CR is made on Windows."""
+    raw = text.encode("utf-8")
     try:
         with open(out, "xb") as handle:
-            handle.write(text.encode("utf-8"))
+            handle.write(raw)
     except FileExistsError:
         raise ratchets.Refuse("%s exists; door: name a file that does not exist" % out)
     except OSError as exc:

@@ -154,7 +154,8 @@ UNKNOWN, ONE_RULE = "a link form the tool does not know", "the notes run from th
 NOTES = [(line, "# P 2.0\n\n%s\n\n---\n" % line, why) for line, why in (
     ("[a](package/Docs/a.md)", "holds no package/Docs/a.md"), ("[a](<docs/a.md>)", UNKNOWN), ('[a](package/docs/a.md "t")', UNKNOWN),
     ("[a]: docs/a.md", UNKNOWN), ('<a href="docs/a.md">a</a>', UNKNOWN), ("[a](\ndocs/a.md)", UNKNOWN), ('<img src\n= "x.png">', UNKNOWN),
-    ("[a](docs/a.md?x)", UNKNOWN), ('```mermaid\nclick A "docs/a.md"\n```', UNKNOWN))] + [
+    ("[a](docs/a.md?x)", UNKNOWN), ('```mermaid\nclick A "docs/a.md"\n```', UNKNOWN),
+    ('```mermaid\nlink A "docs/a.md"\n```', UNKNOWN), ("```mermaid\nlinks A: {}\n```", UNKNOWN), ("```mermaid\nlink A: P @ docs/a.md\n```", UNKNOWN))] + [
     ("no title", "New.\n\n---\n", "0 title lines"), ("two titles", "# P 2.0\n\n# P 2.1\n\n---\n", "2 title lines"),
     ("no rule", "# P 2.0\n\nNew.\n", ONE_RULE), ("two rules", "# P 2.0\n\nNew.\n\n---\n\nstate\n\n***\n", ONE_RULE),
     ("rule under text", "# P 2.0\n\nNew.\n---\n", ONE_RULE), ("text above", "state\n\n# P 2.0\n\nNew.\n\n---\n", ONE_RULE),

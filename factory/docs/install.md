@@ -173,9 +173,9 @@ Both `list` and `register` also refuse in these cases:
 
 No command does this. Delete by hand:
 
-- the folder `.light-factory/` of your project. The answers and evidence saved in the records of your requests go with it; [the overview](../README.md#what-it-stores-in-your-project-and-where) says what else it holds;
+- the folder `.light-factory/` of your project. The answers and evidence saved in the records of your requests go with it, and so do bug reports for which nobody named another place; [the overview](../README.md#what-it-stores-in-your-project-and-where) says what else it holds;
 - each command file placed outside that folder, such as `.claude/skills/<name>/SKILL.md` for Claude Code;
-- each entry line added to the instructions file of your host.
+- each entry line added to the instructions file of your host; it ends with `(light-factory entry)`.
 
 What your requests made elsewhere in the project, such as tests, stays.
 
