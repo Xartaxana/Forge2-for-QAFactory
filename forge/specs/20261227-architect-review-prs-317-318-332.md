@@ -7,7 +7,9 @@ here was merged into `main`: the three merges wait for her word.
 
 Each line below is `confirmed`, `overturned` or `decided`, with what was read or run. A number names its carrier.
 
-## 1. Pull request 317: the model of the parallel-writers protocol (L-677NVY, my record L-680YTF)
+## 1. Pull request 317: the model of the parallel-writers protocol (my record L-680YTF)
+
+The cloud session built it under its own record, number 677 with suffix NVY, on branch `claude/focused-cray-mn01j8`.
 
 Read: the decision list `forge/specs/20261226-writers-protocol-decisions.md` (F1 to F45), the four new rows of
 `forge/mechanisms.json`, the `tlc` row of `forge/ci-jobs.json`, the diffs of `journal.py`, `worklist.py`,
@@ -49,7 +51,9 @@ verdict lines of the last three reviews.
   that has not started a session since the landing lacks two of them and merges two bases the old way until its
   next start; nothing breaks, the old defect stays for that one merge.
 
-## 2. Pull request 318: the counter of destructive commands in the retro (L-677NCK, my record L-682YTF)
+## 2. Pull request 318: the counter of destructive commands in the retro (my record L-682YTF)
+
+The cloud session built it under its own record, number 677 with suffix NCK, on branch `claude/exciting-lovelace-8ovdf0`.
 
 Read: the decision list `forge/specs/20261226-retro-destructive-decisions.md` (D1 to D31), the verdict lines of
 the fourth code review and of the acceptor's fix check, the changed row B9 of `forge/calibration.md`, the three
