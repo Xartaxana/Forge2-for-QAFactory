@@ -59,7 +59,8 @@ queue as a finding, not into this file.
    `.claude/skills/evidence/SKILL.md` (Running a spike): which probes could run first, and for each its question, how
    the answer changes the decision, its budget. None would change a decision: one line saying so. It asks for no trial.
 5. Write the document by the template, run the self-check, show it to the owner with the open questions last.
-6. After her yes: write her dated answers; the Lead dispatches the designer with this file.
+6. After her yes: write her dated answers; the Lead dispatches the designer with this file. A product's FIRST idea: this
+   session also creates the product's data file and, after her yes, its overview (`.claude/skills/product-docs/SKILL.md`, B).
 
 ## Hard rules
 
