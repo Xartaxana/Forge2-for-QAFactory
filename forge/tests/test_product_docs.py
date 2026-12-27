@@ -1,8 +1,9 @@
 # card: L-686DJU
 """The product documentation tool over its own small product in a temporary folder.
-expected from: forge/specs/20261227-product-docs-tool-spec.md, sections 5.1 to 5.5, 6.1 to 6.5, 6A.2, 7 and 10."""
+expected from: forge/specs/20261227-product-docs-tool-spec.md, sections 5.1 to 5.5, 6.1 to 6.5, 6A.2, 7 and 10; for `readme`, forge/specs/20261227-release-readme-spec.md, sections 2, 3, 7 and 8."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -37,6 +38,11 @@ FAULTY = {**data(), "blocks": {"gone": {"table": "t.json", "rows": "rows", "colu
 CELLS = {"t.json": json.dumps({"rows": [{"a": "x|y\n z", "b": ["p", "q"]}, {"a": 2, "b": None}, {"a": "v.*.b, v.*.c_d `~$", "b": r"_x_ <n> [l](u) &lt; \|"}]}),
          "docs/a.md": "<!-- generated: t -->\n\n| A | B |\n| --- | --- |\n| x\\|y z | p, q |\n| 2 |  |\n"
                       r"| v.\*.b, v.\*.c_d \`\~\$ | \_x\_ \<n> \[l](u) \&lt; \\\| |" "\n\n<!-- /generated -->\n"}
+RELEASE = {**data(), "release": {"overview": "README.md", "title": r"^# P (\d+\.\d+)$", "systems": "bin",
+                                 "start": ["## Get {version}", "", "Systems: {systems}. [Go](package/docs/a.md)."]}}
+README = "readme --package rel/package --notes n.md --out rel/README.md"
+SHIP = {"rel/package/README.md": "# Overview\n\nSee [page](docs/a.md#t).\n", "rel/package/docs/a.md": "a",
+        "rel/package/bin/x-1/p": "", "rel/package/bin/y-2/p": "", "n.md": "# P 2.0\n\nNew.\n\n---\n"}
 # (id, data, files, command, exit code, texts that must stand, texts that must not)
 ROWS = [
     ("prose over a line break", data(screens=ROLE), {"screens.md": "- Order view\n- Refunds\n- Stock\n", "docs/a.md": "Order\nview Stock-take\n<!-- generated: x -->\nRefunds\n<!-- /generated -->\n"},
@@ -84,18 +90,82 @@ ROWS = [
     ("source breaks a block", data(ROLE), {"screens.md": "-  ```\n"}, "blocks", 2, ["would break the block"], []),
     ("dry S0", DRY, {}, "inventory", 0, ["screens: nothing yet (", "not built yet"], []),
     ("dry S1", DRY, ORDERS, "inventory", 1, ["new: kind::screens holds 1 items, but the product is marked not built: take the mark off"], []),
+    ("out elsewhere", RELEASE, SHIP, README.replace("rel/README.md", "out.md"), 2, ["name a file beside the package folder"], []),
+    ("unknown placeholder", {**RELEASE, "release": {**RELEASE["release"], "start": ["{verison}"]}}, SHIP, README, 2, ["{verison} has no value"], []),
+    ("overview with no title", RELEASE, {**SHIP, "rel/package/README.md": "text"}, README, 2, ["README.md: its first line is no title"], []),
+    ("no release key", data(), SHIP, README, 2, ["key release is missing"], []),
 ]
 
 
 @pytest.mark.parametrize("name,made,files,command,code,texts,absent", ROWS, ids=[row[0] for row in ROWS])
 def test_table(tmp_path, capsys, name, made, files, command, code, texts, absent):
     for rel, text in {**files, "prog.py": PROG, "d.json": json.dumps(made)}.items():
-        (tmp_path / rel).parent.mkdir(exist_ok=True)
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_bytes(text.encode("utf-8"))
-    got = product_docs.main([command, "--root", str(tmp_path), "--data", "d.json"])
+    got = product_docs.main([*command.split(), "--root", str(tmp_path), "--data", "d.json"])
     out = capsys.readouterr().out
     assert got == code, out
     assert [t for t in texts if t not in out] + [t for t in absent if t in out] == [], out
+    assert not (tmp_path / "rel" / "README.md").exists() and not (tmp_path / "out.md").exists(), out
+
+
+def release(tmp_path, capsys, files, data_file="d.json"):
+    """(exit code, output, the README's bytes or None) of `readme` over the files put under tmp_path."""
+    for rel, text in {**files, "d.json": json.dumps(RELEASE)}.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_bytes(text.encode("utf-8"))
+    code = product_docs.main([*README.split(), "--root", str(tmp_path), "--data", data_file])
+    out = tmp_path / "rel" / "README.md"
+    return code, capsys.readouterr().out, out.read_bytes() if out.exists() else None
+
+
+def test_readme_is_the_overview_of_the_package_the_start_and_the_notes(tmp_path, capsys):
+    page = ("# Overview\n\nSee [page](docs/a.md#t).\n\n```\n[page](docs/a.md#t)\n```\n\n"
+            "[up](#t) [w](https://x.y/?a=1&b)\n<!-- generated: cli -->\n").replace("\n", "\r\n")
+    notes = "above [z](nowhere.md)\n\n---\n\n# P 2.0\n\nSee [a](docs/a.md).\n\n---\n\nstate [z](nowhere.md)\n"
+    files = {**SHIP, "rel/package/README.md": page, "n.md": notes}
+    code, out, made = release(tmp_path, capsys, files)
+    assert code == 2 and made is None and "n.md: the package holds no docs/a.md: See [a](docs/a.md)." in out, out
+    files["n.md"] = notes.replace("[a](docs", "[a](package/docs")
+    want = (b"# P 2.0\n\nSee [page](package/docs/a.md#t).\n\n```\n[page](package/docs/a.md#t)\n```\n\n"
+            b"[up](#t) [w](https://x.y/?a=1&b)\n<!-- generated: cli -->\n\n## Get 2.0\n\n"
+            b"Systems: x-1, y-2. [Go](package/docs/a.md).\n\nSee [a](package/docs/a.md).\n")
+    code, out, made = release(tmp_path, capsys, files)
+    assert code == 0 and made == want and "(version 2.0)" in out, out
+    code, out, made = release(tmp_path, capsys, files)
+    assert code == 2 and made == want and "exists; door: " in out, out
+
+
+def test_readme_of_the_real_overview_and_data_is_written(tmp_path, capsys):
+    root = product_docs.ratchets.ROOT
+    shutil.copytree(os.path.join(root, "factory", "docs"), tmp_path / "rel" / "package" / "docs")
+    for name in ("README.md", "START.md"):
+        shutil.copy(os.path.join(root, "factory", name), tmp_path / "rel" / "package" / name)
+    (tmp_path / "rel" / "package" / "bin" / "x-1").mkdir(parents=True)
+    (tmp_path / "rel" / "package" / "bin" / "x-1" / "p").write_bytes(b"")
+    with open(os.path.join(root, "forge", "specs", "20261225-1.3.0-release-notes.md"), encoding="utf-8") as handle:
+        files = {"n.md": handle.read()}
+    code, out, made = release(tmp_path, capsys, files, os.path.join(root, "forge", "product-docs.json"))
+    assert code == 0 and made, out
+
+
+UNKNOWN, ONE_RULE = "a link form the tool does not know", "the notes run from the title"
+# (id, the notes, what the refusal holds)
+NOTES = [(line, "# P 2.0\n\n%s\n\n---\n" % line, why) for line, why in (
+    ("[a](package/Docs/a.md)", "holds no package/Docs/a.md"), ("[a](<docs/a.md>)", UNKNOWN), ('[a](package/docs/a.md "t")', UNKNOWN),
+    ("[a]: docs/a.md", UNKNOWN), ('<a href="docs/a.md">a</a>', UNKNOWN), ("[a](\ndocs/a.md)", UNKNOWN), ('<img src\n= "x.png">', UNKNOWN),
+    ("[a](docs/a.md?x)", UNKNOWN), ('```mermaid\nclick A "docs/a.md"\n```', UNKNOWN),
+    ('```mermaid\nlink A "docs/a.md"\n```', UNKNOWN), ("```mermaid\nlinks A: {}\n```", UNKNOWN), ("```mermaid\nlink A: P @ docs/a.md\n```", UNKNOWN))] + [
+    ("no title", "New.\n\n---\n", "0 title lines"), ("two titles", "# P 2.0\n\n# P 2.1\n\n---\n", "2 title lines"),
+    ("no rule", "# P 2.0\n\nNew.\n", ONE_RULE), ("two rules", "# P 2.0\n\nNew.\n\n---\n\nstate\n\n***\n", ONE_RULE),
+    ("rule under text", "# P 2.0\n\nNew.\n---\n", ONE_RULE), ("text above", "state\n\n# P 2.0\n\nNew.\n\n---\n", ONE_RULE),
+    ("nothing between", "# P 2.0\n\n---\n", ONE_RULE)]
+
+
+@pytest.mark.parametrize("name,notes,why", NOTES, ids=[row[0] for row in NOTES])
+def test_readme_refuses_the_notes_and_writes_nothing(tmp_path, capsys, name, notes, why):
+    code, out, made = release(tmp_path, capsys, {**SHIP, "n.md": notes})
+    assert code == 2 and made is None and why in out, out
 
 
 def test_blocks_write_changes_the_stale_copies_and_no_other_byte(tmp_path, capsys, monkeypatch):

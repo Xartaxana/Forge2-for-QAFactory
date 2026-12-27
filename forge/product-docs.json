@@ -62,5 +62,21 @@
       "What does it not do and not guard?"
     ],
     "scout": null
+  },
+  "release": {
+    "overview": "README.md",
+    "title": "^# Light test factory (\\d+\\.\\d+\\.\\d+)$",
+    "systems": "bin",
+    "start": [
+      "## Get it and install it",
+      "",
+      "1. Get this version: `git clone --branch v{version} https://github.com/Xartaxana/AIQAFactory`. The factory is the folder `package/` in it.",
+      "2. Find the program for your system: `package/bin/<os>-<arch>/factory` (`factory.exe` on Windows). This release holds {systems}; `darwin` is macOS. The programs carry no publisher's signature. We have run the Windows and Linux ones for `amd64`; the others are built and not run by us.",
+      "3. Take the digest from the text of this release, https://github.com/Xartaxana/AIQAFactory/releases/tag/v{version}, and see that `digest.txt` holds the same one.",
+      "4. Install with that digest as the page [Install and setup](package/docs/install.md#installing-and-updating) says. It also tells how to update and how to remove the factory.",
+      "5. Go on with [START.md](package/START.md), which then also stands in your project as `.light-factory/factory/START.md`.",
+      "",
+      "## What version {version} changes"
+    ]
   }
 }

@@ -7,6 +7,7 @@ product_docs.py inventory [--root D] [--data F]  -- each kind's list, the lines 
 product_docs.py blocks [--write] [--root D] [--data F]  -- the generated blocks of the pages against their sources; --write puts the source's lines into the blocks that differ
 product_docs.py complete [--root D] [--data F]   -- the items the prose of the pages names, and those it does not
 product_docs.py changes --since S [--ref R] [--root D] [--data F]  -- landings since S whose code has its page edited, or "docs: none -- why" in every commit that touches it
+product_docs.py readme --package P --notes N --out F [--root D] [--data F]  -- the first page of a release: the overview of the package P, how to get it, the notes N
 Exit: 0 green or counted, 1 a finding, 2 cannot judge.
 """
 import argparse
@@ -16,6 +17,7 @@ import glob
 import itertools
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -714,6 +716,96 @@ def changes(root, data, args):
     return []
 
 
+RULE = re.compile(r" {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}")
+# The one known link form, then every form that is refused wherever it stands: code spans and fences are read as live text, so
+# live text is never taken for code. A scheme counts in lower case only; any other spelling is a relative path, so it is refused.
+LINK = re.compile(r"""\]\((?:((?:https?://|mailto:)[^\s()<>\\]+|[^\s()<>\\%&?]+)\))?|\]:|\b(?:href|src|srcset)\s*=|\bclick[ \t]+\S+[ \t]+(?:href[ \t]+)?["']|^[ \t]*links?[ \t][^\n"'@{]*["'@{]""", re.I | re.M)
+
+
+def relink(text, what, base, names):
+    """The text with each relative link, taken from the folder base, written from the release's root; names: what ships."""
+    def target(hit):
+        line = text[text.rfind("\n", 0, hit.start()) + 1:].partition("\n")[0].strip()[:160]
+        if not hit.group(1):
+            raise ratchets.Refuse("%s: a link form the tool does not know: %s" % (what, line))
+        path, mark, part = hit.group(1).partition("#")
+        if not path or re.match("https?://|mailto:", path):
+            return hit.group(0)
+        full = posixpath.normpath(posixpath.join(base, path))
+        if full not in names:
+            raise ratchets.Refuse("%s: the package holds no %s: %s" % (what, full, line))
+        return "](%s)" % (full + mark + part)
+
+    return LINK.sub(target, text).strip("\n")
+
+
+def notes_of(text, what, title):
+    """(title line, version, the notes): from the one title to the one rule after it. Below that rule stands the
+    publisher's state, which must not reach the page."""
+    lines = text.split("\n")
+    heads = [at for at, line in enumerate(lines) if title.search(line)]
+    if len(heads) != 1:
+        raise ratchets.Refuse("%s: %d title lines, the notes have one" % (what, len(heads)))
+    head = heads[0]
+    ends = [at for at, line in enumerate(lines) if at > head and RULE.fullmatch(line)]
+    above = [line for line in lines[:head] if line.strip()]
+    body = "\n".join(lines[head + 1:ends[0]]).strip("\n") if ends else ""
+    if len(ends) != 1 or not body.strip() or lines[ends[0] - 1].strip() or (above and not RULE.fullmatch(above[-1])):
+        raise ratchets.Refuse("%s: the notes run from the title to one line ---, with a blank line before it; above the title "
+                              "stands nothing, or a text closed by a line ---" % what)
+    return lines[head], title.search(lines[head]).group(1), body
+
+
+def markdown(root, rel):
+    return re.sub(r"\r\n?", "\n", text_of(root, rel))
+
+
+def filled(text, values):
+    """release.start with each {word} replaced; a word with no value is a refusal, never an empty place on the page."""
+    def value(hit):
+        if not values.get(hit.group(1)):
+            raise ratchets.Refuse("release.start: %s has no value" % hit.group(0))
+        return values[hit.group(1)]
+
+    return re.sub(r"\{(\w*)\}", value, text)
+
+
+def write_new(out, text):
+    """"xb": what stands is never overwritten, and no CR is made on Windows."""
+    raw = text.encode("utf-8")
+    try:
+        with open(out, "xb") as handle:
+            handle.write(raw)
+    except FileExistsError:
+        raise ratchets.Refuse("%s exists; door: name a file that does not exist" % out)
+    except OSError as exc:
+        raise ratchets.Refuse("%s: not written whole: %s" % (out, ratchets.describe(exc)))
+
+
+def readme(root, data, args):
+    row = need(data, "release", dict, "top")
+    overview, systems = need(row, "overview", str, "release"), need(row, "systems", str, "release")
+    start = "\n".join(need(row, "start", list, "release"))
+    title = rx(need(row, "title", str, "release"), "release.title", 1)
+    package, out = (os.path.abspath(os.path.join(root, path)) for path in (args.package, args.out))
+    if os.path.normcase(os.path.dirname(package)) != os.path.normcase(os.path.dirname(out)):
+        raise ratchets.Refuse("%s: name a file beside the package folder" % out)
+    # the names as listed, not as the system answers for them: Windows and macOS find Docs/A.md, GitHub does not
+    folder, files = os.path.basename(package), [path.split("/") for path in files_of(package, ["**"])]
+    names = {"/".join([folder, *parts[:end]]) for parts in files for end in range(1, len(parts) + 1)}
+    text = re.sub(r"\A(?:[ \t]*\n)+", "", markdown(root, os.path.join(package, overview)))
+    first, _, body = text.partition("\n")
+    if not first.startswith("# "):
+        raise ratchets.Refuse("%s: its first line is no title" % overview)
+    head, version, notes = notes_of(markdown(root, args.notes), args.notes, title)
+    values = {"version": version, "systems": ", ".join(sorted({p[1] for p in files if p[0] == systems and len(p) > 2}))}
+    parts = [relink(head, args.notes, "", names), relink(body, overview, posixpath.join(folder, posixpath.dirname(overview)), names),
+             relink(filled(start, values), "release.start", "", names), relink(notes, args.notes, "", names)]
+    write_new(out, "\n\n".join(parts) + "\n")
+    print("written: %s (version %s)" % (out, version))
+    return []
+
+
 def run(argv):
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--root")
@@ -721,12 +813,14 @@ def run(argv):
     ap = argparse.ArgumentParser(description="The lists and generated blocks of a product's documentation.")
     subs = ap.add_subparsers(required=True)
     made = {}
-    for command in (inventory, blocks, complete, changes):
+    for command in (inventory, blocks, complete, changes, readme):
         made[command] = subs.add_parser(command.__name__, parents=[common])
         made[command].set_defaults(command=command)
     made[blocks].add_argument("--write", action="store_true")
     made[changes].add_argument("--since", required=True)
     made[changes].add_argument("--ref", default=ratchets.ci.DEFAULT_REF)
+    for flag in ("--package", "--notes", "--out"):
+        made[readme].add_argument(flag, required=True)
     args = ap.parse_args(argv)
     root = ratchets.root_of(args)
     data = ratchets.read_json(os.path.join(root, args.data), args.data)

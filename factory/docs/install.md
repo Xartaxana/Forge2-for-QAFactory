@@ -169,6 +169,16 @@ Both `list` and `register` also refuse in these cases:
 - The emergency stop is set: the line says that the factory is stopped and that you can lift it with `factory stop --lift`.
 - The text to print matches a secret pattern, shipped or your own: `secret detected: mask the value before recording it`.
 
+## Removing the factory
+
+No command does this. Delete by hand:
+
+- the folder `.light-factory/` of your project. The answers and evidence saved in the records of your requests go with it, and so do bug reports for which nobody named another place; [the overview](../README.md#what-it-stores-in-your-project-and-where) says what else it holds;
+- each command file placed outside that folder, such as `.claude/skills/<name>/SKILL.md` for Claude Code;
+- each entry line added to the instructions file of your host; it ends with `(light-factory entry)`.
+
+What your requests made elsewhere in the project, such as tests, stays.
+
 ## What you decide
 
 These commands print and refuse; they do not wait for an answer. The choices are yours:
@@ -197,5 +207,5 @@ Paths are relative to the project folder.
 - The digest is checked at install. Afterwards, the installed copy's commands, other than `version`, `install` and `stop`, read the receipt and check where the running copy stands, but they do not compare the installed files with the digest again. A changed file there does not by itself stop a command. `factory install --digest` run with the installed copy prints the current digest, but the program doing the sum is the one being checked.
 - It does not edit your host's instructions file or command files, and does not check that the text was placed or is current.
 - It does not start an agent or try the host out. A printed profile is no proof that your host reads the files as described.
-- It has no command to uninstall.
+- It has no command to uninstall; [what to delete](#removing-the-factory) is above.
 - An install does not look for unfinished requests before it replaces the copy.
