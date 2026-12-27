@@ -93,7 +93,7 @@ The program keeps a value as a row. Four keys do more:
 - `areas`: makes area scopes known; the value is names separated by commas, or `none`.
 - `stops`: `stops.story_sources` or `stops.story_plan` with the value `lifted`, the only one taken, lifts that stop of [the story](story.md) for good. Only the `project` row counts. By hand, after your answer: `factory knowledge set stops.story_plan --value lifted --source answer:<task>/<n>`. The command line cannot end the row; to get the stop back, say so in a request.
 
-A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Two exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` is refused unless the source is your answer.
+A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Three exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` and `stops.<name>` are refused unless the source is your answer.
 
 For `secret_patterns`, `areas` and `stops` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, one area, or both stops. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
 

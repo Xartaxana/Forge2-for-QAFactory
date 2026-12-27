@@ -197,5 +197,9 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 		if lifted != (at >= 0 && rs[at]["why"] == "lifted by the person's standing word") || lifted != strings.Contains(out.String(), "questions/2.json") {
 			t.Errorf("%s lifted: %v, print %q", step, kinds(rs), out)
 		}
+		testpkg.Must(t, os.WriteFile(filepath.Join(r.s.Work, "knowledge.yaml"), []byte("{"), 0o600))
+		if knowledge.StopLifted(r.s, step) {
+			t.Error("a store that cannot be read lifts the stop")
+		}
 	}
 }

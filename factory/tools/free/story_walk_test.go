@@ -64,7 +64,7 @@ func (w *walker) owes(lacks string) {
 	w.t.Helper()
 	w.owed++
 	out, brief := w.next()
-	holdsAll(w.t, out+brief, []string{lacks})
+	holdsAll(w.t, out+brief, []string{lacks, "This step goes on from work of the stage"}) // the worker that lives
 }
 
 // stop answers a stop with words, lets the step take them in, and agrees to what it shows then.

@@ -64,7 +64,7 @@
     "files": {"type": "files", "says": "screens, answers, logs; one or more"},
     "shows": {"type": "text", "says": "what they show"},
     "run": {"type": "ref:runs", "says": "the launch they come from"},
-    "stand": {"type": "text", "says": "for a look by hand: the stand's name; or none and why"},
+    "stand": {"type": "text", "says": "for a look by hand: the stand's name, and how to bring it up when this work did; or none and why"},
     "build": {"type": "text", "says": "for a look by hand: the build and where it was read; or unknown and what was tried"}
   }},
   "cases": {"prefix": "CASE", "steps": ["story_test"], "needs": [["checks", "path"], ["checks", "why"]], "fields": {
