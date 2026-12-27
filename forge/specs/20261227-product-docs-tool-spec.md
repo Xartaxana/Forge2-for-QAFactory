@@ -299,6 +299,7 @@ tier: <model of the builder>
 - owns: `forge/tools/product_docs.py`, `forge/tests/test_product_docs.py`, `forge/product-docs.json` (its keys of 3.2), `forge/mechanisms.json` (`protects`, `cost` of the rows of the tool and the data file)
 - waits for: N1 accepted (same session branch)
 - from N1, by row 6 of 5.7: `complete` as 5.4 writes it, its test row of 5.5 and the dry run S2. `split` gets back its third value `prose`; `check_named` returns the compiled pattern, with the default of 5.4; the tool's mechanism row gets back "an item no page names is listed" in `protects` and `complete` in `skip`.
+- built 27.12.2026 (t-11138OFO): `complete`, table blocks (6.1), `changes` (6.4). **Left out at the stop of 240 added lines: 6.2 `blocks --write` and 6.3 the live texts in `inventory`.** They have no node; whether they are built, and under which limit, is a question to the Architect in the pull request. The data file holds `texts` as data a role reads; no tool reads it. Measured: tool 425, test 138 nonblank lines, both nodes 563.
 - seams the code critic of N1 named: `(<n> lines ready)` subtracts two fence lines, which is wrong for a table block; `compare` hands the positions of a block to `--write`; `source_of` and `wanted` learn the source `table` and add no fence for it.
 
 ### 6.1 Tables in blocks
