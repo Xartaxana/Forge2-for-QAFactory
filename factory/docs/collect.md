@@ -69,7 +69,7 @@ It also reads, for the figures about your free requests:
 
 It asks git which files of `collect/` the repository already holds.
 
-A request can be priced only when the program finds the session file of the chat that ran it and can read it, and the price list or your correction holds the model. When no file is found, a file is not read whole or a model has no price, the price is missing or incomplete, and words beside it say so. In a trial, requests run with no session id were marked as unmeasured.
+A request can be priced only when the program finds the session file of the chat that ran it and can read it, and the price list or your correction holds the model. When no file is found, a file is not read whole or a model has no price, the price is missing or incomplete, and words beside it say so. In a trial, requests run outside a chat, with no session id, were marked as unmeasured.
 
 ### What the file holds
 

@@ -29,7 +29,7 @@ You can open the page files and read them. The program has no command that print
 
 The command text and the entry line come from the same table as the pages. The printed text holds no craft page. It tells the agent how to start a request and to do what the program prints. Running the command writes no file. You or your agent put the text in place; see [install](install.md).
 
-You can name the host with `factory host_adapter register --print --profile <id>`. When no shipped profile fits your session, the output says so and prints a default form.
+You can name the host with `factory host_adapter register --print --profile <id>`. When you name none and no shipped profile fits your session, the output says so and prints a default form.
 
 The command refuses in these cases:
 
