@@ -590,6 +590,7 @@ class Play:
         before = self.records(root)
         p = self.git(root, "merge", "-q", "--no-edit", commit, ok=None)
         out = p.stdout + p.stderr
+        no_traceback(out)  # a crashed driver is a conflict to git too
         self.judge_exit(step, p.returncode, out)
         if p.returncode:
             if self.records(root) != before:
@@ -623,13 +624,17 @@ class Play:
         if row["do"] == "add" or not found:
             return len(found)
         to = {"take": "in_work", "release": "open"}.get(row["do"])
-        return sum((row["text"] or "") in h.get("note", "") and (to is None or h.get("to") == to) for h in found[0].get("history", []))
+        if row["do"] == "take_over":  # worklist.py writes `take-over: <reason> (<from> -> <to>)`
+            wrote = [h for h in found[0].get("history", []) if h.get("note", "").startswith("take-over: %s (" % row["text"])]
+        else:
+            wrote = [h for h in found[0].get("history", []) if h.get("note") == row["text"]]
+        return sum(h.get("session") == row["session"] and (to is None or h.get("to") == to) for h in wrote)
 
     def do_kept(self, step):
         rows = [r for r in self.log if r["root"] in step["from"]]
         if not rows:
             raise Red("no call wrote in %s: nothing to keep" % ", ".join(step["from"]))
-        key = [(r["id"], r["do"], r["text"], r.get("line")) for r in rows]
+        key = [(r["id"], r["do"], r["session"], r["text"], r.get("line")) for r in rows]
         lost = ["%s %s %r of root %s" % (r["do"], r["id"], r["text"], r["root"])
                 for r, k in zip(rows, key) if self.stands(step["root"], r) < key.count(k)]
         if lost:

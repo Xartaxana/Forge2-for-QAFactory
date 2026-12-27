@@ -41,6 +41,14 @@ WRONG = [
                           {"do": "merge", "root": "a", "from": "b", "bases": 2, "exit": 0}], "step 3 "),
     ("note-never-merged", [call("note", "s1", exit=0), call("note", "s2", root="b", exit=0),
                            {"do": "kept", "root": "a", "from": ["a", "b"]}], "step 3 "),
+    ("same-text-never-merged", [call("note", "s1", text="free", exit=0), call("note", "s2", root="b", text="free", exit=0),
+                                {"do": "kept", "root": "a", "from": ["b"]}], "step 3 "),
+    ("text-by-reference", [call("note", "s2", root="b", text="see s2", exit=0, **{"as": "n"}),
+                           call("note", "s2", root="b", text="$n.session", exit=0),
+                           {"do": "merge", "root": "a", "from": "$n.commit", "bases": 1, "exit": 0},
+                           {"do": "kept", "root": "a", "from": ["b"]}], "step 4 "),
+    ("held-already", [call("note", "s1", exit=0), {"do": "merge", "root": "a", "from": "b", "bases": 1, "exit": 0}], "step 2 "),
+    ("nothing-to-keep", [call("note", "s1", exit=0), {"do": "kept", "root": "a", "from": ["b"]}], "step 2 "),
     ("no-line-to-read", [{"do": "read_order", "root": "a", "task": "t-8"}], "step 1 "),
 ]
 
@@ -97,6 +105,10 @@ TAKE = call("take", "s1", exit=0)
     (["a", "b"], [{"do": "merge", "root": "a", "from": "b", "bases": 3, "exit": 0}], "`bases` 3"),
     (["a", "b"], [{"do": "merge", "root": "a", "from": "b", "bases": 1, "exit": 1}], "`says`"),
     (["a"], [TAKE, call("note", "s1", text="s1", exit=0), {"do": "kept", "root": "a", "from": ["a"]}], "inside another"),
+    (["a"], [{"do": "distinct", "of": ["x"]}], "`of`"),
+    (["a"], [{"do": "record", "root": "a", "holds": {}}], "`holds`"),
+    (["a"], [{"do": "entries", "root": "a", "match": {}, "count": 2}], "`match`"),
+    (["a"], [{"do": "together", "how": "at_once", "ok_min": 0, "calls": [call("note", "s1"), call("note", "s2")]}], "below 1"),
 ])
 def test_trace_problems(roots, steps, word):
     bad = replay.trace_problems(dict(made("t", steps), roots=roots), "t")
@@ -144,6 +156,7 @@ def test_joint_file():
         "Invented": dict(joint, invariants=invariants + [dict(last, invariant="Invented")]),
         "nosession": dict(joint, controls=controls[:-1]),
         "`controls` is": dict(joint, invariants=renamed(invariants, last, "controls", [])),
+        "wrong type": dict(joint, invariants=renamed(invariants, last, "controls", [{}])),
         "nowait.json": dict(joint, traces=traces[:-1]),
     }
     for name, faulty in faults.items():
