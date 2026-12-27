@@ -138,7 +138,7 @@ The folder is `.light-factory/dashboard/`. When the program creates it, it puts 
 | `weeks.json` | the figures of finished weeks that were counted without gaps |
 | `archive.json` | your `archive` and `show` choices |
 | `rates.yaml` | your rate corrections, if you write them |
-| `build-error.txt` | why the background build failed; empty after a good one |
+| `build-error.txt` | why the background build failed; absent until a build fails, emptied by a good one |
 | `build.log` | the output of background builds |
 
 `weeks.json` keeps a past week when the host has since removed the session files. The page then shows the kept figure, and its hover text says `kept from` and a date. If the file cannot be used, the page says so and the program leaves it as it is.
