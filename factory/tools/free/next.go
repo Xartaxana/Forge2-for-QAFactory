@@ -200,7 +200,7 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned)); err != nil {
 		return err
 	}
-	again := r.answers != nil || r.cut || openReturn(rs, st.ID) != nil
+	again := r.answers != nil || r.cut || returnOpen(rs)
 	door, err := r.door(rs, st, name, page > 1 || returned || again)
 	if err != nil {
 		return err
@@ -270,9 +270,6 @@ func (r *runner) startRow(rs []Row, st rows.FreeStage, k, page int, name string,
 	}
 	if r.cut {
 		row["cut"] = true
-	}
-	if openReturn(rs, st.ID) != nil {
-		row["back"] = true
 	}
 	if parts := r.parts(st, k); st.Flow != "" && page <= len(parts) {
 		row["moment"], row["of"] = parts[page-1].Moment, len(parts)

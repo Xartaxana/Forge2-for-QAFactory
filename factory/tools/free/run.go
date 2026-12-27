@@ -292,11 +292,12 @@ func (r *runner) afterGate(rs []Row) (pos, error) {
 	if err != nil {
 		return pos{}, err
 	}
-	if p, mine := r.afterCheck(rs); mine {
-		return p, nil
-	}
 	if r.reopened(rs) { // the checkers are not run again over answers
 		return pos{len(r.table) - 1, 0}, nil
+	}
+	if c := lastKind(rs, "check_return"); c >= 0 && rs[c]["stage"] == rs[g]["stage"] { // past the checkers: nothing is checked twice
+		i, err = r.at(str(rs[c]["from"]))
+		return pos{i + 1, 0}, err
 	}
 	if r.table[i].GroupsMax > 0 {
 		return pos{i, num(rs[g], "group") + 1}, nil
@@ -403,7 +404,7 @@ func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
 	if text, err = r.withWords(rs, st, text); err != nil {
 		return "", err
 	}
-	if text, err = r.withReturn(rs, st.ID, text); err != nil {
+	if text, err = r.withReturn(rs, text); err != nil {
 		return "", err
 	}
 	kind, handed, err := r.listPart(rs, st.ID, r.answers)
