@@ -1,0 +1,12 @@
+== after the merge, head c00fdd12
+go_coverage: floor 85 (read by its tool)
+mechanism rows: 102 of 150 items answered
+tests: 34230 lines, product: 41699 lines (ratio 0.82)
+size_ratchet exit 0
+forge/COORDINATOR.md:126: not judged: outside the repository: /F
+refs: green
+joint exit 0
+0
+58 passed in 7.84s
+58 passed in 7.50s
+58 passed in 7.65s

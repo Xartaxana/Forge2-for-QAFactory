@@ -87,7 +87,7 @@ func saidFile(n int) string { return fmt.Sprintf("checks/%d.said.md", n) }
 // which is safe only because one writer is live per file (the person's session through said; M3).
 // page is the 1-based page number in checker n's group; the block's header names the page.
 func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n, page int, reply string) error {
-	if n < 1 || n > len(plan.Checks) || page < 1 || page > len(plan.Checks[n-1].Pages) {
+	if !plan.holds(n, page) {
 		return fmt.Errorf("said: checker %d page %d is not in the plan; factory free next --task %s names the checker and the page whose reply is missing", n, page, rec.ID)
 	}
 	pages := plan.Checks[n-1].Pages
@@ -103,10 +103,13 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 	if err != nil {
 		return err
 	}
+	if err = quotedPage(items, table, n, page, pages, have, reply); err != nil {
+		return err
+	}
 	have[pages[page-1]] = head + strings.TrimRight(reply, "\n")
 	var blocks []string
 	for _, pg := range pages {
-		if b, ok := have[pg]; ok && !slices.Contains(blocks, b) {
+		if b, ok := have[pg]; ok {
 			blocks = append(blocks, b)
 		}
 	}
@@ -115,6 +118,27 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 		return fmt.Errorf("free: %s/%s would pass %d bytes in all; write the reply in fewer words", rec.Rel, saidFile(n), maxRecord)
 	}
 	return s.Write(rec.name+"/"+saidFile(n), []byte(text))
+}
+
+// quotedPage refuses a reply that holds the heading of a later page, or of an earlier one with no reply yet: saidPages
+// would read the words after it as that page's own reply, and its real reply would replace them (L-675GFU). An earlier
+// page's reply stands above, so its heading is found there first and may be quoted. The reply is matched as the file will
+// hold it, with the blank line that joins the next block.
+func quotedPage(items []rows.Assignment, table []rows.FreeStage, n, page int, pages []string, have map[string]string, reply string) error {
+	held := strings.TrimRight(reply, "\n") + "\n\n"
+	for i, pg := range pages {
+		if _, got := have[pg]; i == page-1 || got && i < page-1 {
+			continue
+		}
+		h, err := saidHeader(items, table, n, pg)
+		if err != nil {
+			return err
+		}
+		if strings.Contains(held, h) {
+			return fmt.Errorf("free: the reply holds the line %q, the heading of checker %d page %s, which would be read as that page's reply; reword that line and say it again", strings.TrimSpace(h), n, pg)
+		}
+	}
+	return nil
 }
 
 var replyHead = regexp.MustCompile(`(?m)^### reply \d+$`)
@@ -131,7 +155,8 @@ func replyProblem(body string) error {
 // writeReply is the one writer of questions/<n>.answer.md: every reply in order as "### reply k" and their words, the whole
 // file by temporary file and rename, no lock and no state row (ruling 3). Two replies in one instant: the later rename wins,
 // and the person's session is the one writer, so it can only be their own second word.
-func writeReply(s local.Store, rec Record, n int, reply string) error {
+// before runs once the file is known to fit, ahead of the write.
+func writeReply(s local.Store, rec Record, n int, reply string, before func() error) error {
 	name := fmt.Sprintf("questions/%d.answer.md", n)
 	old, _, err := rec.read(s, name)
 	if err != nil {
@@ -144,6 +169,9 @@ func writeReply(s local.Store, rec Record, n int, reply string) error {
 	text := old + head + strings.TrimRight(reply, "\n") + "\n"
 	if len(text) > maxRecord { // F8: the file is read whole by every reader of questions/, so the file is bounded, not each reply
 		return fmt.Errorf("free: the replies to question %d would pass %d bytes in all; give the substance in fewer", n, maxRecord)
+	}
+	if err = before(); err != nil {
+		return err
 	}
 	return s.Write(rec.name+"/"+name, []byte(text))
 }

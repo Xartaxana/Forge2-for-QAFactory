@@ -1,0 +1,16 @@
+# Actions run 52042730410 (workflow ci) on head d623e2bb24f1876864642a8f7ba9245910e5846d: conclusion success
+# command: gh api repos/Xartaxana/Forge2-for-QAFactory/actions/runs/52042730410/jobs (name, conclusion, completed_at - started_at)
+all-green success 3 s
+go-cover success 107 s
+go-crap4go success 64 s
+go-race success 264 s
+go-staticcheck success 51 s
+go-windows success 113 s
+install-smoke success 56 s
+install-smoke-windows success 109 s
+list success 9 s
+quick-a success 55 s
+quick-b success 43 s
+quick-c success 50 s
+suite success 139 s
+tlc success 54 s

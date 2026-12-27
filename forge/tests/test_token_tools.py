@@ -1,5 +1,7 @@
 # card: C1-4
 """Tool tests of card C1-4 (journal, dispatch, trim, snapshot). Every run goes through --root <tmp_path>."""
+import argparse
+import calendar
 import json
 import os
 import re
@@ -1204,3 +1206,63 @@ def test_issue_tagged_collision_is_two_issued_lines_of_one_whole_id(tmp_path):
     row = lambda f, t: (None, f, 1, "", {"issued": True, "task": t})
     assert J.collisions([row("a.jsonl", "t-9KQZ"), row("b.jsonl", "t-9KQZ")]) == ["collision: t-9KQZ issued in a.jsonl, b.jsonl"]
     assert J.collisions([row("a.jsonl", "t-9KQZ"), row("b.jsonl", "t-9ABC"), row("c.jsonl", "t-9")]) == []  # same number, other tag: no clash
+
+
+T0 = 1_800_000_000  # the start second of the fake clock; a row's `ts` is read as an offset from it
+
+
+class Clock:
+    """journal's `time`, replaced: a sleep moves the counter and, unless stuck, the wall clock. No row really waits."""
+    strftime = staticmethod(time.strftime)
+
+    def __init__(self, stuck):
+        self.now, self.ticks, self.stuck = T0 + 0.25, 0.0, stuck
+
+    def gmtime(self):
+        return time.gmtime(self.now)
+
+    def monotonic(self):
+        return self.ticks
+    time = monotonic
+
+    def sleep(self, d):
+        self.ticks, self.now = self.ticks + d, self.now + (0 if self.stuck else d)
+        assert self.ticks < 5, "the wait has no cap"  # a runaway loop fails its row, it never hangs the file
+
+
+def at(off, event, task="t-1"):
+    return (json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 + off)), "task": task, "event": event, "note": "n"})
+            + "\n").encode()
+
+
+# expected from: forge/specs/20261226-writers-protocol-spec-fixes.md section 2 (card C1, fix-stamp), its table of rows
+@pytest.mark.parametrize("seed,act,stuck,want", [
+    ({"zz": at(-2, "prepare") + at(-1, "dispatch") + at(0, "reject")}, "prepare", False, 1),
+    ({}, "accept", False, 1),
+    ({"zz": at(0, "prepare")}, "defect_found", True, 0),
+    ({"zz": b"{broken\n" + at(0, "prepare")}, "defect_found", False, 1),
+    ({"aa": at(0, "prepare")}, "defect_found", False, 0),
+    ({"zz": at(0, "prepare", "t-2")}, "defect_found", False, 0),
+    ({"zz": at(0, "refuse", "")}, "refuse", False, 0),
+    ({"zz": at(5, "prepare")}, "defect_found", False, 0),
+])
+def test_stamp_never_shares_a_second(tmp_path, monkeypatch, seed, act, stuck, want):
+    import journal as J
+    for session, data in seed.items():
+        put(tmp_path, "logs/journal/%s.jsonl" % session, data)
+    clock = Clock(stuck)
+    monkeypatch.setattr(J, "time", clock)
+    if act == "prepare":  # the road of dispatch.py::prepared: its namespace, held, the id it issued
+        ns = argparse.Namespace(root=str(tmp_path), event=act, note="prepared: builder t-1", task="t-1", by="lead",
+                                session="aa", role="builder", owns=["a"], dod="`x`")
+        code = J.write(ns, held=True, issued=("t-1", {}))
+    else:
+        if act == "accept":  # another session writes while the accept is still judging, before the lock
+            monkeypatch.setattr(J, "secret_gate", lambda root, task: put(tmp_path, "logs/journal/zz.jsonl", at(0, "prepare")))
+        code = J.main(["--root", str(tmp_path), "--event", act, "--note", "builder: x", "--by", "lead", "--session", "aa"]
+                      + ([] if act == "refuse" else ["--task", "t-1"]))
+    line = json.loads((tmp_path / "logs" / "journal" / "aa.jsonl").read_text().splitlines()[-1])
+    assert code == 0 and calendar.timegm(time.strptime(line["ts"], "%Y-%m-%dT%H:%M:%SZ")) - T0 == want
+    assert clock.ticks <= 1.02 + 1e-9  # the wait is capped at 1 s (one 0.02 step over at most)
+    if act == "prepare":
+        assert J.states(J.load(str(tmp_path))[0])["t-1"] == "prepared"

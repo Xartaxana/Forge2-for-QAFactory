@@ -1,0 +1,20 @@
+== head 75b6599dfed5dd5ce282b07bac5d628cf9214da3, 0 dirty paths
+== paths of the fix diff
+ forge/mechanisms.json             |  2 +-
+ forge/tests/test_writers_model.py | 13 +++++++++++++
+ forge/tools/replay.py             |  9 +++++++--
+ 3 files changed, 21 insertions(+), 3 deletions(-)
+== the diff of replay.py and the test file against the verdict's fix block (added and removed lines, sorted): 'equal' means no difference
+equal
+== the Architect's same-text trace and its control on 75b6599d
+RED         same-text  step 3 (kept): root a lost: note L-1PIF 'free' of root b
+RED         alone  step 3 (kept): root a lost: note L-1PIF 'alone' of root b
+exit 1
+== the test file, three runs
+43 passed in 6.74s
+43 passed in 5.59s
+43 passed in 6.68s
+== nonblank lines
+/home/user/wt/t-11140NVY/forge/tools/replay.py:830
+/home/user/wt/t-11140NVY/forge/tests/test_writers_model.py:132
+0

@@ -5,6 +5,7 @@ package free
 import (
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -396,6 +397,20 @@ func TestEvidenceDoor(t *testing.T) {
 	if got := gate(); len(got) != 0 {
 		t.Errorf("through the door: %q", got)
 	}
+	// a file nobody can read is no evidence, answer or defect file
+	locked := filepath.Join(root, "rec/evidence/a.txt")
+	testpkg.Must(t, os.Chmod(locked, 0))
+	if runtime.GOOS == "windows" { // chmod keeps a file readable here
+		testpkg.Ok(exec.Command("icacls", locked, "/deny", "*S-1-1-0:(RD)").CombinedOutput())(t)
+	}
+	if f, err := os.Open(locked); err == nil {
+		testpkg.Must(t, f.Close())
+		t.Skip("this user reads any file")
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(root, "rec/save.json"), []byte(`{"answer":"rec/evidence/a.txt","path":[],"defects":[{"file":"rec/evidence/a.txt"}]}`), 0o600))
+	if got := append(gate(), Gates[pagescheck.SaveForm](root, filepath.Join(root, "rec"), 0, index, shipped(t))...); len(got) != 3 || strings.Count(strings.Join(got, "\n"), "cannot be opened") != 3 {
+		t.Errorf("an unreadable file: %q", got)
+	}
 }
 
 // Expected from: review t-10844IMT F3: the person's debt line holds what is wrong, not the stage's instructions; the row keeps both.
@@ -460,6 +475,14 @@ func TestReadPlanLearned(t *testing.T) {
 		if pl, p := readPlan(root, filepath.Join(root, "rec")); p != "" || pl.LearnedOK != want {
 			t.Errorf("%s: LearnedOK %v, want %v (%q)", plan, pl.LearnedOK, want, p)
 		}
+	}
+}
+
+// Expected from: A 2 check (14), "a page in two groups": one checker naming a page twice is no second checker, and reads it once.
+func TestReadPlanRepeatedPage(t *testing.T) {
+	root := project(t, map[string]string{"app/rec/plan.json": `{"checks":[{"pages":["forms","forms"]}],"executor_pages":["forms","forms"]}`})
+	if pl, p := readPlan(root, filepath.Join(root, "rec")); p != "" || len(pl.Checks) != 1 || !slices.Equal(pl.Checks[0].Pages, []string{"forms"}) || !slices.Equal(pl.ExecutorPages, []string{"forms"}) || len(checkerProblems(pl, index, 2)) != 0 {
+		t.Errorf("%+v %q", pl.Checks, p)
 	}
 }
 
