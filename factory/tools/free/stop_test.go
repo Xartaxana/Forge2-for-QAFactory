@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"factory/tools/knowledge"
 	"factory/tools/opened"
 	story "factory/tools/record"
 	"factory/tools/testpkg"
@@ -164,6 +165,37 @@ func TestStopAsAQuestion(t *testing.T) {
 		}
 		if n, _ := stopped(t, r); n != 2 {
 			t.Errorf("%s: a second stop beside an %s one", mode, want)
+		}
+	}
+}
+
+// Expected from: part A A7 (fork F1): their answer lifts the stop of that step alone; no other source or value is taken.
+func TestStopLiftedByTheirWord(t *testing.T) {
+	t.Parallel()
+	for _, step := range []string{"story_plan", "tale_gather"} {
+		r, rec, out := stopWorld(t, "live")
+		testpkg.Must(t, story.Init(r.s, rec.ID))
+		keys := filepath.Join(r.s.Package, "data", "knowledge-keys.yaml")
+		table := strings.Replace(string(testpkg.Ok(os.ReadFile(keys))(t)), `"story_plan"`, `"story_plan","tale_gather"`, 1)
+		testpkg.Must(t, os.WriteFile(keys, []byte(table), 0o600))
+		file := filepath.Join(rec.Dir, "q.md")
+		testpkg.Must(t, os.WriteFile(file, []byte("Stop each time?"), 0o600))
+		testpkg.Ok(say(t, r.s, "ask", "--task", rec.ID, "--blocks", "the total", "--file", file))(t)
+		saidQ(t, r.s, rec, 1, "never stop")
+		set := func(value, source string) error {
+			_, _, err := knowledge.Set(r.s, "stops."+step, value, source, "project")
+			return err
+		}
+		answer := "answer:" + rec.ID + "/1"
+		if other, value := set("lifted", "page:wiki"), set("off", answer); other == nil || value == nil || !strings.Contains(value.Error(), "lifted") {
+			t.Fatal(other, value)
+		}
+		testpkg.Must(t, set("lifted", answer))
+		stopped(t, r)
+		rs := testpkg.Ok(readRows(r.s, rec))(t)
+		at, lifted := lastKind(rs, "carried"), step == "tale_gather"
+		if lifted != (at >= 0 && rs[at]["why"] == "lifted by the person's standing word") || lifted != strings.Contains(out.String(), "questions/2.json") {
+			t.Errorf("%s lifted: %v, print %q", step, kinds(rs), out)
 		}
 	}
 }

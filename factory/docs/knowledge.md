@@ -80,20 +80,22 @@ The keys come from the table `.light-factory/factory/data/knowledge-keys.yaml` o
 | stand | address, liveness, build_identity, build_identity_timeout_s, variants.\*.address, variants.\*.build_identity, name, sharing, reset, variants.\*.sharing, variants.\*.reset | any |
 | secret_patterns |  | person |
 | areas |  | person |
+| stops | story_sources, story_plan | person |
 
 <!-- /generated -->
 
 A name is `<key>.<field>`, or the key alone where the row lists no field; `*` stands for a variant's name. `any` accepts each of the three source forms, `person` only `answer:`.
 
-The program keeps a value as a row. Three keys do more:
+The program keeps a value as a row. Four keys do more:
 
 - `stand`: `stand.name` and the variant names make stand scopes known.
 - `secret_patterns`: adds your pattern, a regular expression, to the secret check; see [safety](safety.md).
 - `areas`: makes area scopes known; the value is names separated by commas, or `none`.
+- `stops`: `stops.story_sources` or `stops.story_plan` with the value `lifted`, the only one taken, lifts that stop of [the story](story.md) for good. Only the `project` row counts. By hand, after your answer: `factory knowledge set stops.story_plan --value lifted --source answer:<task>/<n>`. The command line cannot end the row; to get the stop back, say so in a request.
 
 A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Two exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` is refused unless the source is your answer.
 
-For `secret_patterns` and `areas` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, or one area. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
+For `secret_patterns`, `areas` and `stops` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, one area, or both stops. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
 
 ### `factory knowledge stale <id>`
 
@@ -103,7 +105,7 @@ It refuses an unknown row (`no live entry for "<id>"`), a key that lives at anot
 
 `KN-<n> is from the person's answer (answer:<task>/<n>) and stays: only a new answer of theirs changes it`
 
-`factory knowledge set <key>` never replaces such a row: it is refused, or it adds another row beside it. `factory knowledge add` with `--supersedes` naming such a row is refused too; the message can also be `no live entry <id> with this key and scope to supersede`. For `areas` and `secret_patterns` a `set` whose source is not an answer is refused first, with the `set only from the person's answer` words. To change such a row, say so in a request. Only an answer you give in that request can replace it, so a stage has to ask you; the program saves the row the stage writes from that answer when the request finishes.
+`factory knowledge set <key>` never replaces such a row: it is refused, or it adds another row beside it. `factory knowledge add` with `--supersedes` naming such a row is refused too; the message can also be `no live entry <id> with this key and scope to supersede`. For `areas`, `secret_patterns` and `stops` a `set` whose source is not an answer is refused first, with the `set only from the person's answer` words. To change such a row, say so in a request. Only an answer you give in that request can replace it, so a stage has to ask you; the program saves the row the stage writes from that answer when the request finishes.
 
 ### `factory knowledge list`
 
@@ -129,7 +131,7 @@ A request also adds knowledge. A stage can write what it learned into its own fi
 
 - The onboarding questions. Answer in your own words.
 - Permission to change files, `allow` or `deny`. It is kept in `.light-factory/opened.jsonl`, not in project knowledge.
-- The values of `secret_patterns` and `areas`.
+- The values of `secret_patterns`, `areas` and `stops`.
 - Whether a row is right. Read the lines printed at the end of a request; correct a row with the commands above, or, if it came from your answer, say so in a request.
 - Whether the knowledge file goes into git. The ignore file that a first install writes in a git repository does not name it, so git can pick it up.
 
