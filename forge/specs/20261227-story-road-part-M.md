@@ -27,7 +27,7 @@ A waiting question ends the turn: in this pass every question of a story and of 
 The owner's target, each story against thin4-request-1:
 | row | the story must be |
 |---|---|
-| 1 seeds, 2 table bugs, 3 false bugs, 4 verdict, 6 roots, 7 by roots (about one red test a root), 11 test quality | not worse |
+| 1 seeds, 2 table bugs, 3 false bugs, 4 verdict, 6 roots, 7 by roots (bugs with a red test; the tests a bug is shown by stand beside it as a price), 11 test quality | not worse |
 | 5 requirements, 12 tracing | better |
 | 8 numbers, 10 questions | not worse, and shown |
 | 9 price, time | at most five times the free run; the goal is two |

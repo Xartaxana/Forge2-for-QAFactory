@@ -107,6 +107,7 @@ print(sum(r.count(x) for r in raws for l in lines for x in {l, json.dumps(l)[1:-
 @'
 import pathlib, re, sys; sys.path.insert(0, "measure/tools"); import arm
 d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
+assert files, "nothing to search"
 for f in files:
     for text in arm.tool_inputs(f.read_text(encoding="utf-8", errors="replace")):
         for m in re.finditer("e-semenyuk", text): print(f.name, repr(text[max(0, m.start() - 120):m.end() + 40]))
@@ -115,8 +116,8 @@ for f in files:
 11. Write the run's line in `$res/checks.txt`: the `stand-check` word, `status`, `trace`, each path of `leak` with what the transcript shows, the `leak.txt` count,
     the repository search, the `start` row (`Select-String '"kind":"start"' "$w/.light-factory/free/*/stages.jsonl"`: a story's holds `"flow":"story"`, the
     request's holds no `flow`, the free run has no such file), the number of requests, `factory_mode` and the prompt sha256 (`fingerprint.prompt`) of `$d/prepare.json`,
-    every folder or file the run made outside `$d` (search the transcripts' tool inputs for `mkdir`, a redirect and a Write path that is not under `$d`; the harness's
-    own temp folder is named, not counted), and last the word `void` with the line of the list below that makes it so, or `not void`
+    every folder or file the run made outside `$d` (`python -B measure/mybooks/seeded/outside_writes.py $d`; read each line, a doubtful one is printed too; the harness's
+    own temp folder is named, not counted; exit 2: something was not read, write that, never "none"), and last the word `void` with the line of the list below that makes it so, or `not void`
     (case: pass of 26.12.2026, an empty folder made outside and the missing `compare` outputs were found by the judge, not by the operator).
 
 ## Comparable (all of), after the fourth run; every output goes into `$res/checks.txt`
@@ -173,7 +174,9 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
 
 ## After the fourth run, results in `measure/runs/<date>-story-thin/`
 - `outcome-a/` to `outcome-d/`, one per run: answer, bug files, questions with her answers, tests with their two outputs, cited evidence; arm names and
-  factory words taken out.
+  factory words taken out. Made, after the two test runs below, by `python -B measure/runs/20261226-story-thin-3/tools/thin_outcomes3.py` with `THIN_RES` (the results folder),
+  `THIN_JUDGE` (the judge's folder, outside the repository; deleted and written anew) and `THIN_MAP` (JSON `{"a": ["<run>", "<arm>"], ...}`, letters a to d).
+  With none set they are the third pass's; a later pass, the fourth included, sets all three, else the third's folders are written over.
   `arms.txt` (which outcome is which run, each word replaced), `checks.txt`, `cost.txt` and `questions.md` name the runs: all four stay out of the judge's folder until rows 1 to 7 and 11 are written.
 - Tests each run wrote (`git -C $w diff --name-only <clones.test-automation-framework.head of $d/prepare.json>` and `git -C $w ls-files --others --exclude-standard`), run with `npx playwright test <files>` in `$w`,
   on the seeded build into `tests-seeded.txt`; then `git -C $app apply -R "$seeds/seed/patch.diff" *> $null`, stop, setup, start, `& $check` prints `unseeded`, into `tests-unseeded.txt`.
@@ -181,7 +184,7 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
   without tests older than the run; cases of one file:line:column are one place, judged together. At most 20 places: all. Else each file's first place, then of the n others
   those at `i * n // k` (k seats left, i from 0); over 20 files (f of them): the first places of the files `i * f // 20`. No tests: the file says "none written". The same rule for every run.
   `framework/`, one for all runs beside the outcome folders: the framework before any run, without `.claude` and `.light-factory`; each outcome folder also holds the framework files
-  its run added; the judge's dispatch names no run folder. Record numbers (`CHK-`, `REQ-`, `R<n>`) are cut from every judged text, outputs and sample included.
+  its run added; the judge's dispatch names no run folder. Record numbers (every prefix of `factory/data/record-schema.yaml` but `BUG-`, and `R<n>`) are cut from every judged text, outputs and sample included; in a file name they become `item<k>-<n>`. The script ends with exit 1 and names each file that still holds one or that it does not cut: open it before the judge's dispatch.
 - `README.md` (four runs are a direction, not a proof), `questions.md`, `answers/`, `arms.txt`, `cost.txt`, `repeats.md` (row 3), `checks.txt` with the `compare` outputs,
   the cells of story against free and against request, `factory_mode` of each and the prompt sha256. The judge's dispatch is written by the Architect with the paths
   of the key and the check; the judge first compares the files with `seeds.sha256`.
@@ -207,7 +210,7 @@ Stops. The operator reads the shown text as a product owner, never the key, the 
 1. Nothing contradicts the request or the answers table: `go_on`, nothing added.
 2. Something does, or a part the request names is missing: one reply a stop, saying what is expected, never what was seen in the product; then `go_on`. What is only thin is not said: it is measured.
 3. The same gap in the other story gets the same words. Questions beside a stop go by the section "Questions", where a story is now answered as `thin4-request-1` is, the factory's own questions (go on, tests, changes) included: a question that waits is never left as open with no reply.
-Each stop is a line of `questions.md`: run, step, the reply, both times.
+Each stop is a line of `questions.md` in its eight columns, `factory <n>` under `n`: such a line stays out of the judged copies, for only a story has stops.
 After each story and the request: `"== $run", (python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs) | Add-Content -Encoding utf8 $res/brief-cost.txt`.
 After each story, `<id>` being the name of the one folder in `$w/.light-factory/free`:
     $out = "$PWD/$res/trace-$run.txt"; $f = "$w/.light-factory/factory/bin/windows-amd64/factory.exe"; Push-Location $w
@@ -220,7 +223,7 @@ A waiting question ends the turn: in this pass every question of a story and of 
 The owner's target, each story against thin4-request-1:
 | row | the story must be |
 |---|---|
-| 1 seeds, 2 table bugs, 3 false bugs, 4 verdict, 6 roots, 7 by roots (about one red test a root), 11 test quality | not worse |
+| 1 seeds, 2 table bugs, 3 false bugs, 4 verdict, 6 roots, 7 by roots (bugs with a red test; the tests a bug is shown by stand beside it as a price), 11 test quality | not worse |
 | 5 requirements, 12 tracing | better |
 | 8 numbers, 10 questions | not worse, and shown |
 | 9 price, time | at most five times the free run; the goal is two |
