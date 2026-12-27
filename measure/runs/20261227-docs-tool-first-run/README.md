@@ -188,3 +188,28 @@ that page, the CI row `product-docs` is red until the block on the page is rebui
 
 On this branch alone (no page) the merged tree gives 25 commands, 8 tables, 2 profiles; six blocks built, none
 placed, exit 0.
+
+## 6. After the page was rebuilt: pull request 323 at a54f7f7e (27.12.2026, about 02:30 UTC)
+
+Session A merged main e8c3879c and rebuilt the block from the program's usage output. Its pages at a54f7f7e were
+copied over a scratch tree of this branch's head 3f782870 and the tool was run a third time:
+
+```
+python -B forge/tools/product_docs.py blocks --root <scratch tree> --data <scratch tree>/forge/product-docs.json
+same: factory/README.md commands
+blocks: 1 compared, 0 different
+exit 0
+
+python -B forge/tools/product_docs.py complete --root <scratch tree> --data <scratch tree>/forge/product-docs.json
+commands: named 12 of 25
+tables: named 1 of 8
+profiles: named 0 of 2
+complete: named 13 of 35
+exit 0
+```
+
+The seam holds again, so the two pull requests can land in either order as they stand now; it holds only until
+the program's usage output changes again, and then the CI row says so. Session A's own hand count on the same pages
+is 15 of 35 named by name in the pages' text; the tool counts 13 by the pattern of the data file (a backtick, a
+prompt or a path slash before the program's name). The two rules differ; which one the count follows is the
+Architect's (question 3 in the text of pull request 323).
