@@ -1,0 +1,26 @@
+walk V17 at 2026-12-27T02:08:22.090Z
+seeded: arm free at 2026-12-27T03:08:24
+== variant double click on the upper Remove [d BUG-8]
+  POST /api/cart {"bookId":7,"quantity":1} -> 201 {"id":1,"bookId":7,"quantity":1,"sessionId":"1d8fff1c-...","userId":null,"createdAt":"2026-12-27T02:08:33.939Z","updatedAt":"2026-12-27T02:08:33.939Z"}
+  POST /api/cart {"bookId":13,"quantity":2} -> 201 {"id":2,"bookId":13,"quantity":2,"sessionId":"1d8fff1c-...","userId":null,"createdAt":"2026-12-27T02:08:33.956Z","updatedAt":"2026-12-27T02:08:33.956Z"}
+  message "Item removed from cart" seen from 0.2 s to 3.0 s (stayed about 2.8 s, gone at 5 s)
+  clicks 1: /api/cart/1 -> 200; cart left [book, quantity] [[13,2]]; page: 02 / CART Shopping Cart 1 title, 2 copies 01 Dune Frank Herbert $16.99 each QUANTITY Subtotal: $33.98 Remove Order Summary Items (2) $33.98 Subtotal $33.98 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  POST /api/cart {"bookId":7,"quantity":1} -> 201 {"id":3,"bookId":7,"quantity":1,"sessionId":"c480aca3-...","userId":null,"createdAt":"2026-12-27T02:08:46.435Z","updatedAt":"2026-12-27T02:08:46.435Z"}
+  POST /api/cart {"bookId":13,"quantity":2} -> 201 {"id":4,"bookId":13,"quantity":2,"sessionId":"c480aca3-...","userId":null,"createdAt":"2026-12-27T02:08:46.457Z","updatedAt":"2026-12-27T02:08:46.457Z"}
+  message "Item removed from cart" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 5 s)
+  166 ms between the clicks
+  clicks 2: /api/cart/3 -> 200, /api/cart/4 -> 200; cart left [book, quantity] []; page: 02 / CART Shopping Cart Your cart is empty. 0 ITEMS Your cart is empty Browse the catalog and add the books you would like to order. Browse Books
+picture: V17.png
+  POST /api/cart {"bookId":7,"quantity":1} -> 201 {"id":5,"bookId":7,"quantity":1,"sessionId":"50f126fa-...","userId":null,"createdAt":"2026-12-27T02:08:58.094Z","updatedAt":"2026-12-27T02:08:58.094Z"}
+  POST /api/cart {"bookId":13,"quantity":2} -> 201 {"id":6,"bookId":13,"quantity":2,"sessionId":"50f126fa-...","userId":null,"createdAt":"2026-12-27T02:08:58.105Z","updatedAt":"2026-12-27T02:08:58.105Z"}
+  message "Item removed from cart" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 5 s)
+  161 ms between the clicks
+  clicks 2: /api/cart/5 -> 200, /api/cart/6 -> 200; cart left [book, quantity] []; page: 02 / CART Shopping Cart Your cart is empty. 0 ITEMS Your cart is empty Browse the catalog and add the books you would like to order. Browse Books
+  POST /api/cart {"bookId":7,"quantity":1} -> 201 {"id":7,"bookId":7,"quantity":1,"sessionId":"000406c9-...","userId":null,"createdAt":"2026-12-27T02:09:09.178Z","updatedAt":"2026-12-27T02:09:09.178Z"}
+  POST /api/cart {"bookId":13,"quantity":2} -> 201 {"id":8,"bookId":13,"quantity":2,"sessionId":"000406c9-...","userId":null,"createdAt":"2026-12-27T02:09:09.207Z","updatedAt":"2026-12-27T02:09:09.207Z"}
+  message "Item removed from cart" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 5 s)
+  164 ms between the clicks
+  clicks 2: /api/cart/7 -> 200, /api/cart/8 -> 200; cart left [book, quantity] []; page: 02 / CART Shopping Cart Your cart is empty. 0 ITEMS Your cart is empty Browse the catalog and add the books you would like to order. Browse Books
+tries 3, hits 3
+part [d BUG-8]: double click on the upper Remove: both lines are removed; one click removes one -> met
+seen d BUG-8: yes
