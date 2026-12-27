@@ -505,3 +505,16 @@ func TestInstallSaysTheStop(t *testing.T) {
 		testpkg.Must(t, os.RemoveAll(filepath.Join(work, "stopped.json")))
 	}
 }
+
+// Expected from spec collect-phase4 2.1 and 3 item 6: the program wires the counter, so a pack holds the started request;
+// a request with no plan has the route word `unknown`.
+func TestPackCarriesRequests(t *testing.T) {
+	root, _ := fixture(t)
+	onboarded(t)
+	id := regexp.MustCompile("r-[a-f0-9]{8}").FindString(freeStart(t, root, 0))
+	invoke(t, root, 0, "collect", "pack")
+	files := testpkg.Ok(filepath.Glob(filepath.Join(".light-factory", "collect", "pack", "*")))(t)
+	if b := testpkg.Ok(os.ReadFile(files[0]))(t); !strings.Contains(string(b), `"request": "`+id+`",`) || !strings.Contains(string(b), `"route": "unknown",`) {
+		t.Error(string(b))
+	}
+}

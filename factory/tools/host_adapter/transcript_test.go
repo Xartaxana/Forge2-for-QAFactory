@@ -203,8 +203,8 @@ func TestTranscript(t *testing.T) {
 				t.Fatal(err)
 			}
 			link := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "p", "link.jsonl")
-			if err := os.Symlink(out, link); err != nil {
-				t.Skip("no symlinks here:", err)
+			if !testpkg.Symlink(t, out, link) {
+				t.Skip("no link")
 			}
 			t.Cleanup(func() { testpkg.Must(t, os.Remove(link)) })
 			return finds(session)(t)

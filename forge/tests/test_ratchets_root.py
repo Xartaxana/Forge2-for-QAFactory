@@ -3,8 +3,10 @@ import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
+from conftest import symlink_to
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MSG, PRICE, C = "this copy of the tool measures", "measure/tools/price.py check --base HEAD", {"LC_ALL": "C", "PYTHONUTF8": "0"}
@@ -25,11 +27,20 @@ def world(tmp_path_factory):  # a space, a non-ASCII letter and a byte no UTF-8 
     out = str(tmp_path_factory.mktemp("w"))
     w = dict(out=out, other=os.path.join(out, "other repo " + chr(0x442)), own=os.path.join(out, os.fsdecode(b"own\xd1\x82\xe9")))
     shutil.copytree(os.path.join(ROOT, "forge", "tools"), os.path.join(w["own"], "forge", "tools"), ignore=shutil.ignore_patterns("__pycache__"))
-    os.symlink(shutil.which("git"), os.path.join(w["own"], "forge", "git"))  # a PATH with git and no Go
-    os.symlink(ROOT, os.path.join(out, "link"))
     for d in (w["other"], w["own"]):
         subprocess.run(["git", "init", "-q", d], check=True)
     return w
+
+
+# a fixture per link: a refused link skips the rows that walk it, not the module
+@pytest.fixture(scope="module")
+def git_link(world):
+    symlink_to(Path(world["own"], "forge", "git"), shutil.which("git"))  # a PATH with git and no Go
+
+
+@pytest.fixture(scope="module")
+def root_link(world):
+    symlink_to(Path(world["out"], "link"), ROOT)
 
 
 def run(w, row, cwd, env):
@@ -41,7 +52,11 @@ def run(w, row, cwd, env):
 
 @pytest.mark.parametrize("row, cwd, env, refused", [(r, "{other}", {}, True) for r in REFUSED] + [
     ("forge/tools/factory_build.py " + m, "{other}", {"PATH": "{own}/forge"}, True) for m in ("host", "build")] + [p + (False,) for p in PASS])  # re-review t-10698LOQ N2: git, no Go, so a broken refusal cannot build
-def test_refused_only_from_a_foreign_cwd_naming_both_roots(world, row, cwd, env, refused):
+def test_refused_only_from_a_foreign_cwd_naming_both_roots(world, request, row, cwd, env, refused):
+    if env.get("PATH") == "{own}/forge":
+        request.getfixturevalue("git_link")
+    if "{out}/link/" in row:
+        request.getfixturevalue("root_link")
     r = run(world, row, cwd, env)
     assert (MSG in r.stdout + r.stderr) == refused and "Traceback" not in r.stderr, r.stderr
     assert not refused or r.returncode == 2 and "refused: %s %s, the cwd is in " % (MSG, ROOT) in r.stderr and chr(0x442) in r.stderr
