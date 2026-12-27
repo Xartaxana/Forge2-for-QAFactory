@@ -185,7 +185,7 @@ func askLinks(in askIn) []string {
 func askReds(in askIn) []string {
 	outcomes, reds := in.d.Outcomes(), in.d.ByExpected("reds")
 	ids := in.expected(func(e story.Expectation) bool {
-		return outcomes[e.ID].Text("result") == "failed" && len(reds[e.ID]) == 0
+		return story.Failed(outcomes[e.ID]) && len(reds[e.ID]) == 0
 	})
 	return line("", ids, " failed and no reds row names it: say the cause, and the bug or why it is none")
 }
