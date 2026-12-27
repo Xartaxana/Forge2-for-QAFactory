@@ -8,7 +8,7 @@ You may want the factory to halt in a project: something looks wrong, or you wan
 
 You may also paste a key or a token into your words by mistake. The program compares some of the text that passes through it with a list of secret patterns. It refuses some text, masks some, and keeps some exactly as you gave it. The table below says which is which.
 
-The program sees its own commands and the files handed to them. It does not see what an agent does with other tools.
+The program acts only through its own commands. Besides the files handed to them, they read the factory's records, what git says has changed and, for the dashboard, the session files of your agent application. The program does not watch or hold back what an agent does with other tools.
 
 ## Stopping the factory
 
@@ -60,9 +60,9 @@ The program does not check who runs the lift. The stop line tells an agent never
 
 ## The secret check
 
-The shipped patterns are in `.light-factory/factory/data/secret-patterns.yaml`; a few more are built into the program. Between them they look for things such as private key blocks, values assigned to a name such as a password or an API key, tokens with the known beginnings of several providers, web tokens, bearer and credential header lines, and a password inside a web address. A value that is only a variable reference such as `${NAME}` is let through where a name is assigned one.
+The shipped patterns are in `.light-factory/factory/data/secret-patterns.yaml`; a few more are built into the program. Between them they look for things such as private key blocks, values assigned to a name such as a password or an API key, tokens with the known beginnings of several providers, web tokens, bearer and credential header lines, and a password inside a web address. A value that is only a variable reference such as `${NAME}` is let through after most names, for example `password=${NAME}`. The name of the secret access key variable of one cloud provider is itself a match, whatever stands after it, and so is a web address with a reference in the place of its password.
 
-Text written with percent or backslash escapes is decoded before it is compared. Other encodings are not: a token written in base64 passed in a trial run. A pattern finds what it describes and nothing more.
+Text written with percent or backslash escapes is decoded before it is compared. Other encodings are not: a token written in base64 passes unless something else in the text matches. A pattern finds what it describes and nothing more.
 
 The shipped table also lists file names, such as `.env`. These rows do not refuse or mask anything in the program.
 
@@ -78,9 +78,10 @@ The main cases are these.
 | your words passed with `factory free resume` and `--file` | stores them masked | nothing extra |
 | questions and replies printed by `factory free next` and `status` | prints them masked | `<secret>` in place of the value |
 | your reply passed with `factory free said` and `--file` | stores it as given | masked when printed |
+| a checker's reply passed with `factory free said` and `--checker` | stores it as given | nothing extra |
 | a question a stage asks with `factory free ask` | stores it as given | masked when printed |
 
-Text stored as given stays in `.light-factory/reply.md`, in the request's `questions/` folder and in the instruction files (briefs) that pass it on to an agent. Files that agents write are not cleaned either. If you pasted a real secret into a reply, remove it from those files and change the secret.
+Text stored as given stays in `.light-factory/reply.md`, in the request's `questions/` and `checks/` folders and in the instruction files (briefs) that pass it on to an agent. Files that agents write are not cleaned either. If you pasted a real secret into a reply, remove it from those files and change the secret.
 
 ### Your own patterns
 
@@ -96,7 +97,7 @@ Here `<request>` is the id of a request and `<n>` the number of an answered ques
 - The command takes one value; to cover several shapes, join them with `|` in one pattern.
 - Once recorded, the command line cannot change or remove it: the refusal says that a new answer of yours is needed, given in a request, where a stage records it.
 
-If `.light-factory/knowledge.yaml` cannot be read, the program falls back to the shipped patterns and warns that your own are not masked; `factory free status`, for example, still runs. If a stored pattern is broken, for example after a hand edit, commands that open the project's records are refused; the refusal tells you to move `knowledge.yaml` aside and record what you need again. `factory stop` and `factory version` still run.
+If `.light-factory/knowledge.yaml` cannot be read, the program falls back to the shipped patterns and warns that your own are not masked; `factory free status`, for example, still runs. If a stored pattern is broken, for example after a hand edit, commands that open the project's records are refused; the refusal tells you to move `knowledge.yaml` aside and record what you need again. `factory stop` and `factory version` still run. Moving the file aside also removes the mark that the project is onboarded, so the next ordinary request is refused until it is onboarded again.
 
 ## What you decide and where the program asks you
 
@@ -115,7 +116,7 @@ The stop is yours to set and lift; the program asks nothing about it. Two other 
 | `knowledge.yaml` | project knowledge, your secret pattern included |
 | `reply.md` | your last reply, on its way to the program |
 
-At a first install inside a git repository the program writes `.light-factory/.gitignore`, if none is there. It leaves out the installed program, the install receipt, `request.md`, `reply.md` and the stop flag. That file does not leave out the request folders under `free/`, so look at them before you commit the `.light-factory` folder.
+At a first install inside a git repository the program writes `.light-factory/.gitignore`, if none is there. It leaves out the installed program, the install receipt, `request.md`, `reply.md` and the stop flag. That file does not leave out the request folders under `free/`, which hold your request and your replies, so look at them before you commit the `.light-factory` folder.
 
 ## What it does not do and does not guard
 
@@ -124,6 +125,5 @@ At a first install inside a git repository the program writes `.light-factory/.g
 - Anyone who can run the command or delete the flag file can lift the stop.
 - The program installs no hook in your agent application. Permission to write is something the agent is told; no write is blocked while it happens.
 - The changed-files question looks after the fact. It does not see files that git ignores or files outside the repository.
-- The secret check covers the text handed to the program's commands. It does not clean your repository, the agent's chat or the files agents write.
+- The secret check covers only part of the text handed to the program's commands, as the table above shows. It does not clean your repository, the agent's chat or the files agents write.
 - A secret that no pattern describes, or one in an encoding the program does not decode, passes.
-- Some text is kept as given, as the table above shows.
