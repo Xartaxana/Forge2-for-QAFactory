@@ -79,7 +79,7 @@ A checker's pages come one at a time. After a page, `factory free next` tells th
 
 - `next` while a reply is missing: "free: checker 1 page 1 has no reply yet", followed by the command that passes it;
 - a reply for a page the plan does not give that checker: "said: checker 1 page 3 is not in the plan";
-- a page copy gone from the record when a brief needs it: "brief: page ... of ...: is missing"; when it is a checker's second or later page, the message begins "feed: page".
+- a page copy gone from the record when a brief needs it: "brief: page ... of ...: is missing"; when the missing page is the one due to a checker as its second or later page, the message begins "feed: page".
 
 The numbers in these messages are examples.
 
@@ -110,7 +110,7 @@ One stop can come from pages. If the plan's form still fails after it was handed
 | `free/<id>/pages/`, `free/<id>/index.md` | one request's copy of the pages and their index |
 | `free/<id>/briefs/` | the briefs, with the page text they handed over |
 | `free/<id>/checks/<n>.said.md` | a checker's replies, page by page |
-| `collect/paths/` | notes that finished requests leave: the actions, and the pages handed over whole |
+| `collect/paths/` | notes about finished requests: the actions, and the pages handed over whole; a request answered in the planning step leaves none |
 
 ## Your project's own practice
 
