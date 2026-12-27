@@ -102,10 +102,12 @@ the block rebuilt. A defect of the product met on the way goes to the work list,
    Dispatch form.
 2. The author, a Lead or an Architect included, edits the page by "How a page is written". Which commit edits it, and
    the line each commit carries: `.claude/agents/builder.md`, the line on product code.
-3. `changes` counts commit by commit. `docs:` begins a line; a space stands on each side of the dash, or the words after
-   it are read as page names. A miss is a commit on mapped code that names a page it does not edit, or that edits none
-   of the pages the map names for it and has no `docs: none` with a reason. A commit that edits an owed page with no
-   line counts as good, and so does a `none` that is not true: the critic sees those two.
+3. The unit of the count is one landing on main, not one commit (success number 4 of the plan); until the docstring of
+   the tool says landings, `changes` still judges each commit apart. `docs:` begins a line; a space stands on each side
+   of the dash, or the words after it are read as page names. A landing that changes mapped code is good when a page
+   the map names for that code is edited inside it, or when every commit of it on such code says `docs: none` with a
+   reason; a line that names a page the landing does not edit is a miss. An edited page with no line and a `none` that
+   is not true count as good: the critic sees those two.
 4. The critic reads the page against the whole diff (`.claude/agents/critic.md`, the line on product code); a sentence
    the change made incomplete is named too.
 5. A page that is new, or that the change belongs on while the map does not name it for that code, is added to
