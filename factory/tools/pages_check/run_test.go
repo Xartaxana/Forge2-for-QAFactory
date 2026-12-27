@@ -140,7 +140,6 @@ func validateIndex(index Index, fail func(string, ...any)) {
 	}
 	for _, field := range []struct{ name, value string }{
 		{"entry_line", index.Common.EntryLine},
-		{"command_name", index.Common.CommandName}, {"command_about", index.Common.CommandAbout},
 		{"command_default place", index.Common.CommandDefault.Place}, {"command_default call", index.Common.CommandDefault.Call},
 	} {
 		if strings.TrimSpace(field.value) == "" {
@@ -153,7 +152,23 @@ func validateIndex(index Index, fail func(string, ...any)) {
 // validateCommand is the shape of the command keys: the name and the about fill any host's head, so one line and no
 // colon (a colon breaks a front-matter value); the text holds no mark; the entry line names the call and the place.
 func validateCommand(c Common, fail func(string, ...any)) {
-	for _, field := range []struct{ name, value string }{{"command_name", c.CommandName}, {"command_about", c.CommandAbout}} {
+	first, _ := c.Command("")
+	validateOne(first, "command_", "entry_line", fail)
+	seen := map[string]bool{first.Name: true}
+	for _, cmd := range c.MoreCommands {
+		if seen[cmd.Name] {
+			fail("common more_commands %s repeats a name", cmd.Name)
+		}
+		seen[cmd.Name] = true
+		validateOne(cmd, "more_commands "+cmd.Name+" ", "more_commands "+cmd.Name+" entry", fail)
+	}
+}
+
+func validateOne(cmd Command, at, entry string, fail func(string, ...any)) {
+	for _, field := range []struct{ name, value string }{{at + "name", cmd.Name}, {at + "about", cmd.About}} {
+		if strings.TrimSpace(field.value) == "" {
+			fail("common %s is empty", field.name)
+		}
 		if strings.ContainsAny(field.value, "\r\n:") {
 			fail("common %s must be one line with no colon", field.name)
 		}
@@ -162,20 +177,20 @@ func validateCommand(c Common, fail func(string, ...any)) {
 			fail("common %s holds the mark %q", field.name, mark)
 		}
 	}
-	if len(c.CommandText) == 0 {
-		fail("common command_text is empty")
+	if len(cmd.Text) == 0 {
+		fail("common %stext is empty", at)
 	}
-	for n, line := range c.CommandText {
+	for n, line := range cmd.Text {
 		if strings.TrimSpace(line) == "" || strings.ContainsAny(line, "\r\n") {
-			fail("common command_text step %d must be one non-empty line", n+1)
+			fail("common %stext step %d must be one non-empty line", at, n+1)
 		}
 		if mark := HeldMark(line); mark != "" {
-			fail("common command_text step %d holds the mark %q", n+1, mark)
+			fail("common %stext step %d holds the mark %q", at, n+1, mark)
 		}
 	}
 	for _, slot := range []string{"<call>", "<command place>"} {
-		if !strings.Contains(c.EntryLine, slot) {
-			fail("common entry_line holds no %s", slot)
+		if !strings.Contains(cmd.Entry, slot) {
+			fail("common %s holds no %s", entry, slot)
 		}
 	}
 }
