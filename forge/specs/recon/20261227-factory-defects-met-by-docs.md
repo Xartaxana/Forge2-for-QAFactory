@@ -18,7 +18,7 @@ Earlier records of the same pass: L-690ERL (a secret in the person's answer is s
 7. `free said --file` with a token is stored raw in the request's `questions/<n>.answer.md` and `checks/` and reaches the next brief (L-690ERL is this); the install's `.light-factory/.gitignore` does not leave out `free/` or `requests/journal.jsonl`, so a raw secret in a reply, or a mail address typed with `--about`, can be committed (run, builders t-11161ERL and t-11163ERL).
 8. A base64 token passes the secret check (run, builder t-11161ERL).
 9. The name of the AWS secret access key variable followed by a variable reference is refused, though other names followed by a reference pass (run, critic t-11168ERL).
-10. Mail addresses of unusual form are not masked in collected words and findings: a name at a host with no dot, a quoted name, a bracket address; a part of an address with an apostrophe can stay (run, critic t-11170ERL, builder t-11169ERL).
+10. Mail addresses of unusual form are not masked in collected words and findings: a name at a host with no dot, a quoted name, a bracket address; an address with an unusual mark right before the `@`, or with an underscore in the first name after it, stays whole (run, critics t-11170ERL and t-11175ERL, builder t-11169ERL).
 11. The pack replaces the user and project names only as whole words: a short name inside a longer word stays, a project named with two letters stays, and only a user name of one or two characters gets a warning; a path reached through a link stays (run, critic t-11170ERL, builder t-11169ERL).
 12. Only tracked words files are set aside from the pack; a tracked fault note is packed (run, critic t-11170ERL, builder t-11169ERL).
 13. A finding's `task` and a path's `story` are dropped from the pack with no message (code and run, critic t-11170ERL).
@@ -35,6 +35,8 @@ Earlier records of the same pass: L-690ERL (a secret in the person's answer is s
 21. A terminal `add` can cite any answered question, and the row can then be neither ended nor replaced from the terminal (run, builder t-11160ERL).
 22. The message that tells the person to move `knowledge.yaml` aside does not say that the onboarding mark goes with it; with an unreadable `knowledge.yaml` an ordinary request starts and `--onboard` starts again (run, builders t-11160ERL and t-11174ERL).
 23. A project can hold one secret pattern of its own: a second value and a second key are refused, and the first cannot be changed from the terminal (run, builders t-11161ERL and t-11174ERL).
+31. After `stand.name` is ended, `factory knowledge set` at that stand adds a text row beside a row from the person's answer: two values stay live for one key (run, builder t-11160ERL, attempt 3).
+32. A second onboarding that was already open when the first one finished goes on to `done` and writes a second mark and its rows (run, critic t-11176ERL).
 
 ## Messages
 
