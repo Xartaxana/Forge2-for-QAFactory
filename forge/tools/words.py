@@ -741,7 +741,7 @@ def cards_line(root, rec):
         import worklist  # late: worklist imports this module
         data, err = worklist.read_store(root)
         cards = worklist.named_by(data["records"], rec) if data else []
-    except Exception as e:  # noqa: BLE001 -- a broken work list or tool is said, never a failed add
+    except Exception as e:  # a broken work list or tool is said, never a failed add
         cards, err = [], str(e)
     if err:
         return "open cards it names: unknown -- %s" % err
