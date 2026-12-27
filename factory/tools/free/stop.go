@@ -93,8 +93,23 @@ func (r *runner) openStop(st rows.FreeStage, form []string) error {
 	if err != nil {
 		return err
 	}
-	_, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"stop": true, "options": []string{stopOption}, "shown": ids})
-	return err
+	n, err := writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"stop": true, "options": []string{stopOption}, "shown": ids})
+	if err != nil {
+		return err
+	}
+	return r.liftStop(rs, st.ID, n)
+}
+
+// liftStop carries the stop just written, question n, when they lifted the stage's stop for good: as one nobody is asked
+// about, so the walk goes on in this call. Where nobody is asked anyway, `asked` carries it in its own words.
+func (r *runner) liftStop(rs []Row, stage string, n int) error {
+	if unattended(rs) || !knowledge.StopLifted(r.s, stage) {
+		return nil
+	}
+	if _, err := fmt.Fprintf(r.out, "The stop after %s is lifted by the person's standing word; what it showed: %s/questions/%d.json\n", stage, r.rec.Rel, n); err != nil {
+		return err
+	}
+	return appendRow(r.s, r.rec, Row{"kind": "carried", "n": n, "stage": stage, "why": "lifted by the person's standing word"})
 }
 
 // stands: nothing they saw was replaced or ended, and no row came into the stop's sections but a source: an answer taken in
