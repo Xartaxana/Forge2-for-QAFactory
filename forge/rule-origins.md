@@ -52,7 +52,7 @@ rows: fr:A7, fr:B1, fr:B2, fr:A10, fr:A19, fr:B5
 
 carry: FR-253, FR-1004, FR-1006, FR-1009, FR-1056, FR-1135, FR-1060, FR-1061, FR-1141, FR-1142, FR-1143, FR-1144, FR-1134, FR-1140, FR-1138, FR-1145, FR-1146, FR-1010, FR-1139
 - "Haiku: scout only." (case: D-0002, W-344)
-- "Use the active host's bindings." (case: old rule 253)
+- "Use the active host's bindings." (case: old rule 253; the cloud session's model: L-696CWD, two probes of 27.12.2026)
 - "The Lead does decomposition, specs" (case: old rule 1006)
 - "Role is not tier: the" (case: old rule 1135)
 - "The Architect's start checklist: the" (case: old rule 1009)
@@ -71,6 +71,7 @@ carry: FR-1027, FR-1032, FR-1035, FR-2034, FR-2062, FR-1098, FR-1108
 
 carry: FR-1045, FR-1047, FR-1049, FR-1054, FR-2025, FR-1051, FR-1050, FR-1055, FR-1053
 rows: fr:A13
+- "Two failed attempts on one" (case: old rule 1047, returned by the owner 26.11.2026)
 - "A task that turns out" (case: old rule 1045, returned by the owner 26.11.2026)
 - "A second reject at the" (case: C1-5 t-1986 and C1-2 t-1995, 26.11.2026; t-10555LOQ, t-10557LOQ)
 - "Questions go up, work goes" (case: W-83; the old forge's architect queue; old rule 1053)
@@ -86,6 +87,7 @@ rows: fr:A9, fr:B4, fr:B6, fr:A25, fr:A17, fr:A18, fp:A3, fp:A19
 - "The Architect takes the owner's" (case: D-0067 of the old forge, fr:B6)
 - "An Architect session is the" (case: owner 02.12.2026, W-301)
 - "A new idea: ask the" (case: owner 11.11.2026, fr:A25)
+- "A spec that changes the" (case: old rule 2026)
 - "When the Lead drafts below" (case: old rule 2024)
 - "A claim that a delivery" (case: docs/tasks/specs/reviews/t-354-tests-factory-vs-free.md)
 - "Recon goes to a scout" (case: old rules 1011, 1013)
@@ -94,6 +96,7 @@ rows: fr:A9, fr:B4, fr:B6, fr:A25, fr:A17, fr:A18, fp:A3, fp:A19
 - "Background execution by default (`run_in_background`)" (case: old rules 1057, 1058)
 - "SMALL-WORK BATCHING: a small builder-class" (case: old rules 1063, 1065)
 - "Launching or collecting a deterministic" (case: old rule 1066)
+- "Fix the class: FIRST apply" (case: old rules 1067-1071, 1073, 1074, 1075)
 
 ## forge/COORDINATOR.md::Parallel writers
 
@@ -133,6 +136,7 @@ rows: fr:A15, fr:A26, fr:A28, fp:A26, fr:A24
 - "The Lead makes a stage" (case: old rule 1104)
 - "A missed event noticed later" (case: old rule 1124)
 - "New journal lines are validated" (case: old rule 1129)
+- "`ts` is ISO 8601 UTC" (case: old rule 1118, the old forge's form was local time with no zone)
 - "A calibration overdue by more" (case: old rule 1133)
 
 ## forge/COORDINATOR.md::Measuring runs
@@ -147,6 +151,7 @@ rows: fp:A11
 carry: FR-1078, FR-1079, FR-1077, FR-1084, FR-1083, FR-1081
 rows: fr:A14
 - ""A card or commit that" (case: digest K2, old rule 10 = fr:A14)
+- "A mechanism also names where" (case: old rule 1078, returned by the owner 26.11.2026)
 - "A mechanism also names what" (case: old rule 1079, returned by the owner 26.11.2026)
 - "A commit to a mechanism" (case: old rule 1081)
 - "Carry-ledger verdicts: an inventory performer" (case: plan records 26.11.2026 00:26 and 01:58, B15)

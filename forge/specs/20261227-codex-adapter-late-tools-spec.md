@@ -2,9 +2,11 @@
 
 Amends `forge/specs/20261224-codex-exam-adapter-spec.md` (its G14 points here): the proof of the tools sent (exit 17)
 and the proof of isolation (exit 20) of `measure/tools/codex_arm.py`. The owner's word of 27.12.2026 on the defect is
-W-864VTL, a go-ahead to fix it; how the proof changes is decided by the Architect, here. Version 2: the fixes of the
-plan review t-11166VTL (`forge/specs/reviews/20261227-codex-late-tools-plan-review.md`, `blocker`, failure class
-spec, F1 to F10) are written in, its replacement texts as given.
+W-864VTL, a go-ahead to fix it; how the proof changes is decided by the Architect, here. Version 3. Version 2 took
+the fixes of the plan review t-11166VTL (`forge/specs/reviews/20261227-codex-late-tools-plan-review.md`, `blocker`,
+failure class spec, F1 to F10), its replacement texts as given. Version 3 takes two of the code review t-11168VTL
+(`forge/specs/reviews/20261227-codex-late-tools-code-review.md`, `fit_with_fixes`): where the count of late
+sessions is read (its F1) and row 12 (its F2).
 
 ## 1. The premise, measured
 
@@ -42,7 +44,7 @@ session file holds at least one call of our tools and the first of them stands a
 What differs, and is said in the result: the examinee's first request had no file tools, so one answer and one
 call are spent before the work starts. The result says it: `harness` gains `"tools_late"`, true for the
 two-record form, else false. The Codex exam's result.md gives, per model and step, the number of measured rows
-whose harness line holds `tools_late` true: in the three exams so far exit 17 stood 9 times for Luna, 5 for Terra
+whose raw.txt holds `"tools_late":true`: in the three exams so far exit 17 stood 9 times for Luna, 5 for Terra
 and 0 for Sol (the review, edge 2, from the exams' runs.jsonl), so the handicap falls on particular models and
 steps. `other_vendor.py` copies named keys only and is unchanged.
 
@@ -81,8 +83,10 @@ rules of the function stay: the `users` count, the assistant rule, "no kind list
 Order of the proofs is unchanged (17 before 20).
 
 `measure/seeded/EXAMS.md`, "Running with it", step 4 gains one sentence after its last: "For a Codex exam also
-count, per model and step, the measured rows whose harness line holds `tools_late` true, and give the counts in
-result.md: such a session spent its first answer without the file tools."
+count, per model and step, the measured rows whose raw.txt (in the launch's out folder; the run row does not carry
+the field) holds `"tools_late":true`, and give the counts in result.md: such a session spent its first answer
+without the file tools." The adapter prints its document without spaces, so that text matches; `fingerprint.harness`
+of a run row is the version line and never holds the field.
 
 ## 4. Error direction and awkward inputs
 
@@ -104,7 +108,7 @@ row cut is reported as not written.
 | 9 | the two-record form without the developer message | exit 0 |
 | 10 | the same two records in the other order (`mcp__files` first) | exit 17 |
 | 11 | the two-record form with the first call of ours moved, not added, before the second record | exit 17 |
-| 12 | the second record names another namespace beside `mcp__files` | exit 17 |
+| 12 | one full record with a developer message of that kind directly before it | exit 20 |
 
 Decided: the same message before any other tools record, a full one included, is exit 20: not seen live. The
 two-record form without the message passes (row 9): the tools are proven by `sent_why`, and an absent message

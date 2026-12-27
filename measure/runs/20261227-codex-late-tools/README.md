@@ -53,6 +53,14 @@ Home: `C:/QAFactory/codex-exam-home`, read on 27.12.2026 about 13:00 UTC, `codex
    to four records after it), and all 14 finished sessions are among them. The one file with no call of ours has 21 records
    and ends one record after its second tools record.
 
+5. After the fix was written (builder commit 0842484d, branch `w/t-11167VTL`, not yet in main):
+   `python -B differential.py <home> <repo>/measure/tools <worktree>/measure/tools`, the five pure proofs
+   (`sent_why`, `tool_records`, `kinds_why`, `effort_why`, `served_why`) of the old and the new adapter over the same
+   955 files. Output: `differential.txt`. 16 files change verdict, all of them two-record files, and no other file.
+   The 14 finished ones pass all five proofs. Of the 2 unfinished, one passes them and one is refused with the new
+   sentence "our tools came late and were not used after that" (the file with no call of ours). Control before it:
+   the same adapter on both sides gave `files: 955, changed: 0`.
+
 ## What it shows
 
 The harness sometimes sends the first request before our tool server has listed its tools: the model gets the three
