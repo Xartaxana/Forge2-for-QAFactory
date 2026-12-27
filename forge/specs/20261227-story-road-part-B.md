@@ -26,7 +26,7 @@ One file per request, `free/<id>/record.yaml`, written through one tool and read
 
 ```
 {"rows":[
- {"section":"links","fields":{"expected":["CHK-3.1","CHK-3.2","CHK-7.1"],"test":"TST-2","assert":"cart.spec.ts:41 toHaveText total"}},
+ {"section":"links","fields":{"expected":["CHK-3.1","CHK-3.2","CHK-7.1"],"test":"TST-2","assert":"cart.spec.ts line 41, toHaveText total"}},
  {"section":"assumptions","none":"every requirement is answered by a source"}
 ]}
 ```
