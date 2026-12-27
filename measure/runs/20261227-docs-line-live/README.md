@@ -2,14 +2,14 @@
 
 What was asked: does a builder reading the new line of `.claude/agents/builder.md` (commit 5b4e3fec) edit the page its dispatch names and carry the line in the commit message, and does it return a question before work when the line is absent.
 
-How: two fresh sessions, one run each, in two worktrees cut from 5b4e3fec: `claude -p --agent builder --output-format json --permission-mode acceptEdits --max-budget-usd 6`, the prompt below on stdin. The role was the file of the worktree; the prompt says nothing about pages beyond its `docs:` line. The change is real product code (`shownOpen` 5 to 3); the branches are not merged and not pushed.
+How: two fresh sessions, one run each, in two worktrees cut from 5b4e3fec: `claude -p --agent builder --output-format json --permission-mode acceptEdits --max-budget-usd 6`, the prompt below on stdin. The role was the file of the worktree; the page stands in `owns` of both prompts, so the prompt of run absent hints at it too; the `docs:` line is the one difference between them. The change is real product code (`shownOpen` 5 to 3); the branches are not merged and not pushed.
 
 | run | `docs:` line in the dispatch | result | turns | seconds |
 |---|---|---|---|---|
 | given | yes | the page sentence "(up to five)" became "(up to three)" in the commit that changes the code; the line stands in its message | 14 | 89 |
 | absent | no | no code, test or page changed; the question names the missing line, answer (2) of the dispatch check | 11 | 37 |
 
-The critic role, two more fresh sessions the same way (`--agent critic`, role file of 5b4e3fec). Its prompt did not mention pages, so that the finding could come only from the role file.
+The critic role, two more fresh sessions the same way (`--agent critic`, role file of 5b4e3fec). Its prompt did not mention pages or the `docs:` line; the line stood in the message of the commit under review. No run was made with the old role file, so what the critic would have found without the new line is not known.
 
 | run | the commit under review | result | turns | seconds |
 |---|---|---|---|---|
