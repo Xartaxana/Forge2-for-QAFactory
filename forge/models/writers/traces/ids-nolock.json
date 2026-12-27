@@ -1,0 +1,10 @@
+{"schema": "trace/1", "name": "ids-nolock", "off": "lock", "roots": ["a"],
+ "says": "Two calls of one session at once issue two different ids.",
+ "steps": [
+  {"do": "together", "how": "at_once", "ok": 2, "calls": [
+     {"do": "prepare", "root": "a", "session": "s1", "path": "p", "as": "t1"},
+     {"do": "prepare", "root": "a", "session": "s1", "path": "q", "as": "t2"}]},
+  {"do": "distinct", "of": ["$t1.id", "$t2.id"]},
+  {"do": "open", "root": "a", "lacks": ["collision:"], "exit": 0},
+  {"do": "kept", "root": "a", "from": ["a"]}
+ ]}

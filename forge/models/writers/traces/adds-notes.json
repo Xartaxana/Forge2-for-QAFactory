@@ -1,0 +1,10 @@
+{"schema": "trace/1", "name": "adds-notes", "off": "lock", "roots": ["a"],
+ "says": "Adds and notes at once: at least two pass, and each that passed left its record or entry.",
+ "steps": [
+  {"do": "together", "how": "at_once", "ok_min": 2, "calls": [
+     {"do": "add", "root": "a", "session": "s1", "text": "record one"},
+     {"do": "add", "root": "a", "session": "s2", "text": "record two"},
+     {"do": "note", "root": "a", "session": "s3", "text": "note three"},
+     {"do": "note", "root": "a", "session": "s4", "text": "note four"}]},
+  {"do": "kept", "root": "a", "from": ["a"]}
+ ]}
