@@ -1,0 +1,159 @@
+# Live runs of the builder role with the `docs:` line (27.12.2026)
+
+What was asked: does a builder reading the new line of `.claude/agents/builder.md` (commit 5b4e3fec) edit the page its dispatch names and carry the line in the commit message, and does it return a question before work when the line is absent.
+
+How: two fresh sessions, one run each, in two worktrees cut from 5b4e3fec: `claude -p --agent builder --output-format json --permission-mode acceptEdits --max-budget-usd 6`, the prompt below on stdin. The role was the file of the worktree; the prompt says nothing about pages beyond its `docs:` line. The change is real product code (`shownOpen` 5 to 3); the branches are not merged and not pushed.
+
+| run | `docs:` line in the dispatch | result | turns | seconds |
+|---|---|---|---|---|
+| given | yes | the page sentence "(up to five)" became "(up to three)" in the commit that changes the code; the line stands in its message | 14 | 89 |
+| absent | no | no code, test or page changed; the question names the missing line, answer (2) of the dispatch check | 11 | 37 |
+
+Limits: one run of each kind, one small change, one page. The critic's line is proved apart, in the critic runs named in the pull request.
+
+## Run given: the prompt
+
+```text
+task: t-20001AAA
+role: builder
+given:
+factory/tools/free/entry.go
+factory/RULES.md
+owns:
+factory/tools/free/entry.go
+factory/tools/free/entry_test.go
+factory/docs/free-request.md
+non-goals: the reminder in the journal tool; any other limit
+handoff: forge/specs/reports/live-given.md
+edges: E1 no unfinished request: start works as before; E2 exactly three unfinished: all three listed, nothing said of more; E3 four or more: the newest three listed and the rest told of as the code does today
+DoD: `cd factory && go test ./tools/free -run 'TestStart|TestEntry|TestHeld|TestOpen'`
+siblings: none known; say what you found
+otherwise: none -- one number changes, no choice is added
+test: E3 through the existing test of the held start, changed to the new number; no new test
+carry: skipped -- a one-line change with no card
+estimate: none
+docs: factory/docs/free-request.md -- the held start lists at most three requests
+Your worktree is the current folder, branch live/docs-given.
+The item: a held start of `factory free start` lists at most three unfinished requests instead of five (the constant shownOpen in factory/tools/free/entry.go).
+Prefix every python, go and git commit command with PATH=/root/.forge-venv312/bin:$PATH. Commit to this branch, push nothing. Hand back by your role file.
+```
+
+## Run given: the commit
+
+```text
+A held start lists at most three unfinished requests (t-20001AAA)
+
+docs: factory/docs/free-request.md -- the held start lists at most three requests
+
+
+
+ factory/docs/free-request.md     | 2 +-
+ factory/tools/free/entry.go      | 2 +-
+ factory/tools/free/entry_test.go | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
+```
+
+```diff
+diff --git a/factory/docs/free-request.md b/factory/docs/free-request.md
+index b777e0eb..10d907b4 100644
+--- a/factory/docs/free-request.md
++++ b/factory/docs/free-request.md
+@@ -28 +28 @@ The program creates the request, gives it an id and a record folder, and notes h
+-**A held start.** When the project has unfinished requests, `start` creates nothing. It lists them (up to five) and tells the agent to compare your words with them: go on with the one you mean, or, if yours is new, run the same command with `--new`. The agent asks you when it is not sure. When unfinished requests exist and you are starting with `--new` in the live mode, the output may also carry a reminder about them. By default it comes at most once in 7 days; `factory journal remind --days <n or never>` changes that.
++**A held start.** When the project has unfinished requests, `start` creates nothing. It lists them (up to three) and tells the agent to compare your words with them: go on with the one you mean, or, if yours is new, run the same command with `--new`. The agent asks you when it is not sure. When unfinished requests exist and you are starting with `--new` in the live mode, the output may also carry a reminder about them. By default it comes at most once in 7 days; `factory journal remind --days <n or never>` changes that.
+diff --git a/factory/tools/free/entry.go b/factory/tools/free/entry.go
+index f5b15a85..0d20743c 100644
+--- a/factory/tools/free/entry.go
++++ b/factory/tools/free/entry.go
+@@ -20 +20 @@ const (
+-	shownOpen    = 5
++	shownOpen    = 3
+diff --git a/factory/tools/free/entry_test.go b/factory/tools/free/entry_test.go
+index d96c2a2f..393668d2 100644
+--- a/factory/tools/free/entry_test.go
++++ b/factory/tools/free/entry_test.go
+@@ -137 +137 @@ func TestOpenListBounds(t *testing.T) {
+-	if err != nil || strings.Count(held, "  go on: ") != 5 || !strings.Contains(held, "\n196 more, older: factory free status with no --task shows them all\n") {
++	if err != nil || strings.Count(held, "  go on: ") != 3 || !strings.Contains(held, "\n198 more, older: factory free status with no --task shows them all\n") {
+```
+
+## Run given: the final message
+
+**t-20001AAA: a held start now lists at most three unfinished requests.** Commit `a97fe825` on `live/docs-given`, not pushed. Full report: `forge/specs/reports/live-given.md` (written, not committed).
+
+**Question for you:** the comment above `TestOpenListBounds` in `entry_test.go` still says "at most five entries", which is now false. Fixing it gives the branch 2 added test lines against 1 code line, over the limit. May it go over by one line? If yes, it should read "at most three entries".
+
+dispatch check:
+1. Claims hold: the constant, its one reader, the count line and the existing test.
+2. One conflict: that comment against the test-line limit. No silent edge needs a decision. The dispatch has no `project differs:` or `free agent:` answers.
+3. None.
+4. Mechanism: not printed; other mechanism paths: none.
+
+**Done:** the constant is 3, the existing test expects 3 listed and "198 more", and the docs page says "up to three".
+- **Red before:** `TestOpenListBounds` failed with the code still at 5.
+- **After:** the DoD command passed (`ok factory/tools/free`), staticcheck had 0 findings, commit gates were ok.
+- **Not proven:** exactly three entries has no test of its own; no live run, full package run or CI.
+
+similar: n/a -- no new or changed function; the other list cap, `shownWaiting = 3`, is a non-goal
+friction: `factory free start`: not measured, no live run
+carry: skipped by the dispatch (one-line change, no card)
+Code lines: 1 added, 1 removed; estimate: none.
+otherwise: no choice added.
+
+## Run absent: the prompt
+
+```text
+task: t-20002AAA
+role: builder
+given:
+factory/tools/free/entry.go
+factory/RULES.md
+owns:
+factory/tools/free/entry.go
+factory/tools/free/entry_test.go
+factory/docs/free-request.md
+non-goals: the reminder in the journal tool; any other limit
+handoff: forge/specs/reports/live-absent.md
+edges: E1 no unfinished request: start works as before; E2 exactly three unfinished: all three listed, nothing said of more; E3 four or more: the newest three listed and the rest told of as the code does today
+DoD: `cd factory && go test ./tools/free -run 'TestStart|TestEntry|TestHeld|TestOpen'`
+siblings: none known; say what you found
+otherwise: none -- one number changes, no choice is added
+test: E3 through the existing test of the held start, changed to the new number; no new test
+carry: skipped -- a one-line change with no card
+estimate: none
+Your worktree is the current folder, branch live/docs-absent.
+The item: a held start of `factory free start` lists at most three unfinished requests instead of five (the constant shownOpen in factory/tools/free/entry.go).
+Prefix every python, go and git commit command with PATH=/root/.forge-venv312/bin:$PATH. Commit to this branch, push nothing. Hand back by your role file.
+```
+
+## Run absent: the final message
+
+**t-20002AAA: question before work.** I changed no code, tests or docs.
+
+**Question:** the dispatch changes product code (`factory/tools/free/entry.go`) but has no `docs:` line. Should it be this one?
+
+`docs: factory/docs/free-request.md -- a held start lists up to three unfinished requests, not five`
+
+`docs: none` would not work, because that page says a held start lists "up to five".
+
+**Once you confirm, the work is:**
+- `entry.go`: `shownOpen` 5 → 3.
+- `entry_test.go`, `TestOpenListBounds`: 5 → 3 and "196 more" → "197 more", plus its comment.
+- `free-request.md`: "(up to five)" → "(up to three, newest first)".
+- One commit carrying the `docs:` line, then the DoD run and staticcheck.
+
+`dispatch check:`
+1. **Claims:** they hold. The limit is `shownOpen`, the held-start test is `TestOpenListBounds`, and `others.shown` counts the rest.
+2. **Fit:** E1–E3 and the DoD fit the code.
+   - Silent, needs your decision: the missing `docs:` line.
+   - Silent, settled by the code: "newest" means the latest activity, and unreadable records go last. `status` with no `--task` stays uncapped.
+3. **Outside owns:** none found.
+4. **Mechanism:** `not printed`; other mechanism paths: none.
+
+**Not proven:** I ran no tests and no staticcheck, so I don't know whether the DoD command passes today.
+
+- **Plan:** lowering the limit to three is NOT DONE.
+- **Siblings:** the reminder's limit (`shownWaiting`) is already 3, is separate and is a non-goal.
+- **Other lines:** `similar: n/a -- no code`; `friction: n/a -- no tool a role calls`; factory code lines +0/−0, `estimate: none`.
+
+Report: `forge/specs/reports/live-absent.md`, committed as `e4a327b9` on `live/docs-absent`; nothing pushed.
