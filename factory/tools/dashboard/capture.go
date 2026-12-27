@@ -77,6 +77,8 @@ type Captured struct {
 	Unmeasured []Unmeasured
 	Warnings   []string
 	Journal    []string            // the warnings on the request journal itself: they stand on every page that lists requests
+	JournalErr error               // why the request journal was not read at all
+	Partial    bool                // some of its lines were not read: requests may be missing
 	Started    map[string][]string // session -> the requests it started or went on with: an unmeasured session has no row to say which sums it joins
 	Unmatched  []journal.Mark      // path_end events naming no started request
 	Waits      []Wait              // the person's gaps, from caller main files only
@@ -107,6 +109,7 @@ func Capture(s local.Store, rates []Rate) Captured {
 	acc, err := journal.Accounting(s)
 	if err != nil {
 		res.Journal = append(res.Journal, "request journal unreadable: "+err.Error())
+		res.JournalErr = err
 		return res
 	}
 	if acc.Absent {
@@ -115,6 +118,7 @@ func Capture(s local.Store, rates []Rate) Captured {
 	}
 	if len(acc.Invalid) > 0 {
 		res.Journal = append(res.Journal, fmt.Sprintf("invalid journal lines %v skipped: their figures are unmeasured", acc.Invalid))
+		res.Partial = true
 	}
 	res.Unmatched = acc.Unmatched
 	res.Started, res.Untimed = map[string][]string{}, map[string]int{}

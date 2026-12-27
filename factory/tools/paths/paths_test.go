@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"factory/tools/testpkg"
 )
 
 // setFolds sets the package's one fold for a test and restores it when the test ends (the tests are not parallel).
@@ -46,14 +48,14 @@ func TestMarkerWalk(t *testing.T) {
 		}
 	}
 	alias := filepath.Join(outer, "link")
-	if err := os.Symlink(start, alias); err != nil {
-		t.Skip(err)
+	if !testpkg.Symlink(t, start, alias) {
+		t.Skip("no link")
 	}
 	if r, err := Find(alias); err != nil || r.Project != inner {
 		t.Fatal(r, err)
 	}
-	if err := os.Symlink(outer, filepath.Join(inner, Marker, Marker)); err != nil {
-		t.Fatal(err)
+	if !testpkg.Symlink(t, outer, filepath.Join(inner, Marker, Marker)) {
+		t.Skip("no link")
 	}
 	if _, err := Find(filepath.Join(inner, Marker)); err == nil {
 		t.Fatal("linked marker accepted")
@@ -187,14 +189,14 @@ func TestResolve(t *testing.T) {
 		}
 	}
 	t.Run("links", func(t *testing.T) { // a refused link skips visibly: a run that never made one proves nothing
-		if err := os.Symlink(filepath.Join(base, "real"), filepath.Join(base, "link")); err != nil {
-			t.Skip(err)
+		if !testpkg.Symlink(t, filepath.Join(base, "real"), filepath.Join(base, "link")) {
+			t.Skip("no link")
 		}
 		if got, err := Resolve(filepath.Join(base, "link", "docs", "new.go")); err != nil || got != filepath.Join(base, "real", "docs", "new.go") {
 			t.Errorf("a new file under a link: %q %v", got, err)
 		}
-		if err := os.Symlink(filepath.Join(base, "gone"), filepath.Join(base, "dangling")); err != nil {
-			t.Skip(err)
+		if !testpkg.Symlink(t, filepath.Join(base, "gone"), filepath.Join(base, "dangling")) {
+			t.Skip("no link")
 		}
 		for _, p := range []string{"dangling", filepath.Join("dangling", "x.go")} {
 			if _, err := Resolve(filepath.Join(base, p)); err == nil {

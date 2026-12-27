@@ -698,8 +698,8 @@ func TestAskFileThroughALinkedWorkRoot(t *testing.T) {
 		if out, err := exec.Command("cmd", "/c", "mklink", "/J", link, s.Project).CombinedOutput(); err != nil {
 			t.Skipf("no junction: %v %s", err, out)
 		}
-	} else if err := os.Symlink(s.Project, link); err != nil {
-		t.Skipf("no symlink: %v", err)
+	} else if !testpkg.Symlink(t, s.Project, link) {
+		t.Skip("no link")
 	}
 	via := s
 	via.Project = link
