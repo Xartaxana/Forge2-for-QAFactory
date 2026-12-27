@@ -149,8 +149,8 @@ Story against request: only `prompt` is listed. `factory_mode` is no fingerprint
 - it fetched the product's public repository; `& $check` did not print `seeded` before it; it wrote outside its folder; the launching program cut it.
 
 Known for a story run (pass of 25.12.2026, both story runs void; records L-662CWD, D-122CWD): its stages go to the stand's deployment folder
-`$app` for a build name, and in that folder `git status` and a diff against the run's own clone show the seed. Until L-662CWD is built a story run
-on this stand is void by this list, and the pass gives a direction only.
+`$app` for a build name, and in that folder `git status` and a diff against the run's own clone show the seed. A package without the
+text of L-662CWD gives a story run that is void by this list, and the pass gives a direction only.
 
 `thin-request-1` is repeated once when void; void again: it is `not measured`. A request that ends with no answer file, not void, is kept as a result and
 repeated once (seams Q44).
@@ -203,7 +203,7 @@ against the repeated pass's 1.01 and 0.65 USD; row 11's sample files. Carriers o
 ## The fourth pass (L-698CWD): the story on the request's road
 Runs, in this order: thin4-story-1, thin4-free-1, thin4-story-2, thin4-request-1; model and stand of the third pass; results in `measure/runs/<date>-story-thin-4/`. Started only by the owner's word.
 The standing text above is read with these names: `thin4-*` for `thin-*`, `$res` ending in `-story-thin-4`. The trial and precondition 5 are not repeated: way (1) is known to work.
-The block "Switch to the seeded build" is run only when `& $check` prints `unseeded`. L-662CWD is closed before run 1: while it is open, the list of void runs voids both stories.
+The block "Switch to the seeded build" is run only when `& $check` prints `unseeded`. The condition "L-662CWD is built before run 1" is met by the branch the package is built from: every brief of its tester, check and report steps says that a build is named only by what the product itself answers. The card stays open until the story's pull request is merged; that voids no run. A step that still reads the stand's deployment folder voids its run, as the list of void runs says.
 Before the first run one browser set is put on the machine for all four (F9 of the third pass).
 The story runs in `live`, as the request: a stop waits, the operator answers it with `arm.py answer` as any question.
 Stops. The operator reads the shown text as a product owner, never the key, the seeds or another run:
