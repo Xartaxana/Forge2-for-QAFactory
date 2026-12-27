@@ -18,12 +18,12 @@ Data and texts only: the package gains no code, no key of A or B changes. Needs:
 
 ## 2. The performer rows
 
-`{AIM}`, `{HEAD}`, `{REC}`, `{WAIT}`, `{WAITC}` stand for five pieces that repeat byte for byte; the builder puts the text itself into each row.
+`{HEAD}`, `{REC}`, `{WAIT}`, `{WAITC}` stand for four pieces that repeat byte for byte; the builder puts the text itself into each row. `{AIM}` stands for a slot.
 
-`{AIM}` (W-514PKP: at every stage the agent understands what it does and why; the row's own line after it says what this step is for):
+`{AIM}` is the slot `%(aim)s` (W-514PKP: at every stage the agent understands what it does and why; the row's own line after it says what this step is for). Its text has one home, a row `part_aim` with no stage, read by a story and a free request alike (D-161CWD) as `part_language` is:
 
 ```
-The aim of the whole story: the person can decide from its report whether what was tested may be delivered. For that, every requirement in the scope they gave is collected, and checked or named as unchecked with why; every pass and every failure has its proof; real bugs are found and none is invented. The person's words and every limit or ban come before this aim. Where the text below leaves a choice within your step, choose what serves the aim. The aim gives you no new permission and no other step's work.
+The aim of the whole work: the person can act on its result without doing it again and, when a product was tested, decide whether what was tested may be delivered. For that, every requirement in the scope they gave is collected, and checked or named as unchecked with why; every pass and every failure has its proof; real bugs are found and none is invented. The person's words and every limit or ban come before this aim. Where the text below leaves a choice within your step, choose what serves the aim. The aim gives you no new permission and no other step's work.
 ```
 
 `{HEAD}`:
@@ -245,6 +245,20 @@ Your last message: the verdict and why, the bugs with their files, what was not 
 | `reds`, `explore` | cause with proof, one bug a cause | the bug's text in the record (its file has it), the extra launch |
 | `report` | counts from rows, repairs said, `save.json` | exits, authorship, build comparison (the page has it) |
 | three critics | riskiest first, the broken copy, evidence opened | fix rounds; breaking a test in place (S7) |
+
+### 2.7 The free request's rows (D-161CWD, built with A6)
+
+Each of these rows gets one paragraph after its first: the slot `%(aim)s`, a space and its own line; `free_onboard` gets its line alone, for it tests nothing. Nothing else in the rows changes.
+
+| row | its line |
+|---|---|
+| `free_plan` | Your step is there so that nothing the person asked for is lost on the way, and the work goes where a failure would hurt most. |
+| `free_execute` | Your step is there to do what was asked and to show, with proof another can open, how the product really behaves: the verdict rests on it before anything else. |
+| `free_check` | Your step is there so that a missed bug or a false pass is found here and not after delivery. |
+| `free_final` | Your step is there so that the person sees at once what came of the request: what is proven, what is broken and what is left unproven. |
+| `free_onboard` | Your step is there so that every later request starts from what this project has already settled, and the person is not asked twice. |
+
+`docs: factory/docs/free-request.md`: a line saying that every brief tells its performer the aim of the whole work and what the step is for. Measured by the fourth pass; a row of its table where the request is worse than in the third pass takes the aim and these lines out of the request's rows again (D-161CWD).
 
 ## 3. The `moment` rows (`stage` is the moment's id)
 
