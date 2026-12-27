@@ -13,6 +13,8 @@ You give a testing or quality-engineering request in your own words: test this s
 - A request has a limit on time at work and on the number of steps (*ceilings*).
 - A local page shows what requests used: model requests, tokens, list price, waits and warnings (the *dashboard*).
 
+It is meant for fairly large projects. In our measured runs the tokens of a finished request cost several times those of one agent given the same request; on a project of 18 lines of code, about 30 to 40 times. For something small, ask your agent directly.
+
 ## How a request goes
 
 You do not have to run commands yourself. The agent in your chat saves your words to a file, starts the request and then does what the program prints.
