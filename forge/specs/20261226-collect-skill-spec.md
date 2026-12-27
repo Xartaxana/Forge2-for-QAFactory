@@ -121,6 +121,8 @@ This is the committed fixture `factory/tools/collect/testdata/pack.json` (CS1 wr
 | `findings`, `words`, `paths`, `doubt`, `return` | the five kinds, oldest first; `name` is the record's file name | `[]`, never null, never missing |
 | `gap` | as recorded | left out of a step with no gap |
 
+**A file made by hand** (CS2, last step) holds only `schema`, `project`, `questions`, `words` and `findings`: every other field of this table is absent there, and the reader takes an absent kind as `[]` and an absent `left_out` as `0` (`measure/tools/collect_rank.py::read_pack`). Settled on the other-vendor review of 27.12.2026, finding 2.
+
 **Not carried, by design**: `task` of a finding and `story` of a path (a ticket id holds the project's key, and nothing reads it at our side); `stage`, `group`, `kind` of a path (null in every file written today). The list of fields is closed as a safety limit: a field of a record that is not in the table never reaches the pack.
 
 **Room for phase 4 (R5a)**: a new top-level section with the reserved name `requests` (a list, one object per request: route, stage durations, price, count of returns, no text). Adding it changes no field above and keeps `collect-pack/1`. It is not written now, and the word appears in no code of these cards; the reader's rule for any unknown section (CS3 R9) already covers it.
