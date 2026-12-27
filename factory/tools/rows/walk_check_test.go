@@ -22,7 +22,7 @@ import (
 // tableReaders names the package that reads each table of data/; a table with no row here is a finding.
 var tableReaders = map[string]string{
 	"assignments.yaml": "rows", "craft-pages.yaml": "pages_check", "dashboard.yaml": "dashboard", "free-stages.yaml": "rows",
-	"gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge", "rates.yaml": "dashboard", "secret-patterns.yaml": "secret_rows",
+	"gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge", "rates.yaml": "dashboard", "record-schema.yaml": "rows", "secret-patterns.yaml": "secret_rows",
 }
 
 type findings []string
