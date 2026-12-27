@@ -883,34 +883,21 @@ def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
             if a.role == "designer" else [])
 
 
-def docs_map(root):  # (roots, except or None, [(paths, pages)]) of the code part of DOCS_DATA, read by product_docs' own reader
-    import product_docs  # late, as ci in ci_lines
-    need = product_docs.need
-    code, at = need(ratchets.read_json(os.path.join(root, DOCS_DATA), DOCS_DATA), "code", dict, DOCS_DATA), DOCS_DATA + ": code"
-    pattern = need(code, "except", str, at, default=None)
-    return (tuple(need(code, "roots", list, at)), None if pattern is None else product_docs.rx(pattern, at + ".except"),
-            [(need(row, "paths", list, at + ".map"), need(row, "pages", list, at + ".map")) for row in need(code, "map", list, at, of=dict)])
-
-
-def product_owns(root, rels, roots, skip):  # [(path, directory flag)] of the owns that are product code; the flag as mechanism_paths sets it
-    owns = [(q, os.path.isdir(os.path.join(root, q))) for q in (NEW.sub("", r) for r in rels)]
-    return [(q, d) for q, d in owns for path in [q + "/" if d else q]
-            if (path.startswith(roots) or d and any(r.startswith(path) for r in roots)) and not (skip and skip.search(path))]  # a folder that holds a root holds product code
-
-
 def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed factory/tools/free and no page, its dispatch had no docs: line; a fact, nothing refused
     if a.role != "builder" or not rels or (getattr(a, "docs", None) or "").strip():
         return []
+    import product_docs  # late, as ci in ci_lines
     try:
-        roots, skip, rows = docs_map(a.root)
+        code = product_docs.code_of(ratchets.read_json(os.path.join(a.root, DOCS_DATA), DOCS_DATA))
     except ratchets.Refuse as exc:
-        return ["docs line: not judged: %s" % exc]
-    code = product_owns(a.root, rels, roots, skip)
-    if not code:
+        return ["docs line: not judged by %s: %s" % (DOCS_DATA, exc)]
+    owns = [(q, os.path.isdir(os.path.join(a.root, q))) for q in (NEW.sub("", r) for r in rels)]
+    owns = [(q, d) for q, d in owns if product_docs.on_code(q + "/" * d, code) or d and any(r.startswith(q + "/") for r in code[0])]  # a folder that holds a root holds product code
+    if not owns:
         return []
-    hits = [[q for q, d in code if pages and any(hit(q, p, d) for p in paths)] for paths, pages in rows]
-    due = dict.fromkeys(page for got, (_, pages) in zip(hits, rows) if got for page in pages)
-    bare = [q for q, _ in code if not any(q in got for got in hits)]
+    hits = [[q for q, d in owns if any(hit(q, p, d) for p in paths)] for paths, _ in code[2]]
+    due = dict.fromkeys(page for got, (_, pages) in zip(hits, code[2]) if got for page in pages)
+    bare = [q for q, _ in owns if not any(q in got for got in hits)]
     parts = ["%s maps these owns to: %s" % (DOCS_DATA, ", ".join(due))] if due else []
     parts += ["no page mapped for: " + ", ".join(bare)] if bare else []
     return ['docs line: not given -- %s; write --docs "<page> -- <what changes on it>" or "none -- <why>"' % "; ".join(parts)]

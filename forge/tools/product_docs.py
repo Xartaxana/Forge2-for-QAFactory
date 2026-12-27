@@ -634,7 +634,8 @@ def landings(root, span):
 
 
 def code_of(data):
-    """(roots, skipped, map rows, unpaged rows): every key of `code`, read and compiled before git starts."""
+    """(roots, skipped, map rows, unpaged rows): every key of `code`, read and compiled before git starts. The one reader
+    of these keys: dispatch.py's docs fact line calls it too (L-702ZSW)."""
     code = need(data, "code", dict, "top")
     rows = [(need(row, "paths", list, "code.map"), need(row, "pages", list, "code.map"))
             for row in need(code, "map", list, "code", of=dict)]
@@ -645,11 +646,15 @@ def code_of(data):
     return tuple(need(code, "roots", list, "code")), skip_of(code, "code"), rows, unpaged
 
 
+def on_code(path, code):
+    """Is this path product code? code: what code_of gives."""
+    return path.startswith(code[0]) and not code[1](path)
+
+
 def owed(files, code):
     """Per code path of files the pages of the map rows it touches; a path no row covers owes none."""
-    roots, skip, rows, _ = code
-    return {path: [page for paths, owes in rows if fits(path, paths) for page in owes]
-            for path in files if path.startswith(roots) and not skip(path)}
+    return {path: [page for paths, owes in code[2] if fits(path, paths) for page in owes]
+            for path in files if on_code(path, code)}
 
 
 def named_miss(own, edited, known):

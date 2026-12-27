@@ -195,7 +195,7 @@ TRIO = ("factory/a", "factory/a/x.go", "factory/own.go")
 
 @pytest.mark.parametrize("data,role,owns,extra,want,line", [
     (MAP, "builder", TRIO, [], 0, OWED), (MAP, "builder", TRIO, ["--docs", " "], 0, OWED),
-    *[(d, "builder", ("factory/own.go",), [], 0, "docs line: not judged: forge/product-docs.json: ") for d in (None, "{", {})],
+    *[(d, "builder", ("factory/own.go",), [], 0, "docs line: not judged by forge/product-docs.json: ") for d in (None, "{", {}, {"code": dict(MAP["code"], map=[{"paths": ["factory/own.go"], "pages": []}])})],  # L-702ZSW: the reader of `changes`, its refusals too
     ({"code": dict(MAP["code"], roots=["factory/a/"])}, "builder", ("factory",), [], 0, "maps these owns to: P.md, Q.md; write"),
     ({"code": dict(MAP["code"], roots=["forge/toolsmith/"])}, "builder", ("forge/tools", "forge/tools/other.py"), [], 0, ""), (MAP, "builder", ("factory/a_test.go (new)",), [], 0, ""), (MAP, "critic", TRIO, [], 0, ""),
     (MAP, "builder", TRIO, ["--docs", "a\nb"], 2, "")])
