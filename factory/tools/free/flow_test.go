@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	story "factory/tools/record"
+	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
 
@@ -43,8 +45,8 @@ var tail = []string{
 	`{"id":"tale_report","label":"reporting","runs_on":["tale"],"exit":"T4","core":[{"moment":"tale_end","pages":["exploration"]}]}`,
 }
 
-// flowWorld is a git project with a package that holds the flow `tale`.
-func flowWorld(t *testing.T) local.Store {
+// flowWorld is a git project with a package that holds the flow `tale`, whose first row is `first`.
+func flowWorld(t *testing.T, first string) local.Store {
 	t.Helper()
 	s, _ := host(t, "happy")
 	texts := []string{stopTexts, `{"kind":"part_said_header","stage":"tale_report","text":"### Checker %(id)s after %(pg)s\n\n"}`}
@@ -54,7 +56,7 @@ func flowWorld(t *testing.T) local.Store {
 	for _, m := range []string{"tale_more", "tale_again"} {
 		texts = append(texts, `{"kind":"moment","stage":"`+m+`","text":"## Part %(n)s of %(of)s\n%(pages)s\n%(task)s %(id)s %(task_id)s"}`)
 	}
-	addRows(t, s, append([]string{gather}, tail...), texts)
+	addRows(t, s, append([]string{first}, tail...), texts)
 	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one"}} {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = s.Project
@@ -74,7 +76,7 @@ func told(t *testing.T, s local.Store) Record {
 	return rec
 }
 
-// next runs `next` and returns its print and the brief in flight.
+// nextBrief runs `next` and returns its print and the brief in flight.
 func nextBrief(t *testing.T, s local.Store, rec Record) (out, brief string) {
 	t.Helper()
 	out, err := say(t, s, "next", "--task", rec.ID)
@@ -107,7 +109,7 @@ func road(rs []Row) (out []string) {
 // steps of two parts, walked from `start --flow` to `done`; the reply to a last part is not asked for.
 func TestFlowWalkFromStartToDone(t *testing.T) {
 	t.Parallel()
-	s := flowWorld(t)
+	s := flowWorld(t, gather)
 	rec := told(t, s)
 	pageFile := func(pg string) string { return "`" + rec.Rel + "/pages/" + pg + ".md`" }
 	refused := func(args ...string) {
@@ -157,5 +159,164 @@ func TestFlowWalkFromStartToDone(t *testing.T) {
 		"tale_report/0 p1/1 tale_end", "gate tale_report", "done"}
 	if got := road(testpkg.Ok(readRows(s, rec))(t)); !slices.Equal(got, want) {
 		t.Errorf("road:\n%s\nwant:\n%s\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"), out)
+	}
+}
+
+// refusedWith fails unless the command is refused with every one of the words.
+func refusedWith(t *testing.T, s local.Store, words []string, args ...string) {
+	t.Helper()
+	_, err := say(t, s, args...)
+	if err == nil {
+		t.Fatalf("%v accepted", args)
+	}
+	holdsAll(t, err.Error(), words)
+}
+
+// Expected from: part A sections 2 to 5, 7 and 9 and A2's test lines; the sentence at each row names its own.
+func TestFlowRefusalsAndCuts(t *testing.T) {
+	t.Parallel()
+	asking := strings.Replace(gather, `"stop":["sources","requirements","assumptions"]`, `"asks":["filled:findings"]`, 1)
+	for name, c := range map[string]struct {
+		first string
+		run   func(*testing.T, local.Store)
+	}{
+		// section 3: each refusal of the start names its door and leaves nothing behind
+		"start refused": {gather, func(t *testing.T, s local.Store) {
+			file := wordsFile(t, "check the cart")
+			refusedWith(t, s, []string{"factory free start --onboard"}, "start", "--request-file", file, "--flow", "tale")
+			refusedWith(t, s, []string{`--flow "saga" is no flow`, "known: tale", "without --flow"}, "start", "--request-file", file, "--flow", "saga")
+			refusedWith(t, s, []string{"--flow goes without --onboard"}, "start", "--request-file", file, "--flow", "tale", "--onboard")
+			if got, err := os.ReadDir(filepath.Join(s.Work, "free")); len(got) != 0 {
+				t.Error(got, err)
+			}
+		}},
+		// F1: the free side of the shared table reaches its checker's last brief; `--page` alone is refused there as before
+		"a free request beside the flow": {gather, func(t *testing.T, s local.Store) {
+			rec := setup(t, s, "live")
+			testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+			refusedWith(t, s, []string{"--checker <n> --page <p>"}, "said", "--task", rec.ID, "--page", "1", "--file", wordsFile(t, "x"))
+			walk(t, s, rec)
+			if rs := testpkg.Ok(readRows(s, rec))(t); kindOf(rs[len(rs)-1]) != "done" || count(rs, "gate") != 5 {
+				t.Error(road(rs))
+			}
+		}},
+		// section 9: a flow the table no longer has
+		"a flow that is gone": {gather, func(t *testing.T, s local.Store) {
+			rec := staged(t, s, "live")
+			testpkg.Must(t, appendRow(s, rec, Row{"kind": "start", "mode": "live", "flow": "saga"}))
+			refusedWith(t, s, []string{`started as "saga", which this version of the package does not have`, "--choice stop"}, "next", "--task", rec.ID)
+			testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+		}},
+		// sections 4 and 7: an unread record refuses before anything is written, and `stop` still ends the request, at the list too
+		"a record unread": {gather, func(t *testing.T, s local.Store) {
+			rec := told(t, s)
+			nextBrief(t, s, rec)
+			nextBrief(t, s, rec)
+			testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "1", "--option", "go_on"))(t)
+			before := testpkg.Ok(readRows(s, rec))(t)
+			write(t, s, rec.Rel+"/record.yaml", "{}")
+			doors := []string{"the story's record cannot be read", "factory record load --task " + rec.ID, "--choice stop"}
+			refusedWith(t, s, doors, "next", "--task", rec.ID)
+			refusedWith(t, s, doors, "said", "--task", rec.ID, "--page", "1", "--file", wordsFile(t, "x"))
+			if rs := testpkg.Ok(readRows(s, rec))(t); len(rs) != len(before) {
+				t.Error("written:", rs[len(before):])
+			}
+			testpkg.Must(t, appendRow(s, rec, Row{"kind": "waiting", "stage": "tale_gather", "list": true}))
+			testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+			if rs := testpkg.Ok(readRows(s, rec))(t); lastState(rs) != "stopped" || count(rs, "resumed") != 0 {
+				t.Error(road(rs), lastState(rs))
+			}
+		}},
+		// section 1: the places of results are the record's `delivery`; an unread record names none, so everything is asked
+		"delivery": {gather, func(t *testing.T, s local.Store) {
+			rec := told(t, s)
+			tell(t, &runner{s: s, rec: rec}, planner, draft("delivery", map[string]any{"doc": "cases", "path": "docs"}),
+				draft("delivery", map[string]any{"doc": "bugs", "why": "a tracker"}))
+			write(t, s, "docs/case.md", "x")
+			write(t, s, "src/code.go", "x")
+			row, err := rows.ReadAssignments(s.Package)
+			testpkg.Must(t, err)
+			question, _ := rows.FindAssignment(row, "changes_question", "")
+			asked := func() (out []string) {
+				left, _, _, _, err := exitChanges(s, rec, testpkg.Ok(readRows(s, rec))(t), question, "tale_gather")
+				testpkg.Must(t, err)
+				for _, c := range left {
+					out = append(out, c.Rel)
+				}
+				slices.Sort(out)
+				return out
+			}
+			if got := asked(); !slices.Equal(got, []string{"src/code.go"}) {
+				t.Error("read:", got)
+			}
+			write(t, s, rec.Rel+"/record.yaml", "{}")
+			if got := asked(); !slices.Equal(got, []string{"docs/case.md", "src/code.go"}) {
+				t.Error("unread:", got)
+			}
+		}},
+		// sections 4 and 9: an added page comes with the first part, once; a checker the step lacks is the first one
+		"added pages": {gather, func(t *testing.T, s local.Store) {
+			rec := told(t, s)
+			add := func(step string, checker float64, page string) story.Draft {
+				f := map[string]any{"step": step, "page": page, "why": "."}
+				if checker > 0 {
+					f["checker"] = checker
+				}
+				return draft("added_pages", f)
+			}
+			tell(t, &runner{s: s, rec: rec}, planner, add("tale_build", 0, "bug"), add("tale_build", 0, "report"), add("tale_build", 0, "report"),
+				add("tale_check", 2, "levels"), add("tale_check", 9, "stand"), add("tale_report", 0, "nope"))
+			r := testpkg.Ok(newRunner(s, rec))(t)
+			for at, want := range map[[2]int]string{{1, 0}: "levels report|bug", {2, 1}: "deep-look stand", {2, 2}: "manual-pass levels|regression", {3, 0}: "exploration nope"} {
+				var got []string
+				for _, p := range r.parts(r.table[at[0]], at[1]) {
+					got = append(got, strings.Join(p.Pages, " "))
+				}
+				if strings.Join(got, "|") != want {
+					t.Errorf("%v: %v, want %s", at, got, want)
+				}
+			}
+			if _, err := r.brief(r.table[3], 0); err == nil || !strings.Contains(err.Error(), "page nope") {
+				t.Error("a page with no file:", err)
+			}
+		}},
+		// section 5: the step's own blocking question and the stop park the step once; words go to the step, which is asked again
+		"a question and words at a stop": {gather, func(t *testing.T, s local.Store) {
+			rec := told(t, s)
+			nextBrief(t, s, rec)
+			write(t, s, rec.Rel+"/evidence/q.md", "Which tax?")
+			testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "the total", "--file", filepath.Join(rec.Dir, "evidence/q.md")))(t)
+			nextBrief(t, s, rec)
+			rs := testpkg.Ok(readRows(s, rec))(t)
+			if at := lastKind(rs, "waiting"); count(rs, "waiting") != 1 || !holds(rs[at], "open", 1) || !holds(rs[at], "open", 2) {
+				t.Fatal(rs)
+			}
+			saidQ(t, s, rec, 1, "the local one")
+			saidQ(t, s, rec, 2, "add the tax")
+			_, brief := nextBrief(t, s, rec)
+			holdsAll(t, brief, []string{"add the tax", "the local one", "`" + rec.Rel + "/pages/report.md`"}, "### Page report")
+			tell(t, &runner{s: s, rec: rec}, story.Writer{Step: "story_plan"}, source("their words"), requirement("a tax"))
+			nextBrief(t, s, rec)
+			testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "3", "--option", "go_on"))(t)
+			_, brief = nextBrief(t, s, rec)
+			holdsAll(t, brief, []string{"I am tale_build"})
+		}},
+		// section 4, the gate: a row's asks come back with its form, and `load --open` prints each line once
+		"a row that asks the record": {asking, func(t *testing.T, s local.Store) {
+			rec := told(t, s)
+			nextBrief(t, s, rec)
+			var open strings.Builder
+			testpkg.Must(t, StoryOpen(s, rec.ID, &open))
+			_, brief := nextBrief(t, s, rec)
+			const lacks = "nothing is recorded in findings"
+			if strings.Count(open.String(), lacks) != 1 || strings.Count(brief, lacks) != 1 {
+				t.Error(open.String(), brief)
+			}
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			c.run(t, flowWorld(t, c.first))
+		})
 	}
 }
