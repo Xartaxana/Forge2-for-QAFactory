@@ -366,6 +366,7 @@
       ],
       "critic_criteria": [
         "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
+        "a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and no wrong change turns it red alone, and so is a second red of one cause with no reason to stay: name the tests that already assert it",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
         "each check that substitutes a side names the side and the double, and the mock base beside the place tests go"
       ],
@@ -441,7 +442,7 @@
         "slices:A20"
       ],
       "critic_criteria": [
-        "a test that cannot fail, or sees what a lower test sees, is a finding",
+        "a test that cannot fail, or sees only what a lower test sees, is a finding",
         "would the test go red on the build before the change (with no such build, that is said and the next question carries the weight); the smallest wrong change of the product line it would miss is named",
         "the assert kind fits and is no stricter than the requirement (stricter is a note, no round)",
         "extend versus new, merge or parametrise, structures used as the framework intends, deviations declared; an existing test is looked for before a new one is accepted",

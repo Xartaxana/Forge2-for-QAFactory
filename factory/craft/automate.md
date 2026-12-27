@@ -16,7 +16,9 @@ Test code is written only for what will run many times or is red, and only where
 
 ### How many tests
 
-- Cases say what to cover; you choose how many tests carry them. For each group of checks pick one of: reuse an existing test unchanged, extend one, parametrise, consolidate into one scenario, or write a new one. Cases and tests are many-to-many, never assumed one-to-one. One obligation is one observable assertion, though one test may prove several obligations and several tests may together prove one. Parametrise when setup and action are the same: the data and the expected value are the parameter's data, and each parameter names its case. Different Thens are consolidated or kept apart with a reason. Keep several asserts of one behavioural outcome together; weigh maintainability, diagnostic value and cost. A relative result asserts both sides; cancelling actions assert after each action.
+- Cases say what to cover; you choose how many tests carry them. For each group of checks pick one of: reuse an existing test unchanged, extend one, parametrise, consolidate into one scenario, or write a new one. Cases and tests are many-to-many, never assumed one-to-one. One obligation is one observable assertion, though one test may prove several obligations and several tests may together prove one. Parametrise when setup and action are the same: the data and the expected value are the parameter's data, and each row names the case or cases it proves. Different Thens are consolidated or kept apart with a reason. Keep several asserts of one behavioural outcome together; weigh maintainability, diagnostic value and cost. A relative result asserts both sides; cancelling actions assert after each action.
+- As many tests as cover the scenarios that matter, none extra, unless the person or the project sets the number (a test for each case). A test is judged by the expected results (obligations) its asserts prove, never by the count of checks or cases; a row of a parametrised test counts as a test. It is extra when other tests, at the same or a lower level, assert all it asserts and you find no wrong change that turns it red and leaves them all green. The same expected result is not enough to call it extra: another edge of the same range, a path or a role the product treats apart, or another place the result shows (the answer and the stored record) can break alone, and you name how. Drop an extra one. One that is not extra but shares its setup and action with another may join it, as a row or as further asserts; a case expected red joins no row or test body of another case. Say in your account what is then looked at by hand only. One more entry point, role, state or value gets a test of its own only where a source, the code path or a look shows that the product treats it apart, or where you looked for that and could not tell: then one test for it, added and never multiplied by another list, and you say so; ways in that share one path are automated once, at the lowest level that shows the path. Lists are not multiplied: three screens by two states is not six tests until each can fail alone. This limits tests, never looks: what you try by hand is not cut by it.
+- One cause, one red. When your new tests are red by one confirmed cause, keep the plainest, at the lowest level that shows it, before you hand them over. Another stays where it has a defect of its own to catch, and you name it: a wrong change that would turn it red once this cause is fixed, or a place a partial fix would leave broken. The bug still lists every way the fault shows, with the output of the red run that showed it. It is folding your own new tests, never hiding a red: the kept test asserts the requirement and stays red.
 
 ### Mocks
 
@@ -36,6 +38,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 - Will each test run many times or guard a red, with a check that is observable and deterministic and an expected result that has a source?
 - Has every other check its disposition (by hand, to a person, set aside) with its reason?
 - Does each check that substitutes a side name the side and the double?
+- Does each test, a parameter row counted as one, assert something the others at the same or a lower level do not, so that some wrong change turns it red and leaves them green, and does one cause hold one red, or is it said why a second stays?
 - With no working test base, was a minimal one proposed and approved before anything was written?
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
@@ -49,6 +52,7 @@ Where your work has a critic, it also reads your work against these:
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason
+- a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and no wrong change turns it red alone, and so is a second red of one cause with no reason to stay: name the tests that already assert it
 - each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)
 - each check that substitutes a side names the side and the double, and the mock base beside the place tests go
 
@@ -62,6 +66,6 @@ The five dispositions with reasons (product: a parking permit portal).
 - "The invoice number format" -- unverifiable until the question about the format is answered; goes back as a gap in the requirement.
 - "The nightly expiry job at midnight in another time zone" -- written, run by a person on the stand that has the clock (this stand cannot run it).
 
-Choosing the shape: five cases that differ only by the entered term and the expected date are one parametrised test with five parameter names; "a payment refused leaves the balance unchanged" stays its own test, because its setup and fixture differ.
+Choosing the shape: five cases that differ only by the entered term and the expected date, each term with a rule of its own, are one parametrised test with five parameter names; "a payment refused leaves the balance unchanged" stays its own test, because its setup and fixture differ.
 
 A proposal for a project with no test base: "The project has no test that runs. I propose a new folder `tests/` with its own dependency file, using pytest 8 (the product is a Python service), and the one command `pytest tests`. Reason: the product has no test tool of its own and I will not change its manifest. Say yes to create it." (A runner named here is an example, never the rule.)
