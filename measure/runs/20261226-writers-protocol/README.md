@@ -253,3 +253,10 @@ of 24 runs idle and 24 of 24 under load; nine of the nine mutants the first revi
 traces gave no traceback. It is a second blocker all the same: `kept` still named a write by its text, so two sessions
 with one text hid a lost write (the Architect's own run on f8809cc8: a same-text trace printed `ok`, its control with
 the text `alone` was red). The spec's section 12 now names a write by its session and its whole note.
+
+The second fix round (commit 75b6599d, `build/mech-B3.txt`): the same-text trace is red, 43 tests passed three times
+in 5.6 to 6.7 s, `replay.py` 830 nonblank lines. Second re-review t-11143NVY, as it states its numbers: the four
+findings fixed, seven of seven mutants killed, a raising merge driver red; and a third blocker of the same edge: seven
+traces in which two writes lean on one history entry, or a write is taken for an entry it did not make, printed `ok`
+with one write lost (the Architect's own run on 75b6599d: a note hidden by a take of the same text printed `ok`). No
+shipped trace has such a shape. Section 12 now says that one entry is one write; the check is then a matching.
