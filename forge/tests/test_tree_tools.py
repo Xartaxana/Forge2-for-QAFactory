@@ -84,6 +84,8 @@ def test_a_file_link_to_outside_is_neither_read_nor_searched(tree):
     try:
         os.symlink(os.path.join(os.path.dirname(tree), "out", "secret.txt"), os.path.join(tree, "leak.txt"))
     except OSError as exc:
+        if getattr(exc, "winerror", None) != 1314:
+            raise
         pytest.skip("no right to make a file link: %s" % exc)
     assert use(tree, "Read", file_path="leak.txt")[0] == OUTSIDE
     assert use(tree, "Grep", pattern="needle")[0] == "in.txt"  # an error reply does not name the link either

@@ -489,13 +489,23 @@ EXAMPLE = os.path.join(MEASURE, "mybooks", "example-env.yaml")
 ENV_BYTES = b"DATABASE_URL=postgresql://u:Pw-one@db.example:5432/x\r\nMAIL_PASS=Pw-two\r\n"
 
 
+def link(at, to):
+    """Skips where Windows refuses a link for want of the privilege (winerror 1314); any other failure stands."""
+    try:
+        at.symlink_to(to)
+    except OSError as error:
+        if getattr(error, "winerror", None) != 1314:
+            raise
+        pytest.skip(f"no link on this system: {error}")
+
+
 def env_prepare(tmp_path, files, arm_="free", field=EXAMPLE):
     """`arm.py prepare` of a one-source card; a str in files is a link's target."""
     src = tmp_path / "src"
     if not src.exists():
         make_source(str(src))
         for name, data in files.items():
-            os.symlink(data, src / name) if isinstance(data, str) else (src / name).write_bytes(data)
+            link(src / name, data) if isinstance(data, str) else (src / name).write_bytes(data)
         run(src, "add", "-A")
         run(src, "commit", "--allow-empty", "-qm", "env")
     (tmp_path / "t.md").write_text("go")
