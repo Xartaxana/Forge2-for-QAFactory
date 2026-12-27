@@ -1,6 +1,6 @@
 # Spec: the README of a release is built from the overview (L-686DJU, node N5)
 
-Draft of designer dispatch t-11182JZI, 27.12.2026. "The plan": `forge/specs/20261226-product-docs-plan.md`. "The tool spec": `forge/specs/20261227-product-docs-tool-spec.md`. "Recon": `forge/specs/recon/20261227-t-11180JZI-release-readme-recon.md`. One node, one builder. Revised by the Lead the same day: the forks are ruled (section 12), the link model is cut to one pattern (section 3); the prototype was run. The plan critic's verdict (`forge/specs/reviews/20261227-release-readme-spec-review.md`, F1 to F9) is applied in the text.
+Draft of designer dispatch t-11182JZI, 27.12.2026. "The plan": `forge/specs/20261226-product-docs-plan.md`. "The tool spec": `forge/specs/20261227-product-docs-tool-spec.md`. "Recon": `forge/specs/recon/20261227-t-11180JZI-release-readme-recon.md`. One node, one builder. Revised by the Lead the same day: the forks are ruled (section 12), the link model is cut to one pattern (section 3); the prototype was run. The plan critic's verdict (`forge/specs/reviews/20261227-release-readme-spec-review.md`, F1 to F9) is applied in the text. Revised 27.12.2026 (t-11205DJU): the five findings of the other-vendor review (`forge/specs/reviews/20261227-release-readme-spec-other-vendor-review.md`, F1 to F5): `--version`, the overview taken from the package's list, its empty body and odd fence count, one line ending for every part, merges in step 5. The code of section 3 is the first prototype and predates them; the tool is its carrier.
 
 ## 1. Purpose and frame
 
@@ -19,7 +19,7 @@ The page a stranger sees first in the public release repository is written by ha
 ## 2. The command
 
 ```
-product_docs.py readme --package P --notes N --out F [--root D] [--data F]  -- the first page of a release: the overview of the package P, how to get it, the notes N
+product_docs.py readme --package P --notes N --out F --version V [--root D] [--data F]  -- the first page of a release: the overview of the package P, how to get it, the notes N of version V
 ```
 
 **Input.** Every path is relative to the root unless absolute, as `--data` is.
@@ -27,7 +27,8 @@ product_docs.py readme --package P --notes N --out F [--root D] [--data F]  -- t
 - `--package`: the built package folder, as downloaded from the release run. The overview is read from HERE, not from the working tree: the digest covers these bytes, so the page and the package cannot come from two commits, and the links are tried against the files that ship.
 - `--notes`: the notes file of the release, from the working tree.
 - `--out`: a file that does not exist, beside the package folder. Its folder is then the release tree: `README.md`, `digest.txt`, `package/`.
-- the key `release` of the data file (section 5).
+- `--version`: the version being published, required. The title of the notes must carry the same text, so the notes of another release build no page.
+- the key `release` of the data file (section 5). `release.overview` is one of the files the package lists, spelled as listed, and is read only then. CRLF and a lone CR of every part, `release.start` too, become LF before its links are judged.
 
 **Output**, one file in UTF-8 with LF, parts joined by one blank line, one newline at the end:
 
@@ -46,7 +47,12 @@ Prints `written: <out> (version <v>)`, exit 0. Everything is computed before the
 | `--out` not in the folder that holds the package folder | `<out>: name a file beside the package folder` |
 | `--out` exists (a file, a folder, a link) | `<out> exists; door: name a file that does not exist` |
 | the write fails | `<out>: not written whole: <error>`; the person deletes it |
-| the package, its overview or the notes absent, not UTF-8, with a BOM | the path and the reason (`text_of`) |
+| `--version` not given | the refusal of `argparse` |
+| `release.overview` is no file of the package's list (another path, another case, absent) | `<overview>: release.overview is no file of the package <package>` |
+| the overview or the notes not UTF-8 or with a BOM, the notes absent | the path and the reason (`text_of`) |
+| nothing but blank lines under the overview's title | `<overview>: nothing stands under its title` |
+| an odd number of lines of the overview that start with three backticks or three tildes | `<overview>: an odd number of code fence lines` |
+| the title of the notes carries another version | `<notes>: the notes are of version <v>, --version is <v>` |
 | the overview's first nonblank line is no `# ` heading | `<overview>: its first line is no title` |
 | the notes: no title line, or two | `<notes>: <n> title lines, the notes have one` |
 | the notes: no closing rule, more than one, one right under a line of text, text above the title that no rule closes, nothing between title and rule | `<notes>: the notes run from the title to one line ---` ... |
@@ -237,10 +243,11 @@ Steps 1 to 4, the state paragraph and the paragraph after the steps stay as they
 
 ```markdown
 5. The notes, `forge/specs/<date>-<version>-release-notes.md`: the title `# Light test factory <version>`, a blank line, what changed, `## After you update` when the person must do something, a blank line, a line `---`; below it the publishing state. Links to pages are written `package/docs/<page>.md`. What changed is written by a person from the `docs:` lines of the merged changes. `<built from>` is the commit the last notes file names as `built from`; `<commit>` is what the release run of step 2 built (`gh run view <id> --json headSha`), so the notes tell of nothing the package lacks:
-   `git log --no-merges --format='== %h %s%n%b' <built from>..<commit> -- factory forge/factory-build.json | grep -iE '^(==|docs:)'`
-   Every commit that changed the package is a `==` line. Under it stands its `docs:` line; `docs: none -- why` is a change a user does not see. No line under it: read the commit.
+   `git log --format='== %h %s%n%b' <built from>..<commit> -- factory forge/factory-build.json | grep -iE '^(==|docs:)'`
+   Every commit that changed the package is a `==` line. Under it stands its `docs:` line; `docs: none -- why` is a change a user does not see. No line under it: read the commit. Merges are not filtered out: with the path limit git shows a merge only when it differs from each of its parents on those paths, so a merge's own edit of the package is listed.
 6. The README, beside the downloaded `package/` and `digest.txt`, with absolute paths:
-   `python -B forge/tools/product_docs.py readme --package <artifact>/package --notes forge/specs/<date>-<version>-release-notes.md --out <artifact>/README.md`
+   `python -B forge/tools/product_docs.py readme --package <artifact>/package --notes forge/specs/<date>-<version>-release-notes.md --out <artifact>/README.md --version <version>`
+   `<version>` is the one step 7 tags; notes of another version are refused.
    A refusal names the line. A line of the overview is mended in `factory/README.md`, which makes a new package: steps 1 to 4 again. A line of the notes or of `release` in `forge/product-docs.json` is mended there and the command repeated. After a mend of something already written, delete `<artifact>/README.md` first. Read the result once, whole: is it still true which programs we have run (rows `install-smoke*` of `forge/ci-jobs.json`)? The README is never edited by hand.
 7. On the owner's word, the release repository gets the folder `<artifact>` as it stands: `package/` (deletions mirrored, executable bits set for Linux and macOS), `digest.txt`, `README.md`; tag `v<version>` and a GitHub release with the notes (from the title to the line `---`; each link `package/...` written as `https://github.com/Xartaxana/AIQAFactory/blob/v<version>/package/...`, since the release's own page stands at another address) and the digest. The digest is counted last, on a fresh clone of the tag.
 ```
@@ -286,7 +293,7 @@ Run by the critic of this spec on 056748d1..cf768857: 67 commits, the same with 
 2. test (own function, data joint): the real `release`, a copy of the real `factory/README.md`, `START.md`, `docs/` with one folder under `bin/`, and `forge/specs/20261225-1.3.0-release-notes.md` -> 0. It turns CI red when a page is renamed or the overview gets a link form the tool does not know, not on the day of a release
 3. test (one parametrised function, a line put into the notes) -> 2, the line shown, no file: `[a](package/Docs/a.md)`; `[a](<docs/a.md>)`; `[a](package/docs/a.md "t")`; `[a]: docs/a.md`; `<a href="docs/a.md">a</a>`; a target on the next line; an `<img` whose `src` and `=` stand on two lines; `[a](docs/a.md?x)`; a Mermaid block with `click A "docs/a.md"`. Each row names the piece of the message it expects: `a link form` for the unknown forms, `holds no` for `package/Docs/a.md`
 4. test (rows of the same function, whole notes, each with its piece of the message) -> 2: no title; two titles; no rule; two rules after the title; the rule right under a line of text; a text above the title with no rule; nothing between title and rule
-5. test (rows of the table) -> 2: `--out` in another folder; `{verison}` in `start`; an overview with no title line; no key `release`
+5. test (rows of the table) -> 2: `--out` in another folder; `{verison}` in `start`; an overview with no title line; no key `release`; notes of another version than `--version`; `release.overview` outside the package or of another case; an overview of a title only; a fence not closed. Test 1 carries the rest: CRLF in `start` leaves no CR, two fence lines pass
 
 ## 9. Readers, mechanism rows
 
