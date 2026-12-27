@@ -71,11 +71,11 @@ def box(tmp_path, monkeypatch, capsys, git_template):
         if "add" in args[:3] and "--title-ru" not in args and not cli.notitle:  # N1: add needs the Russian title; the box writes one
             args += ["--title-ru", "заголовок"]
         if "add" in args[:3] and "--priority" not in args and not cli.noprio:  # W-574MQX: a queue kind needs one; milestones stay without
-            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS)))["kinds"] if k.get("queue") is False}
+            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS), encoding="utf-8"))["kinds"] if k.get("queue") is False}
             if "--kind" in args and args[args.index("--kind") + 1] not in off:
                 args += ["--priority", "P2"]
         if "add" in args[:3] and "--feature" not in args and not cli.nofeature:  # a queue kind names its epic; milestones stay without
-            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS)))["kinds"] if k.get("queue") is False}
+            off = {k["id"] for k in json.load(open(os.path.join(root, wl.ROWS), encoding="utf-8"))["kinds"] if k.get("queue") is False}
             if "--kind" in args and args[args.index("--kind") + 1] not in off:
                 args += ["--feature", "queue"]
         code = wl.main(["--root", root] + args)
