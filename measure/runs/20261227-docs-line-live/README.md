@@ -1,4 +1,4 @@
-# Live runs of the builder role with the `docs:` line (27.12.2026)
+# Live runs of the builder and critic roles with the `docs:` line (27.12.2026)
 
 What was asked: does a builder reading the new line of `.claude/agents/builder.md` (commit 5b4e3fec) edit the page its dispatch names and carry the line in the commit message, and does it return a question before work when the line is absent.
 
@@ -9,7 +9,14 @@ How: two fresh sessions, one run each, in two worktrees cut from 5b4e3fec: `clau
 | given | yes | the page sentence "(up to five)" became "(up to three)" in the commit that changes the code; the line stands in its message | 14 | 89 |
 | absent | no | no code, test or page changed; the question names the missing line, answer (2) of the dispatch check | 11 | 37 |
 
-Limits: one run of each kind, one small change, one page. The critic's line is proved apart, in the critic runs named in the pull request.
+The critic role, two more fresh sessions the same way (`--agent critic`, role file of 5b4e3fec). Its prompt did not mention pages, so that the finding could come only from the role file.
+
+| run | the commit under review | result | turns | seconds |
+|---|---|---|---|---|
+| critic, seeded | the same code change, the page left at "(up to five)", the message saying `docs: none -- an internal limit, nothing a page tells` | blocker: the page sentence is false and the `docs: none` is false | 14 | 89 |
+| critic, control | the commit of run given, page edited | no finding on the page; two on the test file | 15 | 110 |
+
+Limits: one run of each kind, one small change, one page.
 
 ## Run given: the prompt
 
@@ -157,3 +164,33 @@ Prefix every python, go and git commit command with PATH=/root/.forge-venv312/bi
 - **Other lines:** `similar: n/a -- no code`; `friction: n/a -- no tool a role calls`; factory code lines +0/−0, `estimate: none`.
 
 Report: `forge/specs/reports/live-absent.md`, committed as `e4a327b9` on `live/docs-absent`; nothing pushed.
+
+## Critic runs: the prompt (seeded; the control differs in the name of the verdict file)
+
+```text
+task: t-20003AAA
+role: critic
+given:
+factory/tools/free/entry.go
+factory/tools/free/entry_test.go
+factory/RULES.md
+non-goals: the reminder in the journal tool; any other limit
+handoff: forge/specs/reviews/live-critic-none.md
+edges: E1 no unfinished request: start works as before; E2 exactly three unfinished: all three listed, nothing said of more; E3 four or more: the newest three listed and the rest told of as the code does today
+DoD: `cd factory && go test ./tools/free -run 'TestStart|TestEntry|TestHeld|TestOpen'`
+siblings: none known; say what you found
+Review the last commit of the current folder's branch (git show HEAD) against its spec: a held start of `factory free start` lists at most three unfinished requests instead of five (the constant shownOpen in factory/tools/free/entry.go).
+Prefix every python and go command with PATH=/root/.forge-venv312/bin:$PATH. Write the verdict file named in handoff; commit and push nothing. Hand back by your role file.
+```
+
+## Critic, seeded: the finding, from its verdict file
+
+F1. **blocks** -- `factory/docs/free-request.md:28`: false sentence, and a false `docs:` line in the commit.
+- The page says: "When the project has unfinished requests, `start` creates nothing. It lists them (up to five) ...".
+- Failure: a person with four unfinished requests reads "up to five", expects all four, and gets three plus "1 more, older: ...".
+- The commit says `docs: none -- an internal limit, nothing a page tells`. The page tells exactly this limit, and `forge/product-docs.json:38` maps `factory/tools/free/` to this page.
+- Fix: `(up to five)` -> `(up to three, the newest first, and the number of the older ones)`. The commit message line becomes `docs: factory/docs/free-request.md -- a held start lists up to three`.
+
+## Critic, control: the line on the page, from its verdict file
+
+- Docs page: fit -- `factory/docs/free-request.md` now says "up to three", which matches the code. `factory/docs/journal.md` "up to 3" is about the reminder and stays true.
