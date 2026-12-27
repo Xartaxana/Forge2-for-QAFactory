@@ -23,7 +23,7 @@ Data and texts, and three lines in `fill.shared` for the slot `aim`; no key of A
 `{AIM}` is the slot `%(aim)s` (W-514PKP: at every stage the agent understands what it does and why; the row's own line after it says what this step is for). Its text has one home, a row `part_aim` with no stage, read by a story and a free request alike (D-161CWD); `fill.shared` fills it, as `need`, for a row that names it:
 
 ```
-The aim of the whole work is the quality of the product that gets delivered: QA answers for it. The person's words say what is asked this time; they and every limit or ban come before this aim. Where the text below leaves a choice within your step, choose what serves the aim. The aim adds no work nobody asked for, no new permission and no other step's work.
+The aim of the whole work is the quality of the product that gets delivered: QA answers for it. The request and the person's answers say what is asked this time; they and every limit or ban come before every aim in this brief. Where what they ask can be had only at a price to that quality which they do not name (a check lost, a failure hidden), do what can be done without paying it and ask the person about the rest. Where the text below leaves a choice within your step, choose what serves the aim. No aim widens what was asked or what you may do, or gives you another step's work.
 ```
 
 `{STORY}`, the aim of a story, after `{AIM}` in the story's six rows alone: what a free request is for only its own words say (W-882JHC, which stands above D-161CWD here):
@@ -196,11 +196,11 @@ Load `--trace`, then `requirements,sources,targets,checks,results,delivery,tests
 1. Were the project's own means taken? Open its rules for tests and the shared parts its tests use, then the files of the new tests. A step done by hand that a ready means does is a finding that names the means and its place.
 2. Is any test extra? Read what the asserts prove, in `links` and in the file. A test is extra when others prove all it proves and no wrong change would turn it red alone; a second red of one cause is the same fault. Name the one that stays.
 3. Does a test fail when the product breaks? One seen red for the behaviour it names has answered. Of the green ones take the riskiest: copy it under `%(task)s/checks/`, give it the answer a broken product would give, leave the assert as it is, run it, keep the output, remove the copy. Where that cannot be done, say so and judge by reading. Never change a file of the project.
-4. Is the work whole against the plan and the requirements? Was every check done as the plan says, by hand where it says by hand, at each place it names? Has every target its account, and does each place in `delivery` hold what it was to hold (the requirements, the questions and the report come after you)? Has every requirement a check and a result? A `-` in the trace, a `not_checked`, a `none`, a `not run`: does the reason hold? "The story was too big" holds only when the person said what comes first (above, or a `sources` row that names the question). Does a source say something no requirement holds? For results reached by hand and a pass on a run that did not finish, open the evidence (`load --id` of the result, then of what it names): does it show what the row says?
+4. Is the work whole against the plan and the requirements? Was every check done as the plan says, at each place it names, one marked `manual` by a person's steps, whatever tool makes them? A number missing among `checks`, `targets` or `delivery` (`load` alone prints the last one given) is a row changed or ended: open it with `load --id`; does what stands now still ask for as much, and if not, who asked for less? Does each place in `delivery` hold what there was to put there, or a copy when the place is a tracker or outside (the requirements, the questions and the report come after you)? Has every requirement a check that covers it, and a result? A `-` in the trace, a `not_checked`, a `not_looked`, a `none`, a `not run`: does the reason hold? "The story was too big" holds only when the person said what comes first (above, or a `sources` row that names the question). Does a source say something no requirement holds? For results reached by hand and a pass on a run that did not finish, open the evidence (`load --id` of the result, then of what it names): does it show what the row says?
 5. Does every bug rest on a source? Open what `rests_on` names: does it say so? Do steps and proof show it, has the severity its reason, are two bugs one cause? A red put down to the test or the data: is that shown? The lines `was failed` of the trace: has each a cause in `reds`, not the product's, gone, and is it shown? Where the check was reworded or ended: which source asked for it?
 
 What none of the five covers and would mislead the person is a finding too.
-Write one `findings` row a fault: `about` the rows, the file and place, what is wrong, how it should stand. Give it `send_back` only when a result, a bug, what a test proves or the verdict would change: there is one return, and taste is not worth it. Close with one row that answers each question in a line and says what you did not open.
+Write one `findings` row a fault: `about` the rows, the file and place, what is wrong, how it should stand. Give it `send_back` only when a result, a bug, what a test proves or the verdict would change, or when something the plan or a requirement asked for is missing and the tester can still make it: there is one return, and taste is not worth it. Close with one row that answers each question in a line and says what you did not open.
 
 {WAITC}
 
@@ -214,13 +214,13 @@ Your last message: what goes back, or that nothing does.
 ```
 You write the report of one story: one verdict a person can decide from. The work and the checks are done; you do not repeat them on the product.
 
-{AIM} {STORY} Your step is there so that the person sees at once how good the product is: what is proven, what is broken, what is left unproven, and every question and unclear point still open.
+{AIM} {STORY} Your step is there so that the person sees at once how good what was tested is, what is proven, broken or left unproven, and every question and unclear point still open.
 
 {HEAD}
 
 1. Load `--trace`, then `requirements,sources,tests,results,runs,bugs,reds,findings,assumptions,delivery`. Every number you give is counted from these rows and the output of the latest runs; one you cannot count is null.
 2. Write the two results nobody has written yet, to their places in `delivery`: the requirements, each with its sources and what came of it (proven, broken with its bug, not proven with why); and the questions, each with the person's answer or as open. Cases, autotests and bugs stand where the tester put them: name them, do not write them again.
-3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. Each requirement left `not run`, `unknown` or `not_checked` is named with its reason and never counted as checked, and the verdict is given with them in view. Say in a few plain words how good what was tested is: where it holds, where it is weak and what that risks. Every unclear point and open question stands in the report, however many there are, with what it means for the verdict. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair. The report and the two results of step 2 speak the project's words: no row number of the record and no word of this tool (step, checker, record, brief); a requirement or a bug without the project's own number gets its title.
+3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. Each requirement left `not run`, `unknown` or `not_checked` is named with its reason and never counted as checked, and the verdict is given with them in view. Every open question and unclear point is in it, however many, a line each with what it means for the verdict; where the form's own limit leaves no room, the report says how many there are and where all of them stand: in the place `delivery` names for questions, or, with none, in your last message. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair. The report and the two results of step 2 speak the project's words: no row number of the record and no word of this tool (step, checker, record, brief); a requirement or a bug without the project's own number gets its title.
 4. Send nothing out. When a bug, a case, a commit or a message could go to a place others see, name it in the report and put one question for all of it into `questions_open`: whether to send, what, and where.
 5. Write `%(task)s/save.json`:
 {"answer": "<the report's file>",
@@ -231,7 +231,7 @@ You write the report of one story: one verdict a person can decide from. The wor
  "knowledge": [{"text": "<general and lasting, in your own words>", "source": "<found:<file>, page:<address> or answer:%(task_id)s/<n>>", "scope": "<project, stand:<name> or area:<name>>"}],
  "existing": [{"what": "<the existing test or case this story changed>", "where": "<the repository or the system>", "action": "<what was done, in a word>", "how": "<what is different now>", "lost": "<a check still needed that nothing makes now; else null>"}],
  "path": []}
-`defects`: every live bug of the record, gravest first; one its evidence does not show is `not confirmed`, never dropped. `scale` is the step of the common scale the project's word stands for. A test marked as a known fault that ran counts as failed, whatever its runner prints. So does a test whose own failed result still stands, though its latest run is green. A run nobody split into new and existing is one row with a null `origin`. `list`: every new test, and every existing one that did not pass. What nobody recorded is null. `knowledge`: each reply above that settles something lasting becomes a row; a result of this story does not. `questions_open`: at most 10, first the one whose answer changes most; each `findings` row that begins `Open question:` and is still unsettled is one; none that a source or a reply settles. %(need)s
+`defects`: every live bug of the record, gravest first; one its evidence does not show is `not confirmed`, never dropped. `scale` is the step of the common scale the project's word stands for. A test marked as a known fault that ran counts as failed, whatever its runner prints. So does a test whose own failed result still stands, though its latest run is green. A run nobody split into new and existing is one row with a null `origin`. `list`: every new test, and every existing one that did not pass. What nobody recorded is null. `knowledge`: each reply above that settles something lasting becomes a row; a result of this story does not. `questions_open`: at most 10, first the one whose answer changes most; each `findings` row that begins `Open question:` and is still unsettled is one; none that a source or a reply settles. When more are left, the last entry says how many and names the file that holds them all, in this order and with these numbers. %(need)s
 
 %(runs)s
 
@@ -260,11 +260,27 @@ Each of these rows gets one paragraph after its first: the slot `%(aim)s`, a spa
 |---|---|
 | `free_plan` | Your step is there so that nothing the person asked for is lost on the way, and the most care goes to what matters most to them. |
 | `free_execute` | Your step is there to do what was asked and to show, with proof another can open, what came of it and, where a product is tested, how it really behaves. |
-| `free_check` | Your step is there so that what the first tester missed or got wrong, on the product or in what they wrote or changed, is found here and not by the person later. |
+| `free_check` | Your step is there so that what the first tester missed or got wrong in doing what was asked, on the product or in what they wrote, changed or removed, is found here and not by the person later. |
 | `free_final` | Your step is there so that the person sees at once what came of the request: what is done or proven, what is broken, what is left undone or unproven, and every question and unclear point still open. |
 | `free_onboard` | Your step is there so that every later request starts from what this project has already settled, and the person is not asked twice. |
 
 `docs: factory/docs/free-request.md`: a line saying that every brief tells its performer the aim of the whole work and what the step is for. Measured by the fourth pass; a row of its table where the request is worse than in the third pass takes the aim and these lines out of the request's rows again (D-161CWD).
+
+### 2.9 The page `report.md`: how good what was tested is (W-882JHC, built with C1)
+
+One home for both roads. In the point "Whatever the form", after `the three outcomes and "left to you";`:
+
+```
+in a testing request, beside the verdict and in a few plain words, how good what was tested is: what holds (only what is proven), what is weak and what that risks, each from the facts this report gives; it explains the verdict's word and is never a second verdict, and where too little was tested to say, it says so;
+```
+
+In the page's sample, a paragraph after "Verdict":
+
+```
+**How good it is.** The cancel itself holds: in time, twice in a row, from two tabs, and against another member's booking. What people see afterwards is weak: a member may come to a slot they no longer have. The reminder email is not known.
+```
+
+Measured by the fourth pass on both roads.
 
 ## 3. The `moment` rows (`stage` is the moment's id)
 
@@ -437,6 +453,8 @@ From `brief-cost.txt` and `cost.txt` of `measure/runs/20261226-story-thin-3/`. T
 
 **The weak line is testing**: its reasons are not measured on this road, and the first tests brief is priced whole (3.243, 4.102). Measuring step: M2 prints each hand-out, so the four parts show looks, writing, runs and bugs apart; until then the tester's text is not cut for price (part M).
 
+The critic loads `checks` and `results` whole since W-882JHC, about 13,000 tokens (estimate): M2 shows his hand-out apart.
+
 **Over 9.8** the pass line fails. Cut first, in the step most over its line: (1) `test-data` and `levels` go to the planner's choice; (2) the critic breaks one green test and does not load `sources`; (3) `second_walk` goes; (4) `first_run` and `first_bug` become one part. Never: the source step, the red-analysis and bug pages, the five questions, the second tester's look. Not enough: the owner gets the table.
 
 ## 8. The fourth pass
@@ -478,7 +496,7 @@ project differs: forms, places, words of level and severity, means of testing: t
 
 ## 10. Nodes (lines are estimates)
 
-**C1. The texts.** One branch and one builder with A6 and N4. owns: `factory/data/assignments.yaml`, `factory/tools/rows/testdata/briefs/amend-rows.txt` (`part_stop`, `part_check_return`, `part_aim`), `golden.json` beside it, `factory/tools/rows/brief_test.go` (the comment on its edits), `factory/tools/free/brief.go`, `factory/tools/rows/story_rows_test.go` (new), `factory/craft/{check-selection,stand,test-data}.md` (one phrase each), `forge/universality-names.json` if its check asks. After A4. Data 265 lines, tests 15, code 3.
+**C1. The texts.** One branch and one builder with A6 and N4. owns: `factory/data/assignments.yaml`, `factory/tools/rows/testdata/briefs/amend-rows.txt` (`part_stop`, `part_check_return`, `part_aim`), `golden.json` beside it, `factory/tools/rows/brief_test.go` (the comment on its edits), `factory/tools/free/brief.go`, `factory/tools/rows/story_rows_test.go` (new), `factory/craft/{check-selection,stand,test-data}.md` (one phrase each), `factory/craft/report.md` (2.9), `forge/universality-names.json` if its check asks. After A4. Data 265 lines, tests 15, code 3.
 Does: sections 2 to 4. In the three pages "one `check_group`" becomes "run one after another", "in the order of the check list" staying where it stands: neither the free request's plan nor the new record has such a field (a search of `factory/data` and `factory/tools`: only these pages name it), so both routes keep the rule. `golden.json` changes only in its nine performer cases, by the aim and the line of 2.8; every other byte of them, and the other cases, stay: that proves no other free text moved; one of the story's texts would only prove a copy.
 The walk of a whole story (A6) renders every text; its rows also hold no `{`-piece left unreplaced.
 `found_by` is shown to the person: the column "Found by" of the factory's dashboard prints it, `check:1` as "checker 1", any other text as it stands (`dashboard/testing.go`, `bugCells`; its one reader). So the story writes plain words there, and no code changes (D-139CWD, the Architect's sweep of 27.12.2026).
@@ -527,7 +545,7 @@ A `docs:` line that names a page its commit does not edit counts as a miss, so t
 
 - A2: C-F2. A4: C-F3. A3: the two `lines` by the order of section 4. A6: `core` of section 5 (four `moment` rows).
 - A section 11: performer rows in 2; `moment` 3; the `part_` rows 4; the operator answers a stop as any waiting question, part M.
-- B section 13: 1 `{REC}`; 2 "Load" in each text, with more for the tester (`findings`: the planner names the project's means there), the critic (`requirements`, `sources`, `reds`, `findings`) and the report (`reds`); 3 in 2.2; 4 in 2.3; 5, 6 in 2.6; 7 in 2.4, 2.5.
+- B section 13: 1 `{REC}`; 2 "Load" in each text, with more for the tester (`findings`: the planner names the project's means there), the critic (`requirements`, `sources`, `targets`, `results`, `delivery`, `reds`, `findings`) and the report (`reds`); 3 in 2.2; 4 in 2.3; 5, 6 in 2.6; 7 in 2.4, 2.5.
 
 ## 12. Forks, ruled by the Lead (seams file, S11)
 
