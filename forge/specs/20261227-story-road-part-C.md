@@ -293,7 +293,7 @@ Or say in your own words what is wrong or missing: this step corrects it and sho
 For the agent only: when they agree and add nothing: factory free said --task %(task_id)s --question <n> --option go_on ; anything else they say: write it word for word to `.light-factory/reply.md` and run factory free said --task %(task_id)s --question <n> --file .light-factory/reply.md  (<n> is this question's number)
 ```
 
-`lines`: 0 `Changed since you last looked:`; 1 `The rest stands as you saw it.`
+`lines`: 0 `Changed since you last looked (nothing stands here when nothing was changed):`; 1 `The rest stands as you saw it.`
 
 **`part_stop` / `story_sources`** and **`story_plan`**: the text above, its first line and two answers replaced, the line on a cut print kept; written whole.
 

@@ -145,7 +145,6 @@ What the readers of the dropped sections read now. `expectations`: the source is
 | `obligation` | taken as `resolve`, with the same-text rule | a link proves a reworded result |
 | `measure` | taken for `runs.output` | a second run overwrites the first's proof unseen |
 | `resultShape`, `passedShape`, `shows`, `cutShort` | taken, cut to `proofShape` | a pass on an empty or cut run looks proven |
-| `ObligationID` | taken | two spellings of one id |
 | `rows.ReadSchema`, `checkSection`, `validField` | taken, cut to section 3 | a typo in the table shows on a project |
 | `rows.SectionForm` | taken as `Schema.Form(step)` | each brief repeats the fields and drifts |
 | `record_cli.go`, its nine functions | taken, cut to one verb | no door for a performer |
@@ -168,7 +167,7 @@ Left, with what holds the case now:
 - `storage.go`: `Init(s, id) error` (A; a standing record is an error); `Load(s, id) (Story, error)` (A); `edit`. Bound 8 MiB, as on the branch.
 - `edit.go`: `Writer{Step string; Checker int}`; `Add(s, id, Writer, []Draft) ([]string, error)`; `Revise(s, id, Writer, []Change) ([]Moved, error)` with `Change{ID string; Fields map[string]any}`, `Moved{Old, New string; NamedBy []string}`; `Stale(s, id, Writer, ids []string, why string) (ended, namedBy []string, err error)`.
 - `fields.go`: the types, `needs`, `steps`, `resolve(expected) (string, bool)`, `proofShape`, `measure`.
-- `trace.go`: `ObligationID`; `Expected()` (id, check, text; live checks); `Outcomes() map[string]Item` (the counting result of each, section 4); `Links() map[string][]Item`; `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
+- `trace.go`: `Expected()` (id, check; live checks); `Outcomes() map[string]Item` (the counting result of each, section 4); `ByExpected(section) map[string][]Item` (`links`, `reds`); `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
 
 **`factory record`**, in `factory/cmd/factory/record_cli.go`; the step and checker come from the request (`free.StepOf`), never from the caller:
 
@@ -205,7 +204,7 @@ Two selections at once are refused with the call's form. Load works at any time,
 | `story_check`, checker 1; checker 2 | `filled:findings`, `account`; `filled:findings` |
 | `story_report`, after T4's own form | `verdict`, `six_results`, `refs` |
 
-**One function**, `factory/tools/free/story_gate.go::(r *runner) storyAsks(asks []string, st rows.FreeStage, k int) ([]string, error)`: loads the record once, runs `map[string]func(askIn) []string` over the names, returns the lines. A name with no function, or a record that does not load, is an error, never a pass. In the same file: `StepOf(s, id) (record.Writer, error)`, the `stage` and `group` of the row `askingStage` returns; `StoryOpen(s, id, out)` for `load --open`.
+**One function**, `factory/tools/free/story_gate.go::(r *runner) storyAsks(st rows.FreeStage, k int) ([]string, error)`: takes the asks of the row, or of its checker k, loads the record once, runs `map[string]func(askIn) []string` over the names, returns the lines. A name with no function, or a record that does not load, is an error, never a pass. In the same file: `StepOf(s, id) (record.Writer, error)`, the `stage` and `group` of the row `askingStage` returns; `StoryOpen(s, id, out)` for `load --open`.
 
 An ask gives one line with all its ids, then the door:
 
@@ -214,17 +213,17 @@ An ask gives one line with all its ids, then the door:
 | `filled:<s>` | this step (and checker) wrote no live row there, data or `none` | `nothing is recorded in <s>; add rows, or one row with none and why (factory record add)` |
 | `targets` | `targetProblems` over the live rows | its texts, `; put it right in the targets rows` |
 | `requirements` | a live requirement (a data row) no live check names | `REQ-4, REQ-9 have no check: add a check, or a checks row with not_checked` |
-| `added_pages` | a page not in the index, a step not of the route, a checker missing or unknown at a step with two | `ADP-2: <what>; correct it with factory record revise, or end it with factory record stale` |
+| `added_pages` | a page not in the index, no later step of the route, a checker missing or unknown at a step with two | `ADP-2: <what>; correct it with factory record revise, or end it with factory record stale` |
 | `delivery` | one of the schema's six words has no live row | `delivery names no place for cases, report: add doc with path, or with why there is none` |
 | `results` | a live expected result has no live result | `CHK-3.1, CHK-3.2 have no result: name them in a results row, or as not run with why` |
 | `links` | one of a check whose `mode` is neither `manual` nor `person` has no live link | `CHK-3.2 has no link: name its test and assert, or why no test proves it` |
 | `cases` | a live check with `then` stands in no live cases row | `CHK-5 stands in no case: name its file, or why it needs none` |
 | `reds` | an expected result whose counting outcome is `failed` stands in no live reds row | `CHK-8.1 failed and no reds row names it: say the cause, and the bug or why it is none` |
-| `account` | `accountProblems` over `Account(step, checker)` | its texts, `; add a findings row whose about names the target, with looks or not_looked` |
+| `account` | `accountProblems` over `Account(step, checker)`; with no targets a checker is asked nothing | its texts, `; add a findings row whose about names the target, with looks or not_looked` |
 | `answers` | a finding of `SendBacks()` no live row of `story_test` names in `answers` | `FND-31 came back and is not answered: say what was done, or why nothing, in a findings row with answers` |
 | `refs` | a live row that the step in flight may change (`own`) names a row that was ended and not replaced | `CHK-9 names REQ-3, which was ended: revise it, or end it too` |
 | `verdict` | `save.json` has no `verdict` | the text of `wordProblems`, split so that both routes call it |
-| `six_results` | one of the six words has no live row, or a `path` that is no file and no folder with a file in it; or a live bug's file is not in `defects` of `save.json` | `bugs: docs/bugs is not there: write it, or say why there is none (delivery)`; `BUG-4 (<file>) is not in defects` |
+| `six_results` | one of the six words has no live row, or a `path` that is no file and no folder with a file in it; or a live bug's file is not in `defects` of `save.json` | `DEL-4 (bugs: docs/bugs) holds no file here: write it, or revise the row: path null, and in why where it is kept or why there is none`; `BUG-4 (<file>) is not in defects` |
 
 The bug line stands because nobody reads the report after its author.
 
@@ -312,7 +311,7 @@ DoD of each node: its `test:` rows green on CI on both systems; the change check
 ## 12. For part A
 
 1. `free-stages.yaml` and `FreeStage`: key `asks` on each story row and on each checker's entry, values of section 7; exit T6 for the first four, T4 for `story_report`.
-2. `run.go`: `predicate` accepts a rule that has no entry in `Gates` when the row has `asks`; `exitProblems` adds `r.storyAsks(asks, st, k)` for any row with `asks`, after T4's own problems at the report.
+2. `run.go`: `predicate` accepts a rule that has no entry in `Gates` when the row has `asks`; `exitProblems` adds `r.storyAsks(st, k)` for any row with `asks`, after T4's own problems at the report.
 3. At the start `record.Init(s, id)`, on the store with the secret filter.
 4. The plan's questions: targets `Live("targets")`; accounts `Account(step, checker)`; outputs of the change question: `path` of live `delivery` rows; pages `Live("added_pages")`; the return `SendBacks()`, whose ids the brief of the return names.
 5. The `group` of a checker's `stage_start` row is its number, 1 or 2: `StepOf` reads it.
