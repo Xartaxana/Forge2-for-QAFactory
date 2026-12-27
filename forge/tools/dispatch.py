@@ -16,7 +16,7 @@ and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md
 `new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command
 that runs them against main (a fact, no refusal).
 `new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map of forge/product-docs.json gives
-them and the owns it has no page for, or, for any owns, why that file was not judged (no refusal).
+them and the owns it has no page for, or, for any owns, why that file could not be used (no refusal).
 
 owns: repo-relative, or absolute inside the root or inside a linked worktree of its repository; the line stores them repo-relative
 (held_by compares them across worktrees); --worktree-base D prints them in the header as D/<issued id>/<path> (t-2133 F1: the id
