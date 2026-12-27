@@ -3,9 +3,9 @@
 Amends `forge/specs/20261224-codex-exam-adapter-spec.md` (its G14 points here): the proof of the tools sent (exit 17)
 and the proof of isolation (exit 20) of `measure/tools/codex_arm.py`. The owner's word of 27.12.2026 on the defect is
 W-864VTL, a go-ahead to fix it; how the proof changes is decided by the Architect, here. Version 3. Version 2 took
-the fixes of the plan review t-11166VTL (`forge/specs/reviews/20261227-codex-late-tools-plan-review.md`, `blocker`,
+the fixes of the plan review t-11166VTL (`forge/archive/reviews/20261227-codex-late-tools-plan-review.md`, `blocker`,
 failure class spec, F1 to F10), its replacement texts as given. Version 3 takes two of the code review t-11168VTL
-(`forge/specs/reviews/20261227-codex-late-tools-code-review.md`, `fit_with_fixes`): where the count of late
+(`forge/archive/reviews/20261227-codex-late-tools-code-review.md`, `fit_with_fixes`): where the count of late
 sessions is read (its F1) and row 12 (its F2).
 
 ## 1. The premise, measured

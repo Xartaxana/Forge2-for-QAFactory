@@ -93,3 +93,24 @@ After the runs the clone was clean and the adapter's sha256 equalled the worktre
 - Old against new stand-in records: the only differing word is `functions`, a namespace name at the base and a new scenario now; positive control `late` differs.
 - With the F2 patch in the clone: `pytest test_codex_arm.py test_other_vendor.py`: `128 passed in 49.06s`.
 - Scratch, left in place: `scratchpad/t-11168VTL-1` (the clone holds the F2 patch uncommitted).
+
+## Fix round check (the Architect, 27.12.2026)
+
+The fix round is commit 50b1f0cc on the reviewed head 64e88e52 (through the merge 95f8c9aa that brought the spec's
+version 3). Border 0: a rename, one stand-in line swapped for another, one table entry, one sentence; no new
+function, branch, state or write path. fixes checked by Lead: this file, border 0.
+
+- fixed: F1 -- `measure/seeded/EXAMS.md` step 4 holds the sentence the spec's version 3 quotes, verbatim; the spec's
+  sections 2 and 3 name raw.txt.
+- fixed: F2 -- `late-space` is gone, `full-message` stands before the `end-message` line, the exit table holds
+  `(20, "full-message", nothing)`; the builder's rerun of the review's mutant 1 gives `outcome: killed`.
+- settled: F3 -- `forge/TESTING.md` item 5 now points to the count of `.claude/agents/builder.md` (test code files
+  only): 9 test lines against 31 code lines on the branch.
+- fixed: F4 -- `tools_records` is `sent_records`, the definition and its three uses; no other character of the
+  adapter changed in the round.
+
+Q1 spec fit: fit, the round is the review's texts. Q2 silent points: none added. Q3 seams: untouched. Q4 error
+direction: unchanged, the differential rerun against 50b1f0cc equals `differential.txt` (955 files, 16 changed).
+Q5 tests: fit, 128 passed, the surviving mutant is killed. Q6 duplication: none, one row replaced another.
+Q7 quality: fit, the near-twin name is gone. Q8 hygiene: no Cyrillic, LF. Q9 ratchet: none raised. Q10 variety:
+n/a, no `factory/` file. Q11 judgment in code: none added. Q12 one road: unchanged.

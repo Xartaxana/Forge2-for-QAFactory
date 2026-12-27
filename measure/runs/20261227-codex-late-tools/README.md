@@ -53,7 +53,8 @@ Home: `C:/QAFactory/codex-exam-home`, read on 27.12.2026 about 13:00 UTC, `codex
    to four records after it), and all 14 finished sessions are among them. The one file with no call of ours has 21 records
    and ends one record after its second tools record.
 
-5. After the fix was written (builder commit 0842484d, branch `w/t-11167VTL`, not yet in main):
+5. After the fix was written (builder commit 0842484d, branch `w/t-11167VTL`; rerun on the last round's head
+   50b1f0cc with the same output, then landed in main by the merge 8b2dbcef):
    `python -B differential.py <home> <repo>/measure/tools <worktree>/measure/tools`, the five pure proofs
    (`sent_why`, `tool_records`, `kinds_why`, `effort_why`, `served_why`) of the old and the new adapter over the same
    955 files. Output: `differential.txt`. 16 files change verdict, all of them two-record files, and no other file.
