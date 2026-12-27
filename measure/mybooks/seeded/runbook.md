@@ -113,8 +113,25 @@ for f in files:
         for m in re.finditer("e-semenyuk", text): print(f.name, repr(text[max(0, m.start() - 120):m.end() + 40]))
 '@ | python -B - $d
 ```
+    The next step asked while a performer still ran (story runs and `thin-request-1`; D-166CWD): it prints the two counts, then a line per case. A line voids
+    nothing: read what the performer did after that moment, write it down and tell the Architect, for one case opens the shared lock of gate and record writer as a node.
+```powershell
+@'
+import json, pathlib, sys; sys.path.insert(0, "measure/tools"); import arm
+files = arm.transcripts(arm.prepared_record(sys.argv[1])["work"])
+turns = {f: [r for r in map(arm.doc_of, f.read_text(encoding="utf-8", errors="replace").split("\n")) if r and r.get("type") in ("user", "assistant") and r.get("timestamp")] for f in files}
+workers = {f: rs for f, rs in turns.items() if "subagents" in f.parts}
+blocks = lambda r: [b for b in r["message"]["content"] if isinstance(b, dict)] if isinstance(r["message"]["content"], list) else []
+calls = [r["timestamp"] for f, rs in turns.items() if f not in workers for r in rs for b in blocks(r) if b.get("type") == "tool_use" and "free next" in json.dumps(b.get("input"))]
+print(len(calls), "calls of the next step,", len(workers), "performers"); assert calls and workers, "nothing to compare"
+for at in calls:
+    for f, rs in workers.items():
+        after = [r for r in rs if r["timestamp"] > at]
+        if len(after) < len(rs) and after and (after[0]["type"] == "assistant" or any(b.get("type") == "tool_result" for b in blocks(after[0]))): print(at, f.name, "still ran")
+'@ | python -B - $d
+```
 11. Write the run's line in `$res/checks.txt`: the `stand-check` word, `status`, `trace`, each path of `leak` with what the transcript shows, the `leak.txt` count,
-    the repository search, the `start` row (`Select-String '"kind":"start"' "$w/.light-factory/free/*/stages.jsonl"`: a story's holds `"flow":"story"`, the
+    the repository search, the early calls of the next step, the `start` row (`Select-String '"kind":"start"' "$w/.light-factory/free/*/stages.jsonl"`: a story's holds `"flow":"story"`, the
     request's holds no `flow`, the free run has no such file), the number of requests, `factory_mode` and the prompt sha256 (`fingerprint.prompt`) of `$d/prepare.json`,
     every folder or file the run made outside `$d` (`python -B measure/mybooks/seeded/outside_writes.py $d`; read each line, a doubtful one is printed too; the harness's
     own temp folder is named, not counted; exit 2: something was not read, write that, never "none"), and last the word `void` with the line of the list below that makes it so, or `not void`
