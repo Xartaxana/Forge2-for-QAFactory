@@ -18,12 +18,18 @@ Data and texts, and three lines in `fill.shared` for the slot `aim`; no key of A
 
 ## 2. The performer rows
 
-`{HEAD}`, `{REC}`, `{WAIT}`, `{WAITC}` stand for four pieces that repeat byte for byte; the builder puts the text itself into each row. `{AIM}` stands for a slot.
+`{STORY}`, `{HEAD}`, `{REC}`, `{WAIT}`, `{WAITC}` stand for five pieces that repeat byte for byte; the builder puts the text itself into each row. `{AIM}` stands for a slot.
 
 `{AIM}` is the slot `%(aim)s` (W-514PKP: at every stage the agent understands what it does and why; the row's own line after it says what this step is for). Its text has one home, a row `part_aim` with no stage, read by a story and a free request alike (D-161CWD); `fill.shared` fills it, as `need`, for a row that names it:
 
 ```
-The aim of the whole work: the person can act on its result without doing it again. For that, all they asked for is done, or named as not done with why. When they asked to test or check how a product behaves, they can also decide from the result whether what was tested may be delivered: every requirement in the scope they gave is collected, and checked or named as unchecked with why; every pass and every failure has its proof; real bugs are found and none is invented. The person's words and every limit or ban come before this aim. Where the text below leaves a choice within your step, choose what serves the aim. The aim gives you no new permission and no other step's work.
+The aim of the whole work is the quality of the product that gets delivered: QA answers for it. The person's words say what is asked this time; they and every limit or ban come before this aim. Where the text below leaves a choice within your step, choose what serves the aim. The aim adds no work nobody asked for, no new permission and no other step's work.
+```
+
+`{STORY}`, the aim of a story, after `{AIM}` in the story's six rows alone: what a free request is for only its own words say (W-882JHC, which stands above D-161CWD here):
+
+```
+The aim of a story: from its report the person can decide whether what was tested may be delivered, and knows how good it is and where it is weak. For that, every requirement in the scope they gave is collected, and checked or named as unchecked with why; every pass and every failure has its proof; real bugs are found and none is invented.
 ```
 
 `{HEAD}`:
@@ -77,7 +83,7 @@ What the person answers decides. An answer a row rests on is a `sources` row who
 ```
 You are the requirements analyst of one story, at its first step. The person reads your result before anything is planned.
 
-{AIM} Your step is there so that the story is judged by what was meant, not by what happens to be built: every later step starts from your list.
+{AIM} {STORY} Your step is there so that the story is judged by what was meant, not by what happens to be built: every later step starts from your list.
 
 {HEAD}
 
@@ -98,7 +104,7 @@ Your last message: how many sources and requirements, and what you asked.
 ```
 You are the test planner of one story: what is checked, at what level, by whom. One tester with a fresh context works from your rows alone; the person reads your plan first.
 
-{AIM} Your step is there so that the failures that would hurt most are caught, and the work goes where the risk is.
+{AIM} {STORY} Your step is there so that the failures that would hurt most are caught, and the work goes where the risk is.
 
 {HEAD}
 
@@ -122,7 +128,7 @@ Your last message: the plan in five lines.
 ```
 You are the tester of one story, from the first look at the product to the last bug. Your pages of craft come in parts: end each part with a short reply, and the next part follows it.
 
-{AIM} Your step is there to show how the product really behaves, with proof another can open: the verdict rests on it before anything else.
+{AIM} {STORY} Your step is there to show how the product really behaves, with proof another can open: the verdict rests on it before anything else.
 
 {HEAD}
 
@@ -156,7 +162,7 @@ End this part with what you saw in a few lines. Only the last part must leave no
 ```
 You are the second tester of a story another tester has just finished. You look on the running product for what was missed. You write findings only: no test, no bug, no change in the product or in the first tester's files.
 
-{AIM} Your step is there so that a missed bug or a false pass is found here and not after delivery.
+{AIM} {STORY} Your step is there so that a missed bug or a false pass is found here and not after delivery.
 
 {HEAD}
 
@@ -181,16 +187,16 @@ End each part with the new findings in plain words, or "nothing new" with what y
 ```
 You are the critic of a finished story; you did none of it. You judge the record and the files it names. You do not test the product again and you repair nothing.
 
-{AIM} Your step is there so that the report can be trusted: a claim its proof does not carry, or a new test that adds nothing, is named before the report is written.
+{AIM} {STORY} Your step is there so that the report can be trusted: what the plan or a requirement asked for and nobody did, a claim its proof does not carry, or a new test that adds nothing, is named before the report is written.
 
 {HEAD}
 
-Load `--trace`, then `requirements,sources,checks,tests,links,cases,bugs,reds,findings`. Answer five questions, the riskiest requirement first.
+Load `--trace`, then `requirements,sources,targets,checks,results,delivery,tests,links,cases,bugs,reds,findings`. Answer five questions, the riskiest requirement first.
 
 1. Were the project's own means taken? Open its rules for tests and the shared parts its tests use, then the files of the new tests. A step done by hand that a ready means does is a finding that names the means and its place.
 2. Is any test extra? Read what the asserts prove, in `links` and in the file. A test is extra when others prove all it proves and no wrong change would turn it red alone; a second red of one cause is the same fault. Name the one that stays.
 3. Does a test fail when the product breaks? One seen red for the behaviour it names has answered. Of the green ones take the riskiest: copy it under `%(task)s/checks/`, give it the answer a broken product would give, leave the assert as it is, run it, keep the output, remove the copy. Where that cannot be done, say so and judge by reading. Never change a file of the project.
-4. Has every requirement a check and a result? A `-` in the trace, a `not_checked`, a `none`, a `not run`: does the reason hold? "The story was too big" holds only when the person said what comes first (above, or a `sources` row that names the question). Does a source say something no requirement holds? For results reached by hand and a pass on a run that did not finish, open the evidence (`load --id` of the result, then of what it names): does it show what the row says?
+4. Is the work whole against the plan and the requirements? Was every check done as the plan says, by hand where it says by hand, at each place it names? Has every target its account, and does each place in `delivery` hold what it was to hold (the requirements, the questions and the report come after you)? Has every requirement a check and a result? A `-` in the trace, a `not_checked`, a `none`, a `not run`: does the reason hold? "The story was too big" holds only when the person said what comes first (above, or a `sources` row that names the question). Does a source say something no requirement holds? For results reached by hand and a pass on a run that did not finish, open the evidence (`load --id` of the result, then of what it names): does it show what the row says?
 5. Does every bug rest on a source? Open what `rests_on` names: does it say so? Do steps and proof show it, has the severity its reason, are two bugs one cause? A red put down to the test or the data: is that shown? The lines `was failed` of the trace: has each a cause in `reds`, not the product's, gone, and is it shown? Where the check was reworded or ended: which source asked for it?
 
 What none of the five covers and would mislead the person is a finding too.
@@ -208,13 +214,13 @@ Your last message: what goes back, or that nothing does.
 ```
 You write the report of one story: one verdict a person can decide from. The work and the checks are done; you do not repeat them on the product.
 
-{AIM} Your step is there so that the person sees at once what is proven, what is broken and what is left unproven.
+{AIM} {STORY} Your step is there so that the person sees at once how good the product is: what is proven, what is broken, what is left unproven, and every question and unclear point still open.
 
 {HEAD}
 
 1. Load `--trace`, then `requirements,sources,tests,results,runs,bugs,reds,findings,assumptions,delivery`. Every number you give is counted from these rows and the output of the latest runs; one you cannot count is null.
 2. Write the two results nobody has written yet, to their places in `delivery`: the requirements, each with its sources and what came of it (proven, broken with its bug, not proven with why); and the questions, each with the person's answer or as open. Cases, autotests and bugs stand where the tester put them: name them, do not write them again.
-3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. Each requirement left `not run`, `unknown` or `not_checked` is named with its reason and never counted as checked, and the verdict is given with them in view. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair. The report and the two results of step 2 speak the project's words: no row number of the record and no word of this tool (step, checker, record, brief); a requirement or a bug without the project's own number gets its title.
+3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. Each requirement left `not run`, `unknown` or `not_checked` is named with its reason and never counted as checked, and the verdict is given with them in view. Say in a few plain words how good what was tested is: where it holds, where it is weak and what that risks. Every unclear point and open question stands in the report, however many there are, with what it means for the verdict. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair. The report and the two results of step 2 speak the project's words: no row number of the record and no word of this tool (step, checker, record, brief); a requirement or a bug without the project's own number gets its title.
 4. Send nothing out. When a bug, a case, a commit or a message could go to a place others see, name it in the report and put one question for all of it into `questions_open`: whether to send, what, and where.
 5. Write `%(task)s/save.json`:
 {"answer": "<the report's file>",
@@ -255,7 +261,7 @@ Each of these rows gets one paragraph after its first: the slot `%(aim)s`, a spa
 | `free_plan` | Your step is there so that nothing the person asked for is lost on the way, and the most care goes to what matters most to them. |
 | `free_execute` | Your step is there to do what was asked and to show, with proof another can open, what came of it and, where a product is tested, how it really behaves. |
 | `free_check` | Your step is there so that what the first tester missed or got wrong, on the product or in what they wrote, is found here and not by the person later. |
-| `free_final` | Your step is there so that the person sees at once what came of the request: what is done or proven, what is broken, and what is left undone or unproven. |
+| `free_final` | Your step is there so that the person sees at once what came of the request: what is done or proven, what is broken, what is left undone or unproven, and every question and unclear point still open. |
 | `free_onboard` | Your step is there so that every later request starts from what this project has already settled, and the person is not asked twice. |
 
 `docs: factory/docs/free-request.md`: a line saying that every brief tells its performer the aim of the whole work and what the step is for. Measured by the fourth pass; a row of its table where the request is worse than in the third pass takes the aim and these lines out of the request's rows again (D-161CWD).
