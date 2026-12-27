@@ -729,7 +729,23 @@ def append(root, rec, session, pre=()):
         fh.write(blob)
     os.replace(path + ".tmp", path)
     print("added %s" % judged["id"])
+    line = cards_line(root, judged)
+    if line:
+        print(line)
     return 0
+
+
+def cards_line(root, rec):
+    """card: t-11225CWD. The open cards the new record names, or None; the record is written already, so this never refuses."""
+    try:
+        import worklist  # late: worklist imports this module
+        data, err = worklist.read_store(root)
+        cards = worklist.named_by(data["records"], rec) if data else []
+    except Exception as e:  # noqa: BLE001 -- a broken work list or tool is said, never a failed add
+        cards, err = [], str(e)
+    if err:
+        return "open cards it names: unknown -- %s" % err
+    return "open cards it names: " + ", ".join(cards) if cards else None
 
 
 def add(root, raw, session=None):

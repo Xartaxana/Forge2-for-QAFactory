@@ -1558,3 +1558,80 @@ def test_show_one_record(box, capsys):  # expected from: dispatch t-11081RIL edg
             box(*args)
         got = capsys.readouterr()
         assert ("show L-n" if args == ["--help"] else "worklist.py show " + rid) in got.out + got.err
+
+
+def C(i, text="x", state="open", **kw):
+    return dict(id=i, state=state, text=text, **kw)
+
+
+AFTER, OPEN, SHUT = C("L-1", "after L-2"), C("L-2"), C("L-2", state="done")
+LEFT = "L-1: names L-2, closed in this change"
+MANY = [C("L-%d" % i) for i in range(1, 31)]
+
+
+@pytest.mark.parametrize("base,head,new,red,info", [  # expected from: spec 20261227-board-freshness sections 3.1 and 4, row by row
+    ([C("L-1", "L-70"), C("L-701YTF")], [C("L-1", "L-70"), C("L-701YTF", state="done")], [], [], []),
+    ([C("L-1", "t-L-70x a/L-70/b"), C("L-70")], [C("L-1", "t-L-70x a/L-70/b"), C("L-70", state="done")], [], [], []),
+    ([C("L-3", "L-2"), OPEN], [AFTER, C("L-3", "L-2", "done"), SHUT], [], [], []),  # new in the change, closed in it
+    ([C("L-1", "after L-2", "in_work", by="sb"), OPEN], [C("L-1", "after L-2", "in_work", by="sb"), SHUT], [], [], [LEFT + ", held by sb"]),
+    ([AFTER, OPEN], [C("L-1", "after L-2", history=[{"note": "seen"}]), SHUT], [], [], []),
+    ([AFTER, OPEN], [C("L-1", "after L-2", priority="P1", milestones=["m"], feature="f", history=[{"note": "n", "field": "priority"}]), SHUT],
+     [], [LEFT], []),
+    ([AFTER, SHUT], [AFTER, SHUT], [], [], []),  # closed at the base already
+    ([AFTER, OPEN], [AFTER, C("L-2", history=[{"to": "done"}, {"to": "open"}])], [], [], []),  # closed and opened again inside
+    (MANY, [C(r["id"], history=[{"note": "seen"}]) for r in MANY[:28]] + MANY[28:], [{"id": "D-7", "text": " ".join(r["id"] for r in MANY)}],
+     ["L-29: named by D-7 of this change", "L-30: named by D-7 of this change"], []),
+    ([C("L-1", "L-1")], [C("L-1", "L-1")], [], [], []),  # names itself
+    ([C("L-1", state="held", probe={"action": "L-2"}), OPEN], [C("L-1", state="held", probe={"action": "L-2"}), SHUT], [], [LEFT], []),
+    ([C("L-1", question={"text": "L-2?"}), C("L-3", title_ru="после L-2"), OPEN],
+     [C("L-1", question={"text": "L-2?"}), C("L-3", title_ru="после L-2"), SHUT], [], [LEFT, LEFT.replace("L-1", "L-3")], []),
+    ([C("L-1", discovered_from="L-2"), OPEN], [C("L-1", discovered_from="L-2"), SHUT], [], [], []),
+    ([SHUT], [AFTER, SHUT], [], [], []),  # a new card names a record closed before it: the known residual
+    ([C("L-1")], [C("L-1")], [{"id": "W-7", "words": "a\nL-1"}], ["L-1: named by W-7 of this change"], []),  # an id opening a line
+])
+def test_named_and_left(base, head, new, red, info):
+    assert wl.named_and_left(head, base, new) == (red, info)
+
+
+def test_named_and_left_in_a_repo_and_names_it(box):  # expected from: spec sections 3.2, 3.3 (H1) and 4, the base_check rows
+    ids = ["L-%d%s" % (n, TAG) for n in (1, 2, 3)]
+    for text in ("target", "after " + ids[0], "other"):
+        box.add(text)
+    repo(box)
+    g = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", box.root]
+
+    def words_file(*recs):
+        with open(os.path.join(box.root, "forge", "owner-words.yaml"), "w") as fh:
+            json.dump(dict(WORDS, records=list(recs)), fh)
+
+    assert "names it: " + ids[1] in box("set", ids[0], "--state", "dropped", "--reason", "gone")[1]
+    edited = [dict(WORDS["records"][0], words=ids[2])] + WORDS["records"][1:]
+    words_file(*edited)  # a record of the base, edited to name a card: only an added one counts
+    g1, g2 = "red: %s: names %s, closed in this change" % (ids[1], ids[0]), "red: %s: named by W-9 of this change" % ids[2]
+    code, out = box("check", "--base", "HEAD")
+    assert (code, g1 in out, "named by" in out) == (1, True, False), out
+    words_file(*edited, {"id": "W-9", "kind": "word", "words": ids[2]})  # uncommitted, as the untouched card is
+    code, out = box("check", "--base", "HEAD")
+    assert (code, g1 in out, g2 in out, out.count(wl.LEFT_DOOR)) == (1, True, True, 1), out
+    subprocess.run(g + ["rm", "-q", "--cached", "forge/owner-words.yaml"], check=True)
+    subprocess.run(g + ["commit", "-q", "-m", "no words"], check=True)
+    code, out = box("check", "--base", "HEAD")
+    assert (code, g1 in out, "named by" in out, "no owner-words at the base, G2 not judged" in out) == (1, True, False, True), out
+    for card in ids[1:]:
+        assert box("set", card, "--note", "checked")[0] == 0
+    assert box("check", "--base", "HEAD")[0] == 0
+    with open(os.path.join(box.root, "forge", "owner-words.yaml"), "w") as fh:
+        fh.write("{")
+    code, out = box("check", "--base", "HEAD")
+    assert (code, out.startswith("cannot judge: ")) == (2, True), out
+
+
+def test_unclosed_prints_a_closed_milestone(tmp_path, capsys):  # expected from: spec 3.3 H3
+    rec = lambda i, kind, state="open", **kw: dict(id=i, kind=kind, topic="t", text="x", source="s", created="2026-01-01", state=state, **kw)
+    recs = [rec("L-1", "milestone", key="m1"), rec("L-2", "task", "done", milestones=["m1"]), rec("L-3", "task", "dropped", milestones=["m1"]),
+            rec("L-4", "milestone", key="m2"), rec("L-5", "task", "done", milestones=["m2"]), rec("L-6", "task", "held", milestones=["m2"]),
+            rec("L-7", "milestone", key="m3")]  # m2 has a card not closed, m3 has no card
+    (tmp_path / "forge").mkdir()
+    (tmp_path / "forge" / "worklist.yaml").write_text(json.dumps({"schema": "worklist/1", "records": recs}))
+    assert wl.main(["--root", str(tmp_path), "unclosed"]) == 0
+    assert capsys.readouterr().out == "L-1 (all 2 cards closed)\n"

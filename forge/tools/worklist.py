@@ -11,7 +11,8 @@ worklist.py repeat L-n --source S
 worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n] [--reason R]
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
-    --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card)
+    --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card);
+    a wait names the record it waits for here (check --base reads this field); with --redecide the note names it
 worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py show L-n (one record whole, as JSON, in any state; reads only)
@@ -386,6 +387,19 @@ def unclosed_cards(records, entries):
     return [(r["id"], last[r["id"]][1], last[r["id"]][0]) for r in sorted(records, key=lambda r: r["id"])
             if r.get("state") in ("open", "in_work") and r["id"] in last and r["id"] not in live
             and not any(h.get("date", "") > last[r["id"]][0] for h in r.get("history", []))]
+
+
+def closed_milestones(records):
+    """card: t-11225CWD. [(id, cards)] of the milestone records not closed whose cards are all closed (spec H3); the start line and
+    `unclosed` both list by this."""
+    out = []
+    for m in records:
+        if m["kind"] != "milestone" or m["state"] in words.CLOSED:
+            continue
+        states = [r["state"] for r in records if m.get("key") in (r.get("milestones") or [])]
+        if states and all(s in words.CLOSED for s in states):
+            out.append((m["id"], len(states)))
+    return sorted(out)
 
 
 def idnum(r):
@@ -1137,6 +1151,9 @@ def cmd_set(root, a):
             hist(rec, ts, session, rec["state"], rec["state"], text_check(a.note))
         save(root, data)
         print("set %s" % a.id)
+        cards = naming(data["records"], a.id) if a.state in words.CLOSED else []
+        if cards:
+            print("names it: " + ", ".join(cards))
         return 0
     return locked(root, run)
 
@@ -1316,13 +1333,16 @@ def cmd_line(root, a):
 
 
 def cmd_unclosed(root, a):
-    """L-438PKP F3: print the cards unclosed_cards selects (the start text's `cards to close or note` line cut to its count points here)."""
+    """L-438PKP F3: print the cards unclosed_cards and closed_milestones select (the start text's `cards to close or note` line cut
+    to its count points here)."""
     data, err = read_store(root)
     if err or data is None:
         print("unclosed: " + (err or "no work list"))
         return 2
     for card, task, ts in unclosed_cards(data["records"], journal.load(root)[0]):
         print("%s (last accept %s %s)" % (card, task, ts[:10]))
+    for milestone in closed_milestones(data["records"]):
+        print("%s (all %d cards closed)" % milestone)
     return 0
 
 
@@ -1517,6 +1537,88 @@ def base_problems(head, base):
     return out
 
 
+LOOK_FIELDS = ("text", "title_ru", "note_ru", "question", "probe", "redecide", "state")
+LEFT_DOOR = ('door: python -B forge/tools/worklist.py set <card> --note "<what you checked>" (or its new state), '
+             "commit the store, run again")
+
+
+def flat(value):
+    """The value as one JSON string, its escaped line breaks spaced out: an id that opens a line would else read as `nL-7`."""
+    return re.sub(r"\\[nrt]", " ", json.dumps(value, ensure_ascii=False))
+
+
+def whole_id(rid, text):
+    """words.CITE_RE's guard on both sides, a slash too: L-70 is not in L-701, t-L-70 or a/L-70/b."""
+    return re.search(r"(?<![\w/-])%s(?![\w/-])" % re.escape(rid), text) is not None
+
+
+def waits_text(card):
+    """What a card says it is or waits for; discovered_from and history name where it came from, so they are not read."""
+    parts = [card.get(f) for f in ("text", "title_ru", "note_ru", "question")] + [(card.get("probe") or {}).get("action")]
+    return flat(parts)
+
+
+def naming(records, rid):
+    """Ids of the records not closed that name rid in the fields of waits_text."""
+    return [r["id"] for r in records if r["state"] not in words.CLOSED and whole_id(rid, waits_text(r))]
+
+
+def named_by(records, word):
+    """Ids of the records not closed that an owner-words record names."""
+    text = flat(word)
+    return [r["id"] for r in records if r["state"] not in words.CLOSED and whole_id(r["id"], text)]
+
+
+def looked_at(was, card):
+    """A field that says what the card is differs, or a `set --note` entry is new; priority, milestones and the like are no look."""
+    if any(was.get(f) != card.get(f) for f in LOOK_FIELDS):
+        return True
+    added = counts(card.get("history", [])) - counts(was.get("history", []))
+    return any(e.get("note") and "field" not in e for e in map(json.loads, added))
+
+
+def named_and_left(head, base, new_words):
+    """(red, info) lines: the open cards that a record closed in this change (G1) or a new owner-words record (G2) names, left as
+    they were. A card another session holds in_work cannot be written, so its line is info."""
+    old = {r["id"]: r for r in base}
+    closed = [r["id"] for r in head if r["state"] in words.CLOSED and old.get(r["id"], {}).get("state") not in words.CLOSED]
+    said = [(w.get("id"), named_by(head, w)) for w in new_words]
+    red, info = [], []
+    for card in head:
+        rid = card["id"]
+        if rid not in old or card["state"] in words.CLOSED or looked_at(old[rid], card):
+            continue
+        text = waits_text(card)
+        found = ["%s: names %s, closed in this change" % (rid, c) for c in closed if whole_id(c, text)]
+        found += ["%s: named by %s of this change" % (rid, w) for w, ids in said if rid in ids]
+        if card["state"] == "in_work":
+            info += ["%s, held by %s" % (line, card.get("by")) for line in found]
+        else:
+            red += found
+    return red, info
+
+
+def left_behind(root, ref, head, base):
+    """(red, info, why): named_and_left over the two stores and the owner-words added since ref, the head's from the working tree."""
+    was, why = git_list(root, ref, words.REG, words.parse_bytes)
+    if why:
+        return [], [], why
+    new, info = [], []
+    if was is None:
+        info = ["named_and_left: no owner-words at the base, G2 not judged"]
+    if was is not None or os.path.exists(os.path.join(root, words.REG)):
+        now, why = words.read_registry(root)
+        if why:
+            return [], [], why
+        if was is not None:
+            seen = words.by_id(was)
+            new = [r for r in now if str(r.get("id")) not in seen]
+    red, held = named_and_left(head["records"], base["records"], new)
+    if red:
+        red[-1] += "\n" + LEFT_DOOR
+    return red, info + held, None
+
+
 def git_list(root, ref, rel=LIST, parse=sealed_store):
     """(data, error) of a store at a git ref; data None with no error = the file is absent there. One blob reader for any store."""
     if git(root, "rev-parse", "--verify", ref + "^{commit}")[1]:
@@ -1547,8 +1649,11 @@ def base_check(root, ref, data):
     found = base_problems(data, base) if base else []
     if found:  # one door after them all, whatever their count; inside the last finding, so it prints without "red: "
         found[-1] += "\n" + BASE_DOOR
-    red = found + lost
-    return red, (["born: no list at the base, sources judged for form only"] if base is None else []), None
+    left, info, why = left_behind(root, ref, data, base) if base else ([], [], None)
+    if why:
+        return [], [], why
+    born = ["born: no list at the base, sources judged for form only"] if base is None else []
+    return found + lost + left, born + info, None
 
 
 def duplicate_numbers(recs, rows):
