@@ -1,0 +1,59 @@
+// card: L-698CWD
+
+package record
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
+
+// expected from: part B section 4 (the last result counts, an ended last one leaves the result open) and section 6 (the trace
+// line, `-` where nothing stands).
+func TestTrace(t *testing.T) {
+	s := story(t)
+	traced := func(want ...string) {
+		t.Helper()
+		if got := strings.Join(loaded(t, s).Trace(), "\n"); got != strings.Join(want, "\n") {
+			t.Fatalf("got\n%s", got)
+		}
+	}
+	traced("REQ-1 CHK-1.1 auto - - - - -", "REQ-1 CHK-1.2 auto - - - - -")
+	must(t, s, tester,
+		result("passed", f{"run": "RUN-3"}), result("failed", f{"run": "RUN-3"}),
+		row("links", f{"expected": "CHK-1.2", "test": "TST-1", "assert": "a:1"}),
+		row("bugs", f{"title": "t", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "RUN-3"}),
+		row("reds", f{"expected": "CHK-1.1", "cause": "product", "bugs": "BUG-1"}))
+	traced("REQ-1 CHK-1.1 auto failed RES-2 - - BUG-1", "REQ-1 CHK-1.2 auto - - LNK-1 TST-1 -")
+	if _, _, err := Stale(s, "r-1", tester, []string{"RES-2"}, "wrong stand"); err != nil {
+		t.Fatal(err)
+	}
+	traced("REQ-1 CHK-1.1 auto - - - - BUG-1", "REQ-1 CHK-1.2 auto - - LNK-1 TST-1 -")
+	// A reworded check frees its results; its replacement's places are new ones.
+	must(t, s, tester, result("passed", f{"run": "RUN-3"}))
+	if _, err := Revise(s, "r-1", plan, []Change{{ID: "CHK-1", Fields: f{"what": "add three"}}}); err != nil {
+		t.Fatal(err)
+	}
+	traced("REQ-1 CHK-2.1 auto - - - - -", "REQ-1 CHK-2.2 auto - - - - -")
+}
+
+// expected from: part B section 6 (SendBacks; Account: one entry a target, in the free account's form).
+func TestAccountAndSendBacks(t *testing.T) {
+	s := story(t)
+	must(t, s, plan, row("targets", f{"name": "cart", "weight": "main"}), row("targets", f{"name": "mail", "weight": "ordinary"}))
+	must(t, s, tester,
+		row("findings", f{"about": []any{"TGT-1", "TGT-2"}, "looks": 2.0}),
+		row("findings", f{"about": "TGT-2", "not_looked": "no stand"}))
+	must(t, s, second, row("findings", f{"text": "x", "send_back": "redo"}), row("findings", f{"text": "remark"}))
+	d := loaded(t, s)
+	want := "[map[looks:2 not_looked: target:cart] map[looks:<nil> not_looked:no stand target:mail]]"
+	if got := fmt.Sprint(d.Account("story_test", 0)); got != want {
+		t.Fatal(got)
+	}
+	if got := d.Account("story_check", 2); len(got) != 0 {
+		t.Fatal(got)
+	}
+	if got := d.SendBacks(); len(got) != 1 || got[0].ID != "FND-3" {
+		t.Fatal(got)
+	}
+}
