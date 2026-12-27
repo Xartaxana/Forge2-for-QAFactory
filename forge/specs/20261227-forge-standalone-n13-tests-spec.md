@@ -1,11 +1,11 @@
 # N13: tests of measuring tools and classes of tests (L-705ZSB, t-11249ZSB)
 
-designer: forge/specs/20261227-forge-standalone-n13-tests-spec.md (first draft, for the Lead's acceptance)
+designer: this file; fix round by the Architect after the plan review `forge/specs/reviews/20261227-forge-standalone-n13-tests-review.md` (fixes 1-10)
 Frame: `20261227-forge-standalone-phase1-frame-spec.md` (part 1: section 2 Tests, section 7) and its part 2 (section 6, Notes, the line N13). Neither is reopened here.
 Память: «перенос тестов; тесты измерительных инструментов; класс теста» / «measure/tests; moved tests; test class; conftest symlink_to» -- ничего по этой теме (три разговора со словами «перенос тестов» говорят о другом)
 manifest-skip: factory answers (`project differs:`, `free agent:`, `otherwise:`) -- the node touches no file under `factory/`
 
-Forks F1-F5 ruled (a) by the Architect; F6: `<R>` is D-164ZSB.
+Forks F1-F5: option (a), ruled by the Architect. `<R>` is D-165ZSB.
 
 ## 1. Scope, invariants, variety
 
@@ -63,12 +63,10 @@ Both folders have the same depth, so a root built by `parents[2]` or three `dirn
 | Edit by N13 | Files |
 | --- | --- |
 | Split (section 3) | `test_budgets.py`, `test_log_signature.py` |
-| Rows leave or take an invented fixture (3.4, 3.5) | `test_hooks.py`, `test_board_digest.py`, `test_ratchets.py`, `test_ratchets_root.py`, `test_product_docs.py`, `test_start_cloud.py`, `test_journal_dispatch.py`, `test_token_tools.py`, `test_quality_ratchets.py` |
+| Rows leave or take an invented fixture (3.4, 3.5) | `test_hooks.py`, `test_board_digest.py`, `test_ratchets.py`, `test_ratchets_root.py`, `test_product_docs.py`, `test_start_cloud.py`, `test_journal_dispatch.py`, `test_token_tools.py`, `test_quality_ratchets.py`, `test_start_tools.py` |
 | Import only | `test_other_vendor.py` (4.3) |
-| None | `test_archive.py`, `test_band.py`, `test_dispatch_checks.py`, `test_dispatch_line.py`, `test_dispatch_paths.py`, `test_irreversible.py`, `test_landing.py`, `test_landing_store.py`, `test_memory.py`, `test_mutate_once.py`, `test_project.py`, `test_refs.py`, `test_retro_destructive.py`, `test_rule_cuts.py`, `test_start_tools.py`, `test_ties.py`, `test_tlc.py`, `test_words.py`, `test_writers_model.py` |
+| None | `test_archive.py`, `test_band.py`, `test_dispatch_checks.py`, `test_dispatch_line.py`, `test_dispatch_paths.py`, `test_irreversible.py`, `test_landing.py`, `test_landing_store.py`, `test_memory.py`, `test_mutate_once.py`, `test_project.py`, `test_refs.py`, `test_retro_destructive.py`, `test_rule_cuts.py`, `test_ties.py`, `test_tlc.py`, `test_words.py`, `test_writers_model.py` |
 | Left to another node (fork F1) | `test_serve.py` (N15), `test_worklist.py` (N6) |
-
-One new general file: `test_helpers.py` (section 6, row T3).
 
 ### 2.4 Fixtures and support
 
@@ -92,7 +90,7 @@ One new general file: `test_helpers.py` (section 6, row T3).
 | `test_mutate_once.py` | writes its own `go.mod` | invented; unchanged |
 | `test_log_signature.py` | writes its own `ci-jobs.json`; copies `rule-cuts.json`, whose general half ships | invented; split for `calibration` only |
 | `test_budgets.py` | writes its own files, but `test_universality_planted` copies the real `factory/`, `universality-names.json`, `factory-build.json` | that test moves to `test_universality.py` |
-| `test_hooks.py` | writes its own table, but one row of `test_scan_staged` opens the real `secret-patterns.yaml` | that row moves to `test_home.py` |
+| `test_hooks.py` | writes its own table, but one row of `test_scan_staged`, and `test_table_real_seed_rows` and `test_secret_moved_rules_python` through `ss.load_table(ROOT)`, open the real `secret-patterns.yaml` | all three move to `test_home.py` |
 | `test_journal_dispatch.py` | copies the real `secret-patterns.yaml` | takes the invented table (3.5) |
 | `test_token_tools.py` | `gitted` copies the real `secret-patterns.yaml` | takes the invented table (3.5) |
 | `test_board_digest.py` | one test reads the real `board-data.yml` | that test moves to `test_home.py` |
@@ -112,7 +110,8 @@ One new general file: `test_helpers.py` (section 6, row T3).
 | `test_start_cloud.py` | `test_cap_at_the_boot_page_ceiling_on_the_cloud_host` composes the start text from the real checkout | moves to `test_home.py` |
 | `test_worklist.py` | copies the real `worklist-rows.yaml`; one test imports the project's `check_coverage` | N6 (fork F1) |
 | `test_serve.py` | `test_coverage_on_store` imports `check_coverage` | N15 (fork F1) |
-| `test_band.py`, `test_other_vendor.py` | through their tool they use the real `price.py` and `codex_arm.py` | stay, as the frame says; the keys `price_module` and `other_vendor_adapter` free them in N3 |
+| `test_start_tools.py` | five rows (day `None`) of `test_retro_check_cut_file_after_a_host_local_drop` read the real `logs/retro/` and `logs/journal/` | they move to `test_home.py` |
+| `test_band`, `test_other_vendor`, `test_archive`, `test_start_tools`, `test_retro_destructive`, `test_journal_dispatch`, `test_token_tools`, `test_dispatch_line`, `test_writers_model` | through their tool they use the real `price.py`, `codex_arm.py`, `carry.py` or `worklist-rows.yaml` | stay; the node of the tool frees them (N3, N5, N6, N7) |
 
 ### 2.6 The import line
 
@@ -120,7 +119,7 @@ One new general file: `test_helpers.py` (section 6, row T3).
 
 ### 2.7 `noqa` comments
 
-A row of `baselines/suppress.json` is keyed `<path>::noqa::x<count>`. A moved file, or a file whose count changes, would therefore owe a **new** row and a raise line. The lint tool runs pyflakes, which reads no `noqa`, so these comments do nothing. The builder deletes them in the five files where the key would change: `test_budgets.py` (3), `test_ratchets.py` (6), `test_chat_gateway.py` (1), `test_score.py` (10), `test_seeded.py` (2). The baseline then loses five rows and gains none. New files carry no `noqa`.
+A row of `baselines/suppress.json` is keyed `<path>::noqa::x<count>`. A moved file, or a file whose count changes, would therefore owe a **new** row and a raise line. The lint tool runs pyflakes, which reads no `noqa`, so these comments do nothing. The builder deletes them in the five files where the key would change: `test_budgets.py` (3), `test_ratchets.py` (6), `test_chat_gateway.py` (1), `test_score.py` (10), `test_seeded.py` (2). The baseline then loses five rows and gains none. New files carry no `noqa`, and no `noqa` line leaves `test_hooks.py` or `test_start_tools.py`.
 
 ## 3. Splits, test by test
 
@@ -166,7 +165,9 @@ Rows that read this project's real files or run its own tools. Each test names i
 
 | From | Test | Change |
 | --- | --- | --- |
-| `test_hooks.py::test_scan_staged`, last row | `test_real_secret_table[passes itself]`, and a new row `[catches a key]`: a staged file with `"AKIA" + "Q" * 16` under the real table exits 1 and its text does not hold the key | Uses `leaky`, `put`, `git`, `hook`, `table`, `FIX` of `test_hooks`; the fixture table is put back at the end, as today. The new row replaces what 3.5 takes away: proof that the real table catches a key |
+| `test_hooks.py::test_scan_staged`, last row | `test_real_secret_table_passes_itself` | Uses `leaky`, `put`, `git`, `hook`, `table`, `FIX` of `test_hooks`; the fixture table is put back at the end, as today |
+| `test_hooks.py` | `test_table_real_seed_rows`, `test_secret_moved_rules_python` | whole; `ss` from `test_hooks` |
+| `test_start_tools.py` | `test_retro_check_cut_file_after_a_host_local_drop`, the five rows with day `None` | the body becomes `cut_file_check(tmp_path, day, calls, tx, edits, code, note)` in the general file, called by a test of the same name in both; `EDIT_A`, `EDIT_B`, `STORE` are imported from there |
 | `test_board_digest.py` | `test_workflow_publishes_from_main_only` | whole |
 | `test_ratchets.py` | `test_ci_real_list_setup`, `test_ci_setup_steps_in_workflow`, `test_ci_real_list_local_false_set` | whole |
 | `test_ratchets.py::test_ci_every_built_row_in_one_entry` | new `test_real_list_every_built_row_in_one_entry` | the invented list stays in the general test under the old id; the real list comes here |
@@ -199,7 +200,7 @@ The path `factory/data/secret-patterns.yaml` stays in these tests until N4 turns
 
 ```python
 # card: L-705ZSB
-"""What the tests of both folders share (forge/tests, measure/tests): git's quiet setting, a link, a secret table."""
+"""What the tests of every test folder share: git's quiet setting, a link, a secret table."""
 import json
 
 import pytest
@@ -281,7 +282,6 @@ The comment above says: measure/tools, measure/tests and forge/tests/fixtures ar
 | --- | --- |
 | `forge/ci-jobs.json`, row `tests`, `command` | `python -B -m pytest forge/tests measure/tests -q -p no:cacheprovider -n auto --dist loadfile` |
 | `lint_ratchet.py::EXTRA` | `("forge/tests", "measure/tests")`; the first docstring line says "(and forge/tests, measure/tests, F256 (b))" |
-| `forge/baselines/lint.json`, `basis.roots` | gains `"measure/tests"` last, by hand (`--update` does not touch the basis) |
 | `size_ratchet.py::TESTS` | `("forge/tests/**/*.py", "measure/tests/**/*.py", "factory/tests/**/*.py")` |
 | `project.json`, `code` | after the row of `forge/tests`: `{"path": "measure/tests", "uses": ["tests", "test-lines"]}` |
 | `project.json`, `project_files` | after the line of `carry.py`: `"forge/tests/test_carry.py", "forge/tests/test_factory_build.py", "forge/tests/test_go_checks.py", "forge/tests/test_install_smoke.py", "forge/tests/test_universality.py", "forge/tests/test_home.py", "forge/tests/fixtures/go_control/**", "forge/tests/fixtures/crap4go/**"` |
@@ -322,14 +322,13 @@ The commit message carries:
 
 ```
 ratchet-raise: ties.json forge/tools/lint_ratchet.py::measure -- <R>
-ratchet-raise: lint.json basis -- <R>
 ```
+
+`lint_ratchet.py` has no baseline file: the wider scope owes no raise line, and any finding in `measure/tests` is fixed.
 
 ## 6. Tests, strongest first
 
 - test T1: `measure/tests/test_seeded.py::test_tree_per_arm`: with `measure/tests/test_seeded.py` in the export repository, no arm tree holds `measure/tests`, nor any of the old paths. Red when `"measure/tests"` is taken out of `ALWAYS`.
-- test T2: `test_home.py::test_real_secret_table`: the real table passes itself, and catches a key without printing it.
-- test T3: `forge/tests/test_helpers.py::test_quiet_git_is_added_once`, one table: an empty env gives count 2 and both pairs; a second call changes nothing; a count of 1 held by the user keeps his pair at index 0 and gives 3; the count `"x"` leaves the env as it was.
 - test T4: the new link row of `test_ratchets_root.py` (3.4).
 - test T5: `test_calibration.py::test_code_roots_hold_the_ratchet_roots` and `test_universality.py::test_files_absent`, the halves that a split would otherwise lose.
 
@@ -339,7 +338,7 @@ Everything else is a move, judged by section 7.
 
 `B` is the merge-base with main, `H` the branch head. Two comparisons, each of like with like: ids collected on this machine at both commits; results on the CI runner at both commits. The comparing script is a scratch file, `scratchpad/<task>-1/compare_ids.py`, and is not committed.
 
-**Step 1, ids, by the builder** (collecting only, nothing runs). In a worktree at `B`, then at `H`:
+**Step 1, ids, by the builder** (collecting only, nothing runs). In one worktree, at `B` (`git checkout --detach <B>`), then at `H`; some ids hold the checkout's path, so both lists come from the same folder:
 
 ```
 python -B -m pytest forge/tests --collect-only -q -p no:cacheprovider > <scratch>/base.txt
@@ -367,21 +366,20 @@ It reads (id, result) pairs from each file: a run line by `\[gw\d+\] \[ *\d+%\] 
 1. Each **old** id is mapped, first match wins:
    - a file of 2.1: `forge/tests/` becomes `measure/tests/`;
    - `test_log_signature.py::test_show_signature_moves_no_reading[calibration]`: `measure/tests/test_calibration_signature.py::test_show_signature_moves_no_calibration`;
-   - an id that starts with `test_hooks.py::test_scan_staged[files4`: `test_home.py::test_real_secret_table[passes itself]`;
+   - an id that starts with `test_hooks.py::test_scan_staged[files4`: `test_home.py::test_real_secret_table_passes_itself`;
+   - an id that starts with `test_start_tools.py::test_retro_check_cut_file_after_a_host_local_drop[None-`: the file becomes `test_home.py`;
    - a `test_ratchets_root.py` id that holds `universality`, `go_checks`, `install_smoke`, `factory_build` or `price.py`: the file becomes `test_home.py`;
    - a test that 3.1 or 3.4 moves whole: the file changes, the function and the `[...]` stay;
    - any other id: itself.
-2. On both sides, in ids of `test_refused_only_from_a_foreign_cwd_naming_both_roots`, `-env<n>-` becomes `-env-`: pytest numbers a dict parameter by its place in the table, and that table is split.
+2. On both sides, in ids of `test_refused_only_from_a_foreign_cwd_naming_both_roots`, `-env<n>-` becomes `-env-`: pytest numbers a dict parameter by its place in the table, and that table is split. In ids of `test_retro_check_cut_file_after_a_host_local_drop`, `-calls<n>-` and `-edits<n>-` become `-calls-` and `-edits-`. In every id, `forge([\\/]+tests[\\/]+fixtures[\\/]+refusing_arm\.py)` becomes `measure\1`: one parameter of `test_launch_through_arm` is that file's path.
 3. The pairs are compared as multisets (`collections.Counter`), since ids can repeat after step 2 and a repeat must not hide a loss. Printed: the two counts read; `LOST or changed: <n>` (old less new) and `NEW or changed: <n>` (new less old), each with its rows.
 
 **Green means:** `LOST or changed: 0`, and `NEW or changed` lists exactly these, each `PASSED` in the run:
 
 1. `forge/tests/test_universality.py::test_files_absent`
 2. `measure/tests/test_calibration.py::test_code_roots_hold_the_ratchet_roots`
-3. `forge/tests/test_home.py::test_real_secret_table[catches a key]`
-4. `forge/tests/test_home.py::test_real_list_every_built_row_in_one_entry`
-5. the link row of `forge/tests/test_ratchets_root.py`
-6. the rows of `forge/tests/test_helpers.py`
+3. `forge/tests/test_home.py::test_real_list_every_built_row_in_one_entry`
+4. the link row of `forge/tests/test_ratchets_root.py`
 
 A result that differs because of order or load is a defect of the test: the test is fixed in this node, by isolating it, and never by a rerun that happens to pass. The likely way here: the new files change which files share a worker, and a test sees `sys.path` or `sys.modules` left by another.
 
@@ -389,36 +387,32 @@ A result that differs because of order or load is a defect of the test: the test
 
 One card, one branch, in this order:
 
-1. **The move and the leak together:** `git mv` of 2.1 and 2.4, then all of section 4 but `mechanisms.json`. No commit of the branch holds the moved tests without the new `ALWAYS`.
+1. **The move and the leak together:** `git mv` of 2.1 and 2.4, then 2.6, 2.7 and all of section 4 but `mechanisms.json`. No commit of the branch holds the moved tests without the new `ALWAYS`.
 2. **The splits:** 3.1 to 3.3.
-3. **The project rows:** 3.4, 3.5, `test_helpers.py`, the texts of `mechanisms.json`.
-4. **Baselines:** section 5, with the raise lines.
+3. **The project rows:** 3.4, 3.5, the texts of `mechanisms.json`.
+4. **Baselines:** section 5, with the raise line.
 
-Owns: `measure/tests/**`; every file of `forge/tests` named in 2.1, 2.2, 2.4 and in the first three rows of 2.3; `measure/tools/seeded.py`, `measure/seeded/EXAMS.md`, `forge/tools/lint_ratchet.py`, `forge/tools/size_ratchet.py`, `forge/ci-jobs.json`, `forge/project/project.json`, `forge/refs.json`, `forge/mechanisms.json`, `forge/baselines/{ties,lint,suppress}.json`.
+Owns: `measure/tests/**`; every file of `forge/tests` named in 2.1, 2.2, 2.4 and in the first three rows of 2.3; `measure/tools/seeded.py`, `measure/seeded/EXAMS.md`, `forge/tools/lint_ratchet.py`, `forge/tools/size_ratchet.py`, `forge/ci-jobs.json`, `forge/project/project.json`, `forge/refs.json`, `forge/mechanisms.json`, `forge/baselines/{ties,suppress}.json`.
 
-This is wider than the row of N13 in the frame by `refs.json`, `mechanisms.json`, `EXAMS.md`, the lint and suppress baselines and seven test files (fork F2). `mechanisms.json` has other writers: one landing at a time.
+This is wider than the row of N13 in the frame by `refs.json`, `mechanisms.json`, `EXAMS.md`, the suppress baseline and eight test files (fork F2, and `test_start_tools.py`). `mechanisms.json` has other writers: one landing at a time.
 
 **DoD:**
-- `python -B -m pytest forge/tests/test_helpers.py forge/tests/test_home.py forge/tests/test_universality.py forge/tests/test_ratchets_root.py -q -p no:cacheprovider` green (POSIX-only rows are skipped here).
+- `python -B -m pytest forge/tests/test_home.py forge/tests/test_universality.py -k "not refused_only" -q -p no:cacheprovider` green. `test_refused_only_from_a_foreign_cwd_naming_both_roots` runs on Linux only (on Windows its fixture cannot make the folder name): the pull request's CI run judges it, T4 included.
 - `python -B -m pytest measure/tests/test_seeded.py -k tree_per_arm -q -p no:cacheprovider` and `python -B -m pytest measure/tests/test_calibration_signature.py measure/tests/test_calibration.py measure/tests/test_tree_tools.py -q -p no:cacheprovider` green; the second also shows that `measure/tests` works alone.
 - `python -B -m pytest forge/tests/test_other_vendor.py forge/tests/test_log_signature.py forge/tests/test_quality_ratchets.py -q -p no:cacheprovider` and `python -B -m pytest forge/tests/test_journal_dispatch.py -k secrets -q -p no:cacheprovider` green.
 - Section 7, step 1: `LOST or changed: 0`, and the new ids are the list; the two counts and the list in the hand-back.
-- `python -B forge/tools/lint_ratchet.py` and `size_ratchet.py` exit 0, and see the same test files as before: the number of files lint reads rises by 7, the new files (`helpers`, `codex_stand`, `test_helpers`, `test_home`, `test_universality`, `test_calibration_signature`, the second `conftest`). Both numbers in the hand-back.
+- `python -B forge/tools/lint_ratchet.py` and `size_ratchet.py` exit 0, and see the same test files as before: the number of files lint reads rises by 6, from 113 to 119 (`helpers`, `codex_stand`, `test_home`, `test_universality`, `test_calibration_signature`, the second `conftest`), counted by `python -B -c "import sys; sys.path.insert(0, 'forge/tools'); import lint_ratchet as l, ratchets as r; print(len(r.scope('.', r.ROOTS + l.EXTRA, tests=True)))"`. Both numbers in the hand-back.
 - Exit 0: `project.py check`, `ties.py --home`, `refs.py check`, `suppress_ratchet.py`, `clone_ratchet.py`, `rule_cuts.py`, `ci.py check --base <B>`.
 - Grep with a positive control: `from conftest import` stands nowhere in `forge/tests` and `measure/tests`; `import universality` stands only in `test_universality.py`.
 - The probe of T1: `"measure/tests"` out of `ALWAYS` in a copy (`mutate_once.py`), the test red.
 - The full set is **not** run on this machine; step 2 of section 7 is the Lead's.
+- Volume (`forge/TESTING.md`, item 5): lines moved between test files are not new test lines; the Architect rules so for this card. New rows are T1, T4 and T5 only.
 
 **Estimates** (nonblank lines). Measured by Grep of `\S`: 5,034 move whole (13 files 5,006, two fixtures 28). `estimate, not verified`: about 290 move between files by the splits (about 205 of the 434 lines of `test_budgets.py`, the rest from six files); about 60 changed in place, 22 of them deleted `noqa` comments; about 95 new (helpers 15 beyond the moved part, conftest files 12, `codex_stand` 8, heads and fixtures of the new test files 30, new tests 30). Command for the Lead: `git diff -M --stat <B>..<H>`.
 
-## 9. Forks and questions
+## 9. Forks
 
-- **F1. `test_worklist.py` and `test_serve.py`.** Both read a project file (2.5), but N6 and N15 own them and wait only for N1, so they may run beside N13. (a) N6 replaces the copied `worklist-rows.yaml` by an invented one, and N6 and N15 move their tests of `check_coverage.py` to a project test file -- recommended: no file gets two writers at once, and both imports are late, so the files load in N14's check. Until N6 and N15 land, "a general test reads no real project file" is false for these two. (b) N13 does it and waits for both nodes: one place, but N13 holds back N2 to N5.
-- **F2. Real reads the frame did not know of** (`test_quality_ratchets`, `test_ratchets_root`, `test_start_cloud`, the import in `test_ratchets`), and the rows in `test_ratchets`, `test_product_docs`, `test_journal_dispatch`, `test_token_tools`. The frame lets N13 write only `test_hooks`, `test_budgets` and `test_board_digest` before their tools' nodes. (a) N13 writes these seven too, then the tool's node -- recommended: one class rule is applied once, one comparison covers it. It needs one order added: **N7 owns `test_journal_dispatch.py` and waits only for N6, so it must also wait for N13.** (b) Each tool's node moves its own rows: four more comparisons, and the rule is applied by five builders.
-- **F3. Where the real-file rows live.** (a) One project file, `forge/tests/test_home.py` -- recommended: it is one line in `project_files`, and a reader sees at once what ties the tests to this project. (b) A project twin per general file (`test_ratchets_home.py` and so on): closer to each tool, six files of one to six tests.
-- **F4. The two old paths in `ALWAYS`.** The frame says the list gains `measure/tests` and keeps `forge/tests/fixtures`; it is silent on `forge/tests/test_seeded.py` and `test_chat_gateway.py`. (a) Keep both -- recommended: the exam's export is pinned to a commit where they stand at the old paths, so dropping them opens the answers today. (b) Drop them in the change that pins the export to a commit after N13.
-- **F5. Results from two CI runs.** (a) Two measuring branches with `-v`, started by hand -- recommended: main and the workflow do not change; the price is two full CI runs. (b) `-v` in the row for good: about 4,200 more log lines in every run, and the base still has none. (c) A result file kept as an artifact: a change of `ci.yml`, for one use.
-- **F6. Question to the Lead: the record `<R>`** for the two raise lines of section 5. N1 used `D-162ZSB` for its ties rows; whether its words cover one more row and the wider lint scope was not read here. Without a record that covers both, a new decision is needed. It blocks only commit 4.
+F1-F5: option (a), as sections 2 to 7 are written. F6: the record is D-165ZSB.
 
 ## 10. Small choices closed by the designer
 
@@ -461,6 +455,7 @@ Files the list does not cover, searched by the bare names of the moved and split
 | `words.py::EXEMPT_DIRS` | unchanged: `measure/` is not among the folders it walks |
 | `vulture_ratchet.py`, `clone_ratchet.py`, `crap_ratchet.py` | unchanged: they scan `measure/tools`, not `measure/tests` |
 | `suppress_ratchet.py` | unchanged: `measure/**/*.py` is in its scope already |
+| `forge/models/writers/joint.json`, `forge/refs.json` (tokens of `test_ratchets.py`, `test_token_tools.py`); `test_dispatch_checks`, `_line`, `_paths` import `test_token_tools` | unchanged: no named test moves |
 | `git/pre-push`, step `measure` | unchanged: the branch touches `measure/`, so the push needs `measure_cleared`, as any change there does |
 
 ## 12. Reading trail

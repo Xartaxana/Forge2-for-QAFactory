@@ -1,6 +1,6 @@
 # Node N6: two registries of owner words, one reader (L-705ZSB, t-11250ZSB)
 
-designer: this file (first draft). Ruled by the Architect: forks 1-4 (a); question 1: N14 adds the key `plan_page`; question 2: N3 goes after N13 and N6; question 3: the notes stand in the frame, part 2; the reported contradiction: the draft is right, N6 also owns the keys `words.py` and `worklist.py` read
+designer: this file; fix round by the Architect after the plan review `forge/specs/reviews/20261227-forge-standalone-n6-two-registries-review.md` (fixes F1-F14, texts as the review gives them; N6 goes after N13, N15 after N6). Ruled by the Architect: forks 1-4 (a); question 1: N14 adds the key `plan_page`; question 2: N3 goes after N13 and N6; question 3: the notes stand in the frame, part 2; the reported contradiction: the draft is right, N6 also owns the keys `words.py` and `worklist.py` read
 frame: `forge/specs/20261227-forge-standalone-phase1-frame-spec.md` (sections 4, 7) and its part 2 (sections 3, 5, 8); "frame n" points there
 measurement: `forge/specs/recon/20261227-L-705ZSB-n6-merge-driver.md` ("the measurement")
 Память: «два реестра слов; перенос записи между реестрами; драйвер слияния» / «forge-words.yaml; promote; merge driver; two registries» -- ничего по этой теме
@@ -10,7 +10,7 @@ variety: none -- no line under `factory/` changes; "what if the project is built
 
 The project's registry `forge/owner-words.yaml` stays. A second one, `forge/forge-words.yaml`, holds the records that ship with the forge; it is born empty here and filled in N14. `words.py` alone joins them.
 
-Owns: `forge/tools/words.py`, `forge/tools/worklist.py`, `forge/tools/landing.py`, `forge/forge-words.yaml`, its row in `forge/mechanisms.json`, `.gitattributes`, `.gitignore`, `forge/tests/test_words.py`, `test_worklist.py`, `test_landing.py`, `test_landing_store.py`, and the rows of these files in `forge/baselines/ties.json`.
+Owns: `forge/tools/words.py`, `forge/tools/worklist.py`, `forge/tools/landing.py`, `forge/forge-words.yaml`, its row in `forge/mechanisms.json`, `.gitattributes`, `.gitignore`, `forge/tests/test_words.py`, `test_worklist.py`, `test_landing.py`, `test_landing_store.py`, `test_home.py` (N13 creates it, so N6 goes after N13), and the rows of these files in `forge/baselines/ties.json`.
 
 Invariants of the frame in play: I1 (nothing strict outside the home), I2 (same output here, except the lines section 4 names), I3 (no default for a key), I4 (one reader, one writer per store), I6 (an id means one record).
 Invariants of `factory/RULES.md`: none touched.
@@ -39,7 +39,7 @@ Constants: `FORGE_REG = "forge/forge-words.yaml"`, `REGS = (REG, FORGE_REG)`, `O
 | `joined(halves)` | Forge records first, then the project's. A project record that is `same` as the forge record of its id is left out, so a cut `promote` does not double it; a different one stays |
 | `read_registry(root)` | `joined` of `read_halves`; signature and error form unchanged |
 | `resolve_id(root, rid)` | Unchanged for callers; computed on the joined list |
-| `id_cause(root, rid, kinds)` | Reads once. First cause: `stands in both forge/owner-words.yaml and forge/forge-words.yaml`. Then today's causes, texts unchanged (four test files outside the owns pin them) |
+| `id_cause(root, rid, kinds)` | Reads once. First cause: `stands in both forge/owner-words.yaml and forge/forge-words.yaml`. Then today's causes, texts unchanged (`test_budgets.py`, `test_hooks.py`, `test_ratchets.py` and `test_worklist.py` pin them) |
 | `lookup` (`show`, `resolve`) | An id in both: that same text plus the door of section 4, exit 1. Otherwise as today over the joined list |
 
 Forge records come first because a project record may supersede or rest on one ("names no earlier record" counts them as earlier). `by_id` and `superseded` do not change; they receive the joined list, so both count both files.
@@ -68,7 +68,7 @@ Not followed, since no check judges ids there: `words`, `asked`, `carrier`. Not 
 `closure(ids, records)` returns `(set of ids, problems)`; an id a record names that stands in neither file is a problem naming the record and the field.
 
 Steps:
-1. `--dry-run` reads and prints only: no gate, no lock. Otherwise `barred`, then the rest under `locked`.
+1. Ids together with `--cited`, or neither: a usage error, exit 2. `--dry-run` takes no gate and no lock and writes nothing; steps 2 to 5 and 7 hold for it too. A real run takes `barred`, then the rest under `locked`.
 2. `forge_home` is read; `false` is refused: `the shipped registry changes only where the forge is developed`.
 3. Both files are read canonical. An absent forge file is refused (`restore it from git`), never created: it may have held records.
 4. Problems, all named in one refusal (`refusal_text`), nothing written: a named id in neither file; a named id already in the forge's file and not in the project's; an id of the closure in both files with different bytes; the problems of `closure`.
@@ -94,7 +94,7 @@ The module docstring, `add_help` (scope: `the project's product_scope | forge | 
 | --- | --- |
 | `WALK_TOPS` with `"factory"` | `.claude/agents`, `forge`, and `product_root` when not null |
 | `SCOPES` | `product_scope` when not null, then `forge`, `both`, `unknown` (this order keeps today's text) |
-| `rel.startswith("factory/")` in `cite_findings` | `rel` under `product_root`; false when null |
+| `rel.startswith("factory/")` in `cite_findings` | a mismatch is: scope `forge` and `rel` under `product_root`; or, at home with `product_root` not null, any other scope and `rel` not under it. Outside the home a page may cite a word of the product's scope. `both`, `unknown` and the work list: as today |
 | `FACTORY_DESIGN` | `product_design`; null: `listed: this project keeps no product design: not judged`; a path that is not there: `product design absent: not judged` |
 | skipped by `rule_files` | also `FORGE_REG`: its records are judged by `registry_findings` |
 | `PLAN` | stays; question 1 |
@@ -103,7 +103,7 @@ The module docstring, `add_help` (scope: `the project's product_scope | forge | 
 
 | Finding | At home | Outside |
 | --- | --- | --- |
-| An id in both files, equal bytes | red: `<id> stands in both <file> and <file> (door: words.py promote <id> finishes the move)` | red, door: `remove the copy in forge/owner-words.yaml` |
+| An id in both files, equal bytes | red: `<id> stands in both <file> and <file> (door: words.py promote <id>, in the main checkout, finishes the move)` | red, door: `remove the copy in forge/owner-words.yaml` |
 | An id in both, different bytes | red: `<id> stands in both ..., two different records (door: the Lead decides which record keeps the id)` | the same |
 | An id in neither | today's line and door | the same |
 | A citation of a superseded record | red, as today | listed when the file is general, the record is shipped and its successor is not; else red |
@@ -120,7 +120,7 @@ The merge functions print nothing of the above; `check` is the guarantee, becaus
 
 ### 5.1 The rule, in `words.py::merge3`
 
-`merge3(base, ours, theirs, others=(None, None), inner=False)`; `others` holds the other registry's records of our side and of theirs, `None` for a side that could not be read. It stays pure. For a base record **gone** on a side:
+`merge3(base, ours, theirs, others=(None, None), inner=False, rel=REG)`; `rel` is the file being merged, and `OTHER[rel]` is the `<other file>` of every text below; `others` holds the other registry's records of our side and of theirs, `None` for a side that could not be read. It stays pure. For a base record **gone** on a side:
 
 - *moved*: the side's other registry was read and holds a `same` record;
 - *lost*: it was read and holds none, or a different one;
@@ -137,26 +137,32 @@ The merge functions print nothing of the above; `check` is the guarantee, becaus
 
 "Moved on ours, unknown on theirs" is safe: our side's other registry holds the record and its own merge is a union.
 
+An id that is not at the base, added on one side and already moved on the other (a squash landing between them), stays in the union: it then stands in both files, `check` is red and `promote` finishes. It is not left out: where the other side reverted a promote, the two merges together would lose it.
+
 After the union, `registry_findings(merged, earlier)` runs as today, `earlier` being the records of both others, each id once. A finding already on a side is still no conflict: `own` is `registry_findings(ours, others[0] or ())` and the same for theirs. So a new record of theirs that rests on a record we moved is judged as resting on an existing one, and two successors, one in each file, are named when the driver sees both.
 
 ### 5.2 Which commit is a side, in `worklist.py`
 
-`Store` gains the field `other`, `None` for the work list. `STORES` gets a row for each of `words.OTHER`, both built by one helper; their `inner` calls `merge3` with `inner=True`. `merge_bytes(path, o, a, b, inner=False, others=(None, None))` passes `others` only to a store with `other`.
+`Store` gains the field `other`, `None` for the work list. `STORES` gets a row for each of `words.OTHER`, both built by one helper; their `inner` calls `merge3` with `inner=True`. `merge_bytes(path, o, a, b, inner=False, others=(None, None))` passes `others=others, rel=path` only to a store with `other`.
 
-`side_other(rev, path, raw)` -> records or `None`: with `git cat-file blob <rev>:<path>` run in the working folder, the answer must equal `raw`, the bytes git gave the driver; then the other registry is read by `git_list(".", rev, other, words.parse_bytes)`, absent there being `[]`. Any other outcome is `None`. The byte test is what makes a name trustworthy: `git merge-tree` in `landing.py::auto_merge` calls the driver with a `HEAD` that is no side at all.
+`side_other(rev, path, raw)` -> records or `None`: with `git cat-file blob <rev>:<path>` run in the working folder, the answer must equal `raw`, the bytes git gave the driver; then the other registry is read by `git_list(".", rev, other, words.parse_bytes)`, absent there being `[]`. Any other outcome is `None`. The byte test refuses a commit whose copy of this path differs (`git merge-tree` in `landing.py::auto_merge` runs with a `HEAD` that may be no side). It cannot refuse another commit with the same bytes at this path: a `GITHEAD_` variable inherited from an outer process could pass a lost record as moved. Git set none in a rebase or cherry-pick, and fork 2 is red on such a loss.
 
 | git command | Ours | Theirs | A record gone on ours | A record gone on theirs only |
 | --- | --- | --- | --- | --- |
 | `merge` | `HEAD` | the sha in the name of the one `GITHEAD_<sha>` variable (Windows gives it in capitals: lower-case it) | moved or lost, judged | moved or lost, judged |
 | `rebase` | `HEAD`, the new base | no variable: unknown | moved or lost, judged; the usual case, main moved records under a branch | stops with the door of 5.3: the replayed commit itself promotes |
 | `cherry-pick` | `HEAD` | no variable: unknown | the same | the same: the picked commit itself promotes |
-| any other (`pull`, octopus, `stash pop`, `checkout -m`, `revert`, `merge-tree`, an older git), not measured | `HEAD` when the byte test passes | one `GITHEAD_` variable that passes the test, else unknown; two variables: unknown | judged, or the door | judged, or the door |
+| `pull`, `merge --squash`; `rebase --apply`, `rebase -r`, `pull --rebase` | as `merge`; as `rebase` | the same | the same | the same |
+| `revert`, `stash pop` | `HEAD` | unknown | judged | the door |
+| `checkout -m`, `merge-tree` | `HEAD` when the byte test passes, else unknown | unknown | judged, or the door | the door |
+| any other, an older git | `HEAD` when the test passes | one `GITHEAD_` that passes it; two: unknown | judged, or the door | judged, or the door |
+| octopus | the driver is not called: git stops on the conflict | | | |
 
 The driver's command in git's config does not change (fork 3). With both sides unknown and no record gone, the result is today's.
 
 ### 5.3 The door
 
-`<id>: present at the base, gone on <side>; git names no commit of that side here, so a move to <other file> cannot be seen (door: use git merge in place of a rebase or cherry-pick; or run words.py promote <id> in the main checkout on the side that still holds it, commit, repeat)`. The driver exits 1, and `stop` adds today's `DOOR` with the abort. The second door works because the record is then moved on ours, by the table of 5.1.
+`<id>: present at the base, gone on <side>; git names no commit of that side here, so a move to <other file> cannot be seen (door: use git merge in place of a rebase or cherry-pick; or run words.py promote <id> in the main checkout on the side that still holds it, commit, repeat)`. That door is for `rel == REG`. For `FORGE_REG` `promote` refuses (the record is already there), so its text ends: `(door: a revert of a promote: see that <id> stands in forge/owner-words.yaml, take its line out of forge/forge-words.yaml keeping the form of words.render, git add both files, continue; if it does not stand there, abort)`. Measured: a `git revert` of a promoting commit stops here when both files changed since. The driver exits 1, and `stop` adds today's `DOOR` with the abort. The second door works because the record is then moved on ours, by the table of 5.1.
 
 ### 5.4 The CI check, `worklist.py::store_loss`
 
@@ -165,7 +171,7 @@ Same rule, the side being the merge commit: an id of the parent that is gone fro
 ## 6. Other changes
 
 **`worklist.py`**
-- `words_at(root, ref)` -> `({path: records}, error)`: both registries at a ref through `git_list`; a path absent there is left out. `left_behind` takes the base from it: `words.REG` absent keeps today's line; `seen` is the ids of both files. Without this every promoted record would read as a new word that names cards.
+- `words_at(root, ref)` -> `({path: records}, None)` or `(None, (path, text))`, `text` being `git_list`'s error: both registries at a ref; a path absent there is left out. `left_behind` returns the text as its `why`; `landing.py::stored` keeps its form `<path> at <point>: <text>`. `left_behind` takes the base from it: `words.REG` absent keeps today's line; `seen` is the ids of both files. Without this every promoted record would read as a new word that names cards.
 - Chat language (frame 3.4). `not_in_chat_language(root, text)`: false when `RUSSIAN_RE` finds a letter, with no file read; else it reads `chat_language`: `ru` true, another language false, `project.Broken` becomes `Refuse`. Its two callers are the checks "holds no Russian" in `question_value` (which gains `root` from `plain_values`) and `held_fields`; their texts stay.
 - `PRIORITY_RULE`: "the factory works without it" becomes "the product works without it".
 
@@ -203,7 +209,7 @@ forge/forge-words.yaml merge=forge-store
 
 ## 7. Tests
 
-Fixtures: `test_words.py::world` writes a full data file from `test_project.doc` (product root `bakery`, scope `crumb`, home true, `project_files` with the project's paths); its rows with `factory/...` paths and the scope `factory` change to those names, and `forge/FACTORY.md` to the fixture's `product_design`. `test_worklist.py::box` writes the same file. No new `noqa`. `expected from:` names the section of this draft. Rows stand strongest first; write top-down until the test lines reach the code lines, and name each row left out.
+Fixtures: `test_words.py::world` writes a full data file from `test_project.doc` (product root `bakery`, scope `crumb`, home true, `project_files` with the project's paths); its rows with `factory/...` paths and the scope `factory` change to those names, and `forge/FACTORY.md` to the fixture's `product_design`. `test_worklist.py::box` writes the same file. By the frame's notes, the three places that copy the real `worklist-rows.yaml` write one invented rows file from a shared helper, and `test_check_coverage_live_rule` moves whole to `test_home.py`. No new `noqa`. `expected from:` names the section of this draft. Write the rows in this order until the test lines reach the code lines, and name each row left out: T1, G1, T3, G2, T2, G3, S1, T4, T5, T7, T8, G4, G6, T9, T10, G5, T6.
 
 `test_words.py`
 test: T1 `merge3`, one table over 5.1: moved on ours, on theirs, on both; moved on one and changed on the other; lost; the other copy with one field changed; unknown; moved and unknown; inner; theirs' new record rests on a record we moved; two successors, one in the other file
@@ -214,12 +220,12 @@ test: T5 `check` over both files, a table of (own, forge, home, files, exit, pie
 test: T6 battery table below, for the forge's file
 test: T7 `add`: the number is one above the largest of either file; the forge's bytes do not change; `supersedes` a forge record is taken; a product scope with no data file is refused by name, the scope `forge` is written without it
 test: T8 a general file citing a project record: `STRICT` false one `listed` line, 0; true 1 with file, line and door; `forge_home` false neither; `promote --dry-run --cited` prints the same ids, a skill's among them and a fixture's not, and writes nothing
-test: T9 `product_root`, `product_scope`, `product_design` null: no mismatch, the design "not judged", 0; a broken data file is 2 with its text
+test: T9 `product_root` null while `product_scope` is `crumb`, an owner-scoped `crumb` word cited in `CLAUDE.md`: 0; the same outside the home with `product_root` set: 0; all three keys null: 0, the design "not judged", 0; a broken data file is 2 with its text
 test: T10 `create_empty` of both stores: the file reads as an empty store; an existing one, an empty file included, is named and unchanged
 
 `test_worklist.py` (real git, the existing `clone` fixture, whose world gains the forge's file)
 test: G1 a record promoted on one side while the other side adds a record, `merge`, in both directions: exit 0, the record stands once and in the forge's file, the added one in the project's, `words.py check` 0, `check --base` 0 against each parent
-test: G2 `rebase` and `cherry-pick` of a commit that adds a record onto a side that promoted: exit 0, the same end state; of the promoting commit onto a side that added one: git stops, the output holds the id and the door; after the abort and `promote` on the receiving side, the same command passes or git reports an empty commit
+test: G2 `rebase` and `cherry-pick` of a commit that adds a record onto a side that promoted: exit 0, the same end state; of the promoting commit onto a side that added one: git stops, the output holds the id and the door; after the abort and `promote` on the receiving side, the rebase drops the commit and the cherry-pick stops as empty; a `revert` of a promoting commit after both files changed: exit 1 with the door of the forge's file
 test: G3 `store_loss`: a merge commit concluded by hand without the record in either file is red; with a changed copy in the other file red; with the same bytes 0; the other file broken at the commit is 2
 test: G4 the commit in the `GITHEAD_` variable is another commit (its registry differs): unknown, the driver exits 1 with the door, `%A` unchanged; two such variables: the same
 test: G5 `left_behind`: a promoted record that names an open card is no new word; an added one still is
@@ -288,7 +294,8 @@ The Lead's list (`forge/specs/recon/20261227-L-705ZSB-n13-n6-readers.md`, N6), l
 | `ratchets.py` (`id_cause`), `git/pre-push` (`id_cause`), `carry.py` (`resolve_id`), `memory.py` (`read_registry`, `superseded`, `judged_texts`), `board/answers.py`, `board/check_coverage.py` (`read_registry`) | Unchanged: same calls, now over both files |
 | `refs.py` (`read_registry`, `line_refs`, `twin_note`, `CLOSED`, id texts) | Calls unchanged here. N3 owes two things: question 2 |
 | `journal.py` (late import, refusal text), `retro.py`, `dispatch.py` | Calls unchanged. `journal.py::clone_ids` is N7's by the frame. `dispatch.py::RECORDS` must gain `forge/forge-words.yaml`: N5 |
-| `board/serve.py` (runs `words.py add`; reads the project's file), `replay.py` (`REG`, `render`, `driver_keys`) | Unchanged |
+| `board/serve.py` | Its `add` call: unchanged. `snapshot` reads the project's file by path, a second reader, and drops a card's decision that is not there without a word: after N14 that is 59 cards of today, all closed. N15 reads through `words.read_registry` and puts both files' bytes into `revision`, before N14 |
+| `replay.py` (`REG`, `render`, `driver_keys`) | Unchanged |
 | `session_start.py` (`DRIVER_READ`, `driver_gaps`, `worklist line`) | Unchanged: the driver's command stays |
 | `landing.py`, `worklist.py` | Changed here |
 | `board.js`, `board/digest.py`, `foreign_write.py`, `board-data.yml`, `worklist-rows.yaml`, `carriers.json` | Unchanged: they name the tools or use commands that stay |
@@ -308,10 +315,10 @@ Blind spots. Grep of `read_registry`, `words.REG` and the resolver names over `f
 
 builder's DoD:
 - `python -B -m pytest forge/tests/test_words.py forge/tests/test_worklist.py forge/tests/test_landing.py forge/tests/test_landing_store.py -q -p no:cacheprovider` green
-- `python -B -m pytest forge/tests/test_ratchets.py forge/tests/test_refs.py forge/tests/test_serve.py forge/tests/test_ties.py -q -p no:cacheprovider` green with no edit of them
+- `python -B -m pytest forge/tests/test_ratchets.py forge/tests/test_refs.py forge/tests/test_serve.py forge/tests/test_ties.py forge/tests/test_hooks.py forge/tests/test_dispatch_line.py forge/tests/test_budgets.py -q -p no:cacheprovider` green with no edit of them
 - `python -B forge/tools/words.py check` before and after: exit 0 both times; the only new line is the `listed:` one of section 4, and the design line only if its wording shows
 - `python -B forge/tools/words.py promote --dry-run --cited` exit 0, its count in the report; `git status` shows no change after it
-- `python -B forge/tools/worklist.py check --base origin/main`, `ties.py --home`, `project.py check`, `size_ratchet.py`, `refs.py check`, `lint_ratchet.py`, `clone_ratchet.py`, `suppress_ratchet.py` exit 0; `vulture_ratchet.py`: `create_empty` has no caller until N7, so it needs the baseline's road or the tests' use, as the tool says
+- `python -B forge/tools/worklist.py check --base origin/main`, `ties.py --home`, `project.py check`, `size_ratchet.py`, `refs.py check`, `lint_ratchet.py`, `clone_ratchet.py`, `suppress_ratchet.py` exit 0; and `vulture_ratchet.py` with no new row: it counts by name, and `worklist.py::create_empty` calls `words.create_empty`
 - `git check-attr merge eol -- forge/forge-words.yaml factory/go.mod` prints `forge-store` for the first and `lf` for the second
 CI only: `tests`, `crap`, `vulture`.
 
@@ -319,18 +326,18 @@ Landing: an open branch cut before N6 merges main with its own older `worklist.p
 
 ## 11. Forks
 
-In each, (a) is recommended and is what the draft holds.
+All ruled (a).
 
-1. **A moved record whose successor stays behind.** The frame follows `supersedes` from the newer record to the older. A record may be reached through a text, while the one that replaced it stays with the project; in another project the old one then reads as live. (a) Follow the frame's direction and print each such pair, so the Lead promotes the successor by naming it. (b) Follow successors too: the shipped registry is always true to the home, but a word of the project may ship.
-2. **A record deleted by an ordinary commit.** Today no check sees it: `store_loss` judges merge commits, `landing.py` compares only ids present at both ends. `promote` makes it likely that someone commits one file of the two. (a) Red in `landing.py`, cleared by a `kept:` line: about 8 lines and one test row. (b) Leave it: a cited record is caught as "no such record", an uncited one is lost unseen.
-3. **Learning theirs in a rebase or cherry-pick.** (a) Only by `GITHEAD_`, so a replayed `promote` commit stops with a door. (b) Pass `%Y` to the driver and take its first word, checked by the same byte test. It covers one rare case. The config line changes, and `worklist.py` of every branch cut before N6 fails on the extra argument, so their merges of main stop until each is updated.
-4. **`executed_in` in the closure.** The frame names "the fields `words.py` checks", and `executed_in` is one; it also calls that field history. (a) Follow it: one constant for the check and the closure; 9 of today's lines hold an id there (Grep). (b) Leave it out: a few records fewer ship, and the closure has a list of its own.
+1. A moved record whose successor stays behind: the pair is printed, the successor is not followed.
+2. A record deleted by an ordinary commit: red in `landing.py`, cleared by a `kept:` line.
+3. Theirs in a rebase or cherry-pick: only by `GITHEAD_`; a replayed `promote` stops with a door.
+4. `executed_in` is in the closure.
 
 Questions for the Lead:
 
 1. **`words.py::PLAN`** is the path of this project's plan and holds two of its names. No key of N1's table covers it. Another project works without one: `check` opens the plan only when BOOT holds a `(plan <h>)` line. Recommended: N14 adds a nullable key `plan_page` to `project.py` and `project.json`, since it writes `words.py` anyway and lands alone, as a change of `project.json` must. Otherwise N6 does it, and its owns gain those two files. Until then the two baseline rows stay.
 2. **What `refs.py::words_findings` owes.** The frame wants it silent on shipped records outside the home, and it prefixes every record with `words.REG`, wrong for a forge record. `refs.py` is N3's, and N3 needs `words.read_halves` from here. Recommended: N3's row reads "after N13 and N6", and its draft takes both. Nothing is wrong meanwhile: the forge's file is empty until N14.
-3. **Notes to other rows**, if accepted: N5 `RECORDS`; N9 the store list in `CLOUD.md`; N14 `STRICT = True`, and the branches line of section 10.
+3. **Notes to other rows**, if accepted: N5 `RECORDS`; N15 `serve.py::snapshot` (section 9); N9 the store list in `CLOUD.md`; N14 `STRICT = True`, and the branches line of section 10.
 
 Contradiction reported: the brief lists the registries only, while the frame marks the edge `chat_language` as N6's (part 2, section 5) and lists `words.py` as a reader of five keys (3.1), and no other code node owns these two files. The draft covers both, about 45 of the 300 lines.
 
@@ -338,16 +345,11 @@ Contradiction reported: the brief lists the registries only, while the frame mar
 
 - `promote` is refused outside the home: an update would replace the shipped file and lose the record.
 - An absent forge file reads as empty and is said; a citation of a record it held is then red by itself. `promote` does not create it.
-- Existing causes keep "not in forge/owner-words.yaml": the frame keeps today's line, and four test files pin it.
+- Existing causes keep "not in forge/owner-words.yaml": the frame keeps today's line, and the tests pin it.
 - One count line, not one line per citation, while the strict check is off.
 - `add` and the chat-language check read the data file only when the answer depends on it.
 
-## 13. Reading trail
-
-- Whole: both frame parts, N1's draft, the measurement, the readers file, `words.py`, `landing.py`, `project.py`, `test_words.py`, `test_landing_store.py`, `.gitattributes`, `.gitignore`.
-- In part: `worklist.py` (head to `need_session`, the question and condition checks, `record_problems` to the end), `test_worklist.py` (`box`, the merge part, `left_behind` rows), `journal.py` (locks, git runners, ids, `clone_ids`), `refs.py::words_findings`, `memory.py::registries`, `ratchets.py` (`tracked`, `resolve`), `size_ratchet.py` (`MECH`, `items`, `owed`), `ties.py` (lists), `mechanisms.json` (rows of the owns).
-- By Grep: callers and private names (section 9); ids in `.claude/skills`; `executed_in` with an id: 9 lines, `supersedes`: 78 lines of the registry; nonblank ceilings: `forge_code` has none.
-- Not measured, no shell: any run of this design; the count of `--cited`; the commands in the last row of 5.2; `GITHEAD_` in a `git pull` or `merge --squash`; the size of this draft in bytes (`wc -c`).
-
 similar: `ties.py::GENERAL` is reused as the one list of general places; "refuse when it exists" is one function for both stores; the byte test of a side is a sibling of `landing.py::kept_sides`, which also trusts bytes, not names.
 friction: whether `words.py` and `worklist.py` move to the data file's keys in N6 is said only by the reader column of 3.1 and one edge row, not in N6's row.
+
+Reading trail: in the first version of this draft, commit e71a583431fb, section 13; cut here for room.
