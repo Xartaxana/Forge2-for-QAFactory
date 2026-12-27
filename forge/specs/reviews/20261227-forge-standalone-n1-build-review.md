@@ -109,3 +109,29 @@ worktree at the end: clean, 5aa2c174d541
 ```
 
 One command of mine held `git add -A` for a scratch repository; the guard refused it and it was rerun with files named. Not run: the full test set, CI, CRAP, anything on Linux.
+
+## Fix round, checked by the Architect (border rule of Acceptance)
+
+Base: the reviewed head 5aa2c174d541, an ancestor of the fix commit 63c9e6431f7c (one commit, three files: `forge/tools/project.py` +7 -8, `forge/tests/test_project.py` +14, `forge/mechanisms.json` one number). Border 0: no new function, branch, state or write path in the tools; two new test functions, both prescribed.
+
+- fix 1: fixed -- `test_project.py`: the `absent` lines open `test_read_stops_only_on_its_key`; `test_a_twin_that_cannot_be_read_is_not_absent` as the review words it; the glob line in `test_check_lists_every_fault_and_lost_path`. The builder reran the surviving mutant: killed.
+- fix 2: fixed -- `project.py::covers` and `_there`, both by `replace("[", "[[]")`; `test_a_bracket_is_an_ordinary_character` was red before the change. The sentence stands in section 3.3 of the spec.
+- fix 3: fixed -- `ON_DISK` is built from `KEYS` by `judge is _path`.
+- fix 4: fixed -- `_by_use` returns `<path> with the word <word>`.
+- fix 5: fixed -- the `forge/refs.json` row of `TABLES` is one literal.
+- the `cost` line: fixed -- 363 nonblank lines.
+
+- Q1 fit to the spec: holds; fix 4 changes a printed text only.
+- Q2 silent points: fix 2 closes the one that misled.
+- Q3 seams: untouched.
+- Q4 class completeness: `[` is escaped in both readers of a listed path; `ratchets.files_of` reads the tools' own globs, as the review says.
+- Q5 tests: 86 -> 88 rows, each expected value from the review's text.
+- Q6 duplication: one list of path keys fewer.
+- Q7 code quality: the row in one notation.
+- Q8 hygiene: no new file.
+- Q9 ratchets: none raised; the baseline is not touched.
+- Q10 architecture, Q11 judgment in code, Q12 one road: no line of the fix diff bears on them.
+
+Dropped: a committed row for `[` in `_there` -- the verdict asked only for the `covers` row; a miss there is a loud "not there", never a silent pass; the builder's probe is in its hand-back.
+
+Witness (stored in the accept line of t-11245ZSB, tree clean, head 63c9e6431f7c): `88 passed`, `project: green, 23 keys`, `ties.py --home` exit 0. Not proven: the full test set, CRAP and Linux -- no CI run exists until the branch is pushed.
