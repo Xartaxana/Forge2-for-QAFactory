@@ -602,13 +602,7 @@ GIT4 = ("refuse (git hooks): none journaled", "refuse (git hooks): pre-push=4") 
 STORE, PAST = "not judged here: refuse (store tools)", "not judged here: 1 detail lines past the recount's cut"
 
 
-@pytest.mark.parametrize("day,calls,tx,edits,code,note", [  # day None: the real file; tx: the checking host holds the transcript
-    (None, (), False, [], 0, STORE), (None, (), False, [EDIT_A], 1, STORE), (None, (), False, [EDIT_B], 1, STORE),  # untouched, (a), (b)
-    (None, (), False, [EDIT_A, EDIT_B], 1, STORE), (None, (), False, [("refuse (words.py): 31\n", "")], 1, STORE),  # (c); a store line gone
-    ("2026-12-10", LIST_ONLY, False, [], 0, PAST), ("2026-12-10", LIST_ONLY, False, [("  task t-3: 2\n", "")], 1, PAST),  # cut earlier
-    (DAY, (), True, [GIT4, ("  [cut: 9 of 30", "  [cut: 3 of 99")], 1, "not judged here: refuse (git hooks)"),  # git-only drop
-])
-def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, edits, code, note):
+def cut_file_check(tmp_path, day, calls, tx, edits, code, note):
     env, root = {}, os.path.dirname(os.path.dirname(TOOLS))
     src = os.path.join(root, "logs", "retro", "339087cb-547c-5ccd-9b78-35a53332a327.md")  # the one cut file under logs/retro
     if day:  # s1 written on a transcript host, 30 tasks rejected twice each in its window: the detail lines are cut
@@ -624,6 +618,14 @@ def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, 
     (tmp_path / "copy.md").write_text(text, encoding="utf-8")
     got, out = retro_run(root, env if tx else blind(tmp_path), "check", str(tmp_path / "copy.md"))
     assert got == code and ("check red: the counts block of " in out) == (code == 1) and note in out
+
+
+@pytest.mark.parametrize("day,calls,tx,edits,code,note", [  # day None: the real file, those rows are in test_home.py; tx: the checking host holds the transcript
+    ("2026-12-10", LIST_ONLY, False, [], 0, PAST), ("2026-12-10", LIST_ONLY, False, [("  task t-3: 2\n", "")], 1, PAST),  # cut earlier
+    (DAY, (), True, [GIT4, ("  [cut: 9 of 30", "  [cut: 3 of 99")], 1, "not judged here: refuse (git hooks)"),  # git-only drop
+])
+def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, edits, code, note):
+    cut_file_check(tmp_path, day, calls, tx, edits, code, note)
 
 
 # expected from: calibration 3 finding 3 and the t-10846IMT dispatch item 2: the file keeps the session's transcript counts for

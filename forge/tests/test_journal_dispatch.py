@@ -1,10 +1,11 @@
 # card: C1-4
 import json
 import os
-import shutil
+import pathlib
 import sys
 from types import SimpleNamespace
 
+import helpers
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
@@ -121,7 +122,7 @@ def test_accept_scans_the_task_branch_for_secrets(tmp_path, capsys, shape, code,
     root, _, git = cut_repo(tmp_path)
     table = os.path.join(root, "factory", "data", "secret-patterns.yaml")
     os.makedirs(os.path.dirname(table))
-    shutil.copy(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "factory", "data", "secret-patterns.yaml"), table)
+    pathlib.Path(table).write_text(helpers.SECRET_TABLE, encoding="utf-8")
     key = "AKIA" + "Q" * 16  # built from parts: no secret-shaped literal in the repo
     git("checkout", "-q", "w/t-1")
     if shape in ("key", "pushed key"):

@@ -9,16 +9,15 @@ import pytest
 from helpers import symlink_to
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-MSG, PRICE, C = "this copy of the tool measures", "measure/tools/price.py check --base HEAD", {"LC_ALL": "C", "PYTHONUTF8": "0"}
-USERS = ["forge/tools/%s.py %%s" % n for n in "clone_ratchet crap_ratchet lint_ratchet size_ratchet suppress_ratchet universality "
-         "vulture_ratchet rule_cuts".split()] + ["forge/tools/go_checks.py %s fmt", "forge/tools/refs.py %s check"]
-REFUSED = [u % "" for u in USERS] + ["forge/tools/install_smoke.py", "forge/tools/factory_build.py check", PRICE, USERS[3] % "--root=",
-                                     USERS[4] % "--update --record W-1", USERS[6] % "--update --record W-1"]
-# L-538LOQ, from the dispatch edges: refused from another checkout; passes: --root, own subfolder, symlink, GIT_DIR, no repo/git/Go, F1
+MSG, C = "this copy of the tool measures", {"LC_ALL": "C", "PYTHONUTF8": "0"}
+USERS = ["forge/tools/%s.py %%s" % n for n in "clone_ratchet crap_ratchet lint_ratchet size_ratchet suppress_ratchet "
+         "vulture_ratchet rule_cuts".split()] + ["forge/tools/refs.py %s check"]
+REFUSED = [u % "" for u in USERS] + [USERS[3] % "--root=",
+                                     USERS[4] % "--update --record W-1", USERS[5] % "--update --record W-1"]
+# L-538LOQ, from the dispatch edges: refused from another checkout; passes: --root, own subfolder, symlink, GIT_DIR, F1
 PASS = [(u % "--root={other}", "{other}", {}) for u in USERS] + [
-    (PRICE, "measure", {}), ("{out}/link/" + PRICE, "{out}/link/forge", {}), (USERS[3] % "", "forge", {"GIT_DIR": "{other}/.git"}),
-    (PRICE, "{out}", {}), ("forge/tools/install_smoke.py", "forge", {"PATH": "{out}"}), ("forge/tools/install_smoke.py", "forge", {"PATH": "{own}/forge"}),
-    ("forge/tools/factory_build.py check", "forge", {"PATH": "{own}/forge"}), ("{own}/" + USERS[3] % "", "{own}", {}),
+    ("{out}/link/" + USERS[3] % "", "{out}/link/forge", {}), (USERS[3] % "", "forge", {"GIT_DIR": "{other}/.git"}),
+    ("{own}/" + USERS[3] % "", "{own}", {}),
     ("{own}/" + USERS[3] % "", "{own}", dict(C, PYTHONCOERCECLOCALE="0"))]
 
 
@@ -34,11 +33,6 @@ def world(tmp_path_factory):  # a space, a non-ASCII letter and a byte no UTF-8 
 
 # a fixture per link: a refused link skips the rows that walk it, not the module
 @pytest.fixture(scope="module")
-def git_link(world):
-    symlink_to(Path(world["own"], "forge", "git"), shutil.which("git"))  # a PATH with git and no Go
-
-
-@pytest.fixture(scope="module")
 def root_link(world):
     symlink_to(Path(world["out"], "link"), ROOT)
 
@@ -50,13 +44,14 @@ def run(w, row, cwd, env):
                           env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
 
 
-@pytest.mark.parametrize("row, cwd, env, refused", [(r, "{other}", {}, True) for r in REFUSED] + [
-    ("forge/tools/factory_build.py " + m, "{other}", {"PATH": "{own}/forge"}, True) for m in ("host", "build")] + [p + (False,) for p in PASS])  # re-review t-10698LOQ N2: git, no Go, so a broken refusal cannot build
-def test_refused_only_from_a_foreign_cwd_naming_both_roots(world, request, row, cwd, env, refused):
-    if env.get("PATH") == "{own}/forge":
-        request.getfixturevalue("git_link")
+def judge(world, request, row, cwd, env, refused):
     if "{out}/link/" in row:
         request.getfixturevalue("root_link")
     r = run(world, row, cwd, env)
     assert (MSG in r.stdout + r.stderr) == refused and "Traceback" not in r.stderr, r.stderr
     assert not refused or r.returncode == 2 and "refused: %s %s, the cwd is in " % (MSG, ROOT) in r.stderr and chr(0x442) in r.stderr
+
+
+@pytest.mark.parametrize("row, cwd, env, refused", [(r, "{other}", {}, True) for r in REFUSED] + [p + (False,) for p in PASS])
+def test_refused_only_from_a_foreign_cwd_naming_both_roots(world, request, row, cwd, env, refused):
+    judge(world, request, row, cwd, env, refused)

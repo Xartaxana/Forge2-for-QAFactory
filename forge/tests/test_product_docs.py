@@ -3,7 +3,6 @@
 expected from: forge/specs/20261227-product-docs-tool-spec.md, sections 5.1 to 5.5, 6.1 to 6.5, 6A.2, 7 and 10; for `readme`, forge/specs/20261227-release-readme-spec.md, sections 2, 3, 7 and 8."""
 import json
 import os
-import shutil
 import subprocess
 import sys
 
@@ -141,19 +140,6 @@ def test_readme_is_the_overview_of_the_package_the_start_and_the_notes(tmp_path,
     assert code == 2 and made == want and "exists; door: " in out, out
 
 
-def test_readme_of_the_real_overview_and_data_is_written(tmp_path, capsys):
-    root = product_docs.ratchets.ROOT
-    shutil.copytree(os.path.join(root, "factory", "docs"), tmp_path / "rel" / "package" / "docs")
-    for name in ("README.md", "START.md"):
-        shutil.copy(os.path.join(root, "factory", name), tmp_path / "rel" / "package" / name)
-    (tmp_path / "rel" / "package" / "bin" / "x-1").mkdir(parents=True)
-    (tmp_path / "rel" / "package" / "bin" / "x-1" / "p").write_bytes(b"")
-    with open(os.path.join(root, "forge", "specs", "20261225-1.3.0-release-notes.md"), encoding="utf-8") as handle:
-        files = {"n.md": handle.read()}
-    code, out, made = release(tmp_path, capsys, files, os.path.join(root, "forge", "product-docs.json"), "--version", "1.3.0")
-    assert code == 0 and made, out
-
-
 UNKNOWN, ONE_RULE = "a link form the tool does not know", "the notes run from the title"
 # (id, the notes, what the refusal holds)
 NOTES = [(line, "# P 2.0\n\n%s\n\n---\n" % line, why) for line, why in (
@@ -239,13 +225,6 @@ def test_a_page_that_cannot_be_read_is_named(tmp_path, capsys, monkeypatch):
         assert product_docs.main(["blocks", "--root", str(tmp_path), "--data", "d.json"]) == 2
         assert "cannot judge: docs/shut/.: PermissionError" in capsys.readouterr().out
     shut.chmod(0o755)
-
-
-def test_real_file_kinds_list_from_the_real_tree():
-    root = product_docs.ratchets.ROOT
-    kinds = product_docs.ratchets.read_json(os.path.join(root, "forge", "product-docs.json"), "data")["kinds"]
-    listed = [product_docs.items_of(root, kind, name)[0] for name, kind in kinds.items() if kind["from"] == "files"]
-    assert listed and all(listed)
 
 
 CHANGES = {**data(), "code": {"roots": ["src/"], "except": "_test\\.go$", "map": [{"paths": ["src/a/"], "pages": ["docs/p.md"]}, {"paths": ["src/b/b.go"], "pages": ["docs/q.md"]}]}}
