@@ -91,6 +91,8 @@ def test_load_battery(tmp_path, content, keys, piece):
 
 
 def test_read_stops_only_on_its_key(tmp_path):
+    with pytest.raises(project.Broken, match="absent"):
+        project.read(str(tmp_path), ("schema",))
     put(tmp_path, project.REL, doc(first_task=0))
     said = []
     assert project.read(str(tmp_path), ("schema",), out=said.append) == {"schema": "project/1"}
@@ -141,6 +143,17 @@ def test_rows_joins_a_split_table(tmp_path, table, general, twin, want):
         assert project.rows(str(tmp_path), table) == want
 
 
+def test_a_twin_that_cannot_be_read_is_not_absent(tmp_path):
+    put(tmp_path, M, {"rows": []})
+    put(tmp_path, "forge/project/mechanisms.json/x", b"")  # a folder in the file's place
+    with pytest.raises(project.Broken, match="forge/project/mechanisms.json: cannot be read"):
+        project.rows(str(tmp_path), M)
+
+
+def test_a_bracket_is_an_ordinary_character():
+    assert project.covers(["docs/[id]/**"], "docs/[id]/p.md")
+
+
 def git(root, *args):
     return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t"] + list(args),
                           check=True, capture_output=True, text=True).stdout.strip()
@@ -175,6 +188,7 @@ def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     assert project.main(["check", "--root", str(tmp_path)]) == 1
     out = capsys.readouterr().out
     assert "key first_task" in out and "key oven" in out and "key secret_patterns: not there: bakery/s.yaml" in out
+    assert "key project_files: not there: forge/specs/*.md" in out
     put(tmp_path, project.REL, GOOD)
     assert project.check(str(tmp_path)) == 1  # at home a lost path alone is red
     put(tmp_path, project.REL, doc(forge_home=False))

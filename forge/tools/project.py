@@ -227,7 +227,7 @@ def _by_id(row):
 
 
 def _by_use(row):
-    return [(row["path"], word) for word in row["uses"]]
+    return ["%s with the word %s" % (row["path"], word) for word in row["uses"]]
 
 
 # key: (judge, nullable, means)
@@ -264,8 +264,7 @@ def _one(path):
 
 
 # the keys whose paths must exist: key -> the paths its value names
-ON_DISK = {key: _one for key in ("product_root", "product_rules", "product_design", "docs_data", "measure_root", "rates",
-                                 "price_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "secret_patterns")}
+ON_DISK = {key: _one for key, (judge, _, _) in KEYS.items() if judge is _path}
 ON_DISK["project_files"] = list
 ON_DISK["code"] = ON_DISK["counted_rows"] = lambda rows: list(dict.fromkeys(row["path"] for row in rows))
 
@@ -338,9 +337,9 @@ TABLES = {
     "forge/mechanisms.json": {"rows": ("id",)},
     "forge/ci-jobs.json": {None: ("id",)},
     "forge/budgets.json": {"rows": None},
-    "forge/refs.json": dict({"allow": ("file", "token"), "legacy": ("file",), "scan": ("glob",), "code_kinds": ("glob",),
-                             "line_ok": ("glob",)},
-                            line_ref_aliases=(), local_roots=(), path_scan=(), path_suffixes=()),
+    "forge/refs.json": {"allow": ("file", "token"), "legacy": ("file",), "scan": ("glob",), "code_kinds": ("glob",),
+                        "line_ok": ("glob",), "line_ref_aliases": (), "local_roots": (), "path_scan": (),
+                        "path_suffixes": ()},
     "forge/rule-cuts.json": {"files": (), "not_confirming": ()},
     "forge/carriers.json": {None: ("carrier",)},
 }
@@ -419,13 +418,13 @@ def _match(pattern, parts):
 
 def covers(patterns, rel):
     """True when rel matches one path or glob: `**` stands for any number of parts, `*` never crosses a folder."""
-    return any(_match(pattern.split("/"), rel.split("/")) for pattern in patterns)
+    return any(_match(pattern.replace("[", "[[]").split("/"), rel.split("/")) for pattern in patterns)
 
 
 def _there(root, path):
     if "*" not in path and "?" not in path:
         return os.path.exists(os.path.join(root, path))
-    matches = glob.iglob(path, root_dir=root, recursive=True, include_hidden=True)
+    matches = glob.iglob(path.replace("[", "[[]"), root_dir=root, recursive=True, include_hidden=True)
     return any(os.path.isfile(os.path.join(root, match)) for match in matches)
 
 
