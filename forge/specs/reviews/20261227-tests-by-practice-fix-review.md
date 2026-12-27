@@ -1,6 +1,6 @@
 # Re-review: the twelve fixes to tests by the project's means (L-697CWD, L-696CWD)
 
-Task t-11163JHC. Reviewed: `git show ac64a623` only, against 20261227-tests-by-practice-review.md. Every verdict proposes; acceptance is the Lead's.
+Task t-11163JHC. Reviewed: `git show ac64a623` only, against 20261227-tests-by-practice-review.md. Acceptance is the Lead's.
 
 ## Verdict lines
 
@@ -40,7 +40,7 @@ Task t-11163JHC. Reviewed: `git show ac64a623` only, against 20261227-tests-by-p
 - factory node: fit -- all three answers given (F8)
 - otherwise: fit_with_fixes -- cases tried: a test that is too strict (N1), a rule with one edge (N2), a stand with no code to read (N3), a runner that takes no copy (fit), a project with no test rules (fit), route `work` (fit)
 - class completeness: axes walked: every place in factory/craft and factory/data on three values, one cause, a manifestation's test, and every brief naming the two pages; result: N4
-- probe: none -- text only; the page's own example was run in scratch instead (Spot-checks)
+- probe: none -- text only; the page's example was run in scratch
 - replacement texts: N1, N2, N3, N4, N5, N6 re-read; not re-read: none
 
 ## Findings
@@ -79,7 +79,7 @@ Three screens by two states, all unknown: one screen with its two states and one
 ## Edges
 
 - E1: a script searched the files for the 13 quoted blocks of the verdict: each found whole in its place
-- E2: with test-design: its three values are kept for checks and looks, and its self-check allows "or left with a reason"; test-code gives it. With red-analysis: "how many of its tests stay is on the `automate` page" agrees. With test-doubles: no clash. With the briefs: N1; the Runs part already says a broken copy "is no line", which agrees with F7
+- E2: with test-design: its three values are kept for checks and looks, and its self-check allows "or left with a reason"; test-code gives it. With red-analysis: "how many of its tests stay is on the `automate` page" agrees. With test-doubles: no clash. With the briefs: N1; the Runs part already says a broken copy "is no line"
 - E3: partly: the wrong change must still be named and lists are not multiplied, but on a black-box stand the unknown wins (N3)
 - E4: "else a look" keeps it. The example has four rows, says four, and passes on a right product
 - E5: read whole; the order is right and nothing of the old sentence is lost
