@@ -2,7 +2,7 @@
 
 The Lead's rulings for step 5 of L-698CWD. The intent is `forge/specs/20261227-story-on-request-road-plan.md` (v4, accepted by the owner); this file rules only what two parts share. A part that finds a ruling wrong returns a fork, it does not write round it.
 
-other-vendor: owed once on the whole spec, at the commit our plan critic reads (`.claude/skills/other-vendor/SKILL.md`, place 1). Budget: 4 sessions, one a part and one for the seams between them; the ceiling is six.
+other-vendor: owed once on the whole spec, at the commit our plan critic reads (`.claude/skills/other-vendor/SKILL.md`, place 1). Budget: 4 sessions, A, B, C with M, and one for the seams between them; the ceiling is six.
 
 ## S0. The parts
 
@@ -11,7 +11,8 @@ other-vendor: owed once on the whole spec, at the commit our plan critic reads (
 | D | `forge/specs/20261227-free-request-defects-brief.md` | the open defects of the free request (L-689YTF, L-691YTF), closed first: the story inherits this code | the Lead; built now, no wait for A to C |
 | A | `forge/specs/20261227-story-road-part-A.md` | the road: the route's rows and their reader, the start, the walk of five steps, the feeding of pages, the stops, the return after the check, the modes, the story's own results at the keep-or-undo question (L-693CWD) | designer, in parallel with B |
 | B | `forge/specs/20261227-story-road-part-B.md` | the story record: what is taken from `w/story-flow`, its sections and fields, the links by expected result and assert, the exit gate of each step | designer, in parallel with A |
-| C | `forge/specs/20261227-story-road-part-C.md` | the five briefs and the critic's questions, the core pages of each step and their moments, the six results, the price table, the changes of the measuring files for the fourth pass | designer, after the drafts of A and B |
+| C | `forge/specs/20261227-story-road-part-C.md` | the five briefs and the critic's questions, the core pages of each step and their moments, the six results, the price table | designer, after the drafts of A and B |
+| M | `forge/specs/20261227-story-road-part-M.md` | the measuring files of the fourth pass, cut from C by the Lead | with C |
 
 The texts of `forge/BOOT.md` and `forge/FACTORY.md` are no part of this spec: a separate step with its own critic, after the spec is accepted.
 
@@ -44,9 +45,9 @@ Sections (B rules their fields; a field stays only with a named reader: a later 
 `sources`, `understanding`, `requirements`, `targets`, `findings`, `assumptions`, `added_pages`, `delivery`, `checks`, `runs`, `evidence`, `cases`, `tests`, `links`, `results`, `reds`, `bugs`.
 
 - `targets`: the scope's parts and every way in, with the weight, the same meaning and the same form checks as the free plan's `targets`; the account of looks of the tester and of the second tester is kept against it in the record. One list, no block of text inside a finding.
-- `added_pages`: `step` (and which checker, when the step has two), `page`, `why`. Written at `story_plan`. A page no index row knows is a problem of that step's gate. A core page cannot be taken away, because the code hands the row's core whatever this section holds.
+- `added_pages`: `step` (and which checker, when the step has two), `page`, `why`; no moment (S13). Written at `story_plan`. A page no index row knows is a problem of that step's gate. A core page cannot be taken away, because the code hands the row's core whatever this section holds.
 - `delivery`: `doc` and `path`. `doc` is one of the six results: requirements, cases, autotests, bugs, questions, report. Written at `story_plan` (the project's practice, or the person's word, else the default place under the story's folder), shown at the second stop, read by the keep-or-undo question as the story's own output places (L-693CWD) and by the last gate: each of the six is named with a file that exists, or with why there is none.
-- Not taken: `expectations` and `diff_hunks` as sections of their own, `unknowns`, `exits`, the critic's authorship fields, groups. Where their content is needed (the source of an expectation, a changed piece of code nobody checks) it is a field of `checks` or a finding; B says where, or returns a fork if a listed reader is left without it.
+- Not taken: `expectations` and `diff_hunks` as sections of their own, `unknowns`, `exits`, the critic's authorship fields, groups. Groups: D-151CWD, the plan's axis 11 was rewritten. Where their content is needed (the source of an expectation, a changed piece of code nobody checks) it is a field of `checks` or a finding; B says where, or returns a fork if a listed reader is left without it.
 
 ## S5. Tracing
 
@@ -55,14 +56,14 @@ Sections (B rules their fields; a field stays only with a named reader: a later 
 - A `tests` row names no requirement and no check: the requirement is reached through the expected result. One test may stand in many links and one expected result in many.
 - A `results` row: the expected results it speaks of (one or more, when one run gave them all the same outcome), the outcome, the run or the evidence, the reason when it did not run.
 - One row may name many expected results so that the record costs fewer rows; that is a price ruling, B keeps it.
-- The gate of `story_test`: every expected result of every live check has a result or a reason; every one of a check marked for automation has a link with a test and an assert, or a reason. A reason is judged by the critic, never by code.
+- The gate of `story_test`: every expected result of every live check has a result or a reason; every one of a check whose `mode` is not a walk by hand has a link with a test and an assert, or a reason. A reason is judged by the critic, never by code.
 
 ## S6. Pages
 
 - The row of a step holds its core as ordered portions: `core: [{"moment": "<id>", "pages": ["<page>", ...]}]`. The first portion comes with the step's brief; a later portion is handed to the same subagent by `next`, page text in the brief file, by the road that feeds a checker its next page (`next.go::handPage`, `feed.go::pageText`). No second way of feeding, no verb by which a performer fetches a page.
 - A portion begins where the order of work is known: the page on red analysis comes before the first run of the new tests, the bug page before the first bug. Where no moment can be named the page is in the first portion.
 - What a moment asks to be done is text of C, found by the moment's id; A defines the row kind and the slots. Between two portions the subagent's short reply is kept by the road as a checker's reply is.
-- Pages the planner added come with the first portion of their step unless `added_pages` names a moment the row knows.
+- Pages the planner added come with the first portion of their step.
 - A harness that cannot send a message to a living subagent gives the next portion to a fresh one, as today for a checker's page: the record is what it goes on from.
 
 ## S7. The check and the one return
@@ -78,7 +79,7 @@ Sections (B rules their fields; a field stays only with a named reader: a later 
 - Answers: go on; or words, which go back to the step that asked, which corrects the record and is asked about again with what changed. Free words never pass a stop. The project's standing word that lifts a stop keeps working (axis 9 of the plan) if the store of such words exists in main; if it does not, A says so and names what is needed, it builds no store.
 - Before any write outward: the last step sends nothing itself; the report names what could be sent and asks once. Nothing in main writes outward today, so this stop is a question at the last step, no new machinery.
 - Bug or not: the performer asks through the existing `ask` when no source settles it; the branch's `--bug` flag and its code are not taken.
-- Comparison and night: a stop is opened and shown like any question; the run does not wait; an answer the operator gave before the next `next` is taken, else the stop is carried and named, as an unanswered question is today.
+- Comparison and night: a stop is written and carried like any question there, its text printed nowhere; the run does not wait. A measured run whose operator answers the stops runs in `live` (C-F1).
 
 ## S9. Price
 
@@ -96,3 +97,28 @@ The owner wants little code (W-794CWD). The branch's story is about 11,400 inser
 - B-F1 to B-F4: as part B drafted them; the reasons stand in its section 14. The rule T6, `StoryForm` in `due.go` and the rows land together, in A6.
 - Where A and B said it differently: a finding goes back by the presence of `send_back` (B), read by `SendBacks()`; the gate is `r.storyAsks` over the row's `asks` (B); `StepOf` stands in `story_gate.go` (B); a checker is named by its number (B); `Init(s, id)` (B); rows carry no `seq`, a stop keeps the ids it showed (`Q.Shown`) and a repeat shows the rows it had not (A, changed); a stop shows the fields the schema marks `shown`, through `Line`; an answer a row rests on is a `sources` row that names the question.
 - What the stops show: at the first `sources`, `understanding`, `requirements`, `assumptions`; at the second `checks`, `assumptions`, `added_pages`, `delivery`, `findings`. `targets` are not shown: the checks say the scope in the person's terms.
+- C-F1: the story's card runs in `live`, as the request's. The plan's line "the operator answers at the stops, the run does not wait for a person" holds: the operator is the one who waits on nothing. In comparison mode nobody could answer a stop without code of its own.
+- C-F2: a checker's text is found by the entry's `id`. C-F3: the tester takes in the answers to the final list, then the report is made again.
+- C, node C1: "one `check_group`" becomes "run one after another" in three craft pages: the field it names is gone, the rule stays.
+
+## S12. The product documentation (added 27.12.2026, after A and B)
+
+`factory/README.md` and the pages of `factory/docs` reached main with pull request 328, after A and B were drafted; `forge/product-docs.json` maps code to its page. W-860ERL: the page of the story route is written when the route is built. So:
+
+- Part C names the story's page `factory/docs/story.md` and its sections, its rows of `code.map` (`factory/tools/record/`, `factory/data/record-schema.yaml`, the new files of `factory/tools/free/`), and what changes in `factory/README.md` and `factory/docs/free-request.md`: the table of steps, the two stops, the return after the check.
+- The node that builds a step, a section of the record or a stop also writes its part of that page; the page has one writer at a time, in the order of the nodes. Every builder's dispatch carries a `docs:` line naming the page and the section, or `docs: none -- <why>`.
+- A pull request of the story shows the output of `product_docs.py changes` and `product_docs.py blocks` in its text.
+
+## S13. Rulings after both critics (27.12.2026)
+
+Verdicts: `forge/specs/reviews/20261227-story-road-spec-review.md` (ours, F1 to F17) and `...-spec-other-vendor-review.md` (the other vendor's, marks under it). The parts already hold every fix; here stands what two parts share.
+
+- **A stop's consent holds for the version the person saw.** An answer given beside `go_on` that makes the step replace, end or add a row the stop shows opens the stop once more, with that change alone (A section 5). A row in `sources` alone, the answer itself, does not.
+- **The table is shared, so the free side is tested too**: `slots` reads the free walk; a free request with a checker walks to `done` over a table that holds flow rows (A2), and the free package's own tests run over the shipped table in A6.
+- **A6, N4 and C1 are one branch**, whose first test walks a whole shipped story from `free start` to `done`. It lands before the fourth pass.
+- **D lands before A3, A2 and N3**: they change the same files.
+- **The planner asks for the right to write** in the person's repository beside the second stop, so the tester is not stopped at the end of its work.
+- **A story too big for one tester** is asked about, never cut silently (D-151CWD): the report names what is `not run` and never counts it as checked; the critic takes that reason only on the person's word.
+- **A mode the record does not know is asked a link**, as `auto`; only `manual` and `person` are walks by hand.
+- **After the one return for form, what is left open goes on as a debt**, as on the request's road: the person sees it at a stop (`problems`), the critic as a `-` in the trace, the end print names it. A second return would be the fix rounds the plan removed.
+- A cut between a return's row and its line for the collect skill loses that line, on both kinds of return: L-701YTF, not this spec.
