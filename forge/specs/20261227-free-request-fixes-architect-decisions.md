@@ -66,8 +66,8 @@ A3 stands against version 2 as well, which still does not refuse the unknown sta
 F10 corrects the verdict of the other-vendor review: part 1 F2 with part 4 F1 (the write-order gaps of `giveBack`,
 `doubtOnce` and `saveOnce`) was counted there as already known, and its part a (a return cut before `collect.Return`)
 is known to no spec and had no record in this checkout; the cloud side's record for it lives on its branch alone. It
-is recorded here as L-701YTF and is not part of the round. The fix the cloud Lead proposed in its record (L-699CXD on
-its branch): `collect.go::create` takes a name made of the request id and the gate or attempt, so a repeat meets its
+is recorded here as L-701YTF and is not part of the round. The fix the cloud Lead proposed in its own record for this gap, which stands
+on the branch `claude/friendly-bohr-y5t9ea` alone: `collect.go::create` takes a name made of the request id and the gate or attempt, so a repeat meets its
 own file.
 
 ## What stays as the Leads were told
