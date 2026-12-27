@@ -409,6 +409,7 @@ func TestCeilingModes(t *testing.T) {
 	t.Parallel()
 	for _, mode := range []string{"comparison", "night", "no start row", "zzz"} {
 		s, _ := host(t, "happy")
+		s.Session = "ceiling-session" // a real session: a printed one cannot record its end
 		start := Row{"kind": "start", "mode": mode}
 		if mode == "no start row" {
 			start = Row{"kind": "point"}
@@ -424,6 +425,9 @@ func TestCeilingModes(t *testing.T) {
 		}
 		if kindOf(row) != kind || row["ceiling"] == nil || str(row["why"]) == "" || len(kindRows(rs, "stopped")) != stops {
 			t.Fatalf("%s: %v", mode, row)
+		}
+		if ended, err := journal.Ended(s, rec.ID); err != nil || ended != (mode == "comparison") {
+			t.Errorf("%s: a stop the factory makes by itself ends the journal's request, a question does not: %v %v", mode, ended, err)
 		}
 		if mode != "comparison" {
 			ok(t, s, rec, "resume", "--choice", "go_on", "--file", wordsFile(t, "leave it"))
