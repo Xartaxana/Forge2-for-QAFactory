@@ -169,6 +169,16 @@ func TestStartRefusalsAndItsDoor(t *testing.T) {
 	if rs := testpkg.Ok(readRows(s, rec))(t); !slices.Equal(kinds(rs), []string{"start"}) || !strings.Contains(out, "factory free next --task "+rec.ID) {
 		t.Errorf("start: %v\n%s", kinds(rs), out)
 	}
+	// a start that fails after the journal took its line closes the line
+	s = fixture(t, testpkg.Package(t, "craft"))
+	testpkg.Must(t, os.Remove(filepath.Join(s.Package, "craft", "bug.md")))
+	onboarded(t, s)
+	s.Session = "cut-start"
+	err := Run(s, []string{"start", "--request-file", words, "--new"}, &strings.Builder{})
+	reqs := testpkg.Ok(journal.Requests(s))(t)
+	if err == nil || len(reqs) != 1 || !testpkg.Ok(journal.Ended(s, reqs[0].ID))(t) {
+		t.Errorf("a failed start: %v %+v", err, reqs)
+	}
 }
 
 func render(t *testing.T, items []rows.Assignment, kind string, slots map[string]string) string {
@@ -467,13 +477,22 @@ func TestStatusWritesNothingAndNamesABigRowsFile(t *testing.T) {
 	}
 }
 
+// padRows pads the rows file, past every size check, until left bytes are free under maxRecord.
+func padRows(t *testing.T, s local.Store, rec Record, left int) {
+	t.Helper()
+	const head, tail = `{"kind":"beat","pad":"`, "\"}\n"
+	n := maxRecord - left - len(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, rowsFile)))(t)) - len(head+tail)
+	testpkg.Must(t, s.Append(rec.name+"/"+rowsFile, []byte(head+strings.Repeat("x", n)+tail)))
+}
+
 // Expected from: factory/RULES.md, Refusals and doors: a row that would take the record past what its readers hold is refused
-// with the door, a claim whole or not at all, and `stop` and `status` still work.
+// with the door, a claim whole or not at all, and `stop` and `status` still work. The Architect's A1, A2: a stop takes the
+// room kept for it, `done` too, and a refused stop ends nothing in the journal.
 func TestRowsFileFullKeepsItsDoor(t *testing.T) {
 	s := fixture(t, "")
 	rec := staged(t, s, "live")
 	pad := func(n int) Row { return Row{"kind": "beat", "pad": strings.Repeat("x", n)} }
-	testpkg.Must(t, appendRow(s, rec, pad(maxRecord-rowSlack-1000)))
+	padRows(t, s, rec, rowSlack+50) // the stop fits in the reserve alone
 	before := sum(t, rec, s)
 	door := "factory free resume --task " + rec.ID + " --choice stop"
 	for _, err := range []error{appendRow(s, rec, pad(2000)), claim(s, rec, func([]Row) error { return nil }, pad(2000), pad(1))} {
@@ -485,6 +504,25 @@ func TestRowsFileFullKeepsItsDoor(t *testing.T) {
 		if out, err := say(t, s, args...); err != nil || !strings.Contains(out, "state: stopped") {
 			t.Errorf("%v: %v", args, err)
 		}
+	}
+	done := staged(t, s, "live")
+	padRows(t, s, done, 3000)
+	testpkg.Must(t, appendRow(s, done, Row{"kind": "done"}))
+
+	s.Session = "full-record"
+	full, _ := begin(t, s)
+	padRows(t, s, full, 500)
+	_, err := say(t, s, "resume", "--task", full.ID, "--choice", "stop")
+	if err == nil || !strings.Contains(err.Error(), "move the folder "+full.Rel+" aside") || testpkg.Ok(journal.Ended(s, full.ID))(t) {
+		t.Errorf("a stop with no room: %v", err)
+	}
+
+	list, lrec := listWorld(t, []any{"a?"}, true)
+	walk(t, list, lrec)
+	padRows(t, list, lrec, rowSlack+50) // the list's own rows do not fit, the stop does
+	testpkg.Ok(say(t, list, "resume", "--task", lrec.ID, "--choice", "stop"))(t)
+	if rs := testpkg.Ok(readRows(list, lrec))(t); lastState(rs) != "stopped" {
+		t.Errorf("stop at a full list: %v", kinds(rs))
 	}
 }
 

@@ -108,11 +108,14 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 		if !strings.Contains(out, "words settle nothing") || !strings.Contains(out, "then factory free next --task "+r.rec.ID) || strings.Contains(out, "recorded") {
 			t.Errorf("words to question %d name no way on: %s", n, out)
 		}
-		if out = testpkg.Ok(say(t, r.s, "status", "--task", r.rec.ID))(t); strings.Contains(out, "answers in; continue") || !strings.Contains(out, "then factory free next") {
+		if out = testpkg.Ok(say(t, r.s, "status", "--task", r.rec.ID))(t); strings.Contains(out, "answers in; continue") || !strings.Contains(out, "then factory free next") || !strings.Contains(out, "--task "+r.rec.ID+" --choice without") {
 			t.Errorf("status over words alone, question %d: %s", n, out)
 		}
 		if word != "" {
 			answer(t, r, n, word)
+		}
+		if out = testpkg.Ok(say(t, r.s, "status", "--task", r.rec.ID))(t); word == "keep" && !strings.Contains(out, "answers in; continue") { // question 4's words hold no later wait
+			t.Errorf("status after keep: %s", out)
 		}
 		wait()
 		if err := r.changes(st, 0); word == "keep" && err != nil || word != "keep" && !errors.Is(err, errHanded) {
@@ -121,6 +124,10 @@ func TestExitQuestionKeepAndUndo(t *testing.T) {
 	}
 	if err := saidOption(t, r.s, r.rec, 6, "undo"); err == nil || !strings.Contains(err.Error(), "answered already") {
 		t.Errorf("a second option: %v", err)
+	}
+	testpkg.Must(t, appendRow(r.s, r.rec, Row{"kind": "stopped"}))
+	if out := saidQ(t, r.s, r.rec, 6, "why?"); !strings.Contains(out, "the changed files stay as they are") {
+		t.Errorf("words on an ended request: %s", out)
 	}
 }
 

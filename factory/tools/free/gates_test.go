@@ -480,8 +480,8 @@ func TestReadPlanLearned(t *testing.T) {
 
 // Expected from: A 2 check (14), "a page in two groups": one checker naming a page twice is no second checker, and reads it once.
 func TestReadPlanRepeatedPage(t *testing.T) {
-	root := project(t, map[string]string{"app/rec/plan.json": `{"checks":[{"pages":["forms","forms"]}]}`})
-	if pl, p := readPlan(root, filepath.Join(root, "rec")); p != "" || len(pl.Checks) != 1 || !slices.Equal(pl.Checks[0].Pages, []string{"forms"}) || len(checkerProblems(pl, index, 2)) != 0 {
+	root := project(t, map[string]string{"app/rec/plan.json": `{"checks":[{"pages":["forms","forms"]}],"executor_pages":["forms","forms"]}`})
+	if pl, p := readPlan(root, filepath.Join(root, "rec")); p != "" || len(pl.Checks) != 1 || !slices.Equal(pl.Checks[0].Pages, []string{"forms"}) || !slices.Equal(pl.ExecutorPages, []string{"forms"}) || len(checkerProblems(pl, index, 2)) != 0 {
 		t.Errorf("%+v %q", pl.Checks, p)
 	}
 }

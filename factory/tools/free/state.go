@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -123,33 +124,51 @@ func lastKind(rows []Row, kinds ...string) int {
 	return -1
 }
 
-// writeRow appends the rows in one write, so a cut leaves all of them or none; the caller holds the rows lock. Every reader
-// refuses the file over maxRecord, `stop` and `status` included, so a batch that would pass it is refused whole, and rowSlack
-// stays free for the rows that end the request: only a batch ending in `stopped` takes that room.
+// writeRow appends the rows in one write, so a cut leaves all of them or none; the caller holds the rows lock. rowSlack stays
+// free for the rows that end the request: only a batch with such a row takes that room.
 func writeRow(s local.Store, rec Record, add ...Row) error {
+	keep := rowSlack
+	if slices.ContainsFunc(add, func(r Row) bool { return journal.StateClosed(kindOf(r)) }) {
+		keep = 0
+	}
+	lines, err := fitted(s, rec, keep, add...)
+	if err != nil {
+		return err
+	}
+	return s.Append(rec.name+"/"+rowsFile, lines)
+}
+
+// errFull marks the refusal of rows the record has no room for.
+var errFull = errors.New("the record has no room for this step's rows")
+
+// fitted are the rows as they will be written. Every reader refuses the file over maxRecord, `stop` and `status` included, so
+// rows that would pass it with keep bytes behind them are refused whole, with the ways on the last of them has.
+func fitted(s local.Store, rec Record, keep int, add ...Row) (lines []byte, err error) {
 	held, _, err := rec.read(s, rowsFile)
 	if err != nil {
-		return named(rec, rowsFile, err)
+		return nil, named(rec, rowsFile, err)
 	}
-	var lines []byte
-	room := rowSlack
 	for _, row := range add {
 		if row["at"] == nil {
 			row["at"] = time.Now().UTC().Format(time.RFC3339Nano)
 		}
 		line, err := json.Marshal(row)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		lines = append(append(lines, line...), '\n')
-		if kindOf(row) == "stopped" {
-			room = 0
-		}
 	}
-	if len(held)+1+len(lines)+room > maxRecord { // +1: Append ends a torn last line first
-		return fmt.Errorf("free: %s/%s holds %d bytes and this step's rows would pass what its readers take (%d); end the request: factory free resume --task %s --choice stop", rec.Rel, rowsFile, len(held), maxRecord, rec.ID)
+	if len(held)+1+len(lines)+keep <= maxRecord { // +1: Append ends a torn last line first
+		return lines, nil
 	}
-	return s.Append(rec.name+"/"+rowsFile, lines)
+	way := "end the request: factory free resume --task " + rec.ID + " --choice stop"
+	switch kindOf(add[len(add)-1]) {
+	case "gate", "gate_return":
+		way = "correct the step's file in " + rec.Rel + ", which names too many problems, then factory free next --task " + rec.ID + "; or " + way
+	case "stopped":
+		way += "; when that is the command refused here, move the folder " + rec.Rel + " aside"
+	}
+	return nil, fmt.Errorf("free: %s/%s holds %d of the %d bytes its readers take: %w; %s", rec.Rel, rowsFile, len(held), maxRecord, errFull, way)
 }
 
 // stopsHere is the one predicate of a request no step continues: ended, or at a dead end waiting for the person.
@@ -189,27 +208,47 @@ func stillAt(i int, id string) func([]Row) error {
 
 // claim is claimRows of a `resumed` row with a precondition that adds no rows.
 func claim(s local.Store, rec Record, pre func([]Row) error, fields Row, before ...Row) error {
-	return claimRows(s, rec, "resumed", func(rs []Row) ([]Row, error) { return nil, pre(rs) }, fields, before...)
+	return claimRows(s, rec, "resumed", pre, fields, before...)
 }
 
 // claimRows appends a `resumed` or `stopped` row (the person's answer, 13.5) when pre holds on the rows read under the
-// same lock; pre's refusal appends nothing. `before` rows go in the same locked step, ahead of the claim row; the rows pre returns
-// follow them, so an ending's note is written by the one writer of stages.jsonl and never before the claim is known to hold (Q7).
-func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, error), fields Row, before ...Row) error {
+// same lock; pre's refusal appends nothing. `before` rows go in the same locked step, ahead of the claim row.
+func claimRows(s local.Store, rec Record, kind string, pre func([]Row) error, fields Row, before ...Row) error {
 	row := Row{}
 	maps.Copy(row, fields)
 	row["kind"] = kind
 	return s.Locked(rec.lock(), func() error {
 		rows, err := readRows(s, rec)
-		var extra []Row
 		if err == nil {
-			extra, err = pre(rows)
+			err = pre(rows)
 		}
 		if err != nil {
 			return err
 		}
-		return writeRow(s, rec, append(append(before, extra...), row)...) // `before` rows only after pre held: a refused claim leaves none (F6)
+		if kind == "stopped" {
+			return writeStop(s, rec, rows, row)
+		}
+		return writeRow(s, rec, append(before, row)...) // `before` rows only after pre held: a refused claim leaves none (F6)
 	})
+}
+
+// noteSlack is what a `stopped` row leaves for the note of closeEnded.
+const noteSlack = 1024
+
+// writeStop writes the `stopped` row: the room first, then the journal's end, then the row with its note, so the journal is never
+// ended for a row that is refused. A note with no room goes to stderr.
+func writeStop(s local.Store, rec Record, rs []Row, row Row) error {
+	if _, err := fitted(s, rec, noteSlack, row); err != nil {
+		return err
+	}
+	goOn(s, rec.ID) // before closeEnded ends the request in the journal, which then takes no mark
+	notes := closeEnded(s, rec, rs)
+	err := writeRow(s, rec, append(notes, row)...)
+	if errors.Is(err, errFull) {
+		fmt.Fprintln(os.Stderr, "free: the record has no room for this note:", notes)
+		err = writeRow(s, rec, row)
+	}
+	return err
 }
 
 func at(r Row) time.Time {
@@ -310,7 +349,10 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p.printf("%s", door)
 	p.printf("%s", handed(s, rs))
 	if err = questionsView(s, rec, rs, word, p); err != nil {
-		return endedAnyway(p, word, err)
+		if !journal.StateClosed(word) {
+			return err
+		}
+		p.printf("the questions are not shown: %v\n", err) // `stop` is the door of a damaged question, so its print goes on
 	}
 	if answerGiven(rs) { // the answer is out while the list waits: what the factory knows is missing is shown with it
 		if err = waitingNotes(s, rec, rs, p); err != nil {
@@ -339,16 +381,6 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 	p.printf("%s", timing(rs))
 	p.printf("cost: see %s (factory dashboard page builds it again)\n", dashboard.ShownPlace(s))
 	return cmp.Or(changesNote(s, rec, rs, items, word, p), p.err, m.err)
-}
-
-// endedAnyway: `stop` is the door a damaged question file's error names, so the print of an ended request says what it cannot
-// read and does not fail; a request still open fails with the error.
-func endedAnyway(p *printer, word string, err error) error {
-	if !journal.StateClosed(word) {
-		return err
-	}
-	p.printf("%v\n", err)
-	return p.err
 }
 
 // answerGiven: the request waits with its answer already written, on the list of its open questions.
@@ -637,7 +669,7 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	default:
 		held, ok, herr := wordsHeld(s, rec, rs)
 		if herr != nil || ok { // nothing is "in" while a keep-or-undo question holds words only
-			return cmp.Or(herr, wordsNote(p.w, held, "", rec.ID, false))
+			return cmp.Or(herr, wordsNote(p.w, held, "", rec.ID, word))
 		}
 		p.printf("answers in; continue: factory free next --task %s\n", rec.ID)
 	}

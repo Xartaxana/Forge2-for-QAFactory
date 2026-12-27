@@ -189,7 +189,7 @@ func readPlan(root, record string) (Plan, string) {
 	pl.readDoubt(m["route_doubt"])
 	_, hasExec := m["executor_pages"]
 	mustList(hasExec, m["executor_pages"], "`executor_pages`")
-	pl.ExecutorPages, _ = strs(m["executor_pages"])
+	pl.ExecutorPages = groupPages(m["executor_pages"])
 	pl.Knowledge, pl.KnowledgeOK = strs(m["knowledge"])
 	pl.Learned, pl.LearnedOK = list(m["learned"]), m["learned"] == nil || list(m["learned"]) != nil
 	_, hasScope := m["scope"]
@@ -204,7 +204,7 @@ func readPlan(root, record string) (Plan, string) {
 	return pl, ""
 }
 
-// groupPages is one checker's pages: a page it names twice is read once, being no page of two checkers.
+// groupPages is one reader's pages, a checker's or the executor's: a page named twice is read once, being no page of two readers.
 func groupPages(v any) (out []string) {
 	pages, _ := strs(v)
 	for _, pg := range pages {
@@ -529,10 +529,10 @@ func isFile(root, rel string) bool {
 // fileFault says why rel is no file of the project that opens, "" when it is one: a file nobody can read shows nothing.
 // isFile stays a stat: lastQuestions tells by it an unreadable record file from an absent one.
 func fileFault(root, rel string) string {
-	if !isFile(root, rel) {
+	p, in := under(root, rel)
+	if fi, err := os.Stat(p); !in || err != nil || !fi.Mode().IsRegular() { // a pipe would hold the gate at its opening
 		return "is not a file here"
 	}
-	p, _ := under(root, rel)
 	f, err := os.Open(p)
 	if err == nil {
 		err = f.Close()

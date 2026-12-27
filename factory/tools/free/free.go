@@ -6,6 +6,7 @@ package free
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"factory/tools/changes"
 	"factory/tools/journal"
 	"factory/tools/knowledge"
 	"factory/tools/local"
@@ -164,23 +166,10 @@ func startRecord(s local.Store, out io.Writer, m *maker, text string, as opening
 	if err != nil {
 		return err
 	}
-	rec, err := Open(s, Request{ID: req.ID, Text: text})
-	if err != nil {
-		return err
-	}
-	base, err := takeBaseline(s, rec)
-	if err != nil {
-		return err
-	}
-	row := Row{"kind": "start", "mode": as.mode, "ticket": req.Ticket}
-	if as.version > 0 { // the onboarding: the route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
-		row["onboard"], row["onboard_version"] = true, as.version
-	}
-	if remind { // the mark stands in the start row that said it: every start reads every row anyway, so no file is added
-		row["reminded"] = true
-	}
-	if err = appendRow(s, rec, row); err != nil {
-		return err
+	rec, base, err := openRecord(s, req, text, as, remind)
+	if err != nil { // no request came of it, so its line in the journal is closed
+		_, cerr := journal.PathEnd(s, "", "", req.ID)
+		return errors.Join(err, cerr)
 	}
 	if err = sayFront(s, out, m, rec, req); err != nil {
 		return err
@@ -189,6 +178,24 @@ func startRecord(s local.Store, out io.Writer, m *maker, text string, as opening
 		return err
 	}
 	return ledContinue(s, rec, out)
+}
+
+// openRecord makes the request's folder, its baseline and its start row.
+func openRecord(s local.Store, req journal.Request, text string, as opening, remind bool) (rec Record, base changes.Base, err error) {
+	if rec, err = Open(s, Request{ID: req.ID, Text: text}); err != nil {
+		return rec, base, err
+	}
+	if base, err = takeBaseline(s, rec); err != nil {
+		return rec, base, err
+	}
+	row := Row{"kind": "start", "mode": as.mode, "ticket": req.Ticket}
+	if as.version > 0 { // the onboarding: the route and T1's route check read onboard; the cap counts only asks of the same onboard_version (W-652LOQ)
+		row["onboard"], row["onboard_version"] = true, as.version
+	}
+	if remind { // the mark stands in the start row that said it: every start reads every row anyway, so no file is added
+		row["reminded"] = true
+	}
+	return rec, base, appendRow(s, rec, row)
 }
 
 // freeRow is the one reader of the free row's printed instructions, checked once for the two lines every print uses.
@@ -354,7 +361,11 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 			before = append(before, carriedRow(rs, stage, q.N))
 		}
 	}
-	if err = claim(s, rec, stillAt(i, rec.ID), Row{"choice": "without", "stage": stage}, before...); err != nil {
+	err = claim(s, rec, stillAt(i, rec.ID), Row{"choice": "without", "stage": stage}, before...)
+	if errors.Is(err, errFull) { // these rows are ordinary ones; the stop has room of its own
+		return answerAt(s, rec, i, rs[i], "stop", "", out)
+	}
+	if err != nil {
 		return err
 	}
 	return next(s, a, out)
@@ -424,14 +435,7 @@ func endRequest(s local.Store, rec Record, row Row, again func([]Row) error, out
 	// a stop: the request ends here, record paths and debts printed
 	end := endRow(row)
 	// the one check-and-append: a retry answered at the same instant wrote its `resumed` row, and this ending then refuses (finding 2)
-	ending := func(rows []Row) ([]Row, error) {
-		if err := again(rows); err != nil {
-			return nil, err
-		}
-		goOn(s, rec.ID)                      // before closeEnded ends the request in the journal, which then takes no mark
-		return closeEnded(s, rec, rows), nil // its note is a row of this claim (Q7)
-	}
-	if err := claimRows(s, rec, "stopped", ending, end); err != nil {
+	if err := claimRows(s, rec, "stopped", again, end); err != nil {
 		return err
 	}
 	rs, err := readRows(s, rec)

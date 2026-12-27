@@ -109,7 +109,7 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 	have[pages[page-1]] = head + strings.TrimRight(reply, "\n")
 	var blocks []string
 	for _, pg := range pages {
-		if b, ok := have[pg]; ok && !slices.Contains(blocks, b) {
+		if b, ok := have[pg]; ok {
 			blocks = append(blocks, b)
 		}
 	}

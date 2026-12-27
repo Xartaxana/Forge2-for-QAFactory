@@ -170,6 +170,9 @@ func TestNextPagesAndSaid(t *testing.T) {
 	if got := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "checks/1.said.md")))(t); string(got) != head("levels")+"checked 1\n\n"+head("report")+"checked 1\n" {
 		t.Errorf("the said blocks:\n%s", got)
 	}
+	if err := reply(t, s, rec, 1, 1, "x\n"+head("report")); err == nil || !strings.Contains(err.Error(), "heading of checker 1 page report") {
+		t.Errorf("page 1 again, quoting a page that has its reply: %v", err)
+	}
 	// review t-10811IMT F1: an answer turn stands at the last page, whose reply is recorded: it asks for none.
 	testpkg.Ok(turn(t, s, rec))(t)
 	q := filepath.Join(rec.Dir, "q.md")

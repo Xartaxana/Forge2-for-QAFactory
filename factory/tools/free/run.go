@@ -678,12 +678,7 @@ func writeDeadEnd(s local.Store, rec Record, row Row) error {
 	if row["kind"] != "stopped" {
 		return appendRow(s, rec, row)
 	}
-	return claimRows(s, rec, "stopped", func(rs []Row) ([]Row, error) {
-		if err := mayWrite(rs, rec.ID); err != nil {
-			return nil, err
-		}
-		return closeEnded(s, rec, rs), nil
-	}, row)
+	return claimRows(s, rec, "stopped", func(rs []Row) error { return mayWrite(rs, rec.ID) }, row)
 }
 
 // deadEnd is the one dead-end step (ruling 7, N1): the start row's mode says whether a person is
