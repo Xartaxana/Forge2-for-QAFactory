@@ -37,7 +37,7 @@ With no journal yet, it prints nothing.
 
 `factory journal tickets --ticket <t>`
 
-It reads the journal and prints the requests now filed under the ticket, in the order they started: the request id, the start time, a status word and the words added about it, if any. A name the journal does not hold prints nothing; one that cannot be a ticket name, such as a name with a slash, is refused.
+It reads the journal and prints the requests now filed under the ticket, in the order they started: the request id, the start time, a status word and the words added about it, if any. A name the journal does not hold prints nothing, one that matches a secret pattern included; one that breaks another rule for ticket names, such as a name with a slash, is refused.
 
 The status word comes from the journal alone:
 
@@ -79,7 +79,7 @@ It refuses:
 
 Another value is refused: `--days takes a whole number of days from 1 to 3650, or never`, followed by the usage line.
 
-The default is 7 days. The reminder is printed by `factory free start --request-file <file> [--ticket <n>] [--new]`, the onboarding form included, when these hold:
+The default is 7 days. The reminder is printed by `factory free start --request-file <file> [--ticket <n>] [--new]` and by the onboarding form, `factory free start --onboard [--request-file <file>] [--new]`, when these hold:
 
 - you passed `--new` while other unfinished requests with a readable record exist, so the new one starts;
 - the mode is `live`;
