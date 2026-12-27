@@ -1,0 +1,11 @@
+{"schema": "trace/1", "name": "nosession", "off": "tools", "roots": ["a", "b"],
+ "says": "Two takes of one second with no text are two entries after the merge.",
+ "steps": [
+  {"do": "together", "how": "same_second", "ok": 2, "calls": [
+     {"do": "take", "root": "a", "session": "s1"},
+     {"do": "take", "root": "b", "session": "s2"}]},
+  {"do": "release", "root": "a", "session": "s1", "text": "release s1", "exit": 0},
+  {"do": "merge", "root": "a", "from": "b", "bases": 1, "exit": 0},
+  {"do": "entries", "root": "a", "match": {"to": "in_work"}, "count": 2},
+  {"do": "record", "root": "a", "holds": {"state": "in_work", "by": "s2"}}
+ ]}

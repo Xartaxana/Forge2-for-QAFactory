@@ -1,0 +1,12 @@
+{"schema": "trace/1", "name": "nowait", "off": "tools", "roots": ["a"],
+ "says": "A reject and a new prepare of one task in one second are read in the order written: the task stays prepared.",
+ "steps": [
+  {"do": "prepare", "root": "a", "session": "zz", "path": "p", "as": "t", "exit": 0},
+  {"do": "together", "how": "same_second", "ok": 2, "calls": [
+     {"do": "reject", "root": "a", "session": "zz", "task": "$t.id", "text": "launch failed"},
+     {"do": "prepare", "root": "a", "session": "aa", "path": "p", "task": "$t.id"}]},
+  {"do": "prepare", "root": "a", "session": "bb", "path": "p", "exit": 1, "says": ["held: p by $t.id"]},
+  {"do": "dispatch", "root": "a", "session": "aa", "task": "$t.id", "exit": 0},
+  {"do": "read_order", "root": "a", "task": "$t.id"},
+  {"do": "kept", "root": "a", "from": ["a"]}
+ ]}

@@ -1,0 +1,28 @@
+# TLC 2.19 over the text of forge/specs/20261226-writers-protocol-spec-model.md as drafted (task t-11121NVY), 26.12.2026, cloud session, 4 cores, -workers 2, two runs side by side
+# journal-main-draft = the draft's bounds (MaxClock 3, MaxLines 4), stopped at 120 s with 4 workers; journal-c2 = MaxClock 2; journal-v1 = MaxClock 2 less process a2; journal-v3 = MaxLines 3 (taken as journal-main); journal-one = one root, a1 and b1, MaxClock 2; journal-one3 = the same at MaxClock 3 (taken as journal-life)
+journal-main-draft exit 124 (cap 120 s) |  1,212,235 states generated (1,131,853 s/min), 715,507 distinct states found (662,577 ds/min), 312,056 states left on queue.
+journal-c2 | 379508 states generated, 191458 distinct states found, 0 states left on queue. | Finished in 48s | | trace states: 0
+journal-v1 | 337847 states generated, 191458 distinct states found, 0 states left on queue. | Finished in 35s | | trace states: 0
+journal-v3 | 63974 states generated, 36271 distinct states found, 0 states left on queue. | Finished in 10s | | trace states: 0
+journal-one | 7982 states generated, 7978 distinct states found, 0 states left on queue. | Finished in 03s | | trace states: 0
+journal-one3 | 34329 states generated, 34323 distinct states found, 0 states left on queue. | Finished in 07s | | trace states: 0
+worklist-main | 88576 states generated, 58504 distinct states found, 0 states left on queue. | Finished in 09s | | trace states: 0
+worklist-lock | 13926 states generated, 13322 distinct states found, 0 states left on queue. | Finished in 01s | | trace states: 0
+notag | 31 states generated, 16 distinct states found, 9 states left on queue. | Finished in 00s | Error: Invariant UniqueIds is violated. | trace states: 3
+ids-nolock | 230 states generated, 111 distinct states found, 72 states left on queue. | Finished in 00s | Error: Invariant UniqueIds is violated. | trace states: 5
+life-nolock | 251 states generated, 124 distinct states found, 82 states left on queue. | Finished in 00s | Error: Invariant GuardAtWrite is violated. | trace states: 5
+nowait | 175 states generated, 64 distinct states found, 54 states left on queue. | Finished in 00s | Error: Invariant ReadIsWriteOrder is violated. | trace states: 4
+hold-nolock | 71 states generated, 64 distinct states found, 40 states left on queue. | Finished in 00s | Error: Invariant HoldRule is violated. | trace states: 6
+entry-nolock | 79 states generated, 71 distinct states found, 45 states left on queue. | Finished in 00s | Error: Invariant EntryKept is violated. | trace states: 5
+add-nolock | 162 states generated, 140 distinct states found, 94 states left on queue. | Finished in 00s | Error: Invariant RecordKept is violated. | trace states: 6
+ours | 57 states generated, 45 distinct states found, 32 states left on queue. | Finished in 00s | Error: Invariant HoldRule is violated. | trace states: 4
+nomark | 1055 states generated, 720 distinct states found, 427 states left on queue. | Finished in 01s | Error: Invariant NoReturnedHold is violated. | trace states: 8
+nosession | 71 states generated, 52 distinct states found, 34 states left on queue. | Finished in 00s | Error: Invariant EntryKept is violated. | trace states: 5
+# actions of worklist-main, distinct:generated
+Init: 1:1 Tick: 2291:10341 ReadUnlocked: 0:0 Take: 2325:4270 Release: 1028:2028 Note: 3465:6306 TakeOver: 1816:2722 Add: 3747:6352 MergeForward: 15400:15612 MergeOneBase: 18597:26486 MergeTwoBases: 9776:10762 MergeNested: 58:58 MergeRefused: 0:3618 MergeRefusedMark: 0:20 HoldRule NoReturnedHold EntryKept RecordKept 
+# actions of journal-v3, distinct:generated
+Init: 1:1 Tick: 5984:9444 ReadUnlocked: 0:0 Prepare: 3065:5242 PrepareAgain: 3701:5786 Dispatch: 2177:3449 Reject: 2621:4003 Accept: 2666:4003 Merge: 16056:32046 UniqueIds GuardAtWrite ReadIsWriteOrder LineKept 
+# actions of journal-one3
+Init: 1:1 Tick: 7978:7978 ReadUnlocked: 0:0 Prepare: 4990:4996 PrepareAgain: 6716:6716 Dispatch: 3754:3754 Reject: 5442:5442 Accept: 5442:5442 Merge: 0:0 UniqueIds GuardAtWrite ReadIsWriteOrder LineKept 
+# actions of worklist-lock
+Init: 1:1 Tick: 1759:2319 ReadUnlocked: 0:0 Take: 2074:2074 Release: 1314:1314 Note: 3602:3602 TakeOver: 1496:1496 Add: 3076:3120 MergeForward: 0:0 MergeOneBase: 0:0 MergeTwoBases: 0:0 MergeNested: 0:0 MergeRefused: 0:0 MergeRefusedMark: 0:0 HoldRule NoReturnedHold EntryKept RecordKept 

@@ -1,0 +1,14 @@
+ok journal-main: 36271 distinct states, 10.5 s -- every protection on: ids, guard, reading order
+ok journal-life: 34323 distinct states, 8.1 s -- two sessions in one root, a task's life over four lines
+ok notag: 17 distinct states, 1.1 s -- with no tag two clones issue one id
+ok ids-nolock: 121 distinct states, 1.1 s -- with no lock two calls of one session issue one id
+ok life-nolock: 175 distinct states, 1.1 s -- with no lock two prepares take one path
+ok nowait: 107 distinct states, 1.2 s -- with no wait lines of one second are read in file order
+ok worklist-main: 58504 distinct states, 8.7 s -- every protection on: holds, entries and records survive ever
+ok worklist-lock: 13322 distinct states, 2.7 s -- two sessions in one root, the lock on
+ok hold-nolock: 81 distinct states, 1.1 s -- with no lock the second take overwrites the first
+ok entry-nolock: 72 distinct states, 1.2 s -- with no lock a write drops another's entry
+ok add-nolock: 167 distinct states, 1.1 s -- with no lock a write drops another's record
+ok ours: 62 distinct states, 1.1 s -- a merge where ours wins drops the other side's hold
+ok nomark: 770 distinct states, 1.6 s -- an inner merge that picks a base brings a released hold back
+ok nosession: 62 distinct states, 1.2 s -- equal entries with no session merge into one

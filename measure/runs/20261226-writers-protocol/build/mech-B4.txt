@@ -1,0 +1,29 @@
+== head 1a9fbfc4ab94495c63712b71ef5bf88c4a09d88a, 0 dirty paths
+== paths of the fix diff
+ forge/mechanisms.json             |  2 +-
+ forge/tests/test_writers_model.py | 15 +++++++++++++--
+ forge/tools/replay.py             | 29 ++++++++++++++++-------------
+ 3 files changed, 30 insertions(+), 16 deletions(-)
+== the diff of replay.py and the test file against the verdict's fix block (added and removed lines, sorted): 'equal' means no difference
+equal
+== the Architect's traces on 1a9fbfc4: a take, a release and a note of one session with one text (the release and the note give it by reference)
+/tmp/claude-0/s/850279165629/scratchpad/L-677NVY-9/g1/three-lost-note.json: top: with `kept`, the text "$n.session" of note is empty or stands inside another write's text
+/tmp/claude-0/s/850279165629/scratchpad/L-677NVY-9/g1/three-lost-note.json: top: with `kept`, the text "$n.session" of release is empty or stands inside another write's text
+/tmp/claude-0/s/850279165629/scratchpad/L-677NVY-9/g1/three-all-merged.json: top: with `kept`, the text "$n.session" of note is empty or stands inside another write's text
+/tmp/claude-0/s/850279165629/scratchpad/L-677NVY-9/g1/three-all-merged.json: top: with `kept`, the text "$n.session" of release is empty or stands inside another write's text
+exit 2
+== the test file, three runs
+47 passed in 7.02s
+47 passed in 6.60s
+47 passed in 6.64s
+== nonblank lines
+/home/user/wt/t-11140NVY/forge/tools/replay.py:833
+/home/user/wt/t-11140NVY/forge/tests/test_writers_model.py:143
+0
+== rerun with a different reference in each text (the first three traces above were refused at load: two writes gave one reference)
+RED         three-lost-note  step 5 (kept): root a lost: note L-1PIF 's2' of root b
+ok          three-all-merged  0.4 s
+RED         three-lost-release  step 4 (kept): root a lost: release L-1PIF 's2' of root b
+RED         take-hides-note  step 4 (kept): root a lost: take L-1PIF 's2' of root b; note L-1PIF 's2' of root b
+RED         same-text  step 3 (kept): root a lost: note L-1PIF 'free' of root b
+0
