@@ -47,7 +47,8 @@ for letter in "abcd":
     for i, k in enumerate(keys, 1):
         for name, st, er in (("seeded", s, se), ("unseeded", u, ue)):
             if st.get(k) == "red":
-                out += ["## %d, %s build: %s \u203a %s" % (i, name, k[0], k[1])] + (er.get(k) or ["(no error block found in the output)"]) + [""]
+                same = name == "unseeded" and s.get(k) == "red" and er.get(k) and er.get(k) == se.get(k)
+                out += ["## %d, %s build: %s \u203a %s" % (i, name, k[0], k[1])] + (["(the same lines as on the seeded build)"] if same else er.get(k) or ["(no error block found in the output)"]) + [""]
     text = "\n".join(out) + "\n"
     for base in (RES, JUDGE):
         io.open("%s/outcome-%s/tests-both.txt" % (base, letter), "w", encoding="utf-8", newline="\n").write(text)
