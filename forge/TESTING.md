@@ -16,8 +16,9 @@ Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.
    or an edge), a rule (a line of this file or of the rules), or
    the owner's word, quoted with its carrier (a `W-` record once B3's registry exists). The output of the
    code under test is never a source: a value copied from a run of the code proves nothing.
-5. Volume. A branch carries no more test lines than code lines; a row that does not fit is reported as not written,
-   never squeezed in. A new test file runs in at most 10 seconds.
+5. Volume. A branch carries no more test lines than code lines, counted as `.claude/agents/builder.md` says (test
+   code files only: a fixture, a data file or a stand-in program under a fixtures folder is no test line); a row
+   that does not fit is reported as not written, never squeezed in. A new test file runs in at most 10 seconds.
 6. CI canon. The whole canon runs within one hour. The job list is `forge/ci-jobs.json` and nowhere else: neither
    `.github/workflows/ci.yml` nor `forge/tools/ci.py` holds a job id or command. A job's row carries `state`: `built`
    or `not_built`; a `not_built` row is a named state (its tool does not exist, so it is not run, never shown as green, listed with its count), and the

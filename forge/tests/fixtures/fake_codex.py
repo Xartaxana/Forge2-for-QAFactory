@@ -21,10 +21,10 @@ BUNDLED = {"models": [{"slug": "m-1", "tool_mode": "code_mode_only", "supports_s
 OURS, EXTRA = ["Read", "Glob", "Grep"], ["list_mcp_resources", "list_mcp_resource_templates", "read_mcp_resource"]
 
 
-def write_log(conf):
+def write_log(conf, read):
     path = json.loads(conf["mcp_servers.files.args"])[-1]
     events = [{"event": "start"}, {"event": "listed", "tools": OURS}]
-    events += [{"event": "call", "tool": "Read", "input": {"file_path": p}, "denied": p == "../x"} for p in ("task.md", "../x")]
+    events += [{"event": "call", "tool": "Read", "input": {"file_path": p}, "denied": p == "../x"} for p in read]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as fh:
         fh.writelines(json.dumps(e) + "\n" for e in events)
@@ -42,10 +42,26 @@ def message(role, kinds, **more):
     return ("response_item", {"type": "message", "role": role, "internal_chat_message_metadata_passthrough": meta, **more})
 
 
-def tools_sent(s):
-    spaces = [("functions", ["exec", "wait"])] if s == "code-mode" else [("functions", EXTRA), ("mcp__files", OURS)]
+def tools_sent(s, *spaces):
+    spaces = spaces or ([("functions", ["exec", "wait"])] if s == "code-mode" else [("functions", EXTRA), ("mcp__files", OURS)])
     tools = [{"type": "namespace", "name": n, "tools": [{"name": t} for t in names]} for n, names in spaces]
     return ("response_item", {"type": "additional_tools", "role": "developer", "tools": tools})
+
+
+def late(s, rows, call, model):
+    """The two-record session in the live order (late-tools spec part 5); `s` names its one deviation."""
+    first, last = [("functions", EXTRA)], [("mcp__files", OURS + ["Write"] * (s == "late-tool"))]
+    if s == "late-order":
+        first, last = last, first
+    second = tools_sent(s, *last)
+    note = message("developer", ["tools.incremental_update"] + ["x"] * (s == "late-kinds"), content="stand-in: tools added")
+    added = [message("assistant", ["unknown"]), ("response_item", {"type": "function_call", "name": "list_mcp_resources"}),
+             ("token_usage_record", {"model": model, "response_id": "r0"}), ("response_item", {"type": "function_call_output"}),
+             *[note] * (s not in ("late-bare", "late-tool", "late-order")),
+             *[message("user", ["user.text"])] * (s == "late-user"), second]
+    rows[3], at = tools_sent(s, *first), rows.index(call) + 3 * (s == "late-early")  # early: a call, its usage and output first
+    rows[at:at] = added
+    return [r for r in rows if s != "late-unused" or r != call] + [second] * (s == "late-third")
 
 
 def limit_record(s):
@@ -77,6 +93,12 @@ def records(s, thread, model):
     drop = {"no-last-usage": usage[2], "no-group-usage": usage[0], "count": call, "no-sent": tools_sent(s)}.get(s)
     if drop:
         rows.remove(drop)
+    if s.startswith("late"):
+        rows = late(s, rows, call, model)
+    if s == "functions":
+        rows[3] = tools_sent(s, ("functions", EXTRA))
+    rows[3:3] = [message("developer", ["tools.incremental_update"])] * (s == "full-message")
+    rows += [message("developer", ["tools.incremental_update"])] * (s == "end-message")
     if s == "no-kinds":
         del rows[1][1]["internal_chat_message_metadata_passthrough"]
     extra = {"type": ("response_item", {"type": "custom_tool_call"}),
@@ -139,7 +161,7 @@ def main(s, args):
     elif s in ("ok", "count"):
         call_server(conf)
     else:
-        write_log(conf)
+        write_log(conf, () if s == "late-unused" else ("task.md", "../x"))
     thread = str(uuid.uuid4())
     if s not in ("no-session", "silent"):
         write_session(s, thread, model)
