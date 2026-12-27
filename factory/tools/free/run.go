@@ -615,7 +615,7 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 			return err
 		}
 	}
-	if err = r.asked(st, k); err != nil { // the list, when `changes` asked nothing
+	if err = r.asked(st, k, false); err != nil { // the list, when `changes` asked nothing
 		return err
 	}
 	if err := appendRow(r.s, r.rec, Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}); err != nil {

@@ -5,7 +5,6 @@
 package free
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -24,50 +23,16 @@ func flowOf(rs []Row) string {
 	return ""
 }
 
-// loadStory is the request's record, or why it cannot be read and the two ways on. An unread record is never an empty one.
-func loadStory(s local.Store, rec Record) (story.Story, string) {
-	d, err := story.Load(s, rec.ID)
-	if err != nil {
-		return d, fmt.Sprintf("the story's record cannot be read (%v); see: factory record load --task %s; to end the request: factory free resume --task %s --choice stop", err, rec.ID, rec.ID)
-	}
-	return d, ""
-}
-
 // planOf is the one reader of what the request planned: plan.json, or for a flow the rows of the table and the record.
 func planOf(s local.Store, rec Record, rs []Row) (Plan, string) {
-	flow := flowOf(rs)
-	if flow == "" {
+	if flowOf(rs) == "" {
 		return readPlan(s.Project, rec.Dir)
 	}
-	table, err := freeTable(s)
+	r, err := newRunner(s, rec)
 	if err != nil {
 		return Plan{}, err.Error()
 	}
-	d, problem := loadStory(s, rec)
-	if problem != "" {
-		return Plan{}, problem
-	}
-	return flowPlan(flow, rows.Walk(table, flow), d), ""
-}
-
-// flowPlan fills the Plan a flow has no planner for. A flow tests the product, and its results go where the record says.
-func flowPlan(flow string, walk []rows.FreeStage, d story.Story) Plan {
-	pl := Plan{Route: flow, TestsProduct: true, Targets: storyTargets(d), TargetsSet: true}
-	added := d.Live("added_pages")
-	for _, st := range walk {
-		if st.Checkers == nil {
-			pl.ExecutorPages = withPages(pl.ExecutorPages, portions(st, 0, added))
-		}
-		for k := range st.Checkers {
-			pl.Checks = append(pl.Checks, Check{Pages: withPages(nil, portions(st, k+1, added))})
-		}
-	}
-	for _, row := range d.Live("delivery") {
-		if p := row.Text("path"); p != "" {
-			pl.Outputs = append(pl.Outputs, p)
-		}
-	}
-	return pl
+	return *r.plan, ""
 }
 
 // withPages adds the pages of parts that out does not hold yet.
@@ -100,21 +65,36 @@ func portions(st rows.FreeStage, k int, added []story.Item) []rows.Portion {
 			n = 1
 		}
 		pg := row.Text("page")
-		if row.None == "" && row.Text("step") == st.ID && (st.Checkers == nil || int(n) == k) && !slices.Contains(withPages(nil, core), pg) {
+		if row.Text("step") == st.ID && (st.Checkers == nil || int(n) == k) && !slices.Contains(withPages(nil, core), pg) {
 			core[0].Pages = append(core[0].Pages, pg)
 		}
 	}
 	return core
 }
 
-// storyPlan gives a flow's request its plan from the record, as onboardPlan gives the onboarding its own: no planner runs.
+// storyPlan gives a flow's request its plan, as onboardPlan gives the onboarding its own: no planner runs. A flow tests the
+// product, and its results go where the record says. An unread record is never an empty one. An added page the index does not
+// know is left out: the plan's gate named it and it is a debt, and past that gate no step could put its row right.
 func (r *runner) storyPlan(flow string) error {
-	d, problem := loadStory(r.s, r.rec)
-	if problem != "" {
-		return errors.New("free: " + problem)
+	d, err := story.Load(r.s, r.rec.ID)
+	if err != nil {
+		return fmt.Errorf("free: the story's record cannot be read (%w); see: factory record load --task %s; to end the request: factory free resume --task %s --choice stop", err, r.rec.ID, r.rec.ID)
 	}
-	pl := flowPlan(flow, r.table, d)
-	r.noPlan, r.plan, r.added = true, &pl, d.Live("added_pages")
+	r.added = slices.DeleteFunc(d.Live("added_pages"), func(row story.Item) bool { return !slices.Contains(r.index, row.Text("page")) })
+	r.noPlan, r.plan = true, &Plan{Route: flow, TestsProduct: true, Targets: storyTargets(d), TargetsSet: true}
+	for _, st := range r.table {
+		if st.Checkers == nil {
+			r.plan.ExecutorPages = withPages(r.plan.ExecutorPages, r.parts(st, 0))
+		}
+		for k := range st.Checkers {
+			r.plan.Checks = append(r.plan.Checks, Check{Pages: withPages(nil, r.parts(st, k+1))})
+		}
+	}
+	for _, row := range d.Live("delivery") {
+		if p := row.Text("path"); p != "" {
+			r.plan.Outputs = append(r.plan.Outputs, p)
+		}
+	}
 	return nil
 }
 
@@ -193,10 +173,7 @@ func (r *runner) flowSlots(st rows.FreeStage, k int) (map[string]string, error) 
 		return nil, err
 	}
 	f.out = map[string]string{"request": request, "task": r.rec.Rel, "task_id": r.rec.ID, "language": f.part("part_language", "", nil), "knowledge": know,
-		"minutes": strconv.Itoa(rows.STAGE_MINUTES), "core": core, "form": schema.Form(st.ID), "said": said, "targets": targetLines(r.plan.Targets), "id": "", "checker": ""}
-	if k > 0 {
-		f.out["id"], f.out["checker"] = strconv.Itoa(k), st.Checkers[k-1].Label
-	}
+		"minutes": strconv.Itoa(rows.STAGE_MINUTES), "core": core, "form": schema.Form(st.ID), "said": said, "targets": targetLines(r.plan.Targets)}
 	f.shared(row.Text)
 	return onlyNamed(row.Text, f.out), f.err
 }

@@ -3,9 +3,9 @@
 package free
 
 import (
+	"cmp"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -33,7 +33,7 @@ func addRows(t *testing.T, s local.Store, stages, texts []string) {
 	})
 }
 
-// The flow's first row and the texts of its stop, as stopWorld of stop_test.go has them.
+// The flow's first row and the texts of its stop; stopWorld of stop_test.go takes them too.
 const (
 	gather    = `{"id":"tale_gather","label":"gathering","runs_on":["tale"],"exit":"T4","core":[{"moment":"tale_start","pages":["report"]}],"stop":["sources","requirements","assumptions"]}`
 	stopTexts = `{"kind":"part_stop","stage":null,"text":"any step","lines":["Changed since you last looked:","The rest stands."]},{"kind":"part_stop","stage":"tale_gather","text":"%(shown)s\nopen: %(problems)s\nwhole: %(record)s\nprint cut: %(task)s; answer: --task %(task_id)s"}`
@@ -51,18 +51,13 @@ func flowWorld(t *testing.T, first string) local.Store {
 	s, _ := host(t, "happy")
 	texts := []string{stopTexts, `{"kind":"part_said_header","stage":"tale_report","text":"### Checker %(id)s after %(pg)s\n\n"}`}
 	for _, id := range []string{"tale_gather", "tale_build", "tale_tester", "tale_critic", "tale_report"} {
-		texts = append(texts, `{"kind":"performer","stage":"`+id+`","text":"I am `+id+` %(id)s %(checker)s\n%(request)s %(task)s %(task_id)s %(language)s %(minutes)s\n%(knowledge)s\n%(form)s\n%(said)s\n%(targets)s\n%(runs)s%(need)s\n%(core)s"}`)
+		texts = append(texts, `{"kind":"performer","stage":"`+id+`","text":"I am `+id+`\n%(request)s %(task)s %(task_id)s %(language)s %(minutes)s\n%(knowledge)s\n%(form)s\n%(said)s\n%(targets)s\n%(runs)s%(need)s\n%(core)s"}`)
 	}
 	for _, m := range []string{"tale_more", "tale_again"} {
 		texts = append(texts, `{"kind":"moment","stage":"`+m+`","text":"## Part %(n)s of %(of)s\n%(pages)s\n%(task)s %(id)s %(task_id)s"}`)
 	}
 	addRows(t, s, append([]string{first}, tail...), texts)
-	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one"}} {
-		cmd := exec.Command("git", args...)
-		cmd.Dir = s.Project
-		testpkg.Must(t, cmd.Run())
-	}
-	testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, ".git", "info", "exclude"), []byte("out/\n"), 0o644))
+	repository(t, s.Project)
 	return s
 }
 
@@ -114,11 +109,7 @@ func TestFlowWalkFromStartToDone(t *testing.T) {
 	pageFile := func(pg string) string { return "`" + rec.Rel + "/pages/" + pg + ".md`" }
 	refused := func(args ...string) {
 		t.Helper()
-		_, err := say(t, s, "next", "--task", rec.ID)
-		want := "factory free said --task " + rec.ID + " " + strings.Join(args, " ")
-		if err == nil || !strings.Contains(err.Error(), want) {
-			t.Fatalf("want a refusal naming %q, got %v", want, err)
-		}
+		refusedWith(t, s, []string{"factory free said --task " + rec.ID + " " + strings.Join(args, " ")}, "next", "--task", rec.ID)
 	}
 	answer := func(args ...string) {
 		t.Helper()
@@ -126,25 +117,26 @@ func TestFlowWalkFromStartToDone(t *testing.T) {
 	}
 
 	_, brief := nextBrief(t, s, rec)
-	holdsAll(t, brief, []string{"I am tale_gather  \n", "check the login page", "### Page report\n"})
+	holdsAll(t, brief, []string{"I am tale_gather\n", "check the login page", "### Page report\n"})
 	out, _ := nextBrief(t, s, rec) // the gate, then the stop
 	holdsAll(t, out, []string{"sources: nothing recorded", "--task " + rec.ID})
 	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "1", "--option", "go_on"))(t)
 
 	out, brief = nextBrief(t, s, rec)
-	holdsAll(t, brief, []string{"I am tale_build", "### Page levels\n"}, "### Page bug")
+	holdsAll(t, brief, []string{"I am tale_build", "### Page levels\n", "## Runs\n"}, "### Page bug")
 	holdsAll(t, out, []string{"said --task " + rec.ID + " --page 1 "})
 	holdsAll(t, testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t), []string{"(part 1 of 2)"})
 	refused("--page", "1")
+	refusedWith(t, s, []string{"page 0 is no part of this step"}, "said", "--task", rec.ID, "--page", "0", "--file", wordsFile(t, "x"))
 	answer("--page", "1")
 	_, brief = nextBrief(t, s, rec)
 	holdsAll(t, brief, []string{"## Part 2 of 2\n### Page bug\n", "did it", pageFile("levels")}, "### Page levels")
 
 	out, brief = nextBrief(t, s, rec)
-	holdsAll(t, brief, []string{"I am tale_tester 1 the second tester\n", "### Page deep-look\n"})
+	holdsAll(t, brief, []string{"I am tale_tester\n", "### Page deep-look\n"})
 	holdsAll(t, out, nil, "Before that")
 	_, brief = nextBrief(t, s, rec)
-	holdsAll(t, brief, []string{"I am tale_critic 2 the critic\n", "### Page manual-pass\n"})
+	holdsAll(t, brief, []string{"I am tale_critic\n", "### Page manual-pass\n"})
 	refused("--checker", "2", "--page", "1")
 	answer("--checker", "2", "--page", "1")
 	_, brief = nextBrief(t, s, rec)
@@ -254,7 +246,7 @@ func TestFlowRefusalsAndCuts(t *testing.T) {
 				t.Error("unread:", got)
 			}
 		}},
-		// sections 4 and 9: an added page comes with the first part, once; a checker the step lacks is the first one
+		// sections 4 and 9: an added page comes with the first part, once; a checker the step lacks is the first one; a page the index lacks is left out
 		"added pages": {gather, func(t *testing.T, s local.Store) {
 			rec := told(t, s)
 			add := func(step string, checker float64, page string) story.Draft {
@@ -267,7 +259,7 @@ func TestFlowRefusalsAndCuts(t *testing.T) {
 			tell(t, &runner{s: s, rec: rec}, planner, add("tale_build", 0, "bug"), add("tale_build", 0, "report"), add("tale_build", 0, "report"),
 				add("tale_check", 2, "levels"), add("tale_check", 9, "stand"), add("tale_report", 0, "nope"))
 			r := testpkg.Ok(newRunner(s, rec))(t)
-			for at, want := range map[[2]int]string{{1, 0}: "levels report|bug", {2, 1}: "deep-look stand", {2, 2}: "manual-pass levels|regression", {3, 0}: "exploration nope"} {
+			for at, want := range map[[2]int]string{{1, 0}: "levels report|bug", {2, 1}: "deep-look stand", {2, 2}: "manual-pass levels|regression", {3, 0}: "exploration"} {
 				var got []string
 				for _, p := range r.parts(r.table[at[0]], at[1]) {
 					got = append(got, strings.Join(p.Pages, " "))
@@ -276,8 +268,23 @@ func TestFlowRefusalsAndCuts(t *testing.T) {
 					t.Errorf("%v: %v, want %s", at, got, want)
 				}
 			}
-			if _, err := r.brief(r.table[3], 0); err == nil || !strings.Contains(err.Error(), "page nope") {
-				t.Error("a page with no file:", err)
+		}},
+		// section 5: an answer nobody had yet goes to the step before its form is judged and before the person is stopped
+		"an answer before the stop": {strings.Replace(gather, `"stop":`, `"asks":["filled:findings"],"stop":`, 1), func(t *testing.T, s local.Store) {
+			rec := told(t, s)
+			nextBrief(t, s, rec)
+			write(t, s, rec.Rel+"/evidence/q.md", "Which tax?")
+			testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "the total", "--file", filepath.Join(rec.Dir, "evidence/q.md")))(t)
+			saidQ(t, s, rec, 1, "the local one")
+			for range 3 {
+				nextBrief(t, s, rec)
+			}
+			var got []string
+			for _, r := range testpkg.Ok(readRows(s, rec))(t) {
+				got = append(got, strings.TrimSpace(fmt.Sprint(kindOf(r), " ", cmp.Or(r["answer"], r["open"], any("")))))
+			}
+			if want := []string{"start", "stage_start", "stage_start [1]", "gate_return", "stage_start", "waiting [2]"}; !slices.Equal(got, want) {
+				t.Error(got)
 			}
 		}},
 		// section 5: the step's own blocking question and the stop park the step once; words go to the step, which is asked again

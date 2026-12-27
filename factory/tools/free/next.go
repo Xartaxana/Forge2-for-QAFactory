@@ -132,10 +132,8 @@ func (r *runner) gateHanded(row Row) error {
 			return r.handPage(st, k, page+1)
 		}
 	}
-	if st.Stop == nil { // at a stop the form is judged first, and the gate parks the step once with the stop and its questions
-		if err = r.asked(st, k); err != nil {
-			return err
-		}
+	if err = r.asked(st, k, st.Stop != nil); err != nil {
+		return err
 	}
 	closed, err := r.listClosed(st.ID) // after `asked`, which carries what they went on without
 	if err != nil {
@@ -291,14 +289,10 @@ func (r *runner) stage(st rows.FreeStage, k int) error {
 
 // handOut hands a stage's first brief (group k); the last stage only when every checker page has its reply (C(a)).
 func (r *runner) handOut(st rows.FreeStage, k int, text string) error {
-	if st.ID == r.table[len(r.table)-1].ID {
-		checked := r.table[max(0, slices.IndexFunc(r.table, func(t rows.FreeStage) bool { return t.GroupsMax > 0 }))]
-		for n := range r.plan.Checks {
-			for p := range r.parts(checked, n+1) {
-				if !r.replyDue(checked, n+1, p+1) {
-					continue
-				}
-				if err := r.needSaid(checked, n+1, p+1); err != nil {
+	if st.Flow == "" && st.ID == r.table[len(r.table)-1].ID { // a flow's next part was not handed without the reply
+		for n, c := range r.plan.Checks {
+			for p := range c.Pages {
+				if err := r.needSaid(st, n+1, p+1); err != nil {
 					return err
 				}
 			}

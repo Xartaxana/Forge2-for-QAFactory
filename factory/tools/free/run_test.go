@@ -128,6 +128,12 @@ func tracked(t *testing.T, s local.Store, rec Record) {
 	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), ".git")); err == nil {
 		dir = filepath.Dir(dir)
 	}
+	repository(t, dir)
+	testpkg.Ok(takeBaseline(s, rec))(t)
+}
+
+func repository(t *testing.T, dir string) {
+	t.Helper()
 	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one"}} {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = dir
@@ -135,7 +141,6 @@ func tracked(t *testing.T, s local.Store, rec Record) {
 	}
 	testpkg.Must(t, os.MkdirAll(filepath.Join(dir, ".git", "info"), 0o755))
 	testpkg.Must(t, os.WriteFile(filepath.Join(dir, ".git", "info", "exclude"), []byte("out/\n"), 0o644))
-	testpkg.Ok(takeBaseline(s, rec))(t)
 }
 
 // Expected from: part B N4a tests (refused requests) and plan 20261222 1 item 3: `start` writes the start row alone and names

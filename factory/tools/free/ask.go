@@ -698,8 +698,9 @@ func saidWrite(s local.Store, rec Record, q Q, option, file string, ended bool) 
 
 // asked is the stage's end, read once under no lock (ruling 4): a question nobody has answered holds the next stage -- carried
 // when nobody is asked (mode, `without`), else a `waiting` row; replies not yet delivered make one answer turn, and a question
-// that turn asks goes round again. No timer: each turn needs a reply.
-func (r *runner) asked(st rows.FreeStage, k int) error {
+// that turn asks goes round again. No timer: each turn needs a reply. A step with a stop is asked before its form is judged
+// (first): there an open question waits for the gate, which parks the step once, with the stop beside it.
+func (r *runner) asked(st rows.FreeStage, k int, first bool) error {
 	for {
 		rs, err := readRows(r.s, r.rec)
 		if err != nil {
@@ -711,6 +712,8 @@ func (r *runner) asked(st rows.FreeStage, k int) error {
 		}
 		open, pend := partition(qs, rs, st.ID)
 		switch {
+		case len(open) > 0 && first:
+			return nil
 		case len(open) > 0 && unattended(rs):
 			err = r.carry(rs, st, open)
 		case len(open) > 0:

@@ -271,7 +271,7 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 	if _, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"options": []string{"keep", "undo"}, "changes": byPath(left)}); err != nil {
 		return err
 	}
-	return r.asked(st, k)
+	return r.asked(st, k, false)
 }
 
 // debtSaid: a debt row holds this problem already, so it is not said again.
