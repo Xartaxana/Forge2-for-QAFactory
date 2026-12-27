@@ -157,7 +157,7 @@ Before a write outward: no code. The last step's text (part C) names what could 
 2. A `check_return` row with no later `stage_start` of its stage (cut between the two, or stopped at a ceiling): hand again, write nothing.
 3. A `check_return` row with a later `stage_start`: used; go on.
 
-The hand-out: the step's brief (its core by file names, section 4) plus the row `part_check_return` (slots `findings`, `task`, `task_id`), one line a finding, its id and its `send_back`; page the last one, `"back": true` in the `stage_start` row, the door "the one that did the step". The turn has its own one return for form, as an answer turn over the list has (`takerOf`).
+The hand-out: the step's brief (its core by file names, section 4) plus the row `part_check_return` (slots `findings`, `task`, `task_id`), one line a finding, its id and its `send_back`; page the last one, no key of its own in the `stage_start` row (nobody read it; the `check_return` row before it says the same), the door "the one that did the step". The turn has its own one return for form, as an answer turn over the list has (`takerOf`).
 
 `afterGate`: when the last gate row is of the stage of a `check_return` row that stands before it, the walk goes on after row `from`; else as today. So nothing is checked twice, and a second return cannot start: the row is there.
 
