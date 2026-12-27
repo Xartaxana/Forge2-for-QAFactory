@@ -194,11 +194,11 @@ Left, with what holds the case now:
 | call, each with `--task <id>` | prints |
 |---|---|
 | `add --file <rows>` | one line, the ids in the file's order: `LNK-4 RES-9 RES-10` |
-| `revise --file <rows>`, rows `{"id","fields"}`, one or many | a line each: `CHK-12 replaces CHK-3; named by LNK-4 RES-9` |
+| `revise --file <rows>`, rows `{"id","fields"}`, one or many | a line each: `CHK-12 replaces CHK-3; named by LNK-4 RES-9`; `named by nothing` when no live row names it; a file with no rows is refused, here and in `add` |
 | `stale --id <a,b> --reason <words>` | `ended RUN-2 RES-7; still named by RED-1` |
-| `load` | a line per filled section, `checks 61 (CHK-1..CHK-64)`: the range runs to the last number given, ended rows too; never the whole record |
+| `load` | a line per section that was written, `checks 61 (CHK-1..CHK-64)`: how many are live, and the range to the last number given; all ended, `results 0 (RES-1..RES-9)`; never the whole record |
 | `load --section <a,b>` | live rows, a JSON object a line: `id` and fields; `findings` also `step` and `checker` |
-| `load --id <a,b>` | those rows, an ended one with its reason |
+| `load --id <a,b>` | those rows, an ended one with its reason (`row_ended`), a replaced one with `replaced_by` and after it the row that stands there now |
 | `load --trace` | a line per expected result: `REQ-3 CHK-7.2 auto failed RES-12,RES-14 LNK-9 TST-4 BUG-3` (the link's row holds the assert), `-` where nothing stands; then the `was failed` lines of section 4 |
 | `load --open` | the gate's problems for the step in flight, or `nothing is open; end your step` |
 
@@ -354,7 +354,7 @@ Ruled by the Lead (seams file, S11).
 - **F1. Where a step's asks stand.** Key `asks` in the story's rows of `free-stages.yaml`, one rule T6, as drafted. The other way, five rules in `gate-rules.yaml`, would loosen its "exactly one rule a predicate" and give the report a second exit beside T4.
 - **F2. `due.go`, its test, the rule T6**: node A6, with the rows. The one line of `walk_check_test.go` for the new table: N1.
 - **F3. "A file that exists" for each of the six results**: a folder with a file in it counts too, and a `doc` may have several rows, as drafted.
-- **F4. The bound of S10.** Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. The bound is a tripwire of 2,500 lines (D-159CWD), not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
+- **F4. The bound of S10.** Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. The bound is a tripwire of 2,500 added lines (D-159CWD), read net of code that only moved (a line deleted in one counted file and added unchanged in another; the Architect, 27.12.2026: both numbers are reported, with the command), not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
 
 ## 15. Small choices closed
 

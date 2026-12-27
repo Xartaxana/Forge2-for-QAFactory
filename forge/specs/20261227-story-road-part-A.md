@@ -159,7 +159,7 @@ Before a write outward: no code. The last step's text (part C) names what could 
 
 The hand-out: the step's brief (its core by file names, section 4) plus the row `part_check_return` (slots `findings`, `task`, `task_id`), one line a finding, its id and its `send_back`; page the last one, no key of its own in the `stage_start` row (nobody read it; the `check_return` row before it says the same), the door "the one that did the step". The turn has its own one return for form, as an answer turn over the list has (`takerOf`).
 
-`afterGate`: when the last gate row is of the stage of a `check_return` row that stands before it, the walk goes on after row `from`; else as today. So nothing is checked twice, and a second return cannot start: the row is there.
+`afterGate`: after a reply to the final list the last step follows at once (below). Else, when the last gate row is of the stage of a `check_return` row that stands before it, the walk goes on after row `from`; else as today. So nothing is checked twice, and a second return cannot start: the row is there.
 
 **The final list** (C-F3). For a flow `ask.go::takerOf` gives the person's reply to the open list to the step the row with `back` names, with its own gate, then the last step again; the rows `part_answer_list` and `part_final_again` are found by the step's id, else the general row. The check is not run again.
 

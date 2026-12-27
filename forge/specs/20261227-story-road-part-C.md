@@ -455,6 +455,21 @@ From `brief-cost.txt` and `cost.txt` of `measure/runs/20261226-story-thin-3/`. T
 
 The critic loads `checks` and `results` whole since W-882JHC, about 13,000 tokens (estimate): M2 shows his hand-out apart. With A6, when the walk-through test gives the real size of every brief, the new total goes into this table beside the ceiling of 9.8 USD, with the command that counts it; above 9.8 it goes to the Architect before the fourth pass is proposed to the owner: the Architect decides what the critic stops reading.
 
+**By the real sizes of the briefs** (27.12.2026, node A6): an **estimate**, its carrier `measure/runs/20261227-story-walk-price/README.md`; `python -B measure/runs/20261227-story-walk-price/price.py` counts it.
+
+| step | the table above | by the real sizes, USD |
+|---|---|---|
+| sources | 0.6 | 0.65 to 0.78 |
+| plan | 0.8 | 0.52 to 0.92 |
+| testing | 3.9 | 3.53 to 6.06, by its turns: 60 or 120 |
+| check | 2.2 | 2.08 to 2.45 |
+| return after the check, by a fresh worker | 0.5 | 0.43 to 0.90 |
+| report | 0.8 | 0.75 to 1.11 |
+| leading agent | 0.7 | 0.70 to 0.80 |
+| together | 9.5 | 8.67 to 13.02; the ceiling stays 9.8 |
+
+D-163CWD: the return after the check, and the work after the person's reply to the final list, go to a fresh worker (node A6's fixes); the same one would pay his whole context again, together 9.78 to 14.43. The testing step stays as it is: the fourth pass shows the tester's turns and context at each of its four parts (`stage_cost.py --briefs`, part M). A measured story over the ceiling is not accepted; then the testing step is cut between writing and running, the second half by a fresh worker: a route row, decided, not built.
+
 **Over 9.8** the pass line fails. Cut first, in the step most over its line: (1) `test-data` and `levels` go to the planner's choice; (2) the critic breaks one green test and does not load `sources`; (3) `second_walk` goes; (4) `first_run` and `first_bug` become one part. Never: the source step, the red-analysis and bug pages, the five questions, the second tester's look. Not enough: the owner gets the table.
 
 ## 8. The fourth pass
