@@ -34,12 +34,15 @@ the rules of section 3 (whole ids, a card `in_work` not counted):
 
 | trigger | flags in 220 ranges | taken |
 |---|---|---|
-| (a) a record the card names became closed | 8 | yes: G1 |
-| (b) an owner-words record that names the card was added | 41, and 3 more on cards `in_work` | yes: G2 |
+| (a) a record the card names became closed | 8; 13 by the built function | yes: G1 |
+| (b) an owner-words record that names the card was added | 41; 45 by the built function; 3 more on cards `in_work` | yes: G2 |
 | (c) a file the card names was changed | 120, the same cards up to 14 times | no: a card that names a busy file is flagged at every change of it |
 
-G1 and G2 together ask for 49 touches of a card in 15 days, by all sessions. The simulation takes each commit as a
-range, a push may hold several, so it errs high. On the store before the sweep
+The recount script takes any change of a card as a look and reads two fields. The built function, run over the same
+220 ranges by its builder (t-11225CWD, the hand-back), gives 13 and 45: five and four flags more, each a card changed
+only in `priority`, `milestones`, `feature` or `repeats` (no look, section 3.1), and one that names the closed record
+in its title. G1 and G2 together ask for 58 touches of a card in 15 days, by all sessions. The count takes each commit
+as a range, a push may hold several, so it errs high. On the store before the sweep
 (`forge/specs/recon/20261227-board-freshness-premise.py.txt <root>`, dates in place of ranges) the two triggers named
 12 cards; the sweep changed 7 of them, so the gate would have reached 7 of the 54.
 
@@ -59,7 +62,7 @@ returns `(red, info)`, two lists of lines.
 A card is judged when it is in both stores, not closed at the head, and NOT LOOKED AT in the change. It was looked at
 when one of `text`, `title_ru`, `note_ru`, `question`, `probe`, `redecide`, `state` differs between base and head, or
 the head has a history entry the base has not that carries a `note` and no `field` key (the entry `set --note`
-writes). A change of `priority`, `milestones`, `feature`, `for` or any other field alone is no look.
+writes). A change of `priority`, `milestones`, `feature`, `for`, `repeats` or any other field alone is no look.
 
 - G1. Some record whose id stands whole in the card's `text`, `title_ru`, `note_ru`, `question` or `probe.action` is
   closed at the head and was not closed at the base:
@@ -180,7 +183,7 @@ the untouched card are both read from the working tree).
 No new row: the existing row `forge/tools/worklist.py` of `forge/mechanisms.json` is extended. `protects` gains "an
 open card that a closed record or a new owner's word or decision names is looked at in the same change (check --base,
 named_and_left)"; `origin` gains "the owner's word of 27.12.2026: 54 of 96 open cards changed by one sweep"; `cost`
-gains "one `set` call a flagged card, 49 flags in 15 days measured"; `detector` gains the calibration row below.
+gains "one `set` call a flagged card, 58 flags in 15 days measured"; `detector` gains the calibration row below.
 
 One new row in `forge/calibration.md`, the next free K id: origin "the owner's word of 27.12.2026: the board must stay
 true without sweeps; 54 of 96 open cards changed by the sweep"; failure "an open card says what is no longer true";
@@ -205,6 +208,6 @@ Over budget on tests: cut H3's row, then H2's.
 - the narrow run above is green;
 - `python -B forge/tools/worklist.py check --base origin/main` exits 0 on the branch;
 - the recount script, pointed at the branch's `named_and_left` instead of its own `judge`, is run over 220 ranges and
-  its numbers stand in the hand-back, each difference from 8 and 41 explained by a rule of section 3;
+  its numbers stand in the hand-back, each difference from 8 and 41 explained by a rule of section 3 (done: 13 and 45);
 - `python -B forge/tools/size_ratchet.py` is green and `python -B forge/tools/refs.py check` is green;
 - the six rule sentences stand in their files, word for word.
