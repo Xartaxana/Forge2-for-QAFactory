@@ -69,6 +69,16 @@ func git(dir string, args ...string) (string, error) {
 	return string(out), err
 }
 
+// Tracked is the files below rel that the project's repository already holds, named below the project as git gives them.
+// It writes nothing; an error means not known, never none.
+func Tracked(project, rel string) ([]string, error) {
+	out, err := git(project, "ls-files", "-z", "--", ":(literal)"+rel)
+	if err != nil {
+		return nil, err
+	}
+	return slices.Compact(strings.FieldsFunc(out, func(r rune) bool { return r == 0 })), nil // a file in conflict is named once per side
+}
+
 // Absent is the hash of a file that is not there.
 const Absent = "absent"
 
