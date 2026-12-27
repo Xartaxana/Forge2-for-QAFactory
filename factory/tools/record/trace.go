@@ -25,23 +25,25 @@ func (d Story) Expected() (out []Expectation) {
 }
 
 // Outcomes is the counting result of each expected result: the last row that names it, a corrected row in the place of the
-// first one it replaced, so an older pass put right never outranks a later fail. When the last one was ended the result is
-// open: an older pass never comes back by itself.
+// first one it replaced, so an older pass put right never outranks a later fail. When the last one was ended, or its
+// correction names the result no more, the result is open: an older pass never comes back by itself.
 func (d Story) Outcomes() map[string]Item {
 	out := map[string]Item{}
 	for _, first := range d.Rows {
 		if first.section != "results" || first.Replaces != "" {
 			continue
 		}
-		row, _ := d.Current(first.ID)
-		for _, expected := range row.List("expected") {
-			now, ok := d.resolve(expected)
-			switch {
-			case !ok:
-			case row.Ended != "":
-				delete(out, now)
-			default:
-				out[now] = row
+		for id := first.ID; id != ""; id = d.next[id] {
+			row, _ := d.row(id)
+			for _, expected := range row.List("expected") {
+				now, ok := d.resolve(expected)
+				switch {
+				case !ok:
+				case d.live(row):
+					out[now] = row
+				default:
+					delete(out, now)
+				}
 			}
 		}
 	}

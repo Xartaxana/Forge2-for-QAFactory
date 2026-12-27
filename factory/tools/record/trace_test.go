@@ -39,12 +39,24 @@ func TestTrace(t *testing.T) {
 		t.Fatal(err)
 	}
 	traced("REQ-1 CHK-1.1 auto - - - - BUG-1", "REQ-1 CHK-1.2 auto - - LNK-1 TST-1 -")
+	// A correction that names fewer results opens the rest; the pass before it stays behind.
+	must(t, s, tester, result("passed", f{"run": "RUN-3"}), result("failed", f{"run": "RUN-3", "expected": []any{"CHK-1.1", "CHK-1.2"}}))
+	if _, err := Revise(s, "r-1", tester, []Change{{ID: "RES-7", Fields: f{"expected": "CHK-1.2"}}}); err != nil {
+		t.Fatal(err)
+	}
+	traced("REQ-1 CHK-1.1 auto - - - - BUG-1", "REQ-1 CHK-1.2 auto failed RES-8 LNK-1 TST-1 -")
 	// A reworded check frees its results; its replacement's places are new ones.
-	must(t, s, tester, result("passed", f{"run": "RUN-3"}))
 	if _, err := Revise(s, "r-1", plan, []Change{{ID: "CHK-1", Fields: f{"what": "add three"}}}); err != nil {
 		t.Fatal(err)
 	}
 	traced("REQ-1 CHK-2.1 auto - - - - -", "REQ-1 CHK-2.2 auto - - - - -")
+	// Each writer is told of his own rows that name an ended one.
+	if _, _, err := Stale(s, "r-1", plan, []string{"REQ-1"}, "dropped"); err != nil {
+		t.Fatal(err)
+	}
+	if d := loaded(t, s); fmt.Sprint(d.Dangling(plan)) != "[CHK-2 names REQ-1]" || len(d.Dangling(second)) != 0 {
+		t.Fatal(d.Dangling(plan), d.Dangling(second))
+	}
 }
 
 // expected from: part B section 6 (SendBacks; Account: one entry a target, in the free account's form).

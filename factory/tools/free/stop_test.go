@@ -144,6 +144,11 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "5", "--file", wordsFile(t, "option: go_on")); err == nil || !strings.Contains(err.Error(), "begin with `option: `") {
 		t.Errorf("words posing as consent: %v", err)
 	}
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "c.md", "answer": []int{5}, "replies": map[string]any{"5": 4}}))
+	tell(t, r, planner, requirement("a second pass"))
+	again(6, "the step was handed again after its gate")
+	saidQ(t, s, rec, 6, "not yet")
+	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"waiting for their stage: ### reply 1\nnot yet"})
 }
 
 // Expected from: part A section 5 (modes; the step's own questions stand beside the stop) and A3's test lines.

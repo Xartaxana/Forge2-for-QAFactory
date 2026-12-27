@@ -42,9 +42,16 @@ func askedAgain(qs []Q, q Q) error {
 	return nil
 }
 
-// behind: the step of this stop has passed its gate, so words said now go to no step of their own and reopen nothing.
+// behind: the step of this stop has passed its gate and was not handed again since, so words said now go to no step of their
+// own and reopen nothing.
 func (q Q) behind(rs []Row) bool {
-	return q.Stop && slices.ContainsFunc(kindRows(rs, "gate"), func(g Row) bool { return g["stage"] == q.Stage })
+	last := ""
+	for _, row := range rs {
+		if kind := kindOf(row); row["stage"] == q.Stage && (kind == "gate" || kind == "stage_start") {
+			last = kind
+		}
+	}
+	return q.Stop && last == "gate"
 }
 
 // openStop writes the look the person takes at what a finished step left, as one more blocking question of that step (`asked`
