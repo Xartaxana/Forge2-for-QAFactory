@@ -56,6 +56,8 @@ Your agreement holds for what you were shown. When, before the work goes past th
 
 As for any question, `factory free resume --task <id> --choice without` goes on with no answer, and you are not asked at the second stop or by a later step either; `--choice stop` ends the request. In the `comparison` and `night` modes nobody is asked: the stop is written to the record folder and carried along.
 
+You can lift a stop for good: say in an answer that stories should run without it, and the report step records it for the next story (by hand: see [project knowledge](knowledge.md)). To get the stop back, say so in a request: only a new answer of yours ends that row. A lifted stop is still written to the record folder and carried along; a question a step asks you, a ceiling of the request and the questions before a write outward still stop.
+
 ## The check and the one return
 
 A checker may send a finding back: it names what the testing is to put right. After the last checker's gate, the findings that name it go to the step that did the testing, once. That step gets them together, with the file names of its pages, in a fresh subagent that reads the record and the files it names: by then the first one's long context would have to be paid for again. `next` then gates it as usual, and it has its own one return for what the gate finds missing. The report follows. The checkers do not look again, so a finding that still stands after the repair brings no second return. When no finding is sent back, the report follows the check at once.
