@@ -36,7 +36,7 @@ func TestNamedVerbsAreShipped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	problems := append(append(rowVerbProblems(items), unshippedVerbs(spans, true)...), commandVerbProblems(index.Common.CommandText)...)
+	problems := append(append(rowVerbProblems(items), unshippedVerbs(spans, true)...), commandVerbProblems(commandTexts(index.Common))...)
 	for _, problem := range append(problems, pageVerbProblems(texts)...) {
 		t.Error(problem)
 	}
@@ -66,6 +66,15 @@ func withoutPages(texts map[string]string) map[string]string {
 	kept := maps.Clone(texts)
 	maps.DeleteFunc(kept, func(path, _ string) bool { return isPage(path) })
 	return kept
+}
+
+// commandTexts is the text of every command of the package.
+func commandTexts(c pagescheck.Common) (lines []string) {
+	for _, name := range c.CommandNames() {
+		command, _ := c.Command(name)
+		lines = append(lines, command.Text...)
+	}
+	return lines
 }
 
 // commandVerbProblems: the command text is prose with printed commands in it; `<factory>` stands for the executable

@@ -82,6 +82,12 @@ func TestRun(t *testing.T) {
 		{"command about colon", "command_about must be one line with no colon", func(i *Index, p *string) { i.Common.CommandAbout = "About: it." }},
 		{"command about mark", "command_about holds the mark", func(i *Index, p *string) { i.Common.CommandAbout = "Runs it (light-factory entry)" }},
 		{"entry names no place", "entry_line holds no <command place>", func(i *Index, p *string) { i.Common.EntryLine = "call <call>" }},
+		{"repeated command", "more_commands qa-x repeats a name", func(i *Index, p *string) {
+			i.Common.MoreCommands = []Command{{Name: "qa-x", About: "A.", Entry: "<call> <command place>", Text: []string{"s"}}}
+		}},
+		{"command entry without slots", "more_commands qa-y entry holds no <call>", func(i *Index, p *string) {
+			i.Common.MoreCommands = []Command{{Name: "qa-y", About: "A.", Entry: "<command place>", Text: []string{"s"}}}
+		}},
 		{"empty actions", "index has no actions", func(i *Index, p *string) { i.Actions = nil }},
 		{"invalid UTF-8 page", "not UTF-8", func(i *Index, p *string) { *p += string([]byte{0xff}) }},
 		{"duplicate", "refs:A1 has multiple homes", func(i *Index, p *string) {
