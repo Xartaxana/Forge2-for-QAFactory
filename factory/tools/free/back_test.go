@@ -44,7 +44,7 @@ func TestCheckReturn(t *testing.T) {
 			testpkg.Must(t, os.WriteFile(assignments, whole, 0o600))
 			out, brief := nextBrief(t, s, rec)
 			holdsAll(t, brief, words)
-			holdsAll(t, out, []string{`goes on from work of the stage "gathering"`})
+			holdsAll(t, out, []string{"to a subagent with a fresh context"})
 		}, []string{"tale_gather/0 p1/1 tale_start"}},
 		"nothing goes back": {two[2:], "tale_build", func(t *testing.T, s local.Store, rec Record, _ string) {
 			nextBrief(t, s, rec)
