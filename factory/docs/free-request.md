@@ -75,7 +75,7 @@ The diagram leaves out the questions and the ceilings, which can pause a request
 
 ## How a stage is handed over
 
-`factory free next --task <id>` moves the request on. It checks the stage that has just run, then writes the instructions for the next one into a file in the record folder, `briefs/<n>-<stage>.md`. Such a file is called a brief.
+`factory free next --task <id>` moves the request on. It checks the stage that has just run, then writes the instructions for the next one into a file in the record folder, `briefs/<n>-<stage>.md`. Such a file is called a brief. The program reads the stage's instructions for a brief from `.light-factory/factory/data/assignments.yaml`.
 
 The program starts no agent for a stage. It prints the path of the brief and tells the chat's agent to give it to a fresh subagent, a helper with none of the chat's context. A stage that goes on from earlier work (a returned step, an answered question, a checker's next page) may go back to the same subagent. If the agent cannot start a subagent, it does that one step itself and then says in its answer that the stages were not independent.
 
@@ -85,7 +85,7 @@ A checker receives its craft pages (written testing know-how) one at a time. Aft
 
 ## What each gate checks
 
-A gate is the program's check of the files a stage left. It checks their form: that fields are there and that what they name exists.
+A gate is the program's check of the files a stage left. It checks their form: that fields are there and that what they name exists. The program reads which check a gate runs from `.light-factory/factory/data/gate-rules.yaml`.
 
 | Gate | Checks |
 |---|---|
@@ -129,10 +129,14 @@ The briefs also tell the agents that acts such as deleting files, writing to a s
 
 A ceiling limits how far a request goes before it asks you again. There are two, with these defaults:
 
-| Name | Limits | Default |
-|---|---|---|
-| `work_s` | time at work, in seconds | 20100 |
-| `stages` | steps handed out | 110 |
+<!-- generated: ceilings -->
+
+| Name | Limits | Default | Unit |
+| --- | --- | --- | --- |
+| work_s | time at work | 20100 | seconds |
+| stages | steps handed out | 110 | count |
+
+<!-- /generated -->
 
 Time you spend answering is not counted, and one pause between two records counts for at most 4 hours. Near the maximum (from 80%) a line says so. At the maximum the request stops before the next brief is written. `go_on` starts the count again.
 

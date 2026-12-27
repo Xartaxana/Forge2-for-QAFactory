@@ -14,11 +14,11 @@
   },
   "blocks": {
     "commands": {"kind": "commands", "page": "factory/README.md"},
-    "profiles": {"kind": "profiles"},
-    "stages": {"table": "factory/data/free-stages.yaml", "rows": "rows", "columns": {"label": "Step", "runs_on": "Taken for"}},
-    "ceilings": {"table": "factory/data/free-stages.yaml", "rows": "ceilings", "columns": {"label": "Limit", "max": "At most", "unit": "Unit"}},
-    "knowledge-keys": {"table": "factory/data/knowledge-keys.yaml", "rows": "keys", "columns": {"key": "Key", "absent_means": "When it is absent"}},
-    "craft-pages": {"table": "factory/data/craft-pages.yaml", "rows": "pages", "columns": {"id": "Page", "title": "What it is about"}}
+    "profiles": {"kind": "profiles", "page": "factory/docs/install.md"},
+    "stages": {"table": "factory/data/free-stages.yaml", "rows": "rows", "columns": {"label": "Step", "id": "Name in the data", "exit": "Gate"}},
+    "ceilings": {"table": "factory/data/free-stages.yaml", "rows": "ceilings", "columns": {"name": "Name", "label": "Limits", "max": "Default", "unit": "Unit"}, "page": "factory/docs/free-request.md"},
+    "knowledge-keys": {"table": "factory/data/knowledge-keys.yaml", "rows": "keys", "columns": {"key": "Key", "observed_fields": "Fields", "source_must_be": "Source accepted"}},
+    "craft-pages": {"table": "factory/data/craft-pages.yaml", "rows": "pages", "columns": {"id": "Page", "title": "What it is about"}, "page": "factory/docs/craft-pages.md"}
   },
   "texts": {
     "files": ["factory/README.md", "factory/docs/**/*.md", "factory/START.md", "factory/RULES.md", "factory/craft/*.md",
@@ -35,7 +35,22 @@
     "except": "(_test\\.go$|/testdata/)",
     "map": [
       {"paths": ["factory/cmd/factory/"], "pages": ["factory/README.md"]},
-      {"paths": ["factory/tools/free/", "factory/data/free-stages.yaml"], "pages": ["factory/docs/free-request.md"]}
+      {"paths": ["factory/tools/free/", "factory/data/free-stages.yaml", "factory/tools/changes/", "factory/tools/opened/", "factory/tools/pages_check/due.go", "factory/data/assignments.yaml", "factory/data/gate-rules.yaml"], "pages": ["factory/docs/free-request.md"]},
+      {"paths": ["factory/tools/install/", "factory/tools/host_adapter/", "factory/data/hosts/", "factory/cmd/factory/version.go"], "pages": ["factory/docs/install.md"]},
+      {"paths": ["factory/tools/knowledge/", "factory/tools/free/onboard.go", "factory/tools/free/save.go", "factory/data/knowledge-keys.yaml"], "pages": ["factory/docs/knowledge.md"]},
+      {"paths": ["factory/tools/pages_check/", "factory/tools/free/feed.go", "factory/data/craft-pages.yaml"], "pages": ["factory/docs/craft-pages.md"]},
+      {"paths": ["factory/tools/journal/"], "pages": ["factory/docs/journal.md"]},
+      {"paths": ["factory/tools/dashboard/", "factory/tools/host_adapter/transcript.go", "factory/data/hosts/", "factory/data/dashboard.yaml", "factory/data/rates.yaml"], "pages": ["factory/docs/dashboard.md"]},
+      {"paths": ["factory/tools/collect/"], "pages": ["factory/docs/collect.md"]},
+      {"paths": ["factory/tools/stop/", "factory/tools/secret_rows/", "factory/data/secret-patterns.yaml"], "pages": ["factory/docs/safety.md"]}
+    ],
+    "unpaged": [
+      {"paths": ["factory/tools/local/"], "why": "a helper: confines the free-request writers to the chosen work directory and holds the readers they share"},
+      {"paths": ["factory/tools/paths/"], "why": "a helper: resolves the free command's project independently of its executable"},
+      {"paths": ["factory/tools/rows/"], "why": "a helper: reads the free request's data tables, its stages, its briefs and the slots of a brief"},
+      {"paths": ["factory/tools/testpkg/"], "why": "a helper of the tests: gives a test its own copy of the factory package data"},
+      {"paths": ["factory/craft/"], "why": "the text of the craft pages: the page describes what the program does with them, and a page added or renamed changes the table, which is mapped"},
+      {"paths": ["factory/tools/context/", "factory/tools/exit_check/", "factory/tools/hook/", "factory/tools/record/", "factory/data/empty-outcomes.yaml", "factory/data/hook-points.yaml", "factory/data/launches.yaml", "factory/data/perturbations.yaml", "factory/data/record-schema.yaml", "factory/data/routes.yaml", "factory/data/stages.yaml"], "why": "parts gone from the tree"}
     ]
   },
   "questions": {

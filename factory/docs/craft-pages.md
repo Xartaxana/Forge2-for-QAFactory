@@ -13,6 +13,48 @@ The same table lists the actions. An action is something a tester does, with an 
 
 This release's table lists 33 pages and 38 actions, and each of those actions has at least one page. The shipped page files have a section headed Outcome and a section headed How checked. The second holds questions for the author of a piece of work and criteria for whoever reviews it. The program hands a page over whole, with both sections.
 
+The pages of that table:
+
+<!-- generated: craft-pages -->
+
+| Page | What it is about |
+| --- | --- |
+| requirements | Requirements: find every source, give each sentence a home, ask what the text leaves open |
+| questions-to-person | Questions: ask a person only what only a person can decide |
+| report | Report: one report a person can decide from |
+| impact-analysis | Impact analysis: what a change touches, by what evidence, and what it could break |
+| check-selection | Choosing checks: ground the change, a hypothesis per check, techniques, reuse |
+| test-design | Test design: choose the examples by technique, for a reason the story gives |
+| levels | Levels: check at the lowest level where the behaviour shows |
+| automate | Automate: what earns test code, how many tests, mocks, where tests go |
+| api-and-contract | API and contract: check what an interface answers, and that a change keeps faith with those who use it |
+| regression | Regression: find it and hand it over |
+| test-case | Test case: a case anyone can follow, in the project's form, kept current |
+| test-code | Test code: tests that can fail, reuse first, the project's way |
+| test-doubles | Test doubles: the real side first, a sourced double where it cannot serve, the substituted side named |
+| manual-pass | Manual pass: walk as a user, evidence of this attempt, what a person must perceive |
+| exploration | Exploration: the first look |
+| deep-look | Deep look: breaking the flow the way the world breaks it |
+| stand | Stand: where the checks run, its data and its blocks |
+| test-data | Test data: make it for the check, keep it apart, remove it, keep real data out |
+| red-analysis | Red analysis: root cause, look around, one bug per cause |
+| bug | Bug: write one; verify a filed bug's fix |
+| onboarding | Onboarding: get to know the project once |
+| performance | Performance: measure many times against a stated number, and say where |
+| security | Security: look for a way around the rules, within what is allowed, and stop at the first proof |
+| accessibility | Accessibility: walk the flow by keyboard, screen reader and zoom; a clean scan is only a part |
+| privacy | Privacy: follow personal data from where it is asked to where it ends |
+| localization | Localization: check the flow in another language, script, format and time zone |
+| compatibility | Compatibility: the same flow on the browsers, devices and versions the project supports |
+| event-driven | Event-driven systems: judge the outcome when messages repeat, swap, stall or get lost |
+| command-line | Command-line programs: check what a person and a script each get back |
+| concurrency | Concurrency: overlap two actions on one thing and read what is left |
+| background-processes | Background processes: check the work nobody is watching |
+| no-environment | No environment at hand: show what can be shown, and name what was never seen running |
+| data-migrations | Data migrations: account for every record before, during and after the move |
+
+<!-- /generated -->
+
 The row also holds review criteria. The page file carries its own copy of them, and the program that runs your request does not read them from the table.
 
 You can open the page files and read them. The program has no command that prints or lists pages.
