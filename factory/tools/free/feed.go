@@ -14,19 +14,14 @@ import (
 	"factory/tools/rows"
 )
 
-// pageText is checker k's page p (p > 1) as `next` hands it: the first brief, the replies so far, then the feed_next slots over
-// the page file.
+// pageText is part p (p > 1) of a step or of checker k as `next` hands it: the first brief, the replies so far, then the
+// part itself: for a flow the row of its moment over its pages, else the feed_next slots over the page file.
 func (r *runner) pageText(st rows.FreeStage, k int, brief string, p int) (string, error) {
-	pg := r.plan.Checks[k-1].Pages[p-1]
-	text, found, err := r.rec.read(r.s, "pages/"+pg+".md")
-	if err != nil || !found {
-		return "", fmt.Errorf("feed: page %s of %s: %v", pg, r.rec.Rel, cmpErr(err, "is missing"))
-	}
-	next, err := r.render("feed_next", st.ID, map[string]string{"n": strconv.Itoa(p), "of": strconv.Itoa(len(r.plan.Checks[k-1].Pages)), "pg": pg, "text": text, "task": r.rec.Rel, "id": strconv.Itoa(k)})
+	next, err := r.partText(st, k, p)
 	if err != nil {
 		return next, err
 	}
-	name := saidFile(k)
+	name := r.turns(st, k).file
 	said, _, err := r.rec.read(r.s, name)
 	if err != nil {
 		return "", named(r.rec, name, err) // the replies so far are part of the page's text: an unreadable file is named, as the final's brief names it
@@ -34,26 +29,48 @@ func (r *runner) pageText(st rows.FreeStage, k int, brief string, p int) (string
 	return brief + "\n\n" + said + "\n" + next, nil
 }
 
-// saidPages is the one reader of checker n's said file: its page blocks by page name, found by the rendered header of each
-// page of the plan: the header is data (part_said_header), so a reworded row still finds the blocks an earlier run wrote with the same row.
+func (r *runner) partText(st rows.FreeStage, k, p int) (string, error) {
+	parts := r.parts(st, k)
+	slots := map[string]string{"n": strconv.Itoa(p), "of": strconv.Itoa(len(parts)), "task": r.rec.Rel, "id": strconv.Itoa(k)}
+	part := parts[p-1]
+	if st.Flow != "" {
+		f := &fill{s: r.s, rec: r.rec}
+		blocks, err := f.pageBlocks(part.Pages)
+		if err != nil {
+			return "", err
+		}
+		slots["pages"], slots["task_id"] = strings.Join(blocks, "\n\n"), r.rec.ID
+		row, _ := rows.FindAssignment(r.items, "moment", part.Moment)
+		return r.render("moment", part.Moment, onlyNamed(row.Text, slots))
+	}
+	text, found, err := r.rec.read(r.s, "pages/"+part.Moment+".md")
+	if err != nil || !found {
+		return "", fmt.Errorf("feed: page %s of %s: %v", part.Moment, r.rec.Rel, cmpErr(err, "is missing"))
+	}
+	slots["pg"], slots["text"] = part.Moment, text
+	return r.render("feed_next", st.ID, slots)
+}
+
+// saidPages is the one reader of a said file: its blocks by part name, found by the rendered header of each
+// part: the header is data (part_said_header), so a reworded row still finds the blocks an earlier run wrote with the same row.
 // Limit (N10): a row reworded between two pages of one request (a package update mid-run) no longer finds the earlier
 // pages' blocks, and the next write drops them; the old regex lost them the same way.
-func saidPages(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n int) (map[string]string, error) {
+func saidPages(s local.Store, rec Record, table []rows.FreeStage, of turns) (map[string]string, error) {
 	items, err := rows.ReadAssignments(s.Package)
 	if err != nil {
 		return nil, err
 	}
-	old, _, err := rec.read(s, saidFile(n))
+	old, _, err := rec.read(s, of.file)
 	if err != nil {
-		return nil, named(rec, saidFile(n), err)
+		return nil, named(rec, of.file, err)
 	}
 	type at struct {
 		pg  string
 		pos int
 	}
 	var heads []at
-	for _, pg := range plan.Checks[n-1].Pages {
-		h, err := saidHeader(items, table, n, pg)
+	for _, pg := range of.names {
+		h, err := saidHeader(items, table, of.k, pg)
 		if err != nil {
 			return nil, err
 		}
@@ -90,7 +107,12 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 	if !plan.holds(n, page) {
 		return fmt.Errorf("said: checker %d page %d is not in the plan; factory free next --task %s names the checker and the page whose reply is missing", n, page, rec.ID)
 	}
-	pages := plan.Checks[n-1].Pages
+	return replyIn(s, rec, table, turns{saidFile(n), n, plan.Checks[n-1].Pages}, page, reply)
+}
+
+// replyIn puts the reply to part `page` in its place in the said file; the caller has checked that the part is one of of's.
+func replyIn(s local.Store, rec Record, table []rows.FreeStage, of turns, page int, reply string) error {
+	n, pages := of.k, of.names
 	items, err := rows.ReadAssignments(s.Package)
 	if err != nil {
 		return err
@@ -99,7 +121,7 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 	if err != nil {
 		return err
 	}
-	have, err := saidPages(s, rec, table, plan, n)
+	have, err := saidPages(s, rec, table, of)
 	if err != nil {
 		return err
 	}
@@ -115,9 +137,9 @@ func writeSaid(s local.Store, rec Record, table []rows.FreeStage, plan *Plan, n,
 	}
 	text := strings.Join(blocks, "\n\n") + "\n"
 	if len(text) > maxRecord { // re-review 2 S1: every reader takes the file whole through maxRecord, so the file is bounded
-		return fmt.Errorf("free: %s/%s would pass %d bytes in all; write the reply in fewer words", rec.Rel, saidFile(n), maxRecord)
+		return fmt.Errorf("free: %s/%s would pass %d bytes in all; write the reply in fewer words", rec.Rel, of.file, maxRecord)
 	}
-	return s.Write(rec.name+"/"+saidFile(n), []byte(text))
+	return s.Write(rec.name+"/"+of.file, []byte(text))
 }
 
 // quotedPage refuses a reply that holds the heading of a later page, or of an earlier one with no reply yet: saidPages

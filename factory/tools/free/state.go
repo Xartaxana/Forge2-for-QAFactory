@@ -481,6 +481,9 @@ func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
 		return "", err
 	}
 	step, since := stageLabel(table, str(row["stage"])), stamp(row)
+	if of := num(row, "of"); of > 1 {
+		step += fmt.Sprintf(" (part %d of %d)", num(row, "page"), of)
+	}
 	cut := m.part("part_cut", "", map[string]string{"task": rec.Rel})
 	return m.part("part_in_flight", "", map[string]string{"step": step, "since": since, "brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "cut": cut}), nil
 }

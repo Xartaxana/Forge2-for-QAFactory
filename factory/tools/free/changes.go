@@ -122,7 +122,7 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 	}
 	work, perr := paths.WorkRel(s.Project, s.Work, "")
 	places := standing(s)
-	pl, _ := readPlan(s.Project, rec.Dir) // no plan, or one that does not read, names no place: all is asked
+	pl, _ := planOf(s, rec, rs) // no plan or record, or one that does not read, names no place: all is asked
 	if err = errors.Join(err, perr); err != nil {
 		return nil, nil, "", "", err
 	}

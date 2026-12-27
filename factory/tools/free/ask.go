@@ -866,7 +866,7 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 		return err
 	}
 	hold(r.held, pend...)
-	return r.hand(st, k, r.lastPage(k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
+	return r.hand(st, k, r.lastPage(st, k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
 }
 
 // takerOf is the stage an answer turn goes to: the route's work stage for a reply to the list (its new turn has its own one

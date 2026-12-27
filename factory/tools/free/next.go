@@ -33,15 +33,15 @@ func next(s local.Store, a map[string]string, out io.Writer) error {
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
-	goOn(s, rec.ID)
-	if rs, err = endWaiting(s, rec, rs); err != nil {
-		return err
-	}
-	r, err := newRunner(s, rec)
+	r, err := newRunner(s, rec) // first: an unread record of a flow refuses before anything is written
 	if err != nil {
 		return err
 	}
 	r.out = out
+	goOn(s, rec.ID)
+	if rs, err = endWaiting(s, rec, rs); err != nil {
+		return err
+	}
 	switch err = r.lead(rs); {
 	case errors.Is(err, errHanded):
 		return nil
@@ -124,16 +124,18 @@ func (r *runner) gateHanded(row Row) error {
 			return err
 		}
 	}
-	if k > 0 {
-		if err = r.needSaid(k, page); err != nil {
+	if r.replyDue(st, k, page) {
+		if err = r.needSaid(st, k, page); err != nil {
 			return err
 		}
-		if page < len(r.plan.Checks[k-1].Pages) {
+		if page < len(r.parts(st, k)) {
 			return r.handPage(st, k, page+1)
 		}
 	}
-	if err = r.asked(st, k); err != nil {
-		return err
+	if st.Stop == nil { // at a stop the form is judged first, and the gate parks the step once with the stop and its questions
+		if err = r.asked(st, k); err != nil {
+			return err
+		}
 	}
 	closed, err := r.listClosed(st.ID) // after `asked`, which carries what they went on without
 	if err != nil {
@@ -159,7 +161,7 @@ func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 		return err
 	}
 	_, found, err := r.rec.read(r.s, strings.Replace(ownFile[pred], "%d", strconv.Itoa(k), 1))
-	if found || err != nil {
+	if found || err != nil || ownFile[pred] == "" {
 		return nil
 	}
 	brief, found, err := r.rec.read(r.s, str(row["brief"]))
@@ -179,7 +181,7 @@ func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 	}
 	r.cut = true
 	r.held, _ = row["replies"].(map[string]any) // the old brief's own count, not the answer files as they are now
-	return r.hand(st, k, r.lastPage(k), brief+"\n\n"+cut, false)
+	return r.hand(st, k, r.lastPage(st, k), brief+"\n\n"+cut, false)
 }
 
 // hand writes the brief whole to briefs/<n>-<stage id>.md (n the launch count; this is its one writer), records it as the stage
@@ -212,8 +214,12 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 		}
 		door = warn + door
 	}
-	if k > 0 && !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
-		door += "Before that, give the checker's reply: " + r.saidCommand(k, page) + "\n"
+	if !returned && !again && r.replyDue(st, k, page) { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
+		who := "the reply"
+		if k > 0 {
+			who = "the checker's reply"
+		}
+		door += "Before that, give " + who + ": " + r.saidCommand(k, page) + "\n"
 	}
 	if _, err = fmt.Fprint(r.out, door+say); err != nil {
 		return err
@@ -236,7 +242,7 @@ func (r *runner) door(rs []Row, st rows.FreeStage, name string, same bool) (stri
 // nil: not that hand-out, or nothing to say (an empty or unreadable store).
 func (r *runner) knowledgeCounts(rs []Row, st rows.FreeStage) []int {
 	g := lastKind(rs, "gate")
-	if st.ID == r.table[0].ID || g < 0 || rs[g]["stage"] != r.table[0].ID || lastKind(rs, "stage_start") > g {
+	if r.noPlan || g < 0 || rs[g]["stage"] != r.table[0].ID || lastKind(rs, "stage_start") > g {
 		return nil
 	}
 	_, held, err := knowledge.Index(r.s) // every live id: the index's text lists the project's rows alone
@@ -262,6 +268,9 @@ func (r *runner) startRow(rs []Row, st rows.FreeStage, k, page int, name string,
 	if r.cut {
 		row["cut"] = true
 	}
+	if parts := r.parts(st, k); st.Flow != "" && page <= len(parts) {
+		row["moment"], row["of"] = parts[page-1].Moment, len(parts)
+	}
 	if r.held != nil {
 		row["replies"] = r.held
 	}
@@ -283,9 +292,13 @@ func (r *runner) stage(st rows.FreeStage, k int) error {
 // handOut hands a stage's first brief (group k); the last stage only when every checker page has its reply (C(a)).
 func (r *runner) handOut(st rows.FreeStage, k int, text string) error {
 	if st.ID == r.table[len(r.table)-1].ID {
-		for n, c := range r.plan.Checks {
-			for p := range c.Pages {
-				if err := r.needSaid(n+1, p+1); err != nil {
+		checked := r.table[max(0, slices.IndexFunc(r.table, func(t rows.FreeStage) bool { return t.GroupsMax > 0 }))]
+		for n := range r.plan.Checks {
+			for p := range r.parts(checked, n+1) {
+				if !r.replyDue(checked, n+1, p+1) {
+					continue
+				}
+				if err := r.needSaid(checked, n+1, p+1); err != nil {
 					return err
 				}
 			}
@@ -300,13 +313,13 @@ func (r *runner) sendBack(st rows.FreeStage, k int, problems string) error {
 	if err != nil {
 		return err
 	}
-	return r.hand(st, k, r.lastPage(k), text+"\n\n"+problems, true)
+	return r.hand(st, k, r.lastPage(st, k), text+"\n\n"+problems, true)
 }
 
-// lastPage is the page a stage stands at once every page was handed: checker k's last, else 1.
-func (r *runner) lastPage(k int) int {
-	if k > 0 {
-		return len(r.plan.Checks[k-1].Pages)
+// lastPage is the page a stage stands at once every part was handed: the last of its parts, else 1.
+func (r *runner) lastPage(st rows.FreeStage, k int) int {
+	if n := len(r.parts(st, k)); n > 0 || k > 0 {
+		return n
 	}
 	return 1
 }
@@ -340,21 +353,30 @@ func (r *runner) shrunk(n, p int) error {
 	return fmt.Errorf("free: %s/plan.json no longer holds checker %d page %d, whose brief %s/%s is in flight; to go on, give `checks` of plan.json its entry %d with at least %d page(s) again, as at that hand-out, then factory free next --task %s; or end the request: factory free resume --task %s --choice stop", r.rec.Rel, n, p, r.rec.Rel, str(row["brief"]), n, p, r.rec.ID, r.rec.ID)
 }
 
-// needSaid refuses while checker n's page p has no block in its said file (saidPages, the one reader).
-func (r *runner) needSaid(n, p int) error {
-	if !r.plan.holds(n, p) {
-		return r.shrunk(n, p)
+// needSaid refuses while part p of the step, or of checker k, has no block in its said file (saidPages, the one reader).
+func (r *runner) needSaid(st rows.FreeStage, k, p int) error {
+	of := r.turns(st, k)
+	if p > len(of.names) {
+		return r.shrunk(k, p)
 	}
-	have, err := saidPages(r.s, r.rec, r.table, r.plan, n)
-	if _, ok := have[r.plan.Checks[n-1].Pages[p-1]]; ok || err != nil {
+	have, err := saidPages(r.s, r.rec, r.table, of)
+	if _, ok := have[of.names[p-1]]; ok || err != nil {
 		return err
 	}
-	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: %s; if that checker is gone and gave no reply (its chat or its run was cut), factory free status --task %s names its brief and what to do", n, p, r.saidCommand(n, p), r.rec.ID)
+	if k == 0 {
+		return fmt.Errorf("free: part %d of this step has no reply yet; give it: %s; if its worker is gone and gave no reply, factory free status --task %s names its brief and what to do", p, r.saidCommand(k, p), r.rec.ID)
+	}
+	return fmt.Errorf("free: checker %d page %d has no reply yet; give it: %s; if that checker is gone and gave no reply (its chat or its run was cut), factory free status --task %s names its brief and what to do", k, p, r.saidCommand(k, p), r.rec.ID)
 }
 
-// saidCommand is the command that takes checker n's reply to page p, in the print that hands the page and in needSaid's refusal.
+// saidCommand is the command that takes the reply to page p of the step in flight, or of checker n, in the print that hands
+// the page and in needSaid's refusal.
 func (r *runner) saidCommand(n, p int) string {
-	return fmt.Sprintf("factory free said --task %s --checker %d --page %d --file %s (first write the checker's reply word for word to that file with your file-writing tool)", r.rec.ID, n, p, paths.ReplyFile)
+	whose, which := "", "the"
+	if n > 0 {
+		whose, which = fmt.Sprintf(" --checker %d", n), "the checker's"
+	}
+	return fmt.Sprintf("factory free said --task %s%s --page %d --file %s (first write %s reply word for word to that file with your file-writing tool)", r.rec.ID, whose, p, paths.ReplyFile, which)
 }
 
 // readReply is the person's words in the file they were written to, verbatim: not empty, within the record bound.
@@ -376,7 +398,8 @@ func saidFlags(a map[string]string) error {
 }
 
 // said is one command with two forms: `--question <n>` records their words for a question of any stage
-// (saidQuestion); `--checker <n> --page <p>` records one checker page's reply through writeSaid.
+// (saidQuestion); `--checker <n> --page <p>` records one checker page's reply through writeSaid, and `--page <p>` alone the
+// reply to a part of a flow's step in flight.
 func said(s local.Store, a map[string]string, out io.Writer) error {
 	rec, err := lookup(s, a["task"])
 	if err != nil {
@@ -399,10 +422,18 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 		}
 		return saidQuestion(s, rec, rs, n, a["option"], a["file"], out)
 	}
-	n, err1 := strconv.Atoi(a["checker"])
+	return saidPart(s, rec, rs, a, out)
+}
+
+// saidPart records the reply to one page: a checker's, or with no --checker that of the part of a flow's step in flight.
+func saidPart(s local.Store, rec Record, rs []Row, a map[string]string, out io.Writer) (err error) {
+	k := 0
+	if a["checker"] != "" {
+		k, err = strconv.Atoi(a["checker"])
+	}
 	p, err2 := strconv.Atoi(a["page"])
-	if err = errors.Join(err1, err2); err != nil {
-		return local.Usage("name --question <n>, or --checker <n> --page <p>", Usage)
+	if err = errors.Join(err, err2); err != nil {
+		return local.Usage(saidForms, Usage)
 	}
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
@@ -411,18 +442,57 @@ func said(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	table, err := freeTable(s)
+	r, err := newRunner(s, rec)
 	if err != nil {
 		return err
 	}
-	pl, problem := readPlan(s.Project, rec.Dir)
-	if problem != "" {
-		return fmt.Errorf("free: no plan to say it against: %s", problem)
+	st, k, err := r.saidStep(rs, a["checker"] != "", k)
+	if err != nil {
+		return err
 	}
-	if err = writeSaid(s, rec, table, &pl, n, p, body); err != nil {
+	which := fmt.Sprintf("page %d", p)
+	if a["checker"] != "" {
+		which = fmt.Sprintf("checker %d %s", k, which)
+	}
+	if st.Flow == "" {
+		pl, problem := planOf(s, rec, rs)
+		if problem != "" {
+			return fmt.Errorf("free: no plan to say it against: %s", problem)
+		}
+		err = writeSaid(s, rec, r.table, &pl, k, p, body)
+	} else if of := r.turns(st, k); p < 1 || p > len(of.names) {
+		err = fmt.Errorf("free: %s is no part of this step as %s/record.yaml now reads; factory free status --task %s names the step's brief", which, rec.Rel, rec.ID)
+	} else {
+		err = replyIn(s, rec, r.table, of, p, body)
+	}
+	if err != nil {
 		return err
 	}
 	goOn(s, rec.ID)
-	_, err = fmt.Fprintf(out, "recorded: checker %d page %d; continue: factory free next --task %s\n", n, p, rec.ID)
+	_, err = fmt.Fprintf(out, "recorded: %s; continue: factory free next --task %s\n", which, rec.ID)
 	return err
+}
+
+const saidForms = "name --question <n>, or --checker <n> --page <p>"
+
+// saidStep is the row whose reply is given: the checkers' of the request's walk, or the step in flight, which takes a page
+// with no --checker only when it is a flow's and has parts.
+func (r *runner) saidStep(rs []Row, checker bool, k int) (st rows.FreeStage, group int, err error) {
+	if checker {
+		if i := slices.IndexFunc(r.table, func(t rows.FreeStage) bool { return t.GroupsMax > 0 }); i >= 0 {
+			st = r.table[i]
+		}
+		return st, k, nil
+	}
+	if row, ok := inFlight(rs); ok {
+		i, err := r.at(str(row["stage"]))
+		if err != nil {
+			return st, 0, err
+		}
+		st, k = r.table[i], num(row, "group")
+	}
+	if st.Flow == "" || len(r.parts(st, k)) == 0 {
+		return st, k, local.Usage(saidForms, Usage)
+	}
+	return st, k, nil
 }
