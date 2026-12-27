@@ -104,6 +104,24 @@ of the exam that failed, and gave no result; the answer stood in the vendor's se
 - A neighbour's session in the same home may be among the new files (the exam shares the home); the line says
   "if it ran" for that reason.
 
+Added by the code review t-11137VTL (`forge/specs/reviews/20261227-other-vendor-command-code-review.md`, `blocker`,
+failure class spec: this text was silent on a write that fails after the session and on two runs of one slug):
+
+- Exit 5: the session ran and its part could not be written (the file changed, was held, or was created by another
+  run). The part stands in `<scratch>/other-vendor-answer.md`, named on stderr; the price line has `verdict` null and
+  `error`. The Lead adds the part and counts the session by hand.
+- The first part is created exclusively (never over a file another run wrote since the check); a later part and the
+  count of a failed session replace the file whole, through a temporary file beside it, or not at all.
+- Also refused with exit 2: `--root` that is not the top folder of a checkout; `--scratch` or `--out` inside `--home`
+  (the adapter refuses every later session on a foreign file there); a blank `--part` or `--unread`; a `--model` that
+  is blank or holds a newline or `|`; a top-level `task.md` or `input` in any letter case; a commit whose top level
+  cannot be listed.
+- In Children, "the one sha" reads "the one sha and the names of the commit's top level".
+- The adapter's stderr is passed through to the caller's: a crash with no JSON line keeps its reason.
+- A failed write of `--out` after the part is written is one stderr line, the exit stays 0.
+- The git cap of the build is 900 s (measured by the critic on this repository of 10,372 files: `git add -A -f` 118 s,
+  the whole build about 235 s); the tree's commit runs with `--no-verify`.
+
 ## Children
 
 Every child (git in the root, git in the scratch folder, the adapter) gets an environment with every `GIT_*` variable
