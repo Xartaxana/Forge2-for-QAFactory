@@ -169,6 +169,34 @@ def test_joint_file():
         "`controls` is": dict(joint, invariants=renamed(invariants, last, "controls", [])),
         "wrong type": dict(joint, invariants=renamed(invariants, last, "controls", [{}])),
         "nowait.json": dict(joint, traces=traces[:-1]),
+        "not an object": dict(joint, traces=traces + ["row"]),
+        "`says` has the wrong type": dict(joint, actions=renamed(actions, first, "says", [])),
+        "exactly one of": dict(joint, controls=[dict(controls[0], trace="nowait.json", test="a::b")] + controls[1:]),
+        "repeated": dict(joint, traces=traces + traces[:1]),
     }
     for name, faulty in faults.items():
         assert any(name in p for p in replay.joint_problems(faulty, root)), name
+
+
+def test_joint_command_line(tmp_path, capsys):
+    """expected from: sections 4.1 (exit 0 no problem, 1 a problem) and 2.3 (an absent or broken file is a problem text)."""
+    assert replay.main(["--joint"]) == 0
+    assert capsys.readouterr().out == ""
+    path = tmp_path / "forge" / "models" / "writers" / "joint.json"
+    assert replay.main(["--joint", "--tree", str(tmp_path)]) == 1
+    assert str(path) in capsys.readouterr().out
+    path.parent.mkdir(parents=True)
+    path.write_text("not JSON", encoding="utf-8")
+    assert replay.main(["--joint", "--tree", str(tmp_path)]) == 1
+    assert "not JSON" in capsys.readouterr().out
+
+
+def test_tree_without_the_tools_is_not_judged(tmp_path, monkeypatch, capsys):
+    """expected from: section 4.1 (`--tree` without the tools: exit 2) and 4.2 step 1 (the run's folder is removed)."""
+    tree, temp = tmp_path / "tree", tmp_path / "temp"
+    tree.mkdir()
+    temp.mkdir()
+    monkeypatch.setattr(replay.tempfile, "tempdir", str(temp))
+    assert replay.main(["--tree", str(tree), os.path.join(FOLDER, "take-note.json")]) == 2
+    assert capsys.readouterr().out.startswith("not judged")
+    assert os.listdir(temp) == []
