@@ -185,3 +185,42 @@ fixes spec's own text (`experiments/r4/fix.py`) and drove the ties spec's ten tr
 | `SYMMETRY` over the two sessions of `worklist-main` | reduces nothing: 58,504 distinct states with and without it; rerun here after the line was removed: 58,504 |
 | model mutants on the main runs | seven of nine break a named invariant; the two green ones are named in the model spec |
 
+
+## The build: the model, its runner and the three fixes, each read by a code critic
+
+Three builders worked side by side in linked worktrees cut from 9721dfb3. The Lead ran every witness itself on the clean
+task tree before the merge; the outputs are kept in `build/` (`mech-A.txt`, `mech-C1.txt`, `mech-C2.txt`) and in the
+`witness` field of the three `accept` lines of the session's journal.
+
+| what | result | carrier |
+|---|---|---|
+| the whole TLC command, 14 runs, on 4 cores here | exit 0, 14 `ok` lines, 25 s (Lead), 29 and 32 s (builder, critic) | `build/mech-A.txt`; review t-11137NVY |
+| `journal-main` (two roots, MaxClock 3, MaxLines 3) | 36,271 distinct states, 5 to 6 s | `build/mech-A.txt` |
+| `journal-life` (one root, two sessions, MaxLines 4) | 34,323 distinct states, 4 to 6 s | `build/mech-A.txt` |
+| `worklist-main` (two clones, 2 writes, 3 merges, 7 steps, 1 add) | 58,504 distinct states, 5 s | `build/mech-A.txt` |
+| `worklist-lock` (two sessions in one root) | 13,322 distinct states, 2 s | `build/mech-A.txt` |
+| the ten control runs | each ends with exit 12 naming its one invariant; their state counts vary from run to run (`-workers auto`), the four main counts do not | `build/mech-A.txt`; the builder's report in the journal's return line |
+| the modules and configurations against the spec's text | 18 of 18 files byte-equal | `build/mech-A.txt` |
+| `forge/tests/test_token_tools.py` with the stamp | 261 passed, 33 s (253 before the eight new rows) | `build/mech-C1.txt` |
+| the three test files of the work-list card | 488 passed, 31 s (480 before) | `build/mech-C2.txt` |
+
+What the code critics found, and what was done in the same round:
+
+| review | finding | done |
+|---|---|---|
+| t-11137NVY (the runner), blocker, cause: the spec | a search TLC stopped early ends with exit 0 and was printed `ok`: with `JAVA_TOOL_OPTIONS=-Dtlc2.TLC.stopAfter=1` `journal-main` gave 7,042 of 36,271 states (7,577 in the Lead's own run) | a main run is green only with TLC's closing line and `0 states left on queue`; the same command now prints `RED ... not searched to the end: 7775 states left on queue`, exit 1 |
+| the same review | `LineKept` could leave a main configuration unseen; the tables drove an I/O function | the joint test asks every main run for all four invariants and its whole `fires` list; the table calls the pure `tlc.problems`, listed in forge/TESTING.md |
+| t-11139NVY (re-review of that fix round) | the three fixes are in, 7 of 7 mutants killed; two text notes | both applied by the Lead |
+| t-11138NVY (the three fixes) | the stamp and the entry's session fit; the inner merge fits with one named residual: an inner driver whose python is gone still lets a released hold return until the next start | a row of the fixes spec's table of awkward configurations |
+
+Numbers of review t-11138NVY, as it states them (its scripts stand in its scratch folder, not in this repository):
+real processes started at the beginning of a second, 2 and 8 sessions about one task: 0 shared seconds on the new tool
+(1.0 s and 7.0 s), 1 shared second in each run on the old one; 14 sessions about one task: 12 written, 2 ended
+`journal busy` after 10 s, the cost the spec names; two-base and three-base merges through real git: a hold taken and
+released on both sides is refused with `merge bases disagree`, and passes after both sides agree; `forge/owner-words.yaml`
+merges byte-equal with and without the inner driver; `record_problems` stands at complexity 20, the limit, with 100% coverage.
+
+On GitHub Actions (run 52029988972, head cab9d893, the first with the whole model): the `tlc` job ended green in 50 s by
+its start and end stamps (00:14:59Z to 00:15:49Z), the 14 runs took 42 s of it, the longest `journal-main` 10.5 s; the
+four main runs gave the same state counts as here. Carrier: `build/actions-tlc-52029988972.txt` (the job's verdict lines)
+and `gh api repos/Xartaxana/Forge2-for-QAFactory/actions/runs/52029988972/jobs`. The plan's ceiling for the job is 120 s.
