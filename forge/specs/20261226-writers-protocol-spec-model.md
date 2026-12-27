@@ -647,7 +647,7 @@ TAIL, SHOW, CAP_S = 30, 300, 600  # lines shown with no error, lines of a counte
 NEED = {"main": (0, "fires"), "control": (12, "invariant")}  # kind -> its expected exit and the key it must carry
 BROKEN = re.compile(r"^Error: Invariant (\w+) is violated", re.M)
 FIRED = re.compile(r"^<(\w+) line \d+.*>: \d+:(\d+)\s*$", re.M)  # <Name line ...>: distinct:generated
-STATES = re.compile(r"^([\d,]+) states generated, ([\d,]+) distinct states found", re.M)  # the last match counts
+STATES = re.compile(r"^([\d,]+) states generated, ([\d,]+) distinct states found, ([\d,]+) states left on queue", re.M)  # the last match counts
 
 
 class CannotJudge(Exception):
@@ -660,6 +660,9 @@ def problems(run, code, out):
     want, got = {run["invariant"]} if run["kind"] == "control" else set(), set(BROKEN.findall(out))
     if got != want:
         bad.append("TLC names %s, expected %s" % (", ".join(sorted(got)) or "none", ", ".join(want) or "none"))
+    left = (STATES.findall(out) or [("", "", "an unknown number of")])[-1][2]
+    if run["kind"] == "main" and left != "0":  # TLC ends 0 when stopped early too (review t-11137NVY F1)
+        bad.append("not searched to the end: %s states left on queue" % left)
     fired = {name for name, made in FIRED.findall(out) if int(made)}
     idle = [a for a in run.get("fires", ()) if a not in fired]
     return bad + (["never fired: %s" % ", ".join(idle)] if idle else [])
@@ -678,7 +681,7 @@ def evidence(out):
 - `run_one`: the command gains `-deadlock` (it turns TLC's deadlock check OFF: a run that used up its bounds has no next
   step) and `-coverage 1`; `-metadir` ends in the run's name; `timeout=CAP_S`; an `OSError` or `TimeoutExpired` becomes
   `CannotJudge("<run>: <exception's name>")`. It prints one line, flushed: `ok` or `RED`, the run, its distinct states
-  (`unknown` when not found, never red), seconds, then the problems or `says`; when red also `evidence(out)`.
+  (`unknown` when not found: red for a main run by `problems`, never for a control), seconds, then the problems or `says`; when red also `evidence(out)`.
 - `load(models)` returns the parsed list. `CannotJudge` naming `runs.json` when it is unreadable or no JSON, a key of `jar`
   is missing, `runs` is empty, or a row has a `kind` outside `NEED`, another `expect` than its kind's, or an empty `run`,
   `module`, `config`, `says` or its kind's key.
@@ -689,39 +692,53 @@ def evidence(out):
 - `main` catches `CannotJudge` alone, prints `tlc: cannot judge: <text, whitespace folded to one line>` and returns 2.
 - The docstring states: the two kinds and what each must show, `--run`, the pinned jar, the exits 0, 1, 2.
 
-Direction of error: every doubt is red or exit 2, never green; a coverage line whose form changed reads as "never fired".
+Direction of error: every doubt is red or exit 2, never green: a main run is green only with TLC's closing line and
+`0 states left on queue` in it (a search stopped early, or an output cut, ends 0 too); a coverage line whose form changed reads as "never fired".
 Today a wrong hash exits 1, a failed download is a traceback, and with `-coverage` the last 30 lines would hide the error.
 
 ## 6. The test `forge/tests/test_tlc.py`
 
-No java starts: `tlc.shutil.which` and `tlc.subprocess.run` are monkeypatched; the outputs have the forms TLC printed at the
-spike (seams S3). A helper writes a one-row `runs.json` with the SHA-256 of a fake jar into `tmp_path` and calls `tlc.main`.
+No java starts. `test_run_verdict` is the one table: it calls the pure `tlc.problems(run, code, out)`, listed under
+"Layer-3 functions" of forge/TESTING.md by the Lead (review t-11137NVY F3); the outputs have the forms TLC printed at the
+spike (seams S3). The two tests through `tlc.main` are plain, no table: `tlc.shutil.which` and `tlc.subprocess.run` are
+monkeypatched and a helper writes a one-row `runs.json` with the SHA-256 of a fake jar into `tmp_path`.
 Written top-down until the test lines reach the branch's code lines; a row that does not fit is reported.
 
-test: `test_run_verdict`, one table; expected from: section 5. The main row fires `Go`, `Stop`; the control is for `Inv`.
+test: `test_run_verdict`, one table over `tlc.problems`; expected from: section 5. The main row fires `Go`, `Stop`; the
+control is for `Inv`. `DONE` = `9 states generated, 3 distinct states found, 0 states left on queue.`; the column "holds"
+is a problem's text, `none` an empty list.
 
-| # | row; TLC's exit and output | exit | the text holds |
-|---|---|---|---|
-| 1 | control; 12, `Error: Invariant Other is violated.` | 1 | `TLC names Other, expected Inv` |
-| 2 | main; 0, `Go` at `3:9`, `Stop` at `0:0` | 1 | `never fired: Stop` |
-| 3 | main; 0, `Go` at `3:9`, no line for `Stop` | 1 | `never fired: Stop` |
-| 4 | control; 0, no error | 1 | `exit 0, expected 12` |
-| 5 | main; 12, `Inv` violated, a `State 2:` line, `The coverage statistics at`, 40 coverage lines | 1 | `State 2:`, not `The coverage statistics` |
-| 6 | main; 0, `Go` at `3:9`, `Stop` at `0:4` (a refused merge finds no new state) | 0 | `ok` |
-| 7 | control; 12, `Inv` violated | 0 | `ok` |
+| # | row; TLC's exit and output | holds |
+|---|---|---|
+| 1 | control; 12, `Error: Invariant Other is violated.` | `TLC names Other, expected Inv` |
+| 2 | main; 0, `Go` at `3:9`, `Stop` at `0:0`, `DONE` | `never fired: Stop` |
+| 3 | main; 0, `Go` at `3:9`, no line for `Stop`, `DONE` | `never fired: Stop` |
+| 4 | control; 0, no error | `exit 0, expected 12` |
+| 5 | main; 0, both fired, `9 states generated, 3 distinct states found, 7 states left on queue.` | `not searched to the end: 7 states left on queue` |
+| 6 | main; 0, both fired, no closing line (an output cut) | `not searched to the end: an unknown number of states left on queue` |
+| 7 | main; 0, `Go` at `3:9`, `Stop` at `0:4` (a refused merge finds no new state), `DONE` | none |
+| 8 | control; 12, `Inv` violated, no closing line | none |
 
-test: `test_cannot_judge`, one table; each row: exit 2 and exactly one printed line, starting `tlc: cannot judge:`; expected
-from: the brief's edge "no java, a failed download or a wrong hash -> exit 2 and one plain line". Rows (what is wrong -> the line
-holds): the jar's bytes differ from the pin -> `sha256`; no `--jar`, `FORGE_TLA_JAR` unset, `urlopen` raises `URLError` ->
-`no jar`; `--jar` names no file -> `no jar`; `which` returns None -> `no java`; a control row with no `invariant` -> `runs.json`;
-`--run nope` -> `no run nope`; `subprocess.run` raises `TimeoutExpired` -> `TimeoutExpired`.
+test: `test_red_run_shows_the_counterexample`, plain, through `tlc.main`: a main row; TLC ends 12 with `Inv` violated, a
+`State 2:` line, `The coverage statistics at` and 40 coverage lines -> exit 1, the output holds `RED` and `State 2:` and
+not `The coverage statistics`. expected from: section 5, `evidence`.
+
+test: `test_a_doubt_is_exit_2_and_one_line`, plain, through `tlc.main`, three calls, each exit 2 with exactly one printed
+line that starts `tlc: cannot judge:`; expected from: the brief's edge "no java, a failed download or a wrong hash -> exit 2
+and one plain line". The jar's bytes differ from the pin -> the line holds `sha256`; `which` returns None -> `no java`; a
+control row with no `invariant` -> `runs.json`. The other refusals (a failed download, `--jar` naming no file, an unknown
+`--run`, a run over its cap) have no row: a row per branch of an I/O function is refused by forge/TESTING.md item 2;
+review t-11137NVY drove each by hand (its Trail).
 
 test: `test_run_list_joins_its_files`, a data joint over `tlc.load(tlc.MODELS)`; expected from: seams S2:
 
 - the `config` values are exactly the folder's `*.cfg` files, each `<run>.cfg`;
-- the words after `INVARIANTS` in a control's file are `[invariant]`, and a main run of the same module lists it too;
+- the words after `INVARIANTS` in a control's file are `[invariant]`; in EVERY main run's file they are all four of its
+  module, in the module's order (`LineKept` and `RecordKept` have no control that would miss them: review t-11137NVY F2);
 - in `<module less its leading MC>.tla` every listed invariant and every name of `fires` is defined;
-- for `journal-main` and `worklist-main`, `fires` equals the actions named in the `Next ==` block less `ReadUnlocked`.
+- for EVERY main run, `fires` equals the actions named in the `Next ==` block less `ReadUnlocked` for `journal-main` and
+  `worklist-main`, less `ReadUnlocked` and every `Merge...` action for `journal-life` and `worklist-lock` (one root or
+  `MaxMerges` 0: they merge nothing).
 
 Size, `estimate`: `tlc.py` about 150 lines, some 90 new or changed; the test about 75, under 1 s.
 
@@ -735,7 +752,8 @@ Size, `estimate`: `tlc.py` about 150 lines, some 90 new or changed; the test abo
 | two bases, nested, refused, take-over not reached | `fires` names each; section 4 gives the paths and bounds |
 | the state count is unknown | section 4: measured counts and the stop rule |
 | an integer against a string | section 4, rules of the text |
-| no java, a failed download, a wrong hash | exit 2, one line: `test_cannot_judge` |
+| no java, a failed download, a wrong hash | exit 2, one line: `test_a_doubt_is_exit_2_and_one_line` (the download by hand) |
+| a search stopped early, an output cut | red: rows 5 and 6 of `test_run_verdict` |
 | no coverage line for a named action | red: row 3 of `test_run_verdict` |
 
 otherwise:

@@ -322,6 +322,7 @@ Cost: a start with the right config runs one read, as today; a clone's first sta
 | `recursive` without `merge.forge-store.driver` (hand edit) | git stops the merge with exit 128, `custom merge driver forge-store lacks command line`; the next start repairs it |
 | `recursive` without the inner driver (hand edit) | the final merge refuses on a conflict marker in the base (`inner.py`, `halfcfg`); the next start repairs it |
 | the new keys, an older branch's tools in the tree | the inner call ends `driver fault` and git takes the first base, as today (`inner.py`, `oldtools`); named residual |
+| the inner key names a python that is gone, the main key a live one (python moved, then an older branch's start hook rewrote only its own key) | the inner call does not run, git takes the first base in silence and the final merge can exit 0, as before this fix; the next start with the new tools repairs it; named residual (review t-11138NVY F1) |
 
 ### Readers of the changed names
 
