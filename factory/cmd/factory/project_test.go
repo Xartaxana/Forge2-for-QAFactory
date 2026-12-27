@@ -164,9 +164,11 @@ func TestRegisterOnInstalledPackage(t *testing.T) {
 		if id == "claude-code" {
 			checkRegisterGolden(t, out.String())
 		}
-		out.Reset()
-		if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id, "--command", "qa-collect"}, &out); code != 0 || !strings.Contains(out.String(), "collect pack") || strings.Count(out.String(), ">>> command file") != 1 {
-			t.Fatalf("%s qa-collect: exit %d out %q err %q", id, code, out.String(), errs.String())
+		for _, more := range [][2]string{{"qa-collect", "collect pack"}, {"qa-story", "`.light-factory/factory/START.md`"}} {
+			out.Reset()
+			if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id, "--command", more[0]}, &out); code != 0 || !strings.Contains(out.String(), more[1]) || strings.Count(out.String(), ">>> command file") != 1 {
+				t.Fatalf("%s %s: exit %d out %q err %q", id, more[0], code, out.String(), errs.String())
+			}
 		}
 	}
 }

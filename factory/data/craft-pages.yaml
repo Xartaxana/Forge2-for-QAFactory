@@ -37,7 +37,7 @@
       },
       {
         "name": "qa-story",
-        "about": "Tests a story, a task or a feature as a whole with the light test factory: its requirements, a check plan, the testing and a report. Use it only when the person calls it or asks for the whole of a story; anything smaller goes by the command `qa-factory`.",
+        "about": "Tests a story, a task or a feature as a whole with the light test factory (its requirements, a check plan, the testing and a report). Use it only when the person calls it or asks for the whole of a story; anything smaller goes by the command `qa-factory`.",
         "entry": "When the person calls `<call>` or asks for the whole of a story, follow the command text at `<command place>`; never on your own. (light-factory entry)",
         "text": [
           "This request goes by the factory's fixed route for a story. It takes longer and costs more than an ordinary request, and it stops twice for the person, after the sources and after the check plan: say so in one line, and start.",

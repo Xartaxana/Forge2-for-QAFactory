@@ -23,18 +23,13 @@ func edit(t *testing.T, pkg, table, mark, text string) {
 // Expected from: part B section 6, the table of calls and the lines under it; sections 8 and 9 (unknown names, a changed record).
 func TestRecordVerb(t *testing.T) {
 	pkg, _ := fixture(t)
-	edit(t, pkg, "free-stages", `"rows": [`, `"flows": ["tale"], "rows": [`)
-	stage := `{"id":"story_sources","label":"gathering","runs_on":["tale"],"exit":"T4","asks":["filled:understanding"],"core":[{"moment":"tale_start","pages":["report"]}]}`
-	ceilings := `],` + "\n" + `  "ceilings"`
-	edit(t, pkg, "free-stages", "\n  "+ceilings, ",\n"+stage+"\n  "+ceilings)
-	edit(t, pkg, "assignments", `"rows": [`, `"rows": [{"kind":"performer","stage":"story_sources","text":"%(request)s %(task)s %(task_id)s %(language)s %(minutes)s %(knowledge)s %(form)s %(said)s %(targets)s %(runs)s%(need)s%(core)s"},`)
 	file := func(name, text string) string {
 		path := testpkg.Ok(filepath.Abs(name))(t)
 		testpkg.Must(t, os.WriteFile(path, []byte(text), 0o600))
 		return path
 	}
 	onboarded(t)
-	started := invoke(t, pkg, 0, "free", "start", "--request-file", file("request.txt", "check the cart"), "--flow", "tale")
+	started := invoke(t, pkg, 0, "free", "start", "--request-file", file("request.txt", "check the cart"), "--flow", "story")
 	id := regexp.MustCompile(`request (r-\S+) started`).FindStringSubmatch(started)[1]
 	call := func(want int, out, verb string, args ...string) {
 		t.Helper()
@@ -51,7 +46,7 @@ func TestRecordVerb(t *testing.T) {
 	call(1, "factory free next --task "+id, "add", "--file", good)
 	invoke(t, pkg, 0, "free", "next", "--task", id)
 	// the gate's own lines stand above the ask's
-	if got := invoke(t, pkg, 0, "record", "load", "--task", id, "--open"); !strings.HasSuffix(got, "\nnothing is recorded in understanding; add rows, or one row with none and why (factory record add)\n") {
+	if got := invoke(t, pkg, 0, "record", "load", "--task", id, "--open"); !strings.HasSuffix(got, "\nnothing is recorded in requirements; add rows, or one row with none and why (factory record add)\n") {
 		t.Errorf("open: %q", got)
 	}
 	call(1, "row 2: colour", "add", "--file", file("bad.json", `{"rows":[{"section":"sources","none":"."},{"section":"sources","fields":{"colour":"red"}}]}`))
