@@ -283,29 +283,29 @@ Thousand tokens loaded, at four bytes each: plan about 6, test 14, critic 20, re
 
 ## 11. Nodes
 
-Lines are nonblank estimates, not verified. Every node may be built in the cloud: it needs the repository and the branch (`git show origin/w/story-flow:<path>`); CI runs the full sets on both systems. Order: N1, N2, N3, N4. N3 also waits for A1, which adds the key `asks`, and for part D, which changes `gates.go`. N4 is one branch with A6 and C1. The order with part A stands in its section 10.
+Lines are nonblank; a node not built is estimated again by the measured ratio of S10. Every node may be built in the cloud: it needs the repository and the branch (`git show origin/w/story-flow:<path>`); CI runs the full sets on both systems. Order: N1, N2, N3, N4. N3 also waits for A1, which adds the key `asks`, and for part D, which changes `gates.go`. N4 is one branch with A6 and C1. The order with part A stands in its section 10.
 
-**N1. The schema and its reader.** owns: `factory/data/record-schema.yaml`, `factory/tools/rows/schema.go`, `factory/tools/rows/schema_test.go`, one line of `tableReaders` in `factory/tools/rows/walk_check_test.go`. Code 85, tests 50, data about 110.
+**N1. The schema and its reader.** owns: `factory/data/record-schema.yaml`, `factory/tools/rows/schema.go`, `factory/tools/rows/schema_test.go`, one line of `tableReaders` in `factory/tools/rows/walk_check_test.go`. Code: built 130; tests 50, data about 110.
 Does: section 3; `ReadSchema(root) (*Schema, error)` through `local.PackageData`, refusing an unknown type, a `ref` to no section, a repeated prefix, a `needs` naming no field; `Form(step) string`: per section the step writes, a line `links (LNK): expected+test+assert, or expected+why`, then a line a field with type, words and `says`.
 test: a `needs` that names a missing field is refused; `Form("story_check")` holds `findings` with `send_back` and no other section; `Form("story_test")` holds no tool field and no `send_back`.
 project differs: level, severity, cause are open words -- the performer finds the project's; field names are package-internal. free agent: no worse: a free request loads none of this.
 
-**N2. The record.** owns: `factory/tools/record/{story,storage,edit,fields}.go`, `factory/tools/record/record_test.go`, the package's row in `forge/mechanisms.json`. Code 445, tests 335.
+**N2. The record.** owns: `factory/tools/record/{story,storage,edit,fields}.go`, `factory/tools/record/record_test.go`, the package's row in `forge/mechanisms.json`. Code: built 675; tests 297.
 Does: sections 2 and 4 and the four files of section 6.
 test: a batch of three rows with one unknown expected result writes nothing and names it; a pass on an empty, a cut and a missing run is refused, and each door named opens; a reworded `then` item frees its result and keeps its neighbour's, a reworded `what` frees both; a pass on a cut run with another run's evidence is refused; ending a run ends its result and prints who else names it; two writers at once both land with different ids; a changed byte, and a cut before the rename; a run whose output file another run holds; a secret refused in a field; the tester cannot revise or end a checker's finding; a revise of one field keeps the rest; `Line` prints the shown fields only.
 project differs: paths -- any place inside the project; a file outside is copied in, as on the free road. free agent: no worse: a free request never opens the package.
 
-**N3. The trace and the gate.** owns: `factory/tools/record/trace.go`, `factory/tools/record/trace_test.go`, `factory/tools/free/story_gate.go`, `factory/tools/free/story_gate_test.go`, `factory/tools/free/gates.go` (the verdict lines of `wordProblems` become `noVerdict(doc, name)`). Code 290, tests 240.
+**N3. The trace and the gate.** owns: `factory/tools/record/trace.go`, `factory/tools/record/trace_test.go`, `factory/tools/free/story_gate.go`, `factory/tools/free/story_gate_test.go`, `factory/tools/free/gates.go` (the verdict lines of `wordProblems` become `noVerdict(doc, name)`). Code 450, tests 240.
 Does: `trace.go` and section 7 but its data: the rule T6, `StoryForm` in `due.go` and the asks of the shipped rows land in A6, because a rule no row names fails the walk test. The tests here call `storyAsks` directly.
 test: a table with one record per ask, once with the problem and its text, once put right the way the text names; `reason is any words`; a check of mode `automated` is asked a link; every ask of section 7 has a function, an unknown one is an error; an unreadable record is an error; the last result wins, a failed one that was ended leaves the result open though an older pass stands, and an expected result with one failed and one missing link traces right; a finding with `send_back` holds `story_test` until answered, and nothing is asked at the first pass; the second checker is asked no account; `six_results` with a folder, an empty folder, a missing file, a `why`, a bug absent from `defects`; the free gates' tests unchanged.
 project differs: places of the results -- `delivery` holds the project's; the number of tests or cases is not counted. free agent: no worse: no free row has `asks`.
 
-**N4. The verb.** owns: `factory/cmd/factory/record_cli.go`, `factory/cmd/factory/record_cli_test.go`, the `record` row in `factory/cmd/factory/main.go`. Code 125, tests 60.
+**N4. The verb.** owns: `factory/cmd/factory/record_cli.go`, `factory/cmd/factory/record_cli_test.go`, the `record` row in `factory/cmd/factory/main.go`. Code 194, tests 60.
 Does: the table of section 6; `whileStopped` is true for `load` only.
 test: from `free start` to a written row through the program, the ids printed and nothing else; `load` with nothing chosen prints counts, never rows; `--id CHK-n` prints that row alone; `--open` prints what the gate would; two selections, a missing flag and a write with no step in flight are refused with their doors.
 project differs: n/a -- package-internal, the project's words are printed as written. free agent: no worse: the verb is named only in the story's briefs.
 
-Whole: code 945, tests 685; the branch's record package alone is 1,374 and 1,222.
+Whole: code 1,449 (built and estimated again, S10); the branch's record package alone is 1,374 and 1,222.
 
 DoD of each node: its `test:` rows green on CI on both systems; the change checks of section 1; the walk of the `factory/RULES.md` headings named there.
 
@@ -335,7 +335,7 @@ Ruled by the Lead (seams file, S11).
 - **F1. Where a step's asks stand.** Key `asks` in the story's rows of `free-stages.yaml`, one rule T6, as drafted. The other way, five rules in `gate-rules.yaml`, would loosen its "exactly one rule a predicate" and give the report a second exit beside T4.
 - **F2. `due.go`, its test, the rule T6**: node A6, with the rows. The one line of `walk_check_test.go` for the new table: N1.
 - **F3. "A file that exists" for each of the six results**: a folder with a file in it counts too, and a `doc` may have several rows, as drafted.
-- **F4. The bound of S10.** Both sums were wrong (1,495 together, not 1,455). Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. With the fixes A is 537 and B 945, together 1,482. The bound is a tripwire, not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
+- **F4. The bound of S10.** Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. The bound is a tripwire of 2,300 lines (D-154CWD), not a guillotine (D-153CWD): `--trace`, the asks and the proof rule are not cut for it. A cut is chosen by what a piece gives the agent or the person, least first; each boundary reports built against estimate per node.
 
 ## 15. Small choices closed
 
@@ -358,4 +358,4 @@ Siblings (`forge/siblings.md`: a search for record, obligation and expected resu
 - Read in part: `free/run.go` 425 to 513; `free/ask.go` 405 to 434; `rows/walk_check_test.go` 60 to 135; `install_test.go` 38 to 163; the branch's `free/story.go` 139 to 183; the recon of the story as built, E2 to E5; the causes of the tests, to line 71; the prices of the thin pass README by search.
 - By name only: the branch's 24 test functions of the record, so the cases above come from the code and its comments. The recon of the old factory by its headings; its findings are taken from the plan's table of facts.
 - Not opened: `forge/FACTORY.md` beyond one search; the two records of the thin pass (the figures are the Lead's facts).
-- After N2 the Lead checks the estimate: `wc -l factory/tools/record/*.go`.
+- After N2 the estimate was checked: S10.

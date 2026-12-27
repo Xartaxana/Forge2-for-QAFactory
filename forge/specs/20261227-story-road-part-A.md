@@ -220,17 +220,17 @@ free agent: no. A free agent asks nothing and keeps no links; this part costs th
 
 Owned files are disjoint within each wave. Every node runs in the cloud: Go tests over the repository, no stand, no paid run (the toolchain there: estimate, not verified; `go version`). Tests use a fixture package whose table has invented flow words, never `story`. Test lines stay at or under code lines; rows stand strongest first.
 
-| node | owns | waits for | code / tests, nonblank lines (estimate) |
+| node | owns | waits for | code / tests, nonblank lines (built, else estimated again by the ratio of S10) |
 |---|---|---|---|
-| A1 rows | `rows/free_stages.go`, its test | nothing | 92 / 62 |
-| A3 stop | `free/stop.go`, `free/stop_test.go`, `free/ask.go` | A1, D, N2 | 105 / 85 |
-| A2 walk | `free/flow.go`, `flow_test.go`, `free/{free,onboard,next,run,brief,feed,state,changes}.go`, one line of `ask.go` (A3 is merged by then); creates `free/back.go` with `checkReturn` returning nil and `afterCheck` returning "not mine" | A3, N3 (both after D) | 225 / 185 |
-| A4 return | `free/back.go`, `free/back_test.go`, `takerOf` and the list rows in `free/ask.go` | A2 | 60 / 55 |
-| A5 numbers | `dashboard/{numbers,testing,factory}.go` and their tests | A1 (`Flows`) | 25 / 20 |
-| A6 landing, with N4 and C1: one branch, one builder | `factory/data/{free-stages,gate-rules}.yaml`, `factory/START.md`, `pages_check/due.go` and the count in its test, `rows/{walk_test,walk_check_test}.go`, `free/story_walk_test.go` (new); the owns of N4 and C1 | A4 | 5 and N4's 125 / 140 for the three |
-| A7 standing word | `knowledge/knowledge.go`, its test, `factory/data/knowledge-keys.yaml`, `free/stop.go`, `free/stop_test.go` | A6 | 25 / 15 |
+| A1 rows | `rows/free_stages.go`, its test | nothing | built 176 / 62 |
+| A3 stop | `free/stop.go`, `free/stop_test.go`, `free/ask.go` | A1, D, N2 | 163 / 85 |
+| A2 walk | `free/flow.go`, `flow_test.go`, `free/{free,onboard,next,run,brief,feed,state,changes}.go`, one line of `ask.go` (A3 is merged by then); creates `free/back.go` with `checkReturn` returning nil and `afterCheck` returning "not mine" | A3, N3 (both after D) | 349 / 185 |
+| A4 return | `free/back.go`, `free/back_test.go`, `takerOf` and the list rows in `free/ask.go` | A2 | 93 / 55 |
+| A5 numbers | `dashboard/{numbers,testing,factory}.go` and their tests | A1 (`Flows`) | built 25 / 17 |
+| A6 landing, with N4 and C1: one branch, one builder | `factory/data/{free-stages,gate-rules}.yaml`, `factory/START.md`, `pages_check/due.go` and the count in its test, `rows/{walk_test,walk_check_test}.go`, `free/story_walk_test.go` (new); the owns of N4 and C1 | A4 | 8 and N4's 194 / 140 for the three |
+| A7 standing word | `knowledge/knowledge.go`, its test, `factory/data/knowledge-keys.yaml`, `free/stop.go`, `free/stop_test.go` | A6 | 39 / 15 |
 
-Order: D (in `main`); A1 and N1; A5 and N2; A3 and N3; A2; A4; A6 with N4 and C1; A7. All of it before the fourth pass. Code of A 537, of A and B 1,482 (B section 14); tests of the whole package 1,187 (A 85 + 62 + 185 + 55 + 20 + 15, B 625, the landing branch 140). `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
+Order: D (in `main`); A1 and N1; A5 and N2; A3 and N3; A2; A4; A6 with N4 and C1; A7. All of it before the fourth pass. The sums and the measured table stand in S10. `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
 
 ### A1. Rows
 
