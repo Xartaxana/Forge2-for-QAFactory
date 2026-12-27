@@ -48,8 +48,8 @@ The page lists and the cut into moments are part C's; `asks` (left out of the sa
 | key | where | absent | reader | refused (the message names file, row, reason, as today) |
 |---|---|---|---|---|
 | `flows` (top level) | list of words a request is started by | no flow but the request's own | `FreeStages`: the word of a row's `runs_on` that is in `flows` becomes `FreeStage.Flow` | a word that is no identifier, or is in the first row's `runs_on` (a misspelt one fails at its row) |
-| `core` | a row with `Flow` | see right | `runner.parts`, `flowPlan` | on a row with no flow; empty; a portion with no `pages`; a moment that is no identifier or repeats in the whole table; a flow row with neither `core` nor `checkers`, or both |
-| `checkers` | a row with `Flow` | one performer | `parts`, `flowPlan`; the reader sets `GroupsMax = len(checkers)`, so `stageGroups`, `afterGate` and `roleOf`'s role stay as they are | fewer than one; an entry with no `label` or `core`, or whose `id` is no identifier or repeats in the row (its text is found by the `id`); a second row with `checkers` in one flow (replies and pages are kept by the checker's number alone) |
+| `core` | a row with `Flow` | see right | `runner.parts`, `storyPlan` | on a row with no flow; empty; a portion with no `pages`; a moment that is no identifier or repeats in the whole table; a flow row with neither `core` nor `checkers`, or both |
+| `checkers` | a row with `Flow` | one performer | `parts`, `storyPlan`; the reader sets `GroupsMax = len(checkers)`, so `stageGroups`, `afterGate` and `roleOf`'s role stay as they are | fewer than one; an entry with no `label` or `core`, or whose `id` is no identifier or repeats in the row (its text is found by the `id`); a second row with `checkers` in one flow (replies and pages are kept by the checker's number alone) |
 | `stop` | a row with `Flow` | no stop | `openStop` | empty; a word that is no identifier; beside `checkers` (a stop is the step's, not a checker's) |
 | `asks` | a row with `Flow`, or an entry of `checkers` | nothing of the record is asked | `storyAsks` (part B) | empty; a word that is neither an identifier nor `filled:` with an identifier after it; on a row with no flow |
 | `back` | a row with `checkers` | no return after the check | `checkReturn` | an id that is no earlier row of the same flow |
@@ -89,11 +89,11 @@ Found by a Grep over `factory/**/*.go` for `table[0]`, `raw[0]`, `len(table)-1`,
 
 ## 4. In place of `Plan`, and the portions (new file `flow.go`)
 
-**`planOf(s, rec, rs) (Plan, string)`**: with no flow it is `readPlan`; for a flow it is `flowPlan`. The fields for a flow: `Route` the flow's word; `TestsProduct` true (a flow tests the product; the brief's `runs` slot reads it); `ExecutorPages` every core and added page of the rows without checkers, `Checks[k].Pages` the core and added pages of checker k+1, both without repeats (`save.go::pathLine` counts handed pages from them); `Targets` from the live rows of `targets` (`name`, `weight`), `TargetsSet` true; `Outputs` the `path` of every live `delivery` row that has one. All other fields stay zero. An unread record is the second result: `the story's record cannot be read (<cause>); see: factory record load --task <id>; to end the request: factory free resume --task <id> --choice stop`. `next` builds its runner before `endWaiting`, so such a record refuses with nothing written and the wait still open; `closeList` takes it for no plan: a plain stop, no gate and no saver.
+**`planOf(s, rec, rs) (Plan, string)`**: with no flow it is `readPlan`; for a flow it is `storyPlan`. The fields for a flow: `Route` the flow's word; `TestsProduct` true (a flow tests the product; the brief's `runs` slot reads it); `ExecutorPages` every core and added page of the rows without checkers, `Checks[k].Pages` the core and added pages of checker k+1, both without repeats (`save.go::pathLine` counts handed pages from them); `Targets` from the live rows of `targets` (`name`, `weight`), `TargetsSet` true; `Outputs` the `path` of every live `delivery` row that has one. All other fields stay zero. An unread record is the second result: `the story's record cannot be read (<cause>); see: factory record load --task <id>; to end the request: factory free resume --task <id> --choice stop`. `next` builds its runner before `endWaiting`, so such a record refuses with nothing written and the wait still open; `closeList` takes it for no plan: a plain stop, no gate and no saver.
 
 | who asks the `Plan` | for | after this part |
 |---|---|---|
-| `runner.readPlan`, `stages`, `stageGroups`, `lastPage`, `handOut`, `lastOnRoute` | route, number of checkers | `newRunner` sets `r.plan` through `flowPlan`, `r.noPlan` true; `readPlan` returns nil at once |
+| `runner.readPlan`, `stages`, `stageGroups`, `lastPage`, `handOut`, `lastOnRoute` | route, number of checkers | `newRunner` sets `r.plan` through `storyPlan`, `r.noPlan` true; `readPlan` returns nil at once |
 | `changes.go::exitChanges` | the request's own output places (L-693CWD) | `planOf`: `delivery` stands where `outputs` stood; `madeHere` is unchanged |
 | `free.go::closeList` | is there a plan to end over | `planOf` |
 | `next.go::said` | the checkers' pages | a `runner` and its `parts` |
@@ -131,7 +131,7 @@ A stop is `questions/<n>.json` with `"stop": true`, `"options": ["go_on"]` and `
 - `problems`: form lines still open after the return, or "".
 - the record's path, so that the person can open the whole.
 
-The step's own blocking questions (`factory free ask`) stand beside it: at a row with a stop, `gateHanded` leaves out its first `asked`, so the form is judged first and `asked` inside `gate` then parks the step with the stop and every open question in one message (`askText` prints them all). S8 asks for one message; without this change the person is stopped twice.
+The step's own blocking questions (`factory free ask`) stand beside it: at a row with a stop, `gateHanded` leaves out its first `asked` while a question of the step is open, so the form is judged first and `asked` inside `gate` then parks the step with the stop and every open question in one message (`askText` prints them all). S8 asks for one message; without this change the person is stopped twice. A reply already given goes to the step before its form is judged: the person agrees to a list that holds it.
 
 Answers, in `ask.go`:
 
@@ -207,7 +207,7 @@ free agent: no. A free agent asks nothing and keeps no links; this part costs th
 | `flows` words at `--flow` | refused with the known words; without the flag the ordinary request takes any task |
 | a `start` row whose flow this package's table no longer has | refused: "this request was started as <word>, which this version of the package does not have; go on with the version that started it, or end it: ... --choice stop"; the record stays |
 | `added_pages` of a checker the row does not have | the gate of the plan names it (part B); left standing, the first checker's first portion |
-| `added_pages` page with no file | the refusal of `fill.page`, naming the page |
+| `added_pages` page the index does not know | left out; the plan's gate named it, the debt stands (past that gate no step could put its row right) |
 | a finding with `send_back`, whatever its words | goes back; with none it stays for the report |
 | a target's `weight`, a word of its own | shown as written |
 | an answer at a stop that is no `go_on` | words: go to the step |
@@ -256,7 +256,7 @@ DoD: `go test ./tools/free -run 'Stop|Ask|Said'`.
 
 ### A2. Walk
 
-Build sections 3 and 4, `noPlan` in `runner`, `lastPage(st, k)` (its call in `ask.go::answerTurn` is the one line of `ask.go` this node changes), the hook of B's gate in `exitProblems`, the calls `openStop` in `gate`, `checkReturn` in `stages` and `afterCheck` in `afterGate`, `gateHanded` without its first `asked` at a row with a stop. `project differs:` places from the record. `free agent:` no, as section 9.
+Build sections 3 and 4, `noPlan` in `runner`, `lastPage(st, k)` (its call in `ask.go::answerTurn` is the one line of `ask.go` this node changes), the hook of B's gate in `exitProblems`, the calls `openStop` in `gate`, `checkReturn` in `stages` and `afterCheck` in `afterGate`, `gateHanded` without its first `asked` at a row with a stop while a question is open. `project differs:` places from the record. `free agent:` no, as section 9.
 The fixture's table holds the free rows and, behind them, a flow whose rows have `exit` T4 and no `asks` (T6 lands in A6); its stand-in worker writes a small valid `save.json`.
 test: a flow of four rows, one with two checkers, walked by `next` and `said` from start to `done`, with a stop and a step of two portions: the rows of `stages.jsonl` in order (one test carries the road).
 test: over the same table a free request with a checker reaches its last brief and `done` (F1: the free side of the shared table).
