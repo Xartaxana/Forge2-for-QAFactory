@@ -46,6 +46,8 @@ carry: FS-149
 - A process tree of this session still running is stopped by pid after its command is checked, or named in the report with the reason it stays; a deliberate long run is started detached (old forge docs/RUNBOOK.md 9.8).
 - Before the close run `python -B forge/tools/archive.py` in the background and wait for its last line (a foreground command is cut at 2 minutes),
   so the last session is in the archive. `holds the lock`: wait and repeat. No archive folder: it refuses, skip.
+- A cloud card this session proposed and nobody started: withdraw it, set its records `--state open` and land that; a card the owner is to start stays
+  with its takes, and the closing message to her names it. (partner: forge/CLOUD.md, Before the start)
 carry: FS-158
 
 ## 6. Retro
