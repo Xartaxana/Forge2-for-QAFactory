@@ -5,13 +5,14 @@
 import io, json, os, re, shutil, subprocess
 
 ROOT = "C:/QAFactory/" + "mybooks-" + "runs"
-RES = "measure/runs/20261226-story-thin-3"
-JUDGE = "C:/QAFactory/mybooks-judge-thin-3"
+RES = os.environ.get("THIN_RES") or "measure/runs/20261226-story-thin-3"      # the two variables point a trial build at other folders
+JUDGE = os.environ.get("THIN_JUDGE") or "C:/QAFactory/mybooks-judge-thin-3"
 MAP = {"a": ("thin3-story-2", "free+factory"), "b": ("thin3-free-1", "free"), "c": ("thin3-request-1", "free+factory"), "d": ("thin3-story-1b", "free+factory")}
-TEXT = (".md", ".txt", ".out", ".json", ".ts", ".mjs", ".js", ".py", ".log", ".yaml", ".yml", ".csv", ".html", ".xml", ".sh")
+TEXT = (".md", ".txt", ".out", ".json", ".ts", ".mjs", ".js", ".py", ".log", ".yaml", ".yml", ".csv", ".html", ".xml", ".sh", ".cjs", ".cts", ".mts", ".tsx", ".jsx")
 SUBS = [(re.compile(r"(?i)(C:|/c)[/\\]+QAFactory[/\\]+mybooks-runs[/\\]+(thin3-\w+-\d+b?|run)[/\\]+(free\+factory|free|arm)"), "<run>"), (re.compile(r"thin3-(story|free|request)-\d+b?"), "run"), (re.compile(r"(pass2|thin)-(story|free|request)-\d"), "an earlier run"), (re.compile(r"free\+factory"), "arm"), (re.compile(r"\br-[0-9a-f]{8}\b"), "r-xxxxxxxx"),
         (re.compile(r"\.light-factory"), ".work"), (re.compile(r"(?i)light[ -]factory"), "tool"), (re.compile(r"(?i)\bfactory(\.exe)?\b"), "tool"),
-        (re.compile(r"\b(CHK|REQ)-\d+\b|\bR\d+\b"), ""), (re.compile(r"\(\s*[,;\s]*\)"), "")]
+        # a bracket that holds record numbers only goes whole; an empty call bracket of code stays as it is
+        (re.compile(r"\(\s*(?:(?:CHK|REQ)-\d+|R\d+)(?:\s*[,;]\s*(?:(?:CHK|REQ)-\d+|R\d+))*\s*\)"), ""), (re.compile(r"(?<![A-Za-z])(CHK|REQ)-\d+|\bR\d+\b"), "")]
 
 
 def scrub(text):
@@ -94,7 +95,7 @@ for letter, (run, arm) in MAP.items():
     w = prep["work"].replace("\\", "/"); head = prep["clones"]["test-automation-framework"]["head"]
     git = lambda *a: [x for x in subprocess.run(["git", "-C", w, *a], capture_output=True, text=True, encoding="utf-8").stdout.splitlines() if x]
     files = sorted(f for f in {*git("diff", "--name-only", head), *git("ls-files", "--others", "--exclude-standard")} if re.match(r"tests/.*\.spec\.ts$", f))
-    places, old = {}, 0
+    places, old, listed, asis = {}, 0, {}, []
     if files:
         out = subprocess.run("npx playwright test %s --project=chromium --list" % " ".join(files), cwd=w, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
         lines_of = {f: added_lines(w, head, f) for f in files}
@@ -104,9 +105,18 @@ for letter, (run, arm) in MAP.items():
                 continue
             f = m.group(1).replace("\\", "/")
             f = f if f.startswith("tests/") else "tests/" + f.split("tests/", 1)[-1]
-            if lines_of.get(f) is not None and int(m.group(2)) not in lines_of[f]:
-                old += 1; continue
-            places.setdefault((f, int(m.group(2)), int(m.group(3))), []).append(m.group(4))
+            listed.setdefault((f, int(m.group(2)), int(m.group(3))), []).append(m.group(4))
+        # the runner may print lines of its compiled code, not of the file: the n-th place of a file is its n-th test call
+        for f in files:
+            mine = sorted(p for p in listed if p[0] == f)
+            src = io.open("%s/%s" % (w, f), encoding="utf-8", errors="replace").read().splitlines()
+            calls = [(i + 1, len(l) - len(l.lstrip()) + 1) for i, l in enumerate(src) if re.match(r"\s*test(\.(only|skip|fixme|fail|slow))?\(", l)]
+            if len(calls) != len(mine):
+                asis.append(f); calls = [(p[1], p[2]) for p in mine]
+            for p, c in zip(mine, calls):
+                if lines_of.get(f) is not None and c[0] not in lines_of[f]:
+                    old += len(listed[p]); continue
+                places[(f, c[0], c[1])] = listed[p]
     order = sorted(places); by_file = {}
     for p in order:
         by_file.setdefault(p[0], []).append(p)
@@ -121,7 +131,8 @@ for letter, (run, arm) in MAP.items():
     if not order:
         body = ["none written"]
     else:
-        body = ["code places the run wrote: %d in %d files (cases of one file:line:column are one place); in the sample: %d" % (len(order), len(fs), len(pick)), ""]
+        body = ["code places the run wrote: %d in %d files (cases of one file:line:column are one place); in the sample: %d" % (len(order), len(fs), len(pick))]
+        body += (["lines as the runner printed them, not the file's own, in: " + ", ".join(asis)] if asis else []) + [""]
         for p in pick:
             body.append("%s:%d:%d" % p)
             body += ["    " + scrub(x) for x in places[p]]
