@@ -690,10 +690,14 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 		}
 	}
 	// the question's last row decides, each answer write having failed (the answer file taken away again)
-	for _, words := range []string{"deny allow deny", "allow deny allow"} {
+	for _, words := range []string{"deny allow deny", "allow deny allow", "deny other deny"} { // other: a later allow of another question
 		q, qrec, qfile := banWorld(t, "live")
 		testpkg.Ok(askBan(t, q, qrec, qfile, "--ban", "write", "--glob", "src/**"))(t)
 		for _, o := range strings.Fields(words) {
+			if o == "other" {
+				testpkg.Must(t, opened.Add(q, opened.Row{Glob: "src/**", Branch: "main", Task: "other", Question: 7, Option: "allow", At: "t"}))
+				continue
+			}
 			testpkg.Must(t, saidOption(t, q, qrec, 1, o))
 			testpkg.Must(t, os.Remove(filepath.Join(qrec.Dir, "questions/1.answer.md")))
 		}
@@ -864,6 +868,9 @@ func TestOpenListLaterAndClose(t *testing.T) {
 			if out, err := say(t, cut, "resume", "--task", crec.ID, "--choice", "stop"); err != nil || lastState(testpkg.Ok(readRows(cut, crec))(t)) != "stopped" ||
 				!strings.Contains(out, "answer: out/answer.md") || !strings.Contains(out, "record: ") || strings.Contains(out, "--choice stop") {
 				t.Errorf("stop over a damaged question: %v %s", err, out)
+			}
+			if _, err := AnswerOf(cut, crec.ID, 1); err == nil || strings.Contains(err.Error(), "--choice stop") {
+				t.Errorf("a citation names a door the ended request lacks: %v", err)
 			}
 		}
 		starts := count(testpkg.Ok(readRows(s, rec))(t), "stage_start")

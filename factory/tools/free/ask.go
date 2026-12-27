@@ -81,11 +81,12 @@ func questionsOf(s local.Store, rec Record, rs []Row) (out []Q, err error) {
 	}
 }
 
-// torn is a question file nobody can answer. A request that has ended has no way on, so its cause stands alone. It never says
-// "delete it": the numbers are consecutive, so every later question would vanish with this one.
+// torn is a question file nobody can answer. A request that has ended has no way on, and a citation (AnswerOf, no rows) cannot tell
+// whether it has, so there the cause stands alone. It never says "delete it": the numbers are consecutive, so every later question
+// would vanish with this one.
 func torn(rec Record, rs []Row, n int, why error) error {
 	err := fmt.Errorf("free: %s/questions/%d.json %w", rec.Rel, n, why)
-	if journal.StateClosed(lastState(rs)) {
+	if len(rs) == 0 || journal.StateClosed(lastState(rs)) {
 		return err
 	}
 	return fmt.Errorf("%w; write that question into the file again (`stage`, `blocks`, `text`), or end the request: factory free resume --task %s --choice stop", err, rec.ID)
@@ -665,8 +666,8 @@ func wordsNote(out io.Writer, q Q, option, id, word string) error {
 // failed Add leaves the question open.
 func saidWrite(s local.Store, rec Record, q Q, option, file string, ended bool) error {
 	body, err := "option: "+option, error(nil) // a closed answer is its token, never words from a file
-	if ended && q.Glob != "" {
-		body = option // it opened nothing, so it is kept as words, never under the mark of an answer code acted on
+	if ended {
+		body = option // nothing acts on it any more, so it is kept as words, never under the mark of an answer code acted on
 	}
 	if option == "" {
 		body, err = readReply(file)

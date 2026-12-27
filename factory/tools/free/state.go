@@ -164,7 +164,7 @@ func fitted(s local.Store, rec Record, keep int, add ...Row) (lines []byte, err 
 	way := "end the request: factory free resume --task " + rec.ID + " --choice stop"
 	switch kindOf(add[len(add)-1]) {
 	case "gate", "gate_return":
-		way = "correct the step's file in " + rec.Rel + ", which names too many problems, then factory free next --task " + rec.ID + "; or " + way
+		way = "when this step's file in " + rec.Rel + " names many problems, correct it, then factory free next --task " + rec.ID + "; else " + way
 	case "stopped":
 		way += "; when that is the command refused here, move the folder " + rec.Rel + " aside"
 	}
@@ -206,13 +206,13 @@ func stillAt(i int, id string) func([]Row) error {
 	}
 }
 
-// claim is claimRows of a `resumed` row with a precondition that adds no rows.
+// claim is claimRows of a `resumed` row.
 func claim(s local.Store, rec Record, pre func([]Row) error, fields Row, before ...Row) error {
 	return claimRows(s, rec, "resumed", pre, fields, before...)
 }
 
 // claimRows appends a `resumed` or `stopped` row (the person's answer, 13.5) when pre holds on the rows read under the
-// same lock; pre's refusal appends nothing. `before` rows go in the same locked step, ahead of the claim row.
+// same lock; pre's refusal appends nothing. `before` rows go in the same locked step, ahead of a `resumed` row.
 func claimRows(s local.Store, rec Record, kind string, pre func([]Row) error, fields Row, before ...Row) error {
 	row := Row{}
 	maps.Copy(row, fields)

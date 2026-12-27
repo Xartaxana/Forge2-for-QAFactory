@@ -715,11 +715,14 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	}
 	s, _ = host(t, "happy")
 	added(t, s, "the login page is slow")
+	for _, a := range [][]string{{"set", "stand.variants.qa.address", "--value", "lab"}, {"add", "--text", "slow at night", "--scope", "stand:qa"}} {
+		testpkg.Must(t, knowledge.Run(s, append(a, "--source", "found:README.md"), &strings.Builder{})) // a row of another scope is counted too
+	}
 	patched(t, s, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	rec, _ = drive(t, s, "live")
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // finding 3: its own saved row was not handed (its saver wrote KN-2)
-	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-5"})) // finding 3: its own saved row was not handed (its saver wrote KN-4)
+	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 3 rows; dropped: KN-999\n") {
 		t.Errorf("handed line:\n%s", out) // the counts of the hand-out: the row added since is not in them
 	}
 	old := regexp.MustCompile(`"knowledge":\[[0-9,]*\],`).ReplaceAllString(readText(t, rec), "")

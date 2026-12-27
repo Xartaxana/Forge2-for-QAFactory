@@ -239,16 +239,15 @@ func (r *runner) knowledgeCounts(rs []Row, st rows.FreeStage) []int {
 	if st.ID == r.table[0].ID || g < 0 || rs[g]["stage"] != r.table[0].ID || lastKind(rs, "stage_start") > g {
 		return nil
 	}
-	idx, _, err := knowledge.Index(r.s)
-	total := len(rowLine.FindAllString(idx, -1))
-	if err != nil || total == 0 {
+	_, held, err := knowledge.Index(r.s) // every live id: the index's text lists the project's rows alone
+	if err != nil || len(held) == 0 {
 		return nil
 	}
 	_, shown, _, err := knowledge.Selected(r.s, r.plan.Knowledge, r.plan.Scope)
 	if err != nil {
 		return nil
 	}
-	return []int{len(shown), total}
+	return []int{len(shown), len(held)}
 }
 
 // startRow is the stage_start row of the brief being handed.
