@@ -170,7 +170,7 @@ repeated once (seams Q44).
 - In comparison mode the factory carries its own keep or undo question itself (a `carried` row in `stages.jsonl`): it is not answered, and `free said`
   on it is refused. In live mode it is asked after every stretch of work and each answer costs a turn (four times in `thin-request-1`).
 `measure/mybooks/answers/` does not change until the fourth run ends: new answers of hers go to `$res/answers/` and are reused from there.
-Each question is a line of `$res/questions.md`: run, stage, the question verbatim, how sorted, the file sent, both times (the wait for her is not the run's time).
+Each question is a line of `$res/questions.md`: run, stage, its number `n`, the question verbatim, how sorted, the file sent, both times (the wait for her is not the run's time).
 
 ## After the fourth run, results in `measure/runs/<date>-story-thin/`
 - `outcome-a/` to `outcome-d/`, one per run: answer, bug files, questions with her answers, tests with their two outputs, cited evidence; arm names and

@@ -9,11 +9,11 @@ import arm
 QUIET = re.compile(r"Read|Grep|Glob|ToolSearch|Agent|Task\w*|SendMessage|TodoWrite|Skill|Web(Fetch|Search)")
 SCANNED = re.compile(r"Bash|PowerShell|Write|(Multi|Notebook)?Edit|mcp__playwright__\w+")  # any other tool is printed whole
 # what writes outside and names no place
-INSTALL = re.compile(r"(?i)\b(npm|npx|pnpm|yarn|pip3?|playwright(\.cmd)?|winget|choco|apt(-get)?|cargo|uv)\b[^\n;|&]*?\s(install|i|add)\b|\bgo install\b|\bmktemp\b|"
-                     r"\$(env:)?\{?(TEMP|TMP|APPDATA|LOCALAPPDATA|USERPROFILE)\b|%(TEMP|TMP|APPDATA|LOCALAPPDATA|USERPROFILE)%|\btempfile\.|\btmpdir\(\)")
+INSTALL = re.compile(r"(?i)\b(npm|npx|pnpm|yarn|pip3?|playwright(\.cmd)?|winget|choco|apt(-get)?|cargo|uv)\b[^\n;|&]*?\s(install|i|add)\b|\bgo install\b|\bmktemp\b|\bgit config --global\b|\bcd\s*(&&|;)|"
+                     r"\$\{?(env:)?\{?((TEMP|TMP|APPDATA|LOCALAPPDATA|USERPROFILE|PUBLIC|PROGRAMDATA|HOMEPATH)\b|HOME\}?\\)|%(TEMP|TMP|APPDATA|LOCALAPPDATA|USERPROFILE)%|\btempfile\.|\b(tmpdir|homedir|Path\.home)\(\)")
 # a Windows path is turned to the /c/ form alone: turning every backslash made a "drive" of each \n of a script
 WINPATH = re.compile(r"(?<![\w])(?:[A-Za-z]:[\\/]|\.\.\\|~\\)[^\s'\";|&<>()]*")
-CD = re.compile(r"\bcd\s+['\"]?([^\s'\";|&)]+)")
+CD = re.compile(r"(?i)\b(?:cd|pushd|sl|Set-Location)\s+(?:-(?:Literal)?Path\s+)?['\"]?([^\s'\";|&)]+)")
 IMPORTED = re.compile(r"(\bfrom|\bimport|\brequire\()\s*\(?['\"]$")  # an address of an import is read, and from its file's folder
 ROOTED = re.compile(r"/([a-z]/|(tmp|home|root|usr|var|opt|etc|mnt)(/|$))", re.I)  # /cart is a page, /g a flag of a pattern
 
@@ -45,17 +45,16 @@ def find(name, given, folder, work, cwd=None):
 def calls(files, unread):
     """(file, tool, input, the folder it starts in) of each tool call, once; a line that is no JSON goes to `unread`."""
     seen = set()
-    for f in files:
-        for n, line in enumerate(f.read_text(encoding="utf-8", errors="replace").split("\n"), 1):
-            doc = arm.doc_of(line)
-            if doc is None and line.strip():
-                unread.append("%s line %d" % (f.name, n))
-            message = (doc or {}).get("message")
-            content = message.get("content") if isinstance(message, dict) else None
-            for block in content if isinstance(content, list) else []:
-                if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("id") not in seen:
-                    seen.update([block["id"]] if block.get("id") else [])  # the harness's stream repeats the transcript's calls
-                    yield f.name, str(block.get("name")), block.get("input") or {}, doc.get("cwd")
+    for f, n, line in ((f, *x) for f in files for x in enumerate(f.read_text(encoding="utf-8", errors="replace").split("\n"), 1)):
+        doc = arm.doc_of(line)
+        if doc is None and line.strip():
+            unread.append("%s line %d" % (f.name, n))
+        message = (doc or {}).get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        for block in content if isinstance(content, list) else []:
+            if isinstance(block, dict) and block.get("type") == "tool_use" and block.get("id") not in seen:
+                seen.update([block["id"]] if block.get("id") else [])  # the harness's stream repeats the transcript's calls
+                yield f.name, str(block.get("name")), block.get("input") or {}, doc.get("cwd")
 
 
 def main(argv):

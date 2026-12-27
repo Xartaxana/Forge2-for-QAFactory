@@ -14,15 +14,17 @@ MAP = json.loads(os.environ.get("THIN_MAP") or "null") or {"a": ("thin3-story-2"
 TEXT = (".md", ".txt", ".out", ".json", ".ts", ".mjs", ".js", ".py", ".log", ".yaml", ".yml", ".csv", ".html", ".xml", ".sh", ".cjs", ".cts", ".mts", ".tsx", ".jsx")
 # the prefixes of factory/data/record-schema.yaml; BUG stays: every arm names its bug files so. The first nine are no word of a test's code, so they need no hyphen
 IDS = ["CHK", "EVD", "TST", "LNK", "FND", "ASM", "ADP", "TGT", "UND", "REQ", "SRC", "DEL", "RUN", "CASE", "RES", "RED"]
+# where a number may begin: not after a letter, but after the \n of a string in raw JSON
+HEAD = r"(?:(?<![A-Za-z])|(?<=\\[nrt]))"
 ID = r"(?:(?:%s)-\d+(?:\.\d+)?|R\d+)" % "|".join(IDS)
-item = lambda m: "item%d-%s" % (IDS.index((m[1] or m[2]).upper()) + 1, m[3]) if m.re.groups == 3 else "item1-" + m[2]
+item = lambda m: "item%d-%s" % ((IDS + ["R"]).index((m[1] or m[2]).upper()) + 1, m[3]) if m.re.groups == 3 else "item1-" + m[2]
 # a record number inside a file name: the file is renamed the same way as the texts that name it; the prefix's place keeps two files apart
-NAME = (re.compile(r"(?i)(?<![A-Za-z])(?:(%s)-?|(%s)-)(\d+)(?=[\w.%%+/-]*\.[a-z])" % ("|".join(IDS[:9]), "|".join(IDS[9:]))), item)
+NAME = (re.compile(r"(?i)%s(?:(%s|(?-i:R))-?|(%s)-)(\d+)(?=[\w.%%+/-]*\.[a-z])" % (HEAD, "|".join(IDS[:9]), "|".join(IDS[9:]))), item)
 SUBS = [(re.compile(r"(?i)[a-z]--QAFactory-mybooks-runs-thin\d+-\w+-\d+[a-z]?-(free-factory|free)"), "<run>"), (re.compile(r"(?i)(C:|/c)[/\\]+QAFactory[/\\]+mybooks-runs[/\\]+(thin\d+-\w+-\d+[a-z]?|run)[/\\]+(free\+factory|free|arm)"), "<run>"), (re.compile(r"thin\d+-(story|free|request)-\d+[a-z]?"), "run"), (re.compile(r"(pass\d+|thin)-(story|free|request)-\d+"), "an earlier run"), (re.compile(r"free\+factory"), "arm"), (re.compile(r"\br-[0-9a-f]{8}\b"), "r-xxxxxxxx"),
         (re.compile(r"\.light-factory"), ".work"), (re.compile(r"(?i)light[ -]factory"), "tool"), (re.compile(r"(?i)\bfactory(\.exe)?\b"), "tool"),
         NAME,
         # a bracket that holds record numbers only goes whole; an empty call bracket of code stays as it is
-        (re.compile(r"\(\s*%s(?:\s*[,;]\s*%s)*\s*\)" % (ID, ID)), ""), (re.compile(r"(?<![A-Za-z])" + ID + r"\b"), ""), (re.compile(r"(?i)(?<![A-Za-z])(chk)-?(\d+)"), item)]
+        (re.compile(r"\(\s*%s(?:\s*[,;]\s*%s)*\s*\)" % (ID, ID)), ""), (re.compile(HEAD + ID + r"\b"), ""), (re.compile("(?i)" + HEAD + r"(chk)-?(\d+)"), item)]
 
 
 def scrub(text):
@@ -168,13 +170,14 @@ print("framework/: %d files of the commit before any run" % len(names))
 
 left = []
 WORD = re.compile(r"(?i)\bfactory\b|light.factory|thin\d*-(story|free|request)|pass\d+-(story|free|request)|mybooks-runs[/\\-]+run")
-NUMBER = re.compile(r"(?<![A-Za-z])(?:%s)-\d|(?i:(?<![A-Za-z])(?:%s)-?\d)" % ("|".join(IDS), "|".join(IDS[:9])))
+NUMBER = re.compile(r"%s(?:(?:%s)-\d|(?i:%s)-?\d|R\d+(?![A-Za-z0-9]))" % (HEAD, "|".join(IDS), "|".join(IDS[:9])))
 for r, _, fs in os.walk(JUDGE):
     for f in fs:
         name = os.path.relpath(os.path.join(r, f), JUDGE).replace("\\", "/")
         text = io.open(os.path.join(r, f), encoding="utf-8", errors="replace").read() if f.lower().endswith(TEXT) else ""
         unread = name.startswith("outcome-") and not f.lower().endswith(TEXT + (".png", ".jpg", ".jpeg", ".webp", ".gif"))
-        if unread or any(x.search(t) for x in (WORD, NUMBER) for t in (name, text)):
+        # a name the cuts would change differs from the texts that name it
+        if unread or scrub(name) != name or any(x.search(t) for x in (WORD, NUMBER) for t in (name, text)):
             left.append(name + (" (not a text this script cuts: open it)" if unread else ""))
 print("files still holding an arm word or a record number, or not cut:", len(left), *left, sep="\n")
 raise SystemExit(1 if left else 0)

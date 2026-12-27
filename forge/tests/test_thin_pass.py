@@ -199,13 +199,13 @@ def test_briefs(tmp_path, monkeypatch, capsys, before, money):
         assert [x.split(" USD, ")[1] for x in out] == ["%d calls, largest context %d tokens" % c for c in ((1, 1000), (2, 1500), (1, 2000))]
 
 
-def call(name, **given):
-    return json.dumps({"message": {"content": [{"type": "tool_use", "id": str(given), "name": name, "input": given}]}})
+def call(name, cwd=None, **given):
+    return json.dumps({"cwd": cwd, "message": {"content": [{"type": "tool_use", "id": str(given), "name": name, "input": given}]}})
 
 
 # expected from: card L-694CWD (3): what the run wrote outside its folder, "a doubtful one is printed, never dropped"; 0 read, 2 not
 @pytest.mark.parametrize("name, given", [
-    ("Write", {"file_path": "/opt/e/a"}), ("Write", {"file_path": "sub/a.py", "content": "open('/opt/e/a', 'w')"}), ("Teleport", {"to": "Mars"}), *(("Bash", {"command": c}) for c in (
+    ("Write", {"file_path": "/opt/e/a"}), ("Write", {"file_path": "sub/a.py", "content": "open('/opt/e/a', 'w')"}), ("Teleport", {"to": "Mars"}), ("Bash", {"cwd": "/opt/e", "command": "touch a"}), ("PowerShell", {"command": "ni $HOME\\a"}), *(("Bash", {"command": c}) for c in (
         "echo a > /opt/e/a", 'echo "a > /opt/e/q"', "mkdir -p /opt/e", "cat > /opt/e/s <<'E'@x@E", "touch ../../a", "mkdir $TEMP/a",
         "npx playwright install firefox", "cat /opt/e/a", "cd .. && touch ../a", "pip install x", "curl -sSL -o /opt/e/z https://h/z", "python -c \"urlretrieve(u, '/opt/e/x')\""))])
 def test_outside_write_found(tmp_path, monkeypatch, capsys, name, given):
