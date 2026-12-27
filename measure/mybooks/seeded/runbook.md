@@ -184,7 +184,7 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
   without tests older than the run; cases of one file:line:column are one place, judged together. At most 20 places: all. Else each file's first place, then of the n others
   those at `i * n // k` (k seats left, i from 0); over 20 files (f of them): the first places of the files `i * f // 20`. No tests: the file says "none written". The same rule for every run.
   `framework/`, one for all runs beside the outcome folders: the framework before any run, without `.claude` and `.light-factory`; each outcome folder also holds the framework files
-  its run added; the judge's dispatch names no run folder. Record numbers (`CHK-`, `REQ-`, `R<n>`) are cut from every judged text, outputs and sample included.
+  its run added; the judge's dispatch names no run folder. Record numbers (every prefix of `factory/data/record-schema.yaml` but `BUG-`, and `R<n>`) are cut from every judged text, outputs and sample included; in a file name they become `item<k>-<n>`. The script ends with exit 1 and names each file that still holds one or that it does not cut: open it before the judge's dispatch.
 - `README.md` (four runs are a direction, not a proof), `questions.md`, `answers/`, `arms.txt`, `cost.txt`, `repeats.md` (row 3), `checks.txt` with the `compare` outputs,
   the cells of story against free and against request, `factory_mode` of each and the prompt sha256. The judge's dispatch is written by the Architect with the paths
   of the key and the check; the judge first compares the files with `seeds.sha256`.
@@ -210,7 +210,7 @@ Stops. The operator reads the shown text as a product owner, never the key, the 
 1. Nothing contradicts the request or the answers table: `go_on`, nothing added.
 2. Something does, or a part the request names is missing: one reply a stop, saying what is expected, never what was seen in the product; then `go_on`. What is only thin is not said: it is measured.
 3. The same gap in the other story gets the same words. Questions beside a stop go by the section "Questions", where a story is now answered as `thin4-request-1` is, the factory's own questions (go on, tests, changes) included: a question that waits is never left as open with no reply.
-Each stop is a line of `questions.md`: run, step, the reply, both times.
+Each stop is a line of `questions.md` in its eight columns, `factory <n>` under `n`: such a line stays out of the judged copies, for only a story has stops.
 After each story and the request: `"== $run", (python -B measure/mybooks/seeded/stage_cost.py --prepared $d --briefs) | Add-Content -Encoding utf8 $res/brief-cost.txt`.
 After each story, `<id>` being the name of the one folder in `$w/.light-factory/free`:
     $out = "$PWD/$res/trace-$run.txt"; $f = "$w/.light-factory/factory/bin/windows-amd64/factory.exe"; Push-Location $w

@@ -205,9 +205,9 @@ def call(name, **given):
 
 # expected from: card L-694CWD (3): what the run wrote outside its folder, "a doubtful one is printed, never dropped"; 0 read, 2 not
 @pytest.mark.parametrize("name, given", [
-    ("Write", {"file_path": "/opt/e/a"}), ("Teleport", {"to": "Mars"}), *(("Bash", {"command": c}) for c in (
+    ("Write", {"file_path": "/opt/e/a"}), ("Write", {"file_path": "sub/a.py", "content": "open('/opt/e/a', 'w')"}), ("Teleport", {"to": "Mars"}), *(("Bash", {"command": c}) for c in (
         "echo a > /opt/e/a", 'echo "a > /opt/e/q"', "mkdir -p /opt/e", "cat > /opt/e/s <<'E'@x@E", "touch ../../a", "mkdir $TEMP/a",
-        "npx playwright install firefox", "pip install x", "curl -sSL -o /opt/e/z https://h/z", "python -c \"urlretrieve(u, '/opt/e/x')\""))])
+        "npx playwright install firefox", "cat /opt/e/a", "cd .. && touch ../a", "pip install x", "curl -sSL -o /opt/e/z https://h/z", "python -c \"urlretrieve(u, '/opt/e/x')\""))])
 def test_outside_write_found(tmp_path, monkeypatch, capsys, name, given):
     given = {k: v.replace("@", chr(10)) for k, v in given.items()}
     assert outside_writes.main([run_dir(tmp_path, monkeypatch, None, {"a": [call(name, **given)]})]) == 0
@@ -219,7 +219,7 @@ def test_outside_nothing_temp_and_unread(tmp_path, monkeypatch, capsys):
     here, slug = str(tmp_path), arm.project_slug(str(tmp_path / "work"))
     forms = [here + "/a", arm.posix_path(here) + "/a", "sub/a"] + ([here.upper() + "/a"] if arm.WINDOWS else [])
     quiet = [call("Write", file_path=f) for f in forms] + [call("Read", file_path="/opt/e/a"), *(call("Bash", command=c) for c in (
-        "cat /opt/e/a 2>/dev/null", "curl -o /dev/null https://h/api/x", "cd sub/deep && touch ../../a", "mkdir out && ls /cart"))]
+        "cat sub/a 2>/dev/null", "curl -o /dev/null https://h/api/x", "cd sub/deep && touch ../../a", "mkdir out && ls /cart"))]
     temp = call("Bash", command="echo a > /tmp/claude-1/%s/t" % slug)
     prepared = run_dir(tmp_path, monkeypatch, None, {"a": quiet + [temp]})
     assert outside_writes.main([prepared]) == 0
