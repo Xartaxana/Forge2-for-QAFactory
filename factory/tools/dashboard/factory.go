@@ -243,9 +243,14 @@ func (b *builder) factoryPage() view {
 	return view{ID: "factory", Tabs: append([]tab{all}, tabs...)}
 }
 
+// onboarding says a request's start row has it set the project up.
+func onboarding(sp *Span) bool {
+	return slices.ContainsFunc(sp.Record, func(r map[string]any) bool { return r["kind"] == "start" && r["onboard"] == true })
+}
+
 // factoryTab is one request's empty tab; a request whose start row says it set the project up is named so.
 func (b *builder) factoryTab(sp *Span) tab {
-	if slices.ContainsFunc(sp.Record, func(r map[string]any) bool { return r["kind"] == "start" && r["onboard"] == true }) {
+	if onboarding(sp) {
 		return b.requestNamed(sp.Journal, b.t.f("project_setup"))
 	}
 	return b.requestNamed(sp.Journal, b.name(b.plan(sp.Journal.ID)))

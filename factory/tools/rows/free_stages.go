@@ -3,6 +3,7 @@
 package rows
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -154,6 +155,16 @@ func FreeStages(r *os.Root) ([]FreeStage, error) {
 		return nil, fmt.Errorf("free-stages.yaml (W-608LOQ): no row has groups_max, so the planner has no checker limit")
 	}
 	return out, nil
+}
+
+// FreeStagesIn is FreeStages of the package at pkg, for a caller that holds no root.
+func FreeStagesIn(pkg string) (out []FreeStage, err error) {
+	r, err := os.OpenRoot(pkg)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, r.Close()) }()
+	return FreeStages(r)
 }
 
 // stageOf is the FreeStage a checked row reads as; split out of FreeStages for go-cognitive (a pure split).

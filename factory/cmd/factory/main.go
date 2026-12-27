@@ -25,6 +25,9 @@ import (
 // only, because callers parse it (g4 finding 12, RULES Contracts).
 var stderr io.Writer = os.Stderr
 
+// dashboard imports collect, so the program hands collect the counter of requests; in an init, so run() holds it too.
+func init() { collect.Requests = dashboard.Requests }
+
 type command struct {
 	name  string
 	usage string
