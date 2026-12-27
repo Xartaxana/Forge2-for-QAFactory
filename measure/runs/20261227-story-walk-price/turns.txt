@@ -1,0 +1,47 @@
+== thin3-story-1b briefs 20
+14-tests.md                        bytes 43814          turns  17 ctx  20270.. 72646 write  61304 read   904995 out   9947  0.343
+4-plan.md                          bytes 41710          turns  15 ctx  20203..162563 write 151217 read  1348162 out  29644  0.809
+6-plan.md                          bytes 52338          turns  19 ctx  20203..119212 write 107874 read  1446295 out  18742  0.602
+10-tests.md                        bytes 43321          turns  48 ctx  20203..308855 write 470124 read  9731950 out 109483  3.243
+17-report.md                       bytes 38681          turns  19 ctx  20289..201163 write 189825 read  1875343 out  28567  0.948
+7-plan.md                          bytes 32926          turns  15 ctx  20203.. 92807 write  81461 read   886683 out  12943  0.422
+5-plan.md                          bytes 32287          turns  11 ctx  20203..152654 write 141300 read   849440 out  15441  0.593
+20-report.md                       bytes 25283          turns   9 ctx  20294.. 76860 write  65502 read   362022 out   6127  0.261
+8-plan.md                          bytes 51805          turns  12 ctx  20203.. 84880 write  73528 read   593457 out  12362  0.367
+16-reds.md                         bytes 38720          turns  22 ctx  20290..225611 write 214279 read  3183490 out  48627  1.340
+12-tests.md                        bytes 46757          turns  31 ctx  20230..147635 write 136321 read  3165534 out  30621  0.964
+19-report.md                       bytes 39501          turns  16 ctx  20294..109202 write  97858 read  1060411 out  15590  0.507
+18-report.md                       bytes 24695          turns  20 ctx  20294..141614 write 130278 read  1643216 out  20351  0.694
+1-sources.md                       bytes 27023          turns  12 ctx  20203..123922 write 123944 read   900672 out  16585  0.566
+11-tests.md                        bytes 32522          turns  26 ctx  20230..220436 write 209112 read  3377140 out  38885  1.249
+9-plan.md                          bytes 32870          turns  10 ctx  20203.. 57539 write  46183 read   358913 out   6184  0.213
+2-product.md+3-product.md          bytes 44699+41536    turns  36 ctx  20202..190960 write 179660 read  4576115 out  49837  1.405
+13-tests.md                        bytes 33121          turns  15 ctx  20270..100075 write  88729 read   936746 out  10858  0.424
+15-tests.md                        bytes 33086          turns   9 ctx  20290.. 55623 write  44265 read   317313 out   4981  0.192
+leading                            bytes None           turns  52 ctx  31667.. 98821 write  85088 read  3109333 out  15201  0.803
+== thin3-story-2 briefs 17
+12-report.md                       bytes 42051          turns  25 ctx  20326..231476 write 220150 read  3322392 out  38601  1.269
+15-report.md                       bytes 25153          turns  11 ctx  20331.. 64464 write  53110 read   438196 out   7523  0.252
+17-report.md                       bytes 25108          turns  10 ctx  20331.. 71482 write  60126 read   442027 out   4735  0.242
+10-tests.md                        bytes 32809          turns  11 ctx  20313.. 78510 write  67156 read   519680 out   7007  0.290
+5-plan.md                          bytes 45317          turns  19 ctx  20224.. 95241 write  83903 read  1213925 out  15668  0.488
+2-product.md                       bytes 52700          turns  38 ctx  20211..181693 write 313491 read  4753713 out  50167  1.761
+3-plan.md                          bytes 44177          turns  14 ctx  20212..100150 write  88802 read   888155 out  19250  0.503
+9-tests.md                         bytes 43721          turns  16 ctx  20290.. 89600 write  78256 read   952273 out  14772  0.439
+4-plan.md                          bytes 32139          turns  16 ctx  20224..122886 write 111542 read  1250423 out  11980  0.524
+16-report.md                       bytes 39299          turns   8 ctx  20331.. 68169 write  56809 read   356289 out   3823  0.216
+7-tests.md                         bytes 42882          turns  54 ctx  20224..326473 write 793787 read 11160692 out 100162  4.102
+14-report.md                       bytes 39389          turns  12 ctx  20331.. 98336 write  86984 read   709451 out  10900  0.397
+1-sources.md                       bytes 27023          turns  15 ctx  20212..151699 write 140353 read  1481859 out  22376  0.723
+13-report.md                       bytes 24547          turns  17 ctx  20331..158024 write 146682 read  1535324 out  17119  0.691
+6-plan.md                          bytes 32746          turns   9 ctx  20224.. 61639 write  50281 read   327376 out   7629  0.235
+8-tests.md                         bytes 32212          turns  29 ctx  20290..208338 write 197020 read  3653923 out  35258  1.210
+11-reds.md                         bytes 38718          turns  27 ctx  20313..281469 write 270147 read  5605518 out  44486  1.681
+leading                            bytes None           turns  43 ctx  31664.. 86875 write  73124 read  2353862 out  16384  0.692
+== thin3-request-1 briefs 10
+1-free_plan.md                     bytes 30427          turns   7 ctx  20219.. 74386 write  74398 read   310042 out   6972  0.287
+5-free_check.md+6-free_check.md+7- bytes 45205+65465+72 turns  26 ctx  20249..159357 write 148037 read  2628521 out  38060  1.014
+10-free_final.md+8-free_final.md   bytes 65825+55413    turns  31 ctx  20249..218002 write 357976 read  4023347 out  58804  1.885
+2-free_execute.md+9-free_execute.m bytes 53158+64759    turns  35 ctx  20219..226670 write 383071 read  4853782 out  64475  2.088
+3-free_check.md+4-free_check.md    bytes 36326+53746    turns  32 ctx  20249..173035 write 161727 read  3703194 out  37572  1.150
+leading                            bytes None           turns  34 ctx  31551.. 91427 write  77658 read  1833958 out  21301  0.707

@@ -1,0 +1,17 @@
+model 1b sources       0.54, measured 0.57
+model 1b plan          0.81, measured 0.81
+model 1b tests         2.82, measured 3.24
+model 1b tests critic  1.25, measured 1.25
+model 1b report        0.95, measured 0.95
+the tester's context at its end: 407876 to 485043 tokens
+sources              0.65 .. 0.78
+plan                 0.52 .. 0.92
+testing              3.53 .. 6.06
+second tester        0.88 .. 1.07
+critic               1.20 .. 1.38
+return, same worker  1.54 .. 2.32
+report               0.75 .. 1.11
+leading agent        0.70 .. 0.80
+together             9.78 .. 14.43
+the return by a fresh worker: 0.43 .. 0.90; measured first fixes of tests 0.44, 0.96
+together with it: 8.67 .. 13.02

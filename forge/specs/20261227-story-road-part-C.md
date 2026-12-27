@@ -455,6 +455,8 @@ From `brief-cost.txt` and `cost.txt` of `measure/runs/20261226-story-thin-3/`. T
 
 The critic loads `checks` and `results` whole since W-882JHC, about 13,000 tokens (estimate): M2 shows his hand-out apart. With A6, when the walk-through test gives the real size of every brief, the new total goes into this table beside the ceiling of 9.8 USD, with the command that counts it; above 9.8 it goes to the Architect before the fourth pass is proposed to the owner: the Architect decides what the critic stops reading.
 
+**By the real sizes** (27.12.2026, node A6; estimate; `python -B measure/runs/20261227-story-walk-price/price.py`): together 9.78 to 14.43 USD against the ceiling of 9.8. Testing is 3.53 to 6.06, by its turns; the return after the check 1.54 to 2.32, not 0.5, because it goes to the tester who did the work and his whole context is written again (0.43 to 0.90 by a fresh worker). The bytes of the briefs are the smallest of the three. The Architect decides before the fourth pass.
+
 **Over 9.8** the pass line fails. Cut first, in the step most over its line: (1) `test-data` and `levels` go to the planner's choice; (2) the critic breaks one green test and does not load `sources`; (3) `second_walk` goes; (4) `first_run` and `first_bug` become one part. Never: the source step, the red-analysis and bug pages, the five questions, the second tester's look. Not enough: the owner gets the table.
 
 ## 8. The fourth pass
