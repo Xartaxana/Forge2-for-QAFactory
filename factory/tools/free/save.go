@@ -404,9 +404,13 @@ func (r *runner) knowledge(facts []fact) error {
 	if len(facts) == 0 {
 		return nil
 	}
+	done, err := r.placed()
+	if err != nil {
+		return err
+	}
 	for turn := range 3 {
 		for i, f := range facts {
-			if f.turn() != turn || f.silent {
+			if f.turn() != turn || f.silent || done[f.place] {
 				continue
 			}
 			liveText, err := knowledge.Texts(r.s) // read for each row: a text ended is live no more, one written is
@@ -419,6 +423,16 @@ func (r *runner) knowledge(facts []fact) error {
 		}
 	}
 	return nil
+}
+
+// placed are the places that have a row: a run of the savers cut before `saved` wrote them, and the next one leaves them.
+func (r *runner) placed() (map[string]bool, error) {
+	rs, err := readRows(r.s, r.rec)
+	done := map[string]bool{}
+	for _, row := range rs {
+		done[str(row["place"])] = true
+	}
+	return done, err
 }
 
 // knowledgeRow refuses fact i with its own reason, or writes it; a helper so knowledge stays under the cognitive bound.
@@ -446,7 +460,7 @@ func (r *runner) writeFact(i int, f fact, liveText []string) error {
 	if err != nil {
 		return r.reject(i, "the knowledge store refused it: "+err.Error(), f.place)
 	}
-	row["id"] = id
+	row["id"], row["place"] = id, f.place
 	if hers || f.ends() { // what the last print names: a row of theirs written over, and any row ended
 		row["ended"], row["hers"] = ended, hers
 	}

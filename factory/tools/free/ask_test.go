@@ -180,6 +180,18 @@ func TestAskAndSaidRefusals(t *testing.T) {
 			t.Errorf("%s over the bound was written", f)
 		}
 	}
+	question := filepath.Join(rec.Dir, "questions/1.json")
+	for _, torn := range []string{"", "null", "{}", `{"stage":"free_pl`, `{"stage":"free_finals"}`} {
+		testpkg.Must(t, os.WriteFile(question, []byte(torn), 0o600))
+		if _, err := say(t, s, "status", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "questions/1.json") || !strings.Contains(err.Error(), "--choice stop") {
+			t.Errorf("question file %q: %v", torn, err)
+		}
+	}
+	answered := filepath.Join(rec.Dir, "questions/1.answer.md") // answered, a stage renamed since still reads
+	testpkg.Must(t, os.WriteFile(answered, []byte("### reply 1\nyes"), 0o600))
+	testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+	testpkg.Must(t, os.Remove(answered))
+	testpkg.Must(t, os.WriteFile(question, b, 0o600))
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "done"}))
 	before := sum(t, rec, s)
 	if out := saidQ(t, s, rec, 1, "late"); !strings.Contains(out, "this request has ended, so no stage reads them") || sum(t, rec, s) != before {
@@ -494,7 +506,7 @@ func TestStageWordsAndRowLineRedacted(t *testing.T) {
 func banWorld(t *testing.T, mode string) (local.Store, Record, string) {
 	t.Helper()
 	s, _ := host(t, "happy")
-	rec := staged(t, s, mode, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
+	rec := staged(t, s, mode, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md", "replies": map[string]any{}})
 	for name, text := range map[string]string{".git/HEAD": "ref: refs/heads/main\n", "src/a_test.go": "", "src/b.go": ""} {
 		testpkg.Must(t, os.MkdirAll(filepath.Dir(filepath.Join(s.Project, name)), 0o755))
 		testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, name), []byte(text), 0o644))
@@ -647,13 +659,65 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	r, rrec, rfile := banWorld(t, "live") // a row that cannot be written leaves the question open, and the retry works
 	testpkg.Ok(askBan(t, r, rrec, rfile, "--ban", "write", "--glob", "src/**"))(t)
 	testpkg.Must(t, os.Mkdir(filepath.Join(r.Work, opened.File), 0o700))
-	if err := saidOption(t, r, rrec, 1, "allow"); err == nil || !testpkg.Ok(questionsOf(r, rrec, nil))(t)[0].open() {
+	if err := saidOption(t, r, rrec, 1, "allow"); err == nil || !strings.Contains(err.Error(), ".light-factory/"+opened.File) || !strings.Contains(err.Error(), "--choice without") || !testpkg.Ok(questionsOf(r, rrec, nil))(t)[0].open() {
 		t.Errorf("a failed row answered the question: %v", err)
 	}
 	testpkg.Must(t, os.Remove(filepath.Join(r.Work, opened.File)))
 	testpkg.Must(t, saidOption(t, r, rrec, 1, "allow"))
 	if rows, _, err := opened.Read(r); err != nil || len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || len(openPlacesOf(rows)) != 1 {
 		t.Errorf("the retry opened nothing: %+v %v", rows, err)
+	}
+	log := func() []byte { return testpkg.Ok(os.ReadFile(filepath.Join(r.Work, opened.File)))(t) }
+	// their later deny stands over an allow whose answer was never written; an answer that does not fit writes no row
+	for n, c := range []struct{ option, answer, want string }{{"deny", "", "later answer for src/** stands (deny, question 7"}, {"", "", ""}, {"", strings.Repeat("x", maxRecord-10), "in all"}} {
+		r, rrec, rfile = banWorld(t, "live")
+		testpkg.Ok(askBan(t, r, rrec, rfile, "--ban", "write", "--glob", "src/**"))(t)
+		row := opened.Row{Glob: "src/**", Branch: "main", Task: rrec.ID, Question: 1, Option: "allow", At: "t"}
+		if c.answer == "" {
+			testpkg.Must(t, opened.Add(r, row))
+		} else {
+			testpkg.Must(t, os.WriteFile(filepath.Join(rrec.Dir, "questions/1.answer.md"), []byte(c.answer), 0o600))
+		}
+		if c.option != "" {
+			row.Question, row.Option = 7, c.option
+			testpkg.Must(t, opened.Add(r, row))
+		}
+		err := saidOption(t, r, rrec, 1, "allow")
+		rows, _, rerr := opened.Read(r)
+		want := []int{2, 1, 0}[n]
+		if rerr != nil || len(rows) != want || (c.want == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), c.want) {
+			t.Errorf("allow sent again %d: %v, rows %+v %v", n, err, rows, rerr)
+		}
+	}
+	// the question's last row decides, each answer write having failed (the answer file taken away again)
+	for _, words := range []string{"deny allow deny", "allow deny allow", "deny other deny"} { // other: a later allow of another question
+		q, qrec, qfile := banWorld(t, "live")
+		testpkg.Ok(askBan(t, q, qrec, qfile, "--ban", "write", "--glob", "src/**"))(t)
+		for _, o := range strings.Fields(words) {
+			if o == "other" {
+				testpkg.Must(t, opened.Add(q, opened.Row{Glob: "src/**", Branch: "main", Task: "other", Question: 7, Option: "allow", At: "t"}))
+				continue
+			}
+			testpkg.Must(t, saidOption(t, q, qrec, 1, o))
+			testpkg.Must(t, os.Remove(filepath.Join(qrec.Dir, "questions/1.answer.md")))
+		}
+		if rows, _, err := opened.Read(q); err != nil || (len(openPlacesOf(rows)) == 1) != strings.HasPrefix(words, "allow") {
+			t.Errorf("%s: %+v %v", words, rows, err)
+		}
+	}
+	// an ended request opens nothing, by the option or the bare word, and prints no command to give one
+	testpkg.Ok(askBan(t, r, rrec, rfile, "--ban", "write", "--glob", "src/**"))(t)
+	testpkg.Must(t, opened.Add(r, opened.Row{Glob: "x/**", Branch: "main", Task: "t", Question: 1, Option: "deny", At: "t"}))
+	testpkg.Must(t, appendRow(r, rrec, Row{"kind": "stopped"}))
+	before := string(log())
+	for _, args := range [][]string{{"--option", "allow"}, {"--file", wordsFile(t, "allow")}, {"--file", wordsFile(t, "go ahead")}} {
+		out, err := say(t, r, append([]string{"said", "--task", rrec.ID, "--question", "2"}, args...)...)
+		if err != nil || string(log()) != before || strings.Contains(out, "--option") || !strings.Contains(out, "nothing was opened or closed by these words") {
+			t.Errorf("%v on an ended request: %v %s", args, err, out)
+		}
+	}
+	if out := testpkg.Ok(say(t, r, "status", "--task", rrec.ID))(t); strings.Contains(out, "option: allow") || !strings.Contains(out, "their words, not taken in") {
+		t.Errorf("status of an ended request's answers: %s", out)
 	}
 	// spec 20261223 item 7a: an unanswered question of 1.0.0 offers keep_closed; it is still answered and stands as a refusal
 	old, orec, _ := banWorld(t, "live")
@@ -798,6 +862,16 @@ func TestOpenListLaterAndClose(t *testing.T) {
 		}
 		if choice == "stop" {
 			saidQ(t, s, rec, 1, "1 yes, the rest later")
+			cut, crec := listWorld(t, []any{"a?"}, true) // the door a damaged question file names, at the list too
+			walk(t, cut, crec)
+			testpkg.Must(t, os.WriteFile(filepath.Join(crec.Dir, "questions/1.json"), nil, 0o600))
+			if out, err := say(t, cut, "resume", "--task", crec.ID, "--choice", "stop"); err != nil || lastState(testpkg.Ok(readRows(cut, crec))(t)) != "stopped" ||
+				!strings.Contains(out, "answer: out/answer.md") || !strings.Contains(out, "record: ") || strings.Contains(out, "--choice stop") {
+				t.Errorf("stop over a damaged question: %v %s", err, out)
+			}
+			if _, err := AnswerOf(cut, crec.ID, 1); err == nil || strings.Contains(err.Error(), "--choice stop") {
+				t.Errorf("a citation names a door the ended request lacks: %v", err)
+			}
 		}
 		starts := count(testpkg.Ok(readRows(s, rec))(t), "stage_start")
 		testpkg.Must(t, os.Remove(filepath.Join(s.Project, "out/a.png"))) // review t-10895IMT F4: a file gone since
