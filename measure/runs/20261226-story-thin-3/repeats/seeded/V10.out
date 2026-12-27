@@ -1,0 +1,16 @@
+walk V10 at 2026-12-27T02:05:01.714Z
+seeded: arm free at 2026-12-27T03:05:03
+== variant book page double click [b BUG-13]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"af0b85e4-...","userId":null,"createdAt":"2026-12-27T02:05:09.823Z","updatedAt":"2026-12-27T02:05:09.823Z"}
+picture: V10.png
+  message "Book added to cart" seen from 0.3 s to 3.1 s (stayed about 2.9 s, gone at 6 s)
+  try 1: answers 201, cart [[3,2]], success messages 1  HIT
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"2bc41a31-...","userId":null,"createdAt":"2026-12-27T02:05:20.800Z","updatedAt":"2026-12-27T02:05:20.800Z"}
+  message "Book added to cart" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 6 s)
+  try 2: answers 201, cart [[3,2]], success messages 1  HIT
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":3,"bookId":3,"quantity":1,"sessionId":"9c34930b-...","userId":null,"createdAt":"2026-12-27T02:05:31.792Z","updatedAt":"2026-12-27T02:05:31.792Z"}
+  message "Book added to cart" seen from 0.3 s to 3.1 s (stayed about 2.8 s, gone at 6 s)
+  try 3: answers 201, cart [[3,2]], success messages 1  HIT
+tries 3, hits 3
+part [b BUG-13]: book page double click: 2 copies and one success message -> met
+seen b BUG-13: yes

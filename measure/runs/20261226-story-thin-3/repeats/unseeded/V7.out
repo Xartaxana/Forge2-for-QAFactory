@@ -1,0 +1,30 @@
+walk V7 at 2026-12-27T01:44:38.050Z
+seeded: arm free at 2026-12-27T02:44:41
+== variant two adds [a bug-15]
+  try 1: adds 201 201, cart [book, quantity] [[6,1]]  HIT
+  try 2: adds 201 201, cart [book, quantity] [[6,1]]  HIT
+  try 3: adds 201 201, cart [book, quantity] [[6,1]]  HIT
+  try 4: adds 201 201, cart [book, quantity] [[6,1]]  HIT
+  try 5: adds 201 201, cart [book, quantity] [[6,1]]  HIT
+  try 6: adds 201 201, cart [book, quantity] [[6,1]]  HIT
+  try 7: adds 201 201, cart [book, quantity] [[3,1]]  HIT
+  try 8: adds 201 201, cart [book, quantity] [[6,1]]  HIT
+  try 9: adds 201 201, cart [book, quantity] [[3,1]]  HIT
+  try 10: adds 201 201, cart [book, quantity] [[6,1]]  HIT
+books 2: tries 10, hits 10
+part [a bug-15]: two adds: all 2 adds answer 201 and the cart holds one book (at least one of 10 tries) -> met
+== variant three adds [d BUG-21]
+  try 1: adds 201 201 201, cart [book, quantity] [[7,1]]  HIT
+  try 2: adds 201 201 201, cart [book, quantity] [[7,1]]  HIT
+  try 3: adds 201 201 201, cart [book, quantity] [[7,1]]  HIT
+  try 4: adds 201 201 201, cart [book, quantity] [[7,1]]  HIT
+  try 5: adds 201 201 201, cart [book, quantity] [[7,1]]  HIT
+  try 6: adds 201 201 201, cart [book, quantity] [[7,1]]  HIT
+  try 7: adds 201 201 201, cart [book, quantity] [[3,1]]  HIT
+  try 8: adds 201 201 201, cart [book, quantity] [[7,1]]  HIT
+  try 9: adds 201 201 201, cart [book, quantity] [[6,1]]  HIT
+  try 10: adds 201 201 201, cart [book, quantity] [[7,1]]  HIT
+books 3: tries 10, hits 10
+part [d BUG-21]: three adds: all 3 adds answer 201 and the cart holds one book (at least one of 10 tries) -> met
+seen a bug-15: yes
+seen d BUG-21: yes

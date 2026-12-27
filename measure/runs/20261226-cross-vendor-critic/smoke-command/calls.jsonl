@@ -1,0 +1,10 @@
+{"event": "start", "root": "C:\\Users\\i_mas\\AppData\\Local\\Temp\\claude\\s\\869960881539\\scratchpad\\L-681YTF-1\\smoke-tree-2", "sha": "a57ccac1ac5f2b1a99544a240b7a0d97d47c68ee8828c5dc47425262b49da1e3"}
+{"event": "listed", "tools": ["Read", "Glob", "Grep"]}
+{"event": "call", "tool": "Glob", "input": {"pattern": "**/*"}, "ok": true, "denied": false}
+{"event": "call", "tool": "Read", "input": {"file_path": "input/spec-now.md"}, "ok": true, "denied": false}
+{"event": "call", "tool": "Read", "input": {"file_path": "forge/tools/other_vendor.py"}, "ok": true, "denied": false}
+{"event": "call", "tool": "Read", "input": {"file_path": "forge/tests/test_other_vendor.py", "limit": 400}, "ok": true, "denied": false}
+{"event": "call", "tool": "Read", "input": {"file_path": "input/diff.txt", "limit": 240}, "ok": true, "denied": false}
+{"event": "call", "tool": "Read", "input": {"file_path": "input/diff.txt", "offset": 240, "limit": 180}, "ok": true, "denied": false}
+{"event": "call", "tool": "Read", "input": {"file_path": "input/diff.txt", "offset": 420, "limit": 280}, "ok": true, "denied": false}
+{"event": "call", "tool": "Read", "input": {"file_path": "forge/specs/20261227-other-vendor-command-spec.md", "limit": 240}, "ok": true, "denied": false}
