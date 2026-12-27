@@ -26,10 +26,11 @@ Home: `C:/QAFactory/codex-exam-home`, read on 27.12.2026 about 13:00 UTC, `codex
    - the first record is record 2 of the file, before the first user message;
    - the model's first answer came before the second record and held exactly one call, `list_mcp_resources`
      (`calls before 2nd 1`, 16 of 16); no call of our tools stands before the second record;
-   - the second record is at record 19 to 22, and from it on the session reads files with our tools;
+   - the second record is at record 19 to 22;
    - 14 of the 16 ran to `task_complete`, 2 did not;
-   - 15 are of 25.12.2026 between 21:37 and 23:21, one of 27.12.2026 00:39 (the lost answer). Which runs the 15
-     belonged to was not established.
+   - 15 are of 25.12.2026 between 21:37 and 23:21, one of 27.12.2026 00:39 (the lost answer). The plan review
+     t-11166VTL (its F5) matched 13 of the finished ones to exit 17 rows of the three Codex exams' runs.jsonl by
+     start time; not rerun here.
 
    The record kinds from the start of the file to the second record, in the file of 27.12.2026: `session_meta`,
    `task_started`, `additional_tools`, developer message, developer message, user message, `world_state`,
@@ -46,6 +47,11 @@ Home: `C:/QAFactory/codex-exam-home`, read on 27.12.2026 about 13:00 UTC, `codex
    - `kinds_why` refuses too (exit 20, "a developer message of kinds ['tools.incremental_update']"), so a change of
      `sent_why` alone would not give the answer back;
    - the effort in every `turn_context` is `medium`.
+
+4. `python -B calls_after.py <home> <repo>/measure/tools`: the calls of our tools in those 16 files. Output:
+   `calls.txt`. 15 of the 16 hold a call of our tools after the second record (2 to 35 calls, the first of them two
+   to four records after it), and all 14 finished sessions are among them. The one file with no call of ours has 21 records
+   and ends one record after its second tools record.
 
 ## What it shows
 

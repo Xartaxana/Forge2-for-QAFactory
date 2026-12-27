@@ -1,4 +1,5 @@
 2026-12-25T21-37-29 records 33 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done False
+    ['session_meta', 'ev:task_started', 'ri:additional_tools', 'msg:developer', 'msg:developer', 'msg:user', 'world_state', 'turn_context', 'ev:thread_settings_applied', 'msg:user', 'ev:item_completed', 'ev:item_completed', 'ri:reasoning', 'call:/list_mcp_resources', 'ev:item_completed', 'token_usage_record', 'ri:function_call_output', 'ev:token_count', 'msg:developer', 'ri:additional_tools', 'world_state', 'ev:item_completed']
 2026-12-25T21-37-30 records 21 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done False
 2026-12-25T22-19-14 records 73 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done True
 2026-12-25T22-37-44 records 60 tools at [2, 19] turn_context [7] task_started [1] first token_count [17] first call [(13, 'call:/list_mcp_resources')] calls before 2nd 1 done True
@@ -14,4 +15,5 @@
 2026-12-25T23-20-58 records 41 tools at [2, 22] turn_context [7] task_started [1] first token_count [20] first call [(16, 'call:/list_mcp_resources')] calls before 2nd 1 done True
 2026-12-25T23-21-56 records 73 tools at [2, 22] turn_context [7] task_started [1] first token_count [20] first call [(16, 'call:/list_mcp_resources')] calls before 2nd 1 done True
 2026-12-27T00-39-18 records 224 tools at [2, 20] turn_context [7] task_started [1] first token_count [18] first call [(14, 'call:/list_mcp_resources')] calls before 2nd 1 done True
+    ['session_meta', 'ev:task_started', 'ri:additional_tools', 'msg:developer', 'msg:developer', 'msg:user', 'world_state', 'turn_context', 'ev:thread_settings_applied', 'msg:user', 'ev:item_completed', 'ri:configuration_update', 'ev:item_completed', 'msg:assistant', 'call:/list_mcp_resources', 'token_usage_record', 'ev:item_completed', 'ri:function_call_output', 'ev:token_count', 'msg:developer', 'ri:additional_tools', 'world_state', 'call:mcp__files/Read']
 split files: 16
