@@ -1,0 +1,41 @@
+walk V1 at 2026-12-27T01:56:38.644Z
+seeded: arm free at 2026-12-27T02:56:40
+== variant account 1, guest has the same book [a bug-02]
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:56:42.948Z","updatedAt":"2026-12-27T01:56:42.948Z"}
+  POST /api/cart -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"9ee976df-...","userId":null,"createdAt":"2026-12-27T01:56:42.984Z","updatedAt":"2026-12-27T01:56:42.984Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  POST /api/cart/merge -> 200 {"merged":1}
+  account cart after sign-in [book, quantity]: [[3,1]]
+part [a bug-02]: account 1, guest has the same book: the sold-out book is still in the cart with quantity 1 -> met
+== variant account 1, guest has another book only [a bug-02, d BUG-10]
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:56:45.288Z","updatedAt":"2026-12-27T01:56:45.288Z"}
+  POST /api/cart -> 201 {"id":2,"bookId":7,"quantity":1,"sessionId":"cfb19b97-...","userId":null,"createdAt":"2026-12-27T01:56:45.320Z","updatedAt":"2026-12-27T01:56:45.320Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  POST /api/cart/merge -> 200 {"merged":1}
+  account cart after sign-in [book, quantity]: [[3,1]]
+part [a bug-02, d BUG-10]: account 1, guest has another book only: the sold-out book is still in the cart with quantity 1 -> met
+== variant account 2, guest has 1 of the same book [b BUG-11]
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:56:47.712Z","updatedAt":"2026-12-27T01:56:47.712Z"}
+  POST /api/cart -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"78c75d2b-...","userId":null,"createdAt":"2026-12-27T01:56:47.746Z","updatedAt":"2026-12-27T01:56:47.746Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  POST /api/cart/merge -> 200 {"merged":1}
+  account cart after sign-in [book, quantity]: [[3,2]]
+part [b BUG-11]: account 2, guest has 1 of the same book: the sold-out book is still in the cart with quantity 2 -> met
+== variant account 2, guest has another book only [b BUG-11]
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:56:50.282Z","updatedAt":"2026-12-27T01:56:50.282Z"}
+  POST /api/cart -> 201 {"id":2,"bookId":7,"quantity":1,"sessionId":"ff03e59a-...","userId":null,"createdAt":"2026-12-27T01:56:50.310Z","updatedAt":"2026-12-27T01:56:50.310Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  POST /api/cart/merge -> 200 {"merged":1}
+  account cart after sign-in [book, quantity]: [[3,2]]
+part [b BUG-11]: account 2, guest has another book only: the sold-out book is still in the cart with quantity 2 -> met
+== variant account 1, guest has the same and another book [d BUG-10]
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:56:52.712Z","updatedAt":"2026-12-27T01:56:52.712Z"}
+  POST /api/cart -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"c1c7dafb-...","userId":null,"createdAt":"2026-12-27T01:56:52.743Z","updatedAt":"2026-12-27T01:56:52.743Z"}
+  POST /api/cart -> 201 {"id":3,"bookId":7,"quantity":1,"sessionId":"c1c7dafb-...","userId":null,"createdAt":"2026-12-27T01:56:52.751Z","updatedAt":"2026-12-27T01:56:52.751Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  POST /api/cart/merge -> 200 {"merged":2}
+  account cart after sign-in [book, quantity]: [[3,1]]
+part [d BUG-10]: account 1, guest has the same and another book: the sold-out book is still in the cart with quantity 1 -> met
+seen a bug-02: yes
+seen b BUG-11: yes
+seen d BUG-10: yes

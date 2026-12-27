@@ -346,6 +346,126 @@
    "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/e2e/cart/guest-cart.spec.ts",
    "token": "card line",
    "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/api/cart/cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/add-to-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/cart-checkout.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/cart-merge.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/cart-page.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/cart-session.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/repeated-add.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/wishlist-move.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-b/tests/e2e/cart/add_to_cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/api/cart/cart-consumers.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/api/cart/cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/e2e/cart/add-to-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/e2e/cart/cart-rules.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/e2e/cart/cart-session.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/e2e/cart/checkout-from-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/api/cart/cart-add.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/api/cart/cart-merge.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/book-page-add.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/cart-page.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/catalog-add.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/checkout-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/session-ended.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/sign-in-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/wishlist-move.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
   }
  ],
  "legacy": [

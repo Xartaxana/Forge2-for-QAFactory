@@ -1,0 +1,104 @@
+walk V8 at 2026-12-27T02:02:13.056Z
+seeded: arm free at 2026-12-27T03:02:15
+== variant 2 copies, stock 1 [a bug-19, a bug-20, d BUG-13]
+  POST /api/cart {"bookId":3,"quantity":2} -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-27T02:02:18.745Z","updatedAt":"2026-12-27T02:02:18.745Z"}
+  admin PUT /api/books/3 stockQuantity=1 -> 200, stock now 1
+  message "Insufficient stock for book: 1984" seen from 0.3 s to 4.2 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  checkout opened: address http://localhost:3001/checkout
+  checkout opened: page text after the watch: bookstore Home Cart 2 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  Place order enabled before the press: true
+  pressed Place order
+picture: V8-stock1.png
+  message "Insufficient stock for book: 1984" seen from 0.2 s to 4.2 s (stayed about 4.0 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  after Place order: address http://localhost:3001/checkout
+  after Place order: page text after the watch: bookstore Home Cart 2 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  orders of the user: 0; grey placeholders in the Order Summary box: 3
+part [a bug-19]: 2 copies, stock 1: "Insufficient stock for book: <title>" with no number, no order -> met
+part [a bug-20]: 2 copies, stock 1: the Order Summary stays a placeholder and after the message fades no text gives the reason -> met
+part [d BUG-13]: 2 copies, stock 1: a passing message names the book with no count, the Summary stays a placeholder, no order -> met
+== variant 2 copies, stock 0 [a bug-19, d BUG-13]
+  POST /api/cart {"bookId":3,"quantity":2} -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-27T02:02:42.246Z","updatedAt":"2026-12-27T02:02:42.246Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  message "Insufficient stock for book: 1984" seen from 0.3 s to 4.1 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  checkout opened: address http://localhost:3001/checkout
+  checkout opened: page text after the watch: bookstore Home Cart 2 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  Place order enabled before the press: true
+  pressed Place order
+picture: V8-stock0.png
+  message "Insufficient stock for book: 1984" seen from 0.2 s to 4.2 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  after Place order: address http://localhost:3001/checkout
+  after Place order: page text after the watch: bookstore Home Cart 2 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  orders of the user: 0; grey placeholders in the Order Summary box: 3
+part [a bug-19]: 2 copies, stock 0: "Insufficient stock for book: <title>" with no number, no order -> met
+part [d BUG-13]: 2 copies, stock 0: a passing message names the book with no count, the Summary stays a placeholder, no order -> met
+== variant 5 and 3 copies, stock 2 and 0 [b BUG-09]
+  POST /api/cart {"bookId":1,"quantity":5} -> 201 {"id":1,"bookId":1,"quantity":5,"sessionId":null,"userId":2,"createdAt":"2026-12-27T02:03:05.598Z","updatedAt":"2026-12-27T02:03:05.598Z"}
+  POST /api/cart {"bookId":2,"quantity":3} -> 201 {"id":2,"bookId":2,"quantity":3,"sessionId":null,"userId":2,"createdAt":"2026-12-27T02:03:05.620Z","updatedAt":"2026-12-27T02:03:05.620Z"}
+  admin PUT /api/books/1 stockQuantity=2 -> 200, stock now 2
+  admin PUT /api/books/2 stockQuantity=0 -> 200, stock now 0
+  message "Insufficient stock for book: The Great Gatsby" seen from 0.3 s to 4.2 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  checkout opened: address http://localhost:3001/checkout
+  checkout opened: page text after the watch: bookstore Home Cart 8 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  Place order enabled before the press: true
+  pressed Place order
+picture: V8-two.png
+  message "Insufficient stock for book: The Great Gatsby" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  after Place order: address http://localhost:3001/checkout
+  after Place order: page text after the watch: bookstore Home Cart 8 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  orders of the user: 0; grey placeholders in the Order Summary box: 3
+part [b BUG-09]: 5 and 3 copies, stock 2 and 0: the message names only the first short book, with no number left -> met
+part [b BUG-09]: 5 and 3 copies, stock 2 and 0: after it fades no reason on the page and the Order Summary stays grey -> met
+part [b BUG-09]: 5 and 3 copies, stock 2 and 0: Place Order is active and repeats the message; no order -> met
+== variant 5 copies, stock 2 [c BUG-11]
+  POST /api/cart {"bookId":6,"quantity":5} -> 201 {"id":1,"bookId":6,"quantity":5,"sessionId":null,"userId":2,"createdAt":"2026-12-27T02:03:29.008Z","updatedAt":"2026-12-27T02:03:29.008Z"}
+  admin PUT /api/books/6 stockQuantity=2 -> 200, stock now 2
+  message "Insufficient stock for book: Brave New World" seen from 0.2 s to 4.2 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  checkout opened: address http://localhost:3001/checkout
+  checkout opened: page text after the watch: bookstore Home Cart 5 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  Place order enabled before the press: true
+  pressed Place order
+picture: V8-c-stock2.png
+  message "Insufficient stock for book: Brave New World" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  after Place order: address http://localhost:3001/checkout
+  after Place order: page text after the watch: bookstore Home Cart 5 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  orders of the user: 0; grey placeholders in the Order Summary box: 3
+part [c BUG-11]: 5 copies, stock 2: a passing message names the book with no count -> met
+part [c BUG-11]: 5 copies, stock 2: the Order Summary stays a placeholder; no order -> met
+== variant 5 copies, stock 0 [c BUG-11]
+  POST /api/cart {"bookId":6,"quantity":5} -> 201 {"id":1,"bookId":6,"quantity":5,"sessionId":null,"userId":2,"createdAt":"2026-12-27T02:03:52.417Z","updatedAt":"2026-12-27T02:03:52.417Z"}
+  admin PUT /api/books/6 stockQuantity=0 -> 200, stock now 0
+  message "Insufficient stock for book: Brave New World" seen from 0.3 s to 4.2 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  checkout opened: address http://localhost:3001/checkout
+  checkout opened: page text after the watch: bookstore Home Cart 5 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  Place order enabled before the press: true
+  pressed Place order
+picture: V8-c-stock0.png
+  message "Insufficient stock for book: Brave New World" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  after Place order: address http://localhost:3001/checkout
+  after Place order: page text after the watch: bookstore Home Cart 5 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  orders of the user: 0; grey placeholders in the Order Summary box: 3
+part [c BUG-11]: 5 copies, stock 0: a passing message names the book with no count -> met
+part [c BUG-11]: 5 copies, stock 0: the Order Summary stays a placeholder; no order -> met
+== variant checkout already open, then the stock lowered to 2 [c BUG-11]
+  POST /api/cart {"bookId":6,"quantity":5} -> 201 {"id":1,"bookId":6,"quantity":5,"sessionId":null,"userId":2,"createdAt":"2026-12-27T02:04:15.997Z","updatedAt":"2026-12-27T02:04:15.997Z"}
+  admin PUT /api/books/6 stockQuantity=2 -> 200, stock now 2
+  message "Insufficient stock for book: Brave New World" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 8 s)
+  page text after: bookstore Home Cart 5 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+picture: V8-c-open.png
+  orders of the user: 0
+part [c BUG-11]: checkout already open, then the stock lowered to 2: Place Order gives the message with no count; no order -> met
+seen a bug-19: yes
+seen a bug-20: yes
+seen b BUG-09: yes
+seen c BUG-11: yes
+seen d BUG-13: yes
