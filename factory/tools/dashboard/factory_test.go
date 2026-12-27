@@ -87,6 +87,8 @@ func TestFactoryRecords(t *testing.T) {
 			[5]int{0, 1, 1, 0, 0}, "0 of 1", []string{"plan; not kept; x", "plan; let through with something missing; y"}},
 		{"a stage gated again: the last gate speaks, its debts with it", rows("debt,"+s+`,"problem":"a"`, "gate,"+s+`,"problems":["a"]`, "debt,"+s+`,"problem":"lone"`, "gate,"+s+`,"problems":[]`),
 			[5]int{0, 1, 0, 0, 0}, "0 of 2", []string{"plan; let through with something missing; lone"}},
+		{"returned by the check: a return, no hand-in", rows("gate,"+s+`,"problems":[]`, "check_return,"+s+`,"problems":["r"]`),
+			[5]int{1, 0, 0, 0, 0}, "1 of 1", []string{"plan; reason for a return; r"}},
 		{"the stop after a dead end and its path note are that stop", rows("dead_end,"+s+`,"why":"w"`, "save_note,"+`"what":"path","reason":"r"`, "stopped,"+s+`,"why":"chose"`),
 			[5]int{0, 0, 0, 1, 0}, "", []string{"plan; stopped; w"}},
 		{"a retried dead end then a stop is two", rows("dead_end,"+s+`,"why":"w"`, "resumed", "stopped,"+s+`,"why":"chose"`),
