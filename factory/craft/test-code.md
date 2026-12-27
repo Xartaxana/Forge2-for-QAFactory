@@ -46,11 +46,12 @@ Forms on this page (where tests live, their layout, names, markers, how paramete
 
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
 
-- Would each test go red on the defect its check aims at: on the build before the change, or on the smallest wrong change of the line under test? One you could not show able to fail says so.
+- Would each test go red on the defect its checks aim at: on the build before the change, or on the smallest wrong change of the line under test? One you could not show able to fail says so.
 - Does it see something no lower test already sees, with an assert no stricter than the requirement?
 - Was an existing test looked for first, and extend, merge or parametrise weighed before a new one?
 - Does any test, helper or hook do by hand what a member of the project's framework does (a sign-in, a sign-out, an address check, however small), with no deviation said? Name the place and the member.
-- Is there a test, a parameter row counted as one, that no wrong change turns red alone, or a second red of one cause with no reason to stay? Name the test that already catches it.
+- Which assert (file and line) proves each expected result the tests were written for? One with no assert is named, and so is an assert that proves none of them.
+- Is there a test, a parameter row counted as one, whose every expected result another test at the same or a lower level already asserts, so that no wrong change turns it red alone, or a second red of one cause with no reason to stay? Name the test that already catches it.
 - Is anything reported as run that did not run, and is what could not be automated said with its reason?
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.

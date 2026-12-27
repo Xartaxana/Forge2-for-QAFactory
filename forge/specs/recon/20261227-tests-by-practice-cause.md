@@ -43,7 +43,8 @@ two stories: a direction, not a rate.
 
 ## What was changed (branch w/tests-by-practice)
 
-- `automate.md`: a test, a parameter row included, earns its place by a defect no other catches; one cause, one red.
+- `automate.md`: a test is judged by the expected results its asserts prove, not by the count of checks (W-863CWD); it
+  is extra when another test at the same or a lower level already asserts them all; one cause, one red.
   `test-code.md`: open the rules, base classes and surface objects first, use the smallest member, search your own files
   at the end. Both also as questions to oneself, which on `test-code` are the critic's criteria too; on `automate` the
   number of tests is also a critic line. Pointers from `red-analysis.md` and `check-selection.md`; `bug.md` accepts the

@@ -366,7 +366,7 @@
       ],
       "critic_criteria": [
         "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
-        "a test, a parameter row counted as one, that no wrong change turns red alone, or a second red of one cause with no reason to stay, is a finding: name the test that already catches it",
+        "a test, a parameter row counted as one, whose every expected result another test at the same or a lower level already asserts, or a second red of one cause with no reason to stay, is a finding: name the test that already asserts it",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
         "each check that substitutes a side names the side and the double, and the mock base beside the place tests go"
       ],
