@@ -183,7 +183,7 @@ func readPlan(root, record string) (Plan, string) {
 	mustList(hasChecks, m["checks"], "`checks`")
 	for _, c := range list(m["checks"]) {
 		ch := Check{}
-		ch.Pages, _ = strs(obj(c)["pages"])
+		ch.Pages = groupPages(obj(c)["pages"])
 		pl.Checks = append(pl.Checks, ch)
 	}
 	pl.readDoubt(m["route_doubt"])
@@ -195,13 +195,34 @@ func readPlan(root, record string) (Plan, string) {
 	_, hasScope := m["scope"]
 	mustList(hasScope, m["scope"], "`scope`")
 	pl.Scope, _ = strs(m["scope"])
-	pl.Outputs, _ = strs(m["outputs"])
+	pl.Outputs = places(m["outputs"])
 	pl.TestsProduct, pl.TestsProductOK = m["tests_product"].(bool)
 	pl.PersonSees, pl.PersonSeesOK = m["person_sees"].(bool)
 	_, hasTargets := m["targets"]
 	mustList(hasTargets, m["targets"], "`targets`")
 	pl.Targets, pl.TargetsSet = readTargets(m["targets"])
 	return pl, ""
+}
+
+// groupPages is one checker's pages: a page it names twice is read once, being no page of two checkers.
+func groupPages(v any) (out []string) {
+	pages, _ := strs(v)
+	for _, pg := range pages {
+		if !slices.Contains(out, pg) {
+			out = append(out, pg)
+		}
+	}
+	return out
+}
+
+// places are the string items alone: a non-string names no place, and its placeholder would match a file of that name.
+func places(v any) (out []string) {
+	for _, item := range list(v) {
+		if o, ok := item.(string); ok {
+			out = append(out, o)
+		}
+	}
+	return out
 }
 
 // readDoubt reads `route_doubt`: an object is the doubt; null and the word "null" (the brief once showed the empty form inside
@@ -505,6 +526,23 @@ func isFile(root, rel string) bool {
 	return ok && err == nil && !fi.IsDir()
 }
 
+// fileFault says why rel is no file of the project that opens, "" when it is one: a file nobody can read shows nothing.
+// isFile stays a stat: lastQuestions tells by it an unreadable record file from an absent one.
+func fileFault(root, rel string) string {
+	if !isFile(root, rel) {
+		return "is not a file here"
+	}
+	p, _ := under(root, rel)
+	f, err := os.Open(p)
+	if err == nil {
+		err = f.Close()
+	}
+	if err != nil {
+		return "cannot be opened (" + local.Cause(err) + ")"
+	}
+	return ""
+}
+
 func gateWork(root, record string, _ int, _ []string, _ []rows.FreeStage) []string {
 	name := shown(root, filepath.Join(record, "work.json"))
 	doc, p := readObject(root, record, "work.json")
@@ -559,10 +597,8 @@ func evidenceFault(root, ev string) string {
 		return "is not the name of a file"
 	case !in:
 		return "is not a path inside the project"
-	case !isFile(root, ev):
-		return "is not a file here"
 	}
-	return ""
+	return fileFault(root, ev)
 }
 
 // notDoneProblems: each not_done row says what was not done and why.
@@ -664,8 +700,8 @@ func gateSave(root, record string, _ int, _ []string, _ []rows.FreeStage) []stri
 	add := func(f string, a ...any) { out = append(out, fmt.Sprintf(f, a...)) }
 	if ans := strings.TrimSpace(str(doc["answer"])); ans == "" {
 		add("`answer` of `%s` is empty", name)
-	} else if ans != "final message" && !isFile(root, ans) {
-		add("`answer` %s of `%s` is not a file here", pyq(ans), name)
+	} else if why := fileFault(root, ans); ans != "final message" && why != "" {
+		add("`answer` %s of `%s` %s", pyq(ans), name, why)
 	}
 	out = append(out, notLists(doc, name, "defects", "knowledge", "questions_open", "tests")...)
 	out = append(out, shownProblems(doc, name)...)
@@ -799,11 +835,11 @@ const defectDoor = wayOut + "name the file that describes the defect; when the d
 // defectProblems: each defect of save.json names a file of the project that describes it.
 func defectProblems(root, name string, defects []any) (out []string) {
 	for i, d := range defects {
-		switch f := str(obj(d)["file"]); {
-		case strings.TrimSpace(f) == "":
+		f := str(obj(d)["file"])
+		if strings.TrimSpace(f) == "" {
 			out = append(out, fmt.Sprintf("defect %d of `%s` has no `file`%s", i+1, name, defectDoor))
-		case !isFile(root, f):
-			out = append(out, fmt.Sprintf("defect file %s of `%s` is not a file here%s", pyq(f), name, defectDoor))
+		} else if why := fileFault(root, f); why != "" {
+			out = append(out, fmt.Sprintf("defect file %s of `%s` %s%s", pyq(f), name, why, defectDoor))
 		}
 	}
 	return out
