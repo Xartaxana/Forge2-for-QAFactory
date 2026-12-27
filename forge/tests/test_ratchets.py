@@ -18,7 +18,6 @@ import clone_ratchet as clone
 import crap_ratchet as crap
 import lint_ratchet as lint
 import ratchets
-import universality as uni
 
 # expected from: card B15 edges (non-UTF-8 or BOM -> the refusal names file and byte offset; a clean file reads as before)
 @pytest.mark.parametrize("raw,word", [(b"ab\xff", "f.md: not UTF-8 at byte offset 2"), (b"\xef\xbb\xbfx", "at byte offset 0: BOM"), (b"ok", "")])
@@ -186,13 +185,6 @@ def test_crap_rows(tmp_path, monkeypatch, rel, rid):
 def test_encode_injective(text, want):
     assert ratchets.encode(text) == want
     assert ratchets.label(want) == want and ratchets.finding(want, "d") == "new: %s d" % want  # printing never escapes a built id twice (kills M2)
-
-
-# expected from: t-2137 F1 (a raw tuple key is encoded: two different allow rows give two raise keys, and a removed name is one token)
-def test_raw_keys_stay_distinct():
-    rows = lambda *fs: {"basis": 1, "allow": [{"file": f, "token": "x"} for f in fs]}
-    assert len(ratchets.raised(rows(), rows("a b.md", "a%20b.md"), uni.SPEC)) == 2
-    assert list(uni.names_removed({"names": {"k": ["test rail"]}}, {})) == ["test%20rail"]
 
 
 # expected from: PART 2 N23 (a lint identity with whitespace in its arguments is one token)

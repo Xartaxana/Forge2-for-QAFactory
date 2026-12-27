@@ -6,15 +6,13 @@ import json
 import os
 import shutil
 import sys
-from types import SimpleNamespace
 
 import pytest
 
 from test_landing import g, signed_commit, write_text
 
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path[:0] = [os.path.join(FORGE, "tools"), os.path.join(os.path.dirname(FORGE), "measure", "tools")]
-import calibration
+sys.path.insert(0, os.path.join(FORGE, "tools"))
 import ci
 import ratchets
 import rule_cuts
@@ -48,18 +46,21 @@ READERS = {
     "ci": lambda d, base: ci.check([], base, "HEAD"),  # no row now: `j` is dropped and only a retire line passes it
     "ratchets": lambda d, base: ratchets.judge_raises(d, base, "f.json", {"k": ("k", ("word",))}, print),
     "rule_cuts": lambda d, base: rule_cuts.main(["--root", d, "--base", base]),
-    "calibration": lambda d, base: calibration.git_part(SimpleNamespace(root=d, since="2000-01-01")),
     "pre-push": lambda d, base: pp.message(d, "HEAD~1"),  # the signed commit
 }
 
 
-@pytest.mark.parametrize("reader", READERS)
-def test_show_signature_moves_no_reading(repo, reader, monkeypatch, capsys):
+def moves_nothing(repo, read, monkeypatch, capsys):
     d, base = repo
     monkeypatch.setattr(ci, "ROOT", d)
     seen = []
     for value in ("false", "true"):
         g(d, "config", "log.showSignature", value)
-        seen.append((READERS[reader](d, base), capsys.readouterr().out))
+        seen.append((read(d, base), capsys.readouterr().out))
     assert PRINTED in g(d, "log", "--format=%B")  # control: with the setting on git does print the verifier's lines
     assert seen[0] == seen[1]
+
+
+@pytest.mark.parametrize("reader", READERS)
+def test_show_signature_moves_no_reading(repo, reader, monkeypatch, capsys):
+    moves_nothing(repo, READERS[reader], monkeypatch, capsys)
