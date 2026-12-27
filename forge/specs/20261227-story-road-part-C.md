@@ -73,7 +73,7 @@ The file is `{"rows": [{"section": "<name>", "fields": {"<field>": <value>}}]}`;
 `{WAIT}`:
 
 ```
-What the person answers decides. An answer a row rests on is a `sources` row whose `where` is `question <n>`; what outlives the request is kept by the last step, not by you. You write no `plan.json`, `work.json` or checks file, whatever a text on questions or answers names. A question nothing rests on is one `findings` row that begins `Open question:` and holds it whole, with the answers you foresee; the last step puts it to the person.
+What the person answers decides. An answer a row rests on is a `sources` row whose `where` is `question <n>`; what outlives the request is kept by the last step, not by you. You write no `plan.json`, `work.json` or checks file, whatever a text on questions or answers names; what you left undone, left behind or left running, which a text below sends to "your record file", is a `findings` row. A question nothing rests on is one `findings` row that begins `Open question:` and holds it whole, with the answers you foresee; the last step puts it to the person.
 ```
 
 `{WAITC}`, for the two checkers: the same but its second sentence, which is: "A finding that rests on an answer names `question <n>` in its text; what outlives the request is kept by the last step, not by you."
@@ -218,7 +218,7 @@ You write the report of one story: one verdict a person can decide from. The wor
 
 {HEAD}
 
-1. Load `--trace`, then `requirements,sources,tests,results,runs,bugs,reds,findings,assumptions,delivery`. Every number you give is counted from these rows and the output of the latest runs; one you cannot count is null.
+1. Load `--trace`, then `requirements,sources,targets,checks,tests,results,runs,bugs,reds,findings,assumptions,delivery`. Every number you give is counted from these rows and the output of the latest runs; one you cannot count is null.
 2. Write the two results nobody has written yet, to their places in `delivery`: the requirements, each with its sources and what came of it (proven, broken with its bug, not proven with why); and the questions, each with the person's answer or as open. Cases, autotests and bugs stand where the tester put them: name them, do not write them again.
 3. Write the report by your page, in the project's form when it keeps one. A requirement is proven only when all its expected results are. Each requirement left `not run`, `unknown` or `not_checked` is named with its reason and never counted as checked, and the verdict is given with them in view. Every open question and unclear point is in it, however many, a line each with what it means for the verdict; where the form's own limit leaves no room, the report says how many there are and where all of them stand: in the place `delivery` names for questions, or, with none, in your last message. A checkers' finding not sent back or not repaired stands in it. When work was repaired after the check, say in one line that nobody but its maker has seen the repair. The report and the two results of step 2 speak the project's words: no row number of the record and no word of this tool (step, checker, record, brief); a requirement or a bug without the project's own number gets its title.
 4. Send nothing out. When a bug, a case, a commit or a message could go to a place others see, name it in the report and put one question for all of it into `questions_open`: whether to send, what, and where.
@@ -368,9 +368,9 @@ Or say in your own words what to add, drop, automate or put in another place: th
 **`part_check_return`, stage null**:
 
 ```
-## What the check sent back to you
+## What the check sent back
 
-Two independent readers looked at your work. These findings came back; nobody reads your repair after you, so repair with care:
+The testing of this story is done; do not do it again. Two independent readers looked at it, and these findings came back. You may be new to this work: what stands above says how it was done, the record says what was done. Load `checks,tests,cases,runs,results,links,evidence,reds,bugs,findings,delivery` first: `tests` and `cases` name the files, `runs` the commands, the stand and the build. Nobody reads your repair after you, so repair with care:
 
 %(findings)s
 
@@ -382,11 +382,11 @@ Read them whole with `factory record load --task %(task_id)s --id <their ids>`; 
 **`part_answer_list` / `story_test`**, then **`part_final_again` / `story_report`** (fork C-F3):
 
 ```
-The person read the report and replied to its open questions, by their numbers in the list. You did the testing, so you take the answers in; the check is not run again. Look first whether what a question rests on still stands. Then do only what each answer changes: a behaviour they call wrong becomes a bug, shown on the product, by `%(task)s/pages/bug.md`; one they call right ends its bug, with the answer as the reason; a check and a test that stood for the other reading are changed, and run. No decision, or no answer: leave it open. A number you cannot place is asked again; work beyond this story is only named, in a `findings` row. If nothing changes, say that in one `findings` row and end.
+The person read the report and replied to its open questions, by their numbers in the list. The testing is done; do not do it again, take the answers in. You may be new to this work: load `checks,tests,cases,runs,results,links,evidence,reds,bugs,findings,delivery` first, for what was done stands there. The check is not run again. First look whether what a question rests on still stands. Then do only what each answer changes: a behaviour they call wrong becomes a bug, shown on the product, by `%(task)s/pages/bug.md`; one they call right ends its bug, with the answer as the reason; a check and a test that stood for the other reading are changed, and run. No decision, or no answer: leave it open. A number you cannot place is asked again; work beyond this story is only named, in a `findings` row. If nothing changes, say that in one `findings` row and end.
 ```
 
 ```
-You closed this story with a report once. The person answered its open questions and the tester took the answers in. Hold each answer above against the newest rows; one missing there is named in the report as not taken in. Open the evidence of what changed: does it show the change? Bring the report, both lists and `%(task)s/save.json` in line, whole, with "answers": [{"question": "<number>", "effect": "<what it changed, nothing, or still open>", "checked": "<what you opened>"}]. What stays open keeps its "number" in `questions_open`; nobody is asked again. Your last message: what the answers changed, then the whole answer.
+This story was closed with a report once: `%(task)s/save.json` names it, and you may be new to it. The person answered its open questions and the tester took the answers in. Hold each answer above against the newest rows; one missing there is named in the report as not taken in. Open the evidence of what changed: does it show the change? Bring the report, both lists and `%(task)s/save.json` in line, whole, with "answers": [{"question": "<number>", "effect": "<what it changed, nothing, or still open>", "checked": "<what you opened>"}]. What stays open keeps its "number" in `questions_open`; nobody is asked again. Your last message: what the answers changed, then the whole answer.
 ```
 
 **Read and left as they are**: `part_ask_led` (a `For the agent only:` line with two commands fits it), `part_answer` (names no story step: only the last step writes lasting rows), every other general row, the command text of the index.
