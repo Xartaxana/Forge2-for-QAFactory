@@ -41,7 +41,7 @@ From package `factory/tools/record` as it stands on `w/story-flow` (names kept w
 
 Sections (B rules their fields; a field stays only with a named reader: a later step's brief, the gate, a stop's text or one of the six results):
 
-`sources`, `understanding`, `requirements`, `targets`, `questions` (written by the tool), `findings`, `assumptions`, `added_pages`, `delivery`, `checks`, `runs`, `evidence`, `cases`, `tests`, `links`, `results`, `reds`, `bugs`.
+`sources`, `understanding`, `requirements`, `targets`, `findings`, `assumptions`, `added_pages`, `delivery`, `checks`, `runs`, `evidence`, `cases`, `tests`, `links`, `results`, `reds`, `bugs`.
 
 - `targets`: the scope's parts and every way in, with the weight, the same meaning and the same form checks as the free plan's `targets`; the account of looks of the tester and of the second tester is kept against it in the record. One list, no block of text inside a finding.
 - `added_pages`: `step` (and which checker, when the step has two), `page`, `why`. Written at `story_plan`. A page no index row knows is a problem of that step's gate. A core page cannot be taken away, because the code hands the row's core whatever this section holds.
@@ -91,7 +91,7 @@ The owner wants little code (W-794CWD). The branch's story is about 11,400 inser
 ## S11. Rulings on the forks of the drafts
 
 - A-F1 (the person's standing word that lifts a stop has no store in main): (a), a small node after A4 over `knowledge.go` and `stop.go`: a key a step, value `lifted`, source the person's own answer only. W-374 gave this right, and without a store it cannot be kept. The question before a write outward has no such key.
-- A-F2 (the record's `questions` section): dropped. `questions/<n>.*` stays the one store; a row that waits names `question <n>`. S4 is read without that section.
+- A-F2 (the record's `questions` section): dropped. `questions/<n>.*` stays the one store; a row that waits names `question <n>`.
 - A-F3 (`free/onboard.go`, `dashboard/{numbers,testing,factory}.go` have no writer in S1): part A's.
 - B-F1 to B-F4: as part B drafted them; the reasons stand in its section 14. The rule T6, `StoryForm` in `due.go` and the rows land together, in A6.
 - Where A and B said it differently: a finding goes back by the presence of `send_back` (B), read by `SendBacks()`; the gate is `r.storyAsks` over the row's `asks` (B); `StepOf` stands in `story_gate.go` (B); a checker is named by its number (B); `Init(s, id)` (B); rows carry no `seq`, a stop keeps the ids it showed (`Q.Shown`) and a repeat shows the rows it had not (A, changed); a stop shows the fields the schema marks `shown`, through `Line`; an answer a row rests on is a `sources` row that names the question.
