@@ -24,33 +24,26 @@ func (d Story) Expected() (out []Expectation) {
 	return out
 }
 
-// Outcomes is the counting result of each expected result: the last row that names it, a corrected row in the place of the
-// first one it replaced, so an older pass put right never outranks a later fail. When the last one was ended, or its
-// correction names the result no more, the result is open: an older pass never comes back by itself.
-func (d Story) Outcomes() map[string]Item {
-	out := map[string]Item{}
-	for _, first := range d.Rows {
-		if first.section != "results" || first.Replaces != "" {
-			continue
-		}
-		for id := first.ID; id != ""; id = d.next[id] {
-			row, _ := d.row(id)
-			for _, expected := range row.List("expected") {
-				now, ok := d.resolve(expected)
-				switch {
-				case !ok:
-				case d.live(row):
-					out[now] = row
-				default:
-					delete(out, now)
-				}
+// Outcomes is the standing rows that decide each expected result, all of one word: the failed ones, else those of the first
+// word that is not passed, else the passes. No order decides, so a pass beside a standing fail changes nothing (D-156CWD).
+func (d Story) Outcomes() map[string][]Item {
+	out := d.ByExpected("results")
+	for id, rows := range out {
+		word := "passed"
+		for _, row := range rows {
+			if got := row.Text("result"); got == "failed" || word == "passed" {
+				word = got
 			}
 		}
+		out[id] = slices.DeleteFunc(rows, func(row Item) bool { return row.Text("result") != word })
 	}
 	return out
 }
 
-// ByExpected is the live rows of a section (links, reds) that name each expected result; several add up.
+// Failed: a standing row says failed of this expected result.
+func Failed(outcome []Item) bool { return len(outcome) > 0 && outcome[0].Text("result") == "failed" }
+
+// ByExpected is the live rows of a section (results, links, reds) that name each expected result; several add up.
 func (d Story) ByExpected(section string) map[string][]Item {
 	out := map[string][]Item{}
 	for _, row := range d.Live(section) {
@@ -63,12 +56,17 @@ func (d Story) ByExpected(section string) map[string][]Item {
 	return out
 }
 
-// Trace is a line per expected result: requirements, expected result, mode, outcome, its row, links, tests, bugs.
+// Trace is a line per expected result: requirements, expected result, mode, outcome, its rows, links, tests, bugs; then the
+// fails that were settled.
 func (d Story) Trace() (out []string) {
 	links, outcomes, reds := d.ByExpected("links"), d.Outcomes(), d.ByExpected("reds")
 	for _, expected := range d.Expected() {
 		check, _ := d.row(expected.Check)
-		var tests, bugs, ids []string
+		var results, tests, bugs, ids []string
+		word := ""
+		for _, row := range outcomes[expected.ID] {
+			word, results = row.Text("result"), append(results, row.ID)
+		}
 		for _, link := range links[expected.ID] {
 			ids = append(ids, link.ID)
 			tests = append(tests, link.List("test")...)
@@ -76,8 +74,7 @@ func (d Story) Trace() (out []string) {
 		for _, red := range reds[expected.ID] {
 			bugs = append(bugs, red.List("bugs")...)
 		}
-		result := outcomes[expected.ID]
-		cells := []string{d.ids(check.List("requirements")), expected.ID, check.Text("mode"), result.Text("result"), result.ID,
+		cells := []string{d.ids(check.List("requirements")), expected.ID, check.Text("mode"), word, strings.Join(results, ","),
 			strings.Join(ids, ","), d.ids(tests), d.ids(bugs)}
 		for i := range cells {
 			if cells[i] == "" {
@@ -85,6 +82,26 @@ func (d Story) Trace() (out []string) {
 			}
 		}
 		out = append(out, strings.Join(strings.Fields(local.ModelView(strings.Join(cells, " "))), " "))
+	}
+	return append(out, d.settled(outcomes)...)
+}
+
+// settled is a line for each failed row, live or not, and each expected result it names that is failed no more, or whose
+// check was reworded or ended: a reader sees every fail that went, and can ask why.
+func (d Story) settled(outcomes map[string][]Item) (out []string) {
+	for _, row := range d.Rows {
+		if row.section != "results" || row.Text("result") != "failed" {
+			continue
+		}
+		for _, expected := range row.List("expected") {
+			now, stands := d.resolve(expected)
+			if !stands {
+				now = expected
+			}
+			if !stands || !Failed(outcomes[now]) {
+				out = append(out, "was failed: "+now+" "+row.ID)
+			}
+		}
 	}
 	return out
 }
