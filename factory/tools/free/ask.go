@@ -166,9 +166,11 @@ func openNums(s local.Store, rec Record, rs []Row, stage string) (out []int, err
 	return out, err
 }
 
-// consumed: question n's replies were handed on, in the `answer` list of a stage_start row that carries its `brief`.
-func consumed(rs []Row, n int) bool {
-	return slices.ContainsFunc(rs, func(r Row) bool { return str(r["brief"]) != "" && holds(r, "answer", n) })
+// consumed: q's replies were handed on, in the `answer` list of a stage_start row that carries its `brief`; words to a stop said
+// after that brief go back too, for its step asks for consent again.
+func consumed(rs []Row, q Q) bool {
+	return (!q.Stop || taken(q, rs) == q.count()) &&
+		slices.ContainsFunc(rs, func(r Row) bool { return str(r["brief"]) != "" && holds(r, "answer", q.N) })
 }
 
 // unattended: nobody is asked any more, a mode other than live or the person's `without` (ruling 8); a question is then carried.
@@ -247,7 +249,7 @@ func replyPart(s local.Store, q Q, rs []Row) string {
 		return i < k || (q.Glob != "" || q.Changes != nil || q.Stop) && i < len(q.Replies) && isOption(q.Replies[i])
 	}
 	rest := "their words, not taken in: "
-	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q.N) && !q.passed() && !q.behind(rs) { // partition's condition, and a gate still to come
+	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q) && !q.passed() && !q.behind(rs) { // partition's condition, and a gate still to come
 		rest = "their words, waiting for their stage: "
 	}
 	return replyRuns(reply, q.count(), used, rest)
@@ -535,21 +537,21 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err := wordsNote(out, qs[n-1], option, rec.ID, word); err != nil { // before the next step, so nobody goes on without the option
 		return err
 	}
-	return saidOn(s, rec, rs, n, open, qs[n-1].behind(rs), out)
+	return saidOn(s, rec, rs, qs[n-1], open, out)
 }
 
 // saidOn prints `said`'s way on; where a keep-or-undo question holds words only, its note is that way and no "continue" is.
-func saidOn(s local.Store, rec Record, rs []Row, n int, open []int, late bool, out io.Writer) error {
+func saidOn(s local.Store, rec Record, rs []Row, q Q, open []int, out io.Writer) error {
 	if len(open) == 0 {
 		held, ok, err := wordsHeld(s, rec, rs)
-		if err != nil || ok && held.N == n { // the note of question n is printed already
+		if err != nil || ok && held.N == q.N { // the note of question n is printed already
 			return err
 		}
 		if ok {
 			return wordsNote(out, held, "", rec.ID, "waiting")
 		}
 	}
-	_, err := fmt.Fprintln(out, saidNext(stateRow(rs), open, answerGiven(rs), late, rec.ID))
+	_, err := fmt.Fprintln(out, saidNext(stateRow(rs), open, answerGiven(rs), q, q.behind(rs), rec.ID))
 	return err
 }
 
@@ -599,7 +601,7 @@ func listNext(id string) string {
 }
 
 // saidNext is what said's caller does next, by where the request stands.
-func saidNext(row Row, open []int, list, late bool, id string) string {
+func saidNext(row Row, open []int, list bool, q Q, late bool, id string) string {
 	state := kindOf(row)
 	switch {
 	case isCeilingStop(row):
@@ -610,6 +612,8 @@ func saidNext(row Row, open []int, list, late bool, id string) string {
 		return "recorded; the stop is passed: every brief from the next on carries these words"
 	case state == "dead_end":
 		return fmt.Sprintf("recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again", id)
+	case state != "waiting" && q.Stop:
+		return "recorded; the step gets it when it ends"
 	case state != "waiting":
 		return "recorded; the stage gets it when it ends, unless it has had an answer to this question already"
 	case len(open) > 0:
@@ -737,7 +741,7 @@ func partition(qs []Q, rs []Row, stage string) (open, pend []Q) {
 		case q.open():
 			open = append(open, q)
 		// a changes question's answer is no word for a stage, nor is consent at a stop; a carried one was closed by the person
-		case q.Reply != "" && q.Carried == "" && !consumed(rs, q.N) && q.Changes == nil && !q.passed():
+		case q.Reply != "" && q.Carried == "" && !consumed(rs, q) && q.Changes == nil && !q.passed():
 			pend = append(pend, q)
 		}
 	}

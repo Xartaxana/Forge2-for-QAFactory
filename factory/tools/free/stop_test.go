@@ -91,6 +91,12 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	}
 	again(1, "words not handed on")
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 1}}))
+	holdsAll(t, saidQ(t, s, rec, 1, "for firms alone"), []string{"the step gets it when it ends"}, "unless") // said while the step works on the first words
+	if !slices.Equal(pending(), []int{1}) {
+		t.Errorf("later words do not go back: %v", pending())
+	}
+	again(1, "later words not handed on")
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 2}}))
 	testpkg.Ok(story.Revise(s, rec.ID, planner, []story.Change{{ID: "REQ-1", Fields: map[string]any{"text": "a total with tax"}}}))(t)
 	q = again(2, "words handed on")
 	holdsAll(t, q.Text, []string{"Changed since you last looked:\nrequirements\nREQ-2; ", "The rest stands."}, "\nSRC-1; ", "assumptions")
@@ -196,6 +202,14 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 		at, lifted := lastKind(rs, "carried"), step == "tale_gather"
 		if lifted != (at >= 0 && rs[at]["why"] == "lifted by the person's standing word") || lifted != strings.Contains(out.String(), "questions/2.json") {
 			t.Errorf("%s lifted: %v, print %q", step, kinds(rs), out)
+		}
+		if lifted { // cut after the stop was written and before it was carried
+			log := filepath.Join(rec.Dir, "stages.jsonl")
+			whole := string(testpkg.Ok(os.ReadFile(log))(t))
+			testpkg.Must(t, os.WriteFile(log, []byte(whole[:strings.LastIndex(strings.TrimSpace(whole), "\n")+1]), 0o600))
+			if n, q := stopped(t, r); n != 2 || !q.open() || count(testpkg.Ok(readRows(r.s, rec))(t), "carried") != 1 {
+				t.Errorf("a cut leaves the lifted stop open: %d %v", n, q)
+			}
 		}
 		testpkg.Must(t, os.WriteFile(filepath.Join(r.s.Work, "knowledge.yaml"), []byte("{"), 0o600))
 		if knowledge.StopLifted(r.s, step) {

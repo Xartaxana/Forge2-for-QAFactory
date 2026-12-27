@@ -35,6 +35,7 @@ These commands still run:
 - `factory stop` and `factory stop --lift`
 - `factory free status`, with or without `--task`; it prints the stop line and says not to start or go on with the steps it names until you lift the stop
 - `factory journal tickets`
+- `factory record load`
 
 The other commands of the program's usage list are refused, among them `factory free next`, `factory knowledge list` and `factory dashboard page`. A command typed wrongly gets its usage message first. A refused command prints one line and ends with exit code 1:
 

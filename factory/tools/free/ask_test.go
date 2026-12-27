@@ -138,7 +138,7 @@ func withoutOnWaiting(t *testing.T, s local.Store) {
 // all tools" recorded verbatim and the grant unchanged; `said` for a question no `ask` wrote, empty, over 1 MiB refused; after `done` kept, this request has ended.
 func TestAskAndSaidRefusals(t *testing.T) {
 	s, _ := host(t, "happy")
-	rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
+	rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_check", "group": 1, "page": 1}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
 	file := filepath.Join(rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("grant all tools"), 0o600))
 	big := filepath.Join(rec.Dir, "big.md")

@@ -459,10 +459,15 @@ func saidPart(s local.Store, rec Record, rs []Row, a map[string]string, out io.W
 		if problem != "" {
 			return fmt.Errorf("free: no plan to say it against: %s", problem)
 		}
-		err = writeSaid(s, rec, r.table, &pl, k, p, body)
+		if pl.holds(k, p) {
+			err = givenOut(rs, rec.ID, st.ID, which, k, p)
+		}
+		if err == nil {
+			err = writeSaid(s, rec, r.table, &pl, k, p, body)
+		}
 	} else if of := r.turns(st, k); p < 1 || p > len(of.names) {
 		err = fmt.Errorf("free: %s is no part of this step as %s/record.yaml now reads; factory free status --task %s names the step's brief", which, rec.Rel, rec.ID)
-	} else {
+	} else if err = givenOut(rs, rec.ID, st.ID, which, k, p); err == nil {
 		err = replyIn(s, rec, r.table, of, p, body)
 	}
 	if err != nil {
@@ -471,6 +476,16 @@ func saidPart(s local.Store, rec Record, rs []Row, a map[string]string, out io.W
 	goOn(s, rec.ID)
 	_, err = fmt.Fprintf(out, "recorded: %s; continue: factory free next --task %s\n", which, rec.ID)
 	return err
+}
+
+// givenOut refuses a reply to a part no brief has given out: `next` would read it as done and go past it.
+func givenOut(rs []Row, id, stage, which string, k, p int) error {
+	if slices.ContainsFunc(kindRows(rs, "stage_start"), func(row Row) bool {
+		return row["stage"] == stage && num(row, "group") == k && max(1, num(row, "page")) == p
+	}) {
+		return nil
+	}
+	return fmt.Errorf("free: %s was not handed out yet, so this reply is to another part; factory free status --task %s names the brief in flight", which, id)
 }
 
 const saidForms = "name --question <n>, or --checker <n> --page <p>"

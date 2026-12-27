@@ -165,6 +165,9 @@ func TestShippedStoryWalk(t *testing.T) {
 	w.add(draft("findings", recOf("text", "nothing changes")))
 	out, brief = w.next()
 	holdsAll(t, out+brief, []string{fresh, "This story was closed with a report once"})
+	var open strings.Builder
+	testpkg.Must(t, StoryOpen(s, rec.ID, &open)) // what the gate would hold against the old save.json
+	holdsAll(t, open.String(), []string{"has no `answers`"}, "nothing is open")
 	save(`,"questions_open":[],"answers":[{"question":"1","effect":"nothing","checked":"the list"}]`)
 	w.next()
 

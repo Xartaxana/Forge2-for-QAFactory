@@ -373,7 +373,7 @@ func closeList(s local.Store, rec Record, rs []Row, a map[string]string, out io.
 	}
 	before := unattendedFirst(true, "without", stage)
 	for _, q := range qs {
-		if q.Stage == stage && q.Changes == nil && q.Carried == "" && !consumed(rs, q.N) {
+		if q.Stage == stage && q.Changes == nil && q.Carried == "" && !consumed(rs, q) {
 			before = append(before, carriedRow(rs, stage, q.N))
 		}
 	}

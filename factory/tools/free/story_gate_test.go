@@ -155,7 +155,8 @@ func TestStoryAsks(t *testing.T) {
 		}},
 		{"answers", "story_test", 0, func(t *testing.T, r *runner) {
 			tell(t, r, checking, draft("findings", rec{"text": "x", "send_back": "redo"}))
-		}, []string{"FND-1 came back and is not answered: say what was done, or why nothing, in a findings row with answers"},
+			tell(t, r, teller, draft("targets", rec{"name": "cart", "weight": "main"}), draft("findings", rec{"about": "TGT-1", "looks": 1.0, "answers": "FND-1"})) // names it and says nothing of it
+		}, []string{"FND-1 came back and is not answered: say what was done, or why nothing, in a findings row with answers and text"},
 			func(t *testing.T, r *runner) {
 				tell(t, r, teller, draft("findings", rec{"text": "done", "answers": "FND-1"}))
 			}},

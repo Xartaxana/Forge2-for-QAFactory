@@ -118,10 +118,10 @@ func askAccount(in askIn) (out []string) {
 	return line("no account of ", out, ": look, or write why not; add a findings row whose about names the target, with looks or not_looked")
 }
 
-// named is the rows that the live rows of section name in field, followed to where they stand now.
-func (in askIn) named(section, field string) map[string]bool {
+// named is the rows that by names in field, followed to where they stand now.
+func (in askIn) named(by []story.Item, field string) map[string]bool {
 	out := map[string]bool{}
-	for _, row := range in.d.Live(section) {
+	for _, row := range by {
 		for _, ref := range row.List(field) {
 			if now, ok := in.d.Current(ref); ok {
 				out[now.ID] = true
@@ -142,18 +142,19 @@ func unnamed(owing []story.Item, named map[string]bool, owes func(story.Item) bo
 }
 
 func askRequirements(in askIn) []string {
-	ids := unnamed(in.d.Live("requirements"), in.named("checks", "requirements"), func(row story.Item) bool { return row.None == "" })
+	ids := unnamed(in.d.Live("requirements"), in.named(in.d.Live("checks"), "requirements"), func(row story.Item) bool { return row.None == "" })
 	return line("", ids, " have no check: add a check, or a checks row with not_checked")
 }
 
 func askCases(in askIn) []string {
-	ids := unnamed(in.d.Live("checks"), in.named("cases", "checks"), func(row story.Item) bool { return len(row.List("then")) > 0 })
+	ids := unnamed(in.d.Live("checks"), in.named(in.d.Live("cases"), "checks"), func(row story.Item) bool { return len(row.List("then")) > 0 })
 	return line("", ids, " stands in no case: name its file, or why it needs none")
 }
 
 func askAnswers(in askIn) []string {
-	ids := unnamed(in.d.SendBacks(), in.named("findings", "answers"), func(story.Item) bool { return true })
-	return line("", ids, " came back and is not answered: say what was done, or why nothing, in a findings row with answers")
+	told := slices.DeleteFunc(in.d.Live("findings"), func(row story.Item) bool { return row.Text("text") == "" })
+	ids := unnamed(in.d.SendBacks(), in.named(told, "answers"), func(story.Item) bool { return true })
+	return line("", ids, " came back and is not answered: say what was done, or why nothing, in a findings row with answers and text")
 }
 
 // expected is the ids of the expected results that lack something.
@@ -323,17 +324,12 @@ func StoryOpen(s local.Store, id string, out io.Writer) error {
 	return err
 }
 
-// openAt is what exitProblems says of the step in flight.
+// openAt is what problems, the gate's own reading, says of the step in flight.
 func (r *runner) openAt(w story.Writer) (problems []string, err error) {
 	i := slices.IndexFunc(r.table, func(st rows.FreeStage) bool { return st.ID == w.Step })
 	if i < 0 {
 		return nil, local.PackageDefect("the stages table has no step " + w.Step + ", which is in flight")
 	}
-	st := r.table[i]
-	pred, err := r.predicate(st)
-	if err != nil {
-		return nil, err
-	}
-	problems, _, err = r.exitProblems(st, pred, w.Checker)
-	return problems, err
+	form, know, err := r.problems(r.table[i], w.Checker)
+	return texts(form, know), err
 }

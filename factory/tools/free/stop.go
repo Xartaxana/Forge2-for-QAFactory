@@ -73,7 +73,10 @@ func (r *runner) openStop(st rows.FreeStage, form []string) error {
 	var last Q
 	if len(stops) > 0 {
 		last = stops[len(stops)-1]
-		if last.Carried != "" || !last.passed() && !consumed(rs, last.N) {
+		if last.open() { // left by a cut before it was carried, or shown and still unanswered
+			return r.liftStop(rs, st.ID, last.N)
+		}
+		if last.Carried != "" || !last.passed() && !consumed(rs, last) {
 			return nil
 		}
 	}
@@ -100,7 +103,7 @@ func (r *runner) openStop(st rows.FreeStage, form []string) error {
 	return r.liftStop(rs, st.ID, n)
 }
 
-// liftStop carries the stop just written, question n, when they lifted the stage's stop for good: as one nobody is asked
+// liftStop carries the open stop, question n, when they lifted the stage's stop for good: as one nobody is asked
 // about, so the walk goes on in this call. Where nobody is asked anyway, `asked` carries it in its own words.
 func (r *runner) liftStop(rs []Row, stage string, n int) error {
 	if unattended(rs) || !knowledge.StopLifted(r.s, stage) {

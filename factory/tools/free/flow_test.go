@@ -130,6 +130,9 @@ func TestFlowWalkFromStartToDone(t *testing.T) {
 	holdsAll(t, testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t), []string{"(part 1 of 2)"})
 	refused("--page", "1")
 	refusedWith(t, s, []string{"page 0 is no part of this step"}, "said", "--task", rec.ID, "--page", "0", "--file", wordsFile(t, "x"))
+	early := []string{"was not handed out yet", "factory free status --task " + rec.ID}
+	refusedWith(t, s, early, "said", "--task", rec.ID, "--page", "2", "--file", wordsFile(t, "x"))
+	refusedWith(t, s, early, "said", "--task", rec.ID, "--checker", "2", "--page", "1", "--file", wordsFile(t, "x"))
 	answer("--page", "1")
 	_, brief = nextBrief(t, s, rec)
 	holdsAll(t, brief, []string{"## Part 2 of 2\n### Page bug\n", "did it", pageFile("levels")}, "### Page levels")
