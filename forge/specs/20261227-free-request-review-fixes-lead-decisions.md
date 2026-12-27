@@ -41,3 +41,16 @@ Dropped: 4.3b (accepted earlier, R2), the doubled onboarding marker (no effect),
 in 3.3 (the flow no longer leads to a repeat).
 
 1.2 with 4.1 was thought recorded and was not: L-699CXD is opened on this branch.
+
+## Ruling of the Architect, 27.12.2026, until the owner's word
+
+As a message of the local Lead session brought it here; the Architect's own record
+(`20261227-free-request-fixes-architect-decisions.md`, commit 6aef23d9) is not on origin and was not read.
+
+- The local Lead session de7766db goes on with L-689YTF, L-691YTF and L-675GFU. This side builds nothing, opens no pull
+  request and has released both records; the branch stays as a second reading.
+- 3.4 is overturned in part: an open question whose stage word the table does not hold is refused with the same ways on; an
+  answered one is read as today. The spec here still says the opposite: the ruling holds.
+- Every other point of the list was confirmed as it stood at 51733aba, the first version. The critic's blocker came after it
+  and changed 3.1 (F1), 3.2 (F2), 3.3 (F3), 3.4 (F4, `changes.go`), 4.3a (F5, F6) and 4.5 (F8, F9). For these the confirmed
+  text is not the last one: the reader needs the plan review and the second version, at ee1d4c6d or later.
