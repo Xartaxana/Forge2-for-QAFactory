@@ -77,7 +77,7 @@ Server-side tool uses, such as a web search run by the model's service, have no 
 
 ## When the page is built
 
-The page is rebuilt when you run one of the commands below, and in the background when a request's end is recorded in the journal. That includes a request you stop, unless your agent host gave the chat that stops it no session id: then no end is recorded and the page is not rebuilt.
+The page is rebuilt when you run one of the commands below, and in the background when a request's end is recorded in the journal. That includes a request you stop. When your agent host gave the chat that stops it no session id, the stop can leave no end in the journal, and then the page is not rebuilt.
 
 The background build has 60 seconds. If it fails or runs longer, the earlier page stays, and `build-error.txt` in the dashboard folder says why, unless that folder itself cannot be used. That line also stands under Warnings on a page you build later. `factory dashboard page` does not clear it; a background build that succeeds does.
 
