@@ -655,13 +655,16 @@ class Play:
             raise Red("the lines of %s are not read in the order written" % task, "\n".join(r[3] for r in read))
 
     def run(self, steps):
+        # named one by one: the CI job vulture reads a method reached only by a built name as dead
+        others = {"distinct": self.do_distinct, "entries": self.do_entries, "kept": self.do_kept, "merge": self.do_merge,
+                  "read_order": self.do_read_order, "record": self.do_record, "together": self.do_together}
         for n, step in enumerate(steps, 1):
             where = "step %d (%s)" % (n, step["do"])
             try:
                 if step["do"] in CALLS:
                     self.do_call(step)
                 else:
-                    getattr(self, "do_" + step["do"])(step)
+                    others[step["do"]](step)
             except Red as e:
                 sub = getattr(e, "call", None)
                 raise Red("%s: %s" % ("step %d.%d (%s)" % (n, *sub) if sub else where, e), e.out)
