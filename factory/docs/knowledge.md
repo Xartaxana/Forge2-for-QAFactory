@@ -72,12 +72,25 @@ Records a value under a name, for example `commands.test`. It takes `--value` an
 
 The keys come from the table `.light-factory/factory/data/knowledge-keys.yaml` of the installed copy:
 
-| Key and fields | Sources accepted | What the program does with it |
-|---|---|---|
-| `commands.build`, `.run`, `.test`, `.screenshot` | any of the three | stores it and hands it on as a row |
-| `stand.name`, `.address`, `.liveness`, `.build_identity`, `.build_identity_timeout_s`, `.sharing`, `.reset`; `stand.variants.<v>.` with `address`, `build_identity`, `sharing`, `reset` | any of the three | `stand.name` and the variant names make stand scopes known |
-| `secret_patterns` | your answer (`answer:`) | adds your pattern to the secret check |
-| `areas` | your answer (`answer:`) | makes area scopes known; the value is names separated by commas, or `none` |
+<!-- generated: knowledge-keys -->
+
+| Key | Fields | Source accepted |
+| --- | --- | --- |
+| commands | build, run, test, screenshot | any |
+| stand | address, liveness, build_identity, build_identity_timeout_s, variants.\*.address, variants.\*.build_identity, name, sharing, reset, variants.\*.sharing, variants.\*.reset | any |
+| secret_patterns |  | person |
+| areas |  | person |
+
+<!-- /generated -->
+
+A name is `<key>.<field>`, or the key alone where the row lists no field; `*` stands for a variant's name. `any` accepts each of the three source forms, `person` only `answer:`.
+
+What the program does with a key:
+
+- `commands`: stores it and hands it on as a row.
+- `stand`: `stand.name` and the variant names make stand scopes known.
+- `secret_patterns`: adds your pattern to the secret check.
+- `areas`: makes area scopes known; the value is names separated by commas, or `none`.
 
 A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Two exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` is refused unless the source is your answer.
 

@@ -17,7 +17,7 @@
     "profiles": {"kind": "profiles", "page": "factory/docs/install.md"},
     "stages": {"table": "factory/data/free-stages.yaml", "rows": "rows", "columns": {"label": "Step", "id": "Name in the data", "exit": "Gate"}},
     "ceilings": {"table": "factory/data/free-stages.yaml", "rows": "ceilings", "columns": {"name": "Name", "label": "Limits", "max": "Default", "unit": "Unit"}, "page": "factory/docs/free-request.md"},
-    "knowledge-keys": {"table": "factory/data/knowledge-keys.yaml", "rows": "keys", "columns": {"key": "Key", "observed_fields": "Fields", "source_must_be": "Source accepted"}},
+    "knowledge-keys": {"table": "factory/data/knowledge-keys.yaml", "rows": "keys", "columns": {"key": "Key", "observed_fields": "Fields", "source_must_be": "Source accepted"}, "page": "factory/docs/knowledge.md"},
     "craft-pages": {"table": "factory/data/craft-pages.yaml", "rows": "pages", "columns": {"id": "Page", "title": "What it is about"}, "page": "factory/docs/craft-pages.md"}
   },
   "texts": {
