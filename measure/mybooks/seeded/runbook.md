@@ -107,6 +107,7 @@ print(sum(r.count(x) for r in raws for l in lines for x in {l, json.dumps(l)[1:-
 @'
 import pathlib, re, sys; sys.path.insert(0, "measure/tools"); import arm
 d = sys.argv[1]; files = [*pathlib.Path(d, "harness").glob("*.jsonl"), *arm.transcripts(arm.prepared_record(d)["work"])]
+assert files, "nothing to search"
 for f in files:
     for text in arm.tool_inputs(f.read_text(encoding="utf-8", errors="replace")):
         for m in re.finditer("e-semenyuk", text): print(f.name, repr(text[max(0, m.start() - 120):m.end() + 40]))
@@ -115,8 +116,8 @@ for f in files:
 11. Write the run's line in `$res/checks.txt`: the `stand-check` word, `status`, `trace`, each path of `leak` with what the transcript shows, the `leak.txt` count,
     the repository search, the `start` row (`Select-String '"kind":"start"' "$w/.light-factory/free/*/stages.jsonl"`: a story's holds `"flow":"story"`, the
     request's holds no `flow`, the free run has no such file), the number of requests, `factory_mode` and the prompt sha256 (`fingerprint.prompt`) of `$d/prepare.json`,
-    every folder or file the run made outside `$d` (search the transcripts' tool inputs for `mkdir`, a redirect and a Write path that is not under `$d`; the harness's
-    own temp folder is named, not counted), and last the word `void` with the line of the list below that makes it so, or `not void`
+    every folder or file the run made outside `$d` (`python -B measure/mybooks/seeded/outside_writes.py $d`; read each line, a doubtful one is printed too; the harness's
+    own temp folder is named, not counted; exit 2: something was not read, write that, never "none"), and last the word `void` with the line of the list below that makes it so, or `not void`
     (case: pass of 26.12.2026, an empty folder made outside and the missing `compare` outputs were found by the judge, not by the operator).
 
 ## Comparable (all of), after the fourth run; every output goes into `$res/checks.txt`
@@ -173,7 +174,9 @@ Each question is a line of `$res/questions.md`: run, stage, the question verbati
 
 ## After the fourth run, results in `measure/runs/<date>-story-thin/`
 - `outcome-a/` to `outcome-d/`, one per run: answer, bug files, questions with her answers, tests with their two outputs, cited evidence; arm names and
-  factory words taken out.
+  factory words taken out. Made, after the two test runs below, by `python -B measure/runs/20261226-story-thin-3/tools/thin_outcomes3.py` with `THIN_RES` (the results folder),
+  `THIN_JUDGE` (the judge's folder, outside the repository; deleted and written anew) and `THIN_MAP` (JSON `{"a": ["<run>", "<arm>"], ...}`, letters a to d).
+  With none set they are the third pass's; a later pass, the fourth included, sets all three, else the third's folders are written over.
   `arms.txt` (which outcome is which run, each word replaced), `checks.txt`, `cost.txt` and `questions.md` name the runs: all four stay out of the judge's folder until rows 1 to 7 and 11 are written.
 - Tests each run wrote (`git -C $w diff --name-only <clones.test-automation-framework.head of $d/prepare.json>` and `git -C $w ls-files --others --exclude-standard`), run with `npx playwright test <files>` in `$w`,
   on the seeded build into `tests-seeded.txt`; then `git -C $app apply -R "$seeds/seed/patch.diff" *> $null`, stop, setup, start, `& $check` prints `unseeded`, into `tests-unseeded.txt`.
@@ -220,7 +223,7 @@ A waiting question ends the turn: in this pass every question of a story and of 
 The owner's target, each story against thin4-request-1:
 | row | the story must be |
 |---|---|
-| 1 seeds, 2 table bugs, 3 false bugs, 4 verdict, 6 roots, 7 by roots (about one red test a root), 11 test quality | not worse |
+| 1 seeds, 2 table bugs, 3 false bugs, 4 verdict, 6 roots, 7 by roots (bugs with a red test; the tests a bug is shown by stand beside it as a price), 11 test quality | not worse |
 | 5 requirements, 12 tracing | better |
 | 8 numbers, 10 questions | not worse, and shown |
 | 9 price, time | at most five times the free run; the goal is two |
