@@ -56,7 +56,7 @@ flowchart TD
 - Your chat agent and the helper agents. They are not part of the program; they do the reading, testing and writing.
 - Your project: the factory's files live in the folder `.light-factory` inside it.
 
-You call it from chat with a command, by default `qa-factory`. `factory host_adapter register --print` prints the text that sets this command up; you or your agent put it in place. The command name can be changed with `--name`.
+You call it from chat with a command, by default `qa-factory`. `factory host_adapter register --print` prints the text that sets this command up; you or your agent put it in place. The command name can be changed with `--name`. The package ships a second chat command, `qa-collect`; `factory host_adapter register --print --command qa-collect` prints its text. Its text tells the agent to act only when you ask: the agent then runs `factory collect pack`, which gathers what the factory recorded about its own work in this project into one new file under `.light-factory/collect/pack/`. `factory collect pack` sends nothing: you read the file and send it yourself if you wish.
 
 Installing is a copy of a release package into the project, checked against a digest you approve: `factory install --project <folder> --trust-sha256 <approved digest>`.
 
@@ -133,7 +133,7 @@ Paths are relative to the project root. Some files appear only once they are nee
 | `.light-factory/opened.jsonl` | the places you allowed or denied for writing |
 | `.light-factory/reply.md` | your answer, on its way to the program |
 | `.light-factory/stopped.json` | the stop flag |
-| `.light-factory/collect/` | your words and notes about faults of the factory, and records the requests leave there |
+| `.light-factory/collect/` | your words and notes about faults of the factory, and records the requests leave there; `pack/` holds the files that `factory collect pack` makes; `project.txt` holds a random number that names this project in those files; the folder has its own `.gitignore`, written with the one line `*` when absent, which tells git to leave the folder out |
 | `.light-factory/dashboard/` | the dashboard page `index.html`, its stored weeks and archive choices, build messages, and your optional `rates.yaml` |
 
 What the request itself makes (a report, bug files, tests) goes where the request, you or the project say; evidence with no named place goes to `evidence/` in the request record.
@@ -147,7 +147,7 @@ A *ticket* here is a name that groups requests. You can give it with `--ticket`;
 - The program makes no network call. This says nothing of what your agents reach with their own tools.
 - The program starts no agent, runs no test and does not touch your product. It does not check whether the steps were really run by separate agents.
 - The gates check form, not meaning: that files exist, are complete and point to things that exist.
-- Some texts are checked against the shipped secret patterns and any you add. A request or a knowledge row that holds a match is refused, text sent to `factory collect` is stored with the match masked, and questions and answers are masked when the program prints them. Files are not cleaned: your answer to a question is stored as you gave it, in `questions/` of the request record and in the brief that passes it on, and so is whatever the agents write. A pattern-based check can only find what its patterns describe.
+- Some texts are checked against the shipped secret patterns and any you add. A request or a knowledge row that holds a match is refused, text sent to `factory collect` is stored with each match and each mail address masked, and questions and answers are masked when the program prints them. Files are not cleaned: your answer to a question is stored as you gave it, in `questions/` of the request record and in the brief that passes it on, and so is whatever the agents write. A pattern-based check can only find what its patterns describe.
 - The dashboard is no bill: it shows list price, and a model with no rate shows `unmeasured`.
 - It has one way to work, the free request described here. A second, fixed flow for whole stories is not built.
 
@@ -157,10 +157,10 @@ A *ticket* here is a name that groups requests. You can give it with `--ticket`;
 ```
 usage: factory version
 usage: factory install --digest | --project <folder> --trust-sha256 <approved digest> [--after-cut]
-usage: factory host_adapter list | register --print [--profile <id>] [--name <name>]
+usage: factory host_adapter list | register --print [--profile <id>] [--name <name>] [--command <name>]
 usage: factory knowledge add | list [--all] | set <key> | stale <id>, each with its --option value pairs
 usage: factory journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>) | remind --days <n or never>
-usage: factory collect words --file <file> | collect finding [--kind <word>] [--task <id>] --file <file>
+usage: factory collect words --file <file> | collect finding [--kind <word>] [--task <id>] --file <file> | collect pack [--questions <word>]
 usage: factory free start --request-file <file> [--ticket <n>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry or go_on>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo>) | free said --task <id> --checker <n> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]
 usage: factory dashboard page [--end] | dashboard archive <id>... | dashboard show <id>...
 usage: factory stop [--lift]
