@@ -161,3 +161,30 @@ The three states answer as section 10 of the spec says. The tool's code holds th
   spec), so no run of them exists.
 - No block has a `page` key yet: a deleted block is not a finding until the pages are on main and the key is added.
 - Nothing ran on Windows.
+
+## 5. After main moved: the same pages over main e8c3879c (27.12.2026, about 02:00 UTC)
+
+main took the collect skill (pull request 324); this branch merged it at 1554035a. The pages of pull request 323
+(head e5c03363, unchanged) were copied over a scratch tree of 1554035a and the tool was run again:
+
+```
+python -B forge/tools/product_docs.py blocks --root <scratch tree> --data <scratch tree>/forge/product-docs.json
+new: factory/README.md::commands differs: page has "usage: factory host_adapter list | register --print [--profile <id>] [--name <name>]", source has "usage: factory host_adapter list | register --print [--profile <id>] [--name <name>] [--command <name>]"
+blocks: 1 compared, 1 different
+exit 1
+
+python -B forge/tools/product_docs.py complete --root <scratch tree> --data <scratch tree>/forge/product-docs.json
+commands: named 11 of 25
+tables: named 1 of 8
+profiles: named 0 of 2
+complete: named 12 of 35
+exit 0
+```
+
+The hand-written block was equal to the program's output one hour earlier (section 2) and is stale now: the collect
+skill added the option `--command <name>` to one usage line and the command `collect pack`. This is the case the
+tool is for. It also means the two pull requests cannot both land as they are: on a tree that holds this tool and
+that page, the CI row `product-docs` is red until the block on the page is rebuilt from the program's output.
+
+On this branch alone (no page) the merged tree gives 25 commands, 8 tables, 2 profiles; six blocks built, none
+placed, exit 0.
