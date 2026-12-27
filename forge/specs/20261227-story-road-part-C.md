@@ -6,7 +6,7 @@ designer: this file. manifest-skip: none. Joined with A and B by the Lead; the m
 
 ## 1. Frame
 
-Data and texts only: the package gains no code, no key of A or B changes. Needs: section 11.
+Data and texts, and three lines in `fill.shared` for the slot `aim`; no key of A or B changes. Needs: section 11.
 
 **Variety walk** (axes of the frame spec): 1, 2, 3: no language, framework or runner is named (W-866CWD). 4: `not_checked` or `not run` with why. 5, 7: section 9. 6: the project's form and place. 8: a shell command and files. 9: two stops, one closing question. 10: slot `language`. 11: one tester. 12: core pages plus the planner's. 13: not touched. None is narrowed.
 
@@ -20,10 +20,10 @@ Data and texts only: the package gains no code, no key of A or B changes. Needs:
 
 `{HEAD}`, `{REC}`, `{WAIT}`, `{WAITC}` stand for four pieces that repeat byte for byte; the builder puts the text itself into each row. `{AIM}` stands for a slot.
 
-`{AIM}` is the slot `%(aim)s` (W-514PKP: at every stage the agent understands what it does and why; the row's own line after it says what this step is for). Its text has one home, a row `part_aim` with no stage, read by a story and a free request alike (D-161CWD) as `part_language` is:
+`{AIM}` is the slot `%(aim)s` (W-514PKP: at every stage the agent understands what it does and why; the row's own line after it says what this step is for). Its text has one home, a row `part_aim` with no stage, read by a story and a free request alike (D-161CWD); `fill.shared` fills it, as `need`, for a row that names it:
 
 ```
-The aim of the whole work: the person can act on its result without doing it again and, when a product was tested, decide whether what was tested may be delivered. For that, every requirement in the scope they gave is collected, and checked or named as unchecked with why; every pass and every failure has its proof; real bugs are found and none is invented. The person's words and every limit or ban come before this aim. Where the text below leaves a choice within your step, choose what serves the aim. The aim gives you no new permission and no other step's work.
+The aim of the whole work: the person can act on its result without doing it again. For that, all they asked for is done, or named as not done with why. When they asked to test or check how a product behaves, they can also decide from the result whether what was tested may be delivered: every requirement in the scope they gave is collected, and checked or named as unchecked with why; every pass and every failure has its proof; real bugs are found and none is invented. The person's words and every limit or ban come before this aim. Where the text below leaves a choice within your step, choose what serves the aim. The aim gives you no new permission and no other step's work.
 ```
 
 `{HEAD}`:
@@ -246,16 +246,16 @@ Your last message: the verdict and why, the bugs with their files, what was not 
 | `report` | counts from rows, repairs said, `save.json` | exits, authorship, build comparison (the page has it) |
 | three critics | riskiest first, the broken copy, evidence opened | fix rounds; breaking a test in place (S7) |
 
-### 2.7 The free request's rows (D-161CWD, built with A6)
+### 2.8 The free request's rows (D-161CWD, built with A6)
 
-Each of these rows gets one paragraph after its first: the slot `%(aim)s`, a space and its own line; `free_onboard` gets its line alone, for it tests nothing. Nothing else in the rows changes.
+Each of these rows gets one paragraph after its first: the slot `%(aim)s`, a space and its own line. Nothing else in the rows changes. project differs: n/a (no path, format or limit is fixed). free agent: no: measured by the fourth pass.
 
 | row | its line |
 |---|---|
-| `free_plan` | Your step is there so that nothing the person asked for is lost on the way, and the work goes where a failure would hurt most. |
-| `free_execute` | Your step is there to do what was asked and to show, with proof another can open, how the product really behaves: the verdict rests on it before anything else. |
-| `free_check` | Your step is there so that a missed bug or a false pass is found here and not after delivery. |
-| `free_final` | Your step is there so that the person sees at once what came of the request: what is proven, what is broken and what is left unproven. |
+| `free_plan` | Your step is there to do what was asked and to show, with proof another can open, what came of it and, where a product is tested, how it really behaves. |
+| `free_execute` | Your step is there so that nothing the person asked for is lost on the way, and the most care goes to what matters most to them. |
+| `free_check` | Your step is there so that what the first tester missed or got wrong, on the product or in what they wrote, is found here and not by the person later. |
+| `free_final` | Your step is there so that the person sees at once what came of the request: what is done or proven, what is broken, and what is left undone or unproven. |
 | `free_onboard` | Your step is there so that every later request starts from what this project has already settled, and the person is not asked twice. |
 
 `docs: factory/docs/free-request.md`: a line saying that every brief tells its performer the aim of the whole work and what the step is for. Measured by the fourth pass; a row of its table where the request is worse than in the third pass takes the aim and these lines out of the request's rows again (D-161CWD).
@@ -472,8 +472,8 @@ project differs: forms, places, words of level and severity, means of testing: t
 
 ## 10. Nodes (lines are estimates)
 
-**C1. The texts.** One branch and one builder with A6 and N4. owns: `factory/data/assignments.yaml`, `factory/tools/rows/testdata/briefs/amend-rows.txt` (`part_stop`, `part_check_return`), `factory/tools/rows/story_rows_test.go` (new), `factory/craft/{check-selection,stand,test-data}.md` (one phrase each), `forge/universality-names.json` if its check asks. After A4. Data 265 lines, tests 15, code 0.
-Does: sections 2 to 4. In the three pages "one `check_group`" becomes "run one after another", "in the order of the check list" staying where it stands: neither the free request's plan nor the new record has such a field (a search of `factory/data` and `factory/tools`: only these pages name it), so both routes keep the rule. `golden.json` does not change: it proves that no free text moved; one of the new texts would only prove a copy.
+**C1. The texts.** One branch and one builder with A6 and N4. owns: `factory/data/assignments.yaml`, `factory/tools/rows/testdata/briefs/amend-rows.txt` (`part_stop`, `part_check_return`, `part_aim`), `golden.json` beside it, `factory/tools/rows/brief_test.go` (the comment on its edits), `factory/tools/free/brief.go`, `factory/tools/rows/story_rows_test.go` (new), `factory/craft/{check-selection,stand,test-data}.md` (one phrase each), `forge/universality-names.json` if its check asks. After A4. Data 265 lines, tests 15, code 3.
+Does: sections 2 to 4. In the three pages "one `check_group`" becomes "run one after another", "in the order of the check list" staying where it stands: neither the free request's plan nor the new record has such a field (a search of `factory/data` and `factory/tools`: only these pages name it), so both routes keep the rule. `golden.json` changes only in its nine performer cases, by the aim and the line of 2.8; every other byte of them, and the other cases, stay: that proves no other free text moved; one of the story's texts would only prove a copy.
 The walk of a whole story (A6) renders every text; its rows also hold no `{`-piece left unreplaced.
 `found_by` is shown to the person: the column "Found by" of the factory's dashboard prints it, `check:1` as "checker 1", any other text as it stands (`dashboard/testing.go`, `bugCells`; its one reader). So the story writes plain words there, and no code changes (D-139CWD, the Architect's sweep of 27.12.2026).
 
@@ -537,7 +537,7 @@ A `docs:` line that names a page its commit does not edit counts as a miss, so t
 ## 14. Readers, by `readers-C.txt`
 
 - `assignments.yaml`: `ask.go`: C-F3; `walk_check_test.go`: A1, A6; `universality-names.json`: C1; the archive: history; the other nine: unchanged. Not in the list: `rows/brief_test.go::TestPartRows` (`amend-rows.txt`): C1.
-- `craft-pages.yaml`, all 41, `golden.json`, all 3, `prompt-story.md`, both: the files do not change. `calibration.md`, all 67: one more row, unchanged.
+- `craft-pages.yaml`, all 41, `prompt-story.md`, both: the files do not change. `golden.json`: nine cases (C1). `calibration.md`, all 67: one more row, unchanged.
 - `card-story.yaml`, `runbook.md`, `stage_cost.py`: 0 in the list, but `test_thin_pass.py` reads the cards and `stage_cost` (Grep `card-story|stage_cost` over `forge/tests`): part M; `brief_cost.py`: the names it calls stay.
 
 ## 15. Trail
