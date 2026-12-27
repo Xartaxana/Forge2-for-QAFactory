@@ -60,7 +60,7 @@ The program does not check who runs the lift. The stop line tells an agent never
 
 ## The secret check
 
-The shipped patterns are in `.light-factory/factory/data/secret-patterns.yaml`; a few more are built into the program. Between them they look for things such as private key blocks, values assigned to a name such as a password or an API key, tokens with the known beginnings of several providers, web tokens, bearer and credential header lines, and a password inside a web address. A value that is only a variable reference such as `${NAME}` is let through after most names, for example `password=${NAME}`. The name of the secret access key variable of one cloud provider is itself a match, whatever stands after it, and so is a web address with a reference in the place of its password.
+The shipped patterns are in `.light-factory/factory/data/secret-patterns.yaml`; a few more are built into the program. Between them they look for things such as private key blocks, values assigned to a name such as a password or an API key, tokens with the known beginnings of several providers, web tokens, bearer and credential header lines, and a password inside a web address. A value that is only a variable reference such as `${NAME}` is let through after most names, for example `password=${NAME}`. The name of the AWS variable that holds a secret access key is itself a match, whatever stands after it, and so is a web address with a reference in the place of its password.
 
 Text written with percent or backslash escapes is decoded before it is compared. Other encodings are not: a token written in base64 passes unless something else in the text matches. A pattern finds what it describes and nothing more.
 
@@ -81,7 +81,7 @@ The main cases are these.
 | a checker's reply passed with `factory free said` and `--checker` | stores it as given | nothing extra |
 | a question a stage asks with `factory free ask` | stores it as given | masked when printed |
 
-Text stored as given stays in `.light-factory/reply.md`, in the request's `questions/` and `checks/` folders and in the instruction files (briefs) that pass it on to an agent. Files that agents write are not cleaned either. If you pasted a real secret into a reply, remove it from those files and change the secret.
+Text stored as given stays in `.light-factory/reply.md`, in the request's `questions/` and `checks/` folders and in the instruction files (briefs) that hand it back to the stage it belongs to. Files that agents write are not cleaned either. If you pasted a real secret into a reply, remove it from those files and change the secret.
 
 ### Your own patterns
 
