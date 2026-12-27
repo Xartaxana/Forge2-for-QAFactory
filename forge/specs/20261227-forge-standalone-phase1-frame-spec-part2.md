@@ -97,7 +97,7 @@ Two facts of the code for N4. `pre-commit` and the scan step choose their door b
 
 ### 3.5 What `start_project.py` writes
 
-A file that `project.py check` passes, with these values: `schema: "project/1"`, `forge_home: false`, `names: []`, `project_files`: the layer's own paths (`forge/project/**`, `forge/BOOT.md`, `forge/worklist.yaml`, `forge/worklist-rows.yaml`, `forge/owner-words.yaml`, `forge/baselines/**`, `forge/specs/**`, `forge/archive/**`, `logs/**`), `code`, `counted_rows`, `protected_roots`, `other_repos`, `board_areas`: `[]`, `chat_language` from the option, `first_task: 1`, `secret_patterns: "forge/project/secret-patterns.yaml"` (a path with no file yet: `project.py check` names it, and a commit is refused by 3.3), every nullable key `null`.
+A file that `project.py check` passes, with these values: `schema: "project/1"`, `forge_home: false`, `names: []`, `project_files`: the layer's own paths (`forge/project/**`, `forge/BOOT.md`, `forge/worklist.yaml`, `forge/worklist-rows.yaml`, `forge/owner-words.yaml`, `forge/baselines/**`, `forge/specs/**`, `forge/archive/**`, `logs/**`), `code`, `counted_rows`, `protected_roots`, `other_repos`: `[]`, `board_areas`: one row whose label is the product's name from `--product` (W-885ZSB: one board named by the product; a second row adds an area and the switch, as the forge's cards were added here), `chat_language` from the option, `first_task: 1`, `secret_patterns: "forge/project/secret-patterns.yaml"` (a path with no file yet: `project.py check` names it, and a commit is refused by 3.3), every nullable key `null`.
 
 ## 5. Edges
 
@@ -133,6 +133,7 @@ A file that `project.py check` passes, with these values: `schema: "project/1"`,
 | Project with a record or a first card of its own | Question Q2 (section 9): shipped code files name this forge's cards | N3 |
 | `memory.py find` with no `memory-archive` folder | Outside the home: says "no conversations kept", answers from the registries, exit 0. At home, or for a folder named by `--memory` or `FORGE_MEMORY`: refused, as today | N5 |
 | `chat_language` other than `ru` | 3.4 | N5, N6 |
+| `board_areas` with one row | One board headed by that row's label, the product's name; no area switch. Each further row adds an area and the switch (W-885ZSB) | N15 |
 | `board_areas: []` | One view of all epics with a neutral heading; no area switch | N15 |
 | Role with no section in `ROLES.md`, or no such file | No line, no refusal | N5 |
 | Linked worktree | `start_project.py` and `promote` refuse, as `words.py add` does | N6, N7 |
