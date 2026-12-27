@@ -230,7 +230,7 @@ Owned files are disjoint within each wave. Every node runs in the cloud: Go test
 | A6 landing, with N4 and C1: one branch, one builder | `factory/data/{free-stages,gate-rules}.yaml`, `factory/START.md`, `pages_check/due.go` and the count in its test, `rows/{walk_test,walk_check_test}.go`, `free/story_walk_test.go` (new); for the aim (D-161CWD) `free/brief.go`, `rows/testdata/briefs/{golden.json,amend-rows.txt}`, `rows/brief_test.go`; the owns of N4 and C1 | A4 | 8 and N4's 194 / 140 for the three |
 | A7 standing word | `knowledge/knowledge.go`, its test, `factory/data/knowledge-keys.yaml`, `free/stop.go`, `free/stop_test.go` | A6 | 39 / 15 |
 
-Order: D (in `main`); A1 and N1; A5 and N2; A3 and N3; A2; A4; A6 with N4 and C1; A7. All of it before the fourth pass. The sums and the measured table stand in S10. `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
+Order: D (in `main`); A1 and N1; A5 and N2; A3 and N3; A2; A4; A6 with N4 and C1; A7. All of it before the fourth pass, on `w/story-road` and not in `main` (the Architect, 27.12.2026, on W-814CWD and W-830CWD): one open pull request that waits for the pass and the owner's word. The sums and the measured table stand in S10. `ceiling.go`, `save.go`, `entry.go` (A's by S1) need no change.
 
 ### A1. Rows
 

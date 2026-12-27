@@ -8,6 +8,8 @@ Built 27.12.2026 (t-11209JHC). The runbook and the row K24 hold the texts as the
 
 ## 1. The fourth pass
 
+Changed 27.12.2026 (the Architect, on W-814CWD and W-830CWD): the package of the pass is built from the branch `w/story-road`, whose pull request stays open; the runbook and the two cards say so. Where the drafts below say `origin/main`, the runbook stands.
+
 Only by the owner's word; about 30 USD (the plan's estimate); also the live proof of L-697CWD. The paid run of the collect skill (L-379JGZ, phase 5) goes with it: the two stories and the request leave gate returns, the return after the check and `part_factory` findings in `.light-factory/collect`; after the last run, before any cleaning, the pack is made in each work folder and its four measures are read.
 
 **`runbook.md`.** In the standing text: the package is built from `origin/main`, folder and worktree `story-road`; precondition 3 becomes "parts A, B, C are in `main`: `free start --flow nosuch` of the package names `story`; the blocking defects of L-689YTF and L-691YTF are closed". New, after "The third pass":
