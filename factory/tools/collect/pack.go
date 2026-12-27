@@ -20,9 +20,11 @@ import (
 	"time"
 
 	"factory/tools/changes"
+	"factory/tools/journal"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
 	"factory/tools/paths"
+	freerows "factory/tools/rows"
 )
 
 // packFile is the closed list of what a pack carries: a field of a record that is not here never leaves the project.
@@ -41,7 +43,58 @@ type packFile struct {
 	Paths     []packPath    `json:"paths"`
 	Doubt     []packDoubt   `json:"doubt"`
 	Return    []packReturn  `json:"return"`
+	// Requests is absent when the free requests could not be counted: never an empty list then.
+	Requests *[]RequestRow `json:"requests,omitempty"`
 }
+
+// RequestRow is one free request's numbers (spec collect-phase4 2.1): no text of the project in it.
+type RequestRow struct {
+	Request string      `json:"request"`
+	Route   string      `json:"route"`
+	Stages  []StageTime `json:"stages"`
+	Returns int         `json:"returns"`
+	Price   []Money     `json:"price"`
+	Gaps    []string    `json:"gaps"`
+}
+
+// StageTime is one stage of a request: Open counts the hand-outs with no end, Seconds holds the ended ones.
+type StageTime struct {
+	Stage   string `json:"stage"`
+	Handed  int    `json:"handed"`
+	Seconds int64  `json:"seconds"`
+	Open    int    `json:"open"`
+}
+
+// Money is the known part of a price in one currency, as decimal texts.
+type Money struct {
+	Currency string `json:"currency"`
+	From     string `json:"from"`
+	To       string `json:"to"`
+}
+
+// The words of what keeps a request's numbers from being whole.
+const (
+	GapNoRates          = "no_rates"
+	GapRatesUncorrected = "rates_uncorrected"
+	GapUnmeasured       = "unmeasured"
+	GapPriceIncomplete  = "price_incomplete"
+	GapRecordUnread     = "stage_record_unread"
+	GapStageOpen        = "stage_open"
+	GapJournalPartly    = "journal_partly_read"
+)
+
+// RequestGaps is the closed list of them.
+var RequestGaps = []string{GapNoRates, GapRatesUncorrected, GapUnmeasured, GapPriceIncomplete, GapRecordUnread, GapStageOpen, GapJournalPartly}
+
+// Requests counts the free requests; note is not empty when the rate correction could not be used. The program wires
+// dashboard.Requests here, as dashboard imports collect. nil: no counter.
+var Requests func(local.Store) (rows []RequestRow, note string, err error)
+
+// wordRe and decimalRe are the forms a route or stage word and an amount may have at this boundary.
+var (
+	wordRe    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
+	decimalRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
+)
 
 type packFinding struct {
 	Name    string `json:"name"`
@@ -83,6 +136,7 @@ type gathering struct {
 	rel                   string // collect/, below the project
 	tracked               []string
 	stamps, theirs, lefts []string
+	counted               []string // the print lines of the requests
 }
 
 func pack(s local.Store, questions string, p person, out io.Writer) error {
@@ -100,6 +154,7 @@ func pack(s local.Store, questions string, p person, out io.Writer) error {
 		Questions: cut(g.h.text(cmp.Or(questions, "not_said"))),
 		Findings:  []packFinding{}, Words: []packWords{}, Paths: []packPath{}, Doubt: []packDoubt{}, Return: []packReturn{}}
 	g.records()
+	g.requests()
 	for _, name := range entries {
 		if !slices.Contains([]string{"findings", "words", "paths", "doubt", "return", "pack", "project.txt", "project.txt.lock", ".gitignore"}, name) {
 			g.leave(g.shown(name), "unknown to the pack")
@@ -126,7 +181,12 @@ func pack(s local.Store, questions string, p person, out io.Writer) error {
 
 // ownWords are the values the second cleaning must keep, whatever the person is called.
 func ownWords(s local.Store) []string {
-	words := slices.Concat(kinds, gaps, []string{"other", s.Version, "answered", "declined", "not_asked", "not_said"})
+	words := slices.Concat(kinds, gaps, RequestGaps, []string{"other", "unknown", s.Version, "answered", "declined", "not_asked", "not_said"})
+	if table, err := freerows.FreeStagesIn(s.Package); err == nil {
+		for _, row := range table {
+			words = append(append(words, row.ID), row.RunsOn...)
+		}
+	}
 	index, err := pagescheck.ReadIndex(s.Package)
 	if err != nil {
 		return words // the ids then go through the mask like any text, and the pack goes on
@@ -138,6 +198,77 @@ func ownWords(s local.Store) []string {
 		words = append(words, page.ID)
 	}
 	return words
+}
+
+// requests puts the section into the file and keeps its print lines; what cannot be counted leaves the section out.
+func (g *gathering) requests() {
+	rows, note, err := []RequestRow(nil), "", errors.New("no counter in this program")
+	if Requests != nil {
+		rows, note, err = Requests(g.s)
+	}
+	if err != nil {
+		g.counted = []string{"Requests: not counted (" + g.shown(err.Error()) + ")."}
+		return
+	}
+	list, partly, alien := []RequestRow{}, 0, 0
+	for _, r := range rows {
+		if !journal.ValidRequest(r.Request) {
+			alien++
+			continue
+		}
+		g.sift(&r)
+		if len(r.Gaps) > 0 {
+			partly++
+		}
+		list = append(list, r)
+	}
+	g.file.Requests = &list
+	line := fmt.Sprintf("Requests: %d, with the route, stage times, returns and price of each", len(list))
+	if partly > 0 {
+		line += fmt.Sprintf("; %d of them not measured whole", partly)
+	}
+	if alien > 0 {
+		line += fmt.Sprintf("; %d left out: an id the factory did not write", alien)
+	}
+	g.counted = []string{line + "."}
+	if note != "" {
+		g.counted = append(g.counted, "Prices use the package's rates alone: the rate correction file of the dashboard could not be read.")
+	}
+}
+
+// sift keeps only the factory's own forms in a row, then cleans it. The id and the amounts, checked by form, skip the
+// hider: it would mask digits that spell a project's folder.
+func (g *gathering) sift(r *RequestRow) {
+	form := func(v *string) {
+		if !wordRe.MatchString(*v) {
+			*v = "other"
+		}
+	}
+	form(&r.Route)
+	for i := range r.Stages {
+		form(&r.Stages[i].Stage)
+	}
+	for i, gap := range r.Gaps {
+		if !slices.Contains(RequestGaps, gap) {
+			r.Gaps[i] = "other"
+		}
+	}
+	money := []Money{}
+	for _, m := range r.Price {
+		switch {
+		case decimalRe.MatchString(m.From) && decimalRe.MatchString(m.To):
+			money = append(money, m)
+		case !slices.Contains(r.Gaps, GapPriceIncomplete):
+			r.Gaps = append(r.Gaps, GapPriceIncomplete)
+		}
+	}
+	id := r.Request
+	r.Price = slices.Clone(money)
+	g.clean(reflect.ValueOf(r).Elem())
+	r.Request = id
+	for i, m := range money {
+		r.Price[i].From, r.Price[i].To = m.From, m.To
+	}
 }
 
 // records reads the five kinds; each row says what makes it a record the factory wrote.
@@ -262,6 +393,7 @@ func (g *gathering) print(out io.Writer, trackedErr error, written string) error
 	f := g.file
 	lines := []string{"Packed: " + strings.Join([]string{count(len(f.Findings), "finding"), count(len(f.Words), "word"),
 		count(len(f.Paths), "path"), count(len(f.Doubt), "doubt"), count(len(f.Return), "return")}, ", ") + "."}
+	lines = append(lines, g.counted...)
 	lines = append(lines, g.lefts[:min(len(g.lefts), 20)]...)
 	if len(g.lefts) > 20 {
 		lines = append(lines, fmt.Sprintf("Left out: and %d more", len(g.lefts)-20))

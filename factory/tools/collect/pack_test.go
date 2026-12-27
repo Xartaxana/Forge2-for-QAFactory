@@ -5,6 +5,7 @@ package collect
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -276,6 +277,50 @@ func TestPackLeavesOut(t *testing.T) {
 	_, _, _, printed = packed(t, s, "", person{})
 	if strings.Count(printed, "Left out: ") != 21 || !strings.Contains(printed, "\nLeft out: and 2 more\n") {
 		t.Error(printed)
+	}
+}
+
+// Expected from: spec collect-phase4 2.1 to 2.3, edges E2, E10, E12 (W-848CWD, W-561AMX); the planted values are invented here.
+func TestPackRequests(t *testing.T) {
+	defer func(old func(local.Store) ([]RequestRow, string, error)) { Requests = old }(Requests)
+	me := person{names: []string{"qzelda"}}
+	var s local.Store
+	for _, folder := range []string{"work", "plan", "2026", "12345"} {
+		s = fixture(t)
+		s.Package, s.Project = "../..", filepath.Join(s.Project, folder)
+		s.Work = filepath.Join(s.Project, ".light-factory")
+		testpkg.Must(t, os.MkdirAll(s.Work, 0o700))
+		Requests = func(local.Store) ([]RequestRow, string, error) {
+			return []RequestRow{
+				{Request: "r-12345abc", Route: "work_checked", Stages: []StageTime{{Stage: "free_plan"}, {Stage: "x/qzelda"}},
+					Price: []Money{{"USD", "0.2026", "0.2026"}, {"EUR", "1e5", "2"}}, Gaps: []string{"the qzelda gap"}},
+				{Request: "QA-7 secret"},
+				{Request: "r-0000000b", Route: "qzelda"},
+			}, "unread", nil
+		}
+		got, raw, _, printed := packed(t, s, "", me)
+		want := []RequestRow{
+			{"r-12345abc", "work_checked", []StageTime{{Stage: "free_plan"}, {Stage: "other"}}, 0, []Money{{"USD", "0.2026", "0.2026"}}, []string{"other", "price_incomplete"}},
+			{"r-0000000b", "<user>", []StageTime{}, 0, []Money{}, []string{}}}
+		text := strings.ToLower(raw + printed)
+		if got.Requests == nil || !reflect.DeepEqual(*got.Requests, want) || strings.Contains(text, "qzelda") || strings.Contains(text, "qa-7") {
+			t.Error(folder, raw)
+		}
+		if !strings.Contains(printed, "\nRequests: 2, with the route, stage times, returns and price of each; 1 of them not measured whole; 1 left out: an id the factory did not write.\n"+
+			"Prices use the package's rates alone: the rate correction file of the dashboard could not be read.\n") || strings.Contains(printed, "0.2026") || strings.Contains(printed, "USD") {
+			t.Error(folder, printed)
+		}
+	}
+	for cause, counter := range map[string]func(local.Store) ([]RequestRow, string, error){"no counter in this program": nil,
+		"cannot read <user>": func(local.Store) ([]RequestRow, string, error) { return nil, "", errors.New("cannot read qzelda") }} {
+		Requests = counter
+		if _, raw, _, printed := packed(t, s, "", me); strings.Contains(raw, `"requests"`) || !strings.Contains(printed, "\nRequests: not counted ("+cause+").\n") {
+			t.Error(cause, printed)
+		}
+	}
+	Requests = func(local.Store) ([]RequestRow, string, error) { return nil, "", nil }
+	if _, raw, _, _ := packed(t, s, "", me); !strings.Contains(raw, `"requests": []`) {
+		t.Error("a known none is not an empty list", raw)
 	}
 }
 
