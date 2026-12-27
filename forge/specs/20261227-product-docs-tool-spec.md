@@ -162,6 +162,7 @@ Commands: `inventory`, `blocks`, `complete` (N1); `blocks --write`, `changes --s
 
 - owns: `forge/tools/product_docs.py`, `forge/tests/test_product_docs.py`, `forge/product-docs.json`, `forge/ci-jobs.json`, `forge/mechanisms.json`, `forge/tests/test_ratchets.py`
 - waits for: nothing (3.2); not in N1: `--write`, table blocks, live texts, `changes`
+- built 27.12.2026 (t-11137OFO): `complete` (5.4), its row of 5.5 and S2 of section 10 were left out by row 6 of 5.7 (339 lines measured without it, about 366 with) and are N2's
 
 ### 5.1 The list of one kind
 
@@ -297,6 +298,8 @@ tier: <model of the builder>
 
 - owns: `forge/tools/product_docs.py`, `forge/tests/test_product_docs.py`, `forge/product-docs.json` (its keys of 3.2), `forge/mechanisms.json` (`protects`, `cost` of the rows of the tool and the data file)
 - waits for: N1 accepted (same session branch)
+- from N1, by row 6 of 5.7: `complete` as 5.4 writes it, its test row of 5.5 and the dry run S2. `split` gets back its third value `prose`; `check_named` returns the compiled pattern, with the default of 5.4; the tool's mechanism row gets back "an item no page names is listed" in `protects` and `complete` in `skip`.
+- seams the code critic of N1 named: `(<n> lines ready)` subtracts two fence lines, which is wrong for a table block; `compare` hands the positions of a block to `--write`; `source_of` and `wanted` learn the source `table` and add no fence for it.
 
 ### 6.1 Tables in blocks
 
@@ -350,7 +353,7 @@ Rows of the same table where no git is needed; one module-scoped git repository 
 - test: `inventory`, a glob that finds nothing, an `elsewhere` sentence, a `records` entry -> 0, three lines
 - test: `changes`, a ref that is no commit -> 2
 
-DoD: the test file green; the tails of `changes --since 2026-12-10`, `blocks`, `inventory` on this tree, exit 0; rows 2 and 5 of 5.7; the nonblank lines added: above 200 the builder stops and hands back what is written.
+DoD: the test file green; the tails of `changes --since 2026-12-10`, `blocks`, `inventory` on this tree, exit 0; rows 2 and 5 of 5.7; the nonblank lines added, measured against N1's commit: above 240 the builder stops and hands back what is written (`changes` is written last).
 
 ## 7. Edges with their invariants
 
@@ -383,6 +386,8 @@ The case tables of 5.2, 5.3 and the refusals of 6.1, 6.4 are edges too.
 - N2, **about 185**: tool 130 (tables 19, `--write` 18, live texts 10, `changes` 52, parser and docstring 10, raised by the prototype's overrun of a fifth); tests 55 (git repository 18, rows 27, write test 10).
 
 Together about 520. **N1 stands above its target, and its distance to the stop at 340 is inside the error of the estimate**: Q9. JSON is outside the count.
+
+Measured after N1 was built: N1 is 339 lines without `complete` (tool 280, test 59). N2 then is about 215 (185 and `complete` with its rows, about 30), both nodes about 555 against the goal's 460: a question to the Architect in the pull request.
 
 ## 10. The dry run on an empty product (success number 6)
 
