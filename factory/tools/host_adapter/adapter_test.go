@@ -382,13 +382,14 @@ func TestCheckArgs(t *testing.T) {
 func TestProfileNotRegular(t *testing.T) {
 	s := store(t)
 	hosts := filepath.Join(s.Package, "data", "hosts")
-	if err := os.Symlink("fixture-one.yaml", filepath.Join(hosts, "linked.yaml")); err != nil {
-		t.Fatal(err)
+	ids := []string{"linked", "dir"}
+	if !testpkg.Symlink(t, "fixture-one.yaml", filepath.Join(hosts, "linked.yaml")) {
+		ids = ids[1:]
 	}
 	if err := os.Mkdir(filepath.Join(hosts, "dir.yaml"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{"linked", "dir"} {
+	for _, id := range ids {
 		if _, err := load(s, id); err == nil || !strings.Contains(err.Error(), "regular file") || strings.Count(err.Error(), "data/hosts/"+id+".yaml") != 1 {
 			t.Errorf("%s: %v", id, err)
 		}

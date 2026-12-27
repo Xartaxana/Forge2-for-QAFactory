@@ -286,6 +286,17 @@ type builder struct {
 // longValue is the length in runes above which a card's first value is set in the small type (review t-10708LOQ F5).
 const longValue = 24
 
+// rateList is the one reading of the rates: the package list with the person's correction; corrected is false when the
+// folder that holds the correction cannot be used, and the list then stands alone.
+func rateList(s local.Store) (l Loaded, corrected bool) {
+	correction := filepath.Join(s.Work, folder, "rates.yaml")
+	_, err := folderState(s)
+	if err != nil {
+		correction = ""
+	}
+	return Load(filepath.Join(s.Package, "data", "rates.yaml"), correction), err == nil
+}
+
 // Build captures and renders the page; now is its `built` time. A page is built from what is readable: every gap is a named
 // word on it, never a refusal. A folder that is a link or not a folder is refused here, whoever calls (review t-10659LOQ F11).
 // weeks are the finished weeks of Cost it counted, for whoever places the page to keep.
@@ -298,7 +309,7 @@ func Build(s local.Store, now time.Time) (page []byte, weeks map[string]costWeek
 		return nil, nil, fmt.Errorf("package data dashboard.yaml: %w", err)
 	}
 	b := &builder{s: s, c: c, t: text(c.Labels["en"]), cardOf: map[string]cell{}}
-	b.loaded = Load(filepath.Join(s.Package, "data", "rates.yaml"), filepath.Join(s.Work, folder, "rates.yaml"))
+	b.loaded, _ = rateList(s)
 	b.captured = Capture(s, b.loaded.Rates)
 	b.cutArchived()
 	if line := buildError(s); line != "" {

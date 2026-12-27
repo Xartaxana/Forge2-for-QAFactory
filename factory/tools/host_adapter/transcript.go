@@ -575,10 +575,7 @@ type Found struct {
 	Met      bool // with a Why: a file that may be the session's was met and could not be used; false when none was
 }
 
-var (
-	sessionID = regexp.MustCompile(`^(printed:)?[A-Za-z0-9._-]{1,128}$`)
-	printedID = regexp.MustCompile(`^r-[0-9a-f]{8}$`) // journal.validID: the prefix and exactly 8 hex
-)
+var sessionID = regexp.MustCompile(`^(printed:)?[A-Za-z0-9._-]{1,128}$`)
 
 // printedCommand is the factory command (the words after its name) whose own tool result holds a printed id: an id
 // echoed in any other result matches nothing (the id names a line, not a session).
@@ -587,7 +584,7 @@ var printedCommand = []string{"free", "start"}
 // validSession splits the asked id; ok is false for a form that could reach outside the place or is no printed id.
 func validSession(session string) (id string, printed, ok bool) {
 	id, printed = strings.CutPrefix(session, "printed:")
-	ok = sessionID.MatchString(session) && !strings.Contains(id, "..") && strings.Trim(id, ".") != "" && (!printed || printedID.MatchString(id))
+	ok = sessionID.MatchString(session) && !strings.Contains(id, "..") && strings.Trim(id, ".") != "" && (!printed || journal.ValidRequest(id))
 	return id, printed, ok
 }
 

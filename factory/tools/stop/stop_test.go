@@ -36,21 +36,24 @@ func do(args ...string) (string, error) {
 // Spec r4 rows 3 and 4: anything under the flag's name stands as not readable, and each has a way out.
 func TestEveryShapeStandsAndLifts(t *testing.T) {
 	const good = `"at":"2026-01-02T03:04:05Z","by":"ann"`
-	shapes := map[string]func(p string) error{
-		"empty folder":  func(p string) error { return os.Mkdir(p, 0o700) },
-		"full folder":   func(p string) error { return os.CopyFS(p, fstest.MapFS{"keep": {}}) },
-		"dangling link": func(p string) error { return os.Symlink("nowhere", p) },
+	shapes := map[string]func(t *testing.T, p string) error{
+		"empty folder": func(_ *testing.T, p string) error { return os.Mkdir(p, 0o700) },
+		"full folder":  func(_ *testing.T, p string) error { return os.CopyFS(p, fstest.MapFS{"keep": {}}) },
+		"dangling link": func(t *testing.T, p string) error {
+			if !testpkg.Symlink(t, "nowhere", p) {
+				t.Skip("links cannot be made here")
+			}
+			return nil
+		},
 	}
 	for _, text := range []string{"", "not json", "[]", "{}", "{" + good + `,"x":1}`, `{"by":"ann"}`, `{"at":null,"by":"ann"}`, `{"at":1,"by":"ann"}`,
 		"{" + good + `,"by":"ann"}`, "{" + good + "}" + strings.Repeat(" ", 4095-len(good))} { // the last: a readable file one byte past the bound
-		shapes["file "+text[:min(len(text), 60)]] = func(p string) error { return os.WriteFile(p, []byte(text), 0o600) }
+		shapes["file "+text[:min(len(text), 60)]] = func(_ *testing.T, p string) error { return os.WriteFile(p, []byte(text), 0o600) }
 	}
 	for shape, put := range shapes {
 		t.Run(shape, func(t *testing.T) {
 			work, flag := project(t)
-			if err := put(flag); err != nil && shape == "dangling link" {
-				t.Skip(err) // links cannot be made here
-			}
+			testpkg.Must(t, put(t, flag))
 			if line, stands := Standing(work); !stands || !strings.Contains(line, unread) || strings.Contains(line, "\n") {
 				t.Fatalf("standing: %v %q", stands, line)
 			}

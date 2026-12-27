@@ -58,5 +58,34 @@
    "factory_version": "factory 0.0.0 fixture",
    "at": "2026-12-02T08:00:00Z"
   }
+ ],
+ "requests": [
+  {
+   "request": "r-0123abcd",
+   "route": "work_checked",
+   "stages": [
+    {
+     "stage": "free_plan",
+     "handed": 2,
+     "seconds": 300,
+     "open": 0
+    },
+    {
+     "stage": "free_execute",
+     "handed": 1,
+     "seconds": 1200,
+     "open": 0
+    }
+   ],
+   "returns": 1,
+   "price": [
+    {
+     "currency": "USD",
+     "from": "0.4213",
+     "to": "0.4213"
+    }
+   ],
+   "gaps": []
+  }
  ]
 }

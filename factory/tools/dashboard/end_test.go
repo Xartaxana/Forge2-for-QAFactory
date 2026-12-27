@@ -45,8 +45,8 @@ func TestEndBuildLogLink(t *testing.T) {
 	testpkg.Must(t, place(s))
 	target := filepath.Join(t.TempDir(), "target")
 	testWrite(t, target, "keep")
-	if err := os.Symlink(target, filepath.Join(s.Work, folder, "build.log")); err != nil {
-		t.Skip(err)
+	if !testpkg.Symlink(t, target, filepath.Join(s.Work, folder, "build.log")) {
+		t.Skip("no link")
 	}
 	old := executable // a regressed guard must fail on the exec error, never start the test binary
 	executable = func() (string, error) { return filepath.Join(t.TempDir(), "absent"), nil }
