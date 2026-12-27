@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"factory/tools/changes"
+	"factory/tools/journal"
 	"factory/tools/local"
 	"factory/tools/opened"
 	"factory/tools/paths"
@@ -116,6 +117,9 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 		return nil, nil, debt, "", err
 	}
 	qs, err := questionsOf(s, rec, rs)
+	if journal.StateClosed(lastState(rs)) { // nobody can mend the questions of an ended request: every change is shown, as if none was kept
+		err = nil
+	}
 	work, perr := paths.WorkRel(s.Project, s.Work, "")
 	places := standing(s)
 	pl, _ := readPlan(s.Project, rec.Dir) // no plan, or one that does not read, names no place: all is asked
