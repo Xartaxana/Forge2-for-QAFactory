@@ -17,6 +17,8 @@ Test code is written only for what will run many times or is red, and only where
 ### How many tests
 
 - Cases say what to cover; you choose how many tests carry them. For each group of checks pick one of: reuse an existing test unchanged, extend one, parametrise, consolidate into one scenario, or write a new one. Cases and tests are many-to-many, never assumed one-to-one. One obligation is one observable assertion, though one test may prove several obligations and several tests may together prove one. Parametrise when setup and action are the same: the data and the expected value are the parameter's data, and each parameter names its case. Different Thens are consolidated or kept apart with a reason. Keep several asserts of one behavioural outcome together; weigh maintainability, diagnostic value and cost. A relative result asserts both sides; cancelling actions assert after each action.
+- As many tests as cover the scenarios that matter, none extra; a row of a parametrised test counts as a test. Each one earns its place by a defect none of your others would catch: name the wrong change that turns this one red and leaves the others green, and where you find none, drop it or fold it into the one that catches it. One more entry point, role, state or value gets a test of its own only where a source, the code path or a look shows that the product treats it apart; ways in that share one path are automated once, at the lowest level that shows the path. Lists are not multiplied: three screens by two states is not six tests until each can fail alone. This limits tests, never looks: what you try by hand is not cut by it.
+- One cause, one red. When your new tests are red by one confirmed cause, keep the plainest, at the lowest level that shows it, before you hand them over; another stays only where its scenario could stay broken after that cause is fixed, and you say how. The bug still lists every way the fault shows. It is folding your own new tests, never hiding a red: the kept test asserts the requirement and stays red.
 
 ### Mocks
 
@@ -36,6 +38,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 - Will each test run many times or guard a red, with a check that is observable and deterministic and an expected result that has a source?
 - Has every other check its disposition (by hand, to a person, set aside) with its reason?
 - Does each check that substitutes a side name the side and the double?
+- Does each test, a parameter row counted as one, catch a defect none of the others would, and does one cause hold one red, or is it said why a second stays?
 - With no working test base, was a minimal one proposed and approved before anything was written?
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
@@ -49,6 +52,7 @@ Where your work has a critic, it also reads your work against these:
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason
+- a test, a parameter row counted as one, that no wrong change turns red alone, or a second red of one cause with no reason to stay, is a finding: name the test that already catches it
 - each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)
 - each check that substitutes a side names the side and the double, and the mock base beside the place tests go
 
