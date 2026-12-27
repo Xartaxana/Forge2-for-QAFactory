@@ -323,7 +323,7 @@ func StoryOpen(s local.Store, id string, out io.Writer) error {
 	return err
 }
 
-// openAt is the step's own exit form and then its asks.
+// openAt is what exitProblems says of the step in flight.
 func (r *runner) openAt(w story.Writer) (problems []string, err error) {
 	i := slices.IndexFunc(r.table, func(st rows.FreeStage) bool { return st.ID == w.Step })
 	if i < 0 {
@@ -334,9 +334,6 @@ func (r *runner) openAt(w story.Writer) (problems []string, err error) {
 	if err != nil {
 		return nil, err
 	}
-	if problems, _, err = r.exitProblems(st, pred, w.Checker); err != nil {
-		return nil, err
-	}
-	more, err := r.storyAsks(st, w.Checker)
-	return append(problems, more...), err
+	problems, _, err = r.exitProblems(st, pred, w.Checker)
+	return problems, err
 }
