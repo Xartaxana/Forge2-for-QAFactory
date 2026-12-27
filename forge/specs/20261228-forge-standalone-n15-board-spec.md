@@ -1,6 +1,6 @@
 # Node N15: the board takes its areas from the project's data (L-705ZSB, t-11256ZSB)
 
-designer: this file (first draft); forks ruled by the Architect, 28.12.2026: F1 the marketplace name becomes `forge-plugins`, F2 (b); section 11
+designer: this file; fix round by the Architect after the plan review `forge/specs/reviews/20261228-forge-standalone-n15-board-review.md` (fixes 1-9); forks ruled by the Architect, 28.12.2026: F1 the marketplace name becomes `forge-plugins`, F2 (b); section 11
 frame: `forge/specs/20261227-forge-standalone-phase1-frame-spec.md` (section 7, row N15) and its part 2 (3, 3.1, 5, 8, notes); "frame n" points there
 Память: доска переключатель Фабрика Forge; одна доска с именем продукта / board area switch; one board product name -- найдено: W-885ZSB (слово владельца 27.12.2026 о доске нового проекта); разговоров не найдено
 variety: none -- no line under `factory/` changes; "what if the project is built another way" is answered by the key `board_areas` (section 5)
@@ -11,9 +11,9 @@ The page and its server stop holding the two areas of this repository. `serve.py
 
 Owner's word: W-885ZSB, item 11: the board in a release has no Factory-Forge switch, one board with the product's name, and more can be added as the forge's cards were added.
 
-Owns: `forge/board/board.js`, `index.html`, `board.css` (the `#areas` rule and the `.brandnum` rules), `serve.py`; `forge/tests/test_serve.py`, `forge/tests/test_home.py` (N13 creates it, N6 writes it before this node); `forge/mods/.claude-plugin/marketplace.json`, `forge/mods/cost-band/.claude-plugin/plugin.json`, `forge/mods/cost-band/hooks/register.js`; the rows of these files in `forge/baselines/ties.json`, and in `forge/baselines/crap.json` only if a row turns stale.
+Owns: `forge/board/board.js`, `index.html`, `board.css` (the `#areas` rules, the colour classes, the two places of `.brandnum`), `serve.py`; `forge/worklist-rows.yaml` (the fields `tone` and `open` of four rows); `forge/tests/test_serve.py`, `forge/tests/test_home.py` (N13 creates it, N6 writes it before this node); `forge/mods/.claude-plugin/marketplace.json`, `forge/mods/cost-band/.claude-plugin/plugin.json`, `forge/mods/cost-band/hooks/register.js`; the rows of these files in `forge/baselines/ties.json`, and in `forge/baselines/crap.json` only if a row turns stale.
 
-`board.css` is named because the page forces it: `#areas{display:flex}` beats the attribute `hidden`, so an absent switch would leave an empty box; and `nowrap` leaves no room for a third area.
+`board.css` is named because the page forces it: `#areas{display:flex}` beats the attribute `hidden`, so an absent switch would leave an empty box; and three areas need a second line, which two must not get.
 
 Order: after N1, N13 and N6, before N14.
 
@@ -116,7 +116,7 @@ Every place of the file that names the product or an area (search of the facts, 
 | --- | --- |
 | map `areas` | replaced by the served rows |
 | `readRoute`: default `"factory"` | the first row, or `null` with no row |
-| `inArea` | `return !listed(e.area)\|\|e.area===scope;` (covers null, no rows, an unknown area) |
+| `inArea` | `return !listed(e.area)\|\|e.area===scope;` (covers null, no rows, an unknown area); the comment line above it goes, the one above `listed` says it |
 | `sidebar`: links | the loop stays: it sets `href` and `aria-current` on the built links |
 | `sidebar`: `location.hash=scope+"/"+...` | `(scope===null?"":scope+"/")+b.dataset.view` |
 | `tree`: heading by `scope` | `const row=current(); if(row) root.append(node("h3","",row.aim));` |
@@ -126,7 +126,8 @@ Every place of the file that names the product or an area (search of the facts, 
 | `render`: history filter `r.scope===scope\|\|r.scope==="unknown"` | `r.scope===scope\|\|!listed(r.scope)`. Of the five board answers of today none has scope `both` or `unknown`, so nothing changes here |
 | `show`: "Запись ... в реестре Forge"; `change`: "реестр Forge" | unchanged: the tool's own name, true in any project |
 | `application/x-forge-task` | unchanged: a technical name of the tool |
-| `expanded`: the epic id `accept` open at first | unchanged: with no such epic it does nothing |
+| `expanded`: the ids `accept` and `manual` | `new Set(["held"])`; in `install`, after `takeAreas` and before `data=payload`: `if(!data) for(const e of payload.epics) for(const row of [e,...e.features]) if(row.open) expanded.add(row.id);`. The first reply only: a reload must not reopen what the owner folded |
+| classes by epic id in `tag` and `sidebar` | `node("span",e.tone?"tag "+e.tone:"tag")`; `button(e.tone\|\|"","",...)` |
 
 The builder must not name the helper `area`: `sidebar` and `render` declare a local `area`, and a call above that line would throw.
 
@@ -135,13 +136,13 @@ The builder must not name the helper `area`: `sidebar` and `render` declare a lo
 | Place | Answer |
 | --- | --- |
 | `<title>`, brand "Forge" | unchanged: the tool's name |
-| brand number `02` | the `<span class="brandnum">` goes with its space (F2), and with it every `.brandnum` rule of `board.css` |
+| brand number `02` | the `<span class="brandnum">` goes with its space (F2), and in `board.css` the rule `.brandnum{...}` after `.brand`; in the 760 px block only the selector `,.brandnum` leaves the list `.rail-label,.rail-foot,header,.brandnum{display:none}`, the rule stays |
 | `<nav id="areas">` with two links | `<nav id="areas" aria-label="Направление проекта" hidden></nav>`; the script fills it |
 | header "Forge 2" | "Forge"; the ties row `index.html::forge-2` demands it |
 | `<h1>План фабрики</h1>` | `<h1>План работ</h1>`, seen only until the first reply or beside an error |
 | `.goal` with the factory's text | `<p class="goal"></p>` |
-| `board.css`, rule `#areas` | `flex-wrap:nowrap` becomes `flex-wrap:wrap`; the rule `#areas[hidden]{display:none}` follows it |
-| `board.css`, colours `.accept .req .measure .forge` | unchanged: colours by epic id; any other id takes the default colour of the `:where` rule |
+| `board.css`, rule `#areas` | stays with `flex-wrap:nowrap`; two rules follow it: `#areas[hidden]{display:none}` and `#areas:has(a:nth-child(3)){flex-wrap:wrap}` (with wrap for two areas the links would stack at a width of 1050 and less) |
+| `board.css`, colours `.accept .req .measure .forge` | renamed `.violet .green .amber`, values unchanged; the rule `.forge` goes, no epic has that id. `forge/worklist-rows.yaml`: epic `accept` gains `"tone": "violet", "open": true`, its feature `manual` `"open": true`, epic `req` `"tone": "green"`, epic `measure` `"tone": "amber"`. An epic without `tone` takes the default colour |
 | `marketplace.json` | description "Claude Code mods of the forge"; owner name `forge`; `name` becomes `forge-plugins` (F1) |
 | `plugin.json` | author name `forge` |
 | `register.js`, the comment on the settings row | "The settings row that turns this plugin on (`<plugin>@<marketplace name>: true`) is placed by the Lead; before that the plugin is inert." |
@@ -199,17 +200,17 @@ No missed battery row was found.
 
 ## 6. Tests
 
-`test_serve.py::world` gains the parameter `**project`. It writes `forge/project/project.json` from `test_project.doc(...)` with `product_scope="bread"` and the rows `bread` and `oven`; its epic takes the area `bread`; the pair `WORDS` leaves the patched names. `test_coverage_on_store` moves whole to `test_home.py` beside N6's `check_coverage` test (moved lines are not new test lines, as ruled for N13). Other rows keep their expected values. No new `noqa`. The builder writes the rows top-down until the test lines reach the code lines, and names each row left out.
+`test_serve.py::world` gains the parameter `**project`. It writes `forge/project/project.json` from `test_project.doc(...)` with `product_scope="bread"` and the rows `bread` and `oven`; its epic takes the area `bread`; the pair `WORDS` leaves the patched names. `test_coverage_on_store` moves whole to `test_home.py` beside N6's `check_coverage` test (moved lines are not new test lines, as ruled for N13). Both writers of the work list, in `world` and in the moved test's `store`, pass `encoding="utf-8"` to `write_text`: without it the two tests are red on Windows, today too (`2 failed, 12 passed` in the main checkout, 28.12.2026). Other rows keep their expected values. No new `noqa`. The builder writes the rows top-down until the test lines reach the code lines, and names each row left out.
 
 test: T3 `answer_question`, a table of (epic area, `product_scope`, scope sent): (`bread`, `bread`, `bread`); (`forge`, null, `forge`); (`oven`, `bread`, `unknown`); (`bread`, null, `unknown`); (`bread`, 5, refused naming `product_scope`, no subprocess called)
-test: T1 a card with two `owner_ids`, one record in each registry: both decisions stand on the card; board answers, the later one in the forge's file, come in date order; the revision differs after a byte changes in either file; a broken forge file is a ValueError naming `forge/forge-words.yaml`, an absent project file one naming `forge/owner-words.yaml`
+test: T1 a card with two `owner_ids`, one record in each registry: both decisions stand on the card; board answers, the later one in the forge's file, come in date order; the revision differs after a byte changes in either file; a broken forge file is a ValueError naming `forge/forge-words.yaml`, an absent project file one naming `forge/owner-words.yaml`; a record written between the two reads (`registry.read_registry` patched to write the project's file, then read): the record is served, and the next `snapshot` has another revision
 test: T2 `snapshot()["board_areas"]`: two rows as written, in order; `[]` is `[]`; with `rates` of a wrong type the rows still come; key absent, key null, key `{}`, file absent: ValueError naming `board_areas` or `project.json`
 
 That a ValueError of `snapshot` is a 500 on GET and a 409 on POST is already held by the two handler tests.
 
 ## 7. The page, before and after
 
-The builder takes the pictures from the shell with the Edge of this machine (`C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe` stands there, by Glob). That its headless mode writes the file and the page text here is `estimate, not verified`; the first call below shows it. If it does not, the builder hands back the two running addresses and the list of views, and the Lead takes the pictures in the app's browser pane; the text comparison is then read there by eye.
+The builder takes the pictures from the shell with the Edge of this machine (`C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe` stands there, by Glob). Its headless mode was tried by the plan review on 28.12.2026: it writes both; the first call may take a minute and a half. Run the calls one after another. If it does not, the builder hands back the two running addresses and the list of views, and the Lead takes the pictures in the app's browser pane; the text comparison is then read there by eye.
 
 Trees, in the scratch folder of the task: `before`, a detached worktree at the commit the branch was cut from; `after`, one at the branch's head. Both hold the same work list, so any difference is the node's. Servers: `python -B <tree>/forge/board/serve.py --port 8741` and `8742`, stopped by their own process ids at the end. A script kept in the scratch folder, not committed:
 
@@ -221,17 +222,24 @@ base = [EDGE, "--headless=new", "--disable-gpu", "--user-data-dir=" + out + ".pr
         "--virtual-time-budget=8000"]
 url = "http://127.0.0.1:%s/#%s" % (port, route)
 subprocess.run(base + ["--screenshot=" + out + ".png", url], check=True, timeout=120)
-page = subprocess.run(base + ["--dump-dom", url], check=True, timeout=120, capture_output=True).stdout
+for attempt in range(5):  # headless Edge may hand over the page before its data, or cut the request
+    page = subprocess.run(base + ["--dump-dom", url], check=True, timeout=120, capture_output=True).stdout
+    if b"Failed to fetch" not in page and (b'aria-pressed="' in page or b'class="error"' in page):
+        break
+else:
+    sys.exit("no data on the page: " + out)
 open(out + ".html", "wb").write(page)
 ```
 
+The picture is a call of its own: look at each one, and take again a picture without cards or an error text.
+
 | View | Setting | Expected |
 | --- | --- | --- |
-| V1 | before and after: `factory` and `forge`, each with `board`, `backlog`, `tree`, `map`, `questions`, at 1440,1000; `factory/board` and `forge/board` also at 1000,800 | pictures of both areas for `board`, `tree`, `map`; the ten `.html` pairs differ only in the header "Forge 2" / "Forge", the brand number and white space inside `<nav id="areas">`; the switch stays on one line at both widths |
+| V1 | before and after: `factory` and `forge`, each with `board`, `backlog`, `tree`, `map`, `questions`, at 1440,1000; `factory/board` and `forge/board` also at 1000,800 | pictures of both areas for `board`, `tree`, `map`; the ten `.html` pairs differ only in the header "Forge 2" / "Forge", the brand number, the class names of epic tags and epic buttons, and white space inside `<nav id="areas">`; the switch stays on one line at both widths |
 | V2 | after: no hash; `backlog`; `forge` | the board of the first row; its backlog; the map of `forge` |
 | V3 | after, one row `{"id": "bakery", "label": "Пекарня", ...}`: no hash; `factory/backlog`; `bakery/map` | `h1` "Пекарня", no switch; the backlog; the map with 21 cards: the 20 epics and "Без эпика" |
 | V4 | after, `[]`: `tree`; `map` | the neutral page of section 5 |
-| V5 | after, rows `forge`, `oven`, `bakery`: `forge/map`, `oven/map`, then the row `oven` removed with the page of `oven` open and the window focused again (this step in the browser pane, by the Lead) | three links; the 12 epics of area `factory` in both maps, the 8 of `forge` in the first only; then the area `forge` |
+| V5 | after, rows `forge`, `oven`, `bakery`: `forge/map`, `oven/map`, then the row `oven` removed with the page of `oven` open and the window focused again (this step through Edge's debugging port, as `cdp.mjs` in the plan review's scratch folder `t-11257ZSB-1` does, or by the Lead in the browser pane) | three links; the 12 epics of area `factory` in both maps, the 8 of `forge` in the first only; then the area `forge` |
 | V6 | after, the key deleted | the error text with the key's name, `h1` "План работ", no switch, no card |
 | V7 | after, `board_areas=` taken out of the reply in the scratch `serve.py` | the text about the older server |
 
@@ -240,7 +248,7 @@ V3 to V7 edit only the `after` worktree in the scratch folder, never the branch;
 ## 8. Builder's card
 
 Goal: sections 2 to 6 as written; views of section 7. Owns: section 1.
-estimate: 53 nonblank code lines added (`board.js` 24, `serve.py` 21, `index.html` 3, `board.css` 1, mods 4; the `.brandnum` rules are removed); 45 test lines, the moved test not counted. Command: `git diff --stat` of the branch.
+estimate: about 69 nonblank code lines added (`board.js` 29, `serve.py` 26, `index.html` 5, `board.css` 5, mods 4; `.brandnum` leaves its two places); about 59 test lines, the moved test not counted. Command: `git diff --stat` of the branch.
 
 DoD:
 - `python -B -m pytest forge/tests/test_serve.py forge/tests/test_board_digest.py -q -p no:cacheprovider` green; `python -B -m pytest forge/tests/test_home.py -k coverage -q -p no:cacheprovider` green
@@ -277,6 +285,8 @@ The Lead's list, then a Grep of the designer.
 | `digest.py`, `answers.py`, `check_coverage.py`, `board-data.yml` | unchanged: they read no area; `answers.py` gets the same records in the same form |
 | `test_project.py` | unchanged: `doc` is imported |
 | `start_project.py` (N7) | writes the one row; nothing owed |
+| `worklist-rows.yaml`: `worklist.py`, `digest.py` | unchanged: `epics_check` asks for its fields and lets others stand; `snapshot` passes the rows whole |
+| `forge2-mods` in `20261125-forge2-light-factory-spec-part4b-3.md` and `-4.md`, and in the done record L-60 | unchanged: history; whoever places the settings row takes the name from `marketplace.json` |
 
 Blind spots. Grep `board_areas|api/board|board\.css|forge2-mods|register\.js|marketplace\.json` over `forge/` less `archive` and `specs`: 27 hits in 14 files, all in the owns, N1's files, records, the mechanism table and `hooks.json` of the plugin, which names the file `register.js` only. Grep `\bWORDS\b` over `forge/{tests,board,hooks,tools}/**/*.py`: `serve.WORDS` is used in `serve.py` and `test_serve.py` alone. Pinned values: no test expects a text of the page. Settings: `.claude/settings.json` holds no `forge2-mods`.
 
