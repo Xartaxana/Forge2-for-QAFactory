@@ -28,9 +28,8 @@ type Record struct{ ID, Rel, Dir, name string }
 // per file; Create refuses an existing one). Its names, and their refusals before
 // any write, come from place (state.go), the builder `lookup` shares (F9 rest).
 func Open(s local.Store, req Request) (Record, error) {
-	// a request over the read bound would be made and then refused by every brief (F7).
-	if len(req.Text) > maxRecord {
-		return Record{}, fmt.Errorf("free: the request is %d bytes, over the %d a record file holds; shorten it or put the long text in a file of the project and name it", len(req.Text), maxRecord)
+	if err := oversize(req.Text); err != nil {
+		return Record{}, err
 	}
 	rec, err := place(s, req.ID)
 	if err != nil {
@@ -56,6 +55,14 @@ func Open(s local.Store, req Request) (Record, error) {
 		}
 	}
 	return rec, nil
+}
+
+// oversize refuses a request over the read bound: it would be made and then refused by every brief (F7).
+func oversize(text string) error {
+	if len(text) > maxRecord {
+		return fmt.Errorf("free: the request is %d bytes, over the %d a record file holds; shorten it or put the long text in a file of the project and name it", len(text), maxRecord)
+	}
+	return nil
 }
 
 // craftFiles are the record's copies of the craft pages and the index of actions and pages over them.
