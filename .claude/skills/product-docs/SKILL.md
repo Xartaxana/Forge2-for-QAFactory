@@ -119,11 +119,13 @@ the block written anew by `blocks --write`. A defect of the product met on the w
    outside the roots nothing is printed. Code that owes no page, a helper say, gets a row in `code.unpaged` with its
    `why`; where both rows fit, the map wins. What neither names `changes` prints as `not in the map`, and the weekly
    reading settles each such folder.
-6. CI runs `blocks`; a red one is answered by `blocks --write` and a reading of the words around the block.
+6. CI runs `blocks`; a red one is answered by what it prints: a block that differs by `blocks --write` and a reading of
+   the words around it, any other line by mending what it names.
 7. Weekly and before a release scouts read every page against code (calibration row K24; forge/COORDINATOR.md,
    Release). The Lead of the release writes what changed, by hand, from the `docs:` lines of the merged commits;
    `readme` builds the release's README from the overview inside the package, the key `release` of the data file and
-   those notes. The README is never edited by hand: a wrong line is mended where it came from, and `readme` runs again.
+   those notes. The README is never edited by hand: a wrong line is mended where it came from, the old file is deleted,
+   and `readme` runs again.
 
 ## D. The sweep after a change of the idea
 
@@ -132,7 +134,8 @@ statement about the product, or a goal document that drops one, writes the pairs
 the sweep, or opens a work-list record that names the pairs file for the Lead who will. Pairs found missing later are
 written by whoever finds the gap. One cancelled sentence takes the same steps in small: one pair, one list; a list with
 no place is written too. With no data file yet, it is written first: the keys of B.1, `built` as the product is, and
-`texts`. The `kinds` of a built product are filled by A.1; until then `inventory` is "cannot judge".
+`texts`. The `kinds` of a built product are filled by A.1; until then `inventory` is "cannot judge" and stops before
+the texts, so step 2 reads the key `texts` by hand.
 
 1. **Pairs** "was -> now", `forge/specs/recon/<date>-<change>-docs-sweep-pairs.md`. A pair names its basis (record ids)
    and lists for what left: files, commands, screens, roles, stages, stops, records, and its words in each language of

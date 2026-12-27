@@ -883,6 +883,13 @@ def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
             if a.role == "designer" else [])
 
 
+def product_owns(root, rels, code):  # [(path, directory flag)] of the owns that are product code; code: what product_docs.code_of gives
+    import product_docs  # late, as ci in ci_lines
+    owns = [(q, os.path.isdir(os.path.join(root, q))) for q in (NEW.sub("", r) for r in rels)]
+    return [(q, d) for q, d in owns if product_docs.on_code(q + "/" * d, code)
+            or d and any(r.startswith(q + "/") and product_docs.on_code(r, code) for r in code[0])]  # a folder that holds a root holds product code
+
+
 def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed factory/tools/free and no page, its dispatch had no docs: line; a fact, nothing refused
     if a.role != "builder" or not rels or (getattr(a, "docs", None) or "").strip():
         return []
@@ -891,8 +898,7 @@ def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed factory/tools/free and 
         code = product_docs.code_of(ratchets.read_json(os.path.join(a.root, DOCS_DATA), DOCS_DATA))
     except ratchets.Refuse as exc:
         return ["docs line: not judged by %s: %s" % (DOCS_DATA, exc)]
-    owns = [(q, os.path.isdir(os.path.join(a.root, q))) for q in (NEW.sub("", r) for r in rels)]
-    owns = [(q, d) for q, d in owns if product_docs.on_code(q + "/" * d, code) or d and any(r.startswith(q + "/") for r in code[0])]  # a folder that holds a root holds product code
+    owns = product_owns(a.root, rels, code)
     if not owns:
         return []
     hits = [[q for q, d in owns if any(hit(q, p, d) for p in paths)] for paths, _ in code[2]]
