@@ -197,15 +197,74 @@ def repo(tmp_path_factory):
         git(root, "tag", "merged")
         git(root, "update-index", "--add", "--cacheinfo", "160000,%s,src/a/vendor" % ("1" * 40))
         git(root, "commit", "-q", "-m", "submodule", date="2026-05-01T12:00:00Z")
+        landed_branches(root)
+        commit(root, "whole\n\ndocs: docs/p.md", "src/a/x", "docs/p.md")
+        git(root, "tag", "whole")
+        two_of_a_name = {**CHANGES, "code": {**CHANGES["code"], "unpaged": [{"paths": ["src/c/", "src/a/"], "why": "made by a tool"}],
+                                             "map": [{"paths": ["src/a/"], "pages": ["docs/p.md", "docs/sub/p.md"]}]}}
+        (root / "d2.json").write_text(json.dumps(two_of_a_name))
+        (root / "d3.json").write_text(json.dumps({**CHANGES, "code": {**CHANGES["code"], "map": [{"paths": ["src/a/"], "pages": []}]}}))
+        (root / "src/b").mkdir(exist_ok=True)
+        (root / "src/b/b.go").write_text("changed")
+        git(root, "rm", "-q", "docs/q.md")
+        git(root, "add", "src/b/b.go")
+        git(root, "commit", "-q", "-m", "page deleted")
+        git(root, "tag", "deleted")
         yield root
+
+
+def merge(root, branch, message, *args):
+    git(root, "merge", "-q", "--no-ff", *args, "-m", message, branch, date="2026-06-01T12:00:00Z")
+
+
+def branch(root, name, start, *commits):
+    git(root, "checkout", "-q", "-b", name, start)
+    for message, *paths in commits:
+        commit(root, message, *paths, date="2026-06-01T12:00:00Z")
+    git(root, "checkout", "-q", "main")
+
+
+def landed_branches(root):
+    """Four landings above the tag `before`. The first and the third are cut from one commit and change different lines of
+    one mapped file, so the third is a three-way merge and a merge driver would be reached."""
+    (root / "src/a/f").write_text("1\n2\n3\n4\n5\n")
+    (root / ".gitattributes").write_text("src/** merge=noisy\n")
+    git(root, "add", "src/a/f", ".gitattributes")
+    commit(root, "setup\n\ndocs: none -- a fixture")
+    git(root, "tag", "before")
+    git(root, "checkout", "-q", "-b", "one-b", "before")
+    (root / "src/a/f").write_text("one\n2\n3\n4\n5\n")
+    git(root, "commit", "-q", "-a", "-m", "code first", date="2026-06-01T12:00:00Z")
+    commit(root, "page second", "docs/p.md", date="2026-06-01T12:00:00Z")
+    git(root, "checkout", "-q", "-b", "third-b", "before")
+    (root / "src/a/f").write_text("1\n2\n3\n4\nfive\n")
+    git(root, "commit", "-q", "-a", "-m", "third\n\ndocs: none -- tidy", date="2026-06-01T12:00:00Z")
+    git(root, "checkout", "-q", "main")
+    merge(root, "one-b", "good by page")
+    branch(root, "two-b", "main", ("with why\n\ndocs: none -- a rename", "src/a/x"), ("bare one", "src/a/y"))
+    merge(root, "two-b", "one bare")
+    merge(root, "third-b", "all say why")
+    branch(root, "four-b", "main", ("free", "other/z"))
+    git(root, "merge", "-q", "--no-ff", "--no-commit", "four-b")
+    commit(root, "merge edits", "src/a/own", date="2026-06-01T12:00:00Z")
+    branch(root, "five-b", "main", ("try", "src/a/gone"), ("undo", "other/undo"))
+    git(root, "checkout", "-q", "five-b")
+    git(root, "rm", "-q", "src/a/gone")
+    git(root, "commit", "-q", "-m", "revert", date="2026-06-01T12:00:00Z")
+    git(root, "checkout", "-q", "main")
+    merge(root, "five-b", "undone")
+    git(root, "tag", "landed")
+    git(root, "config", "merge.noisy.driver", "echo driver ran; exit 1")
 
 
 # (id, since, ref, exit code, texts that must stand)
 SINCE = [
     ("first that holds decides", "base", "one", 0, ["good 2 of 6 (", "named: docs: names docs/p.md, not edited", "bare: no page edited: docs/p.md",
-                                                    "quoted: no page edited", "empty: docs: none without a reason", "not in the map: src/c/ (1 commits)"]),
+                                                    "quoted: no page edited", "empty: no page edited: docs/p.md", '"docs: none" gives no reason: ', "not in the map: src/c/ (1 landings)"]),
     ("every named page", "one", "two", 0, ["two: docs: names docs/q.md, not edited", "both: docs: names docs/p.md, not edited", "good 0 of 2"]),
-    ("merged since the date", "2026-04-01", "merged", 0, ["old: no page edited", "good 0 of 1"]),
+    ("merged since the date", "2026-04-01", "merged", 0, ["merge: no page edited: docs/p.md\n  no \"docs: none -- why\": ", " old\n", "good 0 of 1"]),
+    ("a landing is one merge", "before", "landed", 0, ["one bare: no page edited: docs/p.md\n  no \"docs: none -- why\": ", " bare one\nmiss: ",
+                                                       " merge edits: no page edited: docs/p.md", "good 2 of 4 ("]),
     ("no commit before the date", "2000-01-01", "one", 0, ["good 2 of 7"]),
     ("no ref", "base", "nosuch", 2, ["ref nosuch is no commit"]),
     ("no since", "nosuch", "one", 2, ["since nosuch is neither a date nor a commit"]),
@@ -216,7 +275,17 @@ SINCE = [
 def test_changes(repo, capsys, name, since, ref, code, texts):
     got = product_docs.main(["changes", "--root", str(repo), "--data", "d.json", "--since", since, "--ref", ref])
     out = capsys.readouterr().out
-    assert got == code and [text for text in texts if text not in out] == [], out
+    assert got == code and [text for text in texts if text not in out] == [] and " with why" not in out, out
+
+
+@pytest.mark.parametrize("made,since,ref,code,texts", [
+    ("d2.json", "base", "one", 0, ["named: docs: p.md fits docs/p.md, docs/sub/p.md; write the path", "no page owed: src/c/ (1 landings): made by a tool"]),
+    ("d2.json", "landed", "whole", 0, ["good 1 of 1"]), ("d.json", "whole", "deleted", 0, ["page deleted: no page edited: docs/q.md", "good 0 of 1"]),
+    ("d3.json", "base", "one", 2, ["a row names no page"])], ids=["a bare name of two pages", "the whole path", "a deleted page", "a row with no page"])
+def test_changes_of_other_states(repo, capsys, made, since, ref, code, texts):
+    assert product_docs.main(["changes", "--root", str(repo), "--data", made, "--since", since, "--ref", ref]) == code
+    out = capsys.readouterr().out
+    assert [text for text in texts if text not in out] == [], out
 
 
 def test_changes_reads_the_same_under_a_hooks_environment_and_a_hiding_config(repo, capsys, monkeypatch):

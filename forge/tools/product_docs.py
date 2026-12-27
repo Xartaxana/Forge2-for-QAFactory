@@ -6,7 +6,7 @@ stands in the data file; page text and program output are data, printed and neve
 product_docs.py inventory [--root D] [--data F]  -- each kind's list, the lines not read as items, and the live texts
 product_docs.py blocks [--write] [--root D] [--data F]  -- the generated blocks of the pages against their sources; --write puts the source's lines into the blocks that differ
 product_docs.py complete [--root D] [--data F]   -- the items the prose of the pages names, and those it does not
-product_docs.py changes --since S [--ref R] [--root D] [--data F]  -- commits merged since S that edit a page of their code, or say "docs: none -- why"
+product_docs.py changes --since S [--ref R] [--root D] [--data F]  -- landings since S whose code has its page edited, or "docs: none -- why" in every commit that touches it
 Exit: 0 green or counted, 1 a finding, 2 cannot judge.
 """
 import argparse
@@ -461,7 +461,7 @@ def blocks(root, data, args):
 
 def record_texts(root, row):
     """The documents the live records of one file name. A live record with none that fits is counted, never dropped."""
-    where = "the row of %s" % (row.get("file") if isinstance(row, dict) else None)
+    where = "the row of %s" % (row.get("file"))
     file, key, ident, state, doc, match = [need(row, name, str, where) for name in ("file", "list", "id", "state", "doc", "match")]
     live, prefix = need(row, "live", list, where), need(row, "prefix", str, where, default="")
     records = need(ratchets.read_json(os.path.join(root, file), file), key, list, file, of=dict)
@@ -555,9 +555,9 @@ DASH = re.compile(r"\s(?:--?|[\N{EN DASH}\N{EM DASH}])(?:\s|$)")
 CUT = re.compile(r"[\s,;()\[\]<>`\"'*#]+")
 
 
-def git(root, *args):
-    import journal  # late, as in ratchets.tracked: the one runner that drops GIT_* and stops at 30 s
-    out, why = journal.git_text(root, list(args))
+def git(root, *args, timeout=30):
+    import journal  # late, as in ratchets.tracked: the one runner that drops GIT_*
+    out, why = journal.git_text(root, list(args), timeout)
     if out is None:
         raise ratchets.Refuse("git %s: %s" % (args[0], why))
     return out
@@ -581,60 +581,126 @@ def since_range(root, since, ref):
     return (start + ".." + tip, start[:8] + ".." + ref) if start else (tip, ref)
 
 
-def history(root, span):
-    """(sha, message, files) per commit. The options pin what a config or .gitmodules would change."""
-    out = git(root, "log", "-z", "--no-merges", "--no-renames", "--no-show-signature", "--no-relative", "--root",
-              "--ignore-submodules=none", "--encoding=UTF-8", "--name-only", "--format=%x01%H%x02%B%x03", span, "--")
+def history(root, before, form, span):
+    """(sha, parents, message, files) per commit. The options pin what a config or .gitmodules would change; `before`
+    stands before `log`."""
+    out = git(root, *before, "log", "-z", "--no-renames", "--no-show-signature", "--no-relative", "--root",
+              "--ignore-submodules=none", "--encoding=UTF-8", "--name-only", "--format=%x01%H%x02%P%x02%B%x03", *form, *span, "--",
+              timeout=300)
     parts = re.split(r"\x01([0-9a-f]{40,64})\x02", out)
     for sha, rest in zip(parts[1::2], parts[2::2]):
+        parents, _, rest = rest.partition("\x02")
         body, _, names = rest.rpartition("\x03")
-        yield sha, body, [name for name in names.lstrip("\0").removeprefix("\n").split("\0") if name]
+        yield sha, parents.split(), body, [name for name in names.lstrip("\0").removeprefix("\n").split("\0") if name]
 
 
-def miss_of(body, files, due, known):
-    """Why a commit that owes one of the due pages missed, or None when it did not."""
-    for text in DOCS.findall(body):
-        for word in CUT.split(DASH.split(text, maxsplit=1)[0]):
-            word = word.rstrip(".:!?")
-            fits = [page for page in known if word in (page, os.path.basename(page), os.path.splitext(os.path.basename(page))[0])]
-            if fits and not files.intersection(fits):
-                return "docs: names %s, not edited" % ", ".join(fits)
-    if NONE.search(body) or files.intersection(due):
-        return None
-    if any(re.match(r"none\b", text, re.I) for text in DOCS.findall(body)):
-        return "docs: none without a reason"
+def landings(root, span):
+    """(landing, the commits it brought) per first-parent commit of span, oldest first. A landing's files are its diff
+    against its first parent; a brought commit's are its own, a merge's only what it changed beyond git's own merge."""
+    heads = list(history(root, [], ["--first-parent", "--diff-merges=first-parent"], [span]))[::-1]
+    if not heads:
+        return []
+    import landing  # late: its pinned merge settings and its git runner, which takes a stdin
+    pins = landing.MERGE_TREE[:landing.MERGE_TREE.index("merge-tree")]
+    empty = landing.git(root, "hash-object", "-t", "tree", "--stdin", feed="").strip()  # feed: never the caller's stdin
+    # the second log merges again: no merge driver of the tree or of the person may run in it
+    before = ["--attr-source=" + empty, *pins, "-c", "core.attributesFile=" + os.devnull]
+    rest = [span.split("..")[-1], *("^" + parent for parent in heads[0][1][:1])]
+    try:
+        brought = {commit[0]: commit for commit in history(root, before, ["--diff-merges=remerge"], rest)}
+    except ratchets.Refuse as exc:
+        raise ratchets.Refuse("%s (a merge's own edits need git 2.43 or newer)" % exc)
+    dealt = []
+    for head in heads:  # an older landing has taken what M^1 reaches, so what is left to take is M^1..M
+        own, ahead = [], [head[0]]
+        while ahead:
+            commit = brought.pop(ahead.pop(), None)
+            if commit:
+                own.append(commit)
+                ahead += commit[1]
+        dealt.append((head, own))
+    return dealt
+
+
+def code_of(data):
+    """(roots, skipped, map rows, unpaged rows): every key of `code`, read and compiled before git starts."""
+    code = need(data, "code", dict, "top")
+    rows = [(need(row, "paths", list, "code.map"), need(row, "pages", list, "code.map"))
+            for row in need(code, "map", list, "code", of=dict)]
+    if not all(owes for _, owes in rows):
+        raise ratchets.Refuse("code.map: a row names no page; code that owes none stands in code.unpaged")
+    unpaged = [(need(row, "paths", list, "code.unpaged"), need(row, "why", str, "code.unpaged"))
+               for row in need(code, "unpaged", list, "code", of=dict, default=[])]
+    return tuple(need(code, "roots", list, "code")), skip_of(code, "code"), rows, unpaged
+
+
+def owed(files, code):
+    """Per code path of files the pages of the map rows it touches; a path no row covers owes none."""
+    roots, skip, rows, _ = code
+    return {path: [page for paths, owes in rows if fits(path, paths) for page in owes]
+            for path in files if path.startswith(roots) and not skip(path)}
+
+
+def named_miss(own, edited, known):
+    """Why a `docs:` line of any of the commits misses: a bare name of several pages, or a page the landing did not edit."""
+    for _, _, body, _ in own:
+        for text in DOCS.findall(body):
+            for word in CUT.split(DASH.split(text, maxsplit=1)[0]):
+                word = word.rstrip(".:!?")
+                fit = [word] if word in known else [page for page in known if word in (
+                    os.path.basename(page), os.path.splitext(os.path.basename(page))[0])]
+                if len(fit) > 1:
+                    return "docs: %s fits %s; write the path" % (word, ", ".join(fit))
+                if fit and fit[0] not in edited:
+                    return "docs: names %s, not edited" % fit[0]
+    return None
+
+
+def miss_of(own, touching, due, edited, known):
+    """Why a landing that owes one of the due pages missed, or None when it did not. touching: its commits whose own
+    files touch mapped code; none of them never makes a good."""
+    why = named_miss(own, edited, known)
+    if why or edited.intersection(due) or (touching and all(NONE.search(commit[2]) for commit in touching)):
+        return why
     return "no page edited: " + ", ".join(due)
 
 
+def lacking(touching):
+    """One line per commit that touches mapped code and lacks the `docs: none -- why` line."""
+    for sha, _, body, _ in touching:
+        if not NONE.search(body):
+            empty = any(re.match(r"none\b", text, re.I) for text in DOCS.findall(body))
+            what = '"docs: none" gives no reason' if empty else 'no "docs: none -- why"'
+            print("  %s: %s %s" % (what, sha[:8], body.split("\n")[0]))
+
+
 def changes(root, data, args):
-    import dispatch  # late: only this command needs its path test
     for key in [key for key in os.environ if key.startswith("GIT_")]:
         del os.environ[key]  # a git hook's GIT_DIR would let ci.commit_of answer for another tree (t-2134)
-    code = need(data, "code", dict, "top")
-    roots, pattern = tuple(need(code, "roots", list, "code")), need(code, "except", str, "code", default=None)
-    skip = None if pattern is None else rx(pattern, "code.except")
-    rows = [(need(row, "paths", list, "code.map"), need(row, "pages", list, "code.map"))
-            for row in need(code, "map", list, "code", of=dict)]
+    code = code_of(data)
     span, shown = since_range(root, args.since, args.ref)
-    known = sorted(set(pages(root, data)).union(*(owed for _, owed in rows)))
+    known = sorted(set(pages(root, data)).union(*(owes for _, owes in code[2])))
     good = counted = 0
-    unmapped = collections.Counter()
-    for sha, body, files in history(root, span):
-        touched = [path for path in files if path.startswith(roots) and not (skip and skip.search(path))]
-        hits = {path: [owed for paths, owed in rows if any(dispatch.hit(path, entry, False) for entry in paths)]
-                for path in touched}
-        unmapped.update({os.path.dirname(path) for path, owed in hits.items() if not owed})
-        due = list(dict.fromkeys(page for found in hits.values() for owed in found for page in owed))
-        if not any(hits.values()):
+    unowed = collections.Counter()  # (folder, why it owes no page or ""), once per landing
+    for head, own in landings(root, span):
+        hits = owed(head[3], code)
+        unowed.update({(os.path.dirname(path), next((why for paths, why in code[3] if fits(path, paths)), ""))
+                     for path, owes in hits.items() if not owes})
+        due = list(dict.fromkeys(page for owes in hits.values() for page in owes))
+        if not due:
             continue
         counted += 1
-        why = miss_of(body, set(files), due, known)
+        touching = [commit for commit in own if any(owed(commit[3], code).values())]
+        edited = {page for page in head[3] if page in known and there(root, page)}  # a deleted page is no edit
+        why = miss_of(own, touching, due, edited, known)
         if why:
-            print("miss: %s %s: %s" % (sha[:8], body.split("\n")[0], why))
+            print("miss: %s %s: %s" % (head[0][:8], head[2].split("\n")[0], why))
+            lacking(touching)
         else:
             good += 1
-    for folder, number in sorted(unmapped.items()):
-        print("not in the map: %s/ (%d commits)" % (folder, number))
+    for (folder, why), number in sorted(unowed.items()):
+        tag, end = ("no page owed", ": " + why) if why else ("not in the map", "")
+        print("%s: %s/ (%d landings)%s" % (tag, folder, number, end))
     print("changes: good %d of %d (%s)" % (good, counted, shown))
     return []
 
