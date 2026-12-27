@@ -179,3 +179,20 @@ def test_reader_refused(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(arm, "by_path", refuse)
     assert stage_cost.main(["--prepared", prepared]) == 0
     assert "unmeasured: cannot load forge/hooks/usage_line.py" in capsys.readouterr().out
+
+
+# expected from: story-road part M, --briefs: "a line a hand-out: step, brief, seconds, price, calls, largest context", a brief
+# named again "makes no border", "Sums must equal the step's price"; 2 USD per million input tokens by hand
+@pytest.mark.parametrize("before, money", [([], ["0.002000 USD", "0.004000 USD", "0.004000 USD"]),
+                                           ([line("m0x", 100)], ["price unmeasured: the hand-outs of tests sum to 0.010000"] * 3)])
+def test_briefs(tmp_path, monkeypatch, capsys, before, money):
+    handed = [row("stage_start", s, "tests", brief="briefs/%d-tests.md" % n) for n, s in ((1, 0), (2, 10), (3, 30))]
+    worker = before + [brief("Read briefs/1-tests.md"), line("m1", 1000), brief("Read briefs\\2-tests.md"), line("m2", 500),
+                       brief("Again briefs/1-tests.md"), line("m3", 1500), brief("Read briefs/3-tests.md"), line("m4", 2000)]
+    assert stage_cost.main(["--prepared", run_dir(tmp_path, monkeypatch, handed + [row("gate", 60, "tests")], {"a": worker}),
+                            "--briefs"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert [x.split(": ")[0] for x in out] == ["tests %d-tests.md" % n for n in (1, 2, 3)]
+    assert [" %d.0 s, " % s in x and m in x for x, s, m in zip(out, (10, 20, 30), money)] == [True] * 3
+    if not before:
+        assert [x.split(" USD, ")[1] for x in out] == ["%d calls, largest context %d tokens" % c for c in ((1, 1000), (2, 1500), (1, 2000))]
