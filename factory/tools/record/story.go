@@ -1,0 +1,151 @@
+// card: L-698CWD
+
+// Package record is the one reader and writer of a story's record, free/<id>/record.yaml.
+package record
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"unicode"
+
+	"factory/tools/rows"
+)
+
+// Story is one loaded record.
+type Story struct {
+	Schema  string `json:"schema"`
+	Request string `json:"request"`
+	Rows    []Item `json:"rows"`
+	SHA256  string `json:"sha256"`
+
+	table *rows.Schema
+	at    map[string]int    // id -> place in Rows
+	next  map[string]string // id -> the row that replaced it
+}
+
+// Item is one stored row. Its section is its id's prefix, so the file does not say it twice.
+type Item struct {
+	ID       string         `json:"id"`
+	Step     string         `json:"step"`
+	Fields   map[string]any `json:"fields,omitempty"`
+	Checker  int            `json:"checker,omitempty"`
+	None     string         `json:"none,omitempty"`
+	Replaces string         `json:"replaces,omitempty"`
+	Ended    string         `json:"ended,omitempty"`
+
+	section string
+}
+
+// Draft is one row a performer writes.
+type Draft struct {
+	Section string         `json:"section"`
+	Fields  map[string]any `json:"fields,omitempty"`
+	None    string         `json:"none,omitempty"`
+}
+
+// Text is a field that holds one text, or "".
+func (row Item) Text(name string) string {
+	s, _ := row.Fields[name].(string)
+	return s
+}
+
+// List is a field's texts; one bare text is a list of one.
+func (row Item) List(name string) []string {
+	switch v := row.Fields[name].(type) {
+	case string:
+		return []string{v}
+	case []string:
+		return slices.Clone(v)
+	case []any: // as loaded
+		out := make([]string, len(v))
+		for i := range v {
+			out[i], _ = v[i].(string)
+		}
+		return out
+	}
+	return nil
+}
+
+func (d *Story) index(i int) {
+	row := &d.Rows[i]
+	prefix, _, _ := strings.Cut(row.ID, "-")
+	for name, section := range d.table.Sections {
+		if section.Prefix == prefix {
+			row.section = name
+		}
+	}
+	d.at[row.ID] = i
+	if row.Replaces != "" {
+		d.next[row.Replaces] = row.ID
+	}
+}
+
+func (d *Story) add(row Item) {
+	d.Rows = append(d.Rows, row)
+	d.index(len(d.Rows) - 1)
+}
+
+// nextID counts every row of the section, replaced and ended ones too, so no id is used again.
+func (d Story) nextID(section string) string {
+	prefix, n := d.table.Sections[section].Prefix, 1
+	for _, row := range d.Rows {
+		if strings.HasPrefix(row.ID, prefix+"-") {
+			n++
+		}
+	}
+	return fmt.Sprintf("%s-%d", prefix, n)
+}
+
+func (d Story) row(id string) (Item, bool) {
+	i, ok := d.at[id]
+	if !ok {
+		return Item{}, false
+	}
+	return d.Rows[i], true
+}
+
+// Current is the row that stands where id stood: the end of its chain of replacements, which may be ended.
+func (d Story) Current(id string) (Item, bool) {
+	for d.next[id] != "" {
+		id = d.next[id]
+	}
+	return d.row(id)
+}
+
+func (d Story) live(row Item) bool { return row.Ended == "" && d.next[row.ID] == "" }
+
+// Live is the rows of a section neither replaced nor ended; "" is every section.
+func (d Story) Live(section string) []Item {
+	var out []Item
+	for _, row := range d.Rows {
+		if d.live(row) && (section == "" || section == row.section) {
+			out = append(out, row)
+		}
+	}
+	return out
+}
+
+// Line is a row as a stop shows it: the id and the fields the schema marks shown, on one line.
+func (d Story) Line(row Item) string {
+	parts := []string{row.ID}
+	if row.None != "" {
+		parts = append(parts, "none: "+row.None)
+	}
+	fields := d.table.Sections[row.section].Fields
+	for _, name := range slices.Sorted(maps.Keys(fields)) {
+		if v := row.Fields[name]; fields[name].Shown && v != nil {
+			if list := row.List(name); list != nil {
+				v = strings.Join(list, " | ")
+			}
+			parts = append(parts, fmt.Sprintf("%s: %v", name, v))
+		}
+	}
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || r == 0x2028 || r == 0x2029 {
+			return ' '
+		}
+		return r
+	}, strings.Join(parts, "; "))
+}
