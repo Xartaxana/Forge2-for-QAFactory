@@ -51,7 +51,9 @@ This step has %(minutes)d minutes; before that, lack of time is no reason to lea
 ```
 ## The story's record
 
-The next step gets nothing from you but the record. Write rows to a file and add them with `factory record add --task %(task_id)s --file <file>`: many rows a call, a few calls in all. `factory record load --task %(task_id)s --section <names>` reads rows; `revise --file <file>` corrects, `stale --id <ids> --reason <words>` ends them. A section you have nothing for gets one row with `none` and why. Never edit the record by hand. Before your step ends (after its last part, when it comes in parts) run `factory record load --task %(task_id)s --open` and put right what it names. The sections you write:
+The next step gets nothing from you but the record. Write rows to a file and add them with `factory record add --task %(task_id)s --file <file>`: many rows a call, a few calls in all. `factory record load --task %(task_id)s --section <names>` reads rows; `revise --file <file>` corrects, `stale --id <ids> --reason <words>` ends them. A section you have nothing for gets one row with `none` and why. Never edit the record by hand. Before your step ends (after its last part, when it comes in parts) run `factory record load --task %(task_id)s --open` and put right what it names.
+
+The file is `{"rows": [{"section": "<name>", "fields": {"<field>": <value>}}]}`; the row of an empty section is `{"section": "<name>", "none": "<why>"}`. Below, `ref` takes one row id and `refs` a list of them; `expected` takes a list of expected results, such as `CHK-3.2`, the second of `then` in CHK-3; `list` and `files` take a list, `count` a whole number, the rest one text. The sections you write:
 
 %(form)s
 ```

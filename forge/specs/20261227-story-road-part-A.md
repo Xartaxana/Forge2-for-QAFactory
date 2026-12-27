@@ -47,7 +47,7 @@ The page lists and the cut into moments are part C's; `asks` (left out of the sa
 
 | key | where | absent | reader | refused (the message names file, row, reason, as today) |
 |---|---|---|---|---|
-| `flows` (top level) | list of words a request is started by | no flow but the request's own | `FreeStages`: the word of a row's `runs_on` that is in `flows` becomes `FreeStage.Flow` | a word that is no identifier, is in the first row's `runs_on`, repeats, or has no row |
+| `flows` (top level) | list of words a request is started by | no flow but the request's own | `FreeStages`: the word of a row's `runs_on` that is in `flows` becomes `FreeStage.Flow` | a word that is no identifier, or is in the first row's `runs_on` (a misspelt one fails at its row) |
 | `core` | a row with `Flow` | see right | `runner.parts`, `flowPlan` | on a row with no flow; empty; a portion with no `pages`; a moment that is no identifier or repeats in the whole table; a flow row with neither `core` nor `checkers`, or both |
 | `checkers` | a row with `Flow` | one performer | `parts`, `flowPlan`; the reader sets `GroupsMax = len(checkers)`, so `stageGroups`, `afterGate` and `roleOf`'s role stay as they are | fewer than one; an entry with no `label` or `core`, or whose `id` is no identifier or repeats in the row (its text is found by the `id`); a second row with `checkers` in one flow (replies and pages are kept by the checker's number alone) |
 | `stop` | a row with `Flow` | no stop | `openStop` | empty; a word that is no identifier; beside `checkers` (a stop is the step's, not a checker's) |
