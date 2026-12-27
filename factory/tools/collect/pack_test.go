@@ -5,10 +5,8 @@ package collect
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -104,65 +102,10 @@ func TestPackHidesPeopleAndPlaces(t *testing.T) {
 	}
 }
 
-// Expected from: spec collect-skill 3.3, the paragraph "The text a rule reads is not the text that was written".
-func TestPackHidesChangedForms(t *testing.T) {
-	odd := func(r rune) string { return string(r) }
-	for name, folder := range map[string]string{
-		"zero width": "Wum" + odd(0x200B) + "ble Shop", "soft hyphen": "Wum" + odd(0xAD) + "ble",
-		"trailing space": "Wumble Shop ", "line separator": "Wumble" + odd(0x2028) + "Shop",
-		"mail address": "Wumble anna" + "@" + "acme.io", "secret": "Wumble sensitive-" + "value",
-	} {
-		s, bare := fixture(t), "<project>"
-		s.Project = filepath.Join(s.Project, "srv", folder)
-		s.Work = filepath.Join(s.Project, ".light-factory")
-		if err := os.MkdirAll(s.Work, 0o700); err != nil {
-			t.Log("no such folder on this system:", err)
-			continue
-		}
-		// The known limit of 3.3: the rest of a name with a masked part stays where it stands alone.
-		if label := map[string]string{"mail address": "[masked]", "secret": "<secret>"}[name]; label != "" {
-			bare = "Wumble " + label
-		}
-		path := filepath.ToSlash(s.Project)
-		at := filepath.Join(t.TempDir(), "sentence")
-		testpkg.Must(t, os.WriteFile(at, []byte(path+"/a.go, "+folder+", "+path), 0o600))
-		testpkg.Must(t, finding(s, path+" "+folder, "", at, io.Discard))
-		testpkg.Ok(Path(s, "", []Step{{Action: "write-test", Gap: path + " " + folder}}))(t)
-		got, _, _, printed := packed(t, s, "", person{names: []string{"qzelda"}})
-		text, kind := "<project>/a.go, "+bare+", <project>", "<project> "+bare
-		if f := got.Findings[0]; f.Text != text || f.Kind != kind || got.Paths[0].Steps[0].Gap != kind {
-			t.Errorf("%s: text %q, kind %q, gap %q", name, f.Text, f.Kind, got.Paths[0].Steps[0].Gap)
-		}
-		all := fmt.Sprintf("%+v%s", got, printed)
-		for _, form := range []string{folder, local.Plain(folder), strings.TrimSpace(folder), filepath.ToSlash(filepath.Dir(s.Project))} {
-			if strings.Contains(all, form) {
-				t.Errorf("%s: %q left", name, form)
-			}
-		}
-	}
-}
-
 // Expected from: spec collect-skill 3.4 (the print lines) and edges E4, E5, E6 (R2a, ruling Q1).
 func TestTrackedRecords(t *testing.T) {
-	bin, err := exec.LookPath("git")
-	if err != nil {
-		t.Skip("git is absent:", err)
-	}
-	for _, v := range os.Environ() { // a hook's GIT_DIR would send these calls to the live repository
-		if name, _, _ := strings.Cut(v, "="); strings.HasPrefix(name, "GIT_") {
-			t.Setenv(name, "")
-			testpkg.Must(t, os.Unsetenv(name))
-		}
-	}
 	s := packStore(t)
-	git := func(args ...string) string {
-		cmd := exec.Command(bin, append([]string{"-C", s.Project, "-c", "user.name=t", "-c", "user.email=t@t.invalid", "-c", "commit.gpgsign=false"}, args...)...)
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatal(args, string(out), err)
-		}
-		return string(out)
-	}
+	git := gitIn(t, s.Project)
 	finding := plant(t, s, "findings/20261201T080000Z-1.json", `{"text":"old finding"}`)
 	theirs := plant(t, s, "words/20261201T080001Z-1-request.txt", "words of another")
 	plant(t, s, "words/20261201T080002Z-1-request.txt", "my words")

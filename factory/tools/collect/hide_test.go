@@ -66,6 +66,13 @@ func TestHideNames(t *testing.T) {
 	if got := spaced.text("in /srv/Wumble Shop/a, Wumble Shop, Wumble\nShop"); got != "in <project>/a, <project>, <project>" {
 		t.Errorf("a folder with other spaces: %q", got)
 	}
+	// A place's second form is what Plain, the first cleaning and the trim leave of it (3.3); the text holds that form.
+	for _, folder := range []string{"Wum" + string(rune(0x200B)) + "ble Shop", "Wumble Shop ", "Wumble anna" + "@" + "acme.io", "Wumble sensitive-" + "value"} {
+		redact := func(v string) string { return strings.ReplaceAll(v, "sensitive-value", "<secret>") }
+		if got := newHider(local.Store{Project: "/srv/" + folder, Redact: redact}, person{}, nil).text(strings.TrimSpace("/srv/" + folder)); got != "<project>" {
+			t.Errorf("a folder %q: %q", folder, got)
+		}
+	}
 	// A second form of a name is what our own cleaning leaves of it; one that is empty builds no rule (3.3).
 	split := newHider(s, person{names: []string{"qz" + string(rune(0x200B)) + "elda", string(rune(0xAD))}}, nil)
 	if got := split.text("ask qzelda: a / b ~ c"); got != "ask <user>: a / b ~ c" {

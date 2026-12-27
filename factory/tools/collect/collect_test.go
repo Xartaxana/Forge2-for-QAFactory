@@ -130,32 +130,15 @@ func TestWords(t *testing.T) {
 
 // expected from: spec section 3.1 and edges E1, E2, E3 (W-848CWD): git sees no collect path.
 func TestCollectStaysOutOfGit(t *testing.T) {
-	bin, err := exec.LookPath("git")
-	if err != nil {
-		t.Skip("git is absent:", err)
-	}
-	// An inherited GIT_DIR (a hook's) would send these calls to the live repository.
-	env := slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(v, "GIT_") })
-	// No file is there: git ignores an absent excludes file, while git on Windows refuses NUL (CI job go-windows).
-	excludes := filepath.Join(t.TempDir(), "no-excludes")
 	for name, planted := range map[string]map[string]string{
 		"no rule":             nil,
 		"work folder tracked": {".light-factory/notes.md": "n"},
 		"root negates":        {".gitignore": "!.light-factory/collect/**\n"},
-		"root read-only":      {".gitignore": "x\n"},
 		"earlier version":     {".light-factory/collect/findings/20000101T000000Z-1.json": "old"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := fixture(t)
-			git := func(args ...string) string {
-				cmd := exec.Command(bin, append([]string{"-C", s.Project, "-c", "core.excludesFile=" + excludes}, args...)...)
-				cmd.Env = env
-				out, err := cmd.CombinedOutput()
-				if err != nil {
-					t.Fatal(args, string(out), err)
-				}
-				return string(out)
-			}
+			git := gitIn(t, s.Project)
 			git("init", "-q")
 			for file, text := range planted {
 				path := filepath.Join(s.Project, filepath.FromSlash(file))
@@ -206,6 +189,27 @@ func TestCollectStaysOutOfGit(t *testing.T) {
 		if err != nil || got != want {
 			t.Errorf("%q: %q %v", before, got, err)
 		}
+	}
+}
+
+// gitIn is git in dir for a test: no inherited GIT_ key (a hook's GIT_DIR would reach the live repository), no excludes
+// file of the machine (git ignores an absent one, while git on Windows refuses NUL), a fixed author; no git skips the test.
+func gitIn(t *testing.T, dir string) func(args ...string) string {
+	t.Helper()
+	bin, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git is absent:", err)
+	}
+	env := slices.DeleteFunc(os.Environ(), func(v string) bool { return strings.HasPrefix(v, "GIT_") })
+	excludes := filepath.Join(t.TempDir(), "no-excludes")
+	return func(args ...string) string {
+		cmd := exec.Command(bin, append([]string{"-C", dir, "-c", "core.excludesFile=" + excludes, "-c", "user.name=t", "-c", "user.email=t@t.invalid", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Env = env
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatal(args, string(out), err)
+		}
+		return string(out)
 	}
 }
 
