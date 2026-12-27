@@ -15,7 +15,8 @@ dispatch.py [--root D] context [--all] --owns P...      print the context lines 
 and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md by section.
 `new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command
 that runs them against main (a fact, no refusal).
-`new` of a builder with no --docs prints one `docs line:` naming the pages forge/product-docs.json owes its owns (no refusal).
+`new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map of forge/product-docs.json gives
+them and the owns it has no page for, or, for any owns, why that file was not judged (no refusal).
 
 owns: repo-relative, or absolute inside the root or inside a linked worktree of its repository; the line stores them repo-relative
 (held_by compares them across worktrees); --worktree-base D prints them in the header as D/<issued id>/<path> (t-2133 F1: the id
@@ -885,15 +886,16 @@ def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
 def docs_map(root):  # (roots, except or None, [(paths, pages)]) of the code part of DOCS_DATA, read by product_docs' own reader
     import product_docs  # late, as ci in ci_lines
     need = product_docs.need
-    code = need(ratchets.read_json(os.path.join(root, DOCS_DATA), DOCS_DATA), "code", dict, "top")
-    pattern = need(code, "except", str, "code", default=None)
-    return (tuple(need(code, "roots", list, "code")), None if pattern is None else product_docs.rx(pattern, "code.except"),
-            [(need(row, "paths", list, "code.map"), need(row, "pages", list, "code.map")) for row in need(code, "map", list, "code", of=dict)])
+    code, at = need(ratchets.read_json(os.path.join(root, DOCS_DATA), DOCS_DATA), "code", dict, DOCS_DATA), DOCS_DATA + ": code"
+    pattern = need(code, "except", str, at, default=None)
+    return (tuple(need(code, "roots", list, at)), None if pattern is None else product_docs.rx(pattern, at + ".except"),
+            [(need(row, "paths", list, at + ".map"), need(row, "pages", list, at + ".map")) for row in need(code, "map", list, at, of=dict)])
 
 
 def product_owns(root, rels, roots, skip):  # [(path, directory flag)] of the owns that are product code; the flag as mechanism_paths sets it
     owns = [(q, os.path.isdir(os.path.join(root, q))) for q in (NEW.sub("", r) for r in rels)]
-    return [(q, d) for q, d in owns for path in [q + "/" if d else q] if path.startswith(roots) and not (skip and skip.search(path))]
+    return [(q, d) for q, d in owns for path in [q + "/" if d else q]
+            if (path.startswith(roots) or d and any(r.startswith(path) for r in roots)) and not (skip and skip.search(path))]  # a folder that holds a root holds product code
 
 
 def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed factory/tools/free and no page, its dispatch had no docs: line; a fact, nothing refused
@@ -910,7 +912,7 @@ def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed factory/tools/free and 
     due = dict.fromkeys(page for got, (_, pages) in zip(hits, rows) if got for page in pages)
     bare = [q for q, _ in code if not any(q in got for got in hits)]
     parts = ["%s maps these owns to: %s" % (DOCS_DATA, ", ".join(due))] if due else []
-    parts += ["no row for: " + ", ".join(bare)] if bare else []
+    parts += ["no page mapped for: " + ", ".join(bare)] if bare else []
     return ['docs line: not given -- %s; write --docs "<page> -- <what changes on it>" or "none -- <why>"' % "; ".join(parts)]
 
 

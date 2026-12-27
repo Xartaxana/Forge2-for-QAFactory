@@ -20,12 +20,12 @@ under `factory/docs`; its dispatch had no `docs:` line and no rule file named on
 For role `builder` with no `--docs`, `fact_lines` adds at most ONE line, beginning `docs line: ` (never `docs: `: that is the header's own name, and
 a pasted fact must not read as the header line). It refuses nothing and changes no exit.
 
-- An owns entry is product code when it is under a `code.roots` entry of `forge/product-docs.json` and its path does not match `code.except`; the
+- An owns entry is product code when it is under a `code.roots` entry of `forge/product-docs.json` or is a folder that holds one, and its path does not match `code.except`; the
   pages owed are those of every `code.map` row one of whose `paths` hits the entry. The test of a path is `dispatch.hit`, as `product_docs.changes`
   uses it, with the directory flag set as `mechanism_paths` sets it, so an owned folder counts as well as a file, and a `(new)` path as well.
 - No owns entry is product code: no line.
-- Otherwise: `docs line: not given -- forge/product-docs.json maps these owns to: <pages, comma-parted, in map order, each once>; no row for: <owns
-  entries>; write --docs "<page> -- <what changes on it>" or "none -- <why>"`. The part `maps these owns to` or `no row for` is left out when it is
+- Otherwise: `docs line: not given -- forge/product-docs.json maps these owns to: <pages, comma-parted, in map order, each once>; no page mapped for: <owns
+  entries>; write --docs "<page> -- <what changes on it>" or "none -- <why>"`. The part `maps these owns to` or `no page mapped for` is left out when it is
   empty (each part keeps the sentence readable without the other).
 - The data file cannot be read, is not an object, or lacks a key this line reads: `docs line: not judged: <the reason>`; never a traceback, never a
   refusal. This holds for any builder with owns, since without the file nobody knows what product code is.
