@@ -44,6 +44,8 @@ KINDS = {"developer": ("model.base_instructions", "permissions.instructions"),  
 OURS, NAMESPACE = ("Read", "Glob", "Grep"), "mcp__files"  # P5
 EXTRA = ("list_mcp_resources", "list_mcp_resource_templates", "read_mcp_resource")  # R2
 SENT = sorted([("functions", sorted(EXTRA)), (NAMESPACE, sorted(OURS))])  # the tools the harness records as sent
+# the second form seen live (L-690YTF): our tools come in a record of their own, after a message of this kind
+LATE, LATE_KINDS = [SENT[:1], SENT[1:]], ["tools.incremental_update"]
 STREAM_ITEMS = ("agent_message", "mcp_tool_call", "error")  # P3, P4 (d), P5 live
 RECORD_TYPES = {("session_meta", None), ("world_state", None), ("turn_context", None), ("token_usage_record", None),
                 *(("event_msg", t) for t in ("task_started", "thread_settings_applied", "item_completed", "token_count",
@@ -450,14 +452,32 @@ def sub_agent(home, own, thread, old):
     return None
 
 
+def sorted_form(payload):
+    """A tools record's namespaces and tool names, sorted; None when it has another shape."""
+    try:
+        return sorted((space["name"], sorted(t["name"] for t in space["tools"])) for space in payload.get("tools"))
+    except (TypeError, KeyError):
+        return None
+
+
+def tools_records(records):
+    """[(position, sorted form)] of the additional_tools records."""
+    return [(i, sorted_form(p)) for i, (kind, p) in enumerate(records)
+            if (kind, p.get("type")) == ("response_item", "additional_tools")]
+
+
 def sent_why(records):
     """The harness's own record of the tools it sent: a catalog override it ignored shows here and nowhere else."""
-    sent = [p.get("tools") for kind, p in records if (kind, p.get("type")) == ("response_item", "additional_tools")]
-    try:
-        seen = [sorted((space["name"], sorted(t["name"] for t in space["tools"])) for space in spaces) for spaces in sent]
-    except (TypeError, KeyError):
-        seen = []
-    return None if seen and all(s == SENT for s in seen) else "the tools sent are not ours and the three resource tools"
+    sent = tools_records(records)
+    seen = [form for _, form in sent]
+    if seen and all(form == SENT for form in seen):
+        return None
+    if seen != LATE:
+        return "the tools sent are not ours and the three resource tools"
+    calls = [i for i, (kind, p) in enumerate(records)
+             if (kind, p.get("type"), p.get("namespace")) == ("response_item", "function_call", NAMESPACE)]
+    # with no call after they came, a miss may be the harness's fault: an unknown is never scored (I5)
+    return None if calls and calls[0] > sent[1][0] else "our tools came late and were not used after that"
 
 
 def tools_why(home, path, records, thread, events, old):
@@ -477,7 +497,7 @@ def tools_why(home, path, records, thread, events, old):
 
 def kinds_why(records):
     users = 0
-    for kind, p in records:
+    for at, (kind, p) in enumerate(records):
         if kind != "response_item" or p.get("type") != "message":
             continue
         role, meta = p.get("role"), p.get("internal_chat_message_metadata_passthrough")
@@ -486,6 +506,8 @@ def kinds_why(records):
             return "a %s message with no kind list" % role
         if role == "assistant":
             fine = found == ["unknown"]
+        elif role == "developer" and found == LATE_KINDS:  # the harness's own, only where it adds our tools
+            fine = tools_records(records[at + 1:at + 2]) == [(0, SENT[1:])]
         else:
             fine = all(k in KINDS.get(role, ()) for k in found)
         if not fine:
@@ -537,7 +559,8 @@ def document(stream, path, records, log, events, level):
             "permission_denials": [{"tool_name": e["tool"], "tool_input": e["input"]} for e in events if e.get("denied")],
             "harness": {"serving": "requested, not reported", "thread": stream["thread"], "session_file": path, "log": log,
                         "responses": len(usage), "calls": sum(e.get("event") == "call" for e in events), "effort": level,
-                        "usage": stream["usage"], "limits": {k: limits.get(k) for k in ("primary", "secondary")}}}
+                        "usage": stream["usage"], "limits": {k: limits.get(k) for k in ("primary", "secondary")},
+                        "tools_late": [form for _, form in tools_records(records)] == LATE}}
 
 
 def prove(a, state, tree, log, level, code, stream, before):
