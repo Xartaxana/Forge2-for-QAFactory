@@ -168,6 +168,7 @@ def nothing(world):
     (24, "dirty", nothing), (24, "plain", lambda w: (w.tree / "left.txt").write_text("x")),
     (17, "late-unused", nothing), (17, "functions", nothing), (17, "late-third", nothing), (17, "late-tool", nothing),
     (20, "late-user", nothing), (20, "late-kinds", nothing), (20, "end-message", nothing),
+    (17, "late-order", nothing), (17, "late-early", nothing), (17, "late-space", nothing),
 ])
 def test_each_failure_has_its_exit_and_never_scores(world, number, scenario, setup):
     setup(world)

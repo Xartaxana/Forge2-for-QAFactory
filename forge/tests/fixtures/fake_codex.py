@@ -50,13 +50,17 @@ def tools_sent(s, *spaces):
 
 def late(s, rows, call, model):
     """The two-record session in the live order (late-tools spec part 5); `s` names its one deviation."""
-    second = tools_sent(s, ("mcp__files", OURS + ["Write"] * (s == "late-tool")))
+    first, last = [("functions", EXTRA)], [("mcp__files", OURS + ["Write"] * (s == "late-tool"))]
+    last += [("web", ["search"])] * (s == "late-space")
+    if s == "late-order":
+        first, last = last, first
+    second = tools_sent(s, *last)
     note = message("developer", ["tools.incremental_update"] + ["x"] * (s == "late-kinds"), content="stand-in: tools added")
     added = [message("assistant", ["unknown"]), ("response_item", {"type": "function_call", "name": "list_mcp_resources"}),
              ("token_usage_record", {"model": model, "response_id": "r0"}), ("response_item", {"type": "function_call_output"}),
-             *[note] * (s not in ("late-bare", "late-tool")),
+             *[note] * (s not in ("late-bare", "late-tool", "late-order", "late-space")),
              *[message("user", ["user.text"])] * (s == "late-user"), second]
-    rows[3], at = tools_sent(s, ("functions", EXTRA)), rows.index(call)
+    rows[3], at = tools_sent(s, *first), rows.index(call) + 3 * (s == "late-early")  # early: a call, its usage and output first
     rows[at:at] = added
     return [r for r in rows if s != "late-unused" or r != call] + [second] * (s == "late-third")
 
