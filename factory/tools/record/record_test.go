@@ -75,7 +75,7 @@ func story(t *testing.T) local.Store {
 	must(t, s, plan,
 		row("sources", f{"what": "ticket", "where": "T-1", "read": "api"}),
 		row("requirements", f{"text": "a total", "sources": "SRC-1"}),
-		row("checks", f{"requirements": []any{"REQ-1"}, "what": "add two", "then": []any{"sum", "count"}, "level": "e2e", "mode": "auto"}))
+		row("checks", f{"requirements": []any{"REQ-1"}, "what": "add two", "then": []any{"sum", "count"}, "level": "wide", "mode": "auto"}))
 	run := func(output, ended string) Draft {
 		return row("runs", f{"command": "go", "output": output, "ended": ended, "stand": "s", "build": "b"})
 	}
@@ -200,12 +200,12 @@ func TestReplaced(t *testing.T) {
 			}
 		}
 	}
-	check(revise("CHK-1", f{"level": "unit", "risk": "money"}), "CHK-2.1", "CHK-2.2")
+	check(revise("CHK-1", f{"level": "narrow", "risk": "money"}), "CHK-2.1", "CHK-2.2")
 	check(revise("CHK-2", f{"then": []any{"sum", "count", "more"}}), "CHK-3.1", "CHK-3.2")
 	d := revise("CHK-3", f{"risk": nil})
 	check(d, "CHK-4.1", "CHK-4.2")
 	now, ok := d.Current("CHK-1")
-	if !ok || now.ID != "CHK-4" || now.Text("level") != "unit" || now.Text("what") != "add two" || now.Fields["risk"] != nil {
+	if !ok || now.ID != "CHK-4" || now.Text("level") != "narrow" || now.Text("what") != "add two" || now.Fields["risk"] != nil {
 		t.Fatalf("%+v", now)
 	}
 	if got := len(d.Live("checks")); got != 1 {
