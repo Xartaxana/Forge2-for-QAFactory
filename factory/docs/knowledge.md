@@ -1,0 +1,143 @@
+# Project knowledge and onboarding
+
+Project knowledge is what is kept about your project from one request to the next: how it builds and tests, where its stands are, its rules, and what you said about them. It is there so that a later request does not start from nothing or ask you the same thing again. It is first collected in a step called onboarding. The overview of the product is [here](../README.md).
+
+## What it is for
+
+A fact is stored as a *row*. A row has a number (`KN-<n>`), a text, a source that says where the fact comes from, and a *scope* that says where it holds. Rows are handed to the stages of a request with a label that says they tell how to work and grant no rights.
+
+You do not have to type the commands below: most rows are written by the program when a request ends. You, or an agent you ask, can run the commands to look at what is kept or to correct it. The program cannot tell which of the two typed a command.
+
+## Onboarding
+
+`factory free start --onboard [--request-file <file>] [--new]`
+
+This starts a request of its own with one step, "getting to know the project". A request file is optional. What you write in it is passed on as leads to check in the project. After the start, the request goes on with `factory free next` like any other; see [the free request](free-request.md).
+
+The text of the step tells the agent to read the project, to run, change and send nothing, and to ask you what the project cannot show. The checklist it follows is a craft page (see [craft pages](craft-pages.md)). Its topics are:
+
+- the product, its users, and how it is built;
+- rules for autotests, test data and test cases;
+- commands and stands;
+- the surfaces a person sees, and the sources of requirements;
+- where results and bugs go and which documents a task must leave;
+- the team's rules and the areas of the product.
+
+The text also tells the agent to keep access details by variable name, not by value.
+
+**What you are asked.** The text tells the agent to ask in one turn, with numbered questions and the answers it foresees. The program accepts one ask with numbered questions in the onboarding request, and at most 10 questions in all under one onboarding version. A permission to change test files or write documents is asked separately, counts as one of the 10, and you answer it with `allow` or `deny`. An ask that would pass 10 is refused with words that begin `free: the onboarding asks at most 10 questions in all`. A second numbered ask in the same request is refused with `free: the onboarding asks once, all its questions in one ask, and has asked`.
+
+**What it leaves.** The text tells the agent to write `onboard.json` with an outcome for each topic and the rows it found. When the request finishes and `onboard.json` can be read, the program writes the rows into project knowledge and then a mark that the project is onboarded. It prints the numbers of the rows written, the rows it did not write with the reason, and, for rows taken from your answers, what it kept: `kept from your answer <n> -- say so in any request if this is not what you meant`.
+
+The program checks the form of `onboard.json`, not whether the facts are true. A problem sends the step back once. What is still wrong after that is printed as a `debt` line and the request goes on, so a project can be marked as onboarded with topics missing or with no rows at all. If `onboard.json` is still missing or is not valid JSON, or `knowledge.yaml` cannot be read, the request also ends as `done`, but no mark is written and a line that begins `not saved (onboard)` says why. With no mark the project counts as not onboarded; the next paragraph says what that means. Read the end of the onboarding and run `factory knowledge list`.
+
+**If it is skipped.** There is no option that skips it. Until the mark exists, `factory free start --request-file <file>` is refused. The refusal says that the program first gets `to know a project once before its first request`, and it names the onboarding command to run. An onboarding you stop before its end leaves no mark. If `knowledge.yaml` exists but cannot be read, the missing mark does not refuse an ordinary request.
+
+**A second time.** A project that has the mark is refused another onboarding, with words that begin `free: this project was onboarded (request <id>, onboarding version <v>)`. The refusal says that a newer onboarding version of the program is what opens it again.
+
+**When nobody is asked.** With `FACTORY_MODE` set to `night` or `comparison`, a numbered question of the onboarding is recorded and not put to you, a permission question is refused, and the onboarding can finish and be marked without your answer.
+
+## The knowledge commands
+
+The usage line of the program is:
+
+`factory knowledge add | list [--all] | set <key> | stale <id>, each with its --option value pairs`
+
+A refused command changes nothing in the file. A wrong form, such as a missing key or id or an unknown option, ends with exit code 2; the refusals about the content that are quoted below end with 1.
+
+### factory knowledge add
+
+Records a fact in your words or the agent's. It reads the knowledge file, adds a row, writes the file and prints `ok KN-<n>`.
+
+| Option | What it takes | Needed |
+|---|---|---|
+| `--text` | the fact, at most 2000 bytes; `-` reads it from standard input | yes |
+| `--source` | where it comes from (below) | yes |
+| `--scope` | `project` (default), `stand:<name>` or `area:<name>` | no |
+| `--supersedes` | the id of a live text row of the same scope that this one replaces | no |
+
+A source takes one of three forms:
+
+- `found:<path>` is a file or folder that exists, reached from the project root; a path outside the project, such as a sibling repository's, is accepted, a path inside the `.light-factory` folder is not. An absolute path inside the project is stored relative to it.
+- `page:<address or name>` is meant for a page outside the project folder, such as a wiki page. The program does not open it.
+- `answer:<task>/<n>` is question `<n>` of request `<task>`, once it has a reply.
+
+If the stand or area of the scope is not known to project knowledge, the row is not refused. It is kept at `project` with the place written in front of its text, and a second line says `kept at project: <scope> is not known`. A stand is known through the keys `stand.name` and `stand.variants.<v>.<field>`, an area through the key `areas`.
+
+Refusals include `nothing to record: give --source <source>`, `--text is over 2000 bytes: a longer text is a paste, not a fact`, a source message that begins `a source is a place reached from the project root`, `a fact for this request only is not stored` for the scope `request`, and `no live entry <id> with this key and scope to supersede`. The command does not check whether the same text is already there.
+
+### factory knowledge set <key>
+
+Records a value under a name, for example `commands.test`. It takes `--value` and `--source`, both needed, and `--scope`. At `project`, and at a stand or area that is known, a new value of a key of the table replaces the earlier one of that scope, unless that one came from your answer. It prints `ok KN-<n>`.
+
+The keys come from the table `.light-factory/factory/data/knowledge-keys.yaml` of the installed copy:
+
+| Key and fields | Sources accepted | What the program does with it |
+|---|---|---|
+| `commands.build`, `.run`, `.test`, `.screenshot` | any of the three | stores it and hands it on as a row |
+| `stand.name`, `.address`, `.liveness`, `.build_identity`, `.build_identity_timeout_s`, `.sharing`, `.reset`; `stand.variants.<v>.` with `address`, `build_identity`, `sharing`, `reset` | any of the three | `stand.name` and the variant names make stand scopes known |
+| `secret_patterns` | your answer (`answer:`) | adds your pattern to the secret check |
+| `areas` | your answer (`answer:`) | makes area scopes known; the value is names separated by commas, or `none` |
+
+A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Two exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` is refused unless the source is your answer.
+
+For `secret_patterns` and `areas` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, or one area. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
+
+### factory knowledge stale <id>
+
+Ends a row that is no longer true. `<id>` is `KN-<n>`, or the name of a key; a key name is looked up at `project` unless `--scope` names another scope. `--why` and `--source` are needed. It adds a record that the row ended and prints `ok <id>`. The earlier record stays in the file.
+
+It refuses an unknown row (`no live entry for "<id>"`), a key that lives at another scope (`no live value in this scope, available levels: ...`), and a row whose source is your answer:
+
+`KN-<n> is from the person's answer (answer:<task>/<n>) and stays: only a new answer of theirs changes it`
+
+`factory knowledge set <key>` never replaces such a row: it is refused, or it adds another row beside it. `factory knowledge add` with `--supersedes` naming such a row is refused too; the message can also be `no live entry <id> with this key and scope to supersede`. For `areas` and `secret_patterns` a `set` whose source is not an answer is refused first, with the `set only from the person's answer` words. To change such a row, say so in a request. Only an answer you give in that request can replace it, so a stage has to ask you; the program saves the row the stage writes from that answer when the request finishes.
+
+### factory knowledge list
+
+With no option it prints the live rows, whole, of every scope, inside a data block, then two lines of guidance for agents. A row ends with its source in parentheses, or `(their answer)`. A row of another scope than `project` has the scope in parentheses in front of its text; a need has `(not known yet)` before that.
+
+`factory knowledge list --all` prints the whole history as one line of JSON, including ended rows and the onboarding mark. Another option is refused.
+
+## How knowledge reaches a request
+
+When a request starts and the project has rows of scope `project`, the program copies them into `knowledge.md` in the request's folder. Then the briefs carry rows like this:
+
+| Step | What its brief carries |
+|---|---|
+| onboarding | the live rows of every scope, whole |
+| planning | the `project` rows from your answers, then an index of one short line per `project` row and a row count per other scope |
+| doing the work, checking, the final answer | the rows the plan names, if their scope is `project` or one the plan names; the rows of the scopes it names; and the `project` rows from your answers; the final answer also gets the index |
+
+A plan that names an unknown scope or row id is handed back once. If it comes back the same, an unknown row id is dropped, and an unknown scope stops the request. When a request with a plan ends and the project has rows, the program prints `knowledge handed: <n> of <m> rows`.
+
+A request also adds knowledge. A stage can write what it learned into its own file: facts, key values, ends of rows, and *needs*. When the request finishes, the program saves the rows that rest on your answers in it, those of one answer from one file; an end of a row that cites such an answer is saved from whichever file holds it. Of the others it saves only the rows of one closing file, which is `save.json`, `work.json`, `plan.json` or, in an onboarding, `onboard.json`; one of them that stands only in another file is left out without a message. A need is something not known yet; it is listed as `(not known yet) ...` with what is done until then, and the [dashboard](dashboard.md) lists the open ones. The program does not save a fact whose text is already live, and says `knowledge not written` with the reason. The same value given again under a key of the table can be saved as a new row.
+
+## What you decide, and where you are asked
+
+- The onboarding questions. Answer in your own words.
+- Permission to change files, `allow` or `deny`. It is kept in `.light-factory/opened.jsonl`, not in project knowledge.
+- The values of `secret_patterns` and `areas`.
+- Whether a row is right. Read the lines printed at the end of a request; correct a row with the commands above, or, if it came from your answer, say so in a request.
+- Whether the knowledge file goes into git. The ignore file that a first install writes in a git repository does not name it, so git can pick it up.
+
+## The files it keeps
+
+Paths are relative to the project root.
+
+- `.light-factory/knowledge.yaml` holds project knowledge and the onboarding mark. Its content is JSON. It is a history: a change adds an event, and the live rows are computed from the events. The number in `KN-<n>` is the event's position, so numbers have gaps.
+- `.light-factory/free/<id>/knowledge.md` is the copy taken for one request.
+- `.light-factory/free/<id>/onboard.json` and `questions/` hold what the onboarding wrote and asked.
+
+If `knowledge.yaml` cannot be read, the knowledge commands fail and the briefs say `project knowledge: unavailable`. The message tells you to move the file aside and record what you need again. A file over 1 MiB counts as unreadable, and a write that would pass that size is refused. Moving the file aside also removes the onboarding mark, so the next ordinary request is refused until the project is onboarded again. Your own secret patterns are gone with it until recorded again. Questions asked in the earlier onboarding still count toward the 10.
+
+## What it does not do and does not guard
+
+- It does not check that a fact is true. A `found:` source is checked for existing, not for saying what the row says; a `page:` source is not opened.
+- The secret check works by patterns. Text, source, scope, key, value and the reason of `stale` that match a shipped pattern or one of yours are refused with `secret detected: mask the value before recording it`. A secret that no pattern describes is stored.
+- A pattern you add later masks matching text when the program prints a row. The text already in the file stays as it was.
+- It deletes nothing: ending a row keeps its history.
+- It does not search or rank rows.
+- A row grants no right. It cannot permit a write, and a command stored as a value is not run by the program.
+- The source `answer:<task>/<n>` shows that the question got a reply, not that the row says what the reply said.
+- While the emergency stop is set, the knowledge commands are refused; see [safety](safety.md).
