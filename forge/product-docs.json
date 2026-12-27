@@ -1,0 +1,51 @@
+{
+  "schema": "product-docs/1",
+  "built": true,
+  "pages": {"language": "en", "overview": "factory/README.md", "files": ["factory/README.md", "factory/docs/**/*.md"]},
+  "kinds": {
+    "commands": {
+      "from": "command", "command": ["go", "run", "./cmd/factory"], "cwd": "factory",
+      "line": "^usage: factory (\\S+) ?(.*)$",
+      "sub": "(?:^|\\| )(?:{name} )?([A-Za-z_][\\w-]*)",
+      "named": "(?:`(?:\\w* )?|\\$ |/)factory(?:\\.exe)? {item}(?![\\w-])"
+    },
+    "tables": {"from": "files", "files": ["factory/data/*.yaml"], "item": "^factory/(data/[^/]+\\.yaml)$"},
+    "profiles": {"from": "files", "files": ["factory/data/hosts/*.yaml"], "item": "^factory/data/hosts/([^/]+)\\.yaml$"}
+  },
+  "blocks": {
+    "commands": {"kind": "commands"},
+    "profiles": {"kind": "profiles"},
+    "stages": {"table": "factory/data/free-stages.yaml", "rows": "rows", "columns": {"label": "Step", "runs_on": "Taken for"}},
+    "ceilings": {"table": "factory/data/free-stages.yaml", "rows": "ceilings", "columns": {"label": "Limit", "max": "At most", "unit": "Unit"}},
+    "knowledge-keys": {"table": "factory/data/knowledge-keys.yaml", "rows": "keys", "columns": {"key": "Key", "absent_means": "When it is absent"}},
+    "craft-pages": {"table": "factory/data/craft-pages.yaml", "rows": "pages", "columns": {"id": "Page", "title": "What it is about"}}
+  },
+  "texts": {
+    "files": ["factory/README.md", "factory/docs/**/*.md", "factory/START.md", "factory/RULES.md", "factory/craft/*.md",
+      "factory/cmd/**/*.go", "factory/tools/**/*.go", "factory/data/**/*.yaml", "README.md", "visual/README.md", "CLAUDE.md",
+      ".claude/agents/*.md", "forge/BOOT.md", "forge/PRINCIPLES.md", "forge/COORDINATOR.md", "forge/FACTORY.md"],
+    "except": "(_test\\.go$|/testdata/)",
+    "elsewhere": ["the README of the public release repository: its root README.md at the last release tag",
+      "forge/owner-words.yaml: verbatim words, nobody corrects them"],
+    "records": [{"file": "forge/worklist.yaml", "list": "records", "id": "id", "state": "state", "live": ["open", "in_work", "held"],
+      "doc": "doc", "prefix": "forge/", "match": "forge/specs/*.md"}]
+  },
+  "code": {
+    "roots": ["factory/cmd/", "factory/tools/", "factory/data/", "factory/craft/"],
+    "except": "(_test\\.go$|/testdata/)",
+    "map": [
+      {"paths": ["factory/cmd/factory/"], "pages": ["factory/README.md"]},
+      {"paths": ["factory/tools/free/", "factory/data/free-stages.yaml"], "pages": ["factory/docs/free-request.md"]}
+    ]
+  },
+  "questions": {
+    "overview": [
+      "What is the factory for, and how does it differ from an agent given one request?",
+      "Which steps does a request go through, from the person's words to the answer?",
+      "Where does it stop and ask the person?",
+      "What does it store in the project, and where?",
+      "What does it not do and not guard?"
+    ],
+    "scout": null
+  }
+}
