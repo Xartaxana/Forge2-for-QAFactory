@@ -247,7 +247,7 @@ func replyPart(s local.Store, q Q, rs []Row) string {
 		return i < k || (q.Glob != "" || q.Changes != nil || q.Stop) && i < len(q.Replies) && isOption(q.Replies[i])
 	}
 	rest := "their words, not taken in: "
-	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q.N) && !q.passed() { // partition's condition
+	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q.N) && !q.passed() && !q.behind(rs) { // partition's condition, and a gate still to come
 		rest = "their words, waiting for their stage: "
 	}
 	return replyRuns(reply, q.count(), used, rest)
@@ -451,18 +451,15 @@ func (r *runner) openEntries(pred string) string {
 	return strings.Join(out, "\n")
 }
 
-// askingStage is the stage that may ask: the open `stage_start` row, never at an end or a dead end.
+// askingStage is the stage that may ask and write a story's record: the open `stage_start` row, never at an end or a dead end.
 func askingStage(rs []Row, id string) (Row, error) {
-	if row := stateRow(rs); isCeilingStop(row) { // a step cut at a ceiling may still have its worker: the person's choice is its way on
+	if row := stateRow(rs); stopsHere(kindOf(row)) { // a step cut at a ceiling may still have its worker: the person's choice is its way on
 		return nil, refusal(row, id)
-	}
-	if state := lastState(rs); stopsHere(state) {
-		return nil, fmt.Errorf("free: the request is %s, so no question can be recorded; a new request: factory free start --request-file <file>", state)
 	}
 	if row, ok := inFlight(rs); ok {
 		return row, nil
 	}
-	return nil, fmt.Errorf("free: no stage is running, so there is no stage to ask for; continue: factory free next --task %s", id)
+	return nil, fmt.Errorf("free: no stage is running, so nothing can be asked or recorded for one; continue: factory free next --task %s", id)
 }
 
 // questionFile is the question's text, verbatim: a file of the record, not empty, within the record bound.
@@ -538,9 +535,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err := wordsNote(out, qs[n-1], option, rec.ID, word); err != nil { // before the next step, so nobody goes on without the option
 		return err
 	}
-	// words to a stop whose step has passed its gate reopen nothing
-	late := qs[n-1].Stop && option == "" && slices.ContainsFunc(kindRows(rs, "gate"), func(g Row) bool { return g["stage"] == qs[n-1].Stage })
-	return saidOn(s, rec, rs, n, open, late, out)
+	return saidOn(s, rec, rs, n, open, qs[n-1].behind(rs), out)
 }
 
 // saidOn prints `said`'s way on; where a keep-or-undo question holds words only, its note is that way and no "continue" is.
@@ -990,7 +985,7 @@ func optionOffered(q Q, option, id string) error {
 	switch {
 	case q.Changes == nil && !q.Stop && (q.Glob == "" || q.Branch == "") || !slices.Contains(q.Options, option):
 		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words with --file %s, without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"), paths.ReplyFile)
-	case !q.open() && (q.Carried != "" || !q.Stop && slices.ContainsFunc(q.Replies, isOption)): // at a stop the last reply decides
+	case !q.open() && !q.Stop && (q.Carried != "" || slices.ContainsFunc(q.Replies, isOption)): // at a stop the last reply decides
 		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass their new words with factory free said --task %s --question %d --file %s; an allow is taken back by deleting its lines in .light-factory/opened.jsonl", q.N, id, q.N, paths.ReplyFile)
 	}
 	return nil

@@ -12,31 +12,28 @@ import (
 )
 
 // Expectation is one expected result of a live check.
-type Expectation struct{ ID, Check, Text string }
-
-// ObligationID names one zero-based position in a check's then list.
-func ObligationID(check string, position int) string {
-	return check + "." + strconv.Itoa(position+1)
-}
+type Expectation struct{ ID, Check string }
 
 // Expected is every expected result of every live check.
 func (d Story) Expected() (out []Expectation) {
 	for _, check := range d.Live("checks") {
-		for i, text := range check.List("then") {
-			out = append(out, Expectation{ObligationID(check.ID, i), check.ID, text})
+		for i := range check.List("then") {
+			out = append(out, Expectation{check.ID + "." + strconv.Itoa(i+1), check.ID})
 		}
 	}
 	return out
 }
 
-// Outcomes is the counting result of each expected result: the last row that names it. When that one was ended and not
-// replaced the result is open, so an older pass never comes back by itself.
+// Outcomes is the counting result of each expected result: the last row that names it, a corrected row in the place of the
+// first one it replaced, so an older pass put right never outranks a later fail. When the last one was ended the result is
+// open: an older pass never comes back by itself.
 func (d Story) Outcomes() map[string]Item {
 	out := map[string]Item{}
-	for _, row := range d.Rows {
-		if row.section != "results" || d.next[row.ID] != "" {
+	for _, first := range d.Rows {
+		if first.section != "results" || first.Replaces != "" {
 			continue
 		}
+		row, _ := d.Current(first.ID)
 		for _, expected := range row.List("expected") {
 			now, ok := d.resolve(expected)
 			switch {
@@ -51,13 +48,8 @@ func (d Story) Outcomes() map[string]Item {
 	return out
 }
 
-// Links is the live links of each expected result; several add up.
-func (d Story) Links() map[string][]Item { return d.byExpected("links") }
-
-// Reds is the live reds rows of each expected result.
-func (d Story) Reds() map[string][]Item { return d.byExpected("reds") }
-
-func (d Story) byExpected(section string) map[string][]Item {
+// ByExpected is the live rows of a section (links, reds) that name each expected result; several add up.
+func (d Story) ByExpected(section string) map[string][]Item {
 	out := map[string][]Item{}
 	for _, row := range d.Live(section) {
 		for _, expected := range row.List("expected") {
@@ -71,7 +63,7 @@ func (d Story) byExpected(section string) map[string][]Item {
 
 // Trace is a line per expected result: requirements, expected result, mode, outcome, its row, links, tests, bugs.
 func (d Story) Trace() (out []string) {
-	links, outcomes, reds := d.Links(), d.Outcomes(), d.Reds()
+	links, outcomes, reds := d.ByExpected("links"), d.Outcomes(), d.ByExpected("reds")
 	for _, expected := range d.Expected() {
 		check, _ := d.row(expected.Check)
 		var tests, bugs, ids []string

@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
-	storyrecord "factory/tools/record"
+	story "factory/tools/record"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
@@ -23,9 +23,9 @@ var tale = []rows.FreeStage{
 }
 
 var (
-	planner  = storyrecord.Writer{Step: "story_plan"}
-	teller   = storyrecord.Writer{Step: "story_test"}
-	checking = storyrecord.Writer{Step: "story_check", Checker: 1}
+	planner  = story.Writer{Step: "story_plan"}
+	teller   = story.Writer{Step: "story_test"}
+	checking = story.Writer{Step: "story_check", Checker: 1}
 )
 
 // telling is a story with SRC-1, REQ-1, CHK-1 of one expected result by an unfamiliar mode and CHK-2 done by hand.
@@ -36,9 +36,9 @@ func telling(t *testing.T) *runner {
 	testpkg.Must(t, os.Mkdir(work, 0o700))
 	s := local.Store{Package: pkgRoot, Project: project, Work: work, Redact: func(raw string) string { return raw }}
 	r := &runner{s: s, rec: testpkg.Ok(place(s, "r-1"))(t), table: tale, index: []string{"p1"}}
-	testpkg.Must(t, storyrecord.Init(s, "r-1"))
+	testpkg.Must(t, story.Init(s, "r-1"))
 	write(t, s, "full.log", "all")
-	check := func(mode string) storyrecord.Draft {
+	check := func(mode string) story.Draft {
 		return draft("checks", rec{"requirements": "REQ-1", "what": "add", "then": "sum", "level": "wide", "mode": mode})
 	}
 	tell(t, r, planner, draft("sources", rec{"what": "ticket", "where": "T-1", "read": "api"}),
@@ -46,19 +46,23 @@ func telling(t *testing.T) *runner {
 	return r
 }
 
-func draft(section string, fields rec) storyrecord.Draft {
-	return storyrecord.Draft{Section: section, Fields: fields}
+// taleStep is a step of the tale whose row names one ask.
+func taleStep(step, ask string) rows.FreeStage {
+	return rows.FreeStage{ID: step, Flow: "tale", FlowKeys: rows.FlowKeys{Asks: []string{ask}}}
 }
 
-func tell(t *testing.T, r *runner, w storyrecord.Writer, batch ...storyrecord.Draft) {
+func draft(section string, fields rec) story.Draft {
+	return story.Draft{Section: section, Fields: fields}
+}
+
+func tell(t *testing.T, r *runner, w story.Writer, batch ...story.Draft) {
 	t.Helper()
-	_, err := storyrecord.Add(r.s, "r-1", w, batch)
-	testpkg.Must(t, err)
+	testpkg.Ok(story.Add(r.s, r.rec.ID, w, batch))(t)
 }
 
 func end(t *testing.T, r *runner, id string) {
 	t.Helper()
-	_, _, err := storyrecord.Stale(r.s, "r-1", planner, []string{id}, "gone")
+	_, _, err := story.Stale(r.s, r.rec.ID, planner, []string{id}, "not\nneeded")
 	testpkg.Must(t, err)
 }
 
@@ -88,7 +92,7 @@ func TestStoryAsks(t *testing.T) {
 		{"filled:findings", "story_check", 1, nil,
 			[]string{"nothing is recorded in findings; add rows, or one row with none and why (factory record add)"},
 			func(t *testing.T, r *runner) {
-				tell(t, r, checking, storyrecord.Draft{Section: "findings", None: "."})
+				tell(t, r, checking, story.Draft{Section: "findings", None: "."})
 			}},
 		{"targets", "story_plan", 0, nil,
 			[]string{"needs `targets`: the parts of the request's scope in this product, at least one of them main; put it right in the targets rows"},
@@ -97,16 +101,17 @@ func TestStoryAsks(t *testing.T) {
 			}},
 		{"requirements", "story_plan", 0, func(t *testing.T, r *runner) {
 			tell(t, r, planner, draft("requirements", rec{"text": "a tax", "sources": "SRC-1"}))
+			testpkg.Ok(story.Revise(r.s, "r-1", planner, []story.Change{{ID: "REQ-1", Fields: rec{"text": "a sum"}}}))(t) // its checks follow
 		}, []string{"REQ-2 have no check: add a check, or a checks row with not_checked"},
 			func(t *testing.T, r *runner) {
 				tell(t, r, planner, draft("checks", rec{"requirements": "REQ-2", "not_checked": "."}))
 			}},
 		{"added_pages", "story_plan", 0, func(t *testing.T, r *runner) {
 			tell(t, r, planner, draft("added_pages", rec{"step": "story_check", "page": "p1", "why": "."}),
-				draft("added_pages", rec{"step": "tale_end", "page": "p1", "why": "."}),
+				draft("added_pages", rec{"step": "story_plan", "page": "p1", "why": "."}),
 				draft("added_pages", rec{"step": "story_test", "checker": 1.0, "page": "p1", "why": "."}),
 				draft("added_pages", rec{"step": "story_test", "page": "p9", "why": "."}))
-		}, []string{"ADP-1: checker is missing or unknown: story_check has 2 checkers, ADP-2: 'tale_end' is no step of this route, " +
+		}, []string{"ADP-1: checker is missing or unknown: story_check has 2 checkers, ADP-2: 'story_plan' is no later step of this route, " +
 			"ADP-3: checker is missing or unknown: story_test has 0 checkers, ADP-4: page 'p9' is not in the index; " +
 			"correct it with factory record revise, or end it with factory record stale"},
 			func(t *testing.T, r *runner) {
@@ -145,6 +150,9 @@ func TestStoryAsks(t *testing.T) {
 			func(t *testing.T, r *runner) {
 				tell(t, r, teller, draft("findings", rec{"about": "TGT-1", "looks": 1.0}))
 			}},
+		{"account", "story_test", 0, nil, []string{"; add the targets rows first"}, func(t *testing.T, r *runner) {
+			tell(t, r, teller, draft("targets", rec{"name": "cart", "weight": "main"}), draft("findings", rec{"about": "TGT-1", "not_looked": "."}))
+		}},
 		{"answers", "story_test", 0, func(t *testing.T, r *runner) {
 			tell(t, r, checking, draft("findings", rec{"text": "x", "send_back": "redo"}))
 		}, []string{"FND-1 came back and is not answered: say what was done, or why nothing, in a findings row with answers"},
@@ -166,11 +174,11 @@ func TestStoryAsks(t *testing.T) {
 			write(t, r.s, "tests/a/one_test", "x")
 			tell(t, r, teller, draft("bugs", rec{"title": "t", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "CHK-1"}))
 			delivery(t, r, map[string]string{"requirements": outside, "cases": "empty", "autotests": "tests", "report": "out.md"})
-		}, []string{"cases: empty, report: out.md is not there: write it, or say why there is none (delivery)",
+		}, []string{"DEL-2 (cases: empty), DEL-6 (report: out.md) holds no file here: write it, or revise the row: path null, and in why where it is kept or why there is none",
 			"BUG-1 (full.log) is not in defects: add it to `defects` of save.json"},
 			func(t *testing.T, r *runner) {
 				write(t, r.s, "empty/case.md", "x")
-				write(t, r.s, "out.md", "x")
+				testpkg.Ok(story.Revise(r.s, "r-1", planner, []story.Change{{ID: "DEL-6", Fields: rec{"path": nil, "why": "in a tracker"}}}))(t)
 				write(t, r.s, ".light-factory/free/r-1/save.json", `{"defects":[{"file":"./full.log"}]}`)
 			}},
 	} {
@@ -179,9 +187,7 @@ func TestStoryAsks(t *testing.T) {
 			if c.before != nil {
 				c.before(t, r)
 			}
-			st := tale[0]
-			st.ID = c.step
-			asked := func() []string { return testpkg.Ok(r.storyAsks([]string{c.ask}, st, c.checker))(t) }
+			asked := func() []string { return testpkg.Ok(r.storyAsks(taleStep(c.step, c.ask), c.checker))(t) }
 			got := asked()
 			for _, want := range c.want {
 				if !has(got, want) {
@@ -201,12 +207,21 @@ func TestStoryAsks(t *testing.T) {
 func TestStoryStep(t *testing.T) {
 	r := telling(t)
 	for _, name := range strings.Fields("filled:sources targets requirements added_pages delivery results links cases reds account answers refs verdict six_results") {
-		if _, err := r.storyAsks([]string{name}, tale[2], 0); err != nil {
+		if _, err := r.storyAsks(taleStep("story_test", name), 0); err != nil {
 			t.Error(err)
 		}
 	}
+	// A step with checkers asks each his own; one with no targets above him can put nothing right, so he is not held.
+	tell(t, r, checking, draft("findings", rec{"text": "the first checker's own"}))
+	st := rows.FreeStage{ID: "story_check", FlowKeys: rows.FlowKeys{Checkers: []rows.Checker{{Asks: []string{"account"}}, {Asks: []string{"filled:findings"}}}}}
+	if one, two := testpkg.Ok(r.storyAsks(st, 1))(t), testpkg.Ok(r.storyAsks(st, 2))(t); len(one) != 0 || len(two) != 1 {
+		t.Error(one, two)
+	}
+	if _, err := r.storyAsks(st, 3); err == nil || !strings.Contains(err.Error(), "no checker 3") {
+		t.Error(err)
+	}
 	for _, name := range []string{"reasons", "filled", "filled:sorces", "targets:sources"} {
-		if _, err := r.storyAsks([]string{name}, tale[2], 0); err == nil || !strings.Contains(err.Error(), "'"+name+"'") {
+		if _, err := r.storyAsks(taleStep("story_test", name), 0); err == nil || !strings.Contains(err.Error(), "'"+name+"'") {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -216,9 +231,9 @@ func TestStoryStep(t *testing.T) {
 	// A free step stands in for a story step until the story's rows land: the form of its exit, then nothing.
 	s, _ := host(t, "happy")
 	held := setup(t, s, "live")
-	testpkg.Must(t, storyrecord.Init(s, held.ID))
+	testpkg.Must(t, story.Init(s, held.ID))
 	testpkg.Must(t, appendRow(s, held, Row{"kind": "stage_start", "stage": "free_final", "group": 0}))
-	if w, err := StepOf(s, held.ID); err != nil || w != (storyrecord.Writer{Step: "free_final"}) {
+	if w, err := StepOf(s, held.ID); err != nil || w != (story.Writer{Step: "free_final"}) {
 		t.Fatal(w, err)
 	}
 	open := func() string {
@@ -233,12 +248,12 @@ func TestStoryStep(t *testing.T) {
 	if got := open(); got != "nothing is open; end your step\n" {
 		t.Fatal(got)
 	}
-	write(t, s, held.Rel+"/record.yaml", "{}")
-	if _, err := r.storyAsks(nil, tale[0], 0); err != nil {
+	testpkg.Must(t, appendRow(s, held, Row{"kind": "done"}))
+	if _, err := StepOf(s, held.ID); err == nil || !strings.Contains(err.Error(), "has ended") {
 		t.Fatal(err)
 	}
 	write(t, r.s, ".light-factory/free/r-1/record.yaml", "{}")
-	if _, err := r.storyAsks(nil, tale[0], 0); err == nil || !strings.Contains(err.Error(), "restore it") {
+	if _, err := r.storyAsks(tale[0], 0); err == nil || !strings.Contains(err.Error(), "restore it") {
 		t.Fatal(err)
 	}
 }

@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// expected from: part B section 4 (the last result counts, an ended last one leaves the result open) and section 6 (the trace
-// line, `-` where nothing stands).
+// expected from: part B section 4 (the last result counts, a corrected one in its old place; an ended last one leaves the
+// result open) and section 6 (the trace line, `-` where nothing stands).
 func TestTrace(t *testing.T) {
 	s := story(t)
 	traced := func(want ...string) {
@@ -25,7 +25,17 @@ func TestTrace(t *testing.T) {
 		row("bugs", f{"title": "t", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "RUN-3"}),
 		row("reds", f{"expected": "CHK-1.1", "cause": "product", "bugs": "BUG-1"}))
 	traced("REQ-1 CHK-1.1 auto failed RES-2 - - BUG-1", "REQ-1 CHK-1.2 auto - - LNK-1 TST-1 -")
-	if _, _, err := Stale(s, "r-1", tester, []string{"RES-2"}, "wrong stand"); err != nil {
+	for _, c := range []struct{ id, word, counts string }{
+		{"RES-1", "passed", "failed RES-2"}, // an older pass put right
+		{"RES-2", "passed", "passed RES-4"}, // the last one itself, both ways
+		{"RES-4", "failed", "failed RES-5"},
+	} {
+		if _, err := Revise(s, "r-1", tester, []Change{{ID: c.id, Fields: f{"result": c.word}}}); err != nil {
+			t.Fatal(err)
+		}
+		traced("REQ-1 CHK-1.1 auto "+c.counts+" - - BUG-1", "REQ-1 CHK-1.2 auto - - LNK-1 TST-1 -")
+	}
+	if _, _, err := Stale(s, "r-1", tester, []string{"RES-5"}, "wrong stand"); err != nil {
 		t.Fatal(err)
 	}
 	traced("REQ-1 CHK-1.1 auto - - - - BUG-1", "REQ-1 CHK-1.2 auto - - LNK-1 TST-1 -")

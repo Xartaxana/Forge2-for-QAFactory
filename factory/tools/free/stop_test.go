@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"factory/tools/local"
 	"factory/tools/opened"
 	story "factory/tools/record"
 	"factory/tools/testpkg"
@@ -33,24 +32,19 @@ func stopWorld(t *testing.T, mode string) (*runner, Record, *strings.Builder) {
 		}
 		testpkg.Must(t, os.WriteFile(path, []byte(text), 0o600))
 	}
-	rec := staged(t, s, mode, Row{"kind": "stage_start", "stage": "tale_gather", "group": 0, "attempt": 1, "brief": "b.md"})
+	rec := staged(t, s, mode, Row{"kind": "stage_start", "stage": "tale_gather", "group": 0, "attempt": 1, "brief": "b.md", "replies": map[string]any{}})
 	out := &strings.Builder{}
 	r := testpkg.Ok(newRunner(s, rec))(t)
 	r.out = out
 	return r, rec, out
 }
 
-func addRows(t *testing.T, s local.Store, rec Record, batch ...story.Draft) {
-	t.Helper()
-	testpkg.Ok(story.Add(s, rec.ID, story.Writer{Step: "story_sources"}, batch))(t)
-}
-
 func requirement(text string) story.Draft {
-	return story.Draft{Section: "requirements", Fields: map[string]any{"text": text, "sources": "SRC-1"}}
+	return draft("requirements", map[string]any{"text": text, "sources": "SRC-1"})
 }
 
 func source(what string) story.Draft {
-	return story.Draft{Section: "sources", Fields: map[string]any{"what": what, "where": "T-1", "read": "api"}}
+	return draft("sources", map[string]any{"what": what, "where": "T-1", "read": "api"})
 }
 
 // stopped calls openStop and reads what it left: the number of questions and the last one.
@@ -81,7 +75,7 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	r, rec, _ := stopWorld(t, "live")
 	s := r.s
 	testpkg.Must(t, story.Init(s, rec.ID))
-	addRows(t, s, rec, source("ticket"), requirement("a total"))
+	tell(t, r, planner, source("ticket"), requirement("a total"))
 	pending := func() (out []int) {
 		qs := testpkg.Ok(questionsOf(s, rec, nil))(t)
 		_, pend := partition(qs, testpkg.Ok(readRows(s, rec))(t), "tale_gather")
@@ -99,7 +93,7 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 		return q
 	}
 	q := again(1, "first")
-	holdsAll(t, q.Text, []string{"sources\nSRC-1; ", "REQ-1; sources: SRC-1; text: a total", "\nassumptions", "open: a gap", rec.Rel + "/record.yaml"}, "Changed")
+	holdsAll(t, q.Text, []string{"sources\nSRC-1; ", "REQ-1; sources: SRC-1; text: a total", "\nassumptions: nothing recorded", "open: a gap", rec.Rel + "/record.yaml"}, "Changed")
 	again(1, "open")
 
 	saidQ(t, s, rec, 1, "add the tax")
@@ -107,8 +101,8 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 		t.Errorf("words do not go back: %v", pending())
 	}
 	again(1, "words not handed on")
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}}))
-	testpkg.Ok(story.Revise(s, rec.ID, story.Writer{Step: "story_sources"}, []story.Change{{ID: "REQ-1", Fields: map[string]any{"text": "a total with tax"}}}))(t)
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 1}}))
+	testpkg.Ok(story.Revise(s, rec.ID, planner, []story.Change{{ID: "REQ-1", Fields: map[string]any{"text": "a total with tax"}}}))(t)
 	q = again(2, "words handed on")
 	holdsAll(t, q.Text, []string{"Changed since you last looked:\nrequirements\nREQ-2; ", "The rest stands."}, "\nSRC-1; ", "assumptions")
 	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "1", "--file", wordsFile(t, "yes")); err == nil || !strings.Contains(err.Error(), "asked again as question 2") {
@@ -123,31 +117,32 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	qs := testpkg.Ok(questionsOf(s, rec, nil))(t)
 	holdsAll(t, askedText(s, qs, testpkg.Ok(readRows(s, rec))(t)), []string{closed, "reply used: ### reply 1\noption: go_on", "add the tax"}, "REQ-2; ")
 	holdsAll(t, testpkg.Ok(r.partAnswer(qs[1]))(t), []string{closed}, "REQ-2; ")
-	addRows(t, s, rec, source("their answer"))
+	tell(t, r, planner, source("their answer"))
 	again(2, "passed, a source alone")
-	addRows(t, s, rec, requirement("a receipt"))
-	holdsAll(t, again(3, "a row added").Text, []string{"REQ-3; ", "SRC-2; "}, "REQ-2; ")
+	testpkg.Ok(story.Revise(s, rec.ID, planner, []story.Change{{ID: "SRC-1", Fields: map[string]any{"read": "page"}}}))(t)
+	holdsAll(t, again(3, "a shown source reworded").Text, []string{"SRC-3; "}, "REQ-2; ")
 	saidQ(t, s, rec, 3, "go_on")
-	_, _, err := story.Stale(s, rec.ID, story.Writer{Step: "story_sources"}, []string{"REQ-3"}, "not\nneeded")
-	testpkg.Must(t, err)
-	holdsAll(t, again(4, "a row ended").Text, []string{"REQ-3; ended: not needed"}, "\nrequirements")
+	tell(t, r, planner, requirement("a receipt"))
+	holdsAll(t, again(4, "a row added").Text, []string{"REQ-3; "}, "REQ-2; ")
 	saidQ(t, s, rec, 4, "go_on")
-	again(4, "the end of a row is said once")
+	end(t, r, "REQ-3")
+	holdsAll(t, again(5, "a row ended").Text, []string{"REQ-3; ended: not needed"}, "\nrequirements")
+	saidQ(t, s, rec, 5, "go_on")
+	again(5, "the end of a row is said once")
 
-	saidQ(t, s, rec, 4, "wait, no") // go_on then words goes back
-	if !slices.Equal(pending(), []int{4}) {
+	saidQ(t, s, rec, 5, "wait, no") // go_on then words goes back
+	if !slices.Equal(pending(), []int{5}) {
 		t.Errorf("words after go_on: %v", pending())
 	}
-	saidQ(t, s, rec, 4, "go_on") // and words then go_on passes: the last reply decides
+	saidQ(t, s, rec, 5, "go_on") // and words then go_on passes: the last reply decides
 	if len(pending()) != 0 {
 		t.Errorf("go_on after words: %v", pending())
 	}
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "gate", "stage": "tale_gather"}))
-	if out := saidQ(t, s, rec, 4, "too late"); !strings.Contains(out, "every brief from the next on carries these words") {
-		t.Errorf("late words: %s", out)
-	}
-	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "4", "--file", wordsFile(t, "option: go_on")); err == nil || !strings.Contains(err.Error(), "begin with `option: `") {
-		t.Errorf("the mark of an option by --file: %v", err)
+	holdsAll(t, saidQ(t, s, rec, 5, "too late"), []string{"every brief from the next on carries these words"})
+	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"not taken in: ### reply 4\ntoo late"}, "waiting for their stage")
+	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "5", "--file", wordsFile(t, "option: go_on")); err == nil || !strings.Contains(err.Error(), "begin with `option: `") {
+		t.Errorf("words posing as consent: %v", err)
 	}
 }
 
@@ -157,9 +152,6 @@ func TestStopAsAQuestion(t *testing.T) {
 	for mode, want := range map[string]string{"comparison": "carried", "live": "waiting"} {
 		r, rec, out := stopWorld(t, mode)
 		st := testpkg.Ok(freeTable(r.s))(t)[5]
-		if err := r.openStop(st, nil); err == nil || !strings.Contains(err.Error(), "record.yaml") {
-			t.Fatalf("no record: %v", err)
-		}
 		testpkg.Must(t, story.Init(r.s, rec.ID))
 		file := filepath.Join(rec.Dir, "q.md")
 		testpkg.Must(t, os.WriteFile(file, []byte("Which tax?"), 0o600))
@@ -173,6 +165,9 @@ func TestStopAsAQuestion(t *testing.T) {
 			t.Errorf("live: %v %v", err, rs)
 		case mode != "live" && (err != nil || count(rs, "waiting") != 0 || count(rs, "carried") != 2 || num(rs[at], "n") != 2 || out.Len() != 0):
 			t.Errorf("comparison: %v %v %q", err, kinds(rs), out)
+		}
+		if mode != "live" { // consent to a carried stop is kept as said, and asks nothing again
+			testpkg.Ok(say(t, r.s, "said", "--task", rec.ID, "--question", "2", "--option", "go_on"))(t)
 		}
 		if n, _ := stopped(t, r); n != 2 {
 			t.Errorf("%s: a second stop beside an %s one", mode, want)

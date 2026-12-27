@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"factory/tools/knowledge"
-	"factory/tools/local"
 	story "factory/tools/record" // the tests of this package have a `record` of their own
 	"factory/tools/rows"
 )
@@ -43,6 +42,11 @@ func askedAgain(qs []Q, q Q) error {
 	return nil
 }
 
+// behind: the step of this stop has passed its gate, so words said now go to no step of their own and reopen nothing.
+func (q Q) behind(rs []Row) bool {
+	return q.Stop && slices.ContainsFunc(kindRows(rs, "gate"), func(g Row) bool { return g["stage"] == q.Stage })
+}
+
 // openStop writes the look the person takes at what a finished step left, as one more blocking question of that step (`asked`
 // parks or carries it). Nothing while the step's last stop is carried, open or holds words not handed on yet, and nothing
 // once they agreed to what still stands.
@@ -73,13 +77,9 @@ func (r *runner) openStop(st rows.FreeStage, form []string) error {
 	if last.passed() && stands(d, st.Stop, last.Shown) {
 		return nil
 	}
-	lines, ids := stopShown(r.s, d, st.Stop, stops)
-	if len(stops) > 0 {
-		row, err := linesRow(r.items, "part_stop", 2)
-		if err != nil {
-			return err
-		}
-		lines = append(append([]string{row.Lines[0]}, lines...), row.Lines[1])
+	lines, ids, err := r.stopShown(d, st.Stop, stops)
+	if err != nil {
+		return err
 	}
 	text, err := r.render("part_stop", st.ID, map[string]string{"shown": strings.Join(lines, "\n"), "problems": strings.Join(form, "\n"),
 		"record": r.rec.Rel + "/record.yaml", "task": r.rec.Rel, "task_id": r.rec.ID})
@@ -104,8 +104,9 @@ func stands(d story.Story, sections, shown []string) bool {
 }
 
 // stopShown is the stop's list: section by section the live rows no earlier stop of the step showed, then the rows of the
-// last stop that were ended with nothing in their place. ids are every live row of the sections: what a go_on holds for.
-func stopShown(s local.Store, d story.Story, sections []string, earlier []Q) (lines, ids []string) {
+// last stop that were ended with nothing in their place; at a repeat it stands between the two lines of the row part_stop.
+// ids are every live row of the sections, what a go_on holds for: a stop that shows only a change asks consent for the rest too.
+func (r *runner) stopShown(d story.Story, sections []string, earlier []Q) (lines, ids []string, err error) {
 	var seen, before []string
 	for _, q := range earlier {
 		seen, before = append(seen, q.Shown...), q.Shown
@@ -118,14 +119,24 @@ func stopShown(s local.Store, d story.Story, sections []string, earlier []Q) (li
 				fresh = append(fresh, d.Line(row))
 			}
 		}
-		if len(earlier) == 0 || len(fresh) > 0 {
+		switch {
+		case len(fresh) > 0:
 			lines = append(append(lines, name), fresh...)
+		case len(earlier) == 0:
+			lines = append(lines, name+": nothing recorded")
 		}
 	}
 	for _, id := range before {
 		if now, _ := d.Current(id); now.Ended != "" {
-			lines = append(lines, id+"; ended: "+knowledge.OneLine(s, now.Ended))
+			lines = append(lines, id+"; ended: "+knowledge.OneLine(r.s, now.Ended))
 		}
 	}
-	return lines, ids
+	if len(earlier) == 0 {
+		return lines, ids, nil
+	}
+	row, err := linesRow(r.items, "part_stop", 2)
+	if err != nil {
+		return nil, nil, err
+	}
+	return append(append([]string{row.Lines[0]}, lines...), row.Lines[1]), ids, nil
 }
