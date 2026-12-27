@@ -19,8 +19,8 @@ import (
 )
 
 // outside are the fields that may name a path out of the project: a project keeps its autotests in another
-// repository, or the person names another folder.
-var outside = []string{"tests.files", "cases.path", "bugs.file", "delivery.path"}
+// repository, or the person names another folder. A bug's file is not one: save.json names it, and T4 opens it here.
+var outside = []string{"tests.files", "cases.path", "delivery.path"}
 
 func (d Story) mayWrite(section string, w Writer) error {
 	def, ok := d.table.Sections[section]
@@ -179,7 +179,7 @@ func (d Story) one(s local.Store, place, kind, target, text string) error {
 func atPlace(s local.Store, place, kind, text string) error {
 	p, inside, ok := paths.Place(s.Project, text)
 	if !ok || !inside && !slices.Contains(outside, place) {
-		return fmt.Errorf("%s is outside the project or no path; copy the file into the project and name the copy", text)
+		return fmt.Errorf("%s is outside the project or no path; copy it under the request's folder and name the copy", text)
 	}
 	if kind == "place" {
 		return nil
