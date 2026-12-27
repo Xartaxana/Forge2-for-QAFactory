@@ -1,7 +1,7 @@
 # Story on the request's road, part B: the record, its links and the gates (27.12.2026, draft t-11171JHC)
 
 designer: forge/specs/20261227-story-road-part-B.md
-Intent: `forge/specs/20261227-story-on-request-road-plan.md` (v4). Binding: `forge/specs/20261227-story-road-seams.md` (S1 to S11). Joined with part A by the Lead. "The branch" is `w/story-flow`; "the free gates" are `factory/tools/free/gates.go` in main; the steps are `story_sources`, `story_plan`, `story_test`, `story_check`, `story_report`.
+Intent: `forge/specs/20261227-story-on-request-road-plan.md` (v4). Binding: `forge/specs/20261227-story-road-seams.md` (S1 to S13). Joined with part A by the Lead; fixed after both critics (S13). "The branch" is `w/story-flow`; "the free gates" are `factory/tools/free/gates.go` in main; the steps are `story_sources`, `story_plan`, `story_test`, `story_check`, `story_report`.
 
 ## 1. What this part gives, and what it must not break
 
@@ -31,13 +31,13 @@ One file per request, `free/<id>/record.yaml`, written through one tool and read
 ]}
 ```
 
-`none` is the one empty outcome, allowed in every section: why this step has nothing to put there. It replaces `empty-outcomes.yaml`; a data row of the section beats it; the critic judges its reason.
+`none` is the one empty outcome, allowed in every section: why this step has nothing to put there. It replaces `empty-outcomes.yaml`; a data row of the section beats it; the critic judges its reason. A check may name the `none` row of `requirements`: when no requirement is found, checks come from the request's words.
 
 ## 3. `factory/data/record-schema.yaml`, whole
 
 Shape: `{"schema":"record-schema/1","sections":{"links":{"prefix":"LNK","steps":["story_test"],"needs":[["expected","test","assert"],["expected","why"]],"fields":{"assert":{"type":"text","says":"..."}}}}}`. `needs` lists alternatives; a row holds every field of one. A field may carry `shown: true` (a stop shows it: the fields of readers 1 and 2), `steps` (only these write it), `one_of` (closed), `known` (open: any other word is kept). `says` is printed in the brief's form of the section. `"writer":"tool"` on a section or field refuses a performer.
 
-Types: `text`; `list` (non-empty texts); `count` (whole number from 1); `ref:<section>`; `refs:<section>` or `refs:*` (live ids); `expected` (one or more `CHK-n.k`); `file`, `files` (a regular file inside the project, there at the write); `place` (a path inside the project that may not exist yet).
+Types: `text`; `list` (non-empty texts); `count` (whole number from 1); `ref:<section>`; `refs:<section>` or `refs:*` (live ids); `expected` (one or more `CHK-n.k`); `file`, `files` (a regular file, there at the write); `place` (a path that may not exist yet). `runs.output` and `evidence.files` stand inside the project; a test, a case, a bug file and a `delivery` place may also be an absolute path outside it (`paths.Place` says which): a project keeps its autotests in another repository, or the person names another folder.
 
 Readers: **G** gate, **W** the writer's own rule, **1** and **2** the stops, **P** plan, **T** test, **S** second tester, **C** critic, **R** report. A field with none was dropped.
 
@@ -65,7 +65,6 @@ Readers: **G** gate, **W** the writer's own rule, **1** and **2** the stops, **P
 | `added_pages` ADP; plan; step, page, why | step: text | the step that gets the page | G, the feed |
 | | checker: count | which checker, when the step has two | G, the feed |
 | | page: text | a page id of the index | G, the feed |
-| | moment: text | a moment the step's row knows; none: the first portion | G, the feed |
 | | why: text | the project's need | 2 |
 | `delivery` DEL; plan, test, report; doc, path / doc, why | doc: text, known requirements, cases, autotests, bugs, questions, report | which result | G 2 |
 | | path: place | its file or folder; several rows may name one doc | G 2 T R, the change question |
@@ -122,12 +121,12 @@ What the readers of the dropped sections read now. `expectations`: the source is
 - **All or nothing.** A batch with a bad row writes nothing and names every bad row by number and field; one unknown expected result among several refuses the row and is named. A row may name earlier rows of the same file by the ids they will get.
 - **Read.** `Load` checks the digest and nothing else: rows were judged when written, and a project's files move. An edit by hand fails: `record.yaml was changed outside factory record; restore it`.
 - **Secrets.** Each value is judged alone by `Store.Check`: `<field>: mask the secret value, then add again`.
-- **A reference follows the replacement** to the end of the chain. `CHK-3.2` follows only while the text at place 2 is the same in the replacement; a changed text frees that place alone, and the gate asks for its link and result again. An item added at the end of `then` costs nothing.
+- **A reference follows the replacement** to the end of the chain. `CHK-3.2` follows only while the check's `what` and the text at place 2 are the same in the replacement; a changed text frees that place alone, a changed `what` frees them all (the same result of another action is not proven), and the gate asks for link and result again. An item added at the end of `then` costs nothing.
 - **Revise** takes the changed fields, `null` removes one, the rest is carried over. Live rows that name it are then judged by the proof rule; one that no longer holds refuses the revise by name (a run corrected to `cut` while `RES-4` says passed on it).
 - **Stale** ends a row with a reason, and with it evidence of an ended run, links to an ended test, and results for which the proof rule no longer holds. Any other row that names it stays and is printed; the ask `refs` holds the next gate until it is put right.
 - **Who may write.** The `steps` of the section and of the field. A `findings` row is changed only by the step and checker that wrote it: the tester answers a finding, never edits it. Checkers write `findings` only (S7).
-- **The proof rule** (one function, `proofShape`). `passed` and `failed` need a run or evidence; the run's output is not empty; `passed` on a run whose `ended` is not `finished` needs evidence too: `passed on RUN-3, which ended "cut": save the part that shows it as a file and name it in evidence, or run the check again so that it finishes, or write unknown with why`. A run whose output file another live run holds with other bytes is refused: `RUN-1 keeps this file; save this output in a file of its own`.
-- **Several results for one expected result**: the last live row counts, so a repeat run is one new row. Links add up.
+- **The proof rule** (one function, `proofShape`). `passed` and `failed` need a run or evidence; the run's output is not empty; `passed` on a run whose `ended` is not `finished` needs evidence too, of that run or of a look by hand (no `run`): `passed on RUN-3, which ended "cut": save the part that shows it as a file and name it in evidence, or run the check again so that it finishes, or write unknown with why`. A run whose output file another live run holds with other bytes is refused: `RUN-1 keeps this file; save this output in a file of its own`.
+- **Several results for one expected result**: the last row counts, so a repeat run is one new row. When that last row was ended and not replaced, the result is open again: an older pass never comes back by itself. Links add up.
 
 ## 5. The branch's functions
 
@@ -169,7 +168,7 @@ Left, with what holds the case now:
 - `storage.go`: `Init(s, id) error` (A; a standing record is an error); `Load(s, id) (Story, error)` (A); `edit`. Bound 8 MiB, as on the branch.
 - `edit.go`: `Writer{Step string; Checker int}`; `Add(s, id, Writer, []Draft) ([]string, error)`; `Revise(s, id, Writer, []Change) ([]Moved, error)` with `Change{ID string; Fields map[string]any}`, `Moved{Old, New string; NamedBy []string}`; `Stale(s, id, Writer, ids []string, why string) (ended, namedBy []string, err error)`.
 - `fields.go`: the types, `needs`, `steps`, `resolve(expected) (string, bool)`, `proofShape`, `measure`.
-- `trace.go`: `ObligationID`; `Expected()` (id, check, text; live checks); `Outcomes() map[string]Item` (the last live result of each); `Links() map[string][]Item`; `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
+- `trace.go`: `ObligationID`; `Expected()` (id, check, text; live checks); `Outcomes() map[string]Item` (the counting result of each, section 4); `Links() map[string][]Item`; `Trace() []string`; `SendBacks() []Item` (A: live `story_check` findings with `send_back`; none, no return); `Account(step string, checker int) []any` (A: entries `{target, looks, not_looked}` in the free account's form, one per target).
 
 **`factory record`**, in `factory/cmd/factory/record_cli.go`; the step and checker come from the request (`free.StepOf`), never from the caller:
 
@@ -180,8 +179,8 @@ Left, with what holds the case now:
 | `stale --id <a,b> --reason <words>` | `ended RUN-2 RES-7; still named by RED-1` |
 | `load` | a line per filled section, `checks 61 (CHK-1..CHK-64)`; never the whole record |
 | `load --section <a,b>` | live rows, a JSON object a line: `id` and fields; `findings` also `step` and `checker` |
-| `load --id <a,b>` | those rows, an ended one with its reason; for a check also the live rows that name it, their tests and bugs |
-| `load --trace` | a line per expected result: `REQ-3 CHK-7.2 auto failed RES-12 TST-4 BUG-3`; `-` where nothing stands |
+| `load --id <a,b>` | those rows, an ended one with its reason |
+| `load --trace` | a line per expected result: `REQ-3 CHK-7.2 auto failed RES-12 LNK-9 TST-4 BUG-3` (the link's row holds the assert); `-` where nothing stands |
 | `load --open` | the gate's problems for the step in flight, or `nothing is open; end your step` |
 
 Two selections at once are refused with the call's form. Load works at any time, a standing stop flag included; the writes need a step in flight, else print the refusal of `free.StepOf`, which names `factory free next --task <id>`. A bad call names the form, a bad row its number and field.
@@ -204,7 +203,7 @@ Two selections at once are refused with the call's form. Load works at any time,
 | `story_plan` | `targets`, `requirements`, `added_pages`, `delivery`, `refs` |
 | `story_test` | `requirements`, `results`, `links`, `cases`, `reds`, `account`, `answers`, `refs` |
 | `story_check`, checker 1; checker 2 | `filled:findings`, `account`; `filled:findings` |
-| `story_report`, after T4's own form | `verdict`, `six_results` |
+| `story_report`, after T4's own form | `verdict`, `six_results`, `refs` |
 
 **One function**, `factory/tools/free/story_gate.go::(r *runner) storyAsks(asks []string, st rows.FreeStage, k int) ([]string, error)`: loads the record once, runs `map[string]func(askIn) []string` over the names, returns the lines. A name with no function, or a record that does not load, is an error, never a pass. In the same file: `StepOf(s, id) (record.Writer, error)`, the `stage` and `group` of the row `askingStage` returns; `StoryOpen(s, id, out)` for `load --open`.
 
@@ -214,11 +213,11 @@ An ask gives one line with all its ids, then the door:
 |---|---|---|
 | `filled:<s>` | this step (and checker) wrote no live row there, data or `none` | `nothing is recorded in <s>; add rows, or one row with none and why (factory record add)` |
 | `targets` | `targetProblems` over the live rows | its texts, `; put it right in the targets rows` |
-| `requirements` | a live requirement no live check names | `REQ-4, REQ-9 have no check: add a check, or a checks row with not_checked` |
-| `added_pages` | a page not in the index, a step not of the route, a checker missing or unknown at a step with two, a moment its row does not know | `ADP-2: <what>; correct it with factory record revise, or end it with factory record stale` |
+| `requirements` | a live requirement (a data row) no live check names | `REQ-4, REQ-9 have no check: add a check, or a checks row with not_checked` |
+| `added_pages` | a page not in the index, a step not of the route, a checker missing or unknown at a step with two | `ADP-2: <what>; correct it with factory record revise, or end it with factory record stale` |
 | `delivery` | one of the schema's six words has no live row | `delivery names no place for cases, report: add doc with path, or with why there is none` |
 | `results` | a live expected result has no live result | `CHK-3.1, CHK-3.2 have no result: name them in a results row, or as not run with why` |
-| `links` | one of a check with mode `auto` has no live link | `CHK-3.2 has no link: name its test and assert, or why no test proves it` |
+| `links` | one of a check whose `mode` is neither `manual` nor `person` has no live link | `CHK-3.2 has no link: name its test and assert, or why no test proves it` |
 | `cases` | a live check with `then` stands in no live cases row | `CHK-5 stands in no case: name its file, or why it needs none` |
 | `reds` | an expected result whose counting outcome is `failed` stands in no live reds row | `CHK-8.1 failed and no reds row names it: say the cause, and the bug or why it is none` |
 | `account` | `accountProblems` over `Account(step, checker)` | its texts, `; add a findings row whose about names the target, with looks or not_looked` |
@@ -235,8 +234,8 @@ The bug line stands because nobody reads the report after its author.
 |---|---|
 | a section empty or absent | the same: no rows; `filled` asks only of what the step owes |
 | no requirement can be found | `requirements` with `none`; the first stop shows it |
-| a check done by hand | results with evidence; no link asked |
-| `mode` is an unfamiliar word | kept and shown; a result is asked, no link |
+| a check done by hand (`manual`, `person`) | results with evidence; no link asked |
+| `mode` is an unfamiliar word (`automated`) | kept and shown; result and link are asked, as for `auto`; the link's `why` is the door |
 | a `then` item reworded, moved or dropped after links stand | its place is freed; the link's other results stay; the gate asks for the new text |
 | a requirement revised; ended | its checks follow and are printed, the role judges; `refs` names the checks |
 | a row names one freed and one live expected result | the live one counts |
@@ -248,7 +247,7 @@ The bug line stands because nobody reads the report after its author.
 | an added page that is already core | no problem; A gives it once |
 | record over 8 MiB; rows file over 1 MiB | nothing written; the refusal names the way: long text in a file, two files |
 | the package updated while a story runs | old rows are not judged again; new rows follow the new schema |
-| a path with a backslash or outside the project | `paths.Place` decides, as for every free gate |
+| a path with a backslash or outside the project | `paths.Place` decides; outside only where section 3 lets it |
 
 Adversarial inputs, each a test: a `why` of one dot (passes, stays visible); `CHK-3.0`, `CHK-3.01`, `CHK-3` as an expected result; a chain of three replacements; a `none` row beside a data row; `looks` of `"x"` or `0.5`; a results row whose run was ended; the record with one byte changed.
 
@@ -258,7 +257,7 @@ Adversarial inputs, each a test: a `why` of one dot (passes, stays visible); `CH
 |---|---|
 | section names, field names, types, flags | refused with the known names: the factory's own words |
 | `result` | closed; `unknown` with `why` takes the rest |
-| `mode`, `cause`, `ended`, `origin`, `weight` | kept as written and shown; `mode` other than auto asks no link; `ended` other than finished asks a pass for evidence; `weight` other than main counts as ordinary, as on the free road |
+| `mode`, `cause`, `ended`, `origin`, `weight` | kept as written and shown; a `mode` other than manual and person asks a link; `ended` other than finished asks a pass for evidence; `weight` other than main counts as ordinary, as on the free road |
 | `level`, `severity` | the project's word; no list in this schema (the scales of `dashboard.yaml` stay the one list) |
 | `doc` | a seventh word is kept, shown and its path checked; the six must be there |
 | ask names | an unknown one is an error that names it; a test walks the shipped rows |
@@ -284,29 +283,29 @@ Thousand tokens loaded, at four bytes each: plan about 6, test 14, critic 20, re
 
 ## 11. Nodes
 
-Lines are nonblank estimates, not verified. Every node may be built in the cloud: it needs the repository and the branch (`git show origin/w/story-flow:<path>`); CI runs the full sets on both systems. Order: N1, N2, N3, N4. N3 also waits for A1, which adds the key `asks`. The order with part A stands in its section 10.
+Lines are nonblank estimates, not verified. Every node may be built in the cloud: it needs the repository and the branch (`git show origin/w/story-flow:<path>`); CI runs the full sets on both systems. Order: N1, N2, N3, N4. N3 also waits for A1, which adds the key `asks`, and for part D, which changes `gates.go`. N4 is one branch with A6 and C1. The order with part A stands in its section 10.
 
 **N1. The schema and its reader.** owns: `factory/data/record-schema.yaml`, `factory/tools/rows/schema.go`, `factory/tools/rows/schema_test.go`, one line of `tableReaders` in `factory/tools/rows/walk_check_test.go`. Code 85, tests 50, data about 110.
 Does: section 3; `ReadSchema(root) (*Schema, error)` through `local.PackageData`, refusing an unknown type, a `ref` to no section, a repeated prefix, a `needs` naming no field; `Form(step) string`: per section the step writes, a line `links (LNK): expected+test+assert, or expected+why`, then a line a field with type, words and `says`.
 test: a `needs` that names a missing field is refused; `Form("story_check")` holds `findings` with `send_back` and no other section; `Form("story_test")` holds no tool field and no `send_back`.
 project differs: level, severity, cause are open words -- the performer finds the project's; field names are package-internal. free agent: no worse: a free request loads none of this.
 
-**N2. The record.** owns: `factory/tools/record/{story,storage,edit,fields}.go`, `factory/tools/record/record_test.go`, the package's row in `forge/mechanisms.json`. Code 440, tests 330.
+**N2. The record.** owns: `factory/tools/record/{story,storage,edit,fields}.go`, `factory/tools/record/record_test.go`, the package's row in `forge/mechanisms.json`. Code 445, tests 335.
 Does: sections 2 and 4 and the four files of section 6.
-test: a batch of three rows with one unknown expected result writes nothing and names it; a pass on an empty, a cut and a missing run is refused, and each door named opens; a reworded `then` item frees its result and keeps its neighbour's; ending a run ends its result and prints who else names it; two writers at once both land with different ids; a changed byte, and a cut before the rename; a run whose output file another run holds; a secret refused in a field; the tester cannot revise or end a checker's finding; a revise of one field keeps the rest; `Line` prints the shown fields only.
+test: a batch of three rows with one unknown expected result writes nothing and names it; a pass on an empty, a cut and a missing run is refused, and each door named opens; a reworded `then` item frees its result and keeps its neighbour's, a reworded `what` frees both; a pass on a cut run with another run's evidence is refused; ending a run ends its result and prints who else names it; two writers at once both land with different ids; a changed byte, and a cut before the rename; a run whose output file another run holds; a secret refused in a field; the tester cannot revise or end a checker's finding; a revise of one field keeps the rest; `Line` prints the shown fields only.
 project differs: paths -- any place inside the project; a file outside is copied in, as on the free road. free agent: no worse: a free request never opens the package.
 
-**N3. The trace and the gate.** owns: `factory/tools/record/trace.go`, `factory/tools/record/trace_test.go`, `factory/tools/free/story_gate.go`, `factory/tools/free/story_gate_test.go`, `factory/tools/free/gates.go` (the verdict lines of `wordProblems` become `noVerdict(doc, name)`). Code 295, tests 240.
-Does: `trace.go` and section 7 but its data: the rule T6, `StoryForm` in `due.go` and the asks of the shipped rows land in A6, because a rule no row names fails the walk test. The tests here use a fixture's rows.
-test: a table with one record per ask, once with the problem and its text, once put right the way the text names; `reason is any words`; every ask of section 7 has a function, an unknown one is an error; an unreadable record is an error; the last result wins, and an expected result with one failed and one missing link traces right; a finding with `send_back` holds `story_test` until answered, and nothing is asked at the first pass; the second checker is asked no account; `six_results` with a folder, an empty folder, a missing file, a `why`, a bug absent from `defects`; the free gates' tests unchanged.
+**N3. The trace and the gate.** owns: `factory/tools/record/trace.go`, `factory/tools/record/trace_test.go`, `factory/tools/free/story_gate.go`, `factory/tools/free/story_gate_test.go`, `factory/tools/free/gates.go` (the verdict lines of `wordProblems` become `noVerdict(doc, name)`). Code 290, tests 240.
+Does: `trace.go` and section 7 but its data: the rule T6, `StoryForm` in `due.go` and the asks of the shipped rows land in A6, because a rule no row names fails the walk test. The tests here call `storyAsks` directly.
+test: a table with one record per ask, once with the problem and its text, once put right the way the text names; `reason is any words`; a check of mode `automated` is asked a link; every ask of section 7 has a function, an unknown one is an error; an unreadable record is an error; the last result wins, a failed one that was ended leaves the result open though an older pass stands, and an expected result with one failed and one missing link traces right; a finding with `send_back` holds `story_test` until answered, and nothing is asked at the first pass; the second checker is asked no account; `six_results` with a folder, an empty folder, a missing file, a `why`, a bug absent from `defects`; the free gates' tests unchanged.
 project differs: places of the results -- `delivery` holds the project's; the number of tests or cases is not counted. free agent: no worse: no free row has `asks`.
 
-**N4. The verb.** owns: `factory/cmd/factory/record_cli.go`, `factory/cmd/factory/record_cli_test.go`, the `record` row in `factory/cmd/factory/main.go`. Code 160, tests 80.
+**N4. The verb.** owns: `factory/cmd/factory/record_cli.go`, `factory/cmd/factory/record_cli_test.go`, the `record` row in `factory/cmd/factory/main.go`. Code 125, tests 60.
 Does: the table of section 6; `whileStopped` is true for `load` only.
-test: from `free start` to a written row through the program, the ids printed and nothing else; `load` with nothing chosen prints counts, never rows; `--id CHK-n` brings its links, results, tests, reds and bugs; `--open` prints what the gate would; two selections, a missing flag and a write with no step in flight are refused with their doors.
+test: from `free start` to a written row through the program, the ids printed and nothing else; `load` with nothing chosen prints counts, never rows; `--id CHK-n` prints that row alone; `--open` prints what the gate would; two selections, a missing flag and a write with no step in flight are refused with their doors.
 project differs: n/a -- package-internal, the project's words are printed as written. free agent: no worse: the verb is named only in the story's briefs.
 
-Whole: code 950, tests 690; the branch's record package alone is 1,374 and 1,222.
+Whole: code 945, tests 685; the branch's record package alone is 1,374 and 1,222.
 
 DoD of each node: its `test:` rows green on CI on both systems; the change checks of section 1; the walk of the `factory/RULES.md` headings named there.
 
@@ -336,7 +335,7 @@ Ruled by the Lead (seams file, S11).
 - **F1. Where a step's asks stand.** Key `asks` in the story's rows of `free-stages.yaml`, one rule T6, as drafted. The other way, five rules in `gate-rules.yaml`, would loosen its "exactly one rule a predicate" and give the report a second exit beside T4.
 - **F2. `due.go`, its test, the rule T6**: node A6, with the rows. The one line of `walk_check_test.go` for the new table: N1.
 - **F3. "A file that exists" for each of the six results**: a folder with a file in it counts too, and a `doc` may have several rows, as drafted.
-- **F4. The bound of S10.** A and B together are about 1,455 code lines by estimate, under 1,500: nothing is cut now. If a node outgrows its estimate the cuts go in this order: the neighbours in `load --id` (35), the moment in `added_pages` (10), `--trace` (40). The asks and the proof rule are not cut.
+- **F4. The bound of S10.** Both sums were wrong (1,495 together, not 1,455). Cut after the critics: the neighbours in `load --id` (35) and the moment in `added_pages` (10), which no text used. With the fixes A is 537 and B 945, together 1,482. If a node outgrows its estimate, `--trace` (40) goes next, with part M's command changed in the same node. The asks and the proof rule are not cut.
 
 ## 15. Small choices closed
 
