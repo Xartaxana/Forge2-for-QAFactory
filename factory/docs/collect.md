@@ -69,7 +69,7 @@ It also reads, for the figures about your free requests:
 
 It asks git which files of `collect/` the repository already holds.
 
-A request can be priced only when the program learned the session id as the request ran, the session file is still there and can be read, and the price list holds the model. Otherwise the price is missing or incomplete, and the words beside it say so. In a trial, requests run with no session id were marked as unmeasured.
+A request can be priced only when the program finds the session file of the chat that ran it and can read it, and the price list or your correction holds the model. When no file is found, a file is not read whole or a model has no price, the price is missing or incomplete, and words beside it say so. In a trial, requests run with no session id were marked as unmeasured.
 
 ### What the file holds
 
@@ -81,7 +81,7 @@ It is written to `.light-factory/collect/pack/<time>-<n>-<project number>.json`.
 | `factory_version`, `project`, `made_at` | the program's version, a random number for this project, when the file was made |
 | `from`, `to` | the earliest and latest record time, empty with no records |
 | `questions` | the word of `--questions` |
-| `left_out` | how many entries of `collect/` were not taken; a folder that was left out counts as one |
+| `left_out` | how many entries of `collect/` were left out; a folder that was left out counts as one, and earlier pack files are not counted |
 | `words` | your words |
 | `findings` | the fault notes, without the request id |
 | `paths` | the steps a request took: actions, craft pages read, and gaps, without the ticket name |
@@ -95,12 +95,12 @@ For a free request, `requests` gives its id, its route, the time and number of h
 
 There are two cleanings.
 
-1. **When a record is written.** In your words, fault notes, doubts and returns, the secrets and mail addresses the program recognises are replaced. Names and paths stay as they are in these records, except in a kind or a gap word too long to keep whole.
+1. **When a record is written.** In your words, fault notes, doubts and returns, the secrets and mail addresses the program recognises are replaced. Names and paths stay as they are in these records and in those of `paths/`, except in a kind or a gap word too long to keep whole.
 2. **When the pack is made.** The texts of the records are cleaned again of the secrets and mail addresses the program recognises. The project folder's path becomes `<project>`. A home folder, another person's under `home` or `Users` too, becomes `<home>`. Your user name, login and the words of your full name become `<user>`, and the name of the project folder becomes `<project>`, within the limits below.
 
-Secrets are found by the shipped patterns and the ones you added to project knowledge. A secret that matches none of them stays. A mail address is recognised by its usual form. One with no dot after the `@`, such as `name@intranet`, one with a quoted name, or one with a number address in square brackets stays. Of an address with an unusual mark before the `@`, such as an apostrophe, a part can stay.
+Secrets are found by the shipped patterns and by your own pattern, if project knowledge holds one. A secret that matches none of them stays. A mail address is recognised by its usual form. An address written in another way can stay, whole or in part: for example one with no dot after the `@`, such as `name@intranet`, or one with an unusual mark, such as an apostrophe, before the `@`.
 
-Neither cleaning knows the names of other people, firms or products. In a trial, the name of a made-up person and company went into the file as written. A path outside the home and project folders, such as one under `/srv`, stays too. How far a name is replaced depends on its length. One of one or two characters is, in most scripts, replaced inside paths alone. One of three or four Latin letters or digits is replaced only where no other Latin letter or digit touches it: `anna` stays in `annasmith`. Any other is replaced inside longer words too. The pack warns you about a user name of one or two characters, not about the other cases or a short project name. A path that reaches your project through a link is not recognised as the project's.
+Neither cleaning knows the names of other people, firms or products. In a trial, the name of a made-up person and company went into the file as written. A path outside the home and project folders, such as one under `/srv`, stays too. How far a name is replaced depends on its length and on what stands around it. A name of up to four characters can stay where it is part of a path or of a longer word: for the user `zq`, `/opt/zq/x` changes while `zq/x` and `zq` in a sentence stay, and `anna` stays in `annasmith`. A longer name is replaced inside longer words too. A name spelled in another way than your system holds it, such as without its accent, can stay. The pack does not warn you about every such case, such as a short project name. A path that reaches your project through a link is not recognised as the project's.
 
 The words of the program's own lists, such as kinds and stage names, are kept as they are. A text that cannot be cleaned is replaced whole by `<secret>`. The file is not encrypted: read it before you send it.
 
