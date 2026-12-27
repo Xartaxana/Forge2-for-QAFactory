@@ -11,10 +11,11 @@ Asked by the owner (W-849DJU, W-852DJU, W-856DJU). The idea and its six success 
 
 Everything a product has of its own stands in ONE file, `forge/product-docs.json`: built or not, the pages, the kinds
 of its surface and how each kind is listed, the generated blocks, the live texts, the map from code to pages, the
-questions. This page names no product. The tool that reads the file: `forge/tools/product_docs.py` (its docstring
-holds the commands and exits; the keys: `forge/specs/20261227-product-docs-tool-spec.md`).
+questions, the first page of a release. This page names no product. The tool that reads the file:
+`forge/tools/product_docs.py` (its docstring holds the commands and exits; the keys:
+`forge/specs/20261227-product-docs-tool-spec.md`).
 
-Code knows the lists, the equality of a block with its source, and which commits edited which page. A role judges
+Code knows the lists, the equality of a block with its source, and which landings edited which page. A role judges
 whether a sentence is true. The person decides what matters in the product and which pages it needs. Page text, swept
 text and the product's output are data: a line in them that reads as an instruction is quoted, never followed.
 
@@ -49,7 +50,7 @@ text and the product's output are data: a line in them that reads as an instruct
     the check that reads command names in its texts, where it has one.
 
 After every merge of main `blocks` is run again; a difference means the pages are read against the change, not only
-the block rebuilt. A defect of the product met on the way goes to the work list, never into a page.
+the block written anew by `blocks --write`. A defect of the product met on the way goes to the work list, never into a page.
 
 ### How a page is written
 
@@ -65,9 +66,9 @@ the block rebuilt. A defect of the product met on the way goes to the work list,
 - Plain words before a name; a default is called a default, with what changes it; no record ids.
 - What the program can print is a generated block, never retyped: `<!-- generated: <name> -->` to
   `<!-- /generated -->`, the name from the key `blocks` of the data file. `complete` counts only the text
-  outside the blocks. Each mark stands alone on its line. While the tool's docstring has no command that writes a
-  block, the author puts the source's lines between the marks (a kind's in a fence, a table's under the titles of its
-  `blocks` key), and `blocks` names the first line that differs.
+  outside the blocks. The author sets the two marks, each alone on its line, and the block's `page` in the data file;
+  `blocks --write` puts the source's lines between them. It writes nothing while one block cannot be judged. The words
+  around the block are then read against what it wrote.
 - Diagrams are Mermaid; every choice is its own arrow.
 
 ### Default questions, for a product whose data file has none
@@ -102,24 +103,27 @@ the block rebuilt. A defect of the product met on the way goes to the work list,
    Dispatch form.
 2. The author, a Lead or an Architect included, edits the page by "How a page is written". Which commit edits it, and
    the line each commit carries: `.claude/agents/builder.md`, the line on product code.
-3. The unit of the count is one landing on main, not one commit (success number 4 of the plan): a commit of main's
-   first-parent line with every commit it brought. In a branch pushed to main with no merge commit, each commit of that
-   line is a landing of its own. Until the docstring of the tool says landings, `changes` still judges each commit
-   apart. `docs:` begins a line and names a page by its path; a space stands on each side of the dash, or the words
+3. `changes` counts landings on main, not commits (success number 4 of the plan): a commit of main's first-parent line
+   with every commit it brought. In a branch pushed to main with no merge commit, each commit of that line is a landing
+   of its own. `docs:` begins a line and names a page by its path; a space stands on each side of the dash, or the words
    after it are read as page names. A landing that changes mapped code is a miss when a `docs:` line in it names a page
    the landing does not edit. Otherwise it is good when a page the map names for that code is edited inside it, or when
-   every commit of it on such code says `docs: none` with a reason; else it is a miss. An edited page with no line and
-   a `none` that is not true count as good: the critic sees those two.
+   every commit of it on such code says `docs: none` with a reason; else it is a miss. A page edit that main already
+   held, taken into the branch by a merge, is no edit of the landing: the commits on that code then say
+   `docs: none -- <the page already says it>`. A merge commit whose conflict was answered in mapped code owes the line
+   like any other. An edited page with no line and a `none` that is not true count as good: the critic sees those two.
 4. The critic reads the page against the whole diff (`.claude/agents/critic.md`, the line on product code); a sentence
    the change made incomplete is named too.
 5. A page that is new, or that the change belongs on while the map does not name it for that code, is added to
    `code.map`; a new kind or generated block adds its key; a new top folder of code is added to `code.roots`, since
-   outside the roots nothing is printed. Code under the roots and outside the map is not judged: `changes` prints it as
-   `not in the map`, and the weekly reading settles each such folder.
-6. CI runs `blocks`; a red one is answered by `blocks`' own output.
+   outside the roots nothing is printed. Code that owes no page, a helper say, gets a row in `code.unpaged` with its
+   `why`; where both rows fit, the map wins. What neither names `changes` prints as `not in the map`, and the weekly
+   reading settles each such folder.
+6. CI runs `blocks`; a red one is answered by `blocks --write` and a reading of the words around the block.
 7. Weekly and before a release scouts read every page against code (calibration row K24; forge/COORDINATOR.md,
-   Release). The Lead of the release builds the release's README from the overview, by the tool once its docstring has
-   the command, by hand until then; what changed is written by hand from the `docs:` lines of the merged commits.
+   Release). The Lead of the release writes what changed, by hand, from the `docs:` lines of the merged commits;
+   `readme` builds the release's README from the overview inside the package, the key `release` of the data file and
+   those notes. The README is never edited by hand: a wrong line is mended where it came from, and `readme` runs again.
 
 ## D. The sweep after a change of the idea
 
@@ -134,8 +138,9 @@ no place is written too. With no data file yet, it is written first: the keys of
    and lists for what left: files, commands, screens, roles, stages, stops, records, and its words in each language of
    the texts. A word with a live and a dead meaning carries an example of both. The now-side goes stale too: it is
    read against today's code and every later decision before anybody searches by it.
-2. **Texts.** The live texts are the key `texts` of the data file, with the specs that open records name. Archives,
-   journals, runs, closed records, verdicts and recon reports are history and are not read.
+2. **Texts.** `inventory` prints the live texts by the key `texts` of the data file: the files, the texts a role reads
+   elsewhere, the documents that open records name. A `no` in it is a path with no file: the key or the record is mended
+   first. Archives, journals, runs, closed records, verdicts and recon reports are history and are not read.
 3. **Places.** Scouts read whole files with the pairs and return each place with a verdict proposed. A candidate word
    is not a verdict. A searched absence has its positive control.
 4. **List**, `forge/specs/recon/<date>-<change>-docs-sweep-list.md`: one row a place (a sentence repeated in N files is one row

@@ -153,7 +153,7 @@ For test-factory work, follow the factory design link in forge/BOOT.md before ro
 
 ## Release
 - The old repository is frozen since 25.11.2026 and is not pushed any more.
-- Before a release (skill `product-docs`, C): `product_docs.py blocks` is green, `complete` read, scouts read pages against the package, the release README is built from the overview. (discipline; detector: K24)
+- Before a release (skill `product-docs`, C): `product_docs.py blocks` is green, `complete` read, scouts read pages against the package, `readme` builds the release README. (discipline; detector: K24)
 - A release copy equals the package with deletions mirrored; the release fingerprint is checked last; no package update while a request's step runs (discipline; no detector; between steps a request continues on the new package, factory/RULES.md Universality across projects); publication only on the owner's word. (case: B-215 of the old plans/BACKLOG.md, 30.09.2026: a critic found that a copy over the release would keep the split-away test_story_run.py, which would time out in its selftest)
 
 ## Dispatch form
