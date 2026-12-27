@@ -41,6 +41,35 @@ describe the same behaviour. Confirmed as the brief states them. Row 15 (L-675GF
 A3, A4 and A5 add to the local builder's work; each is a sibling of a row already in the brief (rows 11, 14 and 3), so
 they go into the same round (CLAUDE.md, Fix the class).
 
+## After the plan critic's verdict on the cloud spec (added the same day)
+
+The table above was written from version 1 of the cloud spec. Its plan critic t-11165CXD then gave **blocker** with
+eleven findings (`forge/specs/reviews/20261227-free-request-review-fixes-plan-review.md` on the cloud branch, head
+0c7c6789), and version 2 of the spec carries its replacement texts; nobody reviewed version 2. Both were read here
+whole. The findings rest on the critic's probes P1 to P8 in its own scratch copy; they were not run again here. Three
+of its claims were checked in the code here: `changes.go::exitChanges` calls `questionsOf`; `free.go::closeList`
+writes `without` rows; the brief's row 4 does say "the next request asks again".
+
+The findings are about the behaviour, not about the cloud side's wording, so they bind the local brief's rows too:
+
+| brief row | finding | what is added to the row |
+|---|---|---|
+| 4 (3 F1) | F1 | "The next request asks again" is untrue for a keep-or-undo question (a new request's baseline holds the changed file) and hides a `deny` or an `allow` already written. The print says instead, for a permission question: nothing was opened or closed by these words, where the answers that hold are read, and how an allow is taken back; for a changes question: the changed files stay as they are. |
+| 9 (3 F2) | F2 | The last row of this request and question in the log decides, not any row: on one question deny, allow, deny with every answer write failing ends closed, and allow, deny, allow ends open. A log that cannot be read is refused with its file, the cause and the ways on. |
+| 10 (3 F3) | F3 | The predicate is the wait's own question (the last `waiting` row names it), never the stage: an older words-only question of the same stage must not withhold the line. A wait holding the list and the changes question prints the note whichever was answered. The note names the way for a person who chooses neither word: `resume --choice without`. |
+| 11 (3 F4) | F4 | `stop` must work on such a request: `changes.go::exitChanges` reads the questions too, so the end print goes on without them. The error keeps its cause and its ways on apart: an ended request prints the cause alone. |
+| 5 (4 F3 a), replaces A2's last two sentences | F5, F6 | Size is the file's own bytes under the lock plus the new lines. A `stopped` claim leaves 1024 bytes for the note of `closeEnded`; a note that would still pass the bound is not written and goes to stderr, and the `stopped` row is written. The ways on depend on the row: a `gate` or `gate_return` row names the step's file to correct and the stop; any other row the stop alone; the person's stop at the list, whose `without` rows are ordinary rows, ends the request as a stop when refused for size; a stop itself refused names moving the request's folder aside. |
+| 6 (4 F5) | F8, F9 | This changes N4b of `20261216-free-stages-plan-amend.md`: a request that ends on the `answer` route prints no count. `factory/docs/knowledge.md` and `factory/docs/free-request.md` say what the fix makes untrue (the count line; evidence files that "exist"): the builder's owns take both pages. |
+
+A3 stands against version 2 as well, which still does not refuse the unknown stage word.
+
+F10 corrects the verdict of the other-vendor review: part 1 F2 with part 4 F1 (the write-order gaps of `giveBack`,
+`doubtOnce` and `saveOnce`) was counted there as already known, and its part a (a return cut before `collect.Return`)
+is known to no spec and had no record in this checkout; the cloud side's record for it lives on its branch alone. It
+is recorded here as L-701YTF and is not part of the round. The fix the cloud Lead proposed in its record (L-699CXD on
+its branch): `collect.go::create` takes a name made of the request id and the gate or attempt, so a repeat meets its
+own file.
+
 ## What stays as the Leads were told
 
 Each defect's test is red on dcb4e5b526bb and green after the fix; a critic reads the diff before acceptance (gates,
