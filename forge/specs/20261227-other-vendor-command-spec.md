@@ -1,7 +1,7 @@
 # Spec: the command of the other-vendor review (L-681YTF)
 
 Written by the Lead (session bdf741ed) from the Architect's statement of 26.12.2026 (decision: section 8 of
-`forge/specs/20261226-cross-vendor-critic-rule-draft.md`; the road: `.claude/skills/other-vendor/SKILL.md`, How one use
+`forge/archive/20261226-cross-vendor-critic-rule-draft.md`; the road: `.claude/skills/other-vendor/SKILL.md`, How one use
 goes, steps 1 to 3, and its State line). One new tool, its test, its mechanism row. It replaces the hand work of steps
 1 to 3 and the run record `measure/runs/20261226-cross-vendor-critic/run_codex_critic.py` as the road.
 
@@ -104,7 +104,7 @@ of the exam that failed, and gave no result; the answer stood in the vendor's se
 - A neighbour's session in the same home may be among the new files (the exam shares the home); the line says
   "if it ran" for that reason.
 
-Added by the code review t-11137VTL (`forge/specs/reviews/20261227-other-vendor-command-code-review.md`, `blocker`,
+Added by the code review t-11137VTL (`forge/archive/reviews/20261227-other-vendor-command-code-review.md`, `blocker`,
 failure class spec: this text was silent on a write that fails after the session and on two runs of one slug):
 
 - Exit 5: the session ran and its part could not be written (the file changed, was held, or was created by another
@@ -142,7 +142,7 @@ No diff building (the Lead attaches a diff's output by `--input`), no dispatch t
 skip line, no look into the home (`paused.json` is the adapter's), no removal of the scratch folder, no machine path
 in the code (the program and the home are arguments).
 
-Added by the re-review t-11143VTL (`forge/specs/reviews/20261227-other-vendor-command-fix-review.md`, `fit_with_fixes`):
+Added by the re-review t-11143VTL (`forge/archive/reviews/20261227-other-vendor-command-fix-review.md`, `fit_with_fixes`):
 
 - The first part too is written whole or not at all: the file is created empty, exclusively, and filled through the
   temporary file. A write cut short leaves an empty file, which the next run of the slug refuses by its first line.
