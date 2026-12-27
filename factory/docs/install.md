@@ -6,7 +6,7 @@ This page is about putting the program `factory` into your project, updating it,
 
 The factory comes as a release package: a folder that holds `START.md`, the craft pages, data tables, documents and, under `bin/<os>-<arch>/`, one executable for each system it was built for (`factory.exe` on Windows). Installing copies that folder into your project, after checking it against a digest that you give.
 
-A digest here is a SHA-256 of the package's files, written as 64 hexadecimal digits.
+A digest here is one SHA-256, written as 64 hexadecimal digits, computed over the list of the package's files: each file's path and the SHA-256 of its content. It is not the digest of any single file.
 
 Setting up has a second part. The install does not tell your agent host about the factory. A second command prints the text for that, and you or your agent put it in place.
 
@@ -81,7 +81,7 @@ follow .light-factory/factory/START.md
 
 A project folder that does not exist is refused with the system's own message about the path.
 
-When `.light-factory` is a file, the line saying the factory is stopped is printed ahead of the refusal, though you set no stop.
+When `.light-factory` is a file, Windows prints the refusal alone; on other systems the line saying the factory is stopped can be printed ahead of it, though you set no stop.
 
 ### After an interrupted install
 
@@ -104,12 +104,14 @@ The commands below run from your project folder or a folder inside it, with the 
 
 ### Which hosts are known
 
-`factory host_adapter list` prints the profiles shipped with the package:
+`factory host_adapter list` prints one line for each profile shipped with the package: its id, then the host's name. The ids are:
 
+<!-- generated: profiles -->
+```text
+claude-code
+codex
 ```
-claude-code (shipped): Claude Code
-codex (shipped): Codex
-```
+<!-- /generated -->
 
 It writes nothing.
 
@@ -167,6 +169,16 @@ Both `list` and `register` also refuse in these cases:
 - The emergency stop is set: the line says that the factory is stopped and that you can lift it with `factory stop --lift`.
 - The text to print matches a secret pattern, shipped or your own: `secret detected: mask the value before recording it`.
 
+## Removing the factory
+
+No command does this. Delete by hand:
+
+- the folder `.light-factory/` of your project. The answers and evidence saved in the records of your requests go with it, and so do bug reports for which nobody named another place; [the overview](../README.md#what-it-stores-in-your-project-and-where) says what else it holds;
+- each command file placed outside that folder, such as `.claude/skills/<name>/SKILL.md` for Claude Code;
+- each entry line added to the instructions file of your host; it ends with `(light-factory entry)`.
+
+What your requests made elsewhere in the project, such as tests, stays.
+
 ## What you decide
 
 These commands print and refuse; they do not wait for an answer. The choices are yours:
@@ -195,5 +207,5 @@ Paths are relative to the project folder.
 - The digest is checked at install. Afterwards, the installed copy's commands, other than `version`, `install` and `stop`, read the receipt and check where the running copy stands, but they do not compare the installed files with the digest again. A changed file there does not by itself stop a command. `factory install --digest` run with the installed copy prints the current digest, but the program doing the sum is the one being checked.
 - It does not edit your host's instructions file or command files, and does not check that the text was placed or is current.
 - It does not start an agent or try the host out. A printed profile is no proof that your host reads the files as described.
-- It has no command to uninstall.
+- It has no command to uninstall; [what to delete](#removing-the-factory) is above.
 - An install does not look for unfinished requests before it replaces the copy.

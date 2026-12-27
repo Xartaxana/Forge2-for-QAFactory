@@ -2,7 +2,7 @@
 """Print a dispatch's header lines checked, or check a header already written (cards C1-4, B5).
 
 dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-goals X --handoff X --edges X --dod CMD
-                           --siblings X [--test X] [--unknowns X] [--otherwise X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
+                           --siblings X [--docs X] [--test X] [--unknowns X] [--otherwise X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
                                                         issue the id (no --task), check the header and the owns, write one
                                                         `prepare` line; exit 0 only when check passes and the line is written
 dispatch.py [--root D] header <task>                    print again the header `new` stored for the task (writes nothing, no id):
@@ -15,6 +15,8 @@ dispatch.py [--root D] context [--all] --owns P...      print the context lines 
 and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md by section.
 `new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command
 that runs them against main (a fact, no refusal).
+`new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map of forge/product-docs.json gives
+them and the owns it has no page for, or, for any owns, why that file could not be used (no refusal).
 
 owns: repo-relative, or absolute inside the root or inside a linked worktree of its repository; the line stores them repo-relative
 (held_by compares them across worktrees); --worktree-base D prints them in the header as D/<issued id>/<path> (t-2133 F1: the id
@@ -51,7 +53,7 @@ import ratchets  # noqa: E402 -- the crap scope (ROOTS, is_test)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "test", "carry", "duties", "unknowns", "otherwise")
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "docs", "test", "carry", "duties", "unknowns", "otherwise")
 PATHS = ("given", "owns")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
 NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is marked so
@@ -83,6 +85,7 @@ TAIL = "`.,;:)]"  # trailing set of the word and of its cut, written once (t-911
 KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash after its colon, so it is no key
 
 
+DOCS_DATA = "forge/product-docs.json"  # the product's map of code to pages; product_docs.py reads it too
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
 # what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does (the edges line: advice, nothing counts), its number a constant's
 # every line here is ASCII and under 200 characters: test_dispatch_paths.py refuses another
@@ -96,6 +99,7 @@ REQUIREMENTS = (
     "- a designer, and a builder owning factory/ paths, needs --otherwise `<choice> -> <what happens>` or `none -- <why>`",
     "- a builder owning factory/ or forge/tools/ paths names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
+    "- a builder owning product code (forge/product-docs.json, code) names --docs; absent: a fact line, no refusal",
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
     "- the header prints once (`dispatch.py header <task>` prints it again); its lines go into the launch text itself: "
     "a pointer to a file with them counts in retro.py as no header",
@@ -247,7 +251,7 @@ def problems(n, h, role, bases, root):
     if n == "otherwise":
         return otherwise_problems(h, role, bases)
     if n not in h:
-        return ["missing: " + n] if role == {"test": "builder", "carry": "builder", "unknowns": "designer"}.get(n, role) else []
+        return ["missing: " + n] if role == {"test": "builder", "carry": "builder", "unknowns": "designer", "docs": None}.get(n, role) else []
     v, paths = h[n]
     if n == "carry":
         return carry_problems(v, root)
@@ -452,7 +456,7 @@ def form_problems(a):
     """The problems (a list) of the flags of `new`, every one of the call (L-464WAS, the model of worklist.py's L-458WAS)."""
     bad = [] if a.role in ROLES else ["unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))]
     flags = {"task": a.task, "non-goals": a.non_goals, "handoff": a.handoff, "edges": a.edges, "dod": a.dod,
-             "siblings": a.siblings, "test": a.test, "worktree-base": a.worktree_base}
+             "siblings": a.siblings, "docs": getattr(a, "docs", None), "test": a.test, "worktree-base": a.worktree_base}
     bad += ["--%s holds a newline; a one-line value takes none" % f
             for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
     bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
@@ -546,6 +550,8 @@ def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative own
         rows.append("unknowns: " + "; ".join(u.strip() for u in a.unknowns))
     if getattr(a, "otherwise", None):
         rows.append("otherwise: " + "; ".join(x.strip().replace(";", ",") for x in a.otherwise))
+    if (getattr(a, "docs", None) or "").strip():
+        rows.append("docs: " + a.docs.strip())
     rows.append(duties(a, owns, rels))
     return "\n".join(rows) + "\n"
 
@@ -877,8 +883,35 @@ def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
             if a.role == "designer" else [])
 
 
+def product_owns(root, rels, code):  # [(path, directory flag)] of the owns that are product code; code: what product_docs.code_of gives
+    import product_docs  # late, as ci in ci_lines
+    owns = [(q, os.path.isdir(os.path.join(root, q))) for q in (NEW.sub("", r) for r in rels)]
+    return [(q, d) for q, d in owns if product_docs.on_code(q + "/" * d, code)
+            or d and any(r.startswith(q + "/") and product_docs.on_code(r, code) for r in code[0])]  # a folder that holds a root holds product code
+
+
+def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed factory/tools/free and no page, its dispatch had no docs: line; a fact, nothing refused
+    if a.role != "builder" or not rels or (getattr(a, "docs", None) or "").strip():
+        return []
+    import product_docs  # late, as ci in ci_lines
+    try:
+        code = product_docs.code_of(ratchets.read_json(os.path.join(a.root, DOCS_DATA), DOCS_DATA))
+    except ratchets.Refuse as exc:
+        return ["docs line: not judged by %s: %s" % (DOCS_DATA, exc)]
+    owns = product_owns(a.root, rels, code)
+    if not owns:
+        return []
+    hits = [[q for q, d in owns if any(hit(q, p, d) for p in paths)] for paths, _ in code[2]]
+    due = dict.fromkeys(page for got, (_, pages) in zip(hits, code[2]) if got for page in pages)
+    bare = [q for q, _ in owns if not any(q in got for got in hits)]
+    parts = ["%s maps these owns to: %s" % (DOCS_DATA, ", ".join(due))] if due else []
+    parts += ["no page mapped for: " + ", ".join(bare)] if bare else []
+    return ['docs line: not given -- %s; write --docs "<page> -- <what changes on it>" or "none -- <why>"' % "; ".join(parts)]
+
+
 def fact_lines(a, dod, rels, bases):
-    return memory_lines(a) + changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
+    return (memory_lines(a) + changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
+            + docs_lines(a, rels))
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
@@ -1106,7 +1139,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS), formatter_class=argparse.RawDescriptionHelpFormatter)
     n.add_argument("--role", required=True, help="one of: " + ", ".join(ROLES))
-    for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "test"):
+    for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "docs", "test"):
         n.add_argument("--" + f, dest=f.replace("-", "_"))
     n.add_argument("--session")
     n.add_argument("--seed-from")

@@ -1,0 +1,19 @@
+{"schema": "trace/1", "name": "nomark", "off": "tools", "roots": ["a", "b"],
+ "says": "Two merge bases that disagree on a hold refuse the final merge both ways and leave the list unchanged, until both sides have freed the record.",
+ "steps": [
+  {"do": "take", "root": "a", "session": "s1", "text": "take s1", "as": "ta", "exit": 0},
+  {"do": "release", "root": "a", "session": "s1", "text": "release s1", "exit": 0},
+  {"do": "take", "root": "b", "session": "s2", "text": "take s2", "as": "tb", "exit": 0},
+  {"do": "release", "root": "b", "session": "s2", "text": "release s2", "exit": 0},
+  {"do": "merge", "root": "a", "from": "$tb.commit", "bases": 1, "exit": 0},
+  {"do": "merge", "root": "b", "from": "$ta.commit", "bases": 1, "exit": 0},
+  {"do": "merge", "root": "a", "from": "b", "bases": 2, "exit": 1, "says": ["conflict:", "$rec.id state"]},
+  {"do": "merge", "root": "b", "from": "a", "bases": 2, "exit": 1, "says": ["conflict:", "$rec.id state"]},
+  {"do": "take_over", "root": "a", "session": "s1", "text": "free in a", "exit": 0},
+  {"do": "release", "root": "a", "session": "s1", "text": "freed s1", "exit": 0},
+  {"do": "take_over", "root": "b", "session": "s2", "text": "free in b", "exit": 0},
+  {"do": "release", "root": "b", "session": "s2", "text": "freed s2", "exit": 0},
+  {"do": "merge", "root": "a", "from": "b", "bases": 2, "exit": 0},
+  {"do": "record", "root": "a", "holds": {"state": "open", "by": null}},
+  {"do": "kept", "root": "a", "from": ["a", "b"]}
+ ]}

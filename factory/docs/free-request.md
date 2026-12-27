@@ -23,11 +23,11 @@ Write the request into a file, in your words, and pass it:
 
 `factory free start --request-file <file> [--ticket <n>] [--new]`
 
-The program creates the request, gives it an id and a record folder, and notes how the project's git repository looks now, so that it can tell later which files changed. Without git it says that this cannot be checked. Each request is filed under a ticket name: the one you pass with `--ticket` (or set in `FACTORY_STORY`), else one the program assigns. The output ends with the next command, `factory free next --task <id>`.
+The program creates the request, gives it an id and a record folder, and notes how the project's git repository looks now, so that it can tell later which files changed. Without git it says that this cannot be checked. Each request is filed under a ticket name: the one you pass with `--ticket` (or set in `FACTORY_STORY`), else one the program assigns. The output names the next command, `factory free next --task <id>`; when other unfinished requests wait for you and the reminder is due, a reminder of them follows it.
 
 **A held start.** When the project has unfinished requests, `start` creates nothing. It lists them (up to five) and tells the agent to compare your words with them: go on with the one you mean, or, if yours is new, run the same command with `--new`. The agent asks you when it is not sure. When unfinished requests exist and you are starting with `--new` in the live mode, the output may also carry a reminder about them. By default it comes at most once in 7 days; `factory journal remind --days <n or never>` changes that.
 
-`factory free status` with no `--task` lists the unfinished requests. `factory free status --task <id>` shows one: its state, the step handed out, the open questions, the record folder, the answers about file changes and the ceilings. It writes nothing, and it works while the emergency stop is set.
+`factory free status` with no `--task` lists the unfinished requests. `factory free status --task <id>` shows one: its state, the step handed out, the open questions, the answers about file changes and the ceilings, and, once the request has ended or stands at a dead end, its record folder. It writes nothing, and it works while the emergency stop is set.
 
 **Onboarding.** `factory free start --onboard [--request-file <file>] [--new]` starts the one-time look at the project. A request file is optional here; what you say in it is treated as a lead about where to look. The onboarding has one step and no planner. Its brief tells the agent to read only, run and change nothing, and ask at most 10 questions in the whole onboarding (the program counts them under one onboarding version), numbered, in one turn; a permission question to change files counts as one of them and is asked separately. When the onboarding ends as `done`, its file `onboard.json` can be read then, and the knowledge file can be read and written, it leaves the knowledge rows about the project that the program accepts and a mark that onboarding is done. An onboarding that you end with `--choice stop` leaves neither. Once the mark stands and the knowledge file can be read, the program starts another onboarding of the project only when a newer version of the program asks for it.
 
@@ -75,7 +75,7 @@ The diagram leaves out the questions and the ceilings, which can pause a request
 
 ## How a stage is handed over
 
-`factory free next --task <id>` moves the request on. It checks the stage that has just run, then writes the instructions for the next one into a file in the record folder, `briefs/<n>-<stage>.md`. Such a file is called a brief.
+`factory free next --task <id>` moves the request on. It checks the stage that has just run, then writes the instructions for the next one into a file in the record folder, `briefs/<n>-<stage>.md`. Such a file is called a brief. The program reads the stage's instructions for a brief from `.light-factory/factory/data/assignments.yaml`.
 
 The program starts no agent for a stage. It prints the path of the brief and tells the chat's agent to give it to a fresh subagent, a helper with none of the chat's context. A stage that goes on from earlier work (a returned step, an answered question, a checker's next page) may go back to the same subagent. If the agent cannot start a subagent, it does that one step itself and then says in its answer that the stages were not independent.
 
@@ -85,7 +85,7 @@ A checker receives its craft pages (written testing know-how) one at a time. Aft
 
 ## What each gate checks
 
-A gate is the program's check of the files a stage left. It checks their form: that fields are there, that what they name exists, and that a file named as evidence, answer or defect can be opened.
+A gate is the program's check of the files a stage left. It checks their form: that fields are there, that what they name exists, and that a file named as evidence, answer or defect can be opened. The program reads which check a gate runs from `.light-factory/factory/data/gate-rules.yaml`.
 
 | Gate | Checks |
 |---|---|
@@ -127,12 +127,16 @@ The briefs also tell the agents that acts such as deleting files, writing to a s
 
 ## Ceilings
 
-A ceiling limits how far a request goes before it asks you again. There are two, with these defaults:
+A ceiling limits how far a request goes before it asks you again. The defaults:
 
-| Name | Limits | Default |
-|---|---|---|
-| `work_s` | time at work, in seconds | 20100 |
-| `stages` | steps handed out | 110 |
+<!-- generated: ceilings -->
+
+| Name | Limits | Default | Unit |
+| --- | --- | --- | --- |
+| work_s | time at work | 20100 | seconds |
+| stages | steps handed out | 110 | count |
+
+<!-- /generated -->
 
 Time you spend answering is not counted, and one pause between two records counts for at most 4 hours. Near the maximum (from 80%) a line says so. At the maximum the request stops before the next brief is written. `go_on` starts the count again.
 

@@ -1,0 +1,9 @@
+{"schema": "trace/1", "name": "hold-nolock", "off": "lock", "roots": ["a"],
+ "says": "Of two takes at once one passes and the other is refused and names the holder.",
+ "steps": [
+  {"do": "together", "how": "at_once", "ok": 1, "as": "won", "refused": {"exit": 2, "says": ["is held in_work by $won.session"]}, "calls": [
+     {"do": "take", "root": "a", "session": "s1", "text": "take s1"},
+     {"do": "take", "root": "a", "session": "s2", "text": "take s2"}]},
+  {"do": "record", "root": "a", "holds": {"state": "in_work", "by": "$won.session"}},
+  {"do": "kept", "root": "a", "from": ["a"]}
+ ]}

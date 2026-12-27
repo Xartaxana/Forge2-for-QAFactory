@@ -36,6 +36,8 @@ Layer-3 functions (one table each; the Lead adds a line):
 - `worklist.unclosed_cards` (L-438PKP): the join of a dispatch's node, its accept, an open task of that node and the card's history dates; rows by those combinations.
 - `score.cell` (C0-4): class by confirmed by credit by verdict by the presence of a text; rows by those combinations.
 - `arm.masked` (D-124CWD): one line of an example environment file by address form, key form, quoting, run-on lines and host form; rows by those combinations.
+- `tlc.problems` (L-677NVY): a run's kind by TLC's exit by the invariant it names by the steps each action made by the states left on the queue; rows by those combinations.
+- `replay.trace_problems` (L-677NVY): a trace object by step kind, key set, the exit field, a stored name's reference, sessions per root and the base count; rows by those combinations.
 - `collect.hider.text` (L-379JGZ): one string by place form, name length and script, neighbours and labels; rows by those combinations.
 
 Kept outside the layers (a table that fits no layer, kept by the Lead with its reason; `budgets.json` row `layer3_kept`

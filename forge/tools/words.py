@@ -606,7 +606,8 @@ def check(root):
 
 
 DRIVER_NAME = "forge-store"
-DRIVER = '"%s" -B forge/tools/worklist.py merge %%O %%A %%B %%P'  # git's own placeholders; the script path resolves at the work-tree top
+DRIVER = '"%s" -B forge/tools/worklist.py merge %s%%O %%A %%B %%P'  # git's own placeholders; the script path resolves at the work-tree top
+DRIVER_READ = ("config", "--get-regexp", "^merge[.]" + DRIVER_NAME)  # one git call for the three keys
 DOOR = ("door: %s; remove the cause named above; run the git command again. A true conflict: set the record on one side to agree. "
         "A seal: worklist.py reseal --reason on that side (words: rewrite by words.render or restore from git). A clash (unreachable "
         "under tagged ids): the Lead removes the record on one side by hand, then worklist.py reseal --reason (words: rewrite by "
@@ -617,8 +618,21 @@ IN_PROGRESS = (("MERGE_HEAD", "git merge --abort"), ("CHERRY_PICK_HEAD", "git ch
                ("REVERT_HEAD", "git revert --abort"), ("REBASE_HEAD", "git rebase --abort"))
 
 
-def driver_want():
-    return DRIVER % sys.executable.replace("\\", "/")
+def driver_want(inner=""):
+    return DRIVER % (sys.executable.replace("\\", "/"), inner)
+
+
+def driver_keys():
+    """(key, value) in the order they are written: with `recursive` alone git falls back to its text merge, so it is last."""
+    name = DRIVER_NAME + "-inner"
+    return [("merge.%s.driver" % name, driver_want("--inner ")), ("merge.%s.driver" % DRIVER_NAME, driver_want()),
+            ("merge.%s.recursive" % DRIVER_NAME, name)]
+
+
+def driver_gaps(text):
+    """The pairs of driver_keys that the output of DRIVER_READ does not hold, in writing order: the one judge of the config."""
+    have = dict(line.partition(" ")[::2] for line in text.splitlines())
+    return [(k, v) for k, v in driver_keys() if have.get(k, "").strip() != v]
 
 
 def merge_block(root):
@@ -636,12 +650,11 @@ def merge_block(root):
             break
     if hit is None:
         return None
-    rc, out, why = journal.git_rc(root, ["config", "--get", "merge.%s.driver" % DRIVER_NAME], ok=(0, 1))
-    want = driver_want()
+    rc, out, why = journal.git_rc(root, list(DRIVER_READ), ok=(0, 1))
     if rc is None:
         return hit + "\ndriver config not read: %s" % why
-    if rc == 1 or out.strip() != want:
-        hit += "\nthe stores' merge driver is not set here: git config merge.%s.driver '%s'" % (DRIVER_NAME, want)
+    for key, value in driver_gaps(out):
+        hit += "\nthe stores' merge driver is not set here: git config %s '%s'" % (key, value)
     return hit
 
 
