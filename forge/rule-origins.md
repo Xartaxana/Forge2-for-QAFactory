@@ -179,6 +179,7 @@ rows: fp:A16
 
 carry: FR-21, FR-23, FR-29, FR-32, FR-33, FR-35, FR-40, FR-41, FR-45, FR-46, FR-48, FR-50, FR-236, FR-237, FR-240, FR-241, FR-244, FR-245, FR-246, FR-1025, FR-38, FR-44
 rows: fr:A3, fr:A2, fr:A27
+- "A dispatch carries header lines" (case: dev1.jsonl:1855, a builder dispatch the old manifest gate refused for a missing `designer:` line)
 - "Outside input (a CLI, a" (case: W-85, W-86, fr:A3)
 - "A node is written for" (case: W-91, docs/PROJECT_FULL.md of the old forge, section Teamwork, item 11; B-forge-8)
 - "Before sending, the dispatcher runs" (case: old rules 32, 33, 240, 244)
@@ -216,6 +217,7 @@ rows: fr:B3, fr:Q5, fr:A22, fr:Q11, fr:Q12, fr:A21, fp:A20, fr:A23, fp:A21, fr:Q
 - "Seams: files other nodes own" (case: docs/tasks/specs/reviews/20261113-cl4-1-topic-code-critic.md, a seam note naming the calls the next node must keep)
 - "Class-wide completeness: the defect's sibling" (case: dev1.jsonl:401, a sibling in the same artifact; D-0044)
 - "A new function over about" (case: dev1.jsonl:2667, a nesting finding)
+- "A diff adding or raising" (case: review t-836 at 4d761605d, in the title of the old SIBLING_MAP axis 18: a raise in the diff that adds the site was green in-tree)
 - "Architecture: which invariants of the" (case: D-0055)
 
 ## .claude/agents/critic.md::Test review (Q5)

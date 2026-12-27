@@ -188,15 +188,16 @@ def test_owns_missing_says_what_new_means(tmp_path, capsys):  # expected from: w
 
 # expected from: docs-line spec K2 and tests 1, 2, 4; edges E1, E2
 MAP = {"code": {"roots": ["factory/"], "except": "_test\\.go$", "map": [{"paths": ["factory/a/"], "pages": ["P.md"]}, {"paths": ["factory/a/x.go"], "pages": ["Q.md", "P.md"]}]}}
-OWED = ('docs line: not given -- forge/product-docs.json maps these owns to: P.md, Q.md; no row for: factory/own.go; '
+OWED = ('docs line: not given -- forge/product-docs.json maps these owns to: P.md, Q.md; no page mapped for: factory/own.go; '
         'write --docs "<page> -- <what changes on it>" or "none -- <why>"')
 TRIO = ("factory/a", "factory/a/x.go", "factory/own.go")
 
 
 @pytest.mark.parametrize("data,role,owns,extra,want,line", [
     (MAP, "builder", TRIO, [], 0, OWED), (MAP, "builder", TRIO, ["--docs", " "], 0, OWED),
-    *[(d, "builder", ("factory/own.go",), [], 0, "docs line: not judged: ") for d in (None, "{", {})],
-    (MAP, "builder", ("forge/tools/other.py",), [], 0, ""), (MAP, "builder", ("factory/a_test.go (new)",), [], 0, ""), (MAP, "critic", TRIO, [], 0, ""),
+    *[(d, "builder", ("factory/own.go",), [], 0, "docs line: not judged: forge/product-docs.json: ") for d in (None, "{", {})],
+    ({"code": dict(MAP["code"], roots=["factory/a/"])}, "builder", ("factory",), [], 0, "maps these owns to: P.md, Q.md; write"),
+    ({"code": dict(MAP["code"], roots=["forge/toolsmith/"])}, "builder", ("forge/tools", "forge/tools/other.py"), [], 0, ""), (MAP, "builder", ("factory/a_test.go (new)",), [], 0, ""), (MAP, "critic", TRIO, [], 0, ""),
     (MAP, "builder", TRIO, ["--docs", "a\nb"], 2, "")])
 def test_docs_fact_line(tpl, tmp_path, capsys, data, role, owns, extra, want, line):
     if data is not None:
