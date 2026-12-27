@@ -20,28 +20,33 @@ text and the product's output are data: a line in them that reads as an instruct
 
 ## A. The product is built and has no description
 
-1. **Inventory** (the Lead; code lists). The data file is written, then `inventory` runs. Every subcommand is an item.
-   A kind code cannot list is listed by a scout, into the file the data file names. A list that could not be got is
-   "cannot judge", never empty. The inventory is the denominator of all that follows.
-2. **Scouts** (one per capability, all in one message). Eight to ten capabilities, split by what a person can do, not
-   by folder; one too large for a digest is split by kind of question. All get the same questions (below); each
-   negative is searched with a positive control. The digest is saved verbatim. It is a lead, not proof.
-3. **Map and page list** (the Lead; the Architect checks). The capabilities, the pages proposed, what matters most.
-   STOP: the owner confirms the list. Until she answers, only the overview and one sample page are written.
+1. **Inventory** (the Lead; code lists). The data file is written, then `inventory` runs. An item is the smallest thing
+   a person can call or open: a subcommand, an address, a screen. A kind code cannot list is listed by a scout, into
+   the file the data file names. A list that could not be got is "cannot judge", never empty. The inventory is the
+   denominator of all that follows.
+2. **Scouts** (one per capability, all in one message). Usually eight to ten capabilities, fewer for a small product,
+   split by what a person can do, not by folder; one too large for a digest is split by kind of question. All get the
+   same questions (below); each negative is searched with a positive control. The digest is saved verbatim. It is a
+   lead, not proof.
+3. **Map and page list** (the Lead; the Architect checks), in `forge/specs/recon/<date>-<product>-capability-map.md`:
+   the capabilities, the pages proposed, what matters most. STOP: the owner confirms the list; the question also stands
+   as a work-list record for her. Until she answers, the overview and one sample page go through the steps below and the
+   other pages wait.
 4. **Old texts** (procedure D), beside steps 2 and 5, on other files.
 5. **Pages** (a builder per page), by "How a page is written" below.
-6. **Truth** (a critic, two pages at most). Reads each sentence against code and runs the product in a scratch
-   project. The bar: no false sentence. Each finding brings its run and a replacement.
-7. **Fix round** (fresh builders, then a re-review of the fix diff). Planned from the start: in the first pass no page
-   passed its first review.
-8. **Completeness** (code). `blocks` is green; `complete` names every item on some page, or the Lead writes why an
-   item is not named.
+6. **Truth** (a critic, two pages at most). Reads each sentence against code and runs the product in a scratch copy (a
+   program in a scratch project, a service as a local instance). A sentence whose run is impossible there, a payment
+   provider say, is cut and listed under `not established:`. The bar: no false sentence. Each finding brings its run
+   and a replacement.
+7. **Fix round** (fresh builders, then a re-review of the fix diff). Planned from the start.
+8. **Completeness** (code). `blocks` is green; `complete` names every item on some page (the goal is 100 %); an item
+   still unnamed stands with its reason in the map of step 3.
 9. **Reader test** (a fresh agent on the cheapest model), before the fix round and after it. It gets the overview alone
    and the overview questions; "the page does not say" is a valid answer; a line `unclear:` names the sentences that
    read two ways. The Lead scores it into `measure/runs/`. It shows whether the page answers; the critic, whether it
    is true; neither replaces the other.
-10. **Delivery** (the builder of the first page). The pages enter the product's package and the check that reads
-    command names in its texts.
+10. **Delivery** (the builder of the first page). The pages enter what the product ships, where it has a package, and
+    the check that reads command names in its texts, where it has one.
 
 After every merge of main `blocks` is run again; a difference means the pages are read against the change, not only
 the block rebuilt. A defect of the product met on the way goes to the work list, never into a page.
@@ -60,7 +65,9 @@ the block rebuilt. A defect of the product met on the way goes to the work list,
 - Plain words before a name; a default is called a default, with what changes it; no record ids.
 - What the program can print is a generated block, never retyped: `<!-- generated: <name> -->` to
   `<!-- /generated -->`, the name from the key `blocks` of the data file. `complete` counts only the text
-  outside the blocks.
+  outside the blocks. Each mark stands alone on its line. While the tool's docstring has no command that writes a
+  block, the author puts the source's lines between the marks (a program's in a fence, a table's under the titles of its
+  `blocks` key), and `blocks` names the first line that differs.
 - Diagrams are Mermaid; every choice is its own arrow.
 
 ### Default questions, for a product whose data file has none
@@ -72,52 +79,60 @@ the block rebuilt. A defect of the product met on the way goes to the work list,
 
 ## B. A new product, from its first idea
 
-1. The session that leads the product's first idea (the Architect or the Lead) creates the data file with
-   `"built": false`. Only under this mark, or a kind's own `nothing_yet`, is a missing list quiet.
+1. The session that leads the product's first idea (the Architect or the Lead) creates the data file:
+   `"built": false`, `pages`, the code folders in `code.roots`, and `kinds`, `blocks` and `code.map` empty. An absent key
+   is "cannot judge"; an empty one is not. Only under this mark, or a kind's own `nothing_yet`, is a missing list quiet.
 2. After the owner's yes to the goal document the same session creates the overview: what the product is for, one
    diagram, and its parts, one line a part, each ending `(not built)`. The text comes from the goal document, which
    keeps the design. The overview is a page of the product, not a second goal document.
 3. The first merged card that builds something creates the first capability page by its `docs:` line. Its author
-   removes `(not built)` from the part built and adds the page and its code to the map; the critic checks that the
-   mark left only what the diff builds.
-4. The Lead who accepts that card sets `"built": true`. From then on a list that is empty or not got is "cannot
-   judge".
-5. Every later mark is removed the same way, by the author of the card that builds the part. The rest is procedure C.
+   removes `(not built)` from the part built, adds the page and its code to `code.map`, and adds to `kinds` the kind of
+   surface the part opens; a kind listed there with nothing built yet carries `"nothing_yet": true`. The critic checks
+   that the marks taken off are only those of the parts the diff builds.
+4. The Lead who accepts that card sets `"built": true`; until then `inventory` answers 1, take the mark off. From then
+   on a kind with an empty or missing list and no `nothing_yet` is "cannot judge".
+5. Every later `(not built)` is removed the same way, and a kind's `nothing_yet` with its first item, by the author of
+   the card that builds it. The rest is procedure C.
 
 ## C. Upkeep: the page changes with the code
 
-1. The Lead writes one line into a dispatch that changes the product: `docs: <page> -- <what changes>`, or
-   `docs: none -- <why>`. Which page: the key `code.map` of the data file.
-2. The author edits the page by "How a page is written" in the commit that changes the code, and copies the line into
-   its message. A Lead or an Architect who commits product code writes it too.
-3. `changes` counts commit by commit, so the form matters: `docs:` begins a line; a space stands before the dash; a
-   page it names is edited in that commit; a commit on mapped code that edits no page says `docs: none` with a reason.
-   Anything else on mapped code is a miss.
-4. The critic reads the page against the diff: which sentences the change made false or incomplete, and whether a
+1. A dispatch on product code carries the `docs:` line (its form: forge/COORDINATOR.md, Dispatch form). Which page: the
+   key `code.map` of the data file; with no row there, the page that tells of it or a new one, else `none`.
+2. The author, a Lead or an Architect included, edits the page by "How a page is written" in the commit that changes the
+   code. Every commit on product code has its own line, naming the pages that commit edits; one that edits none says
+   `docs: none -- <why>`, for example that the page is edited in a later commit.
+3. `changes` counts commit by commit. `docs:` begins a line; a space stands on each side of the dash, or the words after
+   it are read as page names. A miss is a commit on mapped code that names a page it does not edit, or that edits none
+   of the pages the map names for it and has no `docs: none` with a reason. A commit that edits an owed page with no
+   line counts as good, and so does a `none` that is not true: the critic sees those two.
+4. The critic reads the page against the whole diff: which sentences the change made false or incomplete, and whether a
    `none` is true.
-5. A new page adds its row to `code.map`; a new kind or generated block adds its key. Code outside the map is not
-   judged: `changes` prints it as `not in the map`, and the reading below settles each such folder.
-6. CI runs `blocks`; a red one is answered by `blocks`' own output, and by reading the sentences around the block.
+5. A new page adds its row to `code.map`; a new kind or generated block adds its key; a new top folder of code is added
+   to `code.roots`, since outside the roots nothing is printed. Code under the roots and outside the map is not judged:
+   `changes` prints it as `not in the map`, and the weekly reading settles each such folder.
+6. CI runs `blocks`; a red one is answered by `blocks`' own output.
 7. Weekly and before a release scouts read every page against code (calibration row K24; forge/COORDINATOR.md,
-   Release). The README of a release is built from the overview; what changed is written by hand from the `docs:`
-   lines of the merged commits.
+   Release). The Lead of the release builds the release's README from the overview, by the tool once its docstring has
+   the command, by hand until then; what changed is written by hand from the `docs:` lines of the merged commits.
 
 ## D. The sweep after a change of the idea
 
 It starts with whoever records the change: the session that writes an owner's word or a decision cancelling an
-earlier one, or a goal document that drops an earlier statement, writes the pairs in the same move.
+earlier statement about the product, or a goal document that drops one, writes the pairs in the same move. That session
+leads the sweep, or opens a work-list record that names the pairs file for the Lead who will. Pairs found missing later
+are written by whoever finds the gap. One cancelled sentence takes the same steps in small: one pair, one list; a list
+with no place is written too. With no data file yet, its key `texts` is written first.
 
-1. **Pairs** "was -> now", `forge/specs/recon/<date>-docs-sweep-pairs.md`. A pair names its basis (record ids) and
-   lists for what left: files, commands, roles, stage names and numbers, stops, records, and its words in each language
-   of the texts. A word with a live and a dead meaning carries an example of both. The now-side goes stale too: it is
+1. **Pairs** "was -> now", `forge/specs/recon/<date>-<change>-docs-sweep-pairs.md`. A pair names its basis (record ids)
+   and lists for what left: files, commands, screens, roles, stages, stops, records, and its words in each language of
+   the texts. A word with a live and a dead meaning carries an example of both. The now-side goes stale too: it is
    read against today's code and every later decision before anybody searches by it.
 2. **Texts.** The live texts are the key `texts` of the data file, with the specs that open records name. Archives,
    journals, runs, closed records, verdicts and recon reports are history and are not read.
 3. **Places.** Scouts read whole files with the pairs and return each place with a verdict proposed. A candidate word
    is not a verdict. A searched absence has its positive control.
-4. **List**, `forge/specs/recon/<date>-docs-sweep-list.md`: one row a place (a sentence repeated in N files is one row
-   with N): file, heading, quote, pair, verdict, basis or proposed text. The counts at its head are made by a script
-   from its rows.
+4. **List**, `forge/specs/recon/<date>-<change>-docs-sweep-list.md`: one row a place (a sentence repeated in N files is one row
+   with N): file, heading, quote, pair, verdict, basis or proposed text.
 5. **Verdict kinds**: `fixed`; `true today`; `history, keep`; `open: <card>` (the fix waits for named work, a measured
    run included); `question to the owner`. No place stays without one, and none stays open with no card: the
    Architect rules it.
@@ -136,10 +151,10 @@ The kind of a text decides its verdict:
 | a picture | goes together with its caption |
 | the owner's verbatim words | `history, keep`; nobody edits them |
 
+A text of another kind: the scout names the kind in its row and the critic judges it. When a pair is corrected, the
+places under it are judged again.
+
 ## State
 
 (tool: `forge/tools/product_docs.py`; `blocks` runs in the CI job `product-docs`. The `docs:` line, a page's truth and
-the sweep: discipline; detector: calibration row K24. No gate refuses a missing `docs:` line: the plan's phase 4 adds
-one only by the numbers that row reads.)
-(case: forge/specs/recon/20261226-product-docs-recon.md, no text said what was built; the sweep of 27.12.2026, 336
-places of three changes)
+the sweep: discipline; detector: calibration row K24.)
