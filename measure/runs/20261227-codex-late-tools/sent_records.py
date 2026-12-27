@@ -1,3 +1,4 @@
+# card: L-690YTF
 """Count the additional_tools records of every session file of a Codex home (names only, no message text)."""
 import glob, json, os, sys, collections
 home = sys.argv[1]

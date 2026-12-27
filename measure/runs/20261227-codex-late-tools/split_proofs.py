@@ -1,3 +1,4 @@
+# card: L-690YTF
 """Run the adapter's own pure proofs over the session files with two additional_tools records (read only)."""
 import glob, json, os, sys, collections
 sys.path.insert(0, sys.argv[2])

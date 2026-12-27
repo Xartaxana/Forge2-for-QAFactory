@@ -1,3 +1,4 @@
+# card: L-690YTF
 """For every session file with two additional_tools records: the record kinds between them (names only)."""
 import glob, json, os, sys
 home = sys.argv[1]
