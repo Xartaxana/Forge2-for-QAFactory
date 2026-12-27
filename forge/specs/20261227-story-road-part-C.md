@@ -51,7 +51,9 @@ This step has %(minutes)d minutes; before that, lack of time is no reason to lea
 ```
 ## The story's record
 
-The next step gets nothing from you but the record. Write rows to a file and add them with `factory record add --task %(task_id)s --file <file>`: many rows a call, a few calls in all. `factory record load --task %(task_id)s --section <names>` reads rows; `revise --file <file>` corrects, `stale --id <ids> --reason <words>` ends them. A section you have nothing for gets one row with `none` and why. Never edit the record by hand. Before your step ends (after its last part, when it comes in parts) run `factory record load --task %(task_id)s --open` and put right what it names. The sections you write:
+The next step gets nothing from you but the record. Write rows to a file and add them with `factory record add --task %(task_id)s --file <file>`: many rows a call, a few calls in all. `factory record load --task %(task_id)s --section <names>` reads rows; `revise --file <file>` corrects, `stale --id <ids> --reason <words>` ends them. A section you have nothing for gets one row with `none` and why. Never edit the record by hand. Before your step ends (after its last part, when it comes in parts) run `factory record load --task %(task_id)s --open` and put right what it names.
+
+The file is `{"rows": [{"section": "<name>", "fields": {"<field>": <value>}}]}`; the row of an empty section is `{"section": "<name>", "none": "<why>"}`. Below, `ref` takes one row id and `refs` a list of them; `expected` takes a list of expected results, such as `CHK-3.2`, the second of `then` in CHK-3; `list` and `files` take a list, `count` a whole number, the rest one text. The sections you write:
 
 %(form)s
 ```
@@ -257,7 +259,7 @@ Run the first test, write the rest, run them all; the output of each launch is a
 
 %(pages)s
 
-Write one bug file for each cause that is the product's, from the reds and from your looks, and its `bugs` row; then name it in `reds`. With no such cause, one `bugs` row with `none`. Close the account of every target. Run once more what you changed after its last run. Then run `factory record load --task %(task_id)s --open`, put right what it names, and end: what passed, failed and stayed open, the bugs, what you left unlooked.
+Write one bug file for each cause that is the product's, from the reds and from your looks, in the place `delivery` names for bugs, and its `bugs` row; when that place is outside this project or a tracker, `file` names a copy you keep in `%(task)s/results/bugs/`; then name it in `reds`. With no such cause, one `bugs` row with `none`. Close the account of every target. Run once more what you changed after its last run. Then run `factory record load --task %(task_id)s --open`, put right what it names, and end: what passed, failed and stayed open, the bugs, what you left unlooked.
 ```
 
 `second_walk` (second tester's second part):
@@ -291,7 +293,7 @@ Or say in your own words what is wrong or missing: this step corrects it and sho
 For the agent only: when they agree and add nothing: factory free said --task %(task_id)s --question <n> --option go_on ; anything else they say: write it word for word to `.light-factory/reply.md` and run factory free said --task %(task_id)s --question <n> --file .light-factory/reply.md  (<n> is this question's number)
 ```
 
-`lines`: 0 `Changed since you last looked:`; 1 `The rest stands as you saw it.`
+`lines`: 0 `Changed since you last looked (nothing stands here when nothing was changed):`; 1 `The rest stands as you saw it.`
 
 **`part_stop` / `story_sources`** and **`story_plan`**: the text above, its first line and two answers replaced, the line on a cut print kept; written whole.
 
