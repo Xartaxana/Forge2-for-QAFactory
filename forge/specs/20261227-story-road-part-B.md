@@ -194,11 +194,11 @@ Left, with what holds the case now:
 | call, each with `--task <id>` | prints |
 |---|---|
 | `add --file <rows>` | one line, the ids in the file's order: `LNK-4 RES-9 RES-10` |
-| `revise --file <rows>`, rows `{"id","fields"}`, one or many | a line each: `CHK-12 replaces CHK-3; named by LNK-4 RES-9` |
+| `revise --file <rows>`, rows `{"id","fields"}`, one or many | a line each: `CHK-12 replaces CHK-3; named by LNK-4 RES-9`; `named by nothing` when no live row names it; a file with no rows is refused, here and in `add` |
 | `stale --id <a,b> --reason <words>` | `ended RUN-2 RES-7; still named by RED-1` |
-| `load` | a line per filled section, `checks 61 (CHK-1..CHK-64)`: the range runs to the last number given, ended rows too; never the whole record |
+| `load` | a line per section that was written, `checks 61 (CHK-1..CHK-64)`: how many are live, and the range to the last number given; all ended, `results 0 (RES-1..RES-9)`; never the whole record |
 | `load --section <a,b>` | live rows, a JSON object a line: `id` and fields; `findings` also `step` and `checker` |
-| `load --id <a,b>` | those rows, an ended one with its reason |
+| `load --id <a,b>` | those rows, an ended one with its reason (`row_ended`), a replaced one with `replaced_by` and after it the row that stands there now |
 | `load --trace` | a line per expected result: `REQ-3 CHK-7.2 auto failed RES-12,RES-14 LNK-9 TST-4 BUG-3` (the link's row holds the assert), `-` where nothing stands; then the `was failed` lines of section 4 |
 | `load --open` | the gate's problems for the step in flight, or `nothing is open; end your step` |
 
