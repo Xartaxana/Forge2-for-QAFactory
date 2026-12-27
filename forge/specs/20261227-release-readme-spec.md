@@ -76,7 +76,7 @@ The code; the Lead ran it as a prototype (section 11). Names and structure may c
 
 ```python
 RULE = re.compile(r" {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}")
-LINK = re.compile(r"\]\((?:((?:https?://|mailto:)[^\s()<>\\]+|[^\s()<>\\%&?]+)\))?|\]:|\b(?:href|src|srcset)\s*=|\bclick[ \t]+\S+[ \t]+(?:href[ \t]+)?[\"']", re.I)
+LINK = re.compile(r"\]\((?:((?-i:https?://|mailto:)[^\s()<>\\]+|[^\s()<>\\%&?]+)\))?|\]:|\b(?:href|src|srcset)\s*=|\bclick[ \t]+\S+[ \t]+(?:href[ \t]+)?[\"']", re.I)
 
 
 def relink(text, what, base, names):
@@ -85,7 +85,7 @@ def relink(text, what, base, names):
         if not hit.group(1):
             raise ratchets.Refuse("%s: a link form the tool does not know: %s" % (what, line))
         path, mark, part = hit.group(1).partition("#")
-        if not path or re.match("https?://|mailto:", path, re.I):
+        if not path or re.match("https?://|mailto:", path):
             return hit.group(0)
         full = posixpath.normpath(posixpath.join(base, path))
         if full not in names:
