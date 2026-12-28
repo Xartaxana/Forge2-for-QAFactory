@@ -15,10 +15,10 @@
     "python",
     "-B",
     "-c",
-    "import sys; sys.path.insert(0, 'forge/tools'); import glob, project; own = project.load('.')[0].get('project_files', []); [print('item ' + p[len('forge/tools/'):]) for p in sorted(x.replace(chr(92), '/') for x in glob.glob('forge/tools/*.py')) if not project.covers(own, p)]"
+    "import sys; sys.path.insert(0, 'forge/tools'); import glob, project; own = project.load('.')[0].get('project_files', []); [print('item ' + p.rsplit('/', 1)[1]) for p in sorted(x.replace(chr(92), '/') for g in ('forge/tools/*.py', 'forge/tools/*.sh', 'forge/board/serve.py') for x in glob.glob(g)) if not project.covers(own, p)]"
    ],
    "cwd": ".",
-   "line": "^item (\\S+?)(?:\\.(?:py|md)|/SKILL\\.md)?$"
+   "line": "^item (\\S+?)(?:\\.(?:py|sh))?$"
   },
   "hooks": {
    "from": "command",

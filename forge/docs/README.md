@@ -9,13 +9,15 @@ over what cannot be undone.
 It is written in Python and keeps its records as files beside your code, in a git repository. It is wired into
 Claude Code (`.claude/`) and, in part, into Codex (`.codex/`).
 
-Two words used below. A **rule** is something the agents are told to do, and no code checks it. **Code holds** means
+Some words used below. A **rule** is something the agents are told to do, and no code checks it. **Code holds** means
 that a program refuses or records it. Much of the road below is rules. They are in
-[the worker rules](../../CLAUDE.md) and [the coordinator rules](../COORDINATOR.md).
+[the worker rules](../../CLAUDE.md) and [the coordinator rules](../COORDINATOR.md). A **hook** is a program that Claude
+Code, Codex or git starts by itself at a set moment. A **worktree** is a second folder of the same git repository, on
+its own branch. The **journal** is the record of tasks handed out, accepted and rejected.
 
 ## What stands where
 
-The session you talk to coordinates: it asks, plans, hands out tasks and accepts the results. It hands work to
+The session you talk to coordinates, and "the session" below means this one: it asks, plans, hands out tasks and accepts the results. It hands work to
 workers. A scout looks things up, a designer drafts a spec, a builder writes the code, a critic reviews.
 
 ```mermaid
@@ -29,8 +31,11 @@ flowchart TD
   tools --> stores["Work list, your words, journal"]
   you <--> board["Board in your browser"]
   board --> tools
-  hooks["Hooks of the coding host and of git"] --> lead
+  hooks["Hooks of Claude Code or Codex, and of git"] --> lead
+  hooks --> scout
+  hooks --> designer
   hooks --> builder
+  hooks --> critic
 ```
 
 What a new session reads and is told is on [the session page](session.md).
@@ -39,23 +44,29 @@ What a new session reads and is told is on [the session page](session.md).
 
 ```mermaid
 flowchart TD
-  idea["You bring an idea"] --> big{"Does it change how the product works or how it is built?"}
+  idea["You tell the session your idea"] --> big{"Does it change how the product works or how it is built?"}
   big -- "yes" --> ask["The session asks you what you mean"]
   ask --> goal["It writes a short goal document"]
   goal --> yes{"Do you say yes?"}
   yes -- "no, correct it" --> goal
   yes -- "yes" --> spec["A spec is written, by a designer when it is large"]
-  spec --> plancritic["A critic reads the spec"]
-  plancritic --> task["A task is issued"]
+  spec --> plancritic{"A critic reads the spec: is it fit?"}
+  plancritic -- "yes" --> task["A task is issued"]
+  plancritic -- "no" --> respec["The spec is corrected"]
+  respec --> again{"Did the corrections change the design?"}
+  again -- "yes" --> plancritic
+  again -- "no" --> task
   big -- "no: a small edit, or a part of an approved plan" --> task
   task --> build["A builder writes the code in its own worktree"]
   build --> judge{"Does accepting it need judgment?"}
   judge -- "yes" --> review["A critic reviews it"]
   review --> fit{"Is it fit?"}
-  fit -- "no" --> fix["A fix round"]
+  fit -- "no" --> fix["The work is corrected"]
   fix --> judge
-  fit -- "yes" --> accept["The session accepts it"]
-  judge -- "no" --> accept
+  fit -- "yes" --> check{"Does the check command pass?"}
+  judge -- "no" --> check
+  check -- "no" --> fix
+  check -- "yes" --> accept["The session accepts it"]
   accept --> merge["It is merged into main"]
 ```
 
@@ -76,14 +87,16 @@ acceptor's name and does not check who that is.
 |---|---|
 | What an idea means | rule: the session asks before it designs |
 | Whether the goal is right | rule: your yes is written into the goal document |
-| Priority of work | code: `worklist.py set` does not overwrite a priority recorded as yours |
-| A release | rule: published only on your word |
+| Priority of a task, when you want to set it | otherwise the agents set it; code: `worklist.py set` does not overwrite a priority recorded as yours |
+| A release | rule: published only on your word; code holds a part of it, told under this table |
 | Spending money, changing host settings, narrowing what you asked | rule |
 
-Code also stops a push of a release tag or release branch, and a push to a remote other than `origin`, when the
-commit carries no line `owner-word: «your words» YYYY-MM-DD`. It checks that the line is there, not who typed it.
+Code also stops a push of a tag whose name begins with `v`, of a branch named `release`, and of anything to another
+address than the `origin` in `forge/remote.json`, when the pushed commit carries no line
+`owner-word: «your words» YYYY-MM-DD`. A release under another name, a tag `1.0` for example, is not stopped. The
+check is that the line is there, not who typed it.
 
-When you are away, the rule is that the session takes a reversible choice, writes it down for later, and leaves
+When you said that you are away, or the session runs at night, the rule is that it takes a reversible choice, writes it down for later, and leaves
 what cannot be undone to you.
 
 ## What is kept, and where
@@ -95,12 +108,13 @@ what cannot be undone to you.
 | Your words and the decisions taken | `forge/owner-words.yaml`, written by `words.py` |
 | Records that come with the forge itself | `forge/forge-words.yaml` |
 | Tasks handed out, accepted and rejected | `logs/journal/` |
-| A snapshot taken before a session's memory is compacted | `logs/journal/snapshots/` |
+| A snapshot, written before a long conversation is shortened to a summary | `logs/journal/snapshots/` |
 | Goal documents, specs, reviews | `forge/specs/`, by rule |
 | Past conversations | a folder `memory-archive` beside your checkout, outside git |
 
-A new answer that replaces an old one is a new record naming the old one. Past conversations are kept once you make
-the `memory-archive` folder. Passwords and keys said in them are not removed.
+A new answer that replaces an old one is a new record naming the old one, and the old one stays. Past conversations are kept once you make
+the `memory-archive` folder. Passwords and keys said in a conversation stay
+readable in its copy.
 `memory.py find` searches the records and the conversations.
 
 The board shows the work list: run `python -B forge/board/serve.py` and open the address it prints. There you can
@@ -114,10 +128,13 @@ These three are rules; the programs only help with them.
 - **When you stop for the day**, the session writes down what only the chat knows, commits and pushes its work, closes
   its tasks in the journal and writes a short look back at what got in the way. `retro.py` counts part of it from the
   journal. No program runs at the end of a session: you say that you are stopping, or ask it to close.
-- **Once a week** a session on the strongest model reads how the work went: results accepted without a check, repeated
-  rejects, defects found late. The list of questions is in [the weekly reading](../calibration.md). The start text says
-  when the last one was more than seven days ago.
-- **After a large piece of work** a critic from another vendor can read it too, when your project has such a program set up.
+- **Once a week** a session on the strongest model reads how the work went. This reading is called the calibration. It
+  looks, for example, for results accepted without the critic they needed and for tasks rejected again and again. Its
+  list of checks is in [forge/calibration.md](../calibration.md). The text a new session is shown at its start tells when the last one ran, and marks
+  it overdue after seven days.
+- **At three points** a critic from another vendor reads too: the spec of a new idea, a piece of work cut into more
+  than four tasks, and a release. This needs a program for it, named in `forge/project/project.json`; a new project
+  names none, and then the session writes down that the step was skipped.
 
 ## What it does not do
 
@@ -126,8 +143,9 @@ These three are rules; the programs only help with them.
 - Build a release of itself (not built).
 - Open or merge a pull request.
 - Stop a builder from writing outside its task's files at the moment of writing. Acceptance of the task's branch prints such files.
-- Come with a CI workflow for your repository. The check before a push leaves out some jobs, the test job among them.
+- Come with a CI workflow, the file that makes your code host run the checks. The check before a push leaves out some jobs, the test job among them.
 
 Where the forge's files already stand in a git repository, `start_project.py` writes your project's data file, its
 pages and its empty records, and refuses when one of them is already there. Before the first commit you bring a
-table of secret patterns, and before the first push you write `forge/remote.json`.
+table of secret patterns, `forge/project/secret-patterns.yaml`, and before the first push you write
+`forge/remote.json`. `python -B forge/tools/start_project.py --help` names what the command needs.
