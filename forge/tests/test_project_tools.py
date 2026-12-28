@@ -28,7 +28,8 @@ WORD = {"forge/owner-words.yaml": tr.WORDS % ("words", "x"), "rules/r.md": CITES
     ({}, LIST, 1, ["L-9: not in the list"]),
     ({}, CARD, 0, ["refs: green"]),  # the shipped a.py names B1, another project's card
     ({}, {**CARD, "rules/r.md": "B99\n"}, 1, ["card id B99 has no heading"]),
-    ({}, {**CARD, "forge/refs.json": json.dumps({**tr.CFG, "scan": [{"glob": "forge/*.md"}]}), "forge/x.md": "B99\n"}, 0, ["refs: green"]),
+    ({"plan_page": "scales/plan.md"}, {**CARD, "scales/plan.md": "### 3. x\n", "forge/refs.json": json.dumps({**tr.CFG, "scan": [{"glob": "forge/*.md"}]}),
+                                       "forge/x.md": "B99 L-9 plan 9.9\n"}, 0, ["forge/x.md: keys not judged", "refs: green"]),
     ({"plan_page": "scales/plan.md"}, {**CARD, "rules/r.md": "plan 3.1\n"}, 2, ["plan page scales/plan.md unreadable"]),
     ({"forge_home": True}, {}, 2, ["no card heading"]),
     ({}, {**CARD, "scales/tools/x.py": "x\n"}, 1, ["scales/tools/x.py: no"]),

@@ -739,7 +739,10 @@ def held_back(root, halves, cfg):
         return [], ["general files: git cannot list them, what they cite is not judged"]
     own = set(by_id(halves.own)) - set(by_id(halves.forge))
     held = [c for c in cites if c[2] in own]
-    return ["%s:%d: %s stands in the project's registry (door: in the main checkout words.py promote %s, commit both registries, merge that commit into this branch)" % (c + (c[2],)) for c in held], []
+    newer = superseded(joined(halves))
+    move_door = "in the main checkout words.py promote %s, commit both registries, merge that commit into this branch"
+    doors = {rid: "cite the newer record %s" % newer[rid] if rid in newer else move_door % rid for _, _, rid in held}
+    return ["%s:%d: %s stands in the project's registry (door: %s)" % (c + (doors[c[2]],)) for c in held], []
 
 
 def pair_findings(root, halves, cfg):

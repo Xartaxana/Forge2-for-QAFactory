@@ -477,7 +477,7 @@ def something_to_judge(root, own, heads, notes):
 
 
 def shipped(own, rel):
-    """Outside the home, a file of the forge: a card id there is another project's history."""
+    """Outside the home, a file of the forge: a card id, a plan key and an L id there are another project's history."""
     return not own["forge_home"] and project.covers(ties.GENERAL, rel) and words.general(rel, own)
 
 
@@ -495,7 +495,10 @@ def scan_findings(ctx, own, scan, status, legacy):
     edited copies that hold tokens and have no legacy row (red, with their door)."""
     found, seen, red = [], {}, []
     for rel in scan:
-        hits = [h for h in key_findings(ctx, rel, ratchets.text_file(ctx.root, rel)) if h[0] != "card" or not shipped(own, rel)]
+        hits = key_findings(ctx, rel, ratchets.text_file(ctx.root, rel))
+        if shipped(own, rel) and any(h[0] != "line" for h in hits):
+            hits = [h for h in hits if h[0] == "line"]
+            ctx.notes.append("%s: keys not judged: a file of the forge (a page of your own: name it in project_files)" % rel)
         if status.get(rel) == "edited":
             seen[rel] = {h[1] for h in hits if legacy_kind(h[0])}
             if seen[rel] and rel not in legacy:

@@ -1647,7 +1647,7 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     root, tp = fx(tmp_path)
     jr = "python -B forge/tools/journal.py --event dispatch --task t-1"
     seen = lambda c: "reminder: forge/COORDINATOR.md" in c  # noqa: E731
-    assert not seen("".join(call(root, tp, "Read", agent=None, file_path=p)[1] for p in ("x/forge/BOOT.md", "x/forge/project/COORDINATOR.md")))
+    assert not seen("".join(call(root, tp, "Read", agent=None, file_path=p)[1] for p in ("x/forge/BOOT.md", "x/forge/project/COORDINATOR.md", "x/forge/specs/n9-coordinator.md")))
     assert not seen(call(root, tp, "Grep", agent=None)[1])
     assert seen(call(root, tp, "Bash", agent=None, command="$J --event dispatch")[1]) and not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "resume")  # only compact and clear forget

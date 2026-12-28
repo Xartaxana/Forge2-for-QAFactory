@@ -98,7 +98,7 @@ STDIN_WORDS = ("cat", "head", "tail", "more", "sort")
 WAIT_LOOP = re.compile(r"\b(while|until)\b[^\n]*\bsleep\b")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
 DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
-COORD = re.compile(r"(?<!project[\\/])COORDINATOR\.md$", re.I)  # the page of the project is not the general one
+COORD = re.compile(r"(?:^|[\\/])forge[\\/]+COORDINATOR\.md$", re.I)  # the general page alone, not the project's
 REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
           "before a dispatch, accept or reject. This is a reminder, not a refusal")
 NEW_RUN = re.compile(r"dispatch\.py\b[\s\S]*?\bnew\b")  # the cheap test: dispatch.py is loaded only past it
