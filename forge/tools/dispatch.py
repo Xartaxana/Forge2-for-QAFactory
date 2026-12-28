@@ -13,6 +13,7 @@ dispatch.py [--root D] context [--all] --owns P...      print the context lines 
 `new` prints `context:` lines after the header when it has owns: mechanism paths, readers outside the owns, rule lines, sibling exits.
 `new` of a task with earlier non-tooling rejects prints a `retry:` line and the evidence page's repeated-failure section (facts, no refusal),
 and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md by section.
+`new` prints after the header the role's own section of forge/project/ROLES.md, at most ROLE_MAX bytes (no page or no section: no line).
 `new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command
 that runs them against main (a fact, no refusal).
 --non-goals, --edges, --siblings and --test take several values and may be repeated: values and their lines are joined by `; ` (F2 of 28.12.2026). A repeat of a single-value flag (ONCE) is refused, exit 2.
@@ -806,6 +807,27 @@ def section(root, rel, head):  # the one section reader: (nonblank lines under h
     return body, why, rows.index(head) if n == 1 and [l for l in rows if l.startswith("## ")][-1:] == [head] else 0
 
 
+ROLE_PAGE, ROLE_MAX = "forge/project/ROLES.md", 6000  # the project's own rules per role; the cap is in bytes of the section as printed
+
+
+def role_lines(root, role):
+    """The role's section of ROLE_PAGE, indented so that no line of it reads as a header line. No page, no section: nothing."""
+    head = "## " + role
+    body, why, _ = section(root, ROLE_PAGE, head)
+    if not body:
+        unread = os.path.exists(os.path.join(root, ROLE_PAGE)) and read_text(root, ROLE_PAGE)[0] is None
+        return ["role rules: not printed: " + why] if unread else []
+    kept = body[:sum(n <= ROLE_MAX for n in itertools.accumulate(len(x.encode()) + 1 for x in body))]
+    out = ['role rules: %s, "%s" -- the project\'s own rules for this role, a part of the launch text' % (ROLE_PAGE, head)] + kept
+    if len(kept) < len(body):
+        out.append('  [cut: %d more lines, read "%s" in %s]' % (len(body) - len(kept), head, ROLE_PAGE))
+    if why:  # the heading stands twice: the first section was printed
+        out.append("  (%s)" % why)
+    if sum(bool(FENCE.match(x)) for x in kept) % 2:  # a `## ` line inside a code block ends a section
+        out.append('  (a code block stands open here: read "%s" in %s)' % (head, ROLE_PAGE))
+    return out
+
+
 def retry_rule(root):  # the page's repeated-failure section as indented lines, or one `rule not printed` line
     kept, why, _ = section(root, EVIDENCE, RETRY_HEAD)
     if not kept:
@@ -1010,9 +1032,15 @@ def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor 
 
 
 def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
-    return (['memory: before the draft the LEAD runs `python -B forge/tools/memory.py find --ru "<term>; <term>" --en "<term>; <term>"` and puts '
-             "`Память: <ru> / <en> -- <found | ничего>` in the brief's facts; the draft carries that line"]
-            if a.role == "designer" else [])
+    if a.role != "designer":
+        return []
+    lang, both = a.project["chat_language"], 'find --ru "<term>; <term>" --en "<term>; <term>"'
+    command, label = {"ru": (both, "<ru> / <en> -- <found | ничего>"),
+                      "en": ('find --ru none --en "<term>; <term>"', "none / <en> -- <found | nothing>")}.get(
+        lang, (both + "` (--ru takes the terms in the chat language, %s)" % lang, "<%s> / <en> -- <found | nothing>" % lang))
+    tick = "" if command.endswith(")") else "`"  # the note of another language stands after the command's backtick
+    return ["memory: before the draft the LEAD runs `python -B forge/tools/memory.py %s%s and puts `Память: %s` in the brief's facts; "
+            "the draft carries that line" % (command, tick, label)]
 
 
 def product_owns(root, rels, code):  # [(path, directory flag)] of the owns that are product code; code: what product_docs.code_of gives
@@ -1189,7 +1217,7 @@ def prepared(a, loaded, carry, bases, ctx):
     try:
         with contextlib.redirect_stdout(buf):
             print(head, end="")
-            for line in list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases):
+            for line in role_lines(a.root, a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases):
                 print(line)
             for line in envs(dod):
                 print(line)

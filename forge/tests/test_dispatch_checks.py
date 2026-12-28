@@ -284,6 +284,29 @@ def test_checks_of_the_product(tpl, tmp_path, capsys, monkeypatch, product, rule
     assert (pointer in out) == bool(want[0]), out
 
 
+PAGE, OPEN = 'role rules: forge/project/ROLES.md, "## %s" -- the project\'s own rules for this role, a part of the launch text', \
+    '  (a code block stands open here: read "## builder" in forge/project/ROLES.md)'
+TWO = "\u044f" * 2996  # 5992 bytes: with `a` above it the printed section is 6000 bytes at one `x`, 6001 at two
+
+
+@pytest.mark.parametrize("role,data,want", [
+    ("builder", None, []), ("builder", "## critic\nx\n", []), ("builder", "## builder\n\n## critic\nx\n", []),
+    *[(r, "## %s\none\n\ntwo\n## owner\nno\n" % r, [PAGE % r, "  one", "  two"]) for r in dispatch.ROLES],
+    ("builder", "## builder\n```\n## in a block\n", [PAGE % "builder", "  ```", OPEN]),
+    ("builder", "## builder\na\n%sx\n" % TWO, [PAGE % "builder", "  a", "  %sx" % TWO]),
+    ("builder", "## builder\na\n%sxx\n" % TWO, [PAGE % "builder", "  a", '  [cut: 1 more lines, read "## builder" in forge/project/ROLES.md]']),
+    ("builder", b"\xff", ["role rules: not printed: forge/project/ROLES.md not text, not read"])])
+def test_role_section_follows_the_header(tpl, tmp_path, capsys, role, data, want):
+    root = tmp_path / "page"
+    shutil.copytree(tpl, root)
+    seeded(root)
+    data is None or put(root, "forge/project/ROLES.md", data if isinstance(data, bytes) else data.encode())
+    out = said(root, capsys, ["new", "--role", role, *BASE[3:], "--unknowns", "none -- x", "--owns", "bakery/own.go"])[1]
+    assert out.split("\nduties: ")[1].split("\n", 1)[1].split("context: facts")[0] == "".join(x + "\n" for x in want), out
+    task = re.search(r"(?m)^task: (\S+)", out).group(1)
+    assert "role rules" not in said(root, capsys, ["header", task])[1]
+
+
 @pytest.mark.parametrize("runs,want", [("runs", ("tests", "tools")), (None, ("tests", "tools", "x"))])
 def test_reader_roots_come_from_the_keys(tpl, tmp_path, capsys, runs, want):
     root = tmp_path / "r"
@@ -311,6 +334,20 @@ def test_mechanism_paths_for_a_caller_with_no_keys(tmp_path):  # journal.py and 
 def test_no_documentation_map_no_docs_line(tpl, tmp_path, capsys):
     code, out = go(tpl, tmp_path, capsys, [], keys={"docs_data": None})
     assert code == 0 and "docs line" not in out, out
+
+
+LEAD = "memory: before the draft the LEAD runs `python -B forge/tools/memory.py find "
+BOTH = '--ru "<term>; <term>" --en "<term>; <term>"`'
+TAIL = "` in the brief's facts; the draft carries that line"
+
+
+@pytest.mark.parametrize("lang,command,label", [
+    ("ru", BOTH, "<ru> / <en> -- <found | \u043d\u0438\u0447\u0435\u0433\u043e>"),
+    ("en", '--ru none --en "<term>; <term>"`', "none / <en> -- <found | nothing>"),
+    ("de", BOTH + " (--ru takes the terms in the chat language, de)", "<de> / <en> -- <found | nothing>")])
+def test_memory_line_in_the_chat_language(tpl, tmp_path, capsys, lang, command, label):
+    out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x"], role="designer", keys={"chat_language": lang})[1]
+    assert LEAD + command + " and puts `\u041f\u0430\u043c\u044f\u0442\u044c: " + label + TAIL in out.splitlines(), out
 
 
 @pytest.mark.parametrize("args,line", [
