@@ -177,6 +177,14 @@ def test_non_latin_path_under_an_ascii_locale(world):
     assert (got.returncode, got.stdout.decode("utf-8").strip()) == (0, WORD + ".md: 1 diagram, all drawn"), got.stderr
 
 
+def test_a_repository_folder_that_is_not_there_is_not_made(world, capsys, monkeypatch):
+    lost = os.path.abspath("caf" + chr(0xFFFD))  # what git_text makes of a name that is not UTF-8
+    monkeypatch.setattr(diagrams.journal, "git_text", lambda *args: (lost + "\n", ""))
+    monkeypatch.setattr(diagrams, "fetch", lambda url, dest: os.makedirs(dest))
+    assert (diagrams.main(["fetch"]), os.path.exists(lost)) == (2, False)
+    assert "--library" in capsys.readouterr().err
+
+
 def test_live_browser_and_library(tmp_path, monkeypatch, server):
     monkeypatch.chdir(Path(__file__).parent)
     try:

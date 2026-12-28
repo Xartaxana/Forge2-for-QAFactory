@@ -144,7 +144,11 @@ def place():
     out, why = journal.git_text(os.getcwd(), ["rev-parse", "--path-format=absolute", "--git-common-dir"])
     if out is None:
         raise ratchets.Refuse("git names no repository here (%s): name the library with --library" % why)
-    folder = os.fsdecode(out.strip().encode("utf-8"))  # git names it in UTF-8, an ASCII locale opens the same bytes escaped
+    folder = out.strip()
+    if os.name != "nt":  # git names it in UTF-8, an ASCII locale opens the same bytes escaped
+        folder = os.fsdecode(folder.encode("utf-8"))
+    if not os.path.isdir(folder):  # git_text marks a byte that is not UTF-8, and fetch would make the folder so named
+        raise ratchets.Refuse("git names the folder %s and it is not there: name the library with --library" % folder)
     return os.path.join(folder, "forge", "mermaid-%s.min.js" % VERSION)
 
 
