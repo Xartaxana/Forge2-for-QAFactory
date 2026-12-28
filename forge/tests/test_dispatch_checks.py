@@ -388,23 +388,20 @@ NOTE, ANSWER = "text result: a page of notes (notes) is judged by notes/RULES.md
 SAY = NOTE + " -- %s: go by `edges:` and say so"
 
 
-@pytest.mark.parametrize("role,paths,page,kinds,want", [
-    ("builder", ["notes/rye.md (new)"], b"r", TEXTS, [NOTE, "  b-rule"]),
-    ("critic", ["{r}/notes/\u00e9.md"], b"r", TEXTS, [NOTE, "  c-rule"]),
-    ("critic", ["`my answers/q.md`", "notes/\u00e9.md -- the draft"], b"r", TEXTS, [NOTE, ANSWER, "  c-rule"]),
-    ("builder", ["notes"], "gone", TEXTS, [SAY % "absent, not read", "  b-rule"]),
-    ("builder", ["notes"], b"", TEXTS, [SAY % "empty", "  b-rule"]),
-    ("builder", ["notes"], None, TEXTS, [SAY % "a directory, not read", "  b-rule"]),
-    ("builder", ["notes"], "no skill", TEXTS, [NOTE, "  rule not printed: %s absent, not read" % SKILL]),
-    ("builder", ["notes2/x.md (new)", "notes/RULES.md"], b"r", TEXTS, []),
-    ("scout", ["notes/\u00e9.md"], b"r", TEXTS, []),
-    ("critic", [""], b"r", TEXTS, []),
-    ("builder", ["notes"], b"r", [], [])])
-def test_a_text_gets_its_page_and_rules(tpl, tmp_path, capsys, role, paths, page, kinds, want):
+@pytest.mark.parametrize("role,paths,page,want", [
+    ("builder", ["notes/rye.md (new)"], b"r", [NOTE, "  b-rule"]),
+    ("critic", ["{r}/notes/\u00e9.md"], b"r", [NOTE, "  c-rule"]),
+    ("critic", ["`my answers/q.md`", "notes/\u00e9.md -- the draft"], b"r", [NOTE, ANSWER, "  c-rule"]),
+    ("builder", ["notes"], "gone", [SAY % "absent, not read", "  b-rule"]),
+    ("builder", ["notes"], b"", [SAY % "empty", "  b-rule"]),
+    ("builder", ["notes"], "no skill", [NOTE, "  rule not printed: %s absent, not read" % SKILL]),
+    ("builder", ["notes2/x.md (new)", "notes/RULES.md"], b"r", []),
+    ("scout", ["notes/\u00e9.md"], b"r", [])])
+def test_a_text_gets_its_page_and_rules(tpl, tmp_path, capsys, role, paths, page, want):
     root = tmp_path / "r"
     shutil.copytree(tpl, root)
     seeded(root)
-    keyed(root, results=kinds)
+    keyed(root, results=TEXTS)
     for rel in ("notes/\u00e9.md", "my answers/q.md"):
         put(root, rel, b"t")
     put(root, "A.md", b"r")

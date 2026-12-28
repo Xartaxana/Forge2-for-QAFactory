@@ -15,7 +15,7 @@ What counts as enough, which source wins and who must say yes stand on that page
 - In it a path with a space goes in double quotes, and a page that main does not have is left out. Two kinds over one text: name both pages.
 - Code in the same task keeps its own `--test` and its check command; this one follows it after ` && `.
 - `--edges`: for whom, in which language, what to cover, how long. The worker cannot guess these.
-- A critic is given the text in the task's tree, the page, the sources, the output of the `--dod`, and the builder's list of claims and `edges:`.
+- A critic is given each text by its own path in the task's tree (the tree alone brings no rules), the page, the sources, the `--dod` output, the builder's list of claims and `edges:`.
 - A text you wrote yourself has no builder: send it to a critic, accept it on that task and read `acceptance` here, for no return prints it.
 
 ## builder
@@ -56,8 +56,8 @@ What counts as enough, which source wins and who must say yes stand on that page
 - The critic's `read:` line names the id it read. Another id now: read `git diff <that id> HEAD:<text>`; a change its fixes did not ask for goes to a critic again.
 - Else, when you rank above the writer, your own reading is the check: write `critic: none -- <why>`, so that the choice can be judged later.
 - Where the page asks for a person's yes, show this text and accept only after the yes, its name and day in the note. Till then the task stays open, other work goes on.
-- Accept with `--run "git diff --quiet HEAD -- <text> && git rev-parse HEAD:<text> main:<page>"`: the ids say which text was accepted, your note that it was read.
+- Accept with `--run "git diff --quiet HEAD -- <text> && git rev-parse HEAD:<text> main:<page>"`, after the check of any code and ` && `: the ids say which text, your note that it was read.
 - A text that stood before passes that command untouched: where work was asked, `git diff main HEAD -- <text>` must show it.
-- No page in main: name the text alone. The task changes the page too: first what main's page asks for a change of itself, then judge by the new one, both ids from HEAD.
+- The task writes the page too: do first what main's page, if any, asks for a change of itself, then judge by the new one, both ids from HEAD. No page at all: the text's id alone.
 - The note: `read whole; sources <opened> of <all>; critic: <file, or none -- why>`. It holds 300 characters: what is longer goes in a file it names.
 - The accept holds for that id alone. `git rev-parse main:<text>` gives another: accept today's text by a new task, reading `git diff <old id> main:<text>`.

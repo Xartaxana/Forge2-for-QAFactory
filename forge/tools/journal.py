@@ -351,13 +351,13 @@ def main_root(root):
         raise Refused("root %s is a linked worktree: %s" % (root, door(root, "journal")))
 
 
-def own_key(root, key):
+def own_key(root, key, tail="; no id is issued"):
     """One value of the project's data file, or Refused. Late import: hooks load this module where project.py is not beside it."""
     import project
     try:
         return project.read(root, (key,), out=lambda text: None)[key]  # faults of other keys: dispatch.py new prints them
     except project.Broken as exc:
-        raise Refused("%s; no id is issued" % exc)
+        raise Refused("%s%s" % (exc, tail))
 
 
 def clone_ids(root, home):
@@ -757,11 +757,9 @@ def acceptance_lines(root, task, entries):
     if not paths:
         return []
     import dispatch  # late: dispatch.py imports this module
-    import project
     try:
-        kinds = project.read(root, ("results",), out=lambda text: None)["results"]
-        return dispatch.result_lines(root, kinds, paths, "acceptance")
-    except (project.Broken, OSError) as exc:
+        return dispatch.result_lines(root, own_key(root, "results", ""), paths, "acceptance")
+    except Refused as exc:
         return ["text result: not judged: %s" % exc]
 
 
