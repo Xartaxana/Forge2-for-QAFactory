@@ -74,3 +74,11 @@ The numbers of the tests reading say "surplus parameter rows" (35 and 15): they 
 **Item 12, the plan has no second reader.** The old factory had a critic of the plan. Weigh: (a) a critic of the plan before testing; (b) the planner's own closing look with the questions of the table; (c) the critic at the end asks whether each check still asks what its target asked. Price each per story; the story stands at 5.6 times against the ceiling of 5. This choice is a fork: return it with a recommendation.
 
 **Item 7 grows by the five behaviours of the recon file.** Causes to answer in general words: extremes of the data a feature reads, not only of the field a person fills; a limit on what adds up, not only on one request; "while" kept as "while"; a check that still asks what its target asked; an expected result that says what the person needs to know.
+
+## Added 28.12.2026, third: the owner's words W-907CWD and W-908CWD
+
+They correct two lines above.
+
+**Item 6, values.** A value of another equivalence class is not surplus, also when one cause turns all of them red: for a field where every invalid value becomes 1, the values -1, 0 and a text are three valid parameters of ONE test. So "surplus when it repeats the same place and way with another value" holds only for a second value of the SAME class (the edges of a range are classes of their own, as `test-design` says). The surplus counts of the tests reading (35 and 15) were made without this rule: they are an upper bound, not a target, and "nearer 50 than 96" in the end state goes. What the story owes instead: no second test body for the same setup and action, and no second value of one class.
+
+**Code size.** The number of lines is a guide and must not make the factory work worse. The paragraph "Limit on code" above no longer asks for a fork: state the net lines of each node, prefer the smaller form of two equal ones, and drop no part of the trace, of the blocked checks or of the critic to save lines. W-794CWD (little code, no harness) stands as the direction.
