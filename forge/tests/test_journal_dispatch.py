@@ -412,3 +412,21 @@ def test_two_new_clones_with_one_tag_collide_in_sight(tmp_path, capsys):
         (tmp_path / "both" / "logs" / "journal" / (session + ".jsonl")).write_text(line)
     journal.main(["--root", str(tmp_path / "both"), "open"])
     assert lines[0][1] == lines[1][1] and "collision: %s issued in" % task in capsys.readouterr().out
+
+
+# expected from: forge-standalone phase 4 spec, section 6 (test 2) and its otherwise line: a fault of reading is one line, never a refusal
+@pytest.mark.parametrize("owns,text,want", [
+    ("notes/rye.md (new)", None, ["text result: k (notes) is judged by R.md", "  a-rule"]),
+    ("x.py", None, []),
+    ("notes/rye.md", "{", ["text result: not judged: forge/project/project.json: not valid JSON"])])
+def test_a_return_on_a_text_says_how_to_accept_it(tmp_path, capsys, owns, text, want):
+    import journal
+    prep = json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": "prepare", "role": "builder", "owns": [owns]}) + "\n"
+    root = data_root(tmp_path, text or data_text(results=[{"kind": "k", "path": "notes", "page": "R.md"}]), prep)
+    (tmp_path / "R.md").write_text("r")
+    (tmp_path / ".claude" / "skills" / "text-result").mkdir(parents=True)
+    (tmp_path / ".claude" / "skills" / "text-result" / "SKILL.md").write_text("## acceptance\na-rule\n")
+    assert journal.main(["--root", root, "--session", "s1", "--event", "return", "--task", "t-1", "--note", "n"]) == 0
+    got = [x for x in capsys.readouterr().out.splitlines() if x.startswith("text result:") or x == "  a-rule"]
+    assert len(got) == len(want) and all(g.startswith(w) for g, w in zip(got, want)), got
+    assert '"event": "return"' in (tmp_path / "logs" / "journal" / "s1.jsonl").read_text()

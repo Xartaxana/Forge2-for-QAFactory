@@ -113,7 +113,7 @@ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash a
 
 
 # the one place that takes the project's keys; no other command here reads any
-KEYS_OF = {"new": ("product_root", "product_rules", "docs_data", "code", "measure_root", "carry_ledgers", "chat_language", "dispatch_module"),
+KEYS_OF = {"new": ("product_root", "product_rules", "docs_data", "code", "measure_root", "carry_ledgers", "chat_language", "dispatch_module", "results"),
            "check": ("product_root", "product_rules", "carry_ledgers"),
            "context": ("product_root", "product_rules", "code", "measure_root")}
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
@@ -132,6 +132,7 @@ REQUIREMENTS = (
     "- a builder owning paths of the product or forge/tools/ names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
     "- a builder owning product code (the map of the key docs_data, code) names --docs; absent: a fact line, no refusal",
+    "- not judged by `new`: a result that is a text takes --test \"none -- a text\" and the --dod of .claude/skills/text-result/SKILL.md, sending",
     "- not judged by `new`: state a defect class by its cause, not by its symptom",
     "- not judged by `new`: state what is protected as a rule with its allowed error direction, never as a list of forms; "
     "it also covers text that an earlier step of ours changed",
@@ -828,6 +829,24 @@ def role_lines(root, role):
     return out
 
 
+RESULT_SKILL = ".claude/skills/text-result/SKILL.md"
+
+
+def result_lines(root, kinds, paths, part):
+    """For paths where a kind of texts stands: a line with the page that judges each kind, then `part` of the skill page, once."""
+    out = []
+    for kind in kinds:
+        if any(related(p, kind["path"]) and NEW.sub("", p) != kind["page"] for p in paths):
+            text, why = read_text(root, kind["page"])
+            why = why or ("" if text.strip() else "empty")
+            out.append("text result: %s (%s) is judged by %s" % (kind["kind"], kind["path"], kind["page"])
+                       + (" -- %s: go by `edges:` and say so" % why if why else ""))
+    if out:
+        body, why, _ = section(root, RESULT_SKILL, "## " + part)
+        out += body or ["  rule not printed: " + why]
+    return out
+
+
 def retry_rule(root):  # the page's repeated-failure section as indented lines, or one `rule not printed` line
     kept, why, _ = section(root, EVIDENCE, RETRY_HEAD)
     if not kept:
@@ -1042,6 +1061,14 @@ def product_owns(root, rels, code):  # [(path, directory flag)] of the owns that
             or d and any(r.startswith(q + "/") and product_docs.on_code(r, code) for r in code[0])]  # a folder that holds a root holds product code
 
 
+def result_paths(a, rels, bases):
+    """The paths a text's rules are looked up by: a builder's owns; a critic's given, read whole first as judge() reads it."""
+    if a.role != "critic":
+        return rels if a.role == "builder" else []
+    raws = [entry(g)[0] for g in a.given]
+    return [r for r in (rel_owns(bases, g if os.path.exists(os.path.join(a.root, g)) else candidate(g)[1]) for g in raws) if r]
+
+
 def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed product code and no page, its dispatch had no docs: line; a fact, nothing refused
     data = a.project["docs_data"]
     if data is None or a.role != "builder" or not rels or (getattr(a, "docs", None) or "").strip():
@@ -1205,7 +1232,7 @@ def prepared(a, loaded, carry, bases, ctx, said):
     try:
         with contextlib.redirect_stdout(buf):
             print(head, end="")
-            for line in role_lines(a.root, a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases) + said:
+            for line in role_lines(a.root, a.role) + result_lines(a.root, a.project["results"], result_paths(a, rels, bases), a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases) + said:
                 print(line)
             for line in envs(dod):
                 print(line)

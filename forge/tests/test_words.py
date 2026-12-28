@@ -133,6 +133,8 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     (b"[]", {}, 2, ["not a words/2 registry"], "card B3 edge: schema"),
     (b'{"schema": "words/1", "records": []}\n', {}, 2, ["not a words/2 registry"], "t-2010 M3: a wrong schema on a dict"),
     ([FORGE], {"CLAUDE.md": "(case: W-1, see FH-D-12)"}, 0, ["1 citations"], "t-2010 B3-1: FH-D-12 is no citation"),
+    ([FORGE], {"CLAUDE.md": "(case: W-1)", "forge/delivered/CLAUDE.md.txt": "(case: W-9996XYZ)"}, 0, ["1 citations"],
+     "phase 3 spec, section 7: a kept text repeats a judged page"),
     ([FORGE], {"CLAUDE.md": "(case: W-1; old D-0056)"}, 0, ["1 citations"], "t-2010 B3-1: D-0056 is no citation"),
     ([FORGE], {"CLAUDE.md": "(case: W-1; D-12)"}, 1, ["decision cited as owner's word"], "t-2010 B3-1: a real D- still red"),
     ([FORGE], {"CLAUDE.md": b"\xff W-9 rule"}, 1, ["CLAUDE.md:1: W-9 no such record"], "t-2010 B3-3: non-UTF-8 judged"),
