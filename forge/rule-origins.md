@@ -1,7 +1,7 @@
 # forge/rule-origins.md -- where the rules of the start files come from
 
 This file holds what only tools read and a person asks for: the origin ids and the pointer-only cases of `CLAUDE.md`,
-`forge/COORDINATOR.md` and `.claude/agents/*.md`. Readers: `forge/tools/rule_cuts.py` and `forge/tools/carry.py` (the ids),
+`forge/COORDINATOR.md`, `forge/PRINCIPLES.md` and `.claude/agents/*.md`. Readers: `forge/tools/rule_cuts.py` and `forge/tools/carry.py` (the ids),
 `forge/tools/words.py` and `forge/tools/refs.py` (the notes); no role reads it at a start. Form: one `## <file>::<heading>` per
 section of a rule file, in file order, holding that section's `carry:` and `rows:` lines verbatim, then one line `- "<first
 words of the rule>" (case: <note>)` per note moved from it. A new pointer of a rule goes here, under its section's heading. The
@@ -273,3 +273,12 @@ carry: FO-2049, FO-2050, FO-2051, FO-2052, FO-2053, FO-2054
 ## .claude/agents/scout.md::Scout
 
 carry: FR-238, FO-1032, FO-1088, FO-1095, FO-1098, FO-1102, FO-1104, FO-1082, FO-1111, FO-1084, FO-1092, FO-1081
+
+## forge/PRINCIPLES.md::How this file is read
+
+carry: FR-203
+- "A `P<n>` cited in" (case: plan record S7)
+
+## forge/PRINCIPLES.md::Principles
+
+carry: FR-209, FR-211, FR-218, FR-219, FR-220, FR-221, FR-222, FR-224, FR-226, FR-227, FR-228, FR-229, FR-231, FR-232, FR-263, FR-264, FR-265
