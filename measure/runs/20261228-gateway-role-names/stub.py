@@ -1,3 +1,4 @@
+# card: L-705ZSB
 """A stand-in upstream on 127.0.0.1: writes the model id of every call, first answers with one Agent call, then with text."""
 import json, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

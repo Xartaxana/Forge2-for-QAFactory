@@ -1,3 +1,4 @@
+# card: L-705ZSB
 import json, os, subprocess, sys, time
 R, GW = sys.argv[1], sys.argv[2]
 keep = ("PATH", "SYSTEMROOT", "SYSTEMDRIVE", "COMSPEC", "PATHEXT", "TEMP", "TMP", "WINDIR", "PROGRAMFILES", "PROGRAMDATA")
