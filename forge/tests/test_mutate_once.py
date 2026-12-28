@@ -183,7 +183,8 @@ def test_python_subtests_summary_is_judged(pytree, monkeypatch, capsys):
     ("forge/tools/gate.py", "OUTSIDE::test_allowed", None, "expected a relative path inside"),
 ])
 def test_python_refuses(pytree, monkeypatch, capsys, target, test, package, message):
-    test = test.replace("OUTSIDE", os.path.relpath(RUNNER, pytree))
+    (pytree.parent / "outside.py").touch()  # the word names this file beside the scratch tree: relpath to the runner raises across two drives
+    test = test.replace("OUTSIDE", os.path.relpath(pytree.parent / "outside.py", pytree)) if "OUTSIDE" in test else test
     argv = ["--root", str(pytree), "--target", target, "--old", "X", "--new", "Y", "--test", test]
     monkeypatch.setattr(sys, "argv", [str(RUNNER), *argv, *(["--package", package] if package else [])])
     assert mutate_once.main() == 2

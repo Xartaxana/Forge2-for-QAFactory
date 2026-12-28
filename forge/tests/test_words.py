@@ -577,6 +577,11 @@ def test_refs_tracked_says_it_walked_when_git_is_absent(tmp_path, monkeypatch, c
     assert "bakery/u.md" in got and capsys.readouterr().err == "refs: git ls-files unavailable, walked the tree\n"
 
 
+@pytest.mark.skipif(os.name != "nt", reason="a drive exists on Windows alone")
+def test_carrier_name_on_another_drive():  # expected from: phase 2 spec N1; Z: is not the drive of the current folder
+    assert [words.carrier_name(t + ".md" + ":3", "Z:/repo") for t in ("/repo/forge/x", "/other/x")] == ["forge/x.md", None]
+
+
 def test_add_help_names_the_fields(tmp_path, capsys):  # expected from: dispatch t-11081RIL edge R1
     with pytest.raises(SystemExit):
         words.main(["add", "--help"])

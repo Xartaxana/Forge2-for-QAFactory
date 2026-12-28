@@ -19,5 +19,6 @@
   {"id": "install-smoke-windows", "command": "python -B forge/tools/install_smoke.py", "card": "C1-8", "state": "built", "local": false, "runner": "windows-latest", "setup": ["go"]},
   {"id": "carry", "command": "python -B forge/tools/carry.py check", "card": "B15", "state": "built", "group": "quick-a", "setup": []},
   {"id": "rates", "command": "python -B measure/tools/price.py check --base {base} && python -B measure/tools/price.py ship --check", "card": "B4", "state": "built", "group": "quick-a", "setup": []},
-  {"id": "ties", "command": "python -B forge/tools/ties.py --home", "card": "L-705ZSB", "state": "built", "group": "quick-a", "setup": []}
+  {"id": "ties", "command": "python -B forge/tools/ties.py --home", "card": "L-705ZSB", "state": "built", "group": "quick-a", "setup": []},
+  {"id": "tlc", "command": "python -B forge/tools/tlc.py", "card": "L-677NVY", "state": "built", "local": false, "setup": []}
 ]

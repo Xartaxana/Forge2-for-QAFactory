@@ -181,7 +181,7 @@ def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(tmp_path, monkeypatch):
 # expected from: card B7 (K2), --close prints every carriers row; reads forge/carriers.json and its twin forge/project/carriers.json
 def test_carriers_table_prints_every_row(tmp_path):
     rows = project.rows(str(ROOT), "forge/carriers.json")
-    assert rows and all(set(r) == {"carrier", "what goes there"} for r in rows)
+    assert "forge/specs" in [r["carrier"] for r in rows] and all(set(r) == {"carrier", "what goes there", "writer"} and r["writer"] in ("hand", "tool") for r in rows)
     for rel in ("forge/carriers.json", "forge/project/carriers.json"):
         if (ROOT / rel).is_file():
             (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)

@@ -159,7 +159,7 @@ def off_release(files, out):
             print("tracked off release: " + path)
         print("door: git rm -r --cached " + out + "/")
         return 1
-    print("binaries not judged here: not a release commit (v* tag or branch release)")
+    print("binaries not judged here: not a release commit (a tag or branch that pre-push's RELEASE_REF holds)")
     return 0
 
 

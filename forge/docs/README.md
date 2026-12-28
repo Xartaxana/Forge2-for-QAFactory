@@ -91,10 +91,11 @@ acceptor's name and does not check who that is.
 | A release | rule: published only on your word; code holds a part of it, told under this table |
 | Spending money, changing host settings, narrowing what you asked | rule |
 
-Code also stops a push of a tag whose name begins with `v`, of a branch named `release`, and of anything to another
-address than the `origin` in `forge/remote.json`, when the pushed commit carries no line
-`owner-word: «your words» YYYY-MM-DD`. A release under another name, a tag `1.0` for example, is not stopped. The
-check is that the line is there, not who typed it.
+Code also stops a push of a tag whose name begins with `v`, with a digit or with `release`, of a branch named
+`release` or one that begins with `release/` or `release-`, and of anything to another address than the `origin` in
+`forge/remote.json`, when the pushed commit carries no line `owner-word: «your words» YYYY-MM-DD`. A release under
+another name, a tag `V1.0` for example, is not stopped, nor is the deletion of a tag or a branch. The check is that the
+line is there, not who typed it.
 
 When you have said that you are away, or the session runs at night, the rule is that it asks nothing that stops the
 work. It settles a technical choice itself, by the option it recommends or the safest one that can be undone, and

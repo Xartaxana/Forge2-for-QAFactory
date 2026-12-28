@@ -86,6 +86,11 @@ def test_block6_unknowns_and_cut(tmp_path, monkeypatch):  # card edges: no write
     open(os.path.join(root, "forge", "new.md"), "w").write("x")
     monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": "forge/new.md", "writer": "hand"}], ""))
     assert "dirty hand files: forge/new.md" in out()
+    [open(os.path.join(root, "forge", n), "w").write("x") for n in ("new2.md", "new3.md")]
+    monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": "forge/new%s.md" % n, "writer": "hand"} for n in ("", 2, 3)], ""))
+    assert "dirty hand files: forge/new.md, forge/new2.md, and 1 more" in out()
+    monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": "forge/specs", "writer": "hand"}], ""))
+    assert "dirty hand files: unknown -- not there: forge/specs" in out()  # a new project has no such folder yet: never `none`
     p = {"nb": ("neighbours: 0 dirty", "[cut: neighbours, dirty hand files]"), "sid": "s", "hooks": "h", "boot": "b", "git": "g", "field": "f",
          "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "old": ("o", "o"), "wt": ("w", "w")}
     assert "refused here" in sst.render(p, 4) and "[cut: neighbours, dirty hand files]" in sst.render(p, 4)

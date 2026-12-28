@@ -52,7 +52,8 @@ DOORS = {
 OWNER = re.compile(r"\s*owner-word: «(.+)» (\d{4}-\d{2}-\d{2})\s*", re.ASCII)
 HEX = re.compile(r"[0-9a-f]{40}")
 LOCAL_REF = re.compile(r"refs/(heads|tags)/local/")
-RELEASE_REF = re.compile(r"refs/tags/v.*|refs/heads/release")
+# a tag `1.0` or a branch `release/1.0` went out with no owner's word, so more names than v* and `release` are held
+RELEASE_REF = re.compile(r"refs/tags/(?:v|[0-9]|release).*|refs/heads/release(?:[/-].*)?")
 DOCS_S = 30
 DOCS_WARNING = "WARN: docs: a warning, nothing is refused; change the message before the push reaches a pull request"
 
