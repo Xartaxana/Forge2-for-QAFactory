@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -234,6 +235,63 @@ def test_raw_keys_stay_distinct():
     rows = lambda *fs: {"basis": 1, "allow": [{"file": f, "token": "x"} for f in fs]}
     assert len(ratchets.raised(rows(), rows("a b.md", "a%20b.md"), uni.SPEC)) == 2
     assert list(uni.names_removed({"names": {"k": ["test rail"]}}, {})) == ["test%20rail"]
+
+
+def ask(cwd, args, stdin=b"", **env):  # the decode is strict ASCII: a non-ASCII byte in the output fails the test
+    got = subprocess.run([sys.executable, "-B", uni.__file__, "text", *args], cwd=cwd, input=stdin, capture_output=True,
+                         env=dict(os.environ, PYTHONIOENCODING="cp1252", **env))
+    return got.returncode, (got.stdout + got.stderr).decode("ascii").replace("\r\n", "\n")
+
+
+# expected from: text command spec (20261228) section 1 and section 4 rows 1, 3, 4; section 3 (an empty source never passes)
+ZHE, NAME = "\u0436".encode("utf-8"), "\u0436 'q'.txt"
+ACCENTS = "\ufeffcaf\u00e9 \u201cq\u201d \u2018r\u2019\n".encode("utf-8")
+
+
+@pytest.mark.parametrize("args, stdin, code, has", [
+    (["-"], b"ok\n" + ZHE + b"\n", 1, "stdin:2: U+0436\ntext: 2 lines read, 1 with Cyrillic\n"),
+    (["-"], ZHE * 6, 1, "stdin:1:" + " U+0436" * 5 + "\n"),
+    (["-"], ACCENTS, 0, "text: 1 lines read, 0 with"),
+    (["-", NAME], b"a\n", 1, "\\u0436 'q'.txt:1: U+0436\ntext: 2 lines read, 1 with"),
+    (["-"], b"", 2, "text: 0 lines read, 0 with Cyrillic\n"),
+    ([NAME, "-"], b"", 2, "text: 1 lines read, 1 with"),
+    (["-"], b"\xff", 2, "cannot judge: stdin: not UTF-8"),
+    (["bad"], b"", 2, "cannot judge: bad: not UTF-8"),
+    (["absent"], b"", 2, "cannot judge: "),
+    ([""], b"", 2, "cannot judge: "),
+    ([], b"", 2, "usage: universality.py text"),
+    (["--no"], b"", 2, "usage: universality.py text"),
+])
+def test_text(tmp_path, args, stdin, code, has):
+    put(tmp_path, {NAME: ZHE, "bad": b"\xff"})
+    c, o = ask(tmp_path, args, stdin)
+    assert c == code and has in o and "Traceback" not in o, o
+
+
+@pytest.fixture(scope="module")
+def messages(tmp_path_factory):  # the second commit holds Cyrillic in its body only
+    return world(tmp_path_factory, [("one", None), ("two\n\nbody \u0436", None), ("three", None)])
+
+
+# expected from: section 1 (subject and body, ten characters of the id, an empty range) and section 4 rows 2, 3
+@pytest.mark.parametrize("spans, code, has", [
+    (["{0}..{2}"], 1, "{id}:3: U+0436\ntext: "),
+    (["{1}..{2}"], 0, "0 with Cyrillic"),
+    (["{0}..{1}", "{1}..{2}"], 1, "{id}:3:"),  # a flag given twice: both are read
+    (["{2}..{2}"], 2, "text: 0 lines read"),
+    (["nope..{2}"], 2, "cannot judge: git log nope.."),
+    ([""], 2, "cannot judge: "),
+    (["--all"], 2, "cannot judge: git log --all"),  # a revision, never a git option
+])
+def test_text_range(messages, spans, code, has):
+    root, shas, _ = messages
+    c, o = ask(root, ["--root", root] + ["--range=" + s.format(*shas) for s in spans])
+    assert c == code and has.format(id=shas[1][:10]) in o and "Traceback" not in o, o
+
+
+def test_text_no_git(tmp_path):  # expected from: section 1, exit 2: git fails
+    c, o = ask(tmp_path, ["--root", str(tmp_path), "--range", "a..b"], PATH=str(tmp_path))
+    assert c == 2 and o.startswith("cannot judge: ") and "Traceback" not in o, o
 
 
 # expected from: C1-2 (a tree with no list file is refused; split from test_budgets.py::test_files_absent)
