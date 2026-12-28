@@ -133,7 +133,7 @@ def test_journal_write(tmp_path, event, note, task, session, code, word):
         put(tmp_path, "logs/journal/issued.jsonl", b'{"ts": "x", "task": "%s", "event": "prepare"}\n' % task.encode())
     got, out = jw(tmp_path, event, note, task, session, by=None if word == "--by" else "lead")
     assert got == code and word in out
-    assert any(f.name != "issued.jsonl" for f in (tmp_path / "logs" / "journal").glob("*.jsonl")) == (code == 0)
+    assert bool(list((tmp_path / "logs" / "journal").glob("*.jsonl"))) == (code == 0)
     if code == 0:
         lines = (tmp_path / "logs" / "journal" / (session + ".jsonl")).read_text().splitlines()
         obj = json.loads(lines[0])
@@ -153,7 +153,7 @@ def test_journal_refuses_a_task_never_issued(tmp_path, event, note, more):  # ex
     for task in ("t-2", "t-1\r", "t-1 "):
         got, out = jw(tmp_path, event, note, task, more=more)
         assert got == 2 and "%s of %a refused" % (event, task) in out and "pull its journal" in out and "not read: unparsable line 2" in out
-    assert not (tmp_path / "logs/journal/s1.jsonl").exists() and jw(tmp_path, event, note, more=more)[0] == 0
+    assert not (f := tmp_path / "logs/journal/s1.jsonl").exists() and "never prepared" not in jw(tmp_path, event, note, more=more)[1] and f.exists() == (event != "accept")  # an issued accept on a cut journal asks for --run
 
 
 # expected from: card C1-4 (the open list, the unparsable line, no journal is unknown)
@@ -919,7 +919,7 @@ def rows(root, *evs):
     ([("dispatch", B)], "echo b", 0, ["no dispatched DoD to compare"]),
     # t-9118 F2: an unknown never reads as `no builder` -- (i) a broken line, (ii) a builder prepare with no dispatch line, (iii) a
     # dispatch note with no role takes the latest prepare AT OR BEFORE it, so a later critic prepare relabels nothing
-    ([("!", "{broken t-5")], None, 2, ["--run is required: journal incomplete"]),
+    ([("prepare", "p"), ("!", "{broken t-5")], None, 2, ["--run is required: journal incomplete"]),
     ([("prepare", "p", {"role": "builder"})], None, 2, ["--run is required"]),
     ([("prepare", "p", {"role": "builder"}), ("dispatch", "h"), ("return", "r"), ("prepare", "p2", {"role": "critic"})], None, 2, ["--run is required"]),
     # F4: the run itself takes the journal lock (a refuse of another task): the witness run holds no lock; F5: the DoD's first span
@@ -1265,6 +1265,7 @@ def at(off, event, task="t-1"):
 ])
 def test_stamp_never_shares_a_second(tmp_path, monkeypatch, seed, act, stuck, want):
     import journal as J
+    put(tmp_path, "logs/journal/aa.jsonl", at(-5, "prepare"))  # t-1 is issued (t-11411ZSB); a seed of aa replaces it
     for session, data in seed.items():
         put(tmp_path, "logs/journal/%s.jsonl" % session, data)
     clock = Clock(stuck)
