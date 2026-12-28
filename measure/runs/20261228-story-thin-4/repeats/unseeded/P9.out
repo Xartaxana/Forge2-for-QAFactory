@@ -1,0 +1,22 @@
+walk P9 at 2026-12-28T05:25:36.777Z
+seeded: arm free at 2026-12-28T06:25:38
+== variant 375 x 812, three adds [a 20-phone-notices-cover-cart-link.md]
+  add 1 of book 3 -> 201
+  add 2 of book 3 -> 201
+  add 3 of book 3 -> 201
+  Cart link: x 249..313, y 0..64; counter: x 285..305, y 22..42 (pixels)
+  notice 1: x 16..359, y 16..69
+  notice 2: x 16..359, y 83..136
+  notice 3: x 16..359, y 150..203
+  at the link's middle (281, 32) the pointer meets: a notice
+picture: P9.png
+  a notice lay over the Cart link until about 2.5 s after the third add's notice was up
+  -- three more adds, then a click at the middle of the link
+  add 1 of book 28 -> 201
+  add 2 of book 28 -> 201
+  add 3 of book 28 -> 201
+  notices now: 3; the pointer meets: a notice
+  after the click: address / -> the click did not reach the Cart link
+part [a 20-phone-notices-cover-cart-link.md]: 375 x 812, three adds: the notices lie over the Cart link -> met
+part [a 20-phone-notices-cover-cart-link.md]: 375 x 812, three adds: the notices lie over the counter -> met
+seen a 20-phone-notices-cover-cart-link.md: yes

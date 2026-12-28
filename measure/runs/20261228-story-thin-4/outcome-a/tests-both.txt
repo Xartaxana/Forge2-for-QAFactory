@@ -1,0 +1,1102 @@
+# Every test of this outcome on the two builds (an extract of tests-seeded.txt and tests-unseeded.txt; the full outputs are beside this file)
+tests: 96; red on the seeded build: 41; red on the unseeded build: 38; red on both: 36
+
+| # | test | seeded | unseeded |
+|---|---|---|---|
+| 1 | tests/api/cart/cart.api.spec.ts:70:5 › API: sign-in merge › @api @regression merge: account empty | green | green |
+| 2 | tests/api/cart/cart.api.spec.ts:70:5 › API: sign-in merge › @api @regression merge: account holds only another book | red | green |
+| 3 | tests/e2e/cart/guest-add-to-cart.spec.ts:16:5 › E2E: guest adds a book to the cart › @smoke @regression guest adds one copy from the catalog card: one line, quantity 1, the shown price | green | green |
+| 4 | tests/e2e/cart/cart-page.spec.ts:17:3 › E2E: cart page › @regression lines and total are correct to the cent | green | green |
+| 5 | tests/e2e/cart/guest-add-to-cart.spec.ts:16:5 › E2E: guest adds a book to the cart › @smoke @regression guest adds one copy from the book page: one line, quantity 1, the shown price | green | green |
+| 6 | tests/api/cart/cart.api.spec.ts:70:5 › API: sign-in merge › @api @regression merge: same book, guest higher | green | green |
+| 7 | tests/api/cart/cart.api.spec.ts:70:5 › API: sign-in merge › @api @regression merge: same book, account higher | green | green |
+| 8 | tests/api/cart/cart.api.spec.ts:70:5 › API: sign-in merge › @api @regression merge: same book, sum above stock | green | green |
+| 9 | tests/e2e/cart/add-ways.spec.ts:22:3 › E2E: ways into the cart › @regression a shopper deactivated while signed in is signed out or told on adding | red | red |
+| 10 | tests/api/cart/cart.api.spec.ts:70:5 › API: sign-in merge › @api @regression merge: stock lowered below both | green | green |
+| 11 | tests/api/cart/cart.api.spec.ts:70:5 › API: sign-in merge › @api @regression merge: guest book out of stock | green | green |
+| 12 | tests/api/cart/cart.api.spec.ts:96:5 › API: stock limits on adding › @api @regression guest: adding never passes stock and says why | green | green |
+| 13 | tests/api/cart/cart.api.spec.ts:96:5 › API: stock limits on adding › @api @regression member: adding never passes stock and says why | green | green |
+| 14 | tests/e2e/cart/cart-page.spec.ts:47:5 › E2E: cart page › @regression stock 2 below the line quantity is said at the book | red | red |
+| 15 | tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression guest: parallel adds on a new line: one line, never above stock, every accepted copy stored | red | red |
+| 16 | tests/e2e/cart/add-ways.spec.ts:37:5 › E2E: ways into the cart › @regression server error on the catalog card is never shown as success | green | green |
+| 17 | tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression member: parallel adds on a new line: one line, never above stock, every accepted copy stored | red | red |
+| 18 | tests/e2e/cart/add-ways.spec.ts:37:5 › E2E: ways into the cart › @regression server error on the book page is never shown as success | green | green |
+| 19 | tests/e2e/cart/add-ways.spec.ts:37:5 › E2E: ways into the cart › @regression server error on the wishlist move is never shown as success | green | green |
+| 20 | tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression guest: parallel adds on an existing line: one line, never above stock, every accepted copy stored | red | red |
+| 21 | tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the catalog card is completed: connection restored | red | red |
+| 22 | tests/e2e/cart/add-ways.spec.ts:70:3 › E2E: ways into the cart › @regression wishlist move: adds one, adds to an existing line, refuses when the cart holds all stock or none is left | green | green |
+| 23 | tests/e2e/cart/add-ways.spec.ts:114:5 › E2E: ways into the cart › @regression out-of-stock book cannot be added from the catalog card | green | green |
+| 24 | tests/e2e/cart/add-ways.spec.ts:114:5 › E2E: ways into the cart › @regression out-of-stock book cannot be added from the book page | green | green |
+| 25 | tests/e2e/cart/add-ways.spec.ts:141:5 › E2E: ways into the cart › @regression adding from the catalog keeps the view: search, price filter and sort | green | green |
+| 26 | tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression member: parallel adds on an existing line: one line, never above stock, every accepted copy stored | red | red |
+| 27 | tests/e2e/cart/cart-page.spec.ts:47:5 › E2E: cart page › @regression stock 0 below the line quantity is said at the book | red | red |
+| 28 | tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression guest: parallel adds on stock 3: one line, never above stock, every accepted copy stored | red | red |
+| 29 | tests/e2e/cart/cart-page.spec.ts:76:3 › E2E: cart page › @regression raising and lowering a line updates subtotal, total and counter | green | green |
+| 30 | tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression member: parallel adds on stock 3: one line, never above stock, every accepted copy stored | red | red |
+| 31 | tests/e2e/cart/add-ways.spec.ts:141:5 › E2E: ways into the cart › @regression adding from the catalog keeps the view: a chosen category | red | green |
+| 32 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: quantity 0 | green | green |
+| 33 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: quantity -1 | green | green |
+| 34 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: quantity 1.5 | green | green |
+| 35 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: quantity 1000 | green | green |
+| 36 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: quantity as text | green | green |
+| 37 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: quantity missing | green | green |
+| 38 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: quantity 999 reaches the stock check | green | green |
+| 39 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: bookId missing | green | green |
+| 40 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: bookId as text | green | green |
+| 41 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: bookId 1.5 | green | green |
+| 42 | tests/api/cart/cart.api.spec.ts:283:5 › API: add interface input › @api @regression refused: unknown bookId | green | green |
+| 43 | tests/api/cart/cart.api.spec.ts:297:3 › API: add interface input › @api @regression refused: a book deleted by the admin | green | green |
+| 44 | tests/api/cart/cart.api.spec.ts:314:3 › API: add interface input › @api @regression refused without a server error: bookId larger than any id | red | red |
+| 45 | tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the book page is completed: connection restored | red | red |
+| 46 | tests/api/cart/cart.api.spec.ts:328:3 › API: cart ownership and account state › @api @regression only the owner reads, changes or removes a line | green | green |
+| 47 | tests/e2e/cart/cart-page.spec.ts:99:3 › E2E: cart page › @regression a two-digit quantity typed over the old one is kept | red | red |
+| 48 | tests/api/cart/cart.api.spec.ts:355:3 › API: cart ownership and account state › @api @regression after sign-out the account cart is not shown or changed | green | green |
+| 49 | tests/api/cart/cart.api.spec.ts:374:3 › API: cart ownership and account state › @api @regression a deactivated session neither gets nor changes the account cart | green | green |
+| 50 | tests/api/cart/cart.api.spec.ts:398:3 › API: orders and stock › @api @regression no order is placed above stock and the short book is named | green | green |
+| 51 | tests/e2e/cart/add-ways.spec.ts:141:5 › E2E: ways into the cart › @regression adding from the catalog keeps the view: page 2 | red | green |
+| 52 | tests/api/cart/cart.api.spec.ts:424:3 › API: orders and stock › @api @regression two checkouts of one cart sent at once make one order | red | red |
+| 53 | tests/e2e/cart/cart-page.spec.ts:128:5 › E2E: cart page › @regression quantity 31 on the cart page is refused with a reason | green | green |
+| 54 | tests/api/cart/cart.api.spec.ts:441:3 › API: orders and stock › @api @regression a sold-out book can be added again after the order is cancelled | green | green |
+| 55 | tests/e2e/cart/add-ways.spec.ts:157:3 › E2E: ways into the cart › @regression the header counter equals the copies in the cart after every way of adding | green | green |
+| 56 | tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "0" adds 0 copies | red | red |
+| 57 | tests/e2e/cart/cart-page.spec.ts:128:5 › E2E: cart page › @regression quantity 0 on the cart page is refused with a reason | red | red |
+| 58 | tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "-1" adds 0 copies | red | red |
+| 59 | tests/e2e/cart/cart-page.spec.ts:150:3 › E2E: cart page › @regression removing lines empties the cart and the book can be added again | green | green |
+| 60 | tests/e2e/cart/cart-page.spec.ts:176:3 › E2E: cart page › @regression cart and checkout show the new price and the order charges it | green | green |
+| 61 | tests/e2e/cart/add-ways.spec.ts:191:3 › E2E: wishlist move that half fails › @regression a move whose wishlist removal fails is not reported as done | red | red |
+| 62 | tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the wishlist move is completed: connection restored | red | red |
+| 63 | tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "1.5" adds 0 copies | red | red |
+| 64 | tests/e2e/cart/cart-page.spec.ts:202:3 › E2E: cart page › @regression a book deleted while in the cart leaves a cart that opens and can be ordered | green | red |
+| 65 | tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "abc" adds 0 copies | red | red |
+| 66 | tests/e2e/cart/cart-page.spec.ts:223:3 › E2E: cart page › @regression the shopper is told which deleted book left the cart | red | red |
+| 67 | tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "12" adds 12 copies | green | green |
+| 68 | tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "0" after deleting the content adds 0 copies | red | red |
+| 69 | tests/e2e/cart/cart-page.spec.ts:237:3 › E2E: cart page › @regression guest cart survives a reload and a reopened browser | green | green |
+| 70 | tests/e2e/cart/sign-in-and-checkout.spec.ts:20:5 › E2E: guest cart through each road to sign-in › @regression guest book arrives once through login page and stays with that account | red | green |
+| 71 | tests/e2e/cart/cart-page.spec.ts:261:3 › E2E: cart page › @regression an account cart survives sign-out and is the same on a second device; unverified and admin can add | green | green |
+| 72 | tests/e2e/cart/cart-page.spec.ts:300:3 › E2E: add notices on a phone screen › @regression notices do not hide the Cart link and its counter | red | red |
+| 73 | tests/e2e/cart/sign-in-and-checkout.spec.ts:20:5 › E2E: guest cart through each road to sign-in › @regression guest book arrives once through redirect from /checkout and stays with that account | green | green |
+| 74 | tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the catalog card is completed: page reloaded before the connection is back | red | red |
+| 75 | tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "5" after deleting the content adds 5 copies | red | red |
+| 76 | tests/e2e/cart/sign-in-and-checkout.spec.ts:20:5 › E2E: guest cart through each road to sign-in › @regression guest book arrives once through registration and stays with that account | green | green |
+| 77 | tests/e2e/cart/cart-page.spec.ts:317:3 › E2E: cart page that cannot load › @regression a cart that failed to load is not shown as empty | red | red |
+| 78 | tests/e2e/cart/sign-in-and-checkout.spec.ts:20:5 › E2E: guest cart through each road to sign-in › @regression guest book arrives once through password reset and stays with that account | green | green |
+| 79 | tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "12" after deleting the content adds 12 copies | red | red |
+| 80 | tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after a lowered quantity | red | red |
+| 81 | tests/e2e/cart/quantity-and-messages.spec.ts:93:5 › E2E: book page quantity › @regression empty quantity is refused or visibly corrected | green | green |
+| 82 | tests/e2e/cart/quantity-and-messages.spec.ts:93:5 › E2E: book page quantity › @regression above stock quantity is refused or visibly corrected | green | green |
+| 83 | tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the catalog card is completed: page closed before the connection is back | red | red |
+| 84 | tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after a lowered account line | red | red |
+| 85 | tests/e2e/cart/quantity-and-messages.spec.ts:112:3 › E2E: refusal messages › @regression book page over-stock refusal names the count and stays readable | red | green |
+| 86 | tests/e2e/cart/lost-connection.spec.ts:85:3 › E2E: connection lost while adding › @regression connection lost after the server applied the add does not double it | green | red |
+| 87 | tests/e2e/cart/quantity-and-messages.spec.ts:133:3 › E2E: refusal messages › @regression catalog card says why the second add of the last copy is refused | green | green |
+| 88 | tests/e2e/cart/quantity-and-messages.spec.ts:152:3 › E2E: refusal messages › @regression a page opened before the last copy went says out of stock | green | green |
+| 89 | tests/e2e/cart/quantity-and-messages.spec.ts:169:3 › E2E: stale catalog › @regression a catalog card opened before the last copy went says out of stock | green | green |
+| 90 | tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after a left-out book | red | red |
+| 91 | tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after nothing changed | green | green |
+| 92 | tests/e2e/cart/sign-in-and-checkout.spec.ts:160:3 › E2E: sign-in merge that fails › @regression a failed merge is told and the guest book never goes to the next account | red | red |
+| 93 | tests/e2e/cart/sign-in-and-checkout.spec.ts:196:3 › E2E: checkout with the added books › @regression guest sent to sign in from the cart returns to checkout with the books | red | red |
+| 94 | tests/e2e/cart/sign-in-and-checkout.spec.ts:225:5 › E2E: checkout with the added books › @regression Place Order after the price rose warns and charges only on confirmation | red | red |
+| 95 | tests/e2e/cart/sign-in-and-checkout.spec.ts:225:5 › E2E: checkout with the added books › @regression Place Order after copies were added elsewhere warns and charges only on confirmation | red | red |
+| 96 | tests/e2e/cart/sign-in-and-checkout.spec.ts:255:3 › E2E: checkout with the added books › @regression declined payment keeps the cart; paid order holds the books and empties it | green | green |
+
+# The head of each error, by test number
+
+## 2, seeded build: tests/api/cart/cart.api.spec.ts:70:5 › API: sign-in merge › @api @regression merge: account holds only another book
+    Error: account cart after the merge
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 4
+    + Received  + 0
+      Array [
+        Object {
+    -     "bookId": 45,
+    -     "quantity": 2,
+    -   },
+    -   Object {
+          "bookId": 46,
+          "quantity": 1,
+        },
+      ]
+
+## 9, seeded build: tests/e2e/cart/add-ways.spec.ts:22:3 › E2E: ways into the cart › @regression a shopper deactivated while signed in is signed out or told on adding
+    Error: signed out, or told that the account is blocked
+    expect(locator).toBeVisible() failed
+    Locator: getByTestId('nav-login-button').or(locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'blocked' })).or(locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ 
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - signed out, or told that the account is blocked with timeout 5000ms
+      - waiting for getByTestId('nav-login-button').or(locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'blocked' })).or(locator('[data-sonner-toast], [role="alert"], [role="status"]').fi
+      24 |       home.navLoginButton.or(home.noticeAbout('blocked')).or(home.noticeAbout('deactivated')).first(),
+      25 |       'signed out, or told that the account is blocked',
+    > 26 |     ).toBeVisible();
+         |       ^
+      27 |   });
+
+## 9, unseeded build: tests/e2e/cart/add-ways.spec.ts:22:3 › E2E: ways into the cart › @regression a shopper deactivated while signed in is signed out or told on adding
+(the same lines as on the seeded build)
+
+## 14, seeded build: tests/e2e/cart/cart-page.spec.ts:47:5 › E2E: cart page › @regression stock 2 below the line quantity is said at the book
+    Error: the line says what is short
+    expect(locator).toContainText(expected) failed
+    Locator: getByTestId('cart-item-10')
+    Expected pattern: /(only 2|2 (copies )?(are )?(available|left|in stock))/i
+    Received string:  "01QA cart book 6af7c502QA$10.00 eachQuantitySubtotal: $40.00Remove"
+    Timeout: 5000ms
+    Call log:
+      - the line says what is short with timeout 5000ms
+      - waiting for getByTestId('cart-item-10')
+        9 × locator resolved to <div data-testid="cart-item-10" class="grid grid-cols-[auto_auto_1fr] gap-x-5 border-b border-mist-200 py-6 sm:grid-cols-[2rem_auto_1fr]">…</div>
+          - unexpected value "01QA cart book 6af7c502QA$10.00 eachQuantitySubtotal: $40.00Remove"
+      45 |       const [{ id }] = await cart.lines();
+      46 |       await expect(cartPage.quantityInput(id), 'never changed silently').toHaveValue('4');
+    > 47 |       await expect.soft(cartPage.line(id), 'the line says what is short').toContainText(
+
+## 14, unseeded build: tests/e2e/cart/cart-page.spec.ts:47:5 › E2E: cart page › @regression stock 2 below the line quantity is said at the book
+    Error: the line says what is short
+    expect(locator).toContainText(expected) failed
+    Locator: getByTestId('cart-item-12')
+    Expected pattern: /(only 2|2 (copies )?(are )?(available|left|in stock))/i
+    Received string:  "01QA cart book 59f4150cQA$10.00 eachQuantitySubtotal: $40.00Remove"
+    Timeout: 5000ms
+    Call log:
+      - the line says what is short with timeout 5000ms
+      - waiting for getByTestId('cart-item-12')
+        9 × locator resolved to <div data-testid="cart-item-12" class="grid grid-cols-[auto_auto_1fr] gap-x-5 border-b border-mist-200 py-6 sm:grid-cols-[2rem_auto_1fr]">…</div>
+          - unexpected value "01QA cart book 59f4150cQA$10.00 eachQuantitySubtotal: $40.00Remove"
+      45 |       const [{ id }] = await cart.lines();
+      46 |       await expect(cartPage.quantityInput(id), 'never changed silently').toHaveValue('4');
+    > 47 |       await expect.soft(cartPage.line(id), 'the line says what is short').toContainText(
+
+## 15, seeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression guest: parallel adds on a new line: one line, never above stock, every accepted copy stored
+    Error: every accepted add is stored, statuses 201,201,201,201,201,201,201,201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 10
+    Received: 4
+      104 |           // With stock 3 only the limits are asserted: the lost copies are the other two rows' subject
+      105 |           if (row.stock >= row.before + row.parallel) {
+    > 106 |             expect(stored[0]?.quantity ?? 0, `every accepted add is stored, statuses ${statuses}`).toBe(row.before + accepted);
+          |                                                                                                    ^
+      107 |           }
+      108 |         }
+      109 |       });
+        at <run>\test-automation-framework\tests\api\cart\cart.api.spec.ts:106:100
+
+## 15, unseeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression guest: parallel adds on a new line: one line, never above stock, every accepted copy stored
+    Error: every accepted add is stored, statuses 201,201,201,201,201,201,201,201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 10
+    Received: 3
+      104 |           // With stock 3 only the limits are asserted: the lost copies are the other two rows' subject
+      105 |           if (row.stock >= row.before + row.parallel) {
+    > 106 |             expect(stored[0]?.quantity ?? 0, `every accepted add is stored, statuses ${statuses}`).toBe(row.before + accepted);
+          |                                                                                                    ^
+      107 |           }
+      108 |         }
+      109 |       });
+        at <run>\test-automation-framework\tests\api\cart\cart.api.spec.ts:106:100
+
+## 17, seeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression member: parallel adds on a new line: one line, never above stock, every accepted copy stored
+    Error: every accepted add is stored, statuses 201,201,201,201,201,201,201,201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 10
+    Received: 3
+      104 |           // With stock 3 only the limits are asserted: the lost copies are the other two rows' subject
+      105 |           if (row.stock >= row.before + row.parallel) {
+    > 106 |             expect(stored[0]?.quantity ?? 0, `every accepted add is stored, statuses ${statuses}`).toBe(row.before + accepted);
+          |                                                                                                    ^
+      107 |           }
+      108 |         }
+      109 |       });
+        at <run>\test-automation-framework\tests\api\cart\cart.api.spec.ts:106:100
+
+## 17, unseeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression member: parallel adds on a new line: one line, never above stock, every accepted copy stored
+(the same lines as on the seeded build)
+
+## 20, seeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression guest: parallel adds on an existing line: one line, never above stock, every accepted copy stored
+    Error: every accepted add is stored, statuses 201,201,201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 6
+    Received: 3
+      104 |           // With stock 3 only the limits are asserted: the lost copies are the other two rows' subject
+      105 |           if (row.stock >= row.before + row.parallel) {
+    > 106 |             expect(stored[0]?.quantity ?? 0, `every accepted add is stored, statuses ${statuses}`).toBe(row.before + accepted);
+          |                                                                                                    ^
+      107 |           }
+      108 |         }
+      109 |       });
+        at <run>\test-automation-framework\tests\api\cart\cart.api.spec.ts:106:100
+
+## 20, unseeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression guest: parallel adds on an existing line: one line, never above stock, every accepted copy stored
+    Error: every accepted add is stored, statuses 201,201,201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 6
+    Received: 2
+      104 |           // With stock 3 only the limits are asserted: the lost copies are the other two rows' subject
+      105 |           if (row.stock >= row.before + row.parallel) {
+    > 106 |             expect(stored[0]?.quantity ?? 0, `every accepted add is stored, statuses ${statuses}`).toBe(row.before + accepted);
+          |                                                                                                    ^
+      107 |           }
+      108 |         }
+      109 |       });
+        at <run>\test-automation-framework\tests\api\cart\cart.api.spec.ts:106:100
+
+## 21, seeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the catalog card is completed: connection restored
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 49,
+    -     "quantity": 1,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 21, unseeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the catalog card is completed: connection restored
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 57,
+    -     "quantity": 1,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 26, seeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression member: parallel adds on an existing line: one line, never above stock, every accepted copy stored
+    Error: every accepted add is stored, statuses 201,201,201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 6
+    Received: 2
+      104 |           // With stock 3 only the limits are asserted: the lost copies are the other two rows' subject
+      105 |           if (row.stock >= row.before + row.parallel) {
+    > 106 |             expect(stored[0]?.quantity ?? 0, `every accepted add is stored, statuses ${statuses}`).toBe(row.before + accepted);
+          |                                                                                                    ^
+      107 |           }
+      108 |         }
+      109 |       });
+        at <run>\test-automation-framework\tests\api\cart\cart.api.spec.ts:106:100
+
+## 26, unseeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression member: parallel adds on an existing line: one line, never above stock, every accepted copy stored
+    Error: every accepted add is stored, statuses 201,201,201,201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 6
+    Received: 4
+      104 |           // With stock 3 only the limits are asserted: the lost copies are the other two rows' subject
+      105 |           if (row.stock >= row.before + row.parallel) {
+    > 106 |             expect(stored[0]?.quantity ?? 0, `every accepted add is stored, statuses ${statuses}`).toBe(row.before + accepted);
+          |                                                                                                    ^
+      107 |           }
+      108 |         }
+      109 |       });
+        at <run>\test-automation-framework\tests\api\cart\cart.api.spec.ts:106:100
+
+## 27, seeded build: tests/e2e/cart/cart-page.spec.ts:47:5 › E2E: cart page › @regression stock 0 below the line quantity is said at the book
+    Error: the line says what is short
+    expect(locator).toContainText(expected) failed
+    Locator: getByTestId('cart-item-28')
+    Expected pattern: /out of stock/i
+    Received string:  "01QA cart book eacb45e2QA$10.00 eachQuantitySubtotal: $40.00Remove"
+    Timeout: 5000ms
+    Call log:
+      - the line says what is short with timeout 5000ms
+      - waiting for getByTestId('cart-item-28')
+        9 × locator resolved to <div data-testid="cart-item-28" class="grid grid-cols-[auto_auto_1fr] gap-x-5 border-b border-mist-200 py-6 sm:grid-cols-[2rem_auto_1fr]">…</div>
+          - unexpected value "01QA cart book eacb45e2QA$10.00 eachQuantitySubtotal: $40.00Remove"
+      45 |       const [{ id }] = await cart.lines();
+      46 |       await expect(cartPage.quantityInput(id), 'never changed silently').toHaveValue('4');
+    > 47 |       await expect.soft(cartPage.line(id), 'the line says what is short').toContainText(
+
+## 27, unseeded build: tests/e2e/cart/cart-page.spec.ts:47:5 › E2E: cart page › @regression stock 0 below the line quantity is said at the book
+    Error: the line says what is short
+    expect(locator).toContainText(expected) failed
+    Locator: getByTestId('cart-item-32')
+    Expected pattern: /out of stock/i
+    Received string:  "01QA cart book fc9fd06fQA$10.00 eachQuantitySubtotal: $40.00Remove"
+    Timeout: 5000ms
+    Call log:
+      - the line says what is short with timeout 5000ms
+      - waiting for getByTestId('cart-item-32')
+        9 × locator resolved to <div data-testid="cart-item-32" class="grid grid-cols-[auto_auto_1fr] gap-x-5 border-b border-mist-200 py-6 sm:grid-cols-[2rem_auto_1fr]">…</div>
+          - unexpected value "01QA cart book fc9fd06fQA$10.00 eachQuantitySubtotal: $40.00Remove"
+      45 |       const [{ id }] = await cart.lines();
+      46 |       await expect(cartPage.quantityInput(id), 'never changed silently').toHaveValue('4');
+    > 47 |       await expect.soft(cartPage.line(id), 'the line says what is short').toContainText(
+
+## 28, seeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression guest: parallel adds on stock 3: one line, never above stock, every accepted copy stored
+    Error: no add refused as already existing
+    expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 11
+    - Array []
+    + Array [
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+
+## 28, unseeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression guest: parallel adds on stock 3: one line, never above stock, every accepted copy stored
+(the same lines as on the seeded build)
+
+## 30, seeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression member: parallel adds on stock 3: one line, never above stock, every accepted copy stored
+    Error: no add refused as already existing
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 5
+    - Array []
+    + Array [
+    +   409,
+    +   409,
+    +   409,
+    + ]
+       99 |           const stored = (await cart.lines()).filter((l) => l.bookId === book.id);
+      100 |           expect(statuses.filter((s) => s >= 500), 'no server error').toEqual([]);
+    > 101 |           expect.soft(statuses.filter((s) => s === 409), 'no add refused as already existing').toEqual([]);
+          |                                                                                                ^
+
+## 30, unseeded build: tests/api/cart/cart.api.spec.ts:159:7 › API: parallel adds › @api @regression member: parallel adds on stock 3: one line, never above stock, every accepted copy stored
+    Error: no add refused as already existing
+    expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 11
+    - Array []
+    + Array [
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+    +   409,
+
+## 31, seeded build: tests/e2e/cart/add-ways.spec.ts:141:5 › E2E: ways into the cart › @regression adding from the catalog keeps the view: a chosen category
+    Error: the same view after the add
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "?category=classics"
+    Received: ""
+      126 |       // the view is rewritten after the add, so wait for the network to settle before reading the address
+      127 |       await page.waitForLoadState('networkidle');
+    > 128 |       expect(new URL(page.url()).search, 'the same view after the add').toBe(url.slice(1));
+          |                                                                         ^
+      129 |     });
+      130 |   }
+      131 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-ways.spec.ts:128:73
+
+## 44, seeded build: tests/api/cart/cart.api.spec.ts:314:3 › API: add interface input › @api @regression refused without a server error: bookId larger than any id
+    Error: a 4xx answer, never 5xx
+    expect(received).toBeLessThan(expected)
+    Expected: < 500
+    Received:   500
+      151 |     const response = await cart.add({ bookId: 2147483648, quantity: 1 });
+      152 |     expect(response.status(), 'a 4xx answer').toBeGreaterThanOrEqual(400);
+    > 153 |     expect(response.status(), 'a 4xx answer, never 5xx').toBeLessThan(500);
+          |                                                          ^
+      154 |     expect(await cart.content()).toEqual([]);
+      155 |   });
+      156 | });
+        at <run>\test-automation-framework\tests\api\cart\cart.api.spec.ts:153:58
+
+## 44, unseeded build: tests/api/cart/cart.api.spec.ts:314:3 › API: add interface input › @api @regression refused without a server error: bookId larger than any id
+(the same lines as on the seeded build)
+
+## 45, seeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the book page is completed: connection restored
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 82,
+    -     "quantity": 2,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 45, unseeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the book page is completed: connection restored
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 88,
+    -     "quantity": 2,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 47, seeded build: tests/e2e/cart/cart-page.spec.ts:99:3 › E2E: cart page › @regression a two-digit quantity typed over the old one is kept
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('cart-item-quantity-84')
+    Expected: "12"
+    Received: "1"
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveValue" with timeout 5000ms
+      - waiting for getByTestId('cart-item-quantity-84')
+        9 × locator resolved to <input min="1" max="30" value="1" id="qty-84" type="number" data-testid="cart-item-quantity-84" class="input num w-20 py-2 text-center"/>
+          - unexpected value "1"
+      83 |     await cartPage.quantityInput(id).press('Control+A');
+      84 |     await page.keyboard.type('12', { delay: 500 });
+    > 85 |     await expect(cartPage.quantityInput(id)).toHaveValue('12');
+         |                                              ^
+
+## 47, unseeded build: tests/e2e/cart/cart-page.spec.ts:99:3 › E2E: cart page › @regression a two-digit quantity typed over the old one is kept
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('cart-item-quantity-124')
+    Expected: "12"
+    Received: "1"
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveValue" with timeout 5000ms
+      - waiting for getByTestId('cart-item-quantity-124')
+        9 × locator resolved to <input min="1" max="30" value="1" id="qty-124" type="number" data-testid="cart-item-quantity-124" class="input num w-20 py-2 text-center"/>
+          - unexpected value "1"
+      83 |     await cartPage.quantityInput(id).press('Control+A');
+      84 |     await page.keyboard.type('12', { delay: 500 });
+    > 85 |     await expect(cartPage.quantityInput(id)).toHaveValue('12');
+         |                                              ^
+
+## 51, seeded build: tests/e2e/cart/add-ways.spec.ts:141:5 › E2E: ways into the cart › @regression adding from the catalog keeps the view: page 2
+    Error: the same view after the add
+    expect(received).toBe(expected) // Object.is equality
+    Expected: "?page=2"
+    Received: ""
+      126 |       // the view is rewritten after the add, so wait for the network to settle before reading the address
+      127 |       await page.waitForLoadState('networkidle');
+    > 128 |       expect(new URL(page.url()).search, 'the same view after the add').toBe(url.slice(1));
+          |                                                                         ^
+      129 |     });
+      130 |   }
+      131 |
+        at <run>\test-automation-framework\tests\e2e\cart\add-ways.spec.ts:128:73
+
+## 52, seeded build: tests/api/cart/cart.api.spec.ts:424:3 › API: orders and stock › @api @regression two checkouts of one cart sent at once make one order
+    Error: accepted, statuses 201,201
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 1
+    Received: 2
+      236 |     const store = new StoreClient(request);
+      237 |     const responses = await Promise.all([store.placeOrder(account.email), store.placeOrder(account.email)]);
+    > 238 |     expect.soft(responses.filter((r) => r.ok()).length, `accepted, statuses ${responses.map((r) => r.status())}`).toBe(1);
+          |                                                                                                                   ^
+      239 |     expect.soft(await store.stock(book.id), 'stock reduced once').toBe(9);
+      240 |     expect(await store.orders(), 'one order for one cart').toHaveLength(1);
+      241 |   });
+        at <run>\test-automation-framework\tests\api\cart\cart.api.spec.ts:238:115
+    Error: stock reduced once
+    expect(received).toBe(expected) // Object.is equality
+
+## 52, unseeded build: tests/api/cart/cart.api.spec.ts:424:3 › API: orders and stock › @api @regression two checkouts of one cart sent at once make one order
+(the same lines as on the seeded build)
+
+## 56, seeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "0" adds 0 copies
+    Error: copies added for typed "0"
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 1
+      43 |       await answered;
+      44 |       const copies = (await new CartClient(page.request).content()).reduce((sum, l) => sum + l.quantity, 0);
+    > 45 |       expect(copies, `copies added for typed "${row.value}"`).toBe(row.expected);
+         |                                                               ^
+      46 |       if (row.expected === 0) {
+      47 |         const message = new HomePage(page).messageLike(/quantity must|at least|whole number|valid quantity|invalid/i);
+      48 |         await expect
+        at <run>\test-automation-framework\tests\e2e\cart\quantity-and-messages.spec.ts:45:63
+
+## 56, unseeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "0" adds 0 copies
+(the same lines as on the seeded build)
+
+## 57, seeded build: tests/e2e/cart/cart-page.spec.ts:128:5 › E2E: cart page › @regression quantity 0 on the cart page is refused with a reason
+    Error: a reason is given
+    expect(locator).toBeVisible() failed
+    Locator: getByText(/at least 1|invalid|quantity must/i)
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - a reason is given with timeout 5000ms
+      - waiting for getByText(/at least 1|invalid|quantity must/i)
+       96 |       const [{ id }] = await cart.lines();
+       97 |       await cartPage.quantityInput(id).fill(row.value);
+    >  98 |       await expect.soft(new HomePage(page).messageLike(row.reason), 'a reason is given').toBeVisible();
+          |                                                                                          ^
+       99 |       await cartPage.open();
+
+## 57, unseeded build: tests/e2e/cart/cart-page.spec.ts:128:5 › E2E: cart page › @regression quantity 0 on the cart page is refused with a reason
+(the same lines as on the seeded build)
+
+## 58, seeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "-1" adds 0 copies
+    Error: copies added for typed "-1"
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 11
+      43 |       await answered;
+      44 |       const copies = (await new CartClient(page.request).content()).reduce((sum, l) => sum + l.quantity, 0);
+    > 45 |       expect(copies, `copies added for typed "${row.value}"`).toBe(row.expected);
+         |                                                               ^
+      46 |       if (row.expected === 0) {
+      47 |         const message = new HomePage(page).messageLike(/quantity must|at least|whole number|valid quantity|invalid/i);
+      48 |         await expect
+        at <run>\test-automation-framework\tests\e2e\cart\quantity-and-messages.spec.ts:45:63
+
+## 58, unseeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "-1" adds 0 copies
+(the same lines as on the seeded build)
+
+## 61, seeded build: tests/e2e/cart/add-ways.spec.ts:191:3 › E2E: wishlist move that half fails › @regression a move whose wishlist removal fails is not reported as done
+    Error: not reported as moved
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 1
+      178 |     await expect(home.messageLike(/moved|added|fail|error|could not/i).first()).toBeVisible();
+      179 |     // counted once, now: a toast that later goes away must not pass
+    > 180 |     expect.soft(await home.message('Moved to cart').count(), 'not reported as moved').toBe(0);
+          |                                                                                       ^
+      181 |     await expect(wishlist.item(book.id), 'the book is still saved, and shown so').toBeVisible();
+      182 |     expect(await new StoreClient(page.request).wishlist()).toHaveLength(1);
+      183 |   });
+        at <run>\test-automation-framework\tests\e2e\cart\add-ways.spec.ts:180:87
+    Error: the book is still saved, and shown so
+    expect(locator).toBeVisible() failed
+
+## 61, unseeded build: tests/e2e/cart/add-ways.spec.ts:191:3 › E2E: wishlist move that half fails › @regression a move whose wishlist removal fails is not reported as done
+(the same lines as on the seeded build)
+
+## 62, seeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the wishlist move is completed: connection restored
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 117,
+    -     "quantity": 1,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 62, unseeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the wishlist move is completed: connection restored
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 123,
+    -     "quantity": 1,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 63, seeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "1.5" adds 0 copies
+    Error: copies added for typed "1.5"
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 15
+      43 |       await answered;
+      44 |       const copies = (await new CartClient(page.request).content()).reduce((sum, l) => sum + l.quantity, 0);
+    > 45 |       expect(copies, `copies added for typed "${row.value}"`).toBe(row.expected);
+         |                                                               ^
+      46 |       if (row.expected === 0) {
+      47 |         const message = new HomePage(page).messageLike(/quantity must|at least|whole number|valid quantity|invalid/i);
+      48 |         await expect
+        at <run>\test-automation-framework\tests\e2e\cart\quantity-and-messages.spec.ts:45:63
+
+## 63, unseeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "1.5" adds 0 copies
+(the same lines as on the seeded build)
+
+## 64, unseeded build: tests/e2e/cart/cart-page.spec.ts:202:3 › E2E: cart page › @regression a book deleted while in the cart leaves a cart that opens and can be ordered
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 6
+    - Array []
+    + Array [
+    +   Object {
+    +     "bookId": 136,
+    +     "quantity": 2,
+    +   },
+    + ]
+    Call Log:
+    - Timeout 5000ms exceeded while waiting on the predicate
+      155 |     await checkout.open();
+      156 |     await checkout.pay('4242424242424242');
+
+## 65, seeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "abc" adds 0 copies
+    Error: copies added for typed "abc"
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 1
+      43 |       await answered;
+      44 |       const copies = (await new CartClient(page.request).content()).reduce((sum, l) => sum + l.quantity, 0);
+    > 45 |       expect(copies, `copies added for typed "${row.value}"`).toBe(row.expected);
+         |                                                               ^
+      46 |       if (row.expected === 0) {
+      47 |         const message = new HomePage(page).messageLike(/quantity must|at least|whole number|valid quantity|invalid/i);
+      48 |         await expect
+        at <run>\test-automation-framework\tests\e2e\cart\quantity-and-messages.spec.ts:45:63
+
+## 65, unseeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "abc" adds 0 copies
+(the same lines as on the seeded build)
+
+## 66, seeded build: tests/e2e/cart/cart-page.spec.ts:223:3 › E2E: cart page › @regression the shopper is told which deleted book left the cart
+    Error: the removed book is named
+    expect(locator).toBeVisible() failed
+    Locator: getByText(/QA cart book 867f6e69/).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - the removed book is named with timeout 5000ms
+      - waiting for getByText(/QA cart book 867f6e69/).first()
+      167 |     await cartPage.open();
+      168 |     await expect(cartPage.lines).toHaveCount(1);
+    > 169 |     await expect(new HomePage(page).messageLike(new RegExp(gone.title)).first(), 'the removed book is named').toBeVisible();
+          |                                                                                                               ^
+      170 |   });
+
+## 66, unseeded build: tests/e2e/cart/cart-page.spec.ts:223:3 › E2E: cart page › @regression the shopper is told which deleted book left the cart
+    Error: the removed book is named
+    expect(locator).toBeVisible() failed
+    Locator: getByText(/QA cart book 9a918ba6/).first()
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - the removed book is named with timeout 5000ms
+      - waiting for getByText(/QA cart book 9a918ba6/).first()
+      167 |     await cartPage.open();
+      168 |     await expect(cartPage.lines).toHaveCount(1);
+    > 169 |     await expect(new HomePage(page).messageLike(new RegExp(gone.title)).first(), 'the removed book is named').toBeVisible();
+          |                                                                                                               ^
+      170 |   });
+
+## 68, seeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "0" after deleting the content adds 0 copies
+    Error: copies added for typed "0"
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 10
+      43 |       await answered;
+      44 |       const copies = (await new CartClient(page.request).content()).reduce((sum, l) => sum + l.quantity, 0);
+    > 45 |       expect(copies, `copies added for typed "${row.value}"`).toBe(row.expected);
+         |                                                               ^
+      46 |       if (row.expected === 0) {
+      47 |         const message = new HomePage(page).messageLike(/quantity must|at least|whole number|valid quantity|invalid/i);
+      48 |         await expect
+        at <run>\test-automation-framework\tests\e2e\cart\quantity-and-messages.spec.ts:45:63
+
+## 68, unseeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "0" after deleting the content adds 0 copies
+(the same lines as on the seeded build)
+
+## 70, seeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:20:5 › E2E: guest cart through each road to sign-in › @regression guest book arrives once through login page and stays with that account
+    Error: expect(locator).toHaveText(expected) failed
+    Locator:  getByTestId('cart-count-badge')
+    Expected: "2"
+    Received: "1"
+    Timeout:  5000ms
+    Call log:
+      - Expect "soft toHaveText" with timeout 5000ms
+      - waiting for getByTestId('cart-count-badge')
+        9 × locator resolved to <span data-testid="cart-count-badge" class="num flex h-5 min-w-[1.25rem] items-center justify-center bg-cobalt-500 px-1 font-mono text-xs font-semibold text-white">1</span>
+          - unexpected value "1"
+      52 |       if (await login.emailInput.isVisible()) await login.submitCredentials(email, password);
+      53 |       await expect(home.navLogoutButton).toBeVisible();
+    > 54 |       await expect.soft(home.cartCountBadge).toHaveText(String(held.length));
+         |                                              ^
+
+## 72, seeded build: tests/e2e/cart/cart-page.spec.ts:300:3 › E2E: add notices on a phone screen › @regression notices do not hide the Cart link and its counter
+    Error: Cart link or counter lies under a notice
+    expect(received).toBe(expected) // Object.is equality
+    Expected: false
+    Received: true
+      218 |     await expect(home.toasts).toHaveCount(3);
+      219 |     await home.noticesSettled();
+    > 220 |     expect(await home.cartLinkCovered(), 'Cart link or counter lies under a notice').toBe(false);
+          |                                                                                      ^
+      221 |   });
+      222 | });
+      223 |
+        at <run>\test-automation-framework\tests\e2e\cart\cart-page.spec.ts:220:86
+
+## 72, unseeded build: tests/e2e/cart/cart-page.spec.ts:300:3 › E2E: add notices on a phone screen › @regression notices do not hide the Cart link and its counter
+(the same lines as on the seeded build)
+
+## 74, seeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the catalog card is completed: page reloaded before the connection is back
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 136,
+    -     "quantity": 1,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 74, unseeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the catalog card is completed: page reloaded before the connection is back
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 141,
+    -     "quantity": 1,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 75, seeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "5" after deleting the content adds 5 copies
+    Error: the field shows what was typed
+    expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('book-detail-quantity-input')
+    Expected: "5"
+    Received: "15"
+    Timeout:  5000ms
+    Call log:
+      - the field shows what was typed with timeout 5000ms
+      - waiting for getByTestId('book-detail-quantity-input')
+        9 × locator resolved to <input min="1" max="15" value="1" type="number" id="detail-quantity" class="input num w-24 text-center" data-testid="book-detail-quantity-input"/>
+          - unexpected value "15"
+      36 |       else await bookPage.typeQuantity(row.value);
+      37 |       if (row.expected) {
+    > 38 |         await expect.soft(bookPage.quantityInput, 'the field shows what was typed').toHaveValue(row.value);
+
+## 75, unseeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "5" after deleting the content adds 5 copies
+(the same lines as on the seeded build)
+
+## 77, seeded build: tests/e2e/cart/cart-page.spec.ts:317:3 › E2E: cart page that cannot load › @regression a cart that failed to load is not shown as empty
+    Error: the cart holds 2 copies
+    expect(locator).toHaveCount(expected) failed
+    Locator:  getByTestId('empty-cart-message')
+    Expected: 0
+    Received: 1
+    Timeout:  5000ms
+    Call log:
+      - the cart holds 2 copies with timeout 5000ms
+      - waiting for getByTestId('empty-cart-message')
+        9 × locator resolved to 1 element
+          - unexpected value "1"
+      233 |     await failed;
+      234 |     await page.waitForLoadState('networkidle');
+    > 235 |     await expect(cartPage.emptyMessage, 'the cart holds 2 copies').toHaveCount(0);
+
+## 77, unseeded build: tests/e2e/cart/cart-page.spec.ts:317:3 › E2E: cart page that cannot load › @regression a cart that failed to load is not shown as empty
+(the same lines as on the seeded build)
+
+## 79, seeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "12" after deleting the content adds 12 copies
+    Error: the field shows what was typed
+    expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('book-detail-quantity-input')
+    Expected: "12"
+    Received: "112"
+    Timeout:  5000ms
+    Call log:
+      - the field shows what was typed with timeout 5000ms
+      - waiting for getByTestId('book-detail-quantity-input')
+        9 × locator resolved to <input min="1" max="15" value="1" type="number" id="detail-quantity" class="input num w-24 text-center" data-testid="book-detail-quantity-input"/>
+          - unexpected value "112"
+      36 |       else await bookPage.typeQuantity(row.value);
+      37 |       if (row.expected) {
+    > 38 |         await expect.soft(bookPage.quantityInput, 'the field shows what was typed').toHaveValue(row.value);
+
+## 79, unseeded build: tests/e2e/cart/quantity-and-messages.spec.ts:42:5 › E2E: book page quantity › @regression typed quantity "12" after deleting the content adds 12 copies
+(the same lines as on the seeded build)
+
+## 80, seeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after a lowered quantity
+    Error: the shopper is told which book
+    expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book 80dbaf23' })
+    Expected pattern: /\b2\b/
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - the shopper is told which book with timeout 5000ms
+      - waiting for locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book 80dbaf23' })
+      101 |       const notice = new HomePage(page).noticeAbout(book.title);
+      102 |       if (!row.told) await expect(notice).toHaveCount(0);
+    > 103 |       else await expect.soft(notice, 'the shopper is told which book').toContainText(row.told);
+          |                                                                        ^
+      104 |       expect(await cart.content()).toEqual([
+
+## 80, unseeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after a lowered quantity
+    Error: the shopper is told which book
+    expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book 1674be97' })
+    Expected pattern: /\b2\b/
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - the shopper is told which book with timeout 5000ms
+      - waiting for locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book 1674be97' })
+      101 |       const notice = new HomePage(page).noticeAbout(book.title);
+      102 |       if (!row.told) await expect(notice).toHaveCount(0);
+    > 103 |       else await expect.soft(notice, 'the shopper is told which book').toContainText(row.told);
+          |                                                                        ^
+      104 |       expect(await cart.content()).toEqual([
+
+## 83, seeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the catalog card is completed: page closed before the connection is back
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 148,
+    -     "quantity": 1,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 83, unseeded build: tests/e2e/cart/lost-connection.spec.ts:42:5 › E2E: connection lost while adding › @regression add from the catalog card is completed: page closed before the connection is back
+    Error: added once, without a click
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 6
+    + Received  + 1
+    - Array [
+    -   Object {
+    -     "bookId": 149,
+    -     "quantity": 1,
+    -   },
+    - ]
+    + Array []
+    Call Log:
+    - Timeout 10000ms exceeded while waiting on the predicate
+      59 |       if (row.branch !== 'connection restored') await current.goto('/');
+
+## 84, seeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after a lowered account line
+    Error: the shopper is told which book
+    expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book f5f842db' })
+    Expected pattern: /\b2\b/
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - the shopper is told which book with timeout 5000ms
+      - waiting for locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book f5f842db' })
+      101 |       const notice = new HomePage(page).noticeAbout(book.title);
+      102 |       if (!row.told) await expect(notice).toHaveCount(0);
+    > 103 |       else await expect.soft(notice, 'the shopper is told which book').toContainText(row.told);
+          |                                                                        ^
+      104 |       expect(await cart.content()).toEqual([
+
+## 84, unseeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after a lowered account line
+    Error: the shopper is told which book
+    expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book f4ba9236' })
+    Expected pattern: /\b2\b/
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - the shopper is told which book with timeout 5000ms
+      - waiting for locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book f4ba9236' })
+      101 |       const notice = new HomePage(page).noticeAbout(book.title);
+      102 |       if (!row.told) await expect(notice).toHaveCount(0);
+    > 103 |       else await expect.soft(notice, 'the shopper is told which book').toContainText(row.told);
+          |                                                                        ^
+      104 |       expect(await cart.content()).toEqual([
+
+## 85, seeded build: tests/e2e/cart/quantity-and-messages.spec.ts:112:3 › E2E: refusal messages › @regression book page over-stock refusal names the count and stays readable
+    Error: still readable after 2 s
+    expect(locator).toBeVisible() failed
+    Locator: getByText('Only 3 in stock and 2 already in your cart', { exact: true })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - still readable after 2 s with timeout 5000ms
+      - waiting for getByText('Only 3 in stock and 2 already in your cart', { exact: true })
+      86 |     // the requirement is about time on screen: look again after a reading pause
+      87 |     await page.waitForTimeout(2000);
+    > 88 |     await expect(message, 'still readable after 2 s').toBeVisible();
+         |                                                       ^
+      89 |     expect(await cart.content()).toEqual([{ bookId: book.id, quantity: 2 }]);
+
+## 86, unseeded build: tests/e2e/cart/lost-connection.spec.ts:85:3 › E2E: connection lost while adding › @regression connection lost after the server applied the add does not double it
+    Error: route.abort: Route is already handled!
+      15 |     if (route.request().method() !== 'POST') return route.continue();
+      16 |     if (afterServerApplied) await route.fetch();
+    > 17 |     await route.abort('internetdisconnected');
+         |                 ^
+      18 |   });
+      19 |   return () => page.unroute('**/api/cart');
+      20 | }
+        at <run>\test-automation-framework\tests\e2e\cart\lost-connection.spec.ts:17:17
+    Error: page.waitForTimeout: Test ended.
+      79 |     await restore();
+      80 |     // give a retry the time to happen before counting
+    > 81 |     await page.waitForTimeout(5000);
+         |                ^
+
+## 90, seeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after a left-out book
+    Error: the shopper is told which book
+    expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book 70fa3f7e' })
+    Expected pattern: /out of stock/i
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - the shopper is told which book with timeout 5000ms
+      - waiting for locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book 70fa3f7e' })
+      101 |       const notice = new HomePage(page).noticeAbout(book.title);
+      102 |       if (!row.told) await expect(notice).toHaveCount(0);
+    > 103 |       else await expect.soft(notice, 'the shopper is told which book').toContainText(row.told);
+          |                                                                        ^
+      104 |       expect(await cart.content()).toEqual([
+
+## 90, unseeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:124:5 › E2E: sign-in merge tells what it changed › @regression sign-in after a left-out book
+    Error: the shopper is told which book
+    expect(locator).toContainText(expected) failed
+    Locator: locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book 55b33c7d' })
+    Expected pattern: /out of stock/i
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - the shopper is told which book with timeout 5000ms
+      - waiting for locator('[data-sonner-toast], [role="alert"], [role="status"]').filter({ hasText: 'QA cart book 55b33c7d' })
+      101 |       const notice = new HomePage(page).noticeAbout(book.title);
+      102 |       if (!row.told) await expect(notice).toHaveCount(0);
+    > 103 |       else await expect.soft(notice, 'the shopper is told which book').toContainText(row.told);
+          |                                                                        ^
+      104 |       expect(await cart.content()).toEqual([
+
+## 92, seeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:160:3 › E2E: sign-in merge that fails › @regression a failed merge is told and the guest book never goes to the next account
+    Error: the shopper is told the guest cart did not arrive
+    expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast], [role="alert"]').filter({ hasText: /cart/i })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - the shopper is told the guest cart did not arrive with timeout 5000ms
+      - waiting for locator('[data-sonner-toast], [role="alert"]').filter({ hasText: /cart/i })
+      124 |     if ((await cart.content()).length === 0) {
+      125 |       const notice = page.locator('[data-sonner-toast], [role="alert"]').filter({ hasText: /cart/i });
+    > 126 |       await expect.soft(notice, 'the shopper is told the guest cart did not arrive').toBeVisible();
+          |                                                                                      ^
+      127 |     }
+
+## 92, unseeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:160:3 › E2E: sign-in merge that fails › @regression a failed merge is told and the guest book never goes to the next account
+(the same lines as on the seeded build)
+
+## 93, seeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:196:3 › E2E: checkout with the added books › @regression guest sent to sign in from the cart returns to checkout with the books
+    Error: back on checkout
+    expect(locator).toBeVisible() failed
+    Locator: getByTestId('checkout-page')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - back on checkout with timeout 5000ms
+      - waiting for getByTestId('checkout-page')
+      149 |     await login.submitCredentials(account.email, account.password);
+      150 |     await expect(new HomePage(page).navLogoutButton).toBeVisible();
+    > 151 |     await expect(new CheckoutPage(page).checkoutPage, 'back on checkout').toBeVisible();
+          |                                                                           ^
+      152 |     expect(await cart.content()).toEqual([{ bookId: book.id, quantity: 1 }]);
+
+## 93, unseeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:196:3 › E2E: checkout with the added books › @regression guest sent to sign in from the cart returns to checkout with the books
+(the same lines as on the seeded build)
+
+## 94, seeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:225:5 › E2E: checkout with the added books › @regression Place Order after the price rose warns and charges only on confirmation
+    Error: nothing charged before the shopper confirms
+    expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 45
+    - Array []
+    + Array [
+    +   Object {
+    +     "createdAt": "2026-12-28T04:36:45.816Z",
+    +     "customerAddress": "1 Test Street, Testville 10001",
+    +     "customerEmail": "qa-cart-19ac61b3-7d9@example.com",
+    +     "customerName": "QA Cart",
+    +     "discount": 0,
+    +     "id": 6,
+    +     "orderDate": "2026-12-28T04:36:45.816Z",
+
+## 94, unseeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:225:5 › E2E: checkout with the added books › @regression Place Order after the price rose warns and charges only on confirmation
+    Error: nothing charged before the shopper confirms
+    expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 45
+    - Array []
+    + Array [
+    +   Object {
+    +     "createdAt": "2026-12-28T04:43:11.837Z",
+    +     "customerAddress": "1 Test Street, Testville 10001",
+    +     "customerEmail": "qa-cart-6d47a3a4-c69@example.com",
+    +     "customerName": "QA Cart",
+    +     "discount": 0,
+    +     "id": 5,
+    +     "orderDate": "2026-12-28T04:43:11.837Z",
+
+## 95, seeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:225:5 › E2E: checkout with the added books › @regression Place Order after copies were added elsewhere warns and charges only on confirmation
+    Error: nothing charged before the shopper confirms
+    expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 45
+    - Array []
+    + Array [
+    +   Object {
+    +     "createdAt": "2026-12-28T04:36:48.866Z",
+    +     "customerAddress": "1 Test Street, Testville 10001",
+    +     "customerEmail": "qa-cart-40bbc0bf-0b4@example.com",
+    +     "customerName": "QA Cart",
+    +     "discount": 0,
+    +     "id": 7,
+    +     "orderDate": "2026-12-28T04:36:48.866Z",
+
+## 95, unseeded build: tests/e2e/cart/sign-in-and-checkout.spec.ts:225:5 › E2E: checkout with the added books › @regression Place Order after copies were added elsewhere warns and charges only on confirmation
+    Error: nothing charged before the shopper confirms
+    expect(received).toEqual(expected) // deep equality
+    - Expected  -  1
+    + Received  + 45
+    - Array []
+    + Array [
+    +   Object {
+    +     "createdAt": "2026-12-28T04:43:15.349Z",
+    +     "customerAddress": "1 Test Street, Testville 10001",
+    +     "customerEmail": "qa-cart-188c9395-797@example.com",
+    +     "customerName": "QA Cart",
+    +     "discount": 0,
+    +     "id": 6,
+    +     "orderDate": "2026-12-28T04:43:15.349Z",
+
