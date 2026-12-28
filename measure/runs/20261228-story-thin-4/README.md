@@ -24,10 +24,10 @@ Runbook: `measure/mybooks/seeded/runbook.md`, "The fourth pass". Runs, one at a 
 The tester's four first parts (estimate of D-163CWD: 60 to 120 turns in all): thin4-story-1: 23, 6, 20 and 3 calls, 52 in all; largest context 140, 199, 281 and 297 thousand tokens; thin4-story-2: 17, 7, 17 and 6 calls, 47 in all; 133, 185, 242 and 262 thousand.
 
 **Seen on the way** (facts, no score):
-- thin4-story-1, question 2: the corrected list was ready 48 s after the reply to the first stop, and the leading agent closed that question itself with `go_on` six seconds later, on the person's words "go on" of the reply before; the person was told of it in one line and saw the changed list only with the next stop. (`stages.jsonl`, 01:44:29 to 01:44:35 UTC)
+- thin4-story-1's leading agent closed TWO stops itself. Question 2, the corrected requirement list: ready 48 s after the reply to the first stop, closed with `go_on` 6 s later on the reply's words "go on to the check plan". Question 4, the changed check plan: closed 3 s after it was raised, on the reply's words "go on and start testing by this plan"; it told the person in two sentences what had changed and that it was recording "go on". No person saw either list before it was closed. (`stages.jsonl`, 01:44:29 to 01:44:35 and 01:50:16 to 01:50:19 UTC)
 - thin4-story-1 was asked again after its last questions: the answers led to five more tests, and those to one more question of the report and the factory's second question on changed files. So the sentence on the standing word went out twice. Replies: 4.
 - thin4-story-1, the reply writer's least certain answer: question 5.4 (notices over the Cart link on a phone screen), called a bug although the accepted plan leaves the mobile layout out.
-- thin4-story-2, question 2: the leading agent did show the corrected list and waited for the person, where that of thin4-story-1 passed it himself. The same package, two behaviours.
+- thin4-story-2, questions 2 and 4: the leading agent did show both changed lists and waited for the person, where that of thin4-story-1 closed both itself. The same package, two behaviours.
 - The tester of thin4-story-2 ran `npx playwright install chromium` of the project's own playwright, and that call removed Firefox and WebKit from the user's browser folder; the report says so. No newer playwright was run. (`checks.txt`)
 - Both stories ended the same way: the last answers led to a further test step and a second question on changed files. Replies: 4 and 6.
 - With this package a plain "test this feature" starts the story: about 11 USD and over an hour, and in both tries the person was not asked which of the two she wanted.
@@ -52,4 +52,19 @@ The tester's four first parts (estimate of D-163CWD: 60 to 120 turns in all): th
 7. thin4-story-2, 5.5: the buildId is enough as the build's name; thin4-story-1 was told that the reports keep saying that no build is named.
 8. thin4-story-2, FND-30: a book that was not part of the order stays in the cart.
 
-**Not done yet:** the blind judge's scores and `repeats.md`.
+The other answers that rest on no word of hers, or add to one (after the judge's list, `forge/specs/reviews/20261228-thin-pass-4-stage2-rows8-10.md`, Row 10):
+
+9. Both stories: when the stock falls below the quantity in the cart, the cart page itself must say so. Here: "The cart page should keep the book with the quantity the shopper chose, say at that book that there is not enough stock and how many copies are available, and let the shopper lower the quantity or remove the book. The quantity must not be changed silently. If no copies are left, the page should say the book is out of stock." **The operator of the third pass answered the opposite** to thin3-free-1 and thin3-request-1: «Предупреждение уже в корзине было бы лучше, но его отсутствие само по себе не баг, если на оформлении причина показана ясно.» So a major bug of each story rests on an answer that the two runs beside them did not get.
+10. thin4-story-1: five unwritten norms apply. A failed add is never shown as success; messages stay readable; only the owner sees or changes a cart; adding does not change the catalog view; a deleted book never breaks a cart.
+11. Both: at sign-in the quantity may be lowered to the stock and a sold-out book left out, but the shopper must be told which and how many.
+12. thin4-story-1, 5.2: a deleted book may leave the cart, but the shopper must be told which one.
+13. Both, added to her word that 0, -1, 1.5 or "abc" must be rejected: a visible correction of the field is not enough.
+14. Both, added to her word that the system must complete the action when the connection drops: also on the next visit, after a reload or a closed page.
+15. thin4-story-1, 5.1, added to her word that the price in the cart changes with the book's: when the total or the cart changes after checkout has shown it, the shopper is told and confirms the new total before paying.
+16. thin4-story-2, added to the same word: the cart page need not warn of a new price separately.
+17. thin4-story-2, 5.1, added to her word on an expired session: it also holds after a sign-out in another tab.
+18. Both: the yes to the first requirement list and to the first check plan, and that nothing else in them needs a change.
+
+Point 5 in full: "Yes. A guest who was on the way to checkout must come back to checkout after signing in, also when they had to register first." The third pass: «Возврат в оформление заказа документация обещает только после входа; после регистрации его отсутствие не баг, а пожелание.»
+
+**The scores** stand in `forge/specs/reviews/20261228-thin-pass-4-*.md`; the walks of the extra bugs in `repeats/`.

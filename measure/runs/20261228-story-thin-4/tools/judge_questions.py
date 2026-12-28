@@ -17,7 +17,7 @@ for pair in sys.argv[3:]:
         if c[0] != run:
             continue
         f = c[5].split(" ")[0].strip("`")
-        if f.startswith("measure/mybooks/answers/factory-"):
+        if f.startswith(("measure/mybooks/answers/factory-", "none")):
             continue
         body = [NUM.sub("", x).replace("- :", "-").replace("- , ", "- ").rstrip() for x in io.open(RES + "/" + f, encoding="utf-8").read().splitlines() if not DROP.match(x)]
         body = re.sub(r"\n{3,}", "\n\n", "\n".join(body)).strip()
