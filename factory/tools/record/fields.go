@@ -309,7 +309,7 @@ func (d Story) proof(row Item) error {
 	return d.onRun(word, row.Text("run"), shown)
 }
 
-// onRun judges a passed or failed result that names a run.
+// onRun judges a passed, failed or blocked result that names a run.
 func (d Story) onRun(word, id string, shown []Item) error {
 	run, _ := d.Current(id)
 	switch {

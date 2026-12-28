@@ -256,12 +256,18 @@ func (d Story) Chain() []string {
 			assumed++
 		}
 	}
-	var rest []string // proves none of the requirements above: they were ended, or a none row stood in their place
+	above := func(refs []string) bool {
+		return slices.ContainsFunc(d.Live("requirements"), func(req Item) bool { return req.None == "" && d.names(refs, req.ID) })
+	}
+	var rest []string // of none of the requirements above: they were ended, or a none row stood in their place
 	for _, e := range d.Expected() {
 		check, _ := d.row(e.Check)
-		if !slices.ContainsFunc(d.Live("requirements"), func(req Item) bool { return req.None == "" && d.names(proven(check, e.K), req.ID) }) {
+		if !above(proven(check, e.K)) {
 			rest = append(rest, "  - "+flat(c.expected(e, check)))
 		}
+	}
+	for _, why := range d.unchecked(func(refs []string) bool { return !above(refs) }) {
+		rest = append(rest, "  - not checked: "+flat(why))
 	}
 	if len(rest) > 0 {
 		body = append(append(body, "- of no requirement above, not counted:"), rest...)
@@ -269,6 +275,16 @@ func (d Story) Chain() []string {
 	first := fmt.Sprintf("%d requirements: %d hold, %d broken, %d blocked, %d not proven, %d not checked; %d are assumptions",
 		total, count["holds"], count["broken"], count["blocked"], count["not proven"], count["not checked"], assumed)
 	return append([]string{first}, body...)
+}
+
+// unchecked is why something was not checked, each once, of the checks whose requirements are asked for.
+func (d Story) unchecked(asked func(requirements []string) bool) (out []string) {
+	for _, check := range d.Live("checks") {
+		if why := check.Text("not_checked"); why != "" && asked(check.List("requirements")) {
+			out = append(out, why)
+		}
+	}
+	return once(out)
 }
 
 // requirement is the word of one requirement and its lines.
@@ -293,17 +309,17 @@ func (c chain) requirement(req Item) (string, []string) {
 	if text := c.d.words(req.List("assumption"), "text"); len(text) > 0 {
 		from = append(from, "assumption: "+strings.Join(text, ", "))
 	}
-	var unchecked []string
-	for _, check := range c.d.Live("checks") {
-		if why := check.Text("not_checked"); why != "" && c.d.names(check.List("requirements"), req.ID) {
-			unchecked = append(unchecked, why)
-		}
-	}
+	unchecked := c.d.unchecked(func(refs []string) bool { return c.d.names(refs, req.ID) })
 	word, why := c.word(mine, unchecked)
 	head := fmt.Sprintf("%s | %s | %s, %d of %d expected results hold", req.Text("text"), cmp.Or(strings.Join(from, "; "), "-"),
 		word, held, len(mine))
 	if len(why) > 0 {
 		head += ": " + strings.Join(once(why), "; ")
+	}
+	if word == "broken" || word == "blocked" { // their head gives no reason, so what was not checked gets lines
+		for _, text := range unchecked {
+			under = append(under, "  - not checked: "+flat(text))
+		}
 	}
 	return word, append([]string{"- " + flat(head)}, under...)
 }
