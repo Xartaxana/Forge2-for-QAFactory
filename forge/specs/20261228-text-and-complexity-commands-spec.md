@@ -37,3 +37,12 @@ Both commands are advice. An empty or unreadable source must never read as a pas
 4. a text with Latin letters with accents and with typographic quotes: exit 0;
 5. the full run and the new flag name the same functions on the test module of `main_test.go` with a tight limit;
 6. `-cyclomatic` with `-profile`; an empty module: exit 2; a function exactly at the limit is not named, one above is.
+
+## 5. Four small texts and one limit (F18, F20, F21, F22 of the decision table)
+
+- **F18.** `dispatch.py`: the Go clause of the builder's duties says to run `go test` with `-count=1` always. `forge/TESTING.md` gets one line where it speaks of the local run: without `-count=1` the go command hashes every file a test opened for its result cache; on this Windows machine two runs of `./tools/free` passed 30 minutes, with it they took 180 to 270 seconds (local Lead, 28.12.2026).
+- **F20.** `mutate_once.py`: the limit of one test run is 300 s in place of 90 and 120 (Go's own `-timeout=300s`, the outer limit 330 s, the Python run 330 s), one named constant. It guards against a mutant that never ends, and stays for that. The outcome of a run past the limit stays what it is today.
+- **F21.** `journal.py`: `--event return` whose task was prepared for a critic and whose note holds the word `blocker` not preceded by `no ` or `0 ` prints one line: `blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review`. It writes and refuses nothing. The word `blocking` does not count.
+- **F22.** `dispatch.py`, the requirements print: a question among those a dispatcher asks: a stop, a hold or a state this change sets: what lifts it, who does it, and what then goes on.
+
+Tests: a row each for the printed line of F21 (critic with `blocker`; `no blocker`; a builder's return with the word: nothing), the constant of F20 in the command that the test already pins.

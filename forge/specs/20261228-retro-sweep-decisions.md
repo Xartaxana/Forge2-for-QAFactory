@@ -25,6 +25,11 @@ Where a rule goes: `CLAUDE.md` with the role files has 73 bytes left under its c
 | F15 | an exam key with caveats is not read against all of them | `measure/seeded/EXAMS.md` | Lead |
 | F16 | a scout's digest is bound by the 2,000 characters of a final message | `CLAUDE.md`, size caps | Lead |
 | F17 | `json.load(open(...))` with no encoding in `test_worklist.py` | the encoding | N3 |
+| F18 | (told by the local Lead, 28.12.2026) `go test` with no `-count=1`: two runs of `./tools/free` over 30 minutes against 180 to 270 s with it; the same cause is measured in `go_checks.py` for the Windows job (L-669CWD) | the text `dispatch.py` prints for a Go builder, and a line of `forge/TESTING.md` | N4 |
+| F19 | (the same) a false `docs:` line is named after the push, when the message can no longer be changed: 3 misses of 16 on pull request 344 | pre-push prints the misses of `product_docs.py changes` for the pushed commits; it warns and refuses nothing | N2 |
+| F20 | (the same) `mutate_once.py` ends a test at 90 s, which a loaded machine reaches: a critic's try is lost | the limit is raised to five minutes; it stays as the guard against a mutant that hangs | N4 |
+| F21 | (the same) a blocker accepted with no re-review: the builder's task and the critic's are not linked by a field, so code cannot refuse | `journal.py --event return` of a critic whose note says `blocker` prints what is owed: a `reject` on the reviewed task and a re-review of the fix | N4 |
+| F22 | (the same) a design named no way back for a stop it lifted: two rejects | a question of the requirements print: how is this undone, and who does it | N4 |
 
 ## Settled already, found so while checking
 
@@ -51,6 +56,8 @@ Where a rule goes: `CLAUDE.md` with the role files has 73 bytes left under its c
 | `COORDINATOR.md` is read whole after each compaction | the dearer mistake is acting by half of the rules; its size is held by a ceiling |
 | `set --note` with an id that is not on the branch | pre-push names it before it leaves the machine |
 | a held path of work already in main (the second half) | decided on 25.12.2026, the retro-fixes decisions, item 7 |
+| the trail check does not read the other vendor's run (told by the local Lead) | such a verdict comes at three places only, and its run file is read by hand there; one case, put right in the journal |
+| a dispatch has no list of the tests that name each table row (the same) | the command's own tests are named by F9; for table rows no measured case |
 | four cases met once with no loss (an estimate's number, a wording of a principle, the owner's sentence, the pair's now-side) | no repeat; the count rises if one comes back |
 
 Not touched: L-684YTF (the signs of a faked check in the factory's craft) is a card of the factory with its own state, not a leftover of the forge. L-690ERL (a secret in a person's answer) belongs to the story code, which is frozen until the fourth pass ends.
