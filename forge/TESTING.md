@@ -29,7 +29,8 @@ Rule text for workers, each rule stated once.
 7. Pre-push `ci.py` is the early net; Actions is the judge. A job that exits 3 (part not judged here) passes locally
    with `not judged here: <job>` and is red on Actions. `all-green` is the only required check. A row of
    `forge/ci-jobs.json` with `"local": false` (the `tests` row: the whole test set) is not run before a push: pre-push
-   sets `FORGE_CI_LOCAL=1`, the row prints `not run here: <job>`, and Actions runs it.
+   sets `FORGE_CI_LOCAL=1`, the row prints `not run here: <job>`, and Actions runs it. A local run of the project's own
+   test tools: forge/project/PAGES.md, where it exists.
 8. The `tests` job stays `not_built` until the first file under
    `forge/tests/` lands.
 

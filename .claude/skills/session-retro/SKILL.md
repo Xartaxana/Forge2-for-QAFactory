@@ -47,7 +47,7 @@ nodes are opened only after the weekly reduction has merged the repeats and chos
 ## Weekly reduction
 
 - The Architect reduces the entries at the weekly calibration (forge/calibration.md B9: `retro.py sum --since <last reading>`, `retro.py missing`): items grouped by class of the product or the forge, not by session or file; per class one line `fix: <node>` / `already fixing: <node>` / `not fixing: <reason>`. The ending is a pointer, not a decision: every item is read and counted in its class, whatever its ending. A record that is `open`, `in_work` or `held` gives `already fixing: L-<n>`. A `done` record settles the class only if the item happened before that fix; if it happened after, the fix did not hold and the class is decided again. A `dropped` record or `-> no record` means nobody is fixing it: the class is decided here.
-- A `not fixing` class stays on record between readings, so that the next entry of the class raises its count instead of reopening the analysis. The class lines persist in the `B9 classes` list under the table of forge/calibration.md (row B9).
+- A `not fixing` class stays on record between readings, so that the next entry of the class raises its count instead of reopening the analysis. The class lines persist in the `B9 classes` list of the project's page that forge/calibration.md names (row B9).
 - A class with one entry gets no node until it repeats, unless the entry names a defect that stopped the work.
 - The questions to the owner that the entries left unanswered go to the owner in one list at that reading.
 

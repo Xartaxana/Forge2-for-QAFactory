@@ -4,7 +4,7 @@ Worker duties binds every role.
 
 ## Worker duties
 - `factory/` is English with no Cyrillic (C1-2 checks it).
-- Before a push run `python -B forge/tools/universality.py text` on a commit message and, as a file, on PR text.
+- Before a push: `python -B forge/tools/universality.py text` on commit messages and PR text (a file).
 
 ## builder
 - Add one hand-back line per carry row: `carry: <row id> -> <where it lives now> | not done -- <why>`. (tool: B15 `carry.py rows --card X --handback <file>`)
