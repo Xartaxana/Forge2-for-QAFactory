@@ -17,7 +17,7 @@
   {"id": "go-cognitive", "command": "python -B forge/tools/go_checks.py cognitive", "card": "C1-9", "state": "built", "local": false, "in_dod": true, "group": "quick-c", "setup": ["go"]},
   {"id": "go-staticcheck", "command": "python -B forge/tools/go_checks.py staticcheck", "card": "C1-9", "state": "built", "local": false, "in_dod": true, "setup": ["go"]},
   {"id": "go-errcheck", "command": "python -B forge/tools/go_checks.py errcheck", "card": "C1-9", "state": "built", "local": false, "in_dod": true, "group": "quick-b", "setup": ["go"]},
-  {"id": "go-clone", "command": "python -B forge/tools/go_checks.py clone", "card": "C1-9", "state": "built", "local": false, "group": "quick-a", "setup": ["go"]},
+  {"id": "go-clone", "command": "python -B forge/tools/go_checks.py clone", "card": "C1-9", "state": "built", "local": false, "in_dod": true, "group": "quick-a", "setup": ["go"]},
   {"id": "go-race", "command": "python -B forge/tools/go_checks.py race", "card": "C1-9", "state": "built", "local": false, "setup": ["go"]},
   {"id": "go-fuzz", "command": "python -B forge/tools/go_checks.py fuzz", "card": "C1-9", "state": "built", "local": false, "group": "quick-c", "setup": ["go"]},
   {"id": "go-windows", "command": "python -B forge/tools/go_checks.py windows", "card": "C1-9", "state": "built", "local": false, "runner": "windows-latest", "setup": ["go"]},

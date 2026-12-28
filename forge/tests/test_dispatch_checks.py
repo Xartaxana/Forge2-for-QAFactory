@@ -82,11 +82,6 @@ FACTS = [  # (role, owns, extra args, [(fragment, count)], expected from, catalo
 ]
 
 
-FACTS += [pytest.param("builder", (own,), ["--dod", "`%s`" % dod], [("run the changed packages too", n)], "retro bd3b7f8f", None, 0, id="go_test-%d" % i)
-          for i, (own, dod, n) in enumerate([("factory/tools/a.go (new)", "go -C factory test ./tools/x", 1), ("factory/tools/a.go (new)", "go test ./cmd/factory ./tools/x", 0),
-                                             ("factory/tools/a.go (new)", "go test ./...", 0), ("factory/tools/a.go (new)", "go test -run 'A|B' './cmd/...'", 0), ("factory/tools/a_test.go (new)", "go test ./tools/x", 0), ("bakery/own.go", "go test ./tools/x", 0)])]
-
-
 @pytest.mark.parametrize("role,owns,extra,frags,source,catalogue,want", FACTS)
 def test_fact_lines(tpl, tmp_path, capsys, role, owns, extra, frags, source, catalogue, want):
     if catalogue is not None:
@@ -359,3 +354,25 @@ def test_no_carry_ledgers(tpl, tmp_path, capsys, monkeypatch, args, line):
     assert code == 0 and "\n%s\n" % line in out, out
     dispatch.check("role: builder\ncarry: A1 -- XX-9\n", str(tmp_path / "r"), [])
     assert "carry:" not in capsys.readouterr().out  # no ledger to look the id up in, and the form is sound
+
+
+def module(duty='return "; OVEN"', facts='return ["oven: a fact"]'):  # an invented module of the key dispatch_module
+    return "def duty(*a):\n    %s\ndef facts(*a):\n    %s\n" % (duty, facts)
+
+
+@pytest.mark.parametrize("text,fault", [  # expected from: the node's brief: any fault of the module is one line and `new` goes on as with null
+    (None, "FileNotFoundError"), ("def duty(:\n", "SyntaxError"), ("import sys\nsys.exit(3)\n", "SystemExit(3)"), ("def facts(*a):\n    return []\n", "AttributeError"),
+    ("def duty(*a):\n    return ''\n", "AttributeError"), (module(duty="raise ValueError()"), "ValueError"), (module(facts="raise KeyError()"), "KeyError"),
+    (module(duty="return None"), "TypeError"), (module('return ""', "return []"), ""), (module(), "")])
+def test_the_projects_module(tpl, tmp_path, capsys, text, fault):
+    def run(sub, key):
+        if key and text is not None:
+            put(tpl, "oven.py", text.encode())
+        code, out = go(tpl, tmp_path / sub, capsys, [], keys={"dispatch_module": key})
+        (tpl / "oven.py").unlink(missing_ok=True)
+        return code, [x for x in out.replace(str(tmp_path / sub), "").splitlines() if not x.startswith('{"ts": ')]  # that line holds the time
+    (code, got), (base, null) = run("a", "oven.py"), run("b", None)
+    said = [x for x in got if x.startswith("dispatch module not used: oven.py: ")]
+    assert (code, base, len(said)) == (0, 0, bool(fault)) and all(fault in x for x in said), got
+    assert [x for x in got if x not in said and x != "oven: a fact"] == [x.replace("; sign a", "; OVEN; sign a") if text == module() else x for x in null]
+    assert got.count("oven: a fact") == (text == module())

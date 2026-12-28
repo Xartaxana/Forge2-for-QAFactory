@@ -462,10 +462,10 @@ def test_joined_values(tmp_path, capsys):  # expected from: retro sweep 28.12.20
 CLAUSES = {"gone between two calls": "designer", "shaped like a secret": "critic", "on each side of it": "builder"}  # expected from: retro sweep F12, F11
 
 
-@pytest.mark.parametrize("role,path,remote,go,cloud", [  # expected from: retro sweep F8, F10-F12
-    ("designer", "x.go", None, False, False), ("critic", "x.go", "1", False, False), ("scout", "x.py", " TRUE", False, True),
-    ("builder", "x.go", "true", True, True), ("builder", "factory/tools/p", None, True, False), ("builder", "bakery/x.py", None, False, False)])
-def test_duties_per_role_go_and_cloud(tmp_path, capsys, monkeypatch, role, path, remote, go, cloud):
+@pytest.mark.parametrize("role,path,remote,cloud", [  # expected from: retro sweep F10-F12
+    ("designer", "x.go", None, False), ("critic", "x.go", "1", False), ("scout", "x.py", " TRUE", True),
+    ("builder", "x.go", "true", True), ("builder", "bakery/x.py", None, False)])
+def test_duties_per_role_and_cloud(tmp_path, capsys, monkeypatch, role, path, remote, cloud):
     seeded(tmp_path)
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     remote and monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
@@ -474,17 +474,7 @@ def test_duties_per_role_go_and_cloud(tmp_path, capsys, monkeypatch, role, path,
     dispatch.main(["--root", str(tmp_path)] + args)
     line = next(r for r in capsys.readouterr().out.splitlines() if r.startswith("duties: "))
     assert {w: w in line for w in CLAUSES} == {w: r == role for w, r in CLAUSES.items()}, line
-    assert ("cyclomatic after your last Go edit" in line, "PATH=$HOME/.forge-venv312/bin:$PATH" in line) == (go, cloud), line
-
-
-@pytest.mark.parametrize("path,mod,want", [  # expected from: forge/CLOUD.md (the words), factory/go.mod's `toolchain` line
-    ("x.go", "go 1.26.0\n\ntoolchain go9.9.9 // pin\n", True), ("x.py", "toolchain go9.9.9\n", False), ("x.go", "go 1.26.0\n", False), ("x.go", None, False)])
-def test_cloud_toolchain_words(tmp_path, capsys, monkeypatch, path, mod, want):
-    seeded(tmp_path)
-    mod and put(tmp_path, "factory/go.mod", mod.encode())
-    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
-    assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--owns", path + " (new)"]) == 0
-    assert ("GOTOOLCHAIN=go9.9.9 stands before factory_build.py package" in (out := capsys.readouterr().out), "GOTOOLCHAIN" in out) == (want, want), out
+    assert ("PATH=$HOME/.forge-venv312/bin:$PATH" in line) == cloud, line
 
 
 @pytest.mark.parametrize("src", ["raise NameError('x')\n", "import sys\nsys.exit(3)\n", None])

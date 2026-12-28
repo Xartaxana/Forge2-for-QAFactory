@@ -16,6 +16,8 @@ and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md
 `new` prints after the header the role's own section of forge/project/ROLES.md, at most ROLE_MAX bytes (no page or no section: no line).
 `new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command
 that runs them against main (a fact, no refusal).
+`new` adds the project's own words from the module of the key `dispatch_module`: a text of the `duties:` line after the cloud words and
+fact lines; a fault of that module is one line, never a refusal.
 --non-goals, --edges, --siblings and --test take several values and may be repeated: values and their lines are joined by `; ` (F2 of 28.12.2026). A repeat of a single-value flag (ONCE) is refused, exit 2.
 `new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map named by the key `docs_data` gives
 them and the owns it has no page for, or, for any owns, why that file could not be used (no refusal).
@@ -94,16 +96,11 @@ ROLE_CLAUSES = {
     # 9cf18f42, de1888d4: one side of a boundary untested; a process of another session stopped
     "builder": ("; a limit or condition you add on outside input has a test row on each side of it, a row over the test budget reported as not "
                 "written; stop only a process you started, by its pid")}
-# retro sweep F8: Go complexity over the limit was seen only on CI
-GO_CLAUSE = ("; run python -B forge/tools/go_checks.py cyclomatic after your last Go edit (no test run; go-crap refuses the same "
-             "functions on CI only); run go test always with -count=1 (forge/TESTING.md)")
-GO_DIRS = ("factory/tools", "factory/cmd")
 # retro sweep F10: the cloud host's environment was typed into each dispatch by hand
 CLOUD_CLAUSE = ("; cloud host: every python, git commit and git push command starts with PATH=$HOME/.forge-venv312/bin:$PATH "
                 "(forge/CLOUD.md)")
 CLOUD_UNKNOWN = ("; whether this is a cloud host is not judged (forge/hooks/session_start.py not loadable): on one, forge/CLOUD.md gives the "
                  "prefix of every command")
-CLOUD_GO = "; GOTOOLCHAIN=%s stands before factory_build.py package, go_checks.py runs without it"
 SESSION_START = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "session_start.py")
 ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
 FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
@@ -116,7 +113,7 @@ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash a
 
 
 # the one place that takes the project's keys; no other command here reads any
-KEYS_OF = {"new": ("product_root", "product_rules", "docs_data", "code", "measure_root", "carry_ledgers", "chat_language"),
+KEYS_OF = {"new": ("product_root", "product_rules", "docs_data", "code", "measure_root", "carry_ledgers", "chat_language", "dispatch_module"),
            "check": ("product_root", "product_rules", "carry_ledgers"),
            "context": ("product_root", "product_rules", "code", "measure_root")}
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
@@ -601,12 +598,6 @@ def joined(values):
     return "; ".join(p for v in values for p in re.split(r"\s*[\r\n]\s*", v) if p.strip())
 
 
-def go_owns(path):
-    """An owned .go file, or a folder (a name with no suffix) of the factory's Go trees."""
-    q = NEW.sub("", path).replace("\\", "/").rstrip("/")
-    return q.endswith(".go") or not os.path.splitext(q)[1] and any("/%s/" % d in "/%s/" % q for d in GO_DIRS)
-
-
 def on_cloud():
     """session_start.py's own reading of CLOUD_HOSTS. A hook that cannot be loaded, for any reason: None, which
     cloud_clause says (caps_line's rule), never a crash."""
@@ -616,19 +607,23 @@ def on_cloud():
         return None
 
 
-def go_toolchain(root):
-    """The `toolchain` line of factory/go.mod, or None when there is not exactly one. factory_build.py::toolchain reads the same
-    line but cannot be asked for it: it runs `go` and reads its own checkout."""
-    got = re.findall(r"(?m)^toolchain[ \t]+(\S+)", read_text(root, "factory/go.mod")[0] or "")
-    return got[0] if len(got) == 1 else None
-
-
-def cloud_clause(root, rels):
+def cloud_clause():
     cloud = on_cloud()
-    if not cloud:
-        return CLOUD_UNKNOWN if cloud is None else ""
-    pin = go_toolchain(root) if any(go_owns(q) for q in rels) else None
-    return CLOUD_CLAUSE + (CLOUD_GO % pin if pin else "")
+    return CLOUD_UNKNOWN if cloud is None else CLOUD_CLAUSE if cloud else ""
+
+
+def project_words(a, dod, rels):
+    """(duty text, fact lines) of the project's own module (key dispatch_module), loaded from --root; no module: nothing.
+    A fault of it, at load or in a call, is one line and `new` goes on as with none: a project's words never refuse a dispatch."""
+    rel = a.project["dispatch_module"]
+    if rel is None:
+        return "", []
+    try:
+        mod = hook(os.path.join(a.root, rel), "forge_project_dispatch")
+        # `"" +`: a return that is no text is named here, not a crash where the header is joined
+        return "" + mod.duty(a.role, a.root, rels, on_cloud()), ["" + x for x in mod.facts(a.role, a.root, dod, rels)]
+    except (Exception, SystemExit) as exc:  # as caps_line: the header is printed either way
+        return "", ["dispatch module not used: %s: %r" % (rel, exc)]
 
 
 def duties(a, owns, rels):
@@ -636,8 +631,7 @@ def duties(a, owns, rels):
             + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root, a.project) else "")
             + (DUTY_UNKNOWNS if a.role == "designer" else "")
             + ROLE_CLAUSES.get(a.role, "")
-            + (GO_CLAUSE if a.role == "builder" and any(go_owns(q) for q in rels or owns) else "")
-            + cloud_clause(a.root, rels or owns)
+            + cloud_clause() + a.module_duty
             + (SIGN_CLAUSE if a.role == "builder" else ""))
 
 
@@ -779,11 +773,6 @@ PAGE, FORM = "forge/COORDINATOR.md", "## Dispatch form"
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
-GO_TEST = re.compile(r"\bgo(?:\s+-C\s+\S+)?\s+test\b([^;&|`]*)")
-QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")  # a `|` of a -run pattern ends no command inside quotes; a quoted target stays a target
-CMD_TESTS = re.compile(r"\./cmd/(?:factory(?![\w-])|\.\.\.)|(?<![\w./])\./\.\.\.")  # a target that runs the command's own tests
-CMD_TESTS_LINE = ("go test: the command's own tests in ./cmd/factory run the changed packages too and stand in no named target "
-                  "-- name ./cmd/factory in the DoD's go test (./... is the full set, CI runs it; a fact, nothing is refused)")
 BATTERIES = "forge/batteries.json"
 BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why, for every reader of that input "
                 "in the owns, listed in the first round; a review that finds a missed edge of this kind names the row to add to "
@@ -1017,14 +1006,6 @@ def ci_only_lines(a, dod, rels):  # L-105: a builder of the product names in its
             for r in rows if r.get("in_dod") and not named(r)]
 
 
-def go_test_lines(a, dod, rels):  # retro bd3b7f8f: two tests of ./cmd/factory failed on CI after a narrow run
-    owned = [NEW.sub("", r) + "/" for r in rels]  # a test file or its data reaches no other package's tests
-    if a.role != "builder" or not any(q.startswith("factory/tools/") and not q.endswith("_test.go/") and "/testdata/" not in q for q in owned):
-        return []
-    runs = GO_TEST.findall(QUOTED.sub(lambda m: re.sub(r"[;&|`]", " ", m[0]), " ".join(TICKS.findall(dod or ""))))
-    return [CMD_TESTS_LINE] if runs and not any(CMD_TESTS.search(r) for r in runs) else []
-
-
 def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor `none -- <why>` passes, named as a fact
     return ["unknowns: %s: no `| <how to measure>`" % u for u in (x.strip() for x in getattr(a, "unknowns", None) or [])
             if u and not re.search(r"\S\s*\|\s*\S", u) and not re.match(r"none -- \S", u, re.I)] if a.role == "designer" else []
@@ -1071,7 +1052,7 @@ def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed product code and no pag
 
 def fact_lines(a, dod, rels, bases):
     return (memory_lines(a) + changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
-            + docs_lines(a, rels) + go_test_lines(a, dod, rels))
+            + docs_lines(a, rels))
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
@@ -1210,13 +1191,14 @@ def prepared(a, loaded, carry, bases, ctx):
         dod = "`%s`" % dod
     dod = with_ci_run(a, dod)
     rels, shown = owns_forms(a, task, bases)
+    a.module_duty, said = project_words(a, dod, rels)
     buf = io.StringIO()  # L-90: the diagnostics are held until the verdict, so a refused call never shows an id as issued
     head = header(a, task, shown, dod, carry, rels)
     code = clash = None
     try:
         with contextlib.redirect_stdout(buf):
             print(head, end="")
-            for line in role_lines(a.root, a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases):
+            for line in role_lines(a.root, a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases) + said:
                 print(line)
             for line in envs(dod):
                 print(line)
