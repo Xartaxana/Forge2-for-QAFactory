@@ -19,7 +19,7 @@ Node N3 of `forge/specs/20261228-retro-sweep-decisions.md`. One builder. No fiel
 
 ## 3. The test files (F17)
 
-Every `json.load(open(...))` without an encoding gets `encoding="utf-8"`: six places in `test_worklist.py`, one in `test_ratchets.py`, two in `test_universality.py`; the nine in `test_hooks.py` go with the node that holds that file (N2). On Windows the default is the code page of the machine, and a Russian title makes the test fail there and not on CI.
+Every `json.load(open(...))` without an encoding gets `encoding="utf-8"`: six places in `test_worklist.py`, two in `test_universality.py`; the one in `test_ratchets.py` goes with node N2 of the standalone forge, which holds that file; the nine in `test_hooks.py` go with the node that holds that file (N2). On Windows the default is the code page of the machine, and a Russian title makes the test fail there and not on CI.
 
 ## 4. Tests, strongest first
 
