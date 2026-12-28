@@ -1,5 +1,6 @@
 # card: L-705ZSB
 """Node N7: one run of start_project.py starts a project. Every tree here is its own; the tool is never called without --root."""
+import json
 import os
 import shutil
 import subprocess
@@ -21,9 +22,11 @@ from test_token_tools import BASE, run
 
 clean_env = test_project.clean_env  # the autouse fixture: the CI road sets FORGE_BASE for every job
 
-# the targets in the order of writing, from section 2.3 of the node's draft, never read from TARGETS
-EIGHT = ["forge/worklist.yaml", "forge/owner-words.yaml", "forge/worklist-rows.yaml", "forge/BOOT.md", "forge/project/COORDINATOR.md",
-         "forge/project/ROLES.md", "forge/project/PRINCIPLES.md", "forge/project/project.json"]
+# the targets in the order of writing, from section 2.3 of the node's draft and section 7 of the phase 2 spec, never read from TARGETS
+WORKFLOW, BESIDE = ".github/workflows/ci.yml", ".github/workflows/forge-ci.yml"
+NINE = ["forge/worklist.yaml", "forge/owner-words.yaml", "forge/worklist-rows.yaml", "forge/BOOT.md", "forge/project/COORDINATOR.md",
+        "forge/project/ROLES.md", "forge/project/PRINCIPLES.md", WORKFLOW, "forge/project/project.json"]
+SHIPPED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "start", "ci.yml")
 
 
 def git(root, *args):
@@ -36,8 +39,8 @@ def new_repo(root):
     return root
 
 
-def start(root, session="s1", language="en", product="Bread"):
-    return start_project.main(["--root", str(root), "--session", session, "--chat-language", language, "--product", product])
+def start(root, session="s1", language="en", product="Bread", *more):
+    return start_project.main(["--root", str(root), "--session", session, "--chat-language", language, "--product", product, *more])
 
 
 def tree(root):
@@ -55,7 +58,7 @@ def test_a_new_project_works_after_one_run(tmp_path, monkeypatch):
         return out
     call("start_project.py", "--session", "s1", "--chat-language", "ru", "--product", "Хлеб")
     out = call("project.py", "check")
-    assert out.count("not there:") == 5 and "project: green, %d keys" % len(project.KEYS) in out, out
+    assert out.count("not there:") == 8 and "project: green, %d keys" % len(project.KEYS) in out, out
     (root / "forge" / "PRINCIPLES.md").write_text("- P1: bake.\n", encoding="utf-8")
     (root / "forge" / "refs.json").write_text('{"card_id": "A<n>", "scan": [{"glob": "forge/*.md"}]}', encoding="utf-8")
     git(root, "add", "-A")
@@ -83,7 +86,8 @@ def test_a_new_project_works_after_one_run(tmp_path, monkeypatch):
 
 
 # expected from: section 2.3 (Look) and the dispatch's edges: any target that stands refuses the whole run, nothing is created
-@pytest.mark.parametrize("files, folders", [*(([rel], []) for rel in EIGHT), (["forge/BOOT.md"], ["forge/worklist.yaml"]), (EIGHT, [])])
+@pytest.mark.parametrize("files, folders", [*(([rel], []) for rel in NINE if rel != WORKFLOW),
+                                            (["forge/BOOT.md"], ["forge/worklist.yaml"]), ([*NINE, BESIDE], [])])
 def test_a_standing_target_refuses_the_run(tmp_path, capsys, files, folders):
     root = new_repo(tmp_path / "r")
     for rel in folders:
@@ -92,14 +96,14 @@ def test_a_standing_target_refuses_the_run(tmp_path, capsys, files, folders):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_bytes(b"")
     before = tree(root)
-    there = [rel for rel in EIGHT if rel in files + folders]
+    there = [rel for rel in (BESIDE if x == WORKFLOW and x in files else x for x in NINE) if rel in files + folders]
     assert start(root) == 2 and tree(root) == before
     out = capsys.readouterr().out
-    assert "%d of 8 targets exist: %s\n" % (len(there), ", ".join(there)) in out and ("not there:" in out) == (len(there) < 8), out
+    assert "%d of 9 targets exist: %s\n" % (len(there), ", ".join(there)) in out and ("not there:" in out) == (len(there) < 9), out
 
 
 # expected from: section 2.3 (a fault after the look, and a cut); the data file is written last
-@pytest.mark.parametrize("n", range(8))
+@pytest.mark.parametrize("n", range(9))
 def test_a_run_cut_at_each_write_names_what_stands(tmp_path, capsys, monkeypatch, n):
     root, real, calls = new_repo(tmp_path / "r"), words.create_empty, []
 
@@ -112,10 +116,10 @@ def test_a_run_cut_at_each_write_names_what_stands(tmp_path, capsys, monkeypatch
     assert start(root) == 1
     out = capsys.readouterr().out
     assert "not finished: %s: disk full; written: %s; remove what is written, and %s if it stands, then run again\n" % (
-        EIGHT[n], ", ".join(EIGHT[:n]) or "none", EIGHT[n]) in out
+        NINE[n], ", ".join(NINE[:n]) or "none", NINE[n]) in out
     monkeypatch.setattr(words, "create_empty", real)
     assert start(root) == (2 if n else 0)
-    assert not n or "%d of 8 targets exist: %s\n" % (n, ", ".join(EIGHT[:n])) in capsys.readouterr().out
+    assert n in (0, 8) or "%d of 9 targets exist: " % n in capsys.readouterr().out  # after ci.yml the next run goes beside it
 
 
 def test_a_file_another_run_made_is_not_named_for_removal(tmp_path, capsys, monkeypatch):  # expected from: section 2.3 (two runs at once)
@@ -163,9 +167,11 @@ def test_the_data_file_and_the_pages(tmp_path, language, product):
     root = new_repo(tmp_path / "r")
     assert start(root, language=language, product=product) == 0
     data, problems = project.load(str(root))
-    assert problems == [] and set(data) == set(project.KEYS) and data["dispatch_module"] is None and data["code"] == []
+    assert problems == [] and set(data) == set(project.KEYS) and data["dispatch_module"] is None and data["product_scope"] == "project"
     assert (data["forge_home"], data["first_task"], data["chat_language"], data["board_areas"][0]["label"]) == (False, 1, language, product)
-    assert not [rel for rel in EIGHT[:7] if product in (root / rel).read_text(encoding="utf-8")]
+    assert data["code"] == [{"path": "forge/tests", "uses": ["tests"]}] and data["calibration_tool"] == "forge/tools/calibration.py"
+    assert {".github/workflows/**", "forge/remote.json"} <= set(data["project_files"])
+    assert not [rel for rel in NINE[:7] if product in (root / rel).read_text(encoding="utf-8")]
     heads = [x for x in (root / "forge/project/ROLES.md").read_text(encoding="utf-8").splitlines() if x.startswith("## ")]
     assert heads == ["## Worker duties", *("## " + role for role in journal.ROLES)]
 
@@ -178,6 +184,74 @@ def test_the_secret_table(tmp_path, capsys, shipped):
         (root / "forge").mkdir()
         (root / "forge" / "secret-patterns.yaml").write_text(SECRET_TABLE, encoding="utf-8")
     assert start(root) == 0
-    assert ("before the first commit: bring forge/secret-patterns.yaml" in capsys.readouterr().out) != shipped
+    out = capsys.readouterr().out
+    assert ("before the first commit: bring forge/secret-patterns.yaml" in out) != shipped and "a commit made before it is not checked" in out
     if shipped:
         assert secret_scan.load_table(str(root))
+
+
+# expected from: the phase 2 spec, section 7, the row CI: a ci.yml of the project's own is not touched
+def test_a_workflow_of_the_projects_own(tmp_path, capsys):
+    root = new_repo(tmp_path / "r")
+    (root / ".github/workflows").mkdir(parents=True)
+    (root / WORKFLOW).write_bytes(b"mine")
+    assert start(root) == 0 and (root / WORKFLOW).read_bytes() == b"mine"
+    with open(SHIPPED, "rb") as fh:
+        assert (root / BESIDE).read_bytes() == fh.read()
+    assert capsys.readouterr().out.count("the forge's workflow is " + BESIDE) == 1
+
+
+# expected from: section 7, `--origin`, and the three keys `pre-push` requires (the row forge/remote.json)
+@pytest.mark.parametrize("origin, ok", [
+    ("https://github.com/me/bread.git", True), ("git@github.com:me/bread.git", True), ("ssh://git@host:22/me/bread", True),
+    ("https://me:s3cret@github.com/me/bread", False), ("https://me:12/s3cret@host/bread", False), ("", False),
+    ("https://github.com", False), ("bread", False), (None, True)])
+def test_origin(tmp_path, capsys, origin, ok):
+    root = new_repo(tmp_path / "r")
+    assert start(root, "s1", "en", "Bread", *([] if origin is None else ["--origin", origin])) == (0 if ok else 2)
+    out = capsys.readouterr().out
+    assert "s3cret" not in out and ("with the keys origin" in out) == (origin is None), out
+    path = root / "forge/remote.json"
+    assert path.exists() == (ok and origin is not None) and (root / "forge/project/project.json").exists() == ok
+    if path.exists():
+        assert json.loads(path.read_bytes()) == {"origin": origin, "measure_cleared": None, "old_roots": []}
+
+
+PARTS = [{"id": "api", "gives": "g", "keys": {}}, {"id": "other-vendor", "gives": "g", "keys": {"other_vendor_adapter": "forge/a.py"}}]
+FILES = [{"path": "forge/api.md", "part": "api"}, {"path": "forge/a.py", "part": "other-vendor"}, {"path": "forge/b.py", "part": "other-vendor"}]
+
+
+def manifest(**changes):
+    return json.dumps({"schema": "forge-manifest/1", "parts": PARTS, "files": FILES, **changes}).encode()
+
+
+# expected from: section 7, the table of the manifest's states: (the manifest, the files gone, exit, the output holds, the adapter)
+@pytest.mark.parametrize("raw, gone, code, said, adapter", [
+    (manifest(), [], 0, "parts: api, other-vendor\n", "forge/a.py"),
+    (manifest(parts=[]), [], 0, "parts: none, the core alone\n", None),
+    (None, [], 0, "parts not judged: no forge/manifest.json, this copy is no release\n", None),
+    (manifest(), ["forge/b.py"], 0, "parts: api\npart other-vendor is not whole: forge/b.py is gone\n", None),
+    (manifest(), ["forge/a.py", "forge/b.py"], 0, "parts: api\n", None),
+    (b"", [], 2, "take the release again", None),
+    (manifest()[:40], [], 2, "take the release again", None),
+    (b"parts", [], 2, "take the release again", None),
+    (manifest(schema="forge-manifest/2"), [], 2, "take the release again", None),
+    (manifest(parts=[dict(PARTS[0], keys={"oven": "forge/api.md"})]), [], 2, "take the release again", None),
+])
+def test_the_manifest(tmp_path, capsys, raw, gone, code, said, adapter):
+    root = new_repo(tmp_path / "r")
+    for row in FILES:
+        (root / row["path"]).parent.mkdir(exist_ok=True)
+        if row["path"] not in gone:
+            (root / row["path"]).write_bytes(b"x")
+    if raw is not None:
+        (root / "forge/manifest.json").write_bytes(raw)
+    (root / "forge/VERSION").write_bytes(b"1.2.3\n")
+    before = tree(root)
+    assert start(root) == code
+    out = capsys.readouterr().out
+    assert said in out and ("not whole" in out) == ("not whole" in said), out
+    if code:
+        assert tree(root) == before
+    else:
+        assert project.load(str(root))[0]["other_vendor_adapter"] == adapter and "forge version 1.2.3\n" in out

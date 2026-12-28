@@ -38,7 +38,9 @@ python -B forge/tools/project.py check
 ```
 
 The first command is for a folder that is no git repository yet. The second writes your project's data file, its
-pages and its empty records, says what is left to do, and overwrites nothing.
+pages, its empty records and a CI workflow for GitHub (`.github/workflows/ci.yml`, or `forge-ci.yml` beside yours),
+says what is left to do, and overwrites nothing. With `--origin URL` it also writes `forge/remote.json`, which the
+check before a push needs.
 
 ## Optional parts
 
