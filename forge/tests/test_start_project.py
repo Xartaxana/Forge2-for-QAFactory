@@ -206,15 +206,13 @@ def test_a_workflow_of_the_projects_own(tmp_path, capsys):
 
 # expected from: the trial of a started project on GitHub, 28.12.2026: hooks committed from Windows had no executable bit
 @pytest.mark.parametrize("ignored", [False, True])
-def test_the_files_that_run_are_staged_with_the_bit(tmp_path, capsys, ignored):
+def test_the_git_hooks_are_staged_with_the_bit(tmp_path, capsys, ignored):
     root = new_repo(tmp_path / "r")
     git(root, "config", "core.fileMode", "false")  # what `git init` sets on Windows
-    hook, gone = "forge/hooks/git/pre-push", "forge/hooks/git/gone"
+    hook, page = "forge/hooks/git/pre-push", "forge/hooks/git/a.md"  # and no manifest: a copy made by hand
     (root / hook).parent.mkdir(parents=True)
     (root / hook).write_bytes(b"#!/bin/sh\n")
-    (root / "forge/a.md").write_bytes(b"x")
-    files = [{"path": hook, "part": "core", "exec": True}, {"path": gone, "part": "core", "exec": True}, {"path": "forge/a.md", "part": "core"}]
-    (root / "forge/manifest.json").write_bytes(manifest(parts=[], files=files))
+    (root / page).write_bytes(b"x")
     if ignored:
         (root / ".gitignore").write_bytes(b"forge/hooks/\n")
     assert start(root) == 0
@@ -223,9 +221,10 @@ def test_the_files_that_run_are_staged_with_the_bit(tmp_path, capsys, ignored):
         assert "before the first commit: git add --chmod=+x -- %s; " % hook in out and "staged with" not in out, out
         return
     assert "staged with the right to run: %s\n" % hook in out, out
+    assert os.access(root / hook, os.X_OK)  # says something on Linux and macOS alone, where git looks at the file on the disk
     git(root, "add", "-A")
     modes = {line.split("\t")[1]: line[:6] for line in journal.git_text(str(root), ["ls-files", "-s"])[0].splitlines()}
-    assert (modes[hook], modes["forge/a.md"]) == ("100755", "100644")
+    assert (modes[hook], modes[page]) == ("100755", "100644")
 
 
 # expected from: section 7, `--origin`, and the three keys `pre-push` requires (the row forge/remote.json)

@@ -20,6 +20,7 @@ TARGETS = (worklist.LIST, words.REG, worklist.ROWS, words.BOOT, "forge/project/C
 FOLDERS = ("forge", "forge/project", "logs/journal", ".github/workflows")
 WORKFLOW, BESIDE = ".github/workflows/ci.yml", ".github/workflows/forge-ci.yml"
 REMOTE, MANIFEST, VERSION = "forge/remote.json", "forge/manifest.json", "forge/VERSION"
+HOOKS = "forge/hooks/git/"
 SHIPPED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "start", "ci.yml")
 # `git@host:path`, or a URL with a repository path. A user name stands before `host:path` and in ssh alone: elsewhere a token may
 # stand for one. No query and no fragment, no `%` before the path, digits for a port and no `@` in a path: a secret stands there too
@@ -179,18 +180,17 @@ def manifest_fault(doc):
 
 
 def parts_of(root):
-    """(the keys of the parts that are whole, the closing lines, the files that have to run, the problem): the manifest is read
-    once, here."""
+    """(the keys of the parts that are whole, the closing lines, the problem): the manifest is read once, here."""
     try:
         with open(os.path.join(root, MANIFEST), "rb") as fh:
             doc = project._parse(fh.read())
         fault = "a key stands twice" if project._repeats(doc) else manifest_fault(doc)
     except FileNotFoundError:
-        return {}, ["parts not judged: no %s, this copy is no release" % MANIFEST], [], None
+        return {}, ["parts not judged: no %s, this copy is no release" % MANIFEST], None
     except (OSError, project.Broken) as exc:
         fault = str(exc)
     if fault:
-        return {}, [], [], "%s: %s; door: take the release again" % (MANIFEST, fault)
+        return {}, [], "%s: %s; door: take the release again" % (MANIFEST, fault)
     keys, whole, broken = {}, [], []
     for part in doc["parts"]:
         held = [row["path"] for row in doc["files"] if row["part"] == part["id"]]
@@ -202,13 +202,16 @@ def parts_of(root):
             whole.append(part["id"])
             keys.update(part["keys"])
     said = ", ".join(whole) or ("none whole" if broken else "none, the core alone")
-    runs = [row["path"] for row in doc["files"] if row.get("exec") and os.path.isfile(os.path.join(root, row["path"]))]
-    return keys, ["parts: " + said, *broken], runs, None
+    return keys, ["parts: " + said, *broken], None
 
 
-def runnable(root, paths):
-    """The closing line on the files that have to run. Windows keeps no executable bit, so a plain `git add` there commits a hook
-    that git skips on Linux and macOS: they are staged here with the bit, and a later `git add` keeps it."""
+def runnable(root):
+    """The closing line on the git hooks, found in their folder as the start print counts them: a copy made by hand has no manifest.
+    Windows keeps no executable bit, so a plain `git add` there commits a hook that git skips on Linux and macOS: they are staged
+    here with the bit, and a later `git add` keeps it where core.fileMode is false, which `git init` sets on Windows."""
+    folder = os.path.join(root, HOOKS)
+    names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+    paths = [HOOKS + name for name in names if "." not in name and os.path.isfile(os.path.join(folder, name))]
     if not paths:
         return []
     try:
@@ -242,9 +245,9 @@ def judge(a, root):
         return session, problems + ["%s is no folder" % root], None
     workflow = text_at(SHIPPED)
     lost = None if workflow else "forge/start/ci.yml is empty or cannot be read; door: take the release again"
-    keys, lines, runs, broken = parts_of(root)
+    keys, lines, broken = parts_of(root)
     targets = targets_of(root, a.origin, workflow)
-    found = {"targets": targets, "workflow": workflow, "keys": keys, "lines": lines, "runs": runs}
+    found = {"targets": targets, "workflow": workflow, "keys": keys, "lines": lines}
     return session, problems + [p for p in (root_problem(root), look_problem(root, targets), lost, broken) if p], found
 
 
@@ -321,10 +324,10 @@ def main(argv=None):
     if problems:
         print(words.refusal_text(problems))
         return 2
+    found["lines"] += runnable(root)  # before the writing: a start cut after its last file is refused when it is run again
     code = write(root, found["targets"], texts_of(a, found))
     if code:
         return code
-    found["lines"] += runnable(root, found["runs"])
     print("\n".join(closing(root, a, session, found)))
     return 0
 
