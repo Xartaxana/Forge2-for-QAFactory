@@ -6,8 +6,8 @@ Run: forge_build.py build OUT [--without PART]... [--against CHECKOUT]
      forge_build.py prove [--without PART]... [--no-tests]
 Every byte is read from the commit HEAD named at the start, so the working tree and the system's line ends reach nothing.
 build: stdout is the digest. Exit 0 done, 1 refused, 2 cannot build here; every refusal is one line that names its door.
-prove: build into a temporary folder, start a project there, run its checks and tests. Exit 0 green, 1 a step is red,
-2 there is no build."""
+prove: build into a temporary folder, start a project there, run its checks, then its CI rows as its workflow runs them,
+on the first commit and on a second one. Exit 0 green, 1 a step is red, 2 there is no build."""
 import argparse
 import hashlib
 import itertools
@@ -24,6 +24,7 @@ import factory_build as fb
 import product_docs
 import project
 import ratchets
+import start_project
 import ties
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
@@ -42,7 +43,7 @@ SHAPE = project._row(
 # the eight commands of the N14 close spec, section 2, as a new project runs them
 CHECKS = ("project.py check", "words.py check", "refs.py check", "worklist.py check", "size_ratchet.py", "rule_cuts.py",
           "ties.py", "ci.py check")
-TESTS = "-m pytest forge/tests -q -p no:cacheprovider -n auto --dist loadfile"
+SUITE = "suite"  # the CI entry of the tests and of `crap`, which takes their one run: on the first commit alone
 PYTHON = sys.executable
 CAP_S = 900  # one step; the whole suite of a new project took about a minute on Actions
 
@@ -77,9 +78,9 @@ def data_fault(data):
     for part in data["parts"]:
         if part["id"] in ("core", "page") or not part["files"]:
             return "part %s: the word is taken, or the part has no files" % part["id"]
-        for key, value in part["keys"].items():
-            if key not in project.KEYS or value not in part["files"]:
-                return "part %s: key %s is no key of the data file with a file of the part" % (part["id"], fb.shown(key))
+        fault = start_project.key_fault(part, part["files"])
+        if fault:
+            return fault
     return None
 
 
@@ -350,8 +351,8 @@ def build(root, out, without=(), checkout=None, publishing=True):
     return digest
 
 
-def steps_of(tests):
-    """[(name, argv)]: the start of a project in the built folder, its checks and, with `tests`, its suite."""
+def steps_of():
+    """[(name, argv)]: the start of a project in the built folder and its checks."""
     python = [PYTHON, "-B"]
     steps = [("git init", ["git", "init", "-q", "-b", "main"]),
              ("git config user.name", ["git", "config", "user.name", "prove"]),
@@ -360,8 +361,7 @@ def steps_of(tests):
                                    "--chat-language", "en", "--product", "Bakery"]),
              ("git add", ["git", "add", "-A"]),
              ("git commit", ["git", "commit", "-q", "-m", "the first commit"])]
-    steps += [(check, [*python, *("forge/tools/" + check).split()]) for check in CHECKS]
-    return steps + ([("tests", [*python, *TESTS.split()])] if tests else [])
+    return steps + [(check, [*python, *("forge/tools/" + check).split()]) for check in CHECKS]
 
 
 def fault_of(argv, folder, env, log):
@@ -377,11 +377,51 @@ def fault_of(argv, folder, env, log):
     return "exit %d" % code if code else None
 
 
+def step(name, argv, folder, env, log, red):
+    """Run one step and say it; returns its lines. A red one is added to `red` with its last 60 lines; a green one shows its
+    last line, and above it each line that says a row was not judged or not run, and the counts of pytest."""
+    why = fault_of(argv, folder, env, log)
+    said = log.read_bytes().decode("utf-8", "replace").splitlines()
+    kept = [line for line in said[:-1] if re.match(r"not judged|not run|[0-9]+ passed", line)] + said[-1:]
+    print("red %s: %s" % (name, why) if why else "ok %s: %s" % (name, " | ".join(kept) or "no output"), flush=True)
+    if why:
+        red.append(name)
+        print("\n".join(said[-60:]), flush=True)
+    return said
+
+
+def ci_rows(folder, env, log, tests, red):
+    """Every entry of `ci.py matrix` as the workflow runs it: on the first commit with no base, then on a second commit with
+    the first as base."""
+    env = dict(env, GITHUB_ACTIONS="true")  # a row not judged is red, and a fed row is fed
+    ci = [PYTHON, "-B", "forge/tools/ci.py"]
+    listed = step("ci.py matrix", [*ci, "matrix"], folder, env, log, red)
+    try:
+        entries = [entry["id"] for entry in json.loads([line for line in listed if line.startswith("{")][-1])["include"]]
+    except (ValueError, LookupError, TypeError):
+        entries = []
+    if set(entries) <= {SUITE} or tests and SUITE not in entries:  # nothing ran is no green
+        red.append("the entries of ci.py matrix")
+        print("red the entries of ci.py matrix: %s" % (", ".join(entries) or "none"), flush=True)
+    base = "0" * 40  # what a first push gives
+    for turn in ("first commit", "second commit"):
+        if turn == "second commit":
+            made = subprocess.run(["git", "rev-parse", "HEAD"], cwd=folder, env=env, capture_output=True, text=True)
+            base = made.stdout.strip() or base
+            Path(folder, "product.txt").write_bytes(b"bread\n")
+            step("git add, " + turn, ["git", "add", "-A"], folder, env, log, red)
+            step("git commit, " + turn, ["git", "commit", "-q", "-m", "the second commit"], folder, env, log, red)
+        span = ["--base", base, "--head", "HEAD"]
+        step("ci.py check, " + turn, [*ci, "check", *span], folder, env, log, red)
+        for entry in entries:
+            if entry != SUITE or tests and turn == "first commit":
+                step("%s, %s" % (entry, turn), [*ci, *span, "--only", entry], folder, env, log, red)
+
+
 def prove(root, without=(), tests=True):
-    """Every step runs whatever the earlier ones gave; a red one is named with its last 60 lines, a green one with its last:
-    there a check says what it did not judge, and pytest its counts. Returns the exit."""
+    """Every step runs whatever the earlier ones gave (`step` says each). Returns the exit."""
     env = secret_scan.HIO.genv()
-    for name in ("FORGE_BASE", "FORGE_SESSION"):
+    for name in ("FORGE_BASE", "FORGE_SESSION", "FORGE_CI_LOCAL"):  # the last would skip the tests row
         env.pop(name, None)
     os.environ.clear()  # the build's blob reader keeps an inherited GIT_DIR, so this process loses the names too
     os.environ.update(env)
@@ -391,14 +431,10 @@ def prove(root, without=(), tests=True):
         folder, log = Path(scratch, "project"), Path(scratch, "step.log")
         build(root, folder, without, publishing=False)
         if not tests:
-            print("tests not run: --no-tests", flush=True)
-        for name, argv in steps_of(tests):
-            why = fault_of(argv, folder, env, log)
-            said = log.read_bytes().decode("utf-8", "replace").splitlines()
-            print("red %s: %s" % (name, why) if why else "ok %s: %s" % (name, said[-1] if said else "no output"), flush=True)
-            if why:
-                red.append(name)
-                print("\n".join(said[-60:]), flush=True)
+            print("tests not run: --no-tests leaves out the CI entry %s, the tests and crap" % SUITE, flush=True)
+        for name, argv in steps_of():
+            step(name, argv, folder, env, log, red)
+        ci_rows(folder, env, log, tests, red)
     if os.path.lexists(scratch):
         print("left on disk, remove it by hand: %s" % scratch)
     print("prove: red: %s" % ", ".join(red) if red else "prove: green")

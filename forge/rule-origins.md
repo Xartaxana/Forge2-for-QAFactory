@@ -517,6 +517,8 @@ carry: FS-48, FS-204
 
 ## Tools
 
+- .github/workflows/ci.yml::head comment: L-443PGG, W-681LOQ, L-661XHI
+
 - forge/tools/chat_gateway.py::KEY_OK: W-357
 - forge/tests/test_chat_gateway.py::KEY: W-357
 - forge/tools/calibration.py::priority: D-48HOU
