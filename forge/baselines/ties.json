@@ -236,34 +236,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/hooks/protected-roots.json::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/protected-roots.json::ao3",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/protected-roots.json::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/protected-roots.json::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/session_start.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/session_start.py::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/session_start.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/mechanisms.json::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -336,14 +308,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_hooks.py::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_hooks.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_memory.py::mybooks",
       "reason": "recorded by D-162ZSB"
     },
@@ -377,18 +341,6 @@
     },
     {
       "id": "forge/tests/test_rule_cuts.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_start_cloud.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_start_cloud.py::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_start_tools.py::old-forge",
       "reason": "recorded by D-162ZSB"
     },
     {

@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -26,7 +27,8 @@ from test_hooks import FIX, git, hook, put, ss, table, tok
 from test_product_docs import release
 from test_ratchets import put as put_files
 from test_ratchets_root import judge
-from test_start_cloud import FORGE, QA, sst
+from test_start_cloud import FORGE, sst
+from test_start_cloud import world as start_world
 from test_start_tools import EDIT_A, EDIT_B, STORE, cut_file_check
 
 # the fixtures of other files, by assignment: the two autouse ones run every test here in tmp_path, without GIT_*, FORGE_SESSION and CLAUDE_ENV_FILE
@@ -153,12 +155,21 @@ def test_real_file_kinds_list_from_the_real_tree():
 
 
 # expected from: L-462WAS (the cloud block inside CAP); reads the real checkout through the start text, and forge/budgets.json
-def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(monkeypatch):
+def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(tmp_path, monkeypatch):
     ceiling = json.load(open(os.path.join(FORGE, "budgets.json"), encoding="utf-8"))["rows"]["boot_page"]["ceiling"]
+    root = Path(start_world(tmp_path, monkeypatch))  # its own checkout: no neighbour or worktree of the running one
+    shutil.copytree(ROOT / "forge" / "hooks", root / "forge" / "hooks", ignore=shutil.ignore_patterns("__pycache__"))
+    (root / ".claude").mkdir()
+    for rel in ("forge/project/project.json", ".claude/settings.json"):
+        shutil.copy(ROOT / rel, root / rel)
+    (root / "forge/project/COORDINATOR.md").write_text("role lines", encoding="utf-8")
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    for n in range(7):  # the neighbours part at its longest cut form
+        (root / ("logs/journal/n%d.jsonl" % n)).write_text(json.dumps({"ts": now, "task": "t-%d" % n, "event": "dispatch"}) + "\n", encoding="utf-8")
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     monkeypatch.setattr(sst, "boot_block", lambda root: ("B" * ceiling, True, None))
-    out = sst.compose(os.path.dirname(FORGE), "resume")
-    assert sst.emitted(out) <= sst.CAP and "\nold factory repos: " + QA in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.startswith("B" * ceiling + "\n")
+    out = sst.compose(str(root), "resume")
+    assert sst.emitted(out) <= sst.CAP and "\nother repos: Xartaxana/QAFactory (qa-factory/)" in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.startswith("B" * ceiling + "\n")
 
 
 # expected from: card C1-5; reads the table through forge/project/project.json
