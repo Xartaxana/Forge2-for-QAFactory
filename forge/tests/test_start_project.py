@@ -7,13 +7,16 @@ import sys
 
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+for part in ("tools", "hooks"):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), part))
 
 import journal
 import project
+import secret_scan
 import start_project
 import test_project
 import words
+from helpers import SECRET_TABLE
 from test_token_tools import BASE, run
 
 clean_env = test_project.clean_env  # the autouse fixture: the CI road sets FORGE_BASE for every job
@@ -165,3 +168,16 @@ def test_the_data_file_and_the_pages(tmp_path, language, product):
     assert not [rel for rel in EIGHT[:7] if product in (root / rel).read_text(encoding="utf-8")]
     heads = [x for x in (root / "forge/project/ROLES.md").read_text(encoding="utf-8").splitlines() if x.startswith("## ")]
     assert heads == ["## Worker duties", *("## " + role for role in journal.ROLES)]
+
+
+# expected from: the phase 2 spec, section 7 (the table is a file of the release; a copy without it brings it itself)
+@pytest.mark.parametrize("shipped", [True, False])
+def test_the_secret_table(tmp_path, capsys, shipped):
+    root = new_repo(tmp_path / "r")
+    if shipped:
+        (root / "forge").mkdir()
+        (root / "forge" / "secret-patterns.yaml").write_text(SECRET_TABLE, encoding="utf-8")
+    assert start(root) == 0
+    assert ("before the first commit: bring forge/secret-patterns.yaml" in capsys.readouterr().out) != shipped
+    if shipped:
+        assert secret_scan.load_table(str(root))

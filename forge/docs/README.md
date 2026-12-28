@@ -143,14 +143,15 @@ These three are rules; the programs only help with them.
 
 - Copy itself into your project (not built).
 - Update a copy already in your project (not built).
-- Build a release of itself (not built).
+- Build releases of the forge from your project: they are built where the forge is developed.
 - Open or merge a pull request.
 - Stop a builder from writing outside its task's files at the moment of writing. Acceptance of the task's branch prints such files.
 - Come with a CI workflow, the file that makes your code host run the checks. The check before a push leaves out some jobs, the test job among them.
 
 Where the forge's files already stand in a git repository, `start_project.py` writes your project's data file, its
-pages and its empty records, and refuses when one of them is already there. Before the first commit you bring a
-table of secret patterns, `forge/project/secret-patterns.yaml`, and before the first push you write
+pages and its empty records, and refuses when one of them is already there. A release of the forge brings a table of
+secret patterns, `forge/secret-patterns.yaml`; in a copy without that file you bring it before the first commit, and the
+commit hook refuses without it. Before the first push you write
 `forge/remote.json`. The command, with your own values in place of the three here:
 `python -B forge/tools/start_project.py --session first --chat-language en --product "My product"`. The session name is
 one word of Latin letters, digits, `-` and `_`.

@@ -142,8 +142,8 @@ def is_release():
     return False
 
 
-def tracked(out):
-    data = run(["git", "ls-files", "-s", "-z", "--", out]).stdout
+def tracked(out, cwd=None, env=None):
+    data = run(["git", "ls-files", "-s", "-z", "--", out], cwd, env).stdout
     result = {}
     for row in data.split(bytes([0])):
         if row:
@@ -255,11 +255,9 @@ def copy_parts(parts, stage):
             raise PackageRefused(1, "cannot copy factory/" + shown(part) + ": " + str(exc)[:300] + "; door: remove or repair the path named") from exc
 
 
-def package(cfg, out):
-    """The tree a person gets, built fresh beside `out` and renamed in; returns the digest its own executable prints (C1-8)."""
-    parts = package_parts(cfg)
+def place_of(out, root):
+    """The absolute `out`, refused unless it is a new name in a folder outside `root`."""
     out = Path(os.path.abspath(out))
-    root = ROOT.resolve()
     if os.path.lexists(out):
         raise PackageRefused(1, shown(out) + " exists; door: name a folder that does not exist")
     if not out.parent.is_dir():
@@ -267,6 +265,30 @@ def package(cfg, out):
     here = Path(os.path.realpath(out.parent))
     if here == root or root in here.parents:
         raise PackageRefused(1, shown(out) + " is inside " + shown(root) + "; door: name a folder outside " + shown(root))
+    return out
+
+
+def staged(out, fill):
+    """`fill(stage)` in a hidden folder beside `out`, renamed to `out` when it returns: `out` is never half-made."""
+    try:
+        stage = Path(tempfile.mkdtemp(prefix="." + out.name + ".incoming-", dir=out.parent))
+    except OSError as exc:
+        raise PackageRefused(1, "cannot create a folder in " + shown(out.parent) + ": " + str(exc) + "; door: name a writable folder") from exc
+    try:
+        result = fill(stage)
+        try:
+            os.rename(stage, out)
+        except OSError as exc:
+            raise PackageRefused(1, "cannot move the package to " + shown(out) + ": " + str(exc) + "; door: name a folder that does not exist") from exc
+        return result
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def package(cfg, out):
+    """The tree a person gets, built fresh beside `out` and renamed in; returns the digest its own executable prints (C1-8)."""
+    parts = package_parts(cfg)
+    out = place_of(out, ROOT.resolve())
     try:
         toolchain()
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
@@ -274,29 +296,21 @@ def package(cfg, out):
     row = host_row(cfg)
     if row is None:
         raise PackageRefused(2, NO_ROW)
-    try:
-        stage = Path(tempfile.mkdtemp(prefix="." + out.name + ".incoming-", dir=out.parent))
-    except OSError as exc:
-        raise PackageRefused(1, "cannot create a folder in " + shown(out.parent) + ": " + str(exc) + "; door: name a writable folder") from exc
-    try:
+
+    def fill(stage):
         copy_parts(parts, stage)
         if build_all("build", cfg, source_hash(), {}, bins=stage / "bin", say=lambda line: print(line, file=sys.stderr, flush=True)):
             raise PackageRefused(1, "build failed for a target named above; door: fix the build error above, then rerun")
         try:
-            digest = parse_digest(run([str(stage / "bin" / filename(row)), "install", "--digest"], cwd=stage, env=factory_env()).stdout.decode())
+            return parse_digest(run([str(stage / "bin" / filename(row)), "install", "--digest"], cwd=stage, env=factory_env()).stdout.decode())
         except (OSError, ValueError, subprocess.CalledProcessError) as exc:
             # Two Go texts matched here (rereview G6): the door cut is factory/tools/local/refusal.go PackageDefect, the link test
             # factory/tools/install/tree.go node; a rewording there drops to the generic door, still one door and exit 1.
             text = flat(exc).split("; install another approved release")[0][:300]  # install's own door is a person's, not the assembler user's
             door = "replace the link in factory/<part> by a file" if "symbolic links and special files are refused" in text else "fix what install names, then rerun"
             raise PackageRefused(1, text + "; door: " + door) from exc
-        try:
-            os.rename(stage, out)
-        except OSError as exc:
-            raise PackageRefused(1, "cannot move the package to " + shown(out) + ": " + str(exc) + "; door: name a folder that does not exist") from exc
-        return digest
-    finally:
-        shutil.rmtree(stage, ignore_errors=True)
+
+    return staged(out, fill)
 
 
 def main():
