@@ -3,7 +3,8 @@
 # was cancelled or was skipped while count is above 0.
 # A push runs CI only on main, release and v* tags; a pull request always. A branch
 # with no PR gets a draft PR; a PR with conflicts merges main in; by hand: gh workflow run <this file> --ref <branch>. A matrix entry
-# is a group of rows of that list (`group` key) or one ungrouped row; its flags pick the setup steps.
+# is a group of rows of that list (`group` key) or one ungrouped row; its flags pick the setup steps of
+# the matrix job, and a flag with no step there picks nothing: a toolchain that a row needs gets its own step there.
 # A new run of a pull request cancels its older run still going: re-run only the newest head, a re-run of an
 # older head cancels the newer run. The key is the PR number, not the head ref: two PRs can share a ref. Every other run
 # has a group of its own, so no later run cancels it.

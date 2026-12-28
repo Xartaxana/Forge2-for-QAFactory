@@ -119,7 +119,7 @@ def test_a_run_cut_at_each_write_names_what_stands(tmp_path, capsys, monkeypatch
         NINE[n], ", ".join(NINE[:n]) or "none", NINE[n]) in out
     monkeypatch.setattr(words, "create_empty", real)
     assert start(root) == (2 if n else 0)
-    assert n in (0, 8) or "%d of 9 targets exist: " % n in capsys.readouterr().out  # after ci.yml the next run goes beside it
+    assert not n or "%d of 9 targets exist: %s\n" % (n, ", ".join(NINE[:n])) in capsys.readouterr().out
 
 
 def test_a_file_another_run_made_is_not_named_for_removal(tmp_path, capsys, monkeypatch):  # expected from: section 2.3 (two runs at once)
@@ -195,16 +195,45 @@ def test_a_workflow_of_the_projects_own(tmp_path, capsys):
     root = new_repo(tmp_path / "r")
     (root / ".github/workflows").mkdir(parents=True)
     (root / WORKFLOW).write_bytes(b"mine")
+    (root / "forge").mkdir()
+    (root / "forge/remote.json").write_bytes(b"{}")  # brought by hand: nobody is told to write it
     assert start(root) == 0 and (root / WORKFLOW).read_bytes() == b"mine"
     with open(SHIPPED, "rb") as fh:
         assert (root / BESIDE).read_bytes() == fh.read()
-    assert capsys.readouterr().out.count("the forge's workflow is " + BESIDE) == 1
+    out = capsys.readouterr().out
+    assert out.count("the forge's workflow is %s; if yours has a job all-green too, rename" % BESIDE) == 1 and "with the keys origin" not in out, out
+
+
+# expected from: the trial of a started project on GitHub, 28.12.2026: hooks committed from Windows had no executable bit
+@pytest.mark.parametrize("ignored", [False, True])
+def test_the_files_that_run_are_staged_with_the_bit(tmp_path, capsys, ignored):
+    root = new_repo(tmp_path / "r")
+    git(root, "config", "core.fileMode", "false")  # what `git init` sets on Windows
+    hook, gone = "forge/hooks/git/pre-push", "forge/hooks/git/gone"
+    (root / hook).parent.mkdir(parents=True)
+    (root / hook).write_bytes(b"#!/bin/sh\n")
+    (root / "forge/a.md").write_bytes(b"x")
+    files = [{"path": hook, "part": "core", "exec": True}, {"path": gone, "part": "core", "exec": True}, {"path": "forge/a.md", "part": "core"}]
+    (root / "forge/manifest.json").write_bytes(manifest(parts=[], files=files))
+    if ignored:
+        (root / ".gitignore").write_bytes(b"forge/hooks/\n")
+    assert start(root) == 0
+    out = capsys.readouterr().out
+    if ignored:
+        assert "before the first commit: git add --chmod=+x -- %s; " % hook in out and "staged with" not in out, out
+        return
+    assert "staged with the right to run: %s\n" % hook in out, out
+    git(root, "add", "-A")
+    modes = {line.split("\t")[1]: line[:6] for line in journal.git_text(str(root), ["ls-files", "-s"])[0].splitlines()}
+    assert (modes[hook], modes["forge/a.md"]) == ("100755", "100644")
 
 
 # expected from: section 7, `--origin`, and the three keys `pre-push` requires (the row forge/remote.json)
 @pytest.mark.parametrize("origin, ok", [
     ("https://github.com/me/bread.git", True), ("git@github.com:me/bread.git", True), ("ssh://git@host:22/me/bread", True),
     ("https://me:s3cret@github.com/me/bread", False), ("https://me:12/s3cret@host/bread", False), ("HTTPS://s3cret@host/bread", False), ("", False),
+    ("https://h.io/me/bread?access_token=s3cret", False), ("https://h.io/bread#s3cret", False), ("https://s3cret%40h.io/me/bread", False),
+    ("git@https://me:s3cret@h.io/bread", False), ("git+https://s3cret@h.io/bread", False), ("https://h.io/my%20shop/bread", True),
     ("https://github.com", False), ("bread", False), (None, True)])
 def test_origin(tmp_path, capsys, origin, ok):
     root = new_repo(tmp_path / "r")
@@ -237,6 +266,8 @@ def manifest(**changes):
     (b"parts", [], 2, "take the release again", None),
     (manifest(schema="forge-manifest/2"), [], 2, "take the release again", None),
     (manifest(parts=[dict(PARTS[0], keys={"oven": "forge/api.md"})]), [], 2, "take the release again", None),
+    (manifest(parts=[dict(PARTS[0], keys={"calibration_tool": "forge/a.py"})]), [], 2, "take the release again", None),
+    (manifest(parts=[dict(PARTS[0], keys={"chat_language": "forge/api.md"})]), [], 2, "take the release again", None),
 ])
 def test_the_manifest(tmp_path, capsys, raw, gone, code, said, adapter):
     root = new_repo(tmp_path / "r")
