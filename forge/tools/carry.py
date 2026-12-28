@@ -226,8 +226,8 @@ class Rules:
         """None when `<file>::<heading>` resolves (a rule file, tracked, the heading exactly once, whole, case-sensitive)."""
         f, h = home.split("::", 1)
         if not rule_cuts.in_set(f, self.files):
-            return ("%s is no rule file (not in the files of %s; door: the owner's word, then the commit line ratchet-raise: "
-                    "rule-cuts.json files -- <W-n>)" % (f, rule_cuts.REL))
+            return ("%s is no rule file (not in the files of %s or its twin in forge/project; door: the owner's word, then the commit line "
+                    "ratchet-raise: rule-cuts.json files -- <W-n>)" % (f, rule_cuts.REL))
         if f not in self.tracked:
             return "%s is not tracked" % f
         k = sum(w.kind == "heading" and w.place == "%s::%s" % (f, h) for w in self.walk(f))  # F2: walk's own place

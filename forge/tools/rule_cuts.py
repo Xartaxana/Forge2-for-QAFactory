@@ -258,7 +258,7 @@ def refusal(kind, target, to, cfg, ctx):
 def confirm(wid, cfg, resolve):
     """F11 (b): a listed id never confirms a cut; else the registry decides (a live `word`)."""
     if wid in cfg["not_confirming"]:
-        return "cannot confirm: %s is listed in %s not_confirming; cite the owner's word on this cut" % (wid, REL)
+        return "cannot confirm: %s is listed in not_confirming of %s or its twin in forge/project; cite the owner's word on this cut" % (wid, REL)
     return resolve(wid)
 
 
