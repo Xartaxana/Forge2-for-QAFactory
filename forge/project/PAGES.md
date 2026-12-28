@@ -1,0 +1,31 @@
+# The project's own lines of the forge's other pages
+
+Read with the page each heading names; the headings are those of that page.
+
+## Testing rules of the forge
+
+forge/TESTING.md, item 7:
+- A local `go test` takes `-count=1`: without it the go command stats every file a test opened, for the key of its result cache; on the owner's Windows machine two runs of the factory's `free` package passed 30 minutes, with it they took 180 to 270 seconds (local Lead, 28.12.2026).
+
+forge/TESTING.md, Layer-3 functions of the project's own tools (the same rule: one table each; the Lead adds a line):
+- `score.cell` (C0-4): class by confirmed by credit by verdict by the presence of a text; rows by those combinations.
+- `arm.masked` (D-124CWD): one line of an example environment file by address form, key form, quoting, run-on lines and host form; rows by those combinations.
+- `collect.hider.text` (L-379JGZ): one string by place form, name length and script, neighbours and labels; rows by those combinations.
+
+## First command
+
+forge/CLOUD.md, the line on the local gates:
+- `universality` prints `not judged here` on the container's `python` too (measured).
+
+## What the host lacks
+
+forge/CLOUD.md:
+- The container's Go is go1.27.5, the factory's is go1.26.12 (`factory/go.mod`; measured 25.12.2026): put `GOTOOLCHAIN=go1.26.12` before `factory_build.py package`, in a worker's dispatch too (`dispatch.py new` prints it on a cloud host when the owns hold Go). Run `go_checks.py` without it: with it `go_checks.py dead` cannot judge (exit 2). (case: retro fc15f60e)
+
+## Main documents and who keeps them true
+
+forge/siblings.md, the register; a row enters by the owner's word:
+
+| document | kept true by |
+|---|---|
+| the description of the product: the pages the data file `forge/product-docs.json` names (W-849DJU, W-852DJU) | the skill `product-docs`: upkeep with each change, the sweep after a change of the idea; read by calibration row K24 |

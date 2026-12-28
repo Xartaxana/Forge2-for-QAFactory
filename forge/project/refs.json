@@ -11,11 +11,6 @@
    "reason": "record L-158's text quotes the tagged example of the new id form (W-390), well-formed and unlisted; a record's text has no tool road to change"
   },
   {
-   "file": "forge/TESTING.md",
-   "token": "factory/hooks/",
-   "reason": "a factory code root with no file yet (G31, D-44); the row goes when the root holds a tracked file"
-  },
-  {
    "file": "measure/tools/arm.py",
    "token": "S11-1",
    "reason": "plan-record node S11-1, no card heading (Lead 27.11.2026)"

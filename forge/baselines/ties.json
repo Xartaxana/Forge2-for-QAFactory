@@ -144,50 +144,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/CLOUD.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/CLOUD.md::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/CLOUD.md::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/COORDINATOR.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/COORDINATOR.md::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/COORDINATOR.md::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/COORDINATOR.md::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/COORDINATOR.md::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/TESTING.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/TESTING.md::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/TESTING.md::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/calibration.md::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -209,14 +165,6 @@
     },
     {
       "id": "forge/hooks/budget.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/siblings.md::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/siblings.md::old-forge",
       "reason": "recorded by D-162ZSB"
     },
     {

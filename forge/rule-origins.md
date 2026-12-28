@@ -1,6 +1,6 @@
 # forge/rule-origins.md -- where the rules of the start files come from
 
-This file holds what only tools read and a person asks for: the origin ids and the pointer-only cases of `CLAUDE.md`,
+This file holds what only tools read and a person asks for: the origin ids and the pointer-only cases of `CLAUDE.md`, `forge/TESTING.md`, `forge/CLOUD.md`, `forge/siblings.md`,
 `forge/COORDINATOR.md`, `forge/PRINCIPLES.md` and `.claude/agents/*.md`. Readers: `forge/tools/rule_cuts.py` and `forge/tools/carry.py` (the ids),
 `forge/tools/words.py` and `forge/tools/refs.py` (the notes); no role reads it at a start. Form: one `## <file>::<heading>` per
 section of a rule file, in file order, holding that section's `carry:` and `rows:` lines verbatim, then one line `- "<first
@@ -32,21 +32,30 @@ carry: FR-59, FR-66, FR-68, FR-70, FR-71, FR-76, FR-79, FR-84, FR-86, FR-87, FR-
 - "In chat with the owner" (case: FR-76)
 - "A backslash is written with" (case: t-2133, t-2135, t-2128; t-9823JGZ, t-9834JGZ)
 
-## forge/COORDINATOR.md::forge/COORDINATOR.md -- rules of the Lead and the Architect (forge 2)
+## forge/COORDINATOR.md::forge/COORDINATOR.md -- rules of the Lead and the Architect (the forge)
 
-- "For test-factory work, follow the" (case: plan 8)
+- "Read at every session start" (case: plan S3)
+- "For work on the product, follow" (case: plan 8)
 
 ## forge/COORDINATOR.md::Acceptance
 
 carry: FR-1019, FR-1093, FR-1096, FR-1101, FR-1102, FR-1042, FR-1131, FO-1121, FO-25, FR-100, FR-1016, FR-1018, FR-1036, FR-1041, FO-17, FS-145, FS-149
 rows: fr:A7, fr:B1, fr:B2, fr:A10, fr:A19, fr:B5
 - "A negative claim in a" (case: FH-1042, FH-5016)
-- "Acceptance -- the witness run" (case: FH-4045, FH-4046)
+- "Acceptance -- the witness run" (case: FH-4045, FH-4046; B18)
 - "A builder's or designer's hand-back" (case: P12, B6)
 - "A cut worker's hand-back is" (case: W-46, W-81; B5)
 - "A task with a UI" (case: old rule 1019)
 - "Accepting workers happens in a" (case: old rule 1093)
 - "A fix round runs in" (case: old rules 1096, 1101, 1102)
+- "Acceptance comes only from a" (case: FH-6111, FH-3055)
+- "A test that fails only" (case: FH-2093)
+- "A scout digest is accepted" (case: dev1.jsonl:252, dev1.jsonl:274)
+- "A builder hand-back is accepted" (case: dev1.jsonl:3655; B18)
+- "An independent critic review before" (case: dev1.jsonl:5810)
+- "A fix to a role's" (case: dev1.jsonl:635, critic t-240, fix P11-1)
+- "The Lead's own acceptance is" (case: dev1.jsonl:339; B18)
+- "The CI canon on the" (case: B18)
 
 ## forge/COORDINATOR.md::Tiers and roles
 
@@ -57,6 +66,9 @@ carry: FR-253, FR-1004, FR-1006, FR-1009, FR-1056, FR-1135, FR-1060, FR-1061, FR
 - "Role is not tier: the" (case: old rule 1135)
 - "The Architect's start checklist: the" (case: old rule 1009)
 - "STAND-IN (owner's word 17.11.2026): a" (case: old rule 1056)
+- "Two coordinator roles, one per" (case: FR-1140)
+- "A refusal, outage or switch" (case: B11)
+- "A session's tier is the" (case: B11)
 
 ## forge/COORDINATOR.md::Critic gate
 
@@ -71,13 +83,15 @@ carry: FR-1027, FR-1032, FR-1035, FR-2034, FR-2062, FR-1098, FR-1108
 
 carry: FR-1045, FR-1047, FR-1049, FR-1054, FR-2025, FR-1051, FR-1050, FR-1055, FR-1053
 rows: fr:A13
-- "Two failed attempts on one" (case: old rule 1047, returned by the owner 26.11.2026)
+- "Two failed attempts on one" (case: old rule 1047, returned by the owner 26.11.2026; FH-1038; B18)
 - "A task that turns out" (case: old rule 1045, returned by the owner 26.11.2026)
 - "A second reject at the" (case: C1-5 t-1986 and C1-2 t-1995, 26.11.2026; t-10555LOQ, t-10557LOQ)
-- "After two rejects with `failure_class:" (case: owner's question 26.11.2026, why a fifth round when the ceiling is 2, W-189)
-- "Questions go up, work goes" (case: W-83; the old forge's architect queue; old rule 1053)
+- "After two rejects with `failure_class:" (case: owner's question 26.11.2026, why a fifth round when the ceiling is 2, W-189; L-52)
+- "Questions go up, work goes" (case: W-83; the old forge's architect queue; old rule 1053; fr:A13; B11)
 - "When escalating to the Architect" (case: old rule 1054)
 - "A new owner decision opens" (case: old rule 2025)
+- "When the Lead itself applies" (case: retro 810d6a4b, t-10954SDF and t-10964SDF)
+- "A card that reaches the" (case: t-9574)
 
 ## forge/COORDINATOR.md::Delegation and roles
 
@@ -88,7 +102,7 @@ rows: fr:A9, fr:B4, fr:B6, fr:A25, fr:A17, fr:A18, fp:A3, fp:A19
 - "The Architect takes the owner's" (case: D-0067 of the old forge, fr:B6)
 - "An Architect session is the" (case: owner 02.12.2026, W-301)
 - "A new idea: ask the" (case: owner 11.11.2026, fr:A25)
-- "A spec that changes the" (case: old rule 2026)
+- "A spec that changes the" (case: old rule 2026; dev1.jsonl:5424; docs/FINDINGS.md F-2 of the old forge)
 - "When the Lead drafts below" (case: old rule 2024)
 - "A claim that a delivery" (case: docs/tasks/specs/reviews/t-354-tests-factory-vs-free.md)
 - "Recon goes to a scout" (case: old rules 1011, 1013)
@@ -97,25 +111,27 @@ rows: fr:A9, fr:B4, fr:B6, fr:A25, fr:A17, fr:A18, fp:A3, fp:A19
 - "Background execution by default (`run_in_background`)" (case: old rules 1057, 1058)
 - "SMALL-WORK BATCHING: a small builder-class" (case: old rules 1063, 1065)
 - "Launching or collecting a deterministic" (case: old rule 1066)
-- "Fix the class: FIRST apply" (case: old rules 1067-1071, 1073, 1074, 1075)
+- "Fix the class: FIRST apply" (case: old rules 1067-1071, 1073, 1074, 1075; dev1.jsonl:1825)
+- "A step that code takes" (case: the old forge's S0; docs/PROJECT_FULL.md of the old forge, section Package change, item 5)
 
 ## forge/COORDINATOR.md::Parallel writers
 
 carry: FR-1039, FR-2071, FR-1121
 rows: fr:A11
-- "Parallel writers own disjoint paths;" (case: W-84; plan 26.11.2026 about 02:24 item 3; W-248, her words of 13.11 and 16.11.2026 as the old forge recorded them, FH-6049's refusing code not carried; plan record 25.11.2026 23:50 point 4)
+- "Parallel writers own disjoint paths;" (case: W-84; plan 26.11.2026 about 02:24 item 3; W-248, her words of 13.11 and 16.11.2026 as the old forge recorded them, FH-6049's refusing code not carried; plan record 25.11.2026 23:50 point 4; FH-6064; L-118; B14, B2)
 - "A cross-deployment queue item exists" (case: old rule 1039)
-- "In the same move as" (case: old rule 2071)
+- "In the same move as" (case: old rule 2071; L-438PKP)
+- "A session that writes in" (case: plan S10, B14)
 
 ## forge/COORDINATOR.md::Owner's words and questions
 
 carry: FR-93, FR-2005, FR-2006, FR-2043, FR-2044, FR-2045, FR-2068, FR-2074, FR-2078, FR-2079, FR-2080, FR-2054, FR-2057, FR-1080, FR-2076
 rows: fr:A8, fr:D4
-- "Owner away -- she said so," (case: W-92, B-forge-7; fr:E6)
+- "Owner away -- the owner said" (case: W-92, B-forge-7; fr:E6; fr:A8)
 - "Every question to the owner" (case: W-82, B9)
-- "The Lead writes a discussion's" (case: plan record 25.11.2026 19:20, B3)
-- "A task, idea, bug or" (case: plan record 25.11.2026 22:20)
-- "A question an operator or" (case: old rule 1080)
+- "The Lead writes a discussion's" (case: plan record 25.11.2026 19:20, B3, B11)
+- "A task, idea, bug or" (case: plan record 25.11.2026 22:20; B11)
+- "A question an operator or" (case: old rule 1080; B11)
 - "Before leaning on "the owner" (case: old rule 2057)
 - "No extra documents: a role" (case: W-93, fr:D4)
 - "Purely technical decisions are taken" (case: old rule 2074)
@@ -131,16 +147,19 @@ rows: fr:A8, fr:D4
 carry: FR-1117, FR-1119, FR-1125, FR-1118, FR-1133, FR-1112, FR-1113, FR-1126, FR-1128, FR-1110, FR-1114, FR-1104, FR-1124, FR-1129, FR-2060, FS-165, FS-31
 rows: fr:A15, fr:A26, fr:A28, fp:A26, fr:A24
 - "What code can do, code" (case: W-99, W-210, fr:A15)
-- "Typed facts: the load-bearing facts" (case: old rules 1117, 1119, 1125)
+- "Typed facts: the load-bearing facts" (case: old rules 1117, 1119, 1125; B18)
 - "Knowledge lives in repo files" (case: owner 30.10.2026, docs/PROJECT_FULL.md of the old forge, section Teamwork, item 10; B-forge-8)
 - "A batch closes by finishing" (case: W-98, fr:A26)
 - "The next session recovers from" (case: owner 17.11.2026, 24.11.2026, fr:A28, fp:A26)
 - "Before `session_end` the Lead runs" (case: W-82, B9)
 - "The Lead makes a stage" (case: old rule 1104)
 - "A missed event noticed later" (case: old rule 1124)
-- "New journal lines are validated" (case: old rule 1129)
+- "New journal lines are validated" (case: old rule 1129; spec part9 row (a), FH-2102)
 - "`ts` is ISO 8601 UTC" (case: old rule 1118, the old forge's form was local time with no zone)
 - "A calibration overdue by more" (case: old rule 1133)
+- "On a trigger -- the person's" (case: plan record 25.11.2026 19:20)
+- "An `old processes:` row marked" (case: FH-5127; plan record 26.11.2026 01:58 section 1; B17)
+- "A `hung?:` row is checked" (case: B17 (f))
 
 ## forge/COORDINATOR.md::Measuring runs
 
@@ -155,7 +174,7 @@ rows: fp:A11
 carry: FR-1078, FR-1079, FR-1077, FR-1084, FR-1083, FR-1081
 rows: fr:A14
 - ""A card or commit that" (case: digest K2, old rule 10 = fr:A14)
-- "A mechanism also names where" (case: old rule 1078, returned by the owner 26.11.2026)
+- "A mechanism also names where" (case: old rule 1078, returned by the owner 26.11.2026; critic t-9191)
 - "A mechanism also names what" (case: old rule 1079, returned by the owner 26.11.2026)
 - "A commit to a mechanism" (case: old rule 1081)
 - "Carry-ledger verdicts: an inventory performer" (case: plan records 26.11.2026 00:26 and 01:58, B15)
@@ -166,7 +185,6 @@ carry: FR-2008, FR-2009, FR-2010, FR-2018, FR-2055, FR-2072, FR-2017, FR-2011, F
 - "A diff in `factory/` passes" (case: old rules 2008, 2009)
 - "A builder task that writes" (case: old rules 2010, 2011; W-315)
 - "A dispatch writing `factory/` code" (case: W-418JGZ; retro 428b2ba2, one diff counted 72 by its builder and 54 by its critic against an estimate of 45)
-- "A dispatch that asks a" (case: old rules 2018, 2072)
 - "A factory CHANGELOG, once the" (case: old rule 2055)
 
 ## forge/COORDINATOR.md::Release
@@ -174,22 +192,68 @@ carry: FR-2008, FR-2009, FR-2010, FR-2018, FR-2055, FR-2072, FR-2017, FR-2011, F
 carry: FR-254
 rows: fp:A16
 - "The old repository is frozen" (case: owner, "v novyj", old rule 254)
+- "A release copy equals the" (case: B-215 of the old plans/BACKLOG.md, 30.09.2026)
 
 ## forge/COORDINATOR.md::Dispatch form
 
 carry: FR-21, FR-23, FR-29, FR-32, FR-33, FR-35, FR-40, FR-41, FR-45, FR-46, FR-48, FR-50, FR-236, FR-237, FR-240, FR-241, FR-244, FR-245, FR-246, FR-1025, FR-38, FR-44
 rows: fr:A3, fr:A2, fr:A27
-- "A dispatch carries header lines" (case: dev1.jsonl:1855, a builder dispatch the old manifest gate refused for a missing `designer:` line)
+- "A dispatch carries header lines" (case: dev1.jsonl:1855, a builder dispatch the old manifest gate refused for a missing `designer:` line; B15, B18)
 - "Outside input (a CLI, a" (case: W-85, W-86, fr:A3)
 - "A node is written for" (case: W-91, docs/PROJECT_FULL.md of the old forge, section Teamwork, item 11; B-forge-8)
 - "Before sending, the dispatcher runs" (case: old rules 32, 33, 240, 244)
 - "A scout dispatch carries an" (case: old rules 21, 23, 29)
 - "A DoD is inline, and" (case: old rules 35, 245, 246)
 - "A writing dispatch's `given` manifest" (case: old rules 41, 45)
-- "Over the designer threshold a" (case: old rules 46, 48, 50)
+- "Over the designer threshold a" (case: old rules 46, 48, 50; factory/RULES.md, Every choice has an otherwise)
 - "A spec says which move" (case: old rules 236, 237)
 - "A parallel fan-out declares ownership" (case: old rule 241)
 - "A worker returning a DoD-less" (case: old rule 40)
+- "A dispatch that asks a" (case: old rules 2018, 2072)
+- "A builder dispatch on product" (case: t-11169JHC)
+- "A spec names its edges:" (case: dev1.jsonl:1120; t-896)
+- "A statement for code that" (case: t-10994AQF)
+
+## forge/TESTING.md::Testing rules of the forge
+
+- "Rule text for workers, each" (case: C1-6, amended by B8)
+- "Layers. Three, no fourth: stories" (case: the wall of A1)
+- "`expected from:` names where the" (case: B3)
+- "`worklist.unclosed_cards`" (case: L-438PKP)
+- "`tlc.problems`" (case: L-677NVY)
+- "`replay.trace_problems`" (case: L-677NVY)
+- "`worklist.named_and_left`" (case: t-11225CWD)
+
+## forge/CLOUD.md::forge/CLOUD.md -- a coordinator's start on a cloud host
+
+- "Read by the Lead or" (case: retros 8de61ba2, 810d6a4b, 0d704ee3, bbaf1360, a97e646a)
+
+## forge/CLOUD.md::Before the start
+
+- "For Lead-class work name the" (case: L-696CWD; pull requests 317, 318 and 332)
+- "A cloud session sees only" (case: L-700VTL, L-684YTF)
+- "The app refused a cloud" (case: retro 2cf7c849)
+
+## forge/CLOUD.md::Role and acceptance
+
+- "The session reads its role" (case: L-696CWD; retro e4563ded, on branch claude/tender-brown-izhd57)
+
+## forge/CLOUD.md::Work list and pull requests
+
+- "A work-list change travels in" (case: retro 0d704ee3)
+- "The host may let a" (case: retros 55f0ecdc, bd3b7f8f and 342d3ce6)
+- "A push to a pull" (case: retros de1888d4 and dadaf881)
+- "GitHub marks a pull request" (case: retro bd3b7f8f, pull requests 280 and 285)
+- "The host refused a cloud" (case: retro 342d3ce6)
+- "The host's rules forbid a" (case: retro b5dfe9e5)
+- "Join a commit and its" (case: retro b5dfe9e5)
+- "A builder's branch that adds" (case: retro 342d3ce6, pull request 269)
+
+## forge/siblings.md::Siblings: the symmetry map
+
+carry: FR-103
+- "An axis is born only" (case: plan 3.8)
+- "1 one road for one" (case: old SIBLING_MAP axis 34, calibration row 42; dev1.jsonl:4721)
 
 ## .claude/agents/builder.md::Builder
 
