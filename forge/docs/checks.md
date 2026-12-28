@@ -62,8 +62,9 @@ A new project's jobs, each with what makes it red:
 - `size`: a size over its ceiling, or a new mechanism with no price.
 - `suppress`: a new comment that silences a checker.
 - `vulture`: new unused code.
-- `secrets`: a secret in the commits of the range; on the first push of the main branch, in its whole history. Push
-  `main` first: while another branch is GitHub's default, a first push of `main` is read only in part.
+- `secrets`: a secret in the commits that a pull request, or a push to `main`, brings; on the first push of the main
+  branch, in its whole history. Push `main` first: while another branch is GitHub's default, a first push of `main` is
+  read only in part.
 - `words`: a citation of a record or principle that does not exist.
 - `rule-cuts`: rule text removed without a stated reason.
 - `worklist`: a damaged work list, or a task in it with no priority.
@@ -88,9 +89,11 @@ For a check of your own, write `forge/project/ci-jobs.json`:
 ## Known faults and size limits
 
 A list in `forge/baselines/`, such as `lint.json`, names old faults with reasons; a new project has none. A listed fault
-stands, a new one is red. A row whose fault is gone is red too; the tool's `--update` removes it. The last row goes only
-with `--record <id>` and a commit line `ratchet-raise: <file> clear -- <id>`. A list is not emptied while a folder named in
-`code` is not there: name the folder's new place first. Adding a row to a list that the base already has needs a commit line
+stands, a new one is red. A row whose fault is gone is red too; the tool's `--update` removes it. It takes the last
+row out only with `--record <id>` beside it, and the commit then needs a line `ratchet-raise: <file> clear -- <id>`. The tool
+does not empty a list while a folder named in `code` is not there: name the folder's new place first. A list names the
+folders it was made for in `roots`, under `basis`: when you change them in `code`, change them there too, with a commit
+line `ratchet-raise: <file> basis -- <id>`. Adding a row to a list that the base already has needs a commit line
 `ratchet-raise: <file> <row> -- <id>`, naming a record of your words or of a decision. A brand new list goes in without
 one.
 

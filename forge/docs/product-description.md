@@ -85,8 +85,8 @@ is already on your computer (Edge, Chrome or Chromium) and names the line of eac
 `diagrams.py draw <page or folder> --out <folder>` also writes a picture of each.
 
 It needs one library file: `diagrams.py fetch` downloads it once and checks it, or `--library <file>` names a copy you
-have. With no library or no browser it judges nothing and exits 2. It does not say whether a picture is easy to read,
-and no hook or CI job runs it.
+have. Another version of the library is refused. With no library or no browser it judges nothing and exits 2. It does not
+say whether a picture is easy to read, and no hook or CI job runs it.
 
 ## What it does not do
 

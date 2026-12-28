@@ -55,8 +55,8 @@ The code also refuses, for example:
 - an accept of a task whose branch holds a secret in commits not pushed yet;
 - a launch, an `accept`, a `reject`, a `return`, an `escalated` or a `defect_found` line for a number that was never
   issued;
-- an `accept`, a `reject` or another of these with a value in its note that looks like a secret, or an `accept` with one
-  in its command;
+- an `accept`, a `reject`, a `return`, an `escalated` or a `defect_found` line with a value in its note that looks like a
+  secret, or an `accept` with one in its command (a launch line is not checked for one);
 - a new launch of an accepted task: accepted work is not reopened.
 
 A second `accept` of a closed task is written, and the program says that the task was already closed. When the output of

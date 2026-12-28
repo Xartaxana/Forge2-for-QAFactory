@@ -69,7 +69,7 @@ The board does not change a card's text, title or state. Tell the session. By ru
 
 A question for you is a card, and it appears under Questions. You type an answer, or pick one of the offered variants where there are some. A preliminary decision has two buttons instead: approve, or send a clarification.
 
-Your answer is saved in `forge/owner-words.yaml`, the record of your words. **It does not close the card.** A plain answer or an approval takes the question off the list; after a clarification, or a variant that means "later", it stays. `worklist.py view` prints answers under the open cards they belong to, `view --for owner` also those of held cards; `list` and `show` print none. The start text of the next session names the unfinished cards that hold an answer. A session that is already running is not told, so tell it that you have answered. To mark a question done, the session has to name a recorded answer or decision.
+Your answer is saved in `forge/owner-words.yaml`, the record of your words. **It does not close the card.** A plain answer or an approval takes the question off the list; after a clarification, or a variant that means "later", it stays. `worklist.py view` prints answers under the open cards they belong to, `view --for owner` also those of held cards; `list` and `show` print none. The start text of the next session counts the unfinished cards that hold an answer and names at most three of them. A session that is already running is not told, so tell it that you have answered. To mark a question done, the session has to name a recorded answer or decision.
 
 ## Who changes what
 
