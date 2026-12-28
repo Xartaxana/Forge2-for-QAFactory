@@ -2,7 +2,7 @@
  "scan": [
   {
    "glob": "CLAUDE.md",
-   "reason": "worker rules, written in forge 2"
+   "reason": "worker rules"
   },
   {
    "glob": "AGENTS.md",
