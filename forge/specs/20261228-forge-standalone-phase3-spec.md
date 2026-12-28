@@ -112,12 +112,14 @@ D: the digest in the project's row. P: the project's bytes. N: the release's. Eq
 
 Written files have LF ends; the plan says it when that changes a page.
 
-**The guard.** `lost(mine, base, theirs, text)` counts each line in the whole result and does not take git's word. For a line that stands x times in the project's page, y in the base, z in the release's: it must stand at least max(x, z) times where both sides added it, else at least x + z - y (never below 0). It may stand at most min(x, z) times where both sides took it out, else at most x + z - y.
+**The guard.** `lost(mine, base, theirs, text)` counts each line in the whole result and does not take git's word. For a line that stands x times in the project's page, y in the base, z in the release's: it must stand at least max(x, z) times where both sides added it, else at least x + z - y (never below 0, and at least once where both pages hold it). It may stand at most min(x, z) times where both sides took it out, else at most x + z - y.
 
 - Fewer: on a page with no clash the update stops, `cannot join <page>`; `door: put your lines into the release's file, commit, run again`. With `--keep-mine` a line of the release that belongs to a clash is expected here, and the plan names it: `does not come: <page>: <line>`; any other missing line stops the update.
 - More, where a side had taken the line out: never a stop. The plan names it: `stands, though one side took it out: <page>: <line>`. This is a rule that one side deleted and the other moved, and a rule you changed and the release moved (L6): the page then holds both.
+- More than either page holds it, a line both sides added at two places: never a stop either. The plan names it: `stands twice: <page>: <line>`, not for the two JSON pages.
+- `lost` is called on every page, a clean join too (critic t-11435ZSB: `merge` alone does not see a line both sides came to by different roads).
 
-For the JSON files also: the result parses with no key twice and holds each hook entry (`ratchets.hook_entries`) either side added. A failure there stops the update, `cannot join <page>`, with the same door.
+For the JSON files also: the result parses with no key twice and holds each hook entry either side added, counted with its event and its group's matcher (`page_merge.json_fault`). A failure there stops the update, `cannot join <page>`, with the same door.
 
 | # | A rule line | Comes | Shown |
 | --- | --- | --- | --- |
