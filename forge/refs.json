@@ -27,6 +27,10 @@
   {
    "glob": "forge/worklist.yaml",
    "reason": "the work list (B11)"
+  },
+  {
+   "glob": "forge/project/*.md",
+   "reason": "the project's own rule pages"
   }
  ],
  "code_kinds": [
@@ -114,7 +118,9 @@
   "CLAUDE.md",
   ".claude/agents/*.md",
   "forge/COORDINATOR.md",
-  "forge/TESTING.md"
+  "forge/TESTING.md",
+  "forge/project/COORDINATOR.md",
+  "forge/project/ROLES.md"
  ],
  "path_suffixes": [
   ".md",
