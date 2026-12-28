@@ -1,6 +1,7 @@
 # Phase 2: the forge's release (L-705ZSB, t-11357ZSB)
 
 other-vendor: run 28.12.2026, one session, on cac7bc05; verdict and marks: `forge/specs/reviews/20261228-forge-standalone-phase2-spec-other-vendor-review.md`
+other-vendor: the whole phase, run 28.12.2026 after N6, three sessions, on 7605a034f; verdict and marks: `forge/specs/reviews/20261228-forge-standalone-phase2-other-vendor-review.md`; 13 real, their homes named in the marks
 Память: состав поставки форджа; сборка выпуска; подключаемые части; журнал изменений / release composition; release build; optional parts; changelog; manifest -- ничего о выпуске форджа (совпадения только о пакете фабрики)
 designer: this file; the Lead applied the fixes of both reviews (the critic's: `forge/specs/reviews/20261228-forge-standalone-phase2-spec-review.md`)
 manifest-skip: line-level readers of moved tools -- section 11 names the files; each builder greps the names again at its base

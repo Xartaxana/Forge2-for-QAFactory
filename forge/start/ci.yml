@@ -7,7 +7,7 @@
 # the matrix job, and a flag with no step there picks nothing: a toolchain that a row needs gets its own step there.
 # A new run of a pull request cancels its older run still going: re-run only the newest head, a re-run of an
 # older head cancels the newer run. The key is the PR number, not the head ref: two PRs can share a ref. Every other run
-# has a group of its own, so no later run cancels it.
+# has a group of its own, so no later run cancels it. The forge- prefix keeps these groups apart from another workflow's.
 name: ci
 
 permissions:
@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  group: ${{ github.event_name == 'pull_request' && format('forge-ci-pr-{0}', github.event.pull_request.number) || format('forge-ci-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -33,6 +33,7 @@ jobs:
       nb_line: ${{ steps.m.outputs.nb_line }}
       base: ${{ steps.m.outputs.base }}
       head: ${{ steps.m.outputs.head }}
+      whole: ${{ steps.m.outputs.whole }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,6 +78,7 @@ jobs:
           JOB_ID: ${{ matrix.id }}
           BASE: ${{ needs.list.outputs.base }}
           HEAD: ${{ needs.list.outputs.head }}
+          FORGE_WHOLE_HISTORY: ${{ needs.list.outputs.whole }}
         shell: bash
         run: python -B forge/tools/ci.py --only "$JOB_ID" --base "$BASE" --head "$HEAD"
 

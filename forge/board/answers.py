@@ -1,5 +1,6 @@
 # card: B11
 """Project board answers from the owner registry onto agent and browser views."""
+import os
 from urllib.parse import parse_qs
 
 import words
@@ -20,6 +21,19 @@ def board_answers(records):
             yield dict(fields, wordId=r["id"], text=r["words"], asked=r["asked"],
                        date=r["date"], scope=r["scope"], superseded=r["id"] in superseded)
 
+
+def answered_cards(root):
+    """(ids, None) of the cards that hold a live board answer, or (None, why); no registry of the project holds none."""
+    if not os.path.lexists(os.path.join(root, words.REG)):
+        return set(), None
+    records, error = words.read_registry(root)
+    if error:
+        return None, error
+    # the answered card only, never `related`: closing the answered card is what ends the notice
+    try:
+        return {a["task"] for a in board_answers(records) if not a["superseded"]}, None
+    except KeyError as exc:
+        return None, "a board answer lacks the field %s" % exc
 
 
 def attach_to_view(view, root):

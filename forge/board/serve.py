@@ -157,7 +157,9 @@ def answer_question(body, current):
     decision = q.get("when") == "decision"
     if mode not in (("approve", "clarify") if decision else ("answer",)):
         raise ValueError("Выберите действие для этого вопроса.")
-    title = "Одобрить" if mode == "approve" else ""
+    title = ""
+    if mode == "approve":  # stored as the owner's words, so it takes the chat language
+        title = "Одобрить" if worklist.says_russian(str(ROOT)) else "Approved"
     if option is not None:
         selected = next((o for o in q.get("options", []) if o["id"] == option), None)
         if not selected or mode != "answer":

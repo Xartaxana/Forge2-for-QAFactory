@@ -237,15 +237,19 @@ IDS = ["bakery/tools/x.py::UnusedImport:os", "bakery/tools/x.py::UnusedImport:re
     (SRC, "ok", {"roots": ["bakery", "forge/tools", "forge/hooks", "scales/tools"]}, [], 2, "roots", 2),
     ("import os\n", "ok", {}, [], 1, "stale: " + IDS[1], 2),
     ("import os\n", "ok", {}, ["--update"], 0, "updated", 1),
-    ("x = 1\n", "ok", {}, [], 2, "found nothing", 2),
-    ("x = 1\n", "ok", {}, ["--update"], 2, "found nothing", 2),
+    ("x = 1\n", "ok", {}, [], 2, "ratchet-raise: lint.json clear -- <id>", 2),
+    ("x = 1\n", "ok", {}, ["--update"], 2, "--update --record <W-n | D-n>", 2),
+    ("x = 1\n", "ok", {}, ["--update", "--record", "W-1"], 0, "updated: 2 stale rows removed", 0),
     ("x = 1\n", "ok", {}, ["--update", "--record", "D-1"], 1, "cannot resolve D-1", 2),
+    (None, "ok", {}, ["--update", "--record", "W-1"], 2, "not there: bakery; door", 2),
 ])
 def test_list_rules(tmp_path, src, rows, basis, args, code, has, left):
-    root = world(tmp_path, {"bakery/tools/x.py": src})
+    root = world(tmp_path, {"bakery/tools/x.py" if src else "moved/x.py": src or "x = 1\n", "forge/owner-words.yaml": '{"schema": "words/2", "records": [{"id": "W-1", "kind": "word"}]}'})
     path = "forge/baselines/lint.json"
     put(root, {path: json.dumps({"basis": dict(basis_of(lint), **basis), "rows": [
         {"id": i, "reason": "r"} if rows == "ok" else {"id": i} for i in IDS]})})
+    for folder in lint.SPEC.roots[0 if src else 1:]:  # basis_of loaded them; without a source the first, bakery, has moved
+        put(root, {folder + "/y.py": "x = 1\n"})  # files are read there: a count of files alone does not tell the move
     c, o = run(lint, root, *args)
     assert c == code and has in o and len(json.load(open(os.path.join(root, path), encoding="utf-8"))["rows"]) == left, o
 
@@ -571,8 +575,10 @@ def py(code, *args):
     (0, 0, 0, "", [], False, 1, ["FAIL a (exit 5)", "FAIL b (exit 6)"]),
     (1, 0, 0, "", ["--local"], True, 1, ["not run here: a", "FAIL b (exit 6)"]),
     (0, 0, 0, " {base}", [], True, 1, ["FAIL a (exit 3)", "FAIL b (exit 6)"]),  # a source that never ran
+    (0, 0, 0, " {base}", ["--head", "@c0"], True, 1, ["feed not taken: a -> b (the first", "FAIL a (exit 5)", "FAIL b (exit 6)"]),
+    (0, 0, 0, " {base}", ["--base", "@c1", "--head", "@c2"], True, 0, ["ok   a", "feed a -> b: after exit 0", "ok   b"]),
 ])
-def test_ci_feed(tmp_path, ci_repo, monkeypatch, before, run_, after, tail, args, actions, code, has):
+def test_ci_feed(tmp_path, ci_repo, monkeypatch, capfd, before, run_, after, tail, args, actions, code, has):
     monkeypatch.setenv("GITHUB_ACTIONS", "true") if actions else monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     monkeypatch.delenv("FORGE_CI_LOCAL", raising=False)
     feed = {"row": "a", "before": exit_with(before),
@@ -581,6 +587,7 @@ def test_ci_feed(tmp_path, ci_repo, monkeypatch, before, run_, after, tail, args
             "command": py("sys.exit(0 if os.path.exists(sys.argv[1] + '/y') and sys.argv[2] == '0' else 4)", '"{share}"', "{exit}")}
     rows = [dict(row("a", cmd=exit_with(5)), group="g", local=False), dict(row("b", cmd=exit_with(6)), group="g", feed=feed)]
     c, o = go(tmp_path, rows, args, ci_repo)
+    o += capfd.readouterr().out  # a row's own words go to the process's stdout
     assert c == code and all(h in o for h in has) and ("feed" in o) == any("feed" in h for h in has), o
 
 
@@ -637,6 +644,45 @@ def test_ci_matrix_first_parent(tmp_path, ci_repo, monkeypatch, actions, args, b
     gh = os.path.join(str(tmp_path), "out.txt")
     assert go(tmp_path, OLD, ["matrix"] + args + ["--github-output", gh], ci_repo)[0] == 0
     assert "base=%s\n" % ci_repo.get(base, "") in open(gh, encoding="utf-8").read()
+
+
+# expected from: dispatch t-11418ZSB item 1 and its edges; a state that cannot be told takes the wider scan
+@pytest.mark.parametrize("actions, event, ref, before, whole", [
+    ("true", "push", "refs/heads/main", Z, True), ("true", "push", None, Z, True), ("true", None, "refs/heads/main", Z, True),
+    ("true", "push", "refs/tags/v1", Z, False), ("true", "push", "refs/heads/release", Z, False),
+    ("true", "push", "refs/heads/main", "", True), ("true", "push", "refs/heads/main", "b" * 40, True), ("true", "push", "refs/tags/v1", "b" * 40, False),
+    ("true", "workflow_dispatch", "refs/heads/main", "", False),
+    ("true", "pull_request", "refs/pull/1/merge", "@c2", False),
+    ("true", "push", "refs/heads/main", "@c2", False), (None, "push", "refs/heads/main", Z, False),
+])
+def test_ci_first_push(tmp_path, ci_repo, monkeypatch, actions, event, ref, before, whole):
+    clone_at, gh, got = (str(tmp_path / n) for n in ("clone", "gh.txt", "got.txt"))
+    subprocess.run(["git", "clone", "-q", ci_repo["root"], clone_at], check=True)
+    subprocess.run(["git", "-C", clone_at, "update-ref", "refs/remotes/origin/main", ci_repo["c3"]], check=True)
+    monkeypatch.setattr(ci, "ROOT", clone_at)
+    for name, value in (("GITHUB_ACTIONS", actions), ("GITHUB_EVENT_NAME", event), ("GITHUB_REF", ref)):
+        monkeypatch.delenv(name, raising=False) if value is None else monkeypatch.setenv(name, value)
+    go(tmp_path, OLD, ["matrix", "--base", before, "--head", "@c3", "--base-fallback", "origin/main", "--github-output", gh], ci_repo)
+    out = dict(line.split("=", 1) for line in open(gh, encoding="utf-8").read().splitlines())
+    monkeypatch.setenv("FORGE_WHOLE_HISTORY", out.get("whole", ""))  # what the workflow hands the matrix job
+    assert out["whole"] == ("1" if whole else "")
+    job = [row("s", cmd=py("open(sys.argv[1], 'w').write(' '.join(sys.argv[2:]))", '"%s"' % got, "{range}", "{base}"))]
+    go(tmp_path, job, ["--base", out["base"], "--head", "@c3"], ci_repo)
+    base, head = ci_repo["c2"], ci_repo["c3"]
+    assert not actions or open(got).read() == "%s %s" % (head if whole else base + ".." + head, base)  # off Actions: no base
+    text = open(os.path.join(os.path.dirname(__file__), "..", "start", "ci.yml"), encoding="utf-8").read()
+    assert "whole: ${{ steps.m.outputs.whole }}" in text and "FORGE_WHOLE_HISTORY: ${{ needs.list.outputs.whole }}" in text
+
+
+# expected from: dispatch t-11418ZSB item 5 (the door names the kinds the key takes) and item 4 (a dead scanner stays refused)
+@pytest.mark.parametrize("kinds, shown", [(("word",), "<W-n>"), (("word", "decision"), "<W-n | D-n>")])
+def test_raise_door_kinds(repo, kinds, shown):
+    said = []
+    ratchets.judge_raises(repo["root"], repo["c1"], "f.json", {"k": ("k", kinds)}, said.append)
+    ratchets.update(repo["root"], "f.json", {"rows": [{"id": "a"}]}, "rows", ratchets.ident, {"a"}, None, kinds, [], said.append)
+    assert len(said) == 2 and all(shown in line for line in said), said
+    with pytest.raises(ratchets.Refuse, match="read none"):
+        ratchets.judge_list([], [{"id": "a"}], ratchets.ident, 0, 1, mended=True)
 
 
 def test_ci_matrix_groups(tmp_path, ci_repo):
