@@ -567,7 +567,7 @@ def on_cloud():
     """session_start.py's own reading of CLOUD_HOSTS. A hook that cannot be loaded: no clause, never a crash."""
     try:
         return bool(hook(SESSION_START, "forge_hooks_session_start").cloud_text(os.environ)[0])
-    except Exception:  # noqa: BLE001 -- the header is still printed
+    except (OSError, SyntaxError, ImportError, AttributeError):
         return False
 
 

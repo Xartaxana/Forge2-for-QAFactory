@@ -470,7 +470,7 @@ def test_duties_per_role_go_and_cloud(tmp_path, capsys, monkeypatch, role, path,
     dispatch.main(["--root", str(tmp_path)] + args)
     line = next(r for r in capsys.readouterr().out.splitlines() if r.startswith("duties: "))
     assert {w: w in line for w in CLAUSES} == {w: r == role for w, r in CLAUSES.items()}, line
-    assert ("go_checks.py cyclomatic" in line, "PATH=$HOME/.forge-venv312/bin:$PATH" in line) == (go, cloud), line
+    assert ("cyclomatic after your last Go edit" in line, "PATH=$HOME/.forge-venv312/bin:$PATH" in line) == (go, cloud), line
 
 
 # expected from: t-10313WAS (a re-prepare of a rejected task prints a `retry:` line and the page's repeated-failure section; tooling is no attempt)
