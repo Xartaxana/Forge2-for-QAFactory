@@ -146,6 +146,12 @@ def added(to, source="forge/project/LICENSE"):
     return {"add": DATA["add"] + [{"from": source, "to": to, "part": "core"}]}
 
 
+def odd_name(home):  # a name no system can pass as an argument: the raw bytes go to the index
+    blob = git(home, "rev-parse", "HEAD:forge/tools/bread.py")
+    git(home, "update-index", "--index-info", feed=b"100644 " + blob.encode() + b"\tforge/n\xff\n")
+    git(home, "commit", "-qm", "x")
+
+
 def lose_blob(home):
     blob = git(home, "rev-parse", "HEAD:forge/tools/bread.py")
     path = home / ".git/objects" / blob[:2] / blob[2:]
@@ -181,6 +187,7 @@ REFUSED = {
     "unwritable name": ({"index": [("100644", "forge/" + "n" * 300, "x")]}, [], 1, "forge/nnnn"),
     "broken link of the page": ({"files": {"forge/project/page.md": "[x](forge/gone.md)\n"}}, [], 1, "forge/gone.md"),
     "no changelog": ({"files": {"forge/CHANGELOG.md": None}}, [], 1, "forge/CHANGELOG.md"),
+    "a name that is not UTF-8": (odd_name, [], 1, "a name is not UTF-8"),
     "blob lost": (lose_blob, [], 2, "forge/tools/bread.py"),
     "no HEAD": (lambda home: git(home, "update-ref", "-d", "HEAD"), [], 2, "git cannot name HEAD"),
     "add.part another word": ({"data": {"add": DATA["add"] + [{"from": "forge/VERSION", "to": "x", "part": "bread"}]}}, [], 2, "part is core or page"),
@@ -255,6 +262,8 @@ def test_against(home, tmp_path, capsys):
     git(release, "add", "-A")
     git(release, "update-index", "--chmod=-x", "forge/tools/oven.py")
     git(release, "commit", "-qm", "x")
+    err = build(capsys, home, tmp_path / "clean", "--against", str(release))[2]
+    assert "is dirty" not in err and "\nA 0, D 0, M 1\n" in err, err  # only the bit the index there lost
     (release / "forge/LICENSE").write_bytes(b"other\n")
     git(release, "rm", "-q", "--cached", "forge/tools/bread.py")
     (release / "old.md").write_bytes(b"x")
