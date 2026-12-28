@@ -12,8 +12,10 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import ci
 import size_ratchet as sz
 from helpers import CODE, data_file
+from test_project import manifest_of
 
 REGF = "forge/owner-words.yaml"
 B = {"rules_worker": {"unit": "bytes", "paths": ["CLAUDE.md"], "ceiling": 12288},
@@ -54,6 +56,10 @@ def ceil(**kw):
     return {k: dict(v, ceiling=kw.get(k, v["ceiling"])) if v else v for k, v in B.items()}
 
 
+def over(twin, text=None):
+    return dict({"forge/project/budgets.json": twin}, **({"CLAUDE.md": text} if text else {}))
+
+
 def world(tmp_path_factory, steps):
     """One repository for a module: steps are (message, files or None); (root, shas, checkout(i)). t-1992 N6."""
     g = str(tmp_path_factory.mktemp("g"))
@@ -62,6 +68,7 @@ def world(tmp_path_factory, steps):
     sh("init", "-q")
     tracked = set()
     for msg, files in steps:
+        files = files if tracked else {k: v for k, v in (files or {}).items() if v is not None}
         put(g, files or {})
         if set(files or ()) - tracked:  # a new path is added once; later commits use -a (fewer processes)
             sh("add", "-A")
@@ -157,6 +164,21 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     ({"forge/hooks/git/blob": b"\x00\xff"}, 0, ["(ratio n/a: forge/hooks/git/blob: not UTF-8 at byte offset 1)"]),
     ({"bakery/tools/a.py": b"a = '\xe9'\n"}, 2, ["bakery/tools/a.py: not UTF-8"]),
     (budg({"mechanisms": {"unit": "mechanisms", "ceiling": None}}), 2, ["HEAD: tree unreadable"]),  # AR-27, t-2128 G1: no repo
+    # phase 3 spec, section 7: the ceilings of the project's twin; the dispatch t-11441ZSB edge 10 and its battery
+    (over('{"ceilings": {"rules_worker": 5}}', "123456789"), 1, ["value 9 > ceiling 5"]),
+    (over('{"ceilings": {}}'), 0, ["rules_worker: absent: 0 (ceiling 12288)"]),
+    (over('{"ceilings": {"rules_worker": 0}}'), 0, ["ceiling 0"]),
+    (over(""), 2, ["budgets.json: empty"]),
+    (over('{"ceilings": null}'), 2, ["ceilings must be an object"]),
+    (over('{"ceilings": [1]}'), 2, ["ceilings must be an object"]),
+    (over('{"ceilings": {"oven": 1}}'), 2, ["ceilings: oven is no row of forge/budgets.json"]),
+    (over('{"ceilings": {"stage_start_load": 1}}'), 2, ["ceilings: stage_start_load names a row that has no ceiling"]),
+    (over('{"ceilings": {"rules_worker": -1}}'), 2, ["rules_worker must be a whole number from 0"]),
+    (over('{"ceilings": {"rules_worker": 1.5}}'), 2, ["rules_worker must be a whole number from 0"]),
+    (over('{"ceilings": {"rules_worker": "6"}}'), 2, ["rules_worker must be a whole number from 0"]),
+    (over('{"ceilings": {"rules_worker": true}}'), 2, ["rules_worker must be a whole number from 0"]),
+    (over('{"ceilings": {"rules_worker": 1, "rules_worker": 2}}'), 2, ["the key rules_worker stands twice"]),
+    (over('{"ceiling": {}}'), 2, ["the key ceiling does not join"]),
 ])
 def test_size(tmp_path, files, code, has):
     put(tmp_path, dict(budg(B), **files))
@@ -275,3 +297,50 @@ def test_layer3_kept(tmp_path, text, code, has):
     put(tmp_path, dict(budg({"layer3_kept": {"unit": "kept", "paths": ["T.md"], "ceiling": 1}}), **{"T.md": text}))
     c, o = run(sz, tmp_path)
     assert c == code and has in o, o
+
+
+def limits(ceiling, **more):
+    return json.dumps({"rows": {"rules_worker": {"unit": "bytes", "paths": ["CLAUDE.md"], "ceiling": ceiling}, **more}})
+
+
+def jobs(*ids):
+    return json.dumps([{"id": i, "command": "c", "card": "X", "state": "built"} for i in ids])
+
+
+GEN, CI_GEN, MF, TW, CI_TW = ("forge/budgets.json", "forge/ci-jobs.json", "forge/manifest.json", "forge/project/budgets.json",
+                              "forge/project/ci-jobs.json")
+MINE = {"mine": {"unit": "limit", "ceiling": 1}}
+
+
+def release(version, budgets, ci_jobs):
+    return {GEN: budgets, CI_GEN: ci_jobs, MF: manifest_of(version, {GEN: budgets, CI_GEN: ci_jobs})}
+
+
+OLD = release("1.0.0", limits(100), jobs("size", "old"))
+UP = release("2.0.0", limits(200), jobs("size"))
+RAISE = "ratchet-raise: budgets.json rules_worker -- W-1"
+
+
+# expected from: the phase 3 spec, section 7 and section 10; dispatch t-11441ZSB edges 4, 5, 6, 9 and 10
+@pytest.mark.parametrize("base, head, message, size, listed, has", [
+    ({}, UP, "m", 0, 0, "ceiling 200"),
+    ({}, {**UP, TW: '{"ceilings": {"rules_worker": 300}}'}, "m", 1, 0, "needs `ratchet-raise: budgets.json rules_worker"),
+    ({}, {**UP, TW: '{"ceilings": {"rules_worker": 300}}'}, RAISE, 0, 0, "ceiling 300"),
+    ({}, {**UP, TW: '{"ceilings": {"rules_worker": 150}}'}, "m", 0, 0, "ceiling 150"),  # a lowering asks nothing
+    ({}, {**UP, CI_TW: "[]"}, "m", 0, 1, "built row absent"),
+    ({}, {GEN: limits(200), MF: manifest_of("1.0.0", {GEN: limits(200), CI_GEN: jobs("size", "old")})}, "m", 1, 0, "ceiling 100 -> 200"),
+    ({}, {CI_GEN: jobs("size")}, "m", 0, 1, "built row absent"),
+    ({MF: None}, release("1.0.0", limits(200), jobs("size", "old")), "m", 1, 0, "ceiling 100 -> 200"),
+    ({TW: json.dumps({"rows": MINE})}, {**release("2.0.0", limits(100, **MINE), jobs("size", "old", "mine")), TW: '{"rows": {}}',
+                                        CI_TW: "[]"}, "m", 0, 0, "mine: limit 1"),  # the release took the project's rows over
+])
+def test_the_checks_of_an_update(tmp_path_factory, monkeypatch, base, head, message, size, listed, has):
+    start = {**data_file(), REGF: json.dumps({"schema": "words/2", "records": [{"id": "W-1", "kind": "word"}]}), "CLAUDE.md": "x",
+             CI_TW: jobs("mine"), TW: '{"rows": {}}', **OLD, **base}
+    g, shas, _ = world(tmp_path_factory, [("base", start), (message, head)])
+    code, out = run(sz, g, "--base", shas[0])
+    monkeypatch.setattr(ci, "ROOT", g)
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        codes = [ci.check(ci.jobs(g), shas[0], to) for to in (None, "HEAD")]
+    assert code == size and codes == [listed, listed] and has in out + said.getvalue(), out + said.getvalue()

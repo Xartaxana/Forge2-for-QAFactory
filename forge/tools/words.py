@@ -101,7 +101,7 @@ CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
 STATE_LINE = "state: order, milestones and priority of work -- forge/worklist.yaml"
 EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(re.escape(STATE_LINE)))
 # slimming pass 3 (archive scope): forge/archive is history, a cite there is never judged
-EXEMPT_DIRS = ("forge/specs", "forge/tests", "forge/archive")
+EXEMPT_DIRS = ("forge/specs", "forge/tests", "forge/archive", "forge/delivered")
 # B11: the work list holds forge and product tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
 WORKLIST = "forge/worklist.yaml"
 CLOSED = ("done", "dropped")  # L-38: a closed record is judged for existence only
