@@ -26,7 +26,7 @@ from fractions import Fraction
 import ci
 import ratchets
 
-SPEC = ratchets.Spec("forge/baselines/crap.json", scope=ratchets.globs(ratchets.ROOTS))
+SPEC = ratchets.Spec("forge/baselines/crap.json", uses=("ratchet",))
 BRANCH = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.IfExp, ast.comprehension, ast.Assert, ast.match_case)
 PYTEST = "python -B -m pytest "
 Fn = namedtuple("Fn", "id rel c node")
@@ -189,7 +189,10 @@ def step(root, cmd, why):
 
 
 def write_rc(root, tmp):
-    roots = "".join("    %s\n" % r for r in ratchets.ROOTS if os.path.isdir(os.path.join(root, r)))
+    SPEC.load(root, str)
+    folders = dict.fromkeys(r if os.path.isdir(os.path.join(root, r)) else os.path.dirname(r) or "." for r in SPEC.roots
+                            if os.path.exists(os.path.join(root, r)))  # coverage takes folders, so a file's row gives its folder
+    roots = "".join("    %s\n" % f for f in folders)
     # no relative_files (L-541LOQ): a child with cwd in a subfolder of the root then recorded its files relative to that cwd, and
     # `coverage json` failed with `No source for code`; read_cov makes the report keys root-relative itself (cov_key)
     text = ("[run]\nsource =\n%spatch = subprocess\ndata_file = %s/data\n\n[report]\nexclude_lines =\n"
@@ -245,7 +248,7 @@ def check_args(a):
 
 def basis():
     return {"tool": "crap/1", "python": ratchets.python_minor(),
-            "constants": {"nodes": [n.__name__ for n in BRANCH], "boolop": "values-1"}, "roots": list(ratchets.ROOTS)}
+            "constants": {"nodes": [n.__name__ for n in BRANCH], "boolop": "values-1"}, "roots": list(SPEC.roots)}
 
 
 def coverage_part(a, root, given, need, limit):
@@ -262,7 +265,7 @@ def coverage_part(a, root, given, need, limit):
 
 def scan(root, a, data):
     given = a.coverage  # F4: read and validated in check_args
-    files = ratchets.scope(root, ratchets.ROOTS)
+    files = ratchets.scope(root, SPEC.roots)
     found, broken, read = ratchets.parse_all(root, files, ratchets.tree_of(function_rows))
     funcs = [f for fs in found for f in fs]
     if not funcs:

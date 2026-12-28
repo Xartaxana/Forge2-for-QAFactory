@@ -7,9 +7,8 @@ import sys
 import ratchets
 import suppress_ratchet
 
-ROOTS = ("forge/tools", "forge/hooks", "forge/board", "measure/tools")
 CONFIDENCE = 60
-SPEC = ratchets.Spec("forge/baselines/vulture.json", scope=ratchets.globs(ROOTS))
+SPEC = ratchets.Spec("forge/baselines/vulture.json", uses=("dead-code",))
 
 
 def check_args(args):
@@ -22,12 +21,12 @@ def check_args(args):
 def basis():
     tool = importlib.import_module("vulture")
     return {"tool": "vulture " + tool.__version__, "python": ratchets.python_minor(),
-            "roots": list(ROOTS), "constants": {"min_confidence": CONFIDENCE}}
+            "roots": list(SPEC.roots), "constants": {"min_confidence": CONFIDENCE}}
 
 
 def scan(root, args, data):
     tool = importlib.import_module("vulture").Vulture()
-    files = ratchets.scope(root, ROOTS)
+    files = ratchets.scope(root, SPEC.roots)
     def read(rel, source):
         tool.scan(source, filename=rel)
         if tool.exit_code:

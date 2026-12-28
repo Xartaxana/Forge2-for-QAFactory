@@ -12,7 +12,6 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
-import ratchets
 import size_ratchet as sz
 
 REGF = "forge/owner-words.yaml"
@@ -275,13 +274,3 @@ def test_layer3_kept(tmp_path, text, code, has):
     put(tmp_path, dict(budg({"layer3_kept": {"unit": "kept", "paths": ["T.md"], "ceiling": 1}}), **{"T.md": text}))
     c, o = run(sz, tmp_path)
     assert c == code and has in o, o
-
-
-# expected from: ratchets.py::ROOTS (the C1-3 roots; factory stands in the first three lists by its subfolders), L-622IQC
-def test_code_root_lists():
-    import refs
-    import rule_cuts as rc
-    miss = [(r, name) for r in ratchets.ROOTS if r != "factory" for name, held in (
-        ("rule_cuts.CODE", r + "/" in rc.CODE), ("refs.CODE_DIRS", r + "/" in refs.CODE_DIRS),
-        ("size_ratchet.PRODUCT", r + "/**/*.py" in sz.PRODUCT)) if not held]
-    assert not miss, "root missing from a list: %s" % miss

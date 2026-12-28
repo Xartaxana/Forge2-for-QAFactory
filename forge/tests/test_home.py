@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -14,12 +15,16 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "forge" / "tools"))
 sys.path.insert(1, str(ROOT / "forge"))  # board
 import ci
+import crap_ratchet as crap
 import product_docs
+import project
+import ratchets
 import test_hooks
 import test_ratchets_root
 from helpers import symlink_to
 from test_hooks import FIX, git, hook, put, ss, table, tok
 from test_product_docs import release
+from test_ratchets import put as put_files
 from test_ratchets_root import judge
 from test_start_cloud import FORGE, QA, sst
 from test_start_tools import EDIT_A, EDIT_B, STORE, cut_file_check
@@ -248,3 +253,47 @@ def test_coverage_on_store(tmp_path):
     store(green + [green[2]])
     with pytest.raises(AssertionError, match="Duplicate record ID"):
         check_coverage.verify(tmp_path)
+
+
+# expected from: T3 of the same draft (section 6, plan review R1): the real list's strings do what crap's own coverage run does
+@pytest.mark.skipif(os.name == "nt", reason="the fed run sets a variable the POSIX way")
+def test_ci_real_feed(tmp_path, monkeypatch):
+    pytest.importorskip("coverage")
+    for k in [k for k in os.environ if k.startswith("COVERAGE")]:  # an outer crap run does not measure this one
+        monkeypatch.delenv(k)
+    real = {r["id"]: r for r in ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))}["crap"]
+    feed, ok, red = real["feed"], tmp_path / "ok", tmp_path / "red"
+    assert feed["command"].startswith(real["command"]) and "--tests-exit={exit}" in feed["command"]
+    put_files(tmp_path, {"ok/test_c.py": "import subprocess, sys\ndef test_c():\n    subprocess.run([sys.executable, %r, 'matrix'], check=True)\n"
+                         % os.path.join(ci.ROOT, "forge", "tools", "ci.py"), "red/test_r.py": "def test_r():\n    assert 0\n", "plain/keep": ""})
+
+    def step(name, share, test):
+        cmd = ci.put(feed[name], str(share), module="pytest %s -q -p no:cacheprovider" % test)
+        return subprocess.run(cmd, shell=True, cwd=ci.ROOT).returncode
+
+    assert [step(n, ok, ok / "test_c.py") for n in ("before", "run", "after")] == [0, 0, 0]
+    plain = crap.run_coverage(ci.ROOT, "%s -q -p no:cacheprovider" % (ok / "test_c.py"), str(tmp_path / "plain"))
+    got = crap.read_cov(str(ok / "cov.json"), ci.ROOT)
+    assert got == crap.read_cov(plain, ci.ROOT) and got["forge/tools/ci.py"][0]
+    assert [step(n, red, red / "test_r.py") for n in ("before", "run")] == [0, 1]
+
+
+def real_paths(word):
+    return project.paths(project.read(str(ROOT), ("code",))["code"], word)
+
+
+# expected from: L-444PGG (forge/board is a C1-3 root: crap, clone and lint read the word ratchet, so its Python must be in the walked scope)
+def test_roots_hold_board_and_scope_walks_it():
+    assert "forge/board" in real_paths("ratchet")
+    assert "forge/board/serve.py" in ratchets.scope(ratchets.ROOT, real_paths("ratchet"))
+
+
+# expected from: the key code, word ratchet (the C1-3 roots; the product stands in these lists by its subfolders), L-622IQC
+def test_code_root_lists():
+    import refs
+    import rule_cuts as rc
+    product = project.read(str(ROOT), ("product_root",))["product_root"]
+    miss = [(r, name) for r in real_paths("ratchet") if r != product for name, held in (
+        ("rule_cuts.CODE", r + "/" in rc.CODE), ("refs.CODE_DIRS", r + "/" in refs.CODE_DIRS),
+        ("the word product-lines", r in real_paths("product-lines"))) if not held]
+    assert not miss, "root missing from a list: %s" % miss

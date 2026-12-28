@@ -18,11 +18,12 @@ import sys
 import tokenize
 import warnings
 
+import project
 import ci  # F245: ci.py is the one base resolver; base_of reads its local default (L-461WAS)
 import words  # the owner-words registry reader (B3); words imports ratchets back, but only inside rule_files and citation_findings (late imports), so the top-level graph has no cycle
 
 TOOL_VERSION = "1"
-ROOTS = ("factory", "forge/tools", "forge/hooks", "forge/board", "measure/tools")  # the C1-3 roots (crap, lint, clone)
+GIT_HOOKS = "forge/hooks/git/*"  # hook files have no extension, so no *.py glob finds them
 RECORD = ("word", "decision")  # the kinds a raise or a --record may resolve to
 FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
 DEFS = FUNCS + (ast.ClassDef,)
@@ -359,8 +360,41 @@ def is_test(rel):
     return "tests" in parts or (parts[-1].startswith("test_") and parts[-1].endswith(".py"))
 
 
+def settings(root, keys, out=print):
+    """The project's values of these keys; a fault of one of them is this tool's refusal, exit 2."""
+    try:
+        return project.read(root, keys, out=out)
+    except project.Broken as exc:
+        raise Refuse(str(exc))
+
+
+def table(root, rel, rev=None, out=print):
+    """A split table with both halves joined, in the tree or at rev; None, with the `born` line, when rev holds none."""
+    try:
+        doc = project.rows(root, rel, rev)
+    except project.Broken as exc:
+        raise Refuse("%s%s" % (rev[:12] + ":" if rev else "", exc))
+    if doc is None:
+        out("born: %s holds no %s, raises not judged" % (rev[:12], rel))
+    return doc
+
+
+def plain(path):
+    return path.replace("[", "[[]")  # a bracket in a folder's name is an ordinary character, as in project.covers
+
+
+def suffixed(paths, suffix):
+    """`<path>/**/*<suffix>` for a folder; a path that is itself such a file stands alone."""
+    return [plain(p) if p.endswith(suffix) else "%s/**/*%s" % (plain(p), suffix) for p in paths]
+
+
+def git_hooks(paths):
+    """The git hooks' glob, when one of the paths holds them."""
+    return [GIT_HOOKS] if any(GIT_HOOKS.startswith(p + "/") for p in paths) else []
+
+
 def globs(roots):
-    return ["%s/**" % r for r in roots]
+    return [g for r in map(plain, roots) for g in (r, r + "/**")]
 
 
 def scope(root, roots, tests=False):
@@ -495,9 +529,17 @@ class Spec:
     --list; False: the flag is not registered, so it is a usage error, t-1997 X3)."""
 
     def __init__(self, rel, key=ident, field="rows", scope=(), labels=("baseline row added", "list emptied"), extra=None,
-                 validate=None, must_exist=False, listing=True):
+                 validate=None, must_exist=False, listing=True, uses=(), keys=(), shape=None):
         self.rel, self.key, self.field, self.scope, self.labels = rel, key, field, scope, labels
         self.extra, self.validate, self.must_exist, self.listing = extra, validate, must_exist, listing
+        self.uses, self.keys, self.shape, self.values, self.roots = uses, keys, shape, {}, []
+
+    def load(self, root, out=print):
+        """Fill roots and scope from the key `code`; a tool with no `uses` needs no key and reads no file."""
+        if self.uses:
+            self.values = settings(root, ("code",) + self.keys, out)
+            self.roots = project.paths(self.values["code"], *self.uses)
+            self.scope = self.shape(self.values["code"]) if self.shape else globs(self.roots)
 
 
 class Scan:
@@ -602,9 +644,12 @@ def drive(mod, argv):
     a = ap.parse_args(argv)
     a.root = root_of(a)
     getattr(mod, "check_args", lambda x: None)(a)
+    mod.SPEC.load(a.root)
     if a.basis:
         print(json.dumps(mod.basis()))
         return 0
+    if mod.SPEC.uses and not mod.SPEC.roots:
+        print("not judged: no code row with the word %s" % " or ".join(mod.SPEC.uses))
     return judge(mod, a)
 
 
@@ -615,3 +660,12 @@ def entry(mod, argv):
     except Exception as exc:
         print("cannot judge: %s" % describe(exc))  # t-1997 X4: describe keeps an OSError's absolute path out
         return 2
+
+
+def _late(name):  # dispatch.py reads ROOTS until node N5 gives it the key; this repository's own rows, as the constant was
+    if name == "ROOTS":
+        return tuple(project.paths(settings(ROOT, ("code",), str)["code"], "ratchet"))
+    raise AttributeError(name)
+
+
+__getattr__ = _late  # a variable: vulture skips a special name there, not on a module-level def

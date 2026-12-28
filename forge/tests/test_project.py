@@ -123,6 +123,7 @@ M, C, B, R = ("forge/mechanisms.json", "forge/ci-jobs.json", "forge/budgets.json
     (R, {"allow": [{"file": "f", "token": "t"}], "scan": ["x"]}, {"allow": [{"file": "f", "token": "u"}]},
      {"allow": [{"file": "f", "token": "t"}, {"file": "f", "token": "u"}], "scan": ["x"]}),
     (M, None, None, "forge/mechanisms.json: absent"), (M, b"{", None, "forge/mechanisms.json: not valid"),
+    (M, b"null", None, "forge/mechanisms.json: null is no table"),
     (M, {"rows": []}, b"x", "forge/project/mechanisms.json: not valid"),
     (M, {"rows": []}, b'{"rows": [], "rows": []}', "stands twice"),
     (M, {"rows": []}, b" " * 1048577, "over 1048576"),
