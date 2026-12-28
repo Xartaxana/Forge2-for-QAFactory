@@ -293,6 +293,16 @@ def move(body, id_, arg, by_id):
     owner_set(id_, *(["--milestones", arg] if arg else []), side, near)
 
 
+def state_flags(body):
+    """The owner-set flags of a state change: types and the three states here, the rest is the store's to judge."""
+    state, text, date = (body.get(k) for k in ("state", "text", "date"))
+    if state not in tuple(worklist.OWNER_STATE_FIELDS) or not all(v is None or isinstance(v, str) for v in (text, date)):
+        raise Refused("error.state")
+    # `=`: a value that starts with `-` is never read as a flag; a text on `open` goes as a reason, which the store refuses
+    values = {"--probe-action" if state == "held" else "--reason": text, "--redecide": date}
+    return ["--state", state] + [flag + "=" + v for flag, v in values.items() if v is not None]
+
+
 def change(body):
     work = read_work()
     current = snapshot(work)
@@ -322,6 +332,8 @@ def change(body):
         if priority not in ("P1", "P2", "P3", "none"):
             raise Refused("error.priority")
         owner_set(id_, "--priority", priority)
+    elif action == "state":
+        owner_set(id_, *state_flags(body))
     else:
         raise Refused("error.action")
 

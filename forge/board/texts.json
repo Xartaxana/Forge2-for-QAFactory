@@ -27,6 +27,18 @@
     "state.done": "Готово",
     "state.held": "На паузе",
     "state.dropped": "Снято",
+    "state.pause": "На паузу",
+    "state.recondition": "Новое условие",
+    "state.back": "Вернуть",
+    "state.drop": "Снять",
+    "state.save": "Сохранить статус",
+    "state.waits_for": "Чего ждёт",
+    "state.until": "Или дата, когда вернуться",
+    "state.reason": "Почему снимаем",
+    "state.need_one": "Напишите, чего ждёт карточка, или выберите дату.",
+    "state.not_both": "Оставьте что-то одно: условие или дату.",
+    "state.locked_work": "Карточку взяла в работу сессия: статус меняет только она, скажите ей.",
+    "state.locked_done": "Карточка готова: открыть её заново может только сессия.",
 
     "priority.title": "Приоритет",
     "priority.unset": "Без приоритета",
@@ -146,6 +158,7 @@
     "error.position": "Укажите карточку, до или после которой встанет эта.",
     "error.priority": "Неизвестный приоритет.",
     "error.action": "Неизвестное действие.",
+    "error.state": "Неизвестный статус, или поле не является текстом.",
     "error.busy": "План занят. Повторите сохранение."
   },
   "en": {
@@ -175,6 +188,18 @@
     "state.done": "Done",
     "state.held": "Held",
     "state.dropped": "Dropped",
+    "state.pause": "Pause",
+    "state.recondition": "New condition",
+    "state.back": "Return",
+    "state.drop": "Drop",
+    "state.save": "Save state",
+    "state.waits_for": "What it waits for",
+    "state.until": "Or the date to come back to it",
+    "state.reason": "Why drop it",
+    "state.need_one": "Write what the card waits for, or choose a date.",
+    "state.not_both": "Keep one of the two: the condition or the date.",
+    "state.locked_work": "A session has this card in work: only it changes the state, so tell it.",
+    "state.locked_done": "This card is done: only a session reopens it.",
 
     "priority.title": "Priority",
     "priority.unset": "No priority",
@@ -294,6 +319,7 @@
     "error.position": "Name the card this one goes before or after.",
     "error.priority": "Unknown priority.",
     "error.action": "Unknown action.",
+    "error.state": "Unknown state, or a field that is not text.",
     "error.busy": "The plan is busy. Save again."
   }
 }

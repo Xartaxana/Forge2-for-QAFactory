@@ -5,6 +5,16 @@ const labels = {idea:"state.idea",specified:"state.specified",in_work:"state.in_
 const colors = {open:"#909ea9",in_work:"#428bc1",held:"#d5a649",done:"#40a78a",dropped:"#a49994"};
 const views = {board:"view.board",backlog:"view.backlog",tree:"view.tree",map:"view.map",questions:"view.questions"};
 const priorities = {none:"priority.none",P1:"priority.p1",P2:"priority.p2",P3:"priority.p3"};
+// The states the owner gives a card, by the state it is in (worklist.py OWNER_MOVES); a card a session holds says who can.
+const stateMoves = {open:["pause","drop"],held:["recondition","back","drop"],dropped:["back"]};
+const stateLocks = {in_work:"state.locked_work",done:"state.locked_done"};
+const condition = {text:["text","state.waits_for"],date:["date","state.until"]};
+const stateActions = {
+  pause:{state:"held",label:"state.pause",fields:condition},
+  recondition:{state:"held",label:"state.recondition",fields:condition},
+  back:{state:"open",label:"state.back"},
+  drop:{state:"dropped",label:"state.drop",fields:{text:["text","state.reason"]}},
+};
 let texts=null, lang=null; // the table and its code, served with the data (texts.json)
 // A key the table lacks shows as itself, never as an empty label; values go in one pass, so a brace in a value stays a brace.
 function say(key, values={}) {
@@ -84,7 +94,7 @@ function install(payload) {
   index=new Map(data.epics.flatMap(e=>e.features.map(f=>[f.id,{e,f}])));
   tasks=data.tasks.map(t=>{
     const {e,f}=index.get(t.feature)||index.get("unsorted");
-    return {...t,e,f,state:t.column,rank:t.rank??undefined};
+    return {...t,e,f,state:t.column,stored:t.state,rank:t.rank??undefined}; // `stored`: what the card may be moved from
   });
   // An epic whose every card is done or dropped goes to the bottom of every list (W-719IMT); sort() keeps the rest in the store's order.
   const over=new Map(data.epics.map(e=>{const own=tasks.filter(t=>t.e===e); return [e,own.length>0 && own.every(closed)];}));
@@ -453,6 +463,33 @@ function sourceLink(path,title) {
   const link=node("a","source",title);
   link.href="/source?path="+encodeURIComponent(path);link.target="_blank";link.rel="noopener";return link;
 }
+// The buttons go into the line beside the priority; the fields a button asks for open in the returned block under it.
+function stateControls(t,line) {
+  const form=node("div","state-form");
+  if(stateLocks[t.stored]) line.append(node("p","hint",say(stateLocks[t.stored])));
+  for(const a of (stateMoves[t.stored]||[]).map(name=>stateActions[name]))
+    line.append(button("state-button",say(a.label),()=>a.fields?stateForm(form,t,a):change({action:"state",id:t.id,state:a.state})));
+  return form;
+}
+function stateForm(form,t,a) {
+  const inputs={};
+  const rows=Object.entries(a.fields).map(([key,[type,caption]])=>{
+    const label=node("label","",say(caption)), input=node("input","");
+    input.type=type;inputs[key]=input;label.append(input);return label;
+  });
+  form.replaceChildren(...rows,button("save",say("state.save"),()=>sendState(t,a,inputs)));
+}
+// A pause takes words or a date, never both; an empty reason goes to the store, which refuses it in its own words.
+function sendState(t,a,{text,date}) {
+  const day=date?.value;
+  if(date) {
+    if(!date.reportValidity()) return;
+    text.setCustomValidity(text.value.trim()||day ? "" : say("state.need_one"));
+    if(!text.reportValidity()) return;
+    if(text.value.trim()&&day) return message(say("state.not_both"),true);
+  }
+  change({action:"state",id:t.id,state:a.state,...(day?{date:day}:{text:text.value})});
+}
 function show(t) {
   active=t.id;
   const dlg=$("#detail"), box=$("#detailBody"); box.replaceChildren();
@@ -515,6 +552,7 @@ function show(t) {
   lp.append(sel);
   sel.onchange=()=>change({action:"priority",id:t.id,priority:sel.value});
   line.append(lp);
+  const stateBlock=stateControls(t,line);
   if(t.rank!==undefined) {
     const length=data.backlog.length;
     section(box,say("detail.queue"),say("detail.queue_text",{rank:t.rank,total:length,ahead:t.rank-1}));
@@ -529,7 +567,7 @@ function show(t) {
   const source=node("a","source",say("detail.source"));
   source.href="/source?path="+encodeURIComponent(t.source||t.f.source);source.target="_blank";source.rel="noopener";
   const status=node("p","hint");status.id="detailStatus";status.setAttribute("role","status");
-  box.append(line,status,source);
+  box.append(line,stateBlock,status,source);
   if(!dlg.open) dlg.showModal();
 }
 function message(text,error=false) {

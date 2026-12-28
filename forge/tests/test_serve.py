@@ -134,7 +134,11 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
             ({"action": "milestones", "id": "L-3A", "milestones": ["a", "b", "z"]}, ["--milestones", "a,b,z"]),  # review t-10014JGZ A: cap is len(known)=3, order has 2
             ({"action": "milestones", "id": "L-3A", "group": "b"}, ["--milestones", "b,z"]),  # s7: a leaves, b comes, done z stays
             ({"action": "milestones", "id": "L-3A", "group": None}, ["--milestones", "z"]),
-            ({"action": "position", "id": "L-3A", "after": "L-4A", "group": "b"}, ["--milestones", "b,z", "--after", "L-4A"])]
+            ({"action": "position", "id": "L-3A", "after": "L-4A", "group": "b"}, ["--milestones", "b,z", "--after", "L-4A"]),
+            ({"action": "state", "id": "L-3A", "state": "held", "text": "-ждёт"}, ["--state", "held", "--probe-action=-ждёт"]),
+            ({"action": "state", "id": "L-3A", "state": "held", "date": "2027-01-05"}, ["--state", "held", "--redecide=2027-01-05"]),
+            ({"action": "state", "id": "L-3A", "state": "dropped", "text": ""}, ["--state", "dropped", "--reason="]),
+            ({"action": "state", "id": "L-3A", "state": "open"}, ["--state", "open"])]
     for body, flags in good:
         send(**body)
         assert seen[-1] == ["owner-set", body["id"]] + flags + ["--by", "pane"]
@@ -147,7 +151,9 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
            {"action": "position", "id": "L-3A", "before": "L-4A", "after": "L-4A"}, {"action": "position", "id": "L-3A", "before": "L-9"},
            {"action": "position", "id": "L-3A", "before": 4}, {"action": "priority", "id": ["L-3A"], "priority": "P1"},
            {"action": "priority", "id": "L-1M", "priority": "P1"}, {"action": "priority", "id": "L-3A", "priority": "P9"},
-           {"action": "milestones", "id": "L-3A", "milestones": ["a"] * 30}]
+           {"action": "milestones", "id": "L-3A", "milestones": ["a"] * 30},
+           {"action": "state", "id": "L-3A", "state": "done"}, {"action": "state", "id": "L-3A", "state": ["held"]},
+           {"action": "state", "id": "L-3A", "state": "held", "text": 5}, {"action": "state", "id": "L-3A", "state": "held", "date": 5}]
     for body in bad:
         with pytest.raises(ValueError):
             send(**body)
