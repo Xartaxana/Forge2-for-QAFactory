@@ -38,7 +38,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 - Will each test run many times or guard a red, with a check that is observable and deterministic and an expected result that has a source?
 - Has every other check its disposition (by hand, to a person, set aside) with its reason?
 - Does each check that substitutes a side name the side and the double?
-- Does each test, a parameter row counted as one, assert something the others at the same or a lower level do not, so that a wrong change the code or a look shows turns it red and leaves them green, could it join none of them, and does one cause hold one red, or is the other place, way in or class of values named where a second stays?
+- Does each test, a parameter row counted as one unless its value is of another class, assert something the others at the same or a lower level do not, so that a wrong change the code or a look shows turns it red and leaves them green, could it join none of them, and does one cause hold one red, or is the other place, way in or class of values named where a second stays?
 - With no working test base, was a minimal one proposed and approved before anything was written?
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.

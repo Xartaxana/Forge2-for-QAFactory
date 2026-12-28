@@ -40,7 +40,7 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 
 ### Independent and dependent checks inside one red
 
-- One red, one analysis. In one test, a red that stops the checks behind it is analysed once; the checks it blocks are not failures. A check that cannot answer while the defect stands is listed, with no run and no draft. A check that is independent of the defect gets one diagnostic run without the red assert, in a copy; the test in the repository is never changed, and the diagnostic never changes the red's cause.
+- One red, one analysis. In one test, a red that stops the checks behind it is analysed once; the checks it blocks are not failures. A check that cannot answer while the defect stands is listed, with no draft; its record is the run, or the look, that stopped at the defect. A check that is independent of the defect gets one diagnostic run without the red assert, in a copy; the test in the repository is never changed, and the diagnostic never changes the red's cause.
 - Independent checks after the red are placed so that each can fail alone, as the `test-code` page says of placing asserts. The first failed assert stops a test, and some of the checks after it are bugs of their own.
 - A runner whose own captures contradict its verdict is a misread of evidence, not a bug; in doubt it is a product bug. Judge a manual check by its captures: each observation is a product bug with the requirement quoted, or no defect with a reason that quotes the capture itself, never on a Then having passed; else a question.
 
