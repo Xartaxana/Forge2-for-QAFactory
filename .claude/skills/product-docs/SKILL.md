@@ -149,15 +149,17 @@ the texts, so step 2 reads the key `texts` by hand.
    with `held` and `in_work`), then by the pair's words; each found gets a row and a verdict, and the record of the
    change names by id the cards it replaces (`worklist.py check --base` is red on a named card left as it was).
 3. **Places.** Scouts read whole files with the pairs and return each place with a verdict proposed. A candidate word
-   is not a verdict. A searched absence has its positive control. A digest is rows and its trail, with
-   no retelling: all of it enters the Lead's context.
+   is not a verdict. A searched absence has its positive control. A digest is rows, its trail and
+   `Not done`, with no retelling: all of it enters the Lead's context.
 4. **List**, `forge/specs/recon/<date>-<change>-docs-sweep-list.md`: one row a place (a sentence repeated in N files is one row
    with N): file, heading, quote, pair, verdict, basis or proposed text.
 5. **Verdict kinds**: `fixed`; `true today`; `history, keep`; `open: <card>` (the fix waits for named work, a measured
    run included); `question to the owner`. No place stays without one, and none stays open with no card: the
    Architect rules it.
 6. **Who.** A scout proposes, a critic who rereads whole files judges, the Lead of the sweep accepts, a builder fixes.
-   The review adds places; it is part of the sweep. A long list is judged by several critics, split by groups of files.
+   The review adds places; it is part of the sweep. A long list is judged by several critics, split
+   by groups of files; a row that covers several files goes whole to one of them (retro dadaf881: 302 places and three
+   whole files took one critic past 250,000 tokens).
 
 The kind of a text decides its verdict:
 
