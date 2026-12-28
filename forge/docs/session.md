@@ -55,6 +55,8 @@ The start also points git at the forge's commit and push checks when no hooks pa
 
 The session you talk to is never cut off. At 300,000 tokens of context it is told to keep a snapshot current and to tell you it can compact, and is told again as the context grows. A worker has two limits, on context tokens and on time: by default a warning at 250,000 tokens or 48 minutes, and a cut at 400,000 tokens or 60 minutes (`forge/caps.json`). After the cut it can still hand back, write its report file and run a plain git command: add, commit, status or diff --stat. Time is checked when it calls a tool.
 
+When several replies in a row each carried a single read-only call, the hook says so once and asks for the next reads in one message; the number of replies is in `forge/caps.json`.
+
 `.claude/settings.json` also carries `autoCompactWindow`, Claude Code's setting for when to compact.
 
 ## Compaction
