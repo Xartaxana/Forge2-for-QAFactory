@@ -1,6 +1,7 @@
 # card: L-705ZSB
 """Node N7: one run of start_project.py starts a project. Every tree here is its own; the tool is never called without --root."""
 import os
+import shutil
 import subprocess
 import sys
 
@@ -11,8 +12,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import journal
 import project
 import start_project
+import test_project
 import words
 from test_token_tools import BASE, run
+
+clean_env = test_project.clean_env  # the autouse fixture: the CI road sets FORGE_BASE for every job
 
 # the targets in the order of writing, from section 2.3 of the node's draft, never read from TARGETS
 EIGHT = ["forge/worklist.yaml", "forge/owner-words.yaml", "forge/worklist-rows.yaml", "forge/BOOT.md", "forge/project/COORDINATOR.md",
@@ -66,7 +70,9 @@ def test_a_new_project_works_after_one_run(tmp_path, monkeypatch):
     call("worklist.py", "--session", "s1", "add", "--kind", "task", "--topic", "product", "--source", "session:s1", "--feature", "start",
          "--title-ru", "первая", "--text", "first", "--priority", "P1")
     assert journal.tag_of("s1") in call("worklist.py", "list")
-    assert "no cards yet:" in call("refs.py", "check")  # `card ids not` needs the list's tool under the root, which ships later
+    for part in ("tools", "board"):  # as in a real project: refs.py asks the root's own list tool
+        shutil.copytree(os.path.join(os.path.dirname(os.path.dirname(journal.__file__)), part), root / "forge" / part)
+    assert "no cards yet: card ids not judged" in call("refs.py", "check")
     (root / "forge" / "specs").mkdir()
     (root / "forge" / "specs" / "a.md").write_text("### A1 first\n", encoding="utf-8")
     git(root, "add", "-A")
@@ -102,8 +108,8 @@ def test_a_run_cut_at_each_write_names_what_stands(tmp_path, capsys, monkeypatch
     monkeypatch.setattr(words, "create_empty", cut)
     assert start(root) == 1
     out = capsys.readouterr().out
-    assert "not finished: %s: disk full; written: %s; " % (EIGHT[n], ", ".join(EIGHT[:n]) or "none") in out
-    assert "and %s if it stands" % EIGHT[n] in out
+    assert "not finished: %s: disk full; written: %s; remove what is written, and %s if it stands, then run again\n" % (
+        EIGHT[n], ", ".join(EIGHT[:n]) or "none", EIGHT[n]) in out
     monkeypatch.setattr(words, "create_empty", real)
     assert start(root) == (2 if n else 0)
     assert not n or "%d of 8 targets exist: %s\n" % (n, ", ".join(EIGHT[:n])) in capsys.readouterr().out
@@ -122,7 +128,7 @@ def test_a_file_in_place_of_a_folder(tmp_path, capsys):  # expected from: sectio
     (root / "forge" / "project").write_bytes(b"x")
     assert start(root) == 1 and (root / "forge" / "project").read_bytes() == b"x"
     out = capsys.readouterr().out
-    assert "not finished: forge/project: " in out and "written: none" in out
+    assert "not finished: forge/project: " in out and "written: none; remove what is written, then run again" in out
 
 
 # expected from: section 2.2 and section 2.1: the refused roots, and every problem of one call at once

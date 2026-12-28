@@ -165,8 +165,8 @@ def write(root, texts):
             if why:  # another run's file: it is not named for removal
                 return unfinished(path, why, written)
             written.append(path)
-    except OSError as exc:  # the file may have been opened and not filled
-        return unfinished(path, exc, written, ", and %s if it stands," % path)
+    except OSError as exc:  # a target may have been opened and not filled; what stands in a folder's place is not this run's
+        return unfinished(path, exc, written, ", and %s if it stands" % path if path in TARGETS else "")
     return 0
 
 

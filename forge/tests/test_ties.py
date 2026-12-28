@@ -4,6 +4,7 @@
 expected from: the node draft forge/specs/20261227-forge-standalone-n1-data-file-spec.md, sections 6 and 8."""
 import json
 import os
+from pathlib import Path
 
 import pytest
 
@@ -87,16 +88,18 @@ def test_no_git_cannot_judge(tmp_path, capsys):
 
 
 def test_the_baseline_holds_one_row_per_file_and_name(home, capsys):
+    put(home.root, project.REL, doc(names=GOOD["names"] + [{"id": "loaf", "kind": "regex", "value": "хлеб"}]))
     home("forge/one.md", "crumb\ncrumb\n")
     home("forge/two.md", "crumb\n")
     assert run(capsys, home.root, "--update", "--record", "D-1")[0] == 0
-    with open(os.path.join(home.root, ties.SPEC.rel), encoding="utf-8") as fh:
-        assert [r["id"] for r in json.load(fh)["rows"]] == ["forge/one.md::crumb", "forge/two.md::crumb"]
+    text = Path(home.root, ties.SPEC.rel).read_text(encoding="utf-8")
+    assert [r["id"] for r in json.loads(text)["rows"]] == ["forge/one.md::crumb", "forge/two.md::crumb"] and "хлеб" in text
     assert run(capsys, home.root)[0] == 0
     home("forge/two.md", "clean\n")
     code, out = run(capsys, home.root)
     assert code == 1 and "stale: forge/two.md::crumb" in out
     assert run(capsys, home.root, "--update")[0] == 0
+    assert "хлеб" in Path(home.root, ties.SPEC.rel).read_text(encoding="utf-8")  # both writers keep the letters as written
     assert run(capsys, home.root)[0] == 0
     home("forge/one.md", "clean\n")
     code, out = run(capsys, home.root)
