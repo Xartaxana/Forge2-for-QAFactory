@@ -64,3 +64,53 @@ Old: `agents/qa-case-critic.md` at S3 ("Where bugs hide", "Techniques", "Good ou
 | obligations with ids, receipts, revision marks, coverage deltas, two windows, a round budget | machinery, not taken |
 
 So the critic of the plan needs the page the planner had, `test-design`, and three questions more; not a page of its own.
+
+## The critics of cases and of autotests, line by line (added after the owner's question, W-906CWD)
+
+The first table above took the main points of these two; this one goes through every criterion. Old: `agents/qa-case-critic.md` whole (the eight dimensions, techniques), `references/code-review-rubric.md` whole, `agents/qa-code-critic.md` from its line 30. New: `test-case.md`, `test-code.md` (craft part and How checked), `check-selection.md` by search, the critic's row, at d90cc67d7. "Page" means the author asks it of the work and the critic, who gets the page (T11.5), judges by it.
+
+### Cases
+
+| Old criterion | Today | Verdict |
+|---|---|---|
+| every requirement covered or a reason; every plan row has its case (1, 7) | gate and the critic's question 4 | is there |
+| several inputs of one requirement are one case; cases one branch apart merge (2, 2b) | `test-case`; the critic: `join` or `keep` | T11.1 |
+| a lower level possible? (2b) | `check-selection`, `levels` | is there; the plan's critic asks it |
+| a result observable by another channel; a precondition with its giver (3) | `test-case` | is there |
+| the techniques and values of the plan reach the case's data (4) | only "a class nobody tried" | **taken**: a value the check names that no parameter or assert takes, T11.1 |
+| a negative case with proof that its branch is reachable (5, 8) | `check-selection`, `test-code` | is there |
+| a result another source contradicts (7b) | `check-selection` | is there; the plan's critic asks it |
+| "as before" names its working base (7c) | `check-selection`, `test-code` | is there |
+| a value typed key by key stays whole, the focus kept (7d) | `check-selection`, `test-code`, `manual-pass` | is there |
+| the field the result reads exists (7e) | `check-selection`, `test-code` | is there |
+| a result answers its own requirement, not another's (7f) | `check-selection` | is there; the critic at the end by `proves`, T3.5 |
+| a time-dependent result has a tolerance and "cannot tell" (7g) | both pages | is there |
+| plant the defect: would the case fail? (8) | `check-selection` for the check, `test-code` for the test; `test-case`, "a case that can only pass" | is there |
+| steps reachable, on the walked path; roles the project knows; a new word that hides the code as a source | `test-case`, `check-selection` | is there |
+| frontmatter, roll-call, verdict words, receipts, rounds (6, forms) | - | machinery, not taken |
+
+### Autotests
+
+| Old criterion | Today | Verdict |
+|---|---|---|
+| every expected result of the case is asserted, the data table not trimmed (1) | `links`, the gate; the list of asserts under How checked | is there; the table: T11.1 as above |
+| no tautology; a refusal that tells its cause; a control by the same account; state unchanged after a refusal (2) | `test-code` | is there |
+| a relation asserts both sides and a working base; cancelling actions after each (2) | `test-code` | is there |
+| a masked value compared with a masked value (2) | nowhere | **taken**: T6.11 |
+| an ambiguous expected result must fail under each reading (2, `alternatives`) | the reading is asked about before testing | not taken: a question replaces it |
+| no sleep, no read of a changing state, no order dependence (3); own data, cleaned up, safe in parallel (4) | `test-code`, `test-data` | is there |
+| the project's fixtures and helpers; no second fixture or helper (5) | `test-code`; the critic's question 1 | is there |
+| an independent result behind a red; a junk read behind a soft check (6) | half | T6.3, T11.1 |
+| masking: skip, deleted or weakened assert, an expectation moved to the observed (8); a test changed after its red (9) | `test-code`; question 5, the lines `was failed` | is there |
+| a new test where one can be extended; the same setup not parametrised; a split by the count of results | `test-code`, `automate`, for the author | T11.1, T11.4 |
+| an assert stricter than the requirement; a value with no source; a level above need | `test-code`, `test-case` | is there |
+| a "blocked by the environment" that is the product's red | question 4 and 5: does the reason hold, is it shown | is there; `blocked` by the gate, C5.2 |
+| a count matched by text counts all that repeats the word | nowhere | **taken**: T6.11 |
+| a green on a mock proves the mock | `test-doubles`, `test-code` | is there |
+| every new test probed with a broken value | the riskiest green ones, question 3 | not taken for every test: one seen red has answered; the rest by reading |
+| the promised refactor is done; the plan of autotests with its keys and slices | no such plan in the story | not taken |
+| probe tools, manifests, causes from a closed list, window records | - | machinery, not taken |
+
+### When they judged
+
+The old factory judged the cases before a test was written, and the plan of the autotests before their code. The story judges the checks before testing (the plan's critic, new) and the cases with the tests at the end, with one return. The Lead's choice: no third critic in the middle, because cases and tests are written by one tester in one go and the tester answers `join` questions before the first line (T11.4). What would change it: the next pass, when the critic at the end sends back tests or cases that had to be rebuilt.

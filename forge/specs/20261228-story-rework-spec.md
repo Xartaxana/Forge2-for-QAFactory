@@ -42,8 +42,8 @@ Items 3 and 5 need a little code: one field that ties an expected result to its 
 | claim | what the carrier says |
 |---|---|
 | CHK-47 and CHK-48 of story-2 lose their results in the join | **does not hold.** They replace CHK-8 and CHK-15 with the same `what` and the same first two expected results; `fields.go::resolve` follows replacements while both stay, so RES-15, 16, 87, 88 and RES-32, 33, 103, 104 stand for 47.1, 47.2, 48.1, 48.2; the reworded third has new rows (RES-145, 141). The reader's script joined by the literal number. By reading, and confirmed by the Lead's run of `--trace` on a copy, 28.12.2026 |
-| L-711: the report step's text contradicts itself | **holds, in other steps.** The two `story_report` briefs of story-2 (13, 15) name no `plan.json`; the last `story_test` (14) and the answer turns of `story_sources` (2) and `story_plan` (4) hold both texts: the row `part_answer` against "You write no `plan.json`" |
-| L-712; stops closed by the leading agent; no tie of `requirements` and `then` | hold: reply 3 to the list came after the last report brief, which held two; the code raised questions 2 and 4 and waited; `Trace` prints the check's whole list beside each result |
+| L-711CWD: the report step's text contradicts itself | **holds, in other steps.** The two `story_report` briefs of story-2 (13, 15) name no `plan.json`; the last `story_test` (14) and the answer turns of `story_sources` (2) and `story_plan` (4) hold both texts: the row `part_answer` against "You write no `plan.json`" |
+| L-712CWD; stops closed by the leading agent; no tie of `requirements` and `then` | hold: reply 3 to the list came after the last report brief, which held two; the code raised questions 2 and 4 and waited; `Trace` prints the check's whole list beside each result |
 | a requirement may rest on an assumption alone | not today: the schema needs `sources` |
 | the story's steps carry the acts that wait for the person | holds: `part_safety`, in 15 of 15 briefs of story-2; it names no shared tool of the machine |
 | fewer tests lower the price | **weakly**: 96 against 65 tests, the test stage 4.58 against 4.41 USD |
@@ -173,7 +173,7 @@ Ruling: a result that a bug kept from being seen has a word of its own, `blocked
 
 ### Item 6. The number of tests
 
-Part two, `forge/specs/20261228-story-rework-spec-2.md`: texts T6.1 to T6.10.
+Part two, `forge/specs/20261228-story-rework-spec-2.md`: texts T6.1 to T6.11.
 
 ### Items 7, 11 and 12. What the plan did not see; the critic optimises; a second reader of the plan
 
@@ -181,9 +181,9 @@ Part two: texts T7.1 to T7.4, T11.1 to T11.5, TP2. Part three: D12.1 to D12.3, T
 
 ### Item 8. Small faults
 
-**T8.1** (L-711) `part_answer`. Old: "as a row {text, source: answer:%(task_id)s/%(n)d, scope}: in work.json". New: "as a row {text, source: answer:%(task_id)s/%(n)d, scope} (a step of a story before its last writes no such row: its brief says where the answer goes): in work.json".
+**T8.1** (L-711CWD) `part_answer`. Old: "as a row {text, source: answer:%(task_id)s/%(n)d, scope}: in work.json". New: "as a row {text, source: answer:%(task_id)s/%(n)d, scope} (a step of a story before its last writes no such row: its brief says where the answer goes): in work.json".
 
-(L-712) Text, for the state is rare and handing the step again by code costs a report turn on both roads. **T8.2** `part_final_again`, `story_report`, before "Your last message: what the answers changed": "When a reply reaches you after this and you change the report for it, bring `%(task)s/save.json` in line in the same turn: the open questions and the lasting facts are taken from it alone. " **T8.3** `START.md`, second bullet, add after "and later answers go on with the same request": " (in a story, a reply that comes when the report is written and that no step takes goes to the subagent that wrote the report: it brings the report and `save.json` in line before the next `factory free next`; do not change them yourself)". Who changed story-1's report that time was not measured. If it comes again, the code form is one ask of the last gate: a reply to a list that no brief held.
+(L-712CWD) Text, for the state is rare and handing the step again by code costs a report turn on both roads. **T8.2** `part_final_again`, `story_report`, before "Your last message: what the answers changed": "When a reply reaches you after this and you change the report for it, bring `%(task)s/save.json` in line in the same turn: the open questions and the lasting facts are taken from it alone. " **T8.3** `START.md`, second bullet, add after "and later answers go on with the same request": " (in a story, a reply that comes when the report is written and that no step takes goes to the subagent that wrote the report: it brings the report and `save.json` in line before the next `factory free next`; do not change them yourself)". Who changed story-1's report that time was not measured. If it comes again, the code form is one ask of the last gate: a reply to a list that no brief held.
 
 CHK-47 and CHK-48: no change (section 2).
 
@@ -227,7 +227,7 @@ R3 first; then R1 and R2 side by side. Worktrees cut from `w/story-road`, joined
 
 - `owns:` `factory/data/craft-pages.yaml`, `factory/tools/host_adapter/testdata/register-claude-code.golden`, `factory/START.md`, `factory/README.md`, `factory/docs/story.md`, `factory/docs/install.md`, `factory/craft/test-code.md`, `automate.md`, `red-analysis.md`, `test-design.md`
 - net code lines: 0
-- texts: T1.1 to T1.8, T2.2, T2.3, T4.5, T6.1 to T6.7, T6.10, T7.3, T8.3, the sentences of F2 for `docs/story.md` and `START.md`, and of T12.5 `docs/story.md` and `README.md`. `docs/story.md` besides: The record and its links gains "each expected result names the requirements it proves, and `load --chain` prints each requirement from its source, or the word assumption, through its cases and asserts to its outcome"; the gates' paragraph gains "a blocked result needs the failed one that stops it". The generated block Commands of `README.md` is made anew after R3
+- texts: T1.1 to T1.8, T2.2, T2.3, T4.5, T6.1 to T6.7, T6.10, T6.11, T7.3, T8.3, the sentences of F2 for `docs/story.md` and `START.md`, and of T12.5 `docs/story.md` and `README.md`. `docs/story.md` besides: The record and its links gains "each expected result names the requirements it proves, and `load --chain` prints each requirement from its source, or the word assumption, through its cases and asserts to its outcome"; the gates' paragraph gains "a blocked result needs the failed one that stops it". The generated block Commands of `README.md` is made anew after R3
 - `test:` `go -C factory test ./cmd/factory -run TestRegisterOnInstalledPackage`: the golden pins the ordinary command's whole text (see it red with T1.1 done and T1.4 not)
 - `test:` `go -C factory test ./tools/pages_check`: the `about` has no colon, the entry its slots, the blocks are fresh
 - the critic reads: the four pages whole against each other and against `levels` and `test-case`, which stay
