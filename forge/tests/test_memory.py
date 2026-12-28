@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 import pytest
+from helpers import data_file
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 memory = __import__("memory")
@@ -54,7 +55,7 @@ def call(capsys, repo, *args):
 def build(tmp_path, monkeypatch):
     """(repo, memory folder, Claude project folder) of the made-up world; the home is env only."""
     top, home, mem = tmp_path / "P", tmp_path / "home", tmp_path / "P" / "memory-archive"
-    repo, arm = top / "repo", top / "mybooks" / "arm"
+    repo, arm = top / "repo", top / "bakery" / "arm"
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     mem.mkdir()
     monkeypatch.setenv("HOME", str(home))
@@ -300,6 +301,33 @@ def test_unopenable_files(world):  # R3: a text or a lock that does not open end
 def test_refusals(world, args, why):
     code, out, err = world(*[a.replace("{repo}", str(world.repo)) for a in args])
     assert code == 2 and why in out + err and not os.path.exists(world.mem / "text")
+
+
+FIND = ["find", "--ru", "манифест", "--en", "none"]
+
+
+# expected from: forge/specs/20261228-forge-standalone-n5-dispatch-spec.md, sections 4 and 7 (T7); made: the data file's
+# changes or text, None for no file; there: what stands at the default path
+@pytest.mark.parametrize("made,there,args,code,why", [
+    ({"forge_home": False}, None, FIND, 0, "W-2 | "),
+    ({"forge_home": False}, None, ["find", "--ru", "небывальщина", "--en", "none"], 0, "a miss is not a proof"),
+    ({"forge_home": True}, None, FIND, 2, "memory folder"),
+    ("{}", None, FIND, 2, "key forge_home: missing"),
+    ({"forge_home": "no"}, None, FIND, 2, "key forge_home: must be true or false"),
+    (None, None, FIND, 2, "project.json: absent"),
+    ({"forge_home": False}, "file", FIND, 2, "memory folder"),
+])
+def test_no_archive(world, made, there, args, code, why):
+    shutil.rmtree(world.mem)
+    if made is not None:
+        for rel, text in ({"forge/project/project.json": made} if isinstance(made, str) else data_file(**made)).items():
+            put(world.repo / rel, text)
+    if there == "file":
+        put(world.mem, "not a folder")
+    got, out, err = world(*args)
+    assert got == code and why in out, out + err
+    assert code or "== conversations\nno conversations kept: " in out and "memory-archive is absent\n" in out
+    assert not world.mem.is_dir()
 
 
 def test_env_folder_and_broken_registry(world, tmp_path, monkeypatch):  # R1, E6
