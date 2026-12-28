@@ -7,7 +7,7 @@ journal.py [--root D] open                                                      
 journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
 B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
-A secret (a row of the secret table) in the note of an event of ON_ISSUED or in an accept's command refuses it; one in the run's output is not stored.
+A secret (a row of the secret table) in the note of an event of BY_HAND or in an accept's command refuses it; one in the run's output is not stored.
 An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines, against the
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 An accept (beside that line) and a return (after its line) also print one `trail ...` line per critic or scout dispatch of the task:
@@ -64,6 +64,8 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 CLOSING = ("accept", "reject")
 # a line of these moved the next number with a task nobody issued (t-901 gave t-906; 18 rejects with a stray CR in the number)
 ON_ISSUED = ("accept", "reject", "return", "escalated", "defect_found")
+# the events a person or an agent types; the rest a hook or dispatch.py writes, and such a line is never lost
+BY_HAND = ON_ISSUED + ("session_end", "ask_owner", "decomposable", "dispatch_skipped", "lead_degraded", "lead_restored", "calibrated")
 NOTE_MAX = 300
 LOCK_WAIT_S = 10
 STAMP_WAIT_S = 1  # the longest a write waits, inside the lock, for a second no other session holds for its task (L-677NVY)
@@ -689,14 +691,15 @@ def secret_rows(root):
 
 
 def secret_hit(rows, texts):
-    """The id of the first row a text matches, as it is or as a journal line writes it, else None; the value is never told."""
+    """The id of the first row a text matches, line by line as the scan reads it or as a journal line writes it, else None; the
+    value is never told."""
     import secret_scan
-    forms = [f for t in texts for f in (t, json.dumps(t, ensure_ascii=False))]
+    forms = [f for t in texts for f in (*t.split("\n"), json.dumps(t, ensure_ascii=False))]
     return next((r["id"] for r in rows or [] for f in forms if r["rx"].search(f) and not secret_scan.is_ref(r, f)), None)
 
 
 def vet_secret(a):
-    """The secret_rows an ON_ISSUED event is judged by; raises Refused when its note or command matches one, before the command runs."""
+    """The secret_rows an event of BY_HAND is judged by; raises Refused when its note or command matches one, before the command runs."""
     table = secret_rows(a.root)
     row = secret_hit(table, [a.note, a.run or ""])
     if row:
@@ -954,7 +957,7 @@ def write(a, held=False, issued=None):
         print(words.refusal_text(bad))
         return 2
     try:
-        proof, table = None, vet_secret(a) if a.event in ON_ISSUED else None  # the events typed by hand; a hook's line is never lost
+        proof, table = None, vet_secret(a) if a.event in BY_HAND else None
         if a.event == "accept":  # the one event that reads the journal here: no other event pays a load (re-review t-10501LOQ N2)
             loaded = load(a.root)  # once: the witness and the owns line read this one journal (critic t-10493LOQ F4)
             vet_issued(a, loaded)  # before the witness: no command runs and no check is told for a task nobody issued

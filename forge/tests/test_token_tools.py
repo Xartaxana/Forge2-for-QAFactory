@@ -950,12 +950,15 @@ def test_an_accept_stores_no_secret(tmp_path):  # expected from: dispatch t-1142
     for note, run_ in (("see " + key, "echo x > ran"), ("n", "echo x > ran && echo " + key)):
         got, out = jw(root, "accept", note, "t-5", more=["--run", run_])
         assert got == 2 and "row fixture-key" in out and key not in out and not (root / "ran").exists()
-    got, out = jw(root, "defect_found", "builder: " + key, "t-5")  # finding F6: the other events typed by hand
-    assert got == 2 and "defect_found refused" in out and key not in out
+    for event in ("defect_found", "session_end", "ask_owner"):  # finding F6: the other events typed by hand
+        got, out = jw(root, event, "builder: " + key, "t-5")
+        assert got == 2 and event + " refused" in out and key not in out
     show = PY + " -c \"print('AKIA' + 'Q' * 16); print('body' + chr(10) * 30)\""  # its line has left the last 20
     got, out = jw(root, "accept", "n", "t-5", more=["--run", show])
     assert got == 0 and "its output is not stored" in out and key not in out and "body" not in json.loads(
         (root / "logs/journal/s1.jsonl").read_text())["witness"]["tail"]
+    got, out = jw(root, "return", "a\nAuthorization: Bearer $TOKEN\nb", "t-5")  # a reference, spared as the scan spares it
+    assert got == 0, out
     (root / "bakery/s.yaml").write_text("{")
     got, out = jw(root, "accept", "n", "t-5", more=["--run", "echo a"])
     assert got == 0 and "not judged for a secret" in out and "[withheld: the secret table cannot be read]" in out

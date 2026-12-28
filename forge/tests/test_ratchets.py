@@ -249,7 +249,7 @@ def test_list_rules(tmp_path, src, rows, basis, args, code, has, left):
     put(root, {path: json.dumps({"basis": dict(basis_of(lint), **basis), "rows": [
         {"id": i, "reason": "r"} if rows == "ok" else {"id": i} for i in IDS]})})
     for folder in lint.SPEC.roots[0 if src else 1:]:  # basis_of loaded them; without a source the first, bakery, has moved
-        os.makedirs(os.path.join(root, folder), exist_ok=True)
+        put(root, {folder + "/y.py": "x = 1\n"})  # files are read there: a count of files alone does not tell the move
     c, o = run(lint, root, *args)
     assert c == code and has in o and len(json.load(open(os.path.join(root, path), encoding="utf-8"))["rows"]) == left, o
 

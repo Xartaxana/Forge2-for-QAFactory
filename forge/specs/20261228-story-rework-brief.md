@@ -32,7 +32,7 @@ Facts, each with its carrier:
 - Universal: no word of this product, of its language or of its runner enters `factory/`.
 - No second road for an act that has one; a rule stands in one home.
 - The next pass and the merge are the owner's.
-- `craft` page changes reach the free request: its behaviour changes only by items 1 and 6.
+- `craft` page changes reach the free request: its behaviour changes only by items 1, 6, 7 (the page `test-design`) and 9 (`part_safety`); so the next pass has one plain request of the same package beside the two stories (D-173SKE).
 - What the designer cannot settle comes back as a fork with options, never decided.
 
 ## Added 28.12.2026: the owner's replies (the five words of this date after W-896CWD in forge/owner-words.yaml)
@@ -60,3 +60,49 @@ The old factory had it (`C:/QAFactory/QAFactory/qa-factory/`, read only): `scrip
 **Item 6, the reds of one cause.** Several tests may show one cause when it reaches several places or ways of reproducing it: a wrong button caption on ten buttons of different pages is checked in all ten. This is rare. So a second red of one cause is kept when it stands at another place or another way in that can stay broken after the first is mended, and is surplus when it repeats the same place and way with another value. The wording must keep both halves.
 
 **Limit on code.** The items above need some code (a field, the trace, the outcome of a requirement). The ceiling of the story's code is the owner's (W-878JHC, 2500 lines; the branch stands at about 2,512 net). The spec names the net lines of each node, what can be removed to pay for them, and, when it cannot be paid for, returns it as a fork for the owner.
+
+## Added 28.12.2026, second: the owner's words W-903CWD to W-906CWD
+
+Facts: `forge/specs/recon/20261228-old-critics-against-story.md` (the Lead's pass over the old critics, and where the five missed behaviours were lost).
+
+**Item 6, the form of a test.** No repeat at all: another value is a parameter, or one more assert, never another test body. "Each invalid value is its own parameter" is rewritten: every value is tried, not each by a test of its own; what counts is the assert. The rule on placing asserts so that none blocks another stands in one home, whole: the framework's non-stopping form for independent asserts; without one, independent asserts before the one that can stop the test; a soft check never followed by a read that is junk after its failure; what a red still blocks is recorded as blocked (item 5). With it, "a case expected red never shares an instance with another" is judged anew: it is needed only where the red would hide the rest. When a value is a parameter and when an assert is part of the ruling: a parameter where setup and action run again for each value, asserts where one setup serves many.
+
+The numbers of the tests reading say "surplus parameter rows" (35 and 15): they already ARE parameters; the test bodies are 47 and 43. Do not read them as copied tests.
+
+**Item 11, the critic optimises.** For each new test the critic asks: can it be a step or an assert of another test, a parameter of one, or part of an existing one? The answer is `join`, with the place, or `keep`, with the reason, and a `join` can be sent back. The same question is asked where it is cheapest, before the tests are written. The critic also judges the cases by the page they were written by, and the placing of asserts. Take from the table of the recon file what fits; the old machinery stays out.
+
+**Item 12, the plan has no second reader.** The old factory had a critic of the plan. Weigh: (a) a critic of the plan before testing; (b) the planner's own closing look with the questions of the table; (c) the critic at the end asks whether each check still asks what its target asked. Price each per story; the story stands at 5.6 times against the ceiling of 5. This choice is a fork: return it with a recommendation.
+
+**Item 7 grows by the five behaviours of the recon file.** Causes to answer in general words: extremes of the data a feature reads, not only of the field a person fills; a limit on what adds up, not only on one request; "while" kept as "while"; a check that still asks what its target asked; an expected result that says what the person needs to know.
+
+## Added 28.12.2026, third: the owner's words W-907CWD and W-908CWD
+
+They correct two lines above.
+
+**Item 6, values.** A value of another equivalence class is not surplus, also when one cause turns all of them red: for a field where every invalid value becomes 1, the values -1, 0 and a text are three valid parameters of ONE test. So "surplus when it repeats the same place and way with another value" holds only for a second value of the SAME class (the edges of a range are classes of their own, as `test-design` says). The surplus counts of the tests reading (35 and 15) were made without this rule: they are an upper bound, not a target, and "nearer 50 than 96" in the end state goes. What the story owes instead: no second test body for the same setup and action, and no second value of one class.
+
+**Code size.** The number of lines is a guide and must not make the factory work worse. The paragraph "Limit on code" above no longer asks for a fork: state the net lines of each node, prefer the smaller form of two equal ones, and drop no part of the trace, of the blocked checks or of the critic to save lines. W-794CWD (little code, no harness) stands as the direction.
+
+## Added 28.12.2026, fourth: W-909CWD, W-910CWD and the Lead's rulings on the draft
+
+**The plan's critic comes back (item 12, F4).** The owner: this is why a critic stood there before, and perhaps it is worth bringing back whatever the price. Ruled by the Lead: the story gets a critic of the plan, a fresh context between the planner and the person's second stop, so that the person sees a plan already read by a second pair of eyes. The critic at the end keeps its short question (TP2). TP1 falls away where the planner's page already asks the same of itself. To choose in the spec, not as a fork: (A1) the critic puts the rows right itself, in one pass, and each change is shown at the stop with why; or (A2) it returns findings to the planner, which needs a second `back` beside the one `factory/tools/free/back.go` allows. Weigh independence, price, code and what the person sees. Its page is the one the planner worked by, and it opens the sources and the code on its own. What it asks is in the recon file's table: each target has a check as strong as it, each requirement a check or a reason, limits and extremes, the level, what could break, a hypothesis for each row, and whether the requirements leave out something the sources say.
+
+**Boundary values (item 7).** The owner supposes that a text of ours ties boundary values to entry fields, while they belong to equivalence classes. It holds by the text, `factory/craft/test-design.md` at d90cc67d7: the rule under Boundary values opens with "a class is an ordered range", but all that makes it concrete speaks of what is entered: "not every edge of every field", "the field's data type", "edges on an unordered field", "one fixed list of values for every field", the entry "Edges of input: the field's limits", the example with the seats field; and "Where bugs hide" names no data that is only read. So the page is reworded at its root, not by one more clause as T7.3 has it: classes are drawn for every datum the behaviour depends on (entered, read from a store or another service, computed, accumulated, a count, a time), and each ordered class has its edges, zero, empty and largest among them. The example gets one datum nobody enters. Of the four runs only the plain request found the free book (its test in `outcome-c`, `cart-consumers.spec.ts`); it had the same page, and its plan gave it to a separate checker together with concurrency and API pages. The free agent has no test of it.
+
+**F1**: (a), the bullet on shared tools stands in `part_safety`.
+**F2** goes to the owner. Until the answer the draft stands on (b), as today; TF2 stays written, ready to be put in.
+**CHK-47 and CHK-48**: confirmed by a run of `--trace` on a copy, 28.12.2026: all six expected results have their results. No change.
+
+## Added 28.12.2026, fifth: W-911CWD, W-912CWD
+
+**F2 is (a)**, the owner's yes: the open questions are asked at the end of the check, before the report; TF2 goes in, and its lines in `docs/story.md`.
+
+**The critic of the plan** judges by the page the planner worked by: the recon file's last table compares the old critic line by line. The page already holds almost all of it. Its assignment names the page's self-check and "How checked" and adds three questions: a branch of the change no check walks; a limit with no value at it and beyond it, or a class with no value; a check weaker than its target or its requirement. It repeats nothing the page says.
+
+**After the build** (W-912CWD): the other vendor's critic reads the whole story flow, its findings are mended, then the next pass, without the free agent.
+
+## Added 28.12.2026, sixth: W-913CWD, W-914CWD
+
+**What the plan's critic changed is not shown to the person** (W-913CWD: too much noise; with no question there is nothing to show). The `Plan changed:` rows and the closing row stay in the record, for the later steps and for whoever asks. The second stop shows the plan as it stands now, and questions when there are any. Where the critic doubts something the person said or agreed to, that is a question, never a change with a note. So: `findings` leaves the `stop` list of the second stop; T12.3 loses its sentence on `Plan changed:`, T12.4 its first sentence; T2.4 is judged by the same word: a changed requirement the person agreed to is a question. `docs/story.md` follows.
+
+**Price** (W-914CWD): quality first, then the price is brought down with no loss of quality. Passing over five times the free agent's price in the next pass is no reason to cut a step.

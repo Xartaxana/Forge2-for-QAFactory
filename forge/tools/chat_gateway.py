@@ -351,6 +351,17 @@ def stream_error(err, key):
     return Fail(502, "api_error", "upstream error inside the stream: %s" % scrub(said, key)[:500])
 
 
+def add_choice(choice, calls, c):
+    """One streamed piece of the reply joined to what came before it."""
+    msg, delta = choice["message"], c.get("delta") or {}
+    msg["content"] += text_of(delta.get("content"))
+    if delta.get("reasoning"):
+        msg["reasoning"] = msg.get("reasoning", "") + delta["reasoning"]
+    for part in delta.get("tool_calls") or []:
+        add_call(calls, part)
+    choice["finish_reason"] = c.get("finish_reason") or choice["finish_reason"]
+
+
 def read_stream(r, deadline, key, requested):
     """The chunks of one streamed reply -> the same dict a non-streamed reply has. No [DONE] = a cut reply = 502."""
     out, msg, calls, done = {}, {"role": "assistant", "content": ""}, {}, False
@@ -373,13 +384,7 @@ def read_stream(r, deadline, key, requested):
         if chunk.get("model") and out.get("model", requested) == requested:  # a wrong id stays: convert_response refuses it
             out["model"] = chunk["model"]
         for c in chunk.get("choices") or []:
-            delta = c.get("delta") or {}
-            msg["content"] += text_of(delta.get("content"))
-            if delta.get("reasoning"):
-                msg["reasoning"] = msg.get("reasoning", "") + delta["reasoning"]
-            for part in delta.get("tool_calls") or []:
-                add_call(calls, part)
-            choice["finish_reason"] = c.get("finish_reason") or choice["finish_reason"]
+            add_choice(choice, calls, c)
     if not done:
         raise Fail(502, "api_error", "upstream stream ended before [DONE]")
     if calls:
