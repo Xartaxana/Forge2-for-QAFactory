@@ -109,3 +109,21 @@ left: held, to be decided again on 10.01.2027. Its Russian note says that phase 
 1. One paid measurement with her API key, a few cents: whether a role's model name reaches the service through the gateway (`forge/api.md` says "not measured" in two lines). Yes or no.
 2. For her to know, no answer needed: in the fourth pass a story's tester removed two shared browser builds (put back since) and wrote over `/tmp/edit.py`, a file of 23.12.2026 that was not its own; its old text is lost. The rework gives every request a safety line on this.
 3. At the release of the forge, not now: her words go into a public repository with the shipped registry (114 records today). The Architect reads the whole list then and brings her only what should not go out as it stands; W-271, with a link to a shared chat, is the first.
+
+## Corrections, 28.12.2026, later the same day
+
+**N9 F5 is not overturned.** The Architect wrote that adding `forge/CLOUD.md` to `files` of `forge/rule-cuts.json` needs no owner's word, without reading the tool. The docstring of `forge/tools/rule_cuts.py` says that a config key changed against the base needs the line `ratchet-raise: rule-cuts.json <key> -- <W-n>`: an owner's word, and a decision record does not stand in for it. So the Lead's (a) was right, fix 3 waits for her word, and the Lead has asked her. The tool is not changed for this: it cannot tell a wider list from a narrower one, and one yes from her costs less than a second door.
+
+**Fix 1** waits for her too: the Lead does not change a role's text on another session's message and has asked her. The ruling itself stands.
+
+**The registry of words does not ship (W-916SKE).** The owner asked why her words are in the release at all: rules and principles can be worded better than words from a session. They are there for one technical reason: general pages, code and data cite records by id, the check wants every citation to resolve, so phase 1 moved the cited records into a second registry that ships. Counted 28.12.2026 by a search of `W-` and `D-` ids: 50 citations in the rule pages, 102 in the tools and hooks, 48 in the general data files (44 of them in `forge/mechanisms.json`). Nobody asked her whether her words should go out; the old word W-101 already said that her words are not the best form to keep a rule in.
+
+Ruling, the shape of a node of L-705ZSB that lands before the release, designed first and read by a critic as rule text:
+
+1. `forge/forge-words.yaml` is not part of a release. At home it stays what it is, the forge's own history.
+2. A general file cites no record. A citation that only says where a rule came from goes the way the `L-` ids went (class R11 of phase 1): to `forge/rule-origins.md`, which is a file of this project and does not ship, under the rule's heading.
+3. A rule that leans on nothing but "the owner's word" is worded by its reason, or by a principle of `forge/PRINCIPLES.md` where one holds it. This is the part that needs judgment, page by page; no rule is cut for it.
+4. The check that today allows a general file to cite a shipped record turns the other way: a record id in a general file is red at home.
+5. Her words stay verbatim where they are kept, in the registries of this repository.
+
+This replaces the release duty named under N14 F3 above: with no registry in the release there is no list of her words to read before it, and the link in W-271 never leaves this repository.
