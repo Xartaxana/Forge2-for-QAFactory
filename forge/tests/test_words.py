@@ -3,6 +3,7 @@
 worktree refusal. Every row ends with `expected from:` (forge/TESTING.md rule 4); in-process through main(argv)."""
 import codecs
 import contextlib
+import datetime
 import hashlib
 import importlib
 import io
@@ -27,6 +28,10 @@ DESIGN = "forge/DESIGN.md"
 CFG = project_doc(product_scope="crumb", product_design=DESIGN, chat_language="en",
           project_files=["bakery/**", "forge/project/**", "forge/specs/**", "forge/worklist.yaml", "forge/owner-words.yaml"])
 P31 = "".join("- P%d: t\n" % i for i in range(1, 32))  # plan record S7: P1-P31, one line each
+
+
+def day(hours, ahead=0):  # the date `ahead` days from today in the zone UTC+hours
+    return (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=hours))).date() + datetime.timedelta(ahead)).isoformat()
 
 
 def rec(i, **kw):
@@ -80,6 +85,7 @@ def issued(i, **kw):
 
 FORGE, LEAD, FACT = rec(1), rec(2, scope_by="lead"), rec(3, scope="crumb")
 CHECK = [  # (records, files, exit, fragments in the output, expected from)
+    ([rec(1, date="2999-01-01")], {}, 0, ["0 citations"], "spec N3 row 2: check reads no clock"),
     ([rec(1), rec(7, id="W-7KQZ"), rec(7, id="W-7KQZ")], {}, 1, ["W-7KQZ: id W-7KQZ exists"], "N1 edge I5: an existing id in the registry is refused (exists)"),
     ([FORGE], {"bakery/a.md": "(case: W-1)"}, 1, ["bakery/a.md:1: W-1 scope mismatch"], "card B3 K2; plan 3.11 (money case)"),
     ([LEAD], {"bakery/a.md": "(case: W-2)"}, 0, ["listed: bakery/a.md:1: W-2 scope mismatch", "named by the lead"], "card B3 K2"),
@@ -204,6 +210,8 @@ BAD = [  # (mutation of a valid word record, fragment of the refusal, expected f
     ({"carrier": "/Elsewhere/old/x.md" + ":7"}, None, "carrier narrowing: outside the repository passes"),
     ({"executed_in": ["forge/tools/x.py" + ":575"]}, "executed_in cites a line reference forge/tools/x.py:575", "F6 (review): a list field is judged"),
     ({"words": "\ud800", "id": "W-2"}, "text is not encodable as UTF-8", "rule 11: encoding battery"),
+    ({"date": day(0, 2), "scope": "x"}, "date %s has not come yet\n  - scope 'x'" % day(0, 2), "spec N3 row 1"),
+    ({"date": day(0)}, None, "spec N3 row 1: today in UTC"), ({"date": day(14)}, None, "spec N3 row 1: today at UTC plus 14 hours"),
 ]
 
 

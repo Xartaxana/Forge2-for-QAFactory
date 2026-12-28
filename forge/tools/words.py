@@ -235,6 +235,13 @@ def date_problems(d):
     return []
 
 
+def not_come_problems(d):
+    """`add` alone (spec N3, F6): `check` and the merge driver read no clock. Today is taken where the day is furthest ahead,
+    UTC plus 14 hours, so a right date is never refused; a malformed date is date_problems' to name."""
+    today = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=14)).date().isoformat()
+    return ["date %s has not come yet" % d[:10]] if not date_problems(d) and d[:10] > today else []
+
+
 def executed_problems(rec):
     ex = rec.get("executed_in")
     if not isinstance(ex, list) or not all(isinstance(x, str) and x for x in ex):
@@ -311,7 +318,7 @@ def add_help():
         "  scope_by: " + who,
         "  asked, carrier: non-empty text; no file-and-line reference in any text",
         "  executed_in: a list of paths of existing files that carry it out (add does not check that they exist)",
-        "  open: required when executed_in is []; what is not done yet",
+        "  open: required when executed_in is []; what is not done yet, or, when nothing is to be built, that sentence with the reason",
         "  words: the verbatim text, at most %d bytes" % WORDS_MAX,
         "  text: the decision's text",
         "  decided_by: " + who,
@@ -899,6 +906,7 @@ STAND_IN = "words-judge-only"  # judges a record with no session; never written 
 def judged_record(rec, records, session):
     """(problems, rec as judged under the id it would get, STAND_IN-tagged with no session); a given id is named (W-390)."""
     bad = ["omit id: words.py issues it"] if "id" in rec else []
+    bad += not_come_problems(rec.get("date"))
     judged = {k: v for k, v in rec.items() if k != "id"}
     if rec.get("kind") in KINDS:
         prefix = "W" if rec["kind"] == "word" else "D"

@@ -445,8 +445,34 @@ def test_condition_of_a_card(box):
 
 def test_question_done_needs_answer(box):  # K3
     q = box.add("ask her", kind="question")
-    assert box("set", q, "--state", "done", "--commit", "abc1234")[0] == 2
+    assert "record a decision" in box("set", q, "--state", "done", "--commit", "abc1234")[1]
     assert box("set", q, "--state", "done", "--answer", "W-1")[0] == 0 and box.store()["records"][0]["for"] == "owner"
+
+
+def test_set_prints_the_replaced_text(box):  # expected from: spec N3 section 2, row 3
+    a = box.add("x")
+    edit(box, lambda d: d["records"][0].update(note_ru='два "три"\nчетыре'))
+    note = lambda *more: box("--session", "s", "set", a, "--note-ru", "новый", *more)[1]
+    assert "replaced" not in note("--for", "zz")
+    assert note() == 'set %s\nreplaced note_ru: два "три"\\nчетыре\n' % a and note() == "set %s\n" % a
+    assert box("--session", "s", "set", box.add("y"), "--note-ru", "новый")[1].count("\n") == 1
+
+
+def test_help_ends_with_the_lists_of_the_rows(box, capsys):  # expected from: spec N3 section 2, row 5
+    def told(cmd):
+        with pytest.raises(SystemExit) as done:
+            box(cmd, "--help")
+        assert done.value.code == 0
+        return capsys.readouterr().out
+    box.noprio = box.nofeature = True  # the box reads the rows file to fill add; a help call needs neither
+    with open(os.path.join(box.root, wl.ROWS), "w", encoding="utf-8") as fh:
+        json.dump(dict(ROWS_DOC, kinds=ROWS_DOC["kinds"] + named("gone", retired=True)), fh)
+    out = told("add")
+    assert all(x in out for x in ("kinds: bug-product", "topics: stages", "sources: retro", "features: planning: queue; accept: manual"))
+    assert "gone" not in out and "sources:" not in told("set")
+    with open(os.path.join(box.root, wl.ROWS), "w") as fh:
+        fh.write("{")
+    assert "lists: not read: " in told("add")
 
 
 def test_line_reference_refused_at_every_write_point(box):  # L-54: 'ratchets.py:358' made refs.py red on push
@@ -766,7 +792,7 @@ def test_cmd_set_for_note_and_nothing(box):  # cmd_set.run arms: --for legal, --
 def tagged_words(box):
     """The box's registry plus a tagged word and a tagged decision (N1: ids like W-401KQZ are valid and resolve)."""
     path = os.path.join(box.root, "forge", "owner-words.yaml")
-    data = json.load(open(path))
+    data = json.load(open(path, encoding="utf-8"))
     data["records"] += [{"id": "W-401KQZ", "kind": "word"}, {"id": "D-5KQZ", "kind": "decision"}]
     json.dump(data, open(path, "w"))
 
@@ -862,7 +888,7 @@ def on(root, branch, *fns):
 
 
 def ids_at(root, path=STORE):
-    return [r["id"] for r in json.load(open(os.path.join(root, path)))["records"]]
+    return [r["id"] for r in json.load(open(os.path.join(root, path), encoding="utf-8"))["records"]]
 
 
 def test_merge_driver_host(clone):
@@ -891,7 +917,7 @@ def test_merge_landing_three(clone, capsys):
         assert sh(clone, "merge", "-q", src, ok=False).returncode == 0
         for parent in ("HEAD^1", "HEAD^2"):
             assert put(clone, "check", "--base", parent) == 0, capsys.readouterr().out
-    notes = [h["note"] for h in json.load(open(os.path.join(clone, STORE)))["records"][0]["history"] if not h["note"].startswith(("number by", "priority by"))]
+    notes = [h["note"] for h in json.load(open(os.path.join(clone, STORE), encoding="utf-8"))["records"][0]["history"] if not h["note"].startswith(("number by", "priority by"))]
     assert sorted(notes) == sorted("%s%d" % (b, n) for b in ("main", "theirs") for n in range(3))
 
 
@@ -923,9 +949,9 @@ def test_merge_driver_states(clone, capsys, n, config):
     naming the door; store bytes unchanged; abort, cause removed, merge exit 0, check --base green. Red before: reseal exited 0 mid-merge."""
     x = ids_at(clone)[0]
     def hand(r):
-        d = json.load(open(os.path.join(r, STORE)))
+        d = json.load(open(os.path.join(r, STORE), encoding="utf-8"))
         d["records"][0]["text"] = "edited"
-        open(os.path.join(r, STORE), "w").write(wl.render(d["records"], d["reseals"]).replace(wl.seal_of(d["records"]), "0" * 64))
+        open(os.path.join(r, STORE), "w", encoding="utf-8").write(wl.render(d["records"], d["reseals"]).replace(wl.seal_of(d["records"]), "0" * 64))
     ours = {4: lambda r: put(r, "set", x, "--state", "dropped", "--reason", "a"), 5: hand}.get(n, lambda r: rec_add(r, "ours"))
     theirs = (lambda r: put(r, "set", x, "--state", "dropped", "--reason", "b", s="sb")) if n == 4 else (lambda r: rec_add(r, "theirs", "sb"))
     merged = stopped(clone, config, ours, theirs)
@@ -992,13 +1018,13 @@ def test_merge_two_bases_refuses_until_both_agree(clone, n):  # expected from: f
 def test_equal_entries_of_two_sessions_both_stay(clone, monkeypatch):  # expected from: fixes spec section 3: one entry per call, none lost
     monkeypatch.setattr(wl, "now_ts", lambda: "2026-11-27T10:00:00Z")
     x = ids_at(clone)[0]
-    was = len(json.load(open(os.path.join(clone, STORE)))["records"][0]["history"])
+    was = len(json.load(open(os.path.join(clone, STORE), encoding="utf-8"))["records"][0]["history"])
     calls = [("set", x, "--state", "in_work"), ("set", x, "--state", "open"), ("set", x, "--note", "same"),
              ("repeat", x, "--source", "session:s1"), ("owner-set", x, "--priority", "P1", "--by", "pane")]
     for br, s in (("theirs", "sb"), ("main", "sa")):
         on(clone, br, *[lambda r, c=c, s=s: put(r, *c, s=s) for c in calls])
     assert sh(clone, "merge", "-q", "theirs", ok=False).returncode == 0
-    rec = json.load(open(os.path.join(clone, STORE)))["records"][0]
+    rec = json.load(open(os.path.join(clone, STORE), encoding="utf-8"))["records"][0]
     kinds = [(h["from"], h["to"], h["note"]) for h in rec["history"][was:]]
     assert sorted(kinds.count(k) for k in set(kinds)) == [2, 2, 2, 2] and len(rec["repeats"]) == 2, rec
 
@@ -1197,7 +1223,7 @@ OPTS = lambda n: [{"id": "o%d" % i, "label": "l"} for i in range(n)]  # noqa: E7
     (A + ("--title-ru", "т" * 500), None, 0, "L-"), (A + ("--title-ru", "т" * 501), None, 2, "over 500"), (A + ("--title-ru", ""), None, 2, "is empty"),
     (A + ("--title-ru", "a\nb"), None, 2, "newline"), (A + ("--title-ru", "см. a.py:12"), None, 2, "line reference"),
     (A + ("--note-ru", "n" * 1500), None, 0, "L-"), (A + ("--note-ru", "n" * 1501), None, 2, "over 1500"), (A + ("--note-ru", ""), None, 2, "is empty"),
-    (A + ("--feature", "manual"), None, 0, "L-"), (A + ("--feature", "nope"), None, 2, "not in the epics"), (A + ("--feature", ""), None, 2, "not in the epics"),
+    (A + ("--feature", "manual"), None, 0, "L-"), (A + ("--feature", "nope"), None, 2, "not in the epics of forge/worklist-rows.yaml; known: planning: queue; accept: manual"), (A + ("--feature", ""), None, 2, "not in the epics"),
     (A + ("--milestones", "phase-1"), None, 0, "L-"), (A + ("--milestones", "phase-1,phase-1"), None, 0, "L-"), (A + ("--milestones", "none"), None, 0, "L-"),
     (A + ("--milestones", ","), None, 2, "takes keys"), (A + ("--milestones", "zz"), None, 2, "unknown milestone"), (A + ("--milestones", "old"), None, 2, "unknown milestone"),
     (A + ("--stage", "in_work"), None, 0, "L-"), (A + ("--stage", "done"), None, 2, "--stage takes"), (A + ("--stage", ""), None, 2, "--stage takes"),
