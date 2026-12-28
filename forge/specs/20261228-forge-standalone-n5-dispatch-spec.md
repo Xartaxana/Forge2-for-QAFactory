@@ -1,6 +1,6 @@
 # Node N5: dispatch.py, product_docs.py, memory.py, retro.py, snapshot.py read the project's names from keys (L-705ZSB, t-11265ZSB)
 
-designer: this file (first draft, for the Lead's acceptance)
+designer: this file; fix round by the Lead, 28.12.2026, after the plan review `reviews/20261228-forge-standalone-n5-dispatch-review.md` (fixes 1-15)
 Память: диспетчер печатает раздел роли; память без архива; ретро; снимок / dispatch prints the role section; memory find with no archive; retro; snapshot -- ничего по теме (a miss is no proof); the search returned only records on the retro's content (L-459WAS, L-677NCK, L-682YTF), none on these keys
 Frame: `forge/specs/20261227-forge-standalone-phase1-frame-spec.md` and its part 2 ("frame"). Its decisions are not reopened.
 Unrun: the designer has no shell. Every claim about what a command prints is marked `estimate, not verified`; the rest was read in the carrier.
@@ -55,7 +55,7 @@ No check gets a stronger role than it has today. Direction of error where a key 
 | `dispatch.py::carry_line`, `carry_problems` | always call `carry.py` | only when `carry_ledgers` is not `null` |
 | `dispatch.py::memory_lines` | Russian fixed | key `chat_language` |
 | `dispatch.py::REQUIREMENTS`, three lines | `factory/`, `forge/product-docs.json` | fixed general words, no key (texts in section 5) |
-| `dispatch.py`, comments and docstrings | `factory builder`, `a factory/ path`, a case path, the module docstring's map file | reworded: "a builder of the product", `docs/RULES.md;`, "the map named by the key `docs_data`" |
+| `dispatch.py`, comments and docstrings | `factory builder`, `a factory/ path`, a case path, the module docstring's map file | reworded: "a builder of the product", `docs/RULES.md;`, "the map named by the key `docs_data`"; `a key may be the prefix of its sibling: the word must end there` (`ci_only_lines`); `t-11169JHC changed product code and no page` (`docs_lines`) |
 | `product_docs.py`, default of `--data` | `forge/product-docs.json` | key `docs_data` |
 | `memory.py` | none | reads `forge_home` in one case (section 4) |
 | `snapshot.py::carrier_rows` | opens `forge/carriers.json` | `project.rows(root, "forge/carriers.json")`: the split table's one joiner |
@@ -89,10 +89,9 @@ Two callers live outside this node: `journal.py::mechanism_line` and `measure/to
 
 `is_reader(name, own)` answers the two callers (`changes_texts`, `reader_lines`):
 - `name.startswith(READER_ROOTS)`, or
-- `name` equals or lies under `product_root`, or
-- `name` equals or lies under a path of `code`, except the row whose path is `measure_root` itself: that folder holds runs, which are data.
+- `name` equals or lies under `product_root` or a path of `code`; but a name under `measure_root` counts only when a path longer than `measure_root` covers it (here `measure/tools`, `measure/tests`), since runs are data.
 
-Here the result is today's set plus `measure/tests/`: `project.json` has the rows `measure/tools`, `measure/tests` and `measure`, and the last is the excepted one. "Under" is by path parts, so `shop` does not cover `shop2/x`. The first context line keeps its text ("scope: dispatch.py::READER_ROOTS less RECORDS").
+Here the result is today's set plus `measure/tests/`: `project.json` has the rows `measure/tools`, `measure/tests` and `measure`, and the last is `measure_root` itself, not a longer path. "Under" is by path parts, so `shop` does not cover `shop2/x`. The first context line keeps its text ("scope: dispatch.py::READER_ROOTS less RECORDS").
 
 ### 3.4 Checks that serve only the product
 
@@ -104,7 +103,7 @@ One helper: `on_product(path, own)` is false when `product_root` is `null`, else
 | `ci-only` | builder, an owns path inside the product, rows marked in the job list | no line |
 | `changes: none named` | builder, an owns path under `forge/tools/` or the product | `forge/tools/` only |
 
-`otherwise` uses `related` today (a parent folder counts), the other two `startswith` (it does not). Each keeps its reading: for the last two the helper is called with `inside_only=True`. The refusal text of `otherwise` holds `(<product_rules>, Every choice has an otherwise)`; with `product_rules: null` the bracket and the space before it go.
+`otherwise` uses `related` today (a parent folder counts), the other two `startswith` (it does not). Each keeps its reading: for the last two the helper is called with `inside_only=True`: true only for a path that begins with `<product_root>/` after ` (new)` is cut; the folder itself does not count, as today. The refusal text of `otherwise` holds `(<product_rules>, Every choice has an otherwise)`; with `product_rules: null` the bracket and the space before it go.
 
 ### 3.5 Carry
 
@@ -140,6 +139,7 @@ role rules: forge/project/ROLES.md, "## builder" -- the project's own rules for 
 - No file, no heading, or a heading with nothing under it: no line, no refusal.
 - A folder at that path, over 1 MiB, or not UTF-8: one line `role rules: not printed: <section's reason>`, exit unchanged.
 - The heading stands twice: the first section is printed and its last line is `  (<section's reason>)`.
+- The printed lines hold an odd number of fence lines (`FENCE`): a last line `  (a code block stands open here: read "## <role>" in forge/project/ROLES.md)`.
 - The stored header (`header <task>`) does not hold the section: it stays the header alone, and the page is there to read.
 
 Here no such page exists before N10, so nothing is printed.
@@ -154,11 +154,11 @@ Here no such page exists before N10, so nothing is printed.
 - key broken: `refused: <the reader's text>`, exit 2. Faults of other keys go to stderr.
 - A file (not a folder) at the default path: refused as today, at home and outside.
 
-`refresh` and `contents` with no folder stay refused: they have nothing else to answer from. In every other case the data file is not opened.
+`refresh` and `contents` with no folder stay refused: they have nothing else to answer from. In every other case the data file is not opened. `forge_home` is read from `--root`, as the registries are; the default path stays beside the main checkout.
 
 **What N5 needs from N6:** nothing new. `memory.py` calls `words.read_registry`, `words.superseded`, `words.judged_texts` and `worklist.read_store`; N6's draft keeps these calls and joins both word files behind `read_registry`. `registries` shows the reader's own error text, so a fault in `forge-words.yaml` is named by that file. The docstring of `registries` gains the second file.
 
-**snapshot.py.** `carrier_rows(root)` keeps its signature and both outcomes:
+**snapshot.py.** `carrier_rows(root)` keeps its signature and both outcomes. `import project` stands inside `carrier_rows`: `test_hooks.py::test_pre_compact_writes` copies `snapshot.py` alone. The check that the file is there stays first: `project.rows` raises for an absent table.
 - no `forge/carriers.json`: `ABSENT`, same text, whether or not a twin exists;
 - `project.Broken`: `forge/carriers.json malformed: <text>`; the text names the twin when the twin is at fault;
 - the joined value is not a list: as today.
@@ -172,11 +172,14 @@ It reads no key and never stops. `carriers()` is unchanged. `session_start.py` (
 | `form`, `new --help` | `- a designer, and a builder owning paths of the product, needs --otherwise ...` (rest as today) |
 | the same | `- a builder owning paths of the product or forge/tools/ names changed values by --changes ...` |
 | the same | `- a builder owning product code (the map of the key docs_data, code) names --docs; ...` |
+| the same | `- a builder needs --test, at least one --owns, and, where the project keeps carry ledgers, --card <id> or --carry-skip "<reason>"` |
 | `new --help` | the words of the module docstring about the map file |
 | `context:` lines `readers:` and `changes:` | may also name files of `measure/tests/`; `forge/forge-words.yaml` is never named |
 | `mechanism:` and the duties clause | a page `forge/project/*.md` counts; `forge/forge-words.yaml` does not |
 | `ci-only:` lines | in the order of the job list, not of the constant; the line "`<id>` absent from forge/ci-jobs.json" is gone, since the list itself says which jobs count |
 | `snapshot.py --close` on a broken table | the cause after `malformed:` in `project.py`'s words |
+| `ci jobs not printed:`, `ci-only not printed:` | the cause in the words of `project.py`, the path relative |
+| start print, `carriers checklist:` and `dirty hand files:` on a broken table | the cause after `malformed:` in `project.py`'s words |
 
 No refusal changes. Every requirement line stays ASCII and under 200 characters (guarded by `test_form_prints_the_section_or_the_reason`).
 
@@ -189,7 +192,7 @@ No refusal changes. Every requirement line stays ASCII and under 200 characters 
 | Edge | Outcome | Test (section 8) |
 | --- | --- | --- |
 | Role with no section, no page, empty section | no line, no refusal | T3 |
-| Section at the cap, one byte over, first line over, heading twice, page not UTF-8 | 3.8 | T3 |
+| Section at the cap, one byte over, first line over, open code block, page not UTF-8 | 3.8 | T3 |
 | `docs_data: null` | `new`: no line; `product_docs.py`: said, exit 0 | T5, T9 |
 | `docs_data` missing | exit 2, key named | T1, T9 |
 | File named by `docs_data` missing | `new`: "not judged by", exit 0; `product_docs.py`: exit 2 | T5, T9 |
@@ -246,7 +249,7 @@ General tests take the invented bakery of `test_project.GOOD` through `helpers.d
 | `carry_ledgers` | `forge/specs/recon/carry` |
 | `chat_language` | `ru` |
 
-**Seam with N4**, which changes `gitted` in the same file: `gitted` writes its data file only where none stands, as it does with the table; both use `bakery/s.yaml`. The Lead passes this line to N4's builder.
+**Seam with N4**, which changes `gitted` in the same file: `gitted` writes its data file only where none stands, as it does with the table; both use `bakery/s.yaml`. N5-B's first commit makes this edit in `gitted`: N4 has landed by then.
 
 Fixtures that must lay the file down, or every `new`, `check` and `context` in them exits 2: in `test_token_tools.py` `seeded`, `full`, `repo` and the odd roots of `test_dispatch_new_carry` (through `seeded`); in `test_dispatch_paths.py` `fresh`, `made`, `lines`, `world` (after the commit, so the file is untracked and the reader counts stay), `test_context_no_repository`, `test_duties` and the rows that call `check` on a bare `tmp_path`; in `test_dispatch_checks.py` `tpl` and the four tests that call `dispatch.check`; in `test_dispatch_line.py` `test_new_refusal_and_missing_values_name_both` and the header tests through `seeded`.
 
@@ -256,7 +259,7 @@ T1-T6 and T8 stand in `test_dispatch_checks.py`, T7 in `test_memory.py`, T9 in `
 
 - T1. For each key of `KEYS_OF["new"]`: the key removed -> exit 2, the key named, no `prepare` line, and an unknown role of the same call named too. Then: file absent; `code: null`; `product_root: 5`; an unknown extra key -> its line is printed, exit 0. `check` and `context` with `product_root` removed -> exit 2. `form`, `header <task>` and `new --help` with a file of `{` -> as with a sound one.
 - T2. `otherwise`, `ci-only`, `changes: none named` over owns in `bakery`, in `bakery2`, in `forge/tools`, with `product_root` as given, `null`, and `пекарня a`; `product_rules: null` leaves no bracket.
-- T3. Role section: rows of 3.8, one per outcome, the cap at 6000 and 6001 bytes with a Cyrillic line, so bytes and characters differ.
+- T3. Role section: rows of 3.8, one per outcome but "heading twice", which `section` itself holds, with an open code block in its place, the cap at 6000 and 6001 bytes with a Cyrillic line, so bytes and characters differ.
 - T4. Reader roots: files under `runs/tests/`, `runs/tools/`, `runs/x/`, `bakery2/` and `forge/forge-words.yaml` that all name one owned file: the first two are listed, the others not; `measure_root: null` also lists `runs/x/`, since the row `runs` is then an ordinary code row. `mechanism_paths` with two arguments: with a file, and without one (the tail).
 - T5. Docs line: today's table with `bakery/docs.json`; a row `docs_data: null` -> no line.
 - T6. Memory line for `ru` (the whole line pinned), `en`, `de`.
@@ -273,7 +276,7 @@ T1-T6 and T8 stand in `test_dispatch_checks.py`, T7 in `test_memory.py`, T9 in `
 | `test_dispatch_checks.py` | `forge/batteries.json` (general) | names -> bakery; job rows get the mark of F1; `test_ci_only_absent_id_and_owns_outside_factory` keeps its second half under the name `test_ci_only_owns_outside_the_product`; T1-T6, T8 |
 | `test_dispatch_paths.py` | the evidence skill page and `COORDINATOR.md` (general) | names -> bakery, runs; the fixtures above |
 | `test_dispatch_line.py` | the hook and the tools (general) | the data file in one test |
-| `test_token_tools.py` (shared with N4) | `forge/carriers.json` in `test_snapshot`, row `real`: a split table | N5's tests: `test_dispatch_new`, `test_dispatch_other`, `test_dispatch_check`, `test_dispatch_new_carry`, `test_dispatch_check_carry_ids`, `test_snapshot`, `test_mechanism_line_lists_the_branch_paths` (the data file, else the tail stands in its pinned text), and the fixtures of 8.1. The row `real` moves to `test_home.py`, reads through `project.rows`. The journal, trim, retro and budget-hook tests: not N5's. `gitted`: N4's |
+| `test_token_tools.py` (shared with N4) | `forge/carriers.json` in `test_snapshot`, row `real`: a split table | N5's tests: `test_dispatch_new`, `test_dispatch_other`, `test_dispatch_check`, `test_dispatch_new_carry`, `test_dispatch_check_carry_ids`, `test_snapshot`, `test_mechanism_line_lists_the_branch_paths` (the data file, else the tail stands in its pinned text), and the fixtures of 8.1. The row `real` moves to `test_home.py` as `test_carriers_table_prints_every_row`, reads through `project.rows`. The journal tests that run no `dispatch.py new`, the trim, retro and budget-hook tests: not N5's. `gitted`: N4's |
 | `test_start_tools.py` (shared with N4) | the real `retro.py` | none: N4's draft takes the old id out of line 2, and `test_snapshot_git_facts_share_one_deadline` stays as it is |
 | `test_journal_dispatch.py` (shared with N4) | not N5's | none (section 1, item 4) |
 | `test_memory.py` | none: a made-up home, archive and repository | the folder `mybooks` -> `bakery`; T7 |
@@ -286,10 +289,10 @@ A trace is asked for by the frame ("N3 to N8"): the builder runs the changed gen
 
 ## 9. Before and after
 
-Two copies of one scratch clone, so ids and dates of the data are equal: `git clone -q C:/QAFactory/forge2-repo <scratch>/A` at the base commit, then a byte copy `<scratch>/B`. "Before" is the tool of a worktree at the base, run with `--root A`; "after" is the branch's tool with `--root B`. **`new` is never run without `--root <scratch copy>`; never in the main checkout or in the builder's worktree.** The clone has its own journals, so an issued id is lost with it. Every expectation is `estimate, not verified`.
+Two copies of one scratch clone, so ids and dates of the data are equal: `git clone -q C:/QAFactory/forge2-repo <scratch>/A` at the base commit, then a byte copy `<scratch>/B`, into which the branch's `forge/ci-jobs.json` is copied (the marks of F1 are data of the root, not of the tool). "Before" is the tool of a worktree at the base, run with `--root A`; "after" is the branch's tool with `--root B`. **`new` is never run without `--root <scratch copy>`; never in the main checkout or in the builder's worktree.** The clone has its own journals, so an issued id is lost with it. Every expectation is `estimate, not verified`.
 
 1. `form`; `new --help`: only the lines of section 5.
-2. `new`, seven calls: builder owning `factory/tools/x.go (new)` without `--otherwise`; the same with it; the same with `--docs`; builder owning `forge/tools/dispatch.py` with `--card`; builder with `--carry-skip`; designer; critic with no owns. Compare whole outputs and exits, the root's path replaced by one word.
+2. `new`, seven calls: builder owning `factory/tools/x.go (new)` without `--otherwise`; the same with it; the same with `--docs`; builder owning `forge/tools/dispatch.py` with `--card`; builder with `--carry-skip`; designer; critic with no owns. Compare whole outputs and exits, the root's path replaced by one word. Each call names a path of its own (`x1.go`, `x2.go`, ...): a prepared task holds its path. `--card` takes a card that `carry.py rows --card` answers. The time in the `prepare` line differs. Expected in the calls that own `factory/...`: the five `ci-only:` lines in both outputs.
 3. `check` on each header those calls stored.
 4. `context --all --owns` with the five tools: only added names under `measure/tests/`, and the `invariants:` lines of a docstring that changed.
 5. `product_docs.py changes --since 2026-12-20 --ref main --root A|B`; `blocks` is compared in the CI job.
@@ -331,16 +334,16 @@ Nonblank lines, `estimate, not verified`.
 
 | File | Code added / removed | Test lines added |
 | --- | --- | --- |
-| `dispatch.py` | 75 / 35 | 95 (T1-T6, T8, fixtures) |
+| `dispatch.py` | 114 / 35 | 95 (T1-T6, T8, fixtures) |
 | `ci.py` and five rows of the job list (F1 a); the two bridges | 4 / 9 | 3 |
 | `replay.py` | 2 / 0 | 0 |
-| `product_docs.py` | 11 / 2 | 14 |
-| `memory.py` | 16 / 3 | 22 |
-| `snapshot.py` | 7 / 7 | 8 |
+| `product_docs.py` | 10 / 2 | 14 |
+| `memory.py` | 19 / 3 | 22 |
+| `snapshot.py` | 3 / 7 | 8 |
 | `test_home.py` | -- | 14 |
-| Total | 115 / 56 | 156 |
+| Total | 152 / 56 | 156 |
 
-The test lines pass the added code lines by about 40. The builder writes top-down (T1 first) and stops at the branch's code lines; the rows that then fall away are, in this order, T10's third row, T9's `--data` row, T8's `check` row. Lines whose names only change are not new rows.
+Code measured on the plan critic's build. N5-A: code 32, tests about 50; N5-B: code about 121, tests about 106, plus about 39 lines that only change a name. The builder writes top-down (T1 first) and stops at the branch's code lines; the rows that then fall away, weakest first. N5-A: T10 same carrier in both (held by `test_project.py`), T9 `--data`, T7 `FORGE_MEMORY` naming an absent folder (`test_refusals` holds the branch by `--memory`), T7 file absent. N5-B: T1 `code: null` and `product_root: 5` (the same `Broken` as a removed key), T8 `check`, T3 folder at the path. Lines that only change a name are reported apart and do not count (ruled by the Lead, 28.12.2026: they replace a line and add no row).
 `forge_code` has no ceiling (`size_ratchet.py`, 28.12.2026: 23985 nonblank lines, measured only), so no free lines are owed before the launch.
 
 ## 12. Cards
@@ -354,21 +357,21 @@ Two cards, one after the other: together they pass the 18 edges of one builder h
 - Do: section 4; T7, T9, T10; the row `real` to `test_home.py`; two ties rows (`snapshot.py::old-forge`, `test_memory.py::mybooks`).
 - Commits: 1) `snapshot.py` with T10; 2) `product_docs.py` with T9; 3) `memory.py` with T7; 4) ties.
 - Each commit: `axis 1: covered` (one reader, one joiner), `tier: builder`.
-- DoD: `python -B -m pytest forge/tests/test_memory.py -q`; `python -B -m pytest forge/tests/test_product_docs.py -q`; `python -B -m pytest forge/tests/test_token_tools.py -q -k snapshot`; `python -B -m pytest forge/tests/test_home.py -q -k carrier`; `python -B forge/tools/ties.py --home`; section 9, items 5-7; the trace of 8.3 for its files.
+- DoD: `python -B -m pytest forge/tests/test_memory.py -q`; `python -B -m pytest forge/tests/test_product_docs.py -q`; `python -B -m pytest forge/tests/test_token_tools.py -q -k snapshot`; `python -B -m pytest forge/tests/test_hooks.py -q -k "compact or snapshot"`; `python -B -m pytest forge/tests/test_home.py -q -k carrier`; `python -B forge/tools/ties.py --home`; section 9, items 5-7; the trace of 8.3 for its files.
 
 ### Card N5-B: dispatch.py
 
 - After: N5-A, N2 (`ci.jobs`, `project.paths`, `mech_globs`).
-- owns: `forge/tools/dispatch.py`, `forge/tools/replay.py`, `forge/tools/ci.py`, `forge/tools/ratchets.py` and `forge/tools/size_ratchet.py` (the bridges only), `forge/ci-jobs.json`, `forge/tests/test_dispatch_checks.py`, `forge/tests/test_dispatch_paths.py`, `forge/tests/test_dispatch_line.py`, `forge/tests/test_token_tools.py`, `forge/tests/test_home.py`, the test file N2 leaves for `ci.py::check_fields`, `forge/baselines/ties.json`
+- owns: `forge/tools/dispatch.py`, `forge/tools/replay.py`, `forge/tools/ci.py`, `forge/tools/ratchets.py` and `forge/tools/size_ratchet.py` (the bridges only), `forge/ci-jobs.json`, `forge/tests/test_dispatch_checks.py`, `forge/tests/test_dispatch_paths.py`, `forge/tests/test_dispatch_line.py`, `forge/tests/test_token_tools.py`, `forge/tests/test_home.py`, `forge/tests/test_ratchets.py` (the row `local`, for `ci.py::check_fields`), `forge/baselines/ties.json`
 - Do: sections 3, 5, 6; F1 and F2 as ruled; T1-T6, T8; seven ties rows.
 - Commits: 1) the data file in the fixtures, tools unchanged, tests green; 2) the CI mark (`ci.py`, the five rows, its test); 3) `dispatch.py`, `replay.py` and the removed bridges with T1, T2, T4, T5, T8 and the renamed fixtures (before it a Grep for `ratchets.ROOTS` and `size_ratchet.MECH` shows no other reader); 4) the role section with T3, the memory line with T6; 5) ties.
-- Each commit: `axis 1: covered`, `tier: builder`. The Lead's own dispatches use the main checkout's tool, so a half-made branch blocks nobody.
-- DoD: `python -B -m pytest forge/tests/test_dispatch_checks.py -q`; `python -B -m pytest forge/tests/test_dispatch_paths.py -q`; `python -B -m pytest forge/tests/test_dispatch_line.py -q`; `python -B -m pytest forge/tests/test_token_tools.py -q -k "dispatch or mechanism or carry or prepare or new"`; `python -B -m pytest forge/tests/test_home.py -q -k dispatch`; `python -B forge/tools/ci.py check --base origin/main`; `python -B forge/tools/ties.py --home`; section 9, items 1-4; `python -B -m pytest forge/tests/test_writers_model.py -q`; the CI job `tests`; the complexity of each touched function from `python -B forge/tools/crap_ratchet.py --local --list`.
+- Each commit: `axis 1: covered`, `tier: builder`. The Lead's own dispatches use the main checkout's tool, so a half-made branch blocks nobody. `prepared` stands at complexity 20, the limit: it takes the role section inside its present list of lines, with no new branch.
+- DoD: `python -B -m pytest forge/tests/test_dispatch_checks.py -q`; `python -B -m pytest forge/tests/test_dispatch_paths.py -q`; `python -B -m pytest forge/tests/test_dispatch_line.py -q`; `python -B -m pytest forge/tests/test_token_tools.py -q -k "dispatch or mechanism or carry or prepare or new or owns or first_issue or odd_files"`; `python -B -m pytest forge/tests/test_home.py -q -k dispatch`; `python -B forge/tools/ci.py check --base origin/main`; `python -B forge/tools/ties.py --home`; section 9, items 1-4; `python -B -m pytest forge/tests/test_writers_model.py -q`; the CI job `tests`; the complexity of each touched function from `python -B forge/tools/crap_ratchet.py --local --list`.
 
 ## 13. Forks
 
 - **F1. Who gives a CI row the mark that replaces `CI_ONLY`.** The frame makes it a field on the rows, but `ci.py::check_fields` refuses an unknown field, and N2's draft, which writes `ci.py` and `forge/ci-jobs.json`, does not bring the mark (Grep, `CI_ONLY`: 0 hits). So it has no producer.
-  - (a) N5-B adds it after N2 lands: optional field `in_dod`, a JSON boolean, "a builder of the product names this job in the DoD"; one check in `check_fields` in the form of `local`; `true` on `go-crap`, `go-cognitive`, `go-errcheck`, `go-dead`, `go-staticcheck`. **Recommended**: producer and consumer land in one commit.
+  - (a) N5-B adds it after N2 lands: optional field `in_dod`, a JSON boolean, "a builder of the product names this job in the DoD"; one check in `check_fields` in the form of `local`; the refusal text and the module docstring of `ci.py` name `in_dod` too; `true` on `go-crap`, `go-cognitive`, `go-errcheck`, `go-dead`, `go-staticcheck`. **Recommended**: producer and consumer land in one commit.
   - (b) N2 adds the field and the rows; N5-B only reads it and loses those two files. Then N2's draft must carry it.
   - (c) No field: every row with `local: false` and the setup `go`. It asks for more jobs than today (`go-fmt`, `go-vet`, `go-test` and others), so behaviour changes. Not recommended.
 - **F2. Form and cap of the role section.** The worker is also told by `CLAUDE.md` to read the page (frame, section 2), so a cut loses nothing for good.
@@ -382,7 +385,7 @@ Ruled by the Lead, 28.12.2026: F1 (a), F2 (a).
 
 - A broken key is one more entry in `new`'s list of problems, not an earlier stop.
 - `REQUIREMENTS` uses fixed words and reads no key: `form` runs inside a hook and must work with a broken file.
-- `carry_ledgers: null` prints the reason by itself; a project with no ledgers owes no flag. The requirement line about `--card` stays: a given flag is still legal.
+- `carry_ledgers: null` prints the reason by itself; a project with no ledgers owes no flag. The requirement line about `--card` names that condition; a given flag is still legal.
 - `docs_data: null` with `readme` exits 0, as the frame says for every nullable key, and says "nothing written"; a release that needs the page sees the missing file.
 - `contents` and `refresh` without an archive stay refused; the frame opens only `find`.
 - The role section is printed for a refused call too, as the context lines are.
