@@ -348,10 +348,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_budgets.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_dispatch_checks.py::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -505,14 +501,6 @@
     },
     {
       "id": "forge/tools/rule_cuts.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/size_ratchet.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/size_ratchet.py::measure",
       "reason": "recorded by D-162ZSB"
     },
     {
