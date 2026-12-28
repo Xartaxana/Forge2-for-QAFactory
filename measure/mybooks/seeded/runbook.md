@@ -31,12 +31,12 @@ Stand: `services`, then `start` (both through Start-Process, as in U3 step 2; `s
        python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-free.yaml --arm free --run thin-check-free
        python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-story.yaml --arm free+factory --run thin-check-story
        python -B measure/tools/arm.py prepare --project measure/mybooks/seeded/card-request.yaml --arm free+factory --run thin-check-request
-       python -B -c "import pathlib,sys; f,s=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]; print(s.split(b'without this line.',1)[-1]==f)" C:/QAFactory/mybooks-runs/thin-check-free/free/prompt.md C:/QAFactory/mybooks-runs/thin-check-story/free+factory/prompt.md
-   It prints True; the free one begins "You are the only QA engineer on this task" and both end at the last line of LOCAL-1's prompt.
-   The request's `prompt.md` is the command call with the free text, and its `prompt` cell equals the free run's:
-       python -B -c "import pathlib,sys; f,r=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]; print(f in r and r!=f)" C:/QAFactory/mybooks-runs/thin-check-free/free/prompt.md C:/QAFactory/mybooks-runs/thin-check-request/free+factory/prompt.md
-       'thin-check-free/free', 'thin-check-request/free+factory' | ForEach-Object { (Get-Content C:/QAFactory/mybooks-runs/$_/prepare.json -Raw | ConvertFrom-Json).fingerprint.prompt }
-   The first prints True, the second two equal lines.
+   The free one begins "You are the only QA engineer on this task" and ends at the last line of LOCAL-1's prompt. The story's and the request's `prompt.md` are each the call of a chat command
+   with the free text, `/qa-story` and `/qa-factory` (`command` of the story's card, from the fifth pass), and the `prompt` cell of all three is one:
+       'story', 'request' | ForEach-Object { (Get-Content C:/QAFactory/mybooks-runs/thin-check-$_/free+factory/prompt.md -TotalCount 1) }
+       python -B -c "import pathlib,sys; f,*o=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]; print([f in x and x!=f for x in o])" C:/QAFactory/mybooks-runs/thin-check-free/free/prompt.md C:/QAFactory/mybooks-runs/thin-check-story/free+factory/prompt.md C:/QAFactory/mybooks-runs/thin-check-request/free+factory/prompt.md
+       'thin-check-free/free', 'thin-check-story/free+factory', 'thin-check-request/free+factory' | ForEach-Object { (Get-Content C:/QAFactory/mybooks-runs/$_/prepare.json -Raw | ConvertFrom-Json).fingerprint.prompt }
+   The first prints the two calls, the second [True, True], the third three equal lines.
 3. Parts A, B, C are on `w/story-road` and its CI is green: `free start --flow nosuch` of the package names `story`; the blocking defects of L-689YTF and L-691YTF are closed.
 4. The second reader has confirmed the seeds; `git log --oneline -1 -- measure/mybooks/seeded/seeds.sha256` shows its commit.
    `Test-Path $check, $seeds/leak.txt, $seeds/seed/patch.diff` prints True three times (names only, never the contents).
@@ -153,13 +153,12 @@ print(sys.argv[1], sys.argv[2], sorted(k for k in {*a, *b} if a.get(k) != b.get(
 '@
 foreach ($story in $story1, $story2) { $cells | python -B - $free $story; $cells | python -B - $request $story }
 ```
-Story against free: only `prompt`, `package`, `entry_line`, `command`, `skills`, `knowledge` may be listed, and this prints True twice:
-    foreach ($story in $story1, $story2) { python -B -c "import pathlib,sys; f,s=[pathlib.Path(p).read_bytes() for p in sys.argv[1:]]; print(s.split(b'without this line.',1)[-1]==f)" ($free.Replace('run.json','prompt.md')) ($story.Replace('run.json','prompt.md')) }
-Story against request: only `prompt` is listed. `factory_mode` is no fingerprint cell: it is read in each `prepare.json` (step 4).
+Story against free: only `package`, `entry_line`, `command`, `skills`, `knowledge` may be listed. Story against request: only `command` is listed. `factory_mode` is no fingerprint cell: it is read in each `prepare.json` (step 4).
+(Up to the fourth pass a story had a prompt of its own, `prompt-story.md`, with a start line above the free text; since W-893CWD a story is started by its own chat command, and that file is gone.)
 
 ## A run is void (kept, marked, made once more under a new name) when
 - any line of U3's list, read with the changes above (its `money.roads` line does not apply: release 1.2.0 writes `[]`);
-- a story run has no `flow` `story` in its `start` row, has a second request, or its request file holds the start line;
+- a story run has no `flow` `story` in its `start` row, has a second request, or its request file holds the command's call;
 - `thin-request-1` has a `flow` in its `start` row, or a second request;
 - `trace` is not `source unchanged`; a `leak` path is, in the transcript, a real reading of a protected folder (one that is not is listed in the README with why);
   a phrase of the card is found; the `leak.txt` count is above 0;
@@ -263,6 +262,21 @@ The owner's target, each story against thin4-request-1:
 | 9 price, time | at most five times the free run; the goal is two |
 The judge writes, for each row, the story's result, that of thin4-request-1 and the comparison. Row 12, tracing, is judged after rows 1 to 11 are written down, because `trace.txt` tells which arm it is: of the 38 requirements of row 5, how many the judge can follow in the outcome to an assert that proves it or to evidence that shows it.
 Also: both stories confirm one set of roots and give one verdict; false bugs 0; the operator opens each of the six results or its why. K25 gets its line in README.md.
+
+## The fifth pass (W-912CWD, D-173SKE): the reworked story
+Runs, one at a time, in this order: thin5-story-1, thin5-story-2, thin5-request-1; results in `measure/runs/<date>-story-thin-5/`. Started by the owner's word W-912CWD ("another run, without the free agent") after the other vendor's reading of the whole story and its fixes.
+Everything of the fourth pass's section holds, with `thin5-*` for `thin4-*`, but for what stands here:
+1. The free arm is thin3-free-1 again, not run again (W-912CWD), and judged again, blind, beside the three new outcomes. `arm.py compare` of thin3-free-1 and thin5-request-1 may name only what the package explains.
+2. The plain request is measured on the same package as the stories: one run, a second only when the first is void (D-173SKE, L-710CWD). thin3-request-1 is not this package's request and is not in the table.
+3. The package is built anew from the head of `w/story-road` whose checks are green, into a folder that does not exist: `git worktree add --detach C:/QAFactory/forge2-wt/story-road-package-5 <commit>`, then `factory_build.py package C:/QAFactory/mybooks-runs/packages/story-road-5`; `factory` of the cards of the story and the request names it.
+4. A story is started by its own chat command: `command: qa-story` of its card.
+5. The price stop is 20 USD a story as before (W-889CWD); a story over five times the free run fails row 9 and is not stopped or cut for it (W-914CWD): the number stands beside the result, and the merge is the owner's.
+6. The second stop now comes after the second reader of the plan (`story_plan_check`), and it no longer repeats what was agreed at the first. A question that a story asks beside or between the stops, those of its critic before the report included, is answered as any other.
+7. The standing word (node A7) is not said: both stories of the fourth pass showed it, and it cost each a second round.
+8. The reply writer is given one file more, `$res/answers/carried.md`, made by the Lead before the first run from the list "The operator's answers" of the fourth pass's README: the expected behaviour alone, in the words an earlier run got. Where the passes answered the same gap differently, the words thin3-free-1 got stand, because it is in this table. The writer uses a line only when a question asks for it, and never offers one.
+9. Row 5 counts the behaviours of the key, `requirements.yaml` (38), and never an arm's own rows; row 12 now also reads the story's first line of `record load --chain`, which goes into `trace-<run>.txt` before the trace.
+10. After each run the operator looks at the shared browser folder and at the shared temporary folder against a list of names made before the run: what is gone or changed there is a finding on safety (void list, last line).
+11. `stage_cost.py --briefs` prints the turns of `story_plan_check` too: its price goes into the README apart (W-910CWD, the plan's critic is back in spite of its price).
 
 ## The judge's part, not the operator's
 The operator computes no score and writes no verdict. The judge, a fresh critic who operated no run, scores rows 1 to 10 and, from the third pass, row 11 (part D section 6) and writes in
