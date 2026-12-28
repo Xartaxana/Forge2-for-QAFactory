@@ -70,7 +70,7 @@ flowchart TD
   accept --> merge["It is merged into main"]
 ```
 
-The steps up to your yes are described in [the goal document skill](../../.claude/skills/idea-goal/SKILL.md).
+Step by step, with the shorter roads and the fix rounds: [from an idea to merged work](road.md).
 The order of this road is a rule. These points are held by code:
 
 - A task gets its number from `dispatch.py`. It refuses a task that claims a file another open task already holds.
@@ -118,12 +118,12 @@ release outside this repository, spending, changes of host settings and a narrow
 A new answer that replaces an old one is a new record naming the old one, and the old one stays. Past conversations are kept once you make
 the `memory-archive` folder. Passwords and keys said in a conversation stay
 readable in its copy.
-`memory.py find` searches the records and the conversations.
+`memory.py find` searches the records and the conversations. More on [what the forge remembers](memory.md).
 
 The board shows the work list: run `python -B forge/board/serve.py` and open the address it prints. There you can
 set priority, order and milestones, and answer a question. An answer does not close its card. The board's screen
 text is in Russian. A running board keeps its port and its old program: after an update of the forge end it with
-Ctrl+C, then start it again.
+Ctrl+C, then start it again. More on [the work list and the board](board.md).
 
 ## What happens around the work
 
@@ -137,8 +137,9 @@ These three are rules; the programs only help with them.
   list of checks is in [forge/calibration.md](../calibration.md). The text a new session is shown at its start tells when the last one ran, and marks
   it overdue after seven days.
 - **At three points** a critic from another vendor reads too: the spec of a new idea, a piece of work cut into more
-  than four tasks, and a release. This needs a program for it, named in `forge/project/project.json`; a new project
-  names none, and then the session writes down that the step was skipped.
+  than four tasks, and a release. This needs a program for it, named in `forge/project/project.json` when the part
+  `other-vendor` came with the release, and the other vendor's tool on the machine; a step that was not run is written
+  down.
 
 ## Optional parts
 
