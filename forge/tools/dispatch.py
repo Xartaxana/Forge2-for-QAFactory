@@ -15,7 +15,7 @@ dispatch.py [--root D] context [--all] --owns P...      print the context lines 
 and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md by section.
 `new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command
 that runs them against main (a fact, no refusal).
---non-goals, --edges, --siblings and --test take several values and may be repeated: values and their lines are joined by `; ` (F2 of 28.12.2026).
+--non-goals, --edges, --siblings and --test take several values and may be repeated: values and their lines are joined by `; ` (F2 of 28.12.2026). A repeat of a single-value flag (ONCE) is refused, exit 2.
 `new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map of forge/product-docs.json gives
 them and the owns it has no page for, or, for any owns, why that file could not be used (no refusal).
 
@@ -56,6 +56,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 ROLES = ("scout", "builder", "critic", "designer")
 NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "docs", "test", "carry", "duties", "unknowns", "otherwise")
 PATHS = ("given", "owns")
+# the single-value flags of `new` whose repeat is refused: argparse's own store silently kept the last
+ONCE = ("task", "handoff", "dod", "docs", "card", "carry-skip", "worktree-base", "session", "seed-from")
 # retro sweep F2: a second value of these was an argparse error, a repeated flag silently kept the last
 JOINED = ("non_goals", "edges", "siblings", "test")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
@@ -94,6 +96,7 @@ GO_DIRS = ("factory/tools", "factory/cmd")
 # retro sweep F10: the cloud host's environment was typed into each dispatch by hand
 CLOUD_CLAUSE = ("; cloud host: every python, git commit and git push command starts with PATH=$HOME/.forge-venv312/bin:$PATH "
                 "(forge/CLOUD.md)")
+CLOUD_GO = "; GOTOOLCHAIN=%s stands before factory_build.py package, go_checks.py runs without it"
 SESSION_START = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "session_start.py")
 ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
 FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
@@ -112,7 +115,8 @@ TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file n
 REQUIREMENTS = (
     "requirements of `dispatch.py new`, before the first attempt:",
     "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings",
-    "- --non-goals, --edges, --siblings and --test take several values and lines, joined by `; `; no other value holds a newline",
+    "- --non-goals, --edges, --siblings, --test take several values and lines, joined by `; `; others hold no newline",
+    "- given once, a repeat is refused: " + ", ".join("--" + f for f in ONCE),
     "- new work goes without --task (the id is issued); --task <id> only repeats a task already prepared or dispatched",
     "- an owns path absent under --root (%s) ends ` (new)`" % NEW_MEANS,
     "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
@@ -479,7 +483,8 @@ def held_by(entries, task, owns, root):
 def form_problems(a):
     """The problems (a list) of the flags of `new`, every one of the call (L-464WAS, the model of worklist.py's L-458WAS)."""
     bad = [] if a.role in ROLES else ["unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))]
-    flags = {"task": a.task, "handoff": a.handoff, "dod": a.dod, "docs": getattr(a, "docs", None), "worktree-base": a.worktree_base}
+    flags = {"task": a.task, "handoff": a.handoff, "dod": a.dod, "docs": getattr(a, "docs", None), "worktree-base": a.worktree_base,
+             "carry-skip": getattr(a, "carry_skip", None)}
     bad += ["--%s holds a newline; a one-line value takes none" % f
             for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
     bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
@@ -571,13 +576,27 @@ def on_cloud():
         return False
 
 
+def go_toolchain(root):
+    """The `toolchain` line of factory/go.mod, or None when there is not exactly one. factory_build.py::toolchain reads the same
+    line but cannot be asked for it: it runs `go` and reads its own checkout."""
+    got = re.findall(r"(?m)^toolchain[ \t]+(\S+)", read_text(root, "factory/go.mod")[0] or "")
+    return got[0] if len(got) == 1 else None
+
+
+def cloud_clause(root, rels):
+    if not on_cloud():
+        return ""
+    pin = go_toolchain(root) if any(go_owns(q) for q in rels) else None
+    return CLOUD_CLAUSE + (CLOUD_GO % pin if pin else "")
+
+
 def duties(a, owns, rels):
     return ("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else "")
             + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root) else "")
             + (DUTY_UNKNOWNS if a.role == "designer" else "")
             + ROLE_CLAUSES.get(a.role, "")
             + (GO_CLAUSE if a.role == "builder" and any(go_owns(q) for q in rels or owns) else "")
-            + (CLOUD_CLAUSE if on_cloud() else "")
+            + cloud_clause(a.root, rels or owns)
             + (SIGN_CLAUSE if a.role == "builder" else ""))
 
 
@@ -1189,21 +1208,25 @@ def new(a):
         journal.release_lock(fd)
 
 
+class Once(argparse.Action):
+    """Store, refusing a second use of the flag (argparse exits 2)."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            parser.error("%s given twice; it takes one value" % self.option_strings[0])
+        setattr(namespace, self.dest, values)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", default=ROOT)
     sub = p.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS), formatter_class=argparse.RawDescriptionHelpFormatter)
     n.add_argument("--role", required=True, help="one of: " + ", ".join(ROLES))
-    for f in ("task", "handoff", "dod", "docs"):
-        n.add_argument("--" + f)
+    for f in ONCE:
+        n.add_argument("--" + f, action=Once)
     for f in JOINED:
         n.add_argument("--" + f.replace("_", "-"), nargs="+", action="extend")
-    n.add_argument("--session")
-    n.add_argument("--seed-from")
-    n.add_argument("--worktree-base")
-    n.add_argument("--card")
-    n.add_argument("--carry-skip")
     for f in ("changes", "input", "unknowns", "otherwise"):
         n.add_argument("--" + f, nargs="*", default=[], action="extend")
     for f in PATHS:

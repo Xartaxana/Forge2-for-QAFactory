@@ -262,7 +262,7 @@ def test_header_is_stored_and_reprinted(tmp_path, capsys, monkeypatch):
 
 # expected from: edges A2 (the store never fails new), A3 (a refused new stores nothing), A6 (the door); review F4 (overwrite), F5 (path)
 @pytest.mark.parametrize("broken,more,code,said,door", [
-    ("folder", [], 0, "\nheader not stored: ", True), ("", ["--handoff", ""], 1, "(not issued: refused)", True), ("replace", [], 0, "\nheader not stored: no\n", True),
+    ("folder", [], 0, "\nheader not stored: ", True), ("", ["--owns", "nope"], 1, "(not issued: refused)", True), ("replace", [], 0, "\nheader not stored: no\n", True),
     ("replace remove", [], 0, "\nheader not stored: no; an older header of {t} is still stored, do not reprint it\n", False)])
 def test_header_store_edges(tmp_path, capsys, monkeypatch, broken, more, code, said, door):
     from test_token_tools import put

@@ -122,7 +122,7 @@ def test_held_owns(tmp_path, capsys, made, rows, ours, extra, git_kw, code, word
         made(tmp_path, git_kw)
     r = str(tmp_path).replace("\\", "/")
     # in-process main(): a python start a row broke the 10 s (N6); the process road is test_duties and test_held_owns_no_journal
-    got = dispatch.main(["--root", r] + BASE + ["--owns", r + "/" + ours, "--session", "s1"] + [x.replace("@", r) for x in extra])
+    got = dispatch.main(["--root", r] + BASE + ["--owns", r + "/" + ours] + [x.replace("@", r) for x in extra])
     out = capsys.readouterr().out
     assert got == code and word.replace("@", r) in out and out.count("carry no owns") == ("carry no owns" in word)
     assert ("note:" in out) == (("(closed," in word or word == DROPNOTE) and code == 0)  # the note: a closed last writer, or a dropped path
@@ -435,7 +435,7 @@ def test_new_issues_tagged_id(tmp_path):
     """Draft N5: `dispatch.py new` prints the task as t-<n><tag of the session>; the number is 1 + the largest, as before."""
     import journal
     seeded(tmp_path)
-    got, out = run("dispatch.py", BASE + ["--owns", str(tmp_path).replace("\\", "/") + "/x (new)", "--session", "s7"], tmp_path)
+    got, out = run("dispatch.py", ["s7" if x == "s1" else x for x in BASE] + ["--owns", str(tmp_path).replace("\\", "/") + "/x (new)"], tmp_path)
     assert got == 0 and ("task: t-9" + journal.tag_of("s7") + "\n") in out
 
 
@@ -471,6 +471,32 @@ def test_duties_per_role_go_and_cloud(tmp_path, capsys, monkeypatch, role, path,
     line = next(r for r in capsys.readouterr().out.splitlines() if r.startswith("duties: "))
     assert {w: w in line for w in CLAUSES} == {w: r == role for w, r in CLAUSES.items()}, line
     assert ("cyclomatic after your last Go edit" in line, "PATH=$HOME/.forge-venv312/bin:$PATH" in line) == (go, cloud), line
+
+
+@pytest.mark.parametrize("path,mod,want", [  # expected from: forge/CLOUD.md (the words), factory/go.mod's `toolchain` line
+    ("x.go", "go 1.26.0\n\ntoolchain go9.9.9 // pin\n", True), ("x.py", "toolchain go9.9.9\n", False), ("x.go", "go 1.26.0\n", False), ("x.go", None, False)])
+def test_cloud_toolchain_words(tmp_path, capsys, monkeypatch, path, mod, want):
+    seeded(tmp_path)
+    mod and put(tmp_path, "factory/go.mod", mod.encode())
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--owns", path + " (new)"]) == 0
+    assert ("GOTOOLCHAIN=go9.9.9 stands before factory_build.py package" in (out := capsys.readouterr().out), "GOTOOLCHAIN" in out) == (want, want), out
+
+
+@pytest.mark.parametrize("values,code,said", [  # expected from: the coordinator's order on t-11277CWD: a repeat is exit 2 naming the flag
+    (("a", "b"), 2, "given twice"), (("a", "a"), 2, "given twice"), (("a",), 0, "task: t-"), (("a\nb",), 2, "holds a newline")])
+def test_unjoined_flags_once_and_one_line(tmp_path, capsys, values, code, said):
+    seeded(tmp_path)
+    for f in dispatch.ONCE if len(values) > 1 else ["carry-skip"]:
+        base = list(BASE)
+        if "--" + f in base:
+            del base[(i := base.index("--" + f)):i + 2]
+        try:
+            got = dispatch.main(["--root", str(tmp_path)] + base + [w for v in values for w in ("--" + f, v)] + ["--owns", "x (new)"])
+        except SystemExit as exc:
+            got = exc.code
+        out, err = capsys.readouterr()
+        assert got == code and said in out + err and (len(values) < 2 or "--%s " % f in err), (f, out, err)
 
 
 # expected from: t-10313WAS (a re-prepare of a rejected task prints a `retry:` line and the page's repeated-failure section; tooling is no attempt)

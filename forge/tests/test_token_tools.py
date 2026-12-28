@@ -333,7 +333,7 @@ def test_dispatch_check(tmp_path, edit, code, word):
 # and the verdict t-1944 F7 (an empty --test prints no line for a non-builder, stays missing for a builder)
 @pytest.mark.parametrize("args,code,word,absent", [
     (["new", "--role", "wizard"], 2, "scout", ""),
-    (BASE[:-2] + ["--test", "a\nb"], 2, "--test", ""),
+    (BASE[:-2] + ["--dod", "a\nb"], 2, "--dod", ""),
     (["check", "NO-SUCH-FILE"], 2, "cannot read", "Traceback"),
     (["new", "--role", "critic", "--test", "", "--given", "a", "--non-goals", "n", "--handoff", "h",
       "--edges", "e", "--dod", "c", "--siblings", "s", "--session", "s1"], 0, "role: critic", "test:"),
@@ -739,7 +739,9 @@ def new(root, owns, session="s1", extra=()):
     for o in owns:  # B18 (d): an owns path exists unless the row marks it (new)
         if not o.endswith(" (new)"):
             os.makedirs(r + "/" + o, exist_ok=True)
-    return run("dispatch.py", BASE + ["--owns"] + [r + "/" + o for o in owns] + ["--session", session] + list(extra), root)
+    args = BASE + ["--owns"] + [r + "/" + o for o in owns] + list(extra)
+    args[args.index("--session") + 1] = session  # a repeated single-value flag is refused
+    return run("dispatch.py", args, root)
 
 
 def jlines(root):

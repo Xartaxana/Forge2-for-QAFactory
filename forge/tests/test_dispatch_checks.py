@@ -36,7 +36,10 @@ def go(tpl, tmp_path, capsys, args, role="builder", owns=("factory/own.go",), dr
     shutil.copytree(tpl, root)
     seeded(root)
     [os.remove(root / d) for d in drop]
-    argv = ["--root", str(root), "new", "--role", role] + BASE[3:] + args + ["--owns", *owns]
+    base = BASE[3:]
+    if "--dod" in args:  # a repeated single-value flag is refused
+        del base[(i := base.index("--dod")):i + 2]
+    argv = ["--root", str(root), "new", "--role", role] + base + args + ["--owns", *owns]
     code = dispatch.main(argv)
     return code, capsys.readouterr().out
 
