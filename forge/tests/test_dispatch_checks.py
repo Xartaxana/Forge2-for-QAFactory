@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from test_token_tools import BASE, put, seeded
+from test_token_tools import BASE, keyed, put, seeded
 import dispatch  # on sys.path through test_token_tools
 
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -129,6 +129,7 @@ def test_otherwise_line(tpl, tmp_path, capsys, monkeypatch, role, owns, cases, w
     ("builder", "factory/own.go", "", True), ("builder", "`factory/a b.go` (new)", "", True),
     ("builder", "factory/own.go", "otherwise: %s\n" % KEPT, False), ("builder", "x/factory/own.go", "", False)])
 def test_check_reads_the_otherwise_line(tmp_path, capsys, role, owns, line, want):
+    keyed(tmp_path)
     dispatch.check("task: t-1\nrole: %s\ngiven:\nowns:\n%s\nnon-goals: n\n%s" % (role, owns, line), str(tmp_path), [])
     assert ("missing: otherwise" in capsys.readouterr().out) == want
 
@@ -152,6 +153,7 @@ def test_catalogue_has_the_six_kinds_with_rows_and_cases():  # spec item 2: seed
 
 
 def test_check_names_unknowns_missing_for_a_designer_only(tmp_path, capsys):  # spec item 3: check on a header
+    keyed(tmp_path)
     for role, want in (("designer", True), ("critic", False)):
         dispatch.check("task: t-1\nrole: %s\ngiven:\nowns:\nnon-goals: n\nhandoff: h\nedges: e\nDoD: `x`\nsiblings: s\n" % role, str(tmp_path), [])
         assert ("missing: unknowns" in capsys.readouterr().out) == want
@@ -190,6 +192,7 @@ def test_ci_only_absent_id_and_owns_outside_factory(tpl, tmp_path, capsys):  # s
 
 
 def test_owns_missing_says_what_new_means(tmp_path, capsys):  # expected from: work-list record L-655BVV
+    keyed(tmp_path)
     dispatch.check("task: t-1\nrole: critic\nowns:\nx.py\ny.py (new)\n", str(tmp_path), [])
     assert [x for x in capsys.readouterr().out.splitlines() if x.startswith("owns missing")] == ["owns missing: x.py (mark it (new)): the mark means absent under --root -- a new file, or one that lives only on another branch or worktree"]
 

@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from test_token_tools import BASE, put, run, seeded
+from test_token_tools import BASE, keyed, put, run, seeded
 import dispatch  # noqa: E402 -- on sys.path through test_token_tools
 
 DOOR = "a file that stands only on another branch or worktree: its absolute path there; else prose without a slash"
@@ -133,6 +133,7 @@ def fresh(tmp_path):
     """A first issue with no journal file at all: a repo, and an old journal to seed the id from."""
     (tmp_path / "m").mkdir()
     repo(tmp_path / "m")
+    keyed(tmp_path / "m")
     put(tmp_path, "seed/a.jsonl", b'{"task": "t-5"}\n')
     return run("dispatch.py", BASE + ["--owns", "forge/x.py (new)", "--seed-from", str(tmp_path / "seed")], tmp_path / "m")
 
@@ -146,6 +147,7 @@ HEAD = ("task: t\nrole: builder\ncaps: x\ngiven:\n%s\nowns:\n%s\nnon-goals: n\nh
 def test_duties(tmp_path):
     got, out = fresh(tmp_path)
     assert got == 0 and "held owns: no journal" in out and "duties: one verification run after your last edit, its output in your hand-back; you never run journal.py" in out
+    keyed(tmp_path)
     got, out = run("dispatch.py", ["check", "-"], tmp_path, (HEAD % ("q2a", "a (new)")).replace("duties: d\n", "").encode())
     assert got == 1 and "missing: duties" in out
 
@@ -185,6 +187,7 @@ def world(tmp_path_factory, files):
     git(w, "init", "-q", "-b", "main")
     git(w, "add", "-A", ".")
     git(w, "commit", "-q", "-m", "x")
+    keyed(w)  # untracked: the reader counts are of HEAD
     return str(w).replace("\\", "/")
 
 
@@ -288,6 +291,7 @@ def test_context_edges(wb, capsys, owns, want):
 
 
 def test_context_no_repository(tmp_path, capsys):  # R7: no tree at HEAD -> said, mechanism and invariants still print, exit 0
+    keyed(tmp_path)
     got, out = ctx(str(tmp_path).replace("\\", "/"), capsys, "forge/tools/n.py (new)")
     assert got == 0 and " at HEAD not read " in out[0] and out[1].startswith("mechanism: forge/tools/n.py (new)") and out[2].startswith("readers not listed: ")
 

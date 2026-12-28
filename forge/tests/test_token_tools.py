@@ -56,9 +56,22 @@ def _tag(session):
 TAG1, TAGK = _tag("s1"), _tag("k")  # BASE's session is s1; the odd-files rows issue as k
 
 
+# the invented project's keys as the dispatch tests need them; the rest is helpers.data_file's
+BAKERY = {"code": [*({"path": p, "uses": ["ratchet", "mechanism"]} for p in ("forge/tools", "forge/hooks")), *({"path": p, "uses": ["ratchet"]} for p in ("bakery", "runs/tools")),
+                   {"path": "runs/tests", "uses": ["tests"]}, {"path": "runs", "uses": ["suppress"]}],
+          "carry_ledgers": "forge/specs/recon/carry", "chat_language": "ru"}
+
+
+def keyed(root, **changes):
+    """Lay the project data file dispatch.py reads its names from."""
+    for rel, text in helpers.data_file(**{**BAKERY, **changes}).items():
+        put(pathlib.Path(str(root)), rel, text.encode())
+
+
 def seeded(root):
     """A journal that holds an issued line, so the next issue is no first issue (t-8 is the largest id)."""
     put(root, "logs/journal/seed.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "t-8", "event": "reject", "note": "n", "issued": true}\n')
+    keyed(root)
 
 
 def put(root, rel, data):
@@ -246,7 +259,7 @@ BASE = ["new", "--role", "builder", "--session", "s1", "--given", "a.md", "--non
 def test_dispatch_new(tmp_path, caps, owns, code, words):
     seeded(tmp_path)
     if caps is not None:
-        (tmp_path / "forge").mkdir()
+        (tmp_path / "forge").mkdir(exist_ok=True)
         (tmp_path / "forge" / "caps.json").write_text(caps if isinstance(caps, str) else json.dumps(caps))
     root = str(tmp_path).replace("\\", "/")
     own = {"ok": [root + "/forge/tools/x.py"], "rel": ["forge/tools/x.py"], "none": [],
@@ -290,6 +303,7 @@ def test_hook_limits_line_states_use(tmp_path, monkeypatch, age, used):  # t-211
 def full(tmp_path):
     for f in ("a.py", "a b/c.py"):  # B18 (d): owns paths exist
         put(tmp_path, f, b"")
+    keyed(tmp_path)
     return ("task: t\nrole: builder\ncaps: x\ngiven:\na.md\nowns:\n%s/a.py\nnon-goals: n\nhandoff: h\nedges: e\n"
             "DoD: `c`\nsiblings: s\ntest: t\ncarry: A1 -- skipped: s\nduties: %s\n" % (str(tmp_path).replace("\\", "/"), DUTIES))
 
@@ -856,6 +870,7 @@ def repo(root):
 def test_journal_first_issue(tmp_path, tracked, jour, seed, code, words):
     root = tmp_path / "r"
     repo(root) if tracked else root.mkdir()
+    keyed(root)
     if tracked:
         put(root, "forge/spec.md", b"(t-%d) /t-3/ xt-999 backlog-audit-20261101" % tracked)  # t-2133 F2: only the first two are ids
         subprocess.run(["git", "-C", str(root), "add", "."], check=True, capture_output=True)
@@ -996,6 +1011,7 @@ def test_owns_line_git_failure_is_not_judged(tmp_path, monkeypatch):
 def test_mechanism_line_lists_the_branch_paths(tmp_path):
     import journal
     root = owns_repo(tmp_path, ["a.py"], {"forge/hooks/p.py": "1", "n.md": "1", "forge/worklist.yaml": "1"})
+    keyed(root)  # untracked: the branch diff does not list it
     assert journal.mechanism_line(str(root), "t-1") == "mechanism paths changed against origin/main: forge/hooks/p.py (MECHANISM, MECH)"
 
 
