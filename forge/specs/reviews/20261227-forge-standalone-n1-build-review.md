@@ -135,3 +135,5 @@ Base: the reviewed head 5aa2c174d541, an ancestor of the fix commit 63c9e6431f7c
 Dropped: a committed row for `[` in `_there` -- the verdict asked only for the `covers` row; a miss there is a loud "not there", never a silent pass; the builder's probe is in its hand-back.
 
 Witness (stored in the accept line of t-11245ZSB, tree clean, head 63c9e6431f7c): `88 passed`, `project: green, 23 keys`, `ties.py --home` exit 0. Not proven: the full test set, CRAP and Linux -- no CI run exists until the branch is pushed.
+
+CI canon, read by the Architect on 28.12.2026: node N1 reached the remote main with pull request 343 (a neighbour session's landing of local main, merge c586180ea). `gh run view 52181926385 --json jobs`: `list`, `suite`, `quick-a` (it holds the rows `project` and `ties`), `quick-b`, `quick-c`, `go-cover`, `go-crap4go`, `go-staticcheck`, `go-windows`, `install-smoke`, `tlc` -- each `success`. The full test set and Linux are proven by that run.

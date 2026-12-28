@@ -3,9 +3,10 @@
 once (card ids, `plan <h>` keys, `L-<n>`), line references that must not exist, the card line of every code file, AGENTS.md
 as pointers only (B16 class 4) and the backticked paths of the rule files (B20 class 5). `cards` prints the cards no code file
 names yet, never red. `legacy <file> --base <ref>` prints the `refs.json` legacy row of an edited spec copy.
+Outside the forge's home (the key forge_home) `check` judges what the project has begun: see something_to_judge and owes_card.
 The base of `check` is read as every base job reads it: --base, else FORGE_BASE (ci.py), through ratchets.base_of.
-Exit: 0 green, 1 red, 2 cannot judge (refs.json, SOURCES.md, plan copy, a file's encoding, no card headings, work list, a
-dead scanner).
+Exit: 0 green, 1 red, 2 cannot judge (refs.json, SOURCES.md, plan copy, a file's encoding, no card headings at home, work list, a
+dead scanner, a key of the project data file).
 Importable: line_ref_tokens(text) (B11's add/repeat/set refuse a line reference by this one pattern), card_headings,
 card_states(root) -> (not built, not judged) and cards_not_built(root) (B15's `late`)."""
 import argparse
@@ -18,6 +19,8 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project
+import ties
 import ratchets  # noqa: E402  B20's one allow-list judge, one refusal, one file reader, one base reader
 import words  # noqa: E402  B3's plan resolver: the one resolver of plan keys
 import journal  # noqa: E402  N2: the one id grammar (id_form)
@@ -27,20 +30,21 @@ Cannot = ratchets.Refuse  # a verdict cannot be given: exit 2, never green
 NUM = r"\d+(?:-\d+)?(?:,\d+)*"
 URL = re.compile(r"[A-Za-z][\w+.-]*://[^\s)>\]`]*")  # a scheme URL carries a port, not a line
 FILE_REF = re.compile(r"(?<![\w./\\-])[\w./\\-]*?[\w-]\.[A-Za-z]\w*:" + NUM + r"(?!\w)")
-PLAN_KEY = re.compile(r"(?<![\w.-])plan (\d+[^\W\d_]?(?:\.\d+)?)(?![\w:]|\.\d)")
+# the number has at most two digits: "plan 1234 bytes" and "plan 40,000 bytes" are counts, no key (retro sweep F5)
+PLAN_KEY = re.compile(r"(?<![\w.-])plan (\d{1,2}[^\W\d_]?(?:\.\d+)?)(?![\w:]|\.\d|,\d{3}(?!\d))")
 # an id-like token (starts like an id), judged by journal.id_form("L"): a malformed one is red, not skipped (N2, W-390)
 L_TOKEN = r"L-[0-9][A-Za-z0-9]*"  # the one text of the L token shape: LIST_ID (cites) and Forms.both (card lines) read it (review t-9742 F2)
 LIST_ID = re.compile(r"(?<![\w-])" + L_TOKEN + r"(?![\w-])")
 # the one door text of an unresolved L id: the malformed, cannot-resolve and card-line refusals all read it (review t-9748 A)
-DOOR = "(door: add the record or an allow row in forge/refs.json%s)" % words.OFF_BRANCH
+DOOR = "(door: add the record or an allow row in forge/refs.json, or in its twin in forge/project for the project's own files and records%s)" % words.OFF_BRANCH
 L_DOOR = words.id_expect("L") + ", or fix the token " + DOOR  # the expectation text is words.py's: one text for the same defect (t-9764JGZ)
 # one door per family of the id refusals below (L-162JGZ, re-review t-9748 D): a heading family, a plan-key family, a status family
-HEAD_DOOR = "(door: give the id exactly one heading under forge/specs, or an allow row in forge/refs.json)"
-PLAN_DOOR = "(door: cite a plan key that stands exactly once in the plan copy, or an allow row in forge/refs.json)"
+HEAD_DOOR = "(door: give the id exactly one heading under forge/specs, or an allow row in forge/refs.json, or in its twin in forge/project for the project's own files and records)"
+PLAN_DOOR = "(door: cite a plan key that stands exactly once in the plan copy, or an allow row in forge/refs.json, or in its twin in forge/project for the project's own files and records)"
 STATUS_DOOR = "(door: keep one `- status:` line per card; delete or move the second)"
 OWNS = re.compile(r"^- owns\b[^:]*:(.*)")  # `- owns:` and `- owns (inside accepted cards):` (t-2104 F5)
 POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
-CODE_DIRS = ("forge/tools/", "forge/hooks/", "forge/mods/", "measure/tools/", "factory/tools/", "factory/hooks/", "forge/board/", "factory/cmd/")
+KEYS = ("forge_home", "project_files", "code", "plan_page")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv"}
 # slimming pass 3 (archive scope): a built card moved to forge/archive keeps resolving by its one heading there; the archive is never scanned
 HEAD_FILE = re.compile(r"forge/(specs/[^/]+|archive/.+)\.md")
@@ -131,7 +135,7 @@ def allow_key(row):
 
 
 def load_cfg(root):
-    cfg = ratchets.read_json(os.path.join(root, "forge", "refs.json"), "forge/refs.json")
+    cfg = ratchets.table(root, "forge/refs.json")
     if not isinstance(cfg, dict):
         raise Cannot("forge/refs.json malformed: not an object")
     for k, default in (("scan", []), ("code_kinds", []), ("line_ref_aliases", []), ("line_ok", []),
@@ -235,7 +239,7 @@ def card_line_findings(rel, text, comment, heads, forms, list_has=lambda i: Fals
         (rel, i, "cardline", 0, "%s: card line names %s: not in the work list; %s" % (rel, i, DOOR)) for i in lists] + [
         (rel, i, "cardline", 0, "%s: card line names %s: %s" % (
             rel, i, ("no heading" if i not in heads else "headings in " + ", ".join(heads[i])) + "; " + HEAD_DOOR))
-        for i in ids if not i.startswith("L-") and len(heads.get(i, [])) != 1]
+        for i in ids if heads and not i.startswith("L-") and len(heads.get(i, [])) != 1]
 
 
 def list_ids(root):
@@ -252,9 +256,10 @@ def list_ids(root):
 
 
 class Ctx:
-    def __init__(self, root, cfg, heads, forms):
+    def __init__(self, root, cfg, heads, forms, home=True, notes=None, plan=None):
         self.root, self.cfg, self.heads, self.forms = root, cfg, heads, forms
-        self.ids = "unread"
+        self.home, self.notes = home, [] if notes is None else notes
+        self.ids, self.plan = "unread", plan
         self.aliases = all_aliases(root, cfg)
 
     def line_ok(self, token):
@@ -277,13 +282,16 @@ def key_findings(ctx, rel, text):
         for m in ctx.forms.word.finditer(line):
             k = m.group(1)
             got = ctx.heads.get(k, [])
-            if len(got) != 1:
+            if ctx.heads and len(got) != 1:  # no heading at all: the project has no card yet
                 out.append(("card", k, n, "card id %s %s" % (k, ("has no heading" if not got else "has headings in " + ", ".join(got)) + "; " + HEAD_DOOR)))
         for m in PLAN_KEY.finditer(line):
-            ok = words.plan_key_ok(ctx.root, m.group(1))
-            if ok is None:
-                raise Cannot("plan copy absent: cannot judge `plan %s` in %s" % (m.group(1), rel))
-            if not ok:
+            ok = words.plan_key_ok(ctx.root, m.group(1), ctx.plan)
+            if ctx.plan is None:
+                note = "plan keys not judged: this project keeps no plan page"
+                ctx.notes += [] if note in ctx.notes else [note]
+            elif ok is None:
+                raise Cannot("plan page %s unreadable: cannot judge `plan %s` in %s" % (ctx.plan, m.group(1), rel))
+            elif not ok:
                 out.append(("plan", m.group(0), n, "plan key `%s` does not resolve exactly once; %s" % (m.group(0), PLAN_DOOR)))
         for m in LIST_ID.finditer(line):
             if not re.fullmatch(journal.id_form("L"), m.group(0)):
@@ -395,7 +403,7 @@ def held_tokens(text, ctx):
 def base_findings(ctx, base, notes):
     """`check --base`: a legacy row only shrinks (AR-20)."""
     root, red = ctx.root, []
-    doc = ratchets.base_doc(root, base, "forge/refs.json", notes.append)
+    doc = ratchets.table(root, "forge/refs.json", base, notes.append)
     try:
         old = {r["file"]: set(r["tokens"]) for r in doc.get("legacy", [])} if doc else {}
     except (KeyError, TypeError, AttributeError):
@@ -430,20 +438,67 @@ def words_findings(ctx):
     exempt only into a pinned SOURCES row or outside the repository (words.carrier_exempt); 169 of 373 carriers hold `file:line`."""
     if not os.path.isfile(os.path.join(ctx.root, words.REG)):
         return []
-    recs, err = words.read_registry(ctx.root)
+    halves, err = words.read_halves(ctx.root)
     if err:
         raise Cannot(err)
     pinned = pinned_sources(ctx.root)
-    return ["%s: %s: %s: line reference %s%s" % (words.REG, r.get("id"), k, tok, words.twin_note(k, tok, ctx.root)) for r in recs
+    # a shipped record is history outside the home; each finding names the registry the record stands in
+    places = [(words.REG, halves.own)] + ([(words.FORGE_REG, halves.forge)] if ctx.home else [])
+    return ["%s: %s: %s: line reference %s%s" % (rel, r.get("id"), k, tok, words.twin_note(k, tok, ctx.root))
+            for rel, records in places for r in records
             for k, tok in words.line_refs(r, ctx.root, pinned, lambda t: line_ref_tokens(t, ctx.aliases))]
 
 
-def scan_findings(ctx, scan, status, legacy):
+def has_record(root):
+    """A line of the work list or a record of the project's registry: either shows the project has begun."""
+    if os.path.isfile(os.path.join(root, words.REG)):
+        records, err = words.read_half(root, words.REG)
+        if err:
+            raise Cannot(err)
+        if records:
+            return True
+    return bool(list_ids(root))
+
+
+def something_to_judge(root, own, heads, notes):
+    """False outside the home with no card and no record; notes name what is left out; no card at home is no verdict."""
+    if heads and own["forge_home"]:
+        return True
+    if own["forge_home"]:
+        raise Cannot("forge/specs/ and forge/archive hold no card heading: never green on no data")
+    if not heads and not has_record(root):
+        notes.append("no cards yet: not judged")
+        return False
+    if not heads:
+        notes.append("no cards yet: card ids not judged")
+    if not project.paths(own["code"], "refs"):
+        notes.append("card lines not judged: no code row with the word refs")
+    return True
+
+
+def shipped(own, rel):
+    """Outside the home, a file of the forge: a card id, a plan key and an L id there are another project's history."""
+    return not own["forge_home"] and project.covers(ties.GENERAL, rel) and words.general(rel, own)
+
+
+def owes_card(own, rel):
+    """At home every code file owes a card line; outside only the project's own under a `code` row with the word refs, since
+    a shipped file's card is another project's."""
+    if own["forge_home"]:
+        return True
+    # `**` also stands for no part, so a row that names one file holds that file
+    return not shipped(own, rel) and project.covers([p + "/**" for p in project.paths(own["code"], "refs")], rel)
+
+
+def scan_findings(ctx, own, scan, status, legacy):
     """(found, seen, red): every finding of the scanned texts before any allow row; the old tokens of each edited copy; the
     edited copies that hold tokens and have no legacy row (red, with their door)."""
     found, seen, red = [], {}, []
     for rel in scan:
         hits = key_findings(ctx, rel, ratchets.text_file(ctx.root, rel))
+        if shipped(own, rel) and any(h[0] != "line" for h in hits):
+            hits = [h for h in hits if h[0] == "line"]
+            ctx.notes.append("%s: keys not judged: a file of the forge (a page of your own: name it in project_files)" % rel)
         if status.get(rel) == "edited":
             seen[rel] = {h[1] for h in hits if legacy_kind(h[0])}
             if seen[rel] and rel not in legacy:
@@ -469,23 +524,25 @@ def judged_reds(ctx, found, open_ids, status, legacy):
 
 def check(root, base=None):
     """base: a commit already resolved by ratchets.base_of (--base, else FORGE_BASE as ci.py passes it), or None."""
-    cfg = load_cfg(root)
+    cfg, notes = load_cfg(root), []
+    own = ratchets.settings(root, KEYS, notes.append)
     forms = Forms(cfg["card_id"])
     rels = tracked(root)
     heads = card_headings(root, rels, forms)
-    if not heads:
-        raise Cannot("forge/specs/ and forge/archive hold no card heading: never green on no data")
+    if not something_to_judge(root, own, heads, notes):
+        return None, notes
     status = sources_status(root, rels)
-    ctx = Ctx(root, cfg, heads, forms)
+    ctx = Ctx(root, cfg, heads, forms, own["forge_home"], notes, own["plan_page"])
     legacy = {r["file"]: set(r["tokens"]) for r in cfg["legacy"]}
     scan = [r for r in matching(root, rels, [row["glob"] for row in cfg["scan"]]) if status.get(r) != "frozen"]
-    found, seen, red = scan_findings(ctx, scan, status, legacy)
+    found, seen, red = scan_findings(ctx, own, scan, status, legacy)
     red += status_findings(root, rels, forms) + words_findings(ctx)
     for rel, comment in code_files(root, cfg, rels).items():
-        if status.get(rel) != "frozen":
+        if status.get(rel) != "frozen" and owes_card(own, rel):
             found += card_line_findings(rel, ratchets.text_file(root, rel), comment, heads, forms, ctx.list_has)
-    a_red, notes = agents_findings(ctx, rels)
+    a_red, a_notes = agents_findings(ctx, rels)
     red += a_red
+    notes += a_notes
     judge = PathJudge(ctx, rels)
     for rel in matching(root, rels, cfg["path_scan"]):
         p_red, p_notes = path_findings(judge, rel, ratchets.text_file(root, rel))
@@ -537,17 +594,27 @@ def owns_lines(text, forms):
             yield cur, own.group(1)
 
 
-def card_states(root, cfg=None):
+def card_dirs(root, out=print):
+    """The folders whose owns make a card one with code: the `code` rows with the word refs."""
+    return tuple(p + "/" for p in project.paths(ratchets.settings(root, ("code",), out)["code"], "refs"))
+
+
+def card_states(root, cfg=None, dirs=None):
     """B15's `late` input: (not built, not judged). Not built: a card whose owns name a code-kind path or a folder under
-    CODE_DIRS and that no code file names. Not judged: every other card with a heading (no code owns: its state is unknown,
+    dirs (card_dirs of root) and that no code file names. Not judged: every other card with a heading (no code owns: its state is unknown,
     never `built`, never `not built`)."""
     cfg = cfg or load_cfg(root)
     forms, rels = Forms(cfg["card_id"]), tracked(root)
-    named = set()
+    named, own = set(), None
+    if os.path.isfile(os.path.join(root, project.REL)):  # carry reads a tree older than the data file: nothing is shipped there
+        own = ratchets.settings(root, ("forge_home", "project_files"), str)
     for rel, comment in code_files(root, cfg, rels).items():
+        if own and shipped(own, rel):
+            continue  # a shipped file's card is another project's: no evidence that ours is built
         named |= set(card_ids_of(ratchets.text_file(root, rel), comment, forms) or ())
     kinds = [row["glob"] for row in cfg["code_kinds"]]
-    code = lambda p: p.startswith(CODE_DIRS) or any(glob_match(g, p) for g in kinds)
+    dirs = card_dirs(root) if dirs is None else dirs
+    code = lambda p: p.startswith(dirs) or any(glob_match(g, p) for g in kinds)
     owners = {c for c, ps in spec_owns(root, rels, cfg).items() if any(code(p) for p in ps)}
     order = lambda c: [int(x) for x in re.findall(r"\d+", c)]
     return sorted(owners - named, key=order), sorted(set(card_headings(root, rels, forms)) - owners, key=order)
@@ -620,11 +687,13 @@ def main(argv=None):
     except Cannot as e:
         print("cannot judge: %s" % e)
         return 2
-    for line in notes + red:
+    for line in notes + (red or []):
         print(line)
+    if red is None:  # nothing to judge is never shown as green
+        return 0
     print("refs: %s" % ("red, %d findings" % len(red) if red else "green"))
     return 1 if red else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(ratchets.guarded(main))  # a name the console cannot show never ends the run

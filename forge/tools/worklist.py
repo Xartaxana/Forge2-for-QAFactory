@@ -8,7 +8,7 @@ worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N
     --priority P1|P2|P3 (required for a queue kind) [--release R] [--discovered-from L-n] [--new]
     shows the topic's open/in_work/held/dropped records first; with any shown and no --new: writes nothing, exit 4
 worklist.py repeat L-n --source S
-worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n] [--reason R]
+worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n|D-n] [--reason R]
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
     --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card);
@@ -66,7 +66,7 @@ RUSSIAN_RE = re.compile("[а-яё]", re.I)  # what the owner reads on the board 
 WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommendation", "commentPrompt"), 10
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
 PRIORITY_RULE = ("a live %s card needs a priority (W-574MQX); door: %s, by importance, never urgency or a milestone (W-575MQX): "
-                 "P1 -- without it the goal is not reached; P2 -- noticeably better, the factory works without it; P3 -- desirable "
+                 "P1 -- without it the goal is not reached; P2 -- noticeably better, the product works without it; P3 -- desirable "
                  "(W-576MQX); cannot judge: give your best and tell the Lead, who asks the owner")
 PRIORITY_FLAG = "--priority P1|P2|P3"
 HER_PRIORITY = "her value stands (%s): the Lead asks her, then worklist.py owner-set %s --priority P1|P2|P3 --word W-<n>"
@@ -274,6 +274,11 @@ def writable(root):
     return rows, data or {"records": [], "reseals": []}
 
 
+def create_empty(root):
+    """A new list, sealed by its own render; None, or why nothing was written."""
+    return words.create_empty(root, LIST, render([], []))
+
+
 def save(root, data):
     path = os.path.join(root, LIST)
     with open(path + ".tmp", "wb") as fh:
@@ -337,16 +342,16 @@ def resolve_refusal(root, rid):
     if cause is None:
         return None
     door = words.SUPERSEDED_DOOR if cause.startswith("superseded by") else words.NO_RECORD_DOOR
-    return "cannot resolve %s: %s %s" % (rid, cause, door)
+    return "cannot resolve %s: %s %s" % (rid, cause, words.cause_door(cause, door))
 
 
 def source_problem(root, rows, src, at_add):
     kind, _, val = str(src).partition(":")
     row = next((s for s in rows["sources"] if s["id"] == kind), None)
     if row is None:
-        return UNKNOWN_KIND_TEXT % (kind, ", ".join(ids_of(rows, "sources")))
+        return UNKNOWN_KIND_TEXT % (kind, ", ".join(live_ids(rows, "sources")))
     if not val.strip():
-        return NO_VALUE_TEXT % (src, ", ".join(ids_of(rows, "sources")))
+        return NO_VALUE_TEXT % (src, ", ".join(live_ids(rows, "sources")))
     if row["check"] == "path" and at_add and not os.path.exists(os.path.join(root, val)):
         return "source path %s does not exist" % val
     if row["check"] == "stem" and not journal.SESSION_RE.fullmatch(val):
@@ -667,13 +672,32 @@ def topic_candidates(data, topic):
     return sorted([r for r in data["records"] if r["topic"] == topic and r["state"] != "done"], key=lambda r: (activity(r), idnum(r)), reverse=True)
 
 
+def live_ids(row, key):
+    """The ids of row[key] less the retired ones: what a refusal and the help offer."""
+    return [r["id"] for r in row[key] if not r.get("retired")]
+
+
+def feature_list(rows):
+    """`<epic>: <feature>, ...` joined by `; `: the one text of --feature's refusals and of the help."""
+    return "; ".join("%s: %s" % (e["id"], ", ".join(live_ids(e, "features"))) for e in rows["epics"] if not e.get("retired"))
+
+
+def help_lists(root, cmd):
+    """The lists `add --help` and `set --help` end with (spec N3, F7); a bad rows file never costs the help its exit 0."""
+    try:
+        rows = load_rows(root)
+    except Refuse as e:
+        return "lists: not read: %s" % e
+    keys = ("kinds", "topics", "sources") if cmd == "add" else ()  # set takes no --kind, --topic, --source
+    return "\n".join(["%s: %s" % (k, ", ".join(live_ids(rows, k))) for k in keys] + ["features: " + feature_list(rows)])
+
+
 def check_kind_topic(rows, a):
     bad = []
     for what, val, key in (("kind", a.kind, "kinds"), ("topic", a.topic, "topics")):
-        known = [r for r in rows[key] if r["id"] == val and not r.get("retired")]
-        if not known:
+        if val not in live_ids(rows, key):
             door = "; add a row to forge/worklist-rows.yaml in the same commit" if what == "topic" else ""
-            bad.append("unknown %s %r; known: %s%s" % (what, val, ", ".join(r["id"] for r in rows[key] if not r.get("retired")), door))
+            bad.append("unknown %s %r; known: %s%s" % (what, val, ", ".join(live_ids(rows, key)), door))
     refuse_all(bad)
 
 
@@ -681,8 +705,7 @@ def feature_gap(a, rows):
     """A new card of a queue kind names its epic by one of the epic's features (W-724IMT): its line when it names none, else None."""
     if a.feature is not None or not is_queued({"kind": a.kind}, rows):
         return None
-    return "--feature is required, the part of an epic the card belongs to: " + "; ".join(
-        "%s: %s" % (e["id"], ", ".join(f["id"] for f in e["features"])) for e in rows["epics"])
+    return "--feature is required, the part of an epic the card belongs to: " + feature_list(rows)
 
 
 def add_checks(root, rows, data, a):
@@ -723,7 +746,7 @@ def question_problems(q, ids=None):
     """Problems of a question object (section 2 of the one-tracker draft); pure. `ids`: record ids `related` may name, None = not judged."""
     if not isinstance(q, dict) or not q:
         return ["question is not a non-empty object"]
-    out = ["question key %r unknown" % k for k in q if k not in Q_KEYS]
+    out = ["question key %r unknown; known: %s" % (k, ", ".join(Q_KEYS)) for k in q if k not in Q_KEYS]
     for k, limit in (("text", TEXT_MAX), ("context", NOTE_MAX), ("resolved", TEXT_MAX)):
         out += text_problems(q[k], "question " + k, limit) if k in q else []
     if "text" not in q and "resolved" not in q:
@@ -743,7 +766,7 @@ def option_problems(opts):
         if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k] for k in ("id", "label")):
             out.append("question option needs a str id and label")
             continue
-        out += ["question option %s key %r unknown" % (o["id"], k) for k in o if k not in ("id", "label", "defer") + OPT_STR]
+        out += ["question option %s key %r unknown; known: %s" % (o["id"], k, ", ".join(("id", "label", "defer") + OPT_STR)) for k in o if k not in ("id", "label", "defer") + OPT_STR]
         out += ["question option %s %s is not a str" % (o["id"], k) for k in OPT_STR if k in o and not isinstance(o[k], str)]
         out += ["question option %s defer is not a bool" % o["id"]] if "defer" in o and not isinstance(o["defer"], bool) else []
         out += ["question option id %s twice" % o["id"]] if o["id"] in seen else []
@@ -771,7 +794,18 @@ def key_value(key, data):
     return key
 
 
-def question_value(a, rec, data):
+def not_in_chat_language(root, text):
+    """True when the owner's chat language is Russian and text holds no Russian letter; another language is not judged."""
+    if RUSSIAN_RE.search(text):
+        return False
+    import project  # late: only this answer needs the data file
+    try:
+        return project.read(root, ("chat_language",))["chat_language"] == "ru"
+    except project.Broken as e:
+        raise Refuse(str(e))
+
+
+def question_value(a, rec, data, root):
     """The checked question object --question or --resolve makes, or None when neither is given."""
     if a.question is not None and getattr(a, "resolve", None) is not None:
         raise Refuse("pass --question or --resolve, not both")
@@ -785,7 +819,7 @@ def question_value(a, rec, data):
     bad = question_problems(q, {r["id"] for r in data["records"]}) if q is not None else []
     if not bad and a.question is not None:
         bad = ["question %s holds no Russian: the owner reads it on the board (W-727IMT)" % k for k in ("text", "context")
-               if k in q and not RUSSIAN_RE.search(q[k])]
+               if k in q and not_in_chat_language(root, q[k])]
     refuse_all(bad)
     return q
 
@@ -809,8 +843,8 @@ def owner_ids_value(root, raw):
 
 
 def feature_value(feature, rows):
-    if feature not in feature_ids(rows):
-        raise Refuse("feature %r is not in the epics of %s" % (feature, ROWS))
+    if not any(feature in live_ids(e, "features") for e in rows["epics"] if not e.get("retired")):
+        raise Refuse("feature %r is not in the epics of %s; known (<epic>: <its features>): %s" % (feature, ROWS, feature_list(rows)))
     return feature
 
 
@@ -846,7 +880,7 @@ def plain_values(a, rows, data, rec=None, root=None, ask=True):
         val = attempt(bad, check, *args)
         if len(bad) == n:
             out[name] = val
-    q = attempt(bad, question_value, a, rec, data) if ask else None
+    q = attempt(bad, question_value, a, rec, data, root) if ask else None
     return (dict(out, question=q) if q is not None else out), bad
 
 
@@ -986,7 +1020,7 @@ def held_fields(rec, a, session, ts, root):
         held_date(rec, a)
     elif a.probe_action and a.probe_who and WHO_RE.fullmatch(a.probe_who):
         action = text_check(a.probe_action, "probe action")
-        if not RUSSIAN_RE.search(action):
+        if not_in_chat_language(root, action):
             raise Refuse("--probe-action holds no Russian: the owner reads the condition on the card (W-735IMT)")
         rec["probe"] = {"action": action, "who": a.probe_who}
     else:
@@ -1008,10 +1042,16 @@ def newest_naming(root, rid):
 
 def done_fields(rec, a, session, ts, root):
     if rec["kind"] == "question":
+        why = a.answer and words.id_cause(root, a.answer)
+        if why and words.cause_door(why, None):  # an unreadable registry: recording a decision opens nothing
+            raise Refuse(resolve_refusal(root, a.answer))
         got = words.resolve_id(root, a.answer) if a.answer and (WID_RE.fullmatch(a.answer) or DID_RE.fullmatch(a.answer)) else None
+        if got is None and why and why.startswith(words.both_text()):  # the id stands twice: one more record opens nothing
+            raise Refuse("cannot resolve %s: %s" % (a.answer, why))
         # D-<n> is the Architect's answer (L-54: D-5..D-10 could not close their questions); only a decision record counts
         if got is None or (a.answer.startswith("D-") and got[0] != "decision"):
-            raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves")
+            raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves; an answer that stands in a spec or was "
+                         "decided in the work: record a decision by words.py add, then --answer D-<n>")
         rec["answer"] = a.answer
         return
     if not a.commit or not SHA_RE.fullmatch(a.commit):
@@ -1130,6 +1170,12 @@ def set_checks(root, rows, data, rec, a, ts, owned):
     return plain, session
 
 
+def replaced_lines(was, plain):
+    """Spec N3, F7: a Russian text another replaces is said whole, on one line; the record keeps no copy of it."""
+    return ["replaced %s: %s" % (f, (old if isinstance(old, str) else json.dumps(old, ensure_ascii=False)).replace("\r", "\\r").replace("\n", "\\n"))
+            for f, old in was.items() if old and plain.get(f, old) != old]
+
+
 def cmd_set(root, a):
     def run():
         rows, data = writable(root)
@@ -1137,6 +1183,7 @@ def cmd_set(root, a):
         moves = bool(a.before or a.after)
         owned = moves or any(getattr(a, f, None) for f in OWNER_FIELDS)  # a field her word owns, or a place: needs a session
         hold_refused(rec, a)
+        was = {f: rec.get(f) for f in ("title_ru", "note_ru") + (("question",) if a.question is not None else ())}
         plain, session = set_checks(root, rows, data, rec, a, ts, owned)
         if a.take_over:
             take_over(rec, a, session, ts)
@@ -1150,7 +1197,7 @@ def cmd_set(root, a):
         if a.note and not a.state:
             hist(rec, ts, session, rec["state"], rec["state"], text_check(a.note))
         save(root, data)
-        print("set %s" % a.id)
+        print("\n".join(["set %s" % a.id] + replaced_lines(was, plain)))
         cards = naming(data["records"], a.id) if a.state in words.CLOSED else []
         if cards:
             print("names it: " + ", ".join(cards))
@@ -1600,18 +1647,18 @@ def named_and_left(head, base, new_words):
 
 def left_behind(root, ref, head, base):
     """(red, info, why): named_and_left over the two stores and the owner-words added since ref, the head's from the working tree."""
-    was, why = git_list(root, ref, words.REG, words.parse_bytes)
+    was, why = words_at(root, ref)
     if why:
-        return [], [], why
+        return [], [], why[1]
     new, info = [], []
-    if was is None:
+    if words.REG not in was:
         info = ["named_and_left: no owner-words at the base, G2 not judged"]
-    if was is not None or os.path.exists(os.path.join(root, words.REG)):
+    if words.REG in was or os.path.exists(os.path.join(root, words.REG)):
         now, why = words.read_registry(root)
         if why:
             return [], [], why
-        if was is not None:
-            seen = words.by_id(was)
+        if words.REG in was:
+            seen = {str(r.get("id")) for records in was.values() for r in records}  # a moved record is no new word
             new = [r for r in now if str(r.get("id")) not in seen]
     red, held = named_and_left(head["records"], base["records"], new)
     if red:
@@ -1632,6 +1679,18 @@ def git_list(root, ref, rel=LIST, parse=sealed_store):
         return None, None
     out, err = git(root, "show", "%s:%s" % (ref, rel))
     return (None, err) if err else parse(out, "%s@%s" % (rel, ref), False)
+
+
+def words_at(root, ref):
+    """({path: records} of the registries at a git ref, a path absent there left out; None), or (None, (path, error text))."""
+    found = {}
+    for path in words.REGS:
+        records, why = git_list(root, ref, path, words.parse_bytes)
+        if why:
+            return None, (path, why)
+        if records is not None:
+            found[path] = records
+    return found, None
 
 
 def unborn(root):
@@ -1914,13 +1973,37 @@ def render_data(data):
     return render(data["records"], data["reseals"])
 
 
-Store = collections.namedtuple("Store", "parse merge3 render ids inner")
+Store = collections.namedtuple("Store", "parse merge3 render ids inner other")  # other: the second file records move to, or None
+
+
+def word_store():
+    return (words.parse_bytes, words.merge3, words.render, lambda recs: [r["id"] for r in recs],
+            lambda b, o, t, **moves: words.merge3(b, o, t, inner=True, **moves))
+
+
 STORES = {LIST: Store(sealed_store, merge3, render_data, lambda d: [r["id"] for r in d["records"]],
-                      lambda b, o, t: merge3(b, o, t, inner=True)),
-          words.REG: Store(words.parse_bytes, words.merge3, words.render, lambda recs: [r["id"] for r in recs], words.merge3)}
+                      lambda b, o, t: merge3(b, o, t, inner=True), None),
+          **{path: Store(*word_store(), other) for path, other in words.OTHER.items()}}
 
 
-def merge_bytes(path, o, a, b, inner=False):
+def side_other(rev, path, raw):
+    """The records of the other registry on the side rev, or None when rev cannot be proven to be that side: its copy of path must be
+    the bytes git gave the driver (merge-tree runs with a HEAD that may be no side)."""
+    held, why = git(".", "cat-file", "blob", "%s:%s" % (rev, path))
+    if why or held != raw:
+        return None
+    records, why = git_list(".", rev, STORES[path].other, words.parse_bytes)
+    return None if why else records or []
+
+
+def sides_of(path, ours, theirs):
+    """(the other registry on our side, on theirs): ours is HEAD, theirs the commit of the one GITHEAD_<sha> variable of git merge
+    (rebase, cherry-pick, revert set none). Windows gives the name in capitals."""
+    named = [k[len("GITHEAD_"):].lower() for k in os.environ if k.upper().startswith("GITHEAD_")]
+    return side_other("HEAD", path, ours), side_other(named[0], path, theirs) if len(named) == 1 else None
+
+
+def merge_bytes(path, o, a, b, inner=False, others=(None, None)):
     """(bytes, problems) of one store path from git's three files' bytes; %O empty = no base (add/add, M5)."""
     st = STORES[path]
     base, err = (None, None) if o == b"" else st.parse(o, path, False)  # the base is judged by shape, never by seal
@@ -1930,7 +2013,8 @@ def merge_bytes(path, o, a, b, inner=False):
     probs = ["%s: %s" % (n, e) for n, (_, e) in zip(("ours", "theirs"), sides) if e]
     if probs:
         return None, probs
-    merged, probs = (st.inner if inner else st.merge3)(base, sides[0][0], sides[1][0])
+    moves = {"others": others, "rel": path} if st.other else {}
+    merged, probs = (st.inner if inner else st.merge3)(base, sides[0][0], sides[1][0], **moves)
     return (None if probs else st.render(merged).encode("utf-8")), probs
 
 
@@ -1948,7 +2032,8 @@ def driver(args):
         if path not in STORES:
             return stop(2, ["driver fault: %s has no store row" % path])
         raws = [open(f, "rb").read() for f in (o, a, b)]
-        out, probs = merge_bytes(path, *raws, inner)
+        asks = STORES[path].other and not inner  # the merge of two bases keeps what is gone: no side to read
+        out, probs = merge_bytes(path, *raws, inner, sides_of(path, *raws[1:]) if asks else (None, None))
         if probs:
             return stop(1, ["conflict: %s: %s" % (path, p) for p in probs])
         with open(a + ".tmp", "wb") as fh:
@@ -1972,7 +2057,15 @@ def store_loss(root, path, c, p):
     if now is None:
         return ["%s@%s: store gone" % (path, c[:8])], None
     keep = set(STORES[path].ids(now))
-    return ["%s@%s: %s of parent %s is gone" % (path, c[:8], i, p[:8]) for i in STORES[path].ids(was) if i not in keep], None
+    gone = [i for i in STORES[path].ids(was) if i not in keep]
+    other = STORES[path].other
+    if gone and other:  # moved, not lost, when the same bytes stand in the other registry of the same commit
+        there, why = git_list(root, c, other, words.parse_bytes)
+        if why:
+            return [], why
+        had, moved = words.by_id(was), words.by_id(there or [])
+        gone = [i for i in gone if not words.same(moved.get(str(i)), had[str(i)])]
+    return ["%s@%s: %s of parent %s is gone" % (path, c[:8], i, p[:8]) for i in gone], None
 
 
 def merge_losses(root, base):
@@ -2005,7 +2098,8 @@ def option_help(cmd):
     out["--state"] = "one of: " + ", ".join(STATES)
     if cmd == "add":
         out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
-        out["--kind"] = out["--topic"] = out["--source"] = "required"
+        out["--kind"] = out["--topic"] = "required"
+        out["--source"] = "required; %s, the kinds stand in the line sources: below" % SOURCE_FORM
         out["--new"] = "write the record although records of the topic were shown (without it: exit 4, nothing written)"
         out["--feature"] = out["--priority"] = "required for a queue kind: every kind whose row in %s lacks queue: false (a question too)" % ROWS
     return out
@@ -2076,7 +2170,13 @@ def main(argv=None):
     if argv[:1] == ["merge"]:  # git's merge driver: no argparse, no gate (SC7); it writes git's temp file, never the store
         return driver(argv[1:])
     p = build_parser()
-    a, extra = p.parse_known_args(argv)
+    seen = argparse.Namespace()
+    try:
+        a, extra = p.parse_known_args(argv, seen)
+    except SystemExit as e:  # the help has printed and leaves: only now is the rows file of --root read
+        if e.code == 0 and getattr(seen, "cmd", None) in ("add", "set"):
+            print(help_lists(seen.root, seen.cmd))
+        raise
     if extra:  # argparse's own refusal; three sessions typed `view L-<n>` for one record's text, so those two name `show`
         said = "unrecognized arguments: " + " ".join(extra)
         if a.cmd in ("list", "view") and not extra[0].startswith("-"):

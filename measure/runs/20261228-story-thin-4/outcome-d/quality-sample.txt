@@ -1,0 +1,55 @@
+code places the run wrote: 43 in 6 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart-api.spec.ts:8:3
+    Cart / API › @regression @api adds stop exactly at the last copy
+tests/api/cart/cart-api.spec.ts:23:3
+    Cart / API › @regression @api invalid add and update requests are refused and change nothing
+tests/api/cart/cart-api.spec.ts:57:3
+    Cart / API › @regression @api a stranger cannot change or remove another cart line
+tests/api/cart/cart-api.spec.ts:103:3
+    Cart / API › @regression @api a changed price is used by cart total and checkout quote
+tests/api/cart/cart-merge.spec.ts:9:5
+    Cart / guest cart merge at sign-in › @regression @api every guest book moves into an account cart that already holds another book
+    Cart / guest cart merge at sign-in › @regression @api every guest book moves into an empty account cart
+tests/api/cart/cart-merge.spec.ts:69:3
+    Cart / same book in both carts at sign-in › @regression @api sign-in leaves a sold-out line of the account cart with its quantity
+tests/e2e/cart/add-to-cart.spec.ts:9:5
+    Cart / catalog card › @regression card add on plain view adds one copy and keeps the view
+    Cart / catalog card › @regression card add on search view adds one copy and keeps the view
+    Cart / catalog card › @regression card add on author and price filter view adds one copy and keeps the view
+    Cart / catalog card › @regression card add on sort view adds one copy and keeps the view
+    Cart / catalog card › @regression card add on category view adds one copy and keeps the view
+    Cart / catalog card › @regression card add on page 2 view adds one copy and keeps the view
+tests/e2e/cart/add-to-cart.spec.ts:82:3
+    Cart / book page › @regression an empty field adds only what it shows, a typed 12 adds 12
+tests/e2e/cart/add-to-cart.spec.ts:149:3
+    Cart / wishlist › @regression move to cart moves one copy and keeps other saved books
+tests/e2e/cart/add-to-cart.spec.ts:188:3
+    Cart / wishlist › @regression a refused move says why and keeps the book
+tests/e2e/cart/cart-network-checkout.spec.ts:33:5
+    Cart / failing add › @regression a server error on add from the catalog card is shown and changes nothing
+    Cart / failing add › @regression a server error on add from the book page is shown and changes nothing
+    Cart / failing add › @regression a server error on add from the wishlist is shown and changes nothing
+tests/e2e/cart/cart-network-checkout.spec.ts:62:3
+    Cart / failing add › @regression an add whose answer is lost is shown as done, once
+tests/e2e/cart/cart-network-checkout.spec.ts:114:3
+    Cart / checkout › @regression books added after the quote stay in the cart and are not ordered
+tests/e2e/cart/cart-page.spec.ts:12:5
+    Cart / cart page › @regression a two-digit quantity is kept whole
+    Cart / cart page › @regression zero does not change the order
+tests/e2e/cart/cart-page.spec.ts:26:3
+    Cart / cart page › @regression a quantity above stock is refused with a message
+tests/e2e/cart/cart-page.spec.ts:71:3
+    Cart / cart page › @regression a line already removed elsewhere leaves the page when acted on
+tests/e2e/cart/cart-page.spec.ts:122:3
+    Cart / cart page › @regression short stock is told on the line and the quantity is kept
+tests/e2e/cart/cart-sign-in.spec.ts:12:5
+    Cart / sign-in › @regression the guest cart follows sign-in via proceed to checkout
+    Cart / sign-in › @regression the guest cart follows sign-in via save for later
+    Cart / sign-in › @regression the guest cart follows sign-in via registration
+tests/e2e/cart/cart-sign-in.spec.ts:64:5
+    Cart / sign-in › @regression an add after sign-out in another tab asks to sign in: book page
+    Cart / sign-in › @regression an add after sign-out in another tab asks to sign in: catalog card
+    Cart / sign-in › @regression an add after sign-out in another tab asks to sign in: wishlist
+tests/e2e/cart/cart-sign-in.spec.ts:119:3
+    Cart / sign-in › @regression a cart stays with its account across sign-out

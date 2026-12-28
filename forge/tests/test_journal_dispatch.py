@@ -1,10 +1,11 @@
 # card: C1-4
 import json
 import os
-import shutil
+import pathlib
 import sys
 from types import SimpleNamespace
 
+import helpers
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
@@ -115,13 +116,17 @@ def test_owns_check_skips_a_prepare_with_no_owns(owns, said):  # expected from: 
 
 # expected from: L-526LOQ (accept scans w/<task> from the owns-check base: found -> refused, no line, no value; exit 2 -> refused; no branch -> no scan)
 @pytest.mark.parametrize("shape, code, said", [
-    ("key", 2, "leaves its history before the accept"), ("clean", 0, ""), ("pushed key", 0, ""), ("table absent", 2, "not judged"), ("no branch", 0, "")])
+    ("key", 2, "leaves its history before the accept"), ("clean", 0, ""), ("pushed key", 0, ""), ("table absent", 2, "restore bakery/s.yaml"), ("no branch", 0, ""),
+    ("key null", 2, "repair the key secret_patterns"), ("other key", 0, ""), ("Cyrillic table absent", 2, "restore Иван/s.yaml")])
 def test_accept_scans_the_task_branch_for_secrets(tmp_path, capsys, shape, code, said):
     import journal
     root, _, git = cut_repo(tmp_path)
-    table = os.path.join(root, "factory", "data", "secret-patterns.yaml")
-    os.makedirs(os.path.dirname(table))
-    shutil.copy(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "factory", "data", "secret-patterns.yaml"), table)
+    changes = {"key null": {"secret_patterns": None}, "other key": {"oven": 1}, "table absent": {"oven" * 40: 1, "mill": 1},  # a long note
+               "Cyrillic table absent": {"secret_patterns": "Иван/s.yaml"}}.get(shape, {})
+    table = os.path.join(root, "bakery", "s.yaml")
+    for rel, text in [*helpers.data_file(**changes).items(), ("bakery/s.yaml", helpers.SECRET_TABLE)]:
+        os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+        pathlib.Path(root, rel).write_text(text, encoding="utf-8")
     key = "AKIA" + "Q" * 16  # built from parts: no secret-shaped literal in the repo
     git("checkout", "-q", "w/t-1")
     if shape in ("key", "pushed key"):
@@ -142,6 +147,8 @@ def test_accept_scans_the_task_branch_for_secrets(tmp_path, capsys, shape, code,
     assert (got, wrote, said in out, key in out) == (code, code == 0, True, False), out
     if shape == "key":
         assert "k.txt" in out
+    elif code:
+        assert "secret_patterns" in out and "not judged" in out
 
 
 SPEC, TOOL = ("reject", "spec"), ("reject", "tooling")
@@ -316,3 +323,92 @@ def test_late_return_names_both_moves(tmp_path, capsys):  # expected from: dispa
     assert capsys.readouterr().err.splitlines() == [
         "return on prepared t-1: the line is stored and changes no state. If it reports a round a reject or accept already closed, "
         "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, record its dispatch and write this return again"]
+
+
+# expected from: the text-and-complexity-commands spec, section 5 F21; dispatch t-11299CWD: another session's prepare, no line
+@pytest.mark.parametrize("role, sid, note, hit", [
+    ("critic", "s1", "verdict: Blocker, 2 of 9", 1),
+    ("critic", "s1", "unfit, 10 blockers", 1),
+    ("critic", "s1", "no blocker, 0 blockers, 2 blocking, non-blocker, blocker: none, blockers: 0", 0),
+    ("builder", "s1", "blocker found", 0),
+    ("critic", "s1", "blocker: none -- all fit, blockers: 0  -- clean", 0),  # fix round spec F
+    ("critic", "s1", "blocker: none of the fixes hold", 1),
+    ("critic", "s0", "blocker", 0)])
+def test_return_of_a_critic_with_a_blocker_says_what_follows(tmp_path, capsys, role, sid, note, hit):
+    import journal
+    (tmp_path / "logs" / "journal").mkdir(parents=True)
+    lines = [{"event": "prepare", "role": role}, {"event": "dispatch", "note": "role:%s x" % role}]
+    (tmp_path / "logs" / "journal" / (sid + ".jsonl")).write_text(
+        "".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", **o}) + "\n" for o in lines))
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "return", "--task", "t-1", "--note", note]) == 0
+    assert capsys.readouterr().out.count("blocker: the reviewed task gets a reject with its cause") == hit
+
+
+def data_root(root, text, ids=b""):
+    """A root with this data file (None: absent) and one journal file of these lines."""
+    for rel, data in (("forge/project/project.json", text), ("logs/journal/o.jsonl", ids), ("forge/forge-words.yaml", b"t-900")):
+        if data is not None:
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_bytes(data.encode() if isinstance(data, str) else data)
+    return str(root)
+
+
+def data_text(drop=None, **changes):
+    doc = json.loads(helpers.data_file(**{"forge_home": False, "first_task": 1, **changes})["forge/project/project.json"])
+    doc.pop(drop, None)
+    return json.dumps(doc)
+
+
+# expected from: node N7 draft 4.2 (the table of first_task and --seed-from) and section 6 (battery `record-file`); t-900 stands in forge-words.yaml
+@pytest.mark.parametrize("text, issued, seed, want", [
+    (data_text(), None, None, 1), (data_text(), False, None, 41), (data_text(first_task=500), False, None, 500),
+    (data_text(forge_home=True), False, None, 901), (data_text(oven=1), False, None, 41),
+    (data_text(), False, "seed", "keep one"), (data_text(first_task=None), False, None, "set first_task in"),
+    (None, False, None, "start_project.py"), ("", False, None, "empty"), (" " * 262145, False, None, "over 262144 bytes"),
+    (data_text("forge_home"), True, None, "key forge_home: missing"), (data_text(forge_home=None), True, None, "key forge_home: null"),
+    (data_text("first_task"), False, None, "key first_task: missing"), (data_text("first_task"), True, None, 41),
+    (data_text(first_task="1"), False, None, "key first_task: must be"), (data_text(first_task=0), False, None, "key first_task: must be"),
+    (data_text(first_task="1"), True, None, 41)])
+def test_first_number_of_a_new_project(tmp_path, capsys, text, issued, seed, want):
+    import journal
+    line = None if issued is None else '{"task": "t-40", "event": "prepare", "issued": %s}' % json.dumps(issued)
+    root = data_root(tmp_path, text, line)
+    try:
+        got = journal.issue(root, seed, journal.load(root), "s1")[0]
+    except journal.Refused as exc:
+        got = str(exc)
+    assert got == "t-%d%s" % (want, journal.tag_of("s1")) if isinstance(want, int) else want in got, got
+    assert capsys.readouterr().out == ""
+
+
+# expected from: node N7 draft 4.4 and frame I7: a broken data file locks nobody in
+def test_a_broken_data_file_still_writes_every_event(tmp_path):
+    import subprocess
+    import journal
+    prep = '{"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": "prepare", "note": "p", "role": "critic"}\n'
+    events = [("dispatch", "role:critic x"), ("return", "r"), ("reject", "n"), ("refuse", "n"), ("session_end", "n"), ("accept", "ok")]
+    seen = []
+    for name, text in (("sound", data_text()), ("absent", None), ("cut", "{")):
+        root = data_root(tmp_path / name, text, prep)
+        subprocess.run(["git", "init", "-q", root], check=True)
+        codes = [journal.main(["--root", root, "--session", "s1", "--event", e, "--note", n, "--task", "t-1", "--by", "lead"]
+                              + (["--cause", "spec"] if e == "reject" else [])) for e, n in events]
+        lines = [json.loads(x) for x in (tmp_path / name / "logs" / "journal" / "s1.jsonl").read_text().splitlines()]
+        seen.append((codes, [{k: v for k, v in x.items() if k != "ts"} for x in lines]))
+    assert seen[0] == seen[1] == seen[2] and seen[0][0] == [0] * 6 and len(seen[0][1]) == 6
+
+
+# expected from: frame section 5: two fresh clones with equal session tags issue one id twice; `open` names the collision
+def test_two_new_clones_with_one_tag_collide_in_sight(tmp_path, capsys):
+    import journal
+    by_tag = {}
+    one, two = next((by_tag[t], s) for s in ("s%d" % n for n in range(20000)) for t in [journal.tag_of(s)] if by_tag.setdefault(t, s) != s)
+    lines = []
+    for session in (one, two):
+        task, extra = journal.issue(data_root(tmp_path / session, data_text()), None, ([], [], None), session)
+        lines.append((session, json.dumps({"task": task, "event": "prepare", **extra})))
+    for session, line in lines:
+        data_root(tmp_path / "both", None)
+        (tmp_path / "both" / "logs" / "journal" / (session + ".jsonl")).write_text(line)
+    journal.main(["--root", str(tmp_path / "both"), "open"])
+    assert lines[0][1] == lines[1][1] and "collision: %s issued in" % task in capsys.readouterr().out

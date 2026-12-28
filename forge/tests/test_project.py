@@ -16,10 +16,11 @@ GOOD = {
     "schema": "project/1", "forge_home": True,
     "names": [{"id": "crumb", "kind": "regex", "value": "(?i:crumb)"}, {"id": "bakery", "kind": "folder", "value": "bakery"}],
     "project_files": ["forge/project/**", "forge/baselines/**", "forge/specs/*.md"],
-    "product_root": "bakery", "product_scope": "bread", "product_rules": "bakery/RULES.md", "product_design": "bakery/d.md",
+    "product_root": "bakery", "product_scope": "bread", "product_rules": "bakery/RULES.md", "product_design": "bakery/d.md", "plan_page": None,
     "docs_data": "bakery/docs.json", "code": [{"path": "bakery", "uses": ["ratchet", "refs"]}],
     "counted_rows": [{"path": "bakery/g.yaml", "prefix": "gate"}], "measure_root": "runs", "rates": None, "price_module": None,
     "calibration_tool": None, "other_vendor_adapter": None, "carry_ledgers": None, "secret_patterns": "bakery/s.yaml",
+    "dispatch_module": None,
     "protected_roots": ["C:\\oven", "/srv/oven"], "other_repos": [{"repo": "a/b", "note": "n"}],
     "board_areas": [{"id": "a", "label": "A", "plan": "p", "epics": "e", "goal": "g", "aim": "m"}],
     "chat_language": "en", "first_task": None,
@@ -56,7 +57,7 @@ def sized(size):
 
 
 @pytest.mark.parametrize("content,keys,piece", [
-    (None, {None}, "absent (door: restore it from git"), (b"", {None}, "empty"), (b" \n", {None}, "empty"),
+    (None, {None}, "absent (door: restore it from git; start_project.py writes one only in a folder that has no project yet)"), (b"", {None}, "empty"), (b" \n", {None}, "empty"),
     (b"\xff{}", {None}, "not UTF-8"), (b"{", {None}, "not valid JSON"), (b'{"a": NaN}', {None}, "not valid JSON"),
     (b"[" * 100000, {None}, "not valid JSON"), (b"[]", {None}, "not one JSON object"),
     (sized(262144), set(), ""), (sized(262145), {None}, "over 262144 bytes"),
@@ -102,8 +103,8 @@ def test_read_stops_only_on_its_key(tmp_path):
 
 
 def test_every_key_is_named_when_missing_or_null(tmp_path):
-    null_legal = {"product_root", "product_scope", "product_rules", "product_design", "docs_data", "measure_root", "rates",
-                  "price_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task"}
+    null_legal = {"product_root", "product_scope", "product_rules", "product_design", "plan_page", "docs_data", "measure_root", "rates",
+                  "price_module", "dispatch_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task"}
     assert set(project.KEYS) == set(GOOD)
     for key, (_, _, means) in project.KEYS.items():
         put(tmp_path, project.REL, {k: v for k, v in GOOD.items() if k != key})
@@ -123,6 +124,7 @@ M, C, B, R = ("forge/mechanisms.json", "forge/ci-jobs.json", "forge/budgets.json
     (R, {"allow": [{"file": "f", "token": "t"}], "scan": ["x"]}, {"allow": [{"file": "f", "token": "u"}]},
      {"allow": [{"file": "f", "token": "t"}, {"file": "f", "token": "u"}], "scan": ["x"]}),
     (M, None, None, "forge/mechanisms.json: absent"), (M, b"{", None, "forge/mechanisms.json: not valid"),
+    (M, b"null", None, "forge/mechanisms.json: null is no table"),
     (M, {"rows": []}, b"x", "forge/project/mechanisms.json: not valid"),
     (M, {"rows": []}, b'{"rows": [], "rows": []}', "stands twice"),
     (M, {"rows": []}, b" " * 1048577, "over 1048576"),
@@ -130,6 +132,9 @@ M, C, B, R = ("forge/mechanisms.json", "forge/ci-jobs.json", "forge/budgets.json
     (B, {"rows": {"a": 1}}, {"rows": {"a": 2}}, "row a"), (M, {"rows": []}, {"schema": "s"}, "schema does not join"),
     (M, {"rows": []}, {"rows": {}}, "forge/project/mechanisms.json: rows"), (C, [], {}, "forge/project/ci-jobs.json"),
     (R, {"scan": []}, {}, {"scan": []}), (R, {}, {"scan": []}, "forge/refs.json: no list scan"),
+    (C, [], [{"id": "a"}, 7], "forge/project/ci-jobs.json: the file: row 2 must be an object with the text id"),
+    (R, {"path_scan": []}, {"path_scan": [None]}, "forge/project/refs.json: path_scan: row 1 must be a text"),
+    (R, {"allow": []}, {"allow": [{"file": "f"}]}, "forge/project/refs.json: allow: row 1 must be an object with the text file and token"),
     ("forge/caps.json", {}, None, "no split table"),
 ])
 def test_rows_joins_a_split_table(tmp_path, table, general, twin, want):
@@ -183,6 +188,24 @@ def test_a_commit_is_read_by_its_revision(tmp_path, monkeypatch):
         assert "door" not in problems[0].text
 
 
+# expected from: dispatch t-11383ZSB, the invariant (no git reader of the forge sees an object `git replace` put in place)
+@pytest.mark.parametrize("reader", ["project", "journal", "job_env", "vendor"])
+def test_a_reader_gets_the_object_git_replace_hid(tmp_path, reader):
+    import ci
+    import journal
+    import other_vendor
+    root, args = str(tmp_path), ["cat-file", "blob"]
+    git(root, "init", "-q")
+    put(root, "real", b"real")
+    put(root, "other", b"other")
+    real, other = git(root, "hash-object", "-w", "real", "other").split()
+    git(root, "replace", real, other)
+    got = {"project": lambda: project._git(root, "HEAD", *args, real), "journal": lambda: journal.git_rc(root, [*args, real])[1].encode(),
+           "vendor": lambda: other_vendor.run_adapter(["git", *args, real], root)[1],
+           "job_env": lambda: subprocess.run(["git", "-C", root, *args, real], capture_output=True, env=ci.job_env("")).stdout}
+    assert got[reader]() == b"real"
+
+
 def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     put(tmp_path, project.REL, doc(first_task=0, oven=1))
     assert project.main(["check", "--root", str(tmp_path)]) == 1
@@ -195,4 +218,4 @@ def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     capsys.readouterr()
     assert project.check(str(tmp_path)) == 0
     out = capsys.readouterr().out
-    assert "not there: bakery/s.yaml" in out and "project: green, 23 keys, " in out
+    assert "not there: bakery/s.yaml" in out and "project: green, 25 keys, " in out

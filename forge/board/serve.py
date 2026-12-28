@@ -20,13 +20,13 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 BOARD = Path(__file__).resolve().parent
 FORGE = BOARD.parent
 ROOT = FORGE.parent
-WORDS = FORGE / "owner-words.yaml"
 LOCK = threading.Lock()
 CHECKOUT = hashlib.sha256(os.fsencode(FORGE.resolve())).hexdigest()
 sys.path.insert(0, str(FORGE / "tools"))
 import worklist
 import journal  # Forge's cross-process file lock, shared by every port for this checkout.
 import answers
+import project
 import words as registry
 ASSETS = {"/": ("index.html", "text/html"), "/board.js": ("board.js", "text/javascript"),
           "/board.css": ("board.css", "text/css")}
@@ -77,17 +77,42 @@ def read_work():
     return data["records"], rows, raw + rows_raw
 
 
-# The pseudo-epic of a record with no feature: shown in both areas (area null), so no card is lost to a missing feature (draft E2).
+# The pseudo-epic of a record with no feature: shown in every area (area null), so no card is lost to a missing feature (draft E2).
 UNSORTED = {"id": "unsorted", "area": None, "label": "Без эпика", "title": "Без эпика", "examples": "",
             "goal": "Записи, которые ещё не разложены по эпикам и фичам.", "source": "worklist.yaml",
             "features": [{"id": "unsorted", "title": "Без эпика", "source": "worklist.yaml"}]}
 
 
+def setting(key):
+    """One key of the project's data file; its fault is this request's error. Faults of other keys are for project.py check."""
+    try:
+        return project.read(str(ROOT), (key,), out=lambda text: None)[key]
+    except project.Broken as exc:
+        raise ValueError(str(exc))
+
+
+def owner_words():
+    """({id: record}, bytes) of both registries. The bytes come first: a record written between the two reads leaves an old
+    revision, and the next save is refused."""
+    raw = b"".join(registry.read_raw(str(ROOT), rel)[0] or b"" for rel in registry.REGS)
+    records, err = registry.read_registry(str(ROOT))
+    if err:
+        raise ValueError(err)
+    return registry.by_id(records), raw
+
+
+def scope_of(area):
+    """The scope word of an answer: the epic's area where words.py knows it as a scope, else `unknown`, never a guess."""
+    if area is None or area in ("forge", "both", "unknown"):
+        return area or "unknown"
+    return area if area == setting("product_scope") else "unknown"
+
+
 def snapshot(work=None):
     records, rows, stamp = work or read_work()
-    word_bytes = WORDS.read_bytes()
-    words = {r["id"]: r for r in json.loads(word_bytes)["records"]}
-    responses = list(answers.board_answers(words.values()))
+    words, word_bytes = owner_words()
+    # the joined registries list the forge's records first; an answer moved there must keep its place by date
+    responses = sorted(answers.board_answers(words.values()), key=lambda r: str(r["date"]))
     ranks = worklist.queue_rank(records, rows)
     order = worklist.milestone_order(records)
     by_key = {r["key"]: r for r in records if r["kind"] == "milestone" and isinstance(r.get("key"), str)}
@@ -119,7 +144,7 @@ def snapshot(work=None):
     questions = [q for q in questions if (q["id"], q["key"]) not in closed]
     revision = version(stamp + word_bytes)
     return dict(epics=rows["epics"] + [UNSORTED], milestones=milestones, past=past, tasks=tasks, backlog=backlog, questions=questions,
-                responses=responses, revision=revision, checkout=CHECKOUT)
+                responses=responses, revision=revision, checkout=CHECKOUT, board_areas=setting("board_areas"))
 
 
 def answer_question(body, current):
@@ -149,12 +174,12 @@ def answer_question(body, current):
         raise ValueError("Ответ слишком длинный для реестра (предел 8192 байта UTF-8).")
     task = next((t for t in current["tasks"] if t["id"] == q["id"]), {})
     area = next((e["area"] for e in current["epics"] if any(f["id"] == task.get("feature")
-                 for f in e["features"])), None) or "unknown"
+                 for f in e["features"])), None)
     fields = dict(task=q["id"], question=q["key"], mode=mode)
     if q.get("related"):
         fields["related"] = q["related"]
     record = dict(kind="word", date=datetime.now().strftime("%Y-%m-%d~%H:%M"),
-                  scope=area, scope_by="lead", asked="\n".join(filter(None, (q["text"], q.get("context")))),
+                  scope=scope_of(area), scope_by="lead", asked="\n".join(filter(None, (q["text"], q.get("context")))),
                   carrier=answers.BOARD_ANSWER + urlencode(fields), words=answer,
                   executed_in=["forge/worklist.yaml · " + q["id"]], open=None)
     # N1 (W-390): words.py is the one issuer of W ids; the record goes without an id and with this board's own session.
@@ -284,16 +309,19 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({"error": str(exc)}, status=500)
 
     def do_POST(self):
+        size = self.headers.get("Content-Length", "")
+        size = int(size) if size.isdecimal() and len(size) < 20 else 0  # int() raises on a number of thousands of digits
+        self.connection.settimeout(10)  # a body that never comes must not hold the thread; http.server then closes the connection
+        raw = self.rfile.read(min(size, 65537))  # before any refusal: closing on unread bytes resets the connection and loses the answer
         if (not self.local() or self.headers.get("Origin") != "http://" + self.headers["Host"]
                 or self.headers.get("Content-Type") != "application/json"):
             return self.send_error(403)
         if self.path != "/api/board":
             return self.send_error(404)
         try:
-            size = int(self.headers.get("Content-Length", 0))
             if not 0 < size <= 65536:
                 return self.send_error(400)
-            body = json.loads(self.rfile.read(size))
+            body = json.loads(raw)
             if not isinstance(body, dict):
                 return self.send_error(400)
             with LOCK:
@@ -313,13 +341,17 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({"error": str(exc)}, status=500)
 
 
+class BoardServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # on Windows the option lets a second server take a live port
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--port", type=int, default=8733)
     args = parser.parse_args()
     try:
-        instance = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+        instance = BoardServer(("127.0.0.1", args.port), Handler)
     except OSError:
         # A second click should reopen this checkout's running board.
         url = f"http://127.0.0.1:{args.port}/"

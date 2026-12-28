@@ -5,13 +5,13 @@ description: Turn a new idea of the owner into its GOAL document, the short top-
 
 # idea-goal: the goal document of a new idea (steps 1-4)
 
-The deliverable is ONE file, `forge/specs/<YYYYMMDD>-<slug>-plan.md`, written in Russian in plain words: the owner reads
-it and decides; after her yes the same file is the designer's intent brief (no second document). It is a document, not
+The deliverable is ONE file, `forge/specs/<YYYYMMDD>-<slug>-plan.md`, written in the project's chat language (`chat_language` in `forge/project/project.json`) in plain words: the owner reads
+it and decides; after the owner's yes the same file is the designer's intent brief (no second document). It is a document, not
 nodes: nodes are opened at step 7, from the accepted spec. A node of a large idea is a line of its spec and a dispatch,
 not a work-list record: the idea keeps its one record (D-157CWD).
 
 Its bar: the designer can draft the spec without asking one question about INTENT. Implementable without questions is
-the bar of the SPEC (CLAUDE.md, the dispatch form), not of this file; the plan stays short.
+the bar of the SPEC (forge/COORDINATOR.md, Dispatch form), not of this file; the plan stays short.
 
 ## When this skill is applied
 
@@ -25,11 +25,11 @@ showing. Steps 5-8 only READ the document. After step 4 the skill is reopened on
 | Step | Who | Writes | This skill |
 |---|---|---|---|
 | 1. Understand the idea | Architect or Lead | questions about intent to the owner, at once; the idea section | applied: opened here |
-| 2. Recon | scouts, dispatched by the Architect or Lead | a digest with its trail; for other factories the owner named: a scout's map, then the Lead's own second pass | applied |
-| 3. Mismatch questions | Architect or Lead | after reading the scouts' digests, the frame invariants in `forge/specs/`, forge/PRINCIPLES.md and factory/RULES.md: questions to the owner BEFORE any design; her dated answers | applied |
-| 4. Short top-level plan | Architect or Lead | this document, shown to the owner; her yes recorded in it | applied: finished here |
+| 2. Recon | scouts, dispatched by the Architect or Lead | a digest with its trail; for other products the owner named: a scout's map, then the Lead's own second pass | applied |
+| 3. Mismatch questions | Architect or Lead | after reading the scouts' digests, the frame invariants in `forge/specs/` (where the project has a frame spec), forge/PRINCIPLES.md, forge/project/PRINCIPLES.md and the project's `product_rules`: questions to the owner BEFORE any design; the owner's dated answers | applied |
+| 4. Short top-level plan | Architect or Lead | this document, shown to the owner; the owner's yes recorded in it | applied: finished here |
 | 5. Spec | designer, this file as the brief plus `facts:` | the spec draft in `forge/specs/`; forks come back, never decided | no |
-| 6. Critic on the plan | critic | the verdict in `forge/specs/reviews/`, its keys naming the frame invariants, the principles (P-n) and the factory rules (FR-n) the plan touches; on the same commit, the planned review of `.claude/skills/other-vendor/SKILL.md` | no |
+| 6. Critic on the plan | critic | the verdict in `forge/specs/reviews/`, its keys naming the frame invariants, the principles (P-n, both files) and the product's rules (the ids of its `product_rules`) the plan touches; on the same commit, the planned review of `.claude/skills/other-vendor/SKILL.md` | no |
 | 7. Cut into streams | Lead | one dispatch per builder; the step of `.claude/skills/other-vendor/SKILL.md` where that page owes one | no |
 | 8. Code, then critic of code | builders, critic; the Lead accepts | the diff with its witness, the verdicts | no |
 
@@ -43,7 +43,7 @@ queue as a finding, not into this file.
 2. Ask the questions about the INTENT now: one list in plain words, each with options and what each costs. Do not start
    the recon on a guess about what is wanted.
 3. Before the scouts, search the past conversations and registries: `python -B forge/tools/memory.py find --ru "..." --en "..."`,
-   the topic by words and synonyms, in Russian and in English. Write in the document the queries and what was found, a miss included.
+   the topic by words and synonyms, in the project's chat language (`--ru`; `--ru none` when that is English) and in English. Write in the document the queries and what was found, a miss included.
    Then send the scouts (forge/COORDINATOR.md). Every fact the plan will lean on comes back with its carrier. The recon
    includes WORLD PRACTICE: before the phases are written, a scout looks up how the discussed question is solved in the
    world. First the talks catalogue "Gifts of Prometheus" (giftsofprometheus.com): search and talk pages open without an
@@ -60,8 +60,8 @@ queue as a finding, not into this file.
    `.claude/skills/evidence/SKILL.md` (Running a spike): which probes could run first, and for each its question, how
    the answer changes the decision, its budget. None would change a decision: one line saying so. It asks for no trial.
 5. Write the document by the template, run the self-check, show it to the owner with the open questions last.
-6. After her yes: write her dated answers; the Lead dispatches the designer with this file. A product's FIRST idea: this
-   session also creates the product's data file and, after her yes, its overview (`.claude/skills/product-docs/SKILL.md`, B).
+6. After the owner's yes: write the owner's dated answers; the Lead dispatches the designer with this file. A product's FIRST idea: this
+   session also creates the product's data file and, after the owner's yes, its overview (`.claude/skills/product-docs/SKILL.md`, B).
 
 ## Hard rules
 
@@ -73,15 +73,15 @@ queue as a finding, not into this file.
 3. **Success is measured.** It names the run or the number that will show it: a live run of the role, the price of a
    task, the friction of a role with our code, a count from the journal. "It gets better" is not a definition.
 4. **Facts are pinned, with their carrier.** Each fact is one row: the claim, the file or command that shows it, the
-   result, measured now, not remembered (CLAUDE.md hygiene pt. 6). Where the fact does NOT hold is written too. An
+   result, measured now, not remembered (CLAUDE.md, Worker duties). Where the fact does NOT hold is written too. An
    unmeasured premise is labelled as an unverified estimate.
 5. **World practice is looked up before the phases are written** (workflow step 3). The section never says more than
-   was read. It does not replace the recon of our own code nor the owner's words: a practice that contradicts her word
-   is listed as a mismatch question to her, not adopted. Nothing relevant found is a valid result, written with the
+   was read. It does not replace the recon of our own code nor the owner's words: a practice that contradicts the owner's word
+   is listed as a mismatch question to the owner, not adopted. Nothing relevant found is a valid result, written with the
    queries tried; the step is never skipped silently and never padded.
 6. **Where judgment lives is said for every new check or step**: code owns data, a role owns judgment and outcome, the
    person owns intent.
-7. **Universality is answered, axis by axis**: one line per axis of the variety walk in the frame, "not touched" or
+7. **Universality is answered, axis by axis**: one line per axis of the variety walk in the frame (none without a frame spec), "not touched" or
    how the idea keeps it. The other invariants and principles the idea touches are named with how each is kept.
 8. **Siblings and one road**: name the places of the same class that must change together, found by
    `forge/siblings.md`, not by a repo scan, and say that no second road for the same action appears.
@@ -95,14 +95,15 @@ queue as a finding, not into this file.
     every later run; work moved to a deterministic tool is judged by the LLM spend it removes.
 13. **Input from OUTSIDE is named** when the idea reads any (a ticket, a person's words, a project config, a host's
     answer): who can control it. The adversarial cases are the spec's.
-14. **Questions to the owner carry options**: what each gives and costs, and which is recommended; only what she alone
+14. **Questions to the owner carry options**: what each gives and costs, and which is recommended; only what the owner alone
     knows (risk, a priority the agent cannot judge, money, outside communication). A technical choice is decided and listed under the
     "decided myself" section.
 
 ## Document template
 
-The document is written in Russian for the owner; only these section names are quoted here, the lines under them are
-described in English and written in Russian.
+The document is written in the project's chat language for the owner; only these section names are quoted here (in Russian;
+another chat language translates them, all but the label `Память:`), the lines under them are described in English and
+written in that language.
 
 ```markdown
 # План: <idea name> (<date>, v<N>)
@@ -177,7 +178,7 @@ Question, options with pros and cons, recommendation.
 - [ ] Every exclusion has a reason; no retired framing left; the title matches the final framing.
 - [ ] Cost written for the build and for a later run.
 - [ ] Questions carry options and a recommendation; technical choices are under the "decided myself" section.
-- [ ] The file is one, in `forge/specs/`, and reads in plain Russian without codes the owner has to look up.
+- [ ] The file is one, in `forge/specs/`, and reads in plain words of the chat language, without codes the owner has to look up.
 
 ## When the owner corrects anything
 

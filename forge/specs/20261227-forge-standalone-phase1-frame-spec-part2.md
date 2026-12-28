@@ -33,6 +33,7 @@ Every key is required. A missing key is an error for the tool that reads it, nev
 | `counted_rows` | `factory/data/gate-rules.yaml`, `factory/data/dashboard.yaml` | list | `size_ratchet.py` |
 | `measure_root` | `measure` | yes | `git/pre-push`, `dispatch.py` |
 | `rates` | `measure/rates.yaml` | yes | `band.py` |
+| `dispatch_module` (N5 card C) | `forge/tools/dispatch_go.py` | yes: a dispatch prints the general words only | `dispatch.py`: the project's own duty words and fact lines of a dispatch |
 | `price_module` | `measure/tools/price.py` | yes: the band shows tokens only | `band.py` (today it puts `measure/tools` on `sys.path` and imports `price`) |
 | `calibration_tool` | `measure/tools/calibration.py` | yes | rule texts; `project.py check` (it exists) |
 | `other_vendor_adapter` | `measure/tools/codex_arm.py` | yes | `other_vendor.py` |
@@ -212,3 +213,5 @@ Found by the drafts of N13 and N6, ruled by the Architect:
 - N15 goes after N6 and before N14: `board/serve.py::snapshot` reads the project's registry by path and drops a card's decision that is not there; it turns to `words.read_registry` and puts both files' bytes into `revision` (plan review of N6, F7; the row of section 8 that calls `serve.py` unchanged is corrected by this line).
 - N13: lines moved between test files are not new test lines under item 5 of `TESTING.md`; ruled by the Architect for this card.
 - N3 to N8: the separation check of N14 finds an import, not a read inside a body, and a search by file name misses a read through a tool's own constant. Each of these nodes traces what its general tests open; the plan review of N13 did it with an audit hook that logs every open under the root beside the test's name.
+- N15 (its draft, ruled by the Architect): no settings file holds the key `cost-band@forge2-mods` (measured 28.12.2026: no hit under the user's `.claude` folder, control `forge-mods` three files), so the note above is corrected: the marketplace name becomes `forge-plugins` and no ties row of the node stays. Its owns gain `forge/board/board.css`, `forge/tests/test_home.py` and `forge/worklist-rows.yaml` (the fields `tone` and `open`: the page no longer names epics by id); the brand number "02" of the page goes by R6.
+- N4: `test_cap_at_the_boot_page_ceiling_on_the_cloud_host` (in `test_home.py` after N13) composes the start text from the checkout it runs in, so it is red in a worktree with many neighbours (9589 against 9500 in the builder's tree of N13, green in a clean clone); N4, the owner of `session_start.py`, gives it a fixed checkout.

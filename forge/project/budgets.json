@@ -1,0 +1,9 @@
+{
+  "rows": {
+    "factory_code": {"unit": "nonblank_lines", "paths": ["factory/tools/**/*.go", "factory/hooks/**/*.go", "factory/cmd/**/*.go"], "ceiling": null},
+    "gate_rules": {"unit": "rows", "paths": ["factory/data/gate-rules.yaml"], "ceiling": 50},
+    "go_cyclomatic": {"unit": "limit", "ceiling": 15},
+    "go_cognitive": {"unit": "limit", "ceiling": 15},
+    "go_coverage": {"unit": "limit", "floor": 85}
+  }
+}

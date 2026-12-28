@@ -1,14 +1,14 @@
 # card: L-681YTF
 """The planned review of another vendor, launched one way (spec 20261227-other-vendor-command-spec): build a clean tree of
-the reviewed commit, run one session of the exam's adapter in it, write the verdict file, print the price line.
+the reviewed commit, run one session of the project's adapter in it, write the verdict file, print the price line.
 
 python -B forge/tools/other_vendor.py --commit <rev> --spec <path> --task <file> --slug <slug> --scratch <folder>
 --exe <word> [--exe <word> ...] --home <folder> [--input <file> ...] [--part <name>] [--unread <text>] [--model <id>]
 [--out <folder>] [--root <checkout>]
 
-Exit 0 a part was written; 2 a refused argument, nothing written; 3 the built tree is not clean or could not be built
+Exit 0 a part was written; 2 a refused argument or no adapter, nothing written; 3 the built tree is not clean or could not be built
 (the scratch folder left and named); 4 the session failed; 5 the session ran and its part could not be written (the
-answer kept in the scratch folder, named)."""
+answer kept in the scratch folder, named). The adapter is the program the project names (key other_vendor_adapter)."""
 import argparse
 import json
 import os
@@ -24,9 +24,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import journal  # git_text: the one git runner that drops GIT_* (an inherited GIT_DIR would write into the hook's checkout)
+import project
 
 ROOT = Path(__file__).resolve().parents[2]
-ADAPTER = [sys.executable, "-B", str(ROOT / "measure" / "tools" / "codex_arm.py")]  # called, never imported
 WAIT = 2000  # the adapter ends its own child at 1800 s
 ROLE = ".claude/agents/critic.md"
 REVIEWS = "forge/specs/reviews"
@@ -220,7 +220,7 @@ def ready(a, sha, task):
 
 def run_adapter(argv, cwd):
     """(exit code, stdout bytes), (None, b"") when the wait ran out."""
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+    env = dict({k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}, GIT_NO_REPLACE_OBJECTS="1")
     try:
         done = subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               timeout=WAIT)  # its stderr is ours: a crash of the adapter is seen
@@ -304,9 +304,23 @@ def publish(a, price, log):
         print("other-vendor: --out not written: %s" % exc, file=sys.stderr)
 
 
-def session(a, sha, model, path):
+def adapter(root):
+    """The head of the adapter's argv, a Python program of this checkout; refused when the project keeps none."""
+    key = "other_vendor_adapter"
+    try:
+        path = project.read(str(root), (key,), out=lambda text: print(text, file=sys.stderr))[key]
+    except project.Broken as exc:
+        raise Stop(2, str(exc)) from exc
+    if path is None:
+        raise Stop(2, "%s is null: this project keeps no adapter for another vendor, no session was run" % key)
+    if not Path(root, path).is_file():
+        raise Stop(2, "%s: %s is not there, no session was run" % (key, path))
+    return [sys.executable, "-B", str(Path(root, path))]  # called, never imported
+
+
+def session(a, sha, model, path, head):
     """One session, its part and its price line."""
-    argv = [*ADAPTER, "session", *(w for word in a.exe for w in ("--exe", word)), "--home", a.home, "--model", model,
+    argv = [*head, "session", *(w for word in a.exe for w in ("--exe", word)), "--home", a.home, "--model", model,
             "--effort", "medium", "--role-file", os.path.join(a.scratch, *ROLE.split("/"))]
     before, start = session_files(a.home), time.monotonic()
     code, out = run_adapter(argv, a.scratch)
@@ -345,8 +359,9 @@ def review(a):
     model = model_of(a)
     sha = check_commit(a)
     path = check_verdict(a, sha, model)
+    head = adapter(ROOT)  # the program beside this tool, not of --root; asked before a tree is built or a session spent
     ready(a, sha, task)
-    session(a, sha, model, path)
+    session(a, sha, model, path, head)
 
 
 def main(argv):

@@ -9,14 +9,13 @@ carry.py [--root D] rows --card X [--for critic] [--handback FILE]
 carry.py [--root D] dropped | waiting | unplaced | late [--since REF]    the owner's views: a print, never red
 Exit: 0 green, 1 red or refused (each miss named), 2 cannot judge (folder absent, not UTF-8, BOM, unknown base, an
 exception while judging one file, forge/rule-cuts.json unreadable).
-Rule homes (D-5.1, D-5.2): the rule-file set is rule_cuts.in_set over the `files` of forge/rule-cuts.json, judged by
+Rule homes (D-5.1, D-5.2): the rule-file set is rule_cuts.in_set over the joined `files` of forge/rule-cuts.json, judged by
 rule_cuts.CHECKS["files"] alone; headings and `carry:` lines come only from rule_cuts.walk.
 """
 import argparse
 import collections
 import fnmatch
 import io
-import json
 import os
 import re
 import subprocess
@@ -50,7 +49,6 @@ CYR_OK = ("section", "searched")  # D-5.3: the old heading and the trace of a se
 ROW_MAX, ROWS_MAX, BYTES_MAX = 1200, 300, 150000
 HEAD_RE = re.compile(r"^(%s): (.*)$" % "|".join(HEADS + ("glob",)))
 DECIDER = re.compile(r"(-|owner\?|spec (\S+)|architect (\d{4}-\d{2}-\d{2})( (\S+))?|owner (%s))" % words.journal.id_form("W"))
-CYR = re.compile("[Ѐ-ӿ]")
 THEME_WORD = {"carry": "carried", "carried-differently": "carried-differently", "dropped": "dropped", "work-list": "carried"}
 PART = re.compile(r"(?:^|; )(%s)(?: \([^)]*\))?:" % "|".join(THEME_WORD))  # THEMES: `split -- <word>: ...; <word>: ...`
 ROW_ID = re.compile(r"[A-Z]{2,3}-\d+")
@@ -196,12 +194,13 @@ def cells_findings(rel, n, line, cells):
     where = "%s:%d" % (rel, n)
     if len(cells) != len(COLS):
         return ["%s: %d cells, 12 expected (a pipe inside a cell is no cell)" % (where, len(cells))]
+    import universality  # late, as dispatch.py takes ci: at the top it would need one more suppression
     r = dict(zip(COLS, cells))
     out = []
     if len(line) > ROW_MAX:
         out.append("%s: row over %d chars" % (where, ROW_MAX))
     for k in (k for k in COLS if k not in CYR_OK):  # D-5.3: a note's `"..."` spans removed left to right, curly quotes none
-        if CYR.search(re.sub(r'"[^"]*"', "", r[k]) if k == "note" else r[k]):
+        if universality.CYRILLIC.search(re.sub(r'"[^"]*"', "", r[k]) if k == "note" else r[k]):
             out.append("%s: %s" % (where, "Cyrillic outside double quotes in note" if k == "note" else "Cyrillic in " + k))
     out += ["%s: %s length outside %d..%d" % (where, k, *LIM[k]) for k in LIM if cell_bad(r[k], k)]
     return out
@@ -211,13 +210,7 @@ class Rules:
     """D-5.1/D-5.2, ONE SET, ONE READER: the rule files are the tracked paths rule_cuts.in_set accepts over the `files` of
     forge/rule-cuts.json as it stands (rule_cuts.CHECKS["files"], read once per run); each is walked once by rule_cuts.walk."""
     def __init__(self, root):
-        path = os.path.join(root, rule_cuts.REL)
-        if not os.path.isfile(path):
-            raise Cannot("%s: files absent or malformed (no file)" % rule_cuts.REL)
-        try:  # F4 of review 3: only `files` is judged here; the other keys are B22's alone
-            cfg = json.loads(open(path, "rb").read())
-        except ValueError as e:  # UnicodeDecodeError is one too
-            raise Cannot("%s: not valid UTF-8 JSON (%s)" % (rule_cuts.REL, e))
+        cfg = ratchets.table(root, rule_cuts.REL)  # F4 of review 3: only `files` is judged here; the other keys are rule_cuts.py's alone
         self.files = cfg.get("files") if isinstance(cfg, dict) else None
         if not rule_cuts.CHECKS["files"](self.files):
             raise Cannot("%s: files absent or malformed" % rule_cuts.REL)
@@ -233,8 +226,8 @@ class Rules:
         """None when `<file>::<heading>` resolves (a rule file, tracked, the heading exactly once, whole, case-sensitive)."""
         f, h = home.split("::", 1)
         if not rule_cuts.in_set(f, self.files):
-            return ("%s is no rule file (not in the files of %s; door: the owner's word, then the commit line ratchet-raise: "
-                    "rule-cuts.json files -- <W-n>)" % (f, rule_cuts.REL))
+            return ("%s is no rule file (not in the files of %s or its twin in forge/project; door: the owner's word, then the commit line "
+                    "ratchet-raise: rule-cuts.json files -- <W-n>)" % (f, rule_cuts.REL))
         if f not in self.tracked:
             return "%s is not tracked" % f
         k = sum(w.kind == "heading" and w.place == "%s::%s" % (f, h) for w in self.walk(f))  # F2: walk's own place
@@ -750,9 +743,9 @@ def unplaced_view(root, items):
             if r["verdict"] == "not-found" and r["where"] == "none"]
 
 
-def built_of(root):
+def built_of(root, dirs=None):
     """F161 (a): built = a card heading `refs.py cards` does not list `not built`; a card with no code-kind owns is unjudged."""
-    nb, nj = refs.card_states(root)
+    nb, nj = refs.card_states(root, dirs=dirs)
     return set(refs.card_index(root)) - set(nb) - set(nj), set(nj)
 
 
@@ -772,6 +765,7 @@ def late_view(root, items, since):
 
 def late_since(root, items, since, seen):
     old, late = collections.defaultdict(set), collections.defaultdict(list)
+    dirs = refs.card_dirs(root, str)  # the live list judges both trees: a commit older than the data file holds none
     try:  # AR-9: a refusal from the tree at the ref names the ref, never reads as the live file's
         sha = ratchets.base_of(root, since)
         if not sha:
@@ -780,7 +774,7 @@ def late_since(root, items, since, seen):
             old[L["head"].get("carrier")].update(c[0] for _, _, c in L["rows"])
         with tempfile.TemporaryDirectory() as tmp:
             tarfile.open(fileobj=io.BytesIO(ratchets.git(root, "archive", sha).stdout)).extractall(tmp, filter="data")
-            built, nj = built_of(tmp)
+            built, nj = built_of(tmp, dirs)
     except Cannot as e:
         raise Cannot("--since %s: %s" % (since, e))
     for _, _, h, r in rows_of(items):
@@ -865,4 +859,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(ratchets.guarded(main))  # a name the console cannot show never ends the run

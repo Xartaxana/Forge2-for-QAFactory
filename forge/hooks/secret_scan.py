@@ -1,14 +1,16 @@
 # card: C1-5
 """The ONE secret scanner (cards C1-5, B8): secret_scan.py [--root D] --staged | --range <a>..<b> | --range <sha>
 
-Every pattern is a row of factory/data/secret-patterns.yaml (JSON syntax, valid YAML); no hook holds a pattern of its own.
+Every pattern is a row of the table the key secret_patterns of forge/project/project.json names (JSON syntax, valid YAML);
+no hook holds a pattern of its own.
 --staged scans the index; --range scans every blob added or changed in the commits of `git rev-list <spec>` (a bare sha =
-that commit's whole history). The matched value is never printed. Exit 0 clean, 1 found, 2 cannot judge (the table
-absent or malformed, git failing).
+that commit's whole history). The matched value is never printed. Exit 0 clean, 1 found, 2 cannot judge (that key, or the
+table absent or malformed, git failing).
 """
 import argparse
 import errno
 import fnmatch
+import functools
 import json
 import os
 import re
@@ -19,8 +21,11 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hio import io as HIO  # noqa: E402
 
-TABLE = "factory/data/secret-patterns.yaml"
-DOOR = "restore secret-patterns.yaml (C1-5)"
+# the git hooks' doors of a Cannot by its kind: one text per kind, chosen by the kind and never by the words of the refusal
+KIND_DOORS = {
+    "table": "restore the table the key secret_patterns names from git, or correct that key in forge/project/project.json",
+    "key": "repair the key named above in forge/project/project.json, or restore that file from git; a branch older than the "
+           "file: git checkout main -- forge/project/project.json, commit, then git merge main"}
 KEYS = {"id", "kind", "pattern", "what"}
 SCHEMA = "secret-patterns/2"  # /2 adds the optional row field `ref` (L-449PGG); the /1 reader refused any extra key
 KINDS = ("path_glob", "token_regex")  # block_regex: the Go reader accepts it (C4-11); this hook refuses it until the OB-2 switch moves the hook to the one parser
@@ -32,7 +37,11 @@ RAW = ("--raw", "-z", "--no-renames", "--no-abbrev", "--diff-filter=ACMRT")
 
 
 class Cannot(Exception):
-    """The scan cannot be judged; the message is the whole refusal text."""
+    """The scan cannot be judged; the message is the whole refusal text, kind (git, key or table) picks a hook's door."""
+
+    def __init__(self, text, kind="git"):
+        super().__init__(text)
+        self.kind = kind
 
 
 def git(root, *args, feed=None):
@@ -49,11 +58,13 @@ def toplevel(cwd="."):
     return git(cwd, "rev-parse", "--show-toplevel").decode("utf-8", "replace").strip()
 
 
-def bad(why, row=None):
-    raise Cannot("%s%s: %s; %s" % (TABLE, " row " + row if row else "", why, DOOR))
+def bad(path, why, row=None):
+    """A fault of the table: path and key stand first, so accept's 300 characters keep them and may cut the cause."""
+    raise Cannot("restore %s from git, or correct the key secret_patterns in forge/project/project.json: %s%s" % (
+        HIO.clip(path, 120), "row %s: " % row if row else "", why), "table")
 
 
-def check_row(r, seen):
+def check_row(r, seen, bad):
     """One table row: its shape, a unique id, a known kind, a compiling pattern (r gets `rx`); else Cannot."""
     rid = r.get("id") if isinstance(r, dict) else None
     if not isinstance(r, dict) or set(r) not in (KEYS, KEYS | {"ref"}) or not all(isinstance(r[k], str) and r[k] for k in r):
@@ -82,7 +93,7 @@ def no_repeat(pairs):
     return dict(pairs)
 
 
-def check_decode(lim):
+def check_decode(lim, bad):
     """`decode` as the Go reader takes it (secret_rows.go LoadWithPatterns): absent or null is its defaults, a field absent
     or null is 0, each an integer within its limit (t-10490LOQ F12); the forge scanner itself decodes nothing."""
     if lim is not None and not (isinstance(lim, dict) and all(
@@ -90,24 +101,31 @@ def check_decode(lim):
         bad("decode is not {%s} within %s" % (", ".join(LIMITS), LIMITS))
 
 
-def load_table(root):
-    """Return the rows (dicts, token rows with a compiled `rx`); anything else is Cannot naming the file, the row, the door."""
-    p = os.path.join(root, *TABLE.split("/"))
+def load_table(root, say=None):
+    """Return the rows (dicts, token rows with a compiled `rx`); anything else is Cannot naming the file, the row, the door.
+    say: takes the one line about faults of other keys of the data file; it never comes before a refusal of the key."""
+    values, faults, note = HIO.project_keys(root, ("secret_patterns",))
+    if faults:
+        raise Cannot("%s: %s" % (HIO.key_door("secret_patterns"), faults["secret_patterns"]), "key")
+    if note and say:
+        say(note)
+    fail = functools.partial(bad, values["secret_patterns"])
+    p = os.path.join(root, *values["secret_patterns"].split("/"))
     if not os.path.isfile(p):
-        bad("absent")
+        fail("absent")
     try:
         with open(p, encoding="utf-8") as fh:
             doc = json.loads(fh.read(), object_pairs_hook=no_repeat)
     except (OSError, ValueError) as exc:
-        bad("unreadable or not JSON syntax (a block-style edit is refused, write JSON): %s" % exc)
+        fail("unreadable or not JSON syntax (a block-style edit is refused, write JSON): %s" % exc)
     rows = doc.get("rows") if isinstance(doc, dict) else None
     if not isinstance(doc, dict) or set(doc) - {"schema", "rows", "decode"} or doc.get("schema") != SCHEMA or \
             not isinstance(rows, list) or not rows:
-        bad('not {"schema": "%s", "rows": [non-empty list], optional "decode"}' % SCHEMA)
-    check_decode(doc.get("decode"))
+        fail('not {"schema": "%s", "rows": [non-empty list], optional "decode"}' % SCHEMA)
+    check_decode(doc.get("decode"), fail)
     seen = set()
     for r in rows:
-        check_row(r, seen)
+        check_row(r, seen, fail)
     return rows
 
 
@@ -217,17 +235,20 @@ def main(argv=None):
     ap.add_argument("--unpushed", action="store_true")
     ap.add_argument("--root")
     a = ap.parse_args(argv)
+    notes = []  # printed after the verdict's text: accept shows only the first 300 characters of stderr
     try:
         root = a.root or toplevel()
-        rows = load_table(root)
+        rows = load_table(root, notes.append)
         ents = [("staged", p, s) for p, s in staged(root)] if a.staged else \
             [(c[:12], p, s) for c, p, s in walk(root, [a.rng] + (["--not", "--remotes"] if a.unpushed else []))[1]]
         found = scan(root, rows, ents)
     except Cannot as exc:
-        print("secret_scan: cannot judge: %s" % exc, file=sys.stderr)
+        print("\n".join(["secret_scan: cannot judge: %s" % exc] + notes), file=sys.stderr)
         return 2
     if found:
         print("\n".join(found))
+    for line in notes:
+        print(line, file=sys.stderr)
     return 1 if found else 0
 
 

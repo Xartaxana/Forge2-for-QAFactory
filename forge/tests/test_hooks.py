@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+import helpers
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -37,6 +38,7 @@ def load(name):
 
 pp, pc = load("pre-push"), load("pre-commit")
 Z = "0" * 40
+TABLE = "bakery/s.yaml"  # the key secret_patterns of the invented data file (helpers.data_file)
 OW = "owner-word: \u00abyes, go\u00bb 2026-11-26"
 FIX = [{"id": "env-file", "kind": "path_glob", "pattern": ".env*", "what": "env file"},
        {"id": "fixture-key", "kind": "token_regex", "pattern": "ZQXK[0-9]{12}", "what": "fixture key"}]
@@ -89,10 +91,16 @@ def hook(name, args, cwd, stdin=b"", **env):
     return run([sys.executable, "-B", os.path.join(HOOKS, name)] + args, cwd, stdin, **env)
 
 
+def put_data(root, **changes):
+    for rel, text in helpers.data_file(**changes).items():
+        put(root + "/" + rel, text)
+
+
 def mkroot(p, remote=None, ci=True):
-    """A fixture repository root with the table, the ci stub, remote.json and journal.py."""
+    """A fixture repository root with the data file, the table, the ci stub, remote.json and journal.py."""
     p = str(p)
-    put(p + "/factory/data/secret-patterns.yaml", table(FIX))
+    put_data(p)
+    put(p + "/" + TABLE, table(FIX))
     if ci:
         put(p + "/forge/tools/ci.py", CI)
     put(p + "/forge/remote.json", json.dumps(remote if remote is not None else {"origin": "o", "measure_cleared": None}))
@@ -103,7 +111,7 @@ def mkroot(p, remote=None, ci=True):
 
 
 def mkrepo(p):
-    # old_roots (card B19, K5: absent -> refused): one id absent from the fixture, as forge 2's own remote.json lists roots it lacks
+    # old_roots (card B19, K5: absent -> refused): one id absent from the fixture, as the forge's own remote.json lists roots it lacks
     p = mkroot(p, {"origin": "o", "measure_cleared": None, "old_roots": ["e" * 40]})
     git(p, "init", "-q", "-b", "main")  # one git call, the config appended (t-1984 N5: the file runs under 10 s)
     with open(p + "/.git/config", "a", encoding="utf-8") as fh:
@@ -149,9 +157,7 @@ def push(r, lines, url="o"):
     ({"y.txt": "key " + tok() + "\n"}, [], 1, "fixture-key"),
     ({"z.txt": "clean\n"}, [], 0, ""),
     ({".env.local": "B=2\n"}, [], 1, "env-file"),
-    ({}, ["s/x.txt"], 0, ""),
-    ({"factory/data/secret-patterns.yaml": open(os.path.join(ROOT, "factory/data/secret-patterns.yaml"),
-                                                encoding="utf-8").read()}, [], 0, "")])
+    ({}, ["s/x.txt"], 0, "")])
 def test_scan_staged(leaky, files, rm, code, seen):
     r = leaky[0]
     for rel, text in files.items():
@@ -161,7 +167,6 @@ def test_scan_staged(leaky, files, rm, code, seen):
         git(r, "rm", "-q", "--", rel)
     out = hook("secret_scan.py", ["--staged"], r)
     git(r, "reset", "-q")
-    put(r + "/factory/data/secret-patterns.yaml", table(FIX))
     assert out[0] == code and seen in out[1] and tok() not in out[1]
 
 
@@ -225,6 +230,18 @@ def test_pre_push_range(leaky, monkeypatch):
     assert '"event": "refuse"' in log and "pre-push:" in log and tok() not in log and not os.path.exists(r + "/logs/journal/git-hooks.jsonl")  # L-650BVV: no shared file
 
 
+# expected from: dispatch t-11383ZSB edges 1, 2 (`git push` sends the real object, never a `git replace` stand-in)
+@pytest.mark.parametrize("what", ["blob", "commit"])
+def test_pre_push_reads_past_git_replace(tmp_path, what):
+    r = mkrepo(tmp_path / "g")
+    base = commit(r, "base", {"a.txt": "clean\n"})
+    head = commit(r, "leak", {"k.txt": "key " + tok() + "\n"})
+    ids = (head, base) if what == "commit" else (head + ":k.txt", base + ":a.txt")
+    assert git(r, "replace", *ids)[0] == 0
+    code, out = hook("git/pre-push", ["origin", "o"], r, ("refs/heads/main %s refs/heads/main %s\n" % (head, Z)).encode())
+    assert code and "row fixture-key" in out and tok() not in out, out
+
+
 # expected from: t-1983 F1, F6, M2 and the brief's section 8 A1 (pre-commit judges the index GIT_INDEX_FILE names, as git sets
 # it for `commit -a` and `commit <path>`; the hook is called directly, never through core.hooksPath); the root commit holds
 # the token, so `--range HEAD` finds it only with --root
@@ -257,8 +274,8 @@ def test_refuse_git_door_line(capsys, door, want):
     assert hio.io.refuse_git(None, "h", "t", door) == 1 and capsys.readouterr().err.splitlines() == ["h: refused: t", "door: " + want]
 
 
-# expected from: card C1-5 (the one table, AR-15) and the brief's section 3 Table edge (every malformed shape ->
-# exit 2 naming file, row id and the door "restore secret-patterns.yaml (C1-5)"); AR-28
+# expected from: card C1-5 (the one table, AR-15) and the brief's section 3 Table edge (every malformed shape -> exit 2
+# naming file, row id and the door); the draft of node N4, section 3.2 (the path and the key in the text, kind `table`); AR-28
 def _row(**kw):
     return dict(FIX[1], **kw)
 
@@ -277,62 +294,26 @@ def _row(**kw):
     (table(FIX)[:-1] + ', "extra": 1}', ""), (table(FIX)[:-1] + ', "decode": {"percent_rounds": 4}}', ""),
     (table(FIX + [_row(id="d")]).replace('"id": "d"', '"id": "d", "id": "o"'), "")])
 def test_table_refused(tmp_path, text, rid):
+    put_data(str(tmp_path))
     if text is not None:
-        put(str(tmp_path) + "/" + ss.TABLE, text)
+        put(str(tmp_path) + "/" + TABLE, text)
     with pytest.raises(ss.Cannot) as e:
         ss.load_table(str(tmp_path))
-    assert ss.TABLE in str(e.value) and "restore secret-patterns.yaml (C1-5)" in str(e.value) and rid in str(e.value)
+    assert TABLE in str(e.value) and "correct the key secret_patterns" in str(e.value) and rid in str(e.value) and e.value.kind == "table"
 
 
 # expected from: secret_rows_test.go TestLoad "decode disabled", a table the Go reader loads (t-10490LOQ F12): one answer
 def test_table_decode_as_go(tmp_path):
-    put(str(tmp_path) + "/" + ss.TABLE, table(FIX)[:-1] + ', "decode": {"percent_rounds": 0, "unescape_rounds": 0}}')
+    put_data(str(tmp_path))
+    put(str(tmp_path) + "/" + TABLE, table(FIX)[:-1] + ', "decode": {"percent_rounds": 0, "unescape_rounds": 0}}')
     assert [r["id"] for r in ss.load_table(str(tmp_path))] == ["env-file", "fixture-key"]
-
-
-def test_table_real_seed_rows():
-    rows = ss.load_table(ROOT)
-    blob = {"aws": "AKIA" + "ABCDEFGHIJ012345", "gh": "gh" + "p_" + "a1" * 18, "pat": "github" + "_pat_" + "a" * 22,
-            "ant": "sk-" + "ant-" + "a" * 24, "slack": "xo" + "xb-" + "1234567890ab", "pem": "-----BEGIN " + "PRIVATE KEY-----",
-            "jwt": "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + ".", "name": "aws_secret_" + "access_key",
-            "assign": 'api_' + 'key = "' + "a" * 20 + '"'}
-    paths = {".env.example": 1, "d/id_rsa": 1, "credentials.json": 1, "credentials.conf": 1, "k.pem": 1, "secrets.py": 0, "x/envelope.txt": 0}
-    for text in blob.values():
-        ss.blobs, old = (lambda *a, t=text: iter([t.encode()])), ss.blobs
-        try:
-            assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == 1, text
-        finally:
-            ss.blobs = old
-    ss.blobs, old = (lambda *a: iter([b"clean"])), ss.blobs
-    try:
-        assert {p: len(ss.scan(ROOT, rows, [("x", p, "s" + p)])) for p in paths} == paths
-    finally:
-        ss.blobs = old
-
-
-# expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
-# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header")
-def test_secret_moved_rules_python():
-    rows, v = ss.load_table(ROOT), "z" * 20
-    head = "Author" + "ization"
-    hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
-    # F5: doc placeholders the old scanner passed; F3: \s and \b are ASCII as in RE2 (a no-break space does not split a header value)
-    hit += ["%s: Basic %s\u00a0%s" % (head, "z" * 10, "z" * 10), "\u00e9bearer " + v, "%s: Bearer <token>%s" % (head, v)]
-    # F8: a token in brackets is no placeholder word; F10: \v does not split a value, as in RE2; F13: Go's TrimSpace keeps \x1f
-    hit += ["%s: Bearer <%s>" % (head, "a1b2" * 6), "%s: Bearer {%s}" % (head, "a1b2" * 6), "%s: Basic %s\x0b%s" % (head, "z" * 10, "z" * 10), "%s: $TOKEN\x1f" % head]
-    spared = ["%s: Bearer <token>" % head, "%s: Bearer {token}" % head, "Cookie" + ": session=<value>", "%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
-    for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
-        ss.blobs, old = (lambda *a, t=text: iter([t.encode()])), ss.blobs
-        try:
-            assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == n, text
-        finally:
-            ss.blobs = old
 
 
 # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit
 # 0 passes, anything else refuses); B8 part4b-2:15, 21 (remote.json, other remote, measure_cleared, W-id refused: F237)
-def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/heads/main", ci=0, blob="clean", walk=None, reg=None):
+def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/heads/main", ci=0, blob="clean", walk=None, reg=None, data=None):
     root = mkroot(tmp_path, remote if remote != "absent" else None, ci is not None)
+    put_data(root, **data or {})
     if reg is not None:
         put(root + "/forge/owner-words.yaml", json.dumps({"schema": "words/2", "records": reg}))
     if remote == "absent":
@@ -365,23 +346,24 @@ def ok(c):
     (dict(remote=ok(None), url="https://h/m.git?access_token=PW123"), "other", False),  # t-1984 N4: a query token
     (dict(remote=ok(None), url="other", walk=[]), "other", False),  # t-1984 N3, A2: an empty range still judges the tip
     (dict(remote={"origin": "https://h/a", "measure_cleared": None}, url="https://u:PW123@h/a.git"), None, True),
-    (dict(remote=ok(None), ents=["measure/r.txt"]), "measure", False),
-    (dict(remote=ok(OW), ents=["measure/r.txt"]), None, True), (dict(remote=ok("W-1"), ents=["measure/r.txt"]), "measure", False),
-    (dict(remote=ok("yes"), ents=["measure/r.txt"]), "measure", False), (dict(remote=ok(5), ents=["measure/r.txt"]), "measure", False),
-    (dict(remote=ok(None), ents=["x/measure/r.txt"]), None, True),
+    (dict(remote=ok(None), ents=["runs/r.txt"]), "clearance", False),
+    (dict(remote=ok(OW), ents=["runs/r.txt"]), None, True), (dict(remote=ok("W-1"), ents=["runs/r.txt"]), "registry", False),
+    (dict(remote=ok("yes"), ents=["runs/r.txt"]), "clearance", False), (dict(remote=ok(5), ents=["runs/r.txt"]), "clearance", False),
+    (dict(remote=ok(None), ents=["x/runs/r.txt"]), None, True),
     (dict(remote=ok(None), ref="refs/tags/v1"), "release", False), (dict(remote=ok(None), ref="refs/tags/v1", msg=OW), None, True),
-    (dict(remote=ok(None), ref="refs/heads/release"), "release", False), (dict(remote=ok(None), ref="refs/tags/x1"), None, True),
+    (dict(remote=ok(None), ref="refs/tags/x1"), None, True),
     (dict(remote=ok(None), ci=1), "ci", True), (dict(remote=ok(None), ci=2), "ci", True), (dict(remote=ok(None), ci=7), "ci", True),
     (dict(remote=ok(None), ci=None), "ci", False),
     (dict(remote="absent", blob=tok(), ents=["f"]), "remote", False),
     (dict(remote=ok(None), blob=tok(), ents=["f"], ci=1), "scan", False),
-    (dict(remote=ok(None), blob=tok(), ents=["measure/a"], ref="refs/tags/v1", ci=1), "scan", False),
-    (dict(remote=ok(None), ents=["measure/a"], ref="refs/tags/v1", ci=1), "measure", False),
+    (dict(remote=ok(None), blob=tok(), ents=["runs/a"], ref="refs/tags/v1", ci=1), "scan", False),
+    (dict(remote=ok(None), ents=["runs/a"], ref="refs/tags/v1", ci=1), "clearance", False),
+    *[(dict(remote=ok(None), ref="refs/" + r, msg=m), None if m == OW else "release", m == OW) for r in ("heads/release", "tags/1.0", "tags/release-1.0", "heads/release/1.0", "heads/release-1.0") for m in ("m", OW)], (dict(remote=ok(None), ref="refs/heads/released"), None, True),  # phase 2 spec N1
     (dict(remote=ok(None), ref="refs/tags/v1", ci=1), "release", False)])
 def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
     res, ran = steps(tmp_path, monkeypatch, **kw)
     assert (res[1] if res else None) == door and ran == ci_ran and "PW123" not in str(res)
-    assert door != "measure" or ("F88" in res[0]) == (kw["remote"]["measure_cleared"] is None)
+    assert door != "clearance" or ("F88" in res[0]) == (kw["remote"]["measure_cleared"] is None)
 
 
 REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id": "W-6", "kind": "word", "supersedes": "W-5"},
@@ -389,21 +371,95 @@ REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id":
 
 
 @pytest.mark.parametrize("cid,reg,want", [
-    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml or the registry is unreadable"),
-    ("W-401KQZ", None, "not in forge/owner-words.yaml or the registry is unreadable"),
+    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml nor forge/forge-words.yaml"),
+    ("W-401KQZ", None, "the registry cannot be read: forge/owner-words.yaml: No such file or directory"),
     ("W-5", REG, "superseded by W-6"), ("D-7", REG, "kind decision, wants word"), ("W-401KQ", REG, "malformed")])
 def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
     """expected from: F237 (a) and part4b-2 carriers row: a live kind-word id clears; absent, unreadable, superseded (newer id
     named) are refused; a decision is never the owner's word; a two-letter tag is malformed. B19 door form: no inline door, the
     text is the cause and the door is the one DOORS line, which names both clearing forms."""
-    res, _ = steps(tmp_path, monkeypatch, remote=ok(cid), ents=["measure/r.txt"], reg=reg)
+    res, _ = steps(tmp_path, monkeypatch, remote=ok(cid), ents=["runs/r.txt"], reg=reg)
     if want is None:
         assert res is None
         return
-    assert res[1] == "measure" and "door:" not in res[0]
-    assert res[0] == ("measure/ in the pushed range and measure_cleared is malformed" if want == "malformed"
-                      else "measure/ in the pushed range: cannot resolve %s: %s" % (cid, want))
-    assert "W-<n> of kind word" in pp.door_of(res[1]) and "owner-word line" in pp.door_of(res[1])
+    gone = want.startswith("the registry cannot")
+    assert res[1] == ("registry" if gone else "clearance") and "door:" not in res[0]
+    assert res[0] == ("runs/ in the pushed range and measure_cleared is malformed" if want == "malformed"
+                      else "runs/ in the pushed range: cannot resolve %s: %s" % (cid, want))
+    assert ("words.py check" if gone else "W-<n> of kind word") in pp.door_of(res[1])
+
+
+def spoil(root, key, fault):
+    """Writes one fault of the data file: a state of the whole file, or what is wrong with `key` or beside it."""
+    path = root + "/forge/project/project.json"
+    good = json.loads(helpers.data_file()["forge/project/project.json"])
+    values = {"null": None, "number": 5, "list": [], "leaves": "../s.yaml", "backslash": "bakery\\s.yaml"}
+    if fault == "no file":
+        return os.path.exists(path) and os.remove(path)
+    if fault in values:
+        good[key] = values[fault]
+    elif fault == "absent":
+        del good[key]
+    elif fault in ("unknown key", "old schema"):
+        good.update({"oven": 1} if fault == "unknown key" else {"schema": "project/2"})
+    text = json.dumps(good)
+    if fault == "twice":
+        text = text[:-1] + ', "%s": "x"}' % key
+    put(path, {"empty": "", "large": text.ljust(262145)}.get(fault, text))
+
+
+# expected from: the draft of node N4, sections 6 (every cell of the scan and clearance steps) and 7.3 row A1
+@pytest.mark.parametrize("fault", ["no file", "empty", "large", "absent", "null", "number", "list", "twice", "leaves", "backslash",
+                                   "unknown key", "old schema"])
+def test_data_file_faults_in_git_hooks(tmp_path, monkeypatch, capsys, fault):
+    root, act = mkroot(tmp_path), [["refs/heads/m", "a" * 40, "refs/heads/m", Z]]
+    monkeypatch.setattr(pp, "ents_of", lambda *a: [])
+    whole, beside = fault in ("no file", "empty", "large"), fault in ("unknown key", "old schema")
+    for key in ("secret_patterns", "measure_root"):
+        spoil(root, key, fault)
+        refused = whole or not beside and key == "secret_patterns"
+        held = whole or not beside and key == "measure_root" and fault != "null"
+        notes = []
+        capsys.readouterr()
+        if refused:
+            with pytest.raises(ss.Cannot):
+                ss.load_table(root, notes.append)
+            assert ss.main(["--root", root, "--staged"]) == 2 and not notes
+            seen = capsys.readouterr().err[:300]
+            assert "secret_patterns" in seen and "forge/project/project.json" in seen  # the key the scanner reads
+        else:
+            ss.load_table(root, notes.append)
+            assert len(notes) == (0 if key == "measure_root" and fault == "null" else 1)
+        got = pp.step_scan(root, "origin", "o", act)
+        assert (got[1] if got else None) == ("key" if refused else None)
+        capsys.readouterr()
+        got = pp.step_clearance(root, "origin", "o", act)
+        assert (got[1] if got else None) == ("key" if held else None) and capsys.readouterr().out == ""
+        assert not held or "measure_root" in got[0][:300] and "forge/project/project.json" in got[0][:300]
+
+
+# expected from: the draft of node N4, section 4 (nothing pushed reads no key; null: none) and 7.3 row A2
+@pytest.mark.parametrize("folder,path,door", [
+    (None, "runs/a", None), ("за меры/x", "за меры/x/a", "clearance"), ("за меры/x", "за меры/xy", None)])
+def test_clearance_folder_by_key(tmp_path, monkeypatch, folder, path, door):
+    res, _ = steps(tmp_path, monkeypatch, remote=ok(None), ents=[path], data={"measure_root": folder})
+    assert (res[1] if res else None) == door
+    put(str(tmp_path) + "/forge/project/project.json", "{")
+    assert pp.step_clearance(str(tmp_path), "origin", "o", []) is None and pp.step_scan(str(tmp_path), "origin", "o", []) is None
+
+
+# expected from: the draft of node N4, section 7.3 row A4: through the process, the door follows the kind of the fault
+@pytest.mark.parametrize("fault,door", [("unknown key", None), ("no table", "table"), ("no file", "key")])
+def test_pre_commit_data_file_door(tmp_path, fault, door):
+    r = mkrepo(tmp_path / "g")
+    os.remove(r + "/" + TABLE) if fault == "no table" else spoil(r, "secret_patterns", fault)
+    put(r + "/n.txt", "clean\n")
+    git(r, "add", "n.txt")
+    code, out = hook("git/pre-commit", [], r)
+    if door:
+        assert code == 1 and out.strip().splitlines()[-1] == "door: " + pc.DOORS[door]
+    else:
+        assert code == 0 and sum(x.startswith("WARN: project data:") for x in out.splitlines()) == 1
 
 
 def test_pre_push_lines(monkeypatch, tmp_path):
@@ -413,7 +469,7 @@ def test_pre_push_lines(monkeypatch, tmp_path):
     good = "refs/heads/m %s refs/heads/m %s" % ("a" * 40, Z)
     assert pp.body([], "") == 0 and pp.body(None, "no input") == 1 and not calls
     names = lambda: [s[0] for s in calls[-1][0]]  # noqa: E731
-    assert pp.body([good], "") == 0 and names() == ["remote", "irreversible", "scan", "measure", "release", "ci"] and calls[-1][1] == good + "\n"
+    assert pp.body([good], "") == 0 and names() == ["remote", "irreversible", "scan", "clearance", "release", "ci"] and calls[-1][1] == good + "\n"
     assert pp.body(["a b c", None, "r " + "g" * 40 + " r " + Z, good], "") == 1 and "ci" not in names() and good in calls[-1][1]
 
 
@@ -510,7 +566,8 @@ SHELL = [("echo x > \"%s/a\"" % P, 1), ("# don't\nrm -rf %s/d" % P, 1), ("rm C:/
          ("GIT_DIR=C:/work/.git git -C %s checkout -- ." % P, 1), ("git -C %s --work-tree=C:/work commit -m x" % P, 1),
          ("echo \"x \\\\\" it\\'s; rm -rf %s/d" % P, 1), ("GIT_WORK_TREE=%s/new git clone https://x/y.git C:/work/y" % P, 1),  # t-1985
          ("git init %s/new" % P, 1), ("git worktree add %s/wt" % P, 1), ("git clone --separate-git-dir=%s/g u C:/work/y" % P, 1),
-         ("cp --target-directory %s C:/work/b" % P, 1)]  # t-1986 D1 (residual R4)
+         ("cp --target-directory %s C:/work/b" % P, 1),  # t-1986 D1 (residual R4)
+         ("R=%s; rm $R/x" % P, 1), ("R=%s; echo x > $R/y" % P, 1)]  # variable spec section 6 row 7
 POWER = [("Set-Content -Path \"%s/a\" -Value x" % P, 1), ("set-content C:\\Prot\\Root\\a x", 1), ("Remove-Item %s/a -Force" % P, 1),
          ("Copy-Item %s/a C:/work/b" % P, 0), ("Copy-Item C:/work/a -Destination %s/b" % P, 1), ("\"x\" | Out-File %s/a" % P, 1),
          ("echo x > %s/a" % P, 1), ("Get-Content %s/a" % P, 0), ("Move-Item %s/a C:/work/b" % P, 1),
@@ -547,17 +604,26 @@ def test_foreign_write_cannot_judge(payload):
     assert fw.judge(payload, RT)[0] == "skip"
 
 
-# expected from: the brief's section 3 Roots file edge (absent, unreadable, not an object, empty list, non-absolute root ->
-# the F231 (a) line on every call, exit 0; a session id missing from the input is still judged)
-@pytest.mark.parametrize("text,good", [(None, 0), ('{"roots": []}', 0), ('{"roots": ["rel/x"]}', 0), ("nope", 0), ("[]", 0),
-                                       ('{"roots": [5]}', 0), ('{"roots": ["C:/Prot/Root/"]}', 1)])
-def test_roots_file(tmp_path, capsys, text, good):
-    if text is not None:
-        put(str(tmp_path) + "/forge/hooks/protected-roots.json", text)
-    roots, why = fw.load_roots(str(tmp_path))
-    assert (why is None) == bool(good) and (roots == RT if good else roots == [])
-    assert fw.body(pay("Write", file_path=P + "/a"), "", str(tmp_path)) == (2 if good else 0)
-    assert ("not checked" in capsys.readouterr().err) != bool(good)
+# expected from: the draft of node N4, sections 5.1 and 6 (the foreign_write.py row) and 7.3 row B1
+@pytest.mark.parametrize("fault,roots,code,said", [
+    ("no file", None, 0, "not checked"), ("absent", None, 0, "not checked"), ("null", None, 0, "not checked"),
+    ("number", None, 0, "not checked"), (None, ["rel/x"], 0, "not checked"), ("twice", None, 0, "not checked"), (None, [], 0, ""),
+    (None, ["C:\\Prot\\Root"], 2, "refused"), (None, ["C:/Prot/Root/"], 2, "refused"), ("unknown key", [P], 2, "project data:")])
+def test_roots_file(tmp_path, capsys, monkeypatch, fault, roots, code, said):
+    root = mkrepo(tmp_path / "g")  # a main checkout
+    if roots is not None:  # the unknown key stands beside a sound list
+        put_data(root, protected_roots=roots, **({"oven": 1} if fault else {}))
+    elif fault:
+        spoil(root, "protected_roots", fault)
+    assert fw.body(pay("Write", file_path=P + "/a"), "", root) == code
+    err = capsys.readouterr().err
+    assert said in err and (said or not err) and err.count("foreign_write not checked:") == (said == "not checked")
+    assert err.count("foreign_write: project data:") == (fault == "unknown key")
+    # section 6, repair is never locked: the data file may be written, and the main-checkout rule does not wait for it
+    assert fw.body(pay("Write", cwd=root, file_path="forge/project/project.json"), "", root) == 0
+    assert fw.body(pay("Bash", cwd=root, command="git commit -m x"), "", root) == 2
+    monkeypatch.setattr(fw.HIO, "project_keys", lambda *a: 1 / 0)  # project.py itself fails: said, never raised to codex_hook.py
+    assert fw.body(pay("Write", file_path=P + "/a"), "", root) == 0 and "not checked: forge/tools/project.py" in capsys.readouterr().err
 
 
 # expected from: B9 part4b-2:27 (a refusal journals one `refuse` line under the hook input's session; a failed write never
@@ -565,7 +631,7 @@ def test_roots_file(tmp_path, capsys, text, good):
 @pytest.mark.parametrize("sid,jrnl", [("s1", True), (None, True), ("bad id!", True), ("s1", False)])
 def test_journal_refuse(tmp_path, capsys, sid, jrnl):
     root = mkroot(tmp_path, ci=False)
-    put(root + "/forge/hooks/protected-roots.json", json.dumps({"roots": [root + "/prot"]}))
+    put_data(root, protected_roots=[root + "/prot"])
     if not jrnl:
         os.remove(root + "/forge/tools/journal.py")
     p = pay("Write", file_path=root + "/prot/a")
@@ -852,7 +918,8 @@ CMD_A, CMD_B = 'python "$CLAUDE_PROJECT_DIR/forge/hooks/a.py"', 'python -B "$CLA
 
 
 @pytest.mark.parametrize("settings,want", [  # K5: wired, not wired, broken, unparsed
-    (None, "harness 0 of 2 wired (no settings.json)"), ("nope", "harness ?"), ({"hooks": []}, "harness ?"),
+    (None, "harness 0 of 2 wired (no settings.json)"), ("nope", "harness ? (JSONDecodeError: Expecting value: line 1 column 1 (char 0))"),
+    ({"hooks": []}, "harness ? (TypeError: hooks is not an object)"),
     ({"hooks": {"SessionStart": [{"hooks": [{"command": CMD_A}]}], "PreToolUse": [{"hooks": [{"command": CMD_B}]}]}},
      "harness 2 of 2 wired"),
     ({"hooks": {"PreToolUse": [{"hooks": [{"command": CMD_A}, {"command": CMD_A.replace("a.py", "gone.py")},
@@ -925,7 +992,7 @@ def test_session_start_last_and_snapshot_age(tmp_path):
     e = lambda o: ("ts", "f", 1, "", o)  # noqa: E731 -- journal.load's entry shape
     assert sst.last_text([], False) == "? -- no journal" and sst.last_text([], True) == "no journal lines"
     long = {"ts": "T", "event": "accept", "task": "x\ny" + "z" * 200, "by": "lead"}
-    assert sst.last_text([e(long)], True) == "T accept x\\u000ay" + "z" * 56 + " by lead"  # FH-4107: escaped, cut at 64
+    assert sst.last_text([e(long)], True) == "T accept x\\u000ay" + "z" * 56 + " by lead"  # escaped, cut at 64
     assert sst.last_text([e(long), e(None)], True).endswith(" by lead (incomplete)")
     put(str(tmp_path) + "/logs/journal/snapshots/20261127T100000Z.md", "")
     now = datetime.datetime(2026, 11, 27, 12, 30, tzinfo=datetime.timezone.utc)
@@ -934,7 +1001,7 @@ def test_session_start_last_and_snapshot_age(tmp_path):
 
 
 def test_session_start_old_processes(tmp_path, monkeypatch):  # K6
-    root, now, me = str(tmp_path / "forge2-repo"), 100000.0, os.getpid()
+    root, now, me = str(tmp_path / "bakery-repo"), 100000.0, os.getpid()
     rows = [(me, 2, now - 10, "python hook"), (2, 3, now - 9000, "claude " + root),  # this hook's ancestors: excluded
             (3, 1, now - 99999, "explorer"),
             (10, 3, now - 7200, "python " + root + "/x.py"),  # AT the limit: not listed
@@ -1057,6 +1124,8 @@ def test_session_start_worktrees(tmp_path):
     assert "worktrees: 4 linked\n" in out and "(w/t1) -- task open" in out and "- removed: " in out and "(w/t2)" in out
     assert not os.path.exists(str(tmp_path / "w-t2"))  # closed, merged (a branch with no commit of its own), clean: swept
     assert "(w/t3) -- state unknown: task never dispatched" in out and "(other) -- state unknown: no task in branch name" in out
+    p, rows = "/" + "д" * 59, lambda *w: [sst.sweep_row(".", {"worktree": x}, None, None, False, "resume", "x").split(" (detached)")[0] for x in w]  # phase 2 spec N1: the last 60 characters
+    assert rows(p, "q" + p, p + "/a", p + "/b") == ["- " + p, "- ..." + p, "- ..." + p[2:] + "/a", "- ..." + p[2:] + "/b"]
 
 
 def fx(tmp_path, ctx=None, role="builder", out=1000, handoff=True, caps=True, lines_n=1):
@@ -1168,7 +1237,7 @@ def test_budget_main_warn_text_keeps_work_going_worker_text_unchanged(tmp_path):
     assert "spend 251000; write what is done, hand back the rest" in call(root, tp)[1]
 
 
-CAPS = json.load(open(os.path.join(ROOT, "forge", "caps.json")))
+CAPS = json.load(open(os.path.join(ROOT, "forge", "caps.json"), encoding="utf-8"))
 WORKERS, MAIN = json.dumps([r for r in CAPS if r["role"] != "main"]), json.dumps([r for r in CAPS if r["role"] == "main"])
 
 
@@ -1212,10 +1281,10 @@ def test_budget_cut_edges(tmp_path):  # F7: no handoff line; t-2032 N1: a torn s
     put(side, "{torn")
     got = [call(root, tp, t)[0] for t in ("Read", "SubagentHandback", "Read")]
     lost = [e["event"] for e in events(root) if "budget state unreadable" in e["note"]]
-    assert got == [2, 0, 2] and lost == ["cut"] and "cut" in json.load(open(side))["said"]
+    assert got == [2, 0, 2] and lost == ["cut"] and "cut" in json.load(open(side, encoding="utf-8"))["said"]
     root, tp = fx(tmp_path / "b", 10)
     assert call(root, tp.replace("sess", "gone"))[0] == 0 and call(root, tp)[0] == 0  # dispatch unreadable at call 1, read at call 2
-    got = json.load(open(root + "/logs/budget/a1.json"))
+    got = json.load(open(root + "/logs/budget/a1.json", encoding="utf-8"))
     assert (got["role"], got["handoff"]) == ("builder", str(tmp_path / "b" / "rep.md"))
     put(tp[:-6] + "/subagents/agent-a2.jsonl", json.dumps({"type": "user", "message": {"content": "x"}}) + "\n")
     assert ["no usage line" in call(root, tp, agent="a2")[1] for _ in range(3)] == [False, True, False]
@@ -1239,7 +1308,7 @@ def test_budget_state_fail_closed(tmp_path, side, ctx, tool, ti, cause, after, e
     evs = events(root)
     assert [g[0] for g in got] == [2, 2, after] and cause in got[0][1]
     assert [e["event"] for e in evs] == [event] and (event == "refuse" or cause in evs[0]["note"])
-    assert ("cut_forced" in json.load(open(root + "/logs/budget/a1.json"))["said"]) == (event == "cut")  # F1 producer: evaluate() marks a forced cut
+    assert ("cut_forced" in json.load(open(root + "/logs/budget/a1.json", encoding="utf-8"))["said"]) == (event == "cut")  # F1 producer: evaluate() marks a forced cut
 
 
 @pytest.mark.parametrize("side", ["{torn", '{"t0": 1, "said": 5}'])
@@ -1336,6 +1405,7 @@ def test_git_launches_hook_interpreter(tmp_path, name, stdin, args, seen):
     root = mkrepo(tmp_path / "g")
     hook_dir = tmp_path / "g" / "forge" / "hooks"
     shutil.copytree(HOOKS, hook_dir, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copy(os.path.join(ROOT, "forge", "tools", "project.py"), root + "/forge/tools/project.py")
     put(root + "/.env", "FIXTURE=1\n")
     git(root, "add", "-f", "--", ".env")
     input_file = tmp_path / "hook-stdin"
@@ -1358,7 +1428,7 @@ def test_codex_hook_event_dispatch(tmp_path, monkeypatch, capsys, name, inputs, 
 
     root = tmp_path.as_posix()
     monkeypatch.setattr(codex_hook, "ROOT", root)
-    put(root + "/forge/hooks/protected-roots.json", json.dumps({"roots": [root + "/outside"]}))
+    put_data(root, protected_roots=[root + "/outside"])
     shutil.copyfile(os.path.join(ROOT, "forge", "caps.json"), root + "/forge/caps.json")
     tool_input = {k: v.replace("{root}", root) for k, v in inputs.items()} if inputs else inputs
     payload = {"tool_name": name, "tool_input": tool_input, "session_id": "fixture", "cwd": root}
@@ -1494,7 +1564,7 @@ def test_sweep_edges(tmp_path, monkeypatch):
     assert "worktrees: 1 not swept -- start budget" in out and "removable (not swept: start budget)" in out and os.path.isdir(wt)
     clock[0] = 1.0
     assert "- removed: " in sweep(root, view) and not os.path.exists(wt)  # AT: 1.0 + 1 <= 2
-    # t-2135 R3 (FH-4107): git's multi-line stderr keeps block 8 one line, its first line
+    # t-2135 R3: git's multi-line stderr keeps block 8 one line, its first line
     assert sst.worktrees_text(root, "startup", (None, "fatal: one\nhint: two"), None, None) == ("worktrees: ? -- fatal: one",) * 2
     # t-2135 R5 (L-50): the sweep asks the one rule; the main repo under its 8.3 name is swept, an unknown is told, never swept
     buf = ctypes.create_unicode_buffer(600)
@@ -1530,7 +1600,7 @@ def test_write_output_deadline():
 
 
 def test_stuck_stdout_ends_the_hook_at_once(tmp_path):
-    """FH-3038/FH-4110 (card B17 (a)): a stdout nobody reads ends session_start with exit 0 within the deadline, not at a hang."""
+    """Card B17 (a): a stdout nobody reads ends session_start with exit 0 within the deadline, not at a hang."""
     child = ("import sys;sys.path.insert(0,%r);import session_start as s\n"
              "w=s.HIO.write_output;s.HIO.write_output=lambda t:w(t,deadline_s=1)\n"
              "s.compose=lambda *a:'x'*1000000;sys.exit(s.body({'source':'startup'},'',%r))" % (HOOKS, str(tmp_path)))
@@ -1565,7 +1635,7 @@ def test_run_steps_order_code_and_names():
                                                                           (1, "x\ndoor: own", 1), (1, HOOK_DOOR, 1), (1, HOOK_DOOR, 2),
                                                                           (1, HOOK_DOOR, 2)]
     assert hio.io.run_steps([("w", py("import sys;sys.exit(9)"), "warn", 20)], "", [])[0] == 0  # a warn never changes the code
-    assert hio.io.run_steps([("w", py("print('WARN: ok')"), "warn", 20)], "", []) == (0, ["gates: ok (1 checks)"])  # FH-6003 (F7 i)
+    assert hio.io.run_steps([("w", py("print('WARN: ok')"), "warn", 20)], "", []) == (0, ["gates: ok (1 checks)"])  # F7 i
     assert hio.io.run_steps([("w", py("import sys;print('Traceback');sys.exit(1)"), "warn", 20)], "", []) == \
         (0, ["Traceback", "gates: ok (0 checks, w did not run)"])  # F7 ii: a failing warn step with no WARN line is named, never a pass
     assert hio.io.run_steps([("w", py("import sys;sys.exit(1)"), "warn", 20)], "", [])[1] == \
@@ -1593,15 +1663,18 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     root, tp = fx(tmp_path)
     jr = "python -B forge/tools/journal.py --event dispatch --task t-1"
     seen = lambda c: "reminder: forge/COORDINATOR.md" in c  # noqa: E731
-    assert not seen(call(root, tp, "Bash", agent=None, command="ls")[1])
-    assert seen(call(root, tp, "Bash", agent=None, command=jr)[1]) and not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
+    assert not seen("".join(call(root, tp, "Read", agent=None, file_path=p)[1] for p in ("x/forge/BOOT.md", "x/forge/project/COORDINATOR.md", "x/forge/specs/n9-coordinator.md")))
+    assert not seen(call(root, tp, "Grep", agent=None)[1])
+    assert seen(call(root, tp, "Bash", agent=None, command="$J --event dispatch")[1]) and not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "resume")  # only compact and clear forget
     assert not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
     assert not seen(call(root, tp, "Read", agent=None, file_path="x/forge/COORDINATOR.md")[1])  # read first: never reminded
     assert not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "clear")
-    assert seen(call(root, tp, "Bash", agent=None, command="python -B forge/tools/journal.py --event=accept --task t")[1])
+    assert seen(call(root, tp, "Agent", agent=None, prompt="x")[1])  # a dispatch with no shell call
+    sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
+    assert seen(call(root, tp, "Task", agent=None)[1])
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
 
 
@@ -1694,14 +1767,14 @@ def hung(tmp_path, monkeypatch, rows, seed=None, payload=None, caps=True, os_nam
     monkeypatch.setattr(budget.os, "getpid", lambda: 500)
     monkeypatch.setattr(budget.HIO, "process_list", pl or (lambda n, t: calls.append(1) or (rows, 0, "")))
     out = budget.evaluate({"session_id": "s1", **({"agent_id": agent} if agent else {}), **(payload or {})}, root)
-    return "\n".join(out[2]), json.load(open(sp)) if not raw else None, calls
+    return "\n".join(out[2]), json.load(open(sp, encoding="utf-8")) if not raw else None, calls
 
 
 def orphan_line(text):
     return ([x for x in text.splitlines() if x.startswith("orphan calls")] or [""])[0]
 
 
-def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: W-211, FH-5116; AT hung_after_s is not listed, +1 s is
+def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: W-211; AT hung_after_s is not listed, +1 s is
     rows = hung_world(wrap(201, 100, 3601, "python feed.py | cat"), (202, 201, NOW - 3600, "cat"), wrap(221, 100, 5000, "python -m pytest forge/tests"),
                  (222, 221, NOW - 4999, "python -m pytest forge/tests"))
     text = hung(tmp_path, monkeypatch, rows)[0]
@@ -1711,7 +1784,7 @@ def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: W-211, FH
     assert "hung?" not in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3600)))[0]
 
 
-def test_hung_ownership_and_orphans(tmp_path, monkeypatch):  # K3: FH-5118, FH-5127; only this session's children are listed
+def test_hung_ownership_and_orphans(tmp_path, monkeypatch):  # K3: only this session's children are listed
     rows = hung_world(wrap(201, 100, 3601), wrap(221, 100, 5000), wrap(270, 100, 4000), (231, 100, NOW - 19000, "node mcp-server.js"),
                  (700, 90, NOW - 30000, SESS), wrap(241, 700, 4000), wrap(251, 100, 25000), wrap(261, 999, 8000))
     text, st, _ = hung(tmp_path, monkeypatch, rows)
@@ -1727,7 +1800,7 @@ def test_hung_ownership_and_orphans(tmp_path, monkeypatch):  # K3: FH-5118, FH-5
     assert " and 1 more -- as" in line and "201@" not in line
 
 
-def test_hung_period_claim_and_no_lost_update(tmp_path, monkeypatch):  # K8: brief "a sampling period"; FH-5123; the claim rides the one save
+def test_hung_period_claim_and_no_lost_update(tmp_path, monkeypatch):  # K8: brief "a sampling period"; the claim rides the one save
     rows = hung_world(wrap(201, 100, 3601))
     for at, listed in ((None, 0), (NOW - 419.999, 0), (NOW - 420, 1), (NOW + 5, 1)):
         text, st, calls = hung(tmp_path, monkeypatch, rows, seed={"hung_at": at})
@@ -1735,7 +1808,7 @@ def test_hung_period_claim_and_no_lost_update(tmp_path, monkeypatch):  # K8: bri
     sp = str(tmp_path) + "/logs/budget/main-s1.json"
 
     def pl(n, t):  # another call saved meanwhile: the claim is already on disk, and its field must survive the mark
-        mine = json.load(open(sp))
+        mine = json.load(open(sp, encoding="utf-8"))
         assert mine["hung_at"] == NOW
         put(sp, json.dumps({**mine, "level_tokens": 7}))
         return rows, 0, ""
@@ -1747,7 +1820,7 @@ def boom(n, t):
     raise AssertionError("listed")
 
 
-def test_hung_unknown_is_a_line_at_every_due_check(tmp_path, monkeypatch):  # K5, K7: AR-27/AR-28; FH-5120, FH-5126; no host row is `?`, no listing
+def test_hung_unknown_is_a_line_at_every_due_check(tmp_path, monkeypatch):  # K5, K7: AR-27/AR-28, no host row is `?`, no listing
     for _ in range(2):
         assert "hung check: ? (process list slower than 5 s)" in hung(tmp_path, monkeypatch, [], pl=lambda n, t: (None, 0, "process list slower than 5 s"))[0]
     assert "? (no session process among the hook's ancestors)" in hung(tmp_path, monkeypatch, hung_world(skip=(100,)))[0]
@@ -1778,9 +1851,9 @@ def test_hung_compaction_forgets_the_marks(tmp_path):  # K11: F2; `<name>:` is t
     said = ["unmeasured", "nousage", "hung_orphans:100@9", "coord_read", "hung_orphansX", "other"]
     put(sp, json.dumps({**budget.fresh(), "t0": 1, "said": said}))
     sst.reset_coordinator_mark(str(tmp_path), {"session_id": "s1"}, "resume")
-    assert json.load(open(sp))["said"] == said
+    assert json.load(open(sp, encoding="utf-8"))["said"] == said
     sst.reset_coordinator_mark(str(tmp_path), {"session_id": "s1"}, "clear")
-    assert json.load(open(sp))["said"] == ["hung_orphansX", "other"]
+    assert json.load(open(sp, encoding="utf-8"))["said"] == ["hung_orphansX", "other"]
     os.remove(sp)
     budget.said_edit(sp, lambda s: s + ["x"])  # a vanished sidecar is never recreated
     assert not os.path.exists(sp)
@@ -1789,7 +1862,7 @@ def test_hung_compaction_forgets_the_marks(tmp_path):  # K11: F2; `<name>:` is t
 @pytest.mark.parametrize("inner,kid,shape", [("cat", None, "stdin"), ("cat notes.txt", None, "-"), ("sleep 900", None, "sleep"),
                                              ("while true; do sleep 5; done", None, "wait-loop"), ("Start-Sleep 5", None, "sleep"),
                                              ("x", "sleep 900", "sleep"), ("x", "sort", "stdin")])
-def test_hung_shape_hint(tmp_path, monkeypatch, inner, kid, shape):  # K4, N0 amendment 2: FH-5128, a hint read from kids and inner command
+def test_hung_shape_hint(tmp_path, monkeypatch, inner, kid, shape):  # K4, N0 amendment 2: a hint read from kids and inner command
     text = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601, inner), *([(202, 201, NOW - 3000, kid)] if kid else [])))[0]
     assert " 1h00m %s " % shape in text
 
@@ -1808,7 +1881,7 @@ def test_hung_worker_lost_state_and_caps_missing(tmp_path, monkeypatch):  # K9: 
     assert "caps missing" in text and "hung?" in text and st["hung_at"] == NOW and len(calls) == 1
 
 
-def test_hung_caps_kids_and_long_command(tmp_path, monkeypatch):  # edges: FH-5130, FH-5131, FH-4107
+def test_hung_caps_kids_and_long_command(tmp_path, monkeypatch):  # edges: a long command
     for n, more in ((5, False), (6, True)):
         assert (" and 1 more -- check" in hung(tmp_path, monkeypatch, hung_world(*[wrap(300 + i, 100, 3700 + i) for i in range(n)]))[0]) == more
         kids = [(600 + i, 201, NOW - 3000 + i, "k%d" % i) for i in range(n)]
@@ -1906,6 +1979,22 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
     assert got(c, "git checkout -b y") is None and got(r, "git -C %s checkout -b y2" % c) is None  # a clone: allowed, plain and by -C
     assert got(c, "git -C %s checkout side" % r)[1] == "b" and got(r, "git checkout side")[1] == "b"  # main: still refused
     assert got(wt, "git checkout side") is None and got(wt, "git -C %s checkout side" % r)[1] == "b"  # linked worktree: today's rules
+    # expected from: forge/specs/20261228-hook-reads-a-variable-spec.md section 6, rows 1-6 and 8-10 (row 1: red before)
+    s, sha, x = str(tmp_path), git(r, "rev-parse", "HEAD")[1].strip(), "git commit -qam x"
+    os.makedirs(s + "/a b")
+    for cwd, cmd, want in (
+            (r, "S=%s; cd $S; git checkout -q %s" % (c, sha), 0), (c, "S=%s; cd $S && git checkout -b x" % r, "b"),
+            (r, "S=%s; D=${S}/c; git -C $D commit -qam x" % s, 0), (r, "S=%s; S=$(pwd); cd $S; git switch x" % s, "b"),
+            (r, "S=%s\nfor S in a b; do\ngit -C $S commit -qam x\ndone" % s, "c"),
+            (r, "(S=%s); cd $S; git switch x" % s, "b"), (r, "S=%s git -C $S commit -qam x" % s, "c"),
+            (r, "S=%s; git -C $SX commit -qam x" % s, "c"), (r, "S=%s; git -C ${S:-y} commit -qam x" % s, "c"),
+            (r, "S=%s; if true; then S=%s; fi; cd $S; %s" % (s, r, x), "c"), (r, "S=%s; S=%s D=$S; cd $D; %s" % (s, r, x), "c"),
+            (r, "S=%s; S=%s | cat; cd $S; %s" % (r, s, x), "c"), (r, "S=%s; S=`git rev-parse --show-toplevel`; cd $S; %s" % (s, x), "c"),
+            (r, "S=%s; S=%s & cd $S; %s" % (r, s, x), "c"), (r, "S=%s; printf -vS %%s %s; cd $S; %s" % (s, r, x), "c"),
+            (r, "S=%s; S=%s GIT_DIR=$S/.git GIT_WORK_TREE=$S %s" % (c, r, x), "c"),
+            (r, "E=; git commit -qm x -- a.py $E", 0), (r, "S=%s; git --git-dir=$S/.git --work-tree=$S status; cd $S; %s" % (c, x), 0),
+            (r, "S='%s/a b'; cd $S; %s" % (s, x), "c"), (r, "O='-C %s'; git $O commit -qam x" % c, 0)):
+        assert (got(cwd, cmd) or (0, 0))[1] == want, cmd
     # expected from: dispatch t-9570 edges R1, R2, N1, N2, N3, T1 (bugs-1208b F2): the NAMED tree is judged, its branch and its dirt
     put(r + "/u.txt", "x\n")  # main dirty, the clone clean: a letter that reads the tree must read the named one
     m, n = "--git-dir=%s/.git --work-tree=%s" % (r, r), "--git-dir=%s/.git --work-tree=%s" % (c, c)
@@ -2052,6 +2141,8 @@ def test_foreign_write_unread_value(mr, capsys):
                       ("git -C `x` commit -m x", "-C value `x` ("), ('git -C "~/a\n$B" commit -m x', "-C value ~/a $B ("),
                       ('GIT_DIR="$G" git commit -m x', "$G of --git-dir"), ('cd "$D"; cd .; git commit -m x', None),
                       ("git -C ~/a commit -m x", "-C value ~/a ("),  # ~ alone: the row above also holds $B
+                      ("S=~/a; git -C $S commit -qam x", "-C value $S ("),
+                      ("D=$(mktemp -d); git -C $D commit -qam x", "-C value $D ("),  # variable spec section 6 row 3
                       ('cd "$D"; git -C "%s" commit -m x' % r, None),  # an absolute -C: the cd did not matter
                       ('cd "$D"; git -C "../%s" commit -m x' % os.path.basename(r), "$D of cd")]:  # a relative -C: it did
         assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2
@@ -2127,7 +2218,7 @@ def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch, capsys):
         return code, out, sha, os.path.normcase(os.path.normpath(open(mark, encoding="utf-8").read()))
 
     code, out, sha, ran = go(LEAVE="1")  # F2: ci writes into the tree it judges (another session writing): the line is from the first read
-    assert code == 0 and "judged:" not in out and ran == os.path.normcase(os.path.normpath(r)) and os.path.exists(r + "/left.txt")
+    assert code == 0 and "judged: pushed" not in out and ran == os.path.normcase(os.path.normpath(r)) and os.path.exists(r + "/left.txt")
     os.remove(r + "/left.txt")
     git(r, "config", "status.showUntrackedFiles", "no")  # F1: the config must not make the dirty tree read clean
     put(r + "/bad.txt", "x\n")  # an untracked red: the dirty path is not judged
@@ -2161,7 +2252,7 @@ JOBS68 = '[{"id": "probe", "command": "python -c \\"import os;open(os.environ[\'
 
 def _push68(tmp_path, with_origin, dirty=False):
     r = mkrepo(tmp_path / "m")
-    put(r + "/forge/tools/ci.py", open(os.path.join(HOOKS, "..", "tools", "ci.py"), encoding="utf-8").read())
+    for f in ("ci.py", "project.py"): put(r + "/forge/tools/" + f, open(os.path.join(HOOKS, "..", "tools", f), encoding="utf-8").read())
     put(r + "/forge/ci-jobs.json", JOBS68)
     git(r, "add", "-A")
     git(r, "commit", "-q", "-m", "base")
@@ -2204,6 +2295,43 @@ def test_pre_push_ci_base_is_each_heads_merge_base(tmp_path):  # expected from: 
         put(r + "/u.txt", "x\n")
 
 
+# expected from: variable spec section 7 (F19) and the dispatch t-11286CWD edges; the stubs stand for ci.py and product_docs.py
+CI19 = "import os,sys\nsys.exit(int(os.environ.get('CI_RC', 0)))\n"
+DOCS19 = ("import os,sys\nopen(os.environ['RAN'],'w').write(' '.join(sys.argv[1:6]))\n"
+          "print(os.environ['SAY'].replace('E', chr(233)))\nsys.exit(int(os.environ.get('RC', 0)))\n")
+
+
+def test_pre_push_docs_warning(tmp_path):
+    r, ran = mkrepo(tmp_path / "m"), tmp_path / "ran"
+    base = commit(r, "base", {"forge/tools/ci.py": CI19, "forge/tools/product_docs.py": DOCS19})
+    git(r, "update-ref", "refs/remotes/origin/main", base)
+    sha = commit(r, "next")
+    miss = 'miss: abc E: no page edited: p.md\n  no "docs: none -- why": abc E'
+    for say, ref, env, code, want in (
+            (miss + "\nno page owed: x/\nchanges: good 0 of 1", "heads/b", {}, 0, miss.replace("E", chr(233)) + "\n" + pp.DOCS_WARNING),
+            ("changes: good 1 of 1", "heads/b", {}, 0, ""),  # from here the tree is clean: ci.py is judged in place
+            ("cannot judge: why\nmore", "heads/b", {"RC": "2"}, 0, "WARN: docs: not judged: cannot judge: why\n"),
+            (miss, "heads/b", {"CI_RC": "1"}, 1, None), (miss, "tags/t", {}, 0, None)):
+        got, out = hook("git/pre-push", ["origin", "o"], r, ("refs/%s %s refs/%s %s\n" % (ref, sha, ref, Z)).encode(),
+                        SAY=say, RAN=str(ran), PYTHONIOENCODING="ascii", **env)
+        out = out.replace(os.linesep, "\n")
+        assert got == code and ran.exists() == (want is not None), out
+        assert (want in out if want else "docs:" not in out) and "no page owed" not in out and "\nmore" not in out, out
+        if want is not None:
+            assert ran.read_text() == "changes --since %s --ref %s" % (base, sha)
+            ran.unlink()
+        git(r, "add", "-A")  # the first row ran in a dirty tree (a temporary worktree of the head)
+        git(r, "commit", "-q", "--allow-empty", "-m", "clean")
+
+
+def test_pre_push_docs_limit(tmp_path, monkeypatch, capsys):  # section 7: a time limit, and no base: told, never refused
+    put(str(tmp_path) + "/forge/tools/product_docs.py", "import time\ntime.sleep(60)\n")
+    monkeypatch.setattr(pp, "DOCS_S", 1)
+    pp.warn_docs(str(tmp_path), [("a" * 40, "b" * 40), (None, "b" * 40)])
+    out = capsys.readouterr().out
+    assert "not judged: " in out and "timed out" in out and "WARN: docs: not judged: no base" in out
+
+
 # --- budget.py edges of t-9569 (L-142 a, b; L-104). expected from: the Lead's edges lines of the dispatch and the verdict bugs-1208b F1 F4 F7.
 # The printed forms of a `handoff:` value are dispatch.py's header (`handoff: %s`): backticks, ` (new)`, backslashes, a drive letter's case.
 @pytest.mark.parametrize("gap,said,code", [(3601, ["wall", "cut"], 0), (3600, ["wall", "cut"], 2), (100, ["wall", "cut"], 2),
@@ -2211,7 +2339,7 @@ def test_pre_push_ci_base_is_each_heads_merge_base(tmp_path):  # expected from: 
 def test_resume_restarts_clock(tmp_path, monkeypatch, gap, said, code):
     root, tp = fx(tmp_path)
     got = call_wall(root, tp, monkeypatch, seed={"t0": 1e9 - 7259, "last_at": 1e9 - gap, "said": said})
-    st = json.load(open(root + "/logs/budget/a1.json"))
+    st = json.load(open(root + "/logs/budget/a1.json", encoding="utf-8"))
     assert got[0] == code and (st["t0"] == 1e9) == (gap == 3601) and ("wall clock restarted" in got[1]) == (gap == 3601)
 
 

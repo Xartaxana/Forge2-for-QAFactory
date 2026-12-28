@@ -1,5 +1,5 @@
 # card: C1-3
-"""Lint ratchet: pyflakes over the C1-3 roots (and forge/tests, F256 (b)), against forge/baselines/lint.json.
+"""Lint ratchet: pyflakes over the code rows with the word ratchet, and those with the word tests (F256 (b)), against forge/baselines/lint.json.
 
 lint_ratchet.py [--root D] [--base R] [--update [--record ID]] [--basis] [--list]
 Identity of a finding: `<path>::<MessageClass>:<args joined by ,>`, no line (a moved finding keeps it); the line argument of
@@ -12,8 +12,7 @@ import sys
 
 import ratchets
 
-EXTRA = ("forge/tests",)  # F256 (b): one lint rule for test files in every tree
-SPEC = ratchets.Spec("forge/baselines/lint.json", scope=ratchets.globs(ratchets.ROOTS + EXTRA))
+SPEC = ratchets.Spec("forge/baselines/lint.json", uses=("ratchet", "tests"))
 LINE_CLASSES = ("RedefinedWhileUnused", "ImportShadowedByLoopVar", "UndefinedLocal")  # message_args[1] is a line
 
 
@@ -43,7 +42,7 @@ def check_args(a):
 def basis():
     version = importlib.import_module("pyflakes").__version__
     return {"tool": "pyflakes %s" % version, "python": ratchets.python_minor(), "constants": {"line_classes": list(LINE_CLASSES)},
-            "roots": list(ratchets.ROOTS + EXTRA)}
+            "roots": list(SPEC.roots)}
 
 
 def ident_of(rel, m):
@@ -70,7 +69,7 @@ def lint_file(api, rel, source):
 
 def scan(root, a, data):
     api = importlib.import_module("pyflakes.api")
-    files = ratchets.scope(root, ratchets.ROOTS + EXTRA, tests=True)
+    files = ratchets.scope(root, SPEC.roots, tests=True)
     found, broken, read = ratchets.parse_all(root, files, lambda rel, source: lint_file(api, rel, source))
     broken = sorted(broken + [b for _, errors in found for b in errors])  # file order, as the files are sorted
     return ratchets.Scan([s for sites, _ in found for s in sites], broken, len(files), read)

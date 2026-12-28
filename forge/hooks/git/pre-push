@@ -4,13 +4,16 @@
 """pre-push <remote> <url> (cards C1-5, B8, B9, P13): refuses an outward act before CI is awaited.
 
 The pushed lines arrive as `<local ref> <local sha> <remote ref> <remote sha>`. Steps run in this fixed order and stop at the
-first refusal (N14): remote named -> irreversible (B19: local/ refs, local-only history, old roots) -> range scan -> measure/ clearance -> release
-owner-word -> ci.py. A malformed line is refused and the others are still judged, but then ci.py is not run. Crash, git
+first refusal (N14): remote named -> irreversible (B19: local/ refs, local-only history, old roots) -> range scan -> clearance of the folder
+of the key measure_root -> release owner-word -> ci.py. A malformed line is refused and the others are still judged, but then ci.py is not run. Crash, git
 absent -> refuse. Each refusal that knows its repository root is journaled into the session's own journal, logs/journal/<FORGE_SESSION>.jsonl
 (no session id: no line, said on stderr); a crash refusal and one with no known root (git absent) write no line, only stderr
 (named residual: `crash refusals of git hooks journaled best-effort | node: B17`). B14 (F155): in a main checkout with any `git status --porcelain` path, ci.py judges each pushed head in a
 detached temporary worktree under the OS temp directory (removed after, without force; a killed push leaves it to B17's sweep) and
 the line `judged: pushed head <sha> in a clean checkout (<n> dirty paths here not judged)` is printed; a clean tree judges in place.
+After ci.py passed, each pushed branch head is read by `product_docs.py changes --since <the base ci.py was given> --ref
+<head>` (30 s): its `miss:` blocks and one warning line are printed, or `docs: not judged: <why>`. It never refuses: after the
+push a commit message can no longer be changed, so a missing `docs:` line is told before it.
 Other remote: the TIP commit (the pushed sha) of each pushed ref needs owner-word (brief section
 8, A2). A remote name or URL is printed with any user[:password]@ shown as ***@ and any query as ?***.
 """
@@ -27,25 +30,32 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import secret_scan as ss  # noqa: E402
 from hio import io as HIO  # noqa: E402
 
+OWNER_LINE = "owner-word: «<words>» <YYYY-MM-DD>"  # the one form OWNER reads: every door and refusal shows it
 DOORS = {
     "line": "a pushed line is <local ref> <local sha> <remote ref> <remote sha>; a malformed line is refused whole",
-    "remote": "forge/remote.json carries origin and measure_cleared (B8); the Lead writes it before the hooks are placed",
-    "other": "a push to a remote other than origin needs an owner-word line in the tip commit of each pushed ref",
+    "remote": "forge/remote.json carries origin, measure_cleared (null until the owner answers) and old_roots ([] when none) (B8); "
+              "the Lead writes it before the hooks are placed",
+    "other": "a push to a remote other than origin needs a line `%s` in the tip commit of each pushed ref" % OWNER_LINE,
     "scan": "a secret in the pushed range leaves the history before the push; patterns change by a reviewed commit",
-    "table": ss.DOOR,
-    "measure": "measure/ leaves the machine only after the owner clears it: measure_cleared is an owner-word line (F88), or a live W-<n> of kind word the Lead records in forge/owner-words.yaml",
-    "release": "a release push carries owner-word: <words> <date> in the pushed commit, a person's recorded word",
+    **ss.KIND_DOORS,
+    "clearance": "the folder of the key measure_root leaves the machine only after the owner clears it: measure_cleared in forge/remote.json is an owner-word line `" + OWNER_LINE + "` (F88), or a live W-<n> of kind word the Lead records in forge/owner-words.yaml",
+    "release": "a release push carries `%s` in the pushed commit, a person's recorded word" % OWNER_LINE,
     "ci": "ci.py is green before a push; fix the red job, then push",
     "history": "rebuild the reviewed commits on main without the local-only history (cherry-pick), then push that branch",
     "root": "rebuild the branch on main without that history (cherry-pick or export)",
     "shallow": "git fetch --unshallow, then push",
     "worktree": "retry, or push from a clean tree",
     "git": "git must run to judge the push; fix git, then push",
+    "trunk": "a forge project's trunk is named `main`: git branch -m <your trunk> main, or in a clone that has only another "
+             "branch git fetch origin main:main",
 }
 OWNER = re.compile(r"\s*owner-word: «(.+)» (\d{4}-\d{2}-\d{2})\s*", re.ASCII)
 HEX = re.compile(r"[0-9a-f]{40}")
 LOCAL_REF = re.compile(r"refs/(heads|tags)/local/")
-RELEASE_REF = re.compile(r"refs/tags/v.*|refs/heads/release")
+# a tag `1.0` or a branch `release/1.0` went out with no owner's word, so more names than v* and `release` are held
+RELEASE_REF = re.compile(r"refs/tags/(?:v|[0-9]|release).*|refs/heads/release(?:[/-].*)?")
+DOCS_S = 30
+DOCS_WARNING = "WARN: docs: a warning, nothing is refused; change the message before the push reaches a pull request"
 
 
 def owner_word(text):
@@ -116,17 +126,21 @@ def other_remote(root, cfg, name, url, act):
     return None
 
 
-def measure_refusal(root, cleared):
-    """measure/ is in the pushed range: None when measure_cleared is an owner-word line or a live word id, else the refusal."""
+def clearance_refusal(root, cleared, folder):
+    """folder/ is in the pushed range: None when measure_cleared is an owner-word line or a live word id, else the refusal."""
     if isinstance(cleared, str) and owner_word(cleared):
         return None
     jr = HIO.tool_module("journal")
+    held = "%s/ in the pushed range" % folder
     if isinstance(cleared, str) and (re.fullmatch(jr.id_form("W"), cleared) or re.fullmatch(jr.id_form("D"), cleared)):
-        cause = HIO.tool_module("words").id_cause(root, cleared)  # the one cause (F2); the door is DOORS["measure"] (B19 door form)
-        return None if cause is None else ("measure/ in the pushed range: cannot resolve %s: %s" % (cleared, cause), "measure")
+        cause = HIO.tool_module("words").id_cause(root, cleared)  # the one cause (F2); the door is DOORS["clearance"] (B19 door form)
+        if cause is None:
+            return None
+        key = "registry" if HIO.tool_module("words").cause_door(cause, None) else "clearance"
+        return "%s: cannot resolve %s: %s" % (held, cleared, cause), key
     if cleared is None:
-        return "measure/ in the pushed range and measure_cleared is null: F88's question is not answered", "measure"
-    return "measure/ in the pushed range and measure_cleared is malformed", "measure"
+        return held + " and measure_cleared is null: F88's question is not answered", "clearance"
+    return held + " and measure_cleared is malformed", "clearance"
 
 
 def release_refusal(root, act):
@@ -138,7 +152,7 @@ def release_refusal(root, act):
             except ss.Cannot:
                 return "cannot judge release %s: %s is not a commit" % (f[2], f[1]), "release"
             if not owner_word(message(root, commit)):
-                return "release %s: commit %s lacks owner-word: <words> <date>" % (f[2], commit[:12]), "release"
+                return "release %s: commit %s lacks %s" % (f[2], commit[:12], OWNER_LINE), "release"
     return None
 
 
@@ -224,11 +238,12 @@ def joined(out):
 
 def door_of(keys):
     """The door line of a step's refusal: each distinct door of its `,`-joined keys once, joined by ` | ` (review t-9123 F1)."""
-    return " | ".join(dict.fromkeys(DOORS[k] for k in keys.split(",")))
+    return " | ".join(dict.fromkeys(  # `registry` is words.py's own door, loaded only when it is printed
+        HIO.tool_module("words").REPAIR if k == "registry" else DOORS[k] for k in keys.split(",")))
 
 
 def step_irreversible(root, remote, url, act):
-    """B19 (H38, FH-1004): a push of a local/ ref, of local-only history or of a history holding an old forge root is refused;
+    """B19 (H38): a push of a local/ ref, of local-only history or of a history holding an old forge root is refused;
     every pushed line judged, every refusal named. Shallow clone, old_roots absent or malformed, any git failure -> refused."""
     if not act:
         return None
@@ -239,7 +254,9 @@ def step_irreversible(root, remote, url, act):
         return refusal
     if not roots:
         print("WARN: old roots: none listed")
-    present = [r for r in roots if peel(root, r)]  # an absent root cannot be pushed: no line (forge 2's own case)
+    if not peel(root, "refs/heads/main"):
+        return "no branch main here", "trunk"
+    present = [r for r in roots if peel(root, r)]  # an absent root cannot be pushed: no line (the forge's own case)
     only = set(need(root, "rev-list", "--glob=refs/heads/local/*", "--glob=refs/tags/local/*", "--glob=refs/original/*",
                     "--not", "refs/heads/main").split())  # once per push; main's commits stay out
     refs, names, found = {}, [], []  # refs: pushed sha -> its distinct pushed refs, one history read per sha (not per line)
@@ -256,17 +273,24 @@ def step_irreversible(root, remote, url, act):
 
 def step_scan(root, name, url, act):
     try:
-        found = ss.scan(root, ss.load_table(root), ents_of(root, name, act)) if act else []
+        found = ss.scan(root, ss.load_table(root, lambda line: print("WARN: " + line)), ents_of(root, name, act)) if act else []
     except ss.Cannot as exc:
-        return str(exc), "table" if ss.TABLE in str(exc) else "git"
+        return str(exc), exc.kind
     return ("\n".join(found), "scan") if found else None
 
 
-def step_measure(root, name, url, act):
+def step_clearance(root, name, url, act):
+    """A push of a path under the folder of the key measure_root waits for the owner's clearance; a fault of that key refuses."""
     cfg, refusal = read_cfg(root)
-    if refusal or not any(pa.startswith("measure/") for _, pa, _ in ents_of(root, name, act)):
+    if refusal or not act:
         return refusal
-    return measure_refusal(root, cfg["measure_cleared"])
+    values, faults, _ = HIO.project_keys(root, ("measure_root",))  # the scan step of this push has said the note
+    if faults:
+        return "%s: %s" % (HIO.key_door("measure_root"), faults["measure_root"]), "key"
+    folder = values["measure_root"]
+    if folder is None or not any(pa.startswith(folder + "/") for _, pa, _ in ents_of(root, name, act)):
+        return None
+    return clearance_refusal(root, cfg["measure_cleared"], folder)
 
 
 def step_release(root, name, url, act):
@@ -317,19 +341,61 @@ def ci_clean(root, sha, base=None):
             print("WARN: temporary worktree left at %s: %s" % (wt, exc))
 
 
+def docs_misses(root, base, sha):
+    """The `miss:` lines of product_docs.py changes, each with the two-blank lines under it; Cannot: why it was not judged.
+    The output goes to a file, not a pipe: after the time limit a grandchild git holding a pipe would keep the push waiting."""
+    if not base:
+        raise ss.Cannot("no base")
+    tool = os.path.join(root, "forge", "tools", "product_docs.py")
+    with tempfile.TemporaryFile() as out:
+        r = subprocess.run([sys.executable, "-B", tool, "changes", "--since", base, "--ref", sha, "--root", root], cwd=root,
+                           stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, timeout=DOCS_S,
+                           env=dict(HIO.genv(), PYTHONIOENCODING="utf-8"))
+        out.seek(0)
+        lines = out.read().decode("utf-8", "replace").splitlines()
+    if r.returncode:
+        raise ss.Cannot(next((x for x in lines if x.strip()), "exit %d" % r.returncode))
+    kept, on = [], False
+    for line in lines:
+        on = line.startswith("miss:") or on and line.startswith("  ")
+        kept += [line] if on else []
+    return kept
+
+
+def warn_docs(root, heads):
+    """F19: print what product_docs.py finds in each (base, head). The WARN line is what makes run_steps show a green step.
+    Every error is caught: this runs inside a refusing step, and it never refuses."""
+    found = []
+    for base, sha in heads:
+        try:
+            found += docs_misses(root, base, sha)
+        except Exception as exc:  # a warning never stops a push
+            print("WARN: docs: not judged: %s" % (str(exc).splitlines() or [type(exc).__name__])[0])
+    if found:
+        print("\n".join(found + [DOCS_WARNING]), flush=True)
+
+
 def step_ci(root, name, url, act):
     """The tree is chosen by ONE read, and the `judged:` line comes from that read (t-2134 F2); run_steps shows the WARN
     line of a green step, so the line reaches the output on a pass too. It is printed after ci_clean, never when the temporary
     worktree was not made: nothing was judged then (t-2134 N4)."""
     n = dirty_here(root)
+    heads = sorted({f[1] for f in act if f[2].startswith("refs/heads/")})
     if not n:
-        return run_ci(root, push_base(root))
+        base = push_base(root)
+        r = run_ci(root, base)
+        if not r:
+            warn_docs(root, [(base, sha) for sha in heads])
+        return r
+    bases = {}
     for sha in sorted({f[1] for f in act}):
-        r = ci_clean(root, sha, push_base(root, sha))
+        bases[sha] = push_base(root, sha)
+        r = ci_clean(root, sha, bases[sha])
         if not r or r[1] != "worktree":
             print("WARN: judged: pushed head %s in a clean checkout (%d dirty paths here not judged)" % (sha, n), flush=True)
         if r:
             return r
+    warn_docs(root, [(bases[sha], sha) for sha in heads])
     return None
 
 
@@ -338,7 +404,7 @@ def step_ci(root, name, url, act):
 # B19 is the "irreversible" step: local/ refs, local-only history and old roots, between "remote" and "scan" (120 s: a rev-list
 # per push, a merge-base per root and distinct pushed sha; past it the push is refused). "remote" and "release" have 60 s: a
 # journal call can take 45 s, and a step killed first loses the refusal's text and door.
-STEP = {"remote": (step_remote, 60), "irreversible": (step_irreversible, 120), "scan": (step_scan, 300), "measure": (step_measure, 300), "release": (step_release, 60),
+STEP = {"remote": (step_remote, 60), "irreversible": (step_irreversible, 120), "scan": (step_scan, 300), "clearance": (step_clearance, 300), "release": (step_release, 60),
         "ci": (step_ci, None)}
 
 

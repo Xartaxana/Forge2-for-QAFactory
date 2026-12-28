@@ -6,13 +6,15 @@ ci.py matrix [--base R] [--head R] [--base-fallback REF] [--github-output F]   o
 ci.py check [--base R] [--head R] [--base-fallback REF]   not_built only shrinks; a built row is not deleted
 A row with "local": false is not run under --local, or when FORGE_CI_LOCAL is exactly 1 (pre-push sets it; --local passes it
 to every job): one "not run here: <id>" line, no verdict; matrix and check ignore both.
+A row with "in_dod": true is one a builder of the product names in the DoD (dispatch.py prints the ones it does not).
 On Actions, a row with a `feed` is fed by its source row's one run; elsewhere each runs its own command. The feed's commands
 also take {share} (its temporary folder), {module} (`run`: the source's module call) and {exit} (`command`: the source's exit).
 Off Actions, run and check with no resolved base take the merge base of origin/main and the head, and print its "base: <sha>" line, or "base: none -- ..."
 when it does not resolve; matrix never does.
 
-Tokens {base}, {head}, {range} are filled in the run path only; a token with no value is exit 3 (not judged here,
-red on Actions). Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
+Tokens {tests}, {base}, {head}, {range} are filled in the run path only ({tests}: the project data file's test folders); a token with no value is exit 3 (not judged here,
+red on Actions). The one exception is the first commit: with no base and a HEAD (or --head) that has no parent, a row whose
+command holds {base} prints `not judged: the first commit has no base` and ends with 0. Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
 malformed, --only a word naming no built row or group, --head, or a given --base outside matrix, not a commit).
 The job ids, group names and commands live in the list only; this file names none of them.
 """
@@ -28,17 +30,22 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LIST_REL = "forge/ci-jobs.json"
 FIELDS = {"id", "command", "card", "state"}
-OPTIONAL = {"local", "runner", "group", "setup", "feed"}
+OPTIONAL = {"local", "runner", "group", "setup", "feed", "in_dod"}
 FEED = {"row", "before", "run", "after", "command"}  # the keys of `feed`, which sits on the row that receives
 MODULE = "python -B -m "  # what a source command starts with when `run` takes its {module}
 SETUP = ("go", "pip")  # what a row's command may need on a runner; the workflow names these two and no job
 STATES = ("built", "not_built")
 ID_RE = re.compile(r"[a-z0-9_-]+")  # an id reaches $GITHUB_OUTPUT: no newline, no key injection
 RETIRE_RE = re.compile(r"^retire-job: (\S+) -- (\S.*)$", re.M)
-# the one door of every base check, here because ci.py imports the standard library alone
+# the one door of every base check, here because ci.py imports the standard library alone (and project.py, late)
 BASE_DOOR = ("door: against a base this branch does not hold (a --base you named, a pull request's), merge the base in (git fetch origin, "
              "then git merge origin/main), then push; a finding against a base the branch holds, or one that stays after the merge, is real")
 DEFAULT_REF = "refs/remotes/origin/main"  # L-461WAS: a local run given none takes its merge base with the head; so does push_base
+
+
+TESTS = "{tests}"
+BARE = re.compile(r"[\w./-]+")  # a path that a shell takes as one word
+FIRST_COMMIT = "echo not judged: the first commit has no base"  # the row's own words in the log: never read as a judged green
 
 
 class Refuse(Exception):
@@ -47,9 +54,11 @@ class Refuse(Exception):
 
 def check_fields(r, i, where):
     if not isinstance(r, dict) or set(r) - OPTIONAL != FIELDS:
-        raise Refuse("%s: row %d must hold exactly %s (and optionally local, runner, group, setup, feed)" % (where, i, ", ".join(sorted(FIELDS))))
+        raise Refuse("%s: row %d must hold exactly %s (and optionally local, runner, group, setup, feed, in_dod)" % (where, i, ", ".join(sorted(FIELDS))))
     if not isinstance(r.get("local", True), bool):
         raise Refuse("%s: row %s local must be a JSON boolean" % (where, r["id"]))
+    if not isinstance(r.get("in_dod", False), bool):
+        raise Refuse("%s: row %s in_dod must be a JSON boolean" % (where, r["id"]))
     if r.get("runner", "ubuntu-latest") not in ("ubuntu-latest", "windows-latest"):
         raise Refuse("%s: row %s has an unsupported runner" % (where, r["id"]))
     group, setup = r.get("group", "g"), r.get("setup", [])
@@ -98,6 +107,10 @@ def parse_rows(text, where):
         rows = json.loads(text)
     except ValueError as exc:
         raise Refuse("%s: not valid JSON (%s)" % (where, exc))
+    return judge_rows(rows, where)
+
+
+def judge_rows(rows, where):
     if not isinstance(rows, list):
         raise Refuse("%s: must be one JSON array of rows" % where)
     seen = set()
@@ -133,6 +146,30 @@ def load(path):
     except UnicodeDecodeError:
         raise Refuse("%s: not UTF-8" % path)
     return parse_rows(text, path)
+
+
+def jobs(root=None, rev=None):
+    """The one job list, both halves joined and judged, in the tree or at a commit; None when the commit holds none."""
+    import project  # late: ci.py loads where it stands alone
+    at = rev + ":" if rev else ""
+    try:
+        rows = project.rows(root or ROOT, LIST_REL, rev)
+    except project.Broken as exc:
+        raise Refuse(at + str(exc))
+    return None if rows is None else judge_rows(rows, at + LIST_REL)
+
+
+def tests_value(root):
+    """The paths of the code rows with the word tests, as words of a command; "" when no row has it."""
+    import project  # late, as in jobs
+    try:
+        found = project.paths(project.read(root, ("code",))["code"], "tests")
+    except project.Broken as exc:
+        raise Refuse(str(exc))
+    for path in found:
+        if set(path) & set('"$`%'):  # these expand inside double quotes, in sh or in cmd.exe
+            raise Refuse("%s: %s cannot stand in a command" % (project.REL, path))
+    return " ".join(p if BARE.fullmatch(p) else '"%s"' % p for p in found)
 
 
 def git(*args, root=None):
@@ -215,8 +252,14 @@ def base_for(a):
     return base, note
 
 
-def fill(cmd, base, head):
-    """Fill {range}, {base}, {head}; None when a token present in cmd has no value."""
+def fill(cmd, base, head, root=None):
+    """Fill {tests}, {range}, {base}, {head}; None when a token present in cmd has no value."""
+    if TESTS in cmd:
+        found = tests_value(root or ROOT)
+        if not found:
+            print("no value for {tests}: no code row with the word tests")
+            return None
+        cmd = cmd.replace(TESTS, found)
     rng = ("%s..%s" % (base, head) if base else head) if head else None
     for token, value in (("{range}", rng), ("{base}", base), ("{head}", head)):
         if token in cmd:
@@ -233,8 +276,9 @@ def not_built_line(rows):
 
 def job_env(base, local=False):
     """The env of every job: FORGE_BASE is the base this run resolved, else absent, never inherited (F245); FORGE_CI_LOCAL=1
-    when the run is local, so a job's own skipped_here agrees."""
-    env = {k: v for k, v in os.environ.items() if k != "FORGE_BASE"}
+    when the run is local, so a job's own skipped_here agrees. A job's git reads the real object, not a `git replace`
+    stand-in (t-11383ZSB)."""
+    env = dict({k: v for k, v in os.environ.items() if k != "FORGE_BASE"}, GIT_NO_REPLACE_OBJECTS="1")
     if base:
         env["FORGE_BASE"] = base
     if local:
@@ -318,6 +362,7 @@ def shell(cmd, base, here):
     """The exit of one command; None (a token with no value) is 3, part not judged."""
     if cmd is None:
         return 3
+    sys.stdout.flush()  # piped, as on Actions, a row's own words would land above the verdicts of the rows before it
     return subprocess.run(cmd, shell=True, cwd=ROOT, env=job_env(base, here)).returncode
 
 
@@ -340,15 +385,27 @@ def open_feeds(todo, top, base, head, here):
     return feeds
 
 
-def commands(todo, feeds, base, head):
-    """{row id: the command it runs}: the source of a taken feed runs the feed's `run` in place of its own."""
+def first_commit(head):
+    """True when the header of the raw commit (head, or HEAD) reads and holds no `parent` line: not HEAD^, which a shallow
+    clone hides, and not a `git replace` stand-in. A commit that cannot be read is no first commit: red."""
+    r = git("--no-replace-objects", "cat-file", "commit", head or "HEAD")
+    return r.returncode == 0 and b"\nparent " not in r.stdout.split(b"\n\n", 1)[0]
+
+
+def commands(todo, feeds, base, head, here):
+    """{row id: the command it runs}: the source of a taken feed runs the feed's `run` in place of its own. On the first
+    commit a row whose command holds {base} only says that it is not judged; any other missing value stays None."""
     cmds = {}
     for r in todo:
+        if skipped_here(r, here):  # a row that will not run is not filled: its token never stops the others
+            continue
         cmd = r["command"]
+        first = not base and "{base}" in cmd and first_commit(head)
         if r["id"] in feeds:
             receiver, share = feeds[r["id"]]
             cmd = put(receiver["feed"]["run"], share, module=cmd[len(MODULE):])
-        cmds[r["id"]] = fill(cmd, base, head)
+        filled = fill(cmd, "none" if first else base, head)  # "none" only asks whether anything but the base is missing
+        cmds[r["id"]] = FIRST_COMMIT if first and filled is not None else filled
     return cmds
 
 
@@ -385,7 +442,7 @@ def run_all(rows, base, head, only=None, local=False):
     # ignore_cleanup_errors: a leftover file must not turn a green run red
     with tempfile.TemporaryDirectory(prefix="ci-feed-", ignore_cleanup_errors=True) as top:
         feeds = open_feeds(todo, top, base, head, here)
-        cmds = commands(todo, feeds, base, head)
+        cmds = commands(todo, feeds, base, head, here)
         for r in todo:
             if skipped_here(r, here):  # owner 01.12.2026: the whole set runs on Actions only
                 print("not run here: %s (local: false; Actions runs it)" % r["id"])
@@ -420,15 +477,10 @@ def check(rows, base, head):
     if not base:
         print("no base: the list rules were not judged (pass --base <ref>)")
         return 0
-    where = "%s:%s" % (base, LIST_REL)
-    shown = git("show", where)
-    if shown.returncode:
+    old = jobs(ROOT, base)
+    if old is None:
         print("born: %s holds no list, nothing to compare" % base)
         return 0
-    try:
-        old = parse_rows(shown.stdout.decode("utf-8"), where)
-    except UnicodeDecodeError:
-        raise Refuse("%s: not UTF-8" % where)
     before = {r["id"] for r in old if r["state"] == "not_built"}
     grown = [r["id"] for r in rows if r["state"] == "not_built" and r["id"] not in before]
     now = {r["id"] for r in rows}
@@ -459,7 +511,7 @@ def check(rows, base, head):
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("cmd", nargs="?", choices=("matrix", "check"))
-    ap.add_argument("--list", dest="list_path", default=os.path.join(ROOT, *LIST_REL.split("/")))
+    ap.add_argument("--list", dest="list_path", default=None)  # no file named: the joined list
     ap.add_argument("--base")
     ap.add_argument("--head")
     ap.add_argument("--base-fallback", dest="fallback")
@@ -472,7 +524,7 @@ def main(argv):
         if fix:
             fix(errors="backslashreplace")
     try:
-        rows = load(a.list_path)
+        rows = load(a.list_path) if a.list_path is not None else jobs()
         if a.head and not commit_of(a.head):
             raise Refuse("--head %r: not a commit here" % a.head)
         base, note = base_for(a)

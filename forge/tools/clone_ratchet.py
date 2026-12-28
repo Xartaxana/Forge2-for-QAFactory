@@ -18,7 +18,7 @@ import sys
 
 import ratchets
 
-SPEC = ratchets.Spec("forge/baselines/clone.json", scope=ratchets.globs(ratchets.ROOTS))
+SPEC = ratchets.Spec("forge/baselines/clone.json", uses=("ratchet",))
 MIN, WINDOW = 5, 6
 SKIP = frozenset({"ctx", "type_comment", "kind", "type_params", "annotation", "returns"})
 BINDS = frozenset({("FunctionDef", "name"), ("AsyncFunctionDef", "name"), ("ClassDef", "name"), ("ExceptHandler", "name"),
@@ -288,11 +288,11 @@ def row_notes(rows, groups, parsed):
 
 def basis():
     return {"tool": "clone/1", "python": ratchets.python_minor(),
-            "constants": {"normalisation": 1, "min_statements": MIN, "window": WINDOW}, "roots": list(ratchets.ROOTS)}
+            "constants": {"normalisation": 1, "min_statements": MIN, "window": WINDOW}, "roots": list(SPEC.roots)}
 
 
 def scan(root, a, data):
-    files = ratchets.scope(root, ratchets.ROOTS)
+    files = ratchets.scope(root, SPEC.roots)
     found, broken, read = ratchets.parse_all(root, files, ratchets.tree_of(collect))
     groups = clone_groups([f for _, fs, _ in found for f in fs], [x for _, _, ls in found for x in ls])
     notes, green = row_notes(data[SPEC.field], groups, {rel for rel, _, _ in found})

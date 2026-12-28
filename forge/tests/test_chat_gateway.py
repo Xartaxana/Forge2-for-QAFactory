@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "measure" / "tools"))
-import chat_gateway as cg  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import chat_gateway as cg
 
-KEY = "TESTKEY-abc123456"  # 17 characters: key_refusal floors a key at 16 (W-357)
+KEY = "TESTKEY-abc123456"  # 17 characters: key_refusal floors a key at 16
 MODEL = "test-model-1"
 
 
@@ -366,7 +366,7 @@ def serve(monkeypatch, capsys, upstream="https://example.invalid/v1", key=KEY, e
     ({"key": "PARTA1" + "x" * 251}, "GW_KEY"),
     ({"key": "PARTA1\x7fPARTB2xxxxxxxx"}, "GW_KEY"),
     ({"key": "PARTA1PARTB2xxx"}, "GW_KEY"),  # 15 characters: under the floor (F20)
-    ({"upstream": "http://api.subq.ai/v1"}, "https"),
+    ({"upstream": "http://api.example.test/v1"}, "https"),
     ({"upstream": "http://127.0.0.1@evil.example/"}, "https"),
     ({"upstream": "http://x@127.0.0.1:1/"}, "https"),
     ({"upstream": "http://evil.example\\@127.0.0.1:8787/"}, "https"),
@@ -407,8 +407,11 @@ def test_serve_refuses_an_upstream_url_holding_the_key(monkeypatch, capsys, tmp_
     assert code == 2 and "GW_KEY" in err and "PARTA1" not in err and "host.invalid" not in err
 
 
-def test_bound_to_loopback(world):
+def test_bound_to_loopback_and_one_server_a_port(world, tmp_path, monkeypatch, capsys):
     assert world.gw.server_address[0] == "127.0.0.1"
+    monkeypatch.chdir(tmp_path)
+    code, _, err = serve(monkeypatch, capsys, extra=["--port", str(world.port)])  # dispatch edge 1: a second serve on a live port
+    assert (code, err) == (2, "port %d in use\n" % world.port)
 
 
 def own(tmp_path, idle=60):
@@ -533,7 +536,7 @@ def sse(data):
     return {"raw": b"data: %s\n\n" % data.encode(), "headers": {"Content-Type": "text/event-stream"}}
 
 
-# expected from: Lead rulings t-10821PUV on critic findings F1 and F6 (forge/specs/reviews/20261222-savant15-gateway-critic.md)
+# expected from: Lead rulings t-10821PUV on critic findings F1 and F6
 def test_a_malformed_reply_is_a_named_error(world, monkeypatch):
     world.fake.queue.append(sse('{"choices": [null]}'))
     status, text = post(world, msg())

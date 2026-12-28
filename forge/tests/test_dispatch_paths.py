@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from test_token_tools import BASE, put, run, seeded
+from test_token_tools import BASE, keyed, put, run, seeded
 import dispatch  # noqa: E402 -- on sys.path through test_token_tools
 
 DOOR = "a file that stands only on another branch or worktree: its absolute path there; else prose without a slash"
@@ -122,7 +122,7 @@ def test_held_owns(tmp_path, capsys, made, rows, ours, extra, git_kw, code, word
         made(tmp_path, git_kw)
     r = str(tmp_path).replace("\\", "/")
     # in-process main(): a python start a row broke the 10 s (N6); the process road is test_duties and test_held_owns_no_journal
-    got = dispatch.main(["--root", r] + BASE + ["--owns", r + "/" + ours, "--session", "s1"] + [x.replace("@", r) for x in extra])
+    got = dispatch.main(["--root", r] + BASE + ["--owns", r + "/" + ours] + [x.replace("@", r) for x in extra])
     out = capsys.readouterr().out
     assert got == code and word.replace("@", r) in out and out.count("carry no owns") == ("carry no owns" in word)
     assert ("note:" in out) == (("(closed," in word or word == DROPNOTE) and code == 0)  # the note: a closed last writer, or a dropped path
@@ -133,6 +133,7 @@ def fresh(tmp_path):
     """A first issue with no journal file at all: a repo, and an old journal to seed the id from."""
     (tmp_path / "m").mkdir()
     repo(tmp_path / "m")
+    keyed(tmp_path / "m")
     put(tmp_path, "seed/a.jsonl", b'{"task": "t-5"}\n')
     return run("dispatch.py", BASE + ["--owns", "forge/x.py (new)", "--seed-from", str(tmp_path / "seed")], tmp_path / "m")
 
@@ -146,6 +147,7 @@ HEAD = ("task: t\nrole: builder\ncaps: x\ngiven:\n%s\nowns:\n%s\nnon-goals: n\nh
 def test_duties(tmp_path):
     got, out = fresh(tmp_path)
     assert got == 0 and "held owns: no journal" in out and "duties: one verification run after your last edit, its output in your hand-back; you never run journal.py" in out
+    keyed(tmp_path)
     got, out = run("dispatch.py", ["check", "-"], tmp_path, (HEAD % ("q2a", "a (new)")).replace("duties: d\n", "").encode())
     assert got == 1 and "missing: duties" in out
 
@@ -185,6 +187,7 @@ def world(tmp_path_factory, files):
     git(w, "init", "-q", "-b", "main")
     git(w, "add", "-A", ".")
     git(w, "commit", "-q", "-m", "x")
+    keyed(w)  # untracked: the reader counts are of HEAD
     return str(w).replace("\\", "/")
 
 
@@ -198,7 +201,7 @@ def wa(tmp_path_factory):
     files = {"forge/tools/d.py": doc(), "forge/tests/test_d.py": "import d  # d.py", "forge/tools/e.py": "import d", "forge/COORDINATOR.md": "see d.py", "forge/specs/x.md": "d.py",
              "t2/s.py": doc("It never refuses: x.", "plain line", "Exit: 0 done"), "t2/c.py": doc("Exit: 0 green, 2 cannot judge"),
              "forge/hooks/p.py": doc(), "forge/tests/test_p.py": "x", "AGENTS.md": "x", "forge/x.json": "x", "forge/worklist.yaml": "x",
-             "forge/tools/k.py": doc(), "factory/tools/k.py": doc(), "forge/d1.md": "forge/tools/k.py", "forge/d2.md": "k.py",
+             "forge/tools/k.py": doc(), "bakery/tools/k.py": doc(), "forge/d1.md": "forge/tools/k.py", "forge/d2.md": "k.py",
              "forge/tools/q.py": doc(), "forge/q1.md": "see Q.PY", "forge/q2.md": "xq.py",
              "forge/lib/ten.py": doc(), "forge/lib/eleven.py": doc(), "inv/i8.py": doc(*["never %d" % i for i in range(8)]),
              "inv/i9.py": doc(*["never %d" % i for i in range(9)]), "zy/two.py": doc("never a", "never b"),
@@ -267,7 +270,7 @@ def test_context_no_owns_is_exit_2(wa, capsys):  # R7: no --owns
 def wb(tmp_path_factory):
     k = (1 << 20) - len(doc("never a", ""))  # the docstring file is exactly 1 MiB, and one byte more
     files = {"big/at.py": doc("never a", "x" * k), "big/over.py": doc("never a", "x" * (k + 1)), "bin0.png": b"a\0b", "bin0.md": b"a\0b", "syn.py": "def (:\n", "bom.py": b"\xef\xbb\xbf" + doc("never a"),
-             "forge/tools/t.py": doc(), "factory/RULES.md": "x", "forge/bin.png": b"a\0b", "forge/cp.md": b"\xff\xfe", "forge/gone.md": "x"}
+             "forge/tools/t.py": doc(), "bakery/RULES.md": "x", "forge/bin.png": b"a\0b", "forge/cp.md": b"\xff\xfe", "forge/gone.md": "x"}
     w = world(tmp_path_factory, files)
     os.remove(w + "/forge/gone.md")
     return w
@@ -275,7 +278,7 @@ def wb(tmp_path_factory):
 
 @pytest.mark.parametrize("owns,want", [  # R7 (world B): a path outside the root, a directory, `.`, 1 MiB AT and over, a NUL, a SyntaxError
     (["../x.py"], "context: ../x.py: not inside the root, not read"), (["forge/tools"], "mechanism: forge/tools (MECHANISM, MECH)"),
-    (["factory"], "mechanism: factory (MECHANISM, MECH)"), ([".", "forge/tools/t.py"], "mechanism: . (MECHANISM, MECH), forge/tools/t.py (MECHANISM, MECH)"),
+    (["bakery"], "mechanism: bakery (MECHANISM)"), ([".", "forge/tools/t.py"], "mechanism: . (MECHANISM, MECH), forge/tools/t.py (MECHANISM, MECH)"),
     ([".", "forge/tools/t.py"], "readers: .: 0 outside owns"), (["big/at.py"], "invariants: big/at.py: never a"), (["big/over.py"], "invariants: big/over.py: over 1 MiB, not read"),
     (["bin0.png"], "invariants: bin0.png: not text, not read"), (["bin0.md"], "invariants: bin0.md: no head form"),  # L-423PKP: a NUL in a .md is text
 (["syn.py"], "invariants: syn.py: not parsed: "), (["bom.py"], "invariants: bom.py: never a"),
@@ -288,6 +291,7 @@ def test_context_edges(wb, capsys, owns, want):
 
 
 def test_context_no_repository(tmp_path, capsys):  # R7: no tree at HEAD -> said, mechanism and invariants still print, exit 0
+    keyed(tmp_path)
     got, out = ctx(str(tmp_path).replace("\\", "/"), capsys, "forge/tools/n.py (new)")
     assert got == 0 and " at HEAD not read " in out[0] and out[1].startswith("mechanism: forge/tools/n.py (new)") and out[2].startswith("readers not listed: ")
 
@@ -401,7 +405,7 @@ def test_env_prefix_warning(tmp_path, dod, warns):
 # expected from: work-list L-100 (a builder owning a forge/tools or forge/hooks .py reports complexity; others print the line as before)
 @pytest.mark.parametrize("role,path,want", [
     ("builder", "forge/tools/x.py", True), ("builder", "forge/hooks/x.py", True),
-    ("builder", "factory/x.py", True), ("builder", "measure/tools/x.py", True),
+    ("builder", "bakery/x.py", True), ("builder", "runs/tools/x.py", True),
     ("critic", "forge/tools/x.py", False), ("builder", "forge/tools/x.md", False), ("builder", "forge/tests/x.py", False),
 ])
 def test_crap_clause(tmp_path, role, path, want):
@@ -435,7 +439,7 @@ def test_new_issues_tagged_id(tmp_path):
     """Draft N5: `dispatch.py new` prints the task as t-<n><tag of the session>; the number is 1 + the largest, as before."""
     import journal
     seeded(tmp_path)
-    got, out = run("dispatch.py", BASE + ["--owns", str(tmp_path).replace("\\", "/") + "/x (new)", "--session", "s7"], tmp_path)
+    got, out = run("dispatch.py", ["s7" if x == "s1" else x for x in BASE] + ["--owns", str(tmp_path).replace("\\", "/") + "/x (new)"], tmp_path)
     assert got == 0 and ("task: t-9" + journal.tag_of("s7") + "\n") in out
 
 
@@ -444,6 +448,59 @@ def test_new_given_twice_keeps_both(tmp_path, capsys):  # dispatch.py new: --giv
     assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--given", "alpha", "--given", "beta", "--owns"]) in (0, 1)
     out = capsys.readouterr().out
     assert "alpha" in out and "beta" in out and out.index("alpha") < out.index("beta")
+
+
+def test_joined_values(tmp_path, capsys):  # expected from: retro sweep 28.12.2026 F2; the dispatch's edge: a blank value is missing
+    seeded(tmp_path)
+    more = [w for f in ("--edges", "--test", "--non-goals", "--siblings") for w in (f, "a", "b \r\n \n c", f, "d\n")]
+    assert dispatch.main(["--root", str(tmp_path)] + BASE + more + ["--owns", "x (new)"]) == 0
+    out, want = capsys.readouterr().out, ("edges: e", "test: none -- t", "non-goals: n", "siblings: none -- s")
+    assert all("\n%s; a; b; c; d\n" % w in out for w in want), out
+    assert dispatch.main(["--root", str(tmp_path)] + BASE[:-2] + ["--test", " \n ", "--owns", "y (new)"]) == 1 and "missing: test" in capsys.readouterr().out
+
+
+CLAUSES = {"gone between two calls": "designer", "shaped like a secret": "critic", "on each side of it": "builder"}  # expected from: retro sweep F12, F11
+
+
+@pytest.mark.parametrize("role,path,remote,cloud", [  # expected from: retro sweep F10-F12
+    ("designer", "x.go", None, False), ("critic", "x.go", "1", False), ("scout", "x.py", " TRUE", True),
+    ("builder", "x.go", "true", True), ("builder", "bakery/x.py", None, False)])
+def test_duties_per_role_and_cloud(tmp_path, capsys, monkeypatch, role, path, remote, cloud):
+    seeded(tmp_path)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    remote and monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    args = list(BASE) + ["--unknowns", "none -- t", "--owns", path + " (new)"]
+    args[2] = role
+    dispatch.main(["--root", str(tmp_path)] + args)
+    line = next(r for r in capsys.readouterr().out.splitlines() if r.startswith("duties: "))
+    assert {w: w in line for w in CLAUSES} == {w: r == role for w, r in CLAUSES.items()}, line
+    assert ("PATH=$HOME/.forge-venv312/bin:$PATH" in line) == cloud, line
+
+
+@pytest.mark.parametrize("src", ["raise NameError('x')\n", "import sys\nsys.exit(3)\n", None])
+@pytest.mark.parametrize("name,said", [  # expected from: AR-27; reviews t-11287CWD K2, t-11294CWD N2: a hook that does not load is said, `new` goes on
+    ("SESSION_START", "whether this is a cloud host is not judged"), ("BUDGET", "caps: missing")])
+def test_a_hook_that_does_not_load_is_said(tmp_path, capsys, monkeypatch, name, said, src):
+    seeded(tmp_path)
+    src and put(tmp_path, "hook.py", src.encode())
+    monkeypatch.setattr(dispatch, name, str(tmp_path / "hook.py"))
+    assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--owns", "bakery/x.go (new)"]) == 0 and said in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("values,code,said", [  # expected from: the coordinator's order on t-11277CWD: a repeat is exit 2 naming the flag
+    (("a", "b"), 2, "given twice"), (("a", "a"), 2, "given twice"), (("a",), 0, "task: t-"), (("a\nb",), 2, "holds a newline")])
+def test_unjoined_flags_once_and_one_line(tmp_path, capsys, values, code, said):
+    seeded(tmp_path)
+    for f in dispatch.ONCE if len(values) > 1 else ["carry-skip", "changes"]:
+        base = list(BASE)
+        if "--" + f in base:
+            del base[(i := base.index("--" + f)):i + 2]
+        try:
+            got = dispatch.main(["--root", str(tmp_path)] + base + [w for v in values for w in ("--" + f, v)] + ["--owns", f + " (new)"])
+        except SystemExit as exc:
+            got = exc.code
+        out, err = capsys.readouterr()
+        assert got == code and said in out + err and (len(values) < 2 or "--%s " % f in err), (f, out, err)
 
 
 # expected from: t-10313WAS (a re-prepare of a rejected task prints a `retry:` line and the page's repeated-failure section; tooling is no attempt)
@@ -533,8 +590,8 @@ def job(i, cmd, **kw):
 
 
 JOBS = [job("tests", "python -B -m pytest forge/tests -q", local=False), job("lint", "python -B forge/tools/lint_ratchet.py"),
-        job("worklist", "python -B forge/tools/worklist.py check --base {base}"), job("pages", "go -C factory run ./cmd/factory pages_check"),
-        dict(job("w1", "python -B factory/tools/rows.py walk"), state="not_built")]
+        job("worklist", "python -B forge/tools/worklist.py check --base {base}"), job("pages", "go -C bakery run ./cmd/oven pages_check"),
+        dict(job("w1", "python -B bakery/tools/rows.py walk"), state="not_built")]
 LINE = ("ci jobs: 3 of 3 built local jobs of forge/ci-jobs.json are not named in the DoD: lint, worklist, pages -- CI runs every job on every "
         "pull request (ci.py has no path filter); all of them against origin/main: `python -B forge/tools/ci.py --local --head HEAD` "
         "(a fact, nothing is refused)")
@@ -560,7 +617,7 @@ def ci_run(root, capsys, dod, jobs=JOBS, role="critic", owns=("x/a.py",)):  # cr
 
 @pytest.mark.parametrize("dod,jobs,want,unwanted,code", [
     (PYT, JOBS, [LINE], [], 0),
-    (PYT, None, ["ci jobs not printed: "], ["refus", "ci jobs: "], 0),
+    (PYT, None, ["ci jobs not printed: "], ["refused", "ci jobs: "], 0),
     ("`python -B forge/tools/ci.py --only lint --base main`", JOBS, ["2 of 3", ": worklist, pages --"], [], 0),
     ("`python -B forge/tools/ci.py --only=lint --only worklist`", JOBS, [": lint, pages --"], [], 0),
     (dispatch.CI_RUN.join("``"), JOBS, [], ["ci jobs"], 0),

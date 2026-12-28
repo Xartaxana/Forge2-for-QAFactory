@@ -18,8 +18,9 @@ def genv(keep=()):
     """The environment of a subprocess: no GIT_* variable except the names in keep (an inherited GIT_DIR or GIT_INDEX_FILE
     would aim a fixture or ci.py at the wrong repository). Only secret_scan's reads of the repository git is committing keep
     GIT_INDEX_FILE, GIT_DIR, GIT_WORK_TREE: `git commit -a` and `git commit <path>` point the first at a temporary index
-    (t-1983 F1)."""
-    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in keep}
+    (t-1983 F1). GIT_NO_REPLACE_OBJECTS=1 always: `git push` and a clone send the real object, never a `git replace`
+    stand-in, so a guard that read the stand-in passed the secret it hid (t-11383ZSB)."""
+    return dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in keep}, GIT_NO_REPLACE_OBJECTS="1")
 
 
 def tool_module(name):
@@ -29,6 +30,27 @@ def tool_module(name):
     if tools not in sys.path:
         sys.path.insert(0, tools)
     return importlib.import_module(name)
+
+
+def project_keys(root, keys):
+    """The ONE road of a hook to the project data file: (values, faults, note). values: the sound keys of `keys`; faults:
+    {key: text} of the others, every key when the file as a whole cannot be read; note: one line for the faults of keys this
+    hook does not read, else "". It raises when project.py itself does; each caller, or its guard, judges that."""
+    data, problems = tool_module("project").load(root)
+    faults = {k: p.text for p in problems for k in keys if p.key in (None, k)}
+    rest = [p.text for p in problems if p.key is not None and p.key not in keys]
+    note = ""
+    if rest:
+        more = " (and %d more)" % (len(rest) - 1) if len(rest) > 1 else ""
+        note = "project data: %s%s; all of them: python -B forge/tools/project.py check" % (clip(rest[0], 200), more)
+    return {k: data[k] for k in keys if k not in faults}, faults, note
+
+
+def key_door(key):
+    """The door of a fault of one key, said before the fault: accept keeps only the first 300 characters. An old branch takes
+    the one file first and commits: git refuses the merge itself while the refused commit's files are staged."""
+    return ("repair the key %s in forge/project/project.json, or restore that file from git (a branch older than the file: "
+            "git checkout main -- forge/project/project.json, commit, then git merge main)" % key)
 
 
 def is_main_checkout(tree):
@@ -48,8 +70,8 @@ def dirty_paths(git, tree):
 
 DEFAULTS = {"old_process_s": 7200, "rows_max": 5, "process_list_timeout_s": 5, "stdin_max_bytes": 16777216, "start_budget_s": 30,
             "git_timeout_s": 5, "hung_after_s": 3600, "hung_check_period_s": 420}
-CUT = 64  # FH-4107: one cut for every outside value (journal fields, command heads, paths)
-CMD_MAX = 65536  # FH-5131
+CUT = 64  # one cut for every outside value (journal fields, command heads, paths)
+CMD_MAX = 65536  # a longer command line is cut before it is read
 NT_DATE = re.compile(r"/Date\((-?\d+)\)/")
 PS_NT = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | "
          "Select-Object ProcessId,ParentProcessId,CreationDate,CommandLine | ConvertTo-Json -Compress")
@@ -68,7 +90,7 @@ def path_form(p, cwd=""):
 
 
 def clip(value, cut=CUT):
-    """An outside value on one line: control characters as \\uXXXX, cut at `cut` characters (FH-4107)."""
+    """An outside value on one line: control characters as \\uXXXX, cut at `cut` characters."""
     return "".join(c if c.isprintable() else "\\u%04x" % ord(c) for c in str(value))[:cut]
 
 
@@ -108,7 +130,7 @@ def parse_ps(text, now_s):
 
 
 def process_list(now_s, timeout_s):
-    """(rows, unreadable, why): rows [(pid, ppid, created_s, command)] from ONE OS call (FH-5121), or None with why. The ONE
+    """(rows, unreadable, why): rows [(pid, ppid, created_s, command)] from ONE OS call, or None with why. The ONE
     listing (B17 (d) start line, B17 (f) hung check; the start budget is the caller's)."""
     if os.name == "nt":
         argv, kw = ["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_NT], {"creationflags": 0x08000000}
@@ -129,8 +151,8 @@ def process_list(now_s, timeout_s):
 
 
 def valid_parent(by, row):
-    """The parent row of `row` when it is listed and created at or before the child, else None (a reused pid is no parent:
-    FH-5117, FH-5118, FH-5127). The ONE parent-link predicate."""
+    """The parent row of `row` when it is listed and created at or before the child, else None (a reused pid is no parent).
+    The ONE parent-link predicate."""
     p = by.get(row[1])
     return p if p and p[2] <= row[2] else None
 
@@ -160,7 +182,7 @@ def limits(path=None):
 
 
 def write_output(text, deadline_s=5, stream=None):
-    """B17 (a): the final stdout write runs on a daemon thread with a deadline (FH-3038); a stuck pipe ends the hook at once
+    """B17 (a): the final stdout write runs on a daemon thread with a deadline; a stuck pipe ends the hook at once
     with no further write. Bytes go to `.buffer` when there is one (Windows' text layer would turn \n into \r\n). True when written."""
     out, done = stream or sys.stdout, []
 

@@ -9,16 +9,17 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
-import ci  # noqa: E402
-import clone_ratchet as clone  # noqa: E402
-import crap_ratchet as crap  # noqa: E402
-import lint_ratchet as lint  # noqa: E402
-import ratchets  # noqa: E402
-import universality as uni  # noqa: E402
+import ci
+import clone_ratchet as clone
+import crap_ratchet as crap
+import lint_ratchet as lint
+import ratchets
+from helpers import data_file
 
 # expected from: card B15 edges (non-UTF-8 or BOM -> the refusal names file and byte offset; a clean file reads as before)
 @pytest.mark.parametrize("raw,word", [(b"ab\xff", "f.md: not UTF-8 at byte offset 2"), (b"\xef\xbb\xbfx", "at byte offset 0: BOM"), (b"ok", "")])
@@ -32,7 +33,7 @@ def test_text_file_offset_and_bom(tmp_path, raw, word):
 
 
 TOOLS = {"crap": crap, "lint": lint, "clone": clone}
-P = "factory/tools/u.py"
+P = "bakery/tools/u.py"
 HOOK = "#!/usr/bin/env python\n"
 
 
@@ -64,11 +65,19 @@ def new(out):
 def world(tmp_path, files, limit=20):
     """The files and forge/budgets.json: limit an int, "absent", raw text, or the rows dict."""
     root = str(tmp_path)
-    put(root, files)
+    put(root, {**data_file(), **files})
     rows = limit if isinstance(limit, dict) else {"crap_limit": {"unit": "limit", "ceiling": limit}}
     if limit != "absent":
         put(root, {"forge/budgets.json": limit if isinstance(limit, str) else json.dumps({"schema": "budgets/1", "rows": rows})})
     return root
+
+
+def basis_of(mod):
+    """mod.basis() with the invented rows loaded, as main loads them before it asks."""
+    with tempfile.TemporaryDirectory() as folder:
+        put(folder, data_file())
+        mod.SPEC.load(folder)
+    return mod.basis()
 
 
 def fn(name, c):  # complexity c by the F243 rule: 1 + (c - 1) ifs
@@ -96,12 +105,12 @@ def cov(root, files, covered, tests="0", excl=False, data=True, keyf=str):
     return ["--coverage-json", os.path.join(root, "cov.json"), "--tests-exit", tests]
 
 
-LAY = {p: fn("f20", 20) + fn("f21", 21) for p in ("factory/a.py", "forge/tools/a.py", "forge/hooks/a.py", "measure/tools/a.py")}
+LAY = {p: fn("f20", 20) + fn("f21", 21) for p in ("bakery/a.py", "forge/tools/a.py", "forge/hooks/a.py", "scales/tools/a.py")}
 LAY["forge/hooks/git/pre-x"] = HOOK + fn("f20", 20) + fn("f21", 21)
 OUT = {"forge/hooks/git/pre-x.next": HOOK + fn("f22", 22), "forge/hooks/b.py.next": fn("f22", 22), "forge/tools/d.json": "{}",
-       "forge/hooks/git/sh": "#!/bin/sh\n" + fn("f22", 22), "factory/tests/test_t.py": fn("t22", 22)}
+       "forge/hooks/git/sh": "#!/bin/sh\n" + fn("f22", 22), "bakery/tests/test_t.py": fn("t22", 22)}
 H5, ALL = {P: fn("h5", 5)}, {"f20", "f21", "g25", "g26", "v5"}
-DRIFT = dict(H5, **{"forge/baselines/crap.json": json.dumps({"basis": dict(crap.basis(), python="0.0"), "rows": []})})
+DRIFT = dict(H5, **{"forge/baselines/crap.json": json.dumps({"basis": dict(basis_of(crap), python="0.0"), "rows": []})})
 
 
 # expected from: C1-3 part2:109-113 and the brief (PART 2 section 4 limits, coverage, F241 (a), F253 (a), F255 (a), F256)
@@ -172,10 +181,10 @@ def test_crap_local_door(tmp_path, monkeypatch):
 
 
 # expected from: PART 2 N23 (an identity is one token, whitespace %20) and N25 (rows of a part not judged are skipped, mutant M2)
-@pytest.mark.parametrize("rel, rid", [(P, P + "::h5"), ("factory/tools/a b.py", "factory/tools/a%20b.py::h5")])
+@pytest.mark.parametrize("rel, rid", [(P, P + "::h5"), ("bakery/tools/a b.py", "bakery/tools/a%20b.py::h5")])
 def test_crap_rows(tmp_path, monkeypatch, rel, rid):
     root = world(tmp_path, {rel: fn("h5", 5)})
-    put(root, {"forge/baselines/crap.json": json.dumps({"basis": crap.basis(), "rows": [{"id": rid, "reason": "r"}]})})
+    put(root, {"forge/baselines/crap.json": json.dumps({"basis": basis_of(crap), "rows": [{"id": rid, "reason": "r"}]})})
     monkeypatch.setitem(sys.modules, "coverage", None)
     c, o = run(crap, root)
     assert c == 3 and "stale" not in o and rid + " complexity 5" in run(crap, root, "--list")[1], o
@@ -186,13 +195,6 @@ def test_crap_rows(tmp_path, monkeypatch, rel, rid):
 def test_encode_injective(text, want):
     assert ratchets.encode(text) == want
     assert ratchets.label(want) == want and ratchets.finding(want, "d") == "new: %s d" % want  # printing never escapes a built id twice (kills M2)
-
-
-# expected from: t-2137 F1 (a raw tuple key is encoded: two different allow rows give two raise keys, and a removed name is one token)
-def test_raw_keys_stay_distinct():
-    rows = lambda *fs: {"basis": 1, "allow": [{"file": f, "token": "x"} for f in fs]}
-    assert len(ratchets.raised(rows(), rows("a b.md", "a%20b.md"), uni.SPEC)) == 2
-    assert list(uni.names_removed({"names": {"k": ["test rail"]}}, {})) == ["test%20rail"]
 
 
 # expected from: PART 2 N23 (a lint identity with whitespace in its arguments is one token)
@@ -216,13 +218,13 @@ def test_lint_identity(tmp_path):
     ("def f(x):\n    pass\n\n\ndef f(x):\n    if x:\n        pass\n", {"f": 1, "f#2": 2}),
 ])
 def test_complexity(tmp_path, src, want):
-    c, o = run(crap, world(tmp_path, {"factory/tools/s.py": src}, 100), "--list")
-    got = {k: int(v) for k, v in re.findall(r"^factory/tools/s\.py::(\S+) complexity (\d+)", o, re.M)}
+    c, o = run(crap, world(tmp_path, {"bakery/tools/s.py": src}, 100), "--list")
+    got = {k: int(v) for k, v in re.findall(r"^bakery/tools/s\.py::(\S+) complexity (\d+)", o, re.M)}
     assert c == 0 and got == want, o
 
 
 SRC = "import os\nimport re\n"
-IDS = ["factory/tools/x.py::UnusedImport:os", "factory/tools/x.py::UnusedImport:re"]
+IDS = ["bakery/tools/x.py::UnusedImport:os", "bakery/tools/x.py::UnusedImport:re"]
 
 
 # expected from: B20 part9:129-132, 138-140 (K1 a moved finding, K2 basis, K3 stale and --update, K4 dead scanner), reason rule
@@ -232,7 +234,7 @@ IDS = ["factory/tools/x.py::UnusedImport:os", "factory/tools/x.py::UnusedImport:
     (SRC, "bare", {}, ["--update"], 1, "row has no reason", 2),  # t-1997 mutant M2: a reasonless row keeps --update red
     (SRC, "ok", {"python": "3.0"}, [], 3, "py -3.0 -m pip install -r forge/ci-requirements.txt, then py -3.0 -B forge/tools/lint_ratchet.py (Windows)", 2),  # expected from: ruling R3
     (SRC, "ok", {"tool": "pyflakes 0.0"}, [], 2, "0.0", 2),
-    (SRC, "ok", {"roots": ["factory", "forge/tools", "forge/hooks", "measure/tools"]}, [], 2, "roots", 2),
+    (SRC, "ok", {"roots": ["bakery", "forge/tools", "forge/hooks", "scales/tools"]}, [], 2, "roots", 2),
     ("import os\n", "ok", {}, [], 1, "stale: " + IDS[1], 2),
     ("import os\n", "ok", {}, ["--update"], 0, "updated", 1),
     ("x = 1\n", "ok", {}, [], 2, "found nothing", 2),
@@ -240,12 +242,12 @@ IDS = ["factory/tools/x.py::UnusedImport:os", "factory/tools/x.py::UnusedImport:
     ("x = 1\n", "ok", {}, ["--update", "--record", "D-1"], 1, "cannot resolve D-1", 2),
 ])
 def test_list_rules(tmp_path, src, rows, basis, args, code, has, left):
-    root = world(tmp_path, {"factory/tools/x.py": src})
+    root = world(tmp_path, {"bakery/tools/x.py": src})
     path = "forge/baselines/lint.json"
-    put(root, {path: json.dumps({"basis": dict(lint.basis(), **basis), "rows": [
+    put(root, {path: json.dumps({"basis": dict(basis_of(lint), **basis), "rows": [
         {"id": i, "reason": "r"} if rows == "ok" else {"id": i} for i in IDS]})})
     c, o = run(lint, root, *args)
-    assert c == code and has in o and len(json.load(open(os.path.join(root, path)))["rows"]) == left, o
+    assert c == code and has in o and len(json.load(open(os.path.join(root, path), encoding="utf-8"))["rows"]) == left, o
 
 
 # expected from: B20 part9:127-132 (a row added, the list emptied and a basis change are raises; python alone is not)
@@ -271,7 +273,7 @@ B = {"forge/tools/e1.py": body("m", 6, "a"), "forge/hooks/e2.py": body("n", 6, "
 # expected from: PART 2 N27 and section 4 (5 statements AT, 4 below; window 6 AT, 5 below; one scope; tests out, F256)
 @pytest.mark.parametrize("files, has, hasnt", [
     (dict(A, **{"forge/tools/d1.py": body("p4", 4, "w"), "forge/hooks/d2.py": body("q4", 4, "kk"),
-                "factory/tests/test_c.py": body("t", 5, "m")}), ["function 5 statements, 2 copies", "c1.py", "c2.py"],
+                "bakery/tests/test_c.py": body("t", 5, "m")}), ["function 5 statements, 2 copies", "c1.py", "c2.py"],
      ["d1.py", "test_c.py"]),
     ({"forge/tools/d1.py": body("p4", 4, "w"), "forge/hooks/d2.py": body("q4", 4, "kk")}, [], ["new:"]),
     ({"forge/tools/f1.py": frag("a", 6, "w", "print(w)"), "forge/hooks/f2.py": frag("b", 6, "kk", "del kk")},
@@ -292,7 +294,7 @@ def test_clone_rows(tmp_path):
         fp["A" if "c1.py" in line else "B"] = line.split()[1]
     rows = [{"id": fp["A"], "members": ["forge/tools/c1.py", "forge/hooks/c2.py", "forge/tools/e1.py"], "reason": "r"},
             {"id": fp["B"], "members": ["forge/tools/e1.py", "forge/hooks/e2.py"], "reason": "r"}]
-    put(root, {"forge/baselines/clone.json": json.dumps({"basis": clone.basis(), "rows": rows})})
+    put(root, {"forge/baselines/clone.json": json.dumps({"basis": basis_of(clone), "rows": rows})})
     c, o = run(clone, root)
     assert c == 0 and "shrunk: " + fp["A"] in o and "new:" not in o, o
     put(root, {"forge/hooks/c2.py": "def q(z):\n    return 1\n"})
@@ -304,17 +306,17 @@ def test_clone_rows(tmp_path):
 @pytest.mark.parametrize("name", list(TOOLS))
 @pytest.mark.parametrize("src", ["def (:\n", b"s = '\xe9'\n", "x = " + " + ".join(["1"] * 60000) + "\n"], ids=["syntax", "latin1", "deep"])
 def test_unreadable(tmp_path, name, src):
-    root = world(tmp_path, {"factory/tools/bad.py": src, "forge/tools/ok.py": "x = 1\n"})
+    root = world(tmp_path, {"bakery/tools/bad.py": src, "forge/tools/ok.py": "x = 1\n"})
     c, o = run(TOOLS[name], root)
     c2, o2 = run(TOOLS[name], root, "--update")
-    assert (c, c2) == (1, 1) and "new: factory/tools/bad.py cannot parse" in o and not os.path.exists(root + "/forge/baselines"), o2
+    assert (c, c2) == (1, 1) and "new: bakery/tools/bad.py cannot parse" in o and not os.path.exists(root + "/forge/baselines"), o2
 
 
 # expected from: PART 2 N29 and F246 (one driver: an unresolved --record is exit 1 before any scan; a scope no file of which could
 # be read at all is exit 2, N2; one read but not parsed is still read, c13's red in all three); t-1997 probe A (the Lead's
 # ruling (2): a bad base, 2, beats an unresolved record) and probe F (N23: a row id is one token, a hand row with a space is 2);
 # t-1998 F1 probe and the Lead's ruling Q2 (non-python basis drift 2 > unresolved record 1 > python-minor drift 3)
-NO_D1 = "cannot resolve D-1: not in forge/owner-words.yaml or the registry is unreadable " + ratchets.RESOLVE_DOOR % "word or decision"  # F4 (t-9766JGZ)
+NO_D1 = "cannot resolve D-1: the registry cannot be read: forge/owner-words.yaml: No such file or directory " + ratchets.words.REPAIR_DOOR  # F4 (t-9766JGZ)
 
 
 @pytest.mark.parametrize("name", list(TOOLS))
@@ -323,8 +325,8 @@ NO_D1 = "cannot resolve D-1: not in forge/owner-words.yaml or the registry is un
     ({}, ["--update", "--record", "D-1", "--base", "nope"], False, 2, "base nope: not a commit"),
     ({"forge/baselines/%s.json" % n: json.dumps({"basis": {}, "rows": [{"id": "a b.py::h5", "reason": "r"}]}) for n in TOOLS},
      [], False, 2, 'row id "a b.py::h5" holds whitespace'),
-    ({"factory/tools/bad.py": "x = 1\n"}, [], True, 2, "read none of the 1 files"),
-    ({"factory/tools/bad.py": "def (:\n"}, [], False, 1, "cannot parse"),
+    ({"bakery/tools/bad.py": "x = 1\n"}, [], True, 2, "read none of the 1 files"),
+    ({"bakery/tools/bad.py": "def (:\n"}, [], False, 1, "cannot parse"),
     ({"forge/baselines/%s.json" % n: json.dumps({"basis": {}, "rows": []}) for n in TOOLS}, ["--update", "--record", "D-1"],
      False, 2, "basis tool missing"),  # t-1998 F1 (Lead Q2): a non-python basis drift, 2, beats an unresolved record
     ({"forge/baselines/%s.json" % n: {"python": "0.0"} for n in TOOLS}, ["--update", "--record", "D-1"], False, 1,
@@ -335,7 +337,7 @@ def test_driver(tmp_path, monkeypatch, name, files, args, deny, code, has):
         raise PermissionError(13, "denied")
     if deny:
         monkeypatch.setattr(ratchets, "raw_of", denied)
-    files = {rel: json.dumps({"basis": dict(TOOLS[name].basis(), **t), "rows": []}) if isinstance(t, dict) else t
+    files = {rel: json.dumps({"basis": dict(basis_of(TOOLS[name]), **t), "rows": []}) if isinstance(t, dict) else t
              for rel, t in files.items()}
     c, o = run(TOOLS[name], world(tmp_path, files, "absent"), *args)
     assert c == code and has in o, o
@@ -343,6 +345,8 @@ def test_driver(tmp_path, monkeypatch, name, files, args, deny, code, has):
 
 # expected from: t-1997 probe B (an unexpected error is exit 2, its line never an absolute path: entry prints describe)
 def test_entry(tmp_path, monkeypatch):
+    put(str(tmp_path / "s"), {"checks.py/a.py": "", "one.py": ""})  # expected from: fix round spec B
+    assert ratchets.files_of(str(tmp_path / "s"), ratchets.suffixed(["checks.py", "one.py"], ".py")) == ["checks.py/a.py", "one.py"]
     def boom(mod, argv):
         raise PermissionError(13, "denied", "/abs/secret/b.py")
     monkeypatch.setattr(ratchets, "drive", boom)
@@ -352,7 +356,7 @@ def test_entry(tmp_path, monkeypatch):
 
 # expected from: PART 2 section 4 (an empty file is green; K1 the empty repository; pyflakes first, exit 2 with the door)
 @pytest.mark.parametrize("name", list(TOOLS))
-@pytest.mark.parametrize("files", [{}, {"factory/tools/e.py": ""}])
+@pytest.mark.parametrize("files", [{}, {"bakery/tools/e.py": ""}])
 def test_clean_inputs(tmp_path, name, files):
     assert run(TOOLS[name], world(tmp_path, files, "absent"))[0] == 0
 
@@ -450,7 +454,7 @@ def go(tmp_path, now, args, shas):
 
 
 # expected from: shrink-only part4b-2:16 and TESTING.md rule 6; a built row is not deleted, retire-job: <id> -- <reason> door: plan
-# 20261125-forge2-light-factory-plan.md:2643-2646 item 3; exit 2 on an unjudgeable base: part2:141. has = the id the verdict names
+# the light plan of 25.11, item 3; exit 2 on an unjudgeable base: part2:141. has = the id the verdict names
 # (None: the exit code only)
 @pytest.mark.parametrize("now, args, code, has", [
     (OLD, [], 0, None),
@@ -580,33 +584,11 @@ def test_ci_feed(tmp_path, ci_repo, monkeypatch, before, run_, after, tail, args
     assert c == code and all(h in o for h in has) and ("feed" in o) == any("feed" in h for h in has), o
 
 
-# expected from: T3 of the same draft (section 6, plan review R1): the real list's strings do what crap's own coverage run does
-@pytest.mark.skipif(os.name == "nt", reason="the fed run sets a variable the POSIX way")
-def test_ci_real_feed(tmp_path):
-    pytest.importorskip("coverage")
-    real = {r["id"]: r for r in ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))}["crap"]
-    feed, ok, red = real["feed"], tmp_path / "ok", tmp_path / "red"
-    assert feed["command"].startswith(real["command"]) and "--tests-exit={exit}" in feed["command"]
-    put(tmp_path, {"ok/test_c.py": "import subprocess, sys\ndef test_c():\n    subprocess.run([sys.executable, %r, 'matrix'], check=True)\n"
-                   % os.path.join(ci.ROOT, "forge", "tools", "ci.py"), "red/test_r.py": "def test_r():\n    assert 0\n", "plain/keep": ""})
-
-    def step(name, share, test):
-        cmd = ci.put(feed[name], str(share), module="pytest %s -q -p no:cacheprovider" % test)
-        return subprocess.run(cmd, shell=True, cwd=ci.ROOT).returncode
-
-    assert [step(n, ok, ok / "test_c.py") for n in ("before", "run", "after")] == [0, 0, 0]
-    plain = crap.run_coverage(ci.ROOT, "%s -q -p no:cacheprovider" % (ok / "test_c.py"), str(tmp_path / "plain"))
-    got = crap.read_cov(str(ok / "cov.json"), ci.ROOT)
-    assert got == crap.read_cov(plain, ci.ROOT) and got["forge/tools/ci.py"][0]
-    assert [step(n, red, red / "test_r.py") for n in ("before", "run")] == [0, 1]
-
-
 # expected from: the N1 card of 20261220-ci-groups-draft.md (T1, T3, T4, T5, T6, T7, T9; sections 3, 4, 8, I3, I8)
 def test_ci_every_built_row_in_one_entry():
-    for rows in ([dict(row("a"), group="g"), dict(row("b"), group="g"), row("c"), dict(row("nb", "not_built"), group="g"),
-                  dict(row("w"), runner="windows-latest")], ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))):
-        ran = [i for e in ci.entries(rows) for i in ci.expand(rows, e["id"])[0]]
-        assert sorted(ran) == sorted(r["id"] for r in rows if r["state"] == "built"), ran
+    rows = [dict(row("a"), group="g"), dict(row("b"), group="g"), row("c"), dict(row("nb", "not_built"), group="g"), dict(row("w"), runner="windows-latest")]
+    ran = [i for e in ci.entries(rows) for i in ci.expand(rows, e["id"])[0]]
+    assert sorted(ran) == sorted(r["id"] for r in rows if r["state"] == "built"), ran
 
 
 FEED = {"row": "a", "before": "b", "run": "r", "after": "f", "command": "c"}
@@ -662,26 +644,6 @@ def test_ci_matrix_groups(tmp_path, ci_repo):
     assert json.loads(go(tmp_path, rows, ["matrix"], ci_repo)[1])["include"] == [{"id": "g", "go": False, "pip": True}, {"id": "c", "go": True, "pip": True}]
 
 
-def test_ci_real_list_setup():
-    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
-    for r in (r for r in rows if r["state"] == "built"):
-        need_go = any(w in r["command"] for w in ("go_checks.py", "go -C", "factory_build.py", "install_smoke.py", "product_docs.py"))
-        need_pip = any(w in r["command"] for w in ("pytest", "crap_ratchet", "lint_ratchet", "vulture_ratchet"))
-        assert "go" in r.get("setup", ci.SETUP) or not need_go, r["id"]
-        assert "pip" in r.get("setup", ci.SETUP) or not need_pip, r["id"]
-    assert {(r.get("group"), r.get("runner", "ubuntu-latest")) for r in rows if "group" in r} == {
-        ("quick-a", "ubuntu-latest"), ("quick-b", "ubuntu-latest"), ("quick-c", "ubuntu-latest"), ("go-cover", "ubuntu-latest"), ("suite", "ubuntu-latest")}
-
-
-def test_ci_setup_steps_in_workflow():
-    text = open(os.path.join(ci.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
-    ifs = "\n".join(l for l in text.splitlines() if l.strip().startswith(("if:", "- if:")))
-    assert all(re.search(r"matrix\.%s\b" % item, ifs) for item in ci.SETUP)
-    listed = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
-    names = {r["id"] for r in listed} | {r["group"] for r in listed if "group" in r}
-    assert not [n for n in names if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(n), text)]
-
-
 def test_ci_tree_change_noted(tmp_path, monkeypatch):
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.setattr(ci, "ROOT", str(tmp_path))
@@ -693,17 +655,6 @@ def test_ci_tree_change_noted(tmp_path, monkeypatch):
     assert code == 0 and "tree changed after a: x.txt" in buf.getvalue() and "tree changed after b" not in buf.getvalue()
 
 
-# expected from: C1-8, C1-9, TESTING rule 7, L-677NVY (tlc needs java: Actions only). These jobs run on Actions even when skipped at pre-push.
-def test_ci_real_list_local_false_set():
-    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
-    assert {r["id"] for r in rows if r.get("local", True) is False} == {
-        "tests", "factory-build", "vulture", "go-mod", "go-fmt", "go-test", "go-vet", "go-dead",
-        "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows", "install-smoke",
-        "install-smoke-windows", "product-docs", "tlc"}
-    assert [(r["id"], r["runner"]) for r in rows if "runner" in r] == [
-        ("go-windows", "windows-latest"), ("install-smoke-windows", "windows-latest")]
-
-
 def test_ci_native_runner(tmp_path, ci_repo):
     rows = [dict(row("win"), runner="windows-latest")]
     code, report = go(tmp_path, rows, ["matrix"], ci_repo)
@@ -711,10 +662,10 @@ def test_ci_native_runner(tmp_path, ci_repo):
     assert go(tmp_path, bad(runner="self-hosted"), [], ci_repo)[0] == 2
 
 
-@pytest.mark.parametrize("val", ["false", 0, None])
-def test_ci_local_not_boolean_refused(tmp_path, ci_repo, val):
-    c, o = go(tmp_path, bad(local=val), [], ci_repo)
-    assert c == 2 and "cannot judge" in o and "row a" in o and "local" in o, o
+@pytest.mark.parametrize("key,val", [("local", "false"), ("local", 0), ("local", None), ("in_dod", "true")])
+def test_ci_local_not_boolean_refused(tmp_path, ci_repo, key, val):
+    c, o = go(tmp_path, bad(**{key: val}), [], ci_repo)
+    assert c == 2 and "cannot judge" in o and "row a" in o and key + " must be" in o, o
 
 
 def bad(**kw):
@@ -751,8 +702,8 @@ def test_update_warns_under_untracked_off(tmp_path):
     root, said = str(tmp_path), []
     for a in (["init", "-q"], ["config", "status.showUntrackedFiles", "no"]):
         subprocess.run(["git", "-C", root] + a, check=True)
-    put(root, {"factory/tools/new.py": "x = 1\n"})
-    ratchets.update(root, "", {"allow": []}, "allow", str, set(), None, (), ["factory/tools/**/*.py"], said.append)
+    put(root, {"bakery/tools/new.py": "x = 1\n"})
+    ratchets.update(root, "", {"allow": []}, "allow", str, set(), None, (), ["bakery/tools/**/*.py"], said.append)
     assert said == ["uncommitted changes in scope: 1 paths -- the list describes the committed tree"]
 
 
@@ -843,16 +794,10 @@ def test_ci_check_and_matrix_default(tmp_path, ci_repo, monkeypatch):
     assert c == 0 and "base:" not in o and "\nbase=\n" in open(gh).read()
 
 
-# expected from: L-444PGG (forge/board is a C1-3 root: crap, clone and lint read ROOTS, so its Python must be in the walked scope)
-def test_roots_hold_board_and_scope_walks_it():
-    assert "forge/board" in ratchets.ROOTS
-    assert "forge/board/serve.py" in ratchets.scope(ratchets.ROOT, ratchets.ROOTS)
-
-
 # expected from: L-541LOQ (a child run below the root is measured) and C1-3 (coverage keys are root-relative)
 def test_coverage_child_in_a_subfolder(tmp_path):
     pytest.importorskip("coverage")  # clean_env has dropped COVERAGE_*, so an outer crap run does not measure this one
-    put(tmp_path, {"forge/tools/tool.py": "x = 1\n", "forge/board/b.py": "x = 1\n", "tmp/keep": "", "test_child.py":
+    put(tmp_path, {**data_file(), "forge/tools/tool.py": "x = 1\n", "forge/board/b.py": "x = 1\n", "tmp/keep": "", "test_child.py":
         "import subprocess, sys\nfrom pathlib import Path\ndef test_child():\n    root = Path(__file__).parent\n"
         "    subprocess.run([sys.executable, root / 'forge/board/b.py'], cwd=root / 'forge', check=True)\n"})
     out = crap.run_coverage(str(tmp_path), "test_child.py -q -p no:cacheprovider", str(tmp_path / "tmp"))

@@ -3,6 +3,7 @@
 worktree refusal. Every row ends with `expected from:` (forge/TESTING.md rule 4); in-process through main(argv)."""
 import codecs
 import contextlib
+import datetime
 import hashlib
 import importlib
 import io
@@ -18,9 +19,14 @@ import words  # noqa: E402
 
 ratchets = importlib.import_module("ratchets")  # after the path line, one marker for the three
 refs = importlib.import_module("refs")
+worklist = importlib.import_module("worklist")
+project_doc = importlib.import_module("test_project").doc
 
 BOOT_OK = ("decided by the owner: forge/owner-words.yaml\nstate: order, milestones and priority of work -- forge/worklist.yaml\n# Heading\n"
            "## Sub\na plan line (plan 3.2)\n")
+DESIGN, PLAN = "forge/DESIGN.md", "forge/project/plan.md"
+CFG = project_doc(product_scope="crumb", product_design=DESIGN, plan_page=PLAN, chat_language="en",
+          project_files=["bakery/**", "forge/project/**", "forge/specs/**", "forge/worklist.yaml", "forge/owner-words.yaml"])
 P31 = "".join("- P%d: t\n" % i for i in range(1, 32))  # plan record S7: P1-P31, one line each
 
 
@@ -34,9 +40,10 @@ def rec(i, **kw):
 def world(tmp_path, records, files=None):
     root = str(tmp_path)
     files = dict(files or {})
+    files.setdefault("forge/project/project.json", json.dumps(CFG))
     if records is not None:
         files[words.REG] = records if isinstance(records, bytes) else words.render(records).encode("utf-8")
-    files.setdefault(words.PLAN, "### 3. Section\n1. a\n2. b\n")
+    files.setdefault(PLAN, "### 3. Section\n1. a\n2. b\n")
     files.setdefault("forge/specs/p.md", "x\n")
     files.setdefault("forge/specs/SOURCES.md", "| file | sha256 |\n|---|---|\n| p.md | %s |\n" % hashlib.sha256(b"x\n").hexdigest())
     files.setdefault(words.PRINCIPLES, P31)
@@ -72,12 +79,13 @@ def issued(i, **kw):
     return r
 
 
-FORGE, LEAD, FACT = rec(1), rec(2, scope_by="lead"), rec(3, scope="factory")
+FORGE, LEAD, FACT = rec(1), rec(2, scope_by="lead"), rec(3, scope="crumb")
 CHECK = [  # (records, files, exit, fragments in the output, expected from)
+    ([rec(1, date="2999-01-01")], {}, 0, ["0 citations"], "spec N3 row 2: check reads no clock"),
     ([rec(1), rec(7, id="W-7KQZ"), rec(7, id="W-7KQZ")], {}, 1, ["W-7KQZ: id W-7KQZ exists"], "N1 edge I5: an existing id in the registry is refused (exists)"),
-    ([FORGE], {"factory/a.md": "(case: W-1)"}, 1, ["factory/a.md:1: W-1 scope mismatch"], "card B3 K2; plan 3.11 (money case)"),
-    ([LEAD], {"factory/a.md": "(case: W-2)"}, 0, ["listed: factory/a.md:1: W-2 scope mismatch", "named by the lead"], "card B3 K2"),
-    ([FACT], {"CLAUDE.md": "x\n(case: W-3)"}, 1, ["CLAUDE.md:2: W-3 scope mismatch"], "card B3 check: a forge rule citing factory"),
+    ([FORGE], {"bakery/a.md": "(case: W-1)"}, 1, ["bakery/a.md:1: W-1 scope mismatch"], "card B3 K2; plan 3.11 (money case)"),
+    ([LEAD], {"bakery/a.md": "(case: W-2)"}, 0, ["listed: bakery/a.md:1: W-2 scope mismatch", "named by the lead"], "card B3 K2"),
+    ([FACT], {"CLAUDE.md": "x\n(case: W-3)"}, 1, ["CLAUDE.md:2: W-3 scope mismatch"], "card B3 check: a forge rule citing the product"),
     ([FACT], {"forge/worklist.yaml": "owner:W-3"}, 0, ["1 citations"], "card B3 check (B11): worklist cites are never judged for scope"),
     ([FORGE], {"forge/worklist.yaml": "owner:W-9"}, 1, ["forge/worklist.yaml:1: W-9 no such record"], "card B3 check (B11): worklist cites stay judged for existence"),
     ([FACT], {"forge/COORDINATOR.md": "(case: W-3)"}, 1, ["forge/COORDINATOR.md:1: W-3 scope mismatch"], "card B3 check: only forge/worklist.yaml is skipped"),
@@ -114,9 +122,9 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FORGE], {"forge/BOOT.md": "her words (W-1)\n"}, 1, ["exempt line 1 must stand exactly once, found 0"], "card B1 K2: exempt lines once each"),
     ([FORGE], {"forge/pic.PNG": b"\x89PNG\r\n\x1a\n W-9999XYZ"}, 0, ["listed: 1 files not judged (binary): forge/pic.PNG"],
      "L-423PKP ruling: a binary suffix (any case) is skipped and listed, exit 0"),
-    ([FORGE], {"factory/u16.md": "(case: W-9998XYZ)".encode("utf-16")}, 1, ["factory/u16.md:1: W-9998XYZ no such record"],
+    ([FORGE], {"bakery/u16.md": "(case: W-9998XYZ)".encode("utf-16")}, 1, ["bakery/u16.md:1: W-9998XYZ no such record"],
      "L-423PKP F3 (r2): a UTF-16 file with a BOM is decoded, its ASCII citation seen"),
-    ([FORGE], {"factory/u16be.md": codecs.BOM_UTF16_BE + "(case: W-9997XYZ)".encode("utf-16-be")}, 1, ["factory/u16be.md:1: W-9997XYZ no such record"],
+    ([FORGE], {"bakery/u16be.md": codecs.BOM_UTF16_BE + "(case: W-9997XYZ)".encode("utf-16-be")}, 1, ["bakery/u16be.md:1: W-9997XYZ no such record"],
      "L-423PKP N2 (r3): a UTF-16 BE file with a BOM is decoded, its ASCII citation seen"),
     ([FORGE], {"forge/u.md": b"a\x00 W-9 x"}, 1, ["forge/u.md:1: W-9 no such record"], "L-423PKP edge: a NUL file with a text suffix stays judged"),
     (None, {}, 2, ["cannot judge: forge/owner-words.yaml"], "card B3 edge: registry absent -> exit 2"),
@@ -128,10 +136,12 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FORGE], {"CLAUDE.md": "(case: W-1; old D-0056)"}, 0, ["1 citations"], "t-2010 B3-1: D-0056 is no citation"),
     ([FORGE], {"CLAUDE.md": "(case: W-1; D-12)"}, 1, ["decision cited as owner's word"], "t-2010 B3-1: a real D- still red"),
     ([FORGE], {"CLAUDE.md": b"\xff W-9 rule"}, 1, ["CLAUDE.md:1: W-9 no such record"], "t-2010 B3-3: non-UTF-8 judged"),
-    ([FORGE], {"forge/BOOT.md": BOOT_OK, words.PLAN: None}, 2, ["cannot judge: forge/BOOT.md:5: plan copy"],
+    ([FORGE], {"forge/BOOT.md": BOOT_OK, PLAN: None}, 2, ["cannot judge: forge/BOOT.md:5: plan copy"],
      "t-2010 B3-4; B1 edge: plan copy absent"),
+    ([FORGE], {"forge/BOOT.md": BOOT_OK, "forge/project/project.json": json.dumps(dict(CFG, plan_page=None))}, 0,
+     ["listed: forge/BOOT.md: plan keys not judged"], "N14 spec 3: no plan page is said, never red"),
     ([rec(1, scope="x")], {}, 1, ["W-1: scope 'x' is not one of"], "card B3: check reads the shape of every record"),
-    ([FORGE], {"CLAUDE.md": "(case: P20)", ".claude/agents/scout.md": "P1, P31", "factory/a.md": "P99"}, 0,
+    ([FORGE], {"CLAUDE.md": "(case: P20)", ".claude/agents/scout.md": "P1, P31", "bakery/a.md": "P99"}, 0,
      ["3 principle citations"], "plan S7, t-2054 edges: P<n> resolves; unchecked files and missing ones skipped"),
     ([FORGE], {"forge/COORDINATOR.md": "a\nb (P32, P0)"}, 1, ["forge/COORDINATOR.md:2: P32 no such principle",
      "forge/COORDINATOR.md:2: P0 no such principle"], "t-2054 edge: P<n> outside 1-31 red with file:line and number"),
@@ -142,6 +152,12 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FORGE], {words.PRINCIPLES: P31 + "- P7: again\n"}, 1, ["forge/PRINCIPLES.md:32: P7 stands twice"],
      "t-2054 edge: a `- P<n>:` line twice -> red"),
     ([FORGE], {"forge/rule-origins.md": "P99"}, 1, ["forge/rule-origins.md:1: P99 no such principle"], "Lead ruling on t-10916EVD: moved cites stay judged"),
+    ([FORGE], {words.OWN_PRINCIPLES: "x\n- P7: t\n"}, 1, ["forge/project/PRINCIPLES.md:2: P7 stands twice, first at forge/PRINCIPLES.md:7"],
+     "N12 spec 7, T1"),
+    ([FORGE], {words.OWN_PRINCIPLES: "- P101: t\n", "forge/project/ROLES.md": "P101, P05, P11-1 (P102)"}, 1,
+     ["ROLES.md:1: P102 no such principle", "ROLES.md:1: P05 no such principle", "3 principle citations"], "N12 spec 7, T2"),
+    ([FORGE], {words.OWN_PRINCIPLES: "* P101: t\n"}, 1, ["forge/project/PRINCIPLES.md:1: P101 no such principle"], "N12 spec 7, T3"),
+    ([FORGE], {words.OWN_PRINCIPLES: "# own\nfrom 101\n", "forge/project/ROLES.md": "P20"}, 0, ["1 principle citations"], "N12 spec 7, T4"),
 ]
 
 
@@ -216,6 +232,18 @@ def test_add(tmp_path, mut, frag, source):
         assert code == 2 and frag in out and after == before, out
 
 
+@pytest.mark.parametrize("date,code", [("2026-11-28", 0), ("2026-11-29~23:59", 0), ("2026-11-30", 2)])
+def test_add_date_not_come(tmp_path, monkeypatch, date, code):  # expected from: spec N3 row 1; the clock stands at noon UTC of 2026-11-28
+    class Noon(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 11, 28, 12, tzinfo=tz)
+    monkeypatch.setattr(datetime, "datetime", Noon)
+    root = world(tmp_path, [rec(1)])
+    got, out = run(root, "add", "-", stdin=json.dumps(issued(2, date=date, scope="x" if code else "forge")).encode("ascii"))
+    assert got == code and ("date 2026-11-30 has not come yet\n  - scope 'x'" in out) == bool(code), out
+
+
 def test_add_refusals(tmp_path):
     """expected from: t-2010 B3-2 (a non-canonical file is refused, bytes unchanged) and B3-5 (a missing input is exit 2)."""
     root = world(tmp_path, [rec(1)])
@@ -245,7 +273,7 @@ def test_add_input_and_resolve(tmp_path):
     assert run(root, "resolve", "W-5")[0] == 1 and run(root, "show", "W-5")[0] == 1
     assert '"words": "слова"' in run(root, "show", "W-1")[1]
     assert run(str(tmp_path / "none"), "show", "W-1")[0] == 2
-    assert words.plan_key_ok(str(tmp_path / "none"), "3") is None and words.resolve_id(root, "W-9") is None
+    assert words.plan_key_ok(str(tmp_path / "none"), "3", PLAN) is None and words.resolve_id(root, "W-9") is None
 
 
 def test_linked_worktree_refused(tmp_path, monkeypatch, capsys):
@@ -261,7 +289,7 @@ def test_linked_worktree_refused(tmp_path, monkeypatch, capsys):
     assert not words.linked_worktree(str(main)) and not words.linked_worktree(str(tmp_path / "wt2"))
     assert words.linked_worktree(wt)
     code, out = run(wt, "add", "-", stdin=new)
-    assert code == 2 and "linked worktree" in out and "run python -B %s/forge/tools/words.py" % str(main).replace(os.sep, "/") in out
+    assert code == 2 and "linked worktree" in out and 'run python -B "%s/forge/tools/words.py"' % str(main).replace(os.sep, "/") in out
     assert run(str(main), "add", "-", stdin=new)[0] == 0
     assert [words.journal.linked_worktree(p)[0] for p in (str(main), wt, str(tmp_path / "wt2"))] == ["main", "linked", "main"]
     capsys.readouterr()
@@ -289,7 +317,7 @@ def wl(*recs):
 
 OLD, NEW = rec(1), rec(2, supersedes="W-1")
 HIST = [{"date": "d", "from": "open", "to": "open", "note": "cites W-1"}]
-FD = "forge/FACTORY.md"
+FD = DESIGN
 EDGES = [  # (files, exit, fragments, expected from) -- records OLD (superseded by NEW) and NEW
     ({words.WORKLIST: wl({"state": "done", "text": "see W-1"})}, 0, ["listed: forge/worklist.yaml:2: W-1 superseded by W-2"],
      "L-38 + Lead edge 1: a done record is judged for existence, a superseded id is listed"),
@@ -301,15 +329,15 @@ EDGES = [  # (files, exit, fragments, expected from) -- records OLD (superseded 
      "L-85: a superseded id in a history note is listed, never red"),
     ({words.WORKLIST: wl({"state": "open", "history": [{"note": "cites W-9"}]})}, 1, ["forge/worklist.yaml:2: W-9 no such record"],
      "Lead edge 1: a missing id in a history note stays red"),
-    ({FD: "workers read W-1\n"}, 1, ["%s:1: W-1 superseded by W-2 %s" % (FD, words.SUPERSEDED_DOOR)], "L-119 + Lead edge 2: factory design reads as live"),
-    ({FD: "workers read W-9\n"}, 1, ["%s:1: W-9 no such record" % FD], "L-119: a missing id in the factory design is red"),
+    ({FD: "workers read W-1\n"}, 1, ["%s:1: W-1 superseded by W-2 %s" % (FD, words.SUPERSEDED_DOOR)], "L-119 + Lead edge 2: the design page reads as live"),
+    ({FD: "workers read W-9\n"}, 1, ["%s:1: W-9 no such record" % FD], "L-119: a missing id in the design page is red"),
     # slimming pass 3: the archive is history, never judged; the same cite beside it is red (the control)
     ({"forge/archive/x/d.md": "see W-1\n"}, 0, [], "archive: a superseded cite under forge/archive is not judged"),
 ]
 
 
 @pytest.mark.parametrize("files,code,frags,why", EDGES, ids=[e[3][:40] for e in EDGES])
-def test_closed_records_history_and_factory_design(tmp_path, files, code, frags, why):
+def test_closed_records_history_and_design(tmp_path, files, code, frags, why):
     got, out = run(world(tmp_path, [OLD, NEW], files), "check")
     assert got == code and all(f in out for f in frags), (why, out)
 
@@ -327,16 +355,16 @@ def test_record_citing_itself_or_its_supersedes_not_listed(tmp_path):
     assert got == 0 and "W-1 superseded" not in out, out
 
 
-def test_factory_scope_cite_in_factory_design_is_no_mismatch(tmp_path):
-    """L-204HOU: FACTORY.md sits under forge/ but describes the factory; it is read as live, never scope-judged."""
-    got, out = run(world(tmp_path, [OLD, NEW, rec(3, scope="factory")], {FD: "see W-3\n"}), "check")
+def test_scope_cite_in_the_design_is_no_mismatch(tmp_path):
+    """L-204HOU: the design page sits under forge/ but describes the product; it is read as live, never scope-judged."""
+    got, out = run(world(tmp_path, [OLD, NEW, rec(3, scope="crumb")], {FD: "see W-3\n"}), "check")
     assert got == 0 and "scope mismatch" not in out, out
 
 
-def test_factory_design_absent_is_listed(tmp_path):
+def test_design_absent_is_listed(tmp_path):
     """F2 (t-9572): the review's own line; exit stays 0."""
     got, out = run(world(tmp_path, [OLD, NEW]), "check")
-    assert got == 0 and "listed: factory design absent: not judged" in out, out
+    assert got == 0 and "listed: product design absent: not judged" in out, out
 
 
 @pytest.mark.parametrize("records,code,frags,why", REC_ROWS, ids=[r[3][:40] for r in REC_ROWS])
@@ -484,8 +512,8 @@ def test_add_names_every_problem_at_once(tmp_path, monkeypatch):  # expected fro
     code, out = added(root, rec_=rec(2, kind="note", date="2026-13-45", scope="both2"))
     assert code == 2 and out.splitlines() == [
         "refused: 4 problems in one call, each named below:", "  - omit id: words.py issues it", "  - kind 'note' is not one of word, decision",
-        "  - date '2026-13-45' is not YYYY-MM-DD, optionally ~HH:MM", "  - scope 'both2' is not one of factory, forge, both, unknown"]
-    assert added(root, rec_=issued(2, scope="both2")) == (2, "refused: scope 'both2' is not one of factory, forge, both, unknown\n")
+        "  - date '2026-13-45' is not YYYY-MM-DD, optionally ~HH:MM", "  - scope 'both2' is not one of crumb, forge, both, unknown"]
+    assert added(root, rec_=issued(2, scope="both2")) == (2, "refused: scope 'both2' is not one of crumb, forge, both, unknown\n")
     assert "kind ['word'] is not one of word, decision" in added(root, rec_=issued(2, kind=["word"]))[1]
     f = tmp_path / "enc.json"
     f.write_bytes(json.dumps(issued(2, words="\ud800", scope="both2")).encode("ascii"))
@@ -494,7 +522,7 @@ def test_add_names_every_problem_at_once(tmp_path, monkeypatch):  # expected fro
     monkeypatch.delenv("FORGE_SESSION")
     sess = "  - no session id: pass --session <id> (B2 prints it at start)"
     assert added(root, rec_=issued(9, scope="both2"))[1].splitlines() == [
-        "refused: 2 problems in one call, each named below:", sess, "  - scope 'both2' is not one of factory, forge, both, unknown"]
+        "refused: 2 problems in one call, each named below:", sess, "  - scope 'both2' is not one of crumb, forge, both, unknown"]
     lines = run(root, "add", "-", stdin=b"{")[1].splitlines()
     assert lines[1] == sess and lines[2].startswith("  - input is not JSON (")
     assert open(path, "rb").read() == before
@@ -507,8 +535,8 @@ def test_refusal_text(probs, want):  # expected from: draft B1 W6 (I5 one as is,
         words.refusal_text([])
 
 
-def _tracked_world(tmp_path, tracked, untracked):  # a repository holding `tracked`; `untracked` written after `git add`; factory/bin/ ignored
-    root = world(tmp_path, [FORGE], {".gitignore": "factory/bin/\n", **tracked})
+def _tracked_world(tmp_path, tracked, untracked):  # a repository holding `tracked`; `untracked` written after `git add`; bakery/bin/ ignored
+    root = world(tmp_path, [FORGE], {".gitignore": "bakery/bin/\n", **tracked})
     _git(root, "init", "-q")
     _git(root, "add", "-A")
     for rel, data in untracked.items():
@@ -520,33 +548,38 @@ def _tracked_world(tmp_path, tracked, untracked):  # a repository holding `track
 # expected from: L-518LOQ item 5 (words.py check judges git ls-files only) and its edge rows
 def test_tracked_ignored_and_untracked_files_are_not_read(tmp_path):
     bad = b"\xff W-9 rule"  # non-UTF-8 with a missing id: red when read (row t-2010 B3-3)
-    root = _tracked_world(tmp_path, {}, {"factory/bin/linux-amd64/factory": bad, "factory/new.md": bad})
+    root = _tracked_world(tmp_path, {}, {"bakery/bin/linux-amd64/tool": bad, "bakery/new.md": bad})
     code, out = run(root, "check")
     assert code == 0 and "walked the tree" not in out, out
 
 
 def test_tracked_file_is_still_judged(tmp_path):  # L-518LOQ item 5 row 2
-    code, out = run(_tracked_world(tmp_path, {"factory/t.md": "W-9 rule"}, {}), "check")
-    assert code == 1 and "factory/t.md:1: W-9 no such record" in out, out
+    code, out = run(_tracked_world(tmp_path, {"bakery/t.md": "W-9 rule"}, {}), "check")
+    assert code == 1 and "bakery/t.md:1: W-9 no such record" in out, out
 
 
 def test_walk_fallback_names_itself_without_git(tmp_path):  # L-518LOQ item 5 edge: not a repository
-    code, out = run(world(tmp_path, [FORGE], {"factory/t.md": "W-9 rule"}), "check")
-    assert code == 1 and "words: git ls-files unavailable, walked the tree" in out and "factory/t.md:1: W-9" in out, out
+    code, out = run(world(tmp_path, [FORGE], {"bakery/t.md": "W-9 rule"}), "check")
+    assert code == 1 and "words: git ls-files unavailable, walked the tree" in out and "bakery/t.md:1: W-9" in out, out
 
 
 def test_tracked_ignores_an_inherited_git_dir(tmp_path, monkeypatch):  # N1: a git hook's GIT_DIR answered for another tree (t-2134); expected: the root's own files
-    other = _tracked_world(tmp_path / "other", {"factory/other.md": "x"}, {})
-    own = _tracked_world(tmp_path / "own", {"factory/own.md": "x"}, {})
+    other = _tracked_world(tmp_path / "other", {"bakery/other.md": "x"}, {})
+    own = _tracked_world(tmp_path / "own", {"bakery/own.md": "x"}, {})
     monkeypatch.setenv("GIT_DIR", os.path.join(other, ".git"))
-    assert "factory/own.md" in ratchets.tracked(own) and "factory/other.md" not in ratchets.tracked(own)
+    assert "bakery/own.md" in ratchets.tracked(own) and "bakery/other.md" not in ratchets.tracked(own)
 
 
 def test_refs_tracked_says_it_walked_when_git_is_absent(tmp_path, monkeypatch, capsys):  # N5: git absent raised, then walked silently; expected: one stderr line, the walk's list
-    root = _tracked_world(tmp_path, {"factory/t.md": "x"}, {"factory/u.md": b"y"})
+    root = _tracked_world(tmp_path, {"bakery/t.md": "x"}, {"bakery/u.md": b"y"})
     monkeypatch.setenv("PATH", str(tmp_path / "nowhere"))
     got = refs.tracked(root)
-    assert "factory/u.md" in got and capsys.readouterr().err == "refs: git ls-files unavailable, walked the tree\n"
+    assert "bakery/u.md" in got and capsys.readouterr().err == "refs: git ls-files unavailable, walked the tree\n"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="a drive exists on Windows alone")
+def test_carrier_name_on_another_drive():  # expected from: phase 2 spec N1; Z: is not the drive of the current folder
+    assert [words.carrier_name(t + ".md" + ":3", "Z:/repo") for t in ("/repo/forge/x", "/other/x")] == ["forge/x.md", None]
 
 
 def test_add_help_names_the_fields(tmp_path, capsys):  # expected from: dispatch t-11081RIL edge R1
@@ -574,3 +607,235 @@ def test_add_names_it_open_cards(tmp_path):  # expected from: spec 3.3 H2
     code, out = added(root, rec_=issued(9, words="L-1"))
     assert code == 0 and "added W-" in out and "\nopen cards it names: unknown -- " in out, out
     assert len(words.read_registry(root)[0]) == 3
+
+
+def two(tmp_path, own, forge, files=None, **cfg):
+    """world with both registries; forge None: the file is absent."""
+    files = dict(files or {})
+    files[words.FORGE_REG] = words.render(forge).encode() if isinstance(forge, list) else forge
+    if cfg:
+        files["forge/project/project.json"] = json.dumps(dict(CFG, **cfg))
+    return world(tmp_path, own, files)
+
+
+def stored(root):
+    paths = (os.path.join(root, rel) for rel in words.REGS)
+    return [open(p, "rb").read() if os.path.exists(p) else None for p in paths]
+
+
+def dec(i, **kw):
+    return rec(i, id="D-%d" % i, kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, **kw)
+
+
+A, B, A2 = rec(1), rec(2), rec(1, asked="x")
+SUP2, SUP3 = rec(2, supersedes="W-1"), rec(3, supersedes="W-1")
+MERGE = [  # (base, ours, theirs, others, more, ids, fragment); expected from: N6 spec 5.1 and 5.3
+    ([A, B], [B], [A, B], ([A], []), {}, ["W-2"], None),  # moved on ours
+    ([A, B], [A, B], [B], ([], [A]), {}, ["W-2"], None),  # moved on theirs
+    ([A], [], [], ([A], [A]), {}, [], None),
+    ([A], [], [A2], ([A], []), {}, None, "W-1: changed on theirs"),
+    ([A], [], [A], ([], []), {}, None, "W-1: present at the base, gone on ours"),
+    ([A], [], [A], ([A2], []), {}, None, "gone on ours; forge/forge-words.yaml holds other bytes"),
+    ([A], [], [A], (None, []), {}, None, "so a move to forge/forge-words.yaml cannot be seen (door: use git merge"),
+    ([A], [], [A], (None, []), {"rel": words.FORGE_REG}, None, "(door: a revert of a promote"),
+    ([A], [], [], ([A], None), {}, [], None),  # moved on ours, unknown on theirs
+    ([A], [], [A], (None, None), {"inner": True}, ["W-1"], None),
+    ([A, B], [B], [B], ([A], [A]), {"inner": True}, ["W-2", "W-1"], None),  # gone on both: the virtual base keeps it
+    ([A], [], [A, dec(2)], ([A], []), {}, ["D-2"], None),  # theirs' new record rests on a record we moved
+    ([A], [A], [A, SUP2], ([SUP3], []), {}, None, "already superseded by W-3"),  # the other successor is in the other file
+]
+
+
+@pytest.mark.parametrize("base, ours, theirs, others, more, ids, frag", MERGE)
+def test_merge3_of_a_moved_record(base, ours, theirs, others, more, ids, frag):
+    merged, probs = words.merge3(base, ours, theirs, others, **more)
+    assert (not probs) if frag is None else any(frag in p for p in probs), probs
+    assert ids is None or [r["id"] for r in merged] == ids
+
+
+def test_promote_moves_the_closure_byte_for_byte(tmp_path):  # expected from: N6 spec 3, row T2
+    records = [rec(1), rec(2), rec(3), dec(4, supersedes="W-2", open="see W-3"), rec(5)]
+    root = two(tmp_path, records, [])
+    lines = stored(root)[0].split(b"\n")
+    code, out = run(root, "promote", "D-4")
+    own, forge = stored(root)
+    assert (code, out) == (0, "promoted 4: W-1, W-2, W-3, D-4\n")
+    assert forge.split(b"\n")[1:5] == lines[1:4] + [lines[4].rstrip(b",")]  # the receiving file holds the old lines
+    assert own.split(b"\n") == [lines[0], lines[5], lines[6], lines[7]]
+    assert run(root, "check")[0] == 0
+
+
+def test_promote_names_a_successor_that_stays(tmp_path):  # expected from: N6 spec 3 step 7, fork 1
+    code, out = run(two(tmp_path, [A, SUP2], []), "promote", "W-1")
+    assert code == 0 and "W-1 is superseded by W-2, which stays in forge/owner-words.yaml" in out, out
+
+
+def test_a_cut_promote_is_red_and_the_same_command_finishes_it(tmp_path, monkeypatch):  # expected from: N6 spec 3, row T3
+    root = two(tmp_path, [A, B], [])
+    real, calls = os.replace, []
+
+    def cut(src, dst):
+        calls.append(dst)
+        if len(calls) == 2:
+            raise OSError("cut")
+        real(src, dst)
+    monkeypatch.setattr(words.os, "replace", cut)
+    with pytest.raises(OSError):
+        run(root, "promote", "W-1")
+    monkeypatch.setattr(words.os, "replace", real)
+    assert all(b'"W-1"' in raw for raw in stored(root))
+    code, out = run(root, "check")
+    both = "W-1 stands in both forge/owner-words.yaml and forge/forge-words.yaml (door: words.py promote W-1, in the main checkout"
+    assert code == 1 and both in out, out
+    assert run(root, "resolve", "W-1")[0] == 1 and words.id_cause(root, "W-1").startswith(words.both_text())
+    with pytest.raises(worklist.Refuse, match="cannot resolve W-1: stands in both .* resolve W-1 names the way out"):
+        worklist.done_fields({"kind": "question"}, worklist.argparse.Namespace(answer="W-1"), "s", "t", two(tmp_path / "d", [A], [A2]))
+    assert worklist.done_fields(q := {"kind": "question"}, worklist.argparse.Namespace(answer="W-1"), "s", "t", root) is None and q["answer"] == "W-1"
+    assert run(root, "promote", "W-1")[0] == 0 and run(root, "check")[0] == 0
+
+
+DOUBLED = words.render([A]).replace('"asked": "q"', '"asked": "p", "asked": "q"').encode()
+REFUSALS = [  # (own, forge, ids, config, state, pieces); expected from: N6 spec 3 steps 2-4, row T4
+    ([B], [A], ["W-1"], {}, None, ["W-1 already stands in forge/forge-words.yaml"]),
+    ([B], [A], ["W-9", "W-1"], {}, None, ["W-9 stands in neither", "W-1 already stands in"]),
+    ([A], [A2], ["W-1"], {}, None, ["two different records"]),
+    (DOUBLED, [], ["W-1"], {}, None, ["forge/owner-words.yaml is not canonical"]),
+    ([A], None, ["W-1"], {}, None, ["restore it from git"]),
+    ([A], [], ["W-1"], {"forge_home": False}, None, ["changes only where the forge is developed"]),
+    ([A], [], ["W-1"], {}, "linked", ["is a linked worktree"]),
+    ([A], [], ["W-1"], {}, "merge", ["MERGE_HEAD present"]),
+]
+
+
+@pytest.mark.parametrize("own, forge, ids, cfg, state, pieces", REFUSALS)
+def test_promote_refused_writes_nothing(tmp_path, monkeypatch, own, forge, ids, cfg, state, pieces):
+    root = two(tmp_path, own, forge, **cfg)
+    if state == "linked":
+        monkeypatch.setattr(words, "linked_worktree", lambda r: True)
+    if state == "merge":
+        _git(root, "init", "-q")
+        _git(root, "commit", "-q", "--allow-empty", "-m", "c")
+        with open(os.path.join(root, ".git", "MERGE_HEAD"), "w") as fh:
+            fh.write(_git(root, "rev-parse", "HEAD").stdout)
+    before = stored(root)
+    code, out = run(root, "promote", *ids)
+    assert code == 2 and all(p in out for p in pieces) and stored(root) == before, out
+
+
+def shipped(i, **kw):
+    return rec(i, scope="crumb", **kw)
+
+
+BOTH_FILES = [  # (own, forge, home, files, exit, piece); expected from: N6 spec 4, row T5
+    ([A], [A], True, {}, 1, "(door: words.py promote W-1, in the main checkout"),
+    ([A2], [A], True, {}, 1, "two different records (door: the Lead decides"),
+    ([A], [A], False, {}, 1, "(door: remove the copy in forge/owner-words.yaml)"),
+    ([], [], True, {"CLAUDE.md": "W-9"}, 1, "CLAUDE.md:1: W-9 no such record"),
+    ([SUP2], [A], True, {}, 0, "0 citations"),
+    ([dec(2)], [A], True, {}, 0, "0 citations"),
+    ([SUP3], [SUP2, A], True, {}, 1, "W-3: supersedes W-1, already superseded by W-2"),
+    ([SUP2], [A], True, {"CLAUDE.md": "W-1"}, 1, "red: CLAUDE.md:1: W-1 superseded by W-2"),
+    ([SUP2], [A], False, {"CLAUDE.md": "W-1"}, 0, "listed: CLAUDE.md:1: W-1 superseded by W-2"),
+    ([SUP2], [A], False, {"bakery/a.md": "W-1"}, 1, "red: bakery/a.md:1: W-1 superseded by W-2"),
+]
+
+
+@pytest.mark.parametrize("own, forge, home, files, code, piece", BOTH_FILES)
+def test_check_over_both_files(tmp_path, own, forge, home, files, code, piece):
+    got, out = run(two(tmp_path, own, forge, files, forge_home=home), "check")
+    assert got == code and piece in out, out
+
+
+def raw_file(*records, **top):
+    return json.dumps(dict({"schema": "words/2", "records": list(records)}, **top)).encode()
+
+
+BATTERY = [  # (the forge's file, home, exit, piece); expected from: N6 spec 7, battery record-file, row T6
+    (None, True, 0, "listed: forge/forge-words.yaml absent: read as empty"),
+    (b"", True, 2, "forge/forge-words.yaml:1: broken syntax"),
+    (b'{"schema": "words/2"}', True, 2, "not a words/2 registry"),
+    (raw_file({k: v for k, v in A.items() if k != "asked"}), True, 1, "W-1: asked is missing"),
+    (raw_file(records=None), True, 2, "not a words/2 registry"),
+    (raw_file(dict(A, supersedes=None)), True, 0, "0 citations"),
+    (raw_file(dict(A, scope=None)), False, 1, "W-1: scope None is not one of"),
+    (raw_file(records={}), True, 2, "not a words/2 registry"),
+    (raw_file("row"), True, 2, "not a words/2 registry"),
+    (raw_file(dict(A, id=1)), True, 1, "id 1 does not match"),
+    (raw_file(dict(A, extra=1)), True, 1, "unknown field 'extra'"),
+    (raw_file(A, extra=1), True, 0, "0 citations"),
+    (raw_file(dict(A, scope="x")), True, 1, "scope 'x' is not one of"),
+    (raw_file(dict(A, scope="x", executed_in=["W-9"])), False, 0, "0 citations"),  # outside the home neither is judged
+    (b'{"schema": "words/1", "records": []}', True, 2, "not a words/2 registry"),
+]
+
+
+@pytest.mark.parametrize("forge, home, code, piece", BATTERY)
+def test_the_forge_file_battery(tmp_path, forge, home, code, piece):
+    got, out = run(two(tmp_path, [], forge, forge_home=home), "check")
+    assert got == code and piece in out, out
+
+
+def test_add_numbers_over_both_files_and_writes_the_projects(tmp_path):  # expected from: N6 spec 3 add, row T7
+    root = two(tmp_path, [B], [rec(5)])
+    before = stored(root)[1]
+    code, out = added(root, rec_=issued(1, supersedes="W-5"))
+    assert code == 0 and out.startswith("added W-6") and stored(root)[1] == before, out
+    os.remove(os.path.join(root, "forge", "project", "project.json"))
+    code, out = added(root, rec_=issued(1, scope="crumb"))
+    assert code == 2 and "forge/project/project.json: absent" in out, out
+    assert added(root, rec_=issued(1))[0] == 0
+
+
+def test_a_general_file_citing_a_project_record(tmp_path):  # expected from: N6 spec 4, row T8
+    files = {"CLAUDE.md": "W-1", ".claude/skills/s/SKILL.md": "W-3", "forge/tests/fixtures/x.md": "W-2"}
+    root = two(tmp_path, [A, B, rec(3), rec(4, supersedes="W-3")], [], files)
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    before = stored(root)
+    code, out = run(root, "promote", "--dry-run", "--cited")
+    dead = ".claude/skills/s/SKILL.md:1: W-3 superseded by W-4: not moved (door: cite the newer record named here)\n"
+    assert (code, out) == (0, dead + "would promote 1: W-1\n") and stored(root) == before
+    code, out = run(root, "check")
+    assert code == 1 and "CLAUDE.md:1: W-1 stands in the project's registry (door: in the main checkout words.py promote W-1, commit" in out, out
+    assert "SKILL.md:1: W-3 stands in the project's registry (door: cite the newer record W-4)" in out, out
+    with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
+        json.dump(dict(CFG, forge_home=False), fh)
+    code, out = run(root, "check")
+    assert code == 0 and "registry (door" not in out and "general files" not in out, out
+
+
+def test_a_general_file_citing_a_principle_of_the_project(tmp_path):  # expected from: N12 spec 7, row T5
+    files = {words.OWN_PRINCIPLES: "- P101: t\n", "CLAUDE.md": "P101", "forge/project/ROLES.md": "P101"}
+    root = world(tmp_path, [FORGE], files)
+    code, out = run(root, "check")
+    assert code == 1 and "do not ship" in out and "CLAUDE.md:1: P101" in out and "ROLES.md:1" not in out, out
+    with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
+        json.dump(dict(CFG, forge_home=False), fh)
+    code, out = run(root, "check")
+    assert code == 0 and "do not ship" not in out, out
+
+
+NOTHING = {"product_root": None, "product_scope": None, "product_design": None}
+
+
+@pytest.mark.parametrize("scope, cfg, code, piece", [  # expected from: N6 spec 4, row T9
+    ("crumb", {"product_root": None}, 0, "1 citations"),
+    ("crumb", {"forge_home": False}, 0, "1 citations"),
+    ("forge", NOTHING, 0, "this project keeps no product design: not judged"),
+    ("forge", {"chat_language": 1, "product_root": 1}, 2, "cannot judge: forge/project/project.json: key product_root"),
+])
+def test_check_takes_its_words_from_the_data_file(tmp_path, scope, cfg, code, piece):
+    got, out = run(two(tmp_path, [rec(1, scope=scope)], [], {"CLAUDE.md": "W-1"}, **cfg), "check")
+    assert got == code and piece in out, out
+
+
+def test_create_empty_refuses_what_exists(tmp_path):  # expected from: N6 spec 3 create_empty, row T10
+    root = str(tmp_path)
+    os.makedirs(os.path.join(root, "forge"))
+    assert words.create_empty(root, words.FORGE_REG) is None and worklist.create_empty(root) is None
+    assert words.read_half(root, words.FORGE_REG) == ([], None) and worklist.read_store(root, True)[0]["records"] == []
+    with open(os.path.join(root, words.REG), "wb"):
+        pass
+    for rel, make in ((words.REG, words.create_empty), (words.WORKLIST, worklist.create_empty)):
+        before = open(os.path.join(root, rel), "rb").read()
+        assert make(root).startswith(rel + " exists: restore it from git") and open(os.path.join(root, rel), "rb").read() == before

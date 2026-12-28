@@ -3,6 +3,17 @@
 """The lists a product's own sources give, and the generated blocks of its pages. All that one product has of its own
 stands in the data file; page text and program output are data, printed and never obeyed.
 
+The data file is --data F, else the file the key docs_data of forge/project/project.json names; its keys:
+  schema    -- a label, read by nobody
+  built     -- true or false: is anything of the product built yet
+  pages     -- {files: globs of the pages, language, overview: the overview's path}
+  kinds     -- {id: a list: from command (command, cwd, line, sub?, timeout_s?), files (files, item) or role (list, line); named?, nothing_yet?}
+  blocks    -- {name: a generated block of a page: page?, and kind, or table with rows and columns}
+  texts     -- optional, the live texts: {files, except?, elsewhere?: sentences, records?: [{file, list, id, state, live, doc, match, prefix?}]}
+  code      -- {roots ending in /, except?, map: [{paths, pages}], unpaged?: [{paths, why}]}: the page a changed file owes
+  questions -- {overview, scout}: lists, or null for the default; the product-docs skill reads them, this tool does not
+  release   -- {overview, title, systems, start}: what readme makes a release's first page of
+
 product_docs.py inventory [--root D] [--data F]  -- each kind's list, the lines not read as items, and the live texts
 product_docs.py blocks [--write] [--root D] [--data F]  -- the generated blocks of the pages against their sources; --write puts the source's lines into the blocks that differ
 product_docs.py complete [--root D] [--data F]   -- the items the prose of the pages names, and those it does not
@@ -22,6 +33,7 @@ import re
 import subprocess
 import sys
 
+import project
 import ratchets
 
 MARK = re.compile(r"<!-- (?:generated: (\S.*?)|/generated) -->")
@@ -31,6 +43,7 @@ TYPES = {str: "text", int: "whole number", bool: "true or false", list: "list", 
 MUST = object()
 TIMEOUT_S = 300
 NAMED = r"(?<![\w-]){item}(?![\w-])"
+NO_MAP = "this project keeps no documentation map (key docs_data is null): not judged, nothing written"
 # what inline Markdown in a table cell reads as markup, so a cell shows as its data has it (spec 6.1)
 INLINE = re.compile(r"[\\|`*<\[~$]|(?<![^\W_])_|_(?![^\W_])|&(?=#?\w+;)")
 
@@ -693,6 +706,7 @@ def lacking(touching):
 def changes(root, data, args):
     for key in [key for key in os.environ if key.startswith("GIT_")]:
         del os.environ[key]  # a git hook's GIT_DIR would let ci.commit_of answer for another tree (t-2134)
+    os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"  # its git reads the real object, as a clone does (t-11383ZSB)
     code = code_of(data)
     span, shown = since_range(root, args.since, args.ref)
     known = sorted(set(pages(root, data)).union(*(owes for _, owes in code[2])))
@@ -834,7 +848,7 @@ def readme(root, data, args):
 def run(argv):
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--root")
-    common.add_argument("--data", default="forge/product-docs.json")
+    common.add_argument("--data")
     ap = argparse.ArgumentParser(description="The lists and generated blocks of a product's documentation.")
     subs = ap.add_subparsers(required=True)
     made = {}
@@ -848,6 +862,14 @@ def run(argv):
         made[readme].add_argument(flag, required=True)
     args = ap.parse_args(argv)
     root = ratchets.root_of(args)
+    if args.data is None:
+        try:
+            args.data = project.read(root, ("docs_data",))["docs_data"]
+        except project.Broken as exc:
+            raise ratchets.Refuse(str(exc))
+        if args.data is None:
+            print(NO_MAP)
+            return 0
     data = ratchets.read_json(os.path.join(root, args.data), args.data)
     return ratchets.verdict(args.command(root, data, args))
 

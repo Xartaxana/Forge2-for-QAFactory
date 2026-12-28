@@ -8,8 +8,10 @@ dispatch_line.py [--root D]   the tool call JSON arrives on the input. The descr
 agent id of the launch: the tool response's `agentId` key, else the measured async launch marker in its text (measured on a real
 async launch result of this harness: toolUseResult {"isAsync":true,"status":"async_launched","agentId":"a8f0..."} and the text
 "agentId: a8f0... (internal ID ...)"). Note: `role:<role> handle:<id>`, plus `node: <id>` when the description names one
-(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored. No task id, an unknown role, an unloadable role table or node grammar or no agent id -> no line, one stderr note.
-No session id -> no line (journal.py's own rule), told as such with the hand-written journal.py door; journal busy or refusing -> a note. Every no-line case is said on stderr AND
+(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored.
+A launch whose agent type is no role of ours is a tool and gets no line, unless its description opens with a role word of ours and a colon and its prompt holds a `task: t-<n>` header line
+(a scout started as general-purpose for the web, retro e2b4c431). No task id, an unknown role, an unloadable role table or node grammar or no agent id -> no line, one stderr note.
+No session id -> no line (journal.py's own rule), told as such with the hand-written journal.py door; journal busy -> a note with the command to run again; refusing -> a note. Every no-line case is said on stderr AND
 as additionalContext on stdout (the Lead sees only the latter). An unreadable input -> the same note, once from this body.
 """
 import json
@@ -36,6 +38,7 @@ def load_roles():
 # journal.py's TID text, byte for byte: the hook launches only ids the issuer counts (t-2133 N6); not imported, so a broken
 # journal.py never kills the hook before its guard (G1)
 TASK = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:[A-Z]{3})?(?![^\W_])")
+HEADER = re.compile(r"^task:[ \t]*t-\d", re.M)  # the first line dispatch.py `new` prints, in the launch text itself
 REVIEWED = re.compile(r"\breviewed:\s*([0-9a-fA-F]{4,40})\b")
 REPLACES = re.compile(r"\breplaces:[ \t]*([A-Za-z0-9_.@:-]+)")
 HEX = re.compile(r"[0-9a-fA-F]+")
@@ -70,15 +73,26 @@ def forge_roles():
         return None
 
 
+def role_word(payload):
+    """The lower-case word before the colon that opens the description, else None: the one reader of the role there."""
+    ti = payload.get("tool_input")
+    desc = ti.get("description") if isinstance(ti, dict) else None
+    m = re.match(r"\s*([A-Za-z]+):", desc) if isinstance(desc, str) else None
+    return m.group(1).lower() if m else None
+
+
 def not_a_worker(payload):
-    """L-75: a launch of web-fetch, Explore and the like is a tool, no worker: no task, no hand-back, so no line and no warning.
+    """L-75: a launch of web-fetch, Explore and the like is a tool, no worker: no task, no hand-back, so no line and no warning -- unless its description
+    opens with a role word of ours and its prompt holds a dispatch header (a web-fetch `scout: spot check of t-9210 claim` is still a tool).
     No subagent_type, or no readable role table of agent files -> False (today's behaviour)."""
     ti = payload.get("tool_input")
     st = ti.get("subagent_type") if isinstance(ti, dict) else None
     if not isinstance(st, str) or not st:
         return False
     roles = forge_roles()
-    return bool(roles) and st not in roles
+    prompt = ti.get("prompt")
+    dispatched = role_word(payload) in (roles or ()) and isinstance(prompt, str) and HEADER.search(prompt)
+    return bool(roles) and st not in roles and not dispatched
 
 
 def plan(payload):
@@ -86,14 +100,13 @@ def plan(payload):
     ti = payload.get("tool_input")
     desc = ti.get("description") if isinstance(ti, dict) else None
     desc = desc if isinstance(desc, str) else ""
-    m = re.match(r"\s*([A-Za-z]+):", desc)
-    role = m.group(1).lower() if m else None
+    role = role_word(payload)
     t = TASK.search(desc)
     if not t:
         return "dispatch_line: no task id in description", None
     try:
         roles, node = load_tools()  # G1: not at import; a broken dispatch.py must be said to the Lead, not kill the hook before its guard
-    except Exception as exc:  # as dispatch.py::caps_line does for budget.py
+    except (Exception, SystemExit) as exc:  # as dispatch.py::caps_line does for budget.py
         return "dispatch_line: role table or node grammar not loadable (forge/tools/dispatch.py, journal.py): %r" % exc, None
     if role not in roles:
         return "dispatch_line: role %r is not one of %s" % (role, "|".join(roles)), None
@@ -141,7 +154,10 @@ def body(payload, note, root):
         return 0
     said = []  # L-634EVD: the line is written, but an earlier dispatch of the task was never closed
     why = HIO.journal(root, "dispatch", "lead", sid, text, task, said)  # None: written; else journal.py's own cause (t-2133 F3, L-50)
-    if why:
+    if why and "journal busy" in why:  # a lock held too long: nothing to prepare, the same line is written again
+        tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
+             "run it again: python -B forge/tools/journal.py --event dispatch --task %s --session %s --by lead --note=\"%s\"" % (task, sid, text))
+    elif why:
         # D-4: a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
         tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
              "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id> --note=\"%s\"" % (task, text))

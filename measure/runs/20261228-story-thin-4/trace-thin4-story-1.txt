@@ -1,0 +1,292 @@
+﻿REQ-1,REQ-2,REQ-8 CHK-1.1 auto passed RES-9 LNK-1 TST-1 -
+REQ-1,REQ-2,REQ-8 CHK-1.2 auto passed RES-9 LNK-2,LNK-3 TST-1 -
+REQ-1,REQ-2,REQ-8 CHK-1.3 auto passed RES-9 LNK-4,LNK-5 TST-1 -
+REQ-1,REQ-2,REQ-8 CHK-1.4 auto passed RES-9 LNK-6 TST-1 -
+REQ-28,REQ-29,REQ-30 CHK-2.1 auto failed RES-10 LNK-7 TST-2 BUG-1
+REQ-28,REQ-29,REQ-30 CHK-2.2 auto passed RES-9 LNK-8 TST-2 -
+REQ-28,REQ-29,REQ-30 CHK-2.3 auto passed RES-9 LNK-9 TST-2 -
+REQ-28,REQ-29,REQ-30 CHK-2.4 auto passed RES-9 LNK-10 TST-2 -
+REQ-28,REQ-31 CHK-3.1 auto failed RES-10 LNK-11,LNK-91 TST-2,TST-33 BUG-1
+REQ-28,REQ-31 CHK-3.2 auto passed RES-9 LNK-92 TST-33 -
+REQ-28,REQ-31 CHK-3.3 auto passed RES-9 LNK-93 TST-33 -
+REQ-45,REQ-44 CHK-5.1 auto passed RES-9 LNK-15 TST-13 -
+REQ-45,REQ-44 CHK-5.2 auto passed RES-9 LNK-16,LNK-17 TST-13 -
+REQ-45,REQ-44 CHK-5.3 auto passed RES-9 LNK-18 TST-13 -
+REQ-43 CHK-6.1 auto failed RES-10 LNK-94,LNK-132 TST-18 BUG-4
+REQ-43 CHK-6.2 auto passed RES-9 LNK-95 TST-19 -
+REQ-43 CHK-6.3 auto failed RES-11 LNK-96,LNK-133 TST-18 BUG-4
+REQ-16,REQ-17,REQ-18,REQ-11 CHK-7.1 auto passed RES-9 LNK-22 TST-3 -
+REQ-16,REQ-17,REQ-18,REQ-11 CHK-7.2 auto passed RES-9 LNK-23 TST-3 -
+REQ-16,REQ-17,REQ-18,REQ-11 CHK-7.3 auto passed RES-9 LNK-24 TST-3 -
+REQ-47,REQ-16 CHK-8.1 auto passed RES-9 LNK-102,LNK-103 TST-20,TST-21 -
+REQ-47,REQ-16 CHK-8.2 auto failed RES-10 LNK-104 TST-20 BUG-5
+REQ-47,REQ-16 CHK-8.3 auto passed RES-9 LNK-105,LNK-130 TST-22,TST-43 -
+REQ-53,REQ-54,REQ-55 CHK-9.1 auto failed RES-10 LNK-29 TST-24 BUG-7
+REQ-53,REQ-54,REQ-55 CHK-9.2 auto passed RES-9 LNK-30,LNK-31 TST-24 -
+REQ-53,REQ-54,REQ-55 CHK-9.3 auto failed RES-10 LNK-32 TST-24 BUG-7
+REQ-51,REQ-36 CHK-10.1 auto passed RES-9 LNK-106,LNK-107,LNK-131 TST-11 -
+REQ-23,REQ-24 CHK-11.1 auto passed RES-9 LNK-108 TST-4 -
+REQ-23,REQ-24 CHK-11.2 auto failed RES-10 LNK-109 TST-4 BUG-2
+REQ-23,REQ-24 CHK-11.3 auto passed RES-9 LNK-97 TST-4 -
+REQ-23,REQ-12 CHK-12.1 manual passed RES-1 - - -
+REQ-23,REQ-12 CHK-12.2 manual passed RES-1 - - -
+REQ-5,REQ-6,REQ-11,REQ-44 CHK-13.1 auto passed RES-9 LNK-38,LNK-39 TST-14 -
+REQ-5,REQ-6,REQ-11,REQ-44 CHK-13.2 auto passed RES-9 LNK-40 TST-14 -
+REQ-5,REQ-6,REQ-11,REQ-44 CHK-13.3 auto passed RES-9 LNK-41 TST-14 -
+REQ-5,REQ-6,REQ-11,REQ-44 CHK-13.4 auto passed RES-9 LNK-42 TST-14 -
+REQ-46 CHK-14.1 auto passed RES-9 LNK-43 TST-15 -
+REQ-46 CHK-14.2 auto passed RES-9 LNK-44 TST-15 -
+REQ-21,REQ-22 CHK-15.1 auto failed RES-10 LNK-110,LNK-111 TST-5,TST-7 BUG-3
+REQ-21,REQ-22 CHK-15.2 auto passed RES-9 LNK-112,LNK-113 TST-5,TST-6 -
+REQ-21,REQ-22 CHK-15.3 auto passed RES-5 LNK-88 - -
+REQ-14,REQ-36 CHK-16.1 auto passed RES-9 LNK-49,LNK-50 TST-29 -
+REQ-14,REQ-36 CHK-16.2 auto failed RES-16 LNK-140 TST-44 BUG-17
+REQ-3,REQ-13 CHK-17.1 auto passed RES-9 LNK-51 TST-23 -
+REQ-3,REQ-13 CHK-17.2 auto passed RES-9 LNK-52,LNK-53 TST-23 -
+REQ-33 CHK-18.1 auto passed RES-9 LNK-54 TST-25 -
+REQ-33 CHK-18.2 auto failed RES-10 LNK-55 TST-26 BUG-8
+REQ-33 CHK-18.3 auto failed RES-10 LNK-56,LNK-57 TST-27 BUG-9
+REQ-34 CHK-19.1 auto passed RES-9 LNK-58 TST-28 -
+REQ-34 CHK-19.2 auto passed RES-9 LNK-59,LNK-60 TST-28 -
+REQ-35,REQ-36,REQ-37 CHK-20.1 auto failed RES-10 LNK-114 TST-35 BUG-11
+REQ-35,REQ-36,REQ-37 CHK-20.2 auto passed RES-9 LNK-115,LNK-116 TST-36 -
+REQ-35,REQ-36,REQ-37 CHK-20.3 auto passed RES-9 LNK-117,LNK-118 TST-36 -
+REQ-49 CHK-21.1 auto failed RES-10 LNK-66 TST-16 BUG-6
+REQ-12 CHK-22.1 auto passed RES-9 LNK-67 TST-17 -
+REQ-50 CHK-23.1 auto passed RES-9 LNK-68,LNK-69 TST-30 -
+REQ-9,REQ-10,REQ-32 CHK-24.1 auto passed RES-9 LNK-70 TST-31 -
+REQ-9,REQ-10,REQ-32 CHK-24.2 auto passed RES-9 LNK-71 TST-32 -
+REQ-9,REQ-10,REQ-32 CHK-24.3 auto passed RES-9 LNK-72 TST-32 -
+REQ-26,REQ-27 CHK-25.1 auto passed RES-9 LNK-119 TST-9 -
+REQ-26,REQ-27 CHK-25.2 auto passed RES-9 LNK-120 TST-10 -
+REQ-26,REQ-27 CHK-25.3 auto failed RES-15 LNK-141 TST-46 BUG-19
+REQ-48 CHK-26.1 auto passed RES-9 LNK-121 TST-8 -
+REQ-48 CHK-26.2 auto passed RES-9 LNK-122 TST-8 -
+REQ-40 CHK-27.1 auto passed RES-9 LNK-123,LNK-124 TST-12 -
+REQ-56,REQ-30 CHK-29.1 auto failed RES-10 LNK-98 TST-34 BUG-10
+REQ-56,REQ-30 CHK-29.2 auto failed RES-10 LNK-99 TST-34 BUG-10
+REQ-56,REQ-30 CHK-29.3 auto failed RES-10 LNK-100 TST-34 BUG-10
+REQ-56,REQ-30 CHK-29.4 auto passed RES-9 LNK-101 TST-34 -
+REQ-57 CHK-30.1 auto failed RES-10 LNK-83 TST-37 BUG-12
+REQ-57 CHK-30.2 auto failed RES-10 LNK-84 TST-37 BUG-12
+REQ-57 CHK-30.3 auto passed RES-9 LNK-85 TST-37 -
+REQ-57 CHK-30.4 auto failed RES-10 LNK-86 TST-37 BUG-12
+REQ-57 CHK-30.5 auto passed RES-9 LNK-87 TST-38 -
+REQ-36 CHK-31.1 auto failed RES-8 LNK-125 TST-39 BUG-13
+REQ-28,REQ-31,REQ-45 CHK-32.1 auto failed RES-8 LNK-126 TST-40 BUG-14
+REQ-28,REQ-31,REQ-45 CHK-32.2 auto failed RES-8 LNK-127 TST-40 BUG-14
+REQ-13,REQ-45 CHK-33.1 auto failed RES-8 LNK-128 TST-41 BUG-15
+REQ-5,REQ-45 CHK-34.1 auto failed RES-8 LNK-129 TST-42 BUG-16
+REQ-58 CHK-35.1 auto failed RES-13 LNK-135 TST-44 BUG-17
+REQ-58 CHK-35.2 auto not run RES-14 LNK-136 TST-44 -
+REQ-59 CHK-36.1 auto failed RES-13 LNK-137 TST-45 BUG-18
+REQ-60 CHK-37.1 auto failed RES-13 LNK-138 TST-46 BUG-19
+REQ-61 CHK-38.1 auto failed RES-13 LNK-139 TST-47 BUG-20
+{"id":"CHK-1","level":"e2e","mode":"auto","requirements":["REQ-1","REQ-2","REQ-8"],"risk":"sales: the core add path fails for guests; if red, the deep checks behind it tell nothing","then":["a success message is shown, no sign-in asked (REQ-1, REQ-8)","catalog add: the cart has exactly one line, that title, quantity 1, unit price equal to the card price (REQ-1)","book page add: exactly one line, quantity 1, price equal to the book page price (REQ-2)","header counter reads 1 (REQ-12 is checked fully elsewhere)"],"what":"Fresh guest context (empty storageState): add one in-stock book from the catalog card; another guest adds one from the book page with default quantity; open /cart"}
+{"id":"CHK-2","level":"api","mode":"auto","requirements":["REQ-28","REQ-29","REQ-30"],"risk":"data and sales: books chosen as guest vanish or get wrong quantity at sign-in","then":["(a),(b) every guest book is in the account cart with its quantity and no account line is lost (REQ-28); (b) is the suspected red","(c),(d) quantity is the higher of the two, not the sum, one line (REQ-29); (e) same","(f) quantity does not exceed stock (REQ-30)","(g) the out-of-stock guest book is not carried over and the other account line is unchanged (REQ-30)"],"what":"Own registered account per row: fill account cart and guest cart, sign in, POST /api/cart/merge. Rows: (a) account empty, (b) account holds only another book, (c) same book guest>account, (d) guest<account, (e) sum above stock but each below, (f) stock lowered by admin below the higher quantity, (g) guest book stock set to 0 with another account book"}
+{"id":"CHK-3","level":"e2e","mode":"auto","requirements":["REQ-28","REQ-31"],"risk":"data: cart lost or handed to another person; lower level impossible: the roads are page redirects that call merge","then":["after sign-in /cart shows the guest book together with what the account had, counter matches (REQ-28)","each road delivers the guest book once, quantity unchanged after a second sign-in (REQ-31)","the second account does not receive the first guest's book (REQ-31)"],"what":"Guest adds a book, then signs in by each road (parameter rows): login page while the account already holds another book; redirect from /checkout; after registering; after password reset via Mailpit. Then sign out and sign in as a second account in the same browser"}
+{"id":"CHK-5","level":"e2e","mode":"auto","requirements":["REQ-45","REQ-44"],"risk":"shopper believes a book is in the cart (or saved) when it is not","then":["an error message is shown and no success message (REQ-45)","counter and server cart unchanged; button enabled again and the second click adds once (REQ-45)","wishlist: the book stays in the wishlist and the reason is told (REQ-44)"],"what":"route.fulfill 500 on POST /api/cart once, from catalog card, book page and wishlist move; then click again with the route removed (control that writes)"}
+{"id":"CHK-6","level":"e2e","mode":"auto","requirements":["REQ-43"],"risk":"money: an amount the shopper did not choose is ordered","then":["0, -1, 1.5, abc: clear rejection message and nothing added; a silent or visible correction is a fail (REQ-43)","empty and stock+1: refused or visibly corrected; the number seen in the field equals the number added (REQ-43)","12 typed key by key stays '12' with focus kept and 12 copies added (REQ-43)"],"what":"Book page, one value per row typed key by key then click Add: 0, -1, 1.5, 'abc' (type=number may not accept letters: record what the person sees), empty, stock+1, and 12 on a book with stock >= 12 as the valid control"}
+{"id":"CHK-7","level":"api","mode":"auto","requirements":["REQ-16","REQ-17","REQ-18","REQ-11"],"risk":"orders that cannot be fulfilled","then":["4 and 5 accepted, 6 refused with the available number, cart unchanged (REQ-17)","3+2 gives one line of 5 (REQ-11, REQ-18); one more is refused, line stays 5 and the reason is named (REQ-18)","stock 0: refused as out of stock, nothing added (REQ-16)"],"what":"Own book with stock 5 (admin API), guest and signed-in rows: add 6; add 4, 5 (to a fresh cart); add 3 then 2 (exactly stock) then 1; set stock 0 and add"}
+{"id":"CHK-8","level":"e2e","mode":"auto","requirements":["REQ-47","REQ-16"],"rests_on":["ASM-6"],"risk":"shopper never learns why the book was not added","then":["the message names the real reason and the available count where stock is short (REQ-47)","it is still visible 2 s after it appears (REQ-47); the book page over-stock refusal is the suspected red","stale page: nothing added and the message says out of stock (REQ-16)"],"what":"Refusals a person can reach: book page over stock and over stock with copies already in cart; catalog card adding past stock (book 'Last Copy', stock 1, clicked twice); page opened before the book went to stock 0 (book page and catalog). Time how long each message stays; walked by hand too"}
+{"id":"CHK-9","level":"e2e","mode":"auto","requirements":["REQ-53","REQ-54","REQ-55"],"risk":"shopper learns of the shortage only at payment or is stuck","then":["line still shows 4 and says at that book that stock is short and that 2 are available (REQ-53)","lowering to 2 is accepted and the warning goes; removing is possible (REQ-54)","stock 0: the line says out of stock and can be removed (REQ-55)"],"what":"Add 4 copies of an own book, admin lowers stock to 2, open /cart; then lower the line to 2; second row: stock 0, open /cart, remove the line"}
+{"id":"CHK-10","level":"api","mode":"auto","requirements":["REQ-51","REQ-36"],"risk":"charged for books that cannot be shipped","then":["no order created, no charge, stock and cart unchanged; the answer names the short book (REQ-51)"],"what":"Cart quantity 4, stock lowered to 2, POST /api/checkout/quote and /api/orders with a valid test card; also once through the checkout screen by hand"}
+{"id":"CHK-11","level":"api","mode":"auto","requirements":["REQ-23","REQ-24"],"risk":"lost or extra copies, over-stock, server errors on double submit","then":["no response is a 5xx (REQ-24)","one line per book; its quantity equals the number of accepted requests (REQ-23)","quantity never above stock (REQ-24)"],"what":"Own account and guest cookie: first one add as base, then 10 parallel POSTs of the same book (stock 100 row, empty cart; stock 3 row), and 5 parallel on an existing line; repeat 5 rounds"}
+{"id":"CHK-12","level":"e2e","mode":"manual","requirements":["REQ-23","REQ-12"],"risk":"double click as a person does it","then":["counter, cart page and number of accepted clicks agree, one line (REQ-23)","counter equals total copies after each step (REQ-12)"],"what":"Click a catalog card 'Add to Cart' 5 times quickly, then double-click the book page button; read counter and /cart"}
+{"id":"CHK-13","level":"e2e","mode":"auto","requirements":["REQ-5","REQ-6","REQ-11","REQ-44"],"risk":"saved book disappears without reaching the cart, or wrong quantity","then":["moved: one copy in cart, gone from wishlist after reload, counter updated, confirmation (REQ-5)","already in cart: same line +1, no second line (REQ-6, REQ-11)","all stock in cart: refused with the reason, stays in wishlist, cart unchanged (REQ-44)","stock 0: move button disabled, book stays (REQ-44)"],"what":"Own account: save books for later; move one not in the cart; move one already in the cart (added from catalog, then book page: mix of ways); move one when the cart already holds all stock; one saved book set to stock 0"}
+{"id":"CHK-14","level":"e2e","mode":"auto","requirements":["REQ-46"],"risk":"order for a book that cannot be shipped","then":["both buttons read 'Out of Stock' and are disabled (REQ-46)","a forced click adds nothing; server cart empty (REQ-46)"],"what":"Book 'Out of Print Classic' (stock 0) on its catalog card and book page"}
+{"id":"CHK-15","level":"api","mode":"auto","requirements":["REQ-21","REQ-22"],"risk":"corrupted cart, negative amounts, 500s","then":["each invalid quantity or id: 4xx validation error, never 5xx, cart unchanged (REQ-21)","unknown or deleted book: 404 BOOK_NOT_FOUND, cart unchanged (REQ-22)","UI: adding from a page opened before the deletion shows an error (walk by hand) (REQ-22)"],"what":"POST /api/cart, one invalid value per row: quantity 0, -1, 1.5, 1000, '2' (string), missing; bookId missing, 'abc', 1.5, 999999, a book deleted by admin; boundary rows 1 and 999 reach validation (999 then stock refusal)"}
+{"id":"CHK-16","level":"e2e","mode":"auto","requirements":["REQ-14","REQ-36"],"risk":"money: one price shown, another charged","then":["cart, total and checkout subtotal show the new price x quantity (REQ-14)","order lines hold the same books, quantities and the price the shopper saw at payment; a different charged amount without notice is a finding or question (REQ-36, REQ-14)"],"what":"Add own book x2, admin changes price; open /cart, /checkout, place order; second row: change price while checkout is already open"}
+{"id":"CHK-17","level":"e2e","mode":"auto","requirements":["REQ-3","REQ-13"],"risk":"money: wrong quantity or total","then":["line shows quantity 3 and subtotal price x 3 (REQ-3)","each line title, unit price, quantity, subtotal correct; total equals sum to the cent and equals GET /api/cart/total; titles and copies counts match (REQ-13)"],"what":"Book page quantity 3 for one book; add two other books with prices that expose float sums (e.g. 13.99 x 3 + 10.99 x 7); open /cart"}
+{"id":"CHK-18","level":"e2e","mode":"auto","requirements":["REQ-33"],"risk":"money: wrong quantity ordered, field unusable","then":["subtotal, total, counts and counter follow each accepted value (REQ-33)","a typed 12 ends as 12 with no error toast and focus kept (REQ-33)","over stock or invalid: refused with a reason, shown value equals stored value after reload (REQ-33)"],"what":"Cart page: raise and lower a line; type a two-digit quantity key by key over the old one; clear the field; type 0 and stock+1; use arrows"}
+{"id":"CHK-19","level":"e2e","mode":"auto","requirements":["REQ-34"],"risk":"unwanted books bought","then":["only the chosen line goes, the other unchanged (REQ-34)","empty state, counter gone; re-add gives one line of 1 (REQ-34)"],"what":"Two lines: remove one, then the other, then add the first again"}
+{"id":"CHK-20","level":"e2e","mode":"auto","requirements":["REQ-35","REQ-36","REQ-37"],"risk":"sales lost or cart lost at the last step","then":["redirected to login and back to checkout with the same items (REQ-35)","declined card: error shown, cart and stock unchanged (REQ-37)","success: order holds those books, quantities and prices; cart and counter empty; stock reduced by the quantities (REQ-36)"],"what":"Guest adds 2 books, goes to checkout, signs in; pays first with a declined test card, then with a good card"}
+{"id":"CHK-21","level":"e2e","mode":"auto","requirements":["REQ-49"],"risk":"shopper loses their place after every add","then":["URL, category, filters, sorting and page number are the same after the add (REQ-49); category and page 2 are the suspected reds"],"what":"Add from a card with search + price filter + sort applied; with a category selected; on page 2 (parameter rows)"}
+{"id":"CHK-22","level":"e2e","mode":"auto","requirements":["REQ-12"],"risk":"shopper thinks nothing was added and adds again","then":["counter equals total copies of the current owner's cart everywhere (REQ-12)"],"what":"Read the counter after an add on the catalog, book page, wishlist; then on /, /cart, /orders after reload, after sign-in, sign-out"}
+{"id":"CHK-23","level":"e2e","mode":"auto","requirements":["REQ-50"],"risk":"cart unusable after a catalogue change","then":["cart opens, shows the other book with the right total and counter, and can be ordered (REQ-50)"],"what":"Two books in cart, admin deletes one; open /cart, checkout"}
+{"id":"CHK-24","level":"e2e","mode":"auto","requirements":["REQ-9","REQ-10","REQ-32"],"rests_on":["ASM-1","ASM-4"],"risk":"data: cart lost","then":["guest cart identical after reload and reopen; cookie has an expiry, not session-only (REQ-9)","account cart identical after re-sign-in and in the second context (REQ-10)","unverified account and admin can add (REQ-32, REQ-10)"],"what":"Guest: add, reload, navigate, reopen a new context from the saved cookies. Account (own, unverified email): add, sign out, sign in, second browser context. Admin: add once by hand"}
+{"id":"CHK-25","level":"api","mode":"auto","requirements":["REQ-26","REQ-27"],"risk":"privacy on a shared computer; blocked account keeps acting","then":["after sign-out cart and counter of the account are not shown; new items go to a guest cart (REQ-26)","deactivated session: account cart neither returned nor changed (read after reactivation equals before) (REQ-27)","what the deactivated user's screen claims on add is looked at once by hand (REQ-27)"],"what":"Sign out then read and add; second row: admin deactivates the account while its session lives, then GET/POST /api/cart; reactivate and read"}
+{"id":"CHK-26","level":"api","mode":"auto","requirements":["REQ-48"],"risk":"strangers read, change or remove a cart","then":["B gets CART_ITEM_NOT_FOUND, A's line unchanged; B's GET has no line of A (REQ-48)","A's own PUT succeeds (control)"],"what":"Account A and guest A own lines; account B and guest B call PUT and DELETE /api/cart/{id of A}; B reads GET /api/cart; A's own PUT as control"}
+{"id":"CHK-27","level":"api","mode":"auto","requirements":["REQ-40"],"risk":"lost sales after cancellation","then":["before cancel: refused out of stock; after cancel: stock restored and add accepted (REQ-40)"],"what":"Order the whole stock of an own book, add is refused, cancel the order, add again"}
+{"id":"CHK-29","level":"e2e","mode":"auto","requirements":["REQ-56","REQ-30"],"rests_on":["SRC-14"],"risk":"shopper buys fewer copies or misses a book without knowing; lower level impossible: the telling is on screen after the login page calls merge","then":["(a),(b) the shopper is told that this book (by title) was lowered and to 2 copies; cart holds 2 (REQ-56, REQ-30)","(c) the shopper is told which book (by title) was left out because it is out of stock; the other book is in the cart (REQ-56, REQ-30)","the message stays readable, or is still there on /cart (REQ-56)","(d) no such message (control)"],"what":"Own account and own books; guest adds, admin lowers stock, then sign in through the login page. Rows: (a) guest 4, stock now 2; (b) account line 4 and guest 1, stock now 2; (c) guest book now at stock 0, with another book that merges normally; (d) control: nothing lowered or left out. Read the screen after sign-in and /cart; walk by hand once"}
+{"id":"CHK-30","level":"e2e","mode":"auto","requirements":["REQ-57"],"rests_on":["ASM-7","SRC-14"],"risk":"sales and data: a book the shopper chose is lost or added twice; lower level impossible: the retry is client behaviour","then":["A: the book is in the server cart in the chosen quantity exactly once (REQ-57)","B and C: on the next visit the add is carried out, chosen quantity, exactly once (REQ-57)","success is not shown before the server cart holds it (REQ-57)","wishlist move: the book also leaves the wishlist (REQ-57)","after-applied row: the quantity is not doubled (REQ-57)"],"what":"For catalog card, book page (quantity 2) and wishlist move: fail the add request (route.abort on POST /api/cart, or context.setOffline). Branch A: restore the connection, wait up to 30 s without clicking. Branch B: before restoring, reload the page (route abort kept, then removed) and visit again. Branch C: close the page while offline, restore, open a new page in the same context. Extra row: connection lost after the server applied the add (route.fetch then abort). Walk by hand once what the person sees while offline"}
+{"id":"CHK-31","level":"api","mode":"auto","requirements":["REQ-36"],"risk":"money: one cart paid and shipped twice","then":["one order only, stock reduced once"],"what":"Signed-in verified shopper, one cart: two checkouts submitted at once (POST /api/orders twice; two tabs by script)"}
+{"id":"CHK-32","level":"e2e","mode":"auto","requirements":["REQ-28","REQ-31","REQ-45"],"risk":"data: books lost from the account and handed to another person","then":["the shopper is told the guest cart did not arrive (or it does arrive)","the next account does not receive the guest books"],"what":"Guest with books signs in while POST /api/cart/merge answers 500; then a second account signs in on the same browser"}
+{"id":"CHK-33","level":"e2e","mode":"auto","requirements":["REQ-13","REQ-45"],"risk":"shopper believes the books are gone","then":["a cart that failed to load is not presented as empty"],"what":"Cart page opened while GET /api/cart answers 500"}
+{"id":"CHK-34","level":"e2e","mode":"auto","requirements":["REQ-5","REQ-45"],"risk":"shopper told a move is done when it is half done","then":["not reported as moved; the book stays shown and saved"],"what":"Wishlist 'Move to cart' while the wishlist removal answers 500"}
+{"id":"CHK-35","level":"e2e","mode":"auto","requirements":["REQ-58"],"rests_on":["SRC-15"],"risk":"money charged without consent","then":["no order before confirmation, the shopper is told and the new total is shown","after confirmation one order with the new quantity and price"],"what":"Checkout shows the total; price rises or copies are added to the same cart; Place Order, then confirm"}
+{"id":"CHK-36","level":"e2e","mode":"auto","requirements":["REQ-59"],"rests_on":["SRC-15"],"risk":"a chosen book is lost unnoticed","then":["the removed book is named"],"what":"Two books in a cart, admin deletes one, open /cart"}
+{"id":"CHK-37","level":"e2e","mode":"auto","requirements":["REQ-60"],"rests_on":["SRC-15"],"risk":"blocked shopper believes the book is in the account cart","then":["signed out, or told the account is blocked"],"what":"Signed-in shopper on the catalog is deactivated, then presses Add to Cart"}
+{"id":"CHK-38","level":"e2e","mode":"auto","requirements":["REQ-61"],"rests_on":["SRC-15"],"risk":"phone shopper cannot see or open the cart","then":["with the notices shown the Cart link and counter are not covered"],"what":"375 px screen, three adds from a card"}
+{"assert":"tests/e2e/cart/guest-add-to-cart.spec.ts:26","expected":["CHK-1.1"],"id":"LNK-1","test":"TST-1"}
+{"assert":"tests/e2e/cart/guest-add-to-cart.spec.ts:33","expected":["CHK-1.2"],"id":"LNK-2","test":"TST-1"}
+{"assert":"tests/e2e/cart/guest-add-to-cart.spec.ts:39","expected":["CHK-1.2"],"id":"LNK-3","test":"TST-1"}
+{"assert":"tests/e2e/cart/guest-add-to-cart.spec.ts:33","expected":["CHK-1.3"],"id":"LNK-4","test":"TST-1"}
+{"assert":"tests/e2e/cart/guest-add-to-cart.spec.ts:39","expected":["CHK-1.3"],"id":"LNK-5","test":"TST-1"}
+{"assert":"tests/e2e/cart/guest-add-to-cart.spec.ts:28","expected":["CHK-1.4"],"id":"LNK-6","test":"TST-1"}
+{"assert":"tests/api/cart/cart.api.spec.ts:44","expected":["CHK-2.1"],"id":"LNK-7","test":"TST-2"}
+{"assert":"tests/api/cart/cart.api.spec.ts:44","expected":["CHK-2.2"],"id":"LNK-8","test":"TST-2"}
+{"assert":"tests/api/cart/cart.api.spec.ts:44","expected":["CHK-2.3"],"id":"LNK-9","test":"TST-2"}
+{"assert":"tests/api/cart/cart.api.spec.ts:44","expected":["CHK-2.4"],"id":"LNK-10","test":"TST-2"}
+{"assert":"tests/api/cart/cart.api.spec.ts:44","expected":["CHK-3.1"],"id":"LNK-11","test":"TST-2"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:33","expected":["CHK-5.1"],"id":"LNK-15","test":"TST-13"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:36","expected":["CHK-5.2"],"id":"LNK-16","test":"TST-13"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:38","expected":["CHK-5.2"],"id":"LNK-17","test":"TST-13"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:37","expected":["CHK-5.3"],"id":"LNK-18","test":"TST-13"}
+{"assert":"tests/api/cart/cart.api.spec.ts:58","expected":["CHK-7.1"],"id":"LNK-22","test":"TST-3"}
+{"assert":"tests/api/cart/cart.api.spec.ts:63","expected":["CHK-7.2"],"id":"LNK-23","test":"TST-3"}
+{"assert":"tests/api/cart/cart.api.spec.ts:72","expected":["CHK-7.3"],"id":"LNK-24","test":"TST-3"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:47","expected":["CHK-9.1"],"id":"LNK-29","test":"TST-24"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:52","expected":["CHK-9.2"],"id":"LNK-30","test":"TST-24"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:55","expected":["CHK-9.2"],"id":"LNK-31","test":"TST-24"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:47","expected":["CHK-9.3"],"id":"LNK-32","test":"TST-24"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:64","expected":["CHK-13.1"],"id":"LNK-38","test":"TST-14"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:79","expected":["CHK-13.1"],"id":"LNK-39","test":"TST-14"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:73","expected":["CHK-13.2"],"id":"LNK-40","test":"TST-14"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:69","expected":["CHK-13.3"],"id":"LNK-41","test":"TST-14"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:61","expected":["CHK-13.4"],"id":"LNK-42","test":"TST-14"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:92","expected":["CHK-14.1"],"id":"LNK-43","test":"TST-15"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:94","expected":["CHK-14.2"],"id":"LNK-44","test":"TST-15"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:132","expected":["CHK-16.1"],"id":"LNK-49","test":"TST-29"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:129","expected":["CHK-16.1"],"id":"LNK-50","test":"TST-29"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:30","expected":["CHK-17.1"],"id":"LNK-51","test":"TST-23"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:32","expected":["CHK-17.2"],"id":"LNK-52","test":"TST-23"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:34","expected":["CHK-17.2"],"id":"LNK-53","test":"TST-23"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:71","expected":["CHK-18.1"],"id":"LNK-54","test":"TST-25"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:85","expected":["CHK-18.2"],"id":"LNK-55","test":"TST-26"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:98","expected":["CHK-18.3"],"id":"LNK-56","test":"TST-27"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:100","expected":["CHK-18.3"],"id":"LNK-57","test":"TST-27"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:115","expected":["CHK-19.1"],"id":"LNK-58","test":"TST-28"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:117","expected":["CHK-19.2"],"id":"LNK-59","test":"TST-28"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:120","expected":["CHK-19.2"],"id":"LNK-60","test":"TST-28"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:113","expected":["CHK-21.1"],"id":"LNK-66","test":"TST-16"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:136","expected":["CHK-22.1"],"id":"LNK-67","test":"TST-17"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:152","expected":["CHK-23.1"],"id":"LNK-68","test":"TST-30"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:157","expected":["CHK-23.1"],"id":"LNK-69","test":"TST-30"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:169","expected":["CHK-24.1"],"id":"LNK-70","test":"TST-31"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:186","expected":["CHK-24.2"],"id":"LNK-71","test":"TST-32"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:190","expected":["CHK-24.3"],"id":"LNK-72","test":"TST-32"}
+{"assert":"tests/e2e/cart/lost-connection.spec.ts:62","expected":["CHK-30.1"],"id":"LNK-83","test":"TST-37"}
+{"assert":"tests/e2e/cart/lost-connection.spec.ts:62","expected":["CHK-30.2"],"id":"LNK-84","test":"TST-37"}
+{"assert":"tests/e2e/cart/lost-connection.spec.ts:54","expected":["CHK-30.3"],"id":"LNK-85","test":"TST-37"}
+{"assert":"tests/e2e/cart/lost-connection.spec.ts:65","expected":["CHK-30.4"],"id":"LNK-86","test":"TST-37"}
+{"assert":"tests/e2e/cart/lost-connection.spec.ts:82","expected":["CHK-30.5"],"id":"LNK-87","test":"TST-38"}
+{"expected":["CHK-15.3"],"id":"LNK-88","why":"walked by hand once, as the check asks: the page error message is a one-off look; the refusal itself is asserted at the interface by the deleted-book test"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:56","expected":["CHK-3.1"],"id":"LNK-91","test":"TST-33"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:63","expected":["CHK-3.2"],"id":"LNK-92","test":"TST-33"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:71","expected":["CHK-3.3"],"id":"LNK-93","test":"TST-33"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:45","expected":["CHK-6.1"],"id":"LNK-94","test":"TST-18"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:70","expected":["CHK-6.2"],"id":"LNK-95","test":"TST-19"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:45, row '12' after deleting the content","expected":["CHK-6.3"],"id":"LNK-96","test":"TST-18"}
+{"assert":"tests/api/cart/cart.api.spec.ts:103","expected":["CHK-11.3"],"id":"LNK-97","test":"TST-4"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:103","expected":["CHK-29.1"],"id":"LNK-98","test":"TST-34"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:103, rows 'a lowered quantity' and 'a lowered account line'","expected":["CHK-29.2"],"id":"LNK-99","test":"TST-34"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:103","expected":["CHK-29.3"],"id":"LNK-100","test":"TST-34"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:102","expected":["CHK-29.4"],"id":"LNK-101","test":"TST-34"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:85","expected":["CHK-8.1"],"id":"LNK-102","test":"TST-20"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:97","expected":["CHK-8.1"],"id":"LNK-103","test":"TST-21"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:88","expected":["CHK-8.2"],"id":"LNK-104","test":"TST-20"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:113","expected":["CHK-8.3"],"id":"LNK-105","test":"TST-22"}
+{"assert":"tests/api/cart/cart.api.spec.ts:210","expected":["CHK-10.1"],"id":"LNK-106","test":"TST-11"}
+{"assert":"tests/api/cart/cart.api.spec.ts:228","expected":["CHK-10.1"],"id":"LNK-107","test":"TST-11"}
+{"assert":"tests/api/cart/cart.api.spec.ts:100","expected":["CHK-11.1"],"id":"LNK-108","test":"TST-4"}
+{"assert":"tests/api/cart/cart.api.spec.ts:106","expected":["CHK-11.2"],"id":"LNK-109","test":"TST-4"}
+{"assert":"tests/api/cart/cart.api.spec.ts:135","expected":["CHK-15.1"],"id":"LNK-110","test":"TST-5"}
+{"assert":"tests/api/cart/cart.api.spec.ts:153","expected":["CHK-15.1"],"id":"LNK-111","test":"TST-7"}
+{"assert":"tests/api/cart/cart.api.spec.ts:134","expected":["CHK-15.2"],"id":"LNK-112","test":"TST-5"}
+{"assert":"tests/api/cart/cart.api.spec.ts:145","expected":["CHK-15.2"],"id":"LNK-113","test":"TST-6"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:151","expected":["CHK-20.1"],"id":"LNK-114","test":"TST-35"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:166","expected":["CHK-20.2"],"id":"LNK-115","test":"TST-36"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:168","expected":["CHK-20.2"],"id":"LNK-116","test":"TST-36"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:173","expected":["CHK-20.3"],"id":"LNK-117","test":"TST-36"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:176","expected":["CHK-20.3"],"id":"LNK-118","test":"TST-36"}
+{"assert":"tests/api/cart/cart.api.spec.ts:188","expected":["CHK-25.1"],"id":"LNK-119","test":"TST-9"}
+{"assert":"tests/api/cart/cart.api.spec.ts:205","expected":["CHK-25.2"],"id":"LNK-120","test":"TST-10"}
+{"assert":"tests/api/cart/cart.api.spec.ts:170","expected":["CHK-26.1"],"id":"LNK-121","test":"TST-8"}
+{"assert":"tests/api/cart/cart.api.spec.ts:175","expected":["CHK-26.2"],"id":"LNK-122","test":"TST-8"}
+{"assert":"tests/api/cart/cart.api.spec.ts:253","expected":["CHK-27.1"],"id":"LNK-123","test":"TST-12"}
+{"assert":"tests/api/cart/cart.api.spec.ts:257","expected":["CHK-27.1"],"id":"LNK-124","test":"TST-12"}
+{"assert":"tests/api/cart/cart.api.spec.ts:240","expected":["CHK-31.1"],"id":"LNK-125","test":"TST-39"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:126","expected":["CHK-32.1"],"id":"LNK-126","test":"TST-40"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts:135","expected":["CHK-32.2"],"id":"LNK-127","test":"TST-40"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts:206","expected":["CHK-33.1"],"id":"LNK-128","test":"TST-41"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts:166","expected":["CHK-34.1"],"id":"LNK-129","test":"TST-42"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:126","expected":["CHK-8.3"],"id":"LNK-130","test":"TST-43"}
+{"assert":"tests/api/cart/cart.api.spec.ts:220","expected":["CHK-10.1"],"id":"LNK-131","test":"TST-11"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:50","expected":["CHK-6.1"],"id":"LNK-132","test":"TST-18"}
+{"assert":"tests/e2e/cart/quantity-and-messages.spec.ts:38","expected":["CHK-6.3"],"id":"LNK-133","test":"TST-18"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts, \"nothing charged before the shopper confirms\", \"the shopper is told\", \"the new total is shown\"","expected":["CHK-35.1"],"id":"LNK-135","test":"TST-44"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts, orderItems after the second Place Order","expected":["CHK-35.2"],"id":"LNK-136","test":"TST-44"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts, \"the removed book is named\"","expected":["CHK-36.1"],"id":"LNK-137","test":"TST-45"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts, \"signed out, or told that the account is blocked\"","expected":["CHK-37.1"],"id":"LNK-138","test":"TST-46"}
+{"assert":"tests/e2e/cart/cart-page.spec.ts, \"Cart link or counter lies under a notice\"","expected":["CHK-38.1"],"id":"LNK-139","test":"TST-47"}
+{"assert":"tests/e2e/cart/sign-in-and-checkout.spec.ts, \"nothing charged before the shopper confirms\"","expected":["CHK-16.2"],"id":"LNK-140","test":"TST-44"}
+{"assert":"tests/e2e/cart/add-ways.spec.ts, \"signed out, or told that the account is blocked\"","expected":["CHK-25.3"],"id":"LNK-141","test":"TST-46"}
+{"files":["tests/e2e/cart/guest-add-to-cart.spec.ts"],"id":"TST-1","name":"guest adds one copy from the ${entry}","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-2","name":"merge: ${row.name}","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-3","name":"adding never passes stock and says why","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-4","name":"parallel adds on ${row.name}","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-5","name":"refused: ${row.name}","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-6","name":"refused: a book deleted by the admin","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-7","name":"bookId larger than any id","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-8","name":"only the owner reads, changes or removes a line","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-9","name":"after sign-out the account cart is not shown or changed","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-10","name":"a deactivated session neither gets nor changes the account cart","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-11","name":"no order is placed above stock","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-12","name":"can be added again after the order is cancelled","origin":"new"}
+{"files":["tests/e2e/cart/add-ways.spec.ts"],"id":"TST-13","name":"server error on the ${button}","origin":"new"}
+{"files":["tests/e2e/cart/add-ways.spec.ts"],"id":"TST-14","name":"wishlist move: adds one","origin":"new"}
+{"files":["tests/e2e/cart/add-ways.spec.ts"],"id":"TST-15","name":"out-of-stock book cannot be added from the ${place}","origin":"new"}
+{"files":["tests/e2e/cart/add-ways.spec.ts"],"id":"TST-16","name":"adding from the catalog keeps the view","origin":"new"}
+{"files":["tests/e2e/cart/add-ways.spec.ts"],"id":"TST-17","name":"the header counter equals the copies","origin":"new"}
+{"files":["tests/e2e/cart/quantity-and-messages.spec.ts"],"id":"TST-18","name":"typed quantity \"${row.value}\"","origin":"new"}
+{"files":["tests/e2e/cart/quantity-and-messages.spec.ts"],"id":"TST-19","name":"quantity is refused or visibly corrected","origin":"new"}
+{"files":["tests/e2e/cart/quantity-and-messages.spec.ts"],"id":"TST-20","name":"book page over-stock refusal names the count and stays readable","origin":"new"}
+{"files":["tests/e2e/cart/quantity-and-messages.spec.ts"],"id":"TST-21","name":"catalog card says why the second add","origin":"new"}
+{"files":["tests/e2e/cart/quantity-and-messages.spec.ts"],"id":"TST-22","name":"a page opened before the last copy went","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-23","name":"lines and total are correct to the cent","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-24","name":"below the line quantity is said at the book","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-25","name":"raising and lowering a line","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-26","name":"a two-digit quantity typed over the old one","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-27","name":"on the cart page is refused with a reason","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-28","name":"removing lines empties the cart","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-29","name":"cart and checkout show the new price","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-30","name":"a book deleted while in the cart","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-31","name":"guest cart survives a reload","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-32","name":"an account cart survives sign-out","origin":"new"}
+{"files":["tests/e2e/cart/sign-in-and-checkout.spec.ts"],"id":"TST-33","name":"guest book arrives once through ${road}","origin":"new"}
+{"files":["tests/e2e/cart/sign-in-and-checkout.spec.ts"],"id":"TST-34","name":"sign-in after ${row.name}","origin":"new"}
+{"files":["tests/e2e/cart/sign-in-and-checkout.spec.ts"],"id":"TST-35","name":"returns to checkout with the books","origin":"new"}
+{"files":["tests/e2e/cart/sign-in-and-checkout.spec.ts"],"id":"TST-36","name":"declined payment keeps the cart","origin":"new"}
+{"files":["tests/e2e/cart/lost-connection.spec.ts"],"id":"TST-37","name":"add from the ${row.button} is completed: ${row.branch}","origin":"new"}
+{"files":["tests/e2e/cart/lost-connection.spec.ts"],"id":"TST-38","name":"does not double it","origin":"new"}
+{"files":["tests/api/cart/cart.api.spec.ts"],"id":"TST-39","name":"two checkouts of one cart sent at once make one order","origin":"new"}
+{"doubles":"POST /api/cart/merge answered 500 by the browser route; how a real server failure behaves half way is unproven","files":["tests/e2e/cart/sign-in-and-checkout.spec.ts"],"id":"TST-40","name":"a failed merge is told and the guest book never goes to the next account","origin":"new"}
+{"doubles":"GET /api/cart answered 500 by the browser route","files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-41","name":"a cart that failed to load is not shown as empty","origin":"new"}
+{"doubles":"DELETE /api/wishlist/{id} answered 500 by the browser route","files":["tests/e2e/cart/add-ways.spec.ts"],"id":"TST-42","name":"a move whose wishlist removal fails is not reported as done","origin":"new"}
+{"files":["tests/e2e/cart/quantity-and-messages.spec.ts"],"id":"TST-43","name":"a catalog card opened before the last copy went says out of stock","origin":"new"}
+{"files":["tests/e2e/cart/sign-in-and-checkout.spec.ts"],"id":"TST-44","name":"Place Order after ${row.name} warns and charges only on confirmation","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-45","name":"the shopper is told which deleted book left the cart","origin":"new"}
+{"files":["tests/e2e/cart/add-ways.spec.ts"],"id":"TST-46","name":"a shopper deactivated while signed in is signed out or told on adding","origin":"new"}
+{"files":["tests/e2e/cart/cart-page.spec.ts"],"id":"TST-47","name":"notices do not hide the Cart link and its counter","origin":"new"}
+{"evidence":["EVD-6"],"expected":["CHK-12.1","CHK-12.2"],"id":"RES-1","result":"passed"}
+{"evidence":["EVD-8"],"expected":["CHK-15.3"],"id":"RES-5","result":"passed"}
+{"evidence":["EVD-9","EVD-10"],"expected":["CHK-31.1","CHK-32.1","CHK-32.2","CHK-33.1","CHK-34.1"],"id":"RES-8","result":"failed","run":"RUN-2"}
+{"evidence":["EVD-9"],"expected":["CHK-1.1","CHK-1.2","CHK-1.3","CHK-1.4","CHK-2.2","CHK-2.3","CHK-2.4","CHK-3.2","CHK-3.3","CHK-5.1","CHK-5.2","CHK-5.3","CHK-6.2","CHK-7.1","CHK-7.2","CHK-7.3","CHK-8.1","CHK-8.3","CHK-9.2","CHK-10.1","CHK-11.1","CHK-11.3","CHK-13.1","CHK-13.2","CHK-13.3","CHK-13.4","CHK-14.1","CHK-14.2","CHK-15.2","CHK-16.1","CHK-17.1","CHK-17.2","CHK-18.1","CHK-19.1","CHK-19.2","CHK-20.2","CHK-20.3","CHK-22.1","CHK-23.1","CHK-24.1","CHK-24.2","CHK-24.3","CHK-25.1","CHK-25.2","CHK-26.1","CHK-26.2","CHK-27.1","CHK-29.4","CHK-30.3","CHK-30.5"],"id":"RES-9","result":"passed","run":"RUN-2"}
+{"evidence":["EVD-9"],"expected":["CHK-2.1","CHK-3.1","CHK-6.1","CHK-8.2","CHK-9.1","CHK-9.3","CHK-11.2","CHK-15.1","CHK-18.2","CHK-18.3","CHK-20.1","CHK-21.1","CHK-29.1","CHK-29.2","CHK-29.3","CHK-30.1","CHK-30.2","CHK-30.4"],"id":"RES-10","result":"failed","run":"RUN-2"}
+{"evidence":["EVD-9","EVD-1"],"expected":["CHK-6.3"],"id":"RES-11","result":"failed","run":"RUN-2","why":"12 typed over the selected value adds 12, but deleting the content and typing 12 gives 112 and nothing is added"}
+{"evidence":["EVD-11"],"expected":["CHK-35.1","CHK-36.1","CHK-37.1","CHK-38.1"],"id":"RES-13","result":"failed","run":"RUN-3"}
+{"expected":["CHK-35.2"],"id":"RES-14","result":"not run","why":"the product charges before any confirmation, so there is nothing to confirm"}
+{"evidence":["EVD-11","EVD-2"],"expected":["CHK-25.3"],"id":"RES-15","result":"failed","run":"RUN-3","why":"by the answer to question 5 the screen must sign the shopper out or say the account is blocked"}
+{"evidence":["EVD-11","EVD-8"],"expected":["CHK-16.2"],"id":"RES-16","result":"failed","run":"RUN-3","why":"by the answer to question 5 an amount never shown must not be charged"}
+{"build":"the product names no build (read GET /api/health and /api/openapi: only API description version 1.0.0; /api/version is 404)","files":["out/evidence/look1/look.mjs","out/evidence/look1/look.log","out/evidence/look1/t1-category.png","out/evidence/look1/t1-page2.png","out/evidence/look1/t2-zero-2s.png","out/evidence/look1/t2-overstock-150ms.png","out/evidence/look1/t2-overstock-2s.png","out/evidence/look1/t4-account-has-other-after-login.png","out/evidence/look1/t7-shortage.png","out/evidence/look1/t7-keyed-12.png"],"id":"EVD-1","shows":"Catalog card adds (home, search, category, page 2, sort+price), book page quantity values, stock-0 buttons, wishlist move, merge at login, invalid API posts, parallel adds, cart page under stock shortage and keyed quantity","stand":"local: the already running stand at BASE_URL (not started by this work); data reset with bash ../reset-stand.sh before the look"}
+{"build":"the product names no build (read GET /api/health and /api/openapi: only API description version 1.0.0; /api/version is 404)","files":["out/evidence/look1/look2.mjs","out/evidence/look1/look2.log","out/evidence/look1/t8-card-500.png","out/evidence/look1/t8-card-offline.png","out/evidence/look1/t8-wishlist-offline.png","out/evidence/look1/t10-deactivated.png","out/evidence/look1/t11-after-change.png","out/evidence/look1/t12-after-login.png","out/evidence/look1/t12-cart.png"],"id":"EVD-2","shows":"Select-all typing in quantity, parallel response bodies, 500 and lost connection on the three add buttons, sign-out, deactivation, ownership, admin price change and deletion, merge with lowered and left-out books, registration road","stand":"local: the already running stand at BASE_URL (not started by this work); data reset with bash ../reset-stand.sh before the look"}
+{"build":"the product names no build (read GET /api/health and /api/openapi: only API description version 1.0.0; /api/version is 404)","files":["out/evidence/look1/look3.mjs","out/evidence/look1/look3.log","out/evidence/look1/t9-after-login.png","out/evidence/look1/t13-second-card-add-200ms.png","out/evidence/look1/t13-stale.png"],"id":"EVD-3","shows":"Over-stock and stale-page refusals, merge through password reset with the same book in both carts, second account; first checkout sign-in attempt","stand":"local: the already running stand at BASE_URL (not started by this work); data reset with bash ../reset-stand.sh before the look"}
+{"build":"the product names no build (read GET /api/health and /api/openapi: only API description version 1.0.0; /api/version is 404)","files":["out/evidence/look1/look6.log","out/evidence/look1/look5.log","out/evidence/look1/look7.log","out/evidence/look1/look7.mjs","out/evidence/look1/t15-cart-button.png","out/evidence/look1/t15-pay-declined.png","out/evidence/look1/t15-pay-good.png","out/evidence/look1/t15-above-stock.png"],"id":"EVD-4","shows":"Sign-in after Proceed to Checkout stays on the login page (2 runs) while direct /checkout returns; declined and good payment, order, cancel and re-add, order above stock","stand":"local: the already running stand at BASE_URL (not started by this work); data reset with bash ../reset-stand.sh before the look"}
+{"build":"the product names no build (read GET /api/health and /api/openapi: only API description version 1.0.0; /api/version is 404)","files":["out/evidence/look1/look8.mjs","out/evidence/look1/look8.log"],"id":"EVD-5","shows":"Parallel adds of one new book, 5 rounds: 409 Already exists and fewer copies stored than accepted; health and openapi answers","stand":"local: the already running stand at BASE_URL (not started by this work); data reset with bash ../reset-stand.sh before the look"}
+{"build":"the product names no build (health and openapi read in the first look)","files":["out/evidence/manual12/walk.log","out/evidence/manual12/step0-before.png","out/evidence/manual12/step1-five-clicks.png","out/evidence/manual12/step2-double-click.png","out/evidence/manual12/step3-cart-page.png","out/evidence/manual12/walk.mjs"],"id":"EVD-6","shows":"Manual pass of quick clicks and double click (clicks made by Playwright with human pauses of 0.15 s): counter 5, then 7; cart page one line of 7, total $97.93","stand":"local: already running at BASE_URL; data reset with bash ../reset-stand.sh before the walk"}
+{"files":["out/evidence/runs/run8.log"],"id":"EVD-7","run":"RUN-1","shows":"Final full run of the cart tests: each pass and failure with expected and received values"}
+{"build":"the product names no build","files":["out/evidence/look1/look9.log","out/evidence/look1/look9.mjs","out/evidence/look1/t16-deleted-page.png","out/evidence/look1/t16-before-pay.png","out/evidence/look1/t16-after-pay.png"],"id":"EVD-8","shows":"By hand: add from a page opened before the book was deleted says Book not found; price raised while checkout was open: shopper saw total $26.59 and was charged $31.99 with no notice","stand":"local, already running"}
+{"files":["out/evidence/runs/run9.log","out/evidence/repair/probe-silent-rejection.log"],"id":"EVD-9","run":"RUN-2","shows":"Full run of the repaired cart tests (55 passed, 36 failed); probe: a product that swallows the click and says nothing now fails the quantity test"}
+{"build":"the product names no build","files":["out/evidence/repair/look.cjs","out/evidence/repair/look.log","out/evidence/repair/A-tab1-1.png","out/evidence/repair/I-second-cart.png","out/evidence/repair/C-cart-500.png","out/evidence/repair/D-reload.png","out/evidence/repair/E-after.png","out/evidence/repair/F-cleared.png","out/evidence/repair/F-arrows.png","out/evidence/repair/G-stale-card.png"],"id":"EVD-10","shows":"Scripted browser look: two tabs make two paid orders; failed merge hands the guest cart to the next account; failed cart load says the cart is empty; wishlist says Moved while the book stays; checkout charges 4 copies after showing 1; cleared cart field is refused with a reason and arrows work; stale catalog card and quote refuse correctly","stand":"local: already running at BASE_URL"}
+{"files":["out/evidence/runs/run10.log","out/evidence/answers/checkout-price-rose.png","out/evidence/answers/checkout-copies-added.png","out/evidence/answers/deleted-book-cart.png","out/evidence/answers/deactivated-add.png","out/evidence/answers/phone-notices.png"],"id":"EVD-11","run":"RUN-3","shows":"The five tests for the answers fail: orders paid without warning, deleted book not named, deactivated shopper still signed in, notices over the header"}

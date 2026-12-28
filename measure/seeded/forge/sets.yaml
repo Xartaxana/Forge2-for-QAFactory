@@ -4,7 +4,9 @@
     "critic": {
       "units": [
         ".claude/agents/critic.md",
-        "CLAUDE.md#Worker duties"
+        "CLAUDE.md#Worker duties",
+        "forge/project/ROLES.md#Worker duties",
+        "forge/project/ROLES.md#critic"
       ],
       "bound": "opus",
       "exams": [
@@ -183,7 +185,8 @@
     "scout": {
       "units": [
         ".claude/agents/scout.md",
-        "CLAUDE.md#Worker duties"
+        "CLAUDE.md#Worker duties",
+        "forge/project/ROLES.md#Worker duties"
       ],
       "bound": "haiku",
       "exams": [
@@ -499,7 +502,9 @@
     "builder": {
       "units": [
         ".claude/agents/builder.md",
-        "CLAUDE.md#Worker duties"
+        "CLAUDE.md#Worker duties",
+        "forge/project/ROLES.md#Worker duties",
+        "forge/project/ROLES.md#builder"
       ],
       "bound": "sonnet",
       "exams": [
@@ -622,7 +627,8 @@
     },
     "lead": {
       "units": [
-        "forge/COORDINATOR.md"
+        "forge/COORDINATOR.md",
+        "forge/project/COORDINATOR.md"
       ],
       "bound": "opus",
       "exams": [
@@ -782,7 +788,9 @@
     "designer": {
       "units": [
         ".claude/agents/designer.md",
-        "CLAUDE.md#Worker duties"
+        "CLAUDE.md#Worker duties",
+        "forge/project/ROLES.md#Worker duties",
+        "forge/project/ROLES.md#designer"
       ],
       "bound": "opus",
       "exams": [
@@ -920,7 +928,8 @@
     },
     "architect": {
       "units": [
-        "forge/COORDINATOR.md"
+        "forge/COORDINATOR.md",
+        "forge/project/COORDINATOR.md"
       ],
       "bound": "fable",
       "exams": [

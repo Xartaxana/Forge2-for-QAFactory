@@ -280,3 +280,34 @@ func TestRunExitCodes(t *testing.T) {
 		}
 	}
 }
+
+// expected from: the text-and-complexity-commands spec, section 4 rows 5 and 6: both roads name the same functions; with a limit
+// of 2, b at the limit is not named and c one above is; -profile beside -cyclomatic and a module with no function are exit 2.
+func TestCyclomaticRoad(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for name, data := range map[string]string{
+		"go.mod":    "module example.test/m\n\ngo 1.26\n",
+		"two.json":  `{"rows":{"crap_limit":{"unit":"limit","ceiling":20},"go_cyclomatic":{"unit":"limit","ceiling":2},"go_coverage":{"unit":"limit","floor":0}}}`,
+		"main.go":   "package main\nfunc a() {}\nfunc b() { if true {} }\nfunc c() { if true {}; if true {} }\n",
+		"cover.out": "mode: set\nexample.test/m/main.go:3.12,3.13 1 1\nexample.test/m/main.go:4.12,4.13 1 1\n",
+	} {
+		if err := os.WriteFile(name, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(code int, want string, args ...string) {
+		t.Helper()
+		var out, errb bytes.Buffer
+		if got := run(append(args, "-budgets", "two.json"), &out, &errb); got != code || out.String() != want {
+			t.Errorf("%v: code %d out %q err %q", args, got, out.String(), errb.String())
+		}
+	}
+	line := "new: main.go::c cyclomatic 3 > 2\n"
+	check(1, "go-crap: 1 findings; coverage 2/2 (100%)\n"+line, "-profile", "cover.out")
+	check(1, "go-cyclomatic: 1 findings; 3 functions\n"+line, "-cyclomatic")
+	check(2, "", "-cyclomatic", "-profile", "cover.out")
+	if err := os.Remove("main.go"); err != nil {
+		t.Fatal(err)
+	}
+	check(2, "", "-cyclomatic")
+}

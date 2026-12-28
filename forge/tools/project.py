@@ -16,7 +16,7 @@ REL = "forge/project/project.json"
 LIMIT = 262144
 TABLE_LIMIT = 1048576  # one half of a split table: the mechanism rows alone are over a hundred KB
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DOOR = " (door: restore it from git, or write a new one with forge/tools/start_project.py)"
+DOOR = " (door: restore it from git; start_project.py writes one only in a folder that has no project yet)"
 WORD = re.compile(r"[a-z0-9][a-z0-9_-]*")
 USES = ("ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mutate-go", "mechanism", "go", "product-lines",
         "forge-lines", "test-lines", "tests", "suppress", "suppress-go")
@@ -48,8 +48,8 @@ def _no_constant(text):
 
 
 def _git(root, rev, *args):
-    # every GIT_* is dropped: a git hook's GIT_DIR would answer for another tree
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    # every GIT_* is dropped: a git hook's GIT_DIR would answer for another tree; `git replace` stand-ins are not read
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, GIT_NO_REPLACE_OBJECTS="1")
     try:
         done = subprocess.run(["git", "-C", root] + list(args), capture_output=True, timeout=30, env=env)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
@@ -240,12 +240,14 @@ KEYS = {
     "product_scope": (_scope, True, "the scope word of the product in the owner's records"),
     "product_rules": (_path, True, "the product's own rule file"),
     "product_design": (_path, True, "the product's design page"),
+    "plan_page": (_path, True, "the plan whose items a text cites as plan <h>.<n>"),
     "docs_data": (_path, True, "the map of the product's code to its pages"),
     "code": (_list(_row(path=_path, uses=_uses), _by_use), LIST, "the code folders and what judges each"),
     "counted_rows": (_list(_row(path=_path, prefix=_word)), LIST, "the data files whose rows count as mechanisms"),
     "measure_root": (_path, True, "the folder of measuring runs, held back from a push"),
     "rates": (_path, True, "the price table of models"),
     "price_module": (_path, True, "the module that turns tokens into money"),
+    "dispatch_module": (_path, True, "the module that adds the project's own words to a dispatch"),
     "calibration_tool": (_path, True, "the tool that counts calibration rows"),
     "other_vendor_adapter": (_path, True, "the program that runs another vendor's session"),
     "carry_ledgers": (_path, True, "the folder of carry ledgers"),
@@ -360,7 +362,7 @@ def _half(root, rel, rev):
 
 
 def _row_keys(part, fields):
-    """The keys of a part's rows; a row with no key is left to the table's own checks."""
+    """The keys of a part's rows; a general row with no key is left to the table's own checks."""
     if fields is None:
         return {(key,) for key in part}
     if not fields:
@@ -369,11 +371,24 @@ def _row_keys(part, fields):
     return {key for key in keys if all(isinstance(value, str) for value in key)}
 
 
+def _misshapen(part, fields):
+    """The fault of the first row that has not the form of the part's key, or ""; the values of an object are the table's own."""
+    for number, row in enumerate(part if fields is not None else (), 1):
+        if fields and not (isinstance(row, dict) and all(isinstance(row.get(field), str) for field in fields)):
+            return "row %d must be an object with the text %s" % (number, " and ".join(fields))
+        if not fields and not isinstance(row, str):
+            return "row %d must be a text" % number
+    return ""
+
+
 def _join(files, name, base, add, fields):
     table, twin = files
     want = dict if fields is None else list
     if not isinstance(base, want) or not isinstance(add, want):
         raise Broken("%s: %s must be of the same type as in %s: %s" % (twin, name, table, "object" if want is dict else "list"))
+    fault = _misshapen(add, fields)  # only here is it known that the row came from the twin: a reader names the general file
+    if fault:
+        raise Broken("%s: %s: %s" % (twin, name, fault))
     both = _row_keys(base, fields) & _row_keys(add, fields)
     if both:
         raise Broken("%s and %s: both hold the row %s" % (table, twin, _shown("::".join(min(both)))))
@@ -389,6 +404,8 @@ def rows(root, table, rev=None):
         if rev:
             return None
         raise Broken("%s: absent" % table)
+    if general is None:
+        raise Broken("%s: null is no table" % table)
     twin = "forge/project/" + table.rsplit("/", 1)[-1]
     own = _half(root, twin, rev)
     if own is ABSENT:
@@ -406,6 +423,11 @@ def rows(root, table, rev=None):
             raise Broken("%s: no list %s, which %s holds" % (table, name, twin))
         joined[name] = _join(files, name, general[name], add, parts[name])
     return joined
+
+
+def paths(code, *words):
+    """The paths of the code rows that have one of the words: word by word, each in the order written, once."""
+    return list(dict.fromkeys(row["path"] for word in words for row in code if word in row["uses"]))
 
 
 def _match(pattern, parts):

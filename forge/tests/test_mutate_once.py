@@ -1,7 +1,6 @@
 # card: C1-9
 """Story of a manual critic probe on a clean Go review tree."""
 
-import importlib.util
 import json
 import os
 import subprocess
@@ -9,17 +8,17 @@ import sys
 from pathlib import Path
 
 import pytest
+from helpers import data_file
 
 RUNNER = Path(__file__).resolve().parents[1] / "tools" / "mutate_once.py"
-SPEC = importlib.util.spec_from_file_location("mutate_once", RUNNER)
-mutate_once = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(mutate_once)
+sys.path.insert(0, str(RUNNER.parent))
+import mutate_once
 
 
 @pytest.fixture(scope="module")
 def tree(tmp_path_factory):
     root = tmp_path_factory.mktemp("review-tree")
-    package = root / "factory" / "flag"
+    package = root / "bakery" / "flag"
     package.mkdir(parents=True)
     (package.parent / "go.mod").write_bytes(b"module fixture\n\ngo 1.20\n")
     (package / "flag.go").write_bytes(b"package flag\n\nfunc allowed() bool { return true }\n")
@@ -33,6 +32,9 @@ def tree(tmp_path_factory):
         b'}\n'
         b'func TestAllowedOther(t *testing.T) { t.Fatal("must not run") }\n'
     )
+    for rel, text in data_file().items():
+        (root / rel).parent.mkdir(parents=True)
+        (root / rel).write_text(text, encoding="utf-8")
     for args in (["init"], ["add", "."], ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
                                           "commit", "-m", "Control"]):
         subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
@@ -48,7 +50,7 @@ def tree(tmp_path_factory):
     ("TestAllowed/sibling", "return false", "invalid", "control"),
 ])
 def test_review_probe(tree, monkeypatch, capsys, test, replacement, outcome, phase):
-    target = "factory/flag/flag.go"
+    target = "bakery/flag/flag.go"
     original = (tree / target).read_bytes()
     run = subprocess.run
 
@@ -56,8 +58,8 @@ def test_review_probe(tree, monkeypatch, capsys, test, replacement, outcome, pha
         if args[0] != "go":
             return run(args, **kwargs)
         child = test.split("/")[1].replace("-", r"\-")
-        assert args[1:] == ["test", "-json", "-count=1", "-timeout=90s", "-run", f"^TestAllowed$/^{child}$", "."]
-        assert kwargs["cwd"] == tree / "factory" / "flag"
+        assert args[1:] == ["test", "-json", "-count=1", "-timeout=300s", "-run", f"^TestAllowed$/^{child}$", "."]
+        assert kwargs["cwd"] == tree / "bakery" / "flag" and kwargs["timeout"] == 330  # F20: the outer limit
         # R1: the go env file must not reach the probe, or a failing mutant test reads green.
         assert kwargs["env"]["GOENV"] == "off" and kwargs["env"]["GOFLAGS"] == "" and kwargs["env"]["GOWORK"] == "off"
         source = (tree / target).read_bytes()
@@ -97,6 +99,9 @@ def pytree(tmp_path_factory):
     (root / "forge" / "tools" / "notes.txt").write_bytes(b"X = 1\n")
     (root / "forge" / "board" / "x.py").write_bytes(b"def allowed():\n    return True\ndef test_allowed():\n    assert allowed()\n")
     (root / "forge" / "other.py").write_bytes(b"X = 1\n")
+    for rel, text in data_file().items():
+        (root / rel).parent.mkdir(parents=True)
+        (root / rel).write_text(text, encoding="utf-8")
     for args in (["init"], ["add", "."], ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
                                           "commit", "-m", "Control"]):
         subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
@@ -136,6 +141,7 @@ def test_python_nested_failed_prose_is_not_a_kill(pytree, monkeypatch, capsys):
     def command(args, **kwargs):
         if args[0] != sys.executable:
             return run(args, **kwargs)
+        assert kwargs["timeout"] == 330  # F20: the Python run
         if b"return False" in (pytree / target).read_bytes():
             out = "nested run said: 1 failed in 0.01s\n\n1 error in 0.02s\n"
             return subprocess.CompletedProcess(args, 1, out, "")
@@ -177,7 +183,8 @@ def test_python_subtests_summary_is_judged(pytree, monkeypatch, capsys):
     ("forge/tools/gate.py", "OUTSIDE::test_allowed", None, "expected a relative path inside"),
 ])
 def test_python_refuses(pytree, monkeypatch, capsys, target, test, package, message):
-    test = test.replace("OUTSIDE", os.path.relpath(RUNNER, pytree))
+    (pytree.parent / "outside.py").touch()  # the word names this file beside the scratch tree: relpath to the runner raises across two drives
+    test = test.replace("OUTSIDE", os.path.relpath(pytree.parent / "outside.py", pytree)) if "OUTSIDE" in test else test
     argv = ["--root", str(pytree), "--target", target, "--old", "X", "--new", "Y", "--test", test]
     monkeypatch.setattr(sys, "argv", [str(RUNNER), *argv, *(["--package", package] if package else [])])
     assert mutate_once.main() == 2

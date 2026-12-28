@@ -33,7 +33,8 @@ again to the file's room, so the file's cut and marker are judged whole (L-457WA
 is not counted (residual).
 `destructive commands` (L-677NCK): the commands the session ran that discard what git cannot bring back, read from the Bash
 and PowerShell calls of its transcripts inside the window by foreign_write's shell reader, one detail line each; never a
-refusal. Written for windows from DESTRUCTIVE_SINCE. Undecidable text is counted: a false finding costs one reason line, a
+refusal. A variable set in the same Bash command is read by that reader (foreign_write.py, Variables): its value stands in the
+line, and a value read wrongly can hide a removal. Written for windows from DESTRUCTIVE_SINCE. Undecidable text is counted: a false finding costs one reason line, a
 miss is silent. residuals: forge/specs/20261226-retro-destructive.md, section 1
 """
 import argparse

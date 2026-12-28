@@ -1,22 +1,50 @@
 # card: C1-5
 # hook: PreToolUse
-"""PreToolUse hook (cards C1-5, B9): refuses a write under a root of forge/hooks/protected-roots.json.
+"""PreToolUse hook (cards C1-5, B9): refuses a write under a root of the key protected_roots in forge/project/project.json.
 
-foreign_write.py [--root D]   the tool call JSON arrives on the input; D (default: this repository) holds the roots file.
+foreign_write.py [--root D]   the tool call JSON arrives on the input; D (default: this repository) holds the data file.
 Judged: file_path and notebook_path of Write, Edit, MultiEdit, NotebookEdit; the command of Bash and PowerShell, where only
-LITERAL paths in a named write position count (redirects, tee, cp/install/rsync destination, mv, rm, sed -i, git outside
-its read list, the PowerShell write cmdlets...). Other tools pass. Exit 2 refuses; every case the hook cannot judge (input,
-roots file, its own error, a bad argument) exits 0 with one stderr line "foreign_write not checked: <why>". A refusal
+paths the hook can read (literal, or through a variable set in the same command: Variables below) in a named write position
+count (redirects, tee, cp/install/rsync destination, mv, rm, sed -i, git outside its read list, the PowerShell write
+cmdlets...). Other tools pass. Exit 2 refuses; every case the hook cannot judge (input,
+the roots key, its own error, a bad argument) exits 0 with one stderr line "foreign_write not checked: <why>". A refusal
 journals one line that ends `; caller: <agent_id or main>`; a main-checkout refusal may name, in one more stderr line, a -C,
---git-dir, --work-tree (or GIT_DIR, GIT_WORK_TREE) or cd value the hook did not read; a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
+--git-dir, --work-tree (or GIT_DIR, GIT_WORK_TREE) or cd value that holds a variable the hook cannot read, a backtick or `~`;
+a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
 Card B11: a shell command that invokes worklist.py `owner-set` with `--by pane` is refused (the pane's own call is a plugin
 process, never an agent tool call, so this hook never sees it); the `--word W-<n>` twin passes. Literal commands only: a
 script file or a variable holding the flag errs GREEN (residual, as the Bash paths).
 Cuts: none of its own (a path or command is judged whole). A shell line continuation (an ODD run of unquoted backslashes, in
 PowerShell backticks, before a line end) joins the lines; an even run is literal text and the line end separates; inside
 quotes nothing joins. The same character escapes a quote character on an odd run only.
-Residuals, named: a symlink, junction, `~`, a variable, a script, an alias or an indirect write errs GREEN; so do a UNC admin
-share (//host/C$) and an 8.3 short name (they are not resolved); so does an agent editing the roots file or a live hook (the
+Variables (L-642XKW; Bash only, PowerShell `$S = ...` is not read; the process environment is never read): the walker
+`tracks` keeps the names set in the command so far, by the order of the text. A segment of nothing but NAME=value sets each
+name, left to right, each value read with the names set before it; the NAME=value arguments of `export` set theirs, each
+value read with the names as they stood before the segment. In a word of a later segment `$NAME` and `${NAME}` become the
+value; nothing else of the `$` family is read, nor a `$` right after a backslash. A name becomes unread by any other segment
+that holds the word NAME (after `export` too), a word starting with NAME=, NAME+= or NAME[, or an option of one
+dash and letters that ends in the name (`printf -vNAME`; so `-am` makes `m` unread too, never `--root=$NAME`);
+by a value that holds `$`, a backtick, whitespace or one of `*?[`, starts with `~` or ends in a backslash;
+by an array `NAME=(`; by a segment in a pipe or ended by `&`; and, for the later prefixes of one command, by an earlier one
+(`S=/x GIT_DIR=$S/.git git ...`). A parenthesis scopes the names. An unread name stays in its word as written, so the word is
+unusable, as any word the hook cannot read. A read value may be wrong. Either way, by quotes, which `tokens` drops: a variable in single
+quotes (`'$S'`, which the shell leaves as text), a name glued to a quoted piece (`"$S"x`, read as `$Sx`), a quoted word that
+looks like an assignment (`"S=/x"`), an empty value outside quotes, which is no word for the shell and an empty word for the
+hook (`E=; git $E commit`), a backslash outside quotes, which the shell drops and the hook keeps (`S=C:\\dir`, as in a
+literal path). Either way, by the order of the text: a value set in a branch or a loop body that did
+not run (`false && S=/x`); a function body, read where it stands and not where it is called; a loop body, read once, so a
+value set at its end is not seen at its start. Either way, by a change the walker does not see: a function, `eval`, `source`,
+`((S=1))`, `${S:=/x}`, a name that stands in a variable (`read $N`), an attribute (`declare -n`,
+`readonly`), a name the shell sets itself (`PWD`, `OLDPWD`), an `IFS` that splits the value.
+Either way, by another shell: a name set in a list a later `&` sends off (`S=/x && true & cd $S`), on its own line in a group
+or loop that stands in a pipe, on either side of it, or between backticks. Green: a folder in the variable that
+does not exist when `cd` runs, joined by `;` (the track where that `cd` fails still refuses, with the door that says to join
+by `&&`). Red, as with the literal path: under a protected root a git command outside the read list (`git -C $R branch
+--show-current`, `fetch`), and a write after `cd $R; ...; cd -`, `cd $OLDPWD` or `popd`, which the base does not follow (the
+main-checkout rule the same, from a worktree through `cd $M; ...; cd -`). Red: `S=/x # note`, then `cd $S`: the reading that
+takes a comment for text sees a command after it.
+Residuals, named: a symlink, junction, `~`, a variable the hook cannot read, a script, an alias or an indirect write errs
+GREEN; so do a UNC admin share (//host/C$) and an 8.3 short name (they are not resolved); so does an agent editing the data file or a live hook (the
 acceptance diff is the net); so do git path arguments other than the work tree, git-dir, clone/init/worktree add targets
 and --separate-git-dir (e.g. worktree move, archive -o, diff --output, format-patch -o, bundle create, submodule add); so
 do Bash ANSI-C quoting (the dollar-quote $'...'), an abbreviated long option (git --sep=) and a value-taking option missing
@@ -33,7 +61,7 @@ tree with any status path: stash (but list, show), reset --hard, checkout/restor
 commit with no `--` path or `-- .`. A refusal prints the command, its letter and its door; `git status` failing refuses (a).
 The rule covers only these subcommands: `reset HEAD~1`, `branch -f`, `update-ref` pass. Indirect forms (a script, an alias,
 `sh -c`, `git checkout -`) pass: a named residual, as the Bash paths. Residuals of this rule that err green: a variable
-(`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main, a cd to an existing directory that is skipped or fails
+the hook cannot read (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main, a cd to an existing directory that is skipped or fails
 (`false && cd P; git commit`, `rm -rf P/d; cd P/d; git commit`, a cd in a function body), a symlink made by the
 same call, a wrapper head (`command cd M`, `time cd M`), a shell word before the command (`{ cd M; git commit; }`, `if cd M; then`, `{ git commit; }`,
 `! git commit`, `if true; then git commit; fi`), a compound command before `&` (`cd P && { true; } & git commit`), a cd in
@@ -41,9 +69,9 @@ backticks, `pushd +N`, `popd +N`, a heredoc word with a backslash (`<<\\EOF`) or
 follows is not read; an empty `<()`, which takes the next word for its target; from outside main, `cd M`, then two cds to absent
 directories of which one works, then `cd -`; a `)` of a `case` pattern, which closes the subshell for the walker
 (`(cd M; case a in a) git commit;; esac)`); checkout of a commit in a path pattern (`cd ../m* && git checkout side`). Residuals that err red:
-from main, a `-C` to a variable (`git -C $R commit`); scratch commands after a cd to a directory the call creates, joined by `;` or newlines (not `&&`); a repository created inside main by the same call; a literal absent directory with `*?[{` in its
+from main, a `-C` to a variable the hook cannot read (`git -C $R commit`); scratch commands after a cd to a directory the call creates, joined by `;` or newlines (not `&&`); a repository created inside main by the same call; a literal absent directory with `*?[{` in its
 name; a commit elsewhere after `cd M` and a `cd -` or popd back (the base does not follow them); from main, a cd to a variable
-(`cd $T && git commit`) or behind a shell word (`do cd P`).
+the hook cannot read (`cd $T && git commit`) or behind a shell word (`do cd P`).
 Every command that holds a `#` is judged twice, by this rule and by the protected roots alike (readings): with comments
 skipped and with their text read, and either one refuses. So `# don't` alone hides nothing after it; a command that both
 readings get wrong (`# don't`, a new line, then `[[ a =~ (a| #b) ]]; git commit`) still passes.
@@ -53,7 +81,6 @@ The cost, red: a real comment after a cd from the main checkout (`cd <worktree> 
 the card. So is a git command in main whose comment holds a broad path or a `;` and a commit (`git add a.py # not .`).
 A protected root named only inside a comment (`rm x # <root>`) is refused, as before the card.
 """
-import json
 import os
 import posixpath
 import re
@@ -67,7 +94,7 @@ from budget import SHELLS  # noqa: E402  (the one copy, B17)
 import secret_scan as ss  # noqa: E402  (its git() is the one git runner of the hooks)
 
 DOOR = ("a protected root is written by the person only; the list changes by a reviewed commit of "
-        "forge/hooks/protected-roots.json")
+        "the key protected_roots in forge/project/project.json")
 MAIN_DOORS = {"a": "make a byte copy or commit first; or name your files: git restore -- <file>",
               "b": "the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>",
               "c": "name your files: git add <file>...; git commit -m <msg> -- <file>...; a merge or cherry-pick with its "
@@ -415,6 +442,52 @@ def writes(head, args, ps):
 Cmd = namedtuple("Cmd", "head args cwd ps env")  # ONE parsed command: head word, its arguments, base dir, shell, VAR= prefixes
 IN_BRACES = re.compile(r"\$\{[^}\n'\"]*\Z")  # an open `${` before the point: a `#` there is an operator, no comment
 ASSIGN = re.compile(r"[A-Za-z_]\w*=")  # a VAR= word: ONE pattern for parse's prefixes and walk's export (bugs-1208b N5)
+USE = re.compile(r"(?<!\\)\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})", re.A)  # `$NAME`, `${NAME}`; an escaped `$` is text
+NAMED = re.compile(r"([A-Za-z_]\w*)(?:\+?=|\[|\Z)", re.A)  # a word that names NAME or may set it
+GLUED = re.compile(r"-([A-Za-z]\w*)(?:\[|\Z)", re.A)  # one dash, letters, perhaps a name at the end: `-vS`, `-raS[0]`
+UNFIT = re.compile(r"[$`\s*?\[]|\A~|\\\Z")  # a value the shell would still change: its name is unread
+
+
+def read_word(word, names):
+    return USE.sub(lambda m: names.get(m.group(1) or m.group(2), m.group(0)), word)
+
+
+def read_words(words, names):
+    """The words of a segment read. A leading NAME=value sees the ones before it (Bash: `A=1 B=$A cmd`), so a name an
+    earlier one sets stays unread there; the command's own words see the names as they stood."""
+    lead = next((i for i, w in enumerate(words) if not ASSIGN.match(w)), len(words))
+    own, out = dict(names), []
+    for w in words[:lead]:
+        out.append(read_word(w, own))
+        own.pop(w.partition("=")[0], None)
+    return out + [read_word(w, names) for w in words[lead:]]
+
+
+def names_it(word, name):
+    """The word is the name, may set it, or is an option with the name glued to it (`printf -vS`)."""
+    m, g = NAMED.match(word), GLUED.match(word)
+    return bool(m and m.group(1) == name or g and g.group(1) != name and g.group(1).endswith(name))
+
+
+def learn(names, words, op, piped):
+    """The names after a segment of raw words ended by op (the module's Variables). Only a segment of nothing but
+    NAME=value, or `export`, sets; every other mention forgets, so no list of commands is needed. piped or `&`: another
+    shell ran it; a last word `NAME=` before `(` is an array."""
+    export = words[:1] == ["export"]
+    args = words[1:] if export else words
+    here = not (piped or op == "&" or op == "(" and words[-1:] and words[-1].endswith("="))
+    sets = [w for w in args if ASSIGN.match(w)] if here and (export or all(map(ASSIGN.match, args))) else []
+    new = dict(names)
+    for k in [k for k in new if any(names_it(w, k) for w in args if w not in sets)]:
+        del new[k]
+    for w in sets:
+        k, _, v = w.partition("=")
+        v = read_word(v, names if export else new)
+        if UNFIT.search(v):
+            new.pop(k, None)
+        else:
+            new[k] = v
+    return new
 
 
 def parse(words, cwd, ps, env=None):
@@ -467,7 +540,7 @@ Track = namedtuple("Track", "ok fail held start op")
 
 
 def cd_to(s, c):
-    """The literal directory a cd names from s, or None (none named, a variable, `~`)."""
+    """The directory a cd names from s, or None (none named, a variable the hook cannot read, `~`)."""
     a = positional(c.args)
     return path_form(a[-1], s.at) if a and usable(a[-1]) and c.args[-1] != "-" else None
 
@@ -524,22 +597,24 @@ def walk(cmd, cwd, ps, plain=False):
 
 
 def tracks(cmd, cwd, ps, plain=False):
-    """Every segment in command order as (parsed Cmd or None, redirect targets, shell track, base dir);
-    `cd` moves the base, a parenthesis scopes both. The ONE walker of targets() and the main-checkout rule. An `export VAR=V`
+    """Every segment in command order as (parsed Cmd or None, redirect targets, shell track, base dir), words and targets
+    with the command's own variables read (Bash; the module's Variables); `cd` moves the base, a parenthesis scopes both. The ONE walker of targets() and the main-checkout rule. An `export VAR=V`
     holds for the later segments of the line, scoped by a parenthesis as cwd is (bugs-1208b N2: `export GIT_DIR=X; git ...`
     named a repository unseen)."""
-    stack, env, here = [], {}, Shell(cwd, cwd, ())
+    stack, env, names, here = [], {}, {}, Shell(cwd, cwd, ())
     sh = join(Track(here, here, False, None, ""), ";")
     for ev in events(cmd, ps, plain):
         if ev[0] == "(":
-            stack.append((cwd, env, sh))
+            stack.append((cwd, env, names, sh))
             sh = join(sh._replace(fail=sh.ok if sh.held else sh.fail), ";")  # a held subshell runs only where ok stands
         elif ev[0] == ")":
-            cwd, env, sh = stack.pop() if stack else (cwd, env, sh)
+            cwd, env, names, sh = stack.pop() if stack else (cwd, env, names, sh)
             sh = join(sh, ev[1] if len(ev) > 1 else "")
         else:
-            c = parse(ev[1], cwd, ps, env)
-            yield c, ev[2], sh, cwd
+            c = parse(read_words(ev[1], names), cwd, ps, env)
+            yield c, [read_word(w, names) for w in ev[2]], sh, cwd
+            if not ps:
+                names = learn(names, ev[1], ev[3], "|" in (ev[3], sh.op))
             sh = step(sh, c, ev[3])
             if c and c.head in CD:
                 cwd = new_cwd(c)
@@ -558,7 +633,7 @@ def targets(cmd, cwd, ps):
 
 
 def usable(p):
-    """A variable or `~` is not resolved: errs green (named residual)."""
+    """A variable the hook cannot read, or `~`, is not resolved: errs green (named residual)."""
     return bool(p) and "$" not in p and not p.startswith("~")
 
 
@@ -587,23 +662,21 @@ def judge(payload, roots):
 
 
 def load_roots(root):
-    """Return (normalised roots, why): why is set for an absent, unreadable, empty or non-absolute list."""
-    p = os.path.join(root, "forge", "hooks", "protected-roots.json")
+    """Return (normalised roots, why, note): why is the fault of the key protected_roots or of the whole data file, note the
+    one line for faults of other keys. An empty list is no fault: the project protects nothing."""
     try:
-        with open(p, encoding="utf-8") as fh:
-            roots = json.load(fh).get("roots")
-    except (OSError, ValueError, AttributeError) as exc:
-        return [], "roots file %s: %s" % (p, exc)
-    if not isinstance(roots, list) or not roots or not all(
-            isinstance(r, str) and re.match(r"[A-Za-z]:[/\\]|/", r) for r in roots):
-        return [], "roots file %s: needs a non-empty list of absolute roots" % p
-    return [norm(r) for r in roots], None
+        values, faults, note = HIO.project_keys(root, ("protected_roots",))
+    except Exception as exc:  # project.py itself fails: said, and codex_hook.py goes on to the budget
+        return [], "forge/tools/project.py: %r" % exc, ""
+    if faults:
+        return [], faults["protected_roots"], ""
+    return [norm(r) for r in values["protected_roots"]], None, note
 
 
 def broad(p, tree):
     """A pathspec that is more than named files: `.`, `:/`, a glob or an existing directory."""
-    return p in (".", ":/") or any(g in p for g in "*?[") or os.path.isdir(os.path.join(tree, p)) or os.path.isdir(
-        path_form(p, tree))  # `..` out of a tree the call has yet to create
+    return bool(p) and (p in (".", ":/") or any(g in p for g in "*?[") or os.path.isdir(os.path.join(tree, p)) or os.path.isdir(
+        path_form(p, tree)))  # `..` out of a tree the call has yet to create
 
 
 def commit_word(tree, word):
@@ -639,7 +712,7 @@ def add_letter(rest, tree):
 
 def commit_letter(rest, tree):
     """(c) for a commit with no `--` path list or a broad one."""
-    paths = rest[rest.index("--") + 1:] if "--" in rest else []
+    paths = [p for p in rest[rest.index("--") + 1:] if p] if "--" in rest else []  # `-- $E`, E empty: no list
     return "c" if not paths or any(broad(p, tree) for p in paths) else None
 
 
@@ -677,7 +750,7 @@ def main_refusal(sub, rest, tree, root=None):
     """B14 rule 3: (letter, door, git's error or "") when the main-checkout rule refuses `git <sub> <rest>` in tree, else None.
     With the main checkout known, the repository is that of existing_dir(tree), and a directory in no repository is not it;
     any other git failure there, or an unknown main, is judged as the main checkout, naming the error. Residuals that err
-    green: a variable (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main (letter (a) reads dirt only), a cd to an
+    green: a variable the hook cannot read (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main (letter (a) reads dirt only), a cd to an
     existing directory that is skipped or fails, a symlink made by the same call, a wrapper head or shell word, and the rest the
     module docstring names. Residuals that err red: from main, scratch
     commands joined by `;` or newlines; a repository created inside main by the same call; the rest as the module docstring."""
@@ -846,10 +919,12 @@ def body(payload, note, root):
         # the changed names are not journaled: the note names the door alone
         return refuse(payload, root, what, "main checkout (%s): %s" % r[1:3], unread_line(payload, r[0], r[4]),
                       changed_line(r[4]) if r[1] == "c" else "")
-    roots, why = load_roots(root)
+    roots, why, data_note = load_roots(root)
     if payload is None or why:
         print("foreign_write not checked: %s" % (why or note), file=sys.stderr)
         return 0
+    if data_note:
+        print("foreign_write: " + data_note, file=sys.stderr)
     v = judge(payload, roots)
     if v[0] == "skip":
         print("foreign_write not checked: %s" % v[1], file=sys.stderr)

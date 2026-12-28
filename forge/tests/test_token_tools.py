@@ -4,12 +4,13 @@ import argparse
 import calendar
 import json
 import os
+import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import time
 
+import helpers
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
@@ -32,10 +33,12 @@ def gitted(root):
     if os.path.isdir(str(root)) and not os.path.exists(os.path.join(str(root), ".git")):
         subprocess.run(["git", "init", "-q", str(root)], check=True, capture_output=True)
     # a root that has a branch w/<task> gets the scanner run, which reads the pattern table under the root (absent: 'cannot judge')
-    table = os.path.join(str(root), "factory", "data", "secret-patterns.yaml")
-    if os.path.isdir(str(root)) and not os.path.exists(table):
-        os.makedirs(os.path.dirname(table), exist_ok=True)
-        shutil.copy(os.path.join(os.path.dirname(T), "..", "factory", "data", "secret-patterns.yaml"), table)
+    if os.path.isdir(str(root)):
+        for rel, text in [*helpers.data_file().items(), ("bakery/s.yaml", helpers.SECRET_TABLE)]:
+            path = pathlib.Path(str(root), rel)
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
 
 
 def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):
@@ -53,9 +56,22 @@ def _tag(session):
 TAG1, TAGK = _tag("s1"), _tag("k")  # BASE's session is s1; the odd-files rows issue as k
 
 
+# the invented project's keys as the dispatch tests need them; the rest is helpers.data_file's
+BAKERY = {"code": [*({"path": p, "uses": ["ratchet", "mechanism"]} for p in ("forge/tools", "forge/hooks")), *({"path": p, "uses": ["ratchet"]} for p in ("bakery", "runs/tools")),
+                   {"path": "runs/tests", "uses": ["tests"]}, {"path": "runs", "uses": ["suppress"]}],
+          "carry_ledgers": "forge/specs/recon/carry", "chat_language": "ru"}
+
+
+def keyed(root, **changes):
+    """Lay the project data file dispatch.py reads its names from."""
+    for rel, text in helpers.data_file(**{**BAKERY, **changes}).items():
+        put(pathlib.Path(str(root)), rel, text.encode())
+
+
 def seeded(root):
     """A journal that holds an issued line, so the next issue is no first issue (t-8 is the largest id)."""
     put(root, "logs/journal/seed.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "t-8", "event": "reject", "note": "n", "issued": true}\n')
+    keyed(root)
 
 
 def put(root, rel, data):
@@ -135,7 +151,7 @@ def test_journal_session_end_names_its_closer(tmp_path):  # t-9713 (d): `by: arc
     ([("dispatch", "t-1")], "", 0, ["t-1@o"]),
     ([("dispatch", "t-1"), ("accept", "t-1")], "", 0, ["none"]),
     ([("dispatch", "t-1"), ("dispatch", "t-2"), ("return", "t-1")], "", 0, ["t-1@o RESULT PENDING", "t-2@o"]),
-    # the Lead's decision t-2101 on FR-1127 (a return never closes a dispatch); "!" = must not appear
+    # the Lead's decision t-2101 (a return never closes a dispatch); "!" = must not appear
     ([("dispatch", "t-1"), ("return", "t-1"), ("accept", "t-1")], "", 0, ["none", "!PENDING"]),
     ([("dispatch", "t-1"), ("return", "t-1"), ("reject", "t-1")], "", 0, ["none", "!PENDING"]),
     ([("dispatch", "t-1"), ("return", "t-1"), ("dispatch", "t-1")], "", 0, ["t-1", "!PENDING"]),
@@ -243,7 +259,7 @@ BASE = ["new", "--role", "builder", "--session", "s1", "--given", "a.md", "--non
 def test_dispatch_new(tmp_path, caps, owns, code, words):
     seeded(tmp_path)
     if caps is not None:
-        (tmp_path / "forge").mkdir()
+        (tmp_path / "forge").mkdir(exist_ok=True)
         (tmp_path / "forge" / "caps.json").write_text(caps if isinstance(caps, str) else json.dumps(caps))
     root = str(tmp_path).replace("\\", "/")
     own = {"ok": [root + "/forge/tools/x.py"], "rel": ["forge/tools/x.py"], "none": [],
@@ -287,6 +303,7 @@ def test_hook_limits_line_states_use(tmp_path, monkeypatch, age, used):  # t-211
 def full(tmp_path):
     for f in ("a.py", "a b/c.py"):  # B18 (d): owns paths exist
         put(tmp_path, f, b"")
+    keyed(tmp_path)
     return ("task: t\nrole: builder\ncaps: x\ngiven:\na.md\nowns:\n%s/a.py\nnon-goals: n\nhandoff: h\nedges: e\n"
             "DoD: `c`\nsiblings: s\ntest: t\ncarry: A1 -- skipped: s\nduties: %s\n" % (str(tmp_path).replace("\\", "/"), DUTIES))
 
@@ -332,7 +349,7 @@ def test_dispatch_check(tmp_path, edit, code, word):
 # and the verdict t-1944 F7 (an empty --test prints no line for a non-builder, stays missing for a builder)
 @pytest.mark.parametrize("args,code,word,absent", [
     (["new", "--role", "wizard"], 2, "scout", ""),
-    (BASE[:-2] + ["--test", "a\nb"], 2, "--test", ""),
+    (BASE[:-2] + ["--dod", "a\nb"], 2, "--dod", ""),
     (["check", "NO-SUCH-FILE"], 2, "cannot read", "Traceback"),
     (["new", "--role", "critic", "--test", "", "--given", "a", "--non-goals", "n", "--handoff", "h",
       "--edges", "e", "--dod", "c", "--siblings", "s", "--session", "s1"], 0, "role: critic", "test:"),
@@ -367,6 +384,9 @@ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):
     assert got == code and ls[0].startswith(first) and (code == 2 or (len(ls) == count and ls[-1] == lastline))
 
 
+CARRIER = '[{"carrier": "%(c)s", "what goes there": "at %(c)s"}]'
+
+
 # expected from: card C1-4 and card B7 (snapshot sections, never refuses, --close prints the carriers rows) and the
 # verdict t-1944 F10 (a journal it cannot read is named, the snapshot is still written), C1-4 (200 lines cut with a marker)
 @pytest.mark.parametrize("git,carriers,close,extra,words", [
@@ -374,7 +394,9 @@ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):
     (True, None, True, "journal", ["forge/carriers.json absent (B7)", "t-2 (result pending)", "git status"]),
     (True, [{"carrier": "BOOT.md", "what goes there": "state"}], True, None, ["state -> BOOT.md"]),
     (True, "{bad", True, None, ["carriers.json malformed"]),
-    (True, "real", True, None, []),  # K2 (B7): the repository's own forge/carriers.json, every row printed
+    # N5 T10: a tuple is (general table, the project's twin): joined in order; a broken twin is named
+    (True, (CARRIER % {"c": "A"}, CARRIER % {"c": "B"}), True, None, ["at A -> A\nat B -> B"]),
+    (True, ("[]", "{bad"), True, None, ["carriers.json malformed: forge/project/carriers.json"]),
     (True, None, False, "many", ["open tasks: ? -- no journal", "[cut: 200 of 205 lines shown]"]),
     (False, None, False, "odd", ["unreadable file x.jsonl", "incomplete", "## open tasks\nno journal lines"]),
 ])
@@ -391,13 +413,11 @@ def test_snapshot(tmp_path, git, carriers, close, extra, words):
         subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], capture_output=True)
     if extra == "odd":
         put(tmp_path, "logs/journal/x.jsonl", None)
-    if carriers == "real":
-        with open(os.path.join(os.path.dirname(T), "carriers.json"), encoding="utf-8") as fh:
-            rows = json.load(fh)
-        assert rows and all(set(r) == {"carrier", "what goes there"} for r in rows)
-        carriers, words = rows, ["%s -> %s" % (r["what goes there"], r["carrier"]) for r in rows]
+    if isinstance(carriers, tuple):
+        put(tmp_path, "forge/project/carriers.json", carriers[1].encode())
+        carriers = carriers[0]
     if carriers is not None:
-        (tmp_path / "forge").mkdir()
+        (tmp_path / "forge").mkdir(exist_ok=True)
         (tmp_path / "forge" / "carriers.json").write_text(carriers if isinstance(carriers, str) else json.dumps(carriers))
     got, out = run("snapshot.py", ["--close"] if close else [], tmp_path,
                    env={"GIT_CEILING_DIRECTORIES": str(tmp_path.parent)})
@@ -687,34 +707,16 @@ def test_journal_append_after_a_missing_line_feed(tmp_path):
     assert [json.loads(x)["note"] for x in lines] == ["a", "b"]
 
 
-# the header and its separator: carry.py parse reads a row only under them (D-6); without them the row was a stray and three
-# rows of this file were red at the B15 parent already (found at the merge seam t-2123)
-LEDGER = ("| id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |\n|---|\n"
-          "| XX-1 | a | (top) | rule | what | carried | A1;B2 | A1 K1 | - | - | - | - |\n")
 NOCARD = BASE[:BASE.index("--card")] + BASE[BASE.index("--test"):]
-CARD = lambda c: NOCARD[:-2] + ["--card", c, "--test", "t"]
 
-
-def with_ledger(tmp_path, text):
-    folder = tmp_path / "forge" / "specs" / "recon" / "carry"
-    folder.mkdir(parents=True)
-    (folder / "x.md").write_text(text)
-
-
-# expected from: card B15 DISPATCH and K8 (new --card prints `carry:` by calling carry.py rows; a builder dispatch without it
-# is `missing: carry`; --carry-skip prints the skipped line; a refusal or an absent folder makes new exit 1) and C1-4 check
-@pytest.mark.parametrize("args,ledger,code,word", [
-    (BASE, None, 0, "carry: A1 -- skipped: s"),
-    (NOCARD, None, 1, "missing: carry"),
-    (NOCARD + ["--carry-skip", "class fix"], None, 0, "carry: skipped -- class fix"),
-    (CARD("A1"), None, 1, "ledger folder absent"),
-    (CARD("A1"), LEDGER, 0, "carry: A1 -- XX-1"),
-    (CARD("B2"), LEDGER.replace("carried |", "not-found |"), 1, "blocked: B2: rows XX-1"),
-    (CARD("C9"), LEDGER, 0, "carry: C9 -- none"),
+# expected from: card B15 DISPATCH and K8 (a builder dispatch without `carry:` is `missing: carry`; --carry-skip prints the
+# skipped line) and C1-4 check; the rows that call carry.py stand in the project's test_carry.py
+@pytest.mark.parametrize("args,code,word", [
+    (BASE, 0, "carry: A1 -- skipped: s"),
+    (NOCARD, 1, "missing: carry"),
+    (NOCARD + ["--carry-skip", "class fix"], 0, "carry: skipped -- class fix"),
 ])
-def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
-    if ledger:
-        with_ledger(tmp_path, ledger)
+def test_dispatch_new_carry(tmp_path, args, code, word):
     seeded(tmp_path)  # B14/B18 merge seam: `new` issues the id and judges the owns path, so both stand before the call
     put(tmp_path, "a.py", b"")
     got, out = run("dispatch.py", args + ["--owns", str(tmp_path).replace("\\", "/") + "/a.py"], tmp_path)
@@ -722,23 +724,21 @@ def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
     assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # D-4: a carry refusal writes nothing
 
 
-@pytest.mark.parametrize("line,ledger,word", [
-    ("skipped -- class fix", False, "ok"), ("A1 -- XX-1", True, "ok"), ("A1 -- XX-9", True, "XX-9 is in no ledger"), ("A1 -- none", False, "ok"),
-    ("A1 -- XX-1", False, "ledgers unreadable"), ("typed by hand", True, "not `<card> --"),
-])
-def test_dispatch_check_carry_ids(tmp_path, line, ledger, word):
-    if ledger:
-        with_ledger(tmp_path, LEDGER)
+@pytest.mark.parametrize("line,word", [
+    ("skipped -- class fix", "ok"), ("A1 -- none", "ok"), ("A1 -- XX-1", "ledgers unreadable"), ("typed by hand", "not `<card> --")])
+def test_dispatch_check_carry_ids(tmp_path, line, word):
     text = full(tmp_path).replace("carry: A1 -- skipped: s", "carry: " + line)
     assert word in run("dispatch.py", ["check", "-"], tmp_path, text.encode())[1]
 
 
-def new(root, owns, session="s1", extra=()):
+def new(root, owns, session="s1", extra=(), role="builder"):
     r = str(root).replace("\\", "/")
     for o in owns:  # B18 (d): an owns path exists unless the row marks it (new)
         if not o.endswith(" (new)"):
             os.makedirs(r + "/" + o, exist_ok=True)
-    return run("dispatch.py", BASE + ["--owns"] + [r + "/" + o for o in owns] + ["--session", session] + list(extra), root)
+    args = BASE + ["--owns"] + [r + "/" + o for o in owns] + list(extra)
+    args[args.index("--session") + 1], args[2] = session, role  # a repeated single-value flag is refused
+    return run("dispatch.py", args, root)
 
 
 def jlines(root):
@@ -777,7 +777,7 @@ def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     got, out = new(tmp_path, ["a"])
     t9 = re.match(r"task: (t-9[A-Z]{3})\n", out).group(1)
     assert got == 0 and jw(tmp_path, "dispatch", "role:builder h", t9)[0] == 0 and jw(tmp_path, "return", "r", t9)[0] == 0
-    assert new(tmp_path, ["r.md"], extra=["--task", t9, "--role", "critic"])[0] == 0 and (t9 + "@s1 RESULT PENDING") in run("journal.py", ["open"], tmp_path)[1]
+    assert new(tmp_path, ["r.md"], extra=["--task", t9], role="critic")[0] == 0 and (t9 + "@s1 RESULT PENDING") in run("journal.py", ["open"], tmp_path)[1]
     got, out = new(tmp_path, ["a"], "s2")  # t-2133 N1: the critic's re-prepare (r.md) keeps the builder's a held
     assert got == 1 and ("held: a by %s (open)" % t9) in out
     assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", t9, more=["--cause", "tooling"])[0] == 0
@@ -848,6 +848,7 @@ def repo(root):
 def test_journal_first_issue(tmp_path, tracked, jour, seed, code, words):
     root = tmp_path / "r"
     repo(root) if tracked else root.mkdir()
+    keyed(root)
     if tracked:
         put(root, "forge/spec.md", b"(t-%d) /t-3/ xt-999 backlog-audit-20261101" % tracked)  # t-2133 F2: only the first two are ids
         subprocess.run(["git", "-C", str(root), "add", "."], check=True, capture_output=True)
@@ -988,6 +989,7 @@ def test_owns_line_git_failure_is_not_judged(tmp_path, monkeypatch):
 def test_mechanism_line_lists_the_branch_paths(tmp_path):
     import journal
     root = owns_repo(tmp_path, ["a.py"], {"forge/hooks/p.py": "1", "n.md": "1", "forge/worklist.yaml": "1"})
+    keyed(root)  # untracked: the branch diff does not list it
     assert journal.mechanism_line(str(root), "t-1") == "mechanism paths changed against origin/main: forge/hooks/p.py (MECHANISM, MECH)"
 
 
@@ -1060,17 +1062,18 @@ def test_trim_lines_and_read_lines_width():
 
 
 # expected from: record L-143 and the Lead's note of 08.12.2026 (every issue takes 1 + max of the journal, the work list, the
-# owner words and the review file names; an absent source is 0, an unreadable one refuses; measure/seeded is no source)
+# owner words and the review file names; an absent source is 0, an unreadable one refuses; a measuring folder is no source)
 @pytest.mark.parametrize("files,journal,want", [
     ({"forge/worklist.yaml": b"L-1 t-500 t-3"}, 10, "t-501"),
     ({"forge/specs/reviews/t-700-x.md": b"", "forge/worklist.yaml": b"t-600"}, 10, "t-701"),
     ({"forge/owner-words.yaml": b"see t-650", "forge/worklist.yaml": b"t-600"}, 10, "t-651"),
     ({"forge/worklist.yaml": b"t-5"}, 40, "t-41"),
     ({}, 10, "t-11"),  # absent sources are skipped
-    ({"measure/seeded/x.md": b"t-9999", "forge/specs/reviews/20261113-t-9998.md": b""}, 10, "t-11"),
+    ({"bakery/runs/x.md": b"t-9999", "forge/specs/reviews/20261113-t-9998.md": b""}, 10, "t-11"),
 ])
 def test_issue_takes_clone_sources(tmp_path, files, journal, want):
     import journal as J
+    keyed(tmp_path)
     for rel, data in files.items():
         put(tmp_path, rel, data)
     loaded = ([(None, "a.jsonl", 1, 't-%d' % journal, {"issued": True})], [], None)
@@ -1079,6 +1082,7 @@ def test_issue_takes_clone_sources(tmp_path, files, journal, want):
 
 def test_issue_unreadable_source_refuses(tmp_path):
     import journal as J
+    keyed(tmp_path)
     put(tmp_path, "forge/worklist.yaml", None)  # a folder where the file is read: present, not readable
     with pytest.raises(J.Refused, match="unreadable"):
         J.issue(str(tmp_path), None, ([(None, "a.jsonl", 1, "t-10", {"issued": True})], [], None), "s1")
@@ -1163,11 +1167,11 @@ def test_door_names_main_checkout_and_falls_back(tmp_path, monkeypatch):
     subprocess.run(["git", "-C", str(tmp_path / "m"), "worktree", "add", "-q", str(tmp_path / "w"), "-b", "w/d"], check=True, capture_output=True)
     got, out = run("journal.py", ["--event", "refuse", "--note", "n", "--session", "s"], tmp_path / "w")
     main = os.path.realpath(tmp_path / "m").replace(os.sep, "/")
-    assert got == 2 and "is a linked worktree: run python -B %s/forge/tools/journal.py" % main in out.replace(os.sep, "/")
+    assert got == 2 and 'is a linked worktree: run python -B "%s/forge/tools/journal.py"' % main in out.replace(os.sep, "/")
     def boom(*a, **k):
         raise OSError("hio unreadable")
     monkeypatch.setattr(importlib.util, "spec_from_file_location", boom)
-    assert journal.door(str(tmp_path / "w"), "words") == "run python -B <main checkout>/forge/tools/words.py"
+    assert journal.door(str(tmp_path / "w"), "words") == 'run python -B "<main checkout>/forge/tools/words.py" with the same arguments and no --root'
 
 
 # expected from: draft N5 (t- ids across clones, Q4 (a)): `issue` returns t-<n><tag_of(session)>, n as before; ids_in reads tagged
@@ -1175,6 +1179,7 @@ def test_door_names_main_checkout_and_falls_back(tmp_path, monkeypatch):
 def test_issue_tagged_two_clones_same_number_different_tags(tmp_path, monkeypatch):
     import journal as J
     for c in ("c1", "c2"):  # two copies of one journal dir
+        keyed(tmp_path / c)
         put(tmp_path / c, "logs/journal/a.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "t-7", "event": "prepare", "issued": true}\n')
     got = []
     for c, sess in (("c1", "s-one"), ("c2", "s-two")):
@@ -1192,7 +1197,7 @@ def test_issue_tagged_ids_in_and_clone_ids(tmp_path):
     put(tmp_path, "forge/specs/reviews/t-700KQZ-plan.md", b"")
     put(tmp_path, "forge/specs/reviews/t-650-old.md", b"")
     put(tmp_path, "forge/worklist.yaml", b"t-600ABC")
-    assert J.clone_ids(str(tmp_path)) == {"forge/worklist.yaml": 600, "forge/owner-words.yaml": 0, "forge/specs/reviews": 700}
+    assert J.clone_ids(str(tmp_path), False) == {"forge/worklist.yaml": 600, "forge/owner-words.yaml": 0, "forge/specs/reviews": 700}
 
 
 # expected from: the Lead's ruling F6 (t-9741): a letter or digit right after the id is no id; t-9KQZ-plan and t-9KQZ@k are

@@ -18,11 +18,12 @@ import sys
 import tokenize
 import warnings
 
+import project
 import ci  # F245: ci.py is the one base resolver; base_of reads its local default (L-461WAS)
 import words  # the owner-words registry reader (B3); words imports ratchets back, but only inside rule_files and citation_findings (late imports), so the top-level graph has no cycle
 
 TOOL_VERSION = "1"
-ROOTS = ("factory", "forge/tools", "forge/hooks", "forge/board", "measure/tools")  # the C1-3 roots (crap, lint, clone)
+GIT_HOOKS = "forge/hooks/git/*"  # hook files have no extension, so no *.py glob finds them
 RECORD = ("word", "decision")  # the kinds a raise or a --record may resolve to
 FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
 DEFS = FUNCS + (ast.ClassDef,)
@@ -234,7 +235,9 @@ def resolve(root, rid, kinds=("word",)):
     """B3's door (F252): None when the id is a live record of the tree under root whose kind is in kinds, else the red line
     naming the cause. An absent or unreadable registry is red, never green on no data (words.resolve_id returns None)."""
     cause = words.id_cause(root, rid, kinds)
-    return None if cause is None else "cannot resolve %s: %s %s" % (rid, cause, RESOLVE_DOOR % " or ".join(kinds))
+    if cause is None:
+        return None
+    return "cannot resolve %s: %s %s" % (rid, cause, words.cause_door(cause, RESOLVE_DOOR % " or ".join(kinds)))
 
 
 def judge_raises(root, base, rel, keys, out, refuse=None):
@@ -359,8 +362,42 @@ def is_test(rel):
     return "tests" in parts or (parts[-1].startswith("test_") and parts[-1].endswith(".py"))
 
 
+def settings(root, keys, out=print):
+    """The project's values of these keys; a fault of one of them is this tool's refusal, exit 2."""
+    try:
+        return project.read(root, keys, out=out)
+    except project.Broken as exc:
+        raise Refuse(str(exc))
+
+
+def table(root, rel, rev=None, out=print):
+    """A split table with both halves joined, in the tree or at rev; None, with the `born` line, when rev holds none."""
+    try:
+        doc = project.rows(root, rel, rev)
+    except project.Broken as exc:
+        raise Refuse("%s%s" % (rev[:12] + ":" if rev else "", exc))
+    if doc is None:
+        out("born: %s holds no %s, raises not judged" % (rev[:12], rel))
+    return doc
+
+
+def plain(path):
+    return path.replace("[", "[[]")  # a bracket in a folder's name is an ordinary character, as in project.covers
+
+
+def suffixed(paths, suffix):
+    """`<path>/**/*<suffix>`; a path that ends in the suffix is also taken as it stands, since it names a file or a folder
+    (files_of drops what is no file)."""
+    return [g for p in paths for g in [plain(p)] * p.endswith(suffix) + ["%s/**/*%s" % (plain(p), suffix)]]
+
+
+def git_hooks(paths):
+    """The git hooks' glob, when one of the paths holds them."""
+    return [GIT_HOOKS] if any(GIT_HOOKS.startswith(p + "/") for p in paths) else []
+
+
 def globs(roots):
-    return ["%s/**" % r for r in roots]
+    return [g for r in map(plain, roots) for g in (r, r + "/**")]
 
 
 def scope(root, roots, tests=False):
@@ -447,8 +484,8 @@ def _shrink(path, data, field, key, stale, out=print):
     if len(keep) == len(data[field]):
         return False
     data[field] = keep
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(data, indent=2) + "\n")
+    with open(path, "w", encoding="utf-8", errors="backslashreplace", newline="\n") as fh:  # half of a surrogate pair stays an escape
+        fh.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     out("updated: %d stale %s rows removed" % (len(stale), field))
     return True
 
@@ -492,12 +529,21 @@ class Spec:
     """A list tool's constants: rel (its list file), key(row), field (the rows' name), scope (globs for --update's warning),
     labels (the `row added` and `emptied` raise texts), extra(old, data) -> {key: text} (a tool's own raise keys), validate(data)
     (a Refuse for a malformed non-list part), must_exist (a list file that is never born absent), listing (the tool takes
-    --list; False: the flag is not registered, so it is a usage error, t-1997 X3)."""
+    --list; False: the flag is not registered, so it is a usage error, t-1997 X3), uses (the words of the key `code` whose
+    folders it judges), keys (more keys of the project data file it reads), shape(code) -> scope, for globs of its own."""
 
     def __init__(self, rel, key=ident, field="rows", scope=(), labels=("baseline row added", "list emptied"), extra=None,
-                 validate=None, must_exist=False, listing=True):
+                 validate=None, must_exist=False, listing=True, uses=(), keys=(), shape=None):
         self.rel, self.key, self.field, self.scope, self.labels = rel, key, field, scope, labels
         self.extra, self.validate, self.must_exist, self.listing = extra, validate, must_exist, listing
+        self.uses, self.keys, self.shape, self.values, self.roots = uses, keys, shape, {}, []
+
+    def load(self, root, out=print):
+        """Fill roots and scope from the key `code`; a tool with no `uses` needs no key and reads no file."""
+        if self.uses:
+            self.values = settings(root, ("code",) + self.keys, out)
+            self.roots = project.paths(self.values["code"], *self.uses)
+            self.scope = self.shape(self.values["code"]) if self.shape else globs(self.roots)
 
 
 class Scan:
@@ -602,9 +648,12 @@ def drive(mod, argv):
     a = ap.parse_args(argv)
     a.root = root_of(a)
     getattr(mod, "check_args", lambda x: None)(a)
+    mod.SPEC.load(a.root)
     if a.basis:
         print(json.dumps(mod.basis()))
         return 0
+    if mod.SPEC.uses and not mod.SPEC.roots:
+        print("not judged: no code row with the word %s" % " or ".join(mod.SPEC.uses))
     return judge(mod, a)
 
 

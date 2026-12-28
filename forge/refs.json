@@ -2,7 +2,7 @@
  "scan": [
   {
    "glob": "CLAUDE.md",
-   "reason": "worker rules, written in forge 2"
+   "reason": "worker rules"
   },
   {
    "glob": "AGENTS.md",
@@ -27,6 +27,10 @@
   {
    "glob": "forge/worklist.yaml",
    "reason": "the work list (B11)"
+  },
+  {
+   "glob": "forge/project/*.md",
+   "reason": "the project's own rule pages"
   }
  ],
  "code_kinds": [
@@ -72,36 +76,14 @@
   }
  ],
  "card_id": "A<n> | B<n> | C<d>-<n>",
- "line_ref_aliases": [
-  "audit",
-  "v1.10"
- ],
+ "line_ref_aliases": [],
  "line_ok": [
   {
    "glob": "logs/journal/*.jsonl",
    "reason": "append-only, written by journal.py; a line number there is a stable key (F104 a)"
-  },
-  {
-   "glob": "dev1.jsonl",
-   "reason": "CLAUDE.md names dev1.jsonl as the old forge's append-only journal (logs/journal/dev1.jsonl); cases cite its lines"
   }
  ],
  "allow": [
-  {
-   "file": "forge/worklist.yaml",
-   "token": "plan 0.37",
-   "reason": "dropped record L-511LOQ's text says 'plan 0.37 USD' (a stage cost, not a plan key); a record's text has no tool road to change; L-512LOQ carries it reworded"
-  },
-  {
-   "file": "forge/worklist.yaml",
-   "token": "L-157KQZ",
-   "reason": "record L-158's text quotes the tagged example of the new id form (W-390), well-formed and unlisted; a record's text has no tool road to change"
-  },
-  {
-   "file": "forge/TESTING.md",
-   "token": "factory/hooks/",
-   "reason": "a factory code root with no file yet (G31, D-44); the row goes when the root holds a tracked file"
-  },
   {
    "file": ".claude/agents/builder.md",
    "token": "n/a",
@@ -126,410 +108,19 @@
    "file": "forge/COORDINATOR.md",
    "token": ".md",
    "reason": "a suffix named in prose"
-  },
-  {
-   "file": "measure/tools/arm.py",
-   "token": "S11-1",
-   "reason": "plan-record node S11-1, no card heading (Lead 27.11.2026)"
-  },
-  {
-   "file": "measure/tools/seeded.py",
-   "token": "S11-1",
-   "reason": "plan-record node S11-1, no card heading (Lead 27.11.2026)"
-  },
-  {
-   "file": "forge/tests/fixtures/harness.py",
-   "token": "S11-1",
-   "reason": "fixture of plan-record node S11-1, which has no card heading"
-  },
-  {
-   "file": "forge/tests/fixtures/refusing_arm.py",
-   "token": "S11-1",
-   "reason": "fixture of plan-record node S11-1, which has no card heading"
-  },
-  {
-   "file": "forge/tests/test_seeded.py",
-   "token": "S11-1",
-   "reason": "plan-record node S11-1, no card heading (Lead 27.11.2026)"
-  },
-  {
-   "file": "forge/tools/rule_cuts.py",
-   "token": "B22",
-   "reason": "plan-record node B22, no card heading (Lead 27.11.2026)"
-  },
-  {
-   "file": "forge/tests/test_rule_cuts.py",
-   "token": "B22",
-   "reason": "plan-record node B22, no card heading (Lead 27.11.2026)"
-  },
-  {
-   "file": "forge/specs/20261126-forge2-light-factory-spec-part6.md",
-   "token": "B22",
-   "reason": "plan-record node B22, no card heading: card B15 names the rule-cut gate it shares a reader with (D-15, Lead 01.12.2026)"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
-   "token": "forge/tests/test_ratchets.py:53",
-   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
-   "token": "builder.md:8",
-   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
-   "token": "test_token_tools.py:249",
-   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
-   "token": "builder.md:12",
-   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
-   "token": ".claude/agents/builder.md:37",
-   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
-   "token": ".claude/agents/builder.md:8",
-   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft-2.md",
-   "token": "CLAUDE.md:6",
-   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
-   "token": "builder.md:12",
-   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
-   "token": "forge/tests/test_ratchets.py:53",
-   "reason": "quotes a seeded key's own text (a catch, new_text prefix or digest trail the plan keeps or removes), not a citation of this plan"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
-   "token": "size_ratchet.py:2",
-   "reason": "a printed command output quoted by the plan (git apply error, critic t-9267)"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
-   "token": "forge/tools/size_ratchet.py:3",
-   "reason": "a printed command output quoted by the plan (`patch failed: ...`)"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1-draft.md",
-   "token": "plan:2261-2264",
-   "reason": "a printed command output quoted by the plan (the calibration.md B9 row as printed)"
-  },
-  {
-   "file": "forge/worklist.yaml",
-   "token": "B22",
-   "reason": "plan-record node B22, no card heading: a board ref (source tools/rule_cuts.py) carried by import-board (L-219HOU, Lead 09.12.2026)"
-  },
-  {
-   "file": "forge/specs/20261203-seeded-keys-k1r-c3-answers.md",
-   "token": "forge/specs/20261125-forge2-light-factory-plan.md:2052",
-   "reason": "Exact historical carrier in three synthetic exam answers, kept verbatim for scoring. The citation belongs to the examinee sample."
-  },
-  {
-   "file": "forge/worklist.yaml",
-   "token": "L-164",
-   "reason": "record L-161JGZ's history note says 'L-164 draft' for the file forge/specs/20261208-l164-fixes-draft.md, not an id; a record's history has no tool road to change"
-  },
-  {
-   "file": "forge/worklist.yaml",
-   "token": "A01",
-   "reason": "L-626IMT names a metric of the old factory by its number there, not a card; a record's text has no tool road to change"
-  },
-  {
-   "file": "forge/worklist.yaml",
-   "token": "A03",
-   "reason": "L-626IMT names a metric of the old factory by its number there, not a card; a record's text has no tool road to change"
-  },
-  {
-   "file": "forge/worklist.yaml",
-   "token": "A09",
-   "reason": "L-626IMT names a metric of the old factory by its number there, not a card; a record's text has no tool road to change"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-a/tests/api/cart/cart-api.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/api/cart/add-to-cart.api.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/api/cart/cart-afterwards.api.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/api/cart/cart-merge.api.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/e2e/cart/add-to-cart-guest.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-b/tests/e2e/cart/add-to-cart-signed-in.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/api/cart/cart-add.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/api/cart/cart-contract.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/api/cart/cart-ids.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/e2e/cart/add-to-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-c/tests/e2e/cart/guest-cart-merge.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/api/cart/account-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/api/cart/add-to-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/api/cart/cart-owner.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/e2e/cart/account-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/e2e/cart/add-from-card.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/e2e/cart/add-from-detail.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261225-story-thin-2/outcome-d/tests/e2e/cart/guest-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the repeated thin pass (card A27), kept byte for byte (Lead 26.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/api/cart/cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/add-to-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/cart-checkout.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/cart-merge.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/cart-page.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/cart-session.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/repeated-add.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-a/tests/e2e/cart/wishlist-move.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-b/tests/e2e/cart/add_to_cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/api/cart/cart-consumers.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/api/cart/cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/e2e/cart/add-to-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/e2e/cart/cart-rules.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/e2e/cart/cart-session.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-c/tests/e2e/cart/checkout-from-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/api/cart/cart-add.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/api/cart/cart-merge.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/book-page-add.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/cart-page.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/catalog-add.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/checkout-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/session-ended.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/sign-in-cart.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
-  },
-  {
-   "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/wishlist-move.spec.ts",
-   "token": "card line",
-   "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
   }
  ],
- "legacy": [
-  {
-   "file": "forge/specs/20261126-forge2-light-factory-spec-part6.md",
-   "reason": "No old token at main (refs.py legacy --base main gives none); the row lets the edited copy be judged, its one new token B22 has an allow row.",
-   "tokens": []
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part2b.md",
-   "reason": "The historical recon locator A38 is qualified in the statement map. The safety amendment has its own heading, so no legacy exception remains.",
-   "tokens": []
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part4b.md",
-   "tokens": [],
-   "reason": "historic references already present at the B13 baseline in this edited specification copy"
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part4-2.md",
-   "tokens": [],
-   "reason": "historic references already present at the B13 baseline in this edited specification copy"
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part4-3.md",
-   "tokens": [],
-   "reason": "historic references already present at the B13 baseline in this edited specification copy"
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part4.md",
-   "tokens": [],
-   "reason": "historic references already present at the B13 baseline in this edited specification copy"
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part4b-4.md",
-   "tokens": [],
-   "reason": "historic references already present at the B13 baseline in this edited specification copy"
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec.md",
-   "tokens": [],
-   "reason": "historic references already present at the B13 baseline in this edited specification copy"
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part2.md",
-   "reason": "Old line references of the 25.11 Trail and reads (refs.py legacy --base w/t-9656~1); the spec walk apply (t-9656) added the C1-5 placement sentence, no new token.",
-   "tokens": []
-  },
-  {
-   "file": "forge/specs/20261125-forge2-light-factory-spec-part4b-2.md",
-   "reason": "historic references already present at the B13 baseline in this edited specification copy",
-   "tokens": []
-  }
- ],
- "local_roots": [
-  "C:/QAFactory/forge2-repo"
- ],
+ "legacy": [],
+ "local_roots": [],
  "path_scan": [
   "forge/BOOT.md",
   "forge/rule-origins.md",
   "CLAUDE.md",
   ".claude/agents/*.md",
   "forge/COORDINATOR.md",
-  "forge/TESTING.md"
+  "forge/TESTING.md",
+  "forge/project/COORDINATOR.md",
+  "forge/project/ROLES.md"
  ],
  "path_suffixes": [
   ".md",

@@ -11,6 +11,8 @@ An accept also prints one `owns check ...` line: the paths of branch w/<task> be
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 An accept (beside that line) and a return (after its line) also print one `trail ...` line per critic or scout dispatch of the task:
 trail.py, the file names of its Trail that its transcript never shows (L-437PKP; a warning only).
+A return whose note says `blocker` or `blockers` (not `no blocker`, `0 blockers`, `non-blocker`, `blocker: none`), on a task
+this session prepared for a critic, prints one `blocker: ...` line: the reject and the re-review that follow. It refuses nothing.
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -56,7 +58,7 @@ SESSION_RE = re.compile(r"[A-Za-z0-9_-]{1,128}")
 # the line has no agent field: these events carry the agent as the note's prefix `<agent>: <reason>` (t-2061)
 AGENT_NOTE = ("dispatch_skipped", "escalated", "lead_degraded", "lead_restored", "defect_found")
 AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
-# FR-1127 (carried, the Lead's decision t-2101): a `return` is the worker stopping, not the acceptance, so it never closes
+# The Lead's decision t-2101: a `return` is the worker stopping, not the acceptance, so it never closes
 # a dispatch; the task stays open and is listed RESULT PENDING until its accept or reject
 CLOSING = ("accept", "reject")
 NOTE_MAX = 300
@@ -66,6 +68,9 @@ STAMP_WAIT_S = 1  # the longest a write waits, inside the lock, for a second no 
 LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. If it reports a round a reject or accept already closed, "
                "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, "
                "record its dispatch and write this return again")
+# F21 (retro 28.12.2026): a critic's `blocker` came back and no line said what follows; `blocking` is another word
+BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )(?<!\bnon-)\bblockers?\b(?!: (?:none|0)(?:[,.;]|[ \t]+--|$))", re.IGNORECASE)
+BLOCKER_LINE = "blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review"
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")
 # N5 + F6: plain or tagged, and no letter or digit right after (t-9KQ and t-9KQZW are typos, not t-9 / t-9KQZ); the tag text is
@@ -227,7 +232,7 @@ def git_rc(root, args, timeout=30, ok=(0,)):
     """(returncode, stdout, "") of `git -C root <args>` for an exit inside ok, else (None, None, why): git absent, slower than
     timeout, or an exit outside ok (why = git's first 200 characters). GIT_* is dropped: an inherited GIT_DIR (a git hook's) would
     answer for another tree (t-2134 genv). The one runner; git_text hides the exit code, branch_in_main (L-61) reads it."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, GIT_NO_REPLACE_OBJECTS="1")  # t-11383ZSB
     try:
         r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, env=env)
@@ -247,7 +252,7 @@ def git_text(root, args, timeout=30, ok=(0,)):
 def branch_in_main(root, ref, timeout=30):
     """L-61, the one `is this ref in main` test: (True, "") when ref is an ancestor of refs/heads/main (or equal), (False, "") when
     not, (None, why) when git cannot say (absent, timeout, missing ref or main, any exit outside 0 and 1): an unknown never reads
-    as in main (FH-3100, AR-27)."""
+    as in main (AR-27)."""
     rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", ref, "refs/heads/main"], timeout, ok=(0, 1))
     return (None, why) if rc is None else (rc == 0, "")
 
@@ -323,8 +328,8 @@ def next_id(prefix, ids, session):
 
 
 def door(root, tool):
-    """`run python -B <main>/forge/tools/<tool>.py`, <main> from hooks/_io.main_checkout (hio loaded by path); any failure or
-    None gives the literal <main checkout> (a cloud host has no C:/QAFactory path; the refusal stands either way)."""
+    """`run python -B "<main>/forge/tools/<tool>.py"` and what to give it, <main> from hooks/_io.main_checkout (hio loaded by path); any failure or
+    None gives the literal <main checkout> (a cloud host has no such path; the refusal stands either way)."""
     try:
         spec = importlib.util.spec_from_file_location("forge_hio_door", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "hio.py"))
         hio = importlib.util.module_from_spec(spec)
@@ -332,7 +337,7 @@ def door(root, tool):
         main = hio.io.main_checkout(root)[0]
     except Exception:  # noqa: BLE001 -- the door text must never raise
         main = None
-    return "run python -B %s/forge/tools/%s.py" % (str(main).replace(os.sep, "/") if main else "<main checkout>", tool)
+    return "run python -B \"%s/forge/tools/%s.py\" with the same arguments and no --root" % (str(main).replace(os.sep, "/") if main else "<main checkout>", tool)
 
 
 def main_root(root):
@@ -340,13 +345,22 @@ def main_root(root):
         raise Refused("root %s is a linked worktree: %s" % (root, door(root, "journal")))
 
 
-def clone_ids(root):
-    """source -> largest t-<digits> that other clones leave in tracked files: the work list, the owner words and the review file
-    names t-NNNN-*. Not the whole tracked tree: measure/seeded fixtures carry invented ids (L-143: a clone whose journals lacked
+def own_key(root, key):
+    """One value of the project's data file, or Refused. Late import: hooks load this module where project.py is not beside it."""
+    import project
+    try:
+        return project.read(root, (key,), out=lambda text: None)[key]  # faults of other keys: dispatch.py new prints them
+    except project.Broken as exc:
+        raise Refused("%s; no id is issued" % exc)
+
+
+def clone_ids(root, home):
+    """source -> largest t-<digits> that other clones leave in tracked files: the work list, the owner words, at home the forge's
+    words too, and the review file names t-NNNN-*. Not the whole tracked tree: test fixtures carry invented ids (L-143: a clone whose journals lacked
     another clone's unpushed lines issued t-9265 while the work list named t-9266..t-9283). An absent source is 0; a present
     unreadable one refuses."""
     top = {}
-    for rel in ("forge/worklist.yaml", "forge/owner-words.yaml"):
+    for rel in ("forge/worklist.yaml", "forge/owner-words.yaml") + (("forge/forge-words.yaml",) if home else ()):
         p = os.path.join(root, rel)
         if not os.path.exists(p):
             top[rel] = 0
@@ -369,21 +383,35 @@ def clone_ids(root):
 
 def issue(root, seed_from, loaded, session):
     """(task, extra line fields): 1 + the largest t-<digits> of every raw journal line and of clone_ids (B14 rule 1, L-143). The
-    first issue, while no line carries `issued`, is seeded from the tracked files and --seed-from (the old forge's journal) too
-    (t-1966 F7)."""
+    first issue, while no line carries `issued`, takes its number from first_number."""
     entries, bad, _ = loaded
     tag = tag_of(session_id(session))  # N5: no session, no id (never untagged)
     if any(not b.n for b in bad):  # an unreadable file: unknown is never zero
         raise Refused("a journal file is unreadable (%s): no id is issued" % "; ".join(bad))
     top = {"journal": max((ids_in(e[3]) for e in entries), default=0)}
-    top.update(clone_ids(root))
+    top.update(clone_ids(root, own_key(root, "forge_home")))
     first = next(((e[1], e[2]) for e in entries if (e[4] or {}).get("issued") is True), None)
     if first:
         if seed_from:
             print("seeded already: %s:%d" % first)
         return "t-%d%s" % (max(top.values()) + 1, tag), {"issued": True}
+    number, seed = first_number(root, top, seed_from)
+    return "t-%d%s" % (number, tag), {"issued": True, "seed": seed}
+
+
+def first_number(root, top, seed_from):
+    """(number, seed text) of the first issue: the project's first_task, else 1 + the largest id of top, the tracked files and
+    --seed-from, an older journal's folder (t-1966 F7)."""
+    first = own_key(root, "first_task")
+    if first is not None:
+        if seed_from:  # ignoring the flag could issue numbers the older journal already holds
+            raise Refused("first_task is %d and --seed-from is given: keep one; to seed from an older journal set first_task to null "
+                          "in forge/project/project.json" % first)
+        src, m = max(top.items(), key=lambda kv: kv[1])
+        return max(first, m + 1), "first_task %d; largest t-%d from %s" % (first, m, src)
     if not seed_from:
-        raise Refused("first issue: pass --seed-from <the old forge's logs/journal>")
+        raise Refused("first issue: pass --seed-from <an older journal's folder>, or set first_task in forge/project/project.json "
+                      "to the first number")
     out, why = git_text(root, ["grep", "-h", "-o", "-E", "(^|[^A-Za-z0-9-])t-[0-9]+"], 60, (0, 1))
     if out is None:
         raise Refused("git cannot list the tracked files: %s" % why)
@@ -401,10 +429,10 @@ def issue(root, seed_from, loaded, session):
     if not top[seed_from]:
         raise Refused("--seed-from %s holds no t-<digits> (wrong path?)" % seed_from)
     src, m = max(top.items(), key=lambda kv: kv[1])
-    return "t-%d%s" % (m + 1, tag), {"issued": True, "seed": "%s; largest t-%d from %s" % (seed_from, m, src)}
+    return m + 1, "%s; largest t-%d from %s" % (seed_from, m, src)
 
 
-CAUSES = ("spec", "capability", "recon", "tooling")  # B18 FH-2110: the four causes of a reject
+CAUSES = ("spec", "capability", "recon", "tooling")  # B18: the four causes of a reject
 SECOND_MARKS = ("converging", "last round")  # open to the second non-tooling reject only; `escalating:` is open to any
 SECOND_DOOR = ("a second non-tooling reject of %s since its last accept or escalation: begin the note with `converging` (the fixes ask "
                "nothing outside the acceptance border), `last round` (only wording or test rows are left; for the Lead's tier) or "
@@ -627,7 +655,7 @@ def secret_gate(root, task):
     scanner = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "secret_scan.py")
     try:
         r = subprocess.run([sys.executable, "-B", scanner, "--root", root, "--range", "%s..refs/heads/w/%s" % (base, task), "--unpushed"],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, encoding="utf-8", errors="replace", timeout=120)  # the scanner writes UTF-8 (_io.guard)
     except (OSError, subprocess.SubprocessError) as exc:
         raise Refused("secret scan not judged: %s; nothing written" % exc)
     if r.returncode == 0:
@@ -670,6 +698,13 @@ def trail_lines(root, task, entries):
         return trail.lines(root, task, entries)
     except Exception as exc:  # the event is written as today
         return ["trail_unchecked %s -: not judged: %s; check one trail line by hand" % (task, ascii(exc))]
+
+
+def blocker_lines(entries, task, session, note):
+    """[BLOCKER_LINE] for a return whose note says blocker, on a task this session's latest prepare gave a critic; else []."""
+    roles = [o.get("role") for o in (e[4] or {} for e in entries if e[1] == session + ".jsonl")
+             if o.get("task") == task and o.get("event") == "prepare"]
+    return [BLOCKER_LINE] if roles[-1:] == ["critic"] and BLOCKER.search(note) else []
 
 
 def mechanism_line(root, task, diff=None):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
@@ -908,7 +943,7 @@ def write(a, held=False, issued=None):
         print(tail)
     elif a.event == "return":
         entries = load(a.root)[0]  # critic t-9693 F8: read once, the journal is large
-        for x in trail_lines(a.root, task, entries):
+        for x in trail_lines(a.root, task, entries) + blocker_lines(entries, task, session, a.note):
             print(x)
         state = states(entries).get(task)
         if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return

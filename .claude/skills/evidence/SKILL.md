@@ -5,9 +5,9 @@ description: Short rules for the moments where an agent loses time or overclaims
 
 # evidence: rules for forks, repeated failures and spikes
 
-Each rule is used at its moment and skipped otherwise. They are what PR 102 proposed as optional tools, kept as rules by
+Each rule is used at its moment and skipped otherwise. They are what one pull request proposed as optional tools, kept as rules by
 the owner's word W-573WAS: each tool asked its caller to type the judgment in, so the judgment is the rule. The record of
-where each came from and what was left out: `forge/specs/reports/20261214-adaptive-workflow-comparison.md`. Origin:
+where each came from and what was left out stays in the forge's own repository. Origin:
 `none -- prediction`; no effect on a model is measured. A rule here never replaces a safety rule, the owner's authority
 or acceptance evidence.
 
@@ -60,7 +60,9 @@ Escalation and delegation.
 
 ## Running a spike
 
-Before a design or an estimate of a new idea, ask:
+Before a design or an estimate of a new idea, ask which spikes could run before the task, and for each its question, how the
+answer changes the decision and its budget; in Russian where `chat_language` of
+`forge/project/project.json` is `ru`:
 
 > Какие спайки можно запустить перед этой задачей? Для каждого: вопрос, как ответ изменит решение, бюджет.
 
@@ -124,11 +126,11 @@ overlaps.
 Three separate facts. "Fix it now" does not put a card into the release; a release mark proves neither readiness nor
 publication; a milestone named `release` is not a mark. To show the owner a what-if, list the current marks
 (`python -B forge/tools/worklist.py view --release`) beside the proposed additions and removals. A mark the owner set changes
-only by her word (`worklist.py owner-set`); an agent's mark shows `release_by: agent` and is a proposal.
+only by the owner's word (`worklist.py owner-set`); an agent's mark shows `release_by: agent` and is a proposal.
 
 ## Choosing the next card
 
-The queue rank is the list's one order (her values over an agent's). An `open` row is not evidence that work can start: readiness, dependencies, DoD and
+The queue rank is the list's one order (the owner's values over an agent's). An `open` row is not evidence that work can start: readiness, dependencies, DoD and
 verifier are unknown until read. `held`: read the hold; `in_work`: check the holder; a card with a question: compare the
 question with the recorded answers; an idea: clarify the intended outcome first (`.claude/skills/idea-goal/SKILL.md`).
 

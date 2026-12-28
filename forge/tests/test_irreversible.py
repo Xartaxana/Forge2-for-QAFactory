@@ -94,6 +94,16 @@ def test_pre_push_irreversible(fx, capsys, lines, cfg, code, text):
     assert lines != ROWS[0][0] or pp.step_irreversible(r, "origin", "o", []) is None  # once: empty input passes
 
 
+def test_pre_push_doors(tmp_path):  # expected from: fix round spec I, J
+    assert all(w in pp.DOORS["remote"] for w in ("origin", "measure_cleared", "null", "old_roots", "[]"))
+    line = "owner-word: " + chr(171) + "<words>" + chr(187) + " <YYYY-MM-DD>"
+    assert all(line in pp.DOORS[k] for k in ("other", "clearance", "release"))
+    subprocess.run(["git", "init", "-q", "-b", "trunk", str(tmp_path)], check=True)
+    cfgput(str(tmp_path), {"old_roots": []})
+    got = pp.step_irreversible(str(tmp_path), "origin", "o", [[M, "a" * 40, M, Z]])
+    assert got[0] == "no branch main here" and "git branch -m <your trunk> main" in pp.door_of(got[1])
+
+
 def test_pre_push_shallow_and_unjudged(fx, monkeypatch):
     r, s, clone = fx
     out = step(clone, [(M, s["main"], M, Z)], OK)[1]  # K7, through the hook process; the card's door form: a last door line

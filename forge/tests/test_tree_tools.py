@@ -1,5 +1,5 @@
 # card: L-130 (C1)
-"""The read-only tool server of the other-harness exam; expected values: spec 20261224-codex-exam-adapter part 4, card C1
+"""The read-only tool server of the other-harness adapter; expected values: the adapter spec part 4, card C1
 of part 11, and ruling R2 of the probe folder (the resource methods). Not shown here: that the harness accepts the server."""
 import json
 import os
@@ -8,9 +8,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import symlink_to
+from helpers import symlink_to
 
-SERVER = Path(__file__).resolve().parents[2] / "measure" / "tools" / "tree_tools.py"
+SERVER = Path(__file__).resolve().parents[1] / "tools" / "tree_tools.py"
 sys.path.insert(0, str(SERVER.parent))
 import tree_tools
 
