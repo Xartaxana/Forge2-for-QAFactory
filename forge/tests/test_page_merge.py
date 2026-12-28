@@ -243,9 +243,10 @@ def test_json(row):
 
 # expected from: section 4 rows G1, G2, W1, W2, M1 and step 5, byte for byte
 def test_json_bytes():
-    empty = {"hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": []}]}}
-    got, _ = pm.merge_json(raw(empty), raw({}), raw("Bash[t]"), False)  # G1: the project's empty group stays where it is
-    assert json.loads(got.text)["hooks"]["PreToolUse"] == empty["hooks"]["PreToolUse"] + doc("Bash[t]")["hooks"]["PreToolUse"]
+    empty = {"hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": []}], "Stop": []}}
+    got, _ = pm.merge_json(raw(empty), raw({}), raw("Bash[t]"), False)  # G1: the project's empty group and event stay
+    both = empty["hooks"]["PreToolUse"] + doc("Bash[t]")["hooks"]["PreToolUse"]
+    assert json.loads(got.text)["hooks"] == {"PreToolUse": both, "Stop": []}
     same = raw("Bash[a b]")
     assert pm.merge_json(same, same, raw("Bash[b a]"), False) == ((same, ()), (0, 0, 0))  # G2
     assert pm.merge_json(same, same, raw(empty), False)[0].text != same  # the control: here the hooks do go
