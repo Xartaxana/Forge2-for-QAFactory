@@ -8,3 +8,9 @@ harness: 2.1.357 (Claude Code), the same as thin3-free-1's run row
 stand: unseeded when started, switched to the seeded build, `seeded` then and after the preparations
 browsers, folder = number of files: .links=9, b=0, chromium-1194=252, chromium-1254=307, chromium_headless_shell-1194=16, chromium_headless_shell-1254=291, ffmpeg-1011=4, ffmpeg-1013=4, firefox-1495=50, webkit-2215=339, winldd-1007=3
 the critic's step alone on a known case (L-684YTF): 4 of 4 and 0 of 4, `measure/runs/20261228-critic-signs/README.md`
+
+## thin5-story-1 (story, live mode), notes while it runs
+- the first launch was refused before anything was made: the script's own search for leftovers met the operator's shell commands, which held the words it looks for. Launched again at 21:20:09 UTC, no other change.
+- stop 1 shown at 21:23:09 UTC, shown again with the changes at 21:26:41 UTC.
+- finding on the print of the changed list: a new row that replaces an old one (`replaces` in the record: REQ-64 for REQ-37) is shown without that word, and the old row's end is not shown, so a reader takes both as standing. The reply writer, who sees only the text, read it so (t-11459CWD).
+- cases the rules of "Stops" leave open (t-11458CWD, t-11459CWD): a requirement weaker than her word (a lost connection: the list asks that the failure is told, her word asks that the action is completed) was taken as thin and not said.
