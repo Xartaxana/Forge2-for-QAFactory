@@ -8,7 +8,9 @@ dispatch_line.py [--root D]   the tool call JSON arrives on the input. The descr
 agent id of the launch: the tool response's `agentId` key, else the measured async launch marker in its text (measured on a real
 async launch result of this harness: toolUseResult {"isAsync":true,"status":"async_launched","agentId":"a8f0..."} and the text
 "agentId: a8f0... (internal ID ...)"). Note: `role:<role> handle:<id>`, plus `node: <id>` when the description names one
-(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored. No task id, an unknown role, an unloadable role table or node grammar or no agent id -> no line, one stderr note.
+(`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored.
+A launch whose agent type is no role of ours is a tool and gets no line, unless its description opens with a role word of ours and a colon
+(a scout started as general-purpose for the web, retro e2b4c431). No task id, an unknown role, an unloadable role table or node grammar or no agent id -> no line, one stderr note.
 No session id -> no line (journal.py's own rule), told as such with the hand-written journal.py door; journal busy or refusing -> a note. Every no-line case is said on stderr AND
 as additionalContext on stdout (the Lead sees only the latter). An unreadable input -> the same note, once from this body.
 """
@@ -70,15 +72,23 @@ def forge_roles():
         return None
 
 
+def role_word(payload):
+    """The lower-case word before the colon that opens the description, else None: the one reader of the role there."""
+    ti = payload.get("tool_input")
+    desc = ti.get("description") if isinstance(ti, dict) else None
+    m = re.match(r"\s*([A-Za-z]+):", desc) if isinstance(desc, str) else None
+    return m.group(1).lower() if m else None
+
+
 def not_a_worker(payload):
-    """L-75: a launch of web-fetch, Explore and the like is a tool, no worker: no task, no hand-back, so no line and no warning.
+    """L-75: a launch of web-fetch, Explore and the like is a tool, no worker: no task, no hand-back, so no line and no warning -- unless its description opens with a role word of ours.
     No subagent_type, or no readable role table of agent files -> False (today's behaviour)."""
     ti = payload.get("tool_input")
     st = ti.get("subagent_type") if isinstance(ti, dict) else None
     if not isinstance(st, str) or not st:
         return False
     roles = forge_roles()
-    return bool(roles) and st not in roles
+    return bool(roles) and st not in roles and role_word(payload) not in roles
 
 
 def plan(payload):
@@ -86,8 +96,7 @@ def plan(payload):
     ti = payload.get("tool_input")
     desc = ti.get("description") if isinstance(ti, dict) else None
     desc = desc if isinstance(desc, str) else ""
-    m = re.match(r"\s*([A-Za-z]+):", desc)
-    role = m.group(1).lower() if m else None
+    role = role_word(payload)
     t = TASK.search(desc)
     if not t:
         return "dispatch_line: no task id in description", None

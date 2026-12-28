@@ -27,7 +27,8 @@ Cannot = ratchets.Refuse  # a verdict cannot be given: exit 2, never green
 NUM = r"\d+(?:-\d+)?(?:,\d+)*"
 URL = re.compile(r"[A-Za-z][\w+.-]*://[^\s)>\]`]*")  # a scheme URL carries a port, not a line
 FILE_REF = re.compile(r"(?<![\w./\\-])[\w./\\-]*?[\w-]\.[A-Za-z]\w*:" + NUM + r"(?!\w)")
-PLAN_KEY = re.compile(r"(?<![\w.-])plan (\d+[^\W\d_]?(?:\.\d+)?)(?![\w:]|\.\d)")
+# the number has at most two digits: "plan 1234 bytes" is a count, no key (retro sweep F5)
+PLAN_KEY = re.compile(r"(?<![\w.-])plan (\d{1,2}[^\W\d_]?(?:\.\d+)?)(?![\w:]|\.\d)")
 # an id-like token (starts like an id), judged by journal.id_form("L"): a malformed one is red, not skipped (N2, W-390)
 L_TOKEN = r"L-[0-9][A-Za-z0-9]*"  # the one text of the L token shape: LIST_ID (cites) and Forms.both (card lines) read it (review t-9742 F2)
 LIST_ID = re.compile(r"(?<![\w-])" + L_TOKEN + r"(?![\w-])")

@@ -446,6 +446,33 @@ def test_new_given_twice_keeps_both(tmp_path, capsys):  # dispatch.py new: --giv
     assert "alpha" in out and "beta" in out and out.index("alpha") < out.index("beta")
 
 
+def test_joined_values(tmp_path, capsys):  # expected from: retro sweep 28.12.2026 F2; the dispatch's edge: a blank value is missing
+    seeded(tmp_path)
+    more = [w for f in ("--edges", "--test", "--non-goals", "--siblings") for w in (f, "a", "b \r\n \n c", f, "d\n")]
+    assert dispatch.main(["--root", str(tmp_path)] + BASE + more + ["--owns", "x (new)"]) == 0
+    out, want = capsys.readouterr().out, ("edges: e", "test: none -- t", "non-goals: n", "siblings: none -- s")
+    assert all("\n%s; a; b; c; d\n" % w in out for w in want), out
+    assert dispatch.main(["--root", str(tmp_path)] + BASE[:-2] + ["--test", " \n ", "--owns", "y (new)"]) == 1 and "missing: test" in capsys.readouterr().out
+
+
+CLAUSES = {"gone between two calls": "designer", "secret masked": "critic", "boundary you add": "builder"}  # expected from: retro sweep F12, F11
+
+
+@pytest.mark.parametrize("role,path,remote,go,cloud", [  # expected from: retro sweep F8, F10-F12
+    ("designer", "x.go", None, False, False), ("critic", "x.go", "1", False, False), ("scout", "x.py", " TRUE", False, True),
+    ("builder", "x.go", "true", True, True), ("builder", "factory/tools/p", None, True, False), ("builder", "factory/x.py", None, False, False)])
+def test_duties_per_role_go_and_cloud(tmp_path, capsys, monkeypatch, role, path, remote, go, cloud):
+    seeded(tmp_path)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    remote and monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    args = list(BASE) + ["--unknowns", "none -- t", "--owns", path + " (new)"]
+    args[2] = role
+    dispatch.main(["--root", str(tmp_path)] + args)
+    line = next(r for r in capsys.readouterr().out.splitlines() if r.startswith("duties: "))
+    assert {w: w in line for w in CLAUSES} == {w: r == role for w, r in CLAUSES.items()}, line
+    assert ("go_checks.py cyclomatic" in line, "PATH=$HOME/.forge-venv312/bin:$PATH" in line) == (go, cloud), line
+
+
 # expected from: t-10313WAS (a re-prepare of a rejected task prints a `retry:` line and the page's repeated-failure section; tooling is no attempt)
 PAGE = os.path.join(dispatch.ROOT, dispatch.EVIDENCE)
 SECTION = "no third attempt of that kind"
@@ -560,7 +587,7 @@ def ci_run(root, capsys, dod, jobs=JOBS, role="critic", owns=("x/a.py",)):  # cr
 
 @pytest.mark.parametrize("dod,jobs,want,unwanted,code", [
     (PYT, JOBS, [LINE], [], 0),
-    (PYT, None, ["ci jobs not printed: "], ["refus", "ci jobs: "], 0),
+    (PYT, None, ["ci jobs not printed: "], ["refused", "ci jobs: "], 0),
     ("`python -B forge/tools/ci.py --only lint --base main`", JOBS, ["2 of 3", ": worklist, pages --"], [], 0),
     ("`python -B forge/tools/ci.py --only=lint --only worklist`", JOBS, [": lint, pages --"], [], 0),
     (dispatch.CI_RUN.join("``"), JOBS, [], ["ci jobs"], 0),
