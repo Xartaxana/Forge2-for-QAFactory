@@ -177,7 +177,8 @@ def check_verdict(a, sha, model):
         refuse("--commit", "the verdict file reviewed another commit")
     if head["model"] != model.encode("utf-8"):
         refuse("--model", "the verdict file names another model")
-    if b"## Part " + a.part.encode("utf-8") in data.splitlines():
+    mark = b"## Part " + a.part.encode("utf-8")  # a part name holds no '|', so ' | ' ends it
+    if any(line == mark or line.startswith(mark + b" | ") for line in data.splitlines()):
         refuse("--part", "the name is in the verdict file already")
     return found[0]
 
@@ -189,19 +190,29 @@ def git_or_stop(folder, *args):
     return out
 
 
+def as_committed(git_dir):
+    """info/attributes outranks a commit's .gitattributes: with these, git hands out and takes in the blobs' own bytes."""
+    Path(git_dir, "info").mkdir(exist_ok=True)
+    Path(git_dir, "info", "attributes").write_bytes(
+        b"* -export-ignore -export-subst -text -filter -ident -working-tree-encoding\n")
+
+
 def build(a, sha, task):
     os.makedirs(a.scratch, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        tar = os.path.join(tmp, "tree.tar")
-        # the person's autocrlf or eol would rewrite the reviewed bytes
-        git_or_stop(a.root, "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=tar", "-o", tar, sha)
+        tar, clone = os.path.join(tmp, "tree.tar"), os.path.join(tmp, "clone.git")
+        git_or_stop(tmp, "clone", "-q", "--bare", "--shared", a.root, clone)  # a place for attributes outside the root
+        as_committed(clone)
+        git_or_stop(clone, "archive", "--format=tar", "-o", tar, sha)
         with tarfile.open(tar) as packed:
             packed.extractall(a.scratch, filter="data")
     Path(a.scratch, "task.md").write_bytes(task)
     for source in a.input:
         os.makedirs(os.path.join(a.scratch, "input"), exist_ok=True)
         shutil.copyfile(source, os.path.join(a.scratch, "input", os.path.basename(source)))
-    for args in (["init", "-q"], ["config", "core.autocrlf", "false"], ["add", "-A", "-f"],
+    git_or_stop(a.scratch, "init", "-q")
+    as_committed(os.path.join(a.scratch, ".git"))  # else `add` re-encodes or refuses what the commit's attributes name
+    for args in (["config", "core.autocrlf", "false"], ["add", "-A", "-f"],
                  ["-c", "user.name=other-vendor", "-c", "user.email=other-vendor@localhost", "-c", "commit.gpgsign=false",
                   "commit", "-q", "--no-verify", "-m", "the given"]):
         git_or_stop(a.scratch, *args)
@@ -255,8 +266,10 @@ def spent(data, unread=None):
                      data[head.end("n"):head.start("unread")], kept, data[head.end("unread"):]))
 
 
-def part_of(a, answer):
-    block = "## Part %s\n\n%s\n" % ("whole" if a.part is None else a.part, answer.rstrip("\r\n"))
+def part_of(a, answer, served):
+    others = ", ".join(" ".join(str(m).split()) for m in served)  # on one line: it goes into a heading
+    name = ("whole" if a.part is None else a.part) + (" | served: " + others if others else "")
+    block = "## Part %s\n\n%s\n" % (name, answer.rstrip("\r\n"))
     return block.encode("utf-8", "replace")
 
 
@@ -336,9 +349,10 @@ def session(a, sha, model, path, head):
         except (OSError, ValueError) as exc:
             failed += "; not counted in the verdict file, count it by hand: %s" % exc
         raise Stop(4, failed, ["the session's file, if it ran: %s" % p for p in left])
-    harness, block = doc.get("harness") or {}, part_of(a, doc["result"])
+    harness = doc.get("harness") or {}
     price.update({k: harness.get(k) for k in HARNESS}, models_recorded=sorted(doc.get("modelUsage") or {}),
                  denials=len(doc.get("permission_denials") or []))
+    block = part_of(a, doc["result"], [m for m in price["models_recorded"] if m != model])
     try:
         path = write_part(a, path, sha, model, block)
     except (OSError, ValueError) as exc:

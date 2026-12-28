@@ -351,7 +351,7 @@ def stream_error(err, key):
     return Fail(502, "api_error", "upstream error inside the stream: %s" % scrub(said, key)[:500])
 
 
-def read_stream(r, deadline, key):
+def read_stream(r, deadline, key, requested):
     """The chunks of one streamed reply -> the same dict a non-streamed reply has. No [DONE] = a cut reply = 502."""
     out, msg, calls, done = {}, {"role": "assistant", "content": ""}, {}, False
     choice = {"message": msg, "finish_reason": None}
@@ -369,7 +369,9 @@ def read_stream(r, deadline, key):
             raise Fail(502, "api_error", "upstream error inside the stream")
         if chunk.get("error"):
             raise stream_error(chunk["error"], key)
-        out.update({k: chunk[k] for k in ("id", "model", "usage") if chunk.get(k)})
+        out.update({k: chunk[k] for k in ("id", "usage") if chunk.get(k)})
+        if chunk.get("model") and out.get("model", requested) == requested:  # a wrong id stays: convert_response refuses it
+            out["model"] = chunk["model"]
         for c in chunk.get("choices") or []:
             delta = c.get("delta") or {}
             msg["content"] += text_of(delta.get("content"))
@@ -417,7 +419,7 @@ def fetch_reply(srv, chat):
     try:
         with opener(srv.upstream).open(req, timeout=srv.timeout) as r:
             if (r.headers.get("Content-Type") or "").startswith("text/event-stream"):
-                resp = read_stream(r, time.monotonic() + TOTAL_CAP, srv.key)
+                resp = read_stream(r, time.monotonic() + TOTAL_CAP, srv.key, chat["model"])
                 return resp, json.dumps(resp).encode("utf-8")
             raw = r.read()
     except urllib.error.HTTPError as e:
@@ -695,7 +697,10 @@ def serve_refusal(args):
         return "--timeout must be 1..600"
     if not 1 <= args.idle_exit <= 3600:
         return "--idle-exit must be 1..3600"
-    scheme = urlsplit(args.upstream).scheme
+    try:
+        scheme = urlsplit(args.upstream).scheme
+    except ValueError:  # an unclosed IPv6 bracket
+        scheme = None
     if scheme != "https" and not (scheme == "http" and is_local(args.upstream)):
         return "upstream must be https (http only for 127.0.0.1)"
     try:
@@ -740,6 +745,9 @@ def cmd_ready(args):
         left = max(0.2, min(2, deadline - time.monotonic()))  # a probe never outlives --wait
         status, info = hello("http://127.0.0.1:%d/api/hello" % args.port, left)
         if status == 200:
+            if info["sha"] is None:  # another program answers on the port: waiting would not change it
+                print("port %d is held by another program: its answer has no X-Gateway-Sha header" % args.port)
+                return 1
             print("ready %s" % info["sha"])
             return 0
         if time.monotonic() >= deadline:

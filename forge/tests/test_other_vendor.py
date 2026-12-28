@@ -228,6 +228,26 @@ def test_a_write_cut_short_leaves_no_half_answer(world, capsys, later):
     assert [p.read_bytes() for p in world.reviews.iterdir()] == before
 
 
+def test_the_tree_holds_the_commit_bytes_whatever_gitattributes_says(world):
+    git(world.root, "config", "filter.up.smudge", "tr a-z A-Z")
+    files = {"subst": "$Format:%H$\n", "id": "$Id$\n", ".gitattributes": SPEC + " export-ignore\nsubst export-subst\n"
+             "* text eol=crlf ident filter=up working-tree-encoding=UTF-16\n"}
+    info = put(world.root / ".git/info/attributes", b"* -text -filter -ident -working-tree-encoding\n")
+    sha = commit(world.root, files)
+    info.unlink()
+    world.stand_in()
+    assert world.run(commit=sha) == 0
+    assert all((world.scratch / n).read_bytes() == t.encode() for n, t in {**files, SPEC: "SPEC é\n"}.items())
+
+
+def test_a_part_names_the_other_models_the_record_served(world):
+    world.no_tree()
+    world.stand_in()
+    world.reply = (0, json.dumps({"result": "A", "modelUsage": {"m-1": {}, "m\n2": {}}}).encode())
+    assert world.run() == 0 and world.run(part="two") == 0
+    assert all(b"## Part %s | served: m 2\n\nA\n" % n in world.verdicts()[0].read_bytes() for n in (b"whole", b"two"))
+
+
 def put(path, data=b"x"):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
@@ -276,6 +296,7 @@ REFUSALS = {
     "other commit": ("--commit", lambda w: verdict(w) or {"part": "two", "commit": commit(w.root, {"g": "1"})}),
     "other model": ("--model", lambda w: verdict(w) or {"part": "two", "model": "m-2"}),
     "part twice": ("--part", lambda w: verdict(w) or {"part": "whole"}),
+    "part and served": ("--part", lambda w: verdict(w, head(w, 1, "none") + b"## Part p | served: m\n") or {"part": "p"}),
     "two files": ("--slug", lambda w: verdict(w) or verdict(w, date="20260102") or {"part": "two"}),
 }
 
