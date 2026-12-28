@@ -21,7 +21,7 @@ A **spec** is the detailed description of what to build. A **task** is a numbere
 
 The goal document says what will be true when the work is done and how that will be measured. It lists the technical choices the session made itself, and you can cancel them.
 
-A designer is called for when the spec has three or more numbered items or touches three or more files.
+By rule, a designer writes the spec when it has three or more numbered items or touches three or more files.
 
 The order of the steps is a rule. Code holds parts of step 7: `dispatch.py new` gives a task its number, and refuses one that claims a file another open task holds.
 
@@ -37,11 +37,13 @@ These are rules.
 
 ## When the critic finds faults
 
+These are rules, except where code is named.
+
 For the spec of a new idea, the session has the faults corrected and checks them; the critic reads again only if the corrections change the design.
 
 For code, a rejection is recorded with its cause: the spec, the worker's ability, the looking up, or the tools. One for the tools is not counted. A "fit with fixes" that the session agrees with is a rejection too. The fix goes to a fresh worker with the change and the verdict.
 
-The session may check a fix itself only after a "fit with fixes", when the fix does exactly what the verdict asks, adds no new logic, can be compared with a commit of the reviewed state, and the session ranks above the builder. Otherwise a critic reads the fix.
+The session may check a fix itself after a "fit with fixes", when the fix does exactly what the verdict asks, adds no new logic, can be compared with a commit of the reviewed state, and the session ranks above the builder. In most other cases a critic reads the fix.
 
 ```mermaid
 flowchart TD
@@ -52,21 +54,23 @@ flowchart TD
   four -- "yes" --> top["It goes to the Architect or to you"]
   four -- "no" --> bad{"Were two rejections caused by the spec?"}
   bad -- "yes" --> designer["The designer writes the spec again"]
-  designer --> fix["A fresh worker does the fix round"]
+  designer --> rebuild["A builder works from the new spec"]
+  rebuild --> review
   bad -- "no" --> up{"Is it time to move one level up?"}
-  up -- "yes" --> higher["A stronger model takes over"]
-  higher --> fix
+  up -- "yes, up to the session's own model" --> higher["A stronger model takes over"]
+  up -- "yes, above it" --> judge["The Architect first judges the task itself"]
+  higher --> fix["A fresh worker does the fix round"]
   up -- "no" --> fix
   fix --> who{"May the session check this fix itself?"}
   who -- "no" --> review
   who -- "yes" --> done{"Is each fault fixed?"}
   done -- "yes" --> on
-  done -- "no" --> fix
+  done -- "no" --> reject
 ```
 
 By rule, work moves one level up after two failed attempts on one level, or when a worker says the task is beyond it. A second rejection may stay if its fixes are small enough for the session to check itself, or, on the session's own level, if only wording or test rows are left. A third one moves up in any case. The **Architect** is a session on the strongest model, which you switch to.
 
-Code holds a part of this: `journal.py` refuses a second counted rejection unless its note begins with a mark that says which case it is, and a third unless it is marked as moving up. It does not move the work or refuse a fifth round.
+Code holds a part of this: `journal.py` refuses a rejection with no cause, a second counted one unless its note begins with a mark that says which case it is, and a third unless it is marked as moving up. It does not move the work or refuse a fifth round.
 
 ## A critic from another vendor
 
@@ -76,16 +80,16 @@ By rule, a second critic, made by another company than the first, reads at three
 2. a large piece of work, cut into more than four tasks, after its last task is accepted;
 3. a release, before it is published.
 
-It replaces nothing. The session marks each finding as real, false or taste, and fixes the real ones. It runs through a program named in `forge/project/project.json`, and needs the other vendor's tool on a machine. A step that is not run is written down. See [its skill](../../.claude/skills/other-vendor/SKILL.md).
+It replaces nothing. By rule, the session marks each finding as real, false or taste, and fixes the real ones. The critic runs through a program named in `forge/project/project.json`, and needs the other vendor's tool on a machine. By rule, a step that is not run is written down. See [its skill](../../.claude/skills/other-vendor/SKILL.md).
 
 ## How accepted work reaches main
 
-Acceptance comes before the merge. For a builder's task, `journal.py` runs the check command the session names, refuses a failing run and keeps the end of its output. It also warns about changed files that the task did not claim.
+By rule, acceptance comes before the merge. For a builder's task, `journal.py` runs the check command the session names, refuses a failing run and keeps the end of its output. It also warns about changed files that the task did not claim.
 
 By rule, accepted work then goes to `main` soon, in a pull request of one task or a few related ones. No program of the forge opens or merges it. Before a push, a git hook runs some of the checks. The workflow that the forge writes for GitHub runs on pull requests and on pushes to `main` and `release`.
 
 ## Where the road waits for you
 
-It waits for your answers in steps 1 and 3, your yes in step 4, and any later question that only you can answer, such as one about money. A release goes out only on your word.
+It waits for your answers in steps 1 and 3, your yes in step 4, and any later question that only you can answer, such as one about money. By rule, a release goes out only on your word.
 
 By rule, a question to you stops only the work that needs its answer; the rest is started in the same turn that asks. What changes when you are away is on [the overview](README.md).
