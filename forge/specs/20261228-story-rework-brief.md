@@ -60,3 +60,17 @@ The old factory had it (`C:/QAFactory/QAFactory/qa-factory/`, read only): `scrip
 **Item 6, the reds of one cause.** Several tests may show one cause when it reaches several places or ways of reproducing it: a wrong button caption on ten buttons of different pages is checked in all ten. This is rare. So a second red of one cause is kept when it stands at another place or another way in that can stay broken after the first is mended, and is surplus when it repeats the same place and way with another value. The wording must keep both halves.
 
 **Limit on code.** The items above need some code (a field, the trace, the outcome of a requirement). The ceiling of the story's code is the owner's (W-878JHC, 2500 lines; the branch stands at about 2,512 net). The spec names the net lines of each node, what can be removed to pay for them, and, when it cannot be paid for, returns it as a fork for the owner.
+
+## Added 28.12.2026, second: the owner's words W-903CWD to W-906CWD
+
+Facts: `forge/specs/recon/20261228-old-critics-against-story.md` (the Lead's pass over the old critics, and where the five missed behaviours were lost).
+
+**Item 6, the form of a test.** No repeat at all: another value is a parameter, or one more assert, never another test body. "Each invalid value is its own parameter" is rewritten: every value is tried, not each by a test of its own; what counts is the assert. The rule on placing asserts so that none blocks another stands in one home, whole: the framework's non-stopping form for independent asserts; without one, independent asserts before the one that can stop the test; a soft check never followed by a read that is junk after its failure; what a red still blocks is recorded as blocked (item 5). With it, "a case expected red never shares an instance with another" is judged anew: it is needed only where the red would hide the rest. When a value is a parameter and when an assert is part of the ruling: a parameter where setup and action run again for each value, asserts where one setup serves many.
+
+The numbers of the tests reading say "surplus parameter rows" (35 and 15): they already ARE parameters; the test bodies are 47 and 43. Do not read them as copied tests.
+
+**Item 11, the critic optimises.** For each new test the critic asks: can it be a step or an assert of another test, a parameter of one, or part of an existing one? The answer is `join`, with the place, or `keep`, with the reason, and a `join` can be sent back. The same question is asked where it is cheapest, before the tests are written. The critic also judges the cases by the page they were written by, and the placing of asserts. Take from the table of the recon file what fits; the old machinery stays out.
+
+**Item 12, the plan has no second reader.** The old factory had a critic of the plan. Weigh: (a) a critic of the plan before testing; (b) the planner's own closing look with the questions of the table; (c) the critic at the end asks whether each check still asks what its target asked. Price each per story; the story stands at 5.6 times against the ceiling of 5. This choice is a fork: return it with a recommendation.
+
+**Item 7 grows by the five behaviours of the recon file.** Causes to answer in general words: extremes of the data a feature reads, not only of the field a person fills; a limit on what adds up, not only on one request; "while" kept as "while"; a check that still asks what its target asked; an expected result that says what the person needs to know.
