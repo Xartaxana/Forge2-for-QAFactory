@@ -1,0 +1,130 @@
+# What checks the work
+
+"By rule" marks what no code holds.
+
+## Four moments
+
+```mermaid
+flowchart TD
+  work["An agent works"] --> commit{"git commit: does the commit hook pass?"}
+  commit -- "no" --> work
+  commit -- "yes" --> push{"git push: does the push hook pass?"}
+  push -- "no" --> work
+  push -- "yes" --> where{"Is it a pull request, or a push to main, release or a v* tag?"}
+  where -- "no" --> quiet["CI does not start by itself"]
+  where -- "yes" --> green{"On GitHub: is all-green passing?"}
+  green -- "no" --> work
+  green -- "yes" --> done["The checks in CI passed"]
+```
+
+| Moment | Looked at | Refused | Only said or recorded |
+|---|---|---|---|
+| While an agent works | its tool calls | a write into a folder you list as protected (a new project lists none); in a dirty main checkout, git commands that can lose work, such as `git stash`; a worker past its limit of tokens or time | warnings near a limit; a record of worker launches |
+| At a commit | staged files | a secret | warnings |
+| At a push | what is pushed | the steps below | warnings, for example about a page not edited |
+| On GitHub | the pull request or push | a red job | measurements with no ceiling |
+
+The first row is Claude Code; Codex has fewer hooks. A hook that cannot judge a call can let it through.
+
+## At a commit and at a push
+
+The commit hook looks for secrets by `forge/secret-patterns.yaml`. The push hook goes in this order and stops at the first refusal:
+
+1. `forge/remote.json` must be there; another remote than your `origin` needs a line
+   `owner-word: «your words» YYYY-MM-DD` in the pushed commit.
+2. Branches and tags under `local/` stay on your machine, as does history reachable only from them. A shallow clone,
+   or one with no `main` branch, is refused.
+3. A secret in the pushed commits.
+4. If your project names a folder of measurements, pushing it needs your clearance.
+5. A release tag or branch needs the `owner-word:` line.
+6. The CI jobs, except those marked `"local": false`, such as the tests.
+
+A refusal prints what it found and a line `door:` with the way out.
+
+Git runs these hooks when `core.hooksPath` points at `forge/hooks/git` of your main checkout. The start of a session
+sets it only when it is not set, and hooks you kept in `.git/hooks` then stop running. If your project has set its own
+path, it stays, and the start line says `hooksPath wrong` and that these checks do not run.
+
+To see that they run, read the start line, or look for `gates: ok` when you commit. On Linux and macOS git skips a hook
+file that is not executable.
+
+## In CI
+
+`all-green` is red when the list of jobs or a job fails. By rule it is the one required check.
+Requiring it is a change of your GitHub settings, which [is yours to decide](README.md#where-you-decide).
+
+A new project's jobs, each with what makes it red:
+
+- `tests`: a failing test.
+- `lint`: a new pyflakes finding.
+- `clone`: copied code.
+- `crap`: a function too complex for its test coverage.
+- `size`: a size over its ceiling, or a new mechanism with no price.
+- `suppress`: a new comment that silences a checker.
+- `vulture`: new unused code.
+- `secrets`: a secret in the range.
+- `words`: a citation of a record or principle that does not exist.
+- `rule-cuts`: rule text removed without a stated reason.
+- `worklist`: a damaged work list, or a task in it with no priority.
+- `refs`: a reference that leads nowhere.
+- `landing`: a file or change lost in a merge, or a conflict marker left in.
+- `product-docs`: a generated block that differs from its source.
+- `project`: a wrong key or path in `forge/project/project.json`.
+
+At first `tests` runs the forge's own tests, and `clone`, `crap`, `suppress` and `vulture` pass as `not judged`. To have
+your code judged, name its folder in `code` of `forge/project/project.json` with the words `ratchet` (for `lint`,
+`clone`, `crap`), `suppress` or `dead-code`; your tests with `tests`.
+
+For a check of your own, write `forge/project/ci-jobs.json`:
+
+```json
+[{"id": "my-check", "command": "python -B tools/t.py", "card": "none", "state": "built", "local": false}]
+```
+
+`"local": false` leaves it out at a push. Removing the job later needs a commit line `retire-job: my-check -- <reason>`.
+
+## Known faults and size limits
+
+A list in `forge/baselines/`, such as `lint.json`, names old faults with reasons; a new project has none. A listed fault
+stands, a new one is red. A row whose fault is gone is red too; the tool's `--update` removes it, unless that would empty
+the list. Adding a row to a list that the base already has needs a commit line
+`ratchet-raise: <file> <row> -- <id>`, naming a record of your words or of a decision. A brand new list goes in without
+one.
+
+`forge/budgets.json` limits the size of the rule files and of `forge/BOOT.md`, among others. By rule a higher limit
+waits for you. Code asks for the same line with a record of your words; a decision is refused.
+
+## The price of a mechanism
+
+A new CI job, hook, or JSON or YAML file in `forge/` needs a row in `forge/mechanisms.json` or
+`forge/project/mechanisms.json`: `id`, what it `protects`, its `origin`, its `cost`, who `pays`, what would `detector`
+its failure and what stops a `skip`. Code holds that the answers are there, not that they are true. A script of your own
+is not counted unless its folder has the word `mechanism` in `code`.
+
+## Tests
+
+By rule (`forge/TESTING.md`), tool code is tested, text is not. An expected value comes from the spec, a rule or your
+word, never from the code under test. A branch has no more test lines than code lines. The `size` job prints both counts and
+does not judge them.
+
+## What no program checks
+
+- How a commit message is written, beyond lines such as those above.
+- The language of a release text.
+- The size of an agent's report.
+- Whether a sentence on a page is true.
+- Whether your host really runs its hooks: the start line reads only what `.claude/settings.json` wires.
+
+## When a check says no
+
+```mermaid
+flowchart TD
+  no["A check says no"] --> stay{"Should what it found stay?"}
+  stay -- "no" --> mend["Mend it"]
+  stay -- "yes" --> takes{"Does the check take a reason?"}
+  takes -- "yes" --> name["Give it: the line or record it names"]
+  takes -- "no" --> ask["Ask"]
+```
+
+`git commit --no-verify` and `git push --no-verify` skip the git hooks, not CI. CI is still red for a secret in a pull
+request, but by then the secret has left your machine. No CI job repeats steps 1, 2, 4 and 5 of the push.
