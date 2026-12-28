@@ -37,6 +37,8 @@ Rule text for workers, each rule stated once.
 Layer-3 functions (one table each; the Lead adds a line; those of the project's own tools stand in forge/project/PAGES.md, where it exists):
 - `worklist.unclosed_cards`: the join of a dispatch's node, its accept, an open task of that node and the card's history dates; rows by those combinations.
 - `worklist.named_and_left`: one card by its state, the field that names an id, the id's borders, the named record's state on both sides, and what changed in the card; rows by those combinations.
+- `band.rows`: a message by its role, its model, its id seen before or absent, and its usage sound, damaged or absent; rows by those combinations.
+- `budget.reads`: one tool call by its tool, the heads of its segments, their options and redirects; rows by those combinations.
 
 Kept outside the layers (a table that fits no layer, kept by the Lead with its reason; `budgets.json` row `layer3_kept`
 counts these lines and only shrinks):
