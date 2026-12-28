@@ -3,6 +3,7 @@
 a `board-` session to words.py add and returns the id words.py printed. In-process; subprocess.run is the outside door."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -45,7 +46,7 @@ def test_answer_question_sends_no_id_and_returns_the_issued_one(monkeypatch):
 def test_answer_question_busy_and_refused(monkeypatch):
     """expected from: N1 edge: registry busy (exit 1) -> the busy text; a refusal names words.py's own line."""
     call(monkeypatch, 1, b"registry busy: x\n")
-    with pytest.raises(ValueError, match="занят"):
+    with pytest.raises(ValueError, match=re.escape(serve.say("error.registry_busy"))):  # in this tree's language
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
     call(monkeypatch, 2, b"refused: omit id: words.py issues it\n")
     with pytest.raises(ValueError, match="omit id"):
@@ -68,7 +69,7 @@ def world(monkeypatch, tmp_path, records, rows=None, **project):
     from worklist import render
     forge = tmp_path / "forge"
     forge.mkdir(exist_ok=True)
-    test_project.put(tmp_path, "forge/project/project.json", test_project.doc(**dict(dict(product_scope="bread", board_areas=AREAS), **project)))
+    test_project.put(tmp_path, "forge/project/project.json", test_project.doc(**dict(dict(product_scope="bread", board_areas=AREAS, chat_language="ru"), **project)))
     (forge / "worklist.yaml").write_text(render(records, []), encoding="utf-8")
     (forge / "owner-words.yaml").write_text(__import__("words").render([]))
     (forge / "worklist-rows.yaml").write_text(json.dumps(rows or {
@@ -262,7 +263,7 @@ def test_do_get_routes_and_refusals(monkeypatch, tmp_path):
         assert [request("GET", p)[0] for p in ("/nope", "/source?path=other.md", "/source?path=", "/source?path=../x")] == [404] * 4
         (tmp_path / "forge" / "worklist.yaml").unlink()
         status, data = request("GET", "/api/board")
-        assert status == 500 and "error" in json.loads(data)
+        assert status == 500 and {"error", "lang", "texts"} <= set(json.loads(data))  # t-11434ZSB edge 9: a failed first load has its words
     finally:
         server.shutdown()
 
@@ -413,7 +414,7 @@ def test_board_script(tmp_path):
     """expected from: t-11404ZSB D1, D6 and D5 (day 6 normal, day 7 due today, one second later overdue, as session_start.py counts)."""
     script = tmp_path / "probe.js"
     with open(os.path.join(FORGE, "board", "board.js"), encoding="utf-8") as fh:
-        script.write_text(PROBE + fh.read() + CASES, encoding="utf-8")
+        script.write_text(PROBE + fh.read() + "texts=%s;" % json.dumps(columns()["ru"]) + CASES, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
     four = ["none", "P1", "P2", "P3"]
     assert got == [four[1:], four, four, 0, None, 2, ["normal", False], ["soon", True], ["late", False]]
@@ -427,3 +428,150 @@ def test_approval_word_by_chat_language(monkeypatch, tmp_path, language, comment
     asked = dict(current(), questions=[{"id": "q1", "key": "k", "text": "ask?", "when": "decision"}])
     serve.answer_question({"id": "q1", "mode": "approve", "comment": comment}, asked)
     assert seen["record"]["words"] == stored
+
+
+OPTIONS = {"options": [{"id": "a", "label": "Rye"}, {"id": "b", "label": "Later", "defer": True}, {"id": "c", "label": "Else", "commentPrompt": "Say what"}]}
+
+
+# expected from: board.md, the answer to a question: one of its options, a word of one's own, or both; a refusal names what is missing
+@pytest.mark.parametrize("asked,body,got", [
+    pytest.param(OPTIONS, {"mode": "answer", "option": "a"}, ("answer", "Rye"), id="an-option"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "a", "comment": "two"}, ("answer", "Rye\n\ntwo"), id="an-option-and-a-word"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "b"}, ("defer", "Later"), id="put-off"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "c", "comment": "wheat"}, ("answer", "Else\n\nwheat"), id="a-word-it-asks-for"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "c", "comment": " "}, "Say what", id="the-word-is-missing"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "z"}, "error.choose_option", id="no-such-option"),
+    pytest.param({}, {"mode": "answer", "option": "a"}, "error.choose_option", id="a-question-with-no-options"),
+    pytest.param({**OPTIONS, "when": "decision"}, {"mode": "approve", "option": "a"}, "error.choose_option", id="an-option-with-an-approval"),
+    pytest.param({}, {"mode": "answer", "comment": 5}, "error.text_needed", id="no-text"),
+    pytest.param({}, {"mode": "approve"}, "error.choose_action", id="an-approval-nobody-asked"),
+    pytest.param({}, {"mode": "answer", "comment": " \n"}, "error.empty_answer", id="empty"),
+    pytest.param({}, {"mode": "answer", "comment": "\u0436" * 4096}, ("answer", "\u0436" * 4096), id="at-the-limit"),
+    pytest.param({}, {"mode": "answer", "comment": "\u0436" * 4096 + "x"}, "error.too_long", id="over-the-limit"),
+])
+def test_chosen(monkeypatch, tmp_path, asked, body, got):
+    world(monkeypatch, tmp_path, [], chat_language="en")
+    if isinstance(got, tuple):
+        assert serve.chosen(asked, body) == got
+    else:
+        with pytest.raises(ValueError) as refused:
+            serve.chosen(asked, body)
+        assert str(refused.value) == columns()["en"].get(got, got)
+
+
+def source(name):
+    with open(os.path.join(FORGE, "board", name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def columns():
+    """texts.json as written; a key that stands twice in one object fails here, where json alone would keep the last."""
+    def once(pairs):
+        assert len(dict(pairs)) == len(pairs), pairs
+        return dict(pairs)
+    return json.loads(source("texts.json"), object_pairs_hook=once)
+
+
+def test_texts_hold_every_asked_key_in_both_languages():
+    """expected from: t-11434ZSB edges 2 and 3: one key set, one placeholder set per key, no empty text; asked == held."""
+    got = columns()
+    ru, en = got["ru"], got["en"]
+    literals = re.findall(r"""["']([a-z]+\.[a-z0-9_]+)["']""", "".join(map(source, ("board.js", "serve.py", "index.html"))))
+    asked = {k for k in literals if k.rsplit(".", 1)[1] not in ("js", "css", "html", "json", "yaml", "py")}
+    assert got["schema"] == "board-texts/1" and set(ru) == set(en) == asked, (asked ^ set(ru), set(ru) ^ set(en))
+    holes = {k: sorted(re.findall(r"\{\w+\}", ru[k])) for k in ru}
+    assert holes == {k: sorted(re.findall(r"\{\w+\}", en[k])) for k in en}
+    assert all(v.strip() for v in list(ru.values()) + list(en.values())) and not re.search("[\u0400-\u04ff]", "".join(en.values()))
+
+
+@pytest.mark.parametrize("setting,code", [("ru", "ru"), ("ru-RU", "ru"), ("en", "en"), ("de", "en"), ("absent", "ru"), ("cut", "ru")])
+def test_language_by_setting(monkeypatch, tmp_path, setting, code):
+    """expected from: t-11434ZSB edge 1: ru and ru-RU Russian; en, de English; an absent key or unreadable file as says_russian."""
+    world(monkeypatch, tmp_path, [], chat_language=setting)
+    data = tmp_path / "forge" / "project" / "project.json"
+    if setting == "absent":
+        doc = json.loads(data.read_text())
+        del doc["chat_language"]
+        data.write_text(json.dumps(doc))
+    elif setting == "cut":
+        data.write_text("{")
+    assert serve.screen() == (code, columns()[code])
+
+
+def test_server_refusals_and_payload_in_english(monkeypatch, tmp_path):
+    """expected from: t-11434ZSB edge 10: every refusal of the server's own is in the page's language; the payload carries the table."""
+    store = world(monkeypatch, tmp_path, [rec("L-3A")], chat_language="en")
+    got = serve.snapshot()
+    assert (got["lang"], got["texts"], got["epics"][-1]["title"]) == ("en", columns()["en"], columns()["en"]["unsorted.label"])
+    for body, key in (({"revision": "x"}, "error.stale"), ({"revision": got["revision"], "id": "no"}, "error.no_card"),
+                      ({"revision": got["revision"], "action": "answer"}, "error.question_gone")):
+        with pytest.raises(ValueError) as refused:
+            serve.change(body)
+        assert str(refused.value) == columns()["en"][key]
+    store.unlink()
+    with pytest.raises(ValueError, match="no work list"):
+        serve.read_work()
+    assert serve.failure(ValueError("x")) == {"error": "x", "lang": "en", "texts": columns()["en"]}
+
+
+GOOD = '{"ru": {"a.b": "r"}, "en": {"a.b": "e"}, "de": {"a.b": "d"}}'
+
+
+@pytest.mark.parametrize("content,table", [
+    (GOOD, {"a.b": "d"}),  # a third column is all a third language needs
+    (None, None), ("", None), ('{"ru": {', None), ("[1]", None), ('{"ru": {}}', None), ('{"en": "e"}', None),
+    ('{"en": {}}', {}), ('{"en": {"a.b": null, "c.d": 5, "e.f": ""}}', {}),
+    ('{"en": {"a.b": "1", "a.b": "2", "z.z": "x"}, "extra": 1}', {"a.b": "2", "z.z": "x"})])
+def test_texts_file_battery(monkeypatch, tmp_path, content, table):
+    """expected from: t-11434ZSB edges 3 and 4 and the battery: no file, cut or wrong shape is a plain English refusal; a text that
+    is absent, null, empty or no string is left out, so the page shows the key and never an empty label."""
+    world(monkeypatch, tmp_path, [], chat_language="de")
+    monkeypatch.setattr(serve, "BOARD", tmp_path)
+    if content is not None:
+        (tmp_path / "texts.json").write_text(content)
+    if table is None:
+        with pytest.raises(ValueError, match="board's texts cannot be read"):
+            serve.screen()
+        assert list(serve.failure(ValueError("x"))) == ["error"] and "cannot be read" in serve.say("a.b")
+    else:
+        assert serve.screen()[1] == table and serve.say("no.key") == "no.key"
+        assert serve.chosen({"when": "decision"}, {"mode": "approve"}) == ("approve", "Approved")  # never a key as the owner's words
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_script_puts_hostile_text_as_text(tmp_path):
+    """expected from: t-11434ZSB edges 3, 5 and 9: a value with markup or a brace is shown as it is; index.html holds no words."""
+    script = tmp_path / "say.js"
+    case = 'texts={"a.b":\'<b> "{v}" & {w} {\'};console.log(JSON.stringify([say("a.b",{v:"{w}<i>"}),say("no.key")]));'
+    script.write_text(PROBE + source("board.js") + case, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert got == ['<b> "{w}<i>" & {w} {', "no.key"] and "innerHTML" not in source("board.js")
+    words = {w.strip() for w in re.findall(r">([^<>]*)<", source("index.html"))} - {""}
+    assert words == {"F", "Forge", "/", "?"} and not re.search("[\u0400-\u04ff]", source("index.html"))
+
+
+FAILED_READS = """
+const failed=(lang,title)=>({ok:false,json:async()=>({error:"broken",lang,texts:{"page.title":title}})}), replies=[failed("en","Plan")];
+"""
+FAILED_CASES = """
+document.documentElement={};
+setTimeout(async()=>{
+  const got=[lang,document.title];
+  install({lang:"en",texts:{"page.title":"Plan"},board_areas:[],epics:[],tasks:[],milestones:[]});
+  replies.push(failed("ru","План")); await load();
+  displayCalibration({complete:true,last:"2026-12-01T12:00:00"}); // the table holds no meta.locale
+  console.log(JSON.stringify([...got,lang,document.title,$("#notice").textContent,$("#calibration").textContent]));
+});
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_failed_read_and_the_page_language(tmp_path):
+    """expected from: t-11434ZSB edges 1, 3 and 9: a failed first read brings the words; a later one leaves an open page's language."""
+    script = tmp_path / "failed.js"
+    waits = "fetch=()=>new Promise(()=>{})"
+    assert waits in PROBE
+    probe = PROBE.replace(waits, "fetch=u=>u===\"/api/board\"&&replies.length?Promise.resolve(replies.shift()):new Promise(()=>{})")
+    script.write_text(FAILED_READS + probe + source("board.js") + FAILED_CASES, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert got == ["en", "Plan", "en", "Plan", "broken", "calibration.last"]

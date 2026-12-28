@@ -33,8 +33,9 @@ Neither checks that you are signed in.
 
 ## Run one review
 
-The task file is your request to the critic, and holds the spec's path. The commit holds the spec and
-`.claude/agents/critic.md`. The scratch folder is empty or absent, outside the project and the home.
+Set `TASK_FILE` to the path of a text file with your request to the critic; the text holds the spec's path. Set `SCRATCH`
+to the path of a folder that is empty or absent, outside the project and the home. The commit holds the spec and
+`.claude/agents/critic.md`.
 
 ```sh
 python -B forge/tools/other_vendor.py --commit HEAD --spec forge/specs/your-spec.md --task "$TASK_FILE" --slug your-step --scratch "$SCRATCH" --exe "$CODEX" --home "$CODEX_HOME_DIR"

@@ -1,10 +1,27 @@
 // card: B11
 "use strict";
 const $ = selector => document.querySelector(selector);
-const labels = {idea:"Идея",specified:"Спека готова",in_work:"В работе",done:"Готово",held:"На паузе",dropped:"Снято"};
+const labels = {idea:"state.idea",specified:"state.specified",in_work:"state.in_work",done:"state.done",held:"state.held",dropped:"state.dropped"};
 const colors = {open:"#909ea9",in_work:"#428bc1",held:"#d5a649",done:"#40a78a",dropped:"#a49994"};
-const views = {board:"Доска задач",backlog:"Бэклог",tree:"Дерево целей",map:"Карта эпиков",questions:"Вопросы"};
-const priorities = {none:"Не задан",P1:"P1 · Высокий",P2:"P2 · Средний",P3:"P3 · Низкий"};
+const views = {board:"view.board",backlog:"view.backlog",tree:"view.tree",map:"view.map",questions:"view.questions"};
+const priorities = {none:"priority.none",P1:"priority.p1",P2:"priority.p2",P3:"priority.p3"};
+let texts=null, lang=null; // the table and its code, served with the data (texts.json)
+// A key the table lacks shows as itself, never as an empty label; values go in one pass, so a brace in a value stays a brace.
+function say(key, values={}) {
+  return String(texts?.[key]||key).replace(/\{(\w+)\}/g,(m,name)=>Object.hasOwn(values,name)?values[name]:m);
+}
+// The words standing in index.html are filled once per language, so a later failed read does not reset what render() wrote.
+function localize(payload) {
+  texts=payload.texts;
+  if(lang===payload.lang) return;
+  lang=payload.lang;
+  document.documentElement.lang=lang;
+  document.title=say("page.title");
+  for(const el of document.querySelectorAll("[data-text]")) el.textContent=say(el.dataset.text);
+  for(const el of document.querySelectorAll("[data-placeholder]")) el.placeholder=say(el.dataset.placeholder);
+  for(const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label",say(el.dataset.label));
+  loadCalibration();
+}
 let data, index, tasks, active=null, saving=false;
 const filter=new Set(); // the epics chosen at the side; empty: all
 const urgency=new Set(); // the priorities chosen under the milestone (W-747IMT); empty: all
@@ -40,7 +57,7 @@ function takeAreas(rows) {
 }
 const expanded = new Set(["held"]);
 const replyDrafts = new Map();
-const replyTypes = {approve:"Одобрено",answer:"Ответ",clarify:"Уточнение",defer:"Отложено"};
+const replyTypes = {approve:"reply.approved",answer:"reply.answered",clarify:"reply.clarified",defer:"reply.deferred"};
 
 function node(tag, cls, text) {
   const el=document.createElement(tag);
@@ -57,7 +74,9 @@ function button(cls, text, action) {
 function closed(t) {return t.state==="done"||t.state==="dropped";}
 function install(payload) {
   // a second click on the .cmd file reopens a server already running, and that server reads this newer file from disk
-  if(!payload.board_areas) throw Error("Страница доски новее её сервера. Закройте окно сервера и откройте доску снова.");
+  // A server that sends no texts cannot say the language, so this one sentence stands here in both.
+  if(!payload.texts) throw Error("Страница доски новее её сервера. Закройте окно сервера и откройте доску снова. / The board page is newer than its server. Close the server window and open the board again.");
+  localize(payload);
   takeAreas(payload.board_areas);
   // the first reply only: a reload must not reopen what the owner folded
   if(!data) for(const e of payload.epics) for(const row of [e,...e.features]) if(row.open) expanded.add(row.id);
@@ -81,7 +100,7 @@ function tag(e) {
   return el;
 }
 function priority(t) {
-  const p=node("span","priority "+(t.priority||""),t.priority ? priorities[t.priority] : "Без приоритета");
+  const p=node("span","priority "+(t.priority||""),t.priority ? say(priorities[t.priority]) : say("priority.unset"));
   return p;
 }
 function sidebar(overview) {
@@ -102,7 +121,7 @@ function sidebar(overview) {
     area.append(b);
   }
 }
-const conditionTitle = t => t.state==="held" ? "Вернуться, когда" : "Начать, когда"; // W-735IMT
+const conditionTitle = t => say(t.state==="held" ? "card.return_when" : "card.start_when"); // W-735IMT
 function card(t) {
   const el=button("card","",()=>show(t));
   const meta=node("div","meta");
@@ -125,20 +144,20 @@ function board(items, searching) {
     const folds=s==="done"&&!searching, folded=folds&&shut;
     const column=node("section",folded?"column folded":"column");
     const head=folds?button("columnhead","",()=>{if(folded) expanded.add(s); else expanded.delete(s); render();}):node("div","columnhead");
-    if(folds) {head.setAttribute("aria-expanded",!folded);head.title=folded?"Развернуть":"Свернуть";}
+    if(folds) {head.setAttribute("aria-expanded",!folded);head.title=say(folded?"board.unfold":"board.fold");}
     const group=items.filter(t=>t.state===s);
     head.style.setProperty("--status",colors[s]||"#8598ae");
-    head.append(node("h3","",labels[s]),node("span","count",group.length));
+    head.append(node("h3","",say(labels[s])),node("span","count",group.length));
     column.append(head);
     if(!folded) column.append(...group.map(card));
-    if(!folded && !group.length) column.append(node("p","empty","Нет задач"));
+    if(!folded && !group.length) column.append(node("p","empty",say("board.empty")));
     area.append(column);
   }
   wrap.append(area);
   for(const s of ["held","dropped"]) {
     const group=items.filter(t=>t.state===s);
     if(group.length) {
-      const d=branch(s,labels[s]+" · "+group.length,searching);d.className="outside-flow";
+      const d=branch(s,say(labels[s])+" · "+group.length,searching);d.className="outside-flow";
       const cards=node("div","epic-grid");cards.append(...group.map(card));d.append(cards);wrap.append(d);
     }
   }
@@ -163,23 +182,23 @@ function dropTarget(el,onDrop) {
 }
 function backlog(items) {
   const area=node("div","backlog");
-  area.append(node("p","hint","Общий рабочий порядок: вехи по порядку, внутри вехи по номеру. Независимые задачи можно вести параллельно. Позиция меняется в карточке или перетаскиванием строки, в том числе в другую веху."));
+  area.append(node("p","hint",say("backlog.hint")));
   const sorted=items.slice().sort((a,b)=>a.rank-b.rank);
   const narrowed=Boolean(milestone||filter.size||urgency.size||$("#search").value.trim());
-  const groups=[...data.milestones.map(m=>({key:m.id,title:m.title})),{key:null,title:"Без вехи"}];
+  const groups=[...data.milestones.map(m=>({key:m.id,title:m.title})),{key:null,title:say("bar.without")}];
   for(const g of groups) {
     const rows=sorted.filter(t=>t.milestone===g.key);
     if(!rows.length && narrowed) continue;
     area.append(node("h3","group-head",g.title+" · "+rows.length));
     if(!rows.length) {
-      const empty=node("p","empty","Пусто. Перетащите сюда карточку.");
+      const empty=node("p","empty",say("backlog.drop_here"));
       dropTarget(empty,x=>{if(x.milestone!==g.key) change({action:"milestones",id:x.id,group:g.key});});
       area.append(empty);
     }
     for(const t of rows) {
       const row=button("row","",()=>show(t));
       const title=node("span","");
-      title.append(node("strong","",t.title),node("small","",[t.id,t.f.title,labels[t.state],milestoneNames(t)].filter(Boolean).join(" · ")));
+      title.append(node("strong","",t.title),node("small","",[t.id,t.f.title,say(labels[t.state]),milestoneNames(t)].filter(Boolean).join(" · ")));
       row.append(node("span","rank",String(t.rank).padStart(2,"0")),title,tag(t.e),priority(t));
       row.draggable=true;
       row.ondragstart=ev=>ev.dataTransfer.setData("application/x-forge-task",t.id);
@@ -195,15 +214,15 @@ function milestoneNames(t) {
 function milestoneControls(overview) {
   $("#milestoneBar").hidden=overview;
   const select=$("#milestone");
-  select.replaceChildren(new Option("Все вехи",""));
+  select.replaceChildren(new Option(say("bar.all"),""));
   for(const m of data.milestones) select.add(new Option(m.title,m.id));
-  select.add(new Option("Без вехи","unassigned"));
+  select.add(new Option(say("bar.without"),"unassigned"));
   select.value=milestone;
   if(select.value!==milestone) {milestone="";select.value="";}
   select.onchange=()=>{milestone=select.value;render();};
   $("#priorities").replaceChildren(...["P1","P2","P3"].map(p=>{
     const b=button("priority "+p,p,()=>{if(!urgency.delete(p)) urgency.add(p); render(); document.querySelector("#priorities ."+p).focus();});
-    b.title=priorities[p]; b.setAttribute("aria-pressed",urgency.has(p));
+    b.title=say(priorities[p]); b.setAttribute("aria-pressed",urgency.has(p));
     return b;
   }));
   timeline();
@@ -221,14 +240,14 @@ function timeline() {
     return li;
   };
   line.replaceChildren();
-  if(past.length>2) line.append(stop("past fold",{title:open?"Свернуть":"Ещё "+hidden},open?"":"сделано",()=>{
+  if(past.length>2) line.append(stop("past fold",{title:open?say("board.fold"):say("timeline.more",{n:hidden})},open?"":say("timeline.done"),()=>{
     if(open) expanded.delete("past"); else expanded.add("past");
     timeline();
   }));
-  line.append(...past.slice(hidden).map(m=>stop("past",m,"сделано")));
+  line.append(...past.slice(hidden).map(m=>stop("past",m,say("timeline.done"))));
   data.milestones.forEach((m,i)=>{
     const own=tasks.filter(t=>t.milestones?.includes(m.id) && t.state!=="dropped"), done=own.filter(closed).length;
-    const li=stop(i?"next":"next now",m,"готово "+done+" из "+own.length,()=>{milestone=milestone===m.id?"":m.id;render();});
+    const li=stop(i?"next":"next now",m,say("timeline.progress",{done,total:own.length}),()=>{milestone=milestone===m.id?"":m.id;render();});
     li.firstChild.setAttribute("aria-pressed",milestone===m.id);
     line.append(li);
   });
@@ -251,7 +270,7 @@ function tree(items, searching) {
   for(const e of data.epics) {
     if(!items.some(t=>t.e===e)) continue;
     const epic=branch(e.id,e.title,searching||filter.has(e.id));
-    epic.append(node("p","","Цель эпика — "+e.goal[0].toLowerCase()+e.goal.slice(1)));
+    epic.append(node("p","",say("tree.goal",{goal:e.goal[0].toLowerCase()+e.goal.slice(1)})));
     for(const f of e.features) {
       const subset=items.filter(t=>t.f===f);
       if(!subset.length) continue;
@@ -265,7 +284,7 @@ function tree(items, searching) {
 }
 function responseEntry(r) {
   const entry=node("div","reply-entry");
-  entry.append(node("strong","",replyTypes[r.mode]+(r.superseded?" · заменено":"")),
+  entry.append(node("strong","",say(replyTypes[r.mode])+(r.superseded?" · "+say("reply.superseded"):"")),
     node("small","",r.wordId+" · "+r.date.replace("~"," ")),
     node("p","reply-text",r.text));
   return entry;
@@ -284,22 +303,22 @@ function replyForm(q,showHistory=true) {
   label.append(caption,textBox);
   function setCaption() {
     const choice=q.options?.find(o=>o.id===draft.option);
-    caption.textContent=choice?.commentPrompt||(decision?"Комментарий или уточнение":draft.option?"Комментарий к варианту":"Ваш ответ");
-    textBox.placeholder=decision||draft.option&&!choice?.commentPrompt?"Необязательно":"Напишите своими словами";
+    caption.textContent=choice?.commentPrompt||say(decision?"reply.decision_comment":draft.option?"reply.option_comment":"reply.your_answer");
+    textBox.placeholder=say(decision||draft.option&&!choice?.commentPrompt?"reply.optional":"reply.own_words");
   }
   textBox.oninput=()=>{draft.comment=textBox.value;textBox.setCustomValidity("");};
   if(!decision && q.options?.length) { // the server refuses an approval that names a variant
     const details=node("details","reply-options");details.open=draft.expanded;
-    details.append(node("summary","","Варианты ответа"));
+    details.append(node("summary","",say("reply.options")));
     details.ontoggle=()=>{if(details.isConnected)draft.expanded=details.open;};
-    for(const o of [...q.options,{id:null,label:"Свой ответ"}]) {
+    for(const o of [...q.options,{id:null,label:say("reply.own_option")}]) {
       const line=node("label","reply-option"),radio=node("input","");
       radio.type="radio";radio.name="choice";radio.checked=o.id===draft.option;
       radio.onchange=()=>{draft.option=o.id;setCaption();textBox.setCustomValidity("");};
       const body=node("span","");
       body.append(node("strong","",o.label));
-      if(o.pro)body.append(node("span","tradeoff","Плюс · "+o.pro));
-      if(o.con)body.append(node("span","tradeoff","Минус · "+o.con));
+      if(o.pro)body.append(node("span","tradeoff",say("reply.pro",{text:o.pro})));
+      if(o.con)body.append(node("span","tradeoff",say("reply.con",{text:o.con})));
       if(o.recommendation)body.append(node("span","recommend",o.recommendation));
       line.append(radio,body);details.append(line);
     }
@@ -312,19 +331,19 @@ function replyForm(q,showHistory=true) {
     if(saving)return;
     const option=q.options?.find(o=>o.id===draft.option);
     if(!draft.comment.trim() && (mode==="clarify"||mode==="answer"&&(!option||option.commentPrompt))) {
-      textBox.setCustomValidity(option?.commentPrompt||"Напишите ответ или выберите вариант.");
+      textBox.setCustomValidity(option?.commentPrompt||say("reply.need_answer"));
       textBox.reportValidity();return;
     }
     controls.querySelectorAll("button").forEach(b=>b.disabled=true);
-    feedback.textContent="Сохраняется…";
+    feedback.textContent=say("reply.saving");
     const ok=await change({action:"answer",id:q.id,mode,option:draft.option,comment:draft.comment},feedback,q.key);
     if(!ok) controls.querySelectorAll("button").forEach(b=>b.disabled=false);
   }
   if(decision) {
-    const approve=button("approve","Одобрить",()=>submit("approve"));
+    const approve=button("approve",say("reply.approve"),()=>submit("approve"));
     const tick=node("span","tick","✓");tick.setAttribute("aria-hidden","true");approve.prepend(tick);
-    controls.append(approve,button("clarify","Отправить уточнение",()=>submit("clarify")));
-  } else controls.append(button("save","Отправить ответ",()=>submit("answer")));
+    controls.append(approve,button("clarify",say("reply.clarify"),()=>submit("clarify")));
+  } else controls.append(button("save",say("reply.send"),()=>submit("answer")));
   form.append(controls,feedback);
   for(const r of data.responses||[]) if(showHistory && r.task===q.id && r.question===q.key)
     form.append(responseEntry(r));
@@ -335,7 +354,7 @@ function render() {
   const isQuestions=view==="questions";
   const row=current();
   sidebar(overview||isQuestions);
-  document.querySelector("h1").textContent=row?(areas.length===1?row.label:row.plan):"План работ";
+  document.querySelector("h1").textContent=row?(areas.length===1?row.label:row.plan):say("page.heading");
   milestoneControls(overview||isQuestions);
   $(".goal").textContent=row?.goal??"";
   $(".goal").hidden=!row;
@@ -345,15 +364,15 @@ function render() {
   $("#questionCount").textContent=questions.filter(q=>q.when!=="later").length;
   if(isQuestions) {
     $("#context").replaceChildren();
-    $("#viewTitle").textContent="Вопросы к вам";
+    $("#viewTitle").textContent=say("question.heading");
     $("#total").textContent=$("#questionCount").textContent;
     const list=node("div","question-list");
-    for(const [type,title] of [["now","Ждут ответа"],["decision","Предварительные решения на подтверждение"],["later","После подготовки"]]) {
+    for(const [type,title] of [["now","question.now"],["decision","question.decision"],["later","question.later"]]) {
       const group=questions.filter(q=>(q.when||"now")===type);
       if(type==="now" && !questions.some(q=>q.when!=="later"))
-        list.append(node("p","question-empty","Сейчас открытых вопросов к вам нет."));
+        list.append(node("p","question-empty",say("question.empty")));
       if(!group.length) continue;
-      list.append(node("h3","",title+" · "+group.length));
+      list.append(node("h3","",say(title)+" · "+group.length));
       for(const q of group) {
         const t=byId.get(q.id), article=node("article","epic-card");
         article.append(node("strong","",q.text));
@@ -362,14 +381,14 @@ function render() {
           article.append(tag(t.e),button("question-link",t.id+" · "+t.title,()=>show(t)));
           const related=byId.get(q.related);
           if(related) article.append(button("question-link",related.id+" · "+related.title,()=>show(related)));
-        } else article.append(sourceLink("worklist.yaml",q.id+" · Запись в реестре, эпик ещё не назначен"));
+        } else article.append(sourceLink("worklist.yaml",say("question.no_epic",{id:q.id})));
         article.append(replyForm(q));list.append(article);
       }
     }
     const history=(data.responses||[]).filter(r=>r.scope===scope||!listed(r.scope));
     if(history.length) {
       const log=node("details","reply-log");
-      log.append(node("summary","","Ваши ответы · "+history.length));
+      log.append(node("summary","",say("question.history",{n:history.length})));
       for(const r of history.slice().reverse()) {
         const row=node("article","epic-card"),t=byId.get(r.task);
         row.append(node("strong","",r.asked.split("\n")[0]),responseEntry(r));
@@ -385,45 +404,46 @@ function render() {
   if(overview) {
     const epics=data.epics.filter(inArea);
     $("#context").replaceChildren();
-    $("#viewTitle").textContent=row?.epics??views.map;
+    $("#viewTitle").textContent=row?.epics??say(views.map);
     $("#total").textContent=epics.length;
     const grid=node("div","epic-grid");
     for(const e of epics) {
       const article=node("article","epic-card");
       article.append(node("h3","",e.title),node("p","",e.goal));
       const details=node("details","");
-      details.append(node("summary","","Что входит"),node("p","",e.examples));
-      const link=node("a","source","Основание в репозитории");
+      details.append(node("summary","",say("map.contents")),node("p","",e.examples));
+      const link=node("a","source",say("map.source"));
       link.href="/source?path="+encodeURIComponent(e.source);link.target="_blank";link.rel="noopener";
       details.append(link);article.append(details);grid.append(article);
     }
     $("#content").replaceChildren(grid);
     return;
   }
-  const search=$("#search").value.trim().toLocaleLowerCase("ru");
+  const locale=texts["meta.locale"]; // absent: the browser's own; a key is no locale, and the call would throw
+  const search=$("#search").value.trim().toLocaleLowerCase(locale);
   const items=tasks.filter(t=>inArea(t.e) && (view!=="backlog"||t.rank!==undefined) && (view!=="tree"||!closed(t)) && (!filter.size||filter.has(t.e.id)) &&
     matchesMilestone(t,milestone) && (!urgency.size||urgency.has(t.priority)) &&
     [t.title,t.id,t.e.title,t.e.label,t.f.title,t.priority,milestoneNames(t),...(t.ownerIds||[]),
-     ...(t.refs||[]).map(r=>r.id+" "+r.title)].join(" ").toLocaleLowerCase("ru").includes(search));
-  $("#viewTitle").textContent=views[view];
+     ...(t.refs||[]).map(r=>r.id+" "+r.title)].join(" ").toLocaleLowerCase(locale).includes(search));
+  $("#viewTitle").textContent=say(views[view]);
   $("#total").textContent=items.filter(t=>search||!closed(t)).length; // a search counts what it shows
   const context=$("#context"); context.replaceChildren();
   const selectedPhase=data.milestones.find(m=>m.id===milestone);
   if(selectedPhase?.note) {
     const d=node("details","phase-note");
-    d.append(node("summary","","Результат и зависимости вехи"),node("p","hint",selectedPhase.note),sourceLink(selectedPhase.source,"Основание вехи"));
+    d.append(node("summary","",say("map.milestone_note")),node("p","hint",selectedPhase.note),sourceLink(selectedPhase.source,say("map.milestone_source")));
     context.append(d);
   }
   const chosen=data.epics.filter(e=>filter.has(e.id));
   if(chosen.length) {
     const chips=node("div","chips");
     chips.append(...chosen.map(e=>button("filter",e.label+" ×",()=>{filter.delete(e.id);render();})));
-    if(chosen.length>1) chips.append(button("filter","Сбросить все",()=>{filter.clear();render();}));
+    if(chosen.length>1) chips.append(button("filter",say("bar.clear"),()=>{filter.clear();render();}));
     context.append(chips);
     if(chosen.length===1) context.append(node("p","hint",chosen[0].goal));
   }
   const area=$("#content");
-  if(!items.length){area.replaceChildren(node("p","empty","Подходящих задач нет."));return;}
+  if(!items.length){area.replaceChildren(node("p","empty",say("board.none_found")));return;}
   area.replaceChildren(view==="board"?board(items,Boolean(search)):view==="backlog"?backlog(items):tree(items,Boolean(search)));
 }
 function section(holder,title,text) {
@@ -437,59 +457,59 @@ function show(t) {
   active=t.id;
   const dlg=$("#detail"), box=$("#detailBody"); box.replaceChildren();
   const first=node("div","headline");
-  const close=button("close","×",()=>dlg.close()); close.setAttribute("aria-label","Закрыть");
-  first.append(node("span","key",t.id+(t.key?" · "+t.key:"")+" · "+labels[t.state]),close);
+  const close=button("close","×",()=>dlg.close()); close.setAttribute("aria-label",say("detail.close"));
+  first.append(node("span","key",t.id+(t.key?" · "+t.key:"")+" · "+say(labels[t.state])),close);
   box.append(first,node("h2","",t.title),tag(t.e));
-  section(box,"Цель эпика",t.e.goal);
-  section(box,"Фича",t.f.title);
+  section(box,say("detail.epic_goal"),t.e.goal);
+  section(box,say("detail.feature"),t.f.title);
   if(t.condition) section(box,conditionTitle(t),t.condition);
   for(const q of data.questions||[]) if(q.id===t.id||q.related===t.id) {
-    section(box,q.when==="later"?"Вопрос после подготовки":"Вопрос к вам",q.text);
+    section(box,say(q.when==="later"?"detail.question_later":"detail.question_now"),q.text);
     if(q.context)box.append(node("p","hint",q.context));
     box.append(replyForm(q,false));
   }
   if(t.responses?.length) {
-    box.append(node("h3","","Ваши ответы по задаче"));
+    box.append(node("h3","",say("detail.answers")));
     for(const r of t.responses) {
       box.append(node("p","",r.asked.split("\n")[0]),responseEntry(r));
     }
   }
-  if(t.question?.resolved) section(box,"Ответ или изменение решения",t.question.resolved);
+  if(t.question?.resolved) section(box,say("detail.resolved"),t.question.resolved);
   const ms=node("details","milestone-edit");
-  ms.append(node("summary","",milestoneNames(t)||"Назначить вехи"));
+  ms.append(node("summary","",milestoneNames(t)||say("detail.assign")));
   const group=node("fieldset","");
-  group.append(node("legend","","Вехи"));
+  group.append(node("legend","",say("detail.milestones")));
   for(const m of data.milestones) {
     const label=node("label","option"), input=node("input","");
     input.type="checkbox";input.value=m.id;input.checked=Boolean(t.milestones?.includes(m.id));
     label.append(input,m.title);group.append(label);
   }
-  ms.append(group,button("save","Сохранить вехи",()=>change({action:"milestones",id:t.id,
+  ms.append(group,button("save",say("detail.save_milestones"),()=>change({action:"milestones",id:t.id,
     milestones:[...ms.querySelectorAll("input:checked")].map(el=>el.value).concat((t.milestones||[]).filter(k=>!order().includes(k)))})));
-  box.append(node("h3","","Вехи"),ms);
+  box.append(node("h3","",say("detail.milestones")),ms);
   if(t.refs?.length) {
     const d=node("details","references");
-    d.append(node("summary","","Пункты плана и спецификации · "+t.refs.length));
+    d.append(node("summary","",say("detail.refs",{n:t.refs.length})));
     for(const r of t.refs) d.append(sourceLink(r.source,r.id+" · "+r.title));
     box.append(d);
   }
   if(t.decisions?.length) {
-    const d=node("details",""); d.append(node("summary","","Исходные поручения и решения · "+t.decisions.length));
+    const d=node("details",""); d.append(node("summary","",say("detail.decisions",{n:t.decisions.length})));
     for(const r of t.decisions) {section(d,r.id,r.title);if(r.detail)d.append(node("p","hint",r.detail));}
     box.append(d);
   }
-  if(t.note) section(box,"Что нужно сделать",t.note);
+  if(t.note) section(box,say("detail.todo"),t.note);
   if(t.original) {
     const d=node("details",""); d.open=!t.note;
-    d.append(node("summary","","Запись "+t.id+" в реестре Forge"),node("p","",t.original));
+    d.append(node("summary","",say("detail.record",{id:t.id})),node("p","",t.original));
     box.append(d);
   }
   const line=node("div","formline");
-  const lp=node("label","","Приоритет"), sel=node("select","");
-  sel.setAttribute("aria-label","Приоритет");
+  const lp=node("label","",say("priority.title")), sel=node("select","");
+  sel.setAttribute("aria-label",say("priority.title"));
   for(const [k,v] of Object.entries(priorities)) {
     if(k==="none"&&t.priority&&!closed(t)) continue; // the store refuses it on a live card
-    const o=node("option","",v);o.value=k;sel.append(o);
+    const o=node("option","",say(v));o.value=k;sel.append(o);
   }
   sel.value=t.priority||"none";
   lp.append(sel);
@@ -497,16 +517,16 @@ function show(t) {
   line.append(lp);
   if(t.rank!==undefined) {
     const length=data.backlog.length;
-    section(box,"Место в очереди","Место "+t.rank+" из "+length+". Задач выше в очереди: "+(t.rank-1)+".");
-    const lr=node("label","","Позиция"), pos=node("input","");
+    section(box,say("detail.queue"),say("detail.queue_text",{rank:t.rank,total:length,ahead:t.rank-1}));
+    const lr=node("label","",say("detail.position")), pos=node("input","");
     pos.type="number";pos.min=1;pos.max=length;pos.value=t.rank;pos.required=true;lr.append(pos);
-    line.append(lr,button("save","Переместить",()=>{
+    line.append(lr,button("save",say("detail.move"),()=>{
       if(!pos.reportValidity()) return;
       const near=tasks.find(x=>x.rank===pos.valueAsNumber);
       if(near && near.id!==t.id) change(placeAt(t,near));
     }));
   }
-  const source=node("a","source","Открыть источник в репозитории");
+  const source=node("a","source",say("detail.source"));
   source.href="/source?path="+encodeURIComponent(t.source||t.f.source);source.target="_blank";source.rel="noopener";
   const status=node("p","hint");status.id="detailStatus";status.setAttribute("role","status");
   box.append(line,status,source);
@@ -523,11 +543,11 @@ async function change(action,feedback,draftKey) {
     const res=await fetch("/api/board",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({...action,revision:data.revision})});
     const payload=await res.json();
-    if(!res.ok) throw Error(payload.error||"Ошибка сохранения");
+    if(!res.ok) throw Error(payload.error||say("save.failed"));
     if(draftKey)replyDrafts.delete(draftKey);
     install(payload);render();
     if(active && $("#detail").open) show(tasks.find(t=>t.id===active));
-    message(draftKey?"Ответ записан в карточку и реестр Forge.":"Сохранено в репозитории.");
+    message(say(draftKey?"save.answered":"save.done"));
     return true;
   }catch(err){if(feedback){feedback.textContent=err.message;feedback.className="error";}else message(err.message,true);return false;}
   finally{saving=false;}
@@ -536,7 +556,10 @@ let loadFault=null; // the text of a failed read; the next good read takes it of
 async function load() {
   try{
     const res=await fetch("/api/board"), payload=await res.json();
-    if(!res.ok) throw Error(payload.error||"Не удалось прочитать реестр.");
+    if(!res.ok) {
+      if(payload.texts && !data) localize(payload); // an open page keeps its language: a broken data file answers in Russian
+      throw Error(payload.error||say("page.read_failed"));
+    }
     install(payload);render();
   }catch(err){loadFault=err.message;message(loadFault,true);$("#notice").textContent=loadFault;$("#notice").className="error";}
 }
@@ -544,28 +567,28 @@ $("#search").oninput=()=>{if(data) render();};
 function displayCalibration(info,now=new Date()) {
   const el=$("#calibration");
   el.dataset.level="normal";
-  if(!info?.complete) {el.textContent="Калибровка · данные журнала неполны";return;}
+  if(!info?.complete) {el.textContent=say("calibration.incomplete");return;}
   if(!info.last) {
-    el.textContent="Калибровка ещё не проводилась";
+    el.textContent=say("calibration.never");
     el.dataset.level="late";return;
   }
   const last=new Date(info.last);
   // seven days to the second, as session_start.py::calibration_text counts
   const next=new Date(last.getTime()+7*86400000),late=now>next;
   const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
-  const fmt=d=>d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric"});
+  const fmt=d=>d.toLocaleDateString(texts["meta.locale"],{day:"2-digit",month:"2-digit",year:"numeric"});
   const today=day(next)===day(now);
-  const status=late?"просрочена с "+fmt(next):today?"срок сегодня":"следующая "+fmt(next);
-  el.textContent="Последняя калибровка "+fmt(last)+" · "+status;
+  const status=late?say("calibration.late",{date:fmt(next)}):today?say("calibration.today"):say("calibration.next",{date:fmt(next)});
+  el.textContent=say("calibration.last",{date:fmt(last),status});
   el.dataset.level=late?"late":today?"soon":"normal";
 }
 async function loadCalibration() {
+  if(!texts) return; // no words to show it in yet; localize() asks again
   try {
     const response=await fetch("/api/calibration");
     displayCalibration(response.ok?await response.json():null);
   } catch {displayCalibration(null);}
 }
-loadCalibration();
 window.addEventListener("focus",loadCalibration);
 setInterval(()=>{if(!document.hidden)loadCalibration();},60000);
 $("#detail").onclose=()=>{active=null;if(view==="questions" && data)render();};
