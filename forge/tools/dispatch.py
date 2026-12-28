@@ -53,8 +53,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import journal  # noqa: E402 -- one lock, one writer, one state reader
-import project  # noqa: E402 -- the one reader of the project data file
+import journal, project  # noqa: E401, E402 -- one lock, one writer, one state reader; the one reader of the project data file
 import ratchets  # noqa: E402 -- is_test, the tree's names, the one json reader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
