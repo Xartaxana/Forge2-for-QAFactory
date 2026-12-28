@@ -121,12 +121,12 @@ main()
 
 `refs[part]` keeps its key even when its list becomes `[]`: `project.rows` refuses a twin's list that the general half lacks.
 
-Expected on the tables of today (counted by hand from the facts file; the builder's own numbers are larger by the rows of N2 to N7, and each difference must be such a row):
+Expected on the tables of today with N2's token `{tests}` in the row `tests` (without it that row and its `ci:tests` read as the project's; counted by hand from the facts file; the builder's own numbers are larger by the rows of N2 to N7, and each difference must be such a row):
 
 | Table | general | project |
 | --- | --- | --- |
 | `ci-jobs.json` | 16 | 21 |
-| `mechanisms.json` | 80 | 81 |
+| `mechanisms.json`, with the row of node N6 | 81 | 81 |
 | `refs.json` `scan` | 7 | 0 |
 | `refs.json` `code_kinds` | 10 | 0 |
 | `refs.json` `line_ref_aliases` | 0 | 2 |
@@ -257,7 +257,7 @@ After commit 2 it must exit 0. After commits 3 and 4 it exits 1, and its `-` and
 
 ## D. `reword_n8.py`: the new words of the general rows
 
-The list is the "changed row, old words, new words" table of the brief: (row, field, old words, new words). After the split 20 of the 53 rows of general files that name the project are still in the general half; the other 33 rows are the project's and keep their words. Three more rows state a count that the split makes false.
+The list is the "changed row, old words, new words" table of the brief: (row, field, old words, new words). After the split 20 of the 53 rows of general files that name the project are still in the general half; the other 33 rows are the project's and keep their words, but for the path of the job list, which becomes the twin's. Five more rows state a count that a split table makes false.
 
 ```python
 """One-off of node N8, after split_n8.py --write. Prints a pair whose old words are gone, and every name still left; exit 1 on one."""
@@ -303,6 +303,9 @@ WORDS = [
     ("forge/ci-jobs.json", "cost", "one row per job (34 today: 34 built, 0 not_built), optional", "one row per job, optional"),
     ("forge/carriers.json", "pays", "the Lead reads six rows", "the Lead reads each row"),
     ("forge/refs.json", "cost", "420 nonblank lines of data", "under 200 nonblank lines of data"),
+    ("forge/carriers.json", "cost", "8 lines of data; read once", "one line of data per row; read once"),
+    ("forge/budgets.json", "cost", "17 nonblank lines of data", "one line of data per ceiling"),
+    ("forge/rule-cuts.json", "cost", "9 lines of data; read by rule_cuts", "a few lines of data; read by rule_cuts"),
 ]
 MECH, REFS = "forge/mechanisms.json", "forge/refs.json"
 
@@ -320,6 +323,12 @@ with open(REFS, encoding="utf-8") as handle:
 with open(REFS, "w", encoding="utf-8", newline="\n") as handle:
     handle.write(text.replace('"worker rules, written in forge 2"', '"worker rules"'))
 
+TWIN = "forge/project/mechanisms.json"
+with open(TWIN, encoding="utf-8") as handle:
+    text = handle.read()
+with open(TWIN, "w", encoding="utf-8", newline="\n") as handle:
+    handle.write(text.replace("forge/ci-jobs.json", "forge/project/ci-jobs.json"))  # every job a row here names has moved
+
 left = 0
 names = [(name["id"], ties.pattern_of(name)) for name in project.read(".", ("names",))["names"]]
 for table in project.TABLES:
@@ -333,7 +342,7 @@ sys.exit(left)
 ```
 
 How the builder reads its output:
-- `not there`: allowed only for rows of `ci:tests`, `lint_ratchet.py` (N2), `secret_scan.py`, `session_start.py`, `pre-push`, `remote.json` (N4), `dispatch.py` (N5), `words.py` (N6). For any other row it is a finding: he stops and returns it.
+- `not there`: allowed only for rows of `ci:tests`, `lint_ratchet.py` (N2), `secret_scan.py`, `session_start.py`, `pre-push`, `remote.json` (N4). For any other row it is a finding: he stops and returns it.
 - `still named`: expected once, for `forge/budgets.json` (`forge_code`), until E is written. Any other line is a row this list does not know: it goes to the Lead with the line as printed. The builder writes no new words of his own.
 
 The paths of measuring runs leave the rows, not the record: L-677NVY, L-97, L-513LOQ and L-681YTF each hold the folder's name in `forge/worklist.yaml` (Grep, 28.12.2026), and each stands in the same row.
