@@ -596,7 +596,7 @@ def test_absent_and_broken_inputs(box):  # card edges: first world is not `0 ope
         code, out = box(*cmd)
         assert code == 2 and "forge/worklist.yaml:" in out
     assert open(path, "rb").read() != good and b"<<<<<<<" in open(path, "rb").read()
-    open(os.path.join(box.root, wl.words.REG), "wb").write(b"{")
+    open(path, "wb").write(good), open(os.path.join(box.root, wl.words.REG), "wb").write(b"{")
     said = box("owner-set", "L-1" + TAG, "--word", "W-1", "--priority", "P1")[1]
     assert "the registry cannot be read: forge/owner-words.yaml:1: " in said and "(door: repair the file the text names" in said
     with pytest.raises(wl.Refuse, match="the registry cannot be read"):
