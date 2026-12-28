@@ -64,7 +64,7 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 CLOSING = ("accept", "reject")
 # a line of these moved the next number with a task nobody issued (t-901 gave t-906; 18 rejects with a stray CR in the number)
 ON_ISSUED = ("accept", "reject", "return", "escalated", "defect_found")
-# the events a person or an agent types; the rest a hook or dispatch.py writes, and such a line is never lost
+# the events only a person or an agent types; the rest a hook or dispatch.py writes (`dispatch` by hand when its hook failed): never lost
 BY_HAND = ON_ISSUED + ("session_end", "ask_owner", "decomposable", "dispatch_skipped", "lead_degraded", "lead_restored", "calibrated")
 NOTE_MAX = 300
 LOCK_WAIT_S = 10

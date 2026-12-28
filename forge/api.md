@@ -45,7 +45,8 @@ log out.
   the model named by its exact id and the tools `Read`, `Glob` and `Grep` alone: no file written, no command run.
 - Measured on a stand-in service on 127.0.0.1: a worker whose role file names `haiku` asks your service for Anthropic's
   `claude-haiku-5-5`, whatever `--model` the session has. With `ANTHROPIC_DEFAULT_OPUS_MODEL` and its three siblings
-  (`SONNET`, `HAIKU`, `FABLE` in place of `OPUS`) set to `$MODEL_ID` in terminal 2, all of them ask for your model.
+  (`SONNET`, `HAIKU`, `FABLE` in place of `OPUS`) exported in terminal 2 with the value of
+  `$MODEL_ID`, all of them ask for your model.
 - Not measured: an interactive session.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.

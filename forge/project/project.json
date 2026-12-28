@@ -18,7 +18,7 @@
     "forge/worklist.yaml", "forge/worklist-rows.yaml", "forge/owner-words.yaml",
     "forge/remote.json", "forge/factory-build.json",
     "forge/forge-build.json", "forge/product-docs.json", "forge/forge-docs.json", "forge/universality-names.json",
-    "forge/board/check_coverage.py",
+    "forge/board/check_coverage.py", "forge/board/Открыть доску.cmd",
     "forge/models/**", "forge/tools/tlc.py", "forge/tools/replay.py", "forge/tests/test_writers_model.py", "forge/tests/test_tlc.py", "visual/**",
     "forge/tools/forge_build.py",
     "forge/tools/factory_build.py", "forge/tools/go_checks.py", "forge/tools/go_metrics/**", "forge/tools/install_smoke.py",

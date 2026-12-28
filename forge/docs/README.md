@@ -7,7 +7,7 @@ has a product to build, wants agents to plan, write and review it, and wants to 
 over what cannot be undone.
 
 It is written in Python and keeps its records as files beside your code, in a git repository. It is wired into
-Claude Code (`.claude/`) and, in part, into Codex (`.codex/`).
+two coding agents that run on your computer: Claude Code (`.claude/`) and, in part, Codex (`.codex/`).
 
 Some words used below. A **rule** is something the agents are told to do, and no code checks it. **Code holds** means
 that a program refuses or records it. Much of the road below is rules. They are in
@@ -18,7 +18,8 @@ its own branch. The **journal** is the record of tasks handed out, accepted and 
 ## What stands where
 
 The session you talk to coordinates, and "the session" below means this one: it asks, plans, hands out tasks and accepts the results. It hands work to
-workers. A scout looks things up, a designer drafts a spec, a builder writes the code, a critic reviews.
+workers. A scout looks things up, a designer drafts a spec, a builder writes the code, a critic reviews. More on
+[the roles and their models](roles.md).
 
 ```mermaid
 flowchart TD
@@ -70,7 +71,8 @@ flowchart TD
   accept --> merge["It is merged into main"]
 ```
 
-The steps up to your yes are described in [the goal document skill](../../.claude/skills/idea-goal/SKILL.md).
+Step by step, with the shorter roads and the fix rounds: [from an idea to merged work](road.md).
+What programs check at a commit, at a push and on GitHub, and what to do when one says no: [what checks the work](checks.md).
 The order of this road is a rule. These points are held by code:
 
 - A task gets its number from `dispatch.py`. It refuses a task that claims a file another open task already holds.
@@ -79,7 +81,8 @@ The order of this road is a rule. These points are held by code:
 - A rejected result is recorded with a cause.
 
 That a worker does not accept its own work, and when a critic is owed, are rules. `journal.py` asks for the
-acceptor's name and does not check who that is.
+acceptor's name and does not check who that is. More on [how work is accepted
+and rejected](journal.md).
 
 ## Where you decide
 
@@ -91,9 +94,9 @@ acceptor's name and does not check who that is.
 | A release | rule: published only on your word; code holds a part of it, told under this table |
 | Spending money, changing host settings, narrowing what you asked | rule |
 
-Code also stops a push of a tag whose name begins with `v`, with a digit or with `release`, of a branch named
-`release` or one that begins with `release/` or `release-`, and of anything to another address than the `origin` in
-`forge/remote.json`, when the pushed commit carries no line `owner-word: «your words» YYYY-MM-DD`. A release under
+Code also asks for a line `owner-word: «your words» YYYY-MM-DD` in the pushed commit and stops the push without it, in
+three cases: a tag whose name begins with `v`, with a digit or with `release`; a branch named `release` or one that
+begins with `release/` or `release-`; and anything pushed to another address than the `origin` in `forge/remote.json`. A release under
 another name, a tag `V1.0` for example, is not stopped, nor is the deletion of a tag or a branch. The check is that the
 line is there, not who typed it.
 
@@ -113,17 +116,18 @@ release outside this repository, spending, changes of host settings and a narrow
 | Tasks handed out, accepted and rejected | `logs/journal/` |
 | A snapshot, written before a long conversation is shortened to a summary | `logs/journal/snapshots/` |
 | Goal documents, specs, reviews | `forge/specs/`, by rule |
+| What your product does today | by rule, pages that the agents write: [the description of your product](product-description.md) |
 | Past conversations | a folder `memory-archive` beside your checkout, outside git |
 
 A new answer that replaces an old one is a new record naming the old one, and the old one stays. Past conversations are kept once you make
 the `memory-archive` folder. Passwords and keys said in a conversation stay
 readable in its copy.
-`memory.py find` searches the records and the conversations.
+`memory.py find` searches the records and the conversations. More on [what the forge remembers](memory.md).
 
 The board shows the work list: run `python -B forge/board/serve.py` and open the address it prints. There you can
 set priority, order and milestones, and answer a question. An answer does not close its card. The board's screen
-text is in Russian. A running board keeps its port and its old program: after an update of the forge end it with
-Ctrl+C, then start it again.
+follows `chat_language`: Russian and English today. A running board keeps its port and its old program: after an update of the forge end it with
+Ctrl+C, then start it again. More on [the work list and the board](board.md).
 
 ## What happens around the work
 
@@ -132,18 +136,19 @@ These three are rules; the programs only help with them.
 - **When you stop for the day**, the session writes down what only the chat knows, commits and pushes its work, closes
   its tasks in the journal and writes a short look back at what got in the way. `retro.py` counts part of it from the
   journal. No program runs at the end of a session: you say that you are stopping, or ask it to close.
+  More on [the close, the look back and the weekly reading](close.md).
 - **Once a week** a session on the strongest model reads how the work went. This reading is called the calibration. It
   looks, for example, for results accepted without the critic they needed and for tasks rejected again and again. Its
   list of checks is in [forge/calibration.md](../calibration.md). The text a new session is shown at its start tells when the last one ran, and marks
   it overdue after seven days.
 - **At three points** a critic from another vendor reads too: the spec of a new idea, a piece of work cut into more
-  than four tasks, and a release. This needs a program for it, named in `forge/project/project.json`; a new project
-  names none, and then the session writes down that the step was skipped.
+  than four tasks, and a release. This needs the optional part `other-vendor`, told below, and the other vendor's tool on the
+  machine; a step that was not run is written down.
 
 ## Optional parts
 
 A release may leave out a part; the forge works without it. The part `api` runs a session on another model, paid by
-an API key. A copy that has it holds the page `api.md` in its `forge` folder. The part `other-vendor` is the program
+an API key; what the session reads and writes then goes to that model's service. A copy that has it holds the page `api.md` in its `forge` folder. The part `other-vendor` is the program
 that runs the critic of another vendor, Codex; without it the session writes down that the step was skipped. It accepts
 one version of Codex, the one it was tried on, and refuses any other. A copy that has it holds the page
 `other-vendor.md` in its `forge` folder.

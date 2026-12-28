@@ -957,8 +957,11 @@ def test_an_accept_stores_no_secret(tmp_path):  # expected from: dispatch t-1142
     got, out = jw(root, "accept", "n", "t-5", more=["--run", show])
     assert got == 0 and "its output is not stored" in out and key not in out and "body" not in json.loads(
         (root / "logs/journal/s1.jsonl").read_text())["witness"]["tail"]
-    got, out = jw(root, "return", "a\nAuthorization: Bearer $TOKEN\nb", "t-5")  # a reference, spared as the scan spares it
-    assert got == 0, out
+    (root / "bakery/s.yaml").write_text(json.dumps({"schema": "secret-patterns/2", "rows": [{
+        "id": "header", "kind": "token_regex", "pattern": "(?m)^Authorization: .+", "what": "w", "ref": "^Bearer [$][A-Z]+$"}]}))
+    for value, want in (("$TOKEN", 0), ("Qq", 2)):  # a reference is spared as the scan spares it, a value in one line is not
+        got, out = jw(root, "return", "a\nAuthorization: Bearer %s\nb" % value, "t-5")
+        assert got == want, out
     (root / "bakery/s.yaml").write_text("{")
     got, out = jw(root, "accept", "n", "t-5", more=["--run", "echo a"])
     assert got == 0 and "not judged for a secret" in out and "[withheld: the secret table cannot be read]" in out
