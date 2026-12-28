@@ -396,22 +396,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_quality_ratchets.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_ratchets.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_ratchets.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_ratchets.py::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_refs.py::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -496,10 +480,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tools/lint_ratchet.py::measure",
-      "reason": "recorded by D-165ZSB"
-    },
-    {
       "id": "forge/tools/mutate_once.py::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -509,14 +489,6 @@
     },
     {
       "id": "forge/tools/other_vendor.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/ratchets.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/ratchets.py::measure",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -545,18 +517,6 @@
     },
     {
       "id": "forge/tools/snapshot.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/suppress_ratchet.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/suppress_ratchet.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/vulture_ratchet.py::measure",
       "reason": "recorded by D-162ZSB"
     },
     {
