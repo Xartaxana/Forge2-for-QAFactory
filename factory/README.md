@@ -94,7 +94,7 @@ flowchart LR
 - **A dead end.** A step cannot go on. You choose `retry` or `stop`, or say what to do differently.
 - **A ceiling.** By default 20100 seconds of work or 110 steps handed out. You choose `go_on` or `stop`. You can set other numbers, for one request or for the project, with `factory free ceiling --set <name>=<n|default> [--task <id>]`.
 - **Files changed outside the allowed places.** At the end of a request the program asks git which files changed since it began. It does not ask you about files in its own folder, in places where you allowed changes, or in places the plan names for the results (a file deleted there is still asked about). For the rest you choose `keep` or `undo`. Undoing is yours to do, and git is then asked again.
-- **The questions left open.** When the work is finished you get the answer and, as one list, the questions the steps left open. The request stays open until you answer all or some of them, or close it with `stop`; what was done is kept.
+- **The questions left open.** When the work is finished you get the answer and, as one list, the questions the steps left open; in a story most of them come before the report, at the end of the check. The request stays open until you answer all or some of them, or close it with `stop`; what was done is kept.
 - **Other unfinished requests.** A new start is held and lists them, so that you go on with one or add `--new`.
 - **A request waiting for your answer** can also go on without it (`without`): what rests on the question is marked as not done.
 
