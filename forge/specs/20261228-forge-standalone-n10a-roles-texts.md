@@ -48,7 +48,7 @@ PAIRS = [
     # ---- CLAUDE.md
     (K, "# CLAUDE.md -- forge 2 worker rules", "# CLAUDE.md -- forge worker rules"),
     (K, "`.claude/agents/<role>.md`; the return",
-        "`.claude/agents/<role>.md`; the project's own rules for your role: `forge/project/ROLES.md`, when it exists; the return"),
+        "`.claude/agents/<role>.md`; in `forge/project/ROLES.md`, when it exists, read its Worker duties and, if no dispatch printed it, your role's section; the return"),
     (K, "the old-forge rules it carries (`carry:`, `rows:`; fr: = recon forge-rules, fp: = recon forge-process) and its pointer-only cases stand in `forge/rule-origins.md` under",
         "the ids of the old rules it carries (`carry:`, `rows:`) and its pointer-only cases stand in forge/rule-origins.md, where it exists, under"),
     (K, " In cases, dev1.jsonl = C:/QAFactory/forge-repo/logs/journal/dev1.jsonl; FH-<n> = rows of forge/specs/recon/carry/forge-hooks.*.md.", ""),
@@ -58,12 +58,13 @@ PAIRS = [
         "(case: W-95; stale wait loops of old workers piled up)"),
     (K, "- `factory/` and every release text are English with no Cyrillic (C1-2 checks `factory/`);",
         "- Every release text is English with no Cyrillic;"),
-    (K, "the same way as the package;", "the same way as a release text;"),
+    (K, "PR text: before a push run `python -B forge/tools/universality.py text` on both (PR text as a file);",
+        "PR text: read both for it before a push;"),
     (K, "forge documents may be Russian;", "forge documents may be in the project's chat language;"),
-    (K, "(case: dev1.jsonl:3257, Cyrillic found in a package by critic t-1217)", "(case: Cyrillic found in a package by a critic)"),
+    (K, "(case: dev1.jsonl:3257, Cyrillic found in a package by critic t-1217)", "(case: Cyrillic found in a package)"),
     (K, "(tool: B5 `budget.py`)", "(tool: `budget.py`)"),
     (K, "resolved in `forge/PRINCIPLES.md`)", "resolved in `forge/PRINCIPLES.md` or forge/project/PRINCIPLES.md)"),
-    (K, "(tool: B13 `refs.py`) (case: RELATED_WORK section 8 item 4, 113 line", "(tool: `refs.py`) (case: 113 line"),
+    (K, "(tool: B13 `refs.py`) (case: RELATED_WORK section 8 item 4, 113 line references measured in the spec)", "(tool: `refs.py`) (case: 113 line references in one spec)"),
     (K, "(case: FH-1007, FH-4151, the old forge", "(case: the old forge"),
     (K, "- For test-factory work, read the factory design linked in forge/BOOT.md before applying a factory card,",
         "- For work on the product, read the design linked in forge/BOOT.md (`product_design` in `forge/project/project.json`, if set) before applying a product card,"),
@@ -72,20 +73,21 @@ PAIRS = [
     (K, "(case: B5; an empty search", "(case: an empty search"),
     (K, "in varying body formats, FH-3083)", "in varying body formats)"),
     (K, "(case: plan 3.11, B3: a factory rule read", "(case: a product rule read"),
-    (K, "(case: FR-66; seeded scout/T9 T9-1 of 02.12.2026:", "(case: a seeded exam of 02.12.2026:"),
+    (K, "(case: FR-66; seeded scout/T9 T9-1 of 02.12.2026:", "(case: an exam:"),
     (K, "the `local` key of `forge/ci-jobs.json`,", "the `local` key of a CI job,"),
     (K, "- In chat with the owner write in Russian.", "- In chat with the owner write in the project's chat language (`chat_language`)."),
-    (K, "(case: t-2133 and t-2132 critics deleted", "(case: two critics deleted"),
+    (K, "(case: t-2133 and t-2132 critics deleted r1..r3 holding a sibling's", "(case: two critics deleted a sibling's"),
 
     # ---- .claude/agents/builder.md
     (B, "W-258; measure/runs/forge-roles/builder/20261201-2/result.md, 7 of 12", "W-258; in an exam, 7 of 12"),
     (B, "(case: t-10970XKW, six", "(case: six"),
     (B, "(tool: B13 `refs.py check`)", "(tool: `refs.py check`)"),
     (B, "adds its row to forge/mechanisms.json: id,",
-        "adds its row to forge/mechanisms.json or its twin in forge/project/ (a project file's): id,"),
+        "adds its row to forge/mechanisms.json or its twin in forge/project/: id,"),
     (B, "(`code` of `forge/product-docs.json`)", "(`code` of the project's `docs_data`)"),
     (B, "(case: dev1.jsonl:4898, a", "(case: a"),
     (B, "is named in your report (old forge docs/RUNBOOK.md 9.8).", "is named in your report."),
+    (B, "never into the package;", "never into the product;"),
     (B, "a live project is read-only:", "a live project outside this repository is read-only:"),
     (B, "never runs the waiver itself (FR-4, FR-57).", "never runs the waiver itself."),
 
@@ -93,13 +95,13 @@ PAIRS = [
     (R, "(case: FH-3021, a reviewer", "(case: a reviewer"),
     (R, "the line `Architecture, as above` for Q10)", "the line `The class lookup` for Q4)"),
     (R, "is judged by a tier above. (Q11)\n",
-        "is judged by a tier above. (Q11)\n- One road: axis 1 of `forge/siblings.md` and the project's page. (Q12)\n"),
+        "is judged by a tier above. (Q11)\n- One road: axis 1 of `forge/siblings.md` and the project's ROLES.md. (Q12)\n"),
     (R, "(case: dev1.jsonl:4669, an", "(case: an"),
     (R, "(case: dev1.jsonl:3791, a", "(case: a"),
     (R, "- Architecture: which invariants of the frame spec's section 1 (", "- Architecture: where the project has a frame spec, which invariants of its section 1 ("),
     (R, "the frame invariants, to the owner's principles (P-n, `forge/PRINCIPLES.md`) and to `factory/RULES.md`.",
-        "the frame invariants, if any, to the owner's principles (P-n, both files) and to the project's `product_rules`."),
-    (R, "(case: t-896, 65 spec", "(case: 65 spec"),
+        "the frame invariants, if any, to the owner's principles (P-n, both PRINCIPLES.md) and to the project's `product_rules`."),
+    (R, "(case: t-896, 65 spec rejects of 11-16.11.2026 --", "(case: 65 spec rejects --"),
     (R, "(case: dev1.jsonl:1848, an", "(case: an"),
     (R, "(`.github/workflows/ci.yml` list", "(.github/workflows/ci.yml list"),
     (R, "`gh workflow run ci.yml --ref <branch>`", "gh workflow run ci.yml --ref <branch>"),
@@ -107,8 +109,13 @@ PAIRS = [
     (R, "(case: retro 810d6a4b, 4 of 13", "(case: 4 of 13"),
     (R, "ready texts; retro 0d704ee3, three", "ready texts; three"),
     (R, "sentences wrong; retro 01ef0c08, a critic", "sentences wrong; a critic"),
-    (R, "(case: t-11044BVV, 25.12.2026:", "(case: 25.12.2026:"),
+    (R, "(case: t-11044BVV, 25.12.2026:", "(case:"),
     (R, "(case: retro 01ef0c08, three code", "(case: three code"),
+
+    (R, "an unnamed raise is a blocker. (Q9)",
+        "an unnamed raise is a blocker, an unexplained `narrowed:` line of the CI row `size` a finding. (Q9)"),
+    (R, "a same-shape grep over the package,", "a same-shape grep over the product,"),
+    (R, "- Hygiene on a package diff:", "- Hygiene on a product diff:"),
 
     # ---- .claude/agents/designer.md
     (G, "- Section 1 carries the variety walk of the frame spec's section 1,",
@@ -116,7 +123,7 @@ PAIRS = [
     (G, "presence (data), safety (P13) or judgment", "presence (data), safety or judgment"),
     (G, "(case: retro 01ef0c08, 255 lines", "(case: 255 lines"),
     (G, "(case: FH-3021, a reviewer", "(case: a reviewer"),
-    (G, "## One road\n", "## One road\n- One road: axis 1 of `forge/siblings.md` and the project's page.\n"),
+    (G, "## One road\n", "## One road\n- Axis 1 of `forge/siblings.md` and the project's ROLES.md.\n"),
 
     # ---- the readers of a moved or changed line
     (OWN, "command: builder.md)", "command: ROLES.md)"),
@@ -125,7 +132,8 @@ PAIRS = [
     (D, '"forge/project/PAGES.md", ', '"forge/project/PAGES.md", "forge/project/ROLES.md", '),
 
     # ---- forge/rule-origins.md: the head takes the legend of CLAUDE.md
-    (O, "the same commit; no code checks that.\n", """the same commit; no code checks that.
+    (O, "the same commit; no code checks that.\n", """the same commit; no code checks that. A line that moved to a page of
+`forge/project/` keeps its ids and notes here under the heading it left.
 In the notes, dev1.jsonl = C:/QAFactory/forge-repo/logs/journal/dev1.jsonl; FH-<n> = rows of
 forge/specs/recon/carry/forge-hooks.*.md; fr: = recon forge-rules, fp: = recon forge-process.
 """),
@@ -162,12 +170,12 @@ forge/specs/recon/carry/forge-hooks.*.md; fr: = recon forge-rules, fp: = recon f
 - "The builder's decisions on points" (case: dev1.jsonl:3791)
 """),
     (O, '- "Architecture: which invariants of the" (case: D-0055)\n', """- "Architecture: where the project has" (case: D-0055)
-- "Plan gate: edges in both" (case: t-896)
+- "Plan gate: edges in both" (case: t-896, 11-16.11.2026)
 - "The submitter's load-bearing claims are" (case: dev1.jsonl:1848)
 """),
     (O, "FO-168, FO-136\n", """FO-168, FO-136
 - "A replacement text you hand" (case: retros 810d6a4b, 0d704ee3 and 01ef0c08)
-- "On a plan gate a" (case: t-11044BVV)
+- "On a plan gate a" (case: t-11044BVV, 25.12.2026)
 - "On a plan gate, and in" (case: retro 01ef0c08)
 """),
     # designer.md
@@ -259,15 +267,16 @@ As in N9: `docs` holds every file the script read, so an untouched one is writte
 
 ## 2. The new page, whole
 
-The headings are the role names `dispatch.py` looks for, in lower case, and `Worker duties` for a line that binds every role. `scout` has no line and no heading. Two lines are not moved ones: the first under Worker duties (the project's half of a split line) and the last under critic (owed by the frame's notes).
+The headings are the role names `dispatch.py` looks for, in lower case, and `Worker duties` for a line that binds every role. `scout` has no line and no heading. Three lines are not moved ones: the two under Worker duties (the project's half of a split line) and the last under critic (owed by the frame's notes).
 
 ~~~page forge/project/ROLES.md
 # The project's own rules for each role
 
-Read with your role page; Worker duties binds every role.
+Worker duties binds every role.
 
 ## Worker duties
-- `factory/` is English with no Cyrillic too (C1-2 checks `factory/`).
+- `factory/` is English with no Cyrillic (C1-2 checks it).
+- Before a push run `python -B forge/tools/universality.py text` on a commit message and, as a file, on PR text.
 
 ## builder
 - Add one hand-back line per carry row: `carry: <row id> -> <where it lives now> | not done -- <why>`. (tool: B15 `carry.py rows --card X --handback <file>`)
@@ -286,7 +295,7 @@ Read with your role page; Worker duties binds every role.
 - A diff that DOORS a site (`remains: <reason>`) gets its reason read.
 - Architecture (Q10): the commit or report names the AR-n invariants the diff touches (the critic checks the naming); the change check includes the twins (paired producer/reader); an AR-n touched but unnamed, and a producer removed while a reader stays, are findings, blocking when a reader is starved; VARIETY has its own verdict line: a diff that blocks, defaults silently or hands the role's work to a person on an unknown value blocks when it stops a stage; a package spec whose section 1 lacks the variety walk is a finding, except one whose primary draft started before the variety map landed (no walk owed, the critic answers itself).
 - A diff with Go code: the layer also holds the tail of `python -B forge/tools/go_checks.py staticcheck`, or why it could not run: pre-push skips it. (case: pull request 235, ST1005 red on CI after the accept)
-- The CI row `ties`: read its `boundary:` lines.
+- CI row `ties`: read its `boundary:` lines.
 
 ## designer
 - A spec touching `factory/` names in section 1 the invariants it touches (the frame spec's section 1, the lines of `factory/RULES.md`), with the change check each demands written into the DoD.
@@ -306,7 +315,7 @@ Into the commit message as they stand, one per line, no line of the builder's ow
 rule-reworded: "fr: = recon forge-rules, fp: = recon forge-process" -- "its pointer-only cases stand in forge/rule-origins.md, where it exists"
 rule-reworded: "In cases, dev1.jsonl = C:/QAFactory/forge-repo/logs/journal/dev1.jsonl" -- "the ids of the old rules it carries"
 rule-reworded: "FH-<n> = rows of forge/specs/recon/carry/forge-hooks" -- "the ids of the old rules it carries"
-rule-reworded: "factory/ and every release text are English" -- "factory/ is English with no Cyrillic too"
+rule-reworded: "factory/ and every release text are English" -- "factory/ is English with no Cyrillic"
 rule-reworded: "forge documents may be Russian" -- "forge documents may be in the project's chat language"
 rule-reworded: "In chat with the owner write in Russian" -- "In chat with the owner write in the project's chat language"
 rule-reworded: "is named in your report (old forge docs/RUNBOOK.md 9.8)" -- "you leave running is named in your report"

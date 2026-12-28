@@ -27,13 +27,13 @@ Numbers are those of the facts file (ea5cb01b2); 60fc950f2 changed one line sinc
 | 3 | R8, frame 2 | names `forge/project/ROLES.md` in the frame's words; the legend of `dev1.jsonl`, `FH-`, `fr:`, `fp:` goes to the head of `rule-origins.md`, where those ids now stand; `carry:` and `rows:` stay explained, since COORDINATOR sends here for them |
 | 6 | R8 | pointers leave the case, with `D-0035` (fork F7) |
 | 7, 15, 19, 24, 35 | R8, R11 | pointers leave, the event stays |
-| 8 | split R1, R4, R8 | the half on `factory/` goes to the page under Worker duties; the duty on release texts, commit messages and PR texts stays (fork F3) |
+| 8 | split R1, R4, R8 | the half on `factory/` and the command of `universality.py` go to the page under Worker duties; the duty on release texts, commit messages and PR texts stays (fork F3) |
 | 12 | left | "a spec part" is a false hit of the mark `plan` |
 | 13, 17 | R11 | the card id leaves, the tool stays |
 | 14 | R11, N12's wish | both principle files; `W-<n>`, `L-<n>`, `plan <h>` stay: they describe the form |
 | 16 | R7 | the words of line 4 of COORDINATOR after N9, the key `product_design` |
 | 25 | R7, R11 | "a product rule" |
-| 26 | R8, R11 | "a seeded exam of 02.12.2026"; W-347 stays |
+| 26 | R8, R11 | "an exam"; W-347 stays |
 | 30 (not marked) | N8 | "a CI job" in place of one half of the split job list |
 | 33 | R4 | "the project's chat language (`chat_language`)" |
 
@@ -44,10 +44,10 @@ Numbers are those of the facts file (ea5cb01b2); 60fc950f2 changed one line sinc
 | 8 | R2 | the path of the exam's result goes to `rule-origins.md`; W-256, W-258 and the numbers stay |
 | 9, 13, 17 | R11, R8 | id leaves |
 | 14 | R1 | moved whole, as N9 moved the line on carry verdicts (its F2): `carry.py` and the ledgers are the project's |
-| 15 (not marked) | N8's wish | "or its twin in forge/project/ (a project file's)" |
+| 15 (not marked) | N8's wish | "or its twin in forge/project/" |
 | 16 (not marked) | R2 | the key `docs_data`, N9's words |
 | 32 | R8 | "(old forge docs/RUNBOOK.md 9.8)" leaves |
-| 34 (not marked) | wording | "a live project outside this repository": a worker of another project would read "a live project is read-only" as his own |
+| 34 (not marked) | wording, R7 | "never into the product"; "a live project outside this repository": a worker of another project would read "a live project is read-only" as his own |
 | 35 | R8 | "(FR-4, FR-57)" leaves |
 | 37, 38, 39, 40 | R1 | moved whole |
 
@@ -60,8 +60,10 @@ Numbers are those of the facts file (ea5cb01b2); 60fc950f2 changed one line sinc
 | 14 | R1 | moved whole; one short line stays, so Q12 has an answer everywhere (fork F1) |
 | 16 (not marked) | R1 | moved whole: the same class (F1) |
 | 15, 45, 64 | R1 | moved whole |
+| 24 (not marked) | N2's build review, 6 | the `narrowed:` line of the row `size` |
 | 26 (not marked) | the Lead's ruling | "where the project has a frame spec, which invariants of its section 1" |
-| 27 | the ruling, R11, N12's wish, R2 | "the frame invariants, if any" (26 has just said when), "both files", the key `product_rules`; `t-896` leaves |
+| 27 | the ruling, R11, N12's wish, R2 | "the frame invariants, if any" (26 has just said when), "both PRINCIPLES.md", the key `product_rules`; `t-896` leaves |
+| 42, 43 (not marked) | R7 | "the product" |
 | 44, 46, 47 (not marked) | R1 | moved whole: the scanner `universality.py`, its allow file and its door marks are the project's (fork F2) |
 | 48 (not marked) | R1 | moved whole; "Architecture, as above" becomes "Architecture (Q10)", because "above" is on another page (F2) |
 | 65 (not marked) | seam 4 | two mentions of `ci.yml` lose their backticks |
@@ -80,15 +82,15 @@ Numbers are those of the facts file (ea5cb01b2); 60fc950f2 changed one line sinc
 | 42, 43, 44 (not marked) | R1 | moved whole: they say how 41 is applied and make no sense without it (F1) |
 | 45 | left | "Every PRODUCER ..." is general and keeps the heading |
 
-Tied by meaning and left: "Q10's VARIETY sentence" (critic 86): it stands in 26, which stays; "orchestrator" (builder 35): the agent that leads; "the package", "story", "docker" (builder 34, critic 66): examples that name nobody; "the old forge" in the event of `CLAUDE.md` 15 (N9's choice 4). `scout.md`, `architect.md`, `AGENTS.md`, `.codex/agents/*`: no tie.
+Tied by meaning and left: "Q10's VARIETY sentence" (critic 86): it stands in 26, which stays; "orchestrator" (builder 35): the agent that leads; "story", "docker" (critic 66): examples that name nobody; "the old forge" in the event of `CLAUDE.md` 15 (N9's choice 4). `scout.md`, `architect.md`, `AGENTS.md`, `.codex/agents/*`: no tie.
 
 ## 3. The project's page
 
 `forge/project/ROLES.md` has the headings `## Worker duties`, `## builder`, `## critic`, `## designer`. N5's `role_lines` looks for `## <role>` in lower case and prints its lines right after the dispatch's header.
 
 - **A role with no line: `scout`.** No heading, so its dispatch prints nothing and is not refused (N5, 3.8). A heading with nothing under it prints nothing too.
-- **Cap.** N5 prints at most 6,000 bytes of a section. The largest, `critic`, is about 4,200 (`estimate`); the DoD counts it.
-- **Worker duties is printed by no dispatch** (N5: a heading that is no role stays for its reader). The page's second line names it, and `CLAUDE.md` sends to the page. Its one line is also held by code (C1-2).
+- **Cap.** N5 prints at most 6,000 bytes of a section. The largest, `critic`, is 3,584.
+- **Worker duties is printed by no dispatch** (N5: a heading that is no role stays for its reader). The page's second line names it, and `CLAUDE.md` sends every role to it by name. Its two lines: C1-2 holds the first, nothing holds the second.
 - **No general heading is left empty.** One road keeps line 45 and a line that sends on; Q12 keeps the same line in the critic's page. The other sections keep general lines, and `CLAUDE.md` names the page once for all roles.
 - **The owed line of the frame's notes** ("read the `boundary:` lines of the CI row `ties`") stands here: fork F4.
 
@@ -103,6 +105,8 @@ Tied by meaning and left: "Q10's VARIETY sentence" (critic 86): it stands in 26,
 - cases and `tool:` clauses are stripped first, and backticks too, so critic 65 is no change at all;
 - the rest keeps its numbers and, by my reading, over 0.8 of its weight; `paired:` lines are expected. "command: builder.md" in the project's coordinator page is a fragment of three words, all found in one window of COORDINATOR's head;
 - a line that covers nothing prints `unused:` and is not red.
+
+Measured by the plan review: exit 0, `cuts: 4 fragments, 0 ids gone, 4 covered`, and six `unused:` lines, which are not red; all ten stay, since another line of main may tip them.
 
 **Ties rows that leave: 13**: four of `builder.md`, three of `critic.md`, two of `designer.md`, four of `CLAUDE.md`; none enters.
 **`refs.json`.** No `allow` row falls: `n/a`, `before/after` (builder 12) and `origin/main` (critic 94) stay. The reason of the `line_ok` row of `dev1.jsonl` named `CLAUDE.md`; it names `rule-origins.md` now.
@@ -127,7 +131,7 @@ Grep `CLAUDE\.md|agents/(builder|critic|designer|scout|architect)|\.claude/agent
 | `calibration.md` (it names Worker duties) | unchanged; N11 |
 | skills `boot-diet`, `session-handoff`, `idea-goal` | N10b; what they name stands |
 | `owner-words.yaml`, old specs, `measure/runs/**` | history |
-| `measure/seeded/arms.yaml` | unchanged: a pinned commit. The change that pins a later one adds `forge/project/ROLES.md` to the two `remove` lists |
+| `measure/seeded/arms.yaml` | unchanged: a pinned commit. The change that pins a later one adds `forge/project/ROLES.md` to the two `remove` lists and lets the arm `new` put it too, or its roles lose the moved lines (`estimate, not verified`) |
 | tests naming `CLAUDE.md` (`test_carry`, `test_rule_cuts`, `test_words`, `test_refs`, `test_ties`, `test_budgets`) | unchanged: invented pages |
 
 Blind spot, a name built from parts: `words.py` joins `".claude/agents/" + n` and takes the folder, not a line.
@@ -139,11 +143,11 @@ Blind spot, a name built from parts: `words.py` joins `".claude/agents/" + n` an
 | Every listed line has a class; unlisted ties named | section 2 | the facts table against it |
 | A moved line is whole and found | the script compares each with the page's block; one carries a named change | script |
 | A changed line keeps its duty | `PAIRS` | the critic |
-| Ceiling `rules_worker`, 50,000 | before 49,979 (the Lead's count after 60fc950f2); after 49,959, 41 free (`estimate`, counted by hand pair by pair: `CLAUDE.md` -270, builder -49, critic -37, designer +67, the page's own words +269). The script prints the general files, the page and the sum, and stops above the ceiling; if main has grown by more than that, back to the Lead; the first words to give up are "(a project file's)" of builder 15, 19 bytes | `wc -c CLAUDE.md .claude/agents/*.md forge/project/ROLES.md` |
-| Room for N7's starter of the page | the general files alone are about 42,000 (`estimate`), the starter about 400 | `size_ratchet.py` in a scratch clone with the starter in place of the page |
+| Ceiling `rules_worker`, 50,000 | before 49,999, after 49,993, 7 free (measured by the plan review). The script prints the general files, the page and the sum, and stops above the ceiling; on a stop, back to the Lead | `wc -c CLAUDE.md .claude/agents/*.md forge/project/ROLES.md` |
+| Room for N7's starter of the page | the general files alone are 42,818, the starter 368 | `size_ratchet.py` in a scratch clone with the starter in place of the page |
 | `AGENTS.md`, 1,024 | not touched | `ci.py --only size` |
 | `W-`, `D-` ids | W-571PGG, W-662LOQ, W-317, W-321 move with their lines and leave the role pages; same verdict on the new page (`words.py::mismatch`). W-95, W-256, W-258, W-347 stay | `words.py check` |
-| Principles | P31 moves, P13 goes to `rule-origins.md`, P27 stays; N12's `listed:` line on `designer.md` is gone | `words.py check` |
+| Principles | P31 moves, P13 goes to `rule-origins.md`, P27 stays; N12's `listed:` line on `designer.md` is gone; `words.py` walks the page only after N12, until then P31 there is judged by nothing (citations fall from 14 to 13; 31 after N12) | `words.py check` |
 | `refs.py` `scan` | cards on the page: C1-2, B15; new in `rule-origins.md`: B5, B11, B13, B3 and `plan 3.11`; all cited and resolved today | `refs.py check --base B` |
 | `path_scan` | each backticked path on the page exists here; `forge/project/PRINCIPLES.md` has no backticks in `CLAUDE.md`, so N12 may land before or after | the same |
 | A new project reads the general pages alone | keys named: `product_design`, `chat_language`, `docs_data`, `product_rules`: all in `project.json` (read). Absent there: `rule-origins.md` ("where it exists"), `ci.yml`: no backticks. No frame spec: critic 26, 27 and designer 14 say when they bind | Grep of the four names |
@@ -198,7 +202,9 @@ test: none -- rule text has no tests (`TESTING.md` item 1); the standing guards 
 - **F7. `D-0035`.** The seams keep `D-` ids because they ship with their records. This one has four digits, the old forge's numbering, and `words.py` reads no such id. (a) It goes with the pointer beside it -- recommended and drafted. (b) It stays: 8 bytes, a dead id in a shipped page.
 
 Ruled by the Lead, 28.12.2026, until the owner's word: (a) in all seven. F6 is written into N7's draft in the same round (section 4 of it and test S1).
-The script was run by the Lead in a scratch clone of f8dd41aac, with N5 stood in by one line in `dispatch.py`: `bytes: general files 42830 + project page 7104 = 49934 of 50000`, `written: 76 pairs, 21 lines moved, 35 files` (12 files differ). Main moved since: 60fc950f2 and 204f13379 changed the probe line of `critic.md` and added 25 bytes, so the sum there is about 49,959. No check was run after it.
+The script with the plan review's fixes: `general files 42818 + project page 7175 = 49993`, `80 pairs, 21 lines moved`.
+
+Plan review t-11317ZSB (`forge/specs/reviews/20261228-forge-standalone-n10a-roles-review.md`), verdict `blocker`, eight findings: all applied by the Lead, 28.12.2026. The texts file is the reviewer's fixed copy, on which every DoD command of section 7 that runs without the real N5, N8 and N9 ended with exit 0 (its scratch commit 94b40c9fa).
 
 ## 9. Small choices closed
 
