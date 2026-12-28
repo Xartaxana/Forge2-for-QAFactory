@@ -34,7 +34,7 @@ def tool_module(name):
 def project_keys(root, keys):
     """The ONE road of a hook to the project data file: (values, faults, note). values: the sound keys of `keys`; faults:
     {key: text} of the others, every key when the file as a whole cannot be read; note: one line for the faults of keys this
-    hook does not read, else "". It raises when project.py itself does; each caller's guard judges that."""
+    hook does not read, else "". It raises when project.py itself does; each caller, or its guard, judges that."""
     data, problems = tool_module("project").load(root)
     faults = {k: p.text for p in problems for k in keys if p.key in (None, k)}
     rest = [p.text for p in problems if p.key is not None and p.key not in keys]

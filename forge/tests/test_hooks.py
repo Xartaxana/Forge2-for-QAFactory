@@ -608,6 +608,8 @@ def test_roots_file(tmp_path, capsys, monkeypatch, fault, roots, code, said):
     # section 6, repair is never locked: the data file may be written, and the main-checkout rule does not wait for it
     assert fw.body(pay("Write", cwd=root, file_path="forge/project/project.json"), "", root) == 0
     assert fw.body(pay("Bash", cwd=root, command="git commit -m x"), "", root) == 2
+    monkeypatch.setattr(fw.HIO, "project_keys", lambda *a: 1 / 0)  # project.py itself fails: said, never raised to codex_hook.py
+    assert fw.body(pay("Write", file_path=P + "/a"), "", root) == 0 and "not checked: forge/tools/project.py" in capsys.readouterr().err
 
 
 # expected from: B9 part4b-2:27 (a refusal journals one `refuse` line under the hook input's session; a failed write never
@@ -902,7 +904,8 @@ CMD_A, CMD_B = 'python "$CLAUDE_PROJECT_DIR/forge/hooks/a.py"', 'python -B "$CLA
 
 
 @pytest.mark.parametrize("settings,want", [  # K5: wired, not wired, broken, unparsed
-    (None, "harness 0 of 2 wired (no settings.json)"), ("nope", "harness ?"), ({"hooks": []}, "harness ?"),
+    (None, "harness 0 of 2 wired (no settings.json)"), ("nope", "harness ? (JSONDecodeError: Expecting value: line 1 column 1 (char 0))"),
+    ({"hooks": []}, "harness ? (TypeError: hooks is not an object)"),
     ({"hooks": {"SessionStart": [{"hooks": [{"command": CMD_A}]}], "PreToolUse": [{"hooks": [{"command": CMD_B}]}]}},
      "harness 2 of 2 wired"),
     ({"hooks": {"PreToolUse": [{"hooks": [{"command": CMD_A}, {"command": CMD_A.replace("a.py", "gone.py")},

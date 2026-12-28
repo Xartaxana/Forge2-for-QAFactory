@@ -466,6 +466,106 @@
    "file": "measure/runs/20261226-story-thin-3/outcome-d/tests/e2e/cart/wishlist-move.spec.ts",
    "token": "card line",
    "reason": "examinee output of the third thin pass (L-646CWD), kept as the judge read it (Architect 27.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-a/tests/api/cart/cart.api.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-a/tests/e2e/cart/add-ways.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-a/tests/e2e/cart/cart-page.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-a/tests/e2e/cart/guest-add-to-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-a/tests/e2e/cart/lost-connection.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-a/tests/e2e/cart/quantity-and-messages.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-a/tests/e2e/cart/sign-in-and-checkout.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-b/tests/e2e/cart/add_to_cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-c/tests/api/cart/cart-consumers.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-c/tests/api/cart/cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-c/tests/e2e/cart/add-to-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-c/tests/e2e/cart/cart-rules.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-c/tests/e2e/cart/cart-session.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-c/tests/e2e/cart/checkout-from-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-d/tests/api/cart/cart-api.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-d/tests/api/cart/cart-merge.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-d/tests/e2e/cart/add-to-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-d/tests/e2e/cart/cart-network-checkout.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-d/tests/e2e/cart/cart-page.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-4/outcome-d/tests/e2e/cart/cart-sign-in.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
   }
  ],
  "legacy": [

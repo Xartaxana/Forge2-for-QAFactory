@@ -121,7 +121,7 @@ def test_owns_check_skips_a_prepare_with_no_owns(owns, said):  # expected from: 
 def test_accept_scans_the_task_branch_for_secrets(tmp_path, capsys, shape, code, said):
     import journal
     root, _, git = cut_repo(tmp_path)
-    changes = {"key null": {"secret_patterns": None}, "other key": {"oven": 1},
+    changes = {"key null": {"secret_patterns": None}, "other key": {"oven": 1}, "table absent": {"oven" * 40: 1, "mill": 1},  # a long note
                "Cyrillic table absent": {"secret_patterns": "Иван/s.yaml"}}.get(shape, {})
     table = os.path.join(root, "bakery", "s.yaml")
     for rel, text in [*helpers.data_file(**changes).items(), ("bakery/s.yaml", helpers.SECRET_TABLE)]:

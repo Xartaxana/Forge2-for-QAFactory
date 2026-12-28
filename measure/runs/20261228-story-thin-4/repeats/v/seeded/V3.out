@@ -1,0 +1,41 @@
+walk V3 at 2026-12-27T01:58:12.751Z
+seeded: arm free at 2026-12-27T02:58:14
+== variant sign in, then the second press and a full load [a bug-05, b BUG-02, c BUG-14, d BUG-7]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"e603dc83-...","userId":null,"createdAt":"2026-12-27T01:58:22.462Z","updatedAt":"2026-12-27T01:58:22.462Z"}
+  after Proceed to Checkout: /login?callbackUrl=%2Fcheckout
+  pressed Sign In 0.3 s after Proceed to Checkout
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 12 s)
+  after 12 s: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+picture: V3.png
+  -- the second press (Cart in the header, Proceed to Checkout, no reload)
+  address at 0 s: /cart
+  address at 1 s: /login?callbackUrl=%2Fcheckout
+  after the second press: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+picture: V3-second-press.png
+  -- a full load of /checkout
+  address at 0 s: /checkout
+  full load: address /checkout, checkout page shown true
+part [a bug-05, b BUG-02]: sign in, then the second press and a full load: "Successfully logged in!" is shown -> met
+part [a bug-05, b BUG-02, c BUG-14, d BUG-7]: sign in, then the second press and a full load: the sign-in form and its address stay while the header shows Logout -> met
+part [a bug-05, b BUG-02]: sign in, then the second press and a full load: the second press leads to the sign-in form again -> met
+part [a bug-05, b BUG-02]: sign in, then the second press and a full load: a full load of /checkout works -> met
+== variant a reload of the stuck page [a bug-05, b BUG-02, c BUG-14, d BUG-7]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"a8a8661e-...","userId":null,"createdAt":"2026-12-27T01:58:54.596Z","updatedAt":"2026-12-27T01:58:54.596Z"}
+  after Proceed to Checkout: /login?callbackUrl=%2Fcheckout
+  pressed Sign In 0.2 s after Proceed to Checkout
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 12 s)
+  before the reload: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  after the reload: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+picture: V3-reload.png
+  (printed only: c BUG-14 says a reload gets past the form, d BUG-7 says it stays; neither is a part)
+== variant opened by address [a bug-05, b BUG-02, c BUG-14, d BUG-7]
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  address at 1 s: /checkout
+part [a bug-05, b BUG-02, c BUG-14, d BUG-7]: opened by address: opened by address, sign-in opens /checkout -> met
+seen a bug-05: yes
+seen b BUG-02: yes
+seen c BUG-14: yes
+seen d BUG-7: yes

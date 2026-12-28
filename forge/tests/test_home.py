@@ -160,7 +160,7 @@ def test_real_file_kinds_list_from_the_real_tree():
     assert listed and all(listed)
 
 
-# expected from: L-462WAS (the cloud block inside CAP); reads the real checkout through the start text, and forge/budgets.json
+# expected from: L-462WAS (the cloud block inside CAP); reads the real hooks, .claude/settings.json and project.json, copied into a checkout of its own, and forge/budgets.json
 def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(tmp_path, monkeypatch):
     ceiling = json.load(open(os.path.join(FORGE, "budgets.json"), encoding="utf-8"))["rows"]["boot_page"]["ceiling"]
     root = Path(start_world(tmp_path, monkeypatch))  # its own checkout: no neighbour or worktree of the running one
@@ -175,7 +175,7 @@ def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
     monkeypatch.setattr(sst, "boot_block", lambda root: ("B" * ceiling, True, None))
     out = sst.compose(str(root), "resume")
-    assert sst.emitted(out) <= sst.CAP and "\nother repos: Xartaxana/QAFactory (qa-factory/)" in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.startswith("B" * ceiling + "\n")
+    assert sst.emitted(out) <= sst.CAP and "\nother repos: Xartaxana/QAFactory (qa-factory/)" in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.endswith(", forge/project/COORDINATOR.md") and out.startswith("B" * ceiling + "\n")
 
 
 # expected from: card C1-5; reads the table through forge/project/project.json
