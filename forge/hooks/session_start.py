@@ -547,14 +547,17 @@ def dirty_text(root):
         return "dirty hand files: unknown -- no writer column in carriers.json (B7)"
     # t-2135 F2: git status on a pathspec that matches nothing exits 0 with no output, so a prose carrier would read `none`
     paths = [c for c in hand if isinstance(c, str) and os.path.exists(os.path.join(root, c))]
-    prose = [clip(c) for c in hand if c not in paths]
+    # a new project has no forge/specs yet: a path that is not there is told as that, not as words, and never `none`
+    absent = [clip(c) for c in hand if c not in paths and isinstance(c, str) and " " not in c]
+    prose = [clip(c) for c in hand if c not in paths and clip(c) not in absent]
     # t-2135 R2: under status.showUntrackedFiles=no an untracked hand file printed nothing and read `none`; the flag pins the view
     out, why = git_out(root, "status", "--short", "--untracked-files=normal", "--", *paths) if paths else ("", None)
     if out is None:
         return "dirty hand files: unknown (%s)" % why
     dirty = ", ".join(clip(x[3:]) for x in out.splitlines())
-    if prose:
-        return "dirty hand files: " + "; ".join(([dirty] if dirty else []) + ["unknown -- carrier is no path: " + ", ".join(prose)])
+    notes = [why + ", ".join(names) for why, names in (("unknown -- carrier is no path: ", prose), ("unknown -- not there: ", absent)) if names]
+    if notes:
+        return "dirty hand files: " + "; ".join(([dirty] if dirty else []) + notes)
     return "dirty hand files: " + (dirty or "none")
 
 
@@ -593,7 +596,10 @@ def sweep_row(root, b, view, reread, sweeping, source, why):
     elif why is None:
         again = tree_state(root, b, reread())  # (2b) a change keeps the worktree
         why, tag = ("changed since read: %s" % again, task_tag(again)) if again else (remove_tree(root, b), tag)
-    name = "%s (%s)" % (clip(b.get("worktree", "?")), clip(branch_of(b) or "detached"))
+    # a path loses its head, not its end: five long paths printed as one, told apart only by the end
+    path = b.get("worktree", "?")
+    path = "..." + path[-60:] if len(path) > 60 else path
+    name = "%s (%s)" % (clip(path), clip(branch_of(b) or "detached"))
     if why.startswith("removed|"):
         first, _, rest = why[8:].partition("\n")
         return "- removed: %s%s%s%s" % (name, first, tag, "\n" + rest if rest else "")

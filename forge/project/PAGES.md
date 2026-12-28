@@ -11,6 +11,8 @@ forge/TESTING.md, Layer-3 functions of the project's own tools (the same rule: o
 - `score.cell` (C0-4): class by confirmed by credit by verdict by the presence of a text; rows by those combinations.
 - `arm.masked` (D-124CWD): one line of an example environment file by address form, key form, quoting, run-on lines and host form; rows by those combinations.
 - `collect.hider.text` (L-379JGZ): one string by place form, name length and script, neighbours and labels; rows by those combinations.
+- `tlc.problems`: a run's kind by TLC's exit by the invariant it names by the steps each action made by the states left on the queue; rows by those combinations.
+- `replay.trace_problems`: a trace object by step kind, key set, the exit field, a stored name's reference, sessions per root and the base count; rows by those combinations.
 
 ## First command
 

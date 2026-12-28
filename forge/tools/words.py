@@ -653,7 +653,8 @@ def carrier_name(tok, root):
     it lies outside the repository. The one derivation of carrier_exempt and twin_note (t-9940JGZ F3: a copy dropped the relative step)."""
     name = tok.rsplit(":", 1)[0].replace("\\", "/")
     if name.startswith("/"):  # the tokenizer starts a token after a drive colon, so no token carries a drive letter
-        name = os.path.relpath(name, root).replace("\\", "/")
+        # relpath reads it on the current folder's drive and raises when root is on another: it gets root's drive
+        name = os.path.relpath(os.path.splitdrive(os.path.abspath(root))[0] + name, root).replace("\\", "/")
         if name.startswith("../") or name == "..":
             return None
     return os.path.normpath(name).replace("\\", "/")

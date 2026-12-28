@@ -346,6 +346,7 @@ def ok(c):
     (dict(remote=ok(None), blob=tok(), ents=["f"], ci=1), "scan", False),
     (dict(remote=ok(None), blob=tok(), ents=["runs/a"], ref="refs/tags/v1", ci=1), "scan", False),
     (dict(remote=ok(None), ents=["runs/a"], ref="refs/tags/v1", ci=1), "clearance", False),
+    *[(dict(remote=ok(None), ref="refs/" + r, msg=m), None if m == OW else "release", m == OW) for r in ("tags/v1", "tags/1.0", "tags/release-1.0", "heads/release/1.0", "heads/release-1.0") for m in ("m", OW)], (dict(remote=ok(None), ref="refs/heads/released"), None, True),  # phase 2 spec N1
     (dict(remote=ok(None), ref="refs/tags/v1", ci=1), "release", False)])
 def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
     res, ran = steps(tmp_path, monkeypatch, **kw)
@@ -1111,6 +1112,8 @@ def test_session_start_worktrees(tmp_path):
     assert "worktrees: 4 linked\n" in out and "(w/t1) -- task open" in out and "- removed: " in out and "(w/t2)" in out
     assert not os.path.exists(str(tmp_path / "w-t2"))  # closed, merged (a branch with no commit of its own), clean: swept
     assert "(w/t3) -- state unknown: task never dispatched" in out and "(other) -- state unknown: no task in branch name" in out
+    p, rows = "/" + "д" * 59, lambda *w: [sst.sweep_row(".", {"worktree": x}, None, None, False, "resume", "x").split(" (detached)")[0] for x in w]  # phase 2 spec N1: the last 60 characters
+    assert rows(p, "q" + p, p + "/a", p + "/b") == ["- " + p, "- ..." + p, "- ..." + p[2:] + "/a", "- ..." + p[2:] + "/b"]
 
 
 def fx(tmp_path, ctx=None, role="builder", out=1000, handoff=True, caps=True, lines_n=1):
