@@ -201,7 +201,7 @@ def wa(tmp_path_factory):
     files = {"forge/tools/d.py": doc(), "forge/tests/test_d.py": "import d  # d.py", "forge/tools/e.py": "import d", "forge/COORDINATOR.md": "see d.py", "forge/specs/x.md": "d.py",
              "t2/s.py": doc("It never refuses: x.", "plain line", "Exit: 0 done"), "t2/c.py": doc("Exit: 0 green, 2 cannot judge"),
              "forge/hooks/p.py": doc(), "forge/tests/test_p.py": "x", "AGENTS.md": "x", "forge/x.json": "x", "forge/worklist.yaml": "x",
-             "forge/tools/k.py": doc(), "factory/tools/k.py": doc(), "forge/d1.md": "forge/tools/k.py", "forge/d2.md": "k.py",
+             "forge/tools/k.py": doc(), "bakery/tools/k.py": doc(), "forge/d1.md": "forge/tools/k.py", "forge/d2.md": "k.py",
              "forge/tools/q.py": doc(), "forge/q1.md": "see Q.PY", "forge/q2.md": "xq.py",
              "forge/lib/ten.py": doc(), "forge/lib/eleven.py": doc(), "inv/i8.py": doc(*["never %d" % i for i in range(8)]),
              "inv/i9.py": doc(*["never %d" % i for i in range(9)]), "zy/two.py": doc("never a", "never b"),
@@ -270,7 +270,7 @@ def test_context_no_owns_is_exit_2(wa, capsys):  # R7: no --owns
 def wb(tmp_path_factory):
     k = (1 << 20) - len(doc("never a", ""))  # the docstring file is exactly 1 MiB, and one byte more
     files = {"big/at.py": doc("never a", "x" * k), "big/over.py": doc("never a", "x" * (k + 1)), "bin0.png": b"a\0b", "bin0.md": b"a\0b", "syn.py": "def (:\n", "bom.py": b"\xef\xbb\xbf" + doc("never a"),
-             "forge/tools/t.py": doc(), "factory/RULES.md": "x", "forge/bin.png": b"a\0b", "forge/cp.md": b"\xff\xfe", "forge/gone.md": "x"}
+             "forge/tools/t.py": doc(), "bakery/RULES.md": "x", "forge/bin.png": b"a\0b", "forge/cp.md": b"\xff\xfe", "forge/gone.md": "x"}
     w = world(tmp_path_factory, files)
     os.remove(w + "/forge/gone.md")
     return w
@@ -278,7 +278,7 @@ def wb(tmp_path_factory):
 
 @pytest.mark.parametrize("owns,want", [  # R7 (world B): a path outside the root, a directory, `.`, 1 MiB AT and over, a NUL, a SyntaxError
     (["../x.py"], "context: ../x.py: not inside the root, not read"), (["forge/tools"], "mechanism: forge/tools (MECHANISM, MECH)"),
-    (["factory"], "mechanism: factory (MECHANISM, MECH)"), ([".", "forge/tools/t.py"], "mechanism: . (MECHANISM, MECH), forge/tools/t.py (MECHANISM, MECH)"),
+    (["bakery"], "mechanism: bakery (MECHANISM)"), ([".", "forge/tools/t.py"], "mechanism: . (MECHANISM, MECH), forge/tools/t.py (MECHANISM, MECH)"),
     ([".", "forge/tools/t.py"], "readers: .: 0 outside owns"), (["big/at.py"], "invariants: big/at.py: never a"), (["big/over.py"], "invariants: big/over.py: over 1 MiB, not read"),
     (["bin0.png"], "invariants: bin0.png: not text, not read"), (["bin0.md"], "invariants: bin0.md: no head form"),  # L-423PKP: a NUL in a .md is text
 (["syn.py"], "invariants: syn.py: not parsed: "), (["bom.py"], "invariants: bom.py: never a"),
@@ -405,7 +405,7 @@ def test_env_prefix_warning(tmp_path, dod, warns):
 # expected from: work-list L-100 (a builder owning a forge/tools or forge/hooks .py reports complexity; others print the line as before)
 @pytest.mark.parametrize("role,path,want", [
     ("builder", "forge/tools/x.py", True), ("builder", "forge/hooks/x.py", True),
-    ("builder", "factory/x.py", True), ("builder", "measure/tools/x.py", True),
+    ("builder", "bakery/x.py", True), ("builder", "runs/tools/x.py", True),
     ("critic", "forge/tools/x.py", False), ("builder", "forge/tools/x.md", False), ("builder", "forge/tests/x.py", False),
 ])
 def test_crap_clause(tmp_path, role, path, want):
@@ -464,7 +464,7 @@ CLAUSES = {"gone between two calls": "designer", "shaped like a secret": "critic
 
 @pytest.mark.parametrize("role,path,remote,go,cloud", [  # expected from: retro sweep F8, F10-F12
     ("designer", "x.go", None, False, False), ("critic", "x.go", "1", False, False), ("scout", "x.py", " TRUE", False, True),
-    ("builder", "x.go", "true", True, True), ("builder", "factory/tools/p", None, True, False), ("builder", "factory/x.py", None, False, False)])
+    ("builder", "x.go", "true", True, True), ("builder", "factory/tools/p", None, True, False), ("builder", "bakery/x.py", None, False, False)])
 def test_duties_per_role_go_and_cloud(tmp_path, capsys, monkeypatch, role, path, remote, go, cloud):
     seeded(tmp_path)
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
@@ -494,7 +494,7 @@ def test_a_hook_that_does_not_load_is_said(tmp_path, capsys, monkeypatch, name, 
     seeded(tmp_path)
     src and put(tmp_path, "hook.py", src.encode())
     monkeypatch.setattr(dispatch, name, str(tmp_path / "hook.py"))
-    assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--owns", "factory/x.go (new)"]) == 0 and said in capsys.readouterr().out
+    assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--owns", "bakery/x.go (new)"]) == 0 and said in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("values,code,said", [  # expected from: the coordinator's order on t-11277CWD: a repeat is exit 2 naming the flag
@@ -600,8 +600,8 @@ def job(i, cmd, **kw):
 
 
 JOBS = [job("tests", "python -B -m pytest forge/tests -q", local=False), job("lint", "python -B forge/tools/lint_ratchet.py"),
-        job("worklist", "python -B forge/tools/worklist.py check --base {base}"), job("pages", "go -C factory run ./cmd/factory pages_check"),
-        dict(job("w1", "python -B factory/tools/rows.py walk"), state="not_built")]
+        job("worklist", "python -B forge/tools/worklist.py check --base {base}"), job("pages", "go -C bakery run ./cmd/oven pages_check"),
+        dict(job("w1", "python -B bakery/tools/rows.py walk"), state="not_built")]
 LINE = ("ci jobs: 3 of 3 built local jobs of forge/ci-jobs.json are not named in the DoD: lint, worklist, pages -- CI runs every job on every "
         "pull request (ci.py has no path filter); all of them against origin/main: `python -B forge/tools/ci.py --local --head HEAD` "
         "(a fact, nothing is refused)")

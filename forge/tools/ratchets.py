@@ -661,12 +661,3 @@ def entry(mod, argv):
     except Exception as exc:
         print("cannot judge: %s" % describe(exc))  # t-1997 X4: describe keeps an OSError's absolute path out
         return 2
-
-
-def _late(name):  # dispatch.py reads ROOTS until node N5 gives it the key; this repository's own rows, as the constant was
-    if name == "ROOTS":
-        return tuple(project.paths(settings(ROOT, ("code",), str)["code"], "ratchet"))
-    raise AttributeError(name)
-
-
-__getattr__ = _late  # a variable: vulture skips a special name there, not on a module-level def
