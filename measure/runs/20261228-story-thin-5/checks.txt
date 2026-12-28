@@ -19,3 +19,5 @@ the critic's step alone on a known case (L-684YTF): 4 of 4 and 0 of 4, `measure/
 - the changed plan shown at 21:36:09 UTC, 3.07 USD by then. The same finding as at stop 1: CHK-35 to CHK-40 replace six checks, and the shown text does not say which (t-11463CWD read it so).
 - the plan shown a third time at 21:38:17 UTC, 3.29 USD: the answer to a question the factory itself called "does not block testing" added three rows, and the stop asked for one more "go on". Five replies before testing began (two at stop 1, three at stop 2): a finding on the person's attention.
 - testing and the first check: 21:39:19 to 22:17:55 UTC, 8.46 USD by then. The critic sent the work back to the tester; four questions "bug or not" were asked before the report, as W-911CWD orders.
+- back to the tester, second check, report: 22:19:40 to 22:38:42 UTC, 11.12 USD by then. Report: not ready, 23 bugs (1 critical, 7 major, 15 minor), 72 requirements: 43 hold, 28 broken, 1 not checked; 77 tests, 40 passed, 37 failed.
+- the report itself says that nobody has reviewed the rework after the critic's findings: a finding for the pass.
