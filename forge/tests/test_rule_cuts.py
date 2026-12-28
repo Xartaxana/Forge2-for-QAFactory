@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(FORGE, "tools"))
 import ratchets  # noqa: E402
 import rule_cuts as rc  # noqa: E402
 from helpers import data_file
+from test_project import manifest_of
 
 REGF = "forge/owner-words.yaml"
 CFG = {"schema": "rule-cuts/1", "files": ["CLAUDE.md", "forge/COORDINATOR.md", "forge/BOOT.md", "forge/PRINCIPLES.md",
@@ -290,3 +291,47 @@ def test_a_deleted_file_is_not_changed(tmp_path):  # expected from: fix round sp
 def test_config(doc):
     with pytest.raises(ratchets.Refuse):
         rc.config_of(doc)
+
+
+PAGE1 = "# R\n\ncarry: KT-1\n- Lantern quokka rules every zephyr.\n- Marble otter guards each harbor.\n"
+PAGE2 = "# R\n\n- Marble otter guards each harbor.\n"
+NOTE1 = "# B\n\n- Copper walrus sings loudly.\n- Basalt heron flies south.\n"
+NOTE2 = "# B\n\n- Basalt heron flies south.\n"
+MINE, MF, KEPT = "- Velvet thistle opens daily.\n", "forge/manifest.json", "forge/delivered/CLAUDE.md.txt"
+
+
+def release(version, page, note, keep):
+    """The files a release of these texts leaves in a project whose CLAUDE.md holds a line of its own."""
+    config = json.dumps(dict(CFG, files=["CLAUDE.md", "forge/BOOT.md"], keep=keep))
+    listed = {"CLAUDE.md": page, "forge/BOOT.md": note, rc.REL: config}
+    return {"CLAUDE.md": page + MINE, KEPT: page, "forge/BOOT.md": note, rc.REL: config, MF: manifest_of(version, listed, by=["CLAUDE.md"])}
+
+
+OLD, UP = release("1.0.0", PAGE1, NOTE1, 0.6), release("2.0.0", PAGE2, NOTE2, 0.7)
+FORGED = dict(release("1.0.0", PAGE2, NOTE1, 0.6))
+
+
+# expected from: the phase 3 spec, section 7 (`brought`) and section 10; dispatch t-11441ZSB edges 4 to 8
+@pytest.mark.parametrize("base, head, code, has", [
+    ({}, UP, 0, ["by the release: 2 lines, 1 ids", "cuts: 0 fragments, 0 ids gone", "!new:"]),
+    ({}, {**UP, "CLAUDE.md": PAGE2}, 1, ['cut "- Velvet thistle', "by the release: 2 lines", "1 fragments"]),
+    ({}, {**UP, "forge/project/rule-cuts.json": '{"not_confirming": ["W-2"]}'}, 1, ["not_confirming key changed", "!::keep"]),
+    ({}, {**UP, "CLAUDE.md": None}, 1, ['cut "- Velvet', 'cut "- Marble', "!Lantern", "!KT-1"]),  # deleted: the kept texts speak
+    ({}, {**UP, "forge/BOOT.md": NOTE2 + MINE}, 1, ['cut "- Copper walrus', "!Lantern"]),  # a page the project edited
+    ({}, {**UP, KEPT: PAGE2 + MINE}, 1, ['cut "- Lantern', "!Copper"]),  # a kept text that is not the listed one
+    ({}, {"forge/BOOT.md": NOTE2}, 1, ['cut "- Copper walrus', "!by the release"]),
+    ({}, FORGED, 1, ['cut "- Lantern', "!by the release"]),  # page, kept text and digest edited, one version
+    ({MF: None}, UP, 1, ['cut "- Lantern', 'cut "- Copper', "!by the release"]),
+])
+def test_an_update(tmp_path, base, head, code, has):
+    git = lambda *a: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True,
+                                    capture_output=True)
+    git("init", "-q")
+    for files in ({**data_file(), **OLD, **base}, head):
+        put(str(tmp_path), {rel: text for rel, text in files.items() if text is not None or os.path.exists(tmp_path / rel)})
+        git("add", "-A")
+        git("commit", "-qm", "c")
+    buf = StringIO()
+    with redirect_stdout(buf):
+        got = rc.main(["--root", str(tmp_path), "--base", "HEAD~1"])
+    assert got == code and holds(buf.getvalue(), has), buf.getvalue()

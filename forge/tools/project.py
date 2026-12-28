@@ -5,6 +5,7 @@ A tool takes a value of the project through read(): a missing key is named, neve
 Run: project.py check [--root D]. Exit 0 green, 1 red, 2 usage."""
 import fnmatch
 import glob
+import hashlib
 import json
 import os
 import re
@@ -22,6 +23,7 @@ USES = ("ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mutate-go
         "forge-lines", "test-lines", "tests", "suppress", "suppress-go")
 LIST = "list"  # a list key: never null, "none" is written []
 ABSENT = object()  # a half that is not there; a file that says `null` is a document
+TREE = ""  # the head of a range when it is the working tree, not a commit
 
 
 class Broken(Exception):
@@ -395,8 +397,10 @@ def _join(files, name, base, add, fields):
     return dict(base, **add) if want is dict else base + add
 
 
-def rows(root, table, rev=None):
-    """The general table with the project's rows after its own; None when rev holds no general file (born)."""
+def rows(root, table, rev=None, brought_to=None):
+    """The general table with the project's rows after its own; None when rev holds no general file (born).
+    brought_to: the head of a range judged against rev (a commit, or TREE). In a range that brings a new release of the
+    table the general half is the head's: what the release changed is no change of the project's."""
     if table not in TABLES:
         raise Broken("%s: no split table" % table)
     general = _half(root, table, rev)
@@ -404,6 +408,16 @@ def rows(root, table, rev=None):
         if rev:
             return None
         raise Broken("%s: absent" % table)
+    if brought_to is not None and delivered(root, rev, brought_to, table):
+        try:
+            return _with_own(root, table, _half(root, table, brought_to or None), rev)
+        except Broken:
+            pass  # the two do not join (the release took a row over from the twin): both at rev, as with no release
+    return _with_own(root, table, general, rev)
+
+
+def _with_own(root, table, general, rev):
+    """general joined with the project's half at rev."""
     if general is None:
         raise Broken("%s: null is no table" % table)
     twin = "forge/project/" + table.rsplit("/", 1)[-1]
@@ -415,14 +429,78 @@ def rows(root, table, rev=None):
         return _join(files, "the file", general, own, parts[None])
     if not isinstance(general, dict) or not isinstance(own, dict):
         raise Broken("%s: it and %s must each be one JSON object" % (twin, table))
-    joined = dict(general)
+    joined, lifted = dict(general), table == "forge/budgets.json" and "ceilings" in own
     for name, add in own.items():
+        if lifted and name == "ceilings":
+            continue
         if name not in parts:
             raise Broken("%s: the key %s does not join" % (twin, _shown(name)))
         if name not in general:
             raise Broken("%s: no list %s, which %s holds" % (table, name, twin))
         joined[name] = _join(files, name, general[name], add, parts[name])
+    if lifted:
+        joined["rows"] = _ceilings(files, general.get("rows"), joined.get("rows"), own["ceilings"])
     return joined
+
+
+def _ceilings(files, general, joined, add):
+    """The rows of joined with the twin's ceilings laid over the rows of the general table: a project's own room."""
+    table, twin = files
+    if not isinstance(add, dict) or not isinstance(general, dict):
+        raise Broken("%s: ceilings must be an object over the rows of %s" % (twin, table))
+    out = dict(joined)
+    for key, number in add.items():
+        row = general.get(key)
+        if key not in general:
+            why = "is no row of %s" % table
+        elif not (isinstance(row, dict) and type(row.get("ceiling")) is int):
+            why = "names a row that has no ceiling"
+        elif type(number) is not int or number < 0:
+            why = "must be a whole number from 0"
+        else:
+            out[key] = dict(row, ceiling=number)
+            continue
+        raise Broken("%s: ceilings: %s %s" % (twin, _shown(key), why))
+    return out
+
+
+# ---- a release brought by a range
+
+def updated(root, base, head):
+    """({path: row} of the manifest at base, at head) when the range brings another version of a release, else None: an
+    absent manifest, or one that cannot be trusted, excuses nothing. head: a commit, or TREE."""
+    import release_manifest  # late: it imports this module
+    docs = []
+    for rev in (base, head or None):
+        try:
+            raw = _bytes(root, release_manifest.MANIFEST, rev, TABLE_LIMIT)
+            if raw is ABSENT:
+                return None
+            docs.append(release_manifest.read(raw))
+        except Broken:
+            return None
+    if docs[0]["version"] == docs[1]["version"]:
+        return None
+    return tuple({row["path"]: row for row in doc["files"]} for doc in docs)
+
+
+def listed_bytes(root, rev, path, row):
+    """The bytes of path at rev (TREE: the tree) when they give the digest of the manifest's row, else None."""
+    try:
+        raw = _bytes(root, path, rev or None, TABLE_LIMIT)
+    except Broken:
+        return None
+    return None if raw is ABSENT or hashlib.sha256(raw).hexdigest() != row["sha256"] else raw
+
+
+def delivered(root, base, head, rel):
+    """True when a release brought rel between base and head: another version, both manifests list rel with different
+    digests, and the file at head is the listed one."""
+    found = updated(root, base, head)
+    if not found:
+        return False
+    old, new = (held.get(rel) for held in found)
+    return bool(old and new and old["sha256"] != new["sha256"] and listed_bytes(root, head, rel, new) is not None)
 
 
 def paths(code, *words):

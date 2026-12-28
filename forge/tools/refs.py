@@ -312,7 +312,10 @@ def path_exists(p, rels):
 
 
 def agents_findings(ctx, rels):
-    """B16 class 4: AGENTS.md is a heading and pointer lines only; every backticked path exists."""
+    """B16 class 4: AGENTS.md is a heading and pointer lines only; every backticked path exists. At the forge's home alone:
+    elsewhere the page holds the project's own text beside the pointers."""
+    if not ctx.home:
+        return [], ["AGENTS.md not judged: a page of the project"]
     if "CLAUDE.md" not in rels:
         return [], ["AGENTS.md not judged: no CLAUDE.md (C1-1)"]
     if "AGENTS.md" not in rels:
@@ -404,7 +407,7 @@ def held_tokens(text, ctx):
 def base_findings(ctx, base, notes):
     """`check --base`: a legacy row only shrinks (AR-20)."""
     root, red = ctx.root, []
-    doc = ratchets.table(root, "forge/refs.json", base, notes.append)
+    doc = ratchets.table(root, "forge/refs.json", base, notes.append, project.TREE)
     try:
         old = {r["file"]: set(r["tokens"]) for r in doc.get("legacy", [])} if doc else {}
     except (KeyError, TypeError, AttributeError):
