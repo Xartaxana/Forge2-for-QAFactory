@@ -68,6 +68,7 @@ func TestRecordVerb(t *testing.T) {
 	call(0, "FND-1\n", "add", "--file", file("found.json", `{"rows":[{"section":"findings","fields":{"text":"seen"}}]}`))
 	call(0, `{"checker":0,"id":"FND-1","step":"story_sources","text":"seen"}`+"\n", "load", "--section", "findings")
 	call(0, "", "load", "--trace")
+	call(0, "1 requirements: 0 hold, 0 broken, 0 blocked, 0 not proven, 1 not checked; 0 are assumptions\n- a total | - | not checked, 0 of 0 expected results hold\n", "load", "--chain")
 	call(1, `section "nosuch" is unknown; known: added_pages, `, "load", "--section", "nosuch")
 	call(1, "SRC-9: no such row", "load", "--id", "SRC-2,SRC-9")
 	call(2, "name one selection; use factory record add", "load", "--trace", "--open")
@@ -77,5 +78,6 @@ func TestRecordVerb(t *testing.T) {
 	call(0, "", "load", "--section", "cases")
 	stored := filepath.Join(filepath.Dir(pkg), "free", id, "record.yaml")
 	testpkg.Must(t, os.WriteFile(stored, append(testpkg.Ok(os.ReadFile(stored))(t), ' '), 0o600))
+	call(1, "restore it", "load", "--chain")
 	call(1, "restore it", "load")
 }

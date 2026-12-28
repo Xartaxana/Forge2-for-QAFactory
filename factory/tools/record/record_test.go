@@ -3,6 +3,7 @@
 package record
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -318,4 +319,63 @@ func TestStorage(t *testing.T) {
 	put(t, file, strings.Replace(string(old), "ticket", "tickeT", 1))
 	_, err = Load(s, "r-1")
 	refused(t, err, "was changed outside factory record; restore it")
+}
+
+// expected from: the story rework's spec, C3.1, C5.1, D3.1 and edges E1 to E4, E9, E12.
+func TestTiedAndBlocked(t *testing.T) {
+	s := story(t) // CHK-1: REQ-1, "sum" and "count"
+	must(t, s, plan, row("requirements", f{"text": "a tax", "sources": "SRC-1"}))
+	check := func(more f) Draft {
+		fields := f{"requirements": []any{"REQ-1", "REQ-2"}, "what": "w", "then": []any{"a", "b"}, "level": "wide", "mode": "auto"}
+		maps.Copy(fields, more)
+		return row("checks", fields)
+	}
+	for _, c := range []struct {
+		row   Draft
+		words string // "" passes
+	}{
+		{check(nil), "proves: 0 entries for the 2 of then; write one for each, the ids of REQ-1, REQ-2"},
+		{check(f{"proves": []any{"REQ-1"}}), "proves: 1 entries for the 2 of then"},
+		{check(f{"proves": []any{"REQ-1, REQ-9", "REQ-2"}}), `"REQ-9" is no requirement of this check`},
+		{check(f{"proves": []any{"REQ-1,", "REQ-2"}}), `"" is no requirement of this check`},
+		{check(f{"proves": []any{"REQ-1", "REQ-1"}}), "no expected result proves REQ-2"},
+		{check(f{"proves": []any{[]any{"REQ-1", "REQ-2"}, "REQ-2"}}), `each entry one text; for each of`},
+		{check(f{"requirements": "REQ-1", "proves": []any{"REQ-2", "REQ-1"}}), `"REQ-2" is no requirement`},
+		{check(f{"proves": []any{"REQ-1,REQ-2", "REQ-2"}}), ""},
+		{row("requirements", f{"text": "x"}), "needs text+sources, or text+assumption"},
+		{row("requirements", f{"text": "x", "assumption": "ASM-7"}), "assumption: ASM-7"},
+		{result("blocked", f{"run": "RUN-3"}), "blocked_by: blocked needs it"},
+		{result("passed", f{"run": "RUN-3", "blocked_by": "CHK-1.2"}), "only blocked takes it"},
+		{result("blocked", f{"blocked_by": "CHK-1.2"}), "blocked needs run or evidence"},
+		{result("blocked", f{"run": "RUN-1", "blocked_by": "CHK-1.2"}), "output is empty"},
+		{result("blocked", f{"run": "RUN-2", "blocked_by": "CHK-1.2"}), ""},
+	} {
+		_, err := Add(s, "r-1", plan, []Draft{c.row})
+		if c.row.Section == "results" {
+			_, err = Add(s, "r-1", tester, []Draft{c.row})
+		}
+		if c.words == "" && err != nil {
+			t.Fatal(c.row.Fields, err)
+		} else if c.words != "" {
+			refused(t, err, c.words)
+		}
+	}
+	// A revise that lengthens then alone is asked for proves; a requirement replaced since passes; proves alone frees nothing.
+	revise := func(id string, fields f) error {
+		_, err := Revise(s, "r-1", plan, []Change{{ID: id, Fields: fields}})
+		return err
+	}
+	refused(t, revise("CHK-2", f{"then": []any{"a", "b", "c"}}), "proves: 2 entries for the 3 of then")
+	for _, err := range []error{revise("REQ-1", f{"text": "a sum"}), revise("CHK-2", f{"level": "narrow"})} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(t, s, tester, result("passed", f{"run": "RUN-3", "expected": "CHK-3.1"}))
+	if err := revise("CHK-3", f{"proves": []any{"REQ-3", "REQ-2"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := loaded(t, s).Outcomes()["CHK-4.1"]; len(got) != 1 {
+		t.Fatal(got)
+	}
 }

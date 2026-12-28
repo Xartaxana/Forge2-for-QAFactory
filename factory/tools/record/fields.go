@@ -3,6 +3,7 @@
 package record
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -56,7 +57,7 @@ func (d Story) judge(s local.Store, w Writer, row *Item, changed map[string]any)
 			return err
 		}
 	}
-	if err := needs(def, row); err != nil {
+	if err := cmp.Or(needs(def, row), d.tied(*row)); err != nil {
 		return err
 	}
 	if row.section == "runs" && changed["output"] != nil {
@@ -102,6 +103,40 @@ func needs(def rows.Section, row *Item) error {
 	return fmt.Errorf("needs %s; or none and why", strings.Join(alternatives, ", or "))
 }
 
+// tied: each expected result of a check names the requirements it proves, so that code can say which of them a red one
+// breaks. A check of one requirement may leave proves out.
+func (d Story) tied(row Item) error {
+	then := row.List("then")
+	if row.section != "checks" || len(then) == 0 {
+		return nil
+	}
+	of := strings.Split(d.ids(row.List("requirements")), ",")
+	proves := row.List("proves")
+	switch {
+	case proves == nil && len(of) == 1:
+		return nil
+	case len(proves) != len(then):
+		return fmt.Errorf("proves: %d entries for the %d of then; write one for each, the ids of %s it proves, a comma between two",
+			len(proves), len(then), strings.Join(of, ", "))
+	}
+	proved := map[string]bool{}
+	for k := range proves {
+		for _, ref := range proven(row, k) {
+			now, ok := d.Current(ref)
+			if !ok || !slices.Contains(of, now.ID) {
+				return fmt.Errorf("proves: %q is no requirement of this check; write ids of %s, a comma between two", ref, strings.Join(of, ", "))
+			}
+			proved[now.ID] = true
+		}
+	}
+	for _, id := range of {
+		if !proved[id] {
+			return fmt.Errorf("proves: no expected result proves %s; name it in an entry, or take it out of requirements", id)
+		}
+	}
+	return nil
+}
+
 // said refuses a text that says nothing or shows a secret.
 func said(s local.Store, text string) error {
 	if strings.TrimSpace(text) == "" {
@@ -123,6 +158,10 @@ func (d Story) value(s local.Store, place string, field rows.Field, v any) (any,
 	texts := Item{Fields: map[string]any{"v": v}}.List("v")
 	if _, one := v.(string); len(texts) == 0 || !many && !one {
 		return nil, fmt.Errorf("expected %s", map[bool]string{false: "a text", true: "a text or a list of texts"}[many])
+	}
+	// A list inside the list is what JSON makes of several ids in one entry: say what to write, not "an empty text".
+	if list, _ := v.([]any); slices.ContainsFunc(list, func(e any) bool { _, one := e.(string); return !one }) {
+		return nil, fmt.Errorf("expected a list of texts, each entry one text; %s", field.Says)
 	}
 	for _, text := range texts {
 		if err := d.text(s, place, field, text); err != nil {
@@ -241,6 +280,10 @@ func (d Story) proof(row Item) error {
 	switch {
 	case row.section != "results" || row.None != "":
 		return nil
+	case word == "blocked" && row.Fields["blocked_by"] == nil:
+		return errors.New("blocked_by: blocked needs it: name the failed expected result that stops the way")
+	case word != "blocked" && row.Fields["blocked_by"] != nil:
+		return fmt.Errorf("blocked_by: only blocked takes it, not %s; leave it out, or set it to null", word)
 	case word == "not run" || word == "unknown":
 		if row.Text("why") == "" {
 			return fmt.Errorf("why: %s needs it in a line", word)

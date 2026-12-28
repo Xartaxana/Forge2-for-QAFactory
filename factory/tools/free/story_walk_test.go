@@ -107,7 +107,7 @@ func TestShippedStoryWalk(t *testing.T) {
 	w.next()
 	w.owes("have no check")
 	w.add(draft("targets", recOf("name", "the cancel", "weight", "main")),
-		draft("checks", recOf("requirements", []any{"REQ-1", "REQ-2"}, "what", "cancel a booking", "then", []any{"it leaves the list"}, "level", "e2e", "mode", "auto")))
+		draft("checks", recOf("requirements", []any{"REQ-1", "REQ-2"}, "what", "cancel a booking", "then", []any{"it leaves the list"}, "proves", []any{"REQ-1, REQ-2"}, "level", "e2e", "mode", "auto")))
 	for _, doc := range []string{"requirements", "cases", "autotests", "bugs", "questions", "report"} {
 		w.add(draft("delivery", recOf("doc", doc, "why", "the project keeps none")))
 	}

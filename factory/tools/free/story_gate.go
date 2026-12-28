@@ -170,7 +170,12 @@ func (in askIn) expected(lacks func(story.Expectation) bool) (out []string) {
 func askResults(in askIn) []string {
 	outcomes := in.d.Outcomes()
 	ids := in.expected(func(e story.Expectation) bool { _, ok := outcomes[e.ID]; return !ok })
-	return line("", ids, " have no result: name them in a results row, or as not run with why")
+	stuck := in.expected(func(e story.Expectation) bool {
+		rows := outcomes[e.ID]
+		return len(rows) > 0 && rows[0].Text("result") == "blocked" && len(in.d.Behind(outcomes, e.ID)) == 0
+	})
+	return append(line("", ids, " have no result: name them in a results row, or as not run with why"), line("", stuck,
+		" is blocked by a result that does not fail: run it again, or say what stops it; correct that results row with factory record revise")...)
 }
 
 func askLinks(in askIn) []string {
@@ -178,7 +183,7 @@ func askLinks(in askIn) []string {
 	ids := in.expected(func(e story.Expectation) bool {
 		check, _ := in.d.Current(e.Check)
 		mode := check.Text("mode")
-		return mode != "manual" && mode != "person" && len(links[e.ID]) == 0
+		return !story.ByHand(mode) && len(links[e.ID]) == 0
 	})
 	return line("", ids, " has no link: name its test and assert, or why no test proves it")
 }

@@ -132,3 +132,91 @@ func TestAccountAndSendBacks(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// expected from: the story rework's spec, C3.1 to C3.3 (a word, the first that fits; the counts; both origins) and edges E5 to E8.
+func TestChain(t *testing.T) {
+	s := story(t) // REQ-1, CHK-1 of "sum" and "count"
+	req := func(text string) Draft { return row("requirements", f{"text": text, "sources": "SRC-1"}) }
+	check := func(reqs, then, mode string) Draft {
+		return row("checks", f{"requirements": strings.Fields(reqs), "what": "w", "then": then, "level": "wide", "mode": mode})
+	}
+	on := func(expected, word string, more f) Draft {
+		more["expected"] = expected
+		return result(word, more)
+	}
+	must(t, s, plan, row("assumptions", f{"text": "one at a time", "why": "."}),
+		row("requirements", f{"text": "both", "sources": "SRC-1", "assumption": "ASM-1"}), // REQ-2
+		req("skipped"), req("stopped"), req("stand"), req("partly"), row("requirements", f{"text": "assumed", "assumption": "ASM-1"}))
+	if _, err := Revise(s, "r-1", plan, []Change{{ID: "CHK-1", Fields: f{"requirements": []any{"REQ-1", "REQ-2"},
+		"then": []any{"sum", "count", "kept"}, "proves": []any{"REQ-1", "REQ-2", "REQ-1, REQ-2"}}}}); err != nil {
+		t.Fatal(err)
+	}
+	must(t, s, plan, row("checks", f{"requirements": "REQ-3", "not_checked": "no way in"}), check("REQ-4", "behind", "auto"),
+		check("REQ-5", "up", "auto"), check("REQ-6", "one", "auto"), row("checks", f{"requirements": "REQ-6", "not_checked": "no mail"}),
+		check("REQ-7", "seen", "person"))
+	must(t, s, tester,
+		on("CHK-2.1", "failed", f{"run": "RUN-3"}), on("CHK-2.2", "passed", f{"run": "RUN-3"}), on("CHK-2.3", "passed", f{"run": "RUN-3"}),
+		on("CHK-4.1", "blocked", f{"run": "RUN-3", "blocked_by": "CHK-2.1"}), on("CHK-5.1", "failed", f{"run": "RUN-3"}),
+		on("CHK-6.1", "passed", f{"run": "RUN-3"}), on("CHK-8.1", "not run", f{"why": "no phone"}),
+		row("bugs", f{"title": "total is wrong", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "RUN-3"}),
+		row("reds", f{"expected": "CHK-2.1", "cause": "product", "bugs": "BUG-1"}),
+		row("reds", f{"expected": "CHK-5.1", "cause": "environment", "why": "disk full"}),
+		row("cases", f{"checks": "CHK-2", "path": "full.log", "name": "3"}), row("cases", f{"checks": "CHK-4", "why": "no steps"}),
+		row("links", f{"expected": "CHK-2.1", "test": "TST-1", "assert": "x == 2"}), row("links", f{"expected": "CHK-4.1", "why": "no hook"}))
+	want := `7 requirements: 1 hold, 1 broken, 1 blocked, 3 not proven, 1 not checked; 2 are assumptions
+- a total | from: T-1 | broken, 1 of 2 expected results hold
+  - sum | failed, total is wrong | case: full.log, 3 | t, x == 2
+  - kept | passed | case: full.log, 3 | -
+- both | from: T-1; assumption: one at a time | holds, 2 of 2 expected results hold
+  - count | passed | case: full.log, 3 | -
+  - kept | passed | case: full.log, 3 | -
+- skipped | from: T-1 | not checked, 0 of 0 expected results hold: no way in
+- stopped | from: T-1 | blocked, 0 of 1 expected results hold
+  - behind | blocked, total is wrong | case: no steps | no hook
+- stand | from: T-1 | not proven, 0 of 1 expected results hold: red of cause environment: disk full
+  - up | failed | case: - | -
+- partly | from: T-1 | not proven, 1 of 1 expected results hold: no mail
+  - one | passed | case: - | -
+- assumed | assumption: one at a time | not proven, 0 of 1 expected results hold: no phone
+  - seen | not run | case: - | by hand`
+	d := loaded(t, s)
+	if got := strings.Join(d.Chain(), "\n"); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+	if got := d.Trace()[0]; !strings.HasPrefix(got, "REQ-1 CHK-2.1 ") {
+		t.Fatal(got)
+	}
+	// A record written before proves: every result of a check proves all of its requirements. A failed one with no red
+	// and one with no result are not proven, and an ended bug breaks nothing.
+	for _, row := range d.Rows {
+		delete(row.Fields, "proves")
+	}
+	if got := d.Trace()[0]; !strings.HasPrefix(got, "REQ-1,REQ-2 CHK-2.1 ") {
+		t.Fatal(got)
+	}
+	if got := d.Chain()[1]; got != "- a total | from: T-1 | broken, 2 of 3 expected results hold" {
+		t.Fatal(got)
+	}
+	if _, _, err := Stale(s, "r-1", tester, []string{"BUG-1", "RED-2", "RES-7"}, "gone"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Stale(s, "r-1", tester, []string{"RED-1"}, "gone"); err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(loaded(t, s).Chain(), "\n")
+	for _, line := range []string{"0 broken", "| not proven, 1 of 2 expected results hold: failed with no cause recorded",
+		"- assumed | assumption: one at a time | not proven, 0 of 1 expected results hold: no result"} {
+		if !strings.Contains(got, line) {
+			t.Fatalf("no %q in\n%s", line, got)
+		}
+	}
+	s = story(t) // a record that says it has no requirement: zero counts and the reason
+	if _, _, err := Stale(s, "r-1", plan, []string{"REQ-1"}, "gone"); err != nil {
+		t.Fatal(err)
+	}
+	must(t, s, plan, Draft{Section: "requirements", None: "no source"})
+	none := "0 requirements: 0 hold, 0 broken, 0 blocked, 0 not proven, 0 not checked; 0 are assumptions\n- none: no source"
+	if got := strings.Join(loaded(t, s).Chain(), "\n"); got != none {
+		t.Fatal(got)
+	}
+}

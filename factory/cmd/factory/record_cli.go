@@ -18,7 +18,7 @@ import (
 	story "factory/tools/record"
 )
 
-const recordUsage = "record add --task <id> --file <rows> | record revise --task <id> --file <rows> | record stale --task <id> --id <a,b> --reason <words> | record load --task <id> [--section <a,b> | --id <a,b> | --trace | --open]"
+const recordUsage = "record add --task <id> --file <rows> | record revise --task <id> --file <rows> | record stale --task <id> --id <a,b> --reason <words> | record load --task <id> [--section <a,b> | --id <a,b> | --trace | --chain | --open]"
 
 // recordVerbs: the flags (name -> takes a value), the needed ones, and the action, which returns what to print.
 var recordVerbs = map[string]struct {
@@ -29,7 +29,7 @@ var recordVerbs = map[string]struct {
 	"add":    {map[string]bool{"task": true, "file": true}, []string{"task", "file"}, fromFile(recordAdd)},
 	"revise": {map[string]bool{"task": true, "file": true}, []string{"task", "file"}, fromFile(recordRevise)},
 	"stale":  {map[string]bool{"task": true, "id": true, "reason": true}, []string{"task", "id", "reason"}, recordStale},
-	"load":   {map[string]bool{"task": true, "section": true, "id": true, "trace": false, "open": false}, []string{"task"}, recordLoad},
+	"load":   {map[string]bool{"task": true, "section": true, "id": true, "trace": false, "chain": false, "open": false}, []string{"task"}, recordLoad},
 }
 
 func parseRecord(args []string) (got map[string]string, err error) {
@@ -129,6 +129,8 @@ func recordLoad(s local.Store, got map[string]string) (string, error) {
 		return "", err
 	case got["trace"] != "":
 		return masked(s, strings.Join(d.Trace(), "\n")), nil
+	case got["chain"] != "":
+		return masked(s, strings.Join(d.Chain(), "\n")), nil
 	case len(got) == 1:
 		return strings.Join(d.Filled(), "\n"), nil
 	}

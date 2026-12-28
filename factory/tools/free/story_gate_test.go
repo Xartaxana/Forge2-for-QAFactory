@@ -258,3 +258,46 @@ func TestStoryStep(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// expected from: the story rework's spec, C5.2 and edges E10, E14: a blocked result is given back unless a failed one
+// stands behind it; a loop has none, and the walk ends.
+func TestBlockedGate(t *testing.T) {
+	r := telling(t)
+	tell(t, r, planner, draft("checks", rec{"requirements": "REQ-1", "what": "walk", "then": []any{"a", "b", "c", "d"}, "level": "wide", "mode": "auto"}))
+	tell(t, r, teller, draft("evidence", rec{"files": "full.log", "shows": "x", "stand": "s", "build": "b"}))
+	say := func(expected, word, by string) {
+		t.Helper()
+		fields := rec{"expected": expected, "result": word, "evidence": "EVD-1"}
+		if by != "" {
+			fields["blocked_by"] = by
+		}
+		tell(t, r, teller, draft("results", fields))
+	}
+	asked := func(want ...string) {
+		t.Helper()
+		got := testpkg.Ok(r.storyAsks(taleStep("story_test", "results"), 0))(t)
+		out := strings.Join(got, "\n")
+		stuck := ""
+		if _, line, ok := strings.Cut(out, "with why\n"); ok {
+			stuck, _, _ = strings.Cut(line, " is blocked")
+		}
+		if strings.Join(want, ", ") != stuck {
+			t.Fatalf("want %q given back, got %q", want, out)
+		}
+	}
+	say("CHK-3.1", "blocked", "CHK-3.2") // RES-1: behind a blocked one with a failed one behind it
+	say("CHK-3.2", "blocked", "CHK-3.3")
+	say("CHK-3.3", "failed", "")         // RES-3
+	say("CHK-3.4", "blocked", "CHK-3.4") // RES-4: by itself
+	asked("CHK-3.4")
+	retell := func(id string, fields rec) {
+		t.Helper()
+		testpkg.Ok(story.Revise(r.s, "r-1", teller, []story.Change{{ID: id, Fields: fields}}))(t)
+	}
+	retell("RES-3", rec{"result": "passed"}) // the blocker passes
+	asked("CHK-3.1", "CHK-3.2", "CHK-3.4")
+	retell("RES-2", rec{"blocked_by": "CHK-3.1"}) // two by each other
+	asked("CHK-3.1", "CHK-3.2", "CHK-3.4")
+	retell("RES-6", rec{"result": "passed", "blocked_by": nil}) // the door: correct the row
+	asked("CHK-3.1", "CHK-3.4")
+}
