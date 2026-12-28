@@ -143,9 +143,9 @@ Read the worker and critic rules, `forge/BOOT.md`, the relevant `forge/FACTORY.m
 
 ## Marks of the Lead (28.12.2026)
 
-Each finding reread at its source at a9dc37249; the fixes are the commits e8c97ead2 and the one after it on `w/story-road`. 20 findings: 15 real and fixed (two of them name one defect twice), 1 false, 4 taste, which here means true or partly true and not fixed. The five not fixed (1.4, 2.1, 2.3, 4.3, 4.4) were ruled by the Architect in D-166CWD.
+Each finding reread at its source at a9dc37249; the fixes are the commits e8c97ead2, 6120a96b7, 8b0d1d4e4, 390b91ed1 and 510e26a36 on `w/story-road`, the last three after our own critic had read the first two (`20261228-story-road-other-vendor-fixes-review.md` and its two re-reviews). 20 findings: 15 real and fixed (two of them name one defect twice), 1 false, 4 taste, which here means true or partly true and not fixed. The five not fixed (1.4, 2.1, 2.3, 4.3, 4.4) were ruled by the Architect in D-166CWD.
 
-1.1 real, for a stop: `ask.go::consumed` read the question's number and not the count of replies, so words said while the step worked on the first ones reached no step. Fixed there, with a test. For the final list no fix: `part_final_again` has the report name an answer missing from the rows as not taken in, so nothing is lost in silence.
+1.1 real, for a stop: `ask.go::consumed` read the question's number and not the count of replies, so words said while the step worked on the first ones reached no step. Fixed there, with a test. For the final list, text at 8b0d1d4e4 and 390b91ed1: the tester and the report's author each read the answer file once more before they end, and the report names an answer missing from the rows as not taken in.
 1.2 real: `stop.go::openStop` returned at an open stop before the standing word was read. Fixed, the cut is a test.
 1.3 real, and the same on the free road: a reply to a part not handed out was stored. Fixed on both by `next.go::givenOut`, tests on both sides.
 1.4 taste, left by D-166CWD: true as read, `next.go::saidPart` now goes through `run.go::newRunner`, which reads the craft index before the reply is written. `next` builds the same runner, so with that index unreadable the request cannot go on anyway; the refusal comes before any write, and the reply is given again after the repair.
