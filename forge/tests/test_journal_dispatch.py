@@ -317,3 +317,20 @@ def test_late_return_names_both_moves(tmp_path, capsys):  # expected from: dispa
     assert capsys.readouterr().err.splitlines() == [
         "return on prepared t-1: the line is stored and changes no state. If it reports a round a reject or accept already closed, "
         "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, record its dispatch and write this return again"]
+
+
+# expected from: the text-and-complexity-commands spec, section 5 F21; dispatch t-11299CWD: another session's prepare, no line
+@pytest.mark.parametrize("role, sid, note, hit", [
+    ("critic", "s1", "verdict: Blocker, 2 of 9", 1),
+    ("critic", "s1", "unfit, 10 blockers", 1),
+    ("critic", "s1", "no blocker, 0 blockers, 2 blocking, non-blocker, blocker: none, blockers: 0", 0),
+    ("builder", "s1", "blocker found", 0),
+    ("critic", "s0", "blocker", 0)])
+def test_return_of_a_critic_with_a_blocker_says_what_follows(tmp_path, capsys, role, sid, note, hit):
+    import journal
+    (tmp_path / "logs" / "journal").mkdir(parents=True)
+    lines = [{"event": "prepare", "role": role}, {"event": "dispatch", "note": "role:%s x" % role}]
+    (tmp_path / "logs" / "journal" / (sid + ".jsonl")).write_text(
+        "".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", **o}) + "\n" for o in lines))
+    assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "return", "--task", "t-1", "--note", note]) == 0
+    assert capsys.readouterr().out.count("blocker: the reviewed task gets a reject with its cause") == hit

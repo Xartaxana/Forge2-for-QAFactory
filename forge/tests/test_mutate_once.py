@@ -56,8 +56,8 @@ def test_review_probe(tree, monkeypatch, capsys, test, replacement, outcome, pha
         if args[0] != "go":
             return run(args, **kwargs)
         child = test.split("/")[1].replace("-", r"\-")
-        assert args[1:] == ["test", "-json", "-count=1", "-timeout=90s", "-run", f"^TestAllowed$/^{child}$", "."]
-        assert kwargs["cwd"] == tree / "factory" / "flag"
+        assert args[1:] == ["test", "-json", "-count=1", "-timeout=300s", "-run", f"^TestAllowed$/^{child}$", "."]
+        assert kwargs["cwd"] == tree / "factory" / "flag" and kwargs["timeout"] == 330  # F20: the outer limit
         # R1: the go env file must not reach the probe, or a failing mutant test reads green.
         assert kwargs["env"]["GOENV"] == "off" and kwargs["env"]["GOFLAGS"] == "" and kwargs["env"]["GOWORK"] == "off"
         source = (tree / target).read_bytes()
@@ -136,6 +136,7 @@ def test_python_nested_failed_prose_is_not_a_kill(pytree, monkeypatch, capsys):
     def command(args, **kwargs):
         if args[0] != sys.executable:
             return run(args, **kwargs)
+        assert kwargs["timeout"] == 330  # F20: the Python run
         if b"return False" in (pytree / target).read_bytes():
             out = "nested run said: 1 failed in 0.01s\n\n1 error in 0.02s\n"
             return subprocess.CompletedProcess(args, 1, out, "")

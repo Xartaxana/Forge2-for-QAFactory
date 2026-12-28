@@ -15,6 +15,8 @@ import ratchets
 # Third column: the folders the check judges. The forge's own Go tool is its own module and
 # escaped every gate but cognitive (g5 F5, rereview R2); dead stays factory only, its arg is ./cmd/factory.
 OWN = "forge/tools/go_metrics"
+# The module of the positive controls: a check that finds nothing in it proves nothing elsewhere.
+SEEDED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "go_control")
 ANALYZERS = {
     "dead": ("golang.org/x/tools/cmd/deadcode@v0.54.0", ["-test", "./cmd/factory"], ("factory",)),
     "staticcheck": ("honnef.co/go/tools/cmd/staticcheck@v0.8.2", ["./..."], ("factory", OWN)),
@@ -92,8 +94,7 @@ def cognitive_args(root):
 
 def control(check, command):
     # Critic F10: the same executable and args must go red on a seeded defect, or "0 findings" proves nothing.
-    seeded = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "go_control")
-    proc = execute(command, seeded)
+    proc = execute(command, SEEDED)
     if check + ".go" not in proc.stdout + proc.stderr:
         raise ratchets.Refuse("positive control of %s did not fire: %s" % (check, (proc.stdout + proc.stderr).strip()))
 
@@ -241,6 +242,37 @@ def zeroed_budgets(path):
     return data
 
 
+def write_budgets(folder, rows):
+    path = os.path.join(folder, "budgets0.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(json.dumps(rows))
+    return path
+
+
+def cyclomatic_report(binary, budgets, module):
+    proc = execute([binary, "-cyclomatic", "-budgets", budgets], module)
+    if proc.returncode not in (0, 1) or not proc.stdout.startswith("go-cyclomatic: "):
+        raise ratchets.Refuse("invalid cyclomatic result in %s: %s%s" % (module, proc.stdout, proc.stderr))
+    return proc.returncode, proc.stdout.splitlines()
+
+
+def cyclomatic(root, factory):
+    """The go_cyclomatic limit of the full run with no test run, so it can be asked on a builder's machine."""
+    helper = os.path.join(root, OWN)
+    budgets = os.path.join(root, "forge", "budgets.json")
+    rows = zeroed_budgets(budgets)  # no control function is over the real limit: it runs at 0
+    findings, heads = [], []
+    with tempfile.TemporaryDirectory() as folder:
+        binary = build_metrics(helper, folder)
+        if cyclomatic_report(binary, write_budgets(folder, rows), SEEDED)[0] != 1:
+            raise ratchets.Refuse("positive control of cyclomatic did not fire")
+        for label, where in (("factory", factory), (OWN, helper)):
+            head, *lines = cyclomatic_report(binary, budgets, where)[1]
+            heads.append("%s: %s" % (label, head))
+            findings += ["%s: %s" % (label, x.removeprefix("new: ")) for x in lines]
+    return findings, heads
+
+
 def crap4go_findings(root, factory):
     helper = os.path.join(root, OWN)
     budgets = os.path.join(root, "forge", "budgets.json")
@@ -248,9 +280,7 @@ def crap4go_findings(root, factory):
     with tempfile.TemporaryDirectory() as folder:
         work = os.path.join(folder, "factory")  # crap4go writes target/coverage into its working folder
         shutil.copytree(factory, work)
-        zero = os.path.join(folder, "budgets0.json")
-        with open(zero, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps(rows))
+        zero = write_budgets(folder, rows)
         crap4go = install(CRAP4GO, folder)
         binary = build_metrics(helper, folder)
         c4 = execute([crap4go], work)
@@ -282,6 +312,8 @@ def findings_for(check, root, factory):
         return module_findings(root), []
     if check == "fmt":
         return format_findings(root, factory), []
+    if check == "cyclomatic":
+        return cyclomatic(root, factory)
     if check in ANALYZERS:
         return analyze(check, root)
     return tool_result(check, factory)
@@ -298,7 +330,7 @@ def report(check, findings, coverage):
 
 def run(argv):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("check", choices=("fmt", "mod", "crap", "crap4go", *GO, *ANALYZERS))
+    ap.add_argument("check", choices=("fmt", "mod", "crap", "crap4go", "cyclomatic", *GO, *ANALYZERS))
     ap.add_argument("--root")
     a = ap.parse_args(argv)
     root = os.path.abspath(ratchets.root_of(a))

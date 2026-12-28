@@ -10,6 +10,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+# One test run, in seconds: it only stops a mutant that never ends. The process around it gets 30 s more for Go, so that
+# go's own -timeout reports first (F20: 90 and 120 cut slow runs that were fine).
+TEST_LIMIT_S = 300
+
 
 def git(root, *args):
     return subprocess.check_output(
@@ -20,13 +24,13 @@ def git(root, *args):
 def go_test(package, test, phase):
     selector = "/".join(f"^{re.escape(part)}$" for part in test.split("/"))
     result = subprocess.run(
-        ["go", "test", "-json", "-count=1", "-timeout=90s", "-run", selector, "."],
+        ["go", "test", "-json", "-count=1", f"-timeout={TEST_LIMIT_S}s", "-run", selector, "."],
         cwd=package,
         env=dict(os.environ, GOWORK="off", GOFLAGS="", GOENV="off"),
         capture_output=True,
         text=True,
         errors="replace",
-        timeout=120,
+        timeout=TEST_LIMIT_S + 30,
         check=False,
     )
     print(f"{phase}: {test}")
@@ -64,7 +68,7 @@ def py_test(root, test, phase):
         capture_output=True,
         text=True,
         errors="replace",
-        timeout=120,
+        timeout=TEST_LIMIT_S + 30,
         check=False,
     )
     print(f"{phase}: {test}")
