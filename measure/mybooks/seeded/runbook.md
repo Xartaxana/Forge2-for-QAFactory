@@ -153,7 +153,7 @@ print(sys.argv[1], sys.argv[2], sorted(k for k in {*a, *b} if a.get(k) != b.get(
 '@
 foreach ($story in $story1, $story2) { $cells | python -B - $free $story; $cells | python -B - $request $story }
 ```
-Story against free: only `package`, `entry_line`, `command`, `skills`, `knowledge` may be listed. Story against request: only `command` is listed. `factory_mode` is no fingerprint cell: it is read in each `prepare.json` (step 4).
+Story against free: only `package`, `entry_line`, `command`, `skills`, `knowledge` may be listed. Story against request: only `command` and `entry_line` (each command has its own). `factory_mode` is no fingerprint cell: it is read in each `prepare.json` (step 4).
 (Up to the fourth pass a story had a prompt of its own, `prompt-story.md`, with a start line above the free text; since W-893CWD a story is started by its own chat command, and that file is gone.)
 
 ## A run is void (kept, marked, made once more under a new name) when
