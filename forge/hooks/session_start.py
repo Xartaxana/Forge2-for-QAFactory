@@ -206,7 +206,7 @@ def harness_text(root, want):
                 broken += 1
             else:
                 wired.add((m.group(1), event))
-    except (OSError, ValueError, AttributeError, TypeError, ImportError):
+    except Exception:  # the start never fails: ratchets.py imports project.py, which may not even parse
         return "harness ?"
     miss = [clip("%s@%s" % (os.path.basename(f), e)) for f, e in sorted(want.items()) if (f, e) not in wired]
     notes = (["not wired: " + ", ".join(miss)] if miss else []) + (["%d broken" % broken] if broken else []) + \

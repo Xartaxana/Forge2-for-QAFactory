@@ -608,6 +608,8 @@ def test_roots_file(tmp_path, capsys, monkeypatch, fault, roots, code, said):
     # section 6, repair is never locked: the data file may be written, and the main-checkout rule does not wait for it
     assert fw.body(pay("Write", cwd=root, file_path="forge/project/project.json"), "", root) == 0
     assert fw.body(pay("Bash", cwd=root, command="git commit -m x"), "", root) == 2
+    monkeypatch.setattr(fw.HIO, "project_keys", lambda *a: 1 / 0)  # project.py itself fails: said, never raised to codex_hook.py
+    assert fw.body(pay("Write", file_path=P + "/a"), "", root) == 0 and "not checked: forge/tools/project.py" in capsys.readouterr().err
 
 
 # expected from: B9 part4b-2:27 (a refusal journals one `refuse` line under the hook input's session; a failed write never
