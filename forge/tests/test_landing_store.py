@@ -82,3 +82,52 @@ def test_a_record_field_that_went_back(sw, head, base, code, said):
     got, out = run(ids["shallow"], "HEAD", base) if head == "shallow" else run(d, head, base)
     assert got == code and all(part.format(**ids) in out if "{mb}" in part else part in out for part in said), out
     assert head != "plain" or "executed_in:" not in out, out
+
+
+FORGE = "forge/forge-words.yaml"
+W1, OLD = {"id": "W-1", "open": "new"}, {"id": "W-1", "open": "old"}
+
+
+def lines(*records):
+    return '{"schema": "words/2", "records": [\n%s\n]}\n' % ",\n".join("  " + json.dumps(r) for r in records)
+
+
+@pytest.fixture(scope="module")
+def two(tmp_path_factory):
+    """W-1 written `old`, then `new` at main; each branch off main leaves the two files its own way."""
+    root = tmp_path_factory.mktemp("two")
+    d = str(root)
+
+    def commit(own, forge, on=None, msg="c"):
+        if on:
+            g(d, "checkout", "-qb", on, "main")
+        (root / REG).write_text(own)
+        (root / FORGE).write_text(forge)
+        g(d, "add", "-A")
+        g(d, "commit", "-qm", msg, "--allow-empty")
+
+    g(d, "init", "-q", "-b", "main")
+    (root / "forge").mkdir()
+    commit(lines(OLD), lines())
+    commit(lines(W1), lines())
+    commit(lines(), lines(W1), on="moved")
+    commit(lines(), lines(OLD), on="moved-back")
+    commit(lines(), lines(), on="neither")
+    commit(lines(), lines(), on="kept", msg="kept: W-1")
+    commit(lines(), "<<<<<<< x\n", on="marked")
+    commit(lines(), "{\n", on="broken")
+    return d
+
+
+@pytest.mark.parametrize("head, code, said", [  # expected from: N6 spec 6 (landing.py), row S1
+    ("moved", 0, "landing: green"),
+    ("moved-back", 1, 'W-1 open: "old" at head, "new" at the merge base'),
+    ("moved-back", 1, "(" + FORGE + ")"),
+    ("neither", 1, "record(s) of the merge base in neither registry"),
+    ("kept", 0, "landing: green"),
+    ("marked", 1, FORGE + ":1"),
+    ("broken", 2, FORGE + " at head"),
+])
+def test_a_record_over_both_files(two, head, code, said):
+    got, out = run(two, head)
+    assert got == code and said in out, out
