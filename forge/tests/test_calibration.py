@@ -182,13 +182,19 @@ def test_git_part_names_the_mechanism_and_the_large_commits(tmp_path, capsys):
     out = run(tmp_path, capsys, "git")
     assert "on mechanism paths: 1 | no axis line: 1 | no tier line: 1" in out and "bare mechanism" in out
     assert "over 100 non-test code lines: 1 | message names a task, card, review or PR: 1" in out
+    subprocess.run(["git", "-C", str(tmp_path), "config", "diff.renames", "false"], check=True)  # a move is one whatever this says
+    commit(tmp_path, "shelf/pot.py", 300, "a base")
+    os.rename(tmp_path / "shelf" / "pot.py", tmp_path / "kitchen" / "кот {1}.py")  # dispatch edge 5: into a counted folder
+    commit(tmp_path, "kitchen/кот {1}.py", 401, "moved, t-8")
+    origin_main(tmp_path)
+    assert "101 lines named:y moved, t-8" in run(tmp_path, capsys, "git")
     data_file(tmp_path, "kitchenette/big.py", "ratchet")  # a row that names one file
     assert "over 100 non-test code lines: 1 |" in run(tmp_path, capsys, "git")
     data_file(tmp_path, "kitchen", "tests")
     assert "row 2: unmeasured: no code row with the word ratchet\n" in run(tmp_path, capsys, "git")
     os.remove(tmp_path / "forge" / "project" / "project.json")
     out = run(tmp_path, capsys, "git")
-    assert "no tier line: 1 (project keys not read)\n" in out and "row 2: unmeasured: forge/project/project.json: absent" in out
+    assert "no tier line: 2 (project keys not read)\n" in out and "row 2: unmeasured: forge/project/project.json: absent" in out
 
 
 def test_a_date_only_since_starts_at_midnight(tmp_path, capsys):

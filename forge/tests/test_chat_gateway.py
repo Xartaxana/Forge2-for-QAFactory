@@ -407,8 +407,11 @@ def test_serve_refuses_an_upstream_url_holding_the_key(monkeypatch, capsys, tmp_
     assert code == 2 and "GW_KEY" in err and "PARTA1" not in err and "host.invalid" not in err
 
 
-def test_bound_to_loopback(world):
+def test_bound_to_loopback_and_one_server_a_port(world, tmp_path, monkeypatch, capsys):
     assert world.gw.server_address[0] == "127.0.0.1"
+    monkeypatch.chdir(tmp_path)
+    code, _, err = serve(monkeypatch, capsys, extra=["--port", str(world.port)])  # dispatch edge 1: a second serve on a live port
+    assert (code, err) == (2, "port %d in use\n" % world.port)
 
 
 def own(tmp_path, idle=60):

@@ -196,11 +196,25 @@ def code_folders(root):
     return folders, "" if folders else "no code row with the word ratchet"
 
 
+def numstat(rest):
+    """[(added, removed, path)] of one commit of `git log -z --numstat`. A moved file is an empty path and two more words,
+    the old path and the new one, so no name is read out of braces or an arrow."""
+    words, files = iter(rest.lstrip("\0\n").split("\0")), []
+    for word in words:
+        if word.count("\t") >= 2:
+            added, removed, path = word.split("\t", 2)
+            if not path:
+                next(words)  # the old path
+                path = next(words)
+            files.append((added, removed, path))
+    return files
+
+
 def commit(w, folders, chunk):
     """(sha, date, subject, on a mechanism path, has an axis line, has a tier line, non-test code lines, names its ground)."""
     head, rest = chunk.split("\x03", 1)
     h, d, body = head.split("\x02", 2)
-    files = [l.split("\t") for l in rest.strip().split("\n") if l.count("\t") == 2]
+    files = numstat(rest)
     mech = bool(files) and not dispatch.mechanism_paths([f[2] for f in files], w.root).startswith("none")
     code = sum(int(f[0]) + int(f[1]) for f in files
                if f[0].isdigit() and (f[2] + "/").startswith(folders) and "/tests/" not in f[2] and "_test." not in f[2])
@@ -209,7 +223,7 @@ def commit(w, folders, chunk):
 
 
 def git_part(w):
-    run = subprocess.run(["git", "-C", w.root, "-c", "core.quotepath=false", "log", "--no-show-signature", "origin/main", "--since=" + w.since, "--no-merges", "--numstat",
+    run = subprocess.run(["git", "-C", w.root, "log", "--no-show-signature", "origin/main", "--since=" + w.since, "--no-merges", "--numstat", "-z", "-M",
                           "--format=%x01%h%x02%ad%x02%B%x03", "--date=short"], capture_output=True, text=True, encoding="utf-8")
     if run.returncode:
         return ["rows 2, 8: unmeasured, git log failed: %s" % run.stderr.strip()[:200]]
