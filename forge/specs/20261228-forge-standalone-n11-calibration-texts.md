@@ -63,7 +63,8 @@ PAIRS = [
     ("| B1 | forge/owner-words.yaml W-102 (", "| B1 | W-102 ("),
     ("| B9 | owner 25.11 ~21:22 (plan record 25.11.2026 21:22) |", "| B9 | the owner's word of 25.11.2026 |"),
     ("destroys by the table of forge/specs/20261226-retro-destructive.md section 1, is not",
-     "discards what git cannot bring back (the docstring of `forge/tools/retro.py`), is not"),
+     "discards what git cannot bring back (the docstring of `forge/tools/retro.py`; a table, where the project's page names "
+     "one), is not"),
     ("in the `B9 classes` list under this table, so", "in the `B9 classes` list of the project's page, so"),
     # R1, R2
     ("never after each one) and the plan record 26.11 ~18:20 |", "never after each one) |"),
@@ -92,13 +93,19 @@ PAIRS = [
      "first catcher: the owner's moves of agents' priorities in the pane or by the owner's word, read"),
     ("whose note names her word or the pane", "whose note names the owner's word or the pane"),
     ("when she moved none:", "when the owner moved none:"),
+    # K20, K22
+    ("puts `Память: <ru> / <en> -- <found or ничего>` in the brief's facts",
+     "puts the line `Память: ...`, in the form that print gives, in the brief's facts"),
+    ("weekly reading: list the window's places:",
+     "weekly reading, where the project's `other_vendor_adapter` is set: list the window's places:"),
     # K24
     ("| K24 | forge/specs/recon/20261226-product-docs-recon.md F2: nothing", "| K24 | nothing"),
     ("within three hours (forge/specs/recon/20261227-docs-first-pass-notes.md) |", "within three hours |"),
     ("weekly reading, numbers 3 to 5 of forge/specs/20261226-product-docs-plan.md: (a)",
      "weekly reading, where the project's `docs_data` is set, numbers 3 to 5: (a)"),
     ("the first reading takes `--since f3683ee4`, the merge that brought the `docs:` line into main;",
-     "the first reading takes as `--since` the merge that brought the `docs:` line into main (its commit: the project's page);"),
+     "the first reading takes as `--since` the merge that brought the `docs:` line into main (its commit: the project's page; none "
+     "named there: the commit that brought the forge into the project);"),
     ("read every page of forge/product-docs.json against", "read every page the project's `docs_data` names against"),
     ("(the first reading, 27.12.2026: 7 of 13", "(one first reading, 27.12.2026: 7 of 13"),
     ("in `measure/runs/<date>-docs-reading/README.md`;",
@@ -113,12 +120,14 @@ PAIRS += [("| %s | none yet in forge 2;" % i, "| %s | none yet;" % i) for i in N
 PAIRS += [(" (%s) |" % t, " |") for t in TAILS]
 PAIRS += [("C:/QAFactory/forge-repo/logs/journal/dev1.jsonl:%d (names: " % n, "a caught case of the old forge (") for n in JOURNAL]
 
-# a wrong number in a row that moves: the row was K22 when this was written
-OURS_PAIR = ("a last reading with no K22 line is a finding", "a last reading with no K23 line is a finding")
+# words of moved lines that are wrong or turn wrong by the move: K23 was row K22 when it was written; "this file" was the old page
+OURS_PAIRS = [("a last reading with no K22 line is a finding", "a last reading with no K23 line is a finding"),
+              ("(reading 3, this file)", "(reading 3, forge/calibration.md)")]
 HEAD_PAIR = ("`forge/siblings.md`,", "`forge/siblings.md`, `forge/calibration.md`,")
 # the project's mechanism rows that name a moved row: (old, new, places)
 MECH = [("(calibration.md K16)", "(%s K16)" % OWN, 1), (G + " row for L-497LOQ", OWN + " row for L-497LOQ", 1),
-        (G + " row K19", OWN + " row K19", 2), (G + " row K23", OWN + " row K23", 2)]
+        (G + " row K19", OWN + " row K19", 2), (G + " row K23", OWN + " row K23", 2),
+        ("the last reading's (%s)" % G, "the last reading's (%s)" % OWN, 1)]
 LEFT = re.compile(r"forge 2|measure/|[Ff]actory|\bL-\d|\bt-\d|old check|theme H|dev1|\b[Ss]he\b|\b[Hh]er\b")
 
 docs, ends = {}, {}
@@ -173,7 +182,6 @@ if set(rows) != known:
 for key, start in DROPPED.items():
     if not rows[key].startswith("| %s | %s" % (key, start)):
         stop("row %s does not start with %r any more: its class goes to the Lead" % (key, start))
-rows["K23"] = swap(rows["K23"], *OURS_PAIR, "row K23")
 classes, used = [line for line in rest if line.startswith("- ")], set()
 
 
@@ -214,6 +222,9 @@ page = swap(page, TOOL, "<calibration_tool>", G, TOOL_DUE)
 if LEFT.search(page):
     stop("%s still names: %s" % (G, sorted(set(LEFT.findall(page)))))
 
+for old, new in OURS_PAIRS:
+    history = swap(history, old, new, OWN)
+
 mech = get(M)
 for old, new, due in MECH:
     mech = swap(mech, old, new, M, due)
@@ -225,7 +236,7 @@ for rel, text in docs.items():
     with open(os.path.join(ROOT, rel), "w", encoding="utf-8", newline="") as handle:
         handle.write(text.replace("\n", ends.get(rel, "\n")))
 print("written: %d pairs, %d rows kept, %d moved, %d class lines, %d files"
-      % (len(PAIRS) + 1, len(KEPT), len(OURS) + len(DROPPED), len(classes), len(docs)))
+      % (len(PAIRS) + len(OURS_PAIRS), len(KEPT), len(OURS) + len(DROPPED), len(classes), len(docs)))
 ```
 
 A line `@@...` in a block of section 2 is an order to the script: `@@line <first words>` takes main's one line that starts so, `@@row <id>` one row, `@@rows kept` and `@@rows dropped` the rows of that class in main's order, `@@classes` the class lines of row B9, however many main holds. No such line reaches a page.
@@ -235,9 +246,9 @@ A line `@@...` in a block of section 2 is an order to the script: `@@line <first
 ~~~page forge/calibration.md
 @@line # Calibration carry list
 
-One row per check of the weekly calibration; a number that is missing here was dropped. The Architect reads the page weekly and closes the reading with a `calibrated` line in the journal; `<last reading>` is the time of the last one. A row is kept by a caught case or, while it says `none yet`, by the rule that relies on the check. Where a row names a first catcher, the weekly reading is the detector behind it.
+One row per check of the weekly calibration. A number that is missing here is a check of one project alone, on the project's page, or one dropped or read in another row. The Architect reads the page weekly and closes the reading with a `calibrated` line in the journal; `<last reading>` is the time of the last one, before the first reading the day the forge came into the project. A row is kept by a caught case or, while it says `none yet`, by the rule that relies on the check. Where a row names a first catcher, the weekly reading is the detector behind it.
 
-`<calibration_tool>` stands for the value of that key in `forge/project/project.json`; where it is `null`, the Architect reads the journal by hand. What only the project has stands on its page, forge/project/calibration-history.md, where it exists: its own checks, read together with this table, its commands and baselines for these rows, the class lines of row B9 and the readings. With no baseline there, the first reading sets it. A new check that exists only for the product goes to that page.
+`<calibration_tool>` stands for the value of that key in `forge/project/project.json`; where it is `null`, the Architect counts by hand from what the row reads: the journal, the git log, the transcripts, the work list. What only the project has stands on its page, forge/project/calibration-history.md, where it exists: its own checks, read together with this table, its commands and baselines for these rows, the class lines of row B9 and the readings. With no baseline there, the first reading sets it. A new check that exists only for the product goes to that page.
 
 @@line | check |
 @@line |---
@@ -346,6 +357,7 @@ rule-reworded: "the number L-460WAS tracks" -- "the number this row tracks"
 rule-reworded: "none/?: L-463WAS" -- "none/?: a dispatch line with no role"
 rule-reworded: "FR-1060) relies on it" -- "relies on it | a role's self-declared model"
 rule-reworded: "FR-1146) relies on it" -- "relies on it | Lead-tier work done by a model"
+rule-reworded: "(old check 6) | an accept written" -- "relies on it | an accept written by"
 rule-reworded: "FR-1084) relies on it" -- "relies on it | a mechanism added with no named detector"
 rule-reworded: "against the baseline of old check 18(e)" -- "the one-call turn before them, against the baseline"
 rule-reworded: "old check 33(h), boot form" -- "33(h) kept: .claude/skills/boot-diet/SKILL.md relies on it"
@@ -362,8 +374,9 @@ rule-reworded: "delivery by code, t-10313WAS" -- "non-tooling reject (delivery b
 rule-reworded: "on another host, t-10314WAS" -- "when the transcript is on another host)"
 rule-reworded: "23.12.2026 (L-76)" -- "the owner's word of 23.12.2026 | the transcript archive"
 rule-reworded: "product-docs-recon.md F2" -- "| K24 | nothing compared a text"
+rule-reworded: "numbers 3 to 5 of forge/specs/20261226-product-docs-plan.md" -- "docs_data is set, numbers 3 to 5"
 rule-reworded: "docs-first-pass-notes.md" -- "within three hours | a product's description"
 rule-reworded: "a last reading with no K22 line" -- "a last reading with no K23 line"
 ~~~
 
-Twenty-four. The first covers 17 rows, the eleventh six, "on it (theme" four. What the tool prints beside them is in section 4 of the spec.
+Twenty-six. The first covers 17 rows, the twelfth six, "on it (theme" four. What the tool prints beside them is in section 4 of the spec.
