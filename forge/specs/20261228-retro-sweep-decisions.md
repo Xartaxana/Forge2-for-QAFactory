@@ -8,14 +8,14 @@ Where a rule goes: `CLAUDE.md` with the role files has 73 bytes left under its c
 
 | # | class | fix | node |
 |---|---|---|---|
-| F1 | `foreign_write.py` refuses git in a scratch clone (L-642XKW, reopened) | by the measurement of the refused commands, see node N2 | N2 |
+| F1 | `foreign_write.py` refuses git in a scratch clone or a linked worktree (L-642XKW, reopened) | measured: 78 of 97 refusals since 23.12 fell on a folder named through a variable whose value stood in the same command; the hook reads such a value, and of the 97 commands 21 stay refused (`measure/runs/20261228-foreign-write-refusals/`) | N2 |
 | F2 | `dispatch.py new`: a second value or a newline of `--edges`, `--test` is refused with no reason; a repeated flag silently loses the first value | several values and lines are joined by `; ` | N1 |
 | F3 | a scout started as general-purpose (for the web) leaves no `dispatch` line | the hook reads the description's role, not only the agent type | N1 |
-| F4 | commit and pull request text has no Cyrillic check; `grep -P` with a code point fails without a locale and looks like a pass | one command in `universality.py` | N2 |
-| F5 | `refs.py` reads "plan 1234 bytes" as a plan key | a plan key has at most two digits | N1 |
-| F6 | `words.py add` takes a date in the future; its help does not say what to write when nothing is to be built | a refusal; one help line | N1 |
-| F7 | `worklist.py`: help lists no kinds, topics, sources; a wrong `--feature` is refused with no list; a question answered by a spec has no named door; `--note-ru` replaces the old text silently | help and refusal texts; the replaced text is printed | N1 |
-| F8 | Go complexity over the limit is seen only on CI | `go_checks.py cyclomatic`, no test run; named in the builder's duties | N2, N1 |
+| F4 | commit and pull request text has no Cyrillic check; `grep -P` with a code point fails without a locale and looks like a pass | one command in `universality.py` | N4 |
+| F5 | `refs.py` reads a byte count after the word "plan" as a plan key | a plan key has at most two digits | N1 |
+| F6 | `words.py add` takes a date in the future; its help does not say what to write when nothing is to be built | a refusal; one help line | N3, after the other session's change of `words.py` lands |
+| F7 | `worklist.py`: help lists no kinds, topics, sources; a wrong `--feature` is refused with no list; a question answered by a spec has no named door; `--note-ru` replaces the old text silently | help and refusal texts; the replaced text is printed | N3, the same wait |
+| F8 | Go complexity over the limit is seen only on CI | `go_checks.py cyclomatic`, no test run; named in the builder's duties | N4, N1 |
 | F9 | the narrow Go test of a change in `factory/tools` misses the command's own tests | a fact line of `new` | N1 |
 | F10 | the environment of the cloud host is typed into each dispatch by hand | the duties line carries it on a cloud host | N1 |
 | F11 | a critic's verdict with a probe value or a secret variable's name is refused by pre-commit | the critic's duties line | N1 |
@@ -24,7 +24,7 @@ Where a rule goes: `CLAUDE.md` with the role files has 73 bytes left under its c
 | F14 | the sweep of a product's texts: the list review was one piece, digests came into the coordinator's context | `product-docs` skill | Lead |
 | F15 | an exam key with caveats is not read against all of them | `measure/seeded/EXAMS.md` | Lead |
 | F16 | a scout's digest is bound by the 2,000 characters of a final message | `CLAUDE.md`, size caps | Lead |
-| F17 | `json.load(open(...))` with no encoding in `test_worklist.py` | the encoding | N1 |
+| F17 | `json.load(open(...))` with no encoding in `test_worklist.py` | the encoding | N3 |
 
 ## Settled already, found so while checking
 
