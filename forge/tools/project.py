@@ -389,6 +389,8 @@ def rows(root, table, rev=None):
         if rev:
             return None
         raise Broken("%s: absent" % table)
+    if general is None:
+        raise Broken("%s: null is no table" % table)
     twin = "forge/project/" + table.rsplit("/", 1)[-1]
     own = _half(root, twin, rev)
     if own is ABSENT:
@@ -406,6 +408,11 @@ def rows(root, table, rev=None):
             raise Broken("%s: no list %s, which %s holds" % (table, name, twin))
         joined[name] = _join(files, name, general[name], add, parts[name])
     return joined
+
+
+def paths(code, *words):
+    """The paths of the code rows that have one of the words: word by word, each in the order written, once."""
+    return list(dict.fromkeys(row["path"] for word in words for row in code if word in row["uses"]))
 
 
 def _match(pattern, parts):

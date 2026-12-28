@@ -12,7 +12,7 @@ manifest-skip: a run of any command -- the designer has no shell; every output b
 
 ## 1. Scope
 
-The seven pages `.claude/skills/*/SKILL.md` stop naming this project. Five lines go to `forge/project/PAGES.md`, pointers and all 17 `carry:` lines to `forge/rule-origins.md`. No rule is added, dropped or softened. Lands after N9 (which needs N8) and N10a, by seam 1; its texts also rest on N3 (the null adapter) and N5 (`docs_data`).
+The seven pages `.claude/skills/*/SKILL.md` stop naming this project. Five lines go to `forge/project/PAGES.md`, pointers and all 17 `carry:` lines to `forge/rule-origins.md`. No rule is added, dropped or softened. Lands after N9 (which needs N8) and N10a, by seam 1; its texts also rest on N3 and N5, and the script stops without them.
 
 variety: none -- the factory's package does not change.
 Frame invariants: I3 (texts name keys), I5 (sections 2 and 4). `factory/RULES.md`: none touched.
@@ -36,7 +36,7 @@ Numbers are those of the facts file, checked against the pages as they stand tod
 | idea-goal 9, 30, 63, 64, 79, 80, 98 | R3 | "the owner" |
 | idea-goal *28*, 29, 32 | R7, R3, N12's wish | "other products"; the key `product_rules`; both principle files |
 | *idea-goal 29, 84* | fork F3 | "the frame" is a spec this project has: "where the project has a frame spec" |
-| *idea-goal 76* | R8 | "CLAUDE.md hygiene pt. 6" points at a numbering that is gone; now the heading Worker duties |
+| *idea-goal 14, 76* | R8 | "CLAUDE.md hygiene pt. 6" points at a numbering that is gone; now the heading Worker duties; 14 named the wrong page for the dispatch form |
 | idea-goal 11, 114, 171 | left | a `D-` id; the label `Память:` is the literal the tool prints (F6) |
 | other-vendor 3 | left | a `W-` id only |
 | other-vendor 8, 52, 53, 54 | R3 | "the owner"; the exam becomes "the project's exam of its roles, where it has one" |
@@ -83,12 +83,12 @@ Three headings in seam form, `## <skill>, <its heading>`: other-vendor (How one 
 
 **Ledger rows that must change: none.** No heading of a skill changes. The 33 rows `FS-` that these lines name (Grep: 33 rows, all in `forge-skills.1.md`) are found because `rule_cuts.walk` takes a heading `<file>::<heading>` of this page as the place.
 
-**`rule-reworded:` lines: 14.** Why no other cut appears (read in `rule_cuts.py`):
+**`rule-reworded:` lines: 15.** Why no other cut appears (read in `rule_cuts.py`):
 - moved sentences are in the head set: `forge/project/*.md` is in `files`;
 - `(case: ...)` and `tool:` spans are stripped, line by line. The second line of a case that spans two is not: hence the line on "a run reproduced it";
 - all else keeps its numbers and, by my reading, over 0.6 of its weight.
 
-Expected: exit 0, `cuts: 13 fragments` or `14 fragments`, `0 ids gone`, all covered; at most one `unused:` line, "One session through the exam's adapter".
+Measured by the plan review: exit 0, `0 ids gone`, every fragment covered. On N9 alone 12 fragments and three `unused:` lines ("measured now, not remembered", "One session through the exam's adapter", "started detached"); on N10a's draft 13 and two, since N10a takes away the sentence of `builder.md` that "started detached" was paired with. All 15 lines stay.
 
 **Ties rows that leave: 9**, all rows of `.claude/skills/` in `forge/baselines/ties.json`: boot-diet `old-forge`; idea-goal `factory`; other-vendor `measure`; product-docs `measure`; session-handoff `measure`, `forge-2`, `old-forge`; session-retro `factory`, `old-forge`. None enters.
 
@@ -115,6 +115,7 @@ Grep of the seven names over `forge/*.md`, `forge/*.json`, `forge/tools`, `forge
 | `calibration.md` (33(h), K17, K22, K24, two class lines), `mechanisms.json` (rows of product-docs, archive, memory) | unchanged: they name the pages |
 | `other_vendor.py`, `test_other_vendor.py`, `test_rule_cuts.py`, `test_words.py`, `test_carry.py` | unchanged: a name in a string, or invented pages |
 | `product-docs.json::texts` | unchanged: N9 has added `PAGES.md` |
+| README.md (names the evidence page), `forge/refs.json` (scan row of the skills) | unchanged: path and glob stand |
 | `rule_cuts`, `carry`, `refs`, `ties`, `words` as walkers | section 4 |
 | `owner-words.yaml`, `forge/specs/recon/carry` | unchanged: history; the headings stand |
 | `forge/project/PAGES.md`: `refs.py` (scan, N8), `ties.py`, `rule_cuts.py`, `words.py` | no `W-`, `P<n>` or `L-` id stands in the added block; no byte ceiling counts it |
@@ -151,7 +152,7 @@ Who else writes these files: `PAGES.md` only N9; `rule-origins.md` N9, N10a, N11
 | A line over 200 bytes | none added | script |
 | Byte ceilings | none counts a skill; none rises | `forge/budgets.json` |
 
-**Bytes.** Before: 65,411 (`wc -c .claude/skills/*/SKILL.md`, the Lead's fact). After: about 66,000 (`estimate`, summed from the pairs); the script prints both, per file and in all. `PAGES.md` grows by about 1,500, `rule-origins.md` by about 3,500 (`estimate`).
+**Bytes** (the plan review's build): the skills 65,411 to 66,130; `PAGES.md` +1,115; `rule-origins.md` +3,023. The script prints the skills per file and in all.
 
 otherwise:
 
@@ -174,10 +175,10 @@ test: none -- rule text has no tests (`TESTING.md` item 1); the standing guards 
 - goal: the seven skills name nothing of this project; its lines stand on its own page.
 - given: this file, the texts file, main with N9 and N10a landed.
 - owns: `.claude/skills/{boot-diet,evidence,idea-goal,other-vendor,product-docs,session-handoff,session-retro}/SKILL.md`, `forge/project/PAGES.md`, `forge/rule-origins.md`, `forge/baselines/ties.json`.
-- one commit, whole: the script, then `python -B forge/tools/ties.py --home --update` (9 rows removed, none added). The message carries the 14 lines, the `axes:` block and `tier:`.
+- one commit, whole: the script, then `python -B forge/tools/ties.py --home --update` (9 rows removed, none added). The message carries the 15 lines, the `axes:` block and `tier:`.
 - alone: no other branch that writes `rule-origins.md`, `PAGES.md` or a skill lands before the merge; if one does, merge main and run the script again on main's files.
 - DoD, each output in the hand-back, `B` the base:
-  - the script: seven byte lines, `skills: bytes 65411 -> ...`, `written: 65 pairs, 17 carry lines moved, 9 files`
+  - the script: seven byte lines, `skills: bytes 65411 -> 66130`, `written: 66 pairs, 17 carry lines moved, 9 files`
   - `python -B forge/tools/rule_cuts.py --base B`: as section 4 says
   - `python -B forge/tools/carry.py check`; `python -B forge/tools/refs.py check --base B`; `python -B forge/tools/words.py check`; `python -B forge/tools/ties.py --home --base B`: exit 0
   - `python -B forge/tools/ci.py --only size,product-docs,project --base B`: green
@@ -190,11 +191,13 @@ test: none -- rule text has no tests (`TESTING.md` item 1); the standing guards 
 Drafted to the recommended side in each.
 
 - **F1. A step owed in a project with no adapter.** (a) The skip line with that reason -- recommended: nobody there can run the session, and "a step not run leaves the line, whatever the reason" already covers it. (b) A work-list record, as for a Lead whose machine lacks the harness: a release would then wait for a review nobody can make.
-- **F2. The shape of the product's data file.** Its keys are described only in a spec of this repository, which does not ship. The skill's B.1 names the keys to create, not their form; the tool names a missing or malformed key. (a) The pointer moves to the project's page now, and a node before the first release puts the keys into the docstring of `product_docs.py` -- recommended: no code in N10; the Lead opens that row, since no node of the frame holds it. (b) A table of the keys in the skill now: new text of some 1,500 bytes in a node that adds none.
+- **F2. The shape of the product's data file.** Its keys are described only in a spec of this repository, which does not ship. The skill's B.1 names the keys to create, not their form; the tool names a missing or malformed key. The skill sends to that docstring. (a) The pointer moves to the project's page now, and a node before the first release puts the keys into the docstring of `product_docs.py` -- recommended: no code in N10; the Lead opens that row, since no node of the frame holds it. (b) A table of the keys in the skill now: new text of some 1,500 bytes in a node that adds none.
 - **F3. "The frame" in idea-goal (lines 29, 84).** It is the frame spec of this project's design. (a) The duty stays, "where the project has a frame spec" -- recommended. N10a meets the same word in `designer.md` (line 14) and `critic.md` (26, 27) and should take the same words. (b) Move by R1: the plan of any new project would lose its axis walk even where it has axes.
 
 Ruled by the Lead, 28.12.2026, until the owner's word: (a) in all three. 2: the keys go into the docstring of `product_docs.py` with node N5, which owns that file and is not built yet; no new record. 3: N10a has the same words (seam 7).
 The script was run by the Lead in a scratch clone of the N9 critic's commit f8dd41aac: `skills: bytes 65411 -> 65979`, `written: 65 pairs, 17 carry lines moved, 9 files`; no check was run after it.
+
+Plan review t-11314ZSB (`forge/specs/reviews/20261228-forge-standalone-n10b-skills-review.md`), verdict `blocker`, seven findings: all applied by the Lead, 28.12.2026; the texts file is the reviewer's fixed copy, on which every command of section 7 ended with exit 0. The scratch commit 7b11c5ffd holds the result; its parent stands in for N5 and is never landed.
 
 ## 9. Small choices closed
 

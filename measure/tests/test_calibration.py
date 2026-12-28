@@ -186,7 +186,7 @@ def test_a_date_only_since_starts_at_midnight(tmp_path, capsys):
     assert "since 2026-12-16T00:00:00Z: 1\n" in run(tmp_path, capsys, "git", "2026-12-16")
 
 
-# expected from: ratchets.py::ROOTS, L-622IQC (split from test_budgets.py::test_code_root_lists)
+# expected from: the key code, word ratchet, L-622IQC (split from test_budgets.py::test_code_root_lists)
 def test_code_roots_hold_the_ratchet_roots():
-    import ratchets
-    assert not [r for r in ratchets.ROOTS if not (r + "/").startswith(calibration.CODE_ROOTS)]
+    import project
+    assert not [r for r in project.paths(project.read(ROOT, ("code",))["code"], "ratchet") if not (r + "/").startswith(calibration.CODE_ROOTS)]
