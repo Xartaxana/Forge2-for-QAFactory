@@ -61,7 +61,8 @@ def test_project_lines(tmp_path, monkeypatch):
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     path = tmp_path / "me/forge/project/project.json"
     good = json.loads(path.read_text(encoding="utf-8"))
-    text = lambda **k: json.dumps(dict(good, **k))  # noqa: E731
+    def text(**k):
+        return json.dumps(dict(good, **k))
     repos, no = "other repos: %s; %s" % (OVENS, MILL), ": not judged: "
     lost = ["product design" + no, "other repos" + no]
     rows = [(text(), [DESIGN, repos]), (text(product_design=None, other_repos=[]), []),
