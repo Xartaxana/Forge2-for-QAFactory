@@ -4,7 +4,7 @@ Draft of t-11467ZSB, 28.12.2026. Decisions: `forge/specs/reviews/20261228-archit
 
 variety: none -- the forge's own accounting; no project, language or product axis is touched.
 
-**Rulings of the Lead, 28.12.2026, until the owner's word.** F1 (a), F2 (a), F4 (a). F3: neither (a) nor (b) but one step further: `session_model` and `session_spend` are written on a cloud host only. A local session leaves its transcript on the computer and in the archive, so a mark there answers nothing, and each one would hold a tool call for up to 5 s. This narrows Decisions 2 and 3: a record for the Architect stands in the work list. The text below is changed accordingly.
+**Rulings of the Lead, 28.12.2026, until the owner's word.** F1 (a), F2 (a), F4 (a). F3: neither (a) nor (b) but one step further: `session_model` and `session_spend` are written on a cloud host only. A local session leaves its transcript on the computer and in the archive, so a mark there answers nothing, and each one would hold a tool call for up to 7 s. This narrows Decisions 2 and 3: a record for the Architect stands in the work list. The text below is changed accordingly.
 
 ## 1. What is built
 
@@ -16,7 +16,7 @@ variety: none -- the forge's own accounting; no project, language or product axi
 
 **The one reading rule** (docstring of `journal.py`, `forge/docs/journal.md`): `tokens` is cumulative over the whole session, so the LAST event of a journal that holds the field is the session's count; never add two of them. It answers edges 2 and 3 with no code: closed twice, closed and gone on, marks and then a close, two marks written at once.
 
-Classes of the checks (P27). The one-call line and the cloud line are advice to a role (judgment). The form of a `session_model` note is data (shape). Nothing here refuses a tool call.
+Classes of the checks (P27). The one-call line and the cloud line are advice to a role (judgment). Nothing here refuses a tool call.
 
 Direction of error. A count that fails: the event is written without the field, one stderr line, never a zero. The one-call detector errs to silence: what it cannot read as read-only breaks the streak. The cloud line errs to silence: any doubt prints nothing.
 
@@ -38,7 +38,9 @@ One branch, one commit per node. Estimates are net changed lines with docstrings
 
 `test:` rows below stand strongest first; the builder writes them top-down until the branch's test lines reach its code lines.
 
-**owns of the builder's dispatch:** `forge/tools/band.py`, `forge/tools/retro.py`, `forge/tools/journal.py`, `forge/tools/dispatch.py`, `forge/hooks/budget.py`, `forge/hooks/session_start.py`, `forge/caps.json`, `forge/CLOUD.md`, `forge/docs/journal.md`, `forge/docs/session.md`, `forge/tests/test_band.py`, `forge/tests/test_calibration.py`, `forge/tests/test_token_tools.py`, `forge/tests/test_start_tools.py`, `forge/tests/test_hooks.py`, one test file of `dispatch.py new`, and the N1 folder (F4).
+**owns of the builder's dispatch:** `forge/tools/band.py`, `forge/tools/retro.py`, `forge/tools/journal.py`, `forge/tools/dispatch.py`, `forge/hooks/budget.py`, `forge/hooks/session_start.py`, `forge/caps.json`, `forge/CLOUD.md`, `forge/docs/journal.md`, `forge/docs/session.md`, `forge/docs/close.md`, `forge/tests/test_band.py`, `forge/tests/test_calibration.py`, `forge/tests/test_token_tools.py`, `forge/tests/test_start_tools.py`, `forge/tests/test_hooks.py`, one test file of `dispatch.py new`, and the N1 folder (F4).
+
+The Lead adds `band.rows` and `budget.reads` to the Layer-3 list of `forge/TESTING.md` before N2.
 
 **Release rule for every node** (seam e): new code, comments, printed texts and data hold no card id, record id, task id, model name or path of ours. Models are read from the transcript and from the host's bindings.
 
@@ -74,9 +76,9 @@ DoD: `python -B -m pytest forge/tests/test_band.py forge/tests/test_calibration.
 
 **`forge/tools/journal.py`**
 - `MARKS = ("session_model", "session_spend")`, and `EVENTS` ends with `+ MARKS`. Neither is in `NEEDS_TASK` nor in `BY_HAND`: a hook writes them.
-- `MODEL_NOTE = re.compile(r"role:(?P<role>\S+) model:(?P<model>\S+)")`. `note_problems` refuses a `session_model` note that does not match it whole. `extra_fields` stores the two groups as the fields `role` and `model`. So the data stands in its own fields and neither `_io.py::journal` nor the command line gains an argument.
+- A `session_model` note keeps `role:<role> model:<model>` in its text, as `cap_warning` keeps its role: no pattern, no fields of its own.
 - New function `session_tokens(root, session)`, about 11 lines: late import of `band` and `retro` (as `trail_lines` does with trail.py, because retro.py imports this module); `band.rows(retro.asked(band.transcripts(session), ("", "9999"), retro.handle_roles(<the entries' objects of load(root, session)>)))`. Any exception: one stderr line `tokens not counted: <exception>` and `None`.
-- `write`: for `session_end` and `session_spend` it calls `session_tokens` BEFORE the lock, like the witness, so a long count holds no one. `extra_fields` puts the result in as `tokens`; its rule "only a true value is stored" keeps an empty count out of the line. That is "absent, never zero".
+- `write`: for `session_end` and `session_spend` it calls `session_tokens` BEFORE the lock, like the witness, so a long count holds no one. `extra_fields` puts the result in as `tokens`, read by `getattr`, since the Namespace of `dispatch.py new` has none; its rule "only a true value is stored" keeps an empty count out of the line. That is "absent, never zero".
 - New predicate `no_work(o)`: `git_refusal(o)` or an event of `MARKS`. `git_refusal` stays as it is: `retro.py::place` counts by it.
 - The docstring gains the reading rule of section 1.
 
@@ -85,7 +87,7 @@ DoD: `python -B -m pytest forge/tests/test_band.py forge/tests/test_calibration.
 test:
 1. `test_token_tools.py`: a session with a main transcript and one worker under `CLAUDE_CONFIG_DIR`. `session_end` holds `tokens` equal to a hand count by role and model; a second `session_end` after one more message holds the larger cumulative count; a `session_spend` holds the same form; with no transcript the key is absent and nothing is said on stderr.
 2. `test_start_tools.py::test_git_refusal_is_no_sign_of_life`: the loop also appends a `session_spend` line to both files; the expected `0 live` and `missing: 1 nb1` do not change.
-3. Two rows in `test_journal_write`: a `session_model` note with no `model:` is refused, a `session_spend` with no task is written. A sound `session_model` line holds the fields `role` and `model` (one assertion beside row 1; that table pins the exact keys).
+3. Two rows in `test_journal_write`: a `session_model` and a `session_spend` with no task are written.
 
 DoD: `python -B -m pytest forge/tests/test_token_tools.py forge/tests/test_start_tools.py forge/tests/test_journal_dispatch.py -q`.
 
@@ -95,10 +97,10 @@ DoD: `python -B -m pytest forge/tests/test_token_tools.py forge/tests/test_start
 - `line_use` returns a fourth value, the model (`use[1]`). `scan` keeps it in the state as `model`.
 - State: `fresh` and `SHAPE` gain `model` (str or None) and `step` (int, 0).
 - `shaped`: a state that lacks the key `step` is of the old shape: its `offset`, `ctx`, `spend` and `last_id` start again (0, None, 0, None), so the transcript is read once from its beginning; `t0`, `said`, the role and the levels stay. One condition.
-- New function `model_mark(root, session, role, st, path)`: when `st["model"]` is known and `model:<model>` is not in `said`, it adds that mark, journals `session_model` with the note `role:<role> model:<model>` and the worker's task, and for `main` returns the lines of `astray`. One event per model seen, so a switch in the middle of a session is one more event (edge 5).
-- New function `spend_mark(root, session, role, st, step)`: when `step` is set and `st["spend"] // step` is above `st["step"]`, it stores that number and journals `session_spend` with the note `role:<role> spend <n>`. Several steps passed at once give one mark.
-- New function `cloud()`: `session_start.cloud_text(os.environ)[0]` is not empty, the one cloud test, imported late; an exception is False. `model_mark` asks it only when it meets a model not yet in `said` (the mark goes into `said` on any host, so a local session asks once a model), `spend_mark` only when a step is passed (`st["step"]` moves on any host). Not a cloud host: nothing is journaled, nothing is printed.
-- `evaluate` calls both after `measure` and after the insertion of the caps line, before `tell`; the lines of `model_mark` go into `info`. Both are skipped when `row` is None, as every other judgment there.
+- New function `model_mark(root, session, role, st, path)`: when `st["model"]` is known and `model:<model>` is not in `said`, it adds that mark, owes `session_model` with the note `role:<role> model:<model>` and the worker's task, and for `main` returns the lines of `astray`. One event per model seen, so a switch in the middle of a session is one more event (edge 5).
+- New function `spend_mark(root, session, role, st, step)`: when `step` is set and `st["spend"] // step` is above `st["step"]`, it stores that number and owes `session_spend` with the note `role:<role> spend <n>`. Several steps passed at once give one mark.
+- New function `cloud()`: `session_start.cloud_text(os.environ)[0]` is not empty, the one cloud test, imported late; an exception is False. `model_mark` asks it only when it meets a model not yet in `said` (the mark goes into `said` on any host, so a local session asks once a model), `spend_mark` only when a step is passed (`st["step"]` moves on any host). Not a cloud host: nothing is owed, nothing is printed.
+- New function `asides(root, role, st, path, rows, info)`: one `try` around `model_mark`, `spend_mark` and the one-call judgment of N5. An owed mark is a pair (event, note) in the list it returns; the advice lines go into `info`; an exception is one stderr line `budget: marks not judged: <exception>`. `evaluate` calls it after the insertion of the caps line and before `tell`, and journals the returned pairs, with the worker's task, right after its `save(sp, st)` and before any return that follows. So an error here never skips a cap, and a hook stopped while it journals does not repeat the mark at the next call. A row of None returned earlier.
 - New function `astray(root, model, path)`: `[line]` when all three hold, else `[]`; any exception is `[]`. `model_mark` calls it past its own cloud test.
   1. The `model:` value of `.claude/agents/architect.md` is a part of the session's model id.
   2. The `model` of `.claude/settings.json` (the Lead's binding) is another value: a project that binds both roles to one model is never told.
@@ -112,11 +114,11 @@ DoD: `python -B -m pytest forge/tests/test_token_tools.py forge/tests/test_start
 
 test (`test_hooks.py`):
 1. On a cloud host (the variable set by the test), a worker, spend over two steps: one `session_model` and one `session_spend`; the next call writes nothing more; a transcript grown past the third step writes one more mark; a second model writes one more `session_model`. The same calls with the variable absent: no event, no line.
-2. `astray`, one table: cloud with `role: lead` on the Architect's model prints; each of these alone prints nothing: not a cloud host, `role: architect`, no role line, the Lead's model, both roles bound to one model.
+2. `astray`, through the hook, rows added to test 1's parameters: cloud with `role: lead` on the Architect's model prints; each of these alone prints nothing: not a cloud host, `role: architect`, no role line, the Lead's model, both roles bound to one model.
 3. A state of the old shape (no `step`, an `offset` at the file's end, a `spend`) is read again: the model is known, the spend is not doubled, `t0` and `said` stay.
 4. No `spend_step` in the row, and no transcript: no mark, no error.
 
-The helper `events(root)` of that file drops the two marks: about ten existing tests compare the exact list of events, and those lists are about caps. The rows above read the file themselves.
+An autouse fixture of `test_hooks.py` deletes the cloud variable, so the file reads the same on a cloud host; a row about a mark sets it. `events(root)` stays as it is.
 
 DoD: `python -B -m pytest forge/tests/test_hooks.py -q -k "budget or hung or form"`; the timing run of section 4.
 
@@ -125,8 +127,8 @@ DoD: `python -B -m pytest forge/tests/test_hooks.py -q -k "budget or hung or for
 **`forge/hooks/budget.py`**
 - `line_use` returns a fifth value: one True or False for each `tool_use` block of the line, from `reads(block)`. The line is parsed already; nothing is parsed twice.
 - State: `calls` (list, the flags of the reply being read) and `chain` (int). In `scan`, at the first line of a new message id, the reply before it is closed: `chain` grows by one when `calls` is exactly `[True]`, else it is 0 and the mark `chain` leaves `said`; then `calls` starts empty. The flags of the line are added. The old-shape condition of N4 covers these two keys.
-- New function `reads(call)`: True for `Read`, `Grep`, `Glob`; for a shell tool, True when every segment of `foreign_write.events` is a reader's. A segment is a reader's when it writes to no file (a redirect to `/dev/null` passes) and its head, by `foreign_write.parse`, is one of `cat cd grep head ls tail wc`, or `sed` with `-n` and nothing for `foreign_write.writes` to name, or `git` whose subcommand (found past `-C <dir>` by `foreign_write.git_target`) is `status`, `log`, `diff` or `show`. `foreign_write` is imported late: it is the one shell reader of the forge, uses the standard library only and imports this module's `SHELLS`. Input of another shape: False.
-- In `evaluate`, after the marks: when the main row's `read_chain` is a positive integer and `chain` has reached it, `once(st, "chain", <line>, info)`. The mark leaves `said` when the streak breaks, so the line comes once per streak.
+- New functions `reads(call)` and `reads_too(fw, c)`. True for `Read`, `Grep`, `Glob`. For a shell tool True when no segment of `foreign_write.events` writes to a file (a redirect to `/dev/null` passes), at least one segment has a head other than `cd` and `export`, and each segment is one of: only `NAME=value` words (`foreign_write.parse` gives None); a head of `cat cd cut echo export grep head ls printf pwd sort tail tr uniq wc`; `sed` with an option group that holds `n` (`-n`, `-ne`) and nothing for `foreign_write.writes` to name; `git` whose subcommand (by `foreign_write.git_target`) is `status`, `log`, `diff` or `show`. `foreign_write` is imported late, inside the same `try` as the reading: any exception, the import's too, is False, because an error here would let a worker past its cap. Residual: `sort -o`, `git diff --output`, a command inside `$(...)`.
+- In `asides`, after the marks: when the main row's `read_chain` is a positive integer and `chain` has reached it, `once(st, "chain", <line>, info)`. The mark leaves `said` when the streak breaks, so the line comes once per streak.
 - The line: `one-call reads: the last <n> replies each carried a single read-only call, and every reply pays for the whole context again: send the next independent reads in one message`. For `main` it ends `, or give the search to a scout`; a worker cannot launch one and does not see that half.
 
 **`forge/caps.json`**, the `main` row gains `"read_chain": 3`.
@@ -134,8 +136,8 @@ DoD: `python -B -m pytest forge/tests/test_hooks.py -q -k "budget or hung or for
 **When the line appears.** A reply is closed by the first line of the next one, so the third one-call reply is known while the fourth or the fifth is under way. The hook cannot judge the reply it runs in: its own calls may not stand in the transcript yet (seen in this designer's session: the hook at the second call of the first message found no usage line). Counting the running reply would accuse a reply of several calls of being a single one.
 
 test (`test_hooks.py`):
-1. One table over a transcript of replies: three single reads and a fourth reply print once and not again at the next call; two reads in one message, a reply with no call and a write each break the streak, and a new streak of three prints again. The worker's text holds no `scout`, the main one does.
-2. One table through `reads`: True for `grep x f | head -3`, `cd d && git -C e log`, `sed -n 1,5p f 2>/dev/null`, `grep "a|b" f`; False for `grep x f && rm f`, `cat a > b`, `sed -i s/a/b/ f`, `git push`, `python x.py`, an unknown tool, an input that is a list.
+1. One table over a transcript of replies: three single reads and a fourth reply print once and not again at the next call; two reads in one message, a reply with no call and a write each break the streak, and a new streak of three prints again. The worker's text holds no `scout`, the main one does. One row more: a worker over its stop cap whose `foreign_write` cannot be imported is still refused.
+2. One table through `reads`: True for `grep x f | head -3`, `cd d && git -C e log`, `sed -n 1,5p f 2>/dev/null`, `grep "a|b" f`, `S=/d; grep x $S/f | cut -c1-80`, `grep x f; echo --; cat g`, `sed -ne 5p f`; False for `S=1`, `export A=1`, `echo a > b`, `grep x f && rm f`, `cat a > b`, `sed -i s/a/b/ f`, `git push`, `python x.py`, an unknown tool, an input that is a list.
 3. No `read_chain` in the row: silence.
 
 DoD: as N4, with the timing run repeated.
@@ -148,7 +150,7 @@ test: one assertion each way in an existing test of `new` with two given paths a
 
 ### N7. The pages
 
-`forge/docs/journal.md`, What the journal is: two sentences: a hook also writes which model the session and each worker ran on and, from time to time, the tokens used so far; the `session_end` line holds the tokens by role and model where the computer holds the conversation, and the last line with them is the session's total. `forge/docs/session.md`, Limits: one sentence on the one-call line, with `forge/caps.json` as the home of its number. Both pages ship: plain words, no ids. DoD: `python -B forge/tools/ci.py --local`.
+`forge/docs/journal.md`, What the journal is: "On a cloud host a hook also writes which model the session and each worker ran on and, from time to time, the tokens used so far. The `session_end` line holds the tokens by role and model where the computer holds the conversation; the last line that holds them is the session's total up to that line." `forge/docs/session.md`, Limits: one sentence on the one-call line, with `forge/caps.json` as the home of its number. `forge/docs/close.md`: "Is the session's last journal line a session_end?" becomes "Is the session's last journal line, a hook's model and token marks aside, a session_end?" The pages ship: plain words, no ids. DoD: `python -B forge/tools/ci.py --local`.
 
 ### N8. Acceptance
 
@@ -160,13 +162,13 @@ See section 5. No code.
 |---|---|
 | 1 no transcript | `band.transcripts` gives `[]`, `rows` gives `{}`, the field is not stored; no error. The hook: no model known, no `session_model`; no spend, no mark |
 | 2 closed twice, or closed and gone on | the count is cumulative, the last event with `tokens` holds; a later mark or close is larger |
-| 3 never closed | on a local host its transcript stands. On a cloud host the last `session_spend` holds. Lost: what was spent after it, less than one step per transcript that ran since (F2). A session whose transcripts all stay under a step leaves only its `session_model` events |
+| 3 never closed | on a local host its transcript stands. On a cloud host the last `session_spend` that was committed and pushed with the journal holds; a later one is lost with the container. Lost besides: what was spent after it, less than one step per transcript that ran since (F2). A session whose transcripts all stay under a step leaves only its `session_model` events |
 | 4 half written, damaged, no model | the hook reads whole lines only (`rfind` of a newline); at the close `transcript_lines` passes over a torn line; a line with no model is `BAD` in `usage_line` and is counted by neither. `band.py`'s own `bad_lines` still shows damaged ones |
 | 5 the model switched | one more `session_model`; two rows for the role in `tokens` |
 | 6 role not read | the hook writes `unknown` (`map_role`); in `tokens` the role comes from the `role:` line, then from the journal's `handle:`, else `other` |
 | 7 parallel calls on one state | a mark may be written twice: the same fact, and the last one holds. The one-call line may print twice in one batch, as a cap warning may today |
 | 8 a state of the old shape | read again once from the start (N4); a worker's cut and clock stay |
-| 9 Codex | `codex_use` gives no model, so no `session_model` and no one-call count. A `session_spend` is written with its number in the note and no `tokens` field; the close has none either |
+| 9 Codex | `codex_use` gives no model: no `session_model`, no one-call count, no `tokens` at the close. On a local host no mark, as for every session there; on a cloud host a `session_spend` with its number in the note alone |
 | 10 a cloud session on the Architect's model with an Architect's task | silent: only a brief with `role: lead` is told; a brief with no such line is silent too |
 | 11 chains, pipes, two reads, a denied call | N5 `reads`; two reads in one message break the streak; a denied call counts, its reply paid for the context |
 | 12 readers of the closed list | section 6 |
@@ -194,7 +196,7 @@ Measured by the builder at N4 and again at N5, on a copy of a transcript of at l
 1. Its journal on `main` holds a `session_model` for `main` and for each worker, and a `session_end` with `tokens`. That proves the transcript's place, the time limit of the hook and the model's name there.
 2. Whether the first user message there is the brief: started with `role: lead` on the Architect's model, the session shows the line. A track on the right model proves only silence. One look at its events, and at a wrong-model start when one happens; none is staged.
 
-**One working week after landing** (the one-call decision): `drill.py` over local transcripts of that week. The share of one-call replies must fall below 72% (main) and 82% (subagents). How often the line is followed by a reply of several calls is not counted by `drill.py`: the Lead counts it once with an inline script that finds `one-call reads:` in the transcripts and reads the next reply. The shares do not move: N5 is taken out by reverting its commit and the `read_chain` key; N4 stands without it.
+**One working week after landing** (the one-call decision): `drill.py` over local transcripts of that week. The share of one-call replies must fall below 72% (main) and 82% (subagents). How often the line is followed by a reply of several calls is not counted by `drill.py`: the Lead counts it once with an inline script that finds `one-call reads:` in the transcripts and reads the next reply. The Architect judges by the second number first: with 30 firings or more, a reply of several calls after fewer than half of them takes N5 out; the shares are reported beside it. N5 is taken out by reverting its commit and the `read_chain` key; N4 stands without it.
 
 ## 6. Readers
 
@@ -217,7 +219,7 @@ The brief carried no readers list; the lines below come from Grep over `forge/to
 | `codex_hook.py` (calls `budget.body`) | unchanged; edge 9 |
 | `dispatch.py::caps_line` (reads `caps.json` through budget) | unchanged: it takes `FIELDS` by name |
 | `forge/mechanisms.json` rows of `budget.py`, `caps.json`, `usage_line.py` | unchanged: they say why a file exists |
-| skills session-handoff and session-retro, `forge/docs/close.md` | unchanged: the close is still one command and the journal's last line of work |
+| skills session-handoff and session-retro | unchanged: the close is still one command and the journal's last line of work |
 | the token spend page (another task) | the future reader of `tokens`; it follows the reading rule |
 
 Blind spots. Transitive: `trail.py` and `calibration.py` through `retro.py`, answered above. Built path or name: none found. Pinned values: the exact event lists in `test_hooks.py` (N4), the exact keys in `test_journal_write` (N3), the request line in `test_calibration.py` (N2). Short stem: `rows` is a new name in `band.py`; no `band.rows` stands in `forge` today (Grep `band\.` over `forge/**/*.py`). Prose: `forge/docs/session.md` says other sessions are those whose journal does not end with a `session_end` line; it stays true for a person. Stale base: `estimate` that 3c854771 is `origin/main`; command: `git rev-parse origin/main`.
@@ -230,7 +232,7 @@ Blind spots. Transitive: `trail.py` and `calibration.py` through `retro.py`, ans
 | `band.rows` | no | one function; the hook has no count by kind |
 | `tokens` at `session_end` | no, it is the record itself | written by `journal.py`, no new command |
 | `session_spend` | yes, if the 9 of 45 sessions with no close are accepted as lost | one number in the state; the count is the close's |
-| `session_model` | mostly: `tokens` names every role and model. It alone serves a session that neither closes nor passes a step | one note, two fields. Decided, so kept |
+| `session_model` | mostly: `tokens` names every role and model. It alone serves a session that neither closes nor passes a step | one note. Decided, so kept |
 | the cloud line | yes: after landing, the journal shows the wrong model anyway; the line shows it while a restart is still cheap | one function, about 14 lines |
 | `no_work` | no, once marks exist | one predicate, two words changed |
 | the one-call detector | it is the decision's trial, with its own exit | counts in the pass that runs already |

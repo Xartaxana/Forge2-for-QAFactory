@@ -219,9 +219,9 @@ An absent page is F8, one nobody changed F2 or F5: not read here.
 
 | Kind | Join |
 | --- | --- |
-| `CLAUDE.md`, `AGENTS.md` | the project's text, an empty line, the forge's text. On top: releases add at the end (L9) |
+| `CLAUDE.md`, `AGENTS.md` | the project's text, an empty line, the forge's text. On top: releases add at the end (L9). A page that holds the forge's text whole stays as it is; one that ends inside an open code fence or comment is named |
 | `.gitignore` | the forge's head to its marker, then the project's lines: the last match wins, so its exceptions hold |
-| `.gitattributes` | head and marker; `* !text`; the project's lines; then `<path> -text` for `forge/**`, `.claude/**`, `.codex/**`, `CLAUDE.md`, `AGENTS.md`, `logs/**`. The head's `* -text` alone would show every file of a Windows checkout as changed. So also where tracked files stand and no `.gitattributes`; a repository with no tracked file gets the head alone |
+| `.gitattributes` | head and marker; `* !text`; the project's lines; then `<path> -text` for `forge/**`, `.claude/**`, `.codex/**`, `CLAUDE.md`, `AGENTS.md`, `logs/journal/**`; a folder where the project has files of its own gets the release's files by name, or git would commit those files' CR LF. The head's `* -text` alone would show every file of a Windows checkout as changed. So also where tracked files stand and no `.gitattributes`; a repository with no tracked file gets the head alone |
 | `.claude/settings.json`, `.codex/hooks.json` | `merge_json(mine, b"{}", theirs, True)`: all of the project stays, the keys and hooks it lacks come (section 4). No stop: what both have differently stays the project's and is named, `stays yours: <page>: <line>` and `does not come: <page>: <line>`. Every hook is in the plan. `disableAllHooks` stays, and is named |
 | `.github/workflows/ci.yml` | not here: `start_project.targets_of` writes `forge-ci.yml` beside it |
 | `LICENSE`, `README.md` (part `page`) | never installed |
@@ -229,7 +229,7 @@ An absent page is F8, one nobody changed F2 or F5: not read here.
 
 The kept text and the row are the release's alone, so the project's lines are its additions from the first day. A `.gitignore` or `.gitattributes` that holds the marker line, and a JSON file that does not parse: refused.
 
-**A hand copy.** The project has no manifest and a path of the release under `forge/` stands: refused, `this copy of the forge has no manifest, so its edits cannot be told from its text`. When all such files equal the release, they are recorded instead (F12). The files that differ are listed. Door: `delete the release's paths in one commit, keep forge/project/, forge/BOOT.md, forge/specs/ and the stores; run again, then put your edits back`. `tools/install_parity.py` stands: `the kit v0.9.0 is here; its move is a step of its own, not in this version`, exit 1.
+**A hand copy.** The project has no manifest and a path of the release under `forge/` stands: refused, `this copy of the forge has no manifest, so its edits cannot be told from its text`. When all such files equal the release, they are recorded instead (F12). The files that differ are listed. Door: delete the listed files of `forge/` alone in one commit, run again, then put your edits back; a listed file outside `forge/` is not deleted, the release's lines go out of it. `tools/install_parity.py` stands: `the kit v0.9.0 is here; its move is a step of its own, not in this version`, exit 1.
 
 **Parts.**
 
@@ -247,7 +247,7 @@ The kept text and the row are the release's alone, so the project's lines are it
 
 **Start.** Where `forge/project/project.json` is absent, `start_project.judge` runs in step 7 and its problems join the refusals; after the files stand, `start_project.main([... "--root", target])` runs from the release. It sees the manifest written, so its own `parts_of` sets the keys of the parts. With a data file there the start is not run and its options are refused. Its files are not shown by content: they follow from the release and the options, and the plan's code covers both.
 
-**The project's own git hooks.** Where `core.hooksPath` is unset and `.git/hooks` holds a hook (a file with no dot in its name: git-lfs, pre-commit and people put them there), `session_start.py::set_hooks_path` leaves the setting alone, since setting it would silence them without a word, and its line says `unset (your own hooks stand in .git/hooks: <names>)`. The plan names them too, with the two ways: `call forge/hooks/git/<name> "$@" from yours`, or `git config core.hooksPath` with the forge's folder. Until then the forge's two hooks do not run there and CI alone judges.
+**The project's own git hooks.** Where `core.hooksPath` is unset and `.git/hooks` holds a hook (a file with no dot in its name: git-lfs, pre-commit and people put them there), `session_start.py::set_hooks_path` leaves the setting alone, since setting it would silence them without a word, and its line says `unset (your own hooks stand in .git/hooks: <names>)`. The plan names them too, and how yours call the forge's: with `|| exit 1`, and in `pre-push` with one input given to both (git-lfs pushed no object when the forge's hook had read the input first). Until then the forge's two hooks do not run there and CI alone judges.
 
 ## 6. What the project keeps
 
