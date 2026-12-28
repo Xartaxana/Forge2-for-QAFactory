@@ -3,6 +3,7 @@
 a `board-` session to words.py add and returns the id words.py printed. In-process; subprocess.run is the outside door."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -68,7 +69,7 @@ def world(monkeypatch, tmp_path, records, rows=None, **project):
     from worklist import render
     forge = tmp_path / "forge"
     forge.mkdir(exist_ok=True)
-    test_project.put(tmp_path, "forge/project/project.json", test_project.doc(**dict(dict(product_scope="bread", board_areas=AREAS), **project)))
+    test_project.put(tmp_path, "forge/project/project.json", test_project.doc(**dict(dict(product_scope="bread", board_areas=AREAS, chat_language="ru"), **project)))
     (forge / "worklist.yaml").write_text(render(records, []), encoding="utf-8")
     (forge / "owner-words.yaml").write_text(__import__("words").render([]))
     (forge / "worklist-rows.yaml").write_text(json.dumps(rows or {
@@ -413,7 +414,7 @@ def test_board_script(tmp_path):
     """expected from: t-11404ZSB D1, D6 and D5 (day 6 normal, day 7 due today, one second later overdue, as session_start.py counts)."""
     script = tmp_path / "probe.js"
     with open(os.path.join(FORGE, "board", "board.js"), encoding="utf-8") as fh:
-        script.write_text(PROBE + fh.read() + CASES, encoding="utf-8")
+        script.write_text(PROBE + fh.read() + "texts=%s;" % json.dumps(columns()["ru"]) + CASES, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
     four = ["none", "P1", "P2", "P3"]
     assert got == [four[1:], four, four, 0, None, 2, ["normal", False], ["soon", True], ["late", False]]
@@ -427,3 +428,92 @@ def test_approval_word_by_chat_language(monkeypatch, tmp_path, language, comment
     asked = dict(current(), questions=[{"id": "q1", "key": "k", "text": "ask?", "when": "decision"}])
     serve.answer_question({"id": "q1", "mode": "approve", "comment": comment}, asked)
     assert seen["record"]["words"] == stored
+
+
+def source(name):
+    with open(os.path.join(FORGE, "board", name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def columns():
+    """texts.json as written; a key that stands twice in one object fails here, where json alone would keep the last."""
+    def once(pairs):
+        assert len(dict(pairs)) == len(pairs), pairs
+        return dict(pairs)
+    return json.loads(source("texts.json"), object_pairs_hook=once)
+
+
+def test_texts_hold_every_asked_key_in_both_languages():
+    """expected from: t-11434ZSB edges 2 and 3: one key set, one placeholder set per key, no empty text; asked == held."""
+    got = columns()
+    ru, en = got["ru"], got["en"]
+    literals = re.findall(r"""["']([a-z]+\.[a-z0-9_]+)["']""", "".join(map(source, ("board.js", "serve.py", "index.html"))))
+    asked = {k for k in literals if k.rsplit(".", 1)[1] not in ("js", "css", "html", "json", "yaml", "py")}
+    assert got["schema"] == "board-texts/1" and set(ru) == set(en) == asked, (asked ^ set(ru), set(ru) ^ set(en))
+    holes = {k: sorted(re.findall(r"\{\w+\}", ru[k])) for k in ru}
+    assert holes == {k: sorted(re.findall(r"\{\w+\}", en[k])) for k in en}
+    assert all(v.strip() for v in list(ru.values()) + list(en.values())) and not re.search("[\u0400-\u04ff]", "".join(en.values()))
+
+
+@pytest.mark.parametrize("setting,code", [("ru", "ru"), ("ru-RU", "ru"), ("en", "en"), ("de", "en"), ("absent", "ru"), ("cut", "ru")])
+def test_language_by_setting(monkeypatch, tmp_path, setting, code):
+    """expected from: t-11434ZSB edge 1: ru and ru-RU Russian; en, de English; an absent key or unreadable file as says_russian."""
+    world(monkeypatch, tmp_path, [], chat_language=setting)
+    data = tmp_path / "forge" / "project" / "project.json"
+    if setting == "absent":
+        doc = json.loads(data.read_text())
+        del doc["chat_language"]
+        data.write_text(json.dumps(doc))
+    elif setting == "cut":
+        data.write_text("{")
+    assert serve.screen() == (code, columns()[code])
+
+
+def test_server_refusals_and_payload_in_english(monkeypatch, tmp_path):
+    """expected from: t-11434ZSB edge 10: every refusal of the server's own is in the page's language; the payload carries the table."""
+    store = world(monkeypatch, tmp_path, [rec("L-3A")], chat_language="en")
+    got = serve.snapshot()
+    assert (got["lang"], got["texts"], got["epics"][-1]["title"]) == ("en", columns()["en"], columns()["en"]["unsorted.label"])
+    for body in ({"revision": "x"}, {"revision": got["revision"], "id": "no"}, {"revision": got["revision"], "action": "answer"}):
+        with pytest.raises(ValueError) as refused:
+            serve.change(body)
+        assert str(refused.value) in columns()["en"].values()
+    store.unlink()
+    with pytest.raises(ValueError, match="no work list"):
+        serve.read_work()
+    assert serve.failure(ValueError("x")) == {"error": "x", "lang": "en", "texts": columns()["en"]}
+
+
+GOOD = '{"ru": {"a.b": "r"}, "en": {"a.b": "e"}, "de": {"a.b": "d"}}'
+
+
+@pytest.mark.parametrize("content,table", [
+    (GOOD, {"a.b": "d"}),  # a third column is all a third language needs
+    (None, None), ("", None), ('{"ru": {', None), ("[1]", None), ('{"ru": {}}', None), ('{"en": "e"}', None),
+    ('{"en": {}}', {}), ('{"en": {"a.b": null, "c.d": 5, "e.f": ""}}', {}),
+    ('{"en": {"a.b": "1", "a.b": "2", "z.z": "x"}, "extra": 1}', {"a.b": "2", "z.z": "x"})])
+def test_texts_file_battery(monkeypatch, tmp_path, content, table):
+    """expected from: t-11434ZSB edges 3 and 4 and the battery: no file, cut or wrong shape is a plain English refusal; a text that
+    is absent, null, empty or no string is left out, so the page shows the key and never an empty label."""
+    world(monkeypatch, tmp_path, [], chat_language="de")
+    monkeypatch.setattr(serve, "BOARD", tmp_path)
+    if content is not None:
+        (tmp_path / "texts.json").write_text(content)
+    if table is None:
+        with pytest.raises(ValueError, match="board's texts cannot be read"):
+            serve.screen()
+        assert list(serve.failure(ValueError("x"))) == ["error"] and "cannot be read" in serve.say("a.b")
+    else:
+        assert serve.screen()[1] == table and serve.say("no.key") == "no.key"
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_script_puts_hostile_text_as_text(tmp_path):
+    """expected from: t-11434ZSB edges 3, 5 and 9: a value with markup or a brace is shown as it is; index.html holds no words."""
+    script = tmp_path / "say.js"
+    case = 'texts={"a.b":\'<b> "{v}" & {w} {\'};console.log(JSON.stringify([say("a.b",{v:"{w}<i>"}),say("no.key")]));'
+    script.write_text(PROBE + source("board.js") + case, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert got == ['<b> "{w}<i>" & {w} {', "no.key"] and "innerHTML" not in source("board.js")
+    words = {w.strip() for w in re.findall(r">([^<>]*)<", source("index.html"))} - {""}
+    assert words == {"F", "Forge", "/", "?"} and not re.search("[\u0400-\u04ff]", source("index.html"))

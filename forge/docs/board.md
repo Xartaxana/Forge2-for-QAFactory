@@ -38,13 +38,16 @@ The board is a page in your browser over the same file. In the project folder ru
 python -B forge/board/serve.py
 ```
 
-and open the address it prints, `http://127.0.0.1:8733/` by default. It answers on your own computer only. With `--open` it opens the browser itself; on Windows the `.cmd` file in `forge/board/` does that on a double click.
+and open the address it prints, `http://127.0.0.1:8733/` by default. It answers on your own computer only. With `--open` it opens the browser itself; on Windows a double click on `forge/board/open-board.cmd` does that.
 
 If the port is taken, it prints that and stops; choose another with `--port`. With `--open`, a board already running from the same folder is opened again.
 
 ## What is on the screen
 
-The screen text is Russian. A new project shows your product's name as the heading, and on the left:
+The screen follows `chat_language` in `forge/project/project.json`: Russian for `ru`, and also when that file
+does not say or cannot be read; English for another language, such as `en` or `de`. The texts stand in
+`forge/board/texts.json`, a column per language; another column, named by its code, adds a language. Your cards,
+epics and milestones are shown as written. A new project shows your product's name as the heading, and on the left:
 
 | Part | What it does |
 |---|---|

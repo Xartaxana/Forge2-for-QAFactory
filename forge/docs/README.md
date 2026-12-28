@@ -126,7 +126,7 @@ readable in its copy.
 
 The board shows the work list: run `python -B forge/board/serve.py` and open the address it prints. There you can
 set priority, order and milestones, and answer a question. An answer does not close its card. The board's screen
-text is in Russian. A running board keeps its port and its old program: after an update of the forge end it with
+follows `chat_language`: Russian and English today. A running board keeps its port and its old program: after an update of the forge end it with
 Ctrl+C, then start it again. More on [the work list and the board](board.md).
 
 ## What happens around the work
