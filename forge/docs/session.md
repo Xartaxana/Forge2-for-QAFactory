@@ -41,12 +41,13 @@ The snapshot is named, and its contents are not printed. If no start text appear
 ## Unfinished work, other sessions, old processes
 
 - An open task was issued and is not yet accepted or rejected. `RESULT PENDING` means the worker's return is journaled and nobody has judged it. `PREPARED` means an id was issued and no launch is recorded.
-- Other sessions are those whose journal does not end with a `session_end` line. Those active in the last 24 hours get a row with their open tasks.
+- Other sessions are those whose journal does not end with a `session_end` line. Those active in the last 24 hours get a row with their open tasks, five rows at most; the rest are counted.
 - An old process is one whose command names a folder of the project and that is more than two hours old (by default; `forge/hooks/limits.json`). The start lists them and stops nothing.
+- During the work, in Claude Code, a hook looks from time to time for a command of the session that has run for more than an hour (`hung_after_s` in the same file) and names it in a line `hung?:`. It stops nothing; by rule the session looks at the process and then ends it or says why it stays.
 
 ## What the start changes on disk
 
-At a fresh start (not a resume, clear or compaction) in the main checkout, a linked worktree is removed, and normally its branch, when its branch is `w/<task>`, the journal shows the task launched and then accepted or rejected, local `main` holds the branch's last commit, and git agrees to remove it without force. Uncommitted or untracked files, or a lock, keep it; ignored files are deleted with it. With a broken journal line it is kept. It can also stay until a later start, for example when this start runs out of its time.
+At a fresh start (not a resume, clear or compaction) in the main checkout, a linked worktree is removed, and its branch too unless git refuses to delete it, when its branch is `w/<task>`, the journal shows the task launched and then accepted or rejected, local `main` holds the branch's last commit, and git agrees to remove it without force. Uncommitted or untracked files, or a lock, keep it; ignored files are deleted with it. With a broken journal line it is kept. It can also stay until a later start, for example when this start runs out of its time.
 
 The start also points git at the forge's commit and push checks when no hooks path is set (a path you set is left as it is), and sets the merge rule for the work list and owner-word files. If a `memory-archive` folder stands beside the project, or `FORGE_MEMORY` names a folder, it starts a background archiver of session transcripts.
 
