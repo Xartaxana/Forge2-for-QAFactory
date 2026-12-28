@@ -77,7 +77,7 @@ def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, 
 
 # expected from: the N1 card of 20261220-ci-groups-draft.md (T1); reads forge/ci-jobs.json
 def test_real_list_every_built_row_in_one_entry():
-    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    rows = ci.jobs()
     ran = [i for e in ci.entries(rows) for i in ci.expand(rows, e["id"])[0]]
     assert sorted(ran) == sorted(r["id"] for r in rows if r["state"] == "built"), ran
 
@@ -97,7 +97,7 @@ def test_workflow_publishes_from_main_only():
 
 # expected from: the N1 card of 20261220-ci-groups-draft.md (T6, T7); the two tests read forge/ci-jobs.json, the second .github/workflows/ci.yml too
 def test_ci_real_list_setup():
-    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    rows = ci.jobs()
     for r in (r for r in rows if r["state"] == "built"):
         need_go = any(w in r["command"] for w in ("go_checks.py", "go -C", "factory_build.py", "install_smoke.py", "product_docs.py"))
         need_pip = any(w in r["command"] for w in ("pytest", "crap_ratchet", "lint_ratchet", "vulture_ratchet"))
@@ -111,14 +111,14 @@ def test_ci_setup_steps_in_workflow():
     text = open(os.path.join(ci.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
     ifs = "\n".join(l for l in text.splitlines() if l.strip().startswith(("if:", "- if:")))
     assert all(re.search(r"matrix\.%s\b" % item, ifs) for item in ci.SETUP)
-    listed = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    listed = ci.jobs()
     names = {r["id"] for r in listed} | {r["group"] for r in listed if "group" in r}
     assert not [n for n in names if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(n), text)]
 
 
 # expected from: C1-8, C1-9, TESTING rule 7, L-677NVY (tlc needs java: Actions only). These jobs run on Actions even when skipped at pre-push.
 def test_ci_real_list_local_false_set():
-    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    rows = ci.jobs()
     assert {r["id"] for r in rows if r.get("local", True) is False} == {
         "tests", "factory-build", "vulture", "go-mod", "go-fmt", "go-test", "go-vet", "go-dead",
         "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows", "install-smoke",
@@ -261,7 +261,7 @@ def test_ci_real_feed(tmp_path, monkeypatch):
     pytest.importorskip("coverage")
     for k in [k for k in os.environ if k.startswith("COVERAGE")]:  # an outer crap run does not measure this one
         monkeypatch.delenv(k)
-    real = {r["id"]: r for r in ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))}["crap"]
+    real = {r["id"]: r for r in ci.jobs()}["crap"]
     feed, ok, red = real["feed"], tmp_path / "ok", tmp_path / "red"
     assert feed["command"].startswith(real["command"]) and "--tests-exit={exit}" in feed["command"]
     put_files(tmp_path, {"ok/test_c.py": "import subprocess, sys\ndef test_c():\n    subprocess.run([sys.executable, %r, 'matrix'], check=True)\n"

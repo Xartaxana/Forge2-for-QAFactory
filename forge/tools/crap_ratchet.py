@@ -24,6 +24,7 @@ from collections import namedtuple
 from fractions import Fraction
 
 import ci
+import project
 import ratchets
 
 SPEC = ratchets.Spec("forge/baselines/crap.json", uses=("ratchet",))
@@ -74,8 +75,8 @@ def limit_of(root):
     """The one data row `crap_limit` (F242), read once a function exists (F253 (a)): no function is judged against a guess."""
     rel = "forge/budgets.json"
     try:
-        doc = ratchets.read_json(os.path.join(root, rel), rel)
-    except ratchets.Refuse as exc:
+        doc = project.rows(root, rel)
+    except project.Broken as exc:
         raise ratchets.Refuse("crap_limit: %s" % exc)
     rows = doc.get("rows") if isinstance(doc, dict) else None
     row = rows.get("crap_limit") if isinstance(rows, dict) else None
@@ -167,15 +168,17 @@ def check_coverage():
 def tests_command(root, local=False):
     """The arguments of the `tests` row of the one job list, which must be `python -B -m pytest <args>` (F254 (a))."""
     try:
-        rows = ci.load(os.path.join(root, ci.LIST_REL))
+        row = {r["id"]: r for r in ci.jobs(root)}.get("tests", {"state": "", "command": ""})
+        cmd = row["command"] if row["state"] == "built" else ""
+        if ci.skipped_here(row, local):
+            raise NotJudged("tests row is local: false; Actions runs it")
+        if not cmd.startswith(PYTEST):
+            raise NotJudged("no pytest tests row")
+        cmd = ci.fill(cmd, None, None, root)
     except ci.Refuse as exc:
         raise ratchets.Refuse(str(exc))
-    row = {r["id"]: r for r in rows}.get("tests", {"state": "", "command": ""})
-    cmd = row["command"] if row["state"] == "built" else ""
-    if ci.skipped_here(row, local):
-        raise NotJudged("tests row is local: false; Actions runs it")
-    if not cmd.startswith(PYTEST):
-        raise NotJudged("no pytest tests row")
+    if cmd is None:
+        raise NotJudged("the tests row holds a token with no value")
     return cmd[len(PYTEST):]
 
 
