@@ -2,7 +2,7 @@
 // cost-band: a band above the prompt with the model, tokens per scope, the list price, the cache hit rate and the time until the
 // cache goes cold. Every figure is `python -B forge/tools/band.py <session id>`'s (B4's one source); this pane computes no price,
 // rate or ratio. Its only arithmetic is the countdown (last_ts + ttl_ms - now): display arithmetic, named in card B12.
-// Settings row `cost-band@forge2-mods: true` is placed by the Lead; before that the plugin is inert.
+// The settings row that turns this plugin on (`<plugin>@<marketplace name>: true`) is placed by the Lead; before that the plugin is inert.
 
 const REFRESH_MS = 5000
 const TICK_MS = 1000

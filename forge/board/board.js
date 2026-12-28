@@ -4,20 +4,24 @@ const $ = selector => document.querySelector(selector);
 const labels = {idea:"Идея",specified:"Спека готова",in_work:"В работе",done:"Готово",held:"На паузе",dropped:"Снято"};
 const colors = {open:"#909ea9",in_work:"#428bc1",held:"#d5a649",done:"#40a78a",dropped:"#a49994"};
 const views = {board:"Доска задач",backlog:"Бэклог",tree:"Дерево целей",map:"Карта эпиков",questions:"Вопросы"};
-const areas = {factory:"Фабрика",forge:"Forge"};
 const priorities = {none:"Не задан",P1:"P1 · Высокий",P2:"P2 · Средний",P3:"P3 · Низкий"};
 let data, index, tasks, active=null, saving=false;
 const filter=new Set(); // the epics chosen at the side; empty: all
 const urgency=new Set(); // the priorities chosen under the milestone (W-747IMT); empty: all
 let scope, view;
 let milestone="";
+let areas=[]; // the key board_areas of the project's data file, served with the data; the first row is the default
+const current=()=>areas.find(a=>a.id===scope);
+// An area that stands in no row shows everywhere, as the pseudo-epic (area null) does: no card is lost to a missing row (draft E2).
+const listed=id=>areas.some(a=>a.id===id);
+
 function readRoute() {
   const [first,second]=location.hash.slice(1).split("/");
   const previous=scope;
-  scope=Object.hasOwn(areas,first)?first:"factory";
-  const section=Object.hasOwn(areas,first)?(second||"map"):first;
+  scope=listed(first)?first:(areas[0]?.id??null);
+  const section=listed(first)?(second||"map"):Object.hasOwn(views,first)?first:second;
   view=Object.hasOwn(views,section)?section:"board";
-  if(previous && scope!==previous) {
+  if(previous!==undefined && scope!==previous) {
     filter.clear();
     urgency.clear();
     milestone="";
@@ -25,8 +29,16 @@ function readRoute() {
     $("#notice").textContent="";
   }
 }
-readRoute();
-const expanded = new Set(["accept","manual","held"]);
+// The links are rebuilt only when the rows changed: a reload on focus must not take the focus from a link.
+function takeAreas(rows) {
+  if(JSON.stringify(rows)!==JSON.stringify(areas)) {
+    areas=rows;
+    $("#areas").hidden=areas.length<2;
+    $("#areas").replaceChildren(...areas.map(a=>{const link=node("a","",a.label); link.dataset.area=a.id; return link;}));
+  }
+  readRoute();
+}
+const expanded = new Set(["held"]);
 const replyDrafts = new Map();
 const replyTypes = {approve:"Одобрено",answer:"Ответ",clarify:"Уточнение",defer:"Отложено"};
 
@@ -44,6 +56,11 @@ function button(cls, text, action) {
 // N5: column and the one global rank come from the store (worklist.py column_of, queue_rank); no second derivation here.
 function closed(t) {return t.state==="done"||t.state==="dropped";}
 function install(payload) {
+  // a second click on the .cmd file reopens a server already running, and that server reads this newer file from disk
+  if(!payload.board_areas) throw Error("Страница доски новее её сервера. Закройте окно сервера и откройте доску снова.");
+  takeAreas(payload.board_areas);
+  // the first reply only: a reload must not reopen what the owner folded
+  if(!data) for(const e of payload.epics) for(const row of [e,...e.features]) if(row.open) expanded.add(row.id);
   data=payload;
   index=new Map(data.epics.flatMap(e=>e.features.map(f=>[f.id,{e,f}])));
   tasks=data.tasks.map(t=>{
@@ -53,12 +70,13 @@ function install(payload) {
   // An epic whose every card is done or dropped goes to the bottom of every list (W-719IMT); sort() keeps the rest in the store's order.
   const over=new Map(data.epics.map(e=>{const own=tasks.filter(t=>t.e===e); return [e,own.length>0 && own.every(closed)];}));
   data.epics.sort((a,b)=>over.get(a)-over.get(b));
+  if($("#notice").textContent===loadFault) {$("#notice").textContent="";$("#notice").className="";}
+  loadFault=null;
 }
-// A pseudo-epic has area null and shows in both areas (draft E2).
-function inArea(e) {return e.area===null||e.area===scope;}
+function inArea(e) {return !listed(e.area)||e.area===scope;}
 function order() {return data.milestones.map(m=>m.id);}
 function tag(e) {
-  const el=node("span","tag "+e.id);
+  const el=node("span",e.tone?"tag "+e.tone:"tag");
   el.append(node("i","epdot"),e.label);
   return el;
 }
@@ -73,13 +91,13 @@ function sidebar(overview) {
   }
   for(const b of document.querySelectorAll("[data-view]")) {
     b.setAttribute("aria-pressed",b.dataset.view===view);
-    b.onclick=()=>{location.hash=scope+"/"+b.dataset.view;};
+    b.onclick=()=>{location.hash=(scope===null?"":scope+"/")+b.dataset.view;};
   }
   const area=$("#epics"); area.replaceChildren();
   $("#filterLabel").hidden=overview;
   if(overview) return;
   for(const e of data.epics.filter(e=>inArea(e) && tasks.some(t=>t.e===e))) {
-    const b=button(e.id,"",()=>{if(!filter.delete(e.id)) filter.add(e.id); render();});
+    const b=button(e.tone||"","",()=>{if(!filter.delete(e.id)) filter.add(e.id); render();});
     b.append(node("i","epdot"),e.label); b.setAttribute("aria-pressed",filter.has(e.id));
     area.append(b);
   }
@@ -229,7 +247,7 @@ function branch(id, title, force) {
 }
 function tree(items, searching) {
   const root=node("div","tree");
-  root.append(node("h3","",scope==="factory"?"Повышать качество выпускаемого продукта":"Создавать и развивать лёгкую QA-фабрику"));
+  const row=current(); if(row) root.append(node("h3","",row.aim));
   for(const e of data.epics) {
     if(!items.some(t=>t.e===e)) continue;
     const epic=branch(e.id,e.title,searching||filter.has(e.id));
@@ -314,10 +332,12 @@ function replyForm(q,showHistory=true) {
 function render() {
   const overview=view==="map";
   const isQuestions=view==="questions";
+  const row=current();
   sidebar(overview||isQuestions);
-  document.querySelector("h1").textContent=scope==="factory"?"План фабрики":"План Forge";
+  document.querySelector("h1").textContent=row?(areas.length===1?row.label:row.plan):"План работ";
   milestoneControls(overview||isQuestions);
-  $(".goal").textContent=scope==="forge"?"Forge создаёт и поддерживает инструменты для разработки фабрики.":"Цель фабрики — повышать качество выпускаемого продукта.";
+  $(".goal").textContent=row?.goal??"";
+  $(".goal").hidden=!row;
   $(".search").hidden=overview||isQuestions;
   const byId=new Map(tasks.map(t=>[t.id,t]));
   const questions=(data.questions||[]).filter(q=>!byId.has(q.id)||inArea(byId.get(q.id).e));
@@ -345,7 +365,7 @@ function render() {
         article.append(replyForm(q));list.append(article);
       }
     }
-    const history=(data.responses||[]).filter(r=>r.scope===scope||r.scope==="unknown");
+    const history=(data.responses||[]).filter(r=>r.scope===scope||!listed(r.scope));
     if(history.length) {
       const log=node("details","reply-log");
       log.append(node("summary","","Ваши ответы · "+history.length));
@@ -364,7 +384,7 @@ function render() {
   if(overview) {
     const epics=data.epics.filter(inArea);
     $("#context").replaceChildren();
-    $("#viewTitle").textContent=scope==="factory"?"Эпики фабрики":"Эпики Forge";
+    $("#viewTitle").textContent=row?.epics??views.map;
     $("#total").textContent=epics.length;
     const grid=node("div","epic-grid");
     for(const e of epics) {
@@ -508,12 +528,13 @@ async function change(action,feedback,draftKey) {
   }catch(err){if(feedback){feedback.textContent=err.message;feedback.className="error";}else message(err.message,true);return false;}
   finally{saving=false;}
 }
+let loadFault=null; // the text of a failed read; the next good read takes it off the page, and no other message
 async function load() {
   try{
     const res=await fetch("/api/board"), payload=await res.json();
     if(!res.ok) throw Error(payload.error||"Не удалось прочитать реестр.");
     install(payload);render();
-  }catch(err){message(err.message,true);}
+  }catch(err){loadFault=err.message;message(loadFault,true);$("#notice").textContent=loadFault;$("#notice").className="error";}
 }
 $("#search").oninput=()=>{if(data) render();};
 function displayCalibration(info,now=new Date()) {
@@ -544,6 +565,6 @@ loadCalibration();
 window.addEventListener("focus",loadCalibration);
 setInterval(()=>{if(!document.hidden)loadCalibration();},60000);
 $("#detail").onclose=()=>{active=null;if(view==="questions" && data)render();};
-window.addEventListener("hashchange",()=>{readRoute();if($("#detail").open)$("#detail").close();if(data)render();});
+window.addEventListener("hashchange",()=>{if(!data) return; readRoute();if($("#detail").open)$("#detail").close();render();});
 window.addEventListener("focus",()=>{if(!saving&&!$("#detail").open)load();});
 load();
