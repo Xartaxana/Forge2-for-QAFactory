@@ -1,11 +1,10 @@
 # card: L-130 (C2)
 """The Codex adapter of the exam; expected values: spec 20261224-codex-exam-adapter parts 1 to 7 with revision r3, card C2.
 
-Not shown here: that Codex behaves like fixtures/fake_codex.py. The served model is not proven (branch B, the mark);
+Not shown here: that Codex behaves like forge/tests/fixtures/fake_codex.py. The served model is not proven (branch B, the mark);
 isolation, tools and effort rest on probes P5 to P8 and on the per-run proofs."""
 import argparse
 import contextlib
-import hashlib
 import io
 import json
 import os
@@ -16,22 +15,18 @@ import sys
 import time
 from pathlib import Path
 
+import helpers
 import pytest
 
 TOOLS = Path(__file__).resolve().parents[2] / "measure" / "tools"
-FAKE = str(Path(__file__).parent / "fixtures" / "fake_codex.py")
 sys.path.insert(0, str(TOOLS))
 import arm
 import codex_arm
+sys.path.insert(0, str(Path(helpers.__file__).parent / "fixtures"))
+from codex_stand import DIRECT, FAKE, SHA, wrap
 
 ROLE = ".claude/agents/builder.md"
-# spec G3: the fake's bundled catalog with every entry in direct tool mode, by json.dumps with default separators, no extra key
-DIRECT = json.dumps({"models": [{"slug": "m-1", "tool_mode": "direct", "supports_search_tool": False, "apply_patch_tool_type": None,
-                                 "multi_agent_version": None, "experimental_supported_tools": []}]})
-SHA = hashlib.sha256(DIRECT.encode("ascii")).hexdigest()
-# the real-process row: the pin of the stand-in's catalog, the one value a child cannot take by patch
-WRAP = "import sys; sys.path.insert(0, %r); import codex_arm; codex_arm.CATALOG_SHA256 = %r; sys.exit(codex_arm.main(sys.argv[1:]))" % (
-    str(TOOLS), SHA)
+WRAP = wrap(TOOLS)
 
 
 @pytest.fixture(scope="module")

@@ -63,8 +63,9 @@ SET_RESIDUAL = "residual-sets.txt"  # in a result folder: those texts as they st
 DAY = re.compile(r"[0-9]{8}(-[0-9]+)?")  # the name of a result folder; a report file beside them is no day (L-122)
 # I2: never in an arm tree; host_paths settings and skills join them (F3). measure/runs/forge-roles holds result rows
 # naming items and ledger rows: an arm with read tools would see them once the export is re-pinned (t-2062 F6).
-# measure/tools, test_seeded.py and its fixtures are the stand itself: they show the form of the measurement (L-74).
-ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles", "measure/tools", "forge/tests/test_seeded.py",
+# measure/tools, measure/tests and forge/tests/fixtures are the stand itself: they show the form of the measurement (L-74);
+# the two single files stay, because arms.yaml pins the export to a commit from before the move.
+ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles", "measure/tools", "measure/tests", "forge/tests/test_seeded.py",
           "forge/tests/test_chat_gateway.py", "forge/tests/fixtures")
 REFERENCE, CANDIDATE, CONTROL = "old", "new", "bare"  # draft Q5's three arms
 ROWS_LOCK = threading.RLock()  # run --jobs: the run counter, the row files and lot.json have one writer at a time

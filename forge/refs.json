@@ -138,17 +138,17 @@
    "reason": "plan-record node S11-1, no card heading (Lead 27.11.2026)"
   },
   {
-   "file": "forge/tests/fixtures/harness.py",
+   "file": "measure/tests/fixtures/harness.py",
    "token": "S11-1",
    "reason": "fixture of plan-record node S11-1, which has no card heading"
   },
   {
-   "file": "forge/tests/fixtures/refusing_arm.py",
+   "file": "measure/tests/fixtures/refusing_arm.py",
    "token": "S11-1",
    "reason": "fixture of plan-record node S11-1, which has no card heading"
   },
   {
-   "file": "forge/tests/test_seeded.py",
+   "file": "measure/tests/test_seeded.py",
    "token": "S11-1",
    "reason": "plan-record node S11-1, no card heading (Lead 27.11.2026)"
   },

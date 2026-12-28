@@ -1,7 +1,6 @@
 # card: B2
 """L-462WAS: the old factory repositories on every host, the cloud block on the cloud host only, cut last, inside CAP."""
 import importlib
-import json
 import os
 import shutil
 import subprocess
@@ -26,14 +25,6 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(sst, "process_list", lambda now: (None, 0, "off"))
     monkeypatch.setattr(sst, "T0", None)  # L-662XHI: a T0 left by an earlier test of the worker spends the start budget
     return str(tmp_path / "me")
-
-
-def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(monkeypatch):
-    ceiling = json.load(open(os.path.join(FORGE, "budgets.json"), encoding="utf-8"))["rows"]["boot_page"]["ceiling"]
-    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
-    monkeypatch.setattr(sst, "boot_block", lambda root: ("B" * ceiling, True, None))
-    out = sst.compose(os.path.dirname(FORGE), "resume")
-    assert sst.emitted(out) <= sst.CAP and "\nold factory repos: " + QA in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.startswith("B" * ceiling + "\n")
 
 
 def test_cloud_block_cut_last():

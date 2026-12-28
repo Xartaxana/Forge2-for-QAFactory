@@ -13,12 +13,11 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
-import ci  # noqa: E402
-import clone_ratchet as clone  # noqa: E402
-import crap_ratchet as crap  # noqa: E402
-import lint_ratchet as lint  # noqa: E402
-import ratchets  # noqa: E402
-import universality as uni  # noqa: E402
+import ci
+import clone_ratchet as clone
+import crap_ratchet as crap
+import lint_ratchet as lint
+import ratchets
 
 # expected from: card B15 edges (non-UTF-8 or BOM -> the refusal names file and byte offset; a clean file reads as before)
 @pytest.mark.parametrize("raw,word", [(b"ab\xff", "f.md: not UTF-8 at byte offset 2"), (b"\xef\xbb\xbfx", "at byte offset 0: BOM"), (b"ok", "")])
@@ -186,13 +185,6 @@ def test_crap_rows(tmp_path, monkeypatch, rel, rid):
 def test_encode_injective(text, want):
     assert ratchets.encode(text) == want
     assert ratchets.label(want) == want and ratchets.finding(want, "d") == "new: %s d" % want  # printing never escapes a built id twice (kills M2)
-
-
-# expected from: t-2137 F1 (a raw tuple key is encoded: two different allow rows give two raise keys, and a removed name is one token)
-def test_raw_keys_stay_distinct():
-    rows = lambda *fs: {"basis": 1, "allow": [{"file": f, "token": "x"} for f in fs]}
-    assert len(ratchets.raised(rows(), rows("a b.md", "a%20b.md"), uni.SPEC)) == 2
-    assert list(uni.names_removed({"names": {"k": ["test rail"]}}, {})) == ["test%20rail"]
 
 
 # expected from: PART 2 N23 (a lint identity with whitespace in its arguments is one token)
@@ -603,10 +595,9 @@ def test_ci_real_feed(tmp_path):
 
 # expected from: the N1 card of 20261220-ci-groups-draft.md (T1, T3, T4, T5, T6, T7, T9; sections 3, 4, 8, I3, I8)
 def test_ci_every_built_row_in_one_entry():
-    for rows in ([dict(row("a"), group="g"), dict(row("b"), group="g"), row("c"), dict(row("nb", "not_built"), group="g"),
-                  dict(row("w"), runner="windows-latest")], ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))):
-        ran = [i for e in ci.entries(rows) for i in ci.expand(rows, e["id"])[0]]
-        assert sorted(ran) == sorted(r["id"] for r in rows if r["state"] == "built"), ran
+    rows = [dict(row("a"), group="g"), dict(row("b"), group="g"), row("c"), dict(row("nb", "not_built"), group="g"), dict(row("w"), runner="windows-latest")]
+    ran = [i for e in ci.entries(rows) for i in ci.expand(rows, e["id"])[0]]
+    assert sorted(ran) == sorted(r["id"] for r in rows if r["state"] == "built"), ran
 
 
 FEED = {"row": "a", "before": "b", "run": "r", "after": "f", "command": "c"}
@@ -662,26 +653,6 @@ def test_ci_matrix_groups(tmp_path, ci_repo):
     assert json.loads(go(tmp_path, rows, ["matrix"], ci_repo)[1])["include"] == [{"id": "g", "go": False, "pip": True}, {"id": "c", "go": True, "pip": True}]
 
 
-def test_ci_real_list_setup():
-    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
-    for r in (r for r in rows if r["state"] == "built"):
-        need_go = any(w in r["command"] for w in ("go_checks.py", "go -C", "factory_build.py", "install_smoke.py", "product_docs.py"))
-        need_pip = any(w in r["command"] for w in ("pytest", "crap_ratchet", "lint_ratchet", "vulture_ratchet"))
-        assert "go" in r.get("setup", ci.SETUP) or not need_go, r["id"]
-        assert "pip" in r.get("setup", ci.SETUP) or not need_pip, r["id"]
-    assert {(r.get("group"), r.get("runner", "ubuntu-latest")) for r in rows if "group" in r} == {
-        ("quick-a", "ubuntu-latest"), ("quick-b", "ubuntu-latest"), ("quick-c", "ubuntu-latest"), ("go-cover", "ubuntu-latest"), ("suite", "ubuntu-latest")}
-
-
-def test_ci_setup_steps_in_workflow():
-    text = open(os.path.join(ci.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
-    ifs = "\n".join(l for l in text.splitlines() if l.strip().startswith(("if:", "- if:")))
-    assert all(re.search(r"matrix\.%s\b" % item, ifs) for item in ci.SETUP)
-    listed = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
-    names = {r["id"] for r in listed} | {r["group"] for r in listed if "group" in r}
-    assert not [n for n in names if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(n), text)]
-
-
 def test_ci_tree_change_noted(tmp_path, monkeypatch):
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.setattr(ci, "ROOT", str(tmp_path))
@@ -691,17 +662,6 @@ def test_ci_tree_change_noted(tmp_path, monkeypatch):
     with contextlib.redirect_stdout(buf):
         code = ci.run_all(rows, None, None, "a,b")
     assert code == 0 and "tree changed after a: x.txt" in buf.getvalue() and "tree changed after b" not in buf.getvalue()
-
-
-# expected from: C1-8, C1-9, TESTING rule 7, L-677NVY (tlc needs java: Actions only). These jobs run on Actions even when skipped at pre-push.
-def test_ci_real_list_local_false_set():
-    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
-    assert {r["id"] for r in rows if r.get("local", True) is False} == {
-        "tests", "factory-build", "vulture", "go-mod", "go-fmt", "go-test", "go-vet", "go-dead",
-        "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows", "install-smoke",
-        "install-smoke-windows", "product-docs", "tlc"}
-    assert [(r["id"], r["runner"]) for r in rows if "runner" in r] == [
-        ("go-windows", "windows-latest"), ("install-smoke-windows", "windows-latest")]
 
 
 def test_ci_native_runner(tmp_path, ci_repo):

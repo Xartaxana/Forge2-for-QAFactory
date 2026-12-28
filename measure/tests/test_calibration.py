@@ -7,6 +7,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
+sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
 import calibration
 
 SINCE = "2026-12-16T00:00:00Z"
@@ -183,3 +184,9 @@ def test_a_date_only_since_starts_at_midnight(tmp_path, capsys):
     commit(tmp_path, "a.py", 1, "just after midnight")
     origin_main(tmp_path)
     assert "since 2026-12-16T00:00:00Z: 1\n" in run(tmp_path, capsys, "git", "2026-12-16")
+
+
+# expected from: ratchets.py::ROOTS, L-622IQC (split from test_budgets.py::test_code_root_lists)
+def test_code_roots_hold_the_ratchet_roots():
+    import ratchets
+    assert not [r for r in ratchets.ROOTS if not (r + "/").startswith(calibration.CODE_ROOTS)]
