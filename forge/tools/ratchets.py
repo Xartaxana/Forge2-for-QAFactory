@@ -235,7 +235,9 @@ def resolve(root, rid, kinds=("word",)):
     """B3's door (F252): None when the id is a live record of the tree under root whose kind is in kinds, else the red line
     naming the cause. An absent or unreadable registry is red, never green on no data (words.resolve_id returns None)."""
     cause = words.id_cause(root, rid, kinds)
-    return None if cause is None else "cannot resolve %s: %s %s" % (rid, cause, RESOLVE_DOOR % " or ".join(kinds))
+    if cause is None:
+        return None
+    return "cannot resolve %s: %s %s" % (rid, cause, words.cause_door(cause, RESOLVE_DOOR % " or ".join(kinds)))
 
 
 def judge_raises(root, base, rel, keys, out, refuse=None):
@@ -384,8 +386,9 @@ def plain(path):
 
 
 def suffixed(paths, suffix):
-    """`<path>/**/*<suffix>` for a folder; a path that is itself such a file stands alone."""
-    return [plain(p) if p.endswith(suffix) else "%s/**/*%s" % (plain(p), suffix) for p in paths]
+    """`<path>/**/*<suffix>`; a path that ends in the suffix is also taken as it stands, since it names a file or a folder
+    (files_of drops what is no file)."""
+    return [g for p in paths for g in [plain(p)] * p.endswith(suffix) + ["%s/**/*%s" % (plain(p), suffix)]]
 
 
 def git_hooks(paths):

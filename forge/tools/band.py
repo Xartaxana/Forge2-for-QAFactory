@@ -168,9 +168,15 @@ def prices(root):
 
 
 def rates_tag(prices):
-    """The rates file and whether a price module loaded (critic F4), read once per run before the scan: a tag taken at write
+    """The rates file and the loaded price module's file (critic F4), read once per run before the scan: a tag taken at write
     time sealed buckets cut under the old rates as current (review 3 N6, AR-27)."""
-    flag = ":p" if prices.module else ":-"
+    flag = ":-"
+    if prices.module:
+        try:  # another module cuts other buckets: its path, time and size seal the state as the rates file's do
+            st = os.stat(prices.module.__file__)
+            flag = ":p:%s:%d:%d" % (prices.module.__file__, st.st_mtime_ns, st.st_size)
+        except OSError:
+            pass
     try:
         st = os.stat(prices.rates or "")
         return "%d:%d%s" % (st.st_mtime_ns, st.st_size, flag)

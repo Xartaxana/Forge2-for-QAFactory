@@ -331,6 +331,8 @@ def test_late_return_names_both_moves(tmp_path, capsys):  # expected from: dispa
     ("critic", "s1", "unfit, 10 blockers", 1),
     ("critic", "s1", "no blocker, 0 blockers, 2 blocking, non-blocker, blocker: none, blockers: 0", 0),
     ("builder", "s1", "blocker found", 0),
+    ("critic", "s1", "blocker: none -- all fit, blockers: 0  -- clean", 0),  # fix round spec F
+    ("critic", "s1", "blocker: none of the fixes hold", 1),
     ("critic", "s0", "blocker", 0)])
 def test_return_of_a_critic_with_a_blocker_says_what_follows(tmp_path, capsys, role, sid, note, hit):
     import journal

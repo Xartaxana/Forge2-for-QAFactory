@@ -335,7 +335,7 @@ def ok(c):
     (dict(remote=ok(None), url="other", walk=[]), "other", False),  # t-1984 N3, A2: an empty range still judges the tip
     (dict(remote={"origin": "https://h/a", "measure_cleared": None}, url="https://u:PW123@h/a.git"), None, True),
     (dict(remote=ok(None), ents=["runs/r.txt"]), "clearance", False),
-    (dict(remote=ok(OW), ents=["runs/r.txt"]), None, True), (dict(remote=ok("W-1"), ents=["runs/r.txt"]), "clearance", False),
+    (dict(remote=ok(OW), ents=["runs/r.txt"]), None, True), (dict(remote=ok("W-1"), ents=["runs/r.txt"]), "registry", False),
     (dict(remote=ok("yes"), ents=["runs/r.txt"]), "clearance", False), (dict(remote=ok(5), ents=["runs/r.txt"]), "clearance", False),
     (dict(remote=ok(None), ents=["x/runs/r.txt"]), None, True),
     (dict(remote=ok(None), ref="refs/tags/v1"), "release", False), (dict(remote=ok(None), ref="refs/tags/v1", msg=OW), None, True),
@@ -358,8 +358,8 @@ REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id":
 
 
 @pytest.mark.parametrize("cid,reg,want", [
-    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml or the registry is unreadable"),
-    ("W-401KQZ", None, "not in forge/owner-words.yaml or the registry is unreadable"),
+    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml nor forge/forge-words.yaml"),
+    ("W-401KQZ", None, "the registry cannot be read: forge/owner-words.yaml: No such file or directory"),
     ("W-5", REG, "superseded by W-6"), ("D-7", REG, "kind decision, wants word"), ("W-401KQ", REG, "malformed")])
 def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
     """expected from: F237 (a) and part4b-2 carriers row: a live kind-word id clears; absent, unreadable, superseded (newer id
@@ -369,10 +369,11 @@ def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
     if want is None:
         assert res is None
         return
-    assert res[1] == "clearance" and "door:" not in res[0]
+    gone = want.startswith("the registry cannot")
+    assert res[1] == ("registry" if gone else "clearance") and "door:" not in res[0]
     assert res[0] == ("runs/ in the pushed range and measure_cleared is malformed" if want == "malformed"
                       else "runs/ in the pushed range: cannot resolve %s: %s" % (cid, want))
-    assert "W-<n> of kind word" in pp.door_of(res[1]) and "owner-word line" in pp.door_of(res[1])
+    assert ("words.py check" if gone else "W-<n> of kind word") in pp.door_of(res[1])
 
 
 def spoil(root, key, fault):

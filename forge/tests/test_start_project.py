@@ -137,12 +137,21 @@ def test_refused_roots_and_arguments(tmp_path, capsys):
     git(main, "commit", "-q", "--allow-empty", "-m", "x")
     git(main, "worktree", "add", "-q", str(tmp_path / "w"), "-b", "w/d")
     (tmp_path / "plain").mkdir()
-    for name, said in (("w", "is a linked worktree: run python -B "), ("plain", "run git init there first"), ("absent", "is no folder")):
+    for name, said in (("w", " with the same arguments"), ("plain", "run git init there first"), ("absent", "is no folder")):
         assert start(tmp_path / name) == 2 and said in capsys.readouterr().out
     assert os.listdir(tmp_path / "plain") == [] and not (tmp_path / "absent").exists() and not (tmp_path / "w" / "forge").exists()
     assert start(main, "a b", "EN", " ") == 2 and start(main, product="a\nb") == 2 and not (main / "forge").exists()
     out = capsys.readouterr().out
     assert out.startswith("3 problems in one call") and all(w in out for w in ("session id", "--chat-language:", "--product:")), out
+
+
+@pytest.mark.parametrize("head, told", [("refs/heads/trunk", True), ("refs/heads/main", False), (None, False)])
+def test_a_trunk_that_is_not_main_is_told(tmp_path, capsys, head, told):  # expected from: fix round spec K; unborn counts
+    root = new_repo(tmp_path / "r")
+    git(root, "symbolic-ref", "HEAD", head or "refs/heads/trunk")
+    if not head:
+        git(root, "commit", "-qm", "x", "--allow-empty"), git(root, "checkout", "-q", "--detach")
+    assert start(root) == 0 and ("git branch -m <your trunk> main" in capsys.readouterr().out) == told
 
 
 # expected from: section 2.4 (the data file's values) and section 3 (the headings of ROLES.md; the name stands in no page)

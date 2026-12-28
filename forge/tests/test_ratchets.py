@@ -316,7 +316,7 @@ def test_unreadable(tmp_path, name, src):
 # be read at all is exit 2, N2; one read but not parsed is still read, c13's red in all three); t-1997 probe A (the Lead's
 # ruling (2): a bad base, 2, beats an unresolved record) and probe F (N23: a row id is one token, a hand row with a space is 2);
 # t-1998 F1 probe and the Lead's ruling Q2 (non-python basis drift 2 > unresolved record 1 > python-minor drift 3)
-NO_D1 = "cannot resolve D-1: not in forge/owner-words.yaml or the registry is unreadable " + ratchets.RESOLVE_DOOR % "word or decision"  # F4 (t-9766JGZ)
+NO_D1 = "cannot resolve D-1: the registry cannot be read: forge/owner-words.yaml: No such file or directory " + ratchets.words.REPAIR_DOOR  # F4 (t-9766JGZ)
 
 
 @pytest.mark.parametrize("name", list(TOOLS))
@@ -345,6 +345,8 @@ def test_driver(tmp_path, monkeypatch, name, files, args, deny, code, has):
 
 # expected from: t-1997 probe B (an unexpected error is exit 2, its line never an absolute path: entry prints describe)
 def test_entry(tmp_path, monkeypatch):
+    put(str(tmp_path / "s"), {"checks.py/a.py": "", "one.py": ""})  # expected from: fix round spec B
+    assert ratchets.files_of(str(tmp_path / "s"), ratchets.suffixed(["checks.py", "one.py"], ".py")) == ["checks.py/a.py", "one.py"]
     def boom(mod, argv):
         raise PermissionError(13, "denied", "/abs/secret/b.py")
     monkeypatch.setattr(ratchets, "drive", boom)
