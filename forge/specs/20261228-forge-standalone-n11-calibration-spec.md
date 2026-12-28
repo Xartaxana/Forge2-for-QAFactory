@@ -36,11 +36,11 @@ Numbers are main's page today. The script sorts by the first cell, not by number
 | 63-68, 70, 72-75 | K1-K6, K8, K10-K13 | R6, R8, R11, R2 | as rows 2-8 |
 | 77, 79, 84 | K15, K17, K21 | R11 | task and list ids leave |
 | 82 | PR1 | R3, R2 | "the owner"; the key |
-| 83 | K20 | left | the label `Память:` is the literal the tool prints; the ids are words' ids |
-| 85 | K22 | R6 | "none yet" |
+| 83 | K20 | R4 | the label stays; the form of the line is what the tool prints |
+| 85 | K22 | R6, R2 | "none yet"; the key `other_vendor_adapter` |
 | 87 | K24 | R2, R11 | stays: the detector of a skill that ships; its files, sha and first run leave (fork F2) |
 | 89 | K26 | R11 | the spec of the five causes and the baseline to the project's page |
-| 93-114, 116 | B9 classes, Readings | project history | whole to the project's page |
+| 93-114, 116 | B9 classes, Readings | project history | whole to the project's page; one class line mended (section 9) |
 | 118 | `carry:` | R9 | whole to `rule-origins.md` |
 
 Candidates of the frame: K18, K19, K25 serve only the product; K24 does not. Beyond them K16 and K23 do.
@@ -62,13 +62,13 @@ Project's page: its own checks, what it adds to eight general rows (commands, ba
 
 **Ledger rows that must change: none.** All homes are `forge/calibration.md::Calibration carry list`; the title stands once. FS-48 and FS-204 are found because `rule_cuts.walk` takes that heading of `rule-origins.md` as the place. The other three homes of the facts file stand in note cells, history.
 
-**`rule-reworded:` lines: 24**, section 3 of the texts file. Why no other cut appears (read in `rule_cuts.py`):
+**`rule-reworded:` lines: 26**, section 3 of the texts file. Why no other cut appears (read in `rule_cuts.py`):
 - a row moved unchanged is not removed: `forge/project/*.md` is in `files`;
 - "none yet in forge 2" loses the digit 2: 17 rows are cuts, one line covers all; rows 2, K2 and R2 keep a 2 of their own;
 - "(old check N)" costs nothing where the row's own number is N; themes, dates and task ids do cost a number;
 - a baseline or command copied word for word to the project's page is found there whole; `(tool: ...)` clauses are stripped first.
 
-Expected: exit 0, about 48 fragments (`estimate`), `0 ids gone`, all covered. An `unused:` line is not red.
+Expected: exit 0, `cuts: 48 fragments, 0 ids gone, 48 covered`, one `unused:` line (L-463WAS: a class line keeps its words), which is not red.
 
 **Ties rows that leave: 5**, all of `forge/calibration.md`: `factory`, `measure`, `qafactory`, `forge-2`, `old-forge`. None enters.
 
@@ -82,7 +82,8 @@ Grep `calibration` over the rules, skills, roles, `forge/*.json`, `forge/tools`,
 | --- | --- |
 | `measure/tools/calibration.py`, `retro.py`, `project.py`, `landing.py` | unchanged: they name the page or a row in a comment; none opens it |
 | `session_start.py`, `board/serve.py` | unchanged: they read `calibrated` journal lines |
-| `forge/project/mechanisms.json` (after N8) | changed, six places: rows `ci:carry` (K16), `gate:T1`, `gate:T2`, `gate:T3` (K18, K19), `collect_rank.py` (K23, twice) name the new page |
+| `forge/project/mechanisms.json` (after N8) | changed, seven places: rows `ci:carry` (K16), `gate:T1`, `gate:T2`, `gate:T3` (K18, K19), `collect_rank.py` (K23, twice), `measure/tools/calibration.py` (the last reading's numbers) name the new page |
+| `measure/seeded/forge/architect/{T1,T2,T5}`, `measure/mybooks/seeded/runbook.md` (K25) | unchanged: the head sends on; T2's plant cites row 14, and its key takes "no such detector" as caught |
 | the other mechanism rows, general and project | unchanged: the rows they name stay; "searched: ... checks and K rows" is history |
 | `COORDINATOR.md` (checks 2-6, 8, 18, K2, K6, K8, K11), `CLAUDE.md` (18(e)), `critic.md`, `designer.md` (K2) | unchanged: the rows stand |
 | N9's `forge/project/COORDINATOR.md` (K18, K19), `PAGES.md` (K24) | unchanged: K18, K19 are found through the head of the page |
@@ -102,8 +103,8 @@ Who else writes: `rule-origins.md` N9, N10a, N10b, N12, one landing at a time; `
 | Every row and line has a class | section 2; a line no block takes stops the script | script |
 | A moved row is whole | taken from main's page itself, once | script |
 | A general row alone is understood | "none yet", "a caught case of the old forge", `<calibration_tool>`; the script stops on a left-over name | script, `ties` |
-| Citations by row id | section 5; a number missing in the table was dropped, says the head | critic |
-| Bytes | `calibration.md` 46,725 -> about 28,000; the project's page about 21,000 (`estimate`); the script prints both. No ceiling counts either | `wc -c forge/calibration.md forge/project/calibration-history.md` |
+| Citations by row id | section 5; a number missing in the table is the project's, dropped or read elsewhere, says the head | critic |
+| Bytes | `calibration.md` 46,725 -> 30,190; the project's page 18,595; the script prints both. No ceiling counts either | `wc -c forge/calibration.md forge/project/calibration-history.md` |
 | Words | five ids leave the general page for the project's: W-285, W-578MQX, W-843CWD, W-522PKP, W-793CWD; the rest stay and ship | `words.py check` |
 | N12's walk over the project's page | no `P<n>` stands there; "P3->P1" is in PR1, on the general page, which is not walked | the same |
 | The project's page absent | a new project: the head says "where it exists", the foot who makes it | text |
@@ -124,6 +125,7 @@ otherwise:
 | Class of a row | to the Lead; it stays |
 | `calibration_tool: null` | the Architect reads the journal by hand |
 | `docs_data: null` | K24 is not read |
+| `other_vendor_adapter: null` | K22 is not read |
 | `measure_root: null` | the saved sentences stand under the Readings |
 | No exam of the roles | R1 and R2 are not read ("where the project has") |
 | No baseline | the first reading sets it |
@@ -135,8 +137,8 @@ test: none -- rule text has no tests (`TESTING.md` item 1); the standing guards 
 
 - goal: the calibration page names nothing of this project; its own checks, readings and history stand on its page.
 - given: this file, the texts file, main with N8, N9, N10a and N10b landed.
-- owns: `forge/calibration.md`, `forge/project/calibration-history.md` (new), `forge/rule-origins.md`, `forge/project/mechanisms.json` (six places), `forge/baselines/ties.json`.
-- one commit, whole: the script, then `python -B forge/tools/ties.py --home --update` (5 rows removed, none added). The message carries the 24 lines, the `axes:` block and `tier:`. Parts of it alone would be red in `ties`, `carry` or `rule-cuts`.
+- owns: `forge/calibration.md`, `forge/project/calibration-history.md` (new), `forge/rule-origins.md`, `forge/project/mechanisms.json` (seven places), `forge/baselines/ties.json`.
+- one commit, whole: the script, then `python -B forge/tools/ties.py --home --update` (5 rows removed, none added). The message carries the 26 lines, the `axes:` block and `tier:`. Parts of it alone would be red in `ties`, `carry` or `rule-cuts`.
 - alone: no weekly reading and no other branch that writes `calibration.md` or `rule-origins.md` lands before the merge; if one does, merge main and run the script again on main's files.
 - DoD, each output in the hand-back, `B` the base:
   - the script: `bytes: ...`, then `written: ... 38 rows kept, 45 moved, 21 class lines, 4 files`
@@ -160,9 +162,11 @@ Drafted to the recommended side in each.
 Ruled by the Lead, 28.12.2026, until the owner's word: (a) in all five.
 The script was run by the Lead in a scratch clone of f8dd41aac (N8 stood in, N9 landed): `bytes: forge/calibration.md 46725 -> 29800, forge/project/calibration-history.md 18584`, `written: 90 pairs, 38 rows kept, 45 moved, 21 class lines, 4 files`; no check was run after it.
 
+Plan review t-11320ZSB (`forge/specs/reviews/20261228-forge-standalone-n11-calibration-review.md`), verdict `blocker`, seven findings: all applied by the Lead, 28.12.2026; the texts file is the reviewer's fixed copy, on which every command of section 7 ended with exit 0. The builder may start from the reviewer's scratch commit a35183ff0 once N8 and N9 have landed.
+
 ## 9. Small choices closed
 
-1. K23 said "a last reading with no K22 line": the row was K22 when written (`reviews/t-11125ALQ-collect-rank.md`), and its mechanism row already says K23. Mended in the move, with its own line.
+1. K23 said "a last reading with no K22 line": the row was K22 when written (`reviews/t-11125ALQ-collect-rank.md`), and its mechanism row already says K23. Mended in the move, with its own line. The class line on marker lines said "this file"; it names the page now.
 2. The title "Calibration carry list" stays: 16 ledger rows name it.
 3. K7 and K9 go with the dropped rows: their checks live in rows 4 and 2.
 4. The first cell keeps every number: tools, roles and skills cite rows by it.
