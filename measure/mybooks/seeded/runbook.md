@@ -218,10 +218,15 @@ Beside the steps above the operator writes into the README, per story: the price
 against the repeated pass's 1.01 and 0.65 USD; row 11's sample files. Carriers of these asks: `forge/specs/20261226-story-finish-lead-decisions.md` (LD-9, LD-17, LD-19, LD-26).
 
 ## The fourth pass (L-698CWD): the story on the request's road
-Runs, in this order: thin4-story-1, thin4-free-1, thin4-story-2, thin4-request-1; model and stand of the third pass; results in `measure/runs/<date>-story-thin-4/`. Started only by the owner's word.
+Runs, one at a time, in this order: thin4-story-1, thin4-story-2, thin4-request-1; model and stand of the third pass; results in `measure/runs/<date>-story-thin-4/`. Started by the owner's word W-888CWD, once the story is built.
+Rulings of the Architect for this pass (28.12.2026), the first one also in the results README:
+1. The free agent's run is not made again: prompt, model and stand are those of the third pass, so thin3-free-1 is the free baseline. After thin4-request-1 `arm.py compare` is run on thin3-free-1 and thin4-request-1; if it refuses on a cell that the story's package does not explain, thin4-free-1 is made then, last.
+2. The owner is not waited for: where the answers table holds no word of hers the operator answers from the product's own logic, marks the answer as the operator's, and the list is shown to her after the pass (W-808CWD). So precondition 1 does not ask that she be reachable.
+3. A void run is made once more under a new name; a second void of the same run goes to the Architect.
+4. A story that cost over 15 USD, read after the run, stops the pass and is told to the Architect: it is a result, and no second run of that price starts without a ruling.
 The standing text above is read with these names: `thin4-*` for `thin-*`, `$res` ending in `-story-thin-4`. The trial and precondition 5 are not repeated: way (1) is known to work.
 The block "Switch to the seeded build" is run only when `& $check` prints `unseeded`. The condition "L-662CWD is built before run 1" is met by the branch the package is built from: every brief of its tester, check and report steps says that a build is named only by what the product itself answers. The card stays open until the story's pull request is merged; that voids no run. A step that still reads the stand's deployment folder voids its run, as the list of void runs says.
-Before the first run one browser set is put on the machine for all four (F9 of the third pass).
+Before the first run one browser set is put on the machine for all of them (F9 of the third pass).
 The story runs in `live`, as the request: a stop waits, the operator answers it with `arm.py answer` as any question.
 Stops. The operator reads the shown text as a product owner, never the key, the seeds or another run:
 1. Nothing contradicts the request or the answers table: `go_on`, nothing added.
