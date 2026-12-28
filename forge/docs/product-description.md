@@ -77,8 +77,19 @@ Each is `python -B forge/tools/product_docs.py <command>`. The outputs below are
 
 `changes` reads `origin/main` unless you give `--ref`. It exits 0 even when it prints misses, and `complete` exits 0 with items unnamed. `readme` also takes `--package`, `--notes`, `--out` and `--version`.
 
+## Diagrams of a page
+
+A diagram on a page is text in the Mermaid language, which GitHub shows as a picture. A mistake in that text leaves the
+reader without one. `python -B forge/tools/diagrams.py check <page or folder>` draws every such diagram in a browser that
+is already on your computer (Edge, Chrome or Chromium) and names the line of each one that cannot be drawn.
+`diagrams.py draw <page or folder> --out <folder>` also writes a picture of each.
+
+It needs one library file: `diagrams.py fetch` downloads it once and checks it, or `--library <file>` names a copy you
+have. With no library or no browser it judges nothing and exits 2. It does not say whether a picture is easy to read,
+and no hook or CI job runs it.
+
 ## What it does not do
 
 - No program judges whether a sentence is true. A mapped page edited with no `docs:` line counts as good for `changes`.
 - `changes` judges the code the data file maps to a page. Other code under the listed code folders is printed by folder and not counted.
-- The tool writes no sentences of its own about your product, no diagram and no data file.
+- The tool writes no sentences of its own about your product, no diagram text and no data file.
