@@ -183,17 +183,39 @@ REFUSED = {
     "no changelog": ({"files": {"forge/CHANGELOG.md": None}}, [], 1, "forge/CHANGELOG.md"),
     "blob lost": (lose_blob, [], 2, "forge/tools/bread.py"),
     "no HEAD": (lambda home: git(home, "update-ref", "-d", "HEAD"), [], 2, "git cannot name HEAD"),
+    "add.part another word": ({"data": {"add": DATA["add"] + [{"from": "forge/VERSION", "to": "x", "part": "bread"}]}}, [], 2, "part is core or page"),
+    "part id taken": ({"data": part(id="core")}, [], 2, "part core"),
+    "another schema": ({"data": {"schema": "forge-build/2"}}, [], 2, "forge-build/1"),
+    "data not JSON": ({"files": {"forge/forge-build.json": "{"}}, [], 2, "not valid JSON"),
+    "data key twice": ({"files": {"forge/forge-build.json": '{"next": [], ' + json.dumps(DATA)[1:]}}, [], 2, "stands twice"),
+    "a submodule": ({"index": [("160000", "forge/sub", "x")]}, [], 1, "forge/sub"),
+    "a colon on Windows": pytest.param({"index": [("100644", "forge/a:b", "x")]}, [], 1, "forge/a:b",
+                                       marks=pytest.mark.skipif(os.name != "nt", reason="a colon is a name elsewhere")),
+    "no git": (lambda home: shutil.rmtree(home / ".git", onerror=lambda f, p, e: (os.chmod(p, 0o666), f(p))), [], 2, "git cannot name HEAD"),
     "against no checkout": ({}, ["--against", "{home}/forge"], 1, "is not the top"),
     "against itself": ({}, ["--against", "{home}"], 1, "is this repository"),
 }
 
 
-@pytest.mark.parametrize("done, args, code, names", REFUSED.values(), ids=REFUSED)
+@pytest.mark.parametrize("done, args, code, names", [r if hasattr(r, "marks") else pytest.param(*r) for r in REFUSED.values()], ids=REFUSED)
 def test_refused(home, tmp_path, capsys, done, args, code, names):
     done(home) if callable(done) else done and commit(home, **done)
     got, out, err = build(capsys, home, tmp_path / "out", *[a.replace("{home}", str(home)) for a in args])
     assert (got, out) == (code, "") and names in err and "; door: " in err and err.count("\n") == 1, err
     assert os.listdir(tmp_path) == ["home"]  # nothing at OUT and no stage left
+
+
+def test_refused_out_made_meanwhile(home, tmp_path, capsys, monkeypatch):  # expected from: section 8, another run wins the name
+    real = forge_build.write
+
+    def also(stage, files):
+        real(stage, files)
+        (tmp_path / "out").mkdir()
+        (tmp_path / "out/theirs").write_bytes(b"x")
+    monkeypatch.setattr(forge_build, "write", also)
+    code, out, err = build(capsys, home, tmp_path / "out")
+    assert (code, out) == (1, "") and "cannot move the package to" in err and made(tmp_path / "out") == {"theirs": b"x"}, err
+    assert sorted(os.listdir(tmp_path)) == ["home", "out"]
 
 
 # expected from: section 8, OUT rows: today's texts of factory_build.py
