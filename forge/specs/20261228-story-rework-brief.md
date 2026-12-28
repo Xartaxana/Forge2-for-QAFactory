@@ -32,7 +32,7 @@ Facts, each with its carrier:
 - Universal: no word of this product, of its language or of its runner enters `factory/`.
 - No second road for an act that has one; a rule stands in one home.
 - The next pass and the merge are the owner's.
-- `craft` page changes reach the free request: its behaviour changes only by items 1 and 6.
+- `craft` page changes reach the free request: its behaviour changes only by items 1, 6, 7 (the page `test-design`) and 9 (`part_safety`); so the next pass has one plain request of the same package beside the two stories (D-173SKE).
 - What the designer cannot settle comes back as a fork with options, never decided.
 
 ## Added 28.12.2026: the owner's replies (the five words of this date after W-896CWD in forge/owner-words.yaml)
