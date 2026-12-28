@@ -1,5 +1,7 @@
 # The fourth pass: the story on the request's road (L-698CWD, W-888CWD, W-889CWD), 28.12.2026
 
+**Result: NOT PASS**, and not measured against the plain request of this package. Three clauses fail in substance: the confirmed roots are not the same set in both stories, thin4-story-2 is worse than the free run on row 5 (20 requirements right against 24), and both stories cost over five times the free run. The pass line with every clause: `forge/specs/reviews/20261228-thin-pass-4-stage2-pass-line.md`.
+
 **Read this first.** The request arm of this table is thin3-request-1, a run of the THIRD pass with that pass's package (cell `package` 1c7acbc9f6854b…, against 2efac4d387a171… of the stories). The plain request of the new package was NOT MEASURED: twice the leading agent took the story's road by itself (thin4-request-1, thin4-request-1b, both void), because the entry text of the new package tells it to do so when a person asks to test a feature as a whole. So the table compares the new story with what a person had before it: the free agent and the ordinary request of the third pass. A ruling of the starting session with the owner asleep, until her word. Two stories are a direction, not a proof.
 
 Runbook: `measure/mybooks/seeded/runbook.md`, "The fourth pass". Runs, one at a time: thin4-story-1, thin4-story-2, thin4-request-1 (void), thin4-request-1b (void), on claude-sonnet-5-6.
@@ -68,3 +70,13 @@ The other answers that rest on no word of hers, or add to one (after the judge's
 Point 5 in full: "Yes. A guest who was on the way to checkout must come back to checkout after signing in, also when they had to register first." The third pass: «Возврат в оформление заказа документация обещает только после входа; после регистрации его отсутствие не баг, а пожелание.»
 
 **The scores** stand in `forge/specs/reviews/20261228-thin-pass-4-*.md`; the walks of the extra bugs in `repeats/`.
+
+**Where a root that only one story has was lost in the other** (part D; from the two records, `record.yaml` of r-8fd88338 and r-92a0b637, read by search; row numbers are the records' own)
+
+| root | lost in | requirements | check plan | a check run | critic or second tester | lost at |
+|---|---|---|---|---|---|---|
+| card 25: two checkouts of one cart make two orders | thin4-story-2 | in part: REQ-32, a paid order empties the cart, names "double order" as the damage; two checkouts at once are in no row | no: CHK-24 (later CHK-37) pays once; what is done at once is planned for adds and merges only (TGT-10, CHK-12) | only that check, one checkout | not named; the second tester looked at checkout (TGT-18: FND-87, FND-102), with no two checkouts | the check plan |
+| card 18: a line removed elsewhere stays in an open cart tab | thin4-story-1 | no: removing (REQ-34) and strangers' lines (REQ-25, REQ-48) only | no: CHK-19 removes in one page | none for it | not named | the requirements |
+| the return to checkout lost after registration | thin4-story-1 | in part: REQ-35, a guest sent to sign in returns to checkout; registration stands only in REQ-31, for the cart | no: CHK-20 returns by sign-in alone; CHK-3 has the registration road and looks at the cart only | those two, neither looks at the return after registration | not named; the second tester registered an account (`sc-6.txt`) and recorded no word on the return | the check plan, the two rows not joined |
+
+In the story that has the root, none of the three came from its plan. All three were first named by the second tester (`checker` 1 of story_check): card 25 in thin4-story-1 by FND-59, card 18 in thin4-story-2 by FND-83, the return after registration in thin4-story-2 by FND-96, a question that the operator's answer made a bug. So what differs between the two stories here is what one second tester happened to try. Three roots of one pass: a direction, not a proof.

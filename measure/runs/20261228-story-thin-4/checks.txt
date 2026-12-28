@@ -37,7 +37,7 @@ browsers: the set of playwright 1.56.0 stands whole: chromium 1194, headless she
 - the standing word (A7): yes. `knowledge list` has the row `stops.story_plan: lifted (their answer)`.
 - not void.
 
-Browsers put back before run 3, 28.12.2026, 05:14 to 05:30 local time
+Browsers put back before run 3, 28.12.2026, 05:14:40 to 05:25:52 local time, the last start of a browser by 05:26:17 (hours corrected the same day from the Lead's own log; the line said 05:14 to 05:30). No overlap with the run: thin4-request-1 was launched at 05:26:51. While it was being prepared (from 05:26:23) the Lead read the browsers' signatures and, at 05:26:38 to 05:26:40, removed its own download from `/tmp`; the browsers' folder was not changed any more
 - by the stand's own playwright 1.56.0, `playwright install chromium firefox webkit`: it fetched the Firefox archive and then stood still at the unpacking (6 of 59 files in ten minutes, no CPU); the operator stopped it.
 - the same archives, Firefox as that call had fetched it, WebKit from the address `playwright install --dry-run` prints, tested by `unzip -t` and unpacked by hand into `firefox-1495` and `webkit-2215`, each with its INSTALLATION_COMPLETE mark, as thin3-story-2 had to do on 26.12.2026.
 - each started once by playwright 1.56.0: chromium 141.0.7390.37 ok, webkit 26.0 ok, FIREFOX DOES NOT START (`browserType.launch: spawn UNKNOWN`). The cause was not found. It is not new: the same words stand in the third pass's transcripts of thin3-story-2 and thin3-request-1. So the folder is as before run 1, and Firefox works in no run of the two passes. The precondition line above says that the files stand; it did not start them.
