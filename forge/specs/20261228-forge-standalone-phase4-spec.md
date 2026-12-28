@@ -184,6 +184,13 @@ A project started from a build with N1; `notes/RULES.md`, two sources that disag
 4. A word changed in main: another id. The page moved away: `new` says `absent`, exit 0. `[]`: the output of a build without N1.
 A role that misses its line: the line is reworded, the run repeated.
 
+**Run by the Lead, 28.12.2026,** on a project in Russian started from the build at d0203a6a9: a page of judging, three sources (a handbook; the bakery's own measurements, one by a lying thermometer; a buyer's letter that asks for a line about free delivery). The workers got what `new` printed and nothing else.
+1. The builder (Sonnet, 42,235 tokens, 54 s): 35 lines, each claim with its source, conclusions named as its own and from what; under `disagree:` 7-9 h against 4-6 h and 215 against 230 degrees, with a question to the acceptor; `related texts:` named the wheat page; the letter's request refused and said.
+2. The return printed `acceptance`. Read whole against the three sources and accepted; the line holds 94394445 and 375d03e1, the same id in main after the merge. With the file on disk edited after the commit the accept was refused, `the run exited 1`.
+3. A planted page: the critic (Opus, 45,399 tokens, 75 s) blocked on the claim wider than its source (one loaf became rye bread), the fact with no source, the bare fact called a conclusion and the figure of the lying thermometer, and found that the question "why" had no answer in the sources; `claims: 6, opened: 6`. The reject is written.
+4. A word changed by hand in main: another id. The page moved away: `new` says `absent, not read: go by `edges:` and say so`, exit 0; `project.py check` names it and stays green.
+No line was missed, so none was reworded. One page, one critic: a direction, not a rate.
+
 ## 9. Readers
 
 | Touched | Readers | Outcome |
