@@ -125,7 +125,7 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	saidQ(t, s, rec, 5, "go_on")
 	again(5, "the end of a row is said once")
 
-	tell(t, r, planner, source("a page read after they agreed; left out: the refund"))
+	tell(t, r, planner, draft("sources", map[string]any{"what": "a page read after they agreed; left out: the refund", "where": "question bank of the wiki, page 3", "read": "api"}))
 	holdsAll(t, again(6, "a source they never saw").Text, []string{"left out: the refund"}, "REQ-2; ")
 	saidQ(t, s, rec, 6, "go_on")
 

@@ -160,7 +160,7 @@ A *ticket* here is a name that groups requests. You can give it with `--ticket`;
 - The gates check form, not meaning: that files exist, are complete and point to things that exist.
 - Some texts are checked against the shipped secret patterns, and against one pattern of your own if one is on record from your answer to a question and the knowledge file can be read. A request or a knowledge row that holds a match is refused. Text sent to `factory collect words` or `factory collect finding` is stored with each match, and each mail address the program recognises, masked, and is refused for a match only if one still stands after that. Your name and folder paths are not masked at that point; the pack replaces your user name and the project and home folder paths later, within the limits [docs/collect.md](docs/collect.md) names. Questions and answers are masked when the program prints them. Files are not cleaned: your answer to a question is stored as you gave it, in `questions/` of the request record and in the brief that passes it on, and so is whatever the agents write. A pattern-based check can only find what its patterns describe.
 - The dashboard is no bill: it shows list price, and a model with no rate shows `unmeasured`.
-- A story sends nothing out, and after the check it has one return to the tester, never a second.
+- A story sends nothing out on its own, only on your word, and after the check it has one return to the tester, never a second.
 
 ## Commands
 

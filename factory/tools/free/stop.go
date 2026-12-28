@@ -4,6 +4,7 @@ package free
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -42,7 +43,7 @@ func askedAgain(qs []Q, q Q) error {
 	return nil
 }
 
-// behind: the step of this stop has passed its gate and was not handed again since, so words said now go to no step of their
+// behind: the step of this question, not of the final list, has passed its gate and was not handed again since, so words said now go to no step of their
 // own and reopen nothing.
 func (q Q) behind(rs []Row) bool {
 	last := ""
@@ -51,7 +52,7 @@ func (q Q) behind(rs []Row) bool {
 			last = kind
 		}
 	}
-	return q.Stop && (last == "gate" || q.Carried != "") // a carried one goes to no step either
+	return !q.List && (last == "gate" || q.Stop && q.Carried != "") // a carried stop goes to no step either
 }
 
 // looks is the stops of a step and, apart from them, those of other steps that the person agreed to.
@@ -61,7 +62,7 @@ func looks(qs []Q, stage string) (own, agreed []Q) {
 		case !q.Stop:
 		case q.Stage == stage:
 			own = append(own, q)
-		case q.passed():
+		case q.Carried == "" && slices.Contains(q.Replies, "option: "+stopOption): // words said after the gate take no consent back
 			agreed = append(agreed, q)
 		}
 	}
@@ -133,6 +134,9 @@ func (r *runner) liftStop(rs []Row, stage string, q Q) error {
 	return err
 }
 
+// ownAnswer is the form the briefs give `where` of a source that is an answer of the person: `question <n>`.
+var ownAnswer = regexp.MustCompile(`^question \d+\b`)
+
 // stands: nothing they saw was replaced or ended, and no row came into the stop's sections but their own answer taken in
 // as a source: alone it changes nothing they agreed to.
 func stands(d story.Story, sections, shown []string) bool {
@@ -143,7 +147,7 @@ func stands(d story.Story, sections, shown []string) bool {
 	}
 	return !slices.ContainsFunc(sections, func(name string) bool {
 		return slices.ContainsFunc(d.Live(name), func(row story.Item) bool {
-			return !slices.Contains(shown, row.ID) && (name != "sources" || !strings.HasPrefix(row.Text("where"), "question "))
+			return !slices.Contains(shown, row.ID) && (name != "sources" || !ownAnswer.MatchString(row.Text("where")))
 		})
 	})
 }

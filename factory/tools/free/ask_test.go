@@ -1072,8 +1072,8 @@ func TestReplyUsedByWhatTheRowsHeld(t *testing.T) {
 	check("stopped before any brief", q("a"), []Row{{"kind": "stopped"}}, "their words, not taken in: ### reply 1\na")
 	check("an old record", q("a", "b"), []Row{{"brief": "b.md"}}, "reply used: ### reply 1\na\n\n### reply 2\nb")
 	check("allow, then carried", allow, nil, "reply used: ### reply 1\noption: allow")
-	check("words after allow", words, held(1), "reply used: ### reply 1\noption: allow\ntheir words, not taken in: ### reply 2\nb")
-	check("a key over two replies", q("-----BE"+"GIN PRIVATE KEY-----\n"+strings.Repeat("z", 20), strings.Repeat("z", 20)+"\n-----END PRIVATE KEY-----"), held(1), "their words, not taken in: ### reply 1\n<secret>")
+	check("words after allow", words, held(1), "reply used: ### reply 1\noption: allow\ntheir words, waiting for their stage: ### reply 2\nb")
+	check("a key over two replies", q("-----BE"+"GIN PRIVATE KEY-----\n"+strings.Repeat("z", 20), strings.Repeat("z", 20)+"\n-----END PRIVATE KEY-----"), held(1), "their words, waiting for their stage: ### reply 1\n<secret>")
 	check("changes, keep", Q{N: 1, Changes: map[string]string{}, Reply: "option: keep", Replies: []string{"option: keep"}}, nil, "reply used: option: keep")
 	check("carried words, no brief", Q{N: 1, Reply: "a", Carried: "closed"}, nil, "their words, not taken in: a")
 	check("no reply", Q{N: 1}, nil, "reply used: not answered: no reply yet")
@@ -1095,7 +1095,7 @@ func TestReplyUsedAcrossTheSteps(t *testing.T) {
 	saidQ(t, s, rec, 1, "one")
 	testpkg.Ok(turn(t, s, rec))(t) // the answer turn
 	saidQ(t, s, rec, 1, "two")
-	status("reply used: ### reply 1\none\ntheir words, not taken in: ### reply 2\ntwo")
+	status("reply used: ### reply 1\none\ntheir words, waiting for their stage: ### reply 2\ntwo")
 	row, brief := lastBrief(t, s, rec)
 	for i := 0; i < 20 && row["stage"] != "free_final"; i++ {
 		if m := saidDoor.FindStringSubmatch(testpkg.Ok(turn(t, s, rec))(t)); m != nil {
@@ -1103,7 +1103,7 @@ func TestReplyUsedAcrossTheSteps(t *testing.T) {
 		}
 		row, brief = lastBrief(t, s, rec)
 	}
-	if !strings.Contains(brief, "\ntheir words, not taken in: ### reply 2\ntwo\n") {
+	if !strings.Contains(brief, "\nreply used: ### reply 1\none\n\n### reply 2\ntwo\n") {
 		t.Errorf("the last stage's brief:\n%s", brief)
 	}
 	const both = "reply used: ### reply 1\none\n\n### reply 2\ntwo"

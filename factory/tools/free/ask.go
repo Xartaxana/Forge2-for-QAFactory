@@ -609,7 +609,7 @@ func saidNext(row Row, open []int, list bool, q Q, late bool, id string) string 
 	case journal.StateClosed(state):
 		return "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>"
 	case late && state != "waiting":
-		return "recorded; the stop is passed: every brief from the next on carries these words"
+		return "recorded; the step that asked is passed: every brief from the next on carries these words"
 	case state == "dead_end":
 		return fmt.Sprintf("recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again", id)
 	case state != "waiting" && q.Stop:

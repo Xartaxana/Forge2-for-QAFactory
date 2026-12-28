@@ -105,6 +105,7 @@ func TestShippedStoryWalk(t *testing.T) {
 
 	// plan
 	w.next()
+	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "3", "--file", wordsFile(t, "thanks")))(t) // after the gate: takes no consent back
 	w.owes("have no check")
 	w.add(draft("targets", recOf("name", "the cancel", "weight", "main")), draft("requirements", recOf("text", "the seat is free again", "sources", []any{"SRC-1"})),
 		draft("checks", recOf("requirements", []any{"REQ-1", "REQ-2", "REQ-3"}, "what", "cancel a booking", "then", []any{"it leaves the list"}, "proves", []any{"REQ-1, REQ-2, REQ-3"}, "level", "e2e", "mode", "auto")))
