@@ -117,6 +117,9 @@ def test_build(home, tmp_path, capsys):
     code, lean, err = build(capsys, home, tmp_path / "core", "--without", "bread", "--without", "bread")
     assert code == 0 and lean != out and "parts: none, the core alone" in err and "the next step" not in err and manifest(tmp_path / "core")["parts"] == []
     assert set(made(tmp_path / "core")) == {*files, "forge/manifest.json"} - {"forge/tools/bread.py"}
+    git(tmp_path, "init", "-q")  # this repository's own head, as cut: a started project lists no journal lock (t-11411ZSB item 4)
+    (tmp_path / ".gitignore").write_bytes(forge_build.shaped(".gitignore", open(os.path.join(os.path.dirname(__file__), "../../.gitignore"), "rb").read()))
+    git(tmp_path, "check-ignore", "-q", "logs/journal/.lock")
 
 
 # expected from: R1 and section 8 (dirty, untracked, deleted, line ends, a replaced object, a commit that lands while the build runs)

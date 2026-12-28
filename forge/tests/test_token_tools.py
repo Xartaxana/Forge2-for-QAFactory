@@ -129,9 +129,11 @@ def put(root, rel, data):
     ("accept", "n", "t-1", "s1", 2, "--by"),  # t-2071 F4: an accept naming no acceptor is refused, never read as lead
 ])
 def test_journal_write(tmp_path, event, note, task, session, code, word):
+    if code == 0 and task:  # an accept, escalated or defect_found line needs an issued task (t-11411ZSB)
+        put(tmp_path, "logs/journal/issued.jsonl", b'{"ts": "x", "task": "%s", "event": "prepare"}\n' % task.encode())
     got, out = jw(tmp_path, event, note, task, session, by=None if word == "--by" else "lead")
     assert got == code and word in out
-    assert bool(list((tmp_path / "logs" / "journal").glob("*.jsonl"))) == (code == 0)
+    assert any(f.name != "issued.jsonl" for f in (tmp_path / "logs" / "journal").glob("*.jsonl")) == (code == 0)
     if code == 0:
         lines = (tmp_path / "logs" / "journal" / (session + ".jsonl")).read_text().splitlines()
         obj = json.loads(lines[0])
@@ -143,6 +145,15 @@ def test_journal_session_end_names_its_closer(tmp_path):  # t-9713 (d): `by: arc
     assert jw(tmp_path, "session_end", "n", None, "s1", by="architect")[0] == 0
     assert json.loads((tmp_path / "logs" / "journal" / "s1.jsonl").read_text())["by"] == "architect"
     assert "required for session_end" in jw(tmp_path, "session_end", "n", None, "s2", by=None)[1]
+
+
+@pytest.mark.parametrize("event,note,more", [("accept", "n", []), ("reject", "n", ["--cause", "tooling"]), ("return", "n", []), ("escalated", "a: n", []), ("defect_found", "a: n", [])])
+def test_journal_refuses_a_task_never_issued(tmp_path, event, note, more):  # expected from: dispatch t-11411ZSB item 1; t-1 never launched
+    put(tmp_path, "logs/journal/o.jsonl", b'{"ts": "x", "task": "t-1", "event": "prepare"}\n{cut\n')
+    for task in ("t-2", "t-1\r", "t-1 "):
+        got, out = jw(tmp_path, event, note, task, more=more)
+        assert got == 2 and "%s of %a refused" % (event, task) in out and "pull its journal" in out and "not read: unparsable line 2" in out
+    assert not (tmp_path / "logs/journal/s1.jsonl").exists() and jw(tmp_path, event, note, more=more)[0] == 0
 
 
 # expected from: card C1-4 (the open list, the unparsable line, no journal is unknown)
@@ -225,6 +236,7 @@ def test_journal_session_pick(tmp_path, env, code, word):
 # expected from: card C1-4 (a lock serialises writers: every line lands whole)
 def test_journal_concurrent_writers(tmp_path):
     gitted(tmp_path)  # the accept-time secret scan needs a repository (L-526LOQ)
+    put(tmp_path, "logs/journal/issued.jsonl", b'{"ts": "x", "task": "t", "event": "prepare"}\n')
     ps = [subprocess.Popen([sys.executable, "-B", os.path.join(T, "journal.py"), "--root", str(tmp_path), "--event",
                             "accept", "--task", "t", "--by", "lead", "--note", "w%d" % i, "--session", "r"],
                            stdout=subprocess.DEVNULL) for i in range(8)]
