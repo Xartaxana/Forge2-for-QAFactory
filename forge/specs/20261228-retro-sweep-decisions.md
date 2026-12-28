@@ -31,6 +31,8 @@ Where a rule goes: `CLAUDE.md` with the role files has 73 bytes left under its c
 | F21 | (the same) a blocker accepted with no re-review: the builder's task and the critic's are not linked by a field, so code cannot refuse | `journal.py --event return` of a critic whose note says `blocker` prints what is owed: a `reject` on the reviewed task and a re-review of the fix | N4 |
 | F22 | (the same) a design named no way back for a stop it lifted: two rejects | a question of the requirements print: how is this undone, and who does it | N4 |
 
+Landed in main, each node reviewed by a critic and its fixes read again: N1 (F2, F3, F5, F9 to F12, F18, F22) b311ea815; N2 (F1, F19) b2bf85ff6 with 877730600; N3 (F6, F7, F17) c2f57fd90; N4 in two pieces, F8, F20, F21 60fc950f2 and F4 the merge of w/t-11312CWD; the Lead's texts F13 to F16 before them. Every row of the table is built.
+
 ## Settled already, found so while checking
 
 - The merge of `git-hooks.jsonl`: nothing writes that file since L-650BVV. The merge door stands in the refusal.
