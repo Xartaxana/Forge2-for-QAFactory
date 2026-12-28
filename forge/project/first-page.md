@@ -7,14 +7,22 @@ over what cannot be undone. It keeps its records as files beside your code, in a
 ## What it needs
 
 - git
-- Python 3.12
+- Python 3.12; the check before a push also needs `python -m pip install -r forge/ci-requirements.txt`, once the files
+  below are copied
 - Claude Code or Codex
 
 ## Start
 
-Copy the files of this release into the folder of your project, without this page and the license file at the top,
-which belong to this repository (the license also travels with the forge, in its own folder). Then, with your own
-values:
+Copy the files of this release into the folder of your project, the hidden ones too (`.claude`, `.codex`,
+`.gitattributes`, `.gitignore`). Leave out this page and the license file at the top, which belong to this repository
+(the license also travels with the forge, in its own folder), and the folder `.git` if you cloned the release.
+
+Copying overwrites your files of the same name. If you have your own `CLAUDE.md`, `AGENTS.md`, `.gitattributes`,
+`.gitignore`, `.claude` or `.codex`, set them aside first. Afterwards put the lines of your two git files under the
+line `# project lines` of the new ones, and your rules for the agents into `forge/project/ROLES.md`, which the second
+command below writes. What you had in `.claude` and `.codex` under names the forge does not use can go back.
+
+Then, with your own values:
 
 ```sh
 git init -b main

@@ -33,12 +33,12 @@ HOME = {"forge/forge-build.json": json.dumps(DATA),
         ".gitignore": "logs/\n# project lines\nsrc/\n",
         ".gitattributes": "* -text\n# project lines",
         "forge/project/LICENSE": "free\n",
-        "forge/project/page.md": "[read](forge/docs/README.md)\n",
+        "forge/project/page.md": "[read](forge/docs/README.md) [loaf](forge/tools/bread.py)\n",
         "forge/project/project.json": json.dumps({**json.loads(start_project.data_text("Bakery", "en")),
                                                   "project_files": ["forge/project/**", "src/**"]})}
 SHIPPED = {**{p: t.encode() for p, t in HOME.items() if not p.startswith("forge/project/")},
            ".gitignore": b"logs/\n# project lines\n", ".gitattributes": b"* -text\n# project lines\n",
-           "forge/LICENSE": b"free\n", "README.md": b"[read](forge/docs/README.md)\n"}
+           "forge/LICENSE": b"free\n", "README.md": HOME["forge/project/page.md"].encode()}
 
 
 def git(root, *args, feed=None):
@@ -65,6 +65,7 @@ def template(tmp_path_factory):
     git(root, "init", "-q")
     git(root, "config", "core.protectNTFS", "false")  # git on Windows refuses the trailing-dot name of one row
     commit(root, HOME)
+    (root / "forge/tools/oven.py").chmod(0o755)  # the disk too: where the system has the bit, the index alone reads as a change
     git(root, "update-index", "--chmod=+x", "forge/tools/oven.py")
     git(root, "commit", "-qm", "x")
     return root
@@ -95,6 +96,7 @@ def test_build(home, tmp_path, capsys):
     files = made(tmp_path / "out")
     doc = json.loads(files.pop("forge/manifest.json"))
     assert code == 0 and files == SHIPPED, err
+    assert os.name == "nt" or os.access(tmp_path / "out/forge/tools/oven.py", os.X_OK)
     total = hashlib.sha256()
     for path in sorted(files):
         total.update(path.encode() + b"\0" + (b"1" if path == "forge/tools/oven.py" else b"0") + b"\0"
@@ -113,7 +115,7 @@ def test_build(home, tmp_path, capsys):
     commit(home, {".gitignore": HOME[".gitignore"] + "more/\n", ".gitattributes": HOME[".gitattributes"] + "\nmore binary\n"})
     assert build(capsys, home, tmp_path / "below")[1] == out  # the parts above the markers did not change
     code, lean, err = build(capsys, home, tmp_path / "core", "--without", "bread", "--without", "bread")
-    assert code == 0 and lean != out and "parts: none, the core alone" in err and manifest(tmp_path / "core")["parts"] == []
+    assert code == 0 and lean != out and "parts: none, the core alone" in err and "the next step" not in err and manifest(tmp_path / "core")["parts"] == []
     assert set(made(tmp_path / "core")) == {*files, "forge/manifest.json"} - {"forge/tools/bread.py"}
 
 
@@ -123,19 +125,20 @@ def test_same_commit_same_bytes(home, tmp_path, capsys, monkeypatch):
     (home / "forge/tools/oven.py").write_bytes(b"burnt")
     (home / "forge/new.md").write_bytes(b"x")
     (home / "forge/docs/README.md").unlink()
+    (home / "forge/project/LICENSE").write_bytes(b"paid")  # a file of the project that ships by `add`
     (home / "src").mkdir()
     (home / "src/own.txt").write_bytes(b"x")
     git(home, "config", "core.autocrlf", "true")
     real = forge_build.listed
 
     def lands(*args):
-        git(home, "commit", "-qm", "another", "--allow-empty")
+        git(home, "commit", "-qam", "another")  # its tree is not the one the build began with
         return real(*args)
     monkeypatch.setattr(forge_build, "listed", lands)
     code, out, err = build(capsys, home, tmp_path / "dirty")
     assert (code, out) == (0, clean) and made(tmp_path / "dirty") == made(tmp_path / "clean")
     assert manifest(tmp_path / "dirty")["source"] == source != git(home, "rev-parse", "HEAD")
-    assert "3 changed or untracked general files: forge/docs/README.md, forge/new.md, forge/tools/oven.py\n" in err, err
+    assert "4 changed or untracked files of the release: forge/docs/README.md, forge/new.md, forge/project/LICENSE, forge/tools/oven.py\n" in err, err
 
 
 def part(**changes):
@@ -201,6 +204,8 @@ REFUSED = {
     "no git": (lambda home: shutil.rmtree(home / ".git", onerror=lambda f, p, e: (os.chmod(p, 0o666), f(p))), [], 2, "git cannot name HEAD"),
     "against no checkout": ({}, ["--against", "{home}/forge"], 1, "is not the top"),
     "against itself": ({}, ["--against", "{home}"], 1, "is this repository"),
+    "against an empty name": ({}, ["--against", ""], 1, "is not the top"),
+    "a replaced object": (lambda home: git(home, "replace", "HEAD:forge/tools/bread.py", "HEAD:forge/tools/oven.py"), [], 2, "git replace swaps"),
 }
 
 
@@ -260,6 +265,7 @@ def test_against(home, tmp_path, capsys):
     release = shutil.copytree(tmp_path / "first", tmp_path / "release")
     git(release, "init", "-q")
     git(release, "add", "-A")
+    (release / "forge/tools/oven.py").chmod(0o644)
     git(release, "update-index", "--chmod=-x", "forge/tools/oven.py")
     git(release, "commit", "-qm", "x")
     err = build(capsys, home, tmp_path / "clean", "--against", str(release))[2]

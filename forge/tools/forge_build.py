@@ -42,15 +42,18 @@ def refuse(text, door, code=1):
 
 
 def git(root, *args):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}  # a hook's GIT_DIR would answer for another tree
-    return fb.run(["git", "--no-optional-locks", *args], root, env).stdout
+    return fb.run(["git", "--no-optional-locks", *args], root, secret_scan.HIO.genv()).stdout  # a hook's GIT_DIR would answer for another tree
 
 
 def head(root):
     try:
-        return git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+        commit = git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+        replaced = git(root, "for-each-ref", "--count=1", "refs/replace")
     except (OSError, subprocess.CalledProcessError) as exc:
         raise refuse("git cannot name HEAD: " + fb.detail(exc).partition("\n")[0], "run in a git checkout that has a commit", 2)
+    if replaced:  # every read below would give the replacement under the commit's own id
+        raise refuse("git replace swaps an object of this repository", "git replace -l, then git replace -d <each>", 2)
+    return commit
 
 
 def at_commit(root, commit, rel, door, code):
@@ -131,7 +134,8 @@ def clash(paths):
     taken = set()
     for path in paths:
         if path in taken:
-            raise refuse("%s stands twice" % fb.shown(path), "fix add.to in the data file", 2)
+            door = "the build writes it: take it out of git or of add.to" if path == MANIFEST else "fix add.to in the data file"
+            raise refuse("%s stands twice" % fb.shown(path), door, 2)
         taken.add(path)
     names = {}
     for path in paths:
@@ -263,11 +267,11 @@ def write(stage, files):
         raise refuse("the system did not keep the name %s" % fb.shown(lost[0]), "rename the file")
 
 
-def left_out(root, commit, own):
-    """The general files whose working state is not the commit's."""
+def left_out(root, commit, own, sources):
+    """The general files, and the project's own a release is made from, whose working state is not the commit's."""
     raw = git(root, "diff", "--name-only", "--no-renames", "-z", commit) + git(root, "ls-files", "-z", "--others", "--exclude-standard")
     return sorted({name for name in raw.decode("utf-8", "replace").split("\0")
-                   if name and project.covers(ties.GENERAL, name) and not project.covers(own, name)})
+                   if name in sources or name and project.covers(ties.GENERAL, name) and not project.covers(own, name)})
 
 
 def release_checkout(root, checkout, version):
@@ -279,7 +283,7 @@ def release_checkout(root, checkout, version):
         top = git(checkout, "rev-parse", "--show-toplevel").decode().strip()
     except (OSError, subprocess.CalledProcessError):
         top = None
-    if not top or not os.path.samefile(top, checkout):
+    if not (checkout and top and os.path.samefile(top, checkout)):
         raise refuse("%s is not the top of a git checkout" % fb.shown(checkout), "name a clone of the release repository")
     if common(checkout) == common(root):
         raise refuse("%s is this repository, its v* tags are not the forge's" % fb.shown(checkout), "name a clone of the release repository")
@@ -287,17 +291,9 @@ def release_checkout(root, checkout, version):
         raise refuse("the tag v%s exists in %s" % (version, fb.shown(checkout)), "raise forge/VERSION and the changelog")
 
 
-def on_disk(path):
-    try:
-        with open(path, "rb") as handle:
-            return handle.read()
-    except OSError:
-        return None
-
-
 def against(files, checkout):
     """The lines that say how CHECKOUT differs from the built files; nothing is changed there."""
-    held = fb.tracked(".", checkout, {k: v for k, v in os.environ.items() if not k.startswith("GIT_")})
+    held = fb.tracked(".", checkout, secret_scan.HIO.genv())
     built = {path: (executable, raw) for path, executable, raw, _ in files}
     lines = ["%s is dirty: its tracked names are compared with the bytes on its disk" % fb.shown(checkout)] \
         if git(checkout, "status", "--porcelain").strip() else []
@@ -305,8 +301,8 @@ def against(files, checkout):
     gone = ["D " + path for path in sorted(held.keys() - built.keys())]
     changed = []
     for path in sorted(built.keys() & held.keys()):
-        executable, raw = built[path]
-        if on_disk(os.path.join(checkout, path)) != raw:
+        (executable, raw), there = built[path], Path(checkout, path)
+        if not there.is_file() or there.read_bytes() != raw:
             changed.append("M " + path)
         elif executable != (held[path][0] == "100755"):
             changed.append("M mode " + path)
@@ -320,7 +316,7 @@ def build(root, out, without=(), checkout=None):
     out = fb.place_of(out, Path(root).resolve())
     commit = head(root)
     data, own, version = settings(root, commit)
-    if checkout:
+    if checkout is not None:
         release_checkout(root, checkout, version)
     tree = listed(root, commit)
     rows = chosen(tree, own, data, without)
@@ -335,16 +331,16 @@ def build(root, out, without=(), checkout=None):
     parts = [{key: part[key] for key in ("id", "gives", "keys")} for part in data["parts"] if part["id"] not in without]
     top = {"schema": "forge-manifest/1", "version": version, "source": commit, "digest": digest, "parts": parts}
     files.append((MANIFEST, False, manifest(top, files), "core"))
-    fb.staged(out, lambda stage: write(stage, files))
     said = ["version %s, commit %s, %d files, parts: %s"
             % (version, commit[:12], len(files), ", ".join(part["id"] for part in parts) or "none, the core alone")]
-    dirty = left_out(root, commit, own)
+    dirty = left_out(root, commit, own, {DATA, project.REL, *(add["from"] for add in data["add"])})
     if dirty:
-        said.append("not in the build, HEAD is built: %d changed or untracked general files: %s"
+        said.append("not in the build, HEAD is built: %d changed or untracked files of the release: %s"
                     % (len(dirty), ", ".join(map(fb.shown, dirty[:5]))))
     said += ["absent: %s: this is legal only with a pre-release mark" % path for path in absent]
     said += against(files, checkout) if checkout else ["versions of the release checkout not judged: no --against"]
-    print("\n".join(said + data["next"]), file=sys.stderr)
+    fb.staged(out, lambda stage: write(stage, files))  # last: what fails above leaves nothing at OUT
+    print("\n".join(said + ([] if without else data["next"])), file=sys.stderr)
     return digest
 
 
