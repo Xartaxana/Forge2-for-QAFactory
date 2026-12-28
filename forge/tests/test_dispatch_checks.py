@@ -13,7 +13,7 @@ import dispatch  # on sys.path through test_token_tools
 
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CRAP = "python -B forge/tools/oven.py crap"
-IDS = ("oven-crap", "oven-cognitive", "oven-errcheck", "oven-dead", "oven-staticcheck", "oven-clone")  # the invented product's CI-only jobs
+IDS = ("oven-crap", "oven-cognitive", "oven-errs", "oven-dead", "oven-style", "oven-clone")  # the invented product's CI-only jobs
 JOBS = [{"id": i, "command": "python -B forge/tools/oven.py " + i[5:], "card": "C1-9", "state": "built", "local": False, "in_dod": True} for i in IDS]
 FILES = {"bakery/own.go": "Alpha_Value here\n", "bakery/a/x.go": "", "forge/tools/other.py": "alpha_value x.y\n", ".claude/agents/cy.md": "Значение и ЗНАЧЕНИЕ\n",
          ".github/w.yml": "xzy\n", "forge/archive/old.md": "alpha_value\n", "forge/specs/r.md": "alpha_value\n",
@@ -166,7 +166,7 @@ CIONLY = "ci-only: oven-%s `python -B forge/tools/oven.py %s` runs on CI only (l
 
 def test_ci_only_lines(tpl, tmp_path, capsys):  # spec item 4: one line per id the DoD lacks; crap2 does not name crap
     code, out = go(tpl, tmp_path, capsys, ["--dod", "`python -B forge/tools/oven.py crap2`"])
-    assert [CIONLY % (i[5:], i[5:]) in out for i in IDS] == [True] * len(IDS)  # item 4: errcheck and dead too
+    assert [CIONLY % (i[5:], i[5:]) in out for i in IDS] == [True] * len(IDS)  # item 4: every marked row
     code, out = go(tpl, tmp_path / "b", capsys, ["--dod", "`%s` and %s" % (CRAP, GOCHECKS)])
     assert "ci-only:" not in out
     code, out = go(tpl, tmp_path / "c", capsys, ["--dod", " and ".join("`python -B forge/tools/ci.py --only %s`" % i for i in IDS)])
