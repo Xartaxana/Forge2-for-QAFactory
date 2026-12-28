@@ -289,7 +289,7 @@ def test_linked_worktree_refused(tmp_path, monkeypatch, capsys):
     assert not words.linked_worktree(str(main)) and not words.linked_worktree(str(tmp_path / "wt2"))
     assert words.linked_worktree(wt)
     code, out = run(wt, "add", "-", stdin=new)
-    assert code == 2 and "linked worktree" in out and "run python -B %s/forge/tools/words.py" % str(main).replace(os.sep, "/") in out
+    assert code == 2 and "linked worktree" in out and 'run python -B "%s/forge/tools/words.py"' % str(main).replace(os.sep, "/") in out
     assert run(str(main), "add", "-", stdin=new)[0] == 0
     assert [words.journal.linked_worktree(p)[0] for p in (str(main), wt, str(tmp_path / "wt2"))] == ["main", "linked", "main"]
     capsys.readouterr()
@@ -682,8 +682,10 @@ def test_a_cut_promote_is_red_and_the_same_command_finishes_it(tmp_path, monkeyp
     code, out = run(root, "check")
     both = "W-1 stands in both forge/owner-words.yaml and forge/forge-words.yaml (door: words.py promote W-1, in the main checkout"
     assert code == 1 and both in out, out
-    assert run(root, "resolve", "W-1")[0] == 1 and words.id_cause(root, "W-1") == words.both_text()
-    assert words.resolve_id(root, "W-1") == ("word", None) and words.resolve_id(two(tmp_path / "d", [A], [A2]), "W-1") is None
+    assert run(root, "resolve", "W-1")[0] == 1 and words.id_cause(root, "W-1").startswith(words.both_text())
+    with pytest.raises(worklist.Refuse, match="cannot resolve W-1: stands in both .* resolve W-1 names the way out"):
+        worklist.done_fields({"kind": "question"}, worklist.argparse.Namespace(answer="W-1"), "s", "t", two(tmp_path / "d", [A], [A2]))
+    assert worklist.done_fields(q := {"kind": "question"}, worklist.argparse.Namespace(answer="W-1"), "s", "t", root) is None and q["answer"] == "W-1"
     assert run(root, "promote", "W-1")[0] == 0 and run(root, "check")[0] == 0
 
 
