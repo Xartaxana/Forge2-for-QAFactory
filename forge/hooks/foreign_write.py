@@ -22,17 +22,20 @@ Variables (L-642XKW; Bash only, PowerShell `$S = ...` is not read; the process e
 name, left to right, each value read with the names set before it; the NAME=value arguments of `export` set theirs, each
 value read with the names as they stood before the segment. In a word of a later segment `$NAME` and `${NAME}` become the
 value; nothing else of the `$` family is read, nor a `$` right after a backslash. A name becomes unread by any other segment
-that holds the word NAME (after `export` too), a word starting with NAME=, NAME+= or NAME[, or an option with the name glued
-to it (`printf -vNAME`); by a value that holds `$`, a backtick, whitespace or one of `*?[`, starts with `~` or ends in a backslash;
+that holds the word NAME (after `export` too), a word starting with NAME=, NAME+= or NAME[, or an option of one
+dash and letters that ends in the name (`printf -vNAME`; so `-am` makes `m` unread too, never `--root=$NAME`);
+by a value that holds `$`, a backtick, whitespace or one of `*?[`, starts with `~` or ends in a backslash;
 by an array `NAME=(`; by a segment in a pipe or ended by `&`; and, for the later prefixes of one command, by an earlier one
 (`S=/x GIT_DIR=$S/.git git ...`). A parenthesis scopes the names. An unread name stays in its word as written, so the word is
 unusable, as any word the hook cannot read. A read value may be wrong. Either way, by quotes, which `tokens` drops: a variable in single
 quotes (`'$S'`, which the shell leaves as text), a name glued to a quoted piece (`"$S"x`, read as `$Sx`), a quoted word that
-looks like an assignment (`"S=/x"`), a backslash outside quotes, which the shell drops and the hook keeps (`S=C:\\dir`, as in a
+looks like an assignment (`"S=/x"`), an empty value outside quotes, which is no word for the shell and an empty word for the
+hook (`E=; git $E commit`), a backslash outside quotes, which the shell drops and the hook keeps (`S=C:\\dir`, as in a
 literal path). Either way, by the order of the text: a value set in a branch or a loop body that did
 not run (`false && S=/x`); a function body, read where it stands and not where it is called; a loop body, read once, so a
 value set at its end is not seen at its start. Either way, by a change the walker does not see: a function, `eval`, `source`,
-`((S=1))`, a name reference (`declare -n`), a name the shell sets itself (`PWD`, `OLDPWD`), an `IFS` that splits the value.
+`((S=1))`, `${S:=/x}`, a name that stands in a variable (`read $N`), an attribute (`declare -n`,
+`readonly`), a name the shell sets itself (`PWD`, `OLDPWD`), an `IFS` that splits the value.
 Either way, by another shell: a name set in a list a later `&` sends off (`S=/x && true & cd $S`), on its own line in a group
 or loop that stands in a pipe, on either side of it, or between backticks. Green: a folder in the variable that
 does not exist when `cd` runs, joined by `;` (the track where that `cd` fails still refuses, with the door that says to join
@@ -442,6 +445,7 @@ IN_BRACES = re.compile(r"\$\{[^}\n'\"]*\Z")  # an open `${` before the point: a 
 ASSIGN = re.compile(r"[A-Za-z_]\w*=")  # a VAR= word: ONE pattern for parse's prefixes and walk's export (bugs-1208b N5)
 USE = re.compile(r"(?<!\\)\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})", re.A)  # `$NAME`, `${NAME}`; an escaped `$` is text
 NAMED = re.compile(r"([A-Za-z_]\w*)(?:\+?=|\[|\Z)", re.A)  # a word that names NAME or may set it
+GLUED = re.compile(r"-([A-Za-z]\w*)(?:\[|\Z)", re.A)  # one dash, letters, perhaps a name at the end: `-vS`, `-raS[0]`
 UNFIT = re.compile(r"[$`\s*?\[]|\A~|\\\Z")  # a value the shell would still change: its name is unread
 
 
@@ -470,8 +474,8 @@ def learn(names, words, op, piped):
     sets = [w for w in args if ASSIGN.match(w)] if here and (export or all(map(ASSIGN.match, args))) else []
     new = dict(names)
     for w in (w for w in args if w not in sets):
-        m, opt = NAMED.match(w), w.partition("[")[0] if w.startswith("-") else ""  # `printf -vS`: the name glued to its option
-        for k in [k for k in new if m and k == m.group(1) or opt.endswith(k) and len(opt) > len(k) + 1]:
+        m, g = NAMED.match(w), GLUED.match(w)  # g: `printf -vS`, the name glued to its option
+        for k in [k for k in new if m and k == m.group(1) or g and k != g.group(1) and g.group(1).endswith(k)]:
             del new[k]
     for w in sets:
         k, _, v = w.partition("=")

@@ -1878,7 +1878,7 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
             (r, "S=%s; S=%s | cat; cd $S; %s" % (r, s, x), "c"), (r, "S=%s; S=`git rev-parse --show-toplevel`; cd $S; %s" % (s, x), "c"),
             (r, "S=%s; S=%s & cd $S; %s" % (r, s, x), "c"), (r, "S=%s; printf -vS %%s %s; cd $S; %s" % (s, r, x), "c"),
             (r, "S=%s; S=%s GIT_DIR=$S/.git GIT_WORK_TREE=$S %s" % (c, r, x), "c"),
-            (r, "E=; git commit -qm x -- a.py $E", 0),
+            (r, "E=; git commit -qm x -- a.py $E", 0), (r, "S=%s; git --git-dir=$S/.git --work-tree=$S status; cd $S; %s" % (c, x), 0),
             (r, "S='%s/a b'; cd $S; %s" % (s, x), "c"), (r, "O='-C %s'; git $O commit -qam x" % c, 0)):
         assert (got(cwd, cmd) or (0, 0))[1] == want, cmd
     # expected from: dispatch t-9570 edges R1, R2, N1, N2, N3, T1 (bugs-1208b F2): the NAMED tree is judged, its branch and its dirt
