@@ -612,16 +612,27 @@ def cloud_clause():
     return CLOUD_UNKNOWN if cloud is None else CLOUD_CLAUSE if cloud else ""
 
 
+def one_line(text):
+    """A text of the project's module that may stand in a printed line; no text, a line break or a lone surrogate raises."""
+    ("" + text).encode()
+    if text and text.splitlines() != [text]:
+        raise ValueError("a line break in %r" % text)
+    return text
+
+
 def project_words(a, dod, rels):
     """(duty text, fact lines) of the project's own module (key dispatch_module), loaded from --root; no module: nothing.
-    A fault of it, at load or in a call, is one line and `new` goes on as with none: a project's words never refuse a dispatch."""
+    It is code of that tree and runs with the caller's rights. A fault of it, at load, in a call or in what it gives back, is one
+    line and `new` goes on as with none: a project's words never refuse a dispatch. What it prints goes to stderr, no launch text."""
     rel = a.project["dispatch_module"]
     if rel is None:
         return "", []
     try:
-        mod = hook(os.path.join(a.root, rel), "forge_project_dispatch")
-        # `"" +`: a return that is no text is named here, not a crash where the header is joined
-        return "" + mod.duty(a.role, a.root, rels, on_cloud()), ["" + x for x in mod.facts(a.role, a.root, dod, rels)]
+        with contextlib.redirect_stdout(sys.stderr):
+            mod = hook(os.path.join(a.root, rel), "forge_project_dispatch")
+            # copies: the journal line keeps the owns as given, whatever the module does to its list
+            duty, facts = mod.duty(a.role, a.root, list(rels), on_cloud()), mod.facts(a.role, a.root, dod, list(rels))
+        return one_line(duty), [one_line(x) for x in [] + facts]  # `[] +`: a bare text is a fault, not a line per character
     except (Exception, SystemExit) as exc:  # as caps_line: the header is printed either way
         return "", ["dispatch module not used: %s: %r" % (rel, exc)]
 
@@ -1003,7 +1014,7 @@ def ci_only_lines(a, dod, rels):  # L-105: a builder of the product names in its
         return row["id"] in ids or bool(key) and re.search(re.escape(key) + r"(?![\w-])", flat)
 
     return ["ci-only: %s `%s` runs on CI only (local false): name it in the DoD" % (r["id"], r["command"])
-            for r in rows if r.get("in_dod") and not named(r)]
+            for r in rows if r.get("in_dod") and not ci.runs_locally(r) and not named(r)]  # a local one stands in the `ci jobs:` line
 
 
 def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor `none -- <why>` passes, named as a fact
@@ -1177,7 +1188,7 @@ def context_of(a, bases):
         return ["context not printed: %r" % exc]
 
 
-def prepared(a, loaded, carry, bases, ctx):
+def prepared(a, loaded, carry, bases, ctx, said):
     """Run under the journal lock: issue the id, print the header, check it and the owns; write the `prepare` line on success."""
     if loaded[1]:
         print("judged on an incomplete journal: %s" % "; ".join(loaded[1]))
@@ -1186,12 +1197,7 @@ def prepared(a, loaded, carry, bases, ctx):
     except journal.Refused as exc:
         print(exc)
         return 2
-    dod = a.dod
-    if dod and not TICKS.search(dod):
-        dod = "`%s`" % dod
-    dod = with_ci_run(a, dod)
-    rels, shown = owns_forms(a, task, bases)
-    a.module_duty, said = project_words(a, dod, rels)
+    dod, (rels, shown) = a.dod, owns_forms(a, task, bases)
     buf = io.StringIO()  # L-90: the diagnostics are held until the verdict, so a refused call never shows an id as issued
     head = header(a, task, shown, dod, carry, rels)
     code = clash = None
@@ -1282,6 +1288,10 @@ def new(a):
         print(refusal_text(bad + soft))
         return 2 if bad else 1
     ctx = context_of(a, bases)
+    if a.dod and not TICKS.search(a.dod):
+        a.dod = "`%s`" % a.dod
+    a.dod = with_ci_run(a, a.dod)
+    a.module_duty, said = project_words(a, a.dod, owns_forms(a, "", bases)[0])  # before the lock: a module that hangs holds no other session
     lock = os.path.join(journal.jdir(a.root), ".lock")
     os.makedirs(os.path.dirname(lock), exist_ok=True)
     fd = journal.take_lock(lock)  # one lock from the id to the line: two requests for one area cannot both win (D-4)
@@ -1289,7 +1299,7 @@ def new(a):
         print("journal busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
         return 1
     try:
-        return prepared(a, journal.load(a.root), carry, bases, ctx)
+        return prepared(a, journal.load(a.root), carry, bases, ctx, said)
     finally:
         journal.release_lock(fd)
 

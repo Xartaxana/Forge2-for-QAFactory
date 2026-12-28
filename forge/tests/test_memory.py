@@ -316,14 +316,18 @@ FIND = ["find", "--ru", "манифест", "--en", "none"]
     ({"forge_home": "no"}, None, FIND, 2, "key forge_home: must be true or false"),
     (None, None, FIND, 2, "project.json: absent"),
     ({"forge_home": False}, "file", FIND, 2, "memory folder"),
+    ({"forge_home": False}, "env", FIND, 2, "memory folder"),
+    ({"forge_home": False}, None, ["contents"], 2, "memory folder"),
 ])
-def test_no_archive(world, made, there, args, code, why):
+def test_no_archive(world, monkeypatch, made, there, args, code, why):
     shutil.rmtree(world.mem)
     if made is not None:
         for rel, text in ({"forge/project/project.json": made} if isinstance(made, str) else data_file(**made)).items():
             put(world.repo / rel, text)
     if there == "file":
         put(world.mem, "not a folder")
+    if there == "env":
+        monkeypatch.setenv("FORGE_MEMORY", str(world.mem / "gone"))
     got, out, err = world(*args)
     assert got == code and why in out, out + err
     assert code or "== conversations\nno conversations kept: " in out and "memory-archive is absent\n" in out
