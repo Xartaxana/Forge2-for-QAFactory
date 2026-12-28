@@ -145,7 +145,8 @@ These three are rules; the programs only help with them.
 A release may leave out a part; the forge works without it. The part `api` runs a session on another model, paid by
 an API key. A copy that has it holds the page `api.md` in its `forge` folder. The part `other-vendor` is the program
 that runs the critic of another vendor, Codex; without it the session writes down that the step was skipped. It accepts
-one version of Codex, the one it was tried on, and refuses any other.
+one version of Codex, the one it was tried on, and refuses any other. A copy that has it holds the page
+`other-vendor.md` in its `forge` folder.
 
 ## What it does not do
 

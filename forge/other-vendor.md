@@ -28,7 +28,8 @@ python -B -c "import sys; sys.path.insert(0, 'forge/tools'); import codex_arm; p
 ```
 
 The first checks the program, not the home: it prints one line, or nothing with exit 13. It needs `claude` on your
-`PATH`. The second prints `None`, or what in the home is refused. Neither checks that you are signed in.
+`PATH`. The second prints `None`, or what in the home is refused; for a folder that does not exist it prints `None` too.
+Neither checks that you are signed in.
 
 ## Run one review
 
@@ -39,7 +40,9 @@ The task file is your request to the critic, and holds the spec's path. The comm
 python -B forge/tools/other_vendor.py --commit HEAD --spec forge/specs/your-spec.md --task "$TASK_FILE" --slug your-step --scratch "$SCRATCH" --exe "$CODEX" --home "$CODEX_HOME_DIR"
 ```
 
-The model comes from `.codex/agents/critic.toml`; `--model` names another. `--input` adds a file.
+The model comes from `.codex/agents/critic.toml`; `--model` names another. `--input` adds a file. The critic gets each
+file as the commit holds it, whatever `.gitattributes` says; a symbolic link is a file with the link's text, and a submodule an
+empty folder.
 
 ## What a refusal means
 

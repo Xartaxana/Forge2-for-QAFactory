@@ -240,6 +240,14 @@ def test_the_tree_holds_the_commit_bytes_whatever_gitattributes_says(world):
     assert all((world.scratch / n).read_bytes() == t.encode() for n, t in {**files, SPEC: "SPEC é\n"}.items())
 
 
+def test_a_shallow_root_gives_any_commit_it_holds_and_a_link_as_its_text(world):
+    git(world.root, "update-index", "--add", "--cacheinfo", "120000,%s,link" % git(world.root, "rev-parse", "HEAD:CLAUDE.md"))
+    sha = git(world.root, "commit-tree", git(world.root, "write-tree"), "-m", "no branch names it")
+    put(world.root / ".git/shallow", sha.encode() + b"\n")
+    world.stand_in()
+    assert world.run(commit=sha) == 0 and (world.scratch / "link").read_bytes() == b"RULES\n" and not (world.scratch / "link").is_symlink()
+
+
 def test_a_part_names_the_other_models_the_record_served(world):
     world.no_tree()
     world.stand_in()

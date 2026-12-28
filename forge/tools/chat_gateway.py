@@ -698,9 +698,12 @@ def serve_refusal(args):
     if not 1 <= args.idle_exit <= 3600:
         return "--idle-exit must be 1..3600"
     try:
-        scheme = urlsplit(args.upstream).scheme
-    except ValueError:  # an unclosed IPv6 bracket
-        scheme = None
+        parts = urlsplit(args.upstream)
+        scheme, whole = parts.scheme, parts.hostname and parts.port != 0 and not re.search("[\x00-\x20\x7f]", args.upstream)
+    except ValueError:  # an unclosed IPv6 bracket, a port that is no number
+        scheme = whole = None
+    if not whole:
+        return "upstream is no address: https://host/path is wanted, with a readable host and port"
     if scheme != "https" and not (scheme == "http" and is_local(args.upstream)):
         return "upstream must be https (http only for 127.0.0.1)"
     try:
@@ -758,6 +761,9 @@ def cmd_ready(args):
 
 def cmd_stop(args):
     url = "http://127.0.0.1:%d/__gateway/stop" % args.port
+    if not (hello("http://127.0.0.1:%d/api/hello" % args.port, 5)[1] or {}).get("sha"):  # none, or another program's port
+        print("no gateway on port %d" % args.port)
+        return 1
     req = urllib.request.Request(url, data=b"{}", method="POST", headers={"Content-Type": "application/json"})
     try:
         with opener(url).open(req, timeout=5):

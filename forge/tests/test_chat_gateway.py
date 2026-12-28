@@ -370,7 +370,7 @@ def serve(monkeypatch, capsys, upstream="https://example.invalid/v1", key=KEY, e
     ({"upstream": "http://127.0.0.1@evil.example/"}, "https"),
     ({"upstream": "http://x@127.0.0.1:1/"}, "https"),
     ({"upstream": "http://evil.example\\@127.0.0.1:8787/"}, "https"),
-    ({"upstream": "https://[::1"}, "https"),
+    *(({"upstream": u}, "no address") for u in ("https://[::1", "https://", "https://host:abc/v1", "https://a b/v1")),
     ({"extra": ("--timeout", "601")}, "--timeout must"),
     ({"extra": ("--idle-exit", "3601")}, "--idle-exit must"),
 ])
@@ -422,7 +422,7 @@ def own(tmp_path, idle=60):
     return gw, t
 
 
-def test_ready_stop_idle(tmp_path, capsys):
+def test_ready_stop_idle(world, tmp_path, capsys):
     gw, t = own(tmp_path)
     assert cg.main(["ready", "--port", str(gw.server_port)]) == 0
     assert cg.main(["stop", "--port", str(gw.server_port)]) == 0
@@ -436,6 +436,7 @@ def test_ready_stop_idle(tmp_path, capsys):
     assert cg.main(["ready", "--port", str(closed), "--wait", "1"]) == 1
     other = listener(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n").getsockname()[1]
     assert cg.main(["ready", "--port", str(other)]) == 1 and "another program" in capsys.readouterr().out
+    assert cg.main(["stop", "--port", str(world.fake.server_port)]) == 1 and world.fake.seen == []  # nothing is posted to it
     gw, t = own(tmp_path, idle=1)
     t.join(5)
     gw.server_close()

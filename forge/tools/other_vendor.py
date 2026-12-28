@@ -16,7 +16,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import time
 import tomllib
@@ -129,7 +128,7 @@ def taken(folder):
 
 def check_places(a):
     if not os.path.exists(os.path.join(a.root, ".git")):
-        refuse("--root", "not the top folder of a checkout")  # git archive in a subfolder packs that subfolder alone
+        refuse("--root", "not the top folder of a checkout")  # the scratch folder is judged against the whole tree
     if taken(a.scratch):
         refuse("--scratch", "exists and is not an empty folder")
     if inside(a.scratch, a.root):
@@ -194,18 +193,26 @@ def as_committed(git_dir):
     """info/attributes outranks a commit's .gitattributes: with these, git hands out and takes in the blobs' own bytes."""
     Path(git_dir, "info").mkdir(exist_ok=True)
     Path(git_dir, "info", "attributes").write_bytes(
-        b"* -export-ignore -export-subst -text -filter -ident -working-tree-encoding\n")
+        b"* -text -filter -ident -working-tree-encoding\n")
+
+
+def write_tree(a, sha):
+    """The commit's files, each as its blob, into the scratch folder: by a repository of our own that reads the root's objects,
+    so any commit the root holds will do (a clone of a shallow root lacks one no branch names)."""
+    git_or_stop(a.root, "ls-tree", "-r", "-l", sha)  # asks each size: a partial root fetches here the blobs it lacks
+    objects, form = git_or_stop(a.root, "rev-parse", "--path-format=absolute", "--git-path", "objects", "--show-object-format").splitlines()
+    with tempfile.TemporaryDirectory() as tmp:
+        git_or_stop(tmp, "init", "-q", "--template=", "--object-format=" + form)
+        Path(tmp, ".git", "objects", "info", "alternates").write_bytes(objects.encode("utf-8") + b"\n")
+        as_committed(os.path.join(tmp, ".git"))
+        # a link becomes a file that holds its text, on every system: followed, it would show another file's bytes or leave the tree
+        for args in (["config", "core.symlinks", "false"], ["config", "core.worktree", a.scratch], ["read-tree", sha], ["checkout-index", "-a", "-f"]):
+            git_or_stop(tmp, *args)
 
 
 def build(a, sha, task):
     os.makedirs(a.scratch, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        tar, clone = os.path.join(tmp, "tree.tar"), os.path.join(tmp, "clone.git")
-        git_or_stop(tmp, "clone", "-q", "--bare", "--shared", a.root, clone)  # a place for attributes outside the root
-        as_committed(clone)
-        git_or_stop(clone, "archive", "--format=tar", "-o", tar, sha)
-        with tarfile.open(tar) as packed:
-            packed.extractall(a.scratch, filter="data")
+    write_tree(a, sha)
     Path(a.scratch, "task.md").write_bytes(task)
     for source in a.input:
         os.makedirs(os.path.join(a.scratch, "input"), exist_ok=True)
@@ -223,7 +230,7 @@ def ready(a, sha, task):
     try:
         build(a, sha, task)
         left = git_or_stop(a.scratch, "status", "--porcelain", "--ignored").splitlines()
-    except (Stop, OSError, tarfile.TarError) as exc:
+    except (Stop, OSError) as exc:
         raise Stop(3, "the tree could not be built, left at %s: %s" % (a.scratch, exc)) from exc
     if left:
         raise Stop(3, "the built tree is not clean, left at %s: %s" % (a.scratch, "; ".join(left[:5])))

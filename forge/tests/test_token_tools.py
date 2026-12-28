@@ -943,6 +943,24 @@ def test_accept_witness(tmp_path, evs, run_, code, words):
         assert os.path.samefile(w["tree"], root)  # no worktree of w/t-5: --root
 
 
+def test_an_accept_stores_no_secret(tmp_path):  # expected from: dispatch t-11421ZSB edge 2 (pre-commit refuses the journal that holds one)
+    root, key = tmp_path / "r", "AKIA" + "Q" * 16
+    repo(root)
+    rows(root, ("dispatch", B))
+    for note, run_ in (("see " + key, "echo x > ran"), ("n", "echo x > ran && echo " + key)):
+        got, out = jw(root, "accept", note, "t-5", more=["--run", run_])
+        assert got == 2 and "row fixture-key" in out and key not in out and not (root / "ran").exists()
+    got, out = jw(root, "defect_found", "builder: " + key, "t-5")  # finding F6: the other events typed by hand
+    assert got == 2 and "defect_found refused" in out and key not in out
+    show = PY + " -c \"print('AKIA' + 'Q' * 16); print('body' + chr(10) * 30)\""  # its line has left the last 20
+    got, out = jw(root, "accept", "n", "t-5", more=["--run", show])
+    assert got == 0 and "its output is not stored" in out and key not in out and "body" not in json.loads(
+        (root / "logs/journal/s1.jsonl").read_text())["witness"]["tail"]
+    (root / "bakery/s.yaml").write_text("{")
+    got, out = jw(root, "accept", "n", "t-5", more=["--run", "echo a"])
+    assert got == 0 and "not judged for a secret" in out and "[withheld: the secret table cannot be read]" in out
+
+
 def owns_repo(tmp_path, owns, branch, base=None, ahead=None, prep=True):
     root = tmp_path / "r"  # main and origin/main at `base`; w/t-1 with `branch` files (None deletes); origin/main moved on by `ahead`
     repo(root)
