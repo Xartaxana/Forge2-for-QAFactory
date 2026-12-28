@@ -756,15 +756,15 @@ def test_add_numbers_over_both_files_and_writes_the_projects(tmp_path):  # expec
 
 
 def test_a_general_file_citing_a_project_record(tmp_path, monkeypatch):  # expected from: N6 spec 4, row T8
-    files = {"CLAUDE.md": "W-1", ".claude/skills/s/SKILL.md": "W-1", "forge/tests/fixtures/x.md": "W-2"}
-    root = two(tmp_path, [A, B], [], files)
+    files = {"CLAUDE.md": "W-1", ".claude/skills/s/SKILL.md": "W-3", "forge/tests/fixtures/x.md": "W-2"}
+    root = two(tmp_path, [A, B, rec(3)], [], files)
     _git(root, "init", "-q")
     _git(root, "add", "-A")
     code, out = run(root, "check")
-    assert code == 0 and "listed: general files cite 1 records of forge/owner-words.yaml" in out, out
+    assert code == 0 and "listed: general files cite 2 records of forge/owner-words.yaml" in out, out
     before = stored(root)
     code, out = run(root, "promote", "--dry-run", "--cited")
-    assert (code, out) == (0, "would promote 1: W-1\n") and stored(root) == before
+    assert (code, out) == (0, "would promote 2: W-1, W-3\n") and stored(root) == before
     monkeypatch.setattr(words, "STRICT", True)
     code, out = run(root, "check")
     assert code == 1 and "CLAUDE.md:1: W-1 stands in the project's registry (door: words.py promote W-1)" in out, out

@@ -85,7 +85,7 @@ def test_a_record_field_that_went_back(sw, head, base, code, said):
 
 
 FORGE = "forge/forge-words.yaml"
-W1, OLD = {"id": "W-1", "open": "new"}, {"id": "W-1", "open": "old"}
+W1, OLD, MID = ({"id": "W-1", "open": value} for value in ("new", "old", "mid"))
 
 
 def lines(*records):
@@ -112,6 +112,10 @@ def two(tmp_path_factory):
     commit(lines(W1), lines())
     commit(lines(), lines(W1), on="moved")
     commit(lines(), lines(OLD), on="moved-back")
+    commit(lines(), lines(MID), on="shipped-back")  # a value only the forge's file ever held
+    commit(lines(), lines(W1))
+    g(d, "tag", "shipped")
+    commit(lines(), lines(MID))
     commit(lines(), lines(), on="neither")
     commit(lines(), lines(), on="kept", msg="kept: W-1")
     commit(lines(), "<<<<<<< x\n", on="marked")
@@ -123,11 +127,12 @@ def two(tmp_path_factory):
     ("moved", 0, "landing: green"),
     ("moved-back", 1, 'W-1 open: "old" at head, "new" at the merge base'),
     ("moved-back", 1, "(" + FORGE + ")"),
+    ("shipped-back", 1, 'W-1 open: "mid" at head, "new" at the merge base'),
     ("neither", 1, "record(s) of the merge base in neither registry"),
     ("kept", 0, "landing: green"),
     ("marked", 1, FORGE + ":1"),
     ("broken", 2, FORGE + " at head"),
 ])
 def test_a_record_over_both_files(two, head, code, said):
-    got, out = run(two, head)
+    got, out = run(two, head, "shipped" if head == "shipped-back" else "main")
     assert got == code and said in out, out

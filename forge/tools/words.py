@@ -820,17 +820,18 @@ def merge_block(root):
 
 def unseen_move(rid, side, rel):
     """The door when git names no commit of a side, so a move there cannot be told from a loss."""
-    head = ("%s: present at the base, gone on %s; git names no commit of that side here, so a move to %s cannot be seen "
-            % (rid, side, OTHER[rel]))
+    head = ("%s: present at the base, gone on %s; git names no commit of that side here or its %s cannot be read, so a move to "
+            "%s cannot be seen " % (rid, side, OTHER[rel], OTHER[rel]))
     if rel == REG:
         return head + ("(door: use git merge in place of a rebase or cherry-pick; or run words.py promote %s in the main checkout "
-                       "on the side that still holds it, commit, repeat)" % rid)
+                       "on the side that still holds it, commit, repeat; a broken %s: restore it from git on that side)"
+                       % (rid, FORGE_REG))
     return head + ("(door: a revert of a promote: see that %s stands in %s, take its line out of %s keeping the form of words.render, "
                    "git add both files, continue; if it does not stand there, abort)" % (rid, REG, FORGE_REG))
 
 
 def judge_base(b, sides, rel):
-    """(problems, moved) of one record of the base. sides: (name, records, the other registry's records or None) per side.
+    """(changes, losses, moved) of one record of the base. sides: (name, records, the other registry's records or None) per side.
     Moved means the same bytes were read in the other registry of the side it is gone from."""
     rid, probs, lost, unknown, moved = str(b.get("id")), [], [], [], False
     for name, side, other in sides:
@@ -847,7 +848,7 @@ def judge_base(b, sides, rel):
             lost.append("%s: present at the base, gone on %s%s" % (b.get("id"), name, differs))
     if not moved:
         lost += [unseen_move(rid, name, rel) for name in unknown]
-    return probs + lost, moved and not lost and not probs
+    return probs, lost, moved and not lost and not probs
 
 
 def merge3(base, ours, theirs, others=(None, None), inner=False, rel=REG):
@@ -859,14 +860,12 @@ def merge3(base, ours, theirs, others=(None, None), inner=False, rel=REG):
     sides = (("ours", ours, others[0]), ("theirs", theirs, others[1]))
     for b in base:
         rid = str(b.get("id"))
-        found, out = judge_base(b, sides, rel)
-        if inner:
-            found = [p for p in found if " changed on " in p]
-            if rid not in by_id(ours) and rid not in by_id(theirs):
-                kept.append(b)
-        elif out:
+        changed, gone, out = judge_base(b, sides, rel)
+        problems += changed + ([] if inner else gone)
+        if inner and rid not in by_id(ours) and rid not in by_id(theirs):
+            kept.append(b)
+        if out and not inner:
             moved.add(rid)
-        problems += found
     mine = by_id(ours)
     merged = list(ours) + kept
     for r in theirs:
@@ -1041,7 +1040,8 @@ def closure(ids, records):
             if named in known:
                 todo.append(named)
             else:
-                probs.append("%s: %s names %s, which stands in neither %s nor %s" % (rid, field, named, REG, FORGE_REG))
+                probs.append("%s: %s names %s, which stands in neither %s nor %s (door: restore that record from git, or the "
+                             "Lead records a newer one in place of %s)" % (rid, field, named, REG, FORGE_REG, rid))
     return reached, probs
 
 
@@ -1073,11 +1073,12 @@ def cited_ids(root, cfg, halves):
 def move_problems(ids, halves):
     """(the ids to move with their closure, every reason not to)."""
     own, shipped = by_id(halves.own), by_id(halves.forge)
-    probs = ["%s stands in neither %s nor %s" % (i, REG, FORGE_REG) for i in ids if i not in own and i not in shipped]
-    probs += ["%s already stands in %s" % (i, FORGE_REG) for i in ids if i in shipped and i not in own]
+    probs = ["%s stands in neither %s nor %s (door: name an id that words.py show prints)" % (i, REG, FORGE_REG)
+             for i in ids if i not in own and i not in shipped]
+    probs += ["%s already stands in %s (door: leave it out of the call)" % (i, FORGE_REG)
+              for i in ids if i in shipped and i not in own]
     reached, more = closure(ids, joined(halves))
-    probs += ["%s %s, two different records" % (i, both_text())
-              for i in sorted(reached) if i in own and i in shipped and not same(own[i], shipped[i])]
+    probs += [both_finding(i, halves, True) for i in sorted(reached) if i in own and i in shipped and not same(own[i], shipped[i])]
     return reached, probs + more
 
 
