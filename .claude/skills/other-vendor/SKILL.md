@@ -67,12 +67,13 @@ runs.
    answer is the review"; a diff command becomes its verbatim output under `input/`; the commands of the given are
    run by the Lead and their output attached.
 2. The session. One session through the project's adapter (`other_vendor_adapter` in `forge/project/project.json`), on the model
-   `.codex/agents/critic.toml` binds, in the home that adapter is signed in to (the exam home): the sandbox flag is the adapter's own `read-only`, nothing
+   `.codex/agents/critic.toml` binds, in the home that adapter is signed in to: the sandbox flag is the adapter's own `read-only`, nothing
    wider, no approval flag, AGENTS.md kept out, the home checked before and after. The command is
    `forge/tools/other_vendor.py` (its docstring holds the flags and exits): it builds the folder of step 1 from the
    commit, the spec path, the task text and the inputs, refuses an unclean folder before the session, writes the
    verdict file of step 3, and after a failed session names the vendor's session file. The program and the home are
-   its arguments; which ones: the adapter's own documents, and forge/project/PAGES.md, where it exists.
+   its arguments; how to prepare them: the page `other-vendor.md` in the `forge` folder, in a copy that has the part
+   (a project's own paths: forge/project/PAGES.md, where it exists).
 3. The verdict. One file a step, the parts one after another,
    `forge/specs/reviews/<date>-<slug>-other-vendor-review.md`; its first line names the model, the reviewed commit,
    the sessions spent and the parts not read (`none` when all were).
@@ -83,14 +84,14 @@ runs.
 ## When it is not run
 
 - A step not run leaves, where it stands, the line `other-vendor: skipped -- <reason>`, whatever the reason; for a
-  failed session or a spent window the reason says what was tried. After a limit look into the exam home: a
-  `paused.json` whose reset is `unknown` refuses every later session, the exam's too, until the Lead removes it once
+  failed session or a spent window the reason says what was tried. After a limit look into the adapter's home: a
+  `paused.json` whose reset is `unknown` refuses every later session, an exam's there too, until the Lead removes it once
   the window has reset.
 - Look at the project's setting first. With no adapter (`other_vendor_adapter` is `null`) no Lead of the project can run
   one, on any machine: the command says so and exits 2, the step leaves the line above with that reason, no record is
   queued and a release does not wait.
 - After exit 4, exit 5 or a traceback of the command the answer is looked for before a new session is spent: in the
-  file the tool names, else in the newest `sessions/*/*/*/rollout-*.jsonl` of the exam home. The Lead adds it to the
+  file the tool names, else in the newest `sessions/*/*/*/rollout-*.jsonl` of that home. The Lead adds it to the
   verdict by hand and counts the session; after exit 4 the part's heading line says `unproved: exit <n>`.
 - With an adapter set, a Lead whose machine has no such harness (Codex is signed in on the owner's computer only, so every cloud Lead)
   leaves a work-list record `--for lead` naming the commit and the spec, not a skip line; a local Lead runs it.

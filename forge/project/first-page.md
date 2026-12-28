@@ -48,8 +48,9 @@ Everything is the core but for two parts, which a release may leave out:
 
 - `api`: a session on another model, paid by an API key. A copy that has it holds the page `api.md` in its `forge`
   folder.
-- `other-vendor`: a second critic by another vendor's program, Codex. A copy without it has no such program, and the
-  session writes down that the step was skipped.
+- `other-vendor`: a second critic by another vendor's program, Codex. A copy that has it holds the page
+  `other-vendor.md` in its `forge` folder. A copy without it has no such program, and the session writes down that the
+  step was skipped.
 
 ## Read further
 
