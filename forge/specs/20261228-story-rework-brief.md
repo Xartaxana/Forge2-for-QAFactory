@@ -34,3 +34,29 @@ Facts, each with its carrier:
 - The next pass and the merge are the owner's.
 - `craft` page changes reach the free request: its behaviour changes only by items 1 and 6.
 - What the designer cannot settle comes back as a fork with options, never decided.
+
+## Added 28.12.2026: the owner's replies (the five words of this date after W-896CWD in forge/owner-words.yaml)
+
+These words rule where they and the items above differ.
+
+**Item 3 becomes the trace.** From EACH requirement (never a row of several) to the test case that checks it (one case may check several when the steps are the same), to the autotest's assert or parameter row, to the report. A requirement comes from a document or from the product's general logic, and the second kind is marked as an assumption everywhere it is shown, the report included.
+
+What holds this back today, measured 28.12.2026 on the live rows of the two records (a row that is ended or replaced left out):
+
+| | thin4-story-1 | thin4-story-2 |
+|---|---|---|
+| requirements | 50 | 40 |
+| checks / expected results | 36 / 84 | 37 / 82 |
+| of them in a check that names several requirements | 21 / 57 | 22 / 48 |
+
+`checks.requirements` is a list and `checks.then` is a list, and nothing says which expected result proves which requirement. `factory/tools/record/trace.go::Trace` prints all of a check's requirements beside each of its expected results. From the expected result on, the trace is whole (`links`: test and assert). So a fault in one expected result breaks every requirement of its check. This is the join to close: each expected result names the requirement or requirements it proves; a requirement's word is counted from its own expected results only, by code. The story's results then show the whole chain in the project's words, a line per requirement: its source or "assumption", its cases, its asserts, its outcome.
+
+The old factory had it (`C:/QAFactory/QAFactory/qa-factory/`, read only): `scripts/traceability.py` and `references/artifact-contract-results.md`, "Traceability": one row per requirement, case and group of expected results, rendered by code into the report's appendix; every requirement of the register is present. Take the idea, not the closed lists nor the size.
+
+**Item 4 is stricter.** Leaving a requirement out in silence is not allowed. One that is unclear, contradicts something or is awkward in another way becomes a question to the person. One that belongs to another feature is named with its reason in what the person sees at the first stop, so that they can take it back in; it is never only a row in the record.
+
+**Item 5 is stricter.** A blocked check is seen in the report as blocked, with the bug that blocks it, apart from "failed" and "not run". The case is written, and where possible the autotest too, with its assert for the blocked result: it falls earlier for now, on the other bug. The old factory's form of it: `references/artifact-contract-automation.md`, `blocked_by_check` with `blocking_check`. How a test that falls before its assert is recorded for the results it never reached is part of the ruling.
+
+**Item 6, the reds of one cause.** Several tests may show one cause when it reaches several places or ways of reproducing it: a wrong button caption on ten buttons of different pages is checked in all ten. This is rare. So a second red of one cause is kept when it stands at another place or another way in that can stay broken after the first is mended, and is surplus when it repeats the same place and way with another value. The wording must keep both halves.
+
+**Limit on code.** The items above need some code (a field, the trace, the outcome of a requirement). The ceiling of the story's code is the owner's (W-878JHC, 2500 lines; the branch stands at about 2,512 net). The spec names the net lines of each node, what can be removed to pay for them, and, when it cannot be paid for, returns it as a fork for the owner.
