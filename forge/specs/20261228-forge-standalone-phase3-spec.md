@@ -58,7 +58,7 @@ comes: 21 files changed, 12 new, 1 gone: <each path>
 by lines: forge/COORDINATOR.md: 4 lines come, 3 are yours, 0 wait
 yours, the new version is not in: forge/tools/words.py (yours since 1.0.0) <at most 40 lines of difference, the git diff --no-index command for all>
 deleted by you, not brought back: <paths>
-hooks the host will run: <event, matcher, command>, each added, gone or as before
+hooks the host will run: <event, matcher, command>, as before; one added or gone with its whole object
 parts here: api; not here: other-vendor (<what it gives>): --part other-vendor
 to write it: python -B ... --write 3f2a91c0d4e7
 ```
@@ -146,7 +146,7 @@ After that run the kept text is the new release's, so the line is settled: the n
 
 The three planted cases are L2, L1 and L4: nothing is written until L4 is answered.
 
-**The two JSON pages** (`page_merge.JSON_PAGES`) are not compared by lines: `merge`, `lost` and `counts` never see them. `merge_json(mine, base, theirs, keep_mine, page)` gives `(Merged, Counts)`, both types as they are. They stay in the key `lines` and keep `by`, for the delivered text.
+**The two JSON pages** (`page_merge.JSON_PAGES`) are not compared by lines: `merge`, `lost` and `counts` never see them. `merge_json(mine, base, theirs, keep_mine, page)` gives a `Merged`, the type as it is. They stay in the key `lines` and keep `by`, for the delivered text.
 
 1. **Read.** Each page is parsed (no key twice, no NaN) and judged by `ratchets.hook_entries`, and must be writable as UTF-8.
 2. **Keys.** Objects on both sides are joined key by key; the key `hooks` is step 3's alone. The lists `permissions.allow`, `deny` and `ask`, where both sides hold one, are joined by item: the project's items, less those the release took out, then the release's new ones; a clash when both took out one item and the release added one the project's list lacks; it holds the release's whole change of that list. Any other value, any other list too, is one unit: changed by one side, that side's; by both alike, that; by both differently, or changed here and deleted there, a clash.
@@ -160,7 +160,7 @@ The three planted cases are L2, L1 and L4: nothing is written until L4 is answer
 
 A place is always taken from one page, so no hook stands where neither has it. A hook the release adds comes under the release's matcher, also where the project chose another for its neighbour.
 
-**Shown.** Such a `Clash` has `line` 0 (the plan then prints no line number) and one line for each key, or hook and place: `model: "opus"`, `PreToolUse {"matcher": "Bash"}: {"command": ...}`; an empty side prints `(deleted)`. A key, a right or a ban that comes or goes is named, `comes: <page>: <line>`, `goes: <page>: <line>`, on a page nobody changed and on a new page too. With `--keep-mine` each release line the project's side lacks is named: `does not come: <page>: <line>`. The count: `come`, for each change outside a clash (one place of hooks, one list of rights) the larger of its two sides, and one for a key or a moved hook; `yours`, the same of the project; `wait`, the clashes; what both changed alike is in none. H1 gives 2, 1, 0; H6 1, 1, 0; H11 0, 0, 1. Printed: `by key and hook: .claude/settings.json: 1 come, 2 are yours, 0 wait`; the closing sum of rule lines leaves it out. A written page gets `written anew, line breaks and escapes may change: <page>`.
+**Shown.** Such a `Clash` has `line` 0 (the plan then prints no line number) and one line for each key, right, or hook and place; of keys and rights only what the three pages do not all say: `model: "opus"`, `PreToolUse {"matcher": "Bash"}: {"command": ...}`; an empty side prints `(deleted)`. A key, a right or a ban that comes or goes is named, `comes: <page>: <line>`, `goes: <page>: <line>`, on a page nobody changed and on a new page too. With `--keep-mine` each release line the project's side lacks is named: `does not come: <page>: <line>`. No count of what comes and what is the project's: each is named. Printed: `by key and hook: .claude/settings.json: 0 wait`, the clashes; the closing sum of rule lines leaves it out. A written page gets `written anew, line breaks and escapes may change: <page>`.
 
 **A way through.** `--keep-mine` never refuses a clash; only a broken page stops it (B1 to B3). The kept text is then the new release's, so the clash returns only when the release changes that hook or key again. To have your matcher with the release's command (H3 as `Edit[a2]`), write it, commit, and run with `--keep-mine`.
 
