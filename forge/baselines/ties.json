@@ -300,18 +300,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tools/journal.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/journal.py::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/journal.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tools/words.py::factory",
       "reason": "recorded by D-162ZSB"
     },

@@ -1219,7 +1219,7 @@ def test_issue_tagged_ids_in_and_clone_ids(tmp_path):
     put(tmp_path, "forge/specs/reviews/t-700KQZ-plan.md", b"")
     put(tmp_path, "forge/specs/reviews/t-650-old.md", b"")
     put(tmp_path, "forge/worklist.yaml", b"t-600ABC")
-    assert J.clone_ids(str(tmp_path)) == {"forge/worklist.yaml": 600, "forge/owner-words.yaml": 0, "forge/specs/reviews": 700}
+    assert J.clone_ids(str(tmp_path), False) == {"forge/worklist.yaml": 600, "forge/owner-words.yaml": 0, "forge/specs/reviews": 700}
 
 
 # expected from: the Lead's ruling F6 (t-9741): a letter or digit right after the id is no id; t-9KQZ-plan and t-9KQZ@k are

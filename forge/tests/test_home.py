@@ -438,3 +438,9 @@ def test_real_sessions(vendor, capfd):
 # expected from: draft n3 8.1; reads forge/project/project.json and the two programs it names
 def test_band_and_adapter_of_this_project():
     assert band.prices(str(ROOT)).module and ov.adapter(ov.ROOT)[2].endswith("codex_arm.py")
+
+
+# expected from: node N7 draft, row H1: this project is the forge's home and seeds no first number
+def test_journal_home_keys():  # reads forge/project/project.json
+    import journal
+    assert journal.own_key(str(ROOT), "forge_home") is True and journal.own_key(str(ROOT), "first_task") is None
