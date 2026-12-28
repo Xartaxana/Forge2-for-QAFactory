@@ -100,3 +100,9 @@ They correct two lines above.
 **The critic of the plan** judges by the page the planner worked by: the recon file's last table compares the old critic line by line. The page already holds almost all of it. Its assignment names the page's self-check and "How checked" and adds three questions: a branch of the change no check walks; a limit with no value at it and beyond it, or a class with no value; a check weaker than its target or its requirement. It repeats nothing the page says.
 
 **After the build** (W-912CWD): the other vendor's critic reads the whole story flow, its findings are mended, then the next pass, without the free agent.
+
+## Added 28.12.2026, sixth: W-913CWD, W-914CWD
+
+**What the plan's critic changed is not shown to the person** (W-913CWD: too much noise; with no question there is nothing to show). The `Plan changed:` rows and the closing row stay in the record, for the later steps and for whoever asks. The second stop shows the plan as it stands now, and questions when there are any. Where the critic doubts something the person said or agreed to, that is a question, never a change with a note. So: `findings` leaves the `stop` list of the second stop; T12.3 loses its sentence on `Plan changed:`, T12.4 its first sentence; T2.4 is judged by the same word: a changed requirement the person agreed to is a question. `docs/story.md` follows.
+
+**Price** (W-914CWD): quality first, then the price is brought down with no loss of quality. Passing over five times the free agent's price in the next pass is no reason to cut a step.
