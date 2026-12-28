@@ -24,6 +24,7 @@ import factory_build as fb
 import product_docs
 import project
 import ratchets
+import start_project
 import ties
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
@@ -77,9 +78,9 @@ def data_fault(data):
     for part in data["parts"]:
         if part["id"] in ("core", "page") or not part["files"]:
             return "part %s: the word is taken, or the part has no files" % part["id"]
-        for key, value in part["keys"].items():
-            if key not in project.KEYS or value not in part["files"]:
-                return "part %s: key %s is no key of the data file with a file of the part" % (part["id"], fb.shown(key))
+        fault = start_project.key_fault(part, part["files"])
+        if fault:
+            return fault
     return None
 
 
@@ -378,10 +379,10 @@ def fault_of(argv, folder, env, log):
 
 def step(name, argv, folder, env, log, red):
     """Run one step and say it; returns its lines. A red one is added to `red` with its last 60 lines; a green one shows its
-    last line, and above it each line that says a row was not judged or not run."""
+    last line, and above it each line that says a row was not judged or not run, and the counts of pytest."""
     why = fault_of(argv, folder, env, log)
     said = log.read_bytes().decode("utf-8", "replace").splitlines()
-    kept = [line for line in said[:-1] if line.startswith(("not judged", "not run"))] + said[-1:]
+    kept = [line for line in said[:-1] if re.match(r"not judged|not run|[0-9]+ passed", line)] + said[-1:]
     print("red %s: %s" % (name, why) if why else "ok %s: %s" % (name, " | ".join(kept) or "no output"), flush=True)
     if why:
         red.append(name)
@@ -399,7 +400,7 @@ def ci_rows(folder, env, log, tests, red):
         entries = [entry["id"] for entry in json.loads([line for line in listed if line.startswith("{")][-1])["include"]]
     except (ValueError, LookupError, TypeError):
         entries = []
-    if not entries or tests and SUITE not in entries:  # nothing ran is no green
+    if set(entries) <= {SUITE} or tests and SUITE not in entries:  # nothing ran is no green
         red.append("the entries of ci.py matrix")
         print("red the entries of ci.py matrix: %s" % (", ".join(entries) or "none"), flush=True)
     base = "0" * 40  # what a first push gives

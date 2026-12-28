@@ -20,11 +20,13 @@ TARGETS = (worklist.LIST, words.REG, worklist.ROWS, words.BOOT, "forge/project/C
 FOLDERS = ("forge", "forge/project", "logs/journal", ".github/workflows")
 WORKFLOW, BESIDE = ".github/workflows/ci.yml", ".github/workflows/forge-ci.yml"
 REMOTE, MANIFEST, VERSION = "forge/remote.json", "forge/manifest.json", "forge/VERSION"
+HOOKS = "forge/hooks/git/"
 SHIPPED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "start", "ci.yml")
-# `git@host:path`, or a URL with a repository path: no user name in http, where a token may stand for one, and none with a
-# colon elsewhere; its port is digits and its path holds no `@`, so a password that holds a `/` does not pass as a port and a path
-ORIGIN = re.compile(r"[^/@:\s]+@[^/@:\s]+:\S+|(?i:file://(?=/)|(?:https?://|(?!https?:)[A-Za-z][A-Za-z0-9+.-]*://(?:[^/@:\s]*@)?)"
-                    r"(?:\[[0-9A-Fa-f:.]+\]|[^/@:\s\[\]]+)(?::[0-9]+)?)/+[^/\s@][^\s@]*")
+# `git@host:path`, or a URL with a repository path. A user name stands before `host:path` and in ssh alone: elsewhere a token may
+# stand for one. No query and no fragment, no `%` before the path, digits for a port and no `@` in a path: a secret stands there too
+ORIGIN = re.compile(r"[^/@:\s%?#]+@(?:\[[0-9A-Fa-f:.]+\]|[^/@:\s%?#]+):(?!//)[^\s@?#]+"
+                    r"|(?i:file://(?=/)|(?:ssh://(?:[^/@:\s%?#]+@)?|[a-z][a-z0-9+.-]*://)"
+                    r"(?:\[[0-9a-f:.]+\]|[^/@:\s\[\]%?#]+)(?::[0-9]+)?)/+[^/\s@?#][^\s@?#]*")
 FILE_ROW = lambda row: (project._path(row.get("path")) or project._word(row.get("part"))) if isinstance(row, dict) else "must be an object"
 PARTS = project._list(project._row(id=project._word, gives=project._text,
                                    keys=lambda v: "" if isinstance(v, dict) else "must be an object"), project._by_id)
@@ -129,10 +131,21 @@ def root_problem(root):
     return None
 
 
-def targets_of(root, origin):
-    """The targets of this call: the workflow goes beside a ci.yml that stands, which is the project's own."""
-    workflow = BESIDE if os.path.lexists(os.path.join(root, WORKFLOW)) else WORKFLOW
-    return (*TARGETS[:-1], workflow, *([] if origin is None else [REMOTE]), TARGETS[-1])
+def text_at(path):
+    """The text of a file as its bytes give it, or None when it cannot be read."""
+    try:
+        with open(path, "rb") as fh:
+            return fh.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def targets_of(root, origin, workflow):
+    """The targets of this call: the workflow goes beside a ci.yml that stands, which is the project's own. One with the
+    forge's very text is not: a start cut half-way left it, and two such workflows cancel each other's runs."""
+    standing = os.path.join(root, WORKFLOW)
+    beside = os.path.lexists(standing) and text_at(standing) != workflow
+    return (*TARGETS[:-1], BESIDE if beside else WORKFLOW, *([] if origin is None else [REMOTE]), TARGETS[-1])
 
 
 def look_problem(root, targets):
@@ -148,15 +161,21 @@ def look_problem(root, targets):
     return "\n".join(lines)
 
 
+def key_fault(part, held):
+    """Why a key of a part cannot be set, or "": it is a key of the data file, and its value a file of the part."""
+    for key, value in part["keys"].items():
+        if key not in project.KEYS or value not in held or project.KEYS[key][0](value):
+            return "part %s: key %s is no key of the data file with a file of the part" % (part["id"], " ".join(key.split()))
+    return ""
+
+
 def manifest_fault(doc):
     """Why the release's manifest cannot be trusted, or ""."""
     if not isinstance(doc, dict) or doc.get("schema") != "forge-manifest/1":
         return "not an object of the schema forge-manifest/1"
     fault = PARTS(doc.get("parts")) or project._list(FILE_ROW)(doc.get("files"))
     for part in [] if fault else doc["parts"]:
-        held = [row["path"] for row in doc["files"] if row["part"] == part["id"]]
-        if any(key not in project.KEYS or value not in held for key, value in part["keys"].items()):
-            fault = "part %s: a key is no key of the data file with a file of the part" % part["id"]
+        fault = fault or key_fault(part, [row["path"] for row in doc["files"] if row["part"] == part["id"]])
     return fault
 
 
@@ -186,13 +205,25 @@ def parts_of(root):
     return keys, ["parts: " + said, *broken], None
 
 
-def shipped_workflow():
-    """(the text of the workflow the release carries, the problem)."""
+def runnable(root):
+    """The closing line on the git hooks, found in their folder as the start print counts them: a copy made by hand has no manifest.
+    Windows keeps no executable bit, so a plain `git add` there commits a hook that git skips on Linux and macOS: they are staged
+    here with the bit, and a later `git add` keeps it where core.fileMode is false, which `git init` sets on Windows."""
+    folder = os.path.join(root, HOOKS)
+    names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+    paths = [HOOKS + name for name in names if "." not in name and os.path.isfile(os.path.join(folder, name))]
+    if not paths:
+        return []
     try:
-        with open(SHIPPED, "rb") as fh:
-            return fh.read().decode("utf-8"), None
-    except (OSError, UnicodeDecodeError) as exc:
-        return None, "forge/start/ci.yml cannot be read (%s); door: take the release again" % type(exc).__name__
+        for path in paths:
+            os.chmod(os.path.join(root, path), 0o755)
+        why = journal.git_text(root, ["add", "--chmod=+x", "--", *paths])[1]
+    except OSError as exc:
+        why = str(exc)
+    if why:
+        return ["before the first commit: git add --chmod=+x -- %s; without it git skips the forge's hooks on Linux and macOS (tried: %s)" % (
+            " ".join(paths), " ".join(why.split()))]
+    return ["staged with the right to run: " + ", ".join(paths)]
 
 
 def judge(a, root):
@@ -209,12 +240,13 @@ def judge(a, root):
     if not (a.product.strip() and a.product.isprintable()):
         problems.append("--product: must be a printable text that is not blank")
     if a.origin is not None and not (a.origin.isprintable() and ORIGIN.fullmatch(a.origin)):  # never printed: it may hold a password
-        problems.append("--origin: must be a URL of a repository or git@host:path, with no password or token in it, and in http no user name")
+        problems.append("--origin: must be a URL of a repository or git@host:path, with no password or token in it, no query, and in http no user name")
     if not os.path.isdir(root):  # a mistyped path never becomes a tree
         return session, problems + ["%s is no folder" % root], None
-    workflow, lost = shipped_workflow()
+    workflow = text_at(SHIPPED)
+    lost = None if workflow else "forge/start/ci.yml is empty or cannot be read; door: take the release again"
     keys, lines, broken = parts_of(root)
-    targets = targets_of(root, a.origin)
+    targets = targets_of(root, a.origin, workflow)
     found = {"targets": targets, "workflow": workflow, "keys": keys, "lines": lines}
     return session, problems + [p for p in (root_problem(root), look_problem(root, targets), lost, broken) if p], found
 
@@ -258,18 +290,16 @@ def closing(root, a, session, found):
     targets = found["targets"]
     branch = journal.git_text(root, ["symbolic-ref", "--short", "-q", "HEAD"], ok=(0, 1))[0]  # None: git cannot say
     trunk = ["the forge reads `main` as the trunk; if yours has another name: git branch -m <your trunk> main"] if (branch or "").strip() not in ("", "main") else []
-    beside = ["%s stands already, it is yours and is not touched: the forge's workflow is %s" % (WORKFLOW, BESIDE)] if BESIDE in targets else []
+    beside = ["%s stands already, it is yours and is not touched: the forge's workflow is %s; if yours has a job all-green too, "
+              "rename that job: GitHub cannot tell two checks of one name apart" % (WORKFLOW, BESIDE)] if BESIDE in targets else []
     table = VALUES["secret_patterns"]
     bring = [] if os.path.isfile(os.path.join(root, table)) else ["before the first commit: bring %s; the commit hook refuses without it" % table]
-    remote = [] if a.origin is not None else [
+    remote = [] if os.path.isfile(os.path.join(root, REMOTE)) else [
         "before the first push: write %s with the keys origin (your repository's URL), measure_cleared (null) and old_roots ([]); "
         "the push hook refuses without it (--origin URL at the start writes it)" % REMOTE]
-    try:
-        with open(os.path.join(root, VERSION), encoding="utf-8", errors="replace") as fh:
-            version = ["forge version %s" % fh.read().strip()]
-    except OSError:
-        version = []
-    return ["started in %s: %d files" % (root, len(targets)), *("  " + rel for rel in targets), *beside, *version, *found["lines"],
+    version = text_at(os.path.join(root, VERSION))
+    return ["started in %s: %d files" % (root, len(targets)), *("  " + rel for rel in targets), *beside, *(["forge version " + version.strip()] if version else []),
+            *found["lines"],
             *trunk,
             "now: python -B forge/tools/project.py check",
             "then: replace the lines in angle brackets in forge/BOOT.md and the pages of forge/project/",
@@ -277,6 +307,7 @@ def closing(root, a, session, found):
             "git runs the forge's commit and push checks, the secret check among them, from the first session start on, "
             "which sets core.hooksPath when it is unset; a commit made before it is not checked",
             *remote,
+            "if the project is on GitHub: make the check all-green required for main in the repository's settings; until then a red run stops no merge",
             "first task: python -B forge/tools/dispatch.py new --session %s ... (python -B forge/tools/dispatch.py form)" % session]
 
 
@@ -293,6 +324,7 @@ def main(argv=None):
     if problems:
         print(words.refusal_text(problems))
         return 2
+    found["lines"] += runnable(root)  # before the writing: a start cut after its last file is refused when it is run again
     code = write(root, found["targets"], texts_of(a, found))
     if code:
         return code

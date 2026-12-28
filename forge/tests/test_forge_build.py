@@ -308,7 +308,7 @@ CI = """import json, os, sys
 if "matrix" in sys.argv:
     print(json.dumps({"include": [{"id": name} for name in open("forge/tools/entries").read().split()]}))
 else:
-    print("not judged: a row")
+    print("not judged: a row\\n7 passed in 1 s")
     print("base", sys.argv[sys.argv.index("--base") + 1].strip("0") or "none", os.environ.get("GITHUB_ACTIONS"), *sys.argv[-1:])
 """
 STUBS = {"forge/tools/start_project.py": "", "forge/tools/probe.py": PROBE, "forge/tools/ci.py": CI,
@@ -318,9 +318,10 @@ STUBS = {"forge/tools/start_project.py": "", "forge/tools/probe.py": PROBE, "for
 # the arguments, the check's names, what is replaced in the module, exit, what the output holds
 PROVED = {
     "green": (["--no-tests"], ["probe.py"], {}, 0, ["tests not run: --no-tests", "ok git add: no output", "ok probe.py: said by prove", "prove: green", "not in the build",
-                                                    "ok quick, first commit: not judged: a row | base none true quick\n", "ok quick, second commit: "]),
+                                                    "ok quick, first commit: not judged: a row | 7 passed in 1 s | base none true quick\n", "ok quick, second commit: "]),
     "a red check": (["--no-tests"], ["red.py", "probe.py"], {}, 1, ["red red.py: exit 1\nline 10\n", "ok probe.py", "prove: red: red.py\n"]),
     "with tests": ([], ["probe.py"], {}, 0, ["ok suite, first commit: ", "prove: green"]),
+    "nothing but the suite": (["--no-tests"], ["probe.py"], {"entries": "suite"}, 1, ["red the entries of ci.py matrix: suite\n"]),
     "no suite entry": ([], ["probe.py"], {"entries": "quick"}, 1, ["red the entries of ci.py matrix: quick\n"]),
     "no end": (["--no-tests"], ["slow.py", "probe.py"], {"CAP_S": 5}, 1, ["red slow.py: no end in 5 s", "ok probe.py"]),
     "nothing starts": (["--no-tests"], ["probe.py"], {"PYTHON": "no-such-python"}, 1,
