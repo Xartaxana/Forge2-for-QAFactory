@@ -78,7 +78,7 @@ ROWS = [
     ({"rules/r.md": "B2\n", "forge/specs/t.md": "### B2 again\n"}, {}, ["check"], 1, "forge/specs/s.md, forge/specs/t.md"),
     ({"forge/specs/t.md": "### B5 f\n- status: deferred\n- status: withdrawn\n"}, {}, ["check"], 1, "forge/specs/t.md: card B5 has two status lines; " + refs.STATUS_DOOR),  # AR-27
     ({"rules/r.md": "cites B1 and B2 plan 3.1 and plan 3\n"}, {}, ["check"], 0, "green"),
-    pytest.param({"rules/r.md": "cites plan 3.11, plan 12a and plan 1234 bytes\n", PLAN: "### 3. Plan\n11. x\n### 12a. y\n"}, {}, ["check"], 0, "green", id="plan-digits"),
+    pytest.param({"rules/r.md": "cites plan 3.11, plan 12a and plan 1234 bytes, plan 40,000 bytes\n", PLAN: "### 3. Plan\n11. x\n### 12a. y\n"}, {}, ["check"], 0, "green", id="plan-digits"),
     ({"rules/r.md": "cites plan 3.2\n"}, {}, ["check"], 1, "plan 3.2` does not resolve exactly once; " + refs.PLAN_DOOR),
     ({"rules/r.md": "cites L-7\n"}, {}, ["check"], 1, "cannot resolve L-7: no work list; " + refs.DOOR),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 0, "green"),
@@ -204,7 +204,7 @@ def test_archived_card_keeps_built_state(tmp_path):  # review t-9922 finding 1: 
 
 
 def test_absolute_in_repo_carrier_absent_at_both_names_both(tmp_path, capsys, monkeypatch):  # review t-9940JGZ F3: the absolute form lost the twin note
-    root = str(tmp_path)
+    root = tmp_path.as_posix()  # a backslash of a Windows path breaks the JSON of WORDS
     monkeypatch.delenv("FORGE_BASE", raising=False)  # CI sets it; the world has no git
     world(root, {"forge/owner-words.yaml": WORDS % ("carrier", root + "/forge/specs/gone.md:5")}, {})
     assert refs.main(["--root", root, "check"]) == 1

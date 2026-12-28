@@ -57,7 +57,7 @@ ROLES = ("scout", "builder", "critic", "designer")
 NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "docs", "test", "carry", "duties", "unknowns", "otherwise")
 PATHS = ("given", "owns")
 # the single-value flags of `new` whose repeat is refused: argparse's own store silently kept the last
-ONCE = ("task", "handoff", "dod", "docs", "card", "carry-skip", "worktree-base", "session", "seed-from")
+ONCE = ("role", "task", "handoff", "dod", "docs", "card", "carry-skip", "worktree-base", "session", "seed-from")
 # retro sweep F2: a second value of these was an argparse error, a repeated flag silently kept the last
 JOINED = ("non_goals", "edges", "siblings", "test")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
@@ -85,17 +85,20 @@ ROLE_CLAUSES = {
     "designer": ("; for each file, store or answer a node reads or writes the edges name its states (absent, empty, cut, busy, gone between "
                  "two calls); for each row, word or text a node orders you say who else writes or orders the same, a person included"),
     # 1e5c3234, 024e3060: pre-commit refused a verdict's probe value and a secret variable's name; "exact" with no condition
-    "critic": ("; in the verdict write a probe value shaped like a secret masked and a provider's secret variable in words (pre-commit refuses "
-               "both); a count or a match you call exact carries the condition under which it is"),
+    "critic": ("; in the verdict mask a probe value shaped like a secret and name the AWS secret key variable in words, not by its literal name "
+               "(pre-commit refuses both); a count or a match you call exact carries the condition under which it is"),
     # 9cf18f42, de1888d4: one side of a boundary untested; a process of another session stopped
-    "builder": "; every boundary you add has a test row on each side of it; stop only a process you started, by its pid"}
+    "builder": ("; a limit or condition you add on outside input has a test row on each side of it, a row over the test budget reported as not "
+                "written; stop only a process you started, by its pid")}
 # retro sweep F8: Go complexity over the limit was seen only on CI
 GO_CLAUSE = ("; run python -B forge/tools/go_checks.py cyclomatic after your last Go edit (no test run; go-crap refuses the same "
-             "functions on CI only)")
+             "functions on CI only); run every go test with go test -count=1")
 GO_DIRS = ("factory/tools", "factory/cmd")
 # retro sweep F10: the cloud host's environment was typed into each dispatch by hand
 CLOUD_CLAUSE = ("; cloud host: every python, git commit and git push command starts with PATH=$HOME/.forge-venv312/bin:$PATH "
                 "(forge/CLOUD.md)")
+CLOUD_UNKNOWN = ("; whether this is a cloud host is not judged (forge/hooks/session_start.py not loadable): on one, forge/CLOUD.md gives the "
+                 "prefix of every command")
 CLOUD_GO = "; GOTOOLCHAIN=%s stands before factory_build.py package, go_checks.py runs without it"
 SESSION_START = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "session_start.py")
 ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
@@ -125,9 +128,11 @@ REQUIREMENTS = (
     "- a builder owning factory/ or forge/tools/ paths names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
     "- a builder owning product code (forge/product-docs.json, code) names --docs; absent: a fact line, no refusal",
-    "- a class is stated by its cause, a protected thing by a rule with its allowed error direction (text our own earlier step changed "
-    "included); a list of forms gives only test rows",
-    "- work that rests on another branch names the branch and its commit",
+    "- not judged by `new`: state a defect class by its cause, not by its symptom",
+    "- not judged by `new`: state what is protected as a rule with its allowed error direction, never as a list of forms; "
+    "it also covers text that an earlier step of ours changed",
+    "- not judged by `new`: work that rests on another branch names that branch and its commit",
+    "- not judged by `new`: for a stop, a hold or a state this change sets, the edges say what lifts it, who does it and what then goes on",
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
     "- the header prints once (`dispatch.py header <task>` prints it again); its lines go into the launch text itself: "
     "a pointer to a file with them counts in retro.py as no header",
@@ -487,7 +492,7 @@ def form_problems(a):
              "carry-skip": getattr(a, "carry_skip", None)}
     bad += ["--%s holds a newline; a one-line value takes none" % f
             for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
-    bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
+    bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise", "changes") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
     bad += unknowns_problems(a) + battery_problems(a)
     for step in (lambda: journal.session_id(a.session), lambda: journal.main_root(a.root)):
         try:
@@ -569,11 +574,12 @@ def go_owns(path):
 
 
 def on_cloud():
-    """session_start.py's own reading of CLOUD_HOSTS. A hook that cannot be loaded: no clause, never a crash."""
+    """session_start.py's own reading of CLOUD_HOSTS. A hook that cannot be loaded, for any reason: None, which
+    cloud_clause says (caps_line's rule), never a crash."""
     try:
         return bool(hook(SESSION_START, "forge_hooks_session_start").cloud_text(os.environ)[0])
-    except (OSError, SyntaxError, ImportError, AttributeError):
-        return False
+    except (Exception, SystemExit):  # as caps_line, plus a sys.exit at import: the header is printed either way
+        return None
 
 
 def go_toolchain(root):
@@ -584,8 +590,9 @@ def go_toolchain(root):
 
 
 def cloud_clause(root, rels):
-    if not on_cloud():
-        return ""
+    cloud = on_cloud()
+    if not cloud:
+        return CLOUD_UNKNOWN if cloud is None else ""
     pin = go_toolchain(root) if any(go_owns(q) for q in rels) else None
     return CLOUD_CLAUSE + (CLOUD_GO % pin if pin else "")
 
@@ -739,9 +746,10 @@ CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not nam
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
 CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck", "go-clone")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
 GO_TEST = re.compile(r"\bgo(?:\s+-C\s+\S+)?\s+test\b([^;&|`]*)")
-CMD_TESTS = re.compile(r"\./cmd/factory(?![\w-])|(?<![\w./])\./\.\.\.")  # a target that runs the command's own tests
+QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")  # a -run pattern may hold `|`, which ends no command inside quotes
+CMD_TESTS = re.compile(r"\./cmd/(?:factory(?![\w-])|\.\.\.)|(?<![\w./])\./\.\.\.")  # a target that runs the command's own tests
 CMD_TESTS_LINE = ("go test: the command's own tests in ./cmd/factory run the changed packages too and stand in no named target "
-                  "-- name ./cmd/factory or ./... in the DoD's go test (a fact, nothing is refused)")
+                  "-- name ./cmd/factory in the DoD's go test (./... is the full set, CI runs it; a fact, nothing is refused)")
 BATTERIES = "forge/batteries.json"
 BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why, for every reader of that input "
                 "in the owns, listed in the first round; a review that finds a missed edge of this kind names the row to add to "
@@ -941,9 +949,10 @@ def ci_only_lines(a, dod, rels):  # L-105: a factory builder's DoD names the loc
 
 
 def go_test_lines(a, dod, rels):  # retro bd3b7f8f: two tests of ./cmd/factory failed on CI after a narrow run
-    if a.role != "builder" or not any((NEW.sub("", r) + "/").startswith("factory/tools/") for r in rels):
+    owned = [NEW.sub("", r) + "/" for r in rels]  # a test file or its data reaches no other package's tests
+    if a.role != "builder" or not any(q.startswith("factory/tools/") and not q.endswith("_test.go/") and "/testdata/" not in q for q in owned):
         return []
-    runs = GO_TEST.findall(" ".join(TICKS.findall(dod or "")))
+    runs = GO_TEST.findall(QUOTED.sub("", " ".join(TICKS.findall(dod or ""))))
     return [CMD_TESTS_LINE] if runs and not any(CMD_TESTS.search(r) for r in runs) else []
 
 
@@ -1222,8 +1231,8 @@ def main(argv=None):
     p.add_argument("--root", default=ROOT)
     sub = p.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS), formatter_class=argparse.RawDescriptionHelpFormatter)
-    n.add_argument("--role", required=True, help="one of: " + ", ".join(ROLES))
-    for f in ONCE:
+    n.add_argument("--role", required=True, action=Once, help="one of: " + ", ".join(ROLES))
+    for f in ONCE[1:]:
         n.add_argument("--" + f, action=Once)
     for f in JOINED:
         n.add_argument("--" + f.replace("_", "-"), nargs="+", action="extend")

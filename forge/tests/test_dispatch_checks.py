@@ -83,7 +83,7 @@ FACTS = [  # (role, owns, extra args, [(fragment, count)], expected from, catalo
 
 FACTS += [pytest.param("builder", (own,), ["--dod", "`%s`" % dod], [("run the changed packages too", n)], "retro bd3b7f8f", None, 0, id="go_test-%d" % i)
           for i, (own, dod, n) in enumerate([("factory/tools/a.go (new)", "go -C factory test ./tools/x", 1), ("factory/tools/a.go (new)", "go test ./cmd/factory ./tools/x", 0),
-                                             ("factory/tools/a.go (new)", "go test ./...", 0), ("factory/own.go", "go test ./tools/x", 0)])]
+                                             ("factory/tools/a.go (new)", "go test ./...", 0), ("factory/tools/a.go (new)", "go test -run 'A|B' ./cmd/...", 0), ("factory/tools/a_test.go (new)", "go test ./tools/x", 0), ("factory/own.go", "go test ./tools/x", 0)])]
 
 
 @pytest.mark.parametrize("role,owns,extra,frags,source,catalogue,want", FACTS)
