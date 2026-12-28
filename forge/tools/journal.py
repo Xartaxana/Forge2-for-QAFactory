@@ -11,6 +11,8 @@ An accept also prints one `owns check ...` line: the paths of branch w/<task> be
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 An accept (beside that line) and a return (after its line) also print one `trail ...` line per critic or scout dispatch of the task:
 trail.py, the file names of its Trail that its transcript never shows (L-437PKP; a warning only).
+A return whose note says `blocker` (not `no blocker`, `0 blocker`), on a task this session prepared for a critic, prints one
+`blocker: ...` line: the reject and the re-review that follow. It refuses nothing.
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -66,6 +68,9 @@ STAMP_WAIT_S = 1  # the longest a write waits, inside the lock, for a second no 
 LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. If it reports a round a reject or accept already closed, "
                "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, "
                "record its dispatch and write this return again")
+# F21 (retro 28.12.2026): a critic's `blocker` came back and no line said what follows; `blocking` is another word
+BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )\bblocker\b", re.IGNORECASE)
+BLOCKER_LINE = "blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review"
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")
 # N5 + F6: plain or tagged, and no letter or digit right after (t-9KQ and t-9KQZW are typos, not t-9 / t-9KQZ); the tag text is
@@ -672,6 +677,13 @@ def trail_lines(root, task, entries):
         return ["trail_unchecked %s -: not judged: %s; check one trail line by hand" % (task, ascii(exc))]
 
 
+def blocker_lines(entries, task, session, note):
+    """[BLOCKER_LINE] for a return whose note says blocker, on a task this session's latest prepare gave a critic; else []."""
+    roles = [o.get("role") for o in (e[4] or {} for e in entries if e[1] == session + ".jsonl")
+             if o.get("task") == task and o.get("event") == "prepare"]
+    return [BLOCKER_LINE] if roles[-1:] == ["critic"] and BLOCKER.search(note) else []
+
+
 def mechanism_line(root, task, diff=None):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
     try:
         base, out = diff or changed(root, task)
@@ -908,7 +920,7 @@ def write(a, held=False, issued=None):
         print(tail)
     elif a.event == "return":
         entries = load(a.root)[0]  # critic t-9693 F8: read once, the journal is large
-        for x in trail_lines(a.root, task, entries):
+        for x in trail_lines(a.root, task, entries) + blocker_lines(entries, task, session, a.note):
             print(x)
         state = states(entries).get(task)
         if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
