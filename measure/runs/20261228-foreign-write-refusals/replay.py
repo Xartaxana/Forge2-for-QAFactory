@@ -1,3 +1,4 @@
+# card: L-642XKW
 """Replay the refused commands on the hook with literal variables read (and folders the command makes counted as there)."""
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))

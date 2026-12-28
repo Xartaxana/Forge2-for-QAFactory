@@ -1,3 +1,4 @@
+# card: L-642XKW
 """Refusals of foreign_write since 2026-12-23 with the refused command, from local transcripts."""
 import collections, glob, json, os, re, sys
 root = os.path.expanduser("~/.claude/projects/")
