@@ -31,8 +31,8 @@ Rule text for workers, each rule stated once.
    `forge/ci-jobs.json` with `"local": false` (the `tests` row: the whole test set) is not run before a push: pre-push
    sets `FORGE_CI_LOCAL=1`, the row prints `not run here: <job>`, and Actions runs it. A local run of the project's own
    test tools: forge/project/PAGES.md, where it exists.
-8. The `tests` job stays `not_built` until the first file under
-   `forge/tests/` lands.
+8. The `tests` row runs the folders that the code rows with the word `tests` name in the
+   project data file; with none it is not judged here (exit 3) and says so.
 
 Layer-3 functions (one table each; the Lead adds a line; those of the project's own tools stand in forge/project/PAGES.md, where it exists):
 - `worklist.unclosed_cards`: the join of a dispatch's node, its accept, an open task of that node and the card's history dates; rows by those combinations.

@@ -328,7 +328,7 @@ def next_id(prefix, ids, session):
 
 
 def door(root, tool):
-    """`run python -B <main>/forge/tools/<tool>.py`, <main> from hooks/_io.main_checkout (hio loaded by path); any failure or
+    """`run python -B <main>/forge/tools/<tool>.py` and what to give it, <main> from hooks/_io.main_checkout (hio loaded by path); any failure or
     None gives the literal <main checkout> (a cloud host has no such path; the refusal stands either way)."""
     try:
         spec = importlib.util.spec_from_file_location("forge_hio_door", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "hio.py"))
@@ -337,7 +337,7 @@ def door(root, tool):
         main = hio.io.main_checkout(root)[0]
     except Exception:  # noqa: BLE001 -- the door text must never raise
         main = None
-    return "run python -B %s/forge/tools/%s.py" % (str(main).replace(os.sep, "/") if main else "<main checkout>", tool)
+    return "run python -B %s/forge/tools/%s.py with the same arguments and no --root" % (str(main).replace(os.sep, "/") if main else "<main checkout>", tool)
 
 
 def main_root(root):

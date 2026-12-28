@@ -1171,7 +1171,7 @@ def test_door_names_main_checkout_and_falls_back(tmp_path, monkeypatch):
     def boom(*a, **k):
         raise OSError("hio unreadable")
     monkeypatch.setattr(importlib.util, "spec_from_file_location", boom)
-    assert journal.door(str(tmp_path / "w"), "words") == "run python -B <main checkout>/forge/tools/words.py"
+    assert journal.door(str(tmp_path / "w"), "words") == "run python -B <main checkout>/forge/tools/words.py with the same arguments and no --root"
 
 
 # expected from: draft N5 (t- ids across clones, Q4 (a)): `issue` returns t-<n><tag_of(session)>, n as before; ids_in reads tagged

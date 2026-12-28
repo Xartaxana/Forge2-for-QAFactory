@@ -59,4 +59,4 @@ start reads, the close-out verifies. The outcome is a short report against point
 
 ## Detector
 
-- A dirty tree or a divergence from origin at the next start means the previous session closed without this check; it is recorded as a finding, not silently absorbed. (forge/hooks/session_start.py prints `main: ahead/behind` and `previous session: no session_end after ...`, and `dirty hand files: ...` for the hand-written carriers; any other dirty path: discipline; no detector)
+- A dirty tree or a divergence from origin at the next start means the previous session closed without this check; it is recorded as a finding, not silently absorbed. (forge/hooks/session_start.py prints `main: ahead/behind` and `older sessions without session_end: <n>`, and `dirty hand files: ...` for the hand-written carriers; any other dirty path: discipline; no detector)

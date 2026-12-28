@@ -86,12 +86,13 @@ runs.
   failed session or a spent window the reason says what was tried. After a limit look into the exam home: a
   `paused.json` whose reset is `unknown` refuses every later session, the exam's too, until the Lead removes it once
   the window has reset.
-- A project with no adapter (`other_vendor_adapter` is `null`) runs none: the command says so and exits 2, and the step
-  leaves the line above with that reason.
+- Look at the project's setting first. With no adapter (`other_vendor_adapter` is `null`) no Lead of the project can run
+  one, on any machine: the command says so and exits 2, the step leaves the line above with that reason, no record is
+  queued and a release does not wait.
 - After exit 4, exit 5 or a traceback of the command the answer is looked for before a new session is spent: in the
   file the tool names, else in the newest `sessions/*/*/*/rollout-*.jsonl` of the exam home. The Lead adds it to the
   verdict by hand and counts the session; after exit 4 the part's heading line says `unproved: exit <n>`.
-- A Lead whose machine has no such harness (Codex is signed in on the owner's computer only, so every cloud Lead)
+- With an adapter set, a Lead whose machine has no such harness (Codex is signed in on the owner's computer only, so every cloud Lead)
   leaves a work-list record `--for lead` naming the commit and the spec, not a skip line; a local Lead runs it.
   Neither an idea's fix round nor a piece's close waits for it; a release does, since its moment is before
   publication.
