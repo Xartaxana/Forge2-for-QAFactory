@@ -246,14 +246,20 @@ def test_origin(tmp_path, capsys, origin, ok):
 
 
 PARTS = [{"id": "api", "gives": "g", "keys": {}}, {"id": "other-vendor", "gives": "g", "keys": {"other_vendor_adapter": "forge/a.py"}}]
-FILES = [{"path": "forge/api.md", "part": "api"}, {"path": "forge/a.py", "part": "other-vendor"}, {"path": "forge/b.py", "part": "other-vendor"}]
+FILES = [{"path": path, "sha256": "0" * 64, "part": word}
+         for path, word in (("forge/api.md", "api"), ("forge/a.py", "other-vendor"), ("forge/b.py", "other-vendor"))]
 
 
 def manifest(**changes):
-    return json.dumps({"schema": "forge-manifest/1", "parts": PARTS, "files": FILES, **changes}).encode()
+    top = {"schema": "forge-manifest/1", "version": "1.0.0", "source": "0" * 40, "digest": "0" * 64}
+    return json.dumps({**top, "parts": PARTS, "files": FILES, **changes}).encode()
 
 
-# expected from: section 7, the table of the manifest's states: (the manifest, the files gone, exit, the output holds, the adapter)
+def row(**changes):
+    return manifest(files=[dict(FILES[0], **changes), *FILES[1:]])
+
+
+# expected from: phase 3, node N1 (the judge gains these forms; a later release may add a key); section 7, the table of the manifest's states: (the manifest, the files gone, exit, the output holds, the adapter)
 @pytest.mark.parametrize("raw, gone, code, said, adapter", [
     (manifest(), [], 0, "parts: api, other-vendor\n", "forge/a.py"),
     (manifest(parts=[]), [], 0, "parts: none, the core alone\n", None),
@@ -267,6 +273,23 @@ def manifest(**changes):
     (manifest(parts=[dict(PARTS[0], keys={"oven": "forge/api.md"})]), [], 2, "take the release again", None),
     (manifest(parts=[dict(PARTS[0], keys={"calibration_tool": "forge/a.py"})]), [], 2, "take the release again", None),
     (manifest(parts=[dict(PARTS[0], keys={"chat_language": "forge/api.md"})]), [], 2, "take the release again", None),
+    (row(by="lines", exec=True, until="# project lines", new=None, **{"from": "1.0.0-rc.1"}), [], 0, "parts: api, other-vendor\n", "forge/a.py"),
+    (manifest(version="v1"), [], 2, "version: must be", None),
+    (manifest(digest=None), [], 2, "digest: must be", None),
+    (manifest(source="HEAD"), [], 2, "source: must be", None),
+    (row(sha256=None), [], 2, "files: row 1: sha256", None),
+    (row(sha256=7), [], 2, "files: row 1: sha256", None),
+    (row(sha256="0" * 63), [], 2, "files: row 1: sha256", None),
+    (row(sha256="A" * 64), [], 2, "files: row 1: sha256", None),
+    (manifest(files=[*FILES, FILES[0]]), [], 2, "forge/api.md and forge/api.md: one path twice", None),
+    (manifest(files=[*FILES, dict(FILES[0], path="forge/API.md")]), [], 2, "forge/api.md and forge/API.md: one path twice", None),
+    (row(by="words"), [], 2, "by of forge/api.md", None),
+    (row(until="# mine"), [], 2, "until of forge/api.md", None),
+    (row(exec=False), [], 2, "exec of forge/api.md", None),
+    (row(exec=1), [], 2, "exec of forge/api.md", None),
+    (row(**{"from": "v1"}), [], 2, "from of forge/api.md", None),
+    (row(**{"from": 1}), [], 2, "from of forge/api.md", None),
+    (manifest()[:-1] + b', "files": []}', [], 2, "a key stands twice", None),
 ])
 def test_the_manifest(tmp_path, capsys, raw, gone, code, said, adapter):
     root = new_repo(tmp_path / "r")

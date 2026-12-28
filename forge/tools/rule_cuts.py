@@ -15,7 +15,8 @@ A gist holds `gist_min` words and covers every cut holding it (normal form, case
 cuts it equals; an id is one of the base set's carry ids and covers its gone id and every cut whose removed line holds it (a
 rule whose case stands in forge/rule-origins.md does not hold it: that cut is named by its gist). `paired:`, `reworded (by
 line):`, `to code (by line):` and `unused:` are evidence for the critic and the Lead, never a verdict. A config key changed
-against the base needs `ratchet-raise: rule-cuts.json <key> -- <W-n>`.
+against the base needs `ratchet-raise: rule-cuts.json <key> -- <W-n>`. In a range that brings a new release of the forge,
+what the release itself cut or changed is not judged (brought, project.rows) and `by the release:` counts its cuts.
 """
 import collections
 import fnmatch
@@ -26,6 +27,7 @@ import sys
 
 import project
 import ratchets
+import release_manifest
 import trim
 
 REL = "forge/rule-cuts.json"
@@ -155,9 +157,11 @@ def read(files):
 
 # ---- cuts: removed lines, fragments, the weighted share
 
-def removed(base, head):
-    """Base text lines the head set holds fewer times (casefolded normal form, the whole set: a move removes nothing)."""
+def removed(base, head, excused=()):
+    """Base text lines the head set holds fewer times (casefolded normal form, the whole set: a move removes nothing).
+    excused: {line: copies} counted as still held."""
     left = collections.Counter(n.casefold() for _, _, n in head.lines)
+    left.update(excused)
     out = []
     for place, raw, n in base.lines:
         left[n.casefold()] -= 1
@@ -166,9 +170,9 @@ def removed(base, head):
     return out
 
 
-def fragments(base, head, prefix):
+def fragments(base, head, prefix, excused=()):
     out = []
-    for place, raw, n in removed(base, head):
+    for place, raw, n in removed(base, head, excused):
         ids = set(re.split(r"[^\w:-]+", raw))  # 2.3: an id as a whole token of the raw line, `(case: ...)` included
         sents, mark = sentences(n), ITEM_RE.match(raw)
         # t-2079 B3, t-2082 R1: an ordinal is structure only as the item marker of its own line (`12. text`); a bare
@@ -206,11 +210,11 @@ def best(frag, units, index, w):
     return max(scored, default=(0.0, False, None))
 
 
-def cuts_of(base, head, cfg, out):
+def cuts_of(base, head, cfg, out, excused=()):
     units = units_of(head, cfg["prefix"])
     index, w = scorer(units)
     cut = []
-    for f in fragments(base, head, cfg["prefix"]):
+    for f in fragments(base, head, cfg["prefix"], excused):
         share, whole, i = best(f, units, index, w)
         if share + EPS < cfg["keep"] or not whole:
             cut.append(f)
@@ -317,13 +321,36 @@ def cover(cuts, gone, lines, cfg, out):
     return code, covered
 
 
-def judge(base_files, head_files, log, cfg, resolve, changed=frozenset()):
+def fallen(base, head):
+    """{(page, line): copies} the pages of base hold and the same pages of head do not."""
+    was, now = (collections.Counter((place.split("::")[0], n.casefold()) for place, _, n in side.lines) for side in (base, head))
+    return was - now
+
+
+def release_cuts(texts, base, head):
+    """({line: copies}, ids) the release itself dropped from its delivered texts (brought); none with no release. A line, or an
+    id, counts only where it left the project's copy of that very page: one the project had moved to a page of its own is its cut."""
+    if texts is None:
+        return collections.Counter(), set()
+    was, now = map(read, texts)
+    left = collections.Counter()
+    for (_, line), times in (fallen(was, now) & fallen(base, head)).items():
+        left[line] += times
+    ids = {rid for rid in was.ids.keys() - now.ids if base.ids.get(rid, "").split("::")[0] == was.ids[rid].split("::")[0]}
+    return collections.Counter(n.casefold() for _, _, n in removed(was, now)) & left, ids
+
+
+def judge(base_files, head_files, log, cfg, resolve, changed=frozenset(), release=None):
     """The pure core: (code, printed lines). base_files, head_files: {rel: text} of the rule set; log: the messages of the
-    range; resolve(id): None for a live owner word, else its red text; changed: the paths that differ between the trees."""
+    range; resolve(id): None for a live owner word, else its red text; changed: the paths that differ between the trees;
+    release: the delivered texts of brought, whose cuts are not the project's."""
     said = []
     base, head = read(base_files), read(head_files)
-    cuts = cuts_of(base, head, cfg, said.append)
-    gone = {rid: p for rid, p in base.ids.items() if rid not in head.ids}
+    lines_cut, ids_cut = release_cuts(release, base, head)
+    cuts = cuts_of(base, head, cfg, said.append, lines_cut)
+    gone = {rid: p for rid, p in base.ids.items() if rid not in head.ids and rid not in ids_cut}
+    if release is not None:
+        said.append("by the release: %d lines, %d ids" % (sum(lines_cut.values()), len(ids_cut)))
     lines = lines_of(log, cfg, (head, base, changed, {whole(f.text) for f in cuts}), resolve, said.append)
     code, covered = cover(cuts, gone, lines, cfg, said.append)
     said.append("cuts: %d fragments, %d ids gone, %d covered" % (len(cuts), len(gone), covered))
@@ -381,6 +408,27 @@ def trees(root, revs, pats):
     return out
 
 
+def brought(root, base, pats):
+    """({page: text} at base, at HEAD) of the delivered texts of the rule set, None when base..HEAD brings no release. A
+    delivered text is the page's kept text (a row with `by`) or else the page, and only with the digest of its row; a
+    page listed on a side with no such text there is left out on both, so its cuts are the project's."""
+    found = project.updated(root, base, "HEAD")
+    if found is None:
+        return None
+    texts, bare = ({}, {}), set()
+    for into, rev, held in zip(texts, (base, "HEAD"), found):
+        for rel, row in held.items():
+            if not in_set(rel, pats):
+                continue
+            at = release_manifest.kept_name(rel) if row.get("by") else rel
+            raw = project.listed_bytes(root, rev, at, row)
+            if raw is None:
+                bare.add(rel)
+            else:
+                into[rel] = raw.decode("utf-8", "replace")
+    return tuple({rel: text for rel, text in side.items() if rel not in bare} for side in texts)
+
+
 def code_dirs(root):
     """The folders whose changed file may take a rule over: the code rows at HEAD with the word rule-code."""
     try:
@@ -410,7 +458,7 @@ def run(argv):
     if base is None:
         print("cuts not judged: no base")
         return 0
-    old = ratchets.table(a.root, REL, base)
+    old = ratchets.table(a.root, REL, base, brought_to="HEAD")
     keys = raised(old, cfg) if old is not None else {}
     was = old.get("not_confirming") if isinstance(old, dict) else None
     listed = set(cfg["not_confirming"]) | set(was if CHECKS["not_confirming"](was) else ())  # B2: the push may empty it
@@ -425,7 +473,8 @@ def run(argv):
             print("rule-to-code not judged: no code row with the word rule-code")
     moved = changed(a.root, base, dirs)
     code, said = judge(*trees(a.root, [base, "HEAD"], cfg["files"]), log, dict(cfg, not_confirming=sorted(listed)),
-                       lambda rid: ratchets.resolve(a.root, rid, ("word",)), moved)
+                       lambda rid: ratchets.resolve(a.root, rid, ("word",)), moved,
+                       brought(a.root, base, cfg["files"]))
     print("\n".join(said))
     if any(codes + [code]):
         print(ratchets.ci.BASE_DOOR)

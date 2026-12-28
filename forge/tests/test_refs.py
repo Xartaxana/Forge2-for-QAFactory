@@ -13,6 +13,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import refs  # noqa: E402
 from helpers import data_file
+from test_project import manifest_of
 
 LR = "part" + "2:126"  # a line reference, built at run time
 P3, P9 = "part" + "3:9", "part" + "9:1"
@@ -38,6 +39,8 @@ TH = "| file | sha256 |\n|--|--|\n"
 WORDS = '{"schema": "words/2", "records": [{"id": "W-1", "kind": "word", "%s": "%s"}]}'
 SRC1 = {"forge/specs/SOURCES.md": "| file | sha256 |\n|---|---|\n| c.md | %s |\n" % sha("### B3 c\n")}  # c.md is a pinned row
 STUB = "# card: B1\nimport sys\n"
+listing = lambda version, **cfg: manifest_of(version, {"forge/refs.json": json.dumps(dict(CFG, **cfg))})
+NEW = copy(LR + "\n", [[LR]])
 ROWS = [
     # L-56: the owner-words store is scanned, the record id is named; the carrier locator is exempt
     ({"forge/owner-words.yaml": WORDS % ("words", "see README" + ".md:12")}, {}, ["check"], 1, "W-1: words: line reference README.md:12"),
@@ -136,6 +139,11 @@ ROWS = [
     ({"AGENTS.md": "# P\nWorkers must obey.\n", "CLAUDE.md": "x\n"}, {}, ["check"], 1, "holds text, not a pointer"),
     ({"AGENTS.md": "# P\n- `rules/none.md`: gone\n", "CLAUDE.md": "x\n"}, {}, ["check"], 1, "does not exist"),
     ({"CLAUDE.md": "x\n"}, {}, ["check"], 1, "AGENTS.md: absent"),
+    # phase 3 spec, section 7: outside the home AGENTS.md is the project's page; a legacy row a release adds is no growth
+    ({"AGENTS.md": "# P\nOurs.\n", "CLAUDE.md": "x\n", **data_file(forge_home=False, plan_page=PLAN)}, {}, ["check"], 0,
+     "AGENTS.md not judged: a page of the project"),
+    (dict(NEW[0], **{"forge/manifest.json": listing("2.0.0", **NEW[1]), "@base": ({**copy("", [])[0], "forge/manifest.json": listing("1.0.0")}, {})}),
+     NEW[1], ["check", "--base", "HEAD"], 0, "green"),
     ({"rules/r.md": "x\n"}, {}, ["check"], 0, "AGENTS.md not judged: no CLAUDE.md"),
     ({"rules/r.md": "`rules/r.md` `forge/specs/s.md` `r.md` `<id>.md` `3.1` `e.g.`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`rules/gone.md`\n"}, {}, ["check"], 1, "rules/gone.md"),

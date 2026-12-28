@@ -27,7 +27,7 @@ forge/CLOUD.md:
 ## Release
 
 forge/COORDINATOR.md, Release, of the forge itself:
-- A forge release: `forge_build.py build OUT --against CHECKOUT`, then the steps it prints; each push to that repository waits for the owner's word at that moment. (discipline; no detector)
+- A forge release: `forge_build.py build OUT --against CHECKOUT`, then the steps it prints. (discipline; no detector)
 
 ## Main documents and who keeps them true
 

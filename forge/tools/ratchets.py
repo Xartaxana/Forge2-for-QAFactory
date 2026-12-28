@@ -376,10 +376,11 @@ def settings(root, keys, out=print):
         raise Refuse(str(exc))
 
 
-def table(root, rel, rev=None, out=print):
-    """A split table with both halves joined, in the tree or at rev; None, with the `born` line, when rev holds none."""
+def table(root, rel, rev=None, out=print, brought_to=None):
+    """A split table with both halves joined, in the tree or at rev; None, with the `born` line, when rev holds none.
+    brought_to: see project.rows; every base read passes it."""
     try:
-        doc = project.rows(root, rel, rev)
+        doc = project.rows(root, rel, rev, brought_to)
     except project.Broken as exc:
         raise Refuse("%s%s" % (rev[:12] + ":" if rev else "", exc))
     if doc is None:

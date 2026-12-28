@@ -100,7 +100,7 @@ D: the digest in the project's row. P: the project's bytes. N: the release's. Eq
 
 ## 4. Pages compared by lines
 
-**The list** is the key `lines` of `forge/forge-build.json`: `CLAUDE.md`, `AGENTS.md`, `.claude/agents/{architect,builder,critic,designer,scout}.md` (five full paths), `.claude/skills/boot-diet/SKILL.md`, `forge/{COORDINATOR,PRINCIPLES,calibration,CLOUD,siblings}.md`, and `.claude/settings.json`, `.codex/hooks.json`. The JSON files are in, so that new hooks reach a project with hooks of its own.
+**The list** is the key `lines` of `forge/forge-build.json`: `CLAUDE.md`, `AGENTS.md`, `.claude/agents/{architect,builder,critic,designer,scout}.md` (five full paths), `.claude/skills/boot-diet/SKILL.md`, `forge/{COORDINATOR,PRINCIPLES,calibration,CLOUD,siblings}.md`, and `.claude/settings.json`, `.codex/hooks.json`. The JSON files are in, so that new hooks reach a project with hooks of its own; they are joined by key and hook, as the end of this section says.
 
 **The merge.** `page_merge.merge(mine, base, theirs, keep_mine)` -> `Merged(text, clashes)`:
 
@@ -112,12 +112,13 @@ D: the digest in the project's row. P: the project's bytes. N: the release's. Eq
 
 Written files have LF ends; the plan says it when that changes a page.
 
-**The guard.** `lost(mine, base, theirs, text)` counts each line in the whole result and does not take git's word. For a line that stands x times in the project's page, y in the base, z in the release's: it must stand at least max(x, z) times where both sides added it, else at least x + z - y (never below 0). It may stand at most min(x, z) times where both sides took it out, else at most x + z - y.
+**The guard.** `lost(mine, base, theirs, text)` counts each line in the whole result and does not take git's word. For a line that stands x times in the project's page, y in the base, z in the release's: it must stand at least max(x, z) times where both sides added it, else at least x + z - y (never below 0, and at least once where both pages hold it). It may stand at most min(x, z) times where both sides took it out, else at most x + z - y.
 
 - Fewer: on a page with no clash the update stops, `cannot join <page>`; `door: put your lines into the release's file, commit, run again`. With `--keep-mine` a line of the release that belongs to a clash is expected here, and the plan names it: `does not come: <page>: <line>`; any other missing line stops the update.
 - More, where a side had taken the line out: never a stop. The plan names it: `stands, though one side took it out: <page>: <line>`. This is a rule that one side deleted and the other moved, and a rule you changed and the release moved (L6): the page then holds both.
+- More than either page holds it, a line both sides added at two places: never a stop either. The plan names it: `stands twice: <page>: <line>`.
+- `lost` is called on every page, a clean join too (critic t-11435ZSB: `merge` alone does not see a line both sides came to by different roads).
 
-For the JSON files also: the result parses with no key twice and holds each hook entry (`ratchets.hook_entries`) either side added. A failure there stops the update, `cannot join <page>`, with the same door.
 
 | # | A rule line | Comes | Shown |
 | --- | --- | --- | --- |
@@ -145,6 +146,75 @@ After that run the kept text is the new release's, so the line is settled: the n
 
 The three planted cases are L2, L1 and L4: nothing is written until L4 is answered.
 
+**The two JSON pages** (`page_merge.JSON_PAGES`) are not compared by lines: `merge`, `lost` and `counts` never see them. `merge_json(mine, base, theirs, keep_mine, page)` gives `(Merged, Counts)`, both types as they are. They stay in the key `lines` and keep `by`, for the delivered text.
+
+1. **Read.** Each page is parsed (no key twice, no NaN) and judged by `ratchets.hook_entries`, and must be writable as UTF-8.
+2. **Keys.** Objects on both sides are joined key by key; the key `hooks` is step 3's alone. The lists `permissions.allow`, `deny` and `ask`, where both sides hold one, are joined by item: the project's items, less those the release took out, then the release's new ones; a clash when both took out one item and the release added one the project's list lacks; it holds the release's whole change of that list. Any other value, any other list too, is one unit: changed by one side, that side's; by both alike, that; by both differently, or changed here and deleted there, a clash.
+3. **Hooks.** The unit is the hook's own object (command, type, timeout, all of it). Compared is the list of places it stands at: its event, and what its group says beside `hooks`, the matcher among it.
+   - Another place: the same hook, moved. Rule 2 holds for the list of places.
+   - Another command or timeout: one hook taken out and one added; the file says no more. Taken out: the release has it at fewer places than the delivered text; added: at more; a moved hook is neither. What the release took out **at one place** and what it added there is one change. It is a clash when one of its hooks clashes by rule 2; or the project too took one of those out there, while its page lacks an added one there; or the project took one of those out there and put its own there, while the release added none there.
+   - A clash holds the whole change, and every change that shares a hook with it: an old hook never goes while its new wording waits.
+4. **Clash.** Without `keep_mine` no text; with it the project's side stands there and all else is joined.
+5. **Write.** The project's document is changed in place. A hook that comes goes to the end of the first group of its place, else into a new group at the end of its event; what comes stands in the release's order, each object as the release wrote it; new keys go last; a group or event the join empties goes, after the additions, so a reworded group keeps its position. The project's indent (2 where none is seen), non-ASCII as it is, LF, no UTF-8 mark. Where nothing comes and nothing goes, the project's bytes are returned.
+6. **Read back.** The new text must hold each hook exactly where step 3 put it, and each key and item as step 2 left it, else `Cannot`.
+
+A place is always taken from one page, so no hook stands where neither has it. A hook the release adds comes under the release's matcher, also where the project chose another for its neighbour.
+
+**Shown.** Such a `Clash` has `line` 0 (the plan then prints no line number) and one line for each key, or hook and place: `model: "opus"`, `PreToolUse {"matcher": "Bash"}: {"command": ...}`; an empty side prints `(deleted)`. A key, a right or a ban that comes or goes is named, `comes: <page>: <line>`, `goes: <page>: <line>`, on a page nobody changed and on a new page too. With `--keep-mine` each release line the project's side lacks is named: `does not come: <page>: <line>`. The count: `come`, for each change outside a clash (one place of hooks, one list of rights) the larger of its two sides, and one for a key or a moved hook; `yours`, the same of the project; `wait`, the clashes; what both changed alike is in none. H1 gives 2, 1, 0; H6 1, 1, 0; H11 0, 0, 1. Printed: `by key and hook: .claude/settings.json: 1 come, 2 are yours, 0 wait`; the closing sum of rule lines leaves it out. A written page gets `written anew, line breaks and escapes may change: <page>`.
+
+**A way through.** `--keep-mine` never refuses a clash; only a broken page stops it (B1 to B3). The kept text is then the new release's, so the clash returns only when the release changes that hook or key again. To have your matcher with the release's command (H3 as `Edit[a2]`), write it, commit, and run with `--keep-mine`.
+
+**Can run twice.** (a) The release changes a hook's command and matcher at once: if the project had reworded or moved it, it stops, and with `--keep-mine` both run; if it had deleted it, the new one comes without a stop. (b) At the first meeting the project has the same script in other words. (c) The project put a reworded copy beside ours. The plan's hook lines show the new one as `added`; the door is to delete one.
+
+**The decision table.**
+
+`Bash[a t]`: one event, matcher Bash, hooks a and t; a1, a2: a reworded; keep: the page after `--keep-mine`. The first column is the id of the row in `test_json`; B rows are in `test_json_refused`.
+
+| Id | Base | Project | Release | Outcome |
+| --- | --- | --- | --- | --- |
+| H1 | Bash[a] | Bash[a own] | Bash[a2 t] | Bash[own a2 t] |
+| H2 | Bash[a] | Edit[a] | Bash[a t] | Edit[a] Bash[t] |
+| H3 | Bash[a] | Edit[a] | Bash[a2], or none | stops; keep Edit[a] |
+| H4 | Bash[a] | Edit[a] | Agent[a] | stops; keep Edit[a] |
+| H5 | Bash[a] | Edit[a] | Edit[a] | nothing waits |
+| H6 | Bash[a] | Bash[a own] | Agent[a] | Bash[own] Agent[a] |
+| H7 | Bash[a] | none | Bash[a2], or Agent[a] | stops; keep none |
+| H8 | Bash[a] | none | Bash[a t] | Bash[t] |
+| H9 | Bash[a] | none | none | nothing waits |
+| H10 | Bash[a] | Bash[a1] | Bash[a2], or none | stops; keep Bash[a1] |
+| H11 | Bash[a b] | Bash[b] | Bash[a2 b2] | one stop; keep Bash[b], a2 and b2 named |
+| H12 | none | Bash[t] | Bash[t] | once |
+| H13 | none | Edit[t] | Bash[t] | stops; keep Edit[t] |
+| H14 | Bash[a] | Bash[a2 own] | Bash[a2] | nothing waits: taken by hand |
+| H15 | Bash[a] | none | Bash[t], no kin of a | stops, though a person sees no clash; keep none, t named |
+| H16 | Bash[a] | Bash[a a] | Bash[a t] | Bash[a a t] |
+| H17 | Bash[a] | Bash[a a] | none | stops; keep Bash[a a] |
+| H18 | Bash[a b] | Bash[a b own] | Bash[a] | Bash[a own] |
+| H19 | Bash[a] Edit[a] | Bash[a] | Bash[a] Edit[a2] | stops; keep Bash[a], a2 named |
+| H20 | Bash[a] | Edit[a] | Agent[a] Bash[t] | stops; keep Edit[a] Bash[t] |
+| H21 | Bash[a b] | Bash[b own] | Bash[b] | stops, though a person sees no clash; keep Bash[b own] |
+| G1 | -- | an empty group | -- | stays where it is |
+| G2 | -- | -- | an empty group, or hooks in a new order | does not come, not named: no hook in it |
+| G3 | a third key in a group | -- | that key changed | its hooks moved: H4, H6 |
+| K1 | `model` | changed | changed otherwise | stops; keep the project's |
+| K2 | allow [x] | [x own] | [x2] | [own x2] |
+| K2a | allow [x] | [x1] | [x2] | stops; keep [x1], x2 named |
+| K2b | allow [x] | [ ] | [x y] | [y] |
+| K2c | no `allow` | [p] | [r p] | [p r] |
+| K2d | allow [x] | [ ] | [x2] | stops; keep [ ], x2 named |
+| K2e | allow [x] | [x1] | [ ] | [x1] |
+| K3 | a key | deleted | changed, or the reverse | stops; keep the project's |
+| K4 | -- | -- | a new key | comes, last in its object |
+| K5 | -- | an object | another kind of value | one unit, K1 |
+| B1 | -- | a key twice, no JSON, empty, not UTF-8, wrong hook shape | -- | refused, exit 1; door: mend it, commit, run again |
+| B2 | the same | -- | -- | refused; door: put the release's file in whole, commit, run again (F4), then your changes |
+| B3 | -- | -- | the same | refused; door: take another release |
+| W1 | -- | own order, tabs, Cyrillic | something comes | order, indent, letters stay |
+| W2 | -- | CR LF, one-line lists | nothing comes, nothing goes | byte for byte |
+| M1 | `{}` | own hooks and keys | any | first meeting, section 5 |
+
+An absent page is F8, one nobody changed F2 or F5: not read here.
+
 ## 5. First meeting of two files (install, and F12)
 
 | Kind | Join |
@@ -152,7 +222,7 @@ The three planted cases are L2, L1 and L4: nothing is written until L4 is answer
 | `CLAUDE.md`, `AGENTS.md` | the project's text, an empty line, the forge's text. On top: releases add at the end (L9) |
 | `.gitignore` | the forge's head to its marker, then the project's lines: the last match wins, so its exceptions hold |
 | `.gitattributes` | head and marker; `* !text`; the project's lines; then `<path> -text` for `forge/**`, `.claude/**`, `.codex/**`, `CLAUDE.md`, `AGENTS.md`, `logs/**`. The head's `* -text` alone would show every file of a Windows checkout as changed. So also where tracked files stand and no `.gitattributes`; a repository with no tracked file gets the head alone |
-| `.claude/settings.json`, `.codex/hooks.json` | by structure: an object takes the forge's keys it lacks; a list is the project's items, then the forge's that are not in it; any other value is the project's. Written with an indent of 2, as the release's. Every hook is in the plan. `disableAllHooks` stays, and is named |
+| `.claude/settings.json`, `.codex/hooks.json` | `merge_json(mine, b"{}", theirs, True)`: all of the project stays, the keys and hooks it lacks come (section 4). No stop: what both have differently stays the project's and is named, `stays yours: <page>: <line>` and `does not come: <page>: <line>`. Every hook is in the plan. `disableAllHooks` stays, and is named |
 | `.github/workflows/ci.yml` | not here: `start_project.targets_of` writes `forge-ci.yml` beside it |
 | `LICENSE`, `README.md` (part `page`) | never installed |
 | anything else, `.codex/config.toml` and a role page of the project's own among them | stays the project's and is shown, no row; each later update shows it again |
@@ -208,8 +278,8 @@ By the code of today an update's commit is red when the release drops or rewords
 **One rule:** in a range that brings a new release, the general half of a table is the release's.
 
 - `project.delivered(root, base, head, rel)`: true when both revisions hold a manifest, its `version` differs between them, both manifests have a row of `rel` with different digests, and the bytes of `rel` at `head` give the digest of the head's row. Anything else is false. No manifest at the base is false too: an install has no general half there to compare.
-- `project.rows(root, table, rev, brought_to=None)`: with a head given and `delivered` true, the general half is read there, the project's half at `rev`. Where these two do not join (`Broken`), both halves are read at `rev`, as today: a change is then asked for, and the check never ends with 2 because of the mix. No general file at `rev`: None, as today. Passed on by `ratchets.table` and `ci.jobs`; used by the base reads of `size_ratchet.run`, `rule_cuts.run`, `ci.check`, `refs.base_findings`. The project's own change of a twin, and a general table it edited, are judged as before.
-- `rule_cuts.py::brought(root, base)`: empty when a manifest is absent at the base or at the head, or when both have one `version`: a commit without an update is judged as today. Else the delivered text of a page of the rule set at a revision is its kept text (a row with `by`) or the page itself (any other row), and only when those bytes give the digest of its row there. A page that has a row at the head but no such text there (edited, or deleted by the project) is left out on both sides, so its cuts are the project's. Lines (normal form, casefolded) and carry ids of the base's delivered texts that the head's lack are the release's own cuts: skipped, and counted in one line, `by the release: <n> lines, <m> ids`.
+- `project.rows(root, table, rev, brought_to=None)`: with a head given and `delivered` true, the general half is read there, the project's half at `rev`. A ceiling of the project over a row the release dropped goes with that row. Where the two still do not join (`Broken`), both halves are read at `rev`, as today: a change is then asked for, and the check never ends with 2 because of the mix. No general file at `rev`: None, as today. Passed on by `ratchets.table` and `ci.jobs`; used by the base reads of `size_ratchet.run`, `rule_cuts.run`, `ci.check`, `refs.base_findings`. The project's own change of a twin, and a general table it edited, are judged as before.
+- `rule_cuts.py::brought(root, base)`: empty when a manifest is absent at the base or at the head, or when both have one `version`: a commit without an update is judged as today. Else the delivered text of a page of the rule set at a revision is its kept text (a row with `by`) or the page itself (any other row), and only when those bytes give the digest of its row there. A page that has a row at the head but no such text there (edited, or deleted by the project) is left out on both sides, so its cuts are the project's. Lines (normal form, casefolded) and carry ids of the base's delivered texts that the head's lack are the release's own cuts, a line no more often than it left the project's copy of the page the release cut it from (a rule the project had moved to a page of its own is the project's cut): skipped, and counted in one line, `by the release: <n> lines, <m> ids`.
 - `refs.py::agents_findings` judges `AGENTS.md` at the forge's home only. Elsewhere the page holds the project's own text beside the forge's pointers, and one line says `AGENTS.md not judged: a page of the project`.
 - An answer to a clash that rewrites the project's own rule is the project's cut and needs its line.
 
@@ -228,7 +298,7 @@ The rest needs nothing: `words` gets the new `forge/forge-words.yaml` with the p
 | a linked worktree | an update runs there, and leaves the main checkout's sessions alone; an install is refused by `start_project.root_problem` | -- |
 | a detached head; a bare repository | said in the closing: `make a branch before the commit`; refused | U5 |
 | a merge or rebase half-way in the project | its paths are dirty, refused as such | U5 |
-| a path of step 7 that is changed, staged, untracked or ignored by git, or a `<name>.forge-new` beside one | refused, all named. A path is clean when `git ls-files` has it and `git diff --name-only HEAD` does not name it, or when neither the disk nor git has it | U5 |
+| a path of step 7 that is changed, staged, hidden from git, untracked or ignored by git, or a `<name>.forge-new` beside one | refused, all named. A path is clean when `git ls-files` has it and `git diff --name-only HEAD` does not name it, or when neither the disk nor git has it. A path git was told not to look at (assume-unchanged, a sparse checkout), or has and this system does not find (too long), is not clean | U1, U5 |
 | a dirty path outside the list of step 7 | nothing | -- |
 | a repository with no commit where a path of the release stands or is staged | refused; door: make the first commit of your files | U5 |
 | a path the run will write that git ignores, `forge/delivered/` among them (`.claude/` or `*.txt` in the project's `.gitignore`) | the plan names it (`git check-ignore --no-index`): `not in your commits; change that line, or git add -f` | U2 |
@@ -281,7 +351,9 @@ Strongest first. World: a scratch release of ten invented files, made through `r
 | `::test_versions`: the table of section 6 | outcome and sections printed | section 6 |
 | `test_page_merge.py::test_lines`: L1 to L11 | text or clash | section 4 |
 | `::test_random`: 60 seeded trials of invented pages, six changes a side | the clashes are the lines both changed; else the wanted text | brief, Measured |
-| `::test_lost`: a result with one line taken out, a hook taken out | named | U2 |
+| `::test_lost`: a result with one line taken out | named | U2 |
+| `::test_json`: the decision table of section 4, each stop also with `keep_mine`; `::test_json_refused`: B1 to B3 | text, sides, counts; the refusal and its door | section 4 |
+| `::test_json_random`: 300 seeded pages with `keep_mine` | never refused; what the project added or moved stands at its places; what the release added stands or is in a `Clash.theirs`; nothing where neither page has it; the same release again changes no byte | U1, U2 |
 | `test_install_joins.py::test_join`: each kind of section 5, with a UTF-8 mark, CR LF, no last line end | the text; a second run of the same release changes nothing | section 5 |
 | `::test_parts_and_keys`: the two tables | manifest, keys, all other bytes of the data file equal | section 5 |
 | `test_hooks.py`: a repository with a hook of its own in `.git/hooks`; with samples alone | the setting stays unset and the hook is named; set as today | section 5 |
@@ -320,12 +392,13 @@ Every node also owns `forge/mechanisms.json` (its rows below) and the baselines 
 | --- | --- | --- |
 | N1 manifest | 70 (50 of them moved) | 40 |
 | N2 pages by lines | 120 | 90 |
+| N2b the JSON pages | 137 | 110 |
 | N3a the plan | 150 | 90 |
 | N3b the writing | 110 | 60 |
-| N4 joins, parts, keys | 150 | 90 |
+| N4 joins, parts, keys | 130 | 90 |
 | N5 the project's checks | 75 | 70 |
 | N6 proof and page | 60, one page | 20 |
-| **the phase** | **735, printed texts counted** | **460** |
+| **the phase** | **852, printed texts counted** | **570** |
 
 **N1. One reader of the manifest.** owns: `forge/tools/{release_manifest,start_project,forge_build}.py`, `forge/forge-build.json`, `forge/tests/{test_start_project,test_forge_build}.py`.
 `release_manifest.py`: `fault(doc)`, `read(raw)`, `digest_of(rows)`, `rendered(head, rows)`, `mark_exec(root, paths)`. `order` and `kept_name` come with their first caller, in N3a. `mark_exec` moves here from `start_project.py`, where phase 2's N6 puts it; `start_project.py` calls it where it calls `runnable` today, before its writes, with the hooks found in their folder (a copy made by hand has no manifest). The judge gains: the form of `sha256`, a path twice or twice but for case, `by`, `from`, `until`. A path of `lines` must be a chosen text file, UTF-8, LF, not cut at a marker, with no `~`: else exit 2. DoD also: a build shows every row equal but for the files this node changes. Gives N3a the reader. Otherwise: a caller of a moved name outside the owned files -> to the Lead.
@@ -334,11 +407,15 @@ Every node also owns `forge/mechanisms.json` (its rows below) and the baselines 
 Section 4. Pure but for one git call in a temporary folder. Gives N3a `merge`, `lost`, `counts`. Otherwise: a git without `--diff3` or `--marker-size` -> `Cannot`, with its version.
 The node is accepted on its branch and lands in one pull request with N3a, its first caller: alone, the row `vulture` is red on `merge`.
 
+**N2b. The JSON pages by key and hook.** owns: `forge/tools/{page_merge,install}.py`, `forge/tests/{test_page_merge,test_install}.py`. After N3a, in its pull request. Replaces `json_fault` and `_hooks`, whose rule failed two critic rounds (t-11435ZSB, t-11439ZSB): a line is the wrong unit of these pages.
+`merge_json` and `hooks(raw)` in `page_merge.py`. In `install.py`: `join` calls it for `JSON_PAGES` with its own count line and notes, without `said.pages` and `check_join`; `check_join` loses its JSON half, `moved_notes` the skip over `said.pages`; `clash_lines` prints a line number only when it is not 0; `hook_lines` reads `hooks(raw)`; beside it a function compares the keys and the items of the three lists in `before` and `after` of each row of `JSON_PAGES`. DoD also: `test_install.py` shows one stop, then `--keep-mine`, and each line of "Shown". Otherwise: a case the table does not name -> a clash; a shape -> `Cannot`.
+Decided by the Lead, until the owner's word: the join by structure, not the critic's patch; the rights by item; a key or a right that comes is named.
+
 **N3a. The plan.** owns: `forge/tools/{install,release_manifest}.py`, `forge/tests/test_install.py`. given: N2's branch.
 Steps 1 to 6 and 8 of section 2, sections 3 and 6, `order`, `kept_name`. The tool prints the plan and its code; `--write` is not there yet. Until N4 every F12 whose bytes differ and every missing key is refused by name, `--part` is not there, and a new project gets the core. Read, judge, rows and print are functions apart. DoD also: the plan of an install into an empty repository and of an update, on Windows, output in the report. Otherwise: a case none of F1 to F15 names -> the file stays the project's, is shown and reported.
 
 **N3b. The writing.** owns: `forge/tools/install.py`, `forge/tests/test_install.py`.
-Steps 7 and 9, the writer, the closing check, section 8, and the paragraph Start of section 5. DoD also: an install into an empty repository, an update of it, and an update cut at a file held open, undone by the printed lines, on Windows, output in the report. Otherwise: a refusal section 8 does not name -> nothing is written, the line says what was met.
+Steps 7 and 9, the writer, the closing check, section 8, and the paragraph Start of section 5. DoD also: an install into an empty repository, an update of it, and an update cut at a file held open, undone by the printed lines, on Windows, output in the report. Also two lines of the plan N3a left out (critic t-11447ZSB): the byte rows of section 7, `The ceiling`, and `let the sessions open here finish first` of section 2. The refusals of section 8 and the place checks of step 7 stand already in N3a. A row of the tests that needs no repository of its own takes none (they took 52 s for 74 rows). Otherwise: a refusal section 8 does not name -> nothing is written, the line says what was met.
 
 **N4. First meeting, parts, keys.** owns: `forge/tools/{install_joins,install}.py`, `forge/hooks/session_start.py`, `forge/tests/{test_install_joins,test_install,test_hooks}.py`. given: M2.
 Section 5 without the paragraph Start, which N3b built. DoD also: a scratch repository with its own `CLAUDE.md`, `.gitignore`, `.gitattributes`, `.claude/settings.json` with one hook and `ci.yml`: after the install all its lines stand, and `git status` shows only the joined files changed. Otherwise: a kind the table does not name -> it stays the project's.

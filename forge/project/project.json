@@ -77,6 +77,7 @@
     {"id": "forge", "label": "Forge", "plan": "План Forge", "epics": "Эпики Forge",
      "goal": "Forge создаёт и поддерживает инструменты для разработки фабрики.", "aim": "Создавать и развивать лёгкую QA-фабрику"}
   ],
+  "results": [],
   "chat_language": "ru",
   "first_task": null
 }
