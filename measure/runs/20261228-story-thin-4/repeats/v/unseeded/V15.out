@@ -1,0 +1,12 @@
+walk V15 at 2026-12-27T01:50:52.406Z
+seeded: arm free at 2026-12-27T02:50:54
+== variant price 0 [c BUG-18]
+  PUT /api/books/3 -> 200 {"id":3,"title":"1984","author":"George Orwell","isbn":"978-0-452-28423-4","description":"A dystopian social science fiction novel.","stockQuantity":15,"createdAt":"2026-12-27T01:50:56.458Z","updatedAt":"2026-12-27T01:50:56.980Z","price":0.01,"coverUrl":"https://covers.openlibrary.org/b/id/15257423-
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:50:57.101Z","updatedAt":"2026-12-27T01:50:57.101Z"}
+  POST /api/orders -> 201 {"id":1,"userId":2,"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","orderDate":"2026-12-27T01:50:57.124Z","shippingMethod":"STANDARD","promoCode":null,"status":"CONFIRMED","createdAt":"2026-12-27T01:50:57.124Z","updatedAt":"2026-12-27T01:50:57.124Z
+  PUT /api/books/3 -> 200 {"id":3,"title":"1984","author":"George Orwell","isbn":"978-0-452-28423-4","description":"A dystopian social science fiction novel.","stockQuantity":14,"createdAt":"2026-12-27T01:50:56.458Z","updatedAt":"2026-12-27T01:50:57.262Z","price":0,"coverUrl":"https://covers.openlibrary.org/b/id/15257423-L.j
+  POST /api/cart -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:50:57.351Z","updatedAt":"2026-12-27T01:50:57.351Z"}
+  POST /api/orders -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [c BUG-18]: price 0: the order of the free book alone answers "Internal server error" -> met
+part [c BUG-18]: price 0: the cart is kept -> met
+seen c BUG-18: yes

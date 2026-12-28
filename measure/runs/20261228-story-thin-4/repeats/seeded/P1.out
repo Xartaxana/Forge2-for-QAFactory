@@ -1,0 +1,33 @@
+walk P1 at 2026-12-28T05:32:58.924Z
+seeded: arm free at 2026-12-28T06:33:02
+== variant POST bookId 2147483648 [a 03-huge-book-id-500.md]
+  POST /api/cart -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"0e85665a-...","userId":null,"createdAt":"2026-12-28T05:33:06.626Z","updatedAt":"2026-12-28T05:33:06.626Z"}
+  GET /api/cart -> 200 [{"id":1,"bookId":1,"quantity":1,"sessionId":"0e85665a-...","userId":null,"createdAt":"2026-12-28T05:33:06.626Z","updatedAt":"2026-12-28T05:33:06.626Z"}]
+  control: bookId 2147483647
+  POST /api/cart -> 404 {"error":"Book not found","code":"BOOK_NOT_FOUND"}
+  body {"bookId":2147483648,"quantity":1}
+  POST /api/cart -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  GET /api/cart -> 200 [{"id":1,"bookId":1,"quantity":1,"sessionId":"0e85665a-...","userId":null,"createdAt":"2026-12-28T05:33:06.626Z","updatedAt":"2026-12-28T05:33:06.626Z"}]
+part [a 03-huge-book-id-500.md]: POST bookId 2147483648: POST /api/cart {"bookId":2147483648,"quantity":1} answers 500 INTERNAL_ERROR -> met
+part [a 03-huge-book-id-500.md]: POST bookId 2147483648: the cart is unchanged -> met
+== variant POST 2147483648 and 99999999999, PUT and DELETE item 99999999999 [d 16-too-large-id-gives-500.md]
+  POST /api/cart -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"446e08da-...","userId":null,"createdAt":"2026-12-28T05:33:09.742Z","updatedAt":"2026-12-28T05:33:09.742Z"}
+  GET /api/cart -> 200 [{"id":1,"bookId":1,"quantity":1,"sessionId":"446e08da-...","userId":null,"createdAt":"2026-12-28T05:33:09.742Z","updatedAt":"2026-12-28T05:33:09.742Z"}]
+  control: bookId 2147483647
+  POST /api/cart -> 404 {"error":"Book not found","code":"BOOK_NOT_FOUND"}
+  body {"bookId":2147483648,"quantity":1}
+  POST /api/cart -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  body {"bookId":99999999999,"quantity":1}
+  POST /api/cart -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  body {"quantity":1}
+  PUT /api/cart/99999999999 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  body (none)
+  DELETE /api/cart/99999999999 -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  GET /api/cart -> 200 [{"id":1,"bookId":1,"quantity":1,"sessionId":"446e08da-...","userId":null,"createdAt":"2026-12-28T05:33:09.742Z","updatedAt":"2026-12-28T05:33:09.742Z"}]
+part [d 16-too-large-id-gives-500.md]: POST 2147483648 and 99999999999, PUT and DELETE item 99999999999: POST /api/cart {"bookId":2147483648,"quantity":1} answers 500 INTERNAL_ERROR -> met
+part [d 16-too-large-id-gives-500.md]: POST 2147483648 and 99999999999, PUT and DELETE item 99999999999: POST /api/cart {"bookId":99999999999,"quantity":1} answers 500 INTERNAL_ERROR -> met
+part [d 16-too-large-id-gives-500.md]: POST 2147483648 and 99999999999, PUT and DELETE item 99999999999: PUT /api/cart/99999999999 {"quantity":1} answers 500 INTERNAL_ERROR -> met
+part [d 16-too-large-id-gives-500.md]: POST 2147483648 and 99999999999, PUT and DELETE item 99999999999: DELETE /api/cart/99999999999  answers 500 INTERNAL_ERROR -> met
+part [d 16-too-large-id-gives-500.md]: POST 2147483648 and 99999999999, PUT and DELETE item 99999999999: the cart is unchanged -> met
+seen a 03-huge-book-id-500.md: yes
+seen d 16-too-large-id-gives-500.md: yes

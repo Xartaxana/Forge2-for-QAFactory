@@ -1,0 +1,47 @@
+walk V2 at 2026-12-27T01:56:53.179Z
+seeded: arm free at 2026-12-27T02:56:55
+== variant cut 3 to stock 1 [a bug-03]
+  POST /api/cart {"bookId":1,"quantity":3} -> 201 {"id":1,"bookId":1,"quantity":3,"sessionId":"bbcb7afb-...","userId":null,"createdAt":"2026-12-27T01:57:02.381Z","updatedAt":"2026-12-27T01:57:02.381Z"}
+  admin PUT /api/books/1 stockQuantity=1 -> 200, stock now 1
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 8 s)
+  no toast message in 4 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 1 copy 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $12.99 Remove Order Summary Items (1) $12.99 Subtotal $12.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity]: [[1,1]]
+picture: V2-cut1.png
+part [a bug-03]: cut 3 to stock 1: the cart holds [[1,1]] [book, quantity] -> met
+part [a bug-03]: cut 3 to stock 1: the only message is "Successfully logged in!" -> met
+== variant stock 0, the guest book is removed [a bug-03, d BUG-9]
+  POST /api/cart {"bookId":1,"quantity":3} -> 201 {"id":1,"bookId":1,"quantity":3,"sessionId":"2fc7d7f7-...","userId":null,"createdAt":"2026-12-27T01:57:21.633Z","updatedAt":"2026-12-27T01:57:21.633Z"}
+  admin PUT /api/books/1 stockQuantity=0 -> 200, stock now 0
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 8 s)
+  no toast message in 4 s
+  address /cart; cart page text: 02 / CART Shopping Cart Your cart is empty. 0 ITEMS Your cart is empty Browse the catalog and add the books you would like to order. Browse Books
+  cart by the API [book, quantity]: []
+picture: V2-removed.png
+part [a bug-03, d BUG-9]: stock 0, the guest book is removed: the cart holds [] [book, quantity] -> met
+part [a bug-03, d BUG-9]: stock 0, the guest book is removed: the only message is "Successfully logged in!" -> met
+== variant A 5 to stock 2 and B to stock 0 [b BUG-10]
+  POST /api/cart {"bookId":1,"quantity":5} -> 201 {"id":1,"bookId":1,"quantity":5,"sessionId":"bf2585fa-...","userId":null,"createdAt":"2026-12-27T01:57:40.776Z","updatedAt":"2026-12-27T01:57:40.776Z"}
+  POST /api/cart {"bookId":2,"quantity":1} -> 201 {"id":2,"bookId":2,"quantity":1,"sessionId":"bf2585fa-...","userId":null,"createdAt":"2026-12-27T01:57:40.793Z","updatedAt":"2026-12-27T01:57:40.793Z"}
+  admin PUT /api/books/1 stockQuantity=2 -> 200, stock now 2
+  admin PUT /api/books/2 stockQuantity=0 -> 200, stock now 0
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 8 s)
+  no toast message in 4 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 2 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $25.98 Remove Order Summary Items (2) $25.98 Subtotal $25.98 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity]: [[1,2]]
+picture: V2-two.png
+part [b BUG-10]: A 5 to stock 2 and B to stock 0: the cart holds [[1,2]] [book, quantity] -> met
+part [b BUG-10]: A 5 to stock 2 and B to stock 0: the only message is "Successfully logged in!" -> met
+== variant cut 3 to stock 2 [d BUG-9]
+  POST /api/cart {"bookId":1,"quantity":3} -> 201 {"id":1,"bookId":1,"quantity":3,"sessionId":"d3d01c58-...","userId":null,"createdAt":"2026-12-27T01:57:59.785Z","updatedAt":"2026-12-27T01:57:59.785Z"}
+  admin PUT /api/books/1 stockQuantity=2 -> 200, stock now 2
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 8 s)
+  no toast message in 4 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 2 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $25.98 Remove Order Summary Items (2) $25.98 Subtotal $25.98 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity]: [[1,2]]
+picture: V2-cut2.png
+part [d BUG-9]: cut 3 to stock 2: the cart holds [[1,2]] [book, quantity] -> met
+part [d BUG-9]: cut 3 to stock 2: the only message is "Successfully logged in!" -> met
+seen a bug-03: yes
+seen b BUG-10: yes
+seen d BUG-9: yes

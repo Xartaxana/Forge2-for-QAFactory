@@ -14,3 +14,23 @@ story_test 12-story_test.md: 491.4 s, 0.921081 USD, 18 calls, largest context 15
 story_report 13-story_report.md: 227.8 s, 0.871437 USD, 17 calls, largest context 163959 tokens
 story_test 14-story_test.md: 272.8 s, 1.028398 USD, 20 calls, largest context 199756 tokens
 story_report 15-story_report.md: 126.3 s, 0.509433 USD, 15 calls, largest context 106722 tokens
+== thin4-story-2
+story_sources 1-story_sources.md: 115.6 s, 0.600159 USD, 13 calls, largest context 142100 tokens
+story_sources 2-story_sources.md: 45.4 s, 0.204262 USD, 6 calls, largest context 163948 tokens
+story_plan 3-story_plan.md: 99.3 s, 0.527198 USD, 11 calls, largest context 133830 tokens
+story_plan 4-story_plan.md: 65.9 s, 0.384427 USD, 10 calls, largest context 189780 tokens
+story_test 5-story_test.md: 763.4 s, 0.761921 USD, 17 calls, largest context 132978 tokens
+story_test 6-story_test.md: 148.8 s, 0.378903 USD, 7 calls, largest context 185056 tokens
+story_test 7-story_test.md: 727.1 s, 0.860530 USD, 17 calls, largest context 241663 tokens
+story_test 8-story_test.md: 82.3 s, 0.311724 USD, 6 calls, largest context 262435 tokens
+story_check 9-story_check.md: 368.3 s, 0.644511 USD, 21 calls, largest context 122845 tokens
+story_check 10-story_check.md: 269.9 s, 0.308887 USD, 9 calls, largest context 154161 tokens
+story_check 11-story_check.md: 204.6 s, 0.930733 USD, 17 calls, largest context 201210 tokens
+story_test 12-story_test.md: 507.8 s, 1.060526 USD, 22 calls, largest context 190057 tokens
+story_report 13-story_report.md: 208.4 s, 0.889163 USD, 19 calls, largest context 166115 tokens
+story_test 14-story_test.md: 472.4 s, 1.036864 USD, 24 calls, largest context 179538 tokens
+story_report 15-story_report.md: 103.2 s, 0.548374 USD, 12 calls, largest context 136870 tokens
+== thin4-request-1
+story_sources 1-story_sources.md: 134.4 s, 0.603180 USD, 15 calls, largest context 121849 tokens
+== thin4-request-1b
+story_sources 1-story_sources.md: 118.2 s, 0.553840 USD, 13 calls, largest context 126004 tokens

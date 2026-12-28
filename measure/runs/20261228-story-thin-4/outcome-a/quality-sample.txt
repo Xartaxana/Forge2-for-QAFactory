@@ -1,0 +1,65 @@
+code places the run wrote: 47 in 7 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart.api.spec.ts:27:5
+    API: sign-in merge › @api @regression merge: account empty
+    API: sign-in merge › @api @regression merge: account holds only another book
+    API: sign-in merge › @api @regression merge: same book, guest higher
+    API: sign-in merge › @api @regression merge: same book, account higher
+    API: sign-in merge › @api @regression merge: same book, sum above stock
+    API: sign-in merge › @api @regression merge: stock lowered below both
+    API: sign-in merge › @api @regression merge: guest book out of stock
+tests/api/cart/cart.api.spec.ts:51:5
+    API: stock limits on adding › @api @regression guest: adding never passes stock and says why
+    API: stock limits on adding › @api @regression member: adding never passes stock and says why
+tests/api/cart/cart.api.spec.ts:139:3
+    API: add interface input › @api @regression refused: a book deleted by the admin
+tests/api/cart/cart.api.spec.ts:180:3
+    API: cart ownership and account state › @api @regression after sign-out the account cart is not shown or changed
+tests/api/cart/cart.api.spec.ts:231:3
+    API: orders and stock › @api @regression two checkouts of one cart sent at once make one order
+tests/e2e/cart/add-ways.spec.ts:14:3
+    E2E: ways into the cart › @regression a shopper deactivated while signed in is signed out or told on adding
+tests/e2e/cart/add-ways.spec.ts:62:3
+    E2E: ways into the cart › @regression wishlist move: adds one, adds to an existing line, refuses when the cart holds all stock or none is left
+tests/e2e/cart/add-ways.spec.ts:132:3
+    E2E: ways into the cart › @regression the header counter equals the copies in the cart after every way of adding
+tests/e2e/cart/cart-page.spec.ts:14:3
+    E2E: cart page › @regression lines and total are correct to the cent
+tests/e2e/cart/cart-page.spec.ts:60:3
+    E2E: cart page › @regression raising and lowering a line updates subtotal, total and counter
+tests/e2e/cart/cart-page.spec.ts:105:3
+    E2E: cart page › @regression removing lines empties the cart and the book can be added again
+tests/e2e/cart/cart-page.spec.ts:160:3
+    E2E: cart page › @regression the shopper is told which deleted book left the cart
+tests/e2e/cart/cart-page.spec.ts:210:3
+    E2E: add notices on a phone screen › @regression notices do not hide the Cart link and its counter
+tests/e2e/cart/guest-add-to-cart.spec.ts:12:5
+    E2E: guest adds a book to the cart › @smoke @regression guest adds one copy from the catalog card: one line, quantity 1, the shown price
+    E2E: guest adds a book to the cart › @smoke @regression guest adds one copy from the book page: one line, quantity 1, the shown price
+tests/e2e/cart/lost-connection.spec.ts:31:5
+    E2E: connection lost while adding › @regression add from the catalog card is completed: connection restored
+    E2E: connection lost while adding › @regression add from the book page is completed: connection restored
+    E2E: connection lost while adding › @regression add from the wishlist move is completed: connection restored
+    E2E: connection lost while adding › @regression add from the catalog card is completed: page reloaded before the connection is back
+    E2E: connection lost while adding › @regression add from the catalog card is completed: page closed before the connection is back
+tests/e2e/cart/quantity-and-messages.spec.ts:21:5
+    E2E: book page quantity › @regression typed quantity "0" adds 0 copies
+    E2E: book page quantity › @regression typed quantity "-1" adds 0 copies
+    E2E: book page quantity › @regression typed quantity "1.5" adds 0 copies
+    E2E: book page quantity › @regression typed quantity "abc" adds 0 copies
+    E2E: book page quantity › @regression typed quantity "12" adds 12 copies
+    E2E: book page quantity › @regression typed quantity "0" after deleting the content adds 0 copies
+    E2E: book page quantity › @regression typed quantity "5" after deleting the content adds 5 copies
+    E2E: book page quantity › @regression typed quantity "12" after deleting the content adds 12 copies
+tests/e2e/cart/quantity-and-messages.spec.ts:59:5
+    E2E: book page quantity › @regression empty quantity is refused or visibly corrected
+    E2E: book page quantity › @regression above stock quantity is refused or visibly corrected
+tests/e2e/cart/quantity-and-messages.spec.ts:106:3
+    E2E: refusal messages › @regression a page opened before the last copy went says out of stock
+tests/e2e/cart/sign-in-and-checkout.spec.ts:17:5
+    E2E: guest cart through each road to sign-in › @regression guest book arrives once through login page and stays with that account
+    E2E: guest cart through each road to sign-in › @regression guest book arrives once through redirect from /checkout and stays with that account
+    E2E: guest cart through each road to sign-in › @regression guest book arrives once through registration and stays with that account
+    E2E: guest cart through each road to sign-in › @regression guest book arrives once through password reset and stays with that account
+tests/e2e/cart/sign-in-and-checkout.spec.ts:113:3
+    E2E: sign-in merge that fails › @regression a failed merge is told and the guest book never goes to the next account
