@@ -16,7 +16,7 @@
     "forge/project/**", "forge/specs/**", "forge/archive/**", "forge/baselines/**",
     "forge/BOOT.md", "forge/FACTORY.md", "forge/rule-origins.md",
     "forge/worklist.yaml", "forge/worklist-rows.yaml", "forge/owner-words.yaml",
-    "forge/remote.json", "forge/factory-build.json", "forge/product-docs.json", "forge/universality-names.json",
+    "forge/remote.json", "forge/factory-build.json", "forge/product-docs.json", "forge/forge-docs.json", "forge/universality-names.json",
     "forge/board/check_coverage.py",
     "forge/tools/factory_build.py", "forge/tools/go_checks.py", "forge/tools/go_metrics/**", "forge/tools/install_smoke.py",
     "forge/tools/universality.py", "forge/tools/carry.py", "forge/tools/dispatch_go.py",
