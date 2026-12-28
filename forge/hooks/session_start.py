@@ -55,7 +55,7 @@ START_BUDGET_S = HIO.DEFAULTS["start_budget_s"]  # B17 (c): every call of this h
 OLD_PROCESS_S = HIO.DEFAULTS["old_process_s"]  # B17 (d): strictly older is listed
 ROWS_MAX = HIO.DEFAULTS["rows_max"]
 PROCESS_LIST_TIMEOUT_S = HIO.DEFAULTS["process_list_timeout_s"]
-CUT, CMD_MAX = HIO.CUT, HIO.CMD_MAX  # FH-4107, FH-5131: the one copy lives in _io.py (B17 (f))
+CUT, CMD_MAX = HIO.CUT, HIO.CMD_MAX  # the one copy lives in _io.py (B17 (f))
 # the listing and its helpers moved to _io.py as the ONE copy (B17 (f)); the names stay here for the callers and tests
 PS_NT, NT_DATE, parse_nt, parse_ps, clip, age, head = HIO.PS_NT, HIO.NT_DATE, HIO.parse_nt, HIO.parse_ps, HIO.clip, HIO.age, HIO.head
 CLOCK = time.monotonic  # the one clock of the budget (tests inject it)
@@ -159,13 +159,13 @@ def newest_snapshot(root, now):
 
 
 def now_text(now):
-    """FH-4111: the local clock with the weekday, so a session never trusts a narrated time; minutes, no seconds."""
+    """The local clock with the weekday, so a session never trusts a narrated time; minutes, no seconds."""
     z = now.strftime("%z")
     return now.strftime("%Y-%m-%d %a %H:%M ") + z[:3] + ":" + z[3:]
 
 
 def last_text(entries, found):
-    """FH-4115: ts, event, task and agent of the journal's last parsed line; an unparsable tail says (incomplete)."""
+    """The ts, event, task and agent of the journal's last parsed line; an unparsable tail says (incomplete)."""
     if not found:
         return "? -- no journal"
     parsed = [e for e in entries if e[4]]
@@ -177,7 +177,7 @@ def last_text(entries, found):
 
 
 def harness_hooks(root):
-    """{forge/hooks/<file>: event} of the files whose first 3 lines carry `hook: <Event>`: the files are the list (FH-2009)."""
+    """{forge/hooks/<file>: event} of the files whose first 3 lines carry `hook: <Event>`: the files are the list."""
     want = {}
     for p in sorted(glob.glob(os.path.join(root, "forge", "hooks", "*.py"))):
         with open(p, encoding="utf-8", errors="replace") as fh:
@@ -189,7 +189,7 @@ def harness_hooks(root):
 
 
 def harness_text(root, want):
-    """FH-2029, FH-2033, FH-2034: wired = .claude/settings.json names the file under its event; a missing file is broken,
+    """Wired = .claude/settings.json names the file under its event; a missing file is broken,
     a command in no legal form unparsed, never guessed."""
     path = os.path.join(root, ".claude", "settings.json")
     if not os.path.isfile(path):
@@ -230,7 +230,7 @@ def set_hooks_path(main):
 
 
 def git_hooks_text(root):
-    """FH-2030, FH-2032, FH-2035: an unset core.hooksPath is SET here to main's forge/hooks/git (W-650MQX, set_hooks_path; wrong is
+    """An unset core.hooksPath is SET here to main's forge/hooks/git (W-650MQX, set_hooks_path; wrong is
     never overwritten); core.hooksPath resolves to forge/hooks/git of the main checkout; every extensionless file
     there is tracked with mode 100755. A relative hooksPath is resolved as git does: against the top of the work tree of `root`
     (git rev-parse --show-toplevel), so from a linked worktree whose hooks are not main's the line reads `wrong: <value>`
@@ -351,7 +351,7 @@ def old_text(root, now_s, wt):
     old = sorted((r for r in rows if r[0] not in skip and now_s - r[2] > OLD_PROCESS_S and from_tree(r[3], roots)),
                  key=lambda r: (r[2], r[0]))
 
-    def parent(r):  # FH-5127: absent, or created after the child (a reused pid) -> gone
+    def parent(r):  # absent, or created after the child (a reused pid) -> gone
         return "parent %d" % r[1] if HIO.valid_parent(by, r) else "parent gone"
     items = ["%d %s %s %s" % (r[0], age(now_s - r[2]), parent(r), head(r[3])) for r in old]
     more = " and %d more" % (len(items) - ROWS_MAX) if len(items) > ROWS_MAX else ""
@@ -375,7 +375,7 @@ def branch_of(b):
 
 def tree_state(root, b, view):
     """B17 (e) conditions (0)-(2): None when the worktree may go (not prunable; branch w/<task>; task closed, journal ok; the
-    tip an ancestor of refs/heads/main), else why it is kept. Whatever cannot be established is kept (FH-3100)."""
+    tip an ancestor of refs/heads/main), else why it is kept. Whatever cannot be established is kept."""
     entries, status, tasks = view
     branch = branch_of(b)
     task = branch[2:] if branch.startswith("w/") else ""
@@ -591,7 +591,7 @@ def sweep_row(root, b, view, reread, sweeping, source, why):
     if why is None and not sweeping:
         why = "removable (not swept: %s)" % source
     elif why is None:
-        again = tree_state(root, b, reread())  # (2b) FH-3109: a change keeps the worktree
+        again = tree_state(root, b, reread())  # (2b) a change keeps the worktree
         why, tag = ("changed since read: %s" % again, task_tag(again)) if again else (remove_tree(root, b), tag)
     name = "%s (%s)" % (clip(b.get("worktree", "?")), clip(branch_of(b) or "detached"))
     if why.startswith("removed|"):
@@ -601,7 +601,7 @@ def sweep_row(root, b, view, reread, sweeping, source, why):
 
 
 def can_sweep(root, source):
-    """(sweeping, note line): startup only, from the main checkout only (FH-3105), judged by the one rule (L-50). t-2135 R5: a
+    """(sweeping, note line): startup only, from the main checkout only, judged by the one rule (L-50). t-2135 R5: a
     path compare with block 0 read the main repo under its 8.3 name as a linked worktree; unknown is told, never swept."""
     if source != "startup":
         return False, ""
@@ -841,7 +841,7 @@ def fit(p):
 
 def git_run(root, *args):
     """(CompletedProcess, None) of one git command in root whatever its exit code, or (None, why): absent, slower than
-    GIT_WAIT_S or past the start budget. Never a fetch; read as UTF-8 with replacement (FH-2043)."""
+    GIT_WAIT_S or past the start budget. Never a fetch; read as UTF-8 with replacement."""
     if spent():
         return None, "not collected: start budget"
     try:
@@ -996,7 +996,7 @@ def body(value, note, root, limits_note="", arch=""):
         env_note = write_session_env((value or {}).get("session_id"))
         if not emit(compose(root, source, "\n".join(x for x in (limits_note, not_checked(note) if value is None else "") if x),
                             (value or {}).get("session_id"), env_note, arch)):
-            os._exit(0)  # FH-3038, FH-4110: the daemon thread still holds stdout, a normal exit would wait on it (t-2124 F1)
+            os._exit(0)  # the daemon thread still holds stdout, a normal exit would wait on it (t-2124 F1)
     except Exception as exc:  # noqa: BLE001 -- the hook never blocks or delays work (K1)
         print(not_checked(exc))
         HIO.journal(root, "hook_failed", "session_start", (value or {}).get("session_id"), "role:main session_start: %r" % exc)

@@ -1,5 +1,5 @@
 # card: B17
-"""Tests of the start tools of cards B17 and B14: snapshot.py's shared git deadline (FH-2060) and session_start.py block (6). Input comes from outside: --root and the clock."""
+"""Tests of the start tools of cards B17 and B14: snapshot.py's shared git deadline and session_start.py block (6). Input comes from outside: --root and the clock."""
 import datetime
 import json
 import os

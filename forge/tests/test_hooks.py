@@ -111,7 +111,7 @@ def mkroot(p, remote=None, ci=True):
 
 
 def mkrepo(p):
-    # old_roots (card B19, K5: absent -> refused): one id absent from the fixture, as forge 2's own remote.json lists roots it lacks
+    # old_roots (card B19, K5: absent -> refused): one id absent from the fixture, as the forge's own remote.json lists roots it lacks
     p = mkroot(p, {"origin": "o", "measure_cleared": None, "old_roots": ["e" * 40]})
     git(p, "init", "-q", "-b", "main")  # one git call, the config appended (t-1984 N5: the file runs under 10 s)
     with open(p + "/.git/config", "a", encoding="utf-8") as fh:
@@ -975,7 +975,7 @@ def test_session_start_last_and_snapshot_age(tmp_path):
     e = lambda o: ("ts", "f", 1, "", o)  # noqa: E731 -- journal.load's entry shape
     assert sst.last_text([], False) == "? -- no journal" and sst.last_text([], True) == "no journal lines"
     long = {"ts": "T", "event": "accept", "task": "x\ny" + "z" * 200, "by": "lead"}
-    assert sst.last_text([e(long)], True) == "T accept x\\u000ay" + "z" * 56 + " by lead"  # FH-4107: escaped, cut at 64
+    assert sst.last_text([e(long)], True) == "T accept x\\u000ay" + "z" * 56 + " by lead"  # escaped, cut at 64
     assert sst.last_text([e(long), e(None)], True).endswith(" by lead (incomplete)")
     put(str(tmp_path) + "/logs/journal/snapshots/20261127T100000Z.md", "")
     now = datetime.datetime(2026, 11, 27, 12, 30, tzinfo=datetime.timezone.utc)
@@ -984,7 +984,7 @@ def test_session_start_last_and_snapshot_age(tmp_path):
 
 
 def test_session_start_old_processes(tmp_path, monkeypatch):  # K6
-    root, now, me = str(tmp_path / "forge2-repo"), 100000.0, os.getpid()
+    root, now, me = str(tmp_path / "bakery-repo"), 100000.0, os.getpid()
     rows = [(me, 2, now - 10, "python hook"), (2, 3, now - 9000, "claude " + root),  # this hook's ancestors: excluded
             (3, 1, now - 99999, "explorer"),
             (10, 3, now - 7200, "python " + root + "/x.py"),  # AT the limit: not listed
@@ -1545,7 +1545,7 @@ def test_sweep_edges(tmp_path, monkeypatch):
     assert "worktrees: 1 not swept -- start budget" in out and "removable (not swept: start budget)" in out and os.path.isdir(wt)
     clock[0] = 1.0
     assert "- removed: " in sweep(root, view) and not os.path.exists(wt)  # AT: 1.0 + 1 <= 2
-    # t-2135 R3 (FH-4107): git's multi-line stderr keeps block 8 one line, its first line
+    # t-2135 R3: git's multi-line stderr keeps block 8 one line, its first line
     assert sst.worktrees_text(root, "startup", (None, "fatal: one\nhint: two"), None, None) == ("worktrees: ? -- fatal: one",) * 2
     # t-2135 R5 (L-50): the sweep asks the one rule; the main repo under its 8.3 name is swept, an unknown is told, never swept
     buf = ctypes.create_unicode_buffer(600)
@@ -1581,7 +1581,7 @@ def test_write_output_deadline():
 
 
 def test_stuck_stdout_ends_the_hook_at_once(tmp_path):
-    """FH-3038/FH-4110 (card B17 (a)): a stdout nobody reads ends session_start with exit 0 within the deadline, not at a hang."""
+    """Card B17 (a): a stdout nobody reads ends session_start with exit 0 within the deadline, not at a hang."""
     child = ("import sys;sys.path.insert(0,%r);import session_start as s\n"
              "w=s.HIO.write_output;s.HIO.write_output=lambda t:w(t,deadline_s=1)\n"
              "s.compose=lambda *a:'x'*1000000;sys.exit(s.body({'source':'startup'},'',%r))" % (HOOKS, str(tmp_path)))
@@ -1616,7 +1616,7 @@ def test_run_steps_order_code_and_names():
                                                                           (1, "x\ndoor: own", 1), (1, HOOK_DOOR, 1), (1, HOOK_DOOR, 2),
                                                                           (1, HOOK_DOOR, 2)]
     assert hio.io.run_steps([("w", py("import sys;sys.exit(9)"), "warn", 20)], "", [])[0] == 0  # a warn never changes the code
-    assert hio.io.run_steps([("w", py("print('WARN: ok')"), "warn", 20)], "", []) == (0, ["gates: ok (1 checks)"])  # FH-6003 (F7 i)
+    assert hio.io.run_steps([("w", py("print('WARN: ok')"), "warn", 20)], "", []) == (0, ["gates: ok (1 checks)"])  # F7 i
     assert hio.io.run_steps([("w", py("import sys;print('Traceback');sys.exit(1)"), "warn", 20)], "", []) == \
         (0, ["Traceback", "gates: ok (0 checks, w did not run)"])  # F7 ii: a failing warn step with no WARN line is named, never a pass
     assert hio.io.run_steps([("w", py("import sys;sys.exit(1)"), "warn", 20)], "", [])[1] == \
@@ -1752,7 +1752,7 @@ def orphan_line(text):
     return ([x for x in text.splitlines() if x.startswith("orphan calls")] or [""])[0]
 
 
-def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: W-211, FH-5116; AT hung_after_s is not listed, +1 s is
+def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: W-211; AT hung_after_s is not listed, +1 s is
     rows = hung_world(wrap(201, 100, 3601, "python feed.py | cat"), (202, 201, NOW - 3600, "cat"), wrap(221, 100, 5000, "python -m pytest forge/tests"),
                  (222, 221, NOW - 4999, "python -m pytest forge/tests"))
     text = hung(tmp_path, monkeypatch, rows)[0]
@@ -1762,7 +1762,7 @@ def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: W-211, FH
     assert "hung?" not in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3600)))[0]
 
 
-def test_hung_ownership_and_orphans(tmp_path, monkeypatch):  # K3: FH-5118, FH-5127; only this session's children are listed
+def test_hung_ownership_and_orphans(tmp_path, monkeypatch):  # K3: only this session's children are listed
     rows = hung_world(wrap(201, 100, 3601), wrap(221, 100, 5000), wrap(270, 100, 4000), (231, 100, NOW - 19000, "node mcp-server.js"),
                  (700, 90, NOW - 30000, SESS), wrap(241, 700, 4000), wrap(251, 100, 25000), wrap(261, 999, 8000))
     text, st, _ = hung(tmp_path, monkeypatch, rows)
@@ -1778,7 +1778,7 @@ def test_hung_ownership_and_orphans(tmp_path, monkeypatch):  # K3: FH-5118, FH-5
     assert " and 1 more -- as" in line and "201@" not in line
 
 
-def test_hung_period_claim_and_no_lost_update(tmp_path, monkeypatch):  # K8: brief "a sampling period"; FH-5123; the claim rides the one save
+def test_hung_period_claim_and_no_lost_update(tmp_path, monkeypatch):  # K8: brief "a sampling period"; the claim rides the one save
     rows = hung_world(wrap(201, 100, 3601))
     for at, listed in ((None, 0), (NOW - 419.999, 0), (NOW - 420, 1), (NOW + 5, 1)):
         text, st, calls = hung(tmp_path, monkeypatch, rows, seed={"hung_at": at})
@@ -1798,7 +1798,7 @@ def boom(n, t):
     raise AssertionError("listed")
 
 
-def test_hung_unknown_is_a_line_at_every_due_check(tmp_path, monkeypatch):  # K5, K7: AR-27/AR-28; FH-5120, FH-5126; no host row is `?`, no listing
+def test_hung_unknown_is_a_line_at_every_due_check(tmp_path, monkeypatch):  # K5, K7: AR-27/AR-28, no host row is `?`, no listing
     for _ in range(2):
         assert "hung check: ? (process list slower than 5 s)" in hung(tmp_path, monkeypatch, [], pl=lambda n, t: (None, 0, "process list slower than 5 s"))[0]
     assert "? (no session process among the hook's ancestors)" in hung(tmp_path, monkeypatch, hung_world(skip=(100,)))[0]
@@ -1840,7 +1840,7 @@ def test_hung_compaction_forgets_the_marks(tmp_path):  # K11: F2; `<name>:` is t
 @pytest.mark.parametrize("inner,kid,shape", [("cat", None, "stdin"), ("cat notes.txt", None, "-"), ("sleep 900", None, "sleep"),
                                              ("while true; do sleep 5; done", None, "wait-loop"), ("Start-Sleep 5", None, "sleep"),
                                              ("x", "sleep 900", "sleep"), ("x", "sort", "stdin")])
-def test_hung_shape_hint(tmp_path, monkeypatch, inner, kid, shape):  # K4, N0 amendment 2: FH-5128, a hint read from kids and inner command
+def test_hung_shape_hint(tmp_path, monkeypatch, inner, kid, shape):  # K4, N0 amendment 2: a hint read from kids and inner command
     text = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601, inner), *([(202, 201, NOW - 3000, kid)] if kid else [])))[0]
     assert " 1h00m %s " % shape in text
 
@@ -1859,7 +1859,7 @@ def test_hung_worker_lost_state_and_caps_missing(tmp_path, monkeypatch):  # K9: 
     assert "caps missing" in text and "hung?" in text and st["hung_at"] == NOW and len(calls) == 1
 
 
-def test_hung_caps_kids_and_long_command(tmp_path, monkeypatch):  # edges: FH-5130, FH-5131, FH-4107
+def test_hung_caps_kids_and_long_command(tmp_path, monkeypatch):  # edges: a long command
     for n, more in ((5, False), (6, True)):
         assert (" and 1 more -- check" in hung(tmp_path, monkeypatch, hung_world(*[wrap(300 + i, 100, 3700 + i) for i in range(n)]))[0]) == more
         kids = [(600 + i, 201, NOW - 3000 + i, "k%d" % i) for i in range(n)]
