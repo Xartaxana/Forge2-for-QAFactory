@@ -19,7 +19,7 @@ It is meant for fairly large projects. In our measured runs the tokens of a fini
 
 You do not have to run commands yourself. The agent in your chat saves your words to a file, starts the request and then does what the program prints.
 
-A request goes one of two ways. An ordinary one (a *free request*) is planned first; a *story* (a story, a task or a feature tested as a whole: requirements, check plan, testing, report) goes on a fixed route with no planner, started with `--flow story` or the chat command `qa-story`.
+A request goes one of two ways. An ordinary one (a *free request*) is planned first; a *story* (a story, a task or a feature tested as a whole: requirements, check plan, testing, report) goes on a fixed route with no planner. You choose: the chat command `qa-story` (`--flow story` on the command line) starts a story, and any other request is an ordinary one, whatever it asks for.
 
 For a free request the first step is a planner. It reads the request and picks one of three *routes* (how heavy the handling is) and says why:
 
@@ -49,9 +49,10 @@ flowchart TD
     X2 --> C["Checking, up to two checkers in turn"]
     C --> F["The final answer"]
     O --> K["Project knowledge is saved"]
-    S -->|"a story"| T1["Sources and understanding"]
+    S -->|"qa-story"| T1["Sources and understanding"]
     T1 -->|"you agree"| T2["The check plan"]
-    T2 -->|"you agree"| T3["Testing"]
+    T2 --> T2b["A second reader puts the plan right"]
+    T2b -->|"you agree"| T3["Testing"]
     T3 --> T4["Two checkers, one return to the tester"]
     T4 --> T5["The report"]
 ```
@@ -87,7 +88,7 @@ flowchart LR
 
 ## Where it stops and asks you
 
-- **The two stops of a story.** After the sources and after the check plan you see what the step recorded, and agree with `go_on` or answer in your own words. See [the story](docs/story.md).
+- **The two stops of a story.** After the sources, and after a second reader has gone over the check plan, you see what the step recorded, and agree with `go_on` or answer in your own words. See [the story](docs/story.md).
 - **A question from a step.** Something only you can answer, and the step depends on it. You answer in your own words or with the offered word.
 - **Permission to write.** A step asks to create and change files matching a pattern, such as test files. You choose `allow` or `deny`. An `allow` given during a request holds on the git branch where it was given, in later requests too; an `allow` given at the onboarding holds on every branch. To take it back, delete the matching lines of `.light-factory/opened.jsonl`.
 - **A dead end.** A step cannot go on. You choose `retry` or `stop`, or say what to do differently.
@@ -172,7 +173,7 @@ usage: factory knowledge add | list [--all] | set <key> | stale <id>, each with 
 usage: factory journal tickets [--ticket <t>] | refile --request <id> (--to <ticket> | --about <words>) | remind --days <n or never>
 usage: factory collect words --file <file> | collect finding [--kind <word>] [--task <id>] --file <file> | collect pack [--questions <word>]
 usage: factory free start --request-file <file> [--ticket <n>] [--flow <word>] [--new] | free start --onboard [--request-file <file>] [--new] | free status [--task <id>] | free resume --task <id> --choice <retry|without|go_on|stop> [--file <their words file, with retry or go_on>] | free next --task <id> | free said --task <id> --question <n> (--file <file> | --option <allow|deny|keep|undo|go_on>) | free said --task <id> --checker <n> --page <p> --file <file> | free said --task <id> --page <p> --file <file> | free ask --task <id> --blocks <what rests on it> --file <question file> [--ban write --glob <test files below the project root>] | free ceiling --set <name>=<n|default> [--task <id>]
-usage: factory record add --task <id> --file <rows> | record revise --task <id> --file <rows> | record stale --task <id> --id <a,b> --reason <words> | record load --task <id> [--section <a,b> | --id <a,b> | --trace | --open]
+usage: factory record add --task <id> --file <rows> | record revise --task <id> --file <rows> | record stale --task <id> --id <a,b> --reason <words> | record load --task <id> [--section <a,b> | --id <a,b> | --trace | --chain | --open]
 usage: factory dashboard page [--end] | dashboard archive <id>... | dashboard show <id>...
 usage: factory stop [--lift]
 ```

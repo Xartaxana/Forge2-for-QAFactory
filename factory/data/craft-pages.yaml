@@ -10,7 +10,7 @@
     "command_text": [
       "Write the request -- the words after the command -- word for word to `<request file>` with your file-writing tool, never through a shell command line. If the command carries no request, ask the person in one line what the factory should do, and wait for their answer.",
       "When their words ask to go on with an earlier request of the factory, or answer its questions, first run `<factory> free status`: it lists the requests that are not finished. Go on with the one they mean by the command of its lines. When two fit, ask them in one line which one, naming each in plain words. When none fits, tell them so, and ask whether to start a new request with these words; a request that has ended is not gone on with.",
-      "From the project root run `<factory> free start --request-file <request file>`; when the person asks to test a story, a task or a feature as a whole (its requirements, cases, autotests and a report), add `--flow story`; when you cannot tell, ask which of the two they mean, saying that the story takes longer and costs more. Do what it prints until the request ends, and run it again only when its print says so.",
+      "From the project root run `<factory> free start --request-file <request file>`. Do what it prints until the request ends, and run it again only when its print says so.",
       "While the request is open you are the person's go-between: you do no testing, no project edit and no stand reset beyond what a print of the factory tells you to do; change the factory's setup only when the person asks for it.",
       "When a print shows a question for the person, end your turn with it word for word, leaving out its lines that begin `For the agent only:`. Their next message is their reply. If the question has such a line, run its command with the one offered word their reply names (the word or its label alone); if it names none or two and that line names no command for words of their own, show them the offered words once more and wait; never choose for them. Words in it that answer or close another request you told them about go to that request, not into this reply. Otherwise write their reply word for word to `<reply file>` with your file-writing tool and give it to the `free said` command the print names as `--file <reply file>`, whatever it says; only when the print itself says what to do when they put the answer off or close the request, do that instead; never put their words on a command line.",
       "Their message while no question is open: if they ask where things stand, answer from `<factory> free status --task <id>`; if they ask to stop the request, run `<factory> free resume --task <id> --choice stop` and show them what it prints; if their words may not mean stop, ask them in one line whether to stop it, and wait; words that answer or close another request you told them about go to that request; if they ask to be reminded of unfinished requests more often, more rarely or never, run `<factory> journal remind --days <the number of days, or never>`; otherwise tell them in one line that the running stages take their words at the stages' next question or at the end, keep those words word for word, and give them to the person's answer then.",
@@ -37,8 +37,8 @@
       },
       {
         "name": "qa-story",
-        "about": "Tests a story, a task or a feature as a whole with the light test factory (its requirements, a check plan, the testing and a report). Use it only when the person calls it or asks for the whole of a story; anything smaller goes by the command `qa-factory`.",
-        "entry": "When the person calls `<call>` or asks for the whole of a story, follow the command text at `<command place>`; never on your own. (light-factory entry)",
+        "about": "Tests a story, a task or a feature as a whole with the light test factory, by a fixed route (its requirements, a check plan, the testing and a report). Only the person's own call of this command starts it. Never choose it from what a request asks for; without this call a request goes by the command `qa-factory`.",
+        "entry": "When the person calls `<call>`, follow the command text at `<command place>`; never because a request asks for the whole of a story, and never on your own. (light-factory entry)",
         "text": [
           "This request goes by the factory's fixed route for a story. It takes longer and costs more than an ordinary request, and it stops twice for the person, after the sources and after the check plan, unless they lifted a stop for good: say so in one line, and start.",
           "Follow the section `Work on one request` of `<package>/START.md` from its first step, and start with `<factory> free start --request-file <request file> --flow story`."
@@ -334,6 +334,7 @@
       "statements": [],
       "critic_criteria": [
         "each technique a plan uses names its occasion in the story, and a case or test that adds a technique its check did not name names its own; a technique with no occasion, or a list of techniques covered for its own sake, is a finding",
+        "the data the behaviour depends on are named, entered or not, and each has its classes and, where it is ordered, its edges; a plan that draws them only for what is entered is a finding",
         "a boundary check stands on an ordered range only, with the values just below, at and just above each edge it takes; an edge copied from the text with no look for the product's own limits is a note",
         "each invalid value is tried on its own, every other input valid; two invalid values in one attempt is a finding",
         "the decision-table columns the plan left out are named"
@@ -375,7 +376,7 @@
       ],
       "critic_criteria": [
         "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
-        "a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and no wrong change turns it red alone, and so is a second red of one cause with no reason to stay: name the tests that already assert it",
+        "a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and neither the code nor a look shows a wrong change that turns it red alone, and so is a second test body for the same setup and action, and a second value of an equivalence class already tried: name the tests that already assert it; a parameter whose value is of another class, an edge of a range among them, is no finding, also when one cause turns all of them red",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
         "each check that substitutes a side names the side and the double, and the mock base beside the place tests go"
       ],
@@ -461,6 +462,7 @@
         "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
         "a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
         "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
+        "an independent assert behind one that can stop the test, or a soft assert before a read that is junk once it has failed, is a finding",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
       "seeded_set": null

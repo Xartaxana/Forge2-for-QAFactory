@@ -10,7 +10,7 @@ A free request takes any task and lets a planning step choose how much of the wo
 
 `factory free start --request-file <file> --flow story [--ticket <n>] [--new]`
 
-In chat, call the command `qa-story` (see [Setting up the chat command](install.md)), or ask through `qa-factory` for a story, a task or a feature to be tested as a whole; when the agent cannot tell which you mean, it asks.
+In chat, call the command `qa-story` (see [Setting up the chat command](install.md)). Nothing else starts a story: a request through `qa-factory` is a free request, whatever it asks for. Where your agent's program has no commands, begin your message with `qa-story:`.
 
 The request is created as a free request is, with the same record folder and the same rules about unfinished requests, the ticket name and git. The program also creates the story's record, `record.yaml`, in that folder. The word after `--flow` stays with the request: `next` and `status` take the same commands as for a free request.
 
@@ -23,12 +23,13 @@ The program does not start one in these cases.
 
 A request started as a flow that the installed package no longer has is refused by `next`: go on with the version that started it, or end it with `factory free resume --task <id> --choice stop`.
 
-## The five steps
+## The six steps
 
 | Step (name in the data) | Who works and what it leaves |
 |---|---|
-| sources and understanding (`story_sources`) | a requirements analyst reads the sources and records what was read, what the story is for and the requirements |
+| sources and understanding (`story_sources`) | a requirements analyst reads the sources and records what was read, what the story is for, the requirements, and what the sources say that was left out and why |
 | the check plan (`story_plan`) | a test lead records the targets, the checks with their expected results, and where each result goes |
+| the second reading of the plan (`story_plan_check`) | a second reader, who did not write the plan, holds it against the sources and the code, puts right what would let a failure through, and records each change with why |
 | testing (`story_test`) | a tester walks and writes the tests, runs them and records runs, evidence, results, causes of failures and bugs |
 | checking (`story_check`) | two checkers in turn, a second tester on the product and a critic of the work, record findings |
 | the report (`story_report`) | the report writer brings the results together and gives one verdict |
@@ -45,12 +46,12 @@ If the record cannot be read, `next` refuses and writes nothing. Restore the fil
 
 ## The two stops
 
-The story is designed to stop for you twice: after the sources and after the check plan. A stop is a question of the request. It shows, part by part, what the step recorded; a part with nothing in it says so. It names what the gate still found missing, if anything, and the path of the record, where you can read it all. If the step also asked you a question and you have not answered it yet, you get both in one message. An answer given before the stop goes to the step first; while another question of the step is still open, it may reach the step only after the stop.
+The story is designed to stop for you twice: after the sources, and after the check plan has been read a second time. A stop is a question of the request. It shows, part by part, what the step recorded; a part with nothing in it says so. It names what the gate still found missing, if anything, and the path of the record, where you can read it all. If the step also asked you a question and you have not answered it yet, you get both in one message. An answer given before the stop goes to the step first; while another question of the step is still open, it may reach the step only after the stop. Your words at the second stop go to that reader. What the reader changed is kept in the record and not shown; a doubt about something you agreed to comes to you as a question.
 
 You answer a stop in one of two ways.
 
 - **You agree and add nothing:** `factory free said --task <id> --question <n> --option go_on`, then `next`.
-- **Anything else:** your words, with `--file <file>` in place of `--option go_on`, then `next`. They go back to the step that stopped, it takes them in, and you are asked again with what changed.
+- **Anything else:** your words, with `--file <file>` in place of `--option go_on`, then `next`. They go back to the step that stopped, it takes them in, and you are asked again with what changed, also when your words said to go on.
 
 Your agreement holds for what you were shown. When, before the work goes past the stop, a row you saw is replaced or ended, or a new row other than a source appears in those parts, the program stops again and shows the new rows and the ended ones. A later step can still change such a row, for example a requirement, and that opens no stop. An older stop that was asked again is no longer answered: the refusal names the new number. Words said after `go_on`, before the work goes past the stop, take the agreement back. Words said after it has gone past open nothing again: every later brief carries them.
 
@@ -60,15 +61,15 @@ You can lift a stop for good: say in an answer that stories should run without i
 
 ## The check and the one return
 
-A checker may send a finding back: it names what the testing is to put right. After the last checker's gate, the findings that name it go to the step that did the testing, once. That step gets them together, with the file names of its pages, in a fresh subagent that reads the record and the files it names: by then the first one's long context would have to be paid for again. `next` then gates it as usual, and it has its own one return for what the gate finds missing. The report follows. The checkers do not look again, so a finding that still stands after the repair brings no second return. When no finding is sent back, the report follows the check at once.
+A checker may send a finding back: it names what the testing is to put right. Before the return you are asked, in one message, the questions left open so far whose answer could change the result. After the last checker's gate, the findings that name it go to the step that did the testing, once. That step gets them together, with the file names of its pages, in a fresh subagent that reads the record and the files it names: by then the first one's long context would have to be paid for again. `next` then gates it as usual, and it has its own one return for what the gate finds missing. The report follows. The checkers do not look again, so a finding that still stands after the repair brings no second return. When no finding is sent back, the report follows the check at once.
 
 Your reply to the list of open questions at the end goes to the same step, and the report is then made again, both by fresh subagents.
 
 ## The record and its links
 
-`record.yaml` in the request's folder is the one record of the story. A step adds rows with `factory record add --task <id> --file <rows>`, changes them with `revise`, ends them with `stale`, and reads them with `load`; `load --trace` prints a line per expected result and `load --open` what the gate would still ask. Each row has a number that later rows name, so a chain can be followed: a requirement names its sources, a check names requirements and lists expected results, a link names an expected result, its test and the assert, a result names the run or the evidence, a failure names its cause and its bug.
+`record.yaml` in the request's folder is the one record of the story. A step adds rows with `factory record add --task <id> --file <rows>`, changes them with `revise`, ends them with `stale`, and reads them with `load`; `load --trace` prints a line per expected result and `load --open` what the gate would still ask. Each row has a number that later rows name, so a chain can be followed: a requirement names its sources, a check names requirements and lists expected results, a link names an expected result, its test and the assert, a result names the run or the evidence, a failure names its cause and its bug. Each expected result names the requirements it proves, and `load --chain` prints each requirement from its source, or the word assumption, through its cases and asserts to its outcome.
 
-The gates hold the record to form and not to meaning. After the sources the step must have recorded sources, understanding and requirements; after the plan every requirement must have a check or a reason, and every result a place or a reason; after testing every expected result needs a result, and a cause when it failed; one that is not checked by hand also needs a link to a test, or the reason no test can prove it; every check needs a case or a reason, and every target an account; a checker must record findings; the report needs a verdict and every place it names must hold a file or a reason. What is missing is handed back once, and after that recorded as a debt. No program reads whether a row is true.
+The gates hold the record to form and not to meaning. After the sources the step must have recorded sources, understanding and requirements; after the plan every requirement must have a check or a reason, and every result a place or a reason; after testing every expected result needs a result, and a cause when it failed; one that is not checked by hand also needs a link to a test, or the reason no test can prove it; every check needs a case or a reason, and every target an account; a checker must record findings; a blocked result needs the failed one that stops it; the report needs a verdict and every place it names must hold a file or a reason. What is missing is handed back once, and after that recorded as a debt. No program reads whether a row is true.
 
 ## The six results
 
@@ -85,4 +86,4 @@ The project's own practice changes place, form and words. Writing into your repo
 
 ## What it does not do
 
-It sends nothing out: no ticket, comment or merge request is posted. The checkers look once, and the tester's repair is read by nobody. There is one return after the check, never a second. The verdict speaks for the testing alone: whether to deliver is your decision. Its cost and duration have not been measured.
+It sends nothing out: no ticket, comment or merge request is posted. The plan is read a second time once, the checkers look once, and the tester's repair is read by nobody. There is one return after the check, never a second. The verdict speaks for the testing alone: whether to deliver is your decision. Its cost and duration have not been measured.

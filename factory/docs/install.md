@@ -99,7 +99,7 @@ The package has three chat commands:
 
 - `qa-factory` takes your request.
 - `qa-collect` gathers what the factory recorded about itself into a file that you may send to its developers. Its page is `collect.md`.
-- `qa-story` starts a [story](story.md): a story, a task or a feature tested as a whole, on a longer and dearer route than `qa-factory`.
+- `qa-story` starts a [story](story.md): a story, a task or a feature tested as a whole, on a longer and dearer route than `qa-factory`. Nothing else starts one.
 
 The commands below run from your project folder or a folder inside it, with the installed copy.
 
