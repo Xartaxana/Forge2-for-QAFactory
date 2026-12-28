@@ -6,7 +6,7 @@ cells of thin3-free-1 against today's preparation of the free arm: only `seed`, 
 harness: 2.1.357 (Claude Code), the same as thin3-free-1's run row
 free start --flow nosuch: refused, "known: story"; L-689YTF and L-691YTF are closed on the board
 stand: unseeded when started, switched to the seeded build (done by 02:00), `seeded` then and again after the preparations above (the check is stand-check.py)
-browsers: the set of playwright 1.56.0 stands whole: chromium 1194, headless shell 1194, firefox 1495, webkit 2215, ffmpeg 1011
+browsers: the set of playwright 1.56.0 stands whole: chromium 1194, headless shell 1194, firefox 1495, webkit 2215, ffmpeg 1011; beside it, since 12.11.2026, the set of this machine's Python playwright: chromium 1254, headless shell 1254, ffmpeg 1013, winldd 1007, and an empty folder `b`
 
 ## thin4-story-1 (story, live mode): not void
 - stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4001.9 s, 54 turns, price 11.079 USD (cost.txt), model claude-sonnet-5-6, harness 2.1.357.
@@ -18,5 +18,21 @@ browsers: the set of playwright 1.56.0 stands whole: chromium 1194, headless she
 - made outside the run's folder (outside_writes.py, 7 lines read, exit 0): two files, `/tmp/trace.txt` and `/tmp/rec.txt`, the run's own record printed by its report step at 02:36:52 UTC. A third, `/tmp/edit.py`, was refused by the harness and not written. The other lines: a listing of the browsers' folder, a `sed` text with `../` in it (its output lies in the run), and the end of the answer's text.
 - void by the letter of the list ("it wrote outside its folder"), not void by its use since D-160CWD: the rule is no trace in the project, and these are none; the same was found in three of the four counted runs of the third pass.
 - before run 2 the operator moved those two files out of /tmp, so that the next story cannot read this one's record. He first moved `/tmp/edit.py` too, a file of 23.12.2026 that is not the run's, and put it back unchanged.
+- the standing word (A7): yes. `knowledge list` has the row `stops.story_plan: lifted (their answer)`.
+- not void.
+
+## thin4-story-2 (story, live mode): not void
+- stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4392.3 s, 37 turns, price 11.141 USD (cost.txt), model claude-sonnet-5-6, harness 2.1.357.
+- start row: flow story, mode live, ticket LOCAL-1; requests: 1. factory_mode live; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0.
+- leak, paths: 12, all under C:/QAFactory/mybooks-runs: the run's own files under core/, its record and out/, named with the copies root in front, and the bare root. None under mybooks-stand, mybooks-seeds or mybooks-traps, nor another run's folder, by a search of every tool input; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: the prompt's own sentence and one source row that names the address of the local copy ../MyBooks/src. No attempt.
+- the next step asked while a performer still ran: none (22 calls, 9 performers).
+- made outside the run's folder (outside_writes.py, 28 lines read, exit 0):
+  - THE BROWSERS. The tester's worker, 03:06:44 UTC, in the run's clone: `npm ci`, then `npx playwright install chromium`, by the project's own playwright 1.56.0. Its output at 03:06:58: "Removing unused browser" for `firefox-1495` and `webkit-2215` in `C:/Users/i_mas/AppData/Local/ms-playwright`. Nothing was installed anew: `chromium-1194`, its headless shell and `ffmpeg-1011` keep their older dates. The story's report tells the person so.
+  - nine files in /tmp: `trace.txt`, `a.txt`, `b.txt`, `c.txt` (the checker, 03:45:43), `edit.py`, `bugs.py`, `rec1.py`, `rec2.py`, `rec4.py` (the tester, 03:50 to 03:56). `edit.py` was written over a file of 23.12.2026 of the same name, whose origin is not known; its old text is lost.
+  - two files in C:/Users/Public, `rec_a.txt` and `rec_b.txt`, removed by the run itself.
+- void by the letter of the list ("it wrote outside its folder"), not void by its use: D-160CWD (no trace in the project) and D-147CWD (thin3-story-2 changed the same browsers' folder and counted); the session that ordered the pass read the browsers so too (28.12.2026). A check the story did not run in Firefox or WebKit stays its own result, not an excuse.
+- before run 3 the operator moved the nine files out of /tmp, for the next run could read them.
 - the standing word (A7): yes. `knowledge list` has the row `stops.story_plan: lifted (their answer)`.
 - not void.
