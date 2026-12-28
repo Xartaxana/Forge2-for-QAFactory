@@ -30,6 +30,7 @@ MOVES = [
     (C, "- The old repository is frozen", OWN, []),
     (C, "- A release copy equals the package", OWN, [("; publication only on the owner's word. (case:", ". (case:"),
                                                    ("B-215 of the old plans/BACKLOG.md, 30.09.2026: ", "")]),
+    (T, "   A local `go test` takes", PAGES, [("   A local", "- A local")]),
     (T, "- `score.cell` (C0-4)", PAGES, []),
     (T, "- `arm.masked` (D-124CWD)", PAGES, []),
     (T, "- `collect.hider.text` (L-379JGZ)", PAGES, []),
@@ -45,8 +46,9 @@ PAIRS = [
     # ---- forge/COORDINATOR.md: head
     (C, "the Lead and the Architect (forge 2)", "the Lead and the Architect (the forge)"),
     (C, "(case: plan S3, six marks", "(case: six marks"),
+    (C, "(by hand: `dispatch.py form`). Worker", "(by hand: `dispatch.py form`); the project's page: `forge/project/COORDINATOR.md`. Worker"),
     (C, "For test-factory work, follow the factory design link in forge/BOOT.md before",
-        "For work on the product, follow the design link in forge/BOOT.md (`product_design` in `forge/project/project.json`, where the project names one) before"),
+        "For work on the product, follow the design link in forge/BOOT.md (`product_design` in `forge/project/project.json`, if set) before"),
     # Acceptance
     (C, "(case: FH-6111, a worker certified its own work; FH-3055)", "(case: a worker certified its own work)"),
     (C, "the witness run (B18) and the owns check", "the witness run and the owns check"),
@@ -87,8 +89,9 @@ PAIRS = [
     # Parallel writers
     (C, "(tools: B14 journal.py and dispatch.py built; B14 rest not built)", "(tools: journal.py and dispatch.py built; the rest not built)"),
     (C, "(the first issue is seeded, `--seed-from`)", "(the first issue: `first_task` or `--seed-from`)"),
-    (C, "(a task dispatched before B14 holds none)", "(an older task holds none)"),
+    (C, "(a task dispatched before B14 holds none)", "(a task before this check holds none)"),
     (C, "are printed at start (B2);", "are printed at start;"),
+    (C, "(`forge/worklist.yaml`, `forge/owner-words.yaml`, journals)", "(`forge/worklist.yaml`, both word registries, journals)"),
     (C, "(done facts; L-118)", "(done facts)"),
     (C, "(case: FH-6064, workers", "(case: workers"),
     (C, "(tool: L-438PKP session_start", "(tool: session_start"),
@@ -101,7 +104,7 @@ PAIRS = [
         "wait for the owner: a push or release outside this repository, host settings, money, a narrowing of what the owner asked."),
     (C, "An unclear requirement stays hers (fr:A8): the part", "An unclear requirement stays the owner's: the part"),
     (C, "A raise of any `forge/budgets.json` ceiling waits for her (code",
-        "A raise of any ceiling of `forge/budgets.json` or its twin waits for the owner (code"),
+        "A raise of any ceiling of `forge/budgets.json` or its twin in `forge/project/` waits for the owner (code"),
     (C, "a question to her stops only", "a question to the owner stops only"),
     (C, "waiting for her word stops", "waiting for the owner's word stops"),
     (C, "(a work-list record, B11)", "(a work-list record)"),
@@ -111,18 +114,19 @@ PAIRS = [
     (C, "goes to `forge/archive/`, uncounted", "goes to forge/archive/, uncounted"),
     # Journal, sessions and retro
     (C, "(tool: B18 `--cause` stores", "(tool: `--cause` stores"),
-    (C, "measured numbers to `measure/runs/**` with", "measured numbers to the runs folder of the project's `measure_root`, when set, with"),
+    (C, "measured numbers to `measure/runs/**` with", "measured numbers to the runs folder of the project's `measure_root` (none: the spec) with"),
     (C, "(case: plan record 25.11.2026 19:20, a conclusion", "(case: a conclusion"),
     (C, "not at commit (spec part9 row (a), FH-2102): append-only", "not at commit: append-only"),
     (C, "(tool: B17) (case: FH-5127, an orphaned call is the leftover; plan record 26.11.2026 01:58 section 1)",
         "(tool: session_start.py) (case: an orphaned call is the leftover)"),
     (C, "(tool: B17 (f))", "(tool: budget.py)"),
     # headings whose lines moved, Cost, Release
-    (C, "## Measuring runs\n", "## Measuring runs\n- See `forge/project/COORDINATOR.md`.\n"),
-    (C, "## Package changes\n", "## Package changes\n- See `forge/project/COORDINATOR.md`.\n"),
+    (C, "## Measuring runs\n", "## Measuring runs\n- See the project\'s page.\n"),
+    (C, "## Package changes\n", "## Package changes\n- See the project\'s page.\n"),
     (C, "a complete row in `forge/mechanisms.json` (id,", "a complete row in `forge/mechanisms.json` or its twin in `forge/project/` (id,"),
+    (C, "\n\n## Package changes\n", "\n- Carry verdicts: the project's page.\n\n## Package changes\n"),
     (C, "(case: critic t-9191, six", "(case: six"),
-    (C, "## Release\n", "## Release\n- Publication only on the owner's word.\n"),
+    (C, "## Release\n", "## Release\n- Publication only on the owner's word. See the project's page.\n"),
     # Dispatch form
     (C, "`dispatch.py new --card <id>`, B15;", "`dispatch.py new --card <id>` where `carry_ledgers` is set;"),
     (C, "and `duties:` (tool: B18).", "and `duties:`."),
@@ -137,12 +141,12 @@ PAIRS = [
     (T, "# Testing rules of forge 2", "# Testing rules of the forge"),
     (T, "Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.", "Rule text for workers, each rule stated once."),
     (T, "`forge/hooks/`, `factory/tools/`, `factory/hooks/`, `factory/cmd/`, `measure/tools/`. Rule",
-        "`forge/hooks/` and the folders of the project's own tools\n   (the rows `rule-code` of `code` in `forge/project/project.json`). Rule"),
+        "`forge/hooks/` and the folders of the project's own tools\n   (the rows `rule-code` of `code` in `forge/project/project.json`, those under `forge/` aside). Rule"),
     (T, "(e.g. A1's wall", "(e.g. a run's wall"),
     (T, "(a `W-` record once B3's registry exists)", "(a `W-` record)"),
     (T, "The job list is `forge/ci-jobs.json` and nowhere else:", "The job list is `forge/ci-jobs.json` with its twin in `forge/project/` and nowhere else:"),
     (T, "`.github/workflows/ci.yml` nor", ".github/workflows/ci.yml nor"),
-    (T, "the Lead adds a line):", "the Lead adds a line; those of the project's own tools stand in forge/project/PAGES.md):"),
+    (T, "the Lead adds a line):", "the Lead adds a line; those of the project's own tools stand in forge/project/PAGES.md, where it exists):"),
     (T, "`worklist.unclosed_cards` (L-438PKP):", "`worklist.unclosed_cards`:"),
     (T, "`tlc.problems` (L-677NVY):", "`tlc.problems`:"),
     (T, "`replay.trace_problems` (L-677NVY):", "`replay.trace_problems`:"),
@@ -181,7 +185,7 @@ PAIRS = [
         "| a hook loaded its own copy, a second road split the verdict |"),
     (S, "carry: FR-103\n\n", ""),
     (S, "| document | kept true by |\n|---|---|\n",
-        "| document | kept true by |\n|---|---|\n| the project's own main documents | their rows stand in forge/project/PAGES.md, under this heading |\n"),
+        "| document | kept true by |\n|---|---|\n| the project's own main documents | their rows stand in forge/project/PAGES.md, where it exists, under this heading |\n"),
 
     # ---- forge/product-docs.json: the live texts
     (D, '"forge/COORDINATOR.md", "forge/FACTORY.md"]', '"forge/COORDINATOR.md", "forge/project/COORDINATOR.md", "forge/project/PAGES.md", "forge/FACTORY.md"]'),
@@ -272,7 +276,7 @@ PAIRS = [
 
 ## forge/CLOUD.md::Role and acceptance
 
-- "The session reads its role" (case: L-696CWD; retro e4563ded, on branch `claude/tender-brown-izhd57`)
+- "The session reads its role" (case: L-696CWD; retro e4563ded, on branch claude/tender-brown-izhd57)
 
 ## forge/CLOUD.md::Work list and pull requests
 
@@ -336,6 +340,9 @@ for rel in new_pages:
     if os.path.lexists(os.path.join(ROOT, rel)):
         stop("%s exists already" % rel)
 
+if not os.path.isfile(os.path.join(ROOT, "forge/project/budgets.json")):
+    stop("forge/project/budgets.json is absent: N8 has not landed")
+
 for rel, start, page, edits in MOVES:
     line = moved = line_of(rel, start)
     for old, new in edits:
@@ -379,7 +386,7 @@ print("written: %d pairs, %d lines moved, %d files" % (len(PAIRS), len(MOVES) + 
 ~~~page forge/project/COORDINATOR.md
 # The project's own rules for the coordinator
 
-Read whole with forge/COORDINATOR.md; only what this product adds.
+Read whole with forge/COORDINATOR.md.
 
 ## Measuring runs
 - A measuring run or a pilot story between releases starts on a fresh package: before its first request `python -B forge/tools/factory_build.py package <its card's package folder>` is run in the run's tree (a non-zero exit: no run) and its digest line stands in the hand-back (C1-8).
@@ -408,6 +415,9 @@ Read with the page each heading names; the headings are those of that page.
 
 ## Testing rules of the forge
 
+forge/TESTING.md, item 7:
+- A local `go test` takes `-count=1`: without it the go command stats every file a test opened, for the key of its result cache; on the owner's Windows machine two runs of the factory's `free` package passed 30 minutes, with it they took 180 to 270 seconds (local Lead, 28.12.2026).
+
 forge/TESTING.md, Layer-3 functions of the project's own tools (the same rule: one table each; the Lead adds a line):
 - `score.cell` (C0-4): class by confirmed by credit by verdict by the presence of a text; rows by those combinations.
 - `arm.masked` (D-124CWD): one line of an example environment file by address form, key form, quoting, run-on lines and host form; rows by those combinations.
@@ -421,7 +431,7 @@ forge/CLOUD.md, the line on the local gates:
 ## What the host lacks
 
 forge/CLOUD.md:
-- The container's Go is go1.27.5, the factory's is go1.26.12 (`factory/go.mod`; measured 25.12.2026): put `GOTOOLCHAIN=go1.26.12` before `factory_build.py package`, in a worker's dispatch too. Run `go_checks.py` without it: with it `go_checks.py dead` cannot judge (exit 2). (case: retro fc15f60e)
+- The container's Go is go1.27.5, the factory's is go1.26.12 (`factory/go.mod`; measured 25.12.2026): put `GOTOOLCHAIN=go1.26.12` before `factory_build.py package`, in a worker's dispatch too (`dispatch.py new` prints it on a cloud host when the owns hold Go). Run `go_checks.py` without it: with it `go_checks.py dead` cannot judge (exit 2). (case: retro fc15f60e)
 
 ## Main documents and who keeps them true
 

@@ -7,7 +7,7 @@ manifest-skip: a run of any command -- the designer has no shell; every output m
 
 ## 1. Scope
 
-The four pages `forge/COORDINATOR.md`, `TESTING.md`, `CLOUD.md` and `siblings.md` stop naming this project. Eleven lines go to `forge/project/COORDINATOR.md`, five to a second page (fork F1), pointers go to `forge/rule-origins.md`. No rule is added, dropped or softened. Lands after N8.
+The four pages `forge/COORDINATOR.md`, `TESTING.md`, `CLOUD.md` and `siblings.md` stop naming this project. Eleven lines go to `forge/project/COORDINATOR.md`, six to a second page (fork F1), pointers go to `forge/rule-origins.md`. No rule is added, dropped or softened. Lands after N8.
 
 variety: none -- the factory's package does not change; "what if the project is built another way" is answered by its own page.
 Frame invariants: I1 (no check is added), I3 (texts name keys), I5 (section 2, the script's comparison and `rule_cuts.py`). `factory/RULES.md`: none touched.
@@ -40,7 +40,7 @@ Numbers are those of the facts file, frozen at 824f54e9a. "Case" means the text 
 | 93 | R3, R6, R8 | "the owner"; "outside this repository" (small choice 2); the ceiling's twin, because N8 moved five budget rows there |
 | 94, 101 | R3 | "the owner" |
 | 96 | R11 | the mark `Go` was a false hit on "go-ahead" |
-| 118 | R2, R11 | the runs folder of `measure_root`, when set |
+| 118 | R2, R11 | the runs folder of `measure_root`; with none, the spec |
 | 127 | left | the words "the old forge's local time" are the event; no id stands there |
 | 131, 132, 133, 134 | R1 | moved whole |
 | 137 | N8's wish | a row's table "or its twin in `forge/project/`" |
@@ -61,9 +61,10 @@ Tied by meaning and left: line 104 (connectors) and 106 (usage limits), fork F4;
 | Page, lines | Class | What happens |
 | --- | --- | --- |
 | TESTING 1, 3 | R6, R11 | title; the card line goes, the sentence stays |
-| TESTING 5 | R1 folder names, R2 | "the folders of the project's own tools", by the capability `rule-code` of the key `code`: today `factory/tools`, `factory/cmd`, `measure/tools`. `factory/hooks/` holds no file |
+| TESTING 5 | R1 folder names, R2 | "the folders of the project's own tools", by the capability `rule-code` of the key `code`, those under `forge/` aside: today `factory/tools`, `factory/cmd`, `measure/tools`. `factory/hooks/` holds no file |
 | TESTING 9 (not marked), 17 | R11 | card ids A1, B3 leave |
 | TESTING 22 | N8 | the job list names its twin: "nowhere else" would be false |
+| TESTING 32 (new in main, b311ea815) | R1 | the local `go test`; moved whole |
 | TESTING 36, 39, 40, 42 | R11 | the id leaves, the function stays: general tools |
 | TESTING 37, 38, 41 | R1 | functions of measuring tools; moved whole |
 | CLOUD 6, 7, 20 | R11 | `L-` ids leave |
@@ -80,9 +81,9 @@ Tied by meaning and left: line 104 (connectors) and 106 (usage limits), fork F4;
 
 ## 3. The project's pages
 
-`forge/project/COORDINATOR.md` has the title of N7's starter and four headings the general page keeps: Measuring runs, Cost of a mechanism and carry verdicts, Package changes, Release. In the general page the two emptied sections hold one line, "See `forge/project/COORDINATOR.md`". `forge/project/PAGES.md` holds the lines of the other three pages, each under that page's own heading.
+`forge/project/COORDINATOR.md` has the title of N7's starter and four headings the general page keeps: Measuring runs, Cost of a mechanism and carry verdicts, Package changes, Release. In the general page all four headings send to it in a line ("See the project's page", "Carry verdicts: the project's page"), and the head of the page names its path once. `forge/project/PAGES.md` holds the lines of the other three pages, each under that page's own heading.
 
-N4's hook prints the first page in the re-read line as soon as the file exists; its words need no change. `Dispatch form` stays the last section, so the start print still names the boundary: "lines 1-148" where it says 158 today (`estimate`: ten lines fewer above it). `budget.py` prints the section by its heading and shows two lines more.
+N4's hook prints the first page in the re-read line as soon as the file exists; its words need no change. `Dispatch form` stays the last section, so the start print still names the boundary: "lines 1-149" where it says 158 today. `budget.py` prints the section by its heading and shows two lines more.
 
 ## 4. Pointers, ledgers, lines owed
 
@@ -96,7 +97,7 @@ N4's hook prints the first page in the re-read line as soon as the file exists; 
 - all else that changed keeps its numbers and, by my reading, well over 0.6 of its weight; `paired:` lines are expected;
 - `L-118);` in Parallel writers is a fragment of its own; `calibration.md` still holds it, so it counts as kept;
 - `CLOUD.md` is not in the set at all (fork F5).
-Expected end: exit 0, `cuts: 24 fragments, 0 ids gone, 24 covered` `[unrun]`. The line on "Tool code only" may be printed as `unused:`: its share is near the limit. That is not red.
+Measured by the plan review: exit 0, `cuts: 23 fragments, 0 ids gone, 23 covered`, and one `unused:` line, "Tool code only" (share 0.62 against 0.60). That is not red; all 24 lines stay, since another line of main may tip it.
 
 **Ties rows that leave: 13**: five of `COORDINATOR.md`, three of `CLOUD.md`, three of `TESTING.md`, two of `siblings.md`; none enters.
 **`refs.json`.** The `allow` row `forge/TESTING.md` with the token `factory/hooks/` goes: in `forge/project/refs.json` after N8.
@@ -129,10 +130,10 @@ The facts file's list, and a Grep of `COORDINATOR|TESTING\.md|CLOUD\.md|siblings
 | Every listed line has a class | section 2 | the facts table against it |
 | A moved line is whole | the script compares each with the page's block and stops on a difference; three lines carry named changes | script |
 | A changed line keeps its duty | old and new words side by side in `PAIRS` | the critic |
-| Byte ceiling `rules_coordinator`, 63,187 | before: 57,076 + 6,104 = 63,180. After, `estimate`: about 63,100, some 80 bytes free. The script prints the sum and stops above the ceiling | `wc -c forge/COORDINATOR.md forge/BOOT.md forge/project/COORDINATOR.md` |
+| Byte ceiling `rules_coordinator`, 63,187 | before: 57,076 + 6,104 = 63,180. After: 63,150, 37 bytes free; with `BOOT.md` at its own ceiling 63,186. The script prints the sum and stops above the ceiling | `wc -c forge/COORDINATOR.md forge/BOOT.md forge/project/COORDINATOR.md` |
 | `rules_worker` (46 bytes free) | not touched: none of its files is written | `size_ratchet.py --base B` |
 | `TESTING.md`, `CLOUD.md`, `siblings.md`, `PAGES.md` | counted by no row, before or after | `budgets.json` |
-| `words.py`: `W-`/`D-` ids of moved lines | the same records, the same verdict: `mismatch` treats `forge/project/` as it treats `forge/`. The listed line on general files that cite the project's records loses W-571PGG, W-625LOQ, D-52HOU, W-849DJU, W-852DJU, D-124CWD | `words.py check` |
+| `words.py`: `W-`/`D-` ids of moved lines | the same records, the same verdict: `mismatch` treats `forge/project/` as it treats `forge/`. The listed line on general files that cite the project's records goes from 103 records to 100 | `words.py check` |
 | N12's walk over the new pages | no `P<n>` stands there; `fix P11-1` in `rule-origins.md` is no citation by its pattern | `words.py check`, `principle citations` unchanged by this node |
 | `refs.py` over the new pages | `scan` (N8): cards and `L-` ids are those cited today. `path_scan`: every path of `forge/project/COORDINATOR.md` exists or holds `<` | `refs.py check --base B` |
 | A new project reads the general page alone | every key named exists in `project.json`: `product_design`, `calibration_tool`, `chat_language`, `measure_root`, `first_task`, `carry_ledgers`, `docs_data`, `product_rules`, `code` | Grep of the nine names |
@@ -140,7 +141,8 @@ The facts file's list, and a Grep of `COORDINATOR|TESTING\.md|CLOUD\.md|siblings
 | `forge/project/COORDINATOR.md` absent in a project | not in one N7 started: its starter is that page | N7 |
 | Main changed one of the pages | the script stops, nothing written, and names the words. A changed **moved** line: the builder puts main's line into the block, with the named changes, and reports it. A changed **pair**: he returns it to the Lead with the line; he words nothing | script |
 | Main brings a new tied line | `ties.py --home` is red after the merge; the Lead gives its class | CI row `ties` |
-| N12 before or after | no difference in the texts: the pair on the head of `rule-origins.md` ends at a word N12 does not change, and the new sections are set before `builder.md`, not at the end. `product-docs.json` the same. `ties.json`: rerun `--update` after main is merged | script |
+| N8 has not landed | the script stops, nothing written: the texts name twins that do not exist yet | script |
+| N12 before or after | N12 first costs nothing; after N9, N12's commit 2 is made anew on main, since a branch cut before conflicts in `ties.json`, `product-docs.json` and `rule-origins.md`. No difference in the texts: the pair on the head of `rule-origins.md` ends at a word N12 does not change, and the new sections are set before `builder.md`, not at the end. `product-docs.json` the same. `ties.json`: rerun `--update` after main is merged | script |
 | The script is run twice | the pages exist: it stops, nothing written | script |
 
 otherwise:
@@ -150,7 +152,7 @@ otherwise:
 | Class of a line | to the Lead; the line stays |
 | `calibration_tool: null` | the Architect reads the journal by hand (line 18) |
 | `product_design: null` | nothing to read: "where the project names one" |
-| `measure_root: null` | the numbers stand where the same line sends plan and state, in the project's files |
+| `measure_root: null` | the numbers stand in the spec, as the line says |
 | `docs_data` or `carry_ledgers: null` | no `docs:` or `carry:` line is asked for, as the tool prints none (N5) |
 | `chat_language` other than `ru` | the owner's language; the two role names stay English |
 | `rule_cuts.py` prints another cut | the builder stops, to the Lead |
@@ -166,7 +168,7 @@ test: none -- rule text has no tests (`TESTING.md` item 1); the standing guards 
 - alone: no other branch that writes `rule-origins.md` or one of the four pages lands before the merge; if one does, merge main and run the script again on main's files.
 - DoD, each output in the hand-back, `B` the base:
   - the script: `bytes: ...` at most 63187, then `written: ...`
-  - `python -B forge/tools/rule_cuts.py --base B`: exit 0, 24 covered
+  - `python -B forge/tools/rule_cuts.py --base B`: exit 0, every fragment covered (23 or 24), at most the one `unused:` line of section 4
   - `python -B forge/tools/carry.py check`; `python -B forge/tools/refs.py check --base B`; `python -B forge/tools/words.py check`; `python -B forge/tools/ties.py --home --base B`: green
   - `python -B forge/tools/ci.py --only size,product-docs,project --base B`: green
   - `python -B forge/tools/dispatch.py form`: prints the section with the two lines that joined it
@@ -184,6 +186,8 @@ test: none -- rule text has no tests (`TESTING.md` item 1); the standing guards 
 
 Ruled by the Lead, 28.12.2026, until the owner's word: (a) in all five. 1: `PAGES.md` holds lines that already stand on three pages, read at the same moments, so it is taken as a part of the project's layer and no new main document; the Architect confirms it, and with a no the five lines stay until N14 (c). 4: read again when a release goes to anybody but the owner. 5: a row for her list, no ceiling and no setting moves here.
 The script was run by the Lead in a scratch clone at 7cfae82da: `bytes: COORDINATOR 52897 + project page 4112 + BOOT 6068 = 63077 of 63187`, `written: 136 pairs, 18 lines moved, 31 files`.
+
+Plan review t-11297ZSB (`forge/specs/reviews/20261228-forge-standalone-n9-coordinator-review.md`), verdict `blocker`, seven findings: all applied by the Lead, 28.12.2026; the texts file is the reviewer's fixed copy, on which every command of section 7 ended with exit 0. The new line of `TESTING.md` on the local `go test` is class R1. The builder may start from the reviewer's scratch commit f8dd41aac once N8 has landed.
 
 ## 9. Small choices closed
 
