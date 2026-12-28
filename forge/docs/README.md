@@ -163,7 +163,8 @@ Make the check `all-green` required for `main` in the settings of your repositor
 The command refuses when any other file it writes is already there. A release of the forge brings a table of
 secret patterns, `forge/secret-patterns.yaml`; in a copy without that file you bring it before the first commit, and the
 commit hook refuses without it. With `--origin URL` the command writes
-`forge/remote.json`, which the check before a push needs; without it you write that file before the first push. It stages
-the two git hooks and any other file that has to run, since Windows would commit them without the right to run. The command, with your own values in place of the three here:
+`forge/remote.json`, which the check before a push needs; without it you write that file before the first push.
+The command also stages the two git hooks with the right to run, so they go into your next commit: Windows would commit
+them without it, and git on Linux and macOS skips such a hook. The command, with your own values in place of the three here:
 `python -B forge/tools/start_project.py --session first --chat-language en --product "My product"`. The session name is
 one word of Latin letters, digits, `-` and `_`.
