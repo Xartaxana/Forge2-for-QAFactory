@@ -464,6 +464,12 @@ def read_words(words, names):
     return out + [read_word(w, names) for w in words[lead:]]
 
 
+def names_it(word, name):
+    """The word is the name, may set it, or is an option with the name glued to it (`printf -vS`)."""
+    m, g = NAMED.match(word), GLUED.match(word)
+    return bool(m and m.group(1) == name or g and g.group(1) != name and g.group(1).endswith(name))
+
+
 def learn(names, words, op, piped):
     """The names after a segment of raw words ended by op (the module's Variables). Only a segment of nothing but
     NAME=value, or `export`, sets; every other mention forgets, so no list of commands is needed. piped or `&`: another
@@ -473,10 +479,8 @@ def learn(names, words, op, piped):
     here = not (piped or op == "&" or op == "(" and words[-1:] and words[-1].endswith("="))
     sets = [w for w in args if ASSIGN.match(w)] if here and (export or all(map(ASSIGN.match, args))) else []
     new = dict(names)
-    for w in (w for w in args if w not in sets):
-        m, g = NAMED.match(w), GLUED.match(w)  # g: `printf -vS`, the name glued to its option
-        for k in [k for k in new if m and k == m.group(1) or g and k != g.group(1) and g.group(1).endswith(k)]:
-            del new[k]
+    for k in [k for k in new if any(names_it(w, k) for w in args if w not in sets)]:
+        del new[k]
     for w in sets:
         k, _, v = w.partition("=")
         v = read_word(v, names if export else new)
