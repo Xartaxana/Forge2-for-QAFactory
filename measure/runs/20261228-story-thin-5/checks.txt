@@ -14,3 +14,5 @@ the critic's step alone on a known case (L-684YTF): 4 of 4 and 0 of 4, `measure/
 - stop 1 shown at 21:23:09 UTC, shown again with the changes at 21:26:41 UTC.
 - finding on the print of the changed list: a new row that replaces an old one (`replaces` in the record: REQ-64 for REQ-37) is shown without that word, and the old row's end is not shown, so a reader takes both as standing. The reply writer, who sees only the text, read it so (t-11459CWD).
 - cases the rules of "Stops" leave open (t-11458CWD, t-11459CWD): a requirement weaker than her word (a lost connection: the list asks that the failure is told, her word asks that the action is completed) was taken as thin and not said.
+- stop 2, after the plan's critic, shown at 21:32:30 UTC: 2.57 USD by then.
+- t-11462CWD: answer 5.2b (no mark in the cart needed) stands against the agreed REQ-56 and CHK-24, which ask for the mark; the option's own text says so, the reply does not repeat it. Look in the outcome whether the factory carried the answer into both.
