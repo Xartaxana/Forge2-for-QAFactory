@@ -35,11 +35,11 @@ def put(root, rel, raw):
         fh.write(raw)
 
 
-def release(root, files, version="1.0.0", lines=(PAGE,), log=None):
+def release(root, files, version="1.0.0", lines=(PAGE,), log=None, api=()):
     """A release folder; returns (the manifest's head, its rows)."""
     files = {"forge/CHANGELOG.md": log or ("## %s\n\nsaid of %s\n" % (version, version)).encode(), **files}
-    rows = [rm.row_of(path, raw, "core", False, path in lines) for path, raw in sorted(files.items())]
-    head = {"schema": rm.SCHEMA, "version": version, "source": "a" * 40, "digest": rm.digest_of(rows), "parts": []}
+    rows = [rm.row_of(path, raw, "api" if path in api else "core", False, path in lines) for path, raw in sorted(files.items())]
+    head = {"schema": rm.SCHEMA, "version": version, "source": "a" * 40, "digest": rm.digest_of(rows), "parts": [{"id": "api", "gives": "a thing", "keys": {}}] if api else []}
     for path, raw in files.items():
         put(root, path, raw)
     put(root, rm.MANIFEST, rm.rendered(head, rows))
@@ -337,6 +337,7 @@ REFUSED = [  # (act, exit, what the output says)
                        lambda w: git(w["p"], "init", "-q"), edit("p", "forge/t", NEW)), 1, "make the first commit"),
     ("all-together", both(committed(rm.kept_name(PAGE), MINE), edit("p", "forge/t", MINE)), 1, "  - the kept text"),
     ("inherited-git-and-config", git_env, 0, "plan code"),
+    ("old-kit", both(fresh, committed("tools/install_parity.py", OLD)), 1, "the kit v0.9.0 is here"),
     ("flag-twice", lambda w: w["args"].extend(["--keep-mine", "--keep-mine"]), 0, "plan code"),
 ]
 
@@ -383,3 +384,28 @@ def test_install(tmp_path, template):
     assert os.listdir(project) == [".git"]
     code, out = run(project, new)
     assert code == 1 and "--chat-language" in out and "--product" in out, out
+
+
+# expected from: section 3 (a line gone to a file that stays yours; the workflow pair; a part not here), section 4 (L6, L8)
+# and section 8 (a path git ignores)
+def test_notes(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    flow, beside = "forge/start/ci.yml", ".github/workflows/forge-ci.yml"
+    installed(project, {PAGE: text("a b k d e c f"), "AGENTS.md": text("z"), "forge/t": OLD, "forge/moved": OLD, flow: OLD},
+              lines=(PAGE, "AGENTS.md"))
+    put(project, PAGE, text("a k D e c f"))
+    put(project, "forge/t", MINE)
+    put(project, ".github/workflows/ci.yml", MINE)
+    put(project, beside, OLD)
+    put(project, ".git/info/exclude", b"forge/fresh\n")
+    commit(project)
+    release(new, {PAGE: text("a e f"), "AGENTS.md": text("z b d"), "forge/t": text("new c"), "forge/moved": OLD, flow: NEW,
+                  "forge/fresh": NEW}, "1.1.0", lines=(PAGE, "AGENTS.md"), api=("forge/moved",))
+    out = run(project, new, "--keep-mine")[1]
+    for said in ("came to AGENTS.md, you had deleted it in CLAUDE.md: b",
+                 "the release has the delivered text of CLAUDE.md in AGENTS.md: d",
+                 "leaves CLAUDE.md; the release has it in forge/t, which stays yours: put it there by hand if you want it: c",
+                 "forge/start/ci.yml, " + beside, "in a part that is not here: forge/moved", "not here: api (a thing)",
+                 "not in your commits, change that line or git add -f: forge/fresh"):
+        assert said in out, out
+    assert "workflows/ci.yml" not in out  # the project's own workflow is not named

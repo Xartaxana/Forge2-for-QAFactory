@@ -492,9 +492,8 @@ def case_faults(root, paths, tracked):
             folder = "/".join(parts[:n])
             there = os.path.join(root, folder)
             names = held[folder] | set(os.listdir(there) if os.path.isdir(there) else ())
-            for other in names - {part}:
-                if other.casefold() == part.casefold():
-                    found["/".join([*parts[:n], other])] = "/".join(parts[:n + 1])
+            found.update(("/".join([*parts[:n], other]), "/".join(parts[:n + 1]))
+                         for other in names - {part} if other.casefold() == part.casefold())
     return ["%s and %s are one name but for case; door: rename yours, commit, run again" % pair for pair in found.items()]
 
 
