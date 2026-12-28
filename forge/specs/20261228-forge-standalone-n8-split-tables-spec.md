@@ -79,7 +79,7 @@ def budgets_file(data, folder):
 `forge/tools/carry.py`, `Rules.__init__`: the file check and the JSON step become
 
 ```python
-        cfg = ratchets.table(root, rule_cuts.REL)  # F4 of review 3: only `files` is judged here; the other keys are B22's alone
+        cfg = ratchets.table(root, rule_cuts.REL)  # F4 of review 3: only `files` is judged here; the other keys are rule_cuts.py's alone
 ```
 
 `Refuse` is `Cannot` here, so exit 2 stays. `import json` goes (its one use), and the docstring says "the joined `files`". Two texts for a broken file change: `forge/rule-cuts.json: absent` and `forge/rule-cuts.json: not valid JSON (...)`.
