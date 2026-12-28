@@ -1232,7 +1232,8 @@ def prepared(a, loaded, carry, bases, ctx, said):
     try:
         with contextlib.redirect_stdout(buf):
             print(head, end="")
-            for line in role_lines(a.root, a.role) + result_lines(a.root, a.project["results"], result_paths(a, rels, bases), a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases) + said:
+            first = ["first step: read the files under given: in one message"] if len(a.given) > 1 else []
+            for line in first + role_lines(a.root, a.role) + result_lines(a.root, a.project["results"], result_paths(a, rels, bases), a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases) + said:
                 print(line)
             for line in envs(dod):
                 print(line)

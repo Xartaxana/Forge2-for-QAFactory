@@ -310,7 +310,10 @@ def test_dispatch_new(tmp_path, caps, owns, code, words):
     got, out = run("dispatch.py", BASE + ["--owns"] + own, tmp_path)
     assert got == code and all((w % root if "%s" in w else w) in out for w in words)
     heads = [ln.split(":")[0] for ln in out.splitlines() if ln.split(":")[0] in NAMES]
-    assert heads == list(NAMES)
+    assert heads == list(NAMES) and "first step:" not in out  # the accounting spec, N6: one given entry, no line
+    if owns == "rel":  # two entries: the line
+        assert "first step: read the files under given: in one message\n" in run("dispatch.py", BASE[:7] + ["b.md"] + BASE[7:]
+                                                                              + ["--owns"] + own, tmp_path)[1]
 
 
 @pytest.mark.parametrize("src", [None, "def (:\n"])
