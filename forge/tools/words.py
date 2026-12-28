@@ -1051,8 +1051,9 @@ def canonical_halves(root):
     for rel in REGS:
         raw, err = read_raw(root, rel)
         records, err = (None, err) if err else parse_bytes(raw, rel, True)
-        if err and not os.path.lexists(os.path.join(root, rel)):
-            err += " (door: restore it from git)"
+        if err:
+            err += (" (door: repair the line it names, or restore the file from git)" if os.path.lexists(os.path.join(root, rel))
+                    else " (door: restore it from git)")
         probs += [err] if err else []
         found.append(records)
     return (None, probs) if probs else (Halves(*found), [])
@@ -1105,7 +1106,7 @@ def move(root, ids, cited, dry):
         print("cannot judge: %s" % e)
         return 2
     if not cfg["forge_home"]:
-        print("refused: the shipped registry changes only where the forge is developed")
+        print("refused: the shipped registry changes only where the forge is developed (door: in this project the record stays in %s)" % REG)
         return 2
     halves, probs = canonical_halves(root)
     if probs:
