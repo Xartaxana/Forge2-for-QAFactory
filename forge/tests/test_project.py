@@ -189,10 +189,11 @@ def test_a_commit_is_read_by_its_revision(tmp_path, monkeypatch):
 
 
 # expected from: dispatch t-11383ZSB, the invariant (no git reader of the forge sees an object `git replace` put in place)
-@pytest.mark.parametrize("reader", ["project", "journal", "job_env"])
+@pytest.mark.parametrize("reader", ["project", "journal", "job_env", "vendor"])
 def test_a_reader_gets_the_object_git_replace_hid(tmp_path, reader):
     import ci
     import journal
+    import other_vendor
     root, args = str(tmp_path), ["cat-file", "blob"]
     git(root, "init", "-q")
     put(root, "real", b"real")
@@ -200,6 +201,7 @@ def test_a_reader_gets_the_object_git_replace_hid(tmp_path, reader):
     real, other = git(root, "hash-object", "-w", "real", "other").split()
     git(root, "replace", real, other)
     got = {"project": lambda: project._git(root, "HEAD", *args, real), "journal": lambda: journal.git_rc(root, [*args, real])[1].encode(),
+           "vendor": lambda: other_vendor.run_adapter(["git", *args, real], root)[1],
            "job_env": lambda: subprocess.run(["git", "-C", root, *args, real], capture_output=True, env=ci.job_env("")).stdout}
     assert got[reader]() == b"real"
 
