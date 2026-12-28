@@ -1,0 +1,3 @@
+window.py: tokens by model inside a stretch of time, over local transcripts. Run: `python -B window.py <from ISO UTC> <to|now>`; for one session copy `<sid>.jsonl` and the folder `<sid>/` under `<tmp>/.claude/projects/p/` and run with `USERPROFILE=<tmp>` (posix: `HOME=<tmp>`).
+drill.py: what sits in the context and is paid for with every reply, with the share of one-call replies. Run: `python -B drill.py <out.json> <from day YYYY-MM-DD> [max files]`.
+Used by two decisions: `forge/specs/reviews/20261228-architect-cloud-session-accounting.md` and `forge/specs/reviews/20261228-architect-one-call-replies.md`.
