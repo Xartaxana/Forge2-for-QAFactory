@@ -44,7 +44,7 @@ PLAN_DOOR = "(door: cite a plan key that stands exactly once in the plan copy, o
 STATUS_DOOR = "(door: keep one `- status:` line per card; delete or move the second)"
 OWNS = re.compile(r"^- owns\b[^:]*:(.*)")  # `- owns:` and `- owns (inside accepted cards):` (t-2104 F5)
 POINTER = re.compile(r"^- `[^`]+`(: .*)?$")
-KEYS = ("forge_home", "project_files", "code")
+KEYS = ("forge_home", "project_files", "code", "plan_page")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv"}
 # slimming pass 3 (archive scope): a built card moved to forge/archive keeps resolving by its one heading there; the archive is never scanned
 HEAD_FILE = re.compile(r"forge/(specs/[^/]+|archive/.+)\.md")
@@ -256,10 +256,10 @@ def list_ids(root):
 
 
 class Ctx:
-    def __init__(self, root, cfg, heads, forms, home=True, notes=None):
+    def __init__(self, root, cfg, heads, forms, home=True, notes=None, plan=None):
         self.root, self.cfg, self.heads, self.forms = root, cfg, heads, forms
         self.home, self.notes = home, [] if notes is None else notes
-        self.ids = "unread"
+        self.ids, self.plan = "unread", plan
         self.aliases = all_aliases(root, cfg)
 
     def line_ok(self, token):
@@ -285,12 +285,12 @@ def key_findings(ctx, rel, text):
             if ctx.heads and len(got) != 1:  # no heading at all: the project has no card yet
                 out.append(("card", k, n, "card id %s %s" % (k, ("has no heading" if not got else "has headings in " + ", ".join(got)) + "; " + HEAD_DOOR)))
         for m in PLAN_KEY.finditer(line):
-            ok = words.plan_key_ok(ctx.root, m.group(1))
-            if ok is None and not ctx.home:  # no other project has this repository's plan
+            ok = words.plan_key_ok(ctx.root, m.group(1), ctx.plan)
+            if ctx.plan is None:
                 note = "plan keys not judged: this project keeps no plan page"
                 ctx.notes += [] if note in ctx.notes else [note]
             elif ok is None:
-                raise Cannot("plan copy absent: cannot judge `plan %s` in %s" % (m.group(1), rel))
+                raise Cannot("plan page %s unreadable: cannot judge `plan %s` in %s" % (ctx.plan, m.group(1), rel))
             elif not ok:
                 out.append(("plan", m.group(0), n, "plan key `%s` does not resolve exactly once; %s" % (m.group(0), PLAN_DOOR)))
         for m in LIST_ID.finditer(line):
@@ -476,22 +476,29 @@ def something_to_judge(root, own, heads, notes):
     return True
 
 
+def shipped(own, rel):
+    """Outside the home, a file of the forge: a card id, a plan key and an L id there are another project's history."""
+    return not own["forge_home"] and project.covers(ties.GENERAL, rel) and words.general(rel, own)
+
+
 def owes_card(own, rel):
     """At home every code file owes a card line; outside only the project's own under a `code` row with the word refs, since
     a shipped file's card is another project's."""
     if own["forge_home"]:
         return True
-    general = project.covers(ties.GENERAL, rel) and words.general(rel, own)
     # `**` also stands for no part, so a row that names one file holds that file
-    return not general and project.covers([p + "/**" for p in project.paths(own["code"], "refs")], rel)
+    return not shipped(own, rel) and project.covers([p + "/**" for p in project.paths(own["code"], "refs")], rel)
 
 
-def scan_findings(ctx, scan, status, legacy):
+def scan_findings(ctx, own, scan, status, legacy):
     """(found, seen, red): every finding of the scanned texts before any allow row; the old tokens of each edited copy; the
     edited copies that hold tokens and have no legacy row (red, with their door)."""
     found, seen, red = [], {}, []
     for rel in scan:
         hits = key_findings(ctx, rel, ratchets.text_file(ctx.root, rel))
+        if shipped(own, rel) and any(h[0] != "line" for h in hits):
+            hits = [h for h in hits if h[0] == "line"]
+            ctx.notes.append("%s: keys not judged: a file of the forge (a page of your own: name it in project_files)" % rel)
         if status.get(rel) == "edited":
             seen[rel] = {h[1] for h in hits if legacy_kind(h[0])}
             if seen[rel] and rel not in legacy:
@@ -525,10 +532,10 @@ def check(root, base=None):
     if not something_to_judge(root, own, heads, notes):
         return None, notes
     status = sources_status(root, rels)
-    ctx = Ctx(root, cfg, heads, forms, own["forge_home"], notes)
+    ctx = Ctx(root, cfg, heads, forms, own["forge_home"], notes, own["plan_page"])
     legacy = {r["file"]: set(r["tokens"]) for r in cfg["legacy"]}
     scan = [r for r in matching(root, rels, [row["glob"] for row in cfg["scan"]]) if status.get(r) != "frozen"]
-    found, seen, red = scan_findings(ctx, scan, status, legacy)
+    found, seen, red = scan_findings(ctx, own, scan, status, legacy)
     red += status_findings(root, rels, forms) + words_findings(ctx)
     for rel, comment in code_files(root, cfg, rels).items():
         if status.get(rel) != "frozen" and owes_card(own, rel):

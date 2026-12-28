@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import carry  # noqa: E402
+import test_token_tools as tt  # the fixture of a dispatch call
 from helpers import data_file
 
 D = "forge/specs/recon/carry"
@@ -526,3 +527,50 @@ def test_unreadable_topics_are_exit_2_in_every_command(tmp_path, capsys):  # AR-
     root = world(tmp_path, {"l.md": ledger(GOOD)})
     (tmp_path / "forge/worklist-rows.yaml").write_text("{")
     assert [run(root, c) for c in ("check", "dropped")] == [2, 2] and "worklist" in capsys.readouterr().out
+
+
+# dispatch.py's calls of this tool: here, since the general tests ship without it (recon 20261228-L-705ZSB-release-tree-spike)
+# the header and its separator: carry.py parse reads a row only under them (D-6); without them the row was a stray and three
+# rows of this file were red at the B15 parent already (found at the merge seam t-2123)
+LEDGER = ("| id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |\n|---|\n"
+          "| XX-1 | a | (top) | rule | what | carried | A1;B2 | A1 K1 | - | - | - | - |\n")
+CARD = lambda c: tt.NOCARD[:-2] + ["--card", c, "--test", "t"]
+
+
+def with_ledger(tmp_path, text):
+    folder = tmp_path / "forge" / "specs" / "recon" / "carry"
+    folder.mkdir(parents=True)
+    (folder / "x.md").write_text(text)
+
+
+# expected from: card B15 DISPATCH and K8 (new --card prints `carry:` by calling carry.py rows; a refusal or an absent folder makes new exit 1)
+@pytest.mark.parametrize("args,ledger,code,word", [
+    (CARD("A1"), None, 1, "ledger folder absent"),
+    (CARD("A1"), LEDGER, 0, "carry: A1 -- XX-1"),
+    (CARD("B2"), LEDGER.replace("carried |", "not-found |"), 1, "blocked: B2: rows XX-1"),
+    (CARD("C9"), LEDGER, 0, "carry: C9 -- none"),
+])
+def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
+    if ledger:
+        with_ledger(tmp_path, ledger)
+    tt.seeded(tmp_path)
+    tt.put(tmp_path, "a.py", b"")
+    got, out = tt.run("dispatch.py", args + ["--owns", str(tmp_path).replace("\\", "/") + "/a.py"], tmp_path)
+    assert got == code and word in out
+    assert any(x["event"] == "prepare" for x in tt.jlines(tmp_path)) == (code == 0)  # D-4: a carry refusal writes nothing
+
+
+@pytest.mark.parametrize("ids,word", [("XX-1", "ok"), ("XX-9", "XX-9 is in no ledger")])
+def test_dispatch_check_carry_ids(tmp_path, ids, word):
+    with_ledger(tmp_path, LEDGER)
+    text = tt.full(tmp_path).replace("carry: A1 -- skipped: s", "carry: A1 -- " + ids)
+    assert word in tt.run("dispatch.py", ["check", "-"], tmp_path, text.encode())[1]
+
+
+def test_new_names_the_card_refusal_beside_the_others(tmp_path, capsys):
+    import dispatch
+    tt.keyed(tmp_path)
+    # an unknown role, an empty --owns entry and a card this root cannot judge: all three named, exit 2 (a form problem beats exit 1)
+    assert dispatch.main(["--root", str(tmp_path), "new", "--role", "nobody", "--owns", "", "--card", "NO-SUCH-CARD", "--session", "s1"]) == 2
+    out = capsys.readouterr().out
+    assert out.startswith("3 problems in one call") and "unknown role" in out and "empty entry" in out and "cannot judge" in out, out

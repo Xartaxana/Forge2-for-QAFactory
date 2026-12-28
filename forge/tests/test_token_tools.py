@@ -151,7 +151,7 @@ def test_journal_session_end_names_its_closer(tmp_path):  # t-9713 (d): `by: arc
     ([("dispatch", "t-1")], "", 0, ["t-1@o"]),
     ([("dispatch", "t-1"), ("accept", "t-1")], "", 0, ["none"]),
     ([("dispatch", "t-1"), ("dispatch", "t-2"), ("return", "t-1")], "", 0, ["t-1@o RESULT PENDING", "t-2@o"]),
-    # the Lead's decision t-2101 on FR-1127 (a return never closes a dispatch); "!" = must not appear
+    # the Lead's decision t-2101 (a return never closes a dispatch); "!" = must not appear
     ([("dispatch", "t-1"), ("return", "t-1"), ("accept", "t-1")], "", 0, ["none", "!PENDING"]),
     ([("dispatch", "t-1"), ("return", "t-1"), ("reject", "t-1")], "", 0, ["none", "!PENDING"]),
     ([("dispatch", "t-1"), ("return", "t-1"), ("dispatch", "t-1")], "", 0, ["t-1", "!PENDING"]),
@@ -707,34 +707,16 @@ def test_journal_append_after_a_missing_line_feed(tmp_path):
     assert [json.loads(x)["note"] for x in lines] == ["a", "b"]
 
 
-# the header and its separator: carry.py parse reads a row only under them (D-6); without them the row was a stray and three
-# rows of this file were red at the B15 parent already (found at the merge seam t-2123)
-LEDGER = ("| id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |\n|---|\n"
-          "| XX-1 | a | (top) | rule | what | carried | A1;B2 | A1 K1 | - | - | - | - |\n")
 NOCARD = BASE[:BASE.index("--card")] + BASE[BASE.index("--test"):]
-CARD = lambda c: NOCARD[:-2] + ["--card", c, "--test", "t"]
 
-
-def with_ledger(tmp_path, text):
-    folder = tmp_path / "forge" / "specs" / "recon" / "carry"
-    folder.mkdir(parents=True)
-    (folder / "x.md").write_text(text)
-
-
-# expected from: card B15 DISPATCH and K8 (new --card prints `carry:` by calling carry.py rows; a builder dispatch without it
-# is `missing: carry`; --carry-skip prints the skipped line; a refusal or an absent folder makes new exit 1) and C1-4 check
-@pytest.mark.parametrize("args,ledger,code,word", [
-    (BASE, None, 0, "carry: A1 -- skipped: s"),
-    (NOCARD, None, 1, "missing: carry"),
-    (NOCARD + ["--carry-skip", "class fix"], None, 0, "carry: skipped -- class fix"),
-    (CARD("A1"), None, 1, "ledger folder absent"),
-    (CARD("A1"), LEDGER, 0, "carry: A1 -- XX-1"),
-    (CARD("B2"), LEDGER.replace("carried |", "not-found |"), 1, "blocked: B2: rows XX-1"),
-    (CARD("C9"), LEDGER, 0, "carry: C9 -- none"),
+# expected from: card B15 DISPATCH and K8 (a builder dispatch without `carry:` is `missing: carry`; --carry-skip prints the
+# skipped line) and C1-4 check; the rows that call carry.py stand in the project's test_carry.py
+@pytest.mark.parametrize("args,code,word", [
+    (BASE, 0, "carry: A1 -- skipped: s"),
+    (NOCARD, 1, "missing: carry"),
+    (NOCARD + ["--carry-skip", "class fix"], 0, "carry: skipped -- class fix"),
 ])
-def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
-    if ledger:
-        with_ledger(tmp_path, ledger)
+def test_dispatch_new_carry(tmp_path, args, code, word):
     seeded(tmp_path)  # B14/B18 merge seam: `new` issues the id and judges the owns path, so both stand before the call
     put(tmp_path, "a.py", b"")
     got, out = run("dispatch.py", args + ["--owns", str(tmp_path).replace("\\", "/") + "/a.py"], tmp_path)
@@ -742,13 +724,9 @@ def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
     assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # D-4: a carry refusal writes nothing
 
 
-@pytest.mark.parametrize("line,ledger,word", [
-    ("skipped -- class fix", False, "ok"), ("A1 -- XX-1", True, "ok"), ("A1 -- XX-9", True, "XX-9 is in no ledger"), ("A1 -- none", False, "ok"),
-    ("A1 -- XX-1", False, "ledgers unreadable"), ("typed by hand", True, "not `<card> --"),
-])
-def test_dispatch_check_carry_ids(tmp_path, line, ledger, word):
-    if ledger:
-        with_ledger(tmp_path, LEDGER)
+@pytest.mark.parametrize("line,word", [
+    ("skipped -- class fix", "ok"), ("A1 -- none", "ok"), ("A1 -- XX-1", "ledgers unreadable"), ("typed by hand", "not `<card> --")])
+def test_dispatch_check_carry_ids(tmp_path, line, word):
     text = full(tmp_path).replace("carry: A1 -- skipped: s", "carry: " + line)
     assert word in run("dispatch.py", ["check", "-"], tmp_path, text.encode())[1]
 
@@ -1084,14 +1062,14 @@ def test_trim_lines_and_read_lines_width():
 
 
 # expected from: record L-143 and the Lead's note of 08.12.2026 (every issue takes 1 + max of the journal, the work list, the
-# owner words and the review file names; an absent source is 0, an unreadable one refuses; measure/seeded is no source)
+# owner words and the review file names; an absent source is 0, an unreadable one refuses; a measuring folder is no source)
 @pytest.mark.parametrize("files,journal,want", [
     ({"forge/worklist.yaml": b"L-1 t-500 t-3"}, 10, "t-501"),
     ({"forge/specs/reviews/t-700-x.md": b"", "forge/worklist.yaml": b"t-600"}, 10, "t-701"),
     ({"forge/owner-words.yaml": b"see t-650", "forge/worklist.yaml": b"t-600"}, 10, "t-651"),
     ({"forge/worklist.yaml": b"t-5"}, 40, "t-41"),
     ({}, 10, "t-11"),  # absent sources are skipped
-    ({"measure/seeded/x.md": b"t-9999", "forge/specs/reviews/20261113-t-9998.md": b""}, 10, "t-11"),
+    ({"bakery/runs/x.md": b"t-9999", "forge/specs/reviews/20261113-t-9998.md": b""}, 10, "t-11"),
 ])
 def test_issue_takes_clone_sources(tmp_path, files, journal, want):
     import journal as J

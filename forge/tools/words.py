@@ -13,12 +13,12 @@ words.py [--root D] promote [--dry-run] (<id>... | --cited)
                                         move records, with what they name, into forge/forge-words.yaml (the forge's home only)
 
 Two files, one id space: forge/owner-words.yaml holds the records of the project, forge/forge-words.yaml the ones that ship
-with the forge; only this module joins them.
+with the forge; only this module joins them. At the forge's home a general file cites records and principles that ship; another is red.
 
 Exit: check 0 green (`listed:` lines are for the owner, never red), 1 red, 2 cannot judge (registry unreadable or absent,
-or a BOOT `plan` line with the plan copy absent);
+or a BOOT `plan` line whose page, plan_page of the data file, cannot be read);
 add 0 written, 1 registry busy, 2 refused;
-promote 0 done, dry run or nothing to move, 1 busy, 2 refused or cannot judge. Importable: resolve_id(root, id) (B20), plan_key_ok(root, key) (B13: the one
+promote 0 done, dry run or nothing to move, 1 busy, 2 refused or cannot judge. Importable: resolve_id(root, id) (B20), plan_key_ok(root, key, page) (B13: the one
 resolver of `plan <h>[.<n>]` keys). Two residuals, known: a paraphrase entered as words is not detectable by code (the
 critic compares `words` with the text at `carrier`); a citation inside forge/tests/ or forge/specs/ is not counted
 (fixtures and history).
@@ -38,11 +38,9 @@ REG = "forge/owner-words.yaml"
 FORGE_REG = "forge/forge-words.yaml"
 REGS = (REG, FORGE_REG)
 OTHER = {REG: FORGE_REG, FORGE_REG: REG}
-STRICT = False  # True: a general file citing a record of the project is red, not listed
 Halves = collections.namedtuple("Halves", "own forge")
 Book = collections.namedtuple("Book", "records shipped cfg")  # what the citation judges read
-SETTINGS_KEYS = ("forge_home", "project_files", "product_root", "product_scope", "product_design")
-PLAN = "forge/archive/20261125-forge2-light-factory-plan.md"  # slimming pass 3: history lives in forge/archive, keys still resolve there
+SETTINGS_KEYS = ("forge_home", "project_files", "product_root", "product_scope", "product_design", "plan_page")
 BOOT = "forge/BOOT.md"
 PRINCIPLES = "forge/PRINCIPLES.md"
 OWN_PRINCIPLES = "forge/project/PRINCIPLES.md"
@@ -332,10 +330,10 @@ def add_help():
         "  supersedes: optional; the id of one earlier record not yet superseded"])
 
 
-def plan_key_ok(root, key):
-    """B13: does the plan key `<h>` or `<h>.<n>` resolve in the plan copy: exactly one `###` heading numbered h and, for
-    h.n, exactly one item `n. ` under it. None when the plan copy is unreadable (a key is never judged on no data)."""
-    lines = text_lines(root, PLAN)
+def plan_key_ok(root, key, page):
+    """B13: does the plan key `<h>` or `<h>.<n>` resolve in `page`, the data file's plan_page: exactly one `###` heading numbered h and, for
+    h.n, exactly one item `n. ` under it. None when there is no page or it is unreadable (a key is never judged on no data)."""
+    lines = None if page is None else text_lines(root, page)
     if lines is None:
         return None
     m = re.fullmatch(r"(\d+[^\W\d_]?)(?:\.(\d+))?", key)
@@ -534,7 +532,7 @@ class PlanAbsent(Exception):
     """A BOOT class-2 line met no plan copy: check cannot judge (exit 2), it is not a red."""
 
 
-def boot_line(root, s):
+def boot_line(root, s, page):
     """The class of one BOOT line: an exempt marker, `ok`, or the red text (B1's classes: plan, exempt, order of work; no word class)."""
     m = re.search(r"\(plan (\S+)\)$", s)
     # t-2025 F3, t-2028 F5: the page states principles, her words stay records (W-101); a W or D id anywhere is refused
@@ -551,27 +549,29 @@ def boot_line(root, s):
     if re.match(r"(phase \d+|state):", s):
         return "order of work on BOOT: it lives in forge/worklist.yaml (door: a milestone or number through worklist.py)"
     if m:
-        return {True: "ok", False: "plan id absent: " + m.group(1), None: "plan copy unreadable"}[plan_key_ok(root, m.group(1))]
+        return {True: "ok", False: "plan id absent: " + m.group(1), None: "plan copy unreadable"}[plan_key_ok(root, m.group(1), page)]
     # a BOOT (P<n>) is judged by principle_findings (BOOT is in P_FILES): a second reader printed the red line twice
     return "ok"
 
 
-def boot_findings(root):
+def boot_findings(root, page):
     """(red, listed) for forge/BOOT.md: absent -> `BOOT not written yet`, no line checked."""
     lines = text_lines(root, BOOT)
     if lines is None:
         return [], ["BOOT not written yet"]
-    red, seen = [], [0, 0]
+    red, seen, listed = [], [0, 0], []
     for n, s in enumerate((x.strip() for x in lines), 1):
-        c = boot_line(root, s) if s and not s.startswith("#") else "ok"
-        if c == "plan copy unreadable":
-            raise PlanAbsent("%s:%d: plan copy %s unreadable" % (BOOT, n, PLAN))  # B3-4: a key is never judged on no data
-        if c.startswith("exempt:"):
+        c = boot_line(root, s, page) if s and not s.startswith("#") else "ok"
+        if c == "plan copy unreadable" and page is None:
+            listed = ["%s: plan keys not judged: this project keeps no plan page" % BOOT]
+        elif c == "plan copy unreadable":
+            raise PlanAbsent("%s:%d: plan copy %s unreadable" % (BOOT, n, page))  # B3-4: a key is never judged on no data
+        elif c.startswith("exempt:"):
             seen[int(c[7:])] += 1
         elif c != "ok":
             red.append("%s:%d: %s" % (BOOT, n, c))
     red += ["%s: exempt line %d must stand exactly once, found %d" % (BOOT, i + 1, k) for i, k in enumerate(seen) if k != 1]
-    return red, []
+    return red, listed
 
 
 def principle_keys(root):
@@ -611,7 +611,7 @@ def principle_findings(root, cfg):
     red += ["%s:%d: %s no such principle in %s or %s %s" % (c + P_BOOKS + (P_DOOR,)) for c in cites if c[2] not in first]
     held = ["%s:%d: %s" % c for c in cites if cfg["forge_home"] and general(c[0], cfg) and first.get(c[2], "").startswith(OWN_PRINCIPLES)]
     note = ["general files cite principles that do not ship (door: say it in the rule's own words): " + ", ".join(held)] if held else []
-    return (red + note, [], len(cites)) if STRICT else (red, note, len(cites))
+    return red + note, [], len(cites)
 
 
 def judged_texts(rec):
@@ -739,10 +739,10 @@ def held_back(root, halves, cfg):
         return [], ["general files: git cannot list them, what they cite is not judged"]
     own = set(by_id(halves.own)) - set(by_id(halves.forge))
     held = [c for c in cites if c[2] in own]
-    if STRICT:
-        return ["%s:%d: %s stands in the project's registry (door: words.py promote %s)" % (c + (c[2],)) for c in held], []
-    note = "general files cite %d records of %s (words.py promote --dry-run --cited names them)" % (len({c[2] for c in held}), REG)
-    return [], [note] if held else []
+    newer = superseded(joined(halves))
+    move_door = "in the main checkout words.py promote %s, commit both registries, merge that commit into this branch"
+    doors = {rid: "cite the newer record %s" % newer[rid] if rid in newer else move_door % rid for _, _, rid in held}
+    return ["%s:%d: %s stands in the project's registry (door: %s)" % (c + (doors[c[2]],)) for c in held], []
 
 
 def pair_findings(root, halves, cfg):
@@ -774,7 +774,7 @@ def check(root):
     try:
         r1, l1 = registry_findings(book.records, scopes=scopes_of(cfg["product_scope"]),
                                    shipped=frozenset() if cfg["forge_home"] else book.shipped)
-        (r2, l2, count), (r3, l3) = citation_findings(root, book), boot_findings(root)
+        (r2, l2, count), (r3, l3) = citation_findings(root, book), boot_findings(root, cfg["plan_page"])
     except PlanAbsent as e:
         print("cannot judge: " + str(e))
         return 2
@@ -1083,15 +1083,17 @@ def canonical_halves(root):
 
 
 def cited_ids(root, cfg, halves):
-    """The records of the project's file that general files cite, or None when git cannot list them."""
+    """The live records of the project's file that general files cite, or None when git cannot list them; a superseded one is named."""
     cites = general_cites(root, cfg)
     if cites is None:
         return None
-    own, shipped = by_id(halves.own), by_id(halves.forge)
+    own, shipped, newer = by_id(halves.own), by_id(halves.forge), superseded(joined(halves))
     for rel, n, rid in cites:
+        if rid in own and rid in newer:
+            print("%s:%d: %s superseded by %s: not moved %s" % (rel, n, rid, newer[rid], SUPERSEDED_DOOR))
         if rid not in own and rid not in shipped:
             print("%s:%d: %s no such record" % (rel, n, rid))
-    return sorted({rid for _, _, rid in cites if rid in own})
+    return sorted({rid for _, _, rid in cites if rid in own and rid not in newer})
 
 
 def move_problems(ids, halves):

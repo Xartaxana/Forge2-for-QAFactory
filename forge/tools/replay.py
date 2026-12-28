@@ -5,7 +5,7 @@ replay.py [--tree D] [--off lock|tag] [--jobs N] [trace.json ...]   replay (defa
 replay.py --joint                                                   check forge/models/writers/joint.json against the model and code
 replay.py --child SPEC                                              internal: one call of a tool, held or timed
 
---tree D: the checkout whose forge/tools, forge/board, forge/hooks, rows file, .gitattributes and .gitignore are driven
+--tree D: the checkout whose forge/tools, forge/board, forge/hooks, .gitattributes and .gitignore are driven
 (default: this one). --off: the protection is patched out in every call; red is then the expected sight. A trace runs in
 throwaway clones of one template and is judged from exit codes and raw files, never through a reader of the tools.
 Exit: 0 all as expected, 1 a trace is red or the joint file has a problem, 2 cannot judge (a refused trace, a tree without
@@ -40,6 +40,11 @@ GIT = ["-c", "user.name=replay", "-c", "user.email=replay@example.invalid", "-c"
 INFO = ("import json, sys; sys.path[0] = sys.argv[1]; import words, worklist; "
         "keys = words.driver_keys() if hasattr(words, 'driver_keys') else [['merge.forge-store.driver', words.driver_want()]]; "
         "print(json.dumps([words.REG, words.render([]), worklist.ROWS, keys]))")
+ROWS = {"schema": "worklist-rows/1", "kinds": [{"id": "task", "label": "t", "color": "#000000"}],  # no project's words
+        "topics": [{"id": "replay", "label": "t"}],
+        "sources": [{"id": "session", "check": "stem", "form": "a journal file stem"}],
+        "epics": [{"area": "replay", "id": "replay", "label": "t", "title": "t", "goal": "t",
+                   "features": [{"id": "steps", "title": "t"}]}]}
 SEED = ('{"ts": "2026-11-25T10:00:00Z", "task": "t-8", "event": "prepare", "issued": true}\n'
         '{"ts": "2026-11-25T10:00:01Z", "task": "t-8", "event": "accept"}\n')
 
@@ -366,8 +371,8 @@ def landed(marks):
 
 
 def add_args(root, session, text):
-    return ["--root", root, "--session", session, "add", "--kind", "task", "--topic", "gates", "--text", text, "--source",
-            "session:replay", "--new", "--priority", "P2", "--title-ru", text, "--feature", "queue"]
+    return ["--root", root, "--session", session, "add", "--kind", "task", "--topic", "replay", "--text", text, "--source",
+            "session:replay", "--new", "--priority", "P2", "--title-ru", text, "--feature", "steps"]
 
 
 def call_args(c, root, rec):
@@ -414,9 +419,9 @@ def template(tree, tmp, env):
     own = ["project"] if os.path.isdir(os.path.join(tree, "forge", "project")) else []  # dispatch.py reads its keys there
     for part in ["tools", "board", "hooks"] + own:
         shutil.copytree(os.path.join(tree, "forge", part), os.path.join(top, "forge", part), ignore=shutil.ignore_patterns("__pycache__"))
-    for name in (rows, ".gitattributes", ".gitignore"):
+    for name in (".gitattributes", ".gitignore"):
         shutil.copy(os.path.join(tree, name), os.path.join(top, name))
-    for name, text in ((registry, empty), ("logs/journal/seed.jsonl", SEED)):
+    for name, text in ((registry, empty), (rows, json.dumps(ROWS)), ("logs/journal/seed.jsonl", SEED)):
         with open(os.path.join(top, name), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
     code, out = finish(start(env, tmp, {"tool": "worklist", "args": add_args(top, "s0", "base"), "tools": tools, "off": "none"})[0])

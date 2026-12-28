@@ -132,3 +132,10 @@ def test_boundary_against_a_base_is_printed_and_judges_nothing(home, capsys):
     code, out = run(capsys, home.root, "--base", "HEAD")
     assert code == 0 and "boundary: project_files + forge/oven/**" in out and "boundary: names - " in out, out
     git(home.root, "reset", "-q", "--hard", "HEAD~1")
+
+
+def test_a_closed_baseline_is_not_born_again(home, capsys):
+    home("forge/one.md", "crumb\n")
+    assert run(capsys, home.root, "--update", "--record", "D-1")[0] == 0
+    code, out = run(capsys, home.root, "--base", "HEAD")
+    assert code == 1 and "none is born again" in out, out

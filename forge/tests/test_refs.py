@@ -20,7 +20,7 @@ ALLOW = {"file": "rules/r.md", "token": "example.com:8080", "reason": "a host"}
 CFG = {"scan": [{"glob": "forge/specs/*.md"}, {"glob": "rules/*.md"}, {"glob": "AGENTS.md"}], "line_ok": [{"glob": "logs/journal/*.jsonl"}],
        "code_kinds": [{"glob": "**/*.py", "comment": "#"}, {"glob": "**/*.mjs", "comment": "//"}], "card_id": "A<n> | B<n> | C<d>-<n>", "line_ref_aliases": ["part2", "part3", "part9"],
        "path_scan": ["rules/*.md"], "path_suffixes": [".md", ".py"], "local_roots": ["C:/Other/repo"]}
-PLAN = refs.words.PLAN
+PLAN = "forge/archive/p.md"
 SPEC = "### B1 one\n- owns: forge/tools/a.py\n### B2 two\n"
 sha = lambda text: hashlib.sha256(text.encode()).hexdigest()
 SRC = {"forge/specs/SOURCES.md": "| file | sha256 |\n|---|---|\n| c.md | %s |\n" % sha("orig")}
@@ -169,7 +169,7 @@ def build(tmp, files, cfg):
 
 def world(tmp, files, cfg):
     defaults = {"forge/specs/s.md": SPEC, PLAN: "### 3. Plan\n1. x\n", "forge/refs.json": json.dumps(dict(CFG, **cfg))}
-    build(tmp, {**defaults, **data_file(), **files}, cfg)
+    build(tmp, {**defaults, **data_file(plan_page=PLAN), **files}, cfg)
 
 
 @pytest.mark.parametrize("files,cfg,args,code,says", ROWS, ids=range(len(ROWS)))

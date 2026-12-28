@@ -24,8 +24,8 @@ project_doc = importlib.import_module("test_project").doc
 
 BOOT_OK = ("decided by the owner: forge/owner-words.yaml\nstate: order, milestones and priority of work -- forge/worklist.yaml\n# Heading\n"
            "## Sub\na plan line (plan 3.2)\n")
-DESIGN = "forge/DESIGN.md"
-CFG = project_doc(product_scope="crumb", product_design=DESIGN, chat_language="en",
+DESIGN, PLAN = "forge/DESIGN.md", "forge/project/plan.md"
+CFG = project_doc(product_scope="crumb", product_design=DESIGN, plan_page=PLAN, chat_language="en",
           project_files=["bakery/**", "forge/project/**", "forge/specs/**", "forge/worklist.yaml", "forge/owner-words.yaml"])
 P31 = "".join("- P%d: t\n" % i for i in range(1, 32))  # plan record S7: P1-P31, one line each
 
@@ -43,7 +43,7 @@ def world(tmp_path, records, files=None):
     files.setdefault("forge/project/project.json", json.dumps(CFG))
     if records is not None:
         files[words.REG] = records if isinstance(records, bytes) else words.render(records).encode("utf-8")
-    files.setdefault(words.PLAN, "### 3. Section\n1. a\n2. b\n")
+    files.setdefault(PLAN, "### 3. Section\n1. a\n2. b\n")
     files.setdefault("forge/specs/p.md", "x\n")
     files.setdefault("forge/specs/SOURCES.md", "| file | sha256 |\n|---|---|\n| p.md | %s |\n" % hashlib.sha256(b"x\n").hexdigest())
     files.setdefault(words.PRINCIPLES, P31)
@@ -136,8 +136,10 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FORGE], {"CLAUDE.md": "(case: W-1; old D-0056)"}, 0, ["1 citations"], "t-2010 B3-1: D-0056 is no citation"),
     ([FORGE], {"CLAUDE.md": "(case: W-1; D-12)"}, 1, ["decision cited as owner's word"], "t-2010 B3-1: a real D- still red"),
     ([FORGE], {"CLAUDE.md": b"\xff W-9 rule"}, 1, ["CLAUDE.md:1: W-9 no such record"], "t-2010 B3-3: non-UTF-8 judged"),
-    ([FORGE], {"forge/BOOT.md": BOOT_OK, words.PLAN: None}, 2, ["cannot judge: forge/BOOT.md:5: plan copy"],
+    ([FORGE], {"forge/BOOT.md": BOOT_OK, PLAN: None}, 2, ["cannot judge: forge/BOOT.md:5: plan copy"],
      "t-2010 B3-4; B1 edge: plan copy absent"),
+    ([FORGE], {"forge/BOOT.md": BOOT_OK, "forge/project/project.json": json.dumps(dict(CFG, plan_page=None))}, 0,
+     ["listed: forge/BOOT.md: plan keys not judged"], "N14 spec 3: no plan page is said, never red"),
     ([rec(1, scope="x")], {}, 1, ["W-1: scope 'x' is not one of"], "card B3: check reads the shape of every record"),
     ([FORGE], {"CLAUDE.md": "(case: P20)", ".claude/agents/scout.md": "P1, P31", "bakery/a.md": "P99"}, 0,
      ["3 principle citations"], "plan S7, t-2054 edges: P<n> resolves; unchecked files and missing ones skipped"),
@@ -271,7 +273,7 @@ def test_add_input_and_resolve(tmp_path):
     assert run(root, "resolve", "W-5")[0] == 1 and run(root, "show", "W-5")[0] == 1
     assert '"words": "слова"' in run(root, "show", "W-1")[1]
     assert run(str(tmp_path / "none"), "show", "W-1")[0] == 2
-    assert words.plan_key_ok(str(tmp_path / "none"), "3") is None and words.resolve_id(root, "W-9") is None
+    assert words.plan_key_ok(str(tmp_path / "none"), "3", PLAN) is None and words.resolve_id(root, "W-9") is None
 
 
 def test_linked_worktree_refused(tmp_path, monkeypatch, capsys):
@@ -776,32 +778,29 @@ def test_add_numbers_over_both_files_and_writes_the_projects(tmp_path):  # expec
     assert added(root, rec_=issued(1))[0] == 0
 
 
-def test_a_general_file_citing_a_project_record(tmp_path, monkeypatch):  # expected from: N6 spec 4, row T8
+def test_a_general_file_citing_a_project_record(tmp_path):  # expected from: N6 spec 4, row T8
     files = {"CLAUDE.md": "W-1", ".claude/skills/s/SKILL.md": "W-3", "forge/tests/fixtures/x.md": "W-2"}
-    root = two(tmp_path, [A, B, rec(3)], [], files)
+    root = two(tmp_path, [A, B, rec(3), rec(4, supersedes="W-3")], [], files)
     _git(root, "init", "-q")
     _git(root, "add", "-A")
-    code, out = run(root, "check")
-    assert code == 0 and "listed: general files cite 2 records of forge/owner-words.yaml" in out, out
     before = stored(root)
     code, out = run(root, "promote", "--dry-run", "--cited")
-    assert (code, out) == (0, "would promote 2: W-1, W-3\n") and stored(root) == before
-    monkeypatch.setattr(words, "STRICT", True)
+    dead = ".claude/skills/s/SKILL.md:1: W-3 superseded by W-4: not moved (door: cite the newer record named here)\n"
+    assert (code, out) == (0, dead + "would promote 1: W-1\n") and stored(root) == before
     code, out = run(root, "check")
-    assert code == 1 and "CLAUDE.md:1: W-1 stands in the project's registry (door: words.py promote W-1)" in out, out
+    assert code == 1 and "CLAUDE.md:1: W-1 stands in the project's registry (door: in the main checkout words.py promote W-1, commit" in out, out
+    assert "SKILL.md:1: W-3 stands in the project's registry (door: cite the newer record W-4)" in out, out
     with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
         json.dump(dict(CFG, forge_home=False), fh)
     code, out = run(root, "check")
     assert code == 0 and "registry (door" not in out and "general files" not in out, out
 
 
-def test_a_general_file_citing_a_principle_of_the_project(tmp_path, monkeypatch):  # expected from: N12 spec 7, row T5
+def test_a_general_file_citing_a_principle_of_the_project(tmp_path):  # expected from: N12 spec 7, row T5
     files = {words.OWN_PRINCIPLES: "- P101: t\n", "CLAUDE.md": "P101", "forge/project/ROLES.md": "P101"}
     root = world(tmp_path, [FORGE], files)
     code, out = run(root, "check")
-    assert code == 0 and "do not ship" in out and "CLAUDE.md:1: P101" in out and "ROLES.md:1" not in out, out
-    monkeypatch.setattr(words, "STRICT", True)
-    assert run(root, "check")[0] == 1
+    assert code == 1 and "do not ship" in out and "CLAUDE.md:1: P101" in out and "ROLES.md:1" not in out, out
     with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
         json.dump(dict(CFG, forge_home=False), fh)
     code, out = run(root, "check")
