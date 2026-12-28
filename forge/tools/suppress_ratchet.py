@@ -109,7 +109,7 @@ def update_with_record(mod, argv):
             row["record"] = args.record
         new.append(row)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+    with open(path, "w", encoding="utf-8", errors="backslashreplace", newline="\n") as fh:  # half of a surrogate pair stays an escape
         json.dump({"basis": mod.basis(), "rows": new}, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
     print("updated: %d rows recorded" % len(new))
