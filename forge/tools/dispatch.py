@@ -758,7 +758,6 @@ CHANGE_PATHS = ("factory/", "forge/tools/")
 CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
 SHELL_VAR = re.compile(r"""(?<![\w$])([A-Za-z_]\w*)=(?:"([^"]*)"|'([^']*)'|([^\s;&"']+))""")  # NAME=value of a command text
-SHELL_USE = re.compile(r"\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})")
 PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
 
 
@@ -834,10 +833,10 @@ def runs_new(command):  # L-631EVD, for budget.py: the shell command RUNS `dispa
     known = {}  # `D="python ... dispatch.py new"; $D --role x` (t-10923EVD N1); a value is cut, or a self-reference grows without end (t-10924EVD F1)
     put = lambda m: known.get(m[1] or m[2], m[0])
     for name, *values in SHELL_VAR.findall(text):
-        value = SHELL_USE.sub(put, "".join(values).replace("\n", " "))
+        value = fw.USE.sub(put, "".join(values).replace("\n", " "))
         if "dispatch.py" in value:
             known[name] = value[:500]
-    text = SHELL_USE.sub(put, text)
+    text = fw.USE.sub(put, text)
     return any(fw.positional(rest, takes=("--root",))[:1] == ["new"] for rest in script_args(text, "dispatch.py"))
 
 

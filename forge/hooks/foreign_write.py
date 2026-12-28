@@ -18,21 +18,28 @@ Cuts: none of its own (a path or command is judged whole). A shell line continua
 PowerShell backticks, before a line end) joins the lines; an even run is literal text and the line end separates; inside
 quotes nothing joins. The same character escapes a quote character on an odd run only.
 Variables (L-642XKW; Bash only, PowerShell `$S = ...` is not read; the process environment is never read): the walker
-`tracks` keeps the names set in the command so far. A segment of nothing but NAME=value sets each name, left to right, each
-value read with the names set before it; the NAME=value arguments of `export` set theirs, each value read with the names as
-they stood before the segment. In a word of a later segment `$NAME` and `${NAME}` become the value; nothing else of the `$`
-family is read, nor a `$` after a backslash (the shell leaves it as text). Any other segment that holds the word NAME or a word starting with NAME=, NAME+= or
-NAME[ makes NAME unread, as does a value that holds `$`, a backtick, whitespace or one of `*?[`, starts with `~` or ends in
-a backslash, an array `NAME=(`, and a segment in a pipe or ended by `&`. A parenthesis scopes the names. An unread name
-stays in its word as written: today's verdict and today's hint. A read value may be wrong. Either way: a variable in single
-quotes (`'$S'`, which the shell leaves as text) or a name glued to a quoted piece (`"$S"x`, read as `$Sx`), since `tokens`
-drops the quotes; a value set in a branch that did not run (`false && S=/x`) or changed by a function, `eval`, `source` or
-`((S=1))`; a name set in a list a later `&` sends off (`S=/x && true & cd $S`), or on its own line in a group or loop that
-is piped on. Green: a folder in the variable that does not exist when `cd` runs, joined by `;` (the track where that `cd`
-fails still refuses, with the door that says to join by `&&`). Red, as with the literal path: under a protected root a git
-command outside the read list (`git -C $R branch --show-current`, `fetch`), and a write after `cd $R; ...; cd -`,
-`cd $OLDPWD` or `popd`, which the base does not follow (the main-checkout rule the same, from a worktree through
-`cd $M; ...; cd -`). Red: `S=/x # note`, then `cd $S`: the reading that takes a comment for text sees a command after it.
+`tracks` keeps the names set in the command so far, by the order of the text. A segment of nothing but NAME=value sets each
+name, left to right, each value read with the names set before it; the NAME=value arguments of `export` set theirs, each
+value read with the names as they stood before the segment. In a word of a later segment `$NAME` and `${NAME}` become the
+value; nothing else of the `$` family is read, nor a `$` right after a backslash. A name becomes unread by any other segment
+that holds the word NAME (after `export` too), a word starting with NAME=, NAME+= or NAME[, or an option with the name glued
+to it (`printf -vNAME`); by a value that holds `$`, a backtick, whitespace or one of `*?[`, starts with `~` or ends in a backslash;
+by an array `NAME=(`; by a segment in a pipe or ended by `&`; and, for the later prefixes of one command, by an earlier one
+(`S=/x GIT_DIR=$S/.git git ...`). A parenthesis scopes the names. An unread name stays in its word as written, so the word is
+unusable, as any word the hook cannot read. A read value may be wrong. Either way, by quotes, which `tokens` drops: a variable in single
+quotes (`'$S'`, which the shell leaves as text), a name glued to a quoted piece (`"$S"x`, read as `$Sx`), a quoted word that
+looks like an assignment (`"S=/x"`), a backslash outside quotes, which the shell drops and the hook keeps (`S=C:\\dir`, as in a
+literal path). Either way, by the order of the text: a value set in a branch or a loop body that did
+not run (`false && S=/x`); a function body, read where it stands and not where it is called; a loop body, read once, so a
+value set at its end is not seen at its start. Either way, by a change the walker does not see: a function, `eval`, `source`,
+`((S=1))`, a name reference (`declare -n`), a name the shell sets itself (`PWD`, `OLDPWD`), an `IFS` that splits the value.
+Either way, by another shell: a name set in a list a later `&` sends off (`S=/x && true & cd $S`), on its own line in a group
+or loop that stands in a pipe, on either side of it, or between backticks. Green: a folder in the variable that
+does not exist when `cd` runs, joined by `;` (the track where that `cd` fails still refuses, with the door that says to join
+by `&&`). Red, as with the literal path: under a protected root a git command outside the read list (`git -C $R branch
+--show-current`, `fetch`), and a write after `cd $R; ...; cd -`, `cd $OLDPWD` or `popd`, which the base does not follow (the
+main-checkout rule the same, from a worktree through `cd $M; ...; cd -`). Red: `S=/x # note`, then `cd $S`: the reading that
+takes a comment for text sees a command after it.
 Residuals, named: a symlink, junction, `~`, a variable the hook cannot read, a script, an alias or an indirect write errs
 GREEN; so do a UNC admin share (//host/C$) and an 8.3 short name (they are not resolved); so does an agent editing the roots file or a live hook (the
 acceptance diff is the net); so do git path arguments other than the work tree, git-dir, clone/init/worktree add targets
@@ -435,11 +442,22 @@ IN_BRACES = re.compile(r"\$\{[^}\n'\"]*\Z")  # an open `${` before the point: a 
 ASSIGN = re.compile(r"[A-Za-z_]\w*=")  # a VAR= word: ONE pattern for parse's prefixes and walk's export (bugs-1208b N5)
 USE = re.compile(r"(?<!\\)\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})", re.A)  # `$NAME`, `${NAME}`; an escaped `$` is text
 NAMED = re.compile(r"([A-Za-z_]\w*)(?:\+?=|\[|\Z)", re.A)  # a word that names NAME or may set it
-UNFIT = re.compile(r"[$`\s*?\[]|\A~~|\\\Z")  # a value the shell would still change: its name is unread
+UNFIT = re.compile(r"[$`\s*?\[]|\A~|\\\Z")  # a value the shell would still change: its name is unread
 
 
 def read_word(word, names):
     return USE.sub(lambda m: names.get(m.group(1) or m.group(2), m.group(0)), word)
+
+
+def read_words(words, names):
+    """The words of a segment read. A leading NAME=value sees the ones before it (Bash: `A=1 B=$A cmd`), so a name an
+    earlier one sets stays unread there; the command's own words see the names as they stood."""
+    lead = next((i for i, w in enumerate(words) if not ASSIGN.match(w)), len(words))
+    own, out = dict(names), []
+    for w in words[:lead]:
+        out.append(read_word(w, own))
+        own.pop(w.partition("=")[0], None)
+    return out + [read_word(w, names) for w in words[lead:]]
 
 
 def learn(names, words, op, piped):
@@ -451,9 +469,10 @@ def learn(names, words, op, piped):
     here = not (piped or op == "&" or op == "(" and words[-1:] and words[-1].endswith("="))
     sets = [w for w in args if ASSIGN.match(w)] if here and (export or all(map(ASSIGN.match, args))) else []
     new = dict(names)
-    for m in (NAMED.match(w) for w in args if w not in sets):
-        if m:
-            new.pop(m.group(1), None)
+    for w in (w for w in args if w not in sets):
+        m, opt = NAMED.match(w), w.partition("[")[0] if w.startswith("-") else ""  # `printf -vS`: the name glued to its option
+        for k in [k for k in new if m and k == m.group(1) or opt.endswith(k) and len(opt) > len(k) + 1]:
+            del new[k]
     for w in sets:
         k, _, v = w.partition("=")
         v = read_word(v, names if export else new)
@@ -585,7 +604,7 @@ def tracks(cmd, cwd, ps, plain=False):
             cwd, env, names, sh = stack.pop() if stack else (cwd, env, names, sh)
             sh = join(sh, ev[1] if len(ev) > 1 else "")
         else:
-            c = parse([read_word(w, names) for w in ev[1]], cwd, ps, env)
+            c = parse(read_words(ev[1], names), cwd, ps, env)
             yield c, [read_word(w, names) for w in ev[2]], sh, cwd
             if not ps:
                 names = learn(names, ev[1], ev[3], "|" in (ev[3], sh.op))
@@ -651,8 +670,8 @@ def load_roots(root):
 
 def broad(p, tree):
     """A pathspec that is more than named files: `.`, `:/`, a glob or an existing directory."""
-    return p in (".", ":/") or any(g in p for g in "*?[") or os.path.isdir(os.path.join(tree, p)) or os.path.isdir(
-        path_form(p, tree))  # `..` out of a tree the call has yet to create
+    return bool(p) and (p in (".", ":/") or any(g in p for g in "*?[") or os.path.isdir(os.path.join(tree, p)) or os.path.isdir(
+        path_form(p, tree)))  # `..` out of a tree the call has yet to create
 
 
 def commit_word(tree, word):
@@ -688,7 +707,7 @@ def add_letter(rest, tree):
 
 def commit_letter(rest, tree):
     """(c) for a commit with no `--` path list or a broad one."""
-    paths = rest[rest.index("--") + 1:] if "--" in rest else []
+    paths = [p for p in rest[rest.index("--") + 1:] if p] if "--" in rest else []  # `-- $E`, E empty: no list
     return "c" if not paths or any(broad(p, tree) for p in paths) else None
 
 
