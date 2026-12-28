@@ -56,26 +56,6 @@
   },
   "rows": [
     {
-      "id": "forge/calibration.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/calibration.md::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/calibration.md::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/calibration.md::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/calibration.md::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/hooks/budget.py::old-forge",
       "reason": "recorded by D-162ZSB"
     },

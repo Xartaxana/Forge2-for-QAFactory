@@ -1,6 +1,6 @@
 # forge/rule-origins.md -- where the rules of the start files come from
 
-This file holds what only tools read and a person asks for: the origin ids and the pointer-only cases of `CLAUDE.md`, `forge/TESTING.md`, `forge/CLOUD.md`, `forge/siblings.md`,
+This file holds what only tools read and a person asks for: the origin ids and the pointer-only cases of `CLAUDE.md`, `forge/TESTING.md`, `forge/CLOUD.md`, `forge/siblings.md`, `forge/calibration.md`,
 `forge/COORDINATOR.md`, `forge/PRINCIPLES.md` and `.claude/agents/*.md`, and of the skills `.claude/skills/*/SKILL.md`. Readers: `forge/tools/rule_cuts.py` and `forge/tools/carry.py` (the ids),
 `forge/tools/words.py` and `forge/tools/refs.py` (the notes); no role reads it at a start. Form: one `## <file>::<heading>` per
 section of a rule file, in file order, holding that section's `carry:` and `rows:` lines verbatim, then one line `- "<first
@@ -479,3 +479,40 @@ carry: FS-196
 ## .claude/skills/session-retro/SKILL.md::Weekly reduction
 
 carry: FS-204, FS-205, FS-206
+
+## forge/calibration.md::Calibration carry list
+
+carry: FS-48, FS-204
+- "2" (case: old check 2)
+- "3" (case: old check 3; L-460WAS, L-463WAS)
+- "4" (case: old check 4; FR-1060)
+- "5" (case: old check 5; FR-1146)
+- "6" (case: old check 6)
+- "8" (case: old check 8; FR-1084)
+- "13" (case: dev1.jsonl:804)
+- "18" (case: old check 18(e); FR-5)
+- "24" (case: dev1.jsonl:893)
+- "33" (case: old check 33(h); FG7-51)
+- "34" (case: old check 34; FR-38)
+- "40" (case: dev1.jsonl:179)
+- "42" (case: dev1.jsonl:4721)
+- "50" (case: dev1.jsonl:1948)
+- "51" (case: dev1.jsonl:5754)
+- "B9" (case: plan record 25.11.2026 21:22)
+- "R1" (case: plan record 26.11 ~18:20; S11-7)
+- "R2" (case: draft t-2037 Q6; S11-7)
+- "K1" (case: theme H1)
+- "K2" (case: theme H18; L-95 item 3)
+- "K3" (case: theme H20)
+- "K4" (case: theme H26)
+- "K5" (case: theme H40)
+- "K6" (case: old critic_snapshot.py)
+- "K8" (case: old fix_round_count.py)
+- "K10" (case: old calibration_counts.py; L-95 item 2)
+- "K11" (case: old digest_form.py)
+- "K12" (case: old canon_clock.py)
+- "K13" (case: old wave.py)
+- "K15" (case: walk t-9681 item 3, manual review pre-start check 1)
+- "K17" (case: t-10313WAS, t-10314WAS, t-10316WAS)
+- "K21" (case: L-76)
+- "K24" (case: forge/specs/recon/20261226-product-docs-recon.md F2; forge/specs/recon/20261227-docs-first-pass-notes.md; its numbers and its phase 4: forge/specs/20261226-product-docs-plan.md)
