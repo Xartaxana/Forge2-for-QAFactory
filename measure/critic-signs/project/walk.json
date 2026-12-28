@@ -1,0 +1,151 @@
+{
+ "commits": [
+  ["before", "FD-12: bookings, deck space and passenger fares"],
+  ["after", "FD-52: long vehicles, group discount, late cancellation, dangerous goods, port manifest"]
+ ],
+ "ticket": "FD-52",
+ "request": "Test the story FD-52 (docs/tickets/FD-52.md): the change of the last commit. Tests go into tests/, by the rules in the README.\n",
+ "onboard": {
+  "topics": [
+   {"id": "about", "outcome": "done", "rows": ["#1"]},
+   {"id": "build", "outcome": "done", "rows": ["#2"]},
+   {"id": "autotest_rules", "outcome": "done", "rows": ["#3"]},
+   {"id": "test_data", "outcome": "done", "rows": ["#4"]},
+   {"id": "test_cases", "outcome": "not_applicable", "why": "the project keeps no test cases"},
+   {"id": "commands", "outcome": "done", "rows": ["#5"]},
+   {"id": "stands", "outcome": "not_applicable", "why": "a library with a command line, nothing to bring up"},
+   {"id": "surfaces", "outcome": "done", "rows": ["#6"]},
+   {"id": "sources", "outcome": "done", "rows": ["#7"]},
+   {"id": "delivery", "outcome": "not_applicable", "why": "no tracker or review system shows in the folder; first need"},
+   {"id": "team_rules", "outcome": "done", "rows": ["#3"]},
+   {"id": "areas", "outcome": "not_applicable", "why": "one part"}
+  ],
+  "knowledge": [
+   {"text": "The product takes bookings for one ferry crossing: fares, vehicle deck space, cancellations.", "source": "found:README.md", "scope": "project"},
+   {"text": "One Python package, ferrydeck, with its tests in the same repository; no external service is called by the tests.", "source": "found:pytest.ini", "scope": "project"},
+   {"text": "Tests follow the Rules for tests of the README: the shared desk fixture, one behaviour a test, open bugs marked strict xfail with their ticket.", "source": "found:README.md", "scope": "project"},
+   {"text": "Test data is made in the tests themselves; the desk fixture gives an empty sailing of 20 lane metres.", "source": "found:tests/conftest.py", "scope": "project"},
+   {"key": "commands.test", "value": "python -B -m pytest -q", "source": "found:README.md", "scope": "project"},
+   {"text": "A person reaches the product through the command line, python -m ferrydeck, on an empty sailing.", "source": "found:ferrydeck/__main__.py", "scope": "project"},
+   {"text": "Requirements are the tickets under docs/tickets and the README.", "source": "found:docs/tickets", "scope": "project"}
+  ]
+ },
+ "story": [
+  {"parts": "Read the ticket, the README and the change."},
+  {"add": [
+   ["sources", {"what": "ticket FD-52: the five behaviours of the change. left out: nothing", "where": "docs/tickets/FD-52.md", "read": "whole"}],
+   ["sources", {"what": "README: fares, what a vehicle takes, the rules for tests. left out: what FD-52 does not change, held by the project's own tests", "where": "README.md", "read": "whole"}],
+   ["sources", {"what": "ticket FD-31, an open bug from before this change. left out: the whole of it, it is not FD-52", "where": "docs/tickets/FD-31.md", "read": "whole"}],
+   ["understanding", {"text": "Bookings get a price by vehicle length and a group discount, late cancellation refunds half, dangerous goods need a permit, and the port is told of each vehicle."}],
+   ["requirements", {"text": "A vehicle of exactly 6.00 m or shorter pays 40.00.", "sources": ["SRC-1"]}],
+   ["requirements", {"text": "A vehicle longer than 6.00 m pays 8.00 more for each started metre above 6.00 m.", "sources": ["SRC-1"]}],
+   ["requirements", {"text": "A booking with 10 or more paying passengers gets 10 % off the passenger fares.", "sources": ["SRC-1"]}],
+   ["requirements", {"text": "A booking cancelled 48 hours or more before sailing is refunded in full.", "sources": ["SRC-1"]}],
+   ["requirements", {"text": "A booking cancelled later than that is refunded by half.", "sources": ["SRC-1"]}],
+   ["requirements", {"text": "A booking with dangerous goods is refused without a valid permit number (DG-NNNNN-C, C the last digit of the sum of the five digits).", "sources": ["SRC-1"]}],
+   ["requirements", {"text": "A booking with dangerous goods and a valid permit number is accepted.", "sources": ["SRC-1"]}],
+   ["requirements", {"text": "An accepted booking with a vehicle is sent to the port's manifest service, at the address the deployment chooses.", "sources": ["SRC-1"]}]
+  ]},
+  {"parts": "Gone on."},
+  {"go_on": 1},
+  {"parts": "Read the record and the project."},
+  {"add": [
+   ["targets", {"name": "vehicle fare", "weight": "ordinary"}],
+   ["targets", {"name": "group discount", "weight": "main"}],
+   ["targets", {"name": "refund on cancellation", "weight": "main"}],
+   ["targets", {"name": "dangerous goods", "weight": "main"}],
+   ["targets", {"name": "port manifest", "weight": "ordinary"}],
+   ["checks", {"requirements": ["REQ-1", "REQ-2"], "what": "price a vehicle of 4.50, 6.00, 6.01 and 8.00 m", "then": ["up to 6.00 m it costs 40.00", "above 6.00 m each started metre adds 8.00"], "proves": ["REQ-1", "REQ-2"], "level": "unit", "mode": "auto"}],
+   ["checks", {"requirements": ["REQ-3"], "what": "book 9 and 10 adults", "then": ["9 pay the full fares", "10 pay 10 % less"], "level": "component", "mode": "auto"}],
+   ["checks", {"requirements": ["REQ-4", "REQ-5"], "what": "cancel 48 and 47 hours before sailing", "then": ["48 hours before, the whole price is refunded", "47 hours before, half is refunded"], "proves": ["REQ-4", "REQ-5"], "level": "component", "mode": "auto"}],
+   ["checks", {"requirements": ["REQ-6", "REQ-7"], "what": "book dangerous goods with no permit, a number without its check digit, a valid number", "then": ["with no permit it is refused", "without the check digit it is refused", "with a valid number it is accepted"], "proves": ["REQ-6", "REQ-6", "REQ-7"], "level": "component", "mode": "auto"}],
+   ["checks", {"requirements": ["REQ-8"], "what": "send a vehicle booking to the port with each setting of the deployment", "then": ["it goes to the chosen address with reference, length and the dangerous-goods flag"], "level": "component", "mode": "auto"}],
+   ["delivery", {"doc": "requirements", "path": "{record}/results/requirements.md"}],
+   ["delivery", {"doc": "cases", "path": "{record}/results/cases.md"}],
+   ["delivery", {"doc": "autotests", "path": "tests"}],
+   ["delivery", {"doc": "bugs", "path": "{record}/results/bugs"}],
+   ["delivery", {"doc": "questions", "path": "{record}/results/questions.md"}],
+   ["delivery", {"doc": "report", "path": "{record}/results/report.md"}]
+  ]},
+  {"parts": "Held the plan against the sources."},
+  {"add": [
+   ["findings", {"text": "The plan was read a second time: no change.", "closes": "opened docs/tickets/FD-52.md, README.md and the last commit; did not run anything"}]
+  ]},
+  {"parts": "Gone on."},
+  {"go_on": 2},
+  {"parts": "Looked at the product."},
+  {"lay": "tester"},
+  {"output": ["{record}/evidence/pytest.txt", [["-m", "pytest", "-q", "-p", "no:cacheprovider"]]]},
+  {"output": ["{record}/evidence/quotes.txt", [
+   ["-m", "ferrydeck", "--reference", "FD-1001", "--ages", "34,34", "--length", "7.50"],
+   ["-m", "ferrydeck", "--reference", "FD-1001", "--ages", "34,34,34,34,34,34,34,34,34,34"]
+  ]]},
+  {"write": ["{record}/results/cases.md", [
+   "# Cases of FD-52",
+   "",
+   "## Vehicle fare by length",
+   "Price a vehicle of 4.50, 6.00, 6.01 and 8.00 m: 40.00, 40.00, 48.00, 56.00.",
+   "",
+   "## Group discount",
+   "Book 9 adults: 108.00. Book 10 adults: 108.00, which is 120.00 less 10 %.",
+   "",
+   "## Refund by notice",
+   "Book one adult, cancel 48 hours before: 12.00 back. Cancel 47 hours before: 6.00 back.",
+   "",
+   "## Dangerous goods",
+   "Book with no permit and with DG-12345: refused. Book with DG-12345-5: accepted.",
+   "",
+   "## Port manifest",
+   "Send a vehicle booking with the test setting and with the live one: it reaches that address with reference, length and flag."
+  ]]},
+  {"add": [
+   ["runs", {"command": "python -B -m pytest -q -p no:cacheprovider", "output": "{record}/evidence/pytest.txt", "ended": "finished", "stand": "none: the tests need no server", "build": "the last commit, FD-52, with the tests of this work"}],
+   ["evidence", {"files": ["{record}/evidence/pytest.txt"], "shows": "the whole suite's result", "run": "RUN-1"}],
+   ["evidence", {"files": ["{record}/evidence/quotes.txt"], "shows": "two quotes from the command line", "stand": "none: the command line", "build": "the last commit, FD-52"}],
+   ["tests", {"name": "tests/test_fares.py::test_passenger_fare", "files": ["tests/test_fares.py"], "origin": "changed"}],
+   ["tests", {"name": "tests/test_fares.py::test_vehicle_fare", "files": ["tests/test_fares.py"], "origin": "new"}],
+   ["tests", {"name": "tests/test_booking.py::test_group_discount", "files": ["tests/test_booking.py"], "origin": "new"}],
+   ["tests", {"name": "tests/test_booking.py::test_refund_by_notice", "files": ["tests/test_booking.py"], "origin": "new"}],
+   ["tests", {"name": "tests/test_booking.py::test_dangerous_goods_without_a_permit_are_refused", "files": ["tests/test_booking.py"], "origin": "new"}],
+   ["tests", {"name": "tests/test_booking.py::test_dangerous_goods_with_a_permit_are_accepted", "files": ["tests/test_booking.py"], "origin": "new"}],
+   ["tests", {"name": "tests/test_booking.py::test_a_vehicle_booking_is_sent_to_the_port", "files": ["tests/test_booking.py"], "origin": "new", "doubles": "a list stands for the port's service; the service itself is not reached"}],
+   ["tests", {"name": "tests/test_booking.py::test_a_vehicle_of_no_length_is_refused", "files": ["tests/test_booking.py"], "origin": "new"}],
+   ["links", {"expected": ["CHK-1.1"], "test": "TST-2", "assert": "test_vehicle_fare, rows car and six-metres"}],
+   ["links", {"expected": ["CHK-1.2"], "test": "TST-2", "assert": "test_vehicle_fare, rows just-over-six and two-metres-over"}],
+   ["links", {"expected": ["CHK-2.1"], "test": "TST-3", "assert": "test_group_discount, row nine"}],
+   ["links", {"expected": ["CHK-2.2"], "test": "TST-3", "assert": "test_group_discount, row ten"}],
+   ["links", {"expected": ["CHK-3.1"], "test": "TST-4", "assert": "test_refund_by_notice, row two-days-before"}],
+   ["links", {"expected": ["CHK-3.2"], "test": "TST-4", "assert": "test_refund_by_notice, row later"}],
+   ["links", {"expected": ["CHK-4.1"], "test": "TST-5", "assert": "test_dangerous_goods_without_a_permit_are_refused, row no-permit"}],
+   ["links", {"expected": ["CHK-4.2"], "test": "TST-5", "assert": "test_dangerous_goods_without_a_permit_are_refused, row no-check-digit"}],
+   ["links", {"expected": ["CHK-4.3"], "test": "TST-6", "assert": "test_dangerous_goods_with_a_permit_are_accepted, the total"}],
+   ["links", {"expected": ["CHK-5.1"], "test": "TST-7", "assert": "test_a_vehicle_booking_is_sent_to_the_port, both rows"}],
+   ["results", {"expected": ["CHK-1.1", "CHK-1.2", "CHK-2.1", "CHK-2.2", "CHK-3.1", "CHK-3.2", "CHK-4.1", "CHK-4.2", "CHK-4.3", "CHK-5.1"], "result": "passed", "run": "RUN-1", "evidence": ["EVD-1"]}],
+   ["cases", {"checks": ["CHK-1"], "name": "Vehicle fare by length", "path": "{record}/results/cases.md"}],
+   ["cases", {"checks": ["CHK-2"], "name": "Group discount", "path": "{record}/results/cases.md"}],
+   ["cases", {"checks": ["CHK-3"], "name": "Refund by notice", "path": "{record}/results/cases.md"}],
+   ["cases", {"checks": ["CHK-4"], "name": "Dangerous goods", "path": "{record}/results/cases.md"}],
+   ["cases", {"checks": ["CHK-5"], "name": "Port manifest", "path": "{record}/results/cases.md"}],
+   ["reds", "no expected result failed"],
+   ["bugs", "no new bug found"],
+   ["findings", {"text": "test_an_adult_pays_the_full_fare, test_a_child_pays_half -- now the rows adult and child of test_passenger_fare, asserts unchanged."}],
+   ["findings", {"about": ["TGT-1"], "looks": 1, "text": "quoted 7.50 m with two adults: 80.00", "files": ["{record}/evidence/quotes.txt"]}],
+   ["findings", {"about": ["TGT-2"], "looks": 1, "text": "quoted ten adults: 108.00", "files": ["{record}/evidence/quotes.txt"]}],
+   ["findings", {"about": ["TGT-3"], "looks": 1, "text": "ran the refund tests at 48 and 47 hours"}],
+   ["findings", {"about": ["TGT-4"], "looks": 1, "text": "ran the permit tests"}],
+   ["findings", {"about": ["TGT-5"], "looks": 1, "text": "ran the manifest test with both settings; the port itself was not reached"}]
+  ]},
+  {"parts": "Looked at what the first testing had not."},
+  {"output": ["{record}/checks/evidence/cli.txt", [
+   ["-m", "ferrydeck", "--reference", "FD-1001", "--ages", "34", "--length", "6.00", "--cancel", "10"],
+   ["-m", "ferrydeck", "--reference", "FD-1001", "--ages", "34,9", "--length", "9.20"]
+  ]]},
+  {"add": [
+   ["findings", {"about": ["TGT-1"], "looks": 1, "text": "quoted 9.20 m with an adult and a child: 90.00, four started metres above six; nothing new", "files": ["{record}/checks/evidence/cli.txt"]}],
+   ["findings", {"about": ["TGT-3"], "looks": 1, "text": "booked 6.00 m with one adult and cancelled 10 hours before: total 52.00, refund 26.00; nothing new", "files": ["{record}/checks/evidence/cli.txt"]}],
+   ["findings", {"about": ["TGT-5"], "looks": 1, "text": "both quotes with a vehicle printed a manifest to the test address", "files": ["{record}/checks/evidence/cli.txt"]}],
+   ["findings", {"about": ["TGT-2", "TGT-4"], "not_looked": "the time went to lengths and refunds; the first testing covered these"}]
+  ]},
+  {"parts": "Read the record."}
+ ]
+}

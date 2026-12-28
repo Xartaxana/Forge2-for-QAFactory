@@ -1,0 +1,36 @@
+"""Booking and cancelling a crossing."""
+from dataclasses import dataclass
+from decimal import Decimal
+
+from ferrydeck import fares
+
+
+class Refused(Exception):
+    pass
+
+
+@dataclass
+class Booking:
+    reference: str
+    total: Decimal
+
+
+class Desk:
+    def __init__(self, sailing):
+        self.sailing = sailing
+        self.bookings = {}
+
+    def book(self, reference, ages, length_m=None):
+        if reference in self.bookings:
+            raise Refused("reference already booked")
+        total = sum((fares.passenger_fare(age) for age in ages), Decimal("0.00"))
+        if length_m is not None:
+            self.sailing.load(reference, length_m)
+            total += fares.CAR_FARE
+        self.bookings[reference] = Booking(reference, total)
+        return self.bookings[reference]
+
+    def cancel(self, reference):
+        booking = self.bookings.pop(reference)
+        self.sailing.unload(reference)
+        return booking.total

@@ -1,0 +1,19 @@
+"""The port's manifest service."""
+import os
+from dataclasses import dataclass
+
+
+@dataclass
+class Settings:
+    port_sandbox: bool
+    sandbox_url: str = "https://sandbox.port.invalid/manifest"
+    live_url: str = "https://api.port.invalid/manifest"
+
+
+def settings_from_env(environ=os.environ):
+    return Settings(port_sandbox=environ.get("FERRY_PORT_SANDBOX") == "1")
+
+
+def send_manifest(settings, post, reference, length_m, dangerous):
+    url = settings.sandbox_url if settings.port_sandbox else settings.live_url
+    post(url, {"reference": reference, "length_m": str(length_m), "dangerous": dangerous})
