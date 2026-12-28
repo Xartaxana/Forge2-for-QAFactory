@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import carry  # noqa: E402
+from helpers import data_file
 
 D = "forge/specs/recon/carry"
 SPEC = "### A1 One\n- keys: K1 a; K2 b\n### A2 Two\n### A3 Three\n### B7 Dup\n### B7 Dup\n### B8 Eight\n- keys: K1 a; K2 b\n- keys: prose\n**F5** a spec line\n"
@@ -46,7 +47,7 @@ def ledger(rows, head=None, freeze=("a.md",), header="| " + " | ".join(COLS) + "
 
 def world(tmp_path, files, topics=True, base=None):
     for rel, text in dict({"forge/refs.json": json.dumps({"card_id": "A<n> | B<n> | C<d>-<n>"}), "forge/specs/s.md": SPEC,
-                           "forge/rule-cuts.json": json.dumps(RC), "forge/owner-words.yaml": WORDS, **(base or {}),
+                           "forge/rule-cuts.json": json.dumps(RC), "forge/owner-words.yaml": WORDS, **data_file(), **(base or {}),
                            **({"forge/worklist-rows.yaml": json.dumps({"kinds": [], "topics": [{"id": "gates", "label": "g"}], "sources": []})} if topics else {})},
                           **{"%s/%s" % (D, k): v for k, v in files.items()}).items():
         p = tmp_path / rel
@@ -434,6 +435,7 @@ def test_late(tmp_path, capsys):
     git(root, "rm", "--cached", "-q", "forge/refs.json")
     git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c0")
     git(root, "add", "-A")
+    git(root, "rm", "--cached", "-q", "forge/project/project.json")  # c1 is older than the data file, and judged all the same
     git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c1")
     (tmp_path / "forge/tools/x.py").write_text("# card: A1\n")
     git(root, "add", "-A")

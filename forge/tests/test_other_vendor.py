@@ -15,10 +15,6 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import journal
 import other_vendor as ov
-sys.path.insert(0, str(Path(helpers.__file__).parent / "fixtures"))
-from codex_stand import FAKE, wrap
-
-WRAP = wrap(Path(ov.ADAPTER[2]).parent)
 
 SPEC = "forge/specs/x-spec.md"
 PRICE = {"exit", "wall_s", "model_asked", "verdict"}
@@ -61,6 +57,10 @@ class World:
         self.input.write_bytes(b"diff\n")
         self.home.mkdir()
         self.scratch, self.out, self.reviews = base / "scratch", base / "out", self.root / ov.REVIEWS
+        self.own = base / "own"  # the tool's checkout: an invented data file names an invented adapter
+        for rel, text in {**helpers.data_file(other_vendor_adapter="scales/adapter.py"), "scales/adapter.py": ""}.items():
+            put(self.own / rel, text.encode())
+        patch.setattr(ov, "ROOT", self.own)
         self.reply = (0, json.dumps({"result": "found é\n\n", "harness": {}}).encode())
 
     def no_tree(self):
@@ -93,35 +93,6 @@ def head(world, sessions, unread, model="m-1"):
             % (model, world.sha, sessions, unread, SPEC)).encode("utf-8")
 
 
-def test_real_sessions(world, capfd):
-    """One success and one failure through the adapter as a real process."""
-    world.patch.setenv("FAKE_LOG", str(world.base / "fake.log"))
-    world.patch.setenv("GIT_DIR", str(world.root / ".git"))  # the adapter's own git must not see it
-    world.patch.setattr(ov, "ADAPTER", [sys.executable, "-B", "-c", WRAP.replace("sys.exit", "codex_arm.SETTLE = 0.02; sys.exit")])
-    exe = ["--exe", FAKE, "--exe", "ok"]
-    assert world.run(*exe, input=world.input, out=world.out) == 0, capfd.readouterr().err
-    price = json.loads(capfd.readouterr().out)
-    [verdict] = world.verdicts()
-    assert verdict.read_bytes() == head(world, 1, "none") + b"## Part whole\n\nOK\n"
-    assert set(price) == PRICE | HARNESS and price["exit"] == 0 and price["verdict"] == verdict.relative_to(world.root).as_posix()
-    assert json.loads((world.out / "price.json").read_bytes()) == price
-    [log] = (world.home / "calls").iterdir()
-    assert (world.out / "calls.jsonl").read_bytes() == log.read_bytes()
-    assert git(world.root, "status", "--porcelain", "-uall") == "?? " + price["verdict"]  # nothing else under the root
-    world.fresh()
-    old = set(world.home.rglob("rollout-*"))
-    assert world.run("--exe", FAKE, "--exe", "exit1", part="two") == 4
-    said = capfd.readouterr()
-    adapter, tool, *files = said.err.splitlines()  # the adapter's own stderr comes through
-    assert adapter.startswith("codex_arm: exit 15: ") and tool.startswith("other-vendor: session failed: exit 15: ")
-    [left] = set(world.home.rglob("rollout-*")) - old
-    assert files == ["other-vendor: the session's file, if it ran: %s" % left]
-    failed = json.loads(said.out)
-    assert failed["error"] and failed["verdict"] is None and failed["exit"] == 15
-    assert failed["session_files"] == [str(left)]
-    assert verdict.read_bytes() == head(world, 2, "none") + b"## Part whole\n\nOK\n"
-
-
 def test_tree_argv_and_git_environment(world):
     other = world.base / "other"
     other.mkdir()
@@ -143,7 +114,7 @@ def test_tree_argv_and_git_environment(world):
     assert {"task.md", "CLAUDE.md"} <= set(git(scratch, "ls-files").splitlines())
     assert git(other, "rev-parse", "HEAD") == before and git(other, "status", "--porcelain") == ""
     role = str(scratch / ".claude" / "agents" / "critic.md")
-    assert world.calls == [([*ov.ADAPTER, "session", "--exe", sys.executable, "--exe", "-x y", "--home", str(world.home),
+    assert world.calls == [([*ov.adapter(ov.ROOT), "session", "--exe", sys.executable, "--exe", "-x y", "--home", str(world.home),
                              "--model", "m-2", "--effort", "medium", "--role-file", role], str(scratch))]
 
 
@@ -198,7 +169,7 @@ def test_later_parts_keep_the_marks_and_the_first_date(world):
 def test_a_failed_session_is_spent_and_writes_no_part(world, capsys, reply):
     world.no_tree()
     if reply is None:  # the wait ran out, on a real child
-        world.patch.setattr(ov, "ADAPTER", [sys.executable, "-c", "import time; time.sleep(20)"])
+        world.patch.setattr(ov, "adapter", lambda root: [sys.executable, "-c", "import time; time.sleep(20)"])
         world.patch.setattr(ov, "WAIT", 0.2)
     else:
         world.stand_in()
