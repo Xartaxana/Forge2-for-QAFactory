@@ -7,6 +7,7 @@ journal.py [--root D] open                                                      
 journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
 B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
+A secret (a row of the secret table) in the note of an event of BY_HAND or in an accept's command refuses it; one in the run's output is not stored.
 An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines, against the
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 An accept (beside that line) and a return (after its line) also print one `trail ...` line per critic or scout dispatch of the task:
@@ -61,6 +62,10 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 # The Lead's decision t-2101: a `return` is the worker stopping, not the acceptance, so it never closes
 # a dispatch; the task stays open and is listed RESULT PENDING until its accept or reject
 CLOSING = ("accept", "reject")
+# a line of these moved the next number with a task nobody issued (t-901 gave t-906; 18 rejects with a stray CR in the number)
+ON_ISSUED = ("accept", "reject", "return", "escalated", "defect_found")
+# the events a person or an agent types; the rest a hook or dispatch.py writes, and such a line is never lost
+BY_HAND = ON_ISSUED + ("session_end", "ask_owner", "decomposable", "dispatch_skipped", "lead_degraded", "lead_restored", "calibrated")
 NOTE_MAX = 300
 LOCK_WAIT_S = 10
 STAMP_WAIT_S = 1  # the longest a write waits, inside the lock, for a second no other session holds for its task (L-677NVY)
@@ -532,9 +537,10 @@ def task_tree(root, task):
     return root
 
 
-def witness(a, loaded):
+def witness(a, loaded, table):
     """B18 WITNESS: run a.run in the task's tree BEFORE the journal lock; return the witness dict, or None when no run is given
-    and none is needed, or raise Refused. The run is the acceptor's own, never a retelling (H6, H27)."""
+    and none is needed, or raise Refused. The run is the acceptor's own, never a retelling (H6, H27). A tail that a row of `table`
+    (secret_rows) matches is withheld whole: a key's lines stand under the one that matches."""
     entries, bad, _ = loaded
     s = scan(entries).get(a.task, {"win": [], "dod": None})
     if not a.run:  # (the empty string is no run either)
@@ -551,12 +557,17 @@ def witness(a, loaded):
     if head is None:
         raise Refused("cannot find the task's tree: %s" % why)
     proc = subprocess.Popen(a.run, shell=True, cwd=tree, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)  # t-9118 F12
-    tail = [ln.rstrip("\r") for ln in trim.trim_lines(trim.read_lines(proc.stdout, 200), 20)]  # a Windows run ends lines with CR
+    tail = [ln.rstrip("\r") for ln in trim.trim_lines(trim.read_lines(proc.stdout, 200), 20, [r["pattern"] for r in table or []])]  # a Windows run ends lines with CR
     code = proc.wait()
     if code:
         hint = os.name == "nt" and re.search(r"""(?:^|[\s"'=>])/[a-zA-Z]/""", a.run)  # Git Bash's form of a drive path
         raise Refused("refused: the run exited %d; a red run is no witness -- reject with a cause, or fix and rerun%s" % (
             code, "; if a path is the cause: the command shell here is cmd.exe and wants C:\\..., not /c/..." if hint else ""))
+    row = secret_hit(table, tail)
+    if row:
+        print("the run printed what row %s of the secret table matches: its output is not stored, the accept goes on" % row)
+    if row or table is None:
+        tail = ["[withheld: %s]" % ("the output matches row %s of the secret table" % row if row else "the secret table cannot be read")]
     want = dod_command(s["dod"])
     if not want:
         print("no dispatched DoD to compare")
@@ -663,6 +674,38 @@ def secret_gate(root, task):
     if r.returncode == 1:
         raise Refused("accept refused, nothing written: %s\n%s" % (SECRET_DOOR, r.stdout.strip()))
     raise Refused("secret scan not judged (exit %s): %s; nothing written" % (r.returncode, (r.stderr.strip() or r.stdout.strip() or "no reason")[:300]))
+
+
+def secret_rows(root):
+    """The token rows of the one secret table, for the texts typed by hand and a run's output: pre-commit refuses the journal that holds one, and
+    its lines are never rewritten. None, with a line printed, when the table cannot be read: a run's output is not stored then."""
+    hooks = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks")
+    if hooks not in sys.path:
+        sys.path.append(hooks)
+    import secret_scan  # late: a hook that loads journal.py alone is not bound to it
+    try:
+        return [r for r in secret_scan.load_table(root) if r["kind"] == "token_regex"]
+    except secret_scan.Cannot as exc:
+        print("--note and --run not judged for a secret, a run's output not stored: %s" % exc)
+        return None
+
+
+def secret_hit(rows, texts):
+    """The id of the first row a text matches, line by line as the scan reads it or as a journal line writes it, else None; the
+    value is never told."""
+    import secret_scan
+    forms = [f for t in texts for f in (*t.split("\n"), json.dumps(t, ensure_ascii=False))]
+    return next((r["id"] for r in rows or [] for f in forms if r["rx"].search(f) and not secret_scan.is_ref(r, f)), None)
+
+
+def vet_secret(a):
+    """The secret_rows an event of BY_HAND is judged by; raises Refused when its note or command matches one, before the command runs."""
+    table = secret_rows(a.root)
+    row = secret_hit(table, [a.note, a.run or ""])
+    if row:
+        raise Refused("%s refused, nothing run or written: --note or --run matches row %s of the secret table; take the value "
+                      "out (a command reads it from the environment)" % (a.event, row))
+    return table
 
 
 def beyond(entries, task, diff):
@@ -835,8 +878,19 @@ def vet_launch(a, entries, st):
             a.task, "closed" if st == "" else "not prepared", " --task " + a.task if st == "" else ""))
 
 
+def vet_issued(a, loaded):
+    """Raise Refused for an ON_ISSUED event of a task no prepare or dispatch line names. ascii() shows a stray CR or space; what
+    load() could not read is named, so an unread issue is never told as "never issued" alone."""
+    entries, bad, _ = loaded
+    if a.event in ON_ISSUED and states(entries).get(a.task) is None:
+        raise Refused("%s of %s refused: that task was never prepared or dispatched in this journal; use the number `dispatch.py new` "
+                      "printed (a task issued in another clone: pull its journal first); nothing written%s" % (
+                          a.event, ascii(a.task), "; not read: " + "; ".join(bad) if bad else ""))
+
+
 def judge(a, loaded, held, issued):
-    """(task, extra line fields, tail text) of a line, or Refused: the prepare / dispatch rules of B14 and D-4."""
+    """(task, extra line fields, tail text) of a line, or Refused: an unissued task (vet_issued), the prepare / dispatch rules of B14
+    and D-4."""
     entries, bad, _ = loaded
     if a.event == "prepare" and not a.task:
         return issued[0], dict(issued[1]), ""
@@ -844,6 +898,7 @@ def judge(a, loaded, held, issued):
     close = last_close(entries, a.task) if st == "" else None
     if bad and not held and a.event in ("prepare", "dispatch", "reject"):  # the state is judged on the readable part: say so (t-2133 F11)
         print("judged on an incomplete journal: %s" % "; ".join(bad))
+    vet_issued(a, loaded)
     vet_reject(a, entries)
     if a.event in ("prepare", "dispatch"):
         try:
@@ -902,10 +957,11 @@ def write(a, held=False, issued=None):
         print(words.refusal_text(bad))
         return 2
     try:
-        proof = None
+        proof, table = None, vet_secret(a) if a.event in BY_HAND else None
         if a.event == "accept":  # the one event that reads the journal here: no other event pays a load (re-review t-10501LOQ N2)
             loaded = load(a.root)  # once: the witness and the owns line read this one journal (critic t-10493LOQ F4)
-            proof = witness(a, loaded)  # before the lock: a long run holds no one
+            vet_issued(a, loaded)  # before the witness: no command runs and no check is told for a task nobody issued
+            proof = witness(a, loaded, table)  # before the lock: a long run holds no one
             secret_gate(a.root, a.task)  # L-526LOQ: once per accept, after the witness; a refusal writes no line
             diff = changed(a.root, a.task)  # one changed() per accept (its two ancestry runs), shared by both lines below
             print(owns_line(a.root, a.task, loaded, diff))  # a warning after a passing witness; never changes the exit code or the line

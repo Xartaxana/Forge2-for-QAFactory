@@ -15,7 +15,7 @@ triggers it and does not repeat its steps.
 
 - The order is strict: cheap reversible moves (moving content to its own carrier, deduplication) come BEFORE expensive irreversible ones (cutting into the operational homes: CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, .claude/agents/*.md and any other file every session loads).
 - A breach never authorizes a cut: cutting or over-compressing a rule line to fit a ceiling is never the reaction without the owner's word; still breached after the reversible moves, the deep cuts go to the owner as an explicit decision (a work-list record `--for owner`, tool: `worklist.py`) and are never done unilaterally, because policy that is not loaded every session is silently skipped. (tool: forge/tools/rule_cuts.py, CI job `rule-cuts`, reds a cut sentence with no `rule-cut:`, `rule-reworded:` or `rule-to-code:` line; size_ratchet.py gates a raise of a ceiling)
-- The other road is a raise: a ceiling in forge/budgets.json or its twin in forge/project/ goes up only with a commit line `ratchet-raise: budgets.json <row> -- <W-n | D-n>` in the checked range whose id resolves to a record (forge/tools/ratchets.py judge_raises).
+- The other road is a raise: a ceiling in forge/budgets.json or its twin in forge/project/ goes up only with a commit line `ratchet-raise: budgets.json <row> -- <W-n>` in the checked range whose id resolves to a record of the owner's word (forge/tools/ratchets.py judge_raises).
 
 ## 1. Measure and diagnose
 

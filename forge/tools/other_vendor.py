@@ -16,7 +16,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import time
 import tomllib
@@ -129,7 +128,7 @@ def taken(folder):
 
 def check_places(a):
     if not os.path.exists(os.path.join(a.root, ".git")):
-        refuse("--root", "not the top folder of a checkout")  # git archive in a subfolder packs that subfolder alone
+        refuse("--root", "not the top folder of a checkout")  # the scratch folder is judged against the whole tree
     if taken(a.scratch):
         refuse("--scratch", "exists and is not an empty folder")
     if inside(a.scratch, a.root):
@@ -177,7 +176,8 @@ def check_verdict(a, sha, model):
         refuse("--commit", "the verdict file reviewed another commit")
     if head["model"] != model.encode("utf-8"):
         refuse("--model", "the verdict file names another model")
-    if b"## Part " + a.part.encode("utf-8") in data.splitlines():
+    mark = b"## Part " + a.part.encode("utf-8")  # a part name holds no '|', so ' | ' ends it
+    if any(line == mark or line.startswith(mark + b" | ") for line in data.splitlines()):
         refuse("--part", "the name is in the verdict file already")
     return found[0]
 
@@ -189,19 +189,37 @@ def git_or_stop(folder, *args):
     return out
 
 
+def as_committed(git_dir):
+    """info/attributes outranks a commit's .gitattributes: with these, git hands out and takes in the blobs' own bytes."""
+    Path(git_dir, "info").mkdir(exist_ok=True)
+    Path(git_dir, "info", "attributes").write_bytes(
+        b"* -text -filter -ident -working-tree-encoding\n")
+
+
+def write_tree(a, sha):
+    """The commit's files, each as its blob, into the scratch folder: by a repository of our own that reads the root's objects,
+    so any commit the root holds will do (a clone of a shallow root lacks one no branch names)."""
+    git_or_stop(a.root, "ls-tree", "-r", "-l", sha)  # asks each size: a partial root fetches here the blobs it lacks
+    objects, form = git_or_stop(a.root, "rev-parse", "--path-format=absolute", "--git-path", "objects", "--show-object-format").splitlines()
+    with tempfile.TemporaryDirectory() as tmp:
+        git_or_stop(tmp, "init", "-q", "--template=", "--object-format=" + form)
+        Path(tmp, ".git", "objects", "info", "alternates").write_bytes(objects.encode("utf-8") + b"\n")
+        as_committed(os.path.join(tmp, ".git"))
+        # a link becomes a file that holds its text, on every system: followed, it would show another file's bytes or leave the tree
+        for args in (["config", "core.symlinks", "false"], ["config", "core.worktree", a.scratch], ["read-tree", sha], ["checkout-index", "-a", "-f"]):
+            git_or_stop(tmp, *args)
+
+
 def build(a, sha, task):
     os.makedirs(a.scratch, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        tar = os.path.join(tmp, "tree.tar")
-        # the person's autocrlf or eol would rewrite the reviewed bytes
-        git_or_stop(a.root, "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=tar", "-o", tar, sha)
-        with tarfile.open(tar) as packed:
-            packed.extractall(a.scratch, filter="data")
+    write_tree(a, sha)
     Path(a.scratch, "task.md").write_bytes(task)
     for source in a.input:
         os.makedirs(os.path.join(a.scratch, "input"), exist_ok=True)
         shutil.copyfile(source, os.path.join(a.scratch, "input", os.path.basename(source)))
-    for args in (["init", "-q"], ["config", "core.autocrlf", "false"], ["add", "-A", "-f"],
+    git_or_stop(a.scratch, "init", "-q")
+    as_committed(os.path.join(a.scratch, ".git"))  # else `add` re-encodes or refuses what the commit's attributes name
+    for args in (["config", "core.autocrlf", "false"], ["add", "-A", "-f"],
                  ["-c", "user.name=other-vendor", "-c", "user.email=other-vendor@localhost", "-c", "commit.gpgsign=false",
                   "commit", "-q", "--no-verify", "-m", "the given"]):
         git_or_stop(a.scratch, *args)
@@ -212,7 +230,7 @@ def ready(a, sha, task):
     try:
         build(a, sha, task)
         left = git_or_stop(a.scratch, "status", "--porcelain", "--ignored").splitlines()
-    except (Stop, OSError, tarfile.TarError) as exc:
+    except (Stop, OSError) as exc:
         raise Stop(3, "the tree could not be built, left at %s: %s" % (a.scratch, exc)) from exc
     if left:
         raise Stop(3, "the built tree is not clean, left at %s: %s" % (a.scratch, "; ".join(left[:5])))
@@ -255,8 +273,10 @@ def spent(data, unread=None):
                      data[head.end("n"):head.start("unread")], kept, data[head.end("unread"):]))
 
 
-def part_of(a, answer):
-    block = "## Part %s\n\n%s\n" % ("whole" if a.part is None else a.part, answer.rstrip("\r\n"))
+def part_of(a, answer, served):
+    others = ", ".join(" ".join(str(m).split()) for m in served)  # on one line: it goes into a heading
+    name = ("whole" if a.part is None else a.part) + (" | served: " + others if others else "")
+    block = "## Part %s\n\n%s\n" % (name, answer.rstrip("\r\n"))
     return block.encode("utf-8", "replace")
 
 
@@ -336,9 +356,10 @@ def session(a, sha, model, path, head):
         except (OSError, ValueError) as exc:
             failed += "; not counted in the verdict file, count it by hand: %s" % exc
         raise Stop(4, failed, ["the session's file, if it ran: %s" % p for p in left])
-    harness, block = doc.get("harness") or {}, part_of(a, doc["result"])
+    harness = doc.get("harness") or {}
     price.update({k: harness.get(k) for k in HARNESS}, models_recorded=sorted(doc.get("modelUsage") or {}),
                  denials=len(doc.get("permission_denials") or []))
+    block = part_of(a, doc["result"], [m for m in price["models_recorded"] if m != model])
     try:
         path = write_part(a, path, sha, model, block)
     except (OSError, ValueError) as exc:

@@ -1,5 +1,6 @@
 logs/budget/
 __pycache__/
 logs/journal/headers/
+logs/journal/.lock
 # project lines
 factory/bin/

@@ -1,0 +1,7 @@
+--model their-model-1                    session: their-model-1      worker of a role file with `model: haiku`: claude-haiku-5-5
+--model opus                             session: claude-opus-5-6    worker of a role file with `model: haiku`: claude-haiku-5-5
+--model sonnet                           session: claude-sonnet-5-6  worker of a role file with `model: haiku`: claude-haiku-5-5
+--model haiku                            session: claude-haiku-5-5   worker of a role file with `model: haiku`: claude-haiku-5-5
+--model fable                            session: claude-fable-5-2   worker of a role file with `model: haiku`: claude-haiku-5-5
+--model their-model-1, names mapped      session: their-model-1      worker of a role file with `model: haiku`: their-model-1
+--model opus, names mapped               session: their-model-1      worker of a role file with `model: haiku`: their-model-1
