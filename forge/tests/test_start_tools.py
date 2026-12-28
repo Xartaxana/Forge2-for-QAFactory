@@ -714,6 +714,7 @@ def test_git_refusal_is_no_sign_of_life(tmp_path, monkeypatch):
     fresh = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     root, out = block6(tmp_path, monkeypatch, {"nb1": [(fresh, "t-1", "dispatch"), (fresh, "", "session_end")]}, "[]")
     line = json.dumps({"ts": fresh, "event": "refuse", "by": "pre-push", "note": "pre-push: d"}) + "\n"
+    line += json.dumps({"ts": fresh, "event": "session_spend", "by": "budget", "note": "role:main spend 1"}) + "\n"  # nor a mark
     for name in ("nb1", "x-critic"):
         open(os.path.join(root, "logs", "journal", name + ".jsonl"), "a").write(line)
     assert "neighbours: 0 live" in out()

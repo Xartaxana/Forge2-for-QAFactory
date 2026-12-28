@@ -47,7 +47,7 @@ import statistics
 import sys
 from collections import Counter
 
-from journal import ROLE_NOTE, SESSION_RE, git_refusal, load
+from journal import ROLE_NOTE, SESSION_RE, git_refusal, load, no_work
 import band  # the one transcript road (AR-13, t-9576 F7)
 import dispatch  # foreign_write: the one loader of the shell reader, once per process (t-9578 R2)
 
@@ -926,7 +926,7 @@ def missing_list(root, entries, bad, before=None):
     """Sessions with no retro file; with `before`, only those whose first ts is earlier than it (the card: the earlier ones).
     A session with no date (unreadable, or no valid stamped line) is never dropped (t-2029 F1, t-2031 F5)."""
     first = {}
-    only = {e[1] for e in entries} - {e[1] for e in entries if not git_refusal(e[4])}  # git refusals alone owe no retro
+    only = {e[1] for e in entries} - {e[1] for e in entries if not no_work(e[4])}  # git refusals and marks alone owe no retro
     for e in entries:
         if e[4] and e[0]:
             first[e[1][:-6]] = min(e[0], first.get(e[1][:-6], e[0]))

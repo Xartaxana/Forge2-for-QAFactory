@@ -48,6 +48,33 @@ def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):
                + (["--by", by] if by else []) + list(more), root)
 
 
+# expected from: the accounting spec, N3 test 1 and the reading rule: a session_end and a session_spend hold the cumulative count
+# by role and model (hand count); with no transcript the key is absent and nothing is said
+def test_journal_session_tokens(tmp_path):
+    cfg, logs = tmp_path / "cfg" / "projects" / "p", tmp_path / "logs" / "journal" / "s1.jsonl"
+
+    def turn(ident, **more):
+        return json.dumps({"timestamp": "2026-12-16T10:00:00Z", "type": "assistant", "message": {
+            "role": "assistant", "id": ident, "model": "m-1", "content": [], "usage": {"output_tokens": 7}}, **more}) + "\n"
+
+    def close(event):
+        code, out = run("journal.py", ["--event", event, "--note", "n", "--by", "lead", "--session", "s1"], tmp_path,
+                        env={"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")})
+        assert code == 0 and "tokens not counted" not in out
+        return json.loads(logs.read_text().splitlines()[-1]).get("tokens")
+
+    def count(n):
+        return {"requests": n, "in": 0, "out": 7 * n, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}
+
+    assert close("session_end") is None
+    put(cfg, "s1.jsonl", turn("a").encode())
+    brief = {"timestamp": "2026-12-16T10:00:00Z", "type": "user", "message": {"role": "user", "content": "role: scout"}}
+    put(cfg, "s1/subagents/agent-x.jsonl", (json.dumps(brief) + "\n" + turn("b")).encode())
+    assert close("session_end") == {"coordinator/m-1": count(1), "scout/m-1": count(1)}
+    put(cfg, "s1.jsonl", (turn("a") + turn("c")).encode())
+    assert close("session_spend") == close("session_end") == {"coordinator/m-1": count(2), "scout/m-1": count(1)}
+
+
 def _tag(session):
     import journal
     return journal.tag_of(session)
@@ -124,6 +151,8 @@ def put(root, rel, data):
     ("defect_found", "builder: x", None, "s1", 2, "task"),
     ("defect_found", "x", "t-1", "s1", 2, "<agent>: <reason>"),  # t-2081 F9: the note form is refused for defect_found
     ("calibrated", "weekly reading through 2026-11-26", None, "s1", 0, ""),
+    ("session_model", "role:main model:m-1", None, "s1", 0, ""),  # the accounting spec, N3 test 3: a mark needs no task
+    ("session_spend", "role:main spend 1", None, "s1", 0, ""),
     ("prepare", "n", None, "s1", 2, "dispatch.py new"),  # t-2133 F5: one road to an id and its owns
     ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 2, "event"),  # D-1: the event is unknown again, one store for a take-over
     ("accept", "n", "t-1", "s1", 2, "--by"),  # t-2071 F4: an accept naming no acceptor is refused, never read as lead
