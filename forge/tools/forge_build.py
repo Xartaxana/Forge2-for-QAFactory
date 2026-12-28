@@ -23,7 +23,7 @@ import ratchets
 import ties
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
-import secret_scan  # noqa: E402  (its blobs() is the one reader that refuses a missing blob)
+import secret_scan  # its blobs() is the one reader that refuses a missing blob
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA, VERSION, CHANGELOG, MANIFEST = "forge/forge-build.json", "forge/VERSION", "forge/CHANGELOG.md", "forge/manifest.json"
