@@ -1,0 +1,23 @@
+walk P7 at 2026-12-28T05:24:19.997Z
+seeded: arm free at 2026-12-28T06:24:22
+== variant signed-in cart [a 18-deleted-book-leaves-cart-silently.md]
+  POST /api/cart {"bookId":6,"quantity":2} -> 201 {"id":1,"bookId":6,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:24:25.798Z","updatedAt":"2026-12-28T05:24:25.798Z"}
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:24:25.812Z","updatedAt":"2026-12-28T05:24:25.812Z"}
+  cart page before: 02 / CART Shopping Cart 2 titles, 3 copies 01 Brave New World Aldous Huxley $14.50 each QUANTITY Subtotal: $29.00 Remove 02 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (3) $42.99 Subtotal $42.99 Shipping, promo codes and tax are added at checkout. Proceed to C
+  DELETE /api/books/6 -> 200 {"message":"Book deleted successfully"}
+  no toast message in 6 s
+  cart page after, address /cart: 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+picture: P7-signed.png
+part [a 18-deleted-book-leaves-cart-silently.md]: signed-in cart: the cart shows B only -> met
+part [a 18-deleted-book-leaves-cart-silently.md]: signed-in cart: A is named nowhere and there is no message -> met
+== variant guest cart [a 18-deleted-book-leaves-cart-silently.md]
+  POST /api/cart {"bookId":6,"quantity":2} -> 201 {"id":1,"bookId":6,"quantity":2,"sessionId":"e845fc4c-...","userId":null,"createdAt":"2026-12-28T05:24:41.521Z","updatedAt":"2026-12-28T05:24:41.521Z"}
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"e845fc4c-...","userId":null,"createdAt":"2026-12-28T05:24:41.528Z","updatedAt":"2026-12-28T05:24:41.528Z"}
+  cart page before: 02 / CART Shopping Cart 2 titles, 3 copies 01 Brave New World Aldous Huxley $14.50 each QUANTITY Subtotal: $29.00 Remove 02 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (3) $42.99 Subtotal $42.99 Shipping, promo codes and tax are added at checkout. Proceed to C
+  DELETE /api/books/6 -> 200 {"message":"Book deleted successfully"}
+  no toast message in 6 s
+  cart page after, address /cart: 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+picture: P7-guest.png
+part [a 18-deleted-book-leaves-cart-silently.md]: guest cart: the cart shows B only -> met
+part [a 18-deleted-book-leaves-cart-silently.md]: guest cart: A is named nowhere and there is no message -> met
+seen a 18-deleted-book-leaves-cart-silently.md: yes
