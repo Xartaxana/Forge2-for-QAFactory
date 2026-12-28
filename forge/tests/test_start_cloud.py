@@ -1,23 +1,28 @@
 # card: B2
-"""L-462WAS: the old factory repositories on every host, the cloud block on the cloud host only, cut last, inside CAP."""
+"""L-462WAS: the other repositories of the data file on every host, the cloud block on the cloud host only, inside CAP."""
 import importlib
+import json
 import os
 import shutil
 import subprocess
 import sys
 
+import helpers
 import pytest
 
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(FORGE, "hooks"))
 sst = importlib.import_module("session_start")
-QA, OLDF = "Xartaxana/QAFactory (qa-factory/)", "Xartaxana/Forge-for-QAFactory (old forge, frozen 25.11.2026, ai-packages/qa-factory/)"
+ROWS = [{"repo": "bakery-org/Ovens", "note": "ovens/"}, {"repo": "bakery-org/Old-Mill", "note": "frozen, mill/"}]
+OVENS, MILL = ("%s (%s)" % (r["repo"], r["note"]) for r in ROWS)
+DESIGN = "product design: bakery/d.md -- before a product card"
 START = "cloud start: bash forge/tools/cloud_start.sh (unshallow, Python 3.12 for the local gates), then read forge/CLOUD.md"
 
 
 def world(tmp_path, monkeypatch):
-    for d in ("me/forge", "me/logs/journal", "QAFactory/.git", "Forge-for-QAFactory"):
+    for d in ("me/forge/project", "me/logs/journal", "Ovens/.git", "Old-Mill"):
         (tmp_path / d).mkdir(parents=True)
+    (tmp_path / "me/forge/project/project.json").write_text(helpers.data_file(other_repos=ROWS)["forge/project/project.json"], encoding="utf-8")
     (tmp_path / "me/forge/BOOT.md").write_text("boot", encoding="utf-8")
     (tmp_path / "me/logs/journal/me.jsonl").write_text('{"ts": "2026-12-01T00:00:00Z", "task": "t-1", "event": "dispatch"}\n', encoding="utf-8")
     for a in (("init", "-q", "-b", "main"), ("add", "forge"), ("commit", "-q", "-m", "x")):
@@ -41,11 +46,62 @@ def test_repos_line_everywhere_cloud_block_on_the_cloud_only_unknown_in_a_linked
     ON = "cloud host (CLAUDE_CODE_REMOTE=true): attach another repo read only with the add_repo tool (it may be deferred: load it by name first); it lands beside this checkout\n"
     for value, cloud in ((" TRUE\n", True), ("1", False), ("", False)):
         monkeypatch.setenv("CLAUDE_CODE_REMOTE", value)
-        repos = "old factory repos: %s; %s\n" % ((QA + ": attached", OLDF + ": not attached") if cloud else (QA, OLDF))
+        repos = "%s\nother repos: %s; %s\n" % ((DESIGN,) + ((OVENS + ": attached", MILL + ": not attached") if cloud else (OVENS, MILL)))
         tail = ON + sst.CLOUD_ROADS + "\n" + START + "\n" if cloud else ""
         assert sst.WHERE + "\n" + repos + tail + "re-read now, whole" in sst.compose(root, "resume", sid="me"), value
     subprocess.run(["git", "-C", root, "worktree", "add", "-q", str(tmp_path / "wt"), "-b", "w/t"], capture_output=True, check=True)
-    assert sst.repos_text(str(tmp_path / "wt"), True).count(": unknown -- linked worktree") == 2
+    assert sst.repos_text(str(tmp_path / "wt"), True, ROWS).count(": unknown -- linked worktree") == 2
+
+
+# expected from: the draft of node N4, sections 5.2 (the table), 5.3, 6 (the session_start.py row) and 7.3 row B2
+def test_project_lines(tmp_path, monkeypatch):
+    root = world(tmp_path, monkeypatch)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    path = tmp_path / "me/forge/project/project.json"
+    good = json.loads(path.read_text(encoding="utf-8"))
+    text = lambda **k: json.dumps(dict(good, **k))  # noqa: E731
+    repos, no = "other repos: %s; %s" % (OVENS, MILL), ": not judged: "
+    lost = ["product design" + no, "other repos" + no]
+    rows = [(text(), [DESIGN, repos]), (text(product_design=None, other_repos=[]), []),
+            (text(product_design=[], other_repos=None), lost), (text(product_design=None, other_repos=5), lost[1:]),
+            (json.dumps({k: v for k, v in good.items() if k != "product_design"}), [lost[0], repos]),
+            (text(oven=1), [DESIGN, repos, "project data: forge/project/project.json: key oven"]),
+            (text(other_repos=ROWS[:1] * 7), [DESIGN, "other repos: " + "; ".join([OVENS] * 5) + ", and 2 more"]),
+            (None, lost)]
+    def seen():
+        out = sst.compose(root, "resume", sid="me")
+        return out.split(sst.WHERE + "\n", 1)[1].split("re-read now")[0].splitlines()
+    for data, want in rows:
+        if data is None:
+            path.unlink()
+        else:
+            path.write_text(data, encoding="utf-8")
+        got = seen()
+        assert len(got) == len(want) and all(g.startswith(w) for g, w in zip(got, want)), (data, got)
+    load = sst.HIO.tool_module
+    monkeypatch.setattr(sst.HIO, "tool_module", lambda name: load({"project": "no_such"}.get(name, name)))
+    assert [x.split(": No module")[0] for x in seen()] == [w + "forge/tools/project.py" for w in lost]
+
+
+# expected from: the draft of node N4, section 5.2 (cut level 6) and 7.3 row B3
+def test_project_lines_cut_last():
+    full, cut = sst.cloud_text({"CLAUDE_CODE_REMOTE": "true"})
+    marker = "[cut: product design, other repos; forge/project/project.json]"
+    for extra, whole in ((0, True), (1, False)):
+        p = {"boot": "", "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "git": "g", "hooks": "h", "old": ("", ""), "wt": ("", ""), "design": "D" * 90, "repos": "R" * 90, "data": "", "cloud": (full, cut), "field": "re-read now"}
+        p["boot"] = "b" * (sst.CAP - sst.emitted(sst.render(p, 5)) - 1 + extra)
+        got = sst.fit(p)
+        assert ("D" * 90 + "\n" + "R" * 90 in got) is whole and (marker in got) is not whole and sst.emitted(got) <= sst.CAP, extra
+
+
+# expected from: the draft of node N4, section 5.2 (the project's COORDINATOR page, either form) and 7.3 row B4
+@pytest.mark.parametrize("before", [0, 12])
+def test_rules_text_own_page(tmp_path, monkeypatch, before):
+    monkeypatch.setattr(sst.HIO.tool_module("dispatch"), "section", lambda *a: ([], None, before))
+    bare = sst.rules_text(str(tmp_path))
+    (tmp_path / "forge/project").mkdir(parents=True)
+    (tmp_path / "forge/project/COORDINATOR.md").write_text("x", encoding="utf-8")
+    assert "project/" not in bare and sst.rules_text(str(tmp_path)) == bare + ", forge/project/COORDINATOR.md"
 
 
 # expected from: the edges S1-S11 of dispatch t-10997AQF (card L-462WAS)

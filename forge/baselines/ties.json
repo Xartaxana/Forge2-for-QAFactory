@@ -236,14 +236,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/hooks/session_start.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/session_start.py::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/hooks/session_start.py::old-forge",
       "reason": "recorded by D-162ZSB"
     },
@@ -361,14 +353,6 @@
     },
     {
       "id": "forge/tests/test_rule_cuts.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_start_cloud.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_start_cloud.py::qafactory",
       "reason": "recorded by D-162ZSB"
     },
     {
