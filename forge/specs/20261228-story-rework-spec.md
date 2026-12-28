@@ -1,6 +1,6 @@
 # Rework of the story after the fourth thin pass: the spec (t-11413CWD, 28.12.2026)
 
-Brief: `forge/specs/20261228-story-rework-brief.md`, its three added sections included. Part two, `forge/specs/20261228-story-rework-spec-2.md`, holds items 6, 7, 11 and 12; the nodes of both stand here, section 4. Branch `w/story-road`, head d90cc67d7; every `factory/` path is of that branch. Status: draft for the Lead's acceptance, then the plan critic.
+Brief: `forge/specs/20261228-story-rework-brief.md`, its five added sections included. Part two, `forge/specs/20261228-story-rework-spec-2.md`, holds items 6, 7 and 11; part three, `forge/specs/20261228-story-rework-spec-3.md`, item 12; the nodes of all three stand here, section 4. Branch `w/story-road`, head d90cc67d7; every `factory/` path is of that branch. Status: draft for the Lead's acceptance, then the plan critic.
 
 designer: forge/specs/20261228-story-rework-spec.md
 
@@ -8,9 +8,9 @@ designer: forge/specs/20261228-story-rework-spec.md
 
 ## 1. What this is, and what it touches
 
-Items 3 and 5 need a little code: one field that ties an expected result to its requirements, one result word, one print. All other items are held by texts. Three nodes (section 4), two forks here (section 5) and F4 in part two (F3, on the code's ceiling, fell away: the size is a guide).
+Items 3 and 5 need a little code: one field that ties an expected result to its requirements, one result word, one print. All other items are held by texts and data. Three nodes (section 4). The forks are all ruled (section 5); none is open.
 
-**Variety walk** (axes of the frame spec, as part A of the story spec numbers them). 1 to 5, 7, 10, 11, 13: not touched, no value of theirs is read. 6 (where results go): the place of the requirements file stays `delivery`'s. 8 (harness): item 1; without commands the road is the default form `register --print` already gives (`qa-story: <request>`). 9 (stops, questions): item 2, item 4, fork F2. 12 (craft kinds): part two. variety: narrows none.
+**Variety walk** (axes of the frame spec, as part A of the story spec numbers them). 1 to 5, 7, 10, 11, 13: not touched, no value of theirs is read. 6 (where results go): the place of the requirements file stays `delivery`'s. 8 (harness): item 1; without commands the road is the default form `register --print` already gives (`qa-story: <request>`). 9 (stops, questions): item 2, item 4, F2, part three. 12 (craft kinds): part two. variety: narrows none.
 
 **Invariants touched** (`factory/RULES.md`):
 
@@ -24,7 +24,7 @@ Items 3 and 5 need a little code: one field that ties an expected result to its 
 
 **Checks added or altered:** `proves` against `then` and `requirements` (owner data, class xref); `blocked` names its blocker (data, presence); what no requirement takes (the person at the stop, intent; then the critic, judgment). **Direction of error.** The trace now decides a requirement's word: a missing or short `proves` is refused at the write, never guessed; whether the tie is true is the critic's question 4. Adversarial inputs: `proves` with one entry too few, with an id outside `requirements`, with a requirement nothing proves; a blocker that passes; a blocker that is the blocked result itself.
 
-**project differs:** R1: no commands in the harness: item 1. R2: no tests of its own: one line says so (T6.8). R3: the project's form of requirements and cases wins, code prints a default. Tests: part two. **free agent:** no node does worse: it kept its labels right by one row a fact, and the story now does so by code. Outside a story an agent gets item 1, the pages of part two and, by F1, the bullet on shared tools. **harness:** all three nodes are texts, data and one flag of the program; no profile is read, so it works on a harness no file names.
+**project differs:** R1: no commands in the harness: item 1. R2: no tests of its own: one line says so (T6.8). R3: the project's form of requirements and cases wins, code prints a default. Tests: part two. **free agent:** no node does worse: it kept its labels right by one row a fact, and the story now does so by code. Outside a story an agent gets item 1, the pages of part two and the bullet on shared tools. **harness:** all three nodes are texts, data and one flag of the program; no profile is read, so it works on a harness no file names.
 
 **otherwise:**
 
@@ -41,7 +41,7 @@ Items 3 and 5 need a little code: one field that ties an expected result to its 
 
 | claim | what the carrier says |
 |---|---|
-| CHK-47 and CHK-48 of story-2 lose their results in the join | **does not hold.** They replace CHK-8 and CHK-15 with the same `what` and the same first two expected results; `fields.go::resolve` follows replacements while both stay, so RES-15, 16, 87, 88 and RES-32, 33, 103, 104 stand for 47.1, 47.2, 48.1, 48.2; the reworded third has new rows (RES-145, 141). The reader's script joined by the literal number. By reading; to see it run: `factory record load --task r-92a0b637 --trace` on a copy (for the Lead) |
+| CHK-47 and CHK-48 of story-2 lose their results in the join | **does not hold.** They replace CHK-8 and CHK-15 with the same `what` and the same first two expected results; `fields.go::resolve` follows replacements while both stay, so RES-15, 16, 87, 88 and RES-32, 33, 103, 104 stand for 47.1, 47.2, 48.1, 48.2; the reworded third has new rows (RES-145, 141). The reader's script joined by the literal number. By reading, and confirmed by the Lead's run of `--trace` on a copy, 28.12.2026 |
 | L-711: the report step's text contradicts itself | **holds, in other steps.** The two `story_report` briefs of story-2 (13, 15) name no `plan.json`; the last `story_test` (14) and the answer turns of `story_sources` (2) and `story_plan` (4) hold both texts: the row `part_answer` against "You write no `plan.json`" |
 | L-712; stops closed by the leading agent; no tie of `requirements` and `then` | hold: reply 3 to the list came after the last report brief, which held two; the code raised questions 2 and 4 and waited; `Trace` prints the check's whole list beside each result |
 | a requirement may rest on an assumption alone | not today: the schema needs `sources` |
@@ -85,15 +85,15 @@ Ways a stop closes with no reply of the person to it:
 | `resume --choice without` or `stop` | on the person's word only, as today |
 | `stops.*` in project knowledge; the modes `comparison` and `night` | yes, unchanged: carried and written |
 | nothing they saw changed after `go_on`, or a source row alone was added | yes: they agreed to what stands |
-| a later step changes a shown row | opens no stop today; T2.4 puts the plan step's changes before the person at the second stop; the tester's stand in the report |
+| a later step changes a shown row | opens no stop today; T2.4 and T12.1 put the changes of the two plan steps before the person at the second stop; the tester's stand in the report |
 
-**T2.1** the three rows `part_stop`, last line. Old: "For the agent only: when they agree and add nothing: factory free said". New: "For the agent only: only a reply they give after they were shown this print answers it; earlier words do not, an earlier go on among them. Show it, end your turn and wait. When they then agree and add nothing: factory free said".
+**T2.1** the rows `part_stop`, last line (that of `story_plan` becomes `story_plan_check`, T12.3). Old: "For the agent only: when they agree and add nothing: factory free said". New: "For the agent only: only a reply they give after they were shown this print answers it; earlier words do not, an earlier go on among them. Show it, end your turn and wait. When they then agree and add nothing: factory free said".
 
 **T2.2** `START.md`, second bullet. Old: "show the whole text; when they agree and add nothing,". New: "show the whole text; a list that changed after their reply is shown once more, the changes alone, and waits for a new reply, also when the earlier one said to go on: never answer a stop from words said before it was shown; when they agree and add nothing,".
 
 **T2.3** `docs/story.md`. Old: "and you are asked again with what changed." New: "and you are asked again with what changed, also when your words said to go on."
 
-**T2.4** `story_plan`, step 1, add after "Test nothing, change nothing.": " A requirement you add, change or end all the same is named with why in a `findings` row: the person sees those at your stop, not the list of requirements."
+**T2.4** `story_plan`, step 1, add after "Test nothing, change nothing.": " A requirement you add, change or end all the same is named with why in a `findings` row: the person sees those at the stop after the plan, not the list of requirements."
 
 ### Item 3. The trace
 
@@ -175,7 +175,7 @@ Part two, `forge/specs/20261228-story-rework-spec-2.md`: texts T6.1 to T6.10.
 
 ### Items 7, 11 and 12. What the plan did not see; the critic optimises; a second reader of the plan
 
-Part two: texts T7.1 to T7.4 and T11.1 to T11.5; item 12 is its fork F4.
+Part two: texts T7.1 to T7.4, T11.1 to T11.5, TP2. Part three: D12.1 to D12.3, T12.1 to T12.5.
 
 ### Item 8. Small faults
 
@@ -187,7 +187,7 @@ CHK-47 and CHK-48: no change (section 2).
 
 ### Item 9. The machine's shared tools
 
-Ruling: `part_safety` reaches every step and covers a file rewritten in a shared folder; it does not cover a project's command that installs or removes a shared tool. Where the bullet stands is F1. **T9.1**, after the bullet "The product and its stand": "- What this machine shares with other work: installing, updating or removing a program, a browser or a package outside this project's own folders, also by a command of the project that does it by the way. What the work lacks goes into a folder of the project or of this request, by the tool's own setting for that, and needs no word; a file in a shared temporary folder gets a name nobody else has."
+Ruling: `part_safety` reaches every step and covers a file rewritten in a shared folder; it does not cover a project's command that installs or removes a shared tool. The bullet stands in `part_safety` (F1, ruled). **T9.1**, after the bullet "The product and its stand": "- What this machine shares with other work: installing, updating or removing a program, a browser or a package outside this project's own folders, also by a command of the project that does it by the way. What the work lacks goes into a folder of the project or of this request, by the tool's own setting for that, and needs no word; a file in a shared temporary folder gets a name nobody else has."
 
 ### Item 10. Price
 
@@ -201,10 +201,11 @@ Ruling: `part_safety` reaches every step and covers a file rewritten in a shared
 | 4 | +0.05 to 0.15 | words in source rows; the critic opens sources |
 | 5 | +0.1 to 0.3 | other ways tried; cases and tests of what is blocked |
 | 6, 7, 11 | +0.05 to 0.6 | part two, section 5 |
-| 12 | +0.1 to 0.25 | as F4 recommends; a critic of the plan would be +0.5 to 1.0 |
-| together | **+0.4 to +1.6** | |
+| 12 | +0.45 to 0.8 | the critic of the plan 0.4 to 0.7, the question at the end (TP2) 0.03 to 0.1 |
+| F2 (a) | -1.4 to -1.2 | the round after the last answers, 1.54 and 1.59 (measured), falls away; the critic's own answer turn, 0.15 to 0.3, comes in |
+| together | **-0.6 to +1.0** | |
 
-So these items do not bring a story under five times. **The cut worth making: the round after the last answers**, 1.54 and 1.59 USD (measured): the tester is handed once more and the report made again. Asking the open questions at the end of the check lets the one return take findings and answers together. No code; it moves a moment the owner knows, so it is F2. With it (1.2 to 1.4 saved, the critic's own answer turn taken off), a story of 11.1 comes to about 10.1 to 11.5 USD, 5.1 to 5.8 times: near the ceiling, not under it. Without it, 5.8 to 6.4 times.
+A story of 11.1 comes to about 10.5 to 12.1 USD, **5.3 to 6.1 times** the free agent (about 1.97 USD, 11.08 / 5.63): still over the ceiling of five. The saving of F2 holds when every question the report would raise was asked before it; one that comes up while the report is written still costs a round. No other cut was found that takes out no part of the trace, the checks or the critics.
 
 ## 4. The nodes
 
@@ -213,7 +214,7 @@ R3 first; then R1 and R2 side by side. Worktrees cut from `w/story-road`, joined
 ### R3. The tie, the word, the print (code)
 
 - `owns:` `factory/data/record-schema.yaml`, `factory/tools/record/fields.go`, `trace.go`, `trace_test.go`, `record_test.go`, `factory/cmd/factory/record_cli.go`, `record_cli_test.go`, `factory/tools/free/story_gate.go`, `story_gate_test.go`, `story_walk_test.go`
-- content: D3.1, D4.1, C3.1 to C3.3, C5.1, C5.2
+- content: D3.1, D4.1, D12.2, C3.1 to C3.3, C5.1, C5.2
 - net code lines, estimate: +100 nonblank (26 + 13 + 46 + 6 + 9), by the ratio measured on this branch (seams S10, 1.55) about **+155**; nothing removed. The branch stands at about 2,512, so about 2,670 after it. The size is a guide (W-908CWD): of two equal forms the smaller, and no part of the trace or of `blocked` goes to save lines
 - `test:` the words of `Chain`, one table over one record: a check over two requirements with one failed result (one `broken`, the other `holds`); one result that proves two; `not_checked` alone; a blocked result with the bug's title; an assumption; cases only; a person's check still `not run`; an old check of two requirements with no `proves`; the first line's counts
 - `test:` the refusals of `tied`: too few entries, a stranger's id, a requirement nothing proves, a revise that lengthens `then` alone; a requirement replaced since passes
@@ -224,29 +225,31 @@ R3 first; then R1 and R2 side by side. Worktrees cut from `w/story-road`, joined
 
 - `owns:` `factory/data/craft-pages.yaml`, `factory/tools/host_adapter/testdata/register-claude-code.golden`, `factory/START.md`, `factory/README.md`, `factory/docs/story.md`, `factory/docs/install.md`, `factory/craft/test-code.md`, `automate.md`, `red-analysis.md`, `test-design.md`
 - net code lines: 0
-- texts: T1.1 to T1.8, T2.2, T2.3, T4.5, T6.1 to T6.7, T6.10, T7.3, T8.3. `docs/story.md` besides: The record and its links gains "each expected result names the requirements it proves, and `load --chain` prints each requirement from its source, or the word assumption, through its cases and asserts to its outcome"; the gates' paragraph gains "a blocked result needs the failed one that stops it". The generated block Commands of `README.md` is made anew after R3
+- texts: T1.1 to T1.8, T2.2, T2.3, T4.5, T6.1 to T6.7, T6.10, T7.3, T8.3, the sentence of F2 for `docs/story.md`, and of T12.5 `docs/story.md` and `README.md`. `docs/story.md` besides: The record and its links gains "each expected result names the requirements it proves, and `load --chain` prints each requirement from its source, or the word assumption, through its cases and asserts to its outcome"; the gates' paragraph gains "a blocked result needs the failed one that stops it". The generated block Commands of `README.md` is made anew after R3
 - `test:` `go -C factory test ./cmd/factory -run TestRegisterOnInstalledPackage`: the golden pins the ordinary command's whole text (see it red with T1.1 done and T1.4 not)
 - `test:` `go -C factory test ./tools/pages_check`: the `about` has no colon, the entry its slots, the blocks are fresh
 - the critic reads: the four pages whole against each other and against `levels` and `test-case`, which stay
 
 ### R2. The texts of the story's steps
 
-- `owns:` `factory/data/assignments.yaml`, `factory/data/free-stages.yaml`
-- net code lines: 0
-- texts: T2.1, T2.4, T3.1 to T3.6, T4.1 to T4.4, T5.1 to T5.5, T6.8, T6.9, T7.1, T7.2, T7.4, T8.1, T8.2, T11.1 to T11.5; T9.1 by F1; TF2 by F2; TP1, TP2 by F4
-- `test:` `go -C factory test ./tools/free -run TestShippedStoryWalk`: a whole story over the shipped texts, no slot left open
-- `test:` `go -C factory test ./tools/rows`: each step writes only its sections, the free goldens unchanged
-- the critic reads each changed row whole, as its performer; of the free request's rows only `part_answer` (and `part_safety` by F1) differ; the builder gives each changed row's bytes before and after
+- `owns:` `factory/data/assignments.yaml`, `free-stages.yaml`, `knowledge-keys.yaml`, `factory/docs/knowledge.md`, `factory/docs/free-request.md`, `factory/tools/free/stop_test.go`, `factory/tools/rows/story_rows_test.go`; and `factory/tools/free/story_walk_test.go`, which R3 has let go by then (R3 lands before R2 is cut)
+- net code lines: 0; tests about +10
+- texts: T2.1, T2.4, T3.1 to T3.6, T4.1 to T4.4, T5.1 to T5.5, T6.8, T6.9, T7.1, T7.2, T7.4, T8.1, T8.2, T9.1, T11.1 to T11.5, TP2, TF2, D12.1, D12.3, T12.1 to T12.4 and of T12.5 the two documents with generated tables
+- `test:` `go -C factory test ./tools/free ./tools/rows ./tools/knowledge`: `TestShippedStoryWalk` walks a whole story over the shipped texts, the second reading of the plan in it, no slot left open; each step writes only its sections; the lifted stop; the free goldens unchanged. The changes to the tests: part three, section 4
+- the critic reads each changed row whole, as its performer; of the free request's rows only `part_answer` and `part_safety` differ; the builder gives each changed row's bytes before and after
 
-**DoD of all three:** the texts of section 3 and of part two stand; the change checks of both sections 1 are answered; no Cyrillic and no word of a product, a language or a runner in what is added; `docs:` answered; CI green on the pushed branch.
+**DoD of all three:** the texts of the three parts and TF2 stand; the change checks of their sections 1 are answered; no Cyrillic and no word of a product, a language or a runner in what is added; `docs:` answered; CI green on the pushed branch.
 
-**Need a live run to prove** (a wording's effect is unknown until the pass the owner orders): items 2 to 7, 9, 11, 12 and F2. To read there: the time and reply between a repeated stop and its `resumed`; the `--chain` print against the judge's row 5; `left out:` in the source rows; blocked results with their cases and tests; writes outside; for the rest, part two. Item 1: one start by the ordinary command with a request for a whole feature, stopped after the start: the `start` row holds no `flow`. Proved without a run: C3.1 to C5.2, T8.1.
+**Need a live run to prove** (a wording's effect is unknown until the pass the owner orders): items 2 to 7, 9, 11, 12 and F2. To read there: the time and reply between a repeated stop and its `resumed`; the `--chain` print against the judge's row 5; `left out:` in the source rows; blocked results with their cases and tests; writes outside; whether a list of questions still came with the report; for the rest, parts two and three. Item 1: one start by the ordinary command with a request for a whole feature, stopped after the start: the `start` row holds no `flow`. Proved without a run: C3.1 to C5.2, T8.1.
 
-## 5. Forks
+## 5. Forks, all ruled
 
-**F1. Where the bullet on shared tools stands (T9.1).** (a) In `part_safety`, the one row every step of every request gets: one home, and the free request that runs the same installs is guarded; about 75 words a brief, and the free request changes beyond items 1 and 6. (b) In `story_test` and `second_tester` alone: the Limit holds, the rule has two homes. (c) Nothing; the operator mends the machine. **Recommended: (a)**: `RULES.md` asks a shared safety mechanism to work on a free request, and the Limit speaks of craft pages.
+**F1, the Lead: (a).** The bullet on shared tools (T9.1) stands in `part_safety`, the one row every step of every request gets: one home, and the free request that runs the same installs is guarded; about 75 words a brief.
 
-**F2. Are the open questions asked before the report is written?** Today they come once, with the finished answer (W-733IMT; read by its uses in the code, not its row). (a) At the end of the check, by the critic, as one message: about 1.2 to 1.4 USD of 11 less and some 6 to 9 minutes, estimate; the person answers before she has read the report, and while she is away there is no report until she answers or says `without`; what comes up later still comes at the end. (b) As today, at about 5.8 to 6.4 times. (c) After the next pass. **Recommended: (a)**, if the owner agrees to answer before the report. Text **TF2**, `critic`, after the closing-row sentence: " Then take the live `findings` rows that begin `Open question:` and whose answer could change a result, a bug or the verdict. When the end of this brief tells how to ask the person, ask them all as one question, numbered, each with its answers, though nothing of yours rests on it: the tester has one return left, and it takes findings and answers together. When the reply comes, write what it changes as findings with `send_back` that name `question <n>`; what they did not decide stays open." And there, old: "A question nothing rests on is one `findings` row", new: "A question of your own that nothing rests on is one `findings` row". `docs/story.md` (R1), The check and the one return: "Before the return you are asked, in one message, the questions left open so far whose answer could change the result."
+**F3** fell away: the size of the code is a guide. **F4, the Lead:** a critic of the plan, part three.
+
+**F2, the owner: (a), W-911CWD.** The open questions are asked at the end of the check, by the critic, as one message, before the report is written; today they come once, with the finished answer. What it means for the person: while they are away there is no report until they answer or say `without`; what comes up later still comes with the report, by the road there is. In a night run nobody is asked: the end of the brief tells no way to ask, and the questions stay `Open question:` rows for the report. With no open question nothing is asked. A cut after the asking: the question stands, and the reply goes to the critic's step, as any step's. Text **TF2**, `critic`, after the closing-row sentence: " Then take the live `findings` rows that begin `Open question:` and whose answer could change a result, a bug or the verdict. When the end of this brief tells how to ask the person, ask them all as one question, numbered, each with its answers, though nothing of yours rests on it: the tester has one return left, and it takes findings and answers together. When the reply comes, write what it changes as findings with `send_back` that name `question <n>`; what they did not decide stays open." And there, old: "A question nothing rests on is one `findings` row", new: "A question of your own that nothing rests on is one `findings` row". `docs/story.md` (R1), The check and the one return: "Before the return you are asked, in one message, the questions left open so far whose answer could change the result."
+
 ## 6. Small choices closed, readers, trail
 
 **Closed:** the ordinary command does not mention the story. A requirement changed at the plan step is shown through `findings`, not by showing the whole list at the second stop. `left out:` goes into `what`, which the stop shows already. `proves` is a list beside `then`, not words inside it: an expected result's text is compared to follow a revised check, and an id in it would free its results whenever a requirement is revised. `requirements` of a check stays, for the gate and the dangling references read it. The blocker is an expected result, not a bug, by the order of the tester's work. No closed list of the old factory is taken but the word `blocked`.
@@ -258,7 +261,7 @@ R3 first; then R1 and R2 side by side. Worktrees cut from `w/story-road`, joined
 - `record-schema.yaml`: `rows.ReadSchema`, `record/*`, `story_gate.go`, the `%(form)s` slot, `story_rows_test.go`: changes in R3; fields are added, none renamed.
 - `Trace`, `Outcomes`: `record_cli.go`, `story_gate.go` (results, reds), `trace_test.go`: the first cell is narrower where `proves` stands; `Outcomes` unchanged.
 - `craft-pages.yaml`: `host_adapter`, `collect.go`, `pages_check` and their tests, `free/record_test.go`, `rows/walk_check_test.go`, `docs/craft-pages.md`: unchanged, no key, name or title moves; the golden in R1.
-- `assignments.yaml`: `free/{ask,run,brief,stop}.go` through `rows/assignments.go`, tests of both, `docs/free-request.md`: unchanged, no kind, stage, slot or `lines` moves; tests render from the shipped rows.
+- `assignments.yaml`: `free/{ask,run,brief,stop}.go` through `rows/assignments.go`, tests of both, `docs/free-request.md`: no kind, slot or `lines` moves; one performer row is added and one `part_stop` row changes its stage (part three); tests render from the shipped rows.
 - `automate.md`, `test-code.md`: the page feed, `collect_test.go`, `pages_check_test.go`, `golden.json`: unchanged, read by name.
 - `START.md`, `README.md`, `docs/*`: `cmd/factory` tests, `install`, `test_install_smoke.py`, `product-docs.json`: unchanged, read by name; the block Commands in R1.
 - `measure/mybooks/seeded/`, the arms' prompts (a story arm calls `qa-story`, a request arm `qa-factory`): outside this spec; the Lead looks before the next pass.
