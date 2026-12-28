@@ -1,5 +1,6 @@
 # Node N4: the hooks read the project's names by key (L-705ZSB, t-11264ZSB)
 
+fix round by the Lead, 28.12.2026, after the plan review `reviews/20261228-forge-standalone-n4-hooks-review.md` (F1-F12); its `journal.py` line is N4's
 designer: this file (first draft, for the Lead's acceptance)
 frame: `forge/specs/20261227-forge-standalone-phase1-frame-spec.md` and its part 2; "frame n" points there. N1, N13: their node specs of 27.12.2026
 readers: `forge/specs/recon/20261228-L-705ZSB-n4-readers.md`, answered in section 9
@@ -66,7 +67,7 @@ def project_keys(root, keys):
 
 
 def key_door(key):
-    """`repair the key <key> in forge/project/project.json, or restore that file from git (a branch older than the file: git merge main)`"""
+    """`repair the key <key> in forge/project/project.json, or restore that file from git (a branch older than the file: git checkout main -- forge/project/project.json, commit, then git merge main)`"""
 ```
 
 `note` is one line in total, whatever the number of faults: `project data: <first fault, clip 200>[ (and <n> more)]; all of them: python -B forge/tools/project.py check`. When the file as a whole cannot be read, every key of `keys` has that cause and `note` is empty.
@@ -85,13 +86,13 @@ def key_door(key):
 
 `check_row` and `check_decode` call `bad`; they receive it with the path bound (`functools.partial`) or a `path` argument, the builder's choice. The judgment of rows does not change.
 
-**The 300 characters of accept.** `journal.py::secret_gate` keeps `stderr.strip()[:300]`. The scanner prints `secret_scan: cannot judge: ` (27 characters) first. With kind `key` the door is about 150 characters; with kind `table` it is at most 27 + 8 + 120 + 80. So key and door stand whole inside the cut, and the cause may be cut. `main` collects the note in a list and prints it to stderr **after** the verdict text; were it printed at once it would take the first place.
+**The 300 characters of accept.** `journal.py::secret_gate` keeps `stderr.strip()[:300]`. The scanner prints `secret_scan: cannot judge: ` (27 characters) first. With kind `key` accept's text is 227 characters in all (plan review); with kind `table` it is at most 27 + 8 + 120 + 80. So key and door stand whole inside the cut, and the cause may be cut. `main` collects the note in a list and prints it to stderr **after** the verdict text; were it printed at once it would take the first place.
 
 ## 4. The git hooks
 
 `DOORS` of both hooks:
 - `"table"`: `restore the table the key secret_patterns names from git, or correct that key in forge/project/project.json`. The path itself stands in the refusal's text just above.
-- `"key"` (new): `repair the key named above in forge/project/project.json, or restore that file from git; a branch older than the file: git merge main`.
+- `"key"` (new): `repair the key named above in forge/project/project.json, or restore that file from git; a branch older than the file: git checkout main -- forge/project/project.json, commit, then git merge main`.
 - `"git"` as today.
 
 Every door stays under the 300 characters of `test_doors_fit_the_journal_note`.
@@ -112,7 +113,7 @@ The step prints no note: the scan step of the same push, two steps earlier, has 
 
 ### 5.1 `foreign_write.py::load_roots(root)`
 
-Returns `(normalised roots, why, note)`. A fault: `([], fault, "")`. `[]` in the file: `([], None, note)`: passes with no line. `body`: `why` or no payload: today's line `foreign_write not checked: <why>`, exit 0. A non-empty note: one stderr line `foreign_write: <note>`, then the call is judged as usual. The order of `body` stays: the pane road and the main-checkout rule run before the roots are read. A backslash root is legal in the file, and `norm` folds both slashes, as today. One bad root makes the whole key faulty, as today.
+Returns `(normalised roots, why, note)`. A fault: `([], fault, "")`. `[]` in the file: `([], None, note)`: passes with no line. `body`: `why` or no payload: today's line `foreign_write not checked: <why>`, exit 0. A non-empty note: one stderr line `foreign_write: <note>`, then the call is judged as usual. The order of `body` stays: the pane road and the main-checkout rule run before the roots are read. A backslash root is legal in the file, and `norm` folds both slashes, as today. One bad root makes the whole key faulty, as today. `import json` goes.
 
 ### 5.2 `session_start.py`
 
@@ -127,7 +128,7 @@ Returns `(normalised roots, why, note)`. A fault: `([], fault, "")`. `[]` in the
 - `project.py` itself raising: both lines say `not judged: forge/tools/project.py: <why>`; the start goes on. Written as `except Exception:` with a plain comment, as `rules_text` does, so the suppress baseline does not move.
 - `repos_text(root, cloud, rows)` takes the rows; with no rows `beside` makes no git call.
 - `rules_text`: when `forge/project/COORDINATOR.md` is a file, `, forge/project/COORDINATOR.md` is added at the end of either form (frame 2, "How a moved role line still reaches the role"). It does not exist today, so nothing is printed.
-- **Cut level 6**, after the cloud block's level 5: the three lines together become `[cut: product design, other repos; forge/project/project.json]`. `fit` runs to 6, and its non-UTF-8 branch renders at 6. Reason: two "not judged" lines can add about 460 bytes, and a clean clone stands at 9457 of 9500 with the boot page at its ceiling (dispatch facts). With sound keys level 5 suffices, so the repos line is still never cut here (fork 3).
+- **Cut level 6**, after the cloud block's level 5: the three lines together become `[cut: product design, other repos; forge/project/project.json]` (no marker when all three lines are empty). `fit` runs to 6, and its non-UTF-8 branch renders at 6. Reason: two "not judged" lines can add about 460 bytes, and a clean clone stands at 9457 of 9500 with the boot page at its ceiling (dispatch facts). With sound keys level 5 suffices, so the repos line is still never cut here (fork 3).
 
 ### 5.3 Every line of the start print and the key it needs
 
@@ -160,7 +161,7 @@ These two are the only differences allowed. With both keys `null` / `[]`, exactl
 
 Git failing: `pre-commit` and `pre-push` refuse with door `git`, as today.
 
-**Repair is never locked.** Write and Edit of `forge/project/project.json` pass (`foreign_write.py` prints and passes). `git checkout HEAD -- forge/project/project.json` names one file, so the main-checkout rule passes it. The commit of the repaired file passes: the hook reads the working tree, which is repaired by then. The door `git merge main` works in an old worktree: git runs `pre-merge-commit`, not `pre-commit`, for a clean merge **[unrun: the builder tries it in a scratch repository]**.
+**Repair is never locked.** Write and Edit of `forge/project/project.json` pass (`foreign_write.py` prints and passes). `git checkout HEAD -- forge/project/project.json` names one file, so the main-checkout rule passes it. The commit of the repaired file passes: the hook reads the working tree, which is repaired by then. In an old worktree the refused commit's files are staged, and git then refuses `git merge main` on a branch with commits of its own. So the door takes the one file first, commits, then merges: tried by the plan review in a scratch repository.
 
 **Old worktrees.** `core.hooksPath` points every linked worktree at the main checkout's hooks, but `ss.toplevel()` is the worktree. From the landing on, a worktree whose branch was cut before N1 has no data file, so its commits and pushes are refused with the door above (fork 2). Landing step for the Lead: list the live worktrees without the file and tell their sessions first.
 
@@ -179,7 +180,7 @@ Otherwise:
 
 ### 7.1 What each test file opens, and N4's change
 
-`helpers.py::data_file(**changes)` returns `{"forge/project/project.json": <text>}` from `test_project.GOOD`, whose product is an invented bakery (`secret_patterns` is `bakery/s.yaml`, `measure_root` is `runs`). The accepted order of N2 describes the same function; whichever node lands first writes it with this signature, the other uses it.
+`helpers.py::data_file(**changes)` returns `{"forge/project/project.json": <text>}` from `test_project.GOOD`, whose product is an invented bakery (`secret_patterns` is `bakery/s.yaml`, `measure_root` is `runs`). It is imported inside the function that uses it (conftest loads `helpers` before pytest rewrites the tests). The draft of N2 describes the same function; whichever node lands first writes it with this signature, the other uses it.
 
 | File | Opens | Change |
 | --- | --- | --- |
@@ -198,7 +199,7 @@ Otherwise:
 
 Everything else in the existing hook tests keeps its expected value.
 - `test_real_secret_table_passes_itself`: the expected value stays; the real table's text is put at the fixture's `bakery/s.yaml` (the scanner reads it there) and also staged at the real path, read from the real `project.json`, so the file's own name is judged too, as today.
-- `test_table_refused`: the text holds the fixture's path and `correct the key secret_patterns` in place of `ss.TABLE` and "restore secret-patterns.yaml (C1-5)" (frame 3.3).
+- `test_table_refused`: the text holds the fixture's path and `correct the key secret_patterns` in place of `ss.TABLE` and "restore secret-patterns.yaml (C1-5)" (frame 3.3). `test_table_decode_as_go`: only the fixture (data file, table at `bakery/s.yaml`).
 - `test_pre_push_steps`, `test_pre_push_measure_id`: the door is `clearance`, the folder `runs/`; `test_pre_push_lines`: the step list.
 - `test_roots_file`: rows become values of the key; `[]` turns from "not checked" to a silent pass (frame 3.3).
 - `test_journal_refuse`, `test_codex_hook_event_dispatch`: only the fixture (`data_file(protected_roots=[...])`).
@@ -207,9 +208,9 @@ Everything else in the existing hook tests keeps its expected value.
 ### 7.3 New rows, strongest first
 
 Card A:
-- **A1** `test_hooks.py::test_data_file_faults_in_git_hooks`, one parameterised table: fault by outcome. Faults: file absent, empty, 262145 bytes; `secret_patterns` absent, `null`, `5`, written twice, `../s.yaml`, `bakery\s.yaml`; an unknown key; `schema: project/2`. Each row calls `ss.load_table`, `pp.step_scan`, `pp.step_clearance` and expects the kind (`key`, or a pass with one note). For a refusal: the first 300 characters of the scanner's stderr hold `secret_patterns` and `forge/project/project.json`. The same table takes `measure_root` in place of the first key for the clearance step.
+- **A1** `test_hooks.py::test_data_file_faults_in_git_hooks`, one parameterised table: fault by outcome. Faults: file absent, empty, 262145 bytes; `secret_patterns` absent, `null`, `5`, written twice, `../s.yaml`, `bakery\s.yaml`; an unknown key; `schema: project/2`. Each row calls `ss.load_table`, `pp.step_scan`, `pp.step_clearance` and expects the kind (`key`, or a pass with one note). For a refusal: the first 300 characters of the scanner's stderr hold `secret_patterns` and `forge/project/project.json`. The same faults are put on `measure_root` for the clearance step; there `null` passes, and a fault of another key passes with no note.
 - **A2** clearance: `measure_root: null` with a pushed `runs/a` passes; `measure_root: "за меры/x"` (a space and Cyrillic) holds back a path under it and not `за меры/xy`; a broken key with nothing pushed passes.
-- **A3** `test_accept_scans_...`: shape `table absent` also expects `bakery/s.yaml` and `secret_patterns` in the output; new shapes `key null` (2, nothing written) and `other key` (0, written).
+- **A3** `test_accept_scans_...`: shape `table absent` also expects `bakery/s.yaml` and `secret_patterns` in the output; new shapes `key null` (2, nothing written) and `other key` (0, written); and `table absent` once more with the path `Иван/s.yaml`: refused, the key in the output.
 - **A4** through the process: `git/pre-commit` with an unknown key exits 0 and prints exactly one line with `WARN: project data:`; with the table absent its last line is the door `table`; with the file absent the door `key`. This row proves the choice of door by kind.
 
 Card B:
@@ -219,7 +220,7 @@ Card B:
 - **B4** `rules_text` with and without `forge/project/COORDINATOR.md`.
 - **B5** `test_home.py`: with the real `project.json`, `project_lines(ROOT, False)` equals the two lines of 5.3 written out in full, and `data` is empty.
 
-**The cap test's fixed checkout.** `test_cap_at_the_boot_page_ceiling_on_the_cloud_host` builds its repository in `tmp_path` with `test_start_cloud.world`, then copies in the real `forge/project/project.json`, `.claude/settings.json` and `forge/hooks`, writes a `forge/project/COORDINATOR.md`, and gives the journal seven live neighbours, so the neighbours part has its longest cut form. `boot_block` is patched to the ceiling of the real `forge/budgets.json`, as today. Its asserts stay, with the new label. Neither the neighbours nor the worktrees of the running checkout reach it. Expected under 9500 **[unrun]**; it measures the never-cut parts, the real print is compared by the DoD.
+**The cap test's fixed checkout.** `test_cap_at_the_boot_page_ceiling_on_the_cloud_host` builds its repository in `tmp_path` with `test_start_cloud.world`, then copies in the real `forge/project/project.json`, `.claude/settings.json` and `forge/hooks`, writes a `forge/project/COORDINATOR.md`, and gives the journal seven live neighbours, so the neighbours part has its longest cut form. `boot_block` is patched to the ceiling of the real `forge/budgets.json`, as today. Its asserts stay, with the new label and the real row written out (`other repos: Xartaxana/QAFactory (qa-factory/)`); `QA` is no longer imported. Neither the neighbours nor the worktrees of the running checkout reach it. Expected under 9500 **[unrun]**; it measures the never-cut parts, the real print is compared by the DoD.
 
 The builder writes the rows top-down until the branch's test lines reach its code lines and names the rows not written (`TESTING.md`, item 5; fork 4).
 
@@ -251,13 +252,14 @@ The second input, the secret table, keeps `test_table_refused` whole.
 | --- | --- |
 | `factory/tools/secret_rows/*.go` | unchanged: they read the table, whose place and form stay |
 | `forge/ci-jobs.json` | unchanged: the row `secrets` calls `secret_scan.py --range` |
-| `forge/tools/journal.py` | unchanged: it takes the exit code and 300 characters (3.2) |
+| `forge/tools/journal.py` | changes, one line: `secret_gate` reads the scanner with `encoding="utf-8", errors="replace"` in place of the machine's encoding (a Cyrillic path in a table fault stops accept with a traceback today); the exit code and the 300 characters stay |
 | `forge/tools/dispatch.py`, `retro.py` | unchanged: they use the shell reader of `foreign_write.py`, not `load_roots`; `MECHANISM` goes by folder |
 | `forge/tools/ci.py`, `words.py`, `factory_build.py`, `snapshot.py`, `cloud_start.sh` | unchanged: they name a hook in a comment or load `owner_word`; `snapshot.py` is N5's and its functions are called as before |
 | `forge/hooks/budget.py`, `hio.py`, `codex_hook.py` | unchanged; `codex_hook.py` calls `foreign_write.body`, whose signature stays |
 | `.claude/settings.json`, `.claude/agents/builder.md`, `critic.md`, `session-handoff/SKILL.md`, `CLAUDE.md`, `COORDINATOR.md`, `CLOUD.md`, `TESTING.md` | unchanged: Grep for `protected-roots`, `secret-patterns`, `OLD_REPOS`, `old factory repos` over the rule files: no hit; control, `factory design` in the same call: 2 hits |
 | `forge/mechanisms.json` | changes, fork 1 |
-| `forge/baselines/ties.json` | changes: the 15 rows leave |
+| `forge/baselines/ties.json` | changes: 21 rows leave |
+| `forge/owner-words.yaml` (two records name `protected-roots.json` as their carrier), `measure/seeded/forge/scout/T10` | unchanged: records and frozen exam input; `words.py check` and `refs.py check` stay green without the file |
 | `forge/baselines/suppress.json` | unchanged: the number of `noqa` per file stays |
 | tests | 7.1 |
 
@@ -268,27 +270,27 @@ Blind spot, a path built from parts: `protected-roots.json` is joined from parts
 Two cards, one after the other (they share `_io.py`'s function, `test_hooks.py`, `test_home.py`, `ties.json`). One card would hold about 200 changed code and test lines over twelve files, beyond one builder's comfortable round.
 
 **Card N4-A, the scanner and the git hooks.**
-owns: `forge/hooks/_io.py`, `forge/hooks/secret_scan.py`, `forge/hooks/git/pre-push`, `forge/hooks/git/pre-commit`, `forge/tests/test_hooks.py`, `forge/tests/test_journal_dispatch.py`, `forge/tests/test_token_tools.py`, `forge/tests/test_home.py`, `forge/tests/helpers.py` (`data_file`, unless N2 has landed it), `forge/baselines/ties.json`, `forge/mechanisms.json` (the row of `secret_scan.py`)
-commits: (1) `project_keys`, `key_door`, the kind of `Cannot`, both git hooks and their tests, in one commit, since a half breaks the doors; (2) wording of comments, `ties.py --update`.
-estimate: 45 nonblank code lines added, 45 test lines, and about 35 test lines reworded in place.
-narrow commands: `python -B -m pytest -q forge/tests/test_hooks.py -k "scan or table or pre_push or pre_commit or git_launches or doors or data_file"`; `python -B -m pytest -q forge/tests/test_irreversible.py forge/tests/test_home.py -k "secret or table or pre_push"`; `python -B -m pytest -q forge/tests/test_journal_dispatch.py -k accept_scans`; `python -B forge/tools/ties.py --home`; `python -B forge/hooks/secret_scan.py --range origin/main..HEAD`.
+owns: `forge/hooks/_io.py`, `forge/hooks/secret_scan.py`, `forge/hooks/git/pre-push`, `forge/hooks/git/pre-commit`, `forge/tools/journal.py` (that line of `secret_gate`), `forge/tests/test_hooks.py`, `forge/tests/test_journal_dispatch.py`, `forge/tests/test_token_tools.py`, `forge/tests/test_home.py`, `forge/tests/helpers.py` (`data_file`, unless N2 has landed it), `forge/baselines/ties.json`, `forge/mechanisms.json` (the row of `secret_scan.py`)
+commits: (1) `project_keys`, `key_door`, the kind of `Cannot`, both git hooks and their tests, in one commit, since a half breaks the doors; (2) wording of comments. Every commit that frees a row carries its `ties.py --home --update`.
+estimate: about 75 nonblank code lines added, 45 test lines, and about 35 test lines reworded in place.
+narrow commands: `python -B -m pytest -q forge/tests/test_hooks.py -k "scan or table or pre_push or pre_commit or git_launches or doors or data_file"`; `python -B -m pytest -q forge/tests/test_irreversible.py forge/tests/test_home.py -k "secret or table or pre_push"`; `python -B -m pytest -q forge/tests/test_journal_dispatch.py -k accept_scans`; `python -B -m pytest -q forge/tests/test_token_tools.py`; once, after the last edit, `python -B -m pytest -q forge/tests/test_hooks.py` whole; `python -B forge/tools/ties.py --home`; `python -B forge/hooks/secret_scan.py --range origin/main..HEAD`.
 
 **Card N4-B, the harness hooks.** After N4-A is merged.
 owns: `forge/hooks/foreign_write.py`, `forge/hooks/session_start.py`, `forge/hooks/protected-roots.json` (deleted), `forge/tests/test_hooks.py`, `forge/tests/test_start_cloud.py`, `forge/tests/test_start_tools.py` (line 2), `forge/tests/test_home.py`, `forge/baselines/ties.json`, `forge/mechanisms.json` (the rows of `foreign_write.py`, `session_start.py` where it names the old label, and `protected-roots.json`)
-commits: (1) `foreign_write.py`, the deleted file, its mechanism row and tests; (2) `session_start.py`, its tests, the cap test; (3) comments, `ties.py --update`.
-estimate: 50 nonblank code lines added, 15 removed; 50 test lines, about 20 reworded.
+commits: (1) `foreign_write.py`, the deleted file, its mechanism row and tests; (2) `session_start.py`, its tests, the cap test; (3) comments. Every commit that frees a row carries its `ties.py --home --update`.
+estimate: about 45 nonblank code lines added, 15 removed; 50 test lines, about 20 reworded.
 narrow commands: `python -B -m pytest -q forge/tests/test_hooks.py -k "foreign or roots or journal_refuse or codex_hook or session_start or where_to_look or cut_"`; `python -B -m pytest -q forge/tests/test_start_cloud.py forge/tests/test_start_tools.py -k "not cloud_start_script and not retro"`; `python -B -m pytest -q forge/tests/test_home.py -k "cap or project_lines"`; `python -B forge/tools/ties.py --home`; `python -B forge/tools/size_ratchet.py --base origin/main`.
 
 DoD of both cards:
 - every cell of section 6 for the card's consumers is a written row, or reported as not written with its reason;
-- `ties.py --home` is green, and the baseline holds no row of the card's files. After A: `_io.py`, `git/pre-push` (3), `secret_scan.py`; the four rows of `test_hooks.py` leave with the card that removes the last name, B at the latest. After B: the remaining rows of the 15;
+- `ties.py --home` is green, and the baseline holds no row of the card's files. After A: `_io.py`, `git/pre-push` (3), `secret_scan.py`, `test_token_tools.py::factory`, `test_journal_dispatch.py::factory`; the four rows of `test_hooks.py` leave with the card that removes the last name, B at the latest. After B: all 21;
 - no expected value changes beyond 7.2;
 - B: the start print comparison and the cost table of section 8 (A measures `secret_scan.py` and `pre-push`, B the other two);
 - `git grep -n "protected-roots"` over `forge/hooks`, `forge/tools`, `forge/tests`, `forge/mechanisms.json` prints nothing after B;
-- the merge of main into an old branch is tried in a scratch repository (section 6);
+- the door for an old branch is tried in a scratch repository with a commit of the branch's own and a new file staged (section 6);
 - lint, `dead-code`, clone and complexity rows of CI are green on the pull request; the full sets run there only.
 
-Size, `estimate`: 95 code and 95 test lines, with about 55 reworded ones. Command: `git diff --stat origin/main...HEAD`.
+Size, `estimate`: about 120 code and 95 test lines, with about 55 reworded ones. Command: `git diff --stat origin/main...HEAD`.
 
 ## 11. Forks, as questions
 

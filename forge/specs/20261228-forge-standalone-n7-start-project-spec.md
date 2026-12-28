@@ -1,10 +1,10 @@
 # Node N7: starting a project, and the journal's first number (L-705ZSB, t-11276ZSB)
 
-designer: this file (first draft, for the Lead's acceptance)
+designer: this file; fix round by the Lead, 28.12.2026, after the plan review `reviews/20261228-forge-standalone-n7-start-project-review.md` (F1-F8)
 Frame: `forge/specs/20261227-forge-standalone-phase1-frame-spec.md` (part 1) and `...-spec-part2.md` (part 2). It decides; this draft settles the texts of the starters and the outcomes the row N7 leaves open.
 Память: новый проект начинается одной командой; пустые хранилища; первая карточка / start a new project; create empty stores; first task id seed -- W-885ZSB (one area named by the product); else nothing (a miss is no proof)
 
-**[unrun]** marks a claim about a command's outcome that was read from code and not run (the designer has no shell). The builder runs each and reports the difference.
+**[unrun]** marks a claim about a command's outcome that was read from code and not run (the designer has no shell). The builder runs each and reports the difference. The plan critic ran all of them but rows 5 and 9 on a prototype, with the outcomes as written; row 2 only in its present form.
 
 ## 1. Scope, invariants, checks
 
@@ -90,7 +90,7 @@ not there: forge/owner-words.yaml, ... -- in a project that has begun: git check
 - **Folders.** `os.makedirs(..., exist_ok=True)` for `forge`, `forge/project`, `logs/journal`.
 - **Write.** Each file is opened with mode `xb` inside `create_empty`, so no file is ever overwritten, even when two runs race.
 - **Why `project.json` is last.** Until it stands, every tool that reads a key says the data file is absent. A run cut half-way can therefore not pass for a started project.
-- **A fault after the look** (`create_empty` returns a text, or `OSError`): the loop stops, exit 1: `not finished: <path>: <why>; written: <list or none>; remove what is written, then run again`. Nothing is removed by the tool.
+- **A fault after the look** (`create_empty` returns a text, or `OSError`): the loop stops, exit 1: `not finished: <path>: <why>; written: <list or none>; remove what is written, then run again`. On an `OSError` the last clause is `remove what is written, and <path> if it stands, then run again`: the file may have been opened and not filled. When `create_empty` returns its text, the clause stays as above, since that file is another run's. Nothing is removed by the tool.
 - **A cut** (the process dies): the next run is refused by the look, naming exactly what was written. A cut before the first file leaves at most empty folders, and the next run goes through.
 
 ### 2.4 The data file
@@ -113,7 +113,7 @@ A new key that is neither a list nor nullable would become `null` here; test S1 
 
 `area(product)` is one row (W-885ZSB): `{"id": "project", "label": <product>, "plan": "Plan: <product>", "epics": "Epics", "goal": "Goal: write it in forge/project/project.json, board_areas", "aim": "What the product is for: write it in forge/project/project.json, board_areas"}`.
 
-The product's name stands only in this row, never in a page. A name such as `P5` or `W-12` inside `BOOT.md` would be read as a citation and turn `words.py check` red.
+The product's name stands only in this row, never in a page. A name such as `P5` or `W-12` inside `BOOT.md` would be read as a citation and turn `words.py check` red. In the row itself a name that holds `W-<n>` or `D-<n>` is read as a citation too: `words.py check` names the lines of `label` and `plan`. The name is not refused; the project words those two fields otherwise.
 
 ### 2.5 What it prints on success
 
@@ -204,7 +204,7 @@ The headings are written from `journal.ROLES`, in its order. The hint stands abo
 The general principles are in forge/PRINCIPLES.md. The project numbers its own from 101. The form of a line: a hyphen, a space, the letter P with the number, a colon, the principle in one sentence.
 ```
 
-**`forge/worklist-rows.yaml`** (F1). `worklist.py add` asks for a kind, a topic, a source and a `--feature` that stand here, so one epic with one feature is the least that lets a card in. No label is read by code; the kind `milestone` is.
+**`forge/worklist-rows.yaml`** (F1). `worklist.py add` asks for a kind, a topic, a source and a `--feature` that stand here, so one epic with one feature is the least that lets a card in. No label is read by code; three kinds are: `milestone`, `question` and `idea`, so these ids stay.
 
 ```
 {"schema": "worklist-rows/1",
@@ -305,11 +305,12 @@ Checked by the walk W1 on a root named `новый проект`, a repository w
 | 3 | `words.py check` | exit 0, `0 citations`, no `red:` **[unrun]** |
 | 4 | `worklist.py check`, `worklist.py list` | exit 0, no `red:`; `list` prints nothing **[unrun]** |
 | 5 | `refs.py check` | exit 0, `no cards yet: not judged` (N3, by the frame's text) **[unrun]** |
-| 6 | `dispatch.py new` for a builder (the arguments `BASE` of `test_token_tools.py`, session `s1`) | exit 0, first line `task: t-1<tag of s1>`; the `prepare` line holds `"seed": "first_task 1; ..."` **[unrun]** |
+| 6 | `dispatch.py new` for a builder (`BASE` of `test_token_tools.py`, whose session is `s1`, plus `--owns "forge/x.py (new)"`) | exit 0, first line `task: t-1<tag of s1>`; the `prepare` line holds `"seed": "first_task 1; ..."` **[unrun]** |
 | 7 | `journal.py --event dispatch --task <that id> --session s1 --note "role:builder handle:a"`, then `journal.py open` | exit 0; `<id>@s1` **[unrun]** |
-| 8 | `worklist.py add` with kind `task`, topic `product`, source `session:s1`, `--feature start`, `--title-ru` and a priority | exit 0; `list` then names the new id **[unrun]** |
+| 8 | `worklist.py --session s1 add` with kind `task`, topic `product`, source `session:s1`, `--feature start`, `--title-ru`, `--text` and `--priority P1` | exit 0; `list` then names the new id **[unrun]** |
+| 9 | `refs.py check` after row 8, and once more after a tracked page under `forge/specs/` with one card heading `A1` | exit 0 both times; the first prints `no cards yet: card ids not judged` (N3, 3.1) **[unrun]** |
 
-If row 5 meets another text at the merge, the test takes N3's text and the builder says so. A row that exits otherwise is a finding for the Lead, not a changed expectation.
+If row 5 or 9 meets another text at the merge, the test takes N3's text and the builder says so. A row that exits otherwise is a finding for the Lead, not a changed expectation.
 
 ## 6. Edges
 
@@ -322,7 +323,7 @@ If row 5 meets another text at the merge, the test takes N3's text and the build
 | Linked worktree; no repository; no folder; no commit; space and Cyrillic | 2.2 | S4; the last two W1 |
 | Git too slow | said, goes on | n/a: the branch of `linked_worktree`, tested with the journal |
 | Bad session, language and product in one call | all named, exit 2, nothing written | S4 |
-| Product with quotes, Cyrillic, `P5` | written as given in the row, `words.py check` stays green | S1 |
+| Product with quotes, Cyrillic, `P5` | written as given in the row; `words.py check` stays green, except for a name that holds `W-<n>` or `D-<n>` (2.4) | S1 |
 | `first_task` null here, set there; the seed of an older journal | 4.2 | J1; `test_journal_first_issue` stays |
 | Two fresh clones, equal session tags | one id twice; nothing prevents it; `journal.py open` prints the collision (frame, section 5) | J3 |
 | `clone_ids` reads the forge's words only at home | 4.1 | J1 |
@@ -362,17 +363,18 @@ Node on a harness no package file names (W-662LOQ): not a factory node. `start_p
 
 New file `forge/tests/test_start_project.py`; the J rows stand in `test_journal_dispatch.py`. Strongest first.
 
-- test: W1 the walk of section 5: an empty folder, `git init`, the command, then rows 1 to 8 as subprocesses, in one test. `CLAUDE_CONFIG_DIR` points into `tmp_path`, `FORGE_SESSION` is unset. Red when the rows file, the seal, one exempt BOOT line or `first_task` is missing.
+- test: W1 the walk of section 5: an empty folder, `git init`, the command, then rows 1 to 9 as subprocesses, in one test. `CLAUDE_CONFIG_DIR` points into `tmp_path`, `FORGE_SESSION` is unset. Red when the rows file, the seal, one exempt BOOT line or `first_task` is missing.
 - test: S2 parametrized over the eight targets and a pair: the target pre-placed as an empty file, one row as a folder, one with all eight: exit 2, each existing one named, the tree listing and bytes unchanged. Red when one target leaves the look.
 - test: S3 for n in 0..7 the creating function raises `OSError` at write n: exit 1, `written:` lists the first n; the second run exits 2 naming exactly these n (n = 0: it goes through, exit 0). One row: `forge/project` is a file.
+  The eight paths of S2 and S3 stand in the test as a literal list in the order of 2.3, never read from `TARGETS`.
 - test: J1 table over (data file, an `issued` line or not, `--seed-from`, `forge-words.yaml` holding `t-900`): first_task 1 -> `t-1`; 1 with `t-40` in the journal -> `t-41`; 500 -> `t-500`; home true -> `t-901`, false -> `t-41`; both `Refused` texts of 4.2; the battery rows; the absent file's text names `start_project.py`.
 - test: J2 with the data file absent and then `{`: `dispatch` on a prepared task, `return`, `reject`, `refuse`, `session_end`, and `accept` in a repository with no branch: exit 0, one line each; the lines equal those with a sound file but for `ts`.
 - test: J3 two session ids with one tag (found by a loop over `s<n>` with `journal.tag_of`): `issue` in two fresh roots gives one id; both journals in one root: `open` prints `collision:`.
 - test: S1 for `en`, `de` and a product `"П5" & P5`: `project.load(root)` gives the values of 2.4 with no problem; the row's label is the product; no page holds it; the headings of `ROLES.md` equal `journal.ROLES`.
 - test: S4 linked worktree, plain folder, absent folder: exit 2, nothing created; a bad session, `EN` and a blank product together: three problems in one text.
-- test: H1 in `test_home.py`: `journal.own_key(ROOT, "forge_home") is True` and `first_task` is `None` in the real data file.
+- test: H1, `test_journal_home_keys` in `test_home.py`: `journal.own_key(ROOT, "forge_home") is True` and `first_task` is `None` in the real data file.
 
-Existing rows that change, in `test_token_tools.py`: the roots of `test_issue_takes_clone_sources`, `test_issue_unreadable_source_refuses`, `test_issue_tagged_two_clones_same_number_different_tags` get `helpers.data_file()` (its `GOOD` has `forge_home` true and `first_task` null), or every issue is refused. `test_issue_takes_clone_sources` changes no expected number. `test_issue_tagged_ids_in_and_clone_ids` calls `clone_ids(root, False)` and keeps its expected value. In `test_journal_first_issue` the row with no seed keeps `first issue: pass --seed-from`; the roots carry N5's data file. `test_dispatch_paths.py`: its first-issue root gets the file from N5; if not, the builder adds it there.
+Existing rows that change, in `test_token_tools.py`: the roots of `test_issue_takes_clone_sources`, `test_issue_unreadable_source_refuses`, `test_issue_tagged_two_clones_same_number_different_tags` get `helpers.data_file()` (its `GOOD` has `forge_home` true and `first_task` null), or every issue is refused. `test_issue_takes_clone_sources` changes no expected number. `test_issue_tagged_ids_in_and_clone_ids` calls `clone_ids(root, False)` and keeps its expected value. In `test_journal_first_issue` the row with no seed keeps `first issue: pass --seed-from`; seven roots come from `repo`, which carries N5's data file; the root with no repository gets `helpers.data_file()` from N5 or, if not, from this builder: without it the row refuses for another cause than its own. `test_dispatch_paths.py`: its first-issue root gets the file from N5; if not, the builder adds it there.
 
 What each test file opens (the builder confirms by an audit hook that logs every open under the repository, as N13's review did):
 
@@ -425,12 +427,14 @@ One card: the two parts meet in the walk, and together they stay under one build
 
 - after: N6, N4, N5, N3 merged. Without N3, row 5 of the walk is red.
 - owns: `forge/tools/start_project.py` (new), `forge/tools/journal.py`, `forge/tests/test_start_project.py` (new), `forge/tests/test_journal_dispatch.py`, `forge/tests/test_token_tools.py`, `forge/tests/test_dispatch_paths.py` (the first-issue root only), `forge/tests/test_home.py`, `forge/baselines/ties.json`, `forge/mechanisms.json`
-- commits: 1) the data file in the fixtures of section 7, tools unchanged, tests green; 2) `journal.py` with J1 to J3 and H1; 3) `start_project.py`, its mechanism row, S1 to S4 and W1; 4) `ties.py --update` after main is merged in.
+- commits: 1) the data file in the fixtures of section 7, tools unchanged, tests green; 2) `journal.py` with J1 to J3 and H1, and `ties.py --update` in the same commit (three rows out); 3) `start_project.py`, its mechanism row, S1 to S4 and W1; 4) after main is merged in, `ties.py --home`, and `--update` only if it names a stale row.
 - narrow commands:
   - `python -B -m pytest -q forge/tests/test_start_project.py`
   - `python -B -m pytest -q forge/tests/test_journal_dispatch.py`
   - `python -B -m pytest -q forge/tests/test_token_tools.py -k "issue or journal or clone or prepare"`
   - `python -B -m pytest -q forge/tests/test_writers_model.py`
+  - `python -B -m pytest -q forge/tests/test_home.py -k journal_home_keys`
+  - `python -B -m pytest -q forge/tests/test_dispatch_paths.py -k duties`
   - `python -B forge/tools/ties.py --home`
 - not done by the builder: running `start_project.py` without `--root`, or on this repository.
 
@@ -441,9 +445,9 @@ One card: the two parts meet in the walk, and together they stay under one build
 4. The hand-back names the count and the size of `logs/journal/*.jsonl` lines carrying the builder's task before and after: only the Lead's own.
 
 DoD:
-- the four pytest commands green, `ties.py --home` green with three rows fewer;
+- the six pytest commands green, `ties.py --home` green with three rows fewer;
 - the comparison of step 2 with no difference;
-- the eight rows of section 5, each with its real output beside the expected one;
+- the nine rows of section 5, each with its real output beside the expected one;
 - mutations, each red once: a target taken out of the look (S2); `project.json` written first (S3); `home` ignored in `clone_ids` (J1); `own_key("first_task")` read before the `issued` test (J1);
 - what each test file opens (section 7).
 
