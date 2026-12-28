@@ -6,8 +6,8 @@ such as rule, code, worktree and journal are explained in [the overview](README.
 ## The roles
 
 By rule the session reads its role from the model it actually runs on. The **Lead** plans, hands out tasks and accepts
-the results. The **Architect** is the same session on the strongest model. On a model weaker than the Lead's it is,
-by the same rule, neither.
+the results. The **Architect** is the same session on the strongest model. On a model weaker than the Lead's the
+session is, by the same rule, neither of the two.
 
 | Role | What it does | What it may write | What it never does | Claude Code | Codex |
 |---|---|---|---|---|---|

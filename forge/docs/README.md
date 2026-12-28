@@ -7,7 +7,7 @@ has a product to build, wants agents to plan, write and review it, and wants to 
 over what cannot be undone.
 
 It is written in Python and keeps its records as files beside your code, in a git repository. It is wired into
-Claude Code (`.claude/`) and, in part, into Codex (`.codex/`).
+two coding agents that run on your computer: Claude Code (`.claude/`) and, in part, Codex (`.codex/`).
 
 Some words used below. A **rule** is something the agents are told to do, and no code checks it. **Code holds** means
 that a program refuses or records it. Much of the road below is rules. They are in
@@ -94,9 +94,9 @@ and rejected](journal.md).
 | A release | rule: published only on your word; code holds a part of it, told under this table |
 | Spending money, changing host settings, narrowing what you asked | rule |
 
-Code also stops a push of a tag whose name begins with `v`, with a digit or with `release`, of a branch named
-`release` or one that begins with `release/` or `release-`, and of anything to another address than the `origin` in
-`forge/remote.json`, when the pushed commit carries no line `owner-word: «your words» YYYY-MM-DD`. A release under
+Code also asks for a line `owner-word: «your words» YYYY-MM-DD` in the pushed commit and stops the push without it, in
+three cases: a tag whose name begins with `v`, with a digit or with `release`; a branch named `release` or one that
+begins with `release/` or `release-`; and anything pushed to another address than the `origin` in `forge/remote.json`. A release under
 another name, a tag `V1.0` for example, is not stopped, nor is the deletion of a tag or a branch. The check is that the
 line is there, not who typed it.
 
@@ -142,14 +142,13 @@ These three are rules; the programs only help with them.
   list of checks is in [forge/calibration.md](../calibration.md). The text a new session is shown at its start tells when the last one ran, and marks
   it overdue after seven days.
 - **At three points** a critic from another vendor reads too: the spec of a new idea, a piece of work cut into more
-  than four tasks, and a release. This needs a program for it, named in `forge/project/project.json` when the part
-  `other-vendor` came with the release, and the other vendor's tool on the machine; a step that was not run is written
-  down.
+  than four tasks, and a release. This needs the optional part `other-vendor`, told below, and the other vendor's tool on the
+  machine; a step that was not run is written down.
 
 ## Optional parts
 
 A release may leave out a part; the forge works without it. The part `api` runs a session on another model, paid by
-an API key. A copy that has it holds the page `api.md` in its `forge` folder. The part `other-vendor` is the program
+an API key; what the session reads and writes then goes to that model's service. A copy that has it holds the page `api.md` in its `forge` folder. The part `other-vendor` is the program
 that runs the critic of another vendor, Codex; without it the session writes down that the step was skipped. It accepts
 one version of Codex, the one it was tried on, and refuses any other. A copy that has it holds the page
 `other-vendor.md` in its `forge` folder.

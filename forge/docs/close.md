@@ -6,7 +6,7 @@ Here "the session" is the one you talk to. What the next one reads is on [the se
 
 Your words do: say that you are stopping for the day or pausing, or ask the session to close. By rule, talk of a compaction (the shortening of a long conversation to a summary), a compaction you start by hand and the end of a phase of work call for it too. No program of the forge runs when a session ends.
 
-If you just shut the window, what already stands in files stays there. What only the chat held, such as why something was done, was not written by any close. The conversation is still saved by Claude Code or Codex on your computer, and the forge searches it only if you have [a memory folder](memory.md).
+If you just shut the window, what already stands in files stays there. What only the chat held, such as why something was done, stands in no file of the project. The conversation itself is still saved by Claude Code or Codex on your computer, and the forge can search it only if you have [a memory folder](memory.md).
 
 ## The steps of a close
 

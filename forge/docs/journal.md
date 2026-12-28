@@ -84,7 +84,7 @@ it), `recon` (the looking up was wrong) or `tooling` (a tool failed). Tooling re
 
 Of what repeated rejects lead to, code holds this much. A counted reject stores its attempt number. Counting from
 the task's last accept or escalation, a second one is refused unless its note begins with a mark saying which case
-it is, and a third unless the note begins with `escalating:`. When `dispatch.py new --task` issues the task again,
+it is, `converging`, `last round` or `escalating:`, and a third unless it begins with `escalating:`. When `dispatch.py new --task` issues the task again,
 it prints the causes of the earlier counted rejects. What happens next, such as a stronger model or a rewritten spec,
 is rule: see [the road](road.md).
 

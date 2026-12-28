@@ -63,8 +63,8 @@ A new project's jobs, each with what makes it red:
 - `suppress`: a new comment that silences a checker.
 - `vulture`: new unused code.
 - `secrets`: a secret in the commits that a pull request, or a push to `main`, brings; on the first push of the main
-  branch, in its whole history. Push `main` first: while another branch is GitHub's default, a first push of `main` is
-  read only in part.
+  branch, in its whole history. So push `main` before any other branch: GitHub makes the first branch it gets the
+  default, and while another one is, a first push of `main` is read only in part.
 - `words`: a citation of a record or principle that does not exist.
 - `rule-cuts`: rule text removed without a stated reason.
 - `worklist`: a damaged work list, or a task in it with no priority.
@@ -83,7 +83,7 @@ For a check of your own, write `forge/project/ci-jobs.json`:
 [{"id": "my-check", "command": "python -B tools/t.py", "card": "none", "state": "built", "local": false}]
 ```
 
-`"local": false` leaves it out at a push. The job also needs a row with the id `ci:my-check`, or the job `size` is red: see
+`"local": false` leaves it out at a push. The job also needs a row with the id `ci:my-check` in `forge/project/mechanisms.json`, or the job `size` is red: see
 [the price of a mechanism](#the-price-of-a-mechanism). Removing the job later needs a commit line `retire-job: my-check -- <reason>`.
 
 ## Known faults and size limits
@@ -112,7 +112,7 @@ is not counted unless its folder has the word `mechanism` in `code`.
 ## Tests
 
 By rule (`forge/TESTING.md`), tool code is tested, text is not. An expected value comes from the spec, a rule or your
-word, never from the code under test. A branch has no more test lines than code lines. The `size` job prints both counts and
+word, never from the code under test. A branch has no more new test lines than code lines; a test line only moved, renamed or reworded in place is not new. The `size` job prints both counts and
 does not judge them. By rule a critic also breaks new code on purpose, at most three times, to see whether a test fails
 (`mutate_once.py`).
 

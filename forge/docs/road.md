@@ -70,7 +70,7 @@ flowchart TD
   done -- "no" --> reject
 ```
 
-By rule, work moves one level up after two failed attempts on one level, or when a worker says the task is beyond it. A second rejection may stay if its fixes are small enough for the session to check itself, or, on the session's own level, if only wording or test rows are left. A third one moves up in any case. The **Architect** is a session on the strongest model, which you switch to.
+By rule, work moves one level up after two failed attempts on one level, or when a worker says the task is beyond it. After a second rejection the work may stay on its level if its fixes are small enough for the session to check itself, or, on the session's own level, if only wording or test rows are left. A third rejection moves the work up in any case. The **Architect** is a session on the strongest model, which you switch to.
 
 Code holds a part of this: `journal.py` refuses a rejection with no cause, a second counted one unless its note begins with a mark that says which case it is, and a third unless it is marked as moving up. It does not move the work or refuse a fifth round.
 
