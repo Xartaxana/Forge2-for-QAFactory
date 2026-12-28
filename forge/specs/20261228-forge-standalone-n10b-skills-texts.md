@@ -44,7 +44,7 @@ PAIRS = [
     (B, "tool: B11 `worklist.py`", "tool: `worklist.py`"),
     (B, "a ceiling in forge/budgets.json goes up only", "a ceiling in forge/budgets.json or its twin in forge/project/ goes up only"),
     (B, "(forge/carriers.json: spec,", "(forge/carriers.json and its twin in forge/project/: spec,"),
-    (B, "moves to a carrier of forge/carriers.json, with", "moves to a carrier of those two files, with"),
+    (B, "moves to a carrier of forge/carriers.json, with", "moves to a carrier of forge/carriers.json or its twin, with"),
     (B, "the `refs` job (B13) runs", "the `refs` job runs"),
     (B, "in `path_scan` of forge/refs.json)", "in `path_scan` of forge/refs.json and its twin)"),
     (B, "(the `refs` job, B13, checks that keys", "(the `refs` job checks that keys"),
@@ -55,13 +55,15 @@ PAIRS = [
         "what was left out stays in the forge's own repository. Origin:"),
     (E, "Before a design or an estimate of a new idea, ask:\n",
         "Before a design or an estimate of a new idea, ask which spikes could run before the task, and for each its question, how the\n"
-        "answer changes the decision and its budget; in Russian (`chat_language`: `ru`):\n"),
+        "answer changes the decision and its budget; in Russian where `chat_language` of\n"
+        "`forge/project/project.json` is `ru`:\n"),
     (E, "only by her word (", "only by the owner's word ("),
     (E, "(her values over an agent's)", "(the owner's values over an agent's)"),
 
     # ---- idea-goal
     (G, "written in Russian in plain words: the owner reads",
         "written in the project's chat language (`chat_language` in `forge/project/project.json`) in plain words: the owner reads"),
+    (G, "(CLAUDE.md, the dispatch form)", "(forge/COORDINATOR.md, Dispatch form)"),
     (G, "after her yes the same file", "after the owner's yes the same file"),
     (G, "for other factories the owner named", "for other products the owner named"),
     (G, "the frame invariants in `forge/specs/`, forge/PRINCIPLES.md and factory/RULES.md: questions",
@@ -71,7 +73,7 @@ PAIRS = [
     (G, "shown to the owner; her yes recorded", "shown to the owner; the owner's yes recorded"),
     (G, "the principles (P-n) and the factory rules (FR-n) the plan touches",
         "the principles (P-n, both files) and the product's rules (the ids of its `product_rules`) the plan touches"),
-    (G, "synonyms, in Russian and in English.", "synonyms, in the project's chat language (`--ru`) and in English."),
+    (G, "synonyms, in Russian and in English.", "synonyms, in the project's chat language (`--ru`; `--ru none` when that is English) and in English."),
     (G, "6. After her yes: write her dated answers;", "6. After the owner's yes: write the owner's dated answers;"),
     (G, "data file and, after her yes, its overview", "data file and, after the owner's yes, its overview"),
     (G, "(CLAUDE.md hygiene pt. 6)", "(CLAUDE.md, Worker duties)"),
@@ -117,8 +119,8 @@ PAIRS = [
     (D, "stands in ONE file, `forge/product-docs.json`: built",
         "stands in ONE file, the one the key `docs_data` of `forge/project/project.json` names: built"),
     (D, "holds the commands and exits; the keys:\n`forge/specs/20261227-product-docs-tool-spec.md`).",
-        "holds the commands and exits; it names\na key of the file that is missing or malformed). While `docs_data` is `null` "
-        "the tool judges nothing: whoever writes the data file\nwrites its path there."),
+        "holds the commands, the exits and\nthe keys of that file). While `docs_data` is `null` the tool judges nothing: "
+        "whoever writes the data file writes\nits path there."),
     (D, "as a work-list record for her. Until she answers,", "as a work-list record for the owner. Until the owner answers,"),
     (D, "scores it into `measure/runs/`.", "scores it into the runs folder of the project's `measure_root` (none: the map of step 3)."),
     (D, "only the owner can answer goes to her.", "only the owner can answer goes to the owner."),
@@ -128,9 +130,9 @@ PAIRS = [
     # ---- session-handoff
     (H, "touched (forge 2, its worktrees,", "touched (this repository, its worktrees,"),
     (H, "in the measured project \"A comparison run leaves no traces in the project\" (forge/COORDINATOR.md, Measuring runs), so it gets no commit.",
-        "a repo that gets no commit: forge/project/PAGES.md, where it exists."),
+        "which repo gets no commit at all: forge/project/PAGES.md, where it exists."),
     (H, "(tool: `python -B measure/tools/calibration.py --since <session start> journal` lists the builder accepts with no critic, of every session;",
-        "(tool: the project's `calibration_tool`, run as `python -B <calibration_tool> --since <session start> journal`, lists the builder "
+        "(tool: the project's `calibration_tool` (a key of `forge/project/project.json`), run as `python -B <calibration_tool> --since <session start> journal`, lists the builder "
         "accepts with no critic, of every session (none: by hand);"),
     (H, "is in its carrier (forge/carriers.json),", "is in its carrier (forge/carriers.json or its twin in forge/project/),"),
     (H, "(the `refs` job, B13, checks the backticked", "(the `refs` job checks the backticked"),
@@ -142,7 +144,7 @@ PAIRS = [
     (R, "where the forge or the factory can be optimised.\nThe reasons", "where the forge or the product can be optimised.\nThe reasons"),
     (R, "(case: L-106, the owner's question", "(case: the owner's question"),
     (R, "no money figures (P18).", "no money figures."),
-    (R, "the session's chat, Russian or English.", "the session's chat, the project's `chat_language` or English."),
+    (R, "the session's chat, Russian or English.", "the session's chat, the project's `chat_language` (a key of `forge/project/project.json`) or English."),
     (R, "by class of the factory or the forge,", "by class of the product or the forge,"),
     (R, "left unanswered go to her in one list", "left unanswered go to the owner in one list"),
 
@@ -185,6 +187,10 @@ if sorted(blocks) != sorted((O, PAGES)):
     stop("page blocks: %s" % sorted(blocks))
 if not os.path.isfile(os.path.join(ROOT, PAGES)):
     stop("%s is absent: N9 has not landed" % PAGES)
+for rel, key, node in (("forge/tools/other_vendor.py", "other_vendor_adapter", "N3"), ("forge/tools/product_docs.py", "docs_data", "N5")):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as handle:
+        if key not in handle.read():
+            stop("%s does not name the key %s: %s has not landed" % (rel, key, node))
 for rel in blocks:
     held = set(get(rel).split("\n")) & {line for line in blocks[rel].split("\n") if line.startswith("## ")}
     if held:
@@ -215,7 +221,7 @@ for rel, text in docs.items():
 print("written: %d pairs, %d carry lines moved, %d files" % (len(PAIRS), len(CARRY), len(docs)))
 ```
 
-Expected last line: `written: 65 pairs, 17 carry lines moved, 9 files`. A file with mixed line ends would be levelled: `git diff --stat` shows it, and the builder stops.
+Expected last line: `written: 66 pairs, 17 carry lines moved, 9 files`. A file with mixed line ends would be levelled: `git diff --stat` shows it, and the builder stops.
 
 ## 2. The two blocks, added at the end of their pages
 
@@ -355,6 +361,7 @@ rule-reworded: "the refs job, B13, checks that keys" -- "the refs job checks tha
 rule-reworded: "what PR 102 proposed as optional tools" -- "what one pull request proposed as optional tools"
 rule-reworded: "where each came from and what was left out" -- "what was left out stays in the forge's own repository"
 rule-reworded: "measured now, not remembered" -- "not remembered (CLAUDE.md, Worker duties)"
+rule-reworded: "only what she alone" -- "only what the owner alone"
 rule-reworded: "that stood in main (L-687VTL)" -- "a defect on a money path that stood in main"
 rule-reworded: "One session through the exam's adapter" -- "One session through the project's adapter"
 rule-reworded: "a run reproduced it: defect_found of 26.12.2026, L-687VTL" -- "a run reproduced it: defect_found of 26.12.2026)"
@@ -366,4 +373,4 @@ rule-reworded: "started detached (old forge docs/RUNBOOK.md 9.8)" -- "a delibera
 rule-reworded: "One file per session, no money figures (P18)" -- "One file per session, no money figures"
 ~~~
 
-Fourteen. What the tool prints beside them is in section 4 of the spec.
+Fifteen. What the tool prints beside them is in section 4 of the spec.
