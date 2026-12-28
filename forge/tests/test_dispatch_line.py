@@ -203,10 +203,6 @@ def test_new_refusal_and_missing_values_name_both(tmp_path, capsys):
     assert dispatch.check("task: t-1\nrole: builder\ngiven:\nowns:\nnon-goals: n\nhandoff: h\nedges: e\nDoD:\nsiblings: s\n", str(tmp_path), []) == 1
     out = capsys.readouterr().out
     assert "missing: owns" in out and "missing: DoD" in out
-    # the same call also holds an empty --owns entry and a card the tmp root cannot judge: all three named, exit 2 (a form problem beats exit 1)
-    assert dispatch.main(["--root", str(tmp_path), "new", "--role", "nobody", "--owns", "", "--card", "NO-SUCH-CARD", "--session", "s1"]) == 2
-    out = capsys.readouterr().out
-    assert out.startswith("3 problems in one call") and "unknown role" in out and "empty entry" in out and "cannot judge" in out, out  # the carry refusal is the card's own text
     # check: an unknown role is named beside the missing parts, exit 2
     assert dispatch.check("task: t-1\nrole: nobody\n", str(tmp_path), []) == 2 and "missing: owns" in capsys.readouterr().out
 

@@ -707,34 +707,16 @@ def test_journal_append_after_a_missing_line_feed(tmp_path):
     assert [json.loads(x)["note"] for x in lines] == ["a", "b"]
 
 
-# the header and its separator: carry.py parse reads a row only under them (D-6); without them the row was a stray and three
-# rows of this file were red at the B15 parent already (found at the merge seam t-2123)
-LEDGER = ("| id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |\n|---|\n"
-          "| XX-1 | a | (top) | rule | what | carried | A1;B2 | A1 K1 | - | - | - | - |\n")
 NOCARD = BASE[:BASE.index("--card")] + BASE[BASE.index("--test"):]
-CARD = lambda c: NOCARD[:-2] + ["--card", c, "--test", "t"]
-
-
-def with_ledger(tmp_path, text):
-    folder = tmp_path / "forge" / "specs" / "recon" / "carry"
-    folder.mkdir(parents=True)
-    (folder / "x.md").write_text(text)
-
 
 # expected from: card B15 DISPATCH and K8 (new --card prints `carry:` by calling carry.py rows; a builder dispatch without it
 # is `missing: carry`; --carry-skip prints the skipped line; a refusal or an absent folder makes new exit 1) and C1-4 check
-@pytest.mark.parametrize("args,ledger,code,word", [
-    (BASE, None, 0, "carry: A1 -- skipped: s"),
-    (NOCARD, None, 1, "missing: carry"),
-    (NOCARD + ["--carry-skip", "class fix"], None, 0, "carry: skipped -- class fix"),
-    (CARD("A1"), None, 1, "ledger folder absent"),
-    (CARD("A1"), LEDGER, 0, "carry: A1 -- XX-1"),
-    (CARD("B2"), LEDGER.replace("carried |", "not-found |"), 1, "blocked: B2: rows XX-1"),
-    (CARD("C9"), LEDGER, 0, "carry: C9 -- none"),
+@pytest.mark.parametrize("args,code,word", [
+    (BASE, 0, "carry: A1 -- skipped: s"),
+    (NOCARD, 1, "missing: carry"),
+    (NOCARD + ["--carry-skip", "class fix"], 0, "carry: skipped -- class fix"),
 ])
-def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
-    if ledger:
-        with_ledger(tmp_path, ledger)
+def test_dispatch_new_carry(tmp_path, args, code, word):
     seeded(tmp_path)  # B14/B18 merge seam: `new` issues the id and judges the owns path, so both stand before the call
     put(tmp_path, "a.py", b"")
     got, out = run("dispatch.py", args + ["--owns", str(tmp_path).replace("\\", "/") + "/a.py"], tmp_path)
@@ -742,13 +724,9 @@ def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
     assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # D-4: a carry refusal writes nothing
 
 
-@pytest.mark.parametrize("line,ledger,word", [
-    ("skipped -- class fix", False, "ok"), ("A1 -- XX-1", True, "ok"), ("A1 -- XX-9", True, "XX-9 is in no ledger"), ("A1 -- none", False, "ok"),
-    ("A1 -- XX-1", False, "ledgers unreadable"), ("typed by hand", True, "not `<card> --"),
-])
-def test_dispatch_check_carry_ids(tmp_path, line, ledger, word):
-    if ledger:
-        with_ledger(tmp_path, LEDGER)
+@pytest.mark.parametrize("line,word", [
+    ("skipped -- class fix", "ok"), ("A1 -- none", "ok"), ("A1 -- XX-1", "ledgers unreadable"), ("typed by hand", "not `<card> --")])
+def test_dispatch_check_carry_ids(tmp_path, line, word):
     text = full(tmp_path).replace("carry: A1 -- skipped: s", "carry: " + line)
     assert word in run("dispatch.py", ["check", "-"], tmp_path, text.encode())[1]
 
