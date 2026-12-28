@@ -1,11 +1,14 @@
 # card: L-705ZSB
-"""What the tools do with the project data file. expected from: forge-standalone-n3 draft 3.1, 3.2, 4 (rows S1-S4)."""
+"""What the tools do with the project data file. expected from: forge-standalone-n3 draft 3.1, 3.2, 4 (S1-S4), 5, 6 (M1, B1, V1)."""
 import json
 
 import pytest
 
 import test_refs as tr  # first: the two test files put forge/tools on the path
 import test_rule_cuts as cuts
+import test_band as tb
+import test_other_vendor as tov
+import mutate_once
 import refs
 import rule_cuts
 from helpers import CODE, data_file
@@ -58,3 +61,37 @@ def test_rule_to_code(tmp_path, capsys, data, changed, code, says):
     git("commit", "-qm", 'rule-to-code: "Lantern quokka rules" -- ' + changed)
     assert rule_cuts.main(["--root", root, "--base", "HEAD~1"]) == code
     assert cuts.holds(out := capsys.readouterr().out, says), out
+
+
+@pytest.mark.parametrize("keys, says", [
+    ({"price_module": None}, "no price module: not judged"),
+    ({"rates": None}, "no price table: not judged"),
+    ({"rates": 1}, "key rates:"),
+    ({}, "scales/price.py cannot be loaded"),
+])
+def test_b1_no_price_keeps_the_tokens(tmp_path, keys, says):
+    data = data_file(**{"price_module": "scales/price.py", "rates": "scales/rates.yaml", **keys})
+    cuts.put(str(tmp_path), {**data, "projects/p/s.jsonl": tb.msg("1", input_tokens=7) + "\n"})
+    out = tb.band.report("s", str(tmp_path), str(tmp_path), tb.band.prices(str(tmp_path)))
+    assert says in out["no_rates"] and out["main"]["in"] == 7
+
+
+vendor, template = tov.world, tov.template
+
+
+def test_v1_null_adapter_writes_nothing(vendor, capsys):
+    cuts.put(str(vendor.own), data_file(other_vendor_adapter=None))
+    assert vendor.run(out=vendor.out) == 2
+    assert "other_vendor_adapter is null" in capsys.readouterr().err
+    assert not (vendor.scratch.exists() or vendor.out.exists() or vendor.verdicts())
+
+
+def test_m1_no_go_row_and_a_row_of_one_file(tmp_path, monkeypatch, capsys):
+    data = data_file(code=[{"path": "g.py", "uses": ["mutate-python"]}])
+    cuts.put(str(tmp_path), {**data, "g.py": "A = 1\n", "g.go": "1\n", "test_g.py": "import g\ndef test_a():\n    assert g.A == 1\n"})
+    for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c"]):
+        cuts.subprocess.run(["git", "-C", str(tmp_path), *args], check=True)
+    for target, code, says in (("g.go", 2, "no Go root: no code row"), ("g.py", 0, "outcome: killed")):
+        monkeypatch.setattr("sys.argv", ["m", "--root", str(tmp_path), "--target", target, "--old", "1", "--new", "2",
+                                         "--test", "test_g.py::test_a"])
+        assert mutate_once.main() == code and says in capsys.readouterr().out
