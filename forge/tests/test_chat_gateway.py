@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "measure" / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import chat_gateway as cg
 
-KEY = "TESTKEY-abc123456"  # 17 characters: key_refusal floors a key at 16 (W-357)
+KEY = "TESTKEY-abc123456"  # 17 characters: key_refusal floors a key at 16
 MODEL = "test-model-1"
 
 
@@ -366,7 +366,7 @@ def serve(monkeypatch, capsys, upstream="https://example.invalid/v1", key=KEY, e
     ({"key": "PARTA1" + "x" * 251}, "GW_KEY"),
     ({"key": "PARTA1\x7fPARTB2xxxxxxxx"}, "GW_KEY"),
     ({"key": "PARTA1PARTB2xxx"}, "GW_KEY"),  # 15 characters: under the floor (F20)
-    ({"upstream": "http://api.subq.ai/v1"}, "https"),
+    ({"upstream": "http://api.example.test/v1"}, "https"),
     ({"upstream": "http://127.0.0.1@evil.example/"}, "https"),
     ({"upstream": "http://x@127.0.0.1:1/"}, "https"),
     ({"upstream": "http://evil.example\\@127.0.0.1:8787/"}, "https"),
@@ -533,7 +533,7 @@ def sse(data):
     return {"raw": b"data: %s\n\n" % data.encode(), "headers": {"Content-Type": "text/event-stream"}}
 
 
-# expected from: Lead rulings t-10821PUV on critic findings F1 and F6 (forge/specs/reviews/20261222-savant15-gateway-critic.md)
+# expected from: Lead rulings t-10821PUV on critic findings F1 and F6
 def test_a_malformed_reply_is_a_named_error(world, monkeypatch):
     world.fake.queue.append(sse('{"choices": [null]}'))
     status, text = post(world, msg())

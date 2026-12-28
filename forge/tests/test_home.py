@@ -133,7 +133,7 @@ def test_ci_real_list_local_false_set():
     assert {r["id"] for r in rows if r.get("local", True) is False} == {
         "tests", "factory-build", "vulture", "go-mod", "go-fmt", "go-test", "go-vet", "go-dead",
         "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows", "install-smoke",
-        "install-smoke-windows", "product-docs", "tlc", "release-tree", "release-tree-windows"}
+        "install-smoke-windows", "product-docs", "tlc", "release-tree", "release-tree-core", "release-tree-windows"}
     assert [(r["id"], r["runner"]) for r in rows if "runner" in r] == [
         ("go-windows", "windows-latest"), ("install-smoke-windows", "windows-latest"), ("release-tree-windows", "windows-latest")]
 

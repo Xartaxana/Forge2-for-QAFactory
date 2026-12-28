@@ -59,7 +59,7 @@
   "rates": "measure/rates.yaml",
   "price_module": "measure/tools/price.py",
   "dispatch_module": "forge/tools/dispatch_go.py",
-  "calibration_tool": "measure/tools/calibration.py",
+  "calibration_tool": "forge/tools/calibration.py",
   "other_vendor_adapter": "measure/tools/codex_arm.py",
   "carry_ledgers": "forge/specs/recon/carry",
   "secret_patterns": "factory/data/secret-patterns.yaml",

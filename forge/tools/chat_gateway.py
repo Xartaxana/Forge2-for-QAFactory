@@ -23,7 +23,7 @@ TOTAL_CAP = 3000  # seconds one streamed upstream reply may take; --timeout boun
 RETRY_WAITS = (5, 20, 60)  # seconds before each repeat of a call the upstream cut or refused as busy
 RETRY_ON = {429, 502, 503, 504, 529}
 BEAT = 15  # seconds of silence before the client gets an event (Claude Code dropped a silent call near 316 s, L-133)
-KEY_OK = re.compile(r"[A-Za-z0-9._+/=-]{16,256}")  # +, / and = are not escaped by json.dumps (W-357, F20)
+KEY_OK = re.compile(r"[A-Za-z0-9._+/=-]{16,256}")  # +, / and = are not escaped by json.dumps (F20)
 ID_OK = re.compile(r"[A-Za-z0-9_-]{1,64}")
 IMAGE_MARK = "[image omitted by the gateway]"
 KEPT = {"model", "max_tokens", "system", "messages", "tools", "tool_choice", "stop_sequences", "stream"}

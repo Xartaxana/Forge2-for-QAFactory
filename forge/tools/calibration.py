@@ -17,17 +17,16 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
 import band  # the one transcript road
 import dispatch
 import journal
+import project
 import retro  # the one home of the transcript counts
 import worklist  # the one reader of the work list
 
 Counter = collections.Counter
 NOT_A_TRY = ("phantom", "dead session", "launch failed")  # a reject of these, or of cause tooling, judged no attempt
 MOVES = ("escalated", "accept", "reject")  # not dispatch: the Lead often writes `escalated` just after the redispatch (F2)
-CODE_ROOTS = ("forge/tools/", "forge/hooks/", "factory/", "measure/tools/", "forge/board/")
 NAMED = re.compile(r"\bt-\d+|\b[LWD]-\d+|\b[A-Z]\d+-\d+|review|critic|#\d+")
 
 def note(r):
@@ -187,31 +186,44 @@ def journal_part(w):
     return out
 
 
-def commit(w, chunk):
+def code_folders(root):
+    """(folders of the code rows with the word ratchet, why row 2 cannot be counted)."""
+    try:
+        code = project.read(root, ("code",), out=lambda text: print(text, file=sys.stderr))["code"]
+    except project.Broken as exc:
+        return (), str(exc).split("\n")[0]
+    folders = tuple(path + "/" for path in project.paths(code, "ratchet"))
+    return folders, "" if folders else "no code row with the word ratchet"
+
+
+def commit(w, folders, chunk):
     """(sha, date, subject, on a mechanism path, has an axis line, has a tier line, non-test code lines, names its ground)."""
     head, rest = chunk.split("\x03", 1)
     h, d, body = head.split("\x02", 2)
     files = [l.split("\t") for l in rest.strip().split("\n") if l.count("\t") == 2]
     mech = bool(files) and not dispatch.mechanism_paths([f[2] for f in files], w.root).startswith("none")
     code = sum(int(f[0]) + int(f[1]) for f in files
-               if f[0].isdigit() and f[2].startswith(CODE_ROOTS) and "/tests/" not in f[2] and "_test." not in f[2])
+               if f[0].isdigit() and (f[2] + "/").startswith(folders) and "/tests/" not in f[2] and "_test." not in f[2])
     return (h, d, body.split("\n")[0][:80], mech, bool(re.search(r"^axis \d+:|^axes: not a mechanism", body, re.M)),
             bool(re.search(r"^tier:", body, re.M)), code, bool(NAMED.search(body)))
 
 
 def git_part(w):
-    run = subprocess.run(["git", "-C", w.root, "log", "--no-show-signature", "origin/main", "--since=" + w.since, "--no-merges", "--numstat",
+    run = subprocess.run(["git", "-C", w.root, "-c", "core.quotepath=false", "log", "--no-show-signature", "origin/main", "--since=" + w.since, "--no-merges", "--numstat",
                           "--format=%x01%h%x02%ad%x02%B%x03", "--date=short"], capture_output=True, text=True, encoding="utf-8")
     if run.returncode:
         return ["rows 2, 8: unmeasured, git log failed: %s" % run.stderr.strip()[:200]]
-    all_ = [commit(w, c) for c in run.stdout.split("\x01")[1:]]
+    folders, unmeasured = code_folders(w.root)
+    all_ = [commit(w, folders, c) for c in run.stdout.split("\x01")[1:]]
     mech = [c for c in all_ if c[3]]
     big = [c for c in all_ if c[6] > 100]
     out = ["non-merge commits on origin/main since %s: %d" % (w.since, len(all_)),
-           "row 8: on mechanism paths: %d | no axis line: %d | no tier line: %d" % (
-               len(mech), sum(not c[4] for c in mech), sum(not c[5] for c in mech))]
+           "row 8: on mechanism paths: %d | no axis line: %d | no tier line: %d%s" % (
+               len(mech), sum(not c[4] for c in mech), sum(not c[5] for c in mech), dispatch.mechanism_lists(w.root, None)[2])]
     out += ["   %s %s axis:%s tier:%s %s" % (c[0], c[1], "y" if c[4] else "-", "y" if c[5] else "-", c[2])
             for c in mech if not (c[4] and c[5])][:60]
+    if unmeasured:
+        return out + ["row 2: unmeasured: %s" % unmeasured]
     out.append("row 2: over 100 non-test code lines: %d | message names a task, card, review or PR: %d"
                % (len(big), sum(c[7] for c in big)))
     return out + ["   %s %s %d lines named:%s %s" % (c[0], c[1], c[6], "y" if c[7] else "-", c[2]) for c in big[:40]]
@@ -246,7 +258,7 @@ def priority(w):
     entries, agents, moves = 0, Counter(), []
     for rec in (data or {}).get("records", []):
         after_agent = False
-        # by date first: a merge can reorder a record's history (D-48HOU)
+        # by date first: a merge can reorder a record's history
         for h in sorted((h for h in rec.get("history", []) if h.get("field") == "priority"), key=lambda h: h["date"]):
             source = note(h).removeprefix("priority by ")
             hers = bool(worklist.WID_RE.fullmatch(source) or worklist.PANE_RE.fullmatch(source))
