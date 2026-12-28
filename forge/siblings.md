@@ -13,3 +13,4 @@ A register, not an axis: no `axis N:` line is owed for it. A row enters by the o
 | document | kept true by |
 |---|---|
 | the project's own main documents | their rows stand in forge/project/PAGES.md, where it exists, under this heading |
+| forge/CHANGELOG.md | the Lead at each raise of forge/VERSION; the build refuses another top section |

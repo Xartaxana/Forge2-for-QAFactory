@@ -24,6 +24,11 @@ forge/CLOUD.md, the line on the local gates:
 forge/CLOUD.md:
 - The container's Go is go1.27.5, the factory's is go1.26.12 (`factory/go.mod`; measured 25.12.2026): put `GOTOOLCHAIN=go1.26.12` before `factory_build.py package`, in a worker's dispatch too (`dispatch.py new` prints it on a cloud host when the owns hold Go). Run `go_checks.py` without it: with it `go_checks.py dead` cannot judge (exit 2). (case: retro fc15f60e)
 
+## Release
+
+forge/COORDINATOR.md, Release, of the forge itself:
+- A forge release: `forge_build.py build OUT --against CHECKOUT`, then the steps it prints; each push to that repository waits for the owner's word at that moment. (discipline; no detector)
+
 ## Main documents and who keeps them true
 
 forge/siblings.md, the register; a row enters by the owner's word:

@@ -85,16 +85,16 @@ New file `forge/tools/forge_build.py`, a project file (only the forge's home rel
 3. `chosen(listed, held, data, without)` -> `[(path, mode, blob, part)]`, sorted by path. General = covered by `ties.GENERAL` and not by `project_files` (`project.covers(held, path)`); a tracked file in neither is refused. Then the parts by exact path, then `add`. Pure function: no file, git or clock.
 4. `contents(root, blobs)` -> `{blob: bytes}` through `secret_scan.blobs`, the reader that refuses a missing blob; its `Cannot` becomes exit 2.
 5. `shaped(path, raw)` -> the bytes; for a path in `ties.BLOCKED`, everything up to and including the marker line, so that a project has the place for its own lines.
-6. `digest_of(rows)` -> sha256 over one record per file in path order: path, NUL, `1` or `0` for executable, NUL, sha256 of the bytes, LF. The manifest itself is not in it.
+6. `digest_of(rows)` -> sha256 over one record per file in path order: path, NUL, `1` or `0` for executable, NUL, sha256 of the bytes in hex, LF. The manifest itself is not in it.
 7. `manifest(...)` -> section 4. `build(root, out, without)` writes all through `fb.staged` in `wb` mode and sets the executable bit where the system has one.
 8. `against(rows, checkout)` -> what differs (below). `prove(...)` -> section 6. `main(argv)`.
 
 **Output of `build`.** stdout: one line, the digest. stderr, each line only when it holds:
 - `version <v>, commit <12 hex>, <n> files, parts: <ids | none, the core alone>`
-- `not in the build, HEAD is built: <n> changed or untracked general files: <first five>`
+- `not in the build, HEAD is built: <n> changed or untracked files of the release: <first five>`
 - `absent: forge/docs/README.md: this is legal only with a pre-release mark`
 - `versions of <checkout> not judged: no --against`
-- the lines of `next`
+- the lines of `next`, for the full build only
 
 **`--against CHECKOUT`.** CHECKOUT is the top of a git checkout, else exit 1 before anything is built. The tool compares `git ls-files -s -z` there with the built files, by bytes and by the executable bit of the index, and prints `A`, `D`, `M` (`M mode` when only the bit differs) with the path, the three counts, and one `git update-index --chmod=+x -- <paths>` line, since a commit made on Windows loses the bit. It changes nothing there.
 
@@ -136,8 +136,8 @@ A published release is the full build: `--without` serves the proof and a trial.
 
 1. The Architect has read `forge/forge-words.yaml` whole: those words will stand in a public repository.
 2. The owner gives the word for this version.
-3. In a fresh clone of the release repository, its tags with it: `build OUT --against CHECKOUT` first, then remove every tracked file, copy the built folder in, `git add -A`, run the printed `update-index` line.
-4. One commit: `forge <version>`, a line `owner-word: <words> <date>`, a line `digest: <64 hex>`. After the commit and before the tag `build OUT2 --against CHECKOUT` runs from the same commit here: its three counts are 0, else no tag and no push. The tag `v<version>`. Then the push.
+3. In a fresh clone of the release repository, its tags with it: `build OUT --against CHECKOUT` first, then in the clone `git rm -r -q .`, copy the content of the built folder in, `git add -A`, run the printed `update-index` line.
+4. One commit: `forge <version>`, a line `owner-word: <words> <date>`, a line `digest: <64 hex>`. After the commit and before the tag `build OUT2 --against CHECKOUT` runs from the same commit here: its three counts are 0 and no line says that the checkout is dirty, else no tag and no push. The tag `v<version>`. Then the push.
 
 `forge/project/PAGES.md` gains one line (Q5): "A forge release: `forge_build.py build OUT --against CHECKOUT`, then the steps it prints; each push to that repository waits for the owner's word at that moment. (discipline; no detector)".
 
@@ -219,6 +219,7 @@ By `start_project.py`, unless said otherwise.
 | A tracked file missing on disk | no effect, its blob is read | R1 |
 | A blob git cannot give (a shallow or partial clone) | exit 2, the path named; door: fetch it | R1 |
 | No git, no HEAD | exit 2, git's first line | R1 |
+| An object replaced by `git replace` | exit 2; door: `git replace -d` | R1 |
 | A commit lands here while the build runs | the build stays at the commit it resolved at its start, and names it | R1 |
 | OUT present, an empty folder or a dangling link included; its parent absent; OUT inside the repository | refused by `place_of`, today's texts | R4 |
 | The build is cut | the hidden folder beside OUT may stay, OUT never half-made | R4 |

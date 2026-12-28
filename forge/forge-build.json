@@ -1,0 +1,14 @@
+{"schema": "forge-build/1",
+ "add": [
+  {"from": "factory/data/secret-patterns.yaml", "to": "forge/secret-patterns.yaml", "part": "core"},
+  {"from": "forge/project/LICENSE", "to": "forge/LICENSE", "part": "core"},
+  {"from": "forge/project/LICENSE", "to": "LICENSE", "part": "page"},
+  {"from": "forge/project/first-page.md", "to": "README.md", "part": "page"}],
+ "parts": [],
+ "must": ["forge/docs/README.md"],
+ "next": [
+  "1. The Architect reads forge/forge-words.yaml whole: those words will stand in a public repository.",
+  "2. The owner gives the word for this version.",
+  "3. In a fresh clone of the release repository, its tags with it: build OUT --against CHECKOUT first, then in the clone `git rm -r -q .`, copy the content of the built folder in, `git add -A`, run the printed update-index line.",
+  "4. One commit: `forge <version>`, a line `owner-word: <words> <date>`, a line `digest: <64 hex>`. After the commit and before the tag, build OUT2 --against CHECKOUT from the same commit here: its three counts are 0 and no line says the checkout is dirty, else no tag and no push. Then the tag v<version>, then the push."]
+}

@@ -85,7 +85,7 @@ TEXTS = {worklist.ROWS: ROWS_FILE, words.BOOT: BOOT_PAGE, "forge/project/COORDIN
 
 # the values that are not empty; every other key of project.KEYS is written [] or null
 VALUES = {"schema": "project/1", "forge_home": False, "first_task": 1,
-          "secret_patterns": "forge/project/secret-patterns.yaml",
+          "secret_patterns": "forge/secret-patterns.yaml",
           "project_files": ["forge/project/**", "forge/BOOT.md", "forge/worklist.yaml", "forge/worklist-rows.yaml",
                             "forge/owner-words.yaml", "forge/baselines/**", "forge/specs/**", "forge/archive/**", "logs/**"]}
 
@@ -187,11 +187,13 @@ def main(argv=None):
         return code
     branch = journal.git_text(root, ["symbolic-ref", "--short", "-q", "HEAD"], ok=(0, 1))[0]  # None: git cannot say
     trunk = ["the forge reads `main` as the trunk; if yours has another name: git branch -m <your trunk> main"] if (branch or "").strip() not in ("", "main") else []
+    table = VALUES["secret_patterns"]
+    bring = [] if os.path.isfile(os.path.join(root, table)) else ["before the first commit: bring %s; the commit hook refuses without it" % table]
     print("\n".join(["started in %s: %d files" % (root, len(TARGETS)), *("  " + rel for rel in TARGETS),
                      *trunk,
                      "now: python -B forge/tools/project.py check",
                      "then: replace the lines in angle brackets in forge/BOOT.md and the pages of forge/project/",
-                     "before the first commit: bring forge/project/secret-patterns.yaml; the commit hook refuses without it",
+                     *bring,
                      "before the first push: write forge/remote.json; the push hook refuses without it",
                      "first task: python -B forge/tools/dispatch.py new --session %s ... (python -B forge/tools/dispatch.py form)" % session]))
     return 0
