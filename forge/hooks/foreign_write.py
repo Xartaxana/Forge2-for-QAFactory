@@ -4,19 +4,37 @@
 
 foreign_write.py [--root D]   the tool call JSON arrives on the input; D (default: this repository) holds the roots file.
 Judged: file_path and notebook_path of Write, Edit, MultiEdit, NotebookEdit; the command of Bash and PowerShell, where only
-LITERAL paths in a named write position count (redirects, tee, cp/install/rsync destination, mv, rm, sed -i, git outside
-its read list, the PowerShell write cmdlets...). Other tools pass. Exit 2 refuses; every case the hook cannot judge (input,
+paths the hook can read (literal, or through a variable set in the same command: Variables below) in a named write position
+count (redirects, tee, cp/install/rsync destination, mv, rm, sed -i, git outside its read list, the PowerShell write
+cmdlets...). Other tools pass. Exit 2 refuses; every case the hook cannot judge (input,
 roots file, its own error, a bad argument) exits 0 with one stderr line "foreign_write not checked: <why>". A refusal
 journals one line that ends `; caller: <agent_id or main>`; a main-checkout refusal may name, in one more stderr line, a -C,
---git-dir, --work-tree (or GIT_DIR, GIT_WORK_TREE) or cd value the hook did not read; a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
+--git-dir, --work-tree (or GIT_DIR, GIT_WORK_TREE) or cd value that holds a variable the hook cannot read, a backtick or `~`;
+a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
 Card B11: a shell command that invokes worklist.py `owner-set` with `--by pane` is refused (the pane's own call is a plugin
 process, never an agent tool call, so this hook never sees it); the `--word W-<n>` twin passes. Literal commands only: a
 script file or a variable holding the flag errs GREEN (residual, as the Bash paths).
 Cuts: none of its own (a path or command is judged whole). A shell line continuation (an ODD run of unquoted backslashes, in
 PowerShell backticks, before a line end) joins the lines; an even run is literal text and the line end separates; inside
 quotes nothing joins. The same character escapes a quote character on an odd run only.
-Residuals, named: a symlink, junction, `~`, a variable, a script, an alias or an indirect write errs GREEN; so do a UNC admin
-share (//host/C$) and an 8.3 short name (they are not resolved); so does an agent editing the roots file or a live hook (the
+Variables (L-642XKW; Bash only, PowerShell `$S = ...` is not read; the process environment is never read): the walker
+`tracks` keeps the names set in the command so far. A segment of nothing but NAME=value sets each name, left to right, each
+value read with the names set before it; the NAME=value arguments of `export` set theirs, each value read with the names as
+they stood before the segment. In a word of a later segment `$NAME` and `${NAME}` become the value; nothing else of the `$`
+family is read, nor a `$` after a backslash (the shell leaves it as text). Any other segment that holds the word NAME or a word starting with NAME=, NAME+= or
+NAME[ makes NAME unread, as does a value that holds `$`, a backtick, whitespace or one of `*?[`, starts with `~` or ends in
+a backslash, an array `NAME=(`, and a segment in a pipe or ended by `&`. A parenthesis scopes the names. An unread name
+stays in its word as written: today's verdict and today's hint. A read value may be wrong. Either way: a variable in single
+quotes (`'$S'`, which the shell leaves as text) or a name glued to a quoted piece (`"$S"x`, read as `$Sx`), since `tokens`
+drops the quotes; a value set in a branch that did not run (`false && S=/x`) or changed by a function, `eval`, `source` or
+`((S=1))`; a name set in a list a later `&` sends off (`S=/x && true & cd $S`), or on its own line in a group or loop that
+is piped on. Green: a folder in the variable that does not exist when `cd` runs, joined by `;` (the track where that `cd`
+fails still refuses, with the door that says to join by `&&`). Red, as with the literal path: under a protected root a git
+command outside the read list (`git -C $R branch --show-current`, `fetch`), and a write after `cd $R; ...; cd -`,
+`cd $OLDPWD` or `popd`, which the base does not follow (the main-checkout rule the same, from a worktree through
+`cd $M; ...; cd -`). Red: `S=/x # note`, then `cd $S`: the reading that takes a comment for text sees a command after it.
+Residuals, named: a symlink, junction, `~`, a variable the hook cannot read, a script, an alias or an indirect write errs
+GREEN; so do a UNC admin share (//host/C$) and an 8.3 short name (they are not resolved); so does an agent editing the roots file or a live hook (the
 acceptance diff is the net); so do git path arguments other than the work tree, git-dir, clone/init/worktree add targets
 and --separate-git-dir (e.g. worktree move, archive -o, diff --output, format-patch -o, bundle create, submodule add); so
 do Bash ANSI-C quoting (the dollar-quote $'...'), an abbreviated long option (git --sep=) and a value-taking option missing
@@ -33,7 +51,7 @@ tree with any status path: stash (but list, show), reset --hard, checkout/restor
 commit with no `--` path or `-- .`. A refusal prints the command, its letter and its door; `git status` failing refuses (a).
 The rule covers only these subcommands: `reset HEAD~1`, `branch -f`, `update-ref` pass. Indirect forms (a script, an alias,
 `sh -c`, `git checkout -`) pass: a named residual, as the Bash paths. Residuals of this rule that err green: a variable
-(`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main, a cd to an existing directory that is skipped or fails
+the hook cannot read (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main, a cd to an existing directory that is skipped or fails
 (`false && cd P; git commit`, `rm -rf P/d; cd P/d; git commit`, a cd in a function body), a symlink made by the
 same call, a wrapper head (`command cd M`, `time cd M`), a shell word before the command (`{ cd M; git commit; }`, `if cd M; then`, `{ git commit; }`,
 `! git commit`, `if true; then git commit; fi`), a compound command before `&` (`cd P && { true; } & git commit`), a cd in
@@ -41,9 +59,9 @@ backticks, `pushd +N`, `popd +N`, a heredoc word with a backslash (`<<\\EOF`) or
 follows is not read; an empty `<()`, which takes the next word for its target; from outside main, `cd M`, then two cds to absent
 directories of which one works, then `cd -`; a `)` of a `case` pattern, which closes the subshell for the walker
 (`(cd M; case a in a) git commit;; esac)`); checkout of a commit in a path pattern (`cd ../m* && git checkout side`). Residuals that err red:
-from main, a `-C` to a variable (`git -C $R commit`); scratch commands after a cd to a directory the call creates, joined by `;` or newlines (not `&&`); a repository created inside main by the same call; a literal absent directory with `*?[{` in its
+from main, a `-C` to a variable the hook cannot read (`git -C $R commit`); scratch commands after a cd to a directory the call creates, joined by `;` or newlines (not `&&`); a repository created inside main by the same call; a literal absent directory with `*?[{` in its
 name; a commit elsewhere after `cd M` and a `cd -` or popd back (the base does not follow them); from main, a cd to a variable
-(`cd $T && git commit`) or behind a shell word (`do cd P`).
+the hook cannot read (`cd $T && git commit`) or behind a shell word (`do cd P`).
 Every command that holds a `#` is judged twice, by this rule and by the protected roots alike (readings): with comments
 skipped and with their text read, and either one refuses. So `# don't` alone hides nothing after it; a command that both
 readings get wrong (`# don't`, a new line, then `[[ a =~ (a| #b) ]]; git commit`) still passes.
@@ -415,6 +433,35 @@ def writes(head, args, ps):
 Cmd = namedtuple("Cmd", "head args cwd ps env")  # ONE parsed command: head word, its arguments, base dir, shell, VAR= prefixes
 IN_BRACES = re.compile(r"\$\{[^}\n'\"]*\Z")  # an open `${` before the point: a `#` there is an operator, no comment
 ASSIGN = re.compile(r"[A-Za-z_]\w*=")  # a VAR= word: ONE pattern for parse's prefixes and walk's export (bugs-1208b N5)
+USE = re.compile(r"(?<!\\)\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})", re.A)  # `$NAME`, `${NAME}`; an escaped `$` is text
+NAMED = re.compile(r"([A-Za-z_]\w*)(?:\+?=|\[|\Z)", re.A)  # a word that names NAME or may set it
+UNFIT = re.compile(r"[$`\s*?\[]|\A~~|\\\Z")  # a value the shell would still change: its name is unread
+
+
+def read_word(word, names):
+    return USE.sub(lambda m: names.get(m.group(1) or m.group(2), m.group(0)), word)
+
+
+def learn(names, words, op, piped):
+    """The names after a segment of raw words ended by op (the module's Variables). Only a segment of nothing but
+    NAME=value, or `export`, sets; every other mention forgets, so no list of commands is needed. piped or `&`: another
+    shell ran it; a last word `NAME=` before `(` is an array."""
+    export = words[:1] == ["export"]
+    args = words[1:] if export else words
+    here = not (piped or op == "&" or op == "(" and words[-1:] and words[-1].endswith("="))
+    sets = [w for w in args if ASSIGN.match(w)] if here and (export or all(map(ASSIGN.match, args))) else []
+    new = dict(names)
+    for m in (NAMED.match(w) for w in args if w not in sets):
+        if m:
+            new.pop(m.group(1), None)
+    for w in sets:
+        k, _, v = w.partition("=")
+        v = read_word(v, names if export else new)
+        if UNFIT.search(v):
+            new.pop(k, None)
+        else:
+            new[k] = v
+    return new
 
 
 def parse(words, cwd, ps, env=None):
@@ -467,7 +514,7 @@ Track = namedtuple("Track", "ok fail held start op")
 
 
 def cd_to(s, c):
-    """The literal directory a cd names from s, or None (none named, a variable, `~`)."""
+    """The directory a cd names from s, or None (none named, a variable the hook cannot read, `~`)."""
     a = positional(c.args)
     return path_form(a[-1], s.at) if a and usable(a[-1]) and c.args[-1] != "-" else None
 
@@ -524,22 +571,24 @@ def walk(cmd, cwd, ps, plain=False):
 
 
 def tracks(cmd, cwd, ps, plain=False):
-    """Every segment in command order as (parsed Cmd or None, redirect targets, shell track, base dir);
-    `cd` moves the base, a parenthesis scopes both. The ONE walker of targets() and the main-checkout rule. An `export VAR=V`
+    """Every segment in command order as (parsed Cmd or None, redirect targets, shell track, base dir), words and targets
+    with the command's own variables read (Bash; the module's Variables); `cd` moves the base, a parenthesis scopes both. The ONE walker of targets() and the main-checkout rule. An `export VAR=V`
     holds for the later segments of the line, scoped by a parenthesis as cwd is (bugs-1208b N2: `export GIT_DIR=X; git ...`
     named a repository unseen)."""
-    stack, env, here = [], {}, Shell(cwd, cwd, ())
+    stack, env, names, here = [], {}, {}, Shell(cwd, cwd, ())
     sh = join(Track(here, here, False, None, ""), ";")
     for ev in events(cmd, ps, plain):
         if ev[0] == "(":
-            stack.append((cwd, env, sh))
+            stack.append((cwd, env, names, sh))
             sh = join(sh._replace(fail=sh.ok if sh.held else sh.fail), ";")  # a held subshell runs only where ok stands
         elif ev[0] == ")":
-            cwd, env, sh = stack.pop() if stack else (cwd, env, sh)
+            cwd, env, names, sh = stack.pop() if stack else (cwd, env, names, sh)
             sh = join(sh, ev[1] if len(ev) > 1 else "")
         else:
-            c = parse(ev[1], cwd, ps, env)
-            yield c, ev[2], sh, cwd
+            c = parse([read_word(w, names) for w in ev[1]], cwd, ps, env)
+            yield c, [read_word(w, names) for w in ev[2]], sh, cwd
+            if not ps:
+                names = learn(names, ev[1], ev[3], "|" in (ev[3], sh.op))
             sh = step(sh, c, ev[3])
             if c and c.head in CD:
                 cwd = new_cwd(c)
@@ -558,7 +607,7 @@ def targets(cmd, cwd, ps):
 
 
 def usable(p):
-    """A variable or `~` is not resolved: errs green (named residual)."""
+    """A variable the hook cannot read, or `~`, is not resolved: errs green (named residual)."""
     return bool(p) and "$" not in p and not p.startswith("~")
 
 
@@ -677,7 +726,7 @@ def main_refusal(sub, rest, tree, root=None):
     """B14 rule 3: (letter, door, git's error or "") when the main-checkout rule refuses `git <sub> <rest>` in tree, else None.
     With the main checkout known, the repository is that of existing_dir(tree), and a directory in no repository is not it;
     any other git failure there, or an unknown main, is judged as the main checkout, naming the error. Residuals that err
-    green: a variable (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main (letter (a) reads dirt only), a cd to an
+    green: a variable the hook cannot read (`cd $R`, `git -C $R`), `reset --hard HEAD~1` on a clean main (letter (a) reads dirt only), a cd to an
     existing directory that is skipped or fails, a symlink made by the same call, a wrapper head or shell word, and the rest the
     module docstring names. Residuals that err red: from main, scratch
     commands joined by `;` or newlines; a repository created inside main by the same call; the rest as the module docstring."""
