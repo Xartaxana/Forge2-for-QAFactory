@@ -1,7 +1,5 @@
 # card: L-705ZSB
 """dispatch_go.py through dispatch.main. expected from: retro sweep F8, F10-F12, bd3b7f8f, forge/CLOUD.md, factory/go.mod's `toolchain`."""
-import pathlib
-
 import pytest
 
 from test_token_tools import BASE, keyed, put, seeded
@@ -13,7 +11,7 @@ REL, PIN = "forge/tools/dispatch_go.py", "go 1.26.0\n\ntoolchain go9.9.9 // pin\
 def new(root, capsys, role, path, dod="python -B x.py"):
     seeded(root)
     keyed(root, dispatch_module=REL)
-    put(root, REL, (pathlib.Path(__file__).resolve().parents[2] / REL).read_bytes())
+    put(root, REL, b"from dispatch_go import duty, facts")  # the tool of this tree, so its coverage is counted
     args = [*BASE, "--unknowns", "none -- t", "--owns", path + " (new)"]
     args[2], args[args.index("--dod") + 1] = role, "`%s`" % dod
     assert dispatch.main(["--root", str(root)] + args) == 0
