@@ -539,10 +539,19 @@ def two_names(names):
     return ", ".join(names[:2]) + (", and %d more" % (len(names) - 2) if len(names) > 2 else "")
 
 
-def gone(root, paths, changed):
-    """The paths that neither stand under root nor are in git's list of changes (a deleted tracked file is in it)."""
-    told = [c for c in paths if any(x == c or x.startswith((c + "/", c + " -> ")) for x in changed)]
-    return [clip(c) for c in paths if c not in told and not os.path.exists(os.path.join(root, c))]
+def under(root, name):
+    """name as git writes it, from root and with `/`, or None when it leads out of root: git refuses the whole list for one such."""
+    full, top = os.path.abspath(os.path.join(root, name)), os.path.abspath(root) + os.sep
+    return full[len(top):].replace(os.sep, "/") if full.startswith(top) else None
+
+
+def gone(root, hand, paths, changed):
+    """(prose, names) of the rows that neither stand under root nor are in git's list of changes (a deleted tracked file is in it)."""
+    away = [c for c in paths if not os.path.exists(os.path.join(root, c))]
+    lost = [c for c in hand if c not in paths]
+    lost += [c for c in away if not any(x == under(root, c) or x.startswith("%s/" % under(root, c)) for x in changed)]
+    prose = [clip(c) for c in lost if " " in str(c) or not isinstance(c, str)]
+    return prose, [clip(c) for c in lost if clip(c) not in prose]
 
 
 def dirty_text(root):
@@ -557,17 +566,18 @@ def dirty_text(root):
     except (KeyError, TypeError):
         return "dirty hand files: unknown -- no writer column in carriers.json (B7)"
     # t-2135 F2: git status on a pathspec that matches nothing exits 0 with no output, so a prose carrier would read `none`
-    # a name without a space is asked about even when nothing stands there: git tells a deletion
-    paths = [c for c in hand if isinstance(c, str) and (" " not in c or os.path.exists(os.path.join(root, c)))]
-    prose = [clip(c) for c in hand if c not in paths]
+    # a name is asked about, prose too, even when nothing stands there: git tells a deletion
+    paths = [c for c in hand if isinstance(c, str) and (under(root, c) or os.path.exists(os.path.join(root, c)))]
     # t-2135 R2: under status.showUntrackedFiles=no an untracked hand file printed nothing and read `none`; the flag pins the view
-    out, why = git_out(root, "status", "--short", "--untracked-files=normal", "--", *paths) if paths else ("", None)
+    # -z: no name comes quoted; without renames each entry is one name
+    out, why = git_out(root, "--literal-pathspecs", "status", "--short", "-z", "--no-renames", "--untracked-files=normal",
+                       "--", *paths) if paths else ("", None)
     if out is None:
         return "dirty hand files: unknown (%s)" % why
-    changed = [x[3:] for x in out.splitlines()]
+    changed = [x[3:] for x in out.split("\0") if x]
     dirty = two_names([clip(x) for x in changed])
     # a new project has no forge/specs yet: a path that neither stands nor is in git's list is told as that, never `none`
-    absent = gone(root, paths, changed)
+    prose, absent = gone(root, hand, paths, changed)
     notes = [why + ", ".join(names) for why, names in (("unknown -- carrier is no path: ", prose), ("unknown -- not there: ", absent)) if names]
     if notes:
         return "dirty hand files: " + "; ".join(([dirty] if dirty else []) + notes)
