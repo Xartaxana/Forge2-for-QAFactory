@@ -309,16 +309,18 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({"error": str(exc)}, status=500)
 
     def do_POST(self):
+        size = self.headers.get("Content-Length", "")
+        size = int(size) if size.isdecimal() else 0
+        raw = self.rfile.read(min(size, 65537))  # before any refusal: closing on unread bytes resets the connection and loses the answer
         if (not self.local() or self.headers.get("Origin") != "http://" + self.headers["Host"]
                 or self.headers.get("Content-Type") != "application/json"):
             return self.send_error(403)
         if self.path != "/api/board":
             return self.send_error(404)
         try:
-            size = int(self.headers.get("Content-Length", 0))
             if not 0 < size <= 65536:
                 return self.send_error(400)
-            body = json.loads(self.rfile.read(size))
+            body = json.loads(raw)
             if not isinstance(body, dict):
                 return self.send_error(400)
             with LOCK:
