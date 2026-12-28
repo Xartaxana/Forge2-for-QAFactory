@@ -857,22 +857,22 @@ def merge3(base, ours, theirs, others=(None, None), inner=False, rel=REG):
     moved to the other registry leaves the result. `others`: the other registry's records on our side and on theirs, None unread;
     `rel`: the file merged. inner: git's virtual base keeps what is gone, the outer merge judges it."""
     base, problems, kept, moved = base or [], [], [], set()
+    mine, old = by_id(ours), by_id(base)
     sides = (("ours", ours, others[0]), ("theirs", theirs, others[1]))
     for b in base:
         rid = str(b.get("id"))
         changed, gone, out = judge_base(b, sides, rel)
         problems += changed + ([] if inner else gone)
-        if inner and rid not in by_id(ours) and rid not in by_id(theirs):
+        if inner and rid not in mine and rid not in by_id(theirs):
             kept.append(b)
         if out and not inner:
             moved.add(rid)
-    mine = by_id(ours)
     merged = list(ours) + kept
     for r in theirs:
         rid = str(r.get("id"))
         if rid not in mine:
             merged.append(r)
-        elif mine[rid] != r and not any(b.get("id") == r.get("id") for b in base):
+        elif mine[rid] != r and rid not in old:
             problems.append("%s: clash, two different records" % rid)
     merged = [r for r in merged if str(r.get("id")) not in moved]
     seen = list(by_id((others[0] or []) + (others[1] or [])).values())
