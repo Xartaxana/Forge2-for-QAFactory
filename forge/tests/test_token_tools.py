@@ -333,7 +333,7 @@ def test_dispatch_check(tmp_path, edit, code, word):
 # and the verdict t-1944 F7 (an empty --test prints no line for a non-builder, stays missing for a builder)
 @pytest.mark.parametrize("args,code,word,absent", [
     (["new", "--role", "wizard"], 2, "scout", ""),
-    (BASE[:-2] + ["--test", "a\nb"], 2, "--test", ""),
+    (BASE[:-2] + ["--dod", "a\nb"], 2, "--dod", ""),
     (["check", "NO-SUCH-FILE"], 2, "cannot read", "Traceback"),
     (["new", "--role", "critic", "--test", "", "--given", "a", "--non-goals", "n", "--handoff", "h",
       "--edges", "e", "--dod", "c", "--siblings", "s", "--session", "s1"], 0, "role: critic", "test:"),
@@ -734,12 +734,14 @@ def test_dispatch_check_carry_ids(tmp_path, line, ledger, word):
     assert word in run("dispatch.py", ["check", "-"], tmp_path, text.encode())[1]
 
 
-def new(root, owns, session="s1", extra=()):
+def new(root, owns, session="s1", extra=(), role="builder"):
     r = str(root).replace("\\", "/")
     for o in owns:  # B18 (d): an owns path exists unless the row marks it (new)
         if not o.endswith(" (new)"):
             os.makedirs(r + "/" + o, exist_ok=True)
-    return run("dispatch.py", BASE + ["--owns"] + [r + "/" + o for o in owns] + ["--session", session] + list(extra), root)
+    args = BASE + ["--owns"] + [r + "/" + o for o in owns] + list(extra)
+    args[args.index("--session") + 1], args[2] = session, role  # a repeated single-value flag is refused
+    return run("dispatch.py", args, root)
 
 
 def jlines(root):
@@ -778,7 +780,7 @@ def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     got, out = new(tmp_path, ["a"])
     t9 = re.match(r"task: (t-9[A-Z]{3})\n", out).group(1)
     assert got == 0 and jw(tmp_path, "dispatch", "role:builder h", t9)[0] == 0 and jw(tmp_path, "return", "r", t9)[0] == 0
-    assert new(tmp_path, ["r.md"], extra=["--task", t9, "--role", "critic"])[0] == 0 and (t9 + "@s1 RESULT PENDING") in run("journal.py", ["open"], tmp_path)[1]
+    assert new(tmp_path, ["r.md"], extra=["--task", t9], role="critic")[0] == 0 and (t9 + "@s1 RESULT PENDING") in run("journal.py", ["open"], tmp_path)[1]
     got, out = new(tmp_path, ["a"], "s2")  # t-2133 N1: the critic's re-prepare (r.md) keeps the builder's a held
     assert got == 1 and ("held: a by %s (open)" % t9) in out
     assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", t9, more=["--cause", "tooling"])[0] == 0

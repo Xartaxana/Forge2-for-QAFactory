@@ -118,7 +118,7 @@ def principle_findings(root, cfg):
 
 In `check`: `r4, l4, pcount = principle_findings(root, cfg)`, and `l4` joins the listed rows. The docstring's lines on `P<n>` name both files and "every page of `.claude/agents/` and `forge/project/`". `add`, `promote`, `show` and `resolve` do not call these functions (Grep: `check` is the one caller), so a fault in a principle page never stops a record.
 
-Output here, before and after: `principle citations` grows by the keys cited inside the two principle pages; one new line, `listed: general files cite principles that do not ship ...`, which names two places of `designer.md`, P13 and P31. Nothing else. `[unrun]`
+Output here, before and after both commits: `principle citations` 14, then 31 (23 after commit 1); one new line, `listed: general files cite principles that do not ship ...`, which names two places of `designer.md`, P13 and P31; the count in `general files cite <n> records` falls from 131 to 124; the `scope mismatch` rows of the old page move with their lines: 15 there before, 2 there and 14 on the project's page after (P34 names W-421HOU once more). No red line; `citations` stays 2852.
 
 ## 4. Lines owed by the commit of the move
 
@@ -239,14 +239,14 @@ test: T1 `{OWN: "x\n- P7: t\n"}` -> 1, `forge/project/PRINCIPLES.md@2: P7 stands
 test: T2 `{OWN: "- P101: t\n", "forge/project/ROLES.md": "P101, P05, P11-1 (P102)"}` -> 1, `ROLES.md@1: P102 no such principle`, `ROLES.md@1: P05 no such principle`, `3 principle citations`
 test: T5 `test_a_general_file_citing_a_principle_of_the_project`: `{OWN: "- P101: t\n", "CLAUDE.md": "P101", "forge/project/ROLES.md": "P101"}`: exit 0, the listed line holds `CLAUDE.md@1: P101` and not `ROLES.md@1`; `STRICT` true: exit 1; `forge_home` false: exit 0 and no `do not ship`
 test: T3 `{OWN: "* P101: t\n"}` -> 1, `forge/project/PRINCIPLES.md@1: P101 no such principle`
-test: T4 `{OWN: "# own\nfrom 101\n", "CLAUDE.md": "P20"}` -> 0, `1 principle citations`
+test: T4 `{OWN: "# own\nfrom 101\n", "forge/project/ROLES.md": "P20"}` -> 0, `1 principle citations`
 
 Existing rows of these functions, eight: BOOT `P1`; BOOT `P99`; `3 principle citations`; `P32, P0`; general page absent; `P40-1`; `P7` twice; `rule-origins.md` `P99`. **None changes its value:** the texts keep their beginnings, and the keys that open the 31 lines of the general page are not counted.
 What `test_words.py` opens for these rows: files of its own temporary tree only. No test reads the two real pages: they are rule text (`TESTING.md` item 1), judged by `words.py check` in CI.
 
 **Card (one; it fits one builder)**
 - goal: both pages stand, and `words.py check` judges keys over the two.
-- given: this file, the pages file, `words.py` and `test_words.py` of the landed N6.
+- given: this file, the pages file, `words.py` and `test_words.py` of the landed N6, `factory/RULES.md` whole (the report carries the pass by its headings; one pointer sentence in its head changes).
 - owns: `forge/tools/words.py`, `forge/tests/test_words.py`, `forge/PRINCIPLES.md`, `forge/project/PRINCIPLES.md` (new), `forge/rule-origins.md` (head and two sections), `forge/specs/recon/carry/forge-skills.1.md` (row FS-43), `forge/baselines/ties.json`, `forge/product-docs.json`, `forge/FACTORY.md`, `factory/RULES.md`, `visual/README.md` (one place each).
 - commit 1: code and tests. With no second page the check is as before.
 - commit 2, whole: both pages, `rule-origins.md`, the ledger row, the four pointers, `python -B forge/tools/ties.py --home --update` (two rows removed, none added); the message carries the line of section 4. Pages and pointers may not be parted: twenty-three keys would be red between them.
@@ -254,12 +254,12 @@ What `test_words.py` opens for these rows: files of its own temporary tree only.
 - DoD, each output in the hand-back:
   - `python -B -m pytest forge/tests/test_words.py -q -p no:cacheprovider`: green
   - script P: the two lines of the pages file
-  - `python -B forge/tools/words.py check`: exit 0 and the one new listed line of section 3
+  - `python -B forge/tools/words.py check`: exit 0, no red line, and the differences section 3 names
   - `python -B forge/tools/rule_cuts.py --base B`: exit 0, one fragment covered, no `unused:` line
   - `python -B forge/tools/carry.py check`; `python -B forge/tools/refs.py check --base B`; `python -B forge/tools/ties.py --home --base B`: green
   - `python -B forge/tools/ci.py --only size,lint,suppress,product-docs --base B`: green
 - stop: another cut; a red citation; script P prints a difference that a copy from the old page does not cure.
-- the diff in `factory/` is one sentence for the builders of the factory: no behaviour, no CHANGELOG line; whether `RULES.md` is in the package's digest was not read (`estimate`: it is not; the CI row `factory-build` shows it).
+- the diff in `factory/` is one sentence for the builders of the factory: no behaviour, no CHANGELOG line; `RULES.md` is not in the package (`forge/factory-build.json`, `package`).
 
 **For later nodes.** N10: the three texts and the three keys of section 5. N14: `STRICT` also turns the listed line red; W-886ZSB, W-421HOU and W-431HOU, cited by the general page, join the records to promote.
 

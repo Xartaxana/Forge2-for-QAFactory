@@ -183,7 +183,7 @@ The start print names this page beside forge/COORDINATOR.md, and it is read whol
 ```
 # The project's own rules for each role
 
-`dispatch.py new` prints the section of the dispatched role into the launch text. An empty section prints nothing. Write one rule per line under the role it binds; a rule for every role belongs in CLAUDE.md.
+`dispatch.py new` prints the section of the dispatched role into the launch text. An empty section prints nothing. Write one rule per line under the role it binds; a rule for every role stands under Worker duties, which no dispatch prints and CLAUDE.md sends to.
 
 ## scout
 
@@ -194,7 +194,7 @@ The start print names this page beside forge/COORDINATOR.md, and it is read whol
 ## designer
 ```
 
-The headings are written from `journal.ROLES`, in its order. The hint stands above the first heading, so it is never printed as a role's rule.
+The headings are `## Worker duties`, then one per role from `journal.ROLES`, in its order (the first by N10a's fork F6, ruled by the Lead 28.12.2026: a project's own rule for all roles does not go into a shipped page). The hint stands above the first heading, so it is never printed as a role's rule.
 
 **`forge/project/PRINCIPLES.md`**
 
@@ -354,7 +354,7 @@ If row 5 or 9 meets another text at the merge, the test takes N3's text and the 
 | the answer of git | "unknown" is said and the run goes on |
 | `project.KEYS` | an added key gets `[]` or `null` (2.4) |
 | chat language | any two or three letters; no list of languages |
-| headings of `ROLES.md` | from `journal.ROLES`; a role added there gets a heading |
+| headings of `ROLES.md` | `Worker duties` first, then from `journal.ROLES`; a role added there gets a heading |
 | events with a broken file | an event added to `EVENTS` writes: only the issue of an id reads the file |
 
 Node on a harness no package file names (W-662LOQ): not a factory node. `start_project.py` names no harness; its last lines are commands any host runs.
@@ -370,7 +370,7 @@ New file `forge/tests/test_start_project.py`; the J rows stand in `test_journal_
 - test: J1 table over (data file, an `issued` line or not, `--seed-from`, `forge-words.yaml` holding `t-900`): first_task 1 -> `t-1`; 1 with `t-40` in the journal -> `t-41`; 500 -> `t-500`; home true -> `t-901`, false -> `t-41`; both `Refused` texts of 4.2; the battery rows; the absent file's text names `start_project.py`.
 - test: J2 with the data file absent and then `{`: `dispatch` on a prepared task, `return`, `reject`, `refuse`, `session_end`, and `accept` in a repository with no branch: exit 0, one line each; the lines equal those with a sound file but for `ts`.
 - test: J3 two session ids with one tag (found by a loop over `s<n>` with `journal.tag_of`): `issue` in two fresh roots gives one id; both journals in one root: `open` prints `collision:`.
-- test: S1 for `en`, `de` and a product `"П5" & P5`: `project.load(root)` gives the values of 2.4 with no problem; the row's label is the product; no page holds it; the headings of `ROLES.md` equal `journal.ROLES`.
+- test: S1 for `en`, `de` and a product `"П5" & P5`: `project.load(root)` gives the values of 2.4 with no problem; the row's label is the product; no page holds it; the headings of `ROLES.md` equal `Worker duties` and then `journal.ROLES`.
 - test: S4 linked worktree, plain folder, absent folder: exit 2, nothing created; a bad session, `EN` and a blank product together: three problems in one text.
 - test: H1, `test_journal_home_keys` in `test_home.py`: `journal.own_key(ROOT, "forge_home") is True` and `first_task` is `None` in the real data file.
 

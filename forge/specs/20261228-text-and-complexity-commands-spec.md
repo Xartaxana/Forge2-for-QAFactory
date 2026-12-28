@@ -8,7 +8,7 @@ Why: a commit message and the text of a pull request are English by CLAUDE.md, a
 
 Form: `universality.py text [--root D] [--range A..B] [FILE ... | -]`.
 
-- Sources: each FILE; `-` is standard input; `--range` gives the message of each commit of `git log A..B` (subject and body). At least one source is given, otherwise exit 2 with one line of use. `--range` and files together are both read.
+- Sources: each FILE; `-` is standard input; `--range` gives the message of each commit of `git log A..B` (subject and body). At least one source is given, otherwise exit 2 with one line of use. `--range` and files together are both read. `--range` takes `A..B` only: one revision is refused with exit 2, for git would read its whole history and not the commits after it.
 - The class is `CYRILLIC` of this module, the one that judges `factory/`; no second pattern.
 - Output: one line a hit, `<source>:<line>: <the letters found, as U+XXXX, at most five>`, where the source is the path, `stdin` or the first ten characters of the commit id; then `text: <n> lines read, <m> with Cyrillic`. The output is ASCII, so that no console code page can break it. The line count shows that something was read.
 - Exit 0: read, none found. 1: found. 2: cannot judge: a file is absent or is not UTF-8, standard input is not UTF-8, git fails or the range holds an unknown revision.
@@ -40,9 +40,10 @@ Both commands are advice. An empty or unreadable source must never read as a pas
 
 ## 5. Four small texts and one limit (F18, F20, F21, F22 of the decision table)
 
-- **F18.** `dispatch.py`: the Go clause of the builder's duties says to run `go test` with `-count=1` always. `forge/TESTING.md` gets one line where it speaks of the local run: without `-count=1` the go command hashes every file a test opened for its result cache; on this Windows machine two runs of `./tools/free` passed 30 minutes, with it they took 180 to 270 seconds (local Lead, 28.12.2026).
+- **F18.** `dispatch.py`: the Go clause of the builder's duties says to run `go test` with `-count=1` always. `forge/TESTING.md` gets one line where it speaks of the local run: without `-count=1` the go command stats every file a test opened, for the key of its result cache; on this Windows machine two runs of `./tools/free` passed 30 minutes, with it they took 180 to 270 seconds (local Lead, 28.12.2026).
 - **F20.** `mutate_once.py`: the limit of one test run is 300 s in place of 90 and 120 (Go's own `-timeout=300s`, the outer limit 330 s, the Python run 330 s), one named constant. It guards against a mutant that never ends, and stays for that. The outcome of a run past the limit stays what it is today.
-- **F21.** `journal.py`: `--event return` whose task was prepared for a critic and whose note holds the word `blocker` not preceded by `no ` or `0 ` prints one line: `blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review`. It writes and refuses nothing. The word `blocking` does not count.
+  The reader of these numbers is `.claude/agents/critic.md`, Mechanical layer and probe: its time for the whole probe goes to 600000 ms in the same merge, for control plus mutant may now take 660 s (build review t-11304CWD).
+- **F21.** `journal.py`: `--event return` whose task was prepared for a critic and whose note holds the word `blocker` or `blockers`, not preceded by `no `, `0 ` or `non-` and not followed by `: none` or `: 0`, prints one line: `blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review`. It writes and refuses nothing. The word `blocking` does not count.
 - **F22.** `dispatch.py`, the requirements print: a question among those a dispatcher asks: a stop, a hold or a state this change sets: what lifts it, who does it, and what then goes on.
 
 Tests: a row each for the printed line of F21 (critic with `blocker`; `no blocker`; a builder's return with the word: nothing), the constant of F20 in the command that the test already pins.

@@ -10,16 +10,16 @@ Node N3 of `forge/specs/20261228-retro-sweep-decisions.md`. One builder. No fiel
 
 ## 2. `worklist.py`: lists where they are asked for (F7)
 
-- `add --help` and `set --help` end with the lists that the rows file holds, one line each: `kinds:`, `topics:`, `sources:` (add only) and `features:` (`<epic>: <feature>, ...`, joined by `; `, the text `feature_gap` prints today: one function gives it to both). Retired rows are left out, as `check_kind_topic` leaves them out.
+- `add --help` and `set --help` end with the lists that the rows file holds, one line each: `kinds:`, `topics:`, `sources:` (these three with add only: set takes none of them) and `features:` (`<epic>: <feature>, ...`, joined by `; `, the text `feature_gap` prints today: one function gives it to both). Retired rows are left out, as `check_kind_topic` leaves them out.
 - The rows file of the checkout that `--root` names is read, and only when help is asked: a call without `-h` or `--help` reads it no sooner than today. A rows file that is absent or broken: the help prints as before and ends with `lists: not read: <the reason>`, exit 0.
-- A wrong `--feature` is refused with the same list after the present words: `feature 'x' is not in the epics of forge/worklist-rows.yaml; known: ...`.
+- A wrong `--feature` is refused with the same list after the present words: `feature 'x' is not in the epics of forge/worklist-rows.yaml; known (<epic>: <its features>): ...`. A retired feature is refused, as a retired kind or topic is; the refusals of a wrong `--source`, of a question's key and of an option's key name the known ones too.
 - `done` on a question with no usable `--answer`: after the present words the refusal names the road for an answer that stands in a spec or in the work: `; an answer that stands in a spec or was decided in the work: record a decision by words.py add, then --answer D-<n>`.
-- `set --note-ru` or `--title-ru` on a record that holds another text there prints, after `set L-<n>`, one line per replaced field: `replaced note_ru: <the whole old text>`. The same text again, or a field that was empty: no such line. The old text is printed after the save, never on a refusal. Newlines in it are printed as the two characters `\n`, so that the line stays one.
+- `set --note-ru`, `--title-ru` or `--question` on a record that holds another value there prints, after `set L-<n>`, one line per replaced field: `replaced note_ru: <the whole old text>`. The same text again, or a field that was empty: no such line. The old text is printed after the save, never on a refusal. Newlines in it are printed as the two characters `\n`, so that the line stays one.
 - Every new line passes a console that is not UTF-8 as the tool's other Russian output does today; nothing new is built for it.
 
 ## 3. The test files (F17)
 
-Every `json.load(open(...))` without an encoding gets `encoding="utf-8"`: six places in `test_worklist.py`, one in `test_ratchets.py`, two in `test_universality.py`; the nine in `test_hooks.py` go with the node that holds that file (N2). On Windows the default is the code page of the machine, and a Russian title makes the test fail there and not on CI.
+Every `json.load(open(...))` without an encoding gets `encoding="utf-8"`: six places in `test_worklist.py`, two in `test_universality.py`; the one in `test_ratchets.py` goes with node N2 of the standalone forge, which holds that file; the nine in `test_hooks.py` go with the node that holds that file (N2). On Windows the default is the code page of the machine, and a Russian title makes the test fail there and not on CI.
 
 ## 4. Tests, strongest first
 

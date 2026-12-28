@@ -8,7 +8,7 @@ worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N
     --priority P1|P2|P3 (required for a queue kind) [--release R] [--discovered-from L-n] [--new]
     shows the topic's open/in_work/held/dropped records first; with any shown and no --new: writes nothing, exit 4
 worklist.py repeat L-n --source S
-worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n] [--reason R]
+worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] [--commit C] [--answer W-n|D-n] [--reason R]
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
     --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card);
@@ -349,9 +349,9 @@ def source_problem(root, rows, src, at_add):
     kind, _, val = str(src).partition(":")
     row = next((s for s in rows["sources"] if s["id"] == kind), None)
     if row is None:
-        return UNKNOWN_KIND_TEXT % (kind, ", ".join(ids_of(rows, "sources")))
+        return UNKNOWN_KIND_TEXT % (kind, ", ".join(live_ids(rows, "sources")))
     if not val.strip():
-        return NO_VALUE_TEXT % (src, ", ".join(ids_of(rows, "sources")))
+        return NO_VALUE_TEXT % (src, ", ".join(live_ids(rows, "sources")))
     if row["check"] == "path" and at_add and not os.path.exists(os.path.join(root, val)):
         return "source path %s does not exist" % val
     if row["check"] == "stem" and not journal.SESSION_RE.fullmatch(val):
@@ -672,13 +672,32 @@ def topic_candidates(data, topic):
     return sorted([r for r in data["records"] if r["topic"] == topic and r["state"] != "done"], key=lambda r: (activity(r), idnum(r)), reverse=True)
 
 
+def live_ids(row, key):
+    """The ids of row[key] less the retired ones: what a refusal and the help offer."""
+    return [r["id"] for r in row[key] if not r.get("retired")]
+
+
+def feature_list(rows):
+    """`<epic>: <feature>, ...` joined by `; `: the one text of --feature's refusals and of the help."""
+    return "; ".join("%s: %s" % (e["id"], ", ".join(live_ids(e, "features"))) for e in rows["epics"] if not e.get("retired"))
+
+
+def help_lists(root, cmd):
+    """The lists `add --help` and `set --help` end with (spec N3, F7); a bad rows file never costs the help its exit 0."""
+    try:
+        rows = load_rows(root)
+    except Refuse as e:
+        return "lists: not read: %s" % e
+    keys = ("kinds", "topics", "sources") if cmd == "add" else ()  # set takes no --kind, --topic, --source
+    return "\n".join(["%s: %s" % (k, ", ".join(live_ids(rows, k))) for k in keys] + ["features: " + feature_list(rows)])
+
+
 def check_kind_topic(rows, a):
     bad = []
     for what, val, key in (("kind", a.kind, "kinds"), ("topic", a.topic, "topics")):
-        known = [r for r in rows[key] if r["id"] == val and not r.get("retired")]
-        if not known:
+        if val not in live_ids(rows, key):
             door = "; add a row to forge/worklist-rows.yaml in the same commit" if what == "topic" else ""
-            bad.append("unknown %s %r; known: %s%s" % (what, val, ", ".join(r["id"] for r in rows[key] if not r.get("retired")), door))
+            bad.append("unknown %s %r; known: %s%s" % (what, val, ", ".join(live_ids(rows, key)), door))
     refuse_all(bad)
 
 
@@ -686,8 +705,7 @@ def feature_gap(a, rows):
     """A new card of a queue kind names its epic by one of the epic's features (W-724IMT): its line when it names none, else None."""
     if a.feature is not None or not is_queued({"kind": a.kind}, rows):
         return None
-    return "--feature is required, the part of an epic the card belongs to: " + "; ".join(
-        "%s: %s" % (e["id"], ", ".join(f["id"] for f in e["features"])) for e in rows["epics"])
+    return "--feature is required, the part of an epic the card belongs to: " + feature_list(rows)
 
 
 def add_checks(root, rows, data, a):
@@ -728,7 +746,7 @@ def question_problems(q, ids=None):
     """Problems of a question object (section 2 of the one-tracker draft); pure. `ids`: record ids `related` may name, None = not judged."""
     if not isinstance(q, dict) or not q:
         return ["question is not a non-empty object"]
-    out = ["question key %r unknown" % k for k in q if k not in Q_KEYS]
+    out = ["question key %r unknown; known: %s" % (k, ", ".join(Q_KEYS)) for k in q if k not in Q_KEYS]
     for k, limit in (("text", TEXT_MAX), ("context", NOTE_MAX), ("resolved", TEXT_MAX)):
         out += text_problems(q[k], "question " + k, limit) if k in q else []
     if "text" not in q and "resolved" not in q:
@@ -748,7 +766,7 @@ def option_problems(opts):
         if not isinstance(o, dict) or not all(isinstance(o.get(k), str) and o[k] for k in ("id", "label")):
             out.append("question option needs a str id and label")
             continue
-        out += ["question option %s key %r unknown" % (o["id"], k) for k in o if k not in ("id", "label", "defer") + OPT_STR]
+        out += ["question option %s key %r unknown; known: %s" % (o["id"], k, ", ".join(("id", "label", "defer") + OPT_STR)) for k in o if k not in ("id", "label", "defer") + OPT_STR]
         out += ["question option %s %s is not a str" % (o["id"], k) for k in OPT_STR if k in o and not isinstance(o[k], str)]
         out += ["question option %s defer is not a bool" % o["id"]] if "defer" in o and not isinstance(o["defer"], bool) else []
         out += ["question option id %s twice" % o["id"]] if o["id"] in seen else []
@@ -825,8 +843,8 @@ def owner_ids_value(root, raw):
 
 
 def feature_value(feature, rows):
-    if feature not in feature_ids(rows):
-        raise Refuse("feature %r is not in the epics of %s" % (feature, ROWS))
+    if not any(feature in live_ids(e, "features") for e in rows["epics"] if not e.get("retired")):
+        raise Refuse("feature %r is not in the epics of %s; known (<epic>: <its features>): %s" % (feature, ROWS, feature_list(rows)))
     return feature
 
 
@@ -1027,7 +1045,8 @@ def done_fields(rec, a, session, ts, root):
         got = words.resolve_id(root, a.answer) if a.answer and (WID_RE.fullmatch(a.answer) or DID_RE.fullmatch(a.answer)) else None
         # D-<n> is the Architect's answer (L-54: D-5..D-10 could not close their questions); only a decision record counts
         if got is None or (a.answer.startswith("D-") and got[0] != "decision"):
-            raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves")
+            raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves; an answer that stands in a spec or was "
+                         "decided in the work: record a decision by words.py add, then --answer D-<n>")
         rec["answer"] = a.answer
         return
     if not a.commit or not SHA_RE.fullmatch(a.commit):
@@ -1146,6 +1165,12 @@ def set_checks(root, rows, data, rec, a, ts, owned):
     return plain, session
 
 
+def replaced_lines(was, plain):
+    """Spec N3, F7: a Russian text another replaces is said whole, on one line; the record keeps no copy of it."""
+    return ["replaced %s: %s" % (f, (old if isinstance(old, str) else json.dumps(old, ensure_ascii=False)).replace("\r", "\\r").replace("\n", "\\n"))
+            for f, old in was.items() if old and plain.get(f, old) != old]
+
+
 def cmd_set(root, a):
     def run():
         rows, data = writable(root)
@@ -1153,6 +1178,7 @@ def cmd_set(root, a):
         moves = bool(a.before or a.after)
         owned = moves or any(getattr(a, f, None) for f in OWNER_FIELDS)  # a field her word owns, or a place: needs a session
         hold_refused(rec, a)
+        was = {f: rec.get(f) for f in ("title_ru", "note_ru") + (("question",) if a.question is not None else ())}
         plain, session = set_checks(root, rows, data, rec, a, ts, owned)
         if a.take_over:
             take_over(rec, a, session, ts)
@@ -1166,7 +1192,7 @@ def cmd_set(root, a):
         if a.note and not a.state:
             hist(rec, ts, session, rec["state"], rec["state"], text_check(a.note))
         save(root, data)
-        print("set %s" % a.id)
+        print("\n".join(["set %s" % a.id] + replaced_lines(was, plain)))
         cards = naming(data["records"], a.id) if a.state in words.CLOSED else []
         if cards:
             print("names it: " + ", ".join(cards))
@@ -2067,7 +2093,8 @@ def option_help(cmd):
     out["--state"] = "one of: " + ", ".join(STATES)
     if cmd == "add":
         out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
-        out["--kind"] = out["--topic"] = out["--source"] = "required"
+        out["--kind"] = out["--topic"] = "required"
+        out["--source"] = "required; %s, the kinds stand in the line sources: below" % SOURCE_FORM
         out["--new"] = "write the record although records of the topic were shown (without it: exit 4, nothing written)"
         out["--feature"] = out["--priority"] = "required for a queue kind: every kind whose row in %s lacks queue: false (a question too)" % ROWS
     return out
@@ -2138,7 +2165,13 @@ def main(argv=None):
     if argv[:1] == ["merge"]:  # git's merge driver: no argparse, no gate (SC7); it writes git's temp file, never the store
         return driver(argv[1:])
     p = build_parser()
-    a, extra = p.parse_known_args(argv)
+    seen = argparse.Namespace()
+    try:
+        a, extra = p.parse_known_args(argv, seen)
+    except SystemExit as e:  # the help has printed and leaves: only now is the rows file of --root read
+        if e.code == 0 and getattr(seen, "cmd", None) in ("add", "set"):
+            print(help_lists(seen.root, seen.cmd))
+        raise
     if extra:  # argparse's own refusal; three sessions typed `view L-<n>` for one record's text, so those two name `show`
         said = "unrecognized arguments: " + " ".join(extra)
         if a.cmd in ("list", "view") and not extra[0].startswith("-"):

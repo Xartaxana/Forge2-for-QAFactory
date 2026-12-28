@@ -61,6 +61,11 @@ SPEC.loader.exec_module(go_checks)
     ("crap", "module x", "", 1, "go-crap: 1 findings", 1, "1 findings"),
     ("crap", "module x", "", 2, "missing profile", 2, "missing profile"),
     ("crap", "module x", "", 0, "", 2, "invalid metrics result"),
+    # expected from: the text-and-complexity-commands spec, sections 2 and 3: both modules, a control that finds nothing is exit 2
+    ("cyclomatic", "module x", "", 0, "go-cyclomatic: 0 findings; 3 functions", 0, "forge/tools/go_metrics: go-cyclomatic: 0 findings; 3"),
+    ("cyclomatic", "module x", "", 1, "go-cyclomatic: 1 findings; 3 functions\nnew: a.go::f cyclomatic 16 > 15", 1, "factory: a.go::f"),
+    ("cyclomatic", "module x", "silent", 0, "go-cyclomatic: 0 findings; 3 functions", 2, "positive control of cyclomatic did not fire"),
+    ("cyclomatic", "module x", "", 2, "cannot judge: no functions", 2, "no functions"),
     ("test", "module x", "missing", 0, "", 2, "go absent"),
     ("mod", "", "no_mod", 0, "", 2, "go.mod absent"),
 ])
@@ -75,11 +80,13 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
         (factory / "go.sum").write_text("x", encoding="utf-8")
     if check == "windows":
         monkeypatch.setattr(sys, "platform", "linux" if extra == "linux" else "win32")
-    if check in ("cognitive", "crap", "staticcheck", "errcheck", "clone"):
+    if check in ("cognitive", "crap", "staticcheck", "errcheck", "clone", "cyclomatic"):
         (tmp_path / "forge").mkdir()
         if extra != "nometrics":
             (tmp_path / "forge/tools/go_metrics").mkdir(parents=True)
         budget = '{"rows":{"go_cognitive":{"unit":"limit","ceiling":13}}}'
+        if check == "cyclomatic":
+            budget = '{"rows":{"crap_limit":{"ceiling":20},"go_cyclomatic":{"ceiling":15}}}'
         (tmp_path / "forge/budgets.json").write_text("{}" if extra == "invalid" else budget, encoding="utf-8")
     monkeypatch.setattr(go_checks.shutil, "which", lambda _: None if extra == "missing" else "go")
     def command(a, **k):
@@ -88,6 +95,12 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
         if a[:2] == ["go", "install"] and extra != "install":
             assert "@v" in a[2] and k["env"]["GOBIN"] != str(factory)
             return subprocess.CompletedProcess(a, 0, "", "")
+        if check == "cyclomatic":
+            if k["cwd"].endswith("go_control"):  # no function of the control is over the real limit: it is judged at 0
+                with open(a[-1], encoding="utf-8") as fh:
+                    assert json.load(fh)["rows"]["go_cyclomatic"]["ceiling"] == 0
+            if a[0] == "go" or k["cwd"].endswith("go_control"):
+                return subprocess.CompletedProcess(a, int(a[0] != "go" and extra != "silent"), "go-cyclomatic: ", "")
         if k["cwd"].endswith("go_control"):
             return subprocess.CompletedProcess(a, 0, "" if extra == "silent" else check + ".go:1: seeded", "")
         if check == "cognitive":
