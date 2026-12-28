@@ -203,6 +203,66 @@ func TestLaterWordsReachTheirStep(t *testing.T) {
 	}
 }
 
+// Expected from: the critic's re-review of the story's fixes, findings 1 and 6: what `said` promises words added to an answer
+// after the asking step's gate is what then happens to them.
+func TestWordsToAPassedStep(t *testing.T) {
+	t.Parallel()
+	gate := Row{"kind": "gate", "stage": "free_plan", "group": 0}
+	for _, c := range []struct {
+		after []Row
+		want  string
+	}{
+		{[]Row{gate}, "the step that asked is passed"},
+		{[]Row{gate, {"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}}}, "--choice retry hands it to the stage"},
+		{[]Row{gate, {"kind": "dead_end", "stage": "free_plan", "ceiling": []string{"stages"}, "question": "Go on?"}}, "after go_on the next brief carries these words"},
+		{[]Row{{"kind": "carried", "n": 1, "stage": "free_plan", "why": "w"}}, "the step that asked is passed"},
+	} {
+		s, _ := host(t, "happy")
+		rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md", "replies": map[string]any{}})
+		testpkg.Ok(writeQuestion(s, rec, Row{"stage": "free_plan"}, "x", "Which tax?", nil))(t)
+		for _, row := range c.after {
+			testpkg.Must(t, appendRow(s, rec, row))
+		}
+		holdsAll(t, saidQ(t, s, rec, 1, "for guests alone"), []string{c.want})
+	}
+}
+
+// Expected from: the same re-review, finding 2: the second stop leaves out what they agreed to at the first, by consent that
+// stood when the work went past it: not one taken back before the gate, and one given to a carried stop counts.
+func TestSecondStopLeavesOutWhatTheyAgreedTo(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		say     func(r *runner, rec Record)
+		repeats bool
+	}{
+		"taken back, asked again, carried": {func(r *runner, rec Record) {
+			saidQ(t, r.s, rec, 1, "go_on")
+			saidQ(t, r.s, rec, 1, "wait, no")
+			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 2}}))
+			n, _ := stopped(t, r)
+			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "carried", "n": n, "stage": "tale_gather", "why": "w"}))
+		}, true},
+		"carried, then agreed": {func(r *runner, rec Record) {
+			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "carried", "n": 1, "stage": "tale_gather", "why": "w"}))
+			testpkg.Ok(say(t, r.s, "said", "--task", rec.ID, "--question", "1", "--option", "go_on"))(t)
+		}, false},
+		"carried, no word": {func(r *runner, rec Record) {
+			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "carried", "n": 1, "stage": "tale_gather", "why": "w"}))
+		}, true},
+	} {
+		r, rec, _ := stopWorld(t, "live")
+		testpkg.Must(t, story.Init(r.s, rec.ID))
+		tell(t, r, planner, source("ticket"), requirement("a total"))
+		stopped(t, r)
+		c.say(r, rec)
+		own, agreed := looks(testpkg.Ok(questionsOf(r.s, rec, nil))(t), "story_plan_check")
+		lines, _, err := r.stopShown(testpkg.Ok(story.Load(r.s, rec.ID))(t), []string{"requirements"}, own, agreed)
+		if got := strings.Contains(strings.Join(lines, "\n"), "REQ-1; "); err != nil || got != c.repeats {
+			t.Errorf("%s: repeats %v, want %v: %q %v", name, got, c.repeats, lines, err)
+		}
+	}
+}
+
 // Expected from: part A A7 (fork F1): their answer lifts the stop of that step alone; no other source or value is taken.
 func TestStopLiftedByTheirWord(t *testing.T) {
 	t.Parallel()

@@ -43,16 +43,16 @@ func askedAgain(qs []Q, q Q) error {
 	return nil
 }
 
-// behind: the step of this question, not of the final list, has passed its gate and was not handed again since, so words said now go to no step of their
-// own and reopen nothing.
+// behind: the step of this question, not of the final list, has passed its gate and was not handed again since, so words
+// said now go to no step of their own and reopen nothing.
 func (q Q) behind(rs []Row) bool {
 	last := ""
 	for _, row := range rs {
-		if kind := kindOf(row); row["stage"] == q.Stage && (kind == "gate" || kind == "stage_start") {
+		if kind := kindOf(row); row["stage"] == q.Stage && (kind == "gate" || kind == "stage_start" || kind == "dead_end" && !isCeilingStop(row)) { // a dead end after its gate hands it again
 			last = kind
 		}
 	}
-	return !q.List && (last == "gate" || q.Stop && q.Carried != "") // a carried stop goes to no step either
+	return !q.List && (last == "gate" || q.Carried != "") // a carried one goes to no step either
 }
 
 // looks is the stops of a step and, apart from them, those of other steps that the person agreed to.
@@ -62,7 +62,7 @@ func looks(qs []Q, stage string) (own, agreed []Q) {
 		case !q.Stop:
 		case q.Stage == stage:
 			own = append(own, q)
-		case q.Carried == "" && slices.Contains(q.Replies, "option: "+stopOption): // words said after the gate take no consent back
+		case q.passed() || slices.Contains(q.Replies, "option: "+stopOption) && askedAgain(qs, q) == nil: // words said after the gate take no consent back, those before it led to a new stop
 			agreed = append(agreed, q)
 		}
 	}

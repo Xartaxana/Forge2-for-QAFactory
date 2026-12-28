@@ -605,7 +605,7 @@ func saidNext(row Row, open []int, list bool, q Q, late bool, id string) string 
 	state := kindOf(row)
 	switch {
 	case isCeilingStop(row):
-		return fmt.Sprintf("recorded; the request stands at its ceiling and waits for the person's choice: factory free status --task %s shows the question; the stage gets these words after go_on", id)
+		return fmt.Sprintf("recorded; the request stands at its ceiling and waits for the person's choice: factory free status --task %s shows the question; after go_on the next brief carries these words", id)
 	case journal.StateClosed(state):
 		return "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>"
 	case late && state != "waiting":

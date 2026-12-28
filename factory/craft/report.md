@@ -44,7 +44,7 @@ Craft page for the stage that writes the final report the person reads.
 - Where the project keeps a Definition of Done or exit criteria, the verdict lists each item as met, not met or not known, with the witness. An item about testing takes the place of the line above on the same thing (how many bugs are allowed, how much must be checked), and the other lines stand: one not met gives "not ready", one not known "once you finish the checks" unless "not ready" or "not decided" already fits. An item outside testing is listed and moves nothing.
 - A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
 - Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
-- Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those they were shown at no stop and have not answered: "awaiting your word".
+- Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those with no word of theirs, at a stop or in an answer (a stop they waived holds none): "awaiting your word".
 
 ### Regression to run because of this task
 
