@@ -1,0 +1,192 @@
+# card: L-705ZSB
+"""Tests that read this project's real files or run its own tools; each test names its file. They came from the general files
+named in their imports, with the same expected values."""
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "forge" / "tools"))
+import ci
+import product_docs
+import test_hooks
+import test_ratchets_root
+from helpers import symlink_to
+from test_hooks import FIX, git, hook, put, ss, table, tok
+from test_product_docs import release
+from test_ratchets_root import judge
+from test_start_cloud import FORGE, QA, sst
+from test_start_tools import EDIT_A, EDIT_B, STORE, cut_file_check
+
+# the fixtures of other files, by assignment: the two autouse ones run every test here in tmp_path, without GIT_*, FORGE_SESSION and CLAUDE_ENV_FILE
+no_harness_env_file, cwd_in_tmp_no_git_env = test_hooks.no_harness_env_file, test_hooks.cwd_in_tmp_no_git_env
+leaky, world, root_link = test_hooks.leaky, test_ratchets_root.world, test_ratchets_root.root_link
+PRICE = "measure/tools/price.py check --base HEAD"
+# rows of the project's own tools, in the form of test_ratchets_root.py's table
+TOOLS = ["forge/tools/universality.py %s", "forge/tools/go_checks.py %s fmt"]
+REFUSED = [u % "" for u in TOOLS] + ["forge/tools/install_smoke.py", "forge/tools/factory_build.py check", PRICE]
+PASS = [(u % "--root={other}", "{other}", {}) for u in TOOLS] + [
+    (PRICE, "measure", {}), ("{out}/link/" + PRICE, "{out}/link/forge", {}), (PRICE, "{out}", {}), ("forge/tools/install_smoke.py", "forge", {"PATH": "{out}"}),
+    ("forge/tools/install_smoke.py", "forge", {"PATH": "{own}/forge"}), ("forge/tools/factory_build.py check", "forge", {"PATH": "{own}/forge"})]
+
+
+# a fixture per link: a refused link skips the rows that walk it, not the module
+@pytest.fixture(scope="module")
+def git_link(world):
+    symlink_to(Path(world["own"], "forge", "git"), shutil.which("git"))  # a PATH with git and no Go
+
+
+@pytest.mark.parametrize("row, cwd, env, refused", [(r, "{other}", {}, True) for r in REFUSED] + [
+    ("forge/tools/factory_build.py " + m, "{other}", {"PATH": "{own}/forge"}, True) for m in ("host", "build")] + [p + (False,) for p in PASS])  # re-review t-10698LOQ N2: git, no Go, so a broken refusal cannot build
+def test_refused_only_from_a_foreign_cwd_naming_both_roots(world, request, row, cwd, env, refused):
+    if env.get("PATH") == "{own}/forge":
+        request.getfixturevalue("git_link")
+    judge(world, request, row, cwd, env, refused)
+
+
+# expected from: card C1-5 (the value is never printed; the project's own table is no finding of its own scan); reads factory/data/secret-patterns.yaml
+def test_real_secret_table_passes_itself(leaky):
+    r = leaky[0]
+    put(r + "/" + ss.TABLE, (ROOT / ss.TABLE).read_text(encoding="utf-8"))
+    git(r, "add", "--", ss.TABLE)
+    out = hook("secret_scan.py", ["--staged"], r)
+    git(r, "reset", "-q")
+    put(r + "/" + ss.TABLE, table(FIX))
+    assert out[0] == 0 and tok() not in out[1]
+
+
+# expected from: L-457WAS, the t-10318WAS re-review fixes 1-2 and the t-10332WAS plan review; the five rows read the real logs/retro/ file and logs/journal/
+@pytest.mark.parametrize("day,calls,tx,edits,code,note", [
+    (None, (), False, [], 0, STORE), (None, (), False, [EDIT_A], 1, STORE), (None, (), False, [EDIT_B], 1, STORE),  # untouched, (a), (b)
+    (None, (), False, [EDIT_A, EDIT_B], 1, STORE), (None, (), False, [("refuse (words.py): 31\n", "")], 1, STORE),  # (c); a store line gone
+])
+def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, edits, code, note):
+    cut_file_check(tmp_path, day, calls, tx, edits, code, note)
+
+
+# expected from: the N1 card of 20261220-ci-groups-draft.md (T1); reads forge/ci-jobs.json
+def test_real_list_every_built_row_in_one_entry():
+    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    ran = [i for e in ci.entries(rows) for i in ci.expand(rows, e["id"])[0]]
+    assert sorted(ran) == sorted(r["id"] for r in rows if r["state"] == "built"), ran
+
+
+# reads .github/workflows/board-data.yml
+def test_workflow_publishes_from_main_only():
+    """expected from: spec 20261223-board-queue-digest item 2 (data joint: the workflow read as text)."""
+    text = (ROOT / ".github/workflows/board-data.yml").read_text(encoding="utf-8")
+    assert "pull_request" not in text
+    assert re.findall(r"branches.*", text) == ["branches: [main]"]
+    assert re.findall(r"(?m)^ *permissions:.*(?:\n  .+)*", text) == ["permissions:\n  contents: write"]
+    assert "\n    if: github.ref == 'refs/heads/main'\n" in text
+    assert "queue.json" in text and ":refs/heads/board-data" in text
+    assert re.search(r"actions/checkout@v4\n +with:\n +ref: main\n", text)  # review F1: the newest main, not the event's commit
+    assert re.search(r"(?m)^concurrency:\n  group: .*github\.ref", text)  # review F1: another ref never cancels main
+
+
+# expected from: the N1 card of 20261220-ci-groups-draft.md (T6, T7); the two tests read forge/ci-jobs.json, the second .github/workflows/ci.yml too
+def test_ci_real_list_setup():
+    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    for r in (r for r in rows if r["state"] == "built"):
+        need_go = any(w in r["command"] for w in ("go_checks.py", "go -C", "factory_build.py", "install_smoke.py", "product_docs.py"))
+        need_pip = any(w in r["command"] for w in ("pytest", "crap_ratchet", "lint_ratchet", "vulture_ratchet"))
+        assert "go" in r.get("setup", ci.SETUP) or not need_go, r["id"]
+        assert "pip" in r.get("setup", ci.SETUP) or not need_pip, r["id"]
+    assert {(r.get("group"), r.get("runner", "ubuntu-latest")) for r in rows if "group" in r} == {
+        ("quick-a", "ubuntu-latest"), ("quick-b", "ubuntu-latest"), ("quick-c", "ubuntu-latest"), ("go-cover", "ubuntu-latest"), ("suite", "ubuntu-latest")}
+
+
+def test_ci_setup_steps_in_workflow():
+    text = open(os.path.join(ci.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
+    ifs = "\n".join(l for l in text.splitlines() if l.strip().startswith(("if:", "- if:")))
+    assert all(re.search(r"matrix\.%s\b" % item, ifs) for item in ci.SETUP)
+    listed = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    names = {r["id"] for r in listed} | {r["group"] for r in listed if "group" in r}
+    assert not [n for n in names if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(n), text)]
+
+
+# expected from: C1-8, C1-9, TESTING rule 7, L-677NVY (tlc needs java: Actions only). These jobs run on Actions even when skipped at pre-push.
+def test_ci_real_list_local_false_set():
+    rows = ci.load(os.path.join(ci.ROOT, "forge", "ci-jobs.json"))
+    assert {r["id"] for r in rows if r.get("local", True) is False} == {
+        "tests", "factory-build", "vulture", "go-mod", "go-fmt", "go-test", "go-vet", "go-dead",
+        "go-crap", "go-crap4go", "go-cognitive", "go-staticcheck", "go-errcheck", "go-clone", "go-race", "go-fuzz", "go-windows", "install-smoke",
+        "install-smoke-windows", "product-docs", "tlc"}
+    assert [(r["id"], r["runner"]) for r in rows if "runner" in r] == [
+        ("go-windows", "windows-latest"), ("install-smoke-windows", "windows-latest")]
+
+
+# expected from: forge/specs/20261227-release-readme-spec.md, section 8, test 2; reads factory/, forge/product-docs.json and the 1.3.0 notes in forge/specs/
+def test_readme_of_the_real_overview_and_data_is_written(tmp_path, capsys):
+    root = product_docs.ratchets.ROOT
+    shutil.copytree(os.path.join(root, "factory", "docs"), tmp_path / "rel" / "package" / "docs")
+    for name in ("README.md", "START.md"):
+        shutil.copy(os.path.join(root, "factory", name), tmp_path / "rel" / "package" / name)
+    (tmp_path / "rel" / "package" / "bin" / "x-1").mkdir(parents=True)
+    (tmp_path / "rel" / "package" / "bin" / "x-1" / "p").write_bytes(b"")
+    with open(os.path.join(root, "forge", "specs", "20261225-1.3.0-release-notes.md"), encoding="utf-8") as handle:
+        files = {"n.md": handle.read()}
+    code, out, made = release(tmp_path, capsys, files, os.path.join(root, "forge", "product-docs.json"), "--version", "1.3.0")
+    assert code == 0 and made, out
+
+
+# expected from: forge/specs/20261227-product-docs-tool-spec.md, section 5.5; reads forge/product-docs.json and the folders its kinds name
+def test_real_file_kinds_list_from_the_real_tree():
+    root = product_docs.ratchets.ROOT
+    kinds = product_docs.ratchets.read_json(os.path.join(root, "forge", "product-docs.json"), "data")["kinds"]
+    listed = [product_docs.items_of(root, kind, name)[0] for name, kind in kinds.items() if kind["from"] == "files"]
+    assert listed and all(listed)
+
+
+# expected from: L-462WAS (the cloud block inside CAP); reads the real checkout through the start text, and forge/budgets.json
+def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(monkeypatch):
+    ceiling = json.load(open(os.path.join(FORGE, "budgets.json"), encoding="utf-8"))["rows"]["boot_page"]["ceiling"]
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(sst, "boot_block", lambda root: ("B" * ceiling, True, None))
+    out = sst.compose(os.path.dirname(FORGE), "resume")
+    assert sst.emitted(out) <= sst.CAP and "\nold factory repos: " + QA in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.startswith("B" * ceiling + "\n")
+
+
+# expected from: card C1-5; reads factory/data/secret-patterns.yaml
+def test_table_real_seed_rows():
+    rows = ss.load_table(str(ROOT))
+    blob = {"aws": "AKIA" + "ABCDEFGHIJ012345", "gh": "gh" + "p_" + "a1" * 18, "pat": "github" + "_pat_" + "a" * 22,
+            "ant": "sk-" + "ant-" + "a" * 24, "slack": "xo" + "xb-" + "1234567890ab", "pem": "-----BEGIN " + "PRIVATE KEY-----",
+            "jwt": "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + ".", "name": "aws_secret_" + "access_key",
+            "assign": 'api_' + 'key = "' + "a" * 20 + '"'}
+    paths = {".env.example": 1, "d/id_rsa": 1, "credentials.json": 1, "credentials.conf": 1, "k.pem": 1, "secrets.py": 0, "x/envelope.txt": 0}
+    for text in blob.values():
+        ss.blobs, old = (lambda *a, t=text: iter([t.encode()])), ss.blobs
+        try:
+            assert len(ss.scan(str(ROOT), rows, [("x", "f.txt", "sha" + text)])) == 1, text
+        finally:
+            ss.blobs = old
+    ss.blobs, old = (lambda *a: iter([b"clean"])), ss.blobs
+    try:
+        assert {p: len(ss.scan(str(ROOT), rows, [("x", p, "s" + p)])) for p in paths} == paths
+    finally:
+        ss.blobs = old
+
+
+# expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
+# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header"); reads factory/data/secret-patterns.yaml
+def test_secret_moved_rules_python():
+    rows, v = ss.load_table(str(ROOT)), "z" * 20
+    head = "Author" + "ization"
+    hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
+    # F5: doc placeholders the old scanner passed; F3: \s and \b are ASCII as in RE2 (a no-break space does not split a header value)
+    hit += ["%s: Basic %s\u00a0%s" % (head, "z" * 10, "z" * 10), "\u00e9bearer " + v, "%s: Bearer <token>%s" % (head, v)]
+    # F8: a token in brackets is no placeholder word; F10: \v does not split a value, as in RE2; F13: Go's TrimSpace keeps \x1f
+    hit += ["%s: Bearer <%s>" % (head, "a1b2" * 6), "%s: Bearer {%s}" % (head, "a1b2" * 6), "%s: Basic %s\x0b%s" % (head, "z" * 10, "z" * 10), "%s: $TOKEN\x1f" % head]
+    spared = ["%s: Bearer <token>" % head, "%s: Bearer {token}" % head, "Cookie" + ": session=<value>", "%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
+    for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
+        ss.blobs, old = (lambda *a, t=text: iter([t.encode()])), ss.blobs
+        try:
+            assert len(ss.scan(str(ROOT), rows, [("x", "f.txt", "sha" + text)])) == n, text
+        finally:
+            ss.blobs = old

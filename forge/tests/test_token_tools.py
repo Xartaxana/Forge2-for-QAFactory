@@ -4,12 +4,13 @@ import argparse
 import calendar
 import json
 import os
+import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import time
 
+import helpers
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
@@ -35,7 +36,7 @@ def gitted(root):
     table = os.path.join(str(root), "factory", "data", "secret-patterns.yaml")
     if os.path.isdir(str(root)) and not os.path.exists(table):
         os.makedirs(os.path.dirname(table), exist_ok=True)
-        shutil.copy(os.path.join(os.path.dirname(T), "..", "factory", "data", "secret-patterns.yaml"), table)
+        pathlib.Path(table).write_text(helpers.SECRET_TABLE, encoding="utf-8")
 
 
 def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):

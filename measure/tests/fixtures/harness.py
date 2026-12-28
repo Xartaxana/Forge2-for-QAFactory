@@ -1,5 +1,5 @@
 # card: S11-1
-"""Fixture harness for forge/tests/test_seeded.py: never a real harness (C0-4 edge). argv: mode, model."""
+"""Fixture harness for measure/tests/test_seeded.py: never a real harness (C0-4 edge). argv: mode, model."""
 import json
 import os
 import sys

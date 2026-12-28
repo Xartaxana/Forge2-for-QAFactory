@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 import pytest
-from conftest import symlink_to
+from helpers import symlink_to
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))

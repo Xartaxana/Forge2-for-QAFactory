@@ -1,7 +1,9 @@
 # card: L-698CWD
 """Product code lines the branch adds, and how many of them only moved (their text stands on the minus side too).
 Run in the branch's worktree: python -B measure/runs/20261227-story-walk-price/lines.py origin/main
-The Architect's ruling (part B of the story road): the tripwire of 2,500 lines is read on the net number (D-159CWD)."""
+The Architect's ruling (part B of the story road): the tripwire of 2,500 lines is read on the net number (D-159CWD).
+A line counts as moved by its text alone, a bare `return err` too, so the true net number may stand some ten lines higher (D-167CWD);
+whoever changes this script next counts a line as moved only together with its neighbours."""
 import subprocess,collections,sys
 base=sys.argv[1]
 d=subprocess.run(["git","diff","-U0",base+"...HEAD","--","factory/tools/*.go","factory/cmd/*.go",":!*_test.go"],capture_output=True).stdout.decode()

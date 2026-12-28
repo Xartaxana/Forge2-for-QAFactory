@@ -149,9 +149,7 @@ def push(r, lines, url="o"):
     ({"y.txt": "key " + tok() + "\n"}, [], 1, "fixture-key"),
     ({"z.txt": "clean\n"}, [], 0, ""),
     ({".env.local": "B=2\n"}, [], 1, "env-file"),
-    ({}, ["s/x.txt"], 0, ""),
-    ({"factory/data/secret-patterns.yaml": open(os.path.join(ROOT, "factory/data/secret-patterns.yaml"),
-                                                encoding="utf-8").read()}, [], 0, "")])
+    ({}, ["s/x.txt"], 0, "")])
 def test_scan_staged(leaky, files, rm, code, seen):
     r = leaky[0]
     for rel, text in files.items():
@@ -161,7 +159,6 @@ def test_scan_staged(leaky, files, rm, code, seen):
         git(r, "rm", "-q", "--", rel)
     out = hook("secret_scan.py", ["--staged"], r)
     git(r, "reset", "-q")
-    put(r + "/factory/data/secret-patterns.yaml", table(FIX))
     assert out[0] == code and seen in out[1] and tok() not in out[1]
 
 
@@ -288,45 +285,6 @@ def test_table_refused(tmp_path, text, rid):
 def test_table_decode_as_go(tmp_path):
     put(str(tmp_path) + "/" + ss.TABLE, table(FIX)[:-1] + ', "decode": {"percent_rounds": 0, "unescape_rounds": 0}}')
     assert [r["id"] for r in ss.load_table(str(tmp_path))] == ["env-file", "fixture-key"]
-
-
-def test_table_real_seed_rows():
-    rows = ss.load_table(ROOT)
-    blob = {"aws": "AKIA" + "ABCDEFGHIJ012345", "gh": "gh" + "p_" + "a1" * 18, "pat": "github" + "_pat_" + "a" * 22,
-            "ant": "sk-" + "ant-" + "a" * 24, "slack": "xo" + "xb-" + "1234567890ab", "pem": "-----BEGIN " + "PRIVATE KEY-----",
-            "jwt": "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + ".", "name": "aws_secret_" + "access_key",
-            "assign": 'api_' + 'key = "' + "a" * 20 + '"'}
-    paths = {".env.example": 1, "d/id_rsa": 1, "credentials.json": 1, "credentials.conf": 1, "k.pem": 1, "secrets.py": 0, "x/envelope.txt": 0}
-    for text in blob.values():
-        ss.blobs, old = (lambda *a, t=text: iter([t.encode()])), ss.blobs
-        try:
-            assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == 1, text
-        finally:
-            ss.blobs = old
-    ss.blobs, old = (lambda *a: iter([b"clean"])), ss.blobs
-    try:
-        assert {p: len(ss.scan(ROOT, rows, [("x", p, "s" + p)])) for p in paths} == paths
-    finally:
-        ss.blobs = old
-
-
-# expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
-# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header")
-def test_secret_moved_rules_python():
-    rows, v = ss.load_table(ROOT), "z" * 20
-    head = "Author" + "ization"
-    hit = ["%s: Basic %s" % (head, v), "Cookie" + ": a=1; b=" + v, "saw Bear" + "er " + v, "ey" + "J" + "a" * 12 + ".ey" + "J" + "b" * 12 + "." + v]
-    # F5: doc placeholders the old scanner passed; F3: \s and \b are ASCII as in RE2 (a no-break space does not split a header value)
-    hit += ["%s: Basic %s\u00a0%s" % (head, "z" * 10, "z" * 10), "\u00e9bearer " + v, "%s: Bearer <token>%s" % (head, v)]
-    # F8: a token in brackets is no placeholder word; F10: \v does not split a value, as in RE2; F13: Go's TrimSpace keeps \x1f
-    hit += ["%s: Bearer <%s>" % (head, "a1b2" * 6), "%s: Bearer {%s}" % (head, "a1b2" * 6), "%s: Basic %s\x0b%s" % (head, "z" * 10, "z" * 10), "%s: $TOKEN\x1f" % head]
-    spared = ["%s: Bearer <token>" % head, "%s: Bearer {token}" % head, "Cookie" + ": session=<value>", "%s: Bearer ${TOKEN}" % head, "%s: $TOKEN" % head, "%s: only admins may delete users" % head, "Cookie" + ": consent banner shows twice"]
-    for text, n in [(t, 1) for t in hit] + [(t, 0) for t in spared]:
-        ss.blobs, old = (lambda *a, t=text: iter([t.encode()])), ss.blobs
-        try:
-            assert len(ss.scan(ROOT, rows, [("x", "f.txt", "sha" + text)])) == n, text
-        finally:
-            ss.blobs = old
 
 
 # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import symlink_to
+from helpers import symlink_to
 
 SERVER = Path(__file__).resolve().parents[2] / "measure" / "tools" / "tree_tools.py"
 sys.path.insert(0, str(SERVER.parent))

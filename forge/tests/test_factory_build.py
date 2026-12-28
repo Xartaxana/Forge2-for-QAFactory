@@ -13,7 +13,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from conftest import symlink_to
+from helpers import symlink_to
 from forge.tools import factory_build
 
 SOURCE = Path(__file__).resolve().parents[2]

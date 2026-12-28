@@ -80,7 +80,7 @@ Readers: **G** gate, **W** the writer's own rule, **1** and **2** the stops, **P
 | `runs` RUN; test; command, output, ended, stand, build | command: text | as run, or where it ran | C R |
 | | output: file | this launch's output, a file of its own | W C |
 | | ended: text, known finished, timed out, cut | how it ended | W C |
-| | stand: text | the stand's name; or none and why | C R |
+| | stand: text | for a look by hand: the stand's name, and how to bring it up when this work did; or none and why | C R |
 | | build: text | the build and where it was read; or unknown and what was tried | C R |
 | | sha256, bytes: tool | | W |
 | `evidence` EVD; test; files, shows, run / files, shows, stand, build | files: files | screens, answers, logs; one or more | C, the bug file |

@@ -20,6 +20,7 @@
     "forge/board/check_coverage.py",
     "forge/tools/factory_build.py", "forge/tools/go_checks.py", "forge/tools/go_metrics/**", "forge/tools/install_smoke.py",
     "forge/tools/universality.py", "forge/tools/carry.py",
+    "forge/tests/test_carry.py", "forge/tests/test_factory_build.py", "forge/tests/test_go_checks.py", "forge/tests/test_install_smoke.py", "forge/tests/test_universality.py", "forge/tests/test_home.py", "forge/tests/fixtures/go_control/**", "forge/tests/fixtures/crap4go/**",
     ".github/workflows/ci.yml", ".github/workflows/release.yml", ".github/workflows/board-data.yml"
   ],
   "product_root": "factory",
@@ -34,6 +35,7 @@
     {"path": "forge/board", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "product-lines", "forge-lines"]},
     {"path": "measure/tools", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mechanism", "product-lines", "forge-lines"]},
     {"path": "forge/tests", "uses": ["tests", "test-lines"]},
+    {"path": "measure/tests", "uses": ["tests", "test-lines"]},
     {"path": "forge/mods", "uses": ["refs"]},
     {"path": "factory/tools", "uses": ["refs", "rule-code", "mechanism", "go", "product-lines"]},
     {"path": "factory/cmd", "uses": ["refs", "rule-code", "go"]},

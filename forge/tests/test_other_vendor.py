@@ -9,12 +9,16 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import helpers
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import journal
 import other_vendor as ov
-from test_codex_arm import FAKE, WRAP
+sys.path.insert(0, str(Path(helpers.__file__).parent / "fixtures"))
+from codex_stand import FAKE, wrap
+
+WRAP = wrap(Path(ov.ADAPTER[2]).parent)
 
 SPEC = "forge/specs/x-spec.md"
 PRICE = {"exit", "wall_s", "model_asked", "verdict"}

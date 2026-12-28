@@ -4,6 +4,8 @@ The Lead's rulings for step 5 of L-698CWD. The intent is `forge/specs/20261227-s
 
 other-vendor: owed once on the whole spec, at the commit our plan critic reads (`.claude/skills/other-vendor/SKILL.md`, place 1). Budget: 4 sessions, A, B, C with M, and one for the seams between them; the ceiling is six.
 
+other-vendor, place 2 (the piece, after its last node was accepted on 27.12.2026): on the diff of `w/story-road` against `main`, the pull request that waits for the fourth pass. Budget: 4 sessions, one at a time: (1) the walk, `factory/tools/free` with part A; (2) the record, `factory/tools/record`, `factory/cmd`, the story's gate and the schema with part B; (3) the texts of the story's steps with part C; (4) what changes for a project that never starts a story, with the pages. Verdict: `forge/specs/reviews/20261227-story-road-other-vendor-review.md`.
+
 ## S0. The parts
 
 | part | file | what it holds | drafted |

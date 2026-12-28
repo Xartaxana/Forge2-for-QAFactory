@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 import pytest
-from conftest import symlink_to
+from helpers import symlink_to
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "measure" / "tools"))
