@@ -949,6 +949,25 @@ def test_session_start_git_hooks(tmp_path, path, want):
     assert sst.git_hooks_text(root) == want + "1 of 2 tracked executable (1 untracked)"
 
 
+# expected from: phase 3 spec, section 5, "The project's own git hooks": a hook in .git/hooks leaves the setting unset and is
+# named, from a linked worktree too; samples alone: set as before
+@pytest.mark.parametrize("own,linked", [(True, False), (True, True), (False, False)])
+def test_own_hooks_are_not_silenced(tmp_path, own, linked):
+    root = mkrepo(tmp_path / "m")
+    put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
+    commit(root, "a")
+    put(root + "/.git/hooks/pre-push.sample", "#!/bin/sh\n")
+    if own:
+        put(root + "/.git/hooks/pre-commit", "#!/bin/sh\n")
+    at = root
+    if linked:
+        at = str(tmp_path / "wt")
+        git(root, "worktree", "add", "-q", at, "-b", "b")
+    said = sst.git_hooks_text(at)
+    assert said.startswith("hooksPath unset (your own hooks stand in .git/hooks: pre-commit), " if own else "hooksPath set, "), said
+    assert (git(root, "config", "--get", "core.hooksPath")[0] == 0) != own
+
+
 def test_session_start_sets_unset_hooks_path_once(tmp_path):  # S1, W-650MQX: unset + hooks folder -> absolute main path; then ok
     root = mkrepo(tmp_path)
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
