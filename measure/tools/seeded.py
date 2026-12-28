@@ -68,7 +68,8 @@ DAY = re.compile(r"[0-9]{8}(-[0-9]+)?")  # the name of a result folder; a report
 ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles", "measure/tools", "measure/tests", "forge/tests/test_seeded.py",
           "forge/tests/test_chat_gateway.py", "forge/tests/fixtures",
           "forge/tools/chat_gateway.py", "forge/tools/calibration.py", "forge/tests/test_calibration.py",
-          "forge/tests/test_calibration_signature.py", "forge/api.md")
+          "forge/tests/test_calibration_signature.py", "forge/api.md",
+          "forge/tools/codex_arm.py", "forge/tools/tree_tools.py", "forge/tests/test_codex_arm.py", "forge/tests/test_tree_tools.py")
 REFERENCE, CANDIDATE, CONTROL = "old", "new", "bare"  # draft Q5's three arms
 ROWS_LOCK = threading.RLock()  # run --jobs: the run counter, the row files and lot.json have one writer at a time
 REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at least twice

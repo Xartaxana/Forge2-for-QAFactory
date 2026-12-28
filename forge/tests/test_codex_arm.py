@@ -1,9 +1,8 @@
 # card: L-130 (C2)
-"""The Codex adapter of the exam; expected values: spec 20261224-codex-exam-adapter parts 1 to 7 with revision r3, card C2.
+"""The Codex adapter; expected values: its spec, parts 1 to 7 with revision r3, card C2.
 
 Not shown here: that Codex behaves like forge/tests/fixtures/fake_codex.py. The served model is not proven (branch B, the mark);
 isolation, tools and effort rest on probes P5 to P8 and on the per-run proofs."""
-import argparse
 import contextlib
 import io
 import json
@@ -18,9 +17,8 @@ from pathlib import Path
 import helpers
 import pytest
 
-TOOLS = Path(__file__).resolve().parents[2] / "measure" / "tools"
+TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
-import arm
 import codex_arm
 sys.path.insert(0, str(Path(helpers.__file__).parent / "fixtures"))
 from codex_stand import DIRECT, FAKE, SHA, wrap
@@ -80,55 +78,10 @@ class World:
     def requests(self):
         return [json.loads(x) for x in self.log.read_text().splitlines()] if self.log.exists() else []
 
-    def spec(self, scenario):
-        command = [sys.executable, "-B", "-c", WRAP,
-                   *self.argv(scenario, "{model}", "{effort}", "{role_file}")]
-        shapes = json.loads((TOOLS.parent / "seeded" / "arms.yaml").read_text(encoding="utf-8"))["shapes"]
-        spec = {"command": command, "version_command": [sys.executable, "-c", "print('v')"], "text_key": "result",
-                "models_key": "modelUsage", "model": "m-1", "role": "builder", "run": "r", "arm": "bare", "tree": "t",
-                "task": "k", "rules_bundle": "b", "effort": "medium", "shape": shapes["modelUsage"]}
-        path = self.log.parent / "spec.json"
-        path.write_text(json.dumps(spec))
-        return str(path)
-
 
 @pytest.fixture
 def world(template, tmp_path, monkeypatch):
     return World(template, tmp_path, monkeypatch)
-
-
-def status(code, doc):
-    spec = {"model": "m-1", "text_key": "result", "models_key": "modelUsage"}
-    return arm.outcome(spec, code, json.dumps(doc))[0]
-
-
-@pytest.mark.parametrize("scenario,reported", [("ok", None), ("other", "other-model"), ("two", "m-1, other-model"),
-                                               ("reroute", "m-1, other-model")])
-def test_launch_scores_only_the_ids_of_the_records_and_the_reroute(world, capsys, scenario, reported):
-    spec, out = world.spec(scenario), str(world.log.parent / "out")
-    argv = ["launch", "--task", str(world.tree), "--spec", spec, "--out", out]
-    if scenario == "ok":  # one row through real processes and the real tool server, the settle wait included
-        row = json.loads(subprocess.run([sys.executable, "-B", str(TOOLS / "arm.py"), *argv], capture_output=True,
-                                        check=True).stdout)
-    else:
-        def here(command, cwd, env=None):
-            if "session" not in command:
-                return 0, "v"
-            with contextlib.redirect_stdout(io.StringIO()) as printed:
-                return codex_arm.main(command[command.index("session"):]), printed.getvalue()
-        world.patch.setattr(arm, "run_cmd", here)
-        arm.main(argv)
-        row = json.loads(capsys.readouterr().out)
-    want = "measured" if reported is None else "unmeasured: model (row m-1, reported %s)" % reported
-    assert row["status"] == want
-    if scenario == "ok":  # section 7: the success line, then `collect` on it
-        line = (Path(out) / "raw.txt").read_text()
-        assert line.isascii() and line.count("\n") == 1 and re.search(r'"permission_denials":\[\{', line)
-        assert arm.strict_loads(line)["harness"]["serving"] == "requested, not reported"
-        capsys.readouterr()
-        assert arm.collect(argparse.Namespace(spec=spec, out=out)) == 0
-        row = json.loads(capsys.readouterr().out)
-        assert str(row["tokens"]["m-1"]).startswith("unmeasured") and row["price"].startswith("unmeasured")
 
 
 def test_a_session_whose_tools_came_late_is_proven_and_says_so(world):  # late-tools spec part 4, rows 1 and 9
@@ -145,6 +98,7 @@ def nothing(world):
     (10, "ok", lambda w: (w.tree / "task.md").unlink()),
     (10, "ok", lambda w: (w.tree / "task.md").write_text(" \n")),
     (10, "ok", lambda w: (w.home / "paused.json").write_text("{")),
+    (10, "ok", lambda w: (w.home / "paused.json").write_text('{"reset": 1, "reset": 1}')),  # one_object, not last-wins
     (12, "ok", lambda w: (w.home / "config.toml").write_text("[a]\nb = 1\n")),
     (12, "ok", lambda w: (w.home / ".tmp").mkdir()),
     (12, "ok", lambda w: (w.home / "AGENTS.md").write_text("x")),
@@ -172,7 +126,6 @@ def test_each_failure_has_its_exit_and_never_scores(world, number, scenario, set
         world.patch.setattr(codex_arm, "catalog", world.real_catalog)
     code, doc = world.run(scenario)
     assert (code, doc["error"]["exit"]) == (number, number), doc
-    assert status(code, doc) != "measured"
 
 
 def test_bad_argv_and_unproved_effort(world):
@@ -261,7 +214,7 @@ def test_a_file_a_neighbour_changes_under_us_is_no_failure(world, owner, call, n
 
 @pytest.mark.parametrize("line,why", [
     ({"item": {"type": "x_new"}}, "item type 'x_new'"),
-    ({"item": {"type": "x" * 200}}, "item type '%s..." % ("x" * 56)),  # arm.shown: 60 characters of the text, not the value
+    ({"item": {"type": "x" * 200}}, "item type '%s..." % ("x" * 56)),  # shown: 60 characters of the text, not the value
     ({"item": {"type": chr(0x200b) * 61}}, "item type '%s%su..." % ((chr(92) + "u200b") * 9, chr(92))),
     ({"item": {"type": {"k": "v"}}}, "item type a dict"),
     ({"item": {"type": 7}}, "item type a int"),

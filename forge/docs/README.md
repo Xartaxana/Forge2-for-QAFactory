@@ -122,7 +122,8 @@ readable in its copy.
 
 The board shows the work list: run `python -B forge/board/serve.py` and open the address it prints. There you can
 set priority, order and milestones, and answer a question. An answer does not close its card. The board's screen
-text is in Russian.
+text is in Russian. A running board keeps its port and its old program: after an update of the forge end it with
+Ctrl+C, then start it again.
 
 ## What happens around the work
 
@@ -142,7 +143,9 @@ These three are rules; the programs only help with them.
 ## Optional parts
 
 A release may leave out a part; the forge works without it. The part `api` runs a session on another model, paid by
-an API key. A copy that has it holds the page `api.md` in its `forge` folder.
+an API key. A copy that has it holds the page `api.md` in its `forge` folder. The part `other-vendor` is the program
+that runs the critic of another vendor, Codex; without it the session writes down that the step was skipped. It accepts
+one version of Codex, the one it was tried on, and refuses any other.
 
 ## What it does not do
 

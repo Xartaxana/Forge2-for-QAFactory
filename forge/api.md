@@ -34,10 +34,10 @@ python -B forge/tools/chat_gateway.py stop --port 8787
 `MODEL_ID` is the exact id the upstream serves. The token `gateway-local` is a placeholder: the gateway forwards no
 header of the session and sends only its own key.
 
-`serve` ends with exit 2 and a line when it cannot start; with no key it names the variable. On Windows a second
-`serve` on the same port is not refused: stop the first one before you start another. It also ends by itself after an
-hour with no call. `serve --help` lists the other options. The log holds no header value and no key. When the upstream
-refuses a call, up to 200 characters of its answer stand there, and they may quote your task. Git leaves the log out.
+`serve` ends with exit 2 and a line when it cannot start; with no key it names the variable. It also ends by
+itself after an hour with no call. `serve --help` lists the other options. The log holds no header value and no key. When
+the upstream refuses a call, up to 200 characters of its answer stand there, and they may quote your task. Git leaves the
+log out.
 
 ## What was measured
 

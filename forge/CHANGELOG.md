@@ -6,3 +6,4 @@
 - A project gets rules for a coordinating session and its workers, programs that keep the work list, your words and a journal as files beside the code, checks before a commit and before a push, and a board in the browser.
 - A project gets a table of secret patterns for the commit check, and a list of every file of the release with its digest.
 - An optional part, `api`: a session on another model, paid by an API key.
+- An optional part, `other-vendor`: a second critic by another vendor's program, Codex.

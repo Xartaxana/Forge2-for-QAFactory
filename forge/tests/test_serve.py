@@ -250,6 +250,8 @@ def test_do_get_routes_and_refusals(monkeypatch, tmp_path):
     try:
         (tmp_path / "forge" / "d.md").write_text("body")
         monkeypatch.setattr(serve.journal, "load", lambda root: ([], [], True))
+        second = subprocess.run([sys.executable, "-B", serve.__file__, "--port", str(server.server_port)], capture_output=True, timeout=20)
+        assert (second.returncode, b"is busy. Choose a free port with --port." in second.stderr) == (1, True)  # dispatch edge 1
         assert request("GET", "/", headers={"Host": "evil.example"})[0] == 403
         for path, needle in (("/", b"<"), ("/board.js", b""), ("/board.css", b""), ("/api/calibration", b'"complete": true'),
                              ("/source?path=d.md", b"body")):

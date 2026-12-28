@@ -453,6 +453,7 @@ class Log:
 
 class GatewayServer(ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = os.name != "nt"  # on Windows the option lets a second server take a live port
 
     def serve_forever(self, *args, **kwargs):
         threading.Thread(target=self.watch_idle, daemon=True).start()

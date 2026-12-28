@@ -341,13 +341,17 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({"error": str(exc)}, status=500)
 
 
+class BoardServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # on Windows the option lets a second server take a live port
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--port", type=int, default=8733)
     args = parser.parse_args()
     try:
-        instance = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+        instance = BoardServer(("127.0.0.1", args.port), Handler)
     except OSError:
         # A second click should reopen this checkout's running board.
         url = f"http://127.0.0.1:{args.port}/"

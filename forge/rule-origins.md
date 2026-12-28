@@ -521,5 +521,10 @@ carry: FS-48, FS-204
 - forge/tests/test_chat_gateway.py::KEY: W-357
 - forge/tools/calibration.py::priority: D-48HOU
 - forge/mechanisms.json::forge/tools/chat_gateway.py: W-355
+- forge/tools/codex_arm.py::EMPTY_ONLY: W-822CWD
+- forge/tools/codex_arm.py::paused: W-822CWD
+- forge/tools/codex_arm.py::keep_marks: D-100CWD
+- forge/mechanisms.json::forge/tools/tree_tools.py: t-11033JHC
+- forge/mechanisms.json::forge/tools/codex_arm.py: t-11038JHC, W-365, W-784CWD
 - forge/hooks/budget.py::shape_of: FH-5128
 - forge/hooks/budget.py::inner_of: FH-5131

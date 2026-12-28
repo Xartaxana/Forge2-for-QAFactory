@@ -1,6 +1,6 @@
 # card: L-681YTF
 """The planned review of another vendor, launched one way (spec 20261227-other-vendor-command-spec): build a clean tree of
-the reviewed commit, run one session of the exam's adapter in it, write the verdict file, print the price line.
+the reviewed commit, run one session of the project's adapter in it, write the verdict file, print the price line.
 
 python -B forge/tools/other_vendor.py --commit <rev> --spec <path> --task <file> --slug <slug> --scratch <folder>
 --exe <word> [--exe <word> ...] --home <folder> [--input <file> ...] [--part <name>] [--unread <text>] [--model <id>]
