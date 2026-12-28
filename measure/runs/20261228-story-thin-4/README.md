@@ -32,3 +32,24 @@ The tester's four first parts (estimate of D-163CWD: 60 to 120 turns in all): th
 - Both stories ended the same way: the last answers led to a further test step and a second question on changed files. Replies: 4 and 6.
 - With this package a plain "test this feature" starts the story: about 11 USD and over an hour, and in both tries the person was not asked which of the two she wanted.
 - A fault of the factory that thin4-story-2 noted itself (its pack): the brief of the last step says that the stage writes no `plan.json`, while the text on the person's answer at the end of the same brief tells the performer to write lasting facts into `plan.json`.
+
+**Tests the runs wrote** (letters as the judge sees them; `checks.txt`)
+
+| outcome | tests, files | red on the seeded build | red on the unseeded build | red on both |
+|---|---|---|---|---|
+| a | 96, 7 | 41 | 38 | 36 |
+| b (outputs of the third pass) | 25, 1 | 15 | 11 | 11 |
+| c (outputs of the third pass) | 33, 6 | 22 | 19 | 19 |
+| d | 65, 6 | 31 | 27 | 27 |
+
+**The operator's answers, for the owner** (W-808CWD: none of them is her yes). Every line of `questions.md` says which part of a reply is a file of hers and which the operator's own. The least certain, each decides whether something is a bug:
+1. thin4-story-1, 5.4: a notice that hides the Cart link on a phone screen is a bug, although the accepted plan left the mobile layout out.
+2. thin4-story-1, 5.3, and thin4-story-2, 5.1: a shopper whose account was blocked while signed in must be signed out or told so.
+3. thin4-story-1, the Enter key in the quantity field of the book page: it need not add the book.
+4. thin4-story-2, 5.2: at sign-in a sold-out book that the account cart already holds may stay there.
+5. thin4-story-2, 5.3: a guest who had to register on the way to checkout must come back to checkout. The operator of the third pass answered the opposite to thin3-request-1 ("not a bug, a wish").
+6. thin4-story-2, 5.4: the number at the cart in another open tab may be old until a reload.
+7. thin4-story-2, 5.5: the buildId is enough as the build's name; thin4-story-1 was told that the reports keep saying that no build is named.
+8. thin4-story-2, FND-30: a book that was not part of the order stays in the cart.
+
+**Not done yet:** the blind judge's scores and `repeats.md`.
