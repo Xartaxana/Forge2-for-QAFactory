@@ -11,7 +11,6 @@ import json
 import os
 import subprocess
 import sys
-import types
 
 import pytest
 
@@ -684,9 +683,9 @@ def test_a_cut_promote_is_red_and_the_same_command_finishes_it(tmp_path, monkeyp
     both = "W-1 stands in both forge/owner-words.yaml and forge/forge-words.yaml (door: words.py promote W-1, in the main checkout"
     assert code == 1 and both in out, out
     assert run(root, "resolve", "W-1")[0] == 1 and words.id_cause(root, "W-1").startswith(words.both_text())
-    assert words.resolve_id(root, "W-1") == ("word", None) and words.resolve_id(two(tmp_path / "d", [A], [A2]), "W-1") is None
     with pytest.raises(worklist.Refuse, match="cannot resolve W-1: stands in both .* resolve W-1 names the way out"):
-        worklist.done_fields({"kind": "question"}, types.SimpleNamespace(answer="W-1"), "s", "t", str(tmp_path / "d"))
+        worklist.done_fields({"kind": "question"}, worklist.argparse.Namespace(answer="W-1"), "s", "t", two(tmp_path / "d", [A], [A2]))
+    assert worklist.done_fields(q := {"kind": "question"}, worklist.argparse.Namespace(answer="W-1"), "s", "t", root) is None and q["answer"] == "W-1"
     assert run(root, "promote", "W-1")[0] == 0 and run(root, "check")[0] == 0
 
 
