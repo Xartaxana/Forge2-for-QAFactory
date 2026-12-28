@@ -16,8 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import secret_scan as ss  # noqa: E402
 from hio import io as HIO  # noqa: E402
 
-DOORS = {"found": "a staged secret leaves the commit; patterns change only by a reviewed commit of secret-patterns.yaml",
-         "table": ss.DOOR, "git": "git must run to judge the commit; fix git, then commit"}
+DOORS = {"found": "a staged secret leaves the commit; patterns change only by a reviewed commit of the table the key secret_patterns names",
+         "git": "git must run to judge the commit; fix git, then commit", **ss.KIND_DOORS}
 
 
 def step_body(_v, _n):
@@ -25,9 +25,10 @@ def step_body(_v, _n):
     root = None
     try:
         root = ss.toplevel()
-        found = ss.scan(root, ss.load_table(root), [("staged", p, s) for p, s in ss.staged(root)])
+        rows = ss.load_table(root, lambda line: print("WARN: " + line))  # run_steps shows a WARN line of a passing step
+        found = ss.scan(root, rows, [("staged", p, s) for p, s in ss.staged(root)])
     except ss.Cannot as exc:
-        return HIO.refuse_git(root, "pre-commit", str(exc), DOORS["table" if ss.TABLE in str(exc) else "git"])
+        return HIO.refuse_git(root, "pre-commit", str(exc), DOORS[exc.kind])
     return HIO.refuse_git(root, "pre-commit", "\n".join(found), DOORS["found"]) if found else 0
 
 

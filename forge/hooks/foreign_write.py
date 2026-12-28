@@ -1,13 +1,13 @@
 # card: C1-5
 # hook: PreToolUse
-"""PreToolUse hook (cards C1-5, B9): refuses a write under a root of forge/hooks/protected-roots.json.
+"""PreToolUse hook (cards C1-5, B9): refuses a write under a root of the key protected_roots in forge/project/project.json.
 
-foreign_write.py [--root D]   the tool call JSON arrives on the input; D (default: this repository) holds the roots file.
+foreign_write.py [--root D]   the tool call JSON arrives on the input; D (default: this repository) holds the data file.
 Judged: file_path and notebook_path of Write, Edit, MultiEdit, NotebookEdit; the command of Bash and PowerShell, where only
 paths the hook can read (literal, or through a variable set in the same command: Variables below) in a named write position
 count (redirects, tee, cp/install/rsync destination, mv, rm, sed -i, git outside its read list, the PowerShell write
 cmdlets...). Other tools pass. Exit 2 refuses; every case the hook cannot judge (input,
-roots file, its own error, a bad argument) exits 0 with one stderr line "foreign_write not checked: <why>". A refusal
+the roots key, its own error, a bad argument) exits 0 with one stderr line "foreign_write not checked: <why>". A refusal
 journals one line that ends `; caller: <agent_id or main>`; a main-checkout refusal may name, in one more stderr line, a -C,
 --git-dir, --work-tree (or GIT_DIR, GIT_WORK_TREE) or cd value that holds a variable the hook cannot read, a backtick or `~`;
 a crash and a refusal with no session id journal nothing (stderr only; B17 owns the policy).
@@ -44,7 +44,7 @@ by `&&`). Red, as with the literal path: under a protected root a git command ou
 main-checkout rule the same, from a worktree through `cd $M; ...; cd -`). Red: `S=/x # note`, then `cd $S`: the reading that
 takes a comment for text sees a command after it.
 Residuals, named: a symlink, junction, `~`, a variable the hook cannot read, a script, an alias or an indirect write errs
-GREEN; so do a UNC admin share (//host/C$) and an 8.3 short name (they are not resolved); so does an agent editing the roots file or a live hook (the
+GREEN; so do a UNC admin share (//host/C$) and an 8.3 short name (they are not resolved); so does an agent editing the data file or a live hook (the
 acceptance diff is the net); so do git path arguments other than the work tree, git-dir, clone/init/worktree add targets
 and --separate-git-dir (e.g. worktree move, archive -o, diff --output, format-patch -o, bundle create, submodule add); so
 do Bash ANSI-C quoting (the dollar-quote $'...'), an abbreviated long option (git --sep=) and a value-taking option missing
@@ -81,7 +81,6 @@ The cost, red: a real comment after a cd from the main checkout (`cd <worktree> 
 the card. So is a git command in main whose comment holds a broad path or a `;` and a commit (`git add a.py # not .`).
 A protected root named only inside a comment (`rm x # <root>`) is refused, as before the card.
 """
-import json
 import os
 import posixpath
 import re
@@ -95,7 +94,7 @@ from budget import SHELLS  # noqa: E402  (the one copy, B17)
 import secret_scan as ss  # noqa: E402  (its git() is the one git runner of the hooks)
 
 DOOR = ("a protected root is written by the person only; the list changes by a reviewed commit of "
-        "forge/hooks/protected-roots.json")
+        "the key protected_roots in forge/project/project.json")
 MAIN_DOORS = {"a": "make a byte copy or commit first; or name your files: git restore -- <file>",
               "b": "the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>",
               "c": "name your files: git add <file>...; git commit -m <msg> -- <file>...; a merge or cherry-pick with its "
@@ -663,17 +662,15 @@ def judge(payload, roots):
 
 
 def load_roots(root):
-    """Return (normalised roots, why): why is set for an absent, unreadable, empty or non-absolute list."""
-    p = os.path.join(root, "forge", "hooks", "protected-roots.json")
+    """Return (normalised roots, why, note): why is the fault of the key protected_roots or of the whole data file, note the
+    one line for faults of other keys. An empty list is no fault: the project protects nothing."""
     try:
-        with open(p, encoding="utf-8") as fh:
-            roots = json.load(fh).get("roots")
-    except (OSError, ValueError, AttributeError) as exc:
-        return [], "roots file %s: %s" % (p, exc)
-    if not isinstance(roots, list) or not roots or not all(
-            isinstance(r, str) and re.match(r"[A-Za-z]:[/\\]|/", r) for r in roots):
-        return [], "roots file %s: needs a non-empty list of absolute roots" % p
-    return [norm(r) for r in roots], None
+        values, faults, note = HIO.project_keys(root, ("protected_roots",))
+    except Exception as exc:  # project.py itself fails: said, and codex_hook.py goes on to the budget
+        return [], "forge/tools/project.py: %r" % exc, ""
+    if faults:
+        return [], faults["protected_roots"], ""
+    return [norm(r) for r in values["protected_roots"]], None, note
 
 
 def broad(p, tree):
@@ -922,10 +919,12 @@ def body(payload, note, root):
         # the changed names are not journaled: the note names the door alone
         return refuse(payload, root, what, "main checkout (%s): %s" % r[1:3], unread_line(payload, r[0], r[4]),
                       changed_line(r[4]) if r[1] == "c" else "")
-    roots, why = load_roots(root)
+    roots, why, data_note = load_roots(root)
     if payload is None or why:
         print("foreign_write not checked: %s" % (why or note), file=sys.stderr)
         return 0
+    if data_note:
+        print("foreign_write: " + data_note, file=sys.stderr)
     v = judge(payload, roots)
     if v[0] == "skip":
         print("foreign_write not checked: %s" % v[1], file=sys.stderr)
