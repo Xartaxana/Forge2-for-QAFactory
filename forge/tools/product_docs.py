@@ -706,6 +706,7 @@ def lacking(touching):
 def changes(root, data, args):
     for key in [key for key in os.environ if key.startswith("GIT_")]:
         del os.environ[key]  # a git hook's GIT_DIR would let ci.commit_of answer for another tree (t-2134)
+    os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"  # its git reads the real object, as a clone does (t-11383ZSB)
     code = code_of(data)
     span, shown = since_range(root, args.since, args.ref)
     known = sorted(set(pages(root, data)).union(*(owes for _, owes in code[2])))

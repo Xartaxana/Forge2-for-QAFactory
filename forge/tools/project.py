@@ -48,8 +48,8 @@ def _no_constant(text):
 
 
 def _git(root, rev, *args):
-    # every GIT_* is dropped: a git hook's GIT_DIR would answer for another tree
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    # every GIT_* is dropped: a git hook's GIT_DIR would answer for another tree; `git replace` stand-ins are not read
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, GIT_NO_REPLACE_OBJECTS="1")
     try:
         done = subprocess.run(["git", "-C", root] + list(args), capture_output=True, timeout=30, env=env)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
