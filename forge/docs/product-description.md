@@ -16,12 +16,17 @@ What code does:
 
 - lists what the product has, the way the data file says;
 - compares each generated block of a page with its source, and writes it when someone runs `blocks --write`;
-- tells which landed changes edited no page they owe (a landing is a merge into `main`, or a commit made on it directly);
+- names the landed changes that neither edited a page the data file maps to their code nor said `docs: none` with a reason (a landing is a merge into `main`, or a commit made on it directly);
 - runs the block comparison in CI, as the job `product-docs`, and warns at a push about misses.
 
-What an agent does by rule, with no code holding it: writes the sentences, edits a page in the commit that changes the code, has a critic read it where one is owed, and reads the pages against the code weekly and before a release.
+What agents do by rule, with no code holding it:
 
-Code refuses no push, commit or task because a page was not edited, a `docs:` line is missing or a sentence is false. What goes red is the CI job: for example when a generated block differs from its source, or when the tool cannot judge it. The check before a push leaves this job out.
+- whoever changes the code edits the page in the same commit, when the page should say something else;
+- a critic, where one is owed, reads the page against the change, and a false sentence goes back to be corrected;
+- weekly and before a release, scouts read the pages against the code, and a sentence confirmed false is fixed;
+- when your word or a decision cancels something, a sweep looks for the texts that still say the old.
+
+Code refuses no push, commit or task because a page was not edited, a `docs:` line is missing or a sentence is false. Finding and fixing a stale sentence rests on the rules above. What goes red is the CI job: for example when a generated block differs from its source, or when the tool cannot judge it. The check before a push leaves this job out.
 
 ## How a change reaches a page
 
@@ -67,7 +72,7 @@ Each is `python -B forge/tools/product_docs.py <command>`. The outputs below are
 | `inventory` | lists each kind of thing the product has, and the texts the data file names | `commands: 2 items, 0 lines not read as items`, then `add` and `total` |
 | `blocks` | compares the generated blocks; `--write` rewrites the differing ones | `blocks: 1 compared, 0 different` |
 | `complete` | says which items the text of the pages, outside the blocks, names | `commands: named 1 of 2` and `unnamed: total` |
-| `changes --since <date or commit>` | counts landings that kept their page | `miss: <commit> add: round the sum: no page edited: docs/adding.md` and `changes: good 2 of 3` |
+| `changes --since <date or commit>` | counts the landings on mapped code and names the misses | `miss: <commit> add: round the sum: no page edited: docs/adding.md` and `changes: good 2 of 3` |
 | `readme` | builds a release's first page from the overview and your notes | `written: <path> (version 1.0)` |
 
 `changes` reads `origin/main` unless you give `--ref`. It exits 0 even when it prints misses, and `complete` exits 0 with items unnamed. `readme` also takes `--package`, `--notes`, `--out` and `--version`.
@@ -75,5 +80,5 @@ Each is `python -B forge/tools/product_docs.py <command>`. The outputs below are
 ## What it does not do
 
 - No program judges whether a sentence is true. A mapped page edited with no `docs:` line counts as good for `changes`.
-- `changes` judges the code the data file maps to a page. Other code under the listed code folders is printed as `not in the map` and not counted.
+- `changes` judges the code the data file maps to a page. Other code under the listed code folders is printed by folder and not counted.
 - The tool writes no sentences of its own about your product, no diagram and no data file.

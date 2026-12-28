@@ -115,7 +115,7 @@ release outside this repository, spending, changes of host settings and a narrow
 | Tasks handed out, accepted and rejected | `logs/journal/` |
 | A snapshot, written before a long conversation is shortened to a summary | `logs/journal/snapshots/` |
 | Goal documents, specs, reviews | `forge/specs/`, by rule |
-| What your product does today | pages that the session writes once you ask for them: [the description of your product](product-description.md) |
+| What your product does today | by rule, pages that the agents write: [the description of your product](product-description.md) |
 | Past conversations | a folder `memory-archive` beside your checkout, outside git |
 
 A new answer that replaces an old one is a new record naming the old one, and the old one stays. Past conversations are kept once you make

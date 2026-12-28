@@ -75,8 +75,8 @@ it), `recon` (the looking up was wrong) or `tooling` (a tool failed). Tooling re
 Of what repeated rejects lead to, code holds this much. A counted reject stores its attempt number. Counting from
 the task's last accept or escalation, a second one is refused unless its note begins with a mark saying which case
 it is, and a third unless the note begins with `escalating:`. When `dispatch.py new --task` issues the task again,
-it prints the earlier causes. What happens next, such as a stronger model or a rewritten spec, is rule: see [the
-road](road.md).
+it prints the causes of the earlier counted rejects. What happens next, such as a stronger model or a rewritten spec,
+is rule: see [the road](road.md).
 
 ## A defect found after acceptance
 
@@ -86,8 +86,8 @@ It gets a line under the accepted task's number:
 python -B forge/tools/journal.py --session <session> --event defect_found --task <task> --note "builder: empty input crashes"
 ```
 
-The note begins with the role concerned and a colon. The old accept line stays. By rule the task is not reopened;
-the fix is new work.
+The note begins with the role concerned and a colon. The old accept line stays. The code refuses a new launch
+of the accepted task, so the fix is a new task.
 
 ## Looking for yourself
 
