@@ -42,3 +42,25 @@ By a search of both records (requirements, targets, checks, findings, assumption
 So the loss is at the plan and at the step from plan to check. `test-design.md` holds "Concurrent and repeated actions" and an edge "zero"; the planner has that page. No reader compared the checks with the targets before testing. The critic at the end asks "was every check done as the plan says", not "does the check still ask what its target asked".
 
 Not measured: why each author left them out (the transcripts hold no reasoning); whether each is a bug by the key.
+
+## The plan's critic, line by line (added after W-910CWD and W-911CWD)
+
+Old: `agents/qa-case-critic.md` at S3 ("Where bugs hide", "Techniques", "Good outcome"), `references/coverage-design.md` by its first 140 lines, `skills/qa-story/phases/s3.md` by its critic lines. New: `factory/craft/check-selection.md`, "Self-check before you finish" and "How checked", at d90cc67d7. The page was carried over with a plan critic in mind and says "each self-check line is a criterion for the plan critic"; the story has nobody who reads it so.
+
+| Old critic of the plan | On the page today |
+|---|---|
+| a unit of the sources with no requirement; a compound requirement; a boundary the text is silent on | yes, first line |
+| plant the defect of the row's hypothesis: would the result fail? a row with no hypothesis | yes |
+| a level higher than the risk needs, with no reason | yes |
+| cases one branch apart; the same requirement twice | yes |
+| the expected value's source read; the code is no source; a source that says the opposite | yes |
+| one requirement walked from the source to the expected result, a lost word is a finding | yes, for the requirement; not for the plan's target |
+| what the author doubted; an empty list as a claim; the one fact that voids the approach; quote, not paraphrase; what was not looked at | yes, "How checked" |
+| each assumption: common logic, read from the code, or a business decision to be asked | yes, "How checked" |
+| a requirement with no row and no reason | the gate and the first line |
+| **a branch of the change no row walks** | asked of the planner (`story_plan`, step 3), of no reader |
+| **a limit with no row at it and beyond it; a class of input with no row** | on `test-design`, as an author's rule |
+| **a check weaker than its target** ("at once" to "twice") | nowhere |
+| obligations with ids, receipts, revision marks, coverage deltas, two windows, a round budget | machinery, not taken |
+
+So the critic of the plan needs the page the planner had, `test-design`, and three questions more; not a page of its own.

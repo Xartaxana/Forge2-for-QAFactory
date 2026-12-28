@@ -92,3 +92,11 @@ They correct two lines above.
 **F1**: (a), the bullet on shared tools stands in `part_safety`.
 **F2** goes to the owner. Until the answer the draft stands on (b), as today; TF2 stays written, ready to be put in.
 **CHK-47 and CHK-48**: confirmed by a run of `--trace` on a copy, 28.12.2026: all six expected results have their results. No change.
+
+## Added 28.12.2026, fifth: W-911CWD, W-912CWD
+
+**F2 is (a)**, the owner's yes: the open questions are asked at the end of the check, before the report; TF2 goes in, and its lines in `docs/story.md`.
+
+**The critic of the plan** judges by the page the planner worked by: the recon file's last table compares the old critic line by line. The page already holds almost all of it. Its assignment names the page's self-check and "How checked" and adds three questions: a branch of the change no check walks; a limit with no value at it and beyond it, or a class with no value; a check weaker than its target or its requirement. It repeats nothing the page says.
+
+**After the build** (W-912CWD): the other vendor's critic reads the whole story flow, its findings are mended, then the next pass, without the free agent.
