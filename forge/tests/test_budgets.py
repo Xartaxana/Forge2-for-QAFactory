@@ -13,11 +13,12 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import size_ratchet as sz
+from helpers import CODE, data_file
 
 REGF = "forge/owner-words.yaml"
 B = {"rules_worker": {"unit": "bytes", "paths": ["CLAUDE.md"], "ceiling": 12288},
-     "factory_code": {"unit": "nonblank_lines", "paths": ["factory/tools/**/*.py"], "ceiling": 3},
-     "gate_rules": {"unit": "rows", "paths": ["factory/data/gate-rules.yaml"], "ceiling": 45},
+     "bakery_code": {"unit": "nonblank_lines", "paths": ["bakery/tools/**/*.py"], "ceiling": 3},
+     "gate_rules": {"unit": "rows", "paths": ["bakery/data/gate-rules.yaml"], "ceiling": 45},
      "stage_start_load": None, "crap_limit": {"unit": "limit", "ceiling": 20}}
 
 
@@ -39,7 +40,7 @@ def put(root, files):
 
 
 def budg(rows):
-    return {"forge/budgets.json": json.dumps({"schema": "budgets/1", "rows": rows})}
+    return {"forge/budgets.json": json.dumps({"schema": "budgets/1", "rows": rows}), **data_file()}
 
 
 def run(mod, root, *args):
@@ -73,38 +74,38 @@ def world(tmp_path_factory, steps):
 
 @pytest.fixture(scope="module")
 def repo(tmp_path_factory):
-    fc = B["factory_code"]
+    fc = B["bakery_code"]
     reg = lambda rows, text=None: {REGF: text or json.dumps({"schema": "words/2", "records": rows})}
     plain = reg([{"id": "W-1", "kind": "word"}, {"id": "D-1", "kind": "decision"}, {"id": "W-2", "kind": "word"},
                  {"id": "W-3", "kind": "word", "supersedes": "W-2"}])
     steps = [(msg, rows and dict(budg(rows), **extra)) for msg, rows, extra in (
-        ("empty", None, {}), ("budgets", B, plain), ("raise", ceil(factory_code=4), {}),
-        ("ratchet-raise: budgets.json factory_code -- W-1", ceil(factory_code=4), {}),
-        ("budget-raise: crap_limit -- x", ceil(factory_code=2, crap_limit=21), {}),
-        ("removed", {k: v for k, v in B.items() if k != "factory_code"}, {}),
-        ("unit", dict(B, factory_code=dict(fc, unit="bytes")), {}),
-        ("paths", dict(B, factory_code=dict(fc, paths=["nothing/*.py"])), {}),
-        ("quoted\n\n  > ratchet-raise: budgets.json factory_code -- W-9", ceil(factory_code=5), {}),
-        ("ratchet-raise: budgets.json factory_code -- D-1", ceil(factory_code=6), {}),
-        ("ratchet-raise: budgets.json factory_code -- W-2", ceil(factory_code=7), {}),
-        ("ratchet-raise: budgets.json factory_code -- W-1", ceil(factory_code=8), reg(None, "{not json")),
-        ("the ceiling dropped", ceil(factory_code=None), plain),
-        ("ratchet-raise: budgets.json factory_code -- W-1", ceil(factory_code=None), {}),
-        ("over its ceiling", ceil(factory_code=None, rules_worker=1), {"CLAUDE.md": "ab\n"}))]
+        ("empty", None, {}), ("budgets", B, plain), ("raise", ceil(bakery_code=4), {}),
+        ("ratchet-raise: budgets.json bakery_code -- W-1", ceil(bakery_code=4), {}),
+        ("budget-raise: crap_limit -- x", ceil(bakery_code=2, crap_limit=21), {}),
+        ("removed", {k: v for k, v in B.items() if k != "bakery_code"}, {}),
+        ("unit", dict(B, bakery_code=dict(fc, unit="bytes")), {}),
+        ("paths", dict(B, bakery_code=dict(fc, paths=["nothing/*.py"])), {}),
+        ("quoted\n\n  > ratchet-raise: budgets.json bakery_code -- W-9", ceil(bakery_code=5), {}),
+        ("ratchet-raise: budgets.json bakery_code -- D-1", ceil(bakery_code=6), {}),
+        ("ratchet-raise: budgets.json bakery_code -- W-2", ceil(bakery_code=7), {}),
+        ("ratchet-raise: budgets.json bakery_code -- W-1", ceil(bakery_code=8), reg(None, "{not json")),
+        ("the ceiling dropped", ceil(bakery_code=None), plain),
+        ("ratchet-raise: budgets.json bakery_code -- W-1", ceil(bakery_code=None), {}),
+        ("over its ceiling", ceil(bakery_code=None, rules_worker=1), {"CLAUDE.md": "ab\n"}))]
     return world(tmp_path_factory, steps)
 
 
 # expected from: B20 part9:127, 132, 139; C1-2 part2:100; F245; the owner's word 26.11 about 11:01 (crap_limit); t-1991 B2, F5, M1 (F8 rows: test_universality);
 # rows (9,8), (10,9), (11,10): F252 and the t-2023 brief (red on a kind outside kinds, on a superseded record, on an absent or unreadable registry)
 @pytest.mark.parametrize("head, base, env, code, has, hasnt", [
-    (2, 1, 0, 1, "new: forge/budgets.json::factory_code", None),
-    (2, 1, 1, 1, "new: forge/budgets.json::factory_code", None),
+    (2, 1, 0, 1, "new: forge/budgets.json::bakery_code", None),
+    (2, 1, 1, 1, "new: forge/budgets.json::bakery_code", None),
     (3, 1, 0, 0, "", "new:"),
     (9, 8, 0, 1, "cannot resolve D-1: kind decision, wants word", None),
     (10, 9, 0, 1, "cannot resolve W-2: superseded by W-3", None),
     (11, 10, 0, 1, "cannot resolve W-1: not in forge/owner-words.yaml or the registry is unreadable", None),
     (3, 0, 0, 0, "born", None),
-    (4, 3, 0, 1, "new: forge/budgets.json::crap_limit", "::factory_code"),
+    (4, 3, 0, 1, "new: forge/budgets.json::crap_limit", "::bakery_code"),
     (4, 0, 0, 0, "born", "new:"),
     (4, None, 0, 0, "raises not judged: no base", "new:"),
     (4, "nope", 0, 2, "not a commit", None),
@@ -113,7 +114,7 @@ def repo(tmp_path_factory):
     (6, 4, 0, 1, "scan narrowed", None),
     (7, 4, 0, 1, "scan narrowed", None),
     (8, 4, 0, 1, "cannot resolve W-9", "needs"),
-    (12, 11, 0, 1, "new: forge/budgets.json::factory_code", None),  # W-226: a dropped ceiling is a raise
+    (12, 11, 0, 1, "new: forge/budgets.json::bakery_code", None),  # W-226: a dropped ceiling is a raise
     (13, 11, 0, 0, "", "new:"),  # the line with a live word covers it
     (13, 12, 0, 0, "", "new:"),
     (14, 13, 0, 1, "value 3 > ceiling 1", "door:"),  # red, but no base finding
@@ -131,10 +132,10 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
 # expected from: C1-2 part2:100-105; B16 part8:105 and F180 (not set); B20 part9:134 (figure line); the brief section 4
 @pytest.mark.parametrize("files, code, has", [
     ({}, 0, ["not set", "absent: 0", "tests: 0 lines, product: 0 lines"]),
-    ({"factory/tools/a.py": "a = 1\n\nb = 2\nc = 3\n"}, 0, ["3 nonblank_lines"]),
-    ({"factory/tools/a.py": "a\nb\nc\nd\n"}, 1, ["new: forge/budgets.json::factory_code"]),
-    ({"factory/data/gate-rules.yaml": "{not json"}, 2, ["cannot judge"]),
-    ({"factory/data/gate-rules.yaml": '{"rows": []}', "forge/tools/t.py": "x\n", "forge/tests/t.py": "x\ny\n"}, 0,
+    ({"bakery/tools/a.py": "a = 1\n\nb = 2\nc = 3\n"}, 0, ["3 nonblank_lines"]),
+    ({"bakery/tools/a.py": "a\nb\nc\nd\n"}, 1, ["new: forge/budgets.json::bakery_code"]),
+    ({"bakery/data/gate-rules.yaml": "{not json"}, 2, ["cannot judge"]),
+    ({"bakery/data/gate-rules.yaml": '{"rows": []}', "forge/tools/t.py": "x\n", "forge/tests/t.py": "x\ny\n"}, 0,
      ["gate_rules: 0 rows", "tests: 2 lines, product: 1 lines (ratio 2.00)"]),
     ({"forge/budgets.json": "{not json"}, 2, ["cannot judge"]),
     ({"forge/budgets.json": json.dumps({"rows": {"x": {"unit": "bytes", "paths": ["a"], "ceiling": -1}}})}, 2, ["ceiling"]),
@@ -145,7 +146,7 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     (budg({"go_other": {"unit": "limit", "floor": 80}}), 0, ["go_other: floor 80"]),  # verdict F9: a floor row is told by its shape, any key
     (budg({"go_other": {"unit": "limit", "floor": -1}}), 2, ["row go_other"]),
     (budg({"go_other": {"unit": "limit", "floor": 80, "ceiling": 90}}), 2, ["row go_other"]),
-    ({"factory/cmd/x/main.go": "package main\n", "factory/cmd/x/main_test.go": "package main\n"}, 0,
+    ({"bakery/cmd/x/main.go": "package main\n", "bakery/cmd/x/main_test.go": "package main\n"}, 0,
      ["tests: 1 lines, product: 1 lines"]),
     ({"forge/budgets.json": json.dumps({"rows": {"x": {"unit": "bytes", "paths": ["a"], "ceiling": None}}}), "a": "12345"}, 0,
      ["x: 5 bytes (no ceiling: measured only)"]),  # W-226
@@ -154,7 +155,7 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     ({"forge/hooks/git/pre-push": "a\nb\n", "forge/tools/t.py": "x\n"}, 0, ["product: 3 lines"]),
     ({"forge/tests/old.py": b"# caf\xe9\n"}, 0, ["(ratio n/a: forge/tests/old.py: not UTF-8 at byte offset 5)"]),
     ({"forge/hooks/git/blob": b"\x00\xff"}, 0, ["(ratio n/a: forge/hooks/git/blob: not UTF-8 at byte offset 1)"]),
-    ({"factory/tools/a.py": b"a = '\xe9'\n"}, 2, ["factory/tools/a.py: not UTF-8"]),
+    ({"bakery/tools/a.py": b"a = '\xe9'\n"}, 2, ["bakery/tools/a.py: not UTF-8"]),
     (budg({"mechanisms": {"unit": "mechanisms", "ceiling": None}}), 2, ["HEAD: tree unreadable"]),  # AR-27, t-2128 G1: no repo
 ])
 def test_size(tmp_path, files, code, has):
@@ -177,17 +178,17 @@ def test_coverage_ratchet():
 
 # expected from: C1-9 K5: each Go package folder owes a mechanism row and tests do not count as product
 def test_go_packages(tmp_path_factory):
-    files = {"factory/tools/a/a.go": "package a\n\nfunc a() {}\n", "factory/cmd/b/main.go": "package main\n",
-             "factory/tools/a/a_test.go": "package a\n\nfunc TestA() {}\n", "factory/other_test.go": "package factory\n"}
+    files = {"bakery/tools/a/a.go": "package a\n\nfunc a() {}\n", "bakery/cmd/b/main.go": "package main\n",
+             "bakery/tools/a/a_test.go": "package a\n\nfunc TestA() {}\n", "bakery/other_test.go": "package bakery\n"}
     g, shas, _ = world(tmp_path_factory, [("base", budg(B)), ("go", files)])
     found = sz.items(g, "HEAD")
-    assert {"factory/tools/a", "factory/cmd/b"} <= found
+    assert {"bakery/tools/a", "bakery/cmd/b"} <= found
     output = io.StringIO()
     with contextlib.redirect_stdout(output):
         assert sz.owed(g, shas[0], print) == 1
-    assert "factory/tools/a" in output.getvalue() and "factory/cmd/b" in output.getvalue()
-    assert sz.figure(g) == "tests: 3 lines, product: 3 lines (ratio 1.00)"
-    assert sz.measure(g, {"paths": ["factory/**/*.go"], "unit": "nonblank_lines"}) == 3
+    assert "bakery/tools/a" in output.getvalue() and "bakery/cmd/b" in output.getvalue()
+    assert sz.figure(g, CODE) == "tests: 2 lines, product: 3 lines (ratio 0.67)"
+    assert sz.measure(g, {"paths": ["bakery/**/*.go"], "unit": "nonblank_lines"}) == 3
 
 
 # expected from: B16 (b) part8:104 and K2, the verdict t-2128 rows W1-W5: a new tool/hook/yaml/settings entry without a `mechanism:` line red, with it
@@ -211,21 +212,21 @@ def mech(tmp_path_factory):
              ("z with a row lacking cost", dict(RJ([S, Y, Z], {Z: {"cost": ""}}), **{Z: "z\n"})), ("git hook", {"forge/hooks/git/pre-push": "p\n"}),
              ("yaml", {"forge/k.yaml": "k: 1\n"}), ("settings", {".claude/settings.json": SET("Stop", h)}),
              ("moved between events", {".claude/settings.json": SET("Start", h)}), ("note", {"README": "r\n"}),
-             ("non-python and prompt entries", {".claude/settings.json": SET("Start", h, sh, None)}), ("factory yaml", {"factory/data/q.yaml": "q: 1\n"}),
+             ("non-python and prompt entries", {".claude/settings.json": SET("Start", h, sh, None)}), ("bakery yaml", {"bakery/data/q.yaml": "q: 1\n"}),
              ("refs_scan with a row", dict(RJ([S, Y, Z, T + "refs_scan.py"], {Z: {"cost": ""}}), **{T + "refs_scan.py": "r\n", "forge/ci-jobs.json": '[{"id": "size"}, {"id": "refs"}]'})),
              ("precheck", {"forge/tools/precheck.py": "p\n", ".claude/settings.json": SET("Start", h, sh, None, PY % "check.py")}),
              ("x removed, a row naming no item", dict(RJ([S, Y, Z, T + "refs_scan.py", T + "q.py"], {Z: {"cost": ""}}), **{"forge/tools/x.py": None})),
              ("rename", {"forge/tools/y.py": None, "forge/tools/y2.py": "y\n"}), ("non-ascii name", {"forge/tools/\u0444.py": "f\n"}),
              ("echo hi and a b with rows", dict(RJ([S, Y, Z, T + "refs_scan.py", T + "q.py", "settings:echo%20hi", T + "a%20b.py"], {Z: {"cost": ""}}),
                   **{".claude/settings.json": SET("Stop", h, sh, None, PY % "check.py", "echo  hi"), "forge/tools/a b.py": "ab\n"})),
-             ("gate", {"factory/data/gate-rules.yaml": '{"rows": [{"id": "X1"}]}'}),
+             ("gate", {"bakery/data/gate-rules.yaml": '{"rows": [{"id": "X1"}]}'}),
              ("ci row with no id", {"forge/ci-jobs.json": '[{"id": "size"}, {"name": "refs"}]'}),
              ("malformed settings", {"forge/ci-jobs.json": '[{"id": "size"}]', ".claude/settings.json": '{"hooks": {"Stop": {"hooks": []}}}'}),
-             ("views", {".claude/settings.json": SET("Stop", h), "factory/data/dashboard.yaml": '{"rows": []}'}),
-             ("gate id not a string", {"factory/data/dashboard.yaml": None, "factory/data/gate-rules.yaml": '{"rows": [{"id": 5}]}'}),
-             ("a, y2 answered", dict(RJ([S, A, Y2]), **{"factory/data/gate-rules.yaml": '{"rows": []}'})), ("y2 partial", RJ([S, A, Y2], {Y2: {"detector": "none -- no check", "origin": "none -- prediction"}})), ("y2 loses protects", RJ([S, A, Y2], {Y2: {"detector": "", "protects": ""}})),
+             ("views", {".claude/settings.json": SET("Stop", h), "bakery/data/dashboard.yaml": '{"rows": []}'}),
+             ("gate id not a string", {"bakery/data/dashboard.yaml": None, "bakery/data/gate-rules.yaml": '{"rows": [{"id": 5}]}'}),
+             ("a, y2 answered", dict(RJ([S, A, Y2]), **{"bakery/data/gate-rules.yaml": '{"rows": []}'})), ("y2 partial", RJ([S, A, Y2], {Y2: {"detector": "none -- no check", "origin": "none -- prediction"}})), ("y2 loses protects", RJ([S, A, Y2], {Y2: {"detector": "", "protects": ""}})),
              ("repeated id", RJ([S, A, A])), ("rows a dict", {S: '{"rows": {"a": 1}}'}), ("file null", {S: "null"}), ("file deleted", {S: None}),
-             ("nine view rows", dict(RJ([S, A, Y2]), **{"factory/data/dashboard.yaml": json.dumps({"rows": [{"id": "V%d" % n} for n in range(1, 10)]})})),
+             ("nine view rows", dict(RJ([S, A, Y2]), **{"bakery/data/dashboard.yaml": json.dumps({"rows": [{"id": "V%d" % n} for n in range(1, 10)]})})),
              ("shell tool", {"forge/tools/x.sh": "x\n"})]
     return world(tmp_path_factory, steps)
 
@@ -233,7 +234,7 @@ def mech(tmp_path_factory):
 @pytest.mark.parametrize("head, code, has", [(1, 1, "x.py no complete row in forge/mechanisms.json: lacks protects, origin, cost, pays, detector, skip"), (2, 0, "mechanism rows:"), (3, 1, "z.py no complete row in forge/mechanisms.json: lacks cost\n"),
                                              (4, 1, "mechanism::forge/hooks/git/pre-push"), (5, 1, "mechanism::forge/k.yaml"),
                                              (6, 1, "mechanism::settings:h.py"), (7, 0, "mechanisms:"), (8, 0, "mechanisms:"),
-                                             (9, 1, "mechanism::settings:guard.sh"), (10, 1, "mechanism::factory/data/q.yaml"),
+                                             (9, 1, "mechanism::settings:guard.sh"), (10, 1, "mechanism::bakery/data/q.yaml"),
                                              (11, 1, "mechanism::ci:refs"), (12, 1, "mechanism::settings:check.py"),
                                              (13, 0, "ignored: mechanism row `forge/tools/q.py`"), (14, 1, "mechanism::forge/tools/y2.py"),
                                              (15, 1, "mechanism::forge/tools/"),
@@ -254,7 +255,7 @@ def test_mechanism_lines(mech, head, code, has):
 # expected from: 2.4 of the spec 20261202-code-held-build.md and W-285: gaps only shrink against the base named, a null or deleted file is judged as such
 @pytest.mark.parametrize("head, base, code, has", [(23, 22, 1, "y2.py no complete row in forge/mechanisms.json: lacks detector\n"),
                                              (24, 23, 1, "y2.py no complete row in forge/mechanisms.json: lacks protects\n"), (25, 22, 2, "a repeated id"),
-                                             (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'must be {"rows"'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted"), (29, 22, 1, "mechanism::view:V9"), (0, 0, 0, "mechanism rows: 0 of")])
+                                             (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'null is no table'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted"), (29, 22, 1, "mechanism::view:V9"), (0, 0, 0, "mechanism rows: 0 of")])
 def test_mechanism_rows(mech, head, base, code, has):
     g, shas, checkout = mech
     checkout(head)
