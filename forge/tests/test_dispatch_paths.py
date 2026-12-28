@@ -483,16 +483,26 @@ def test_cloud_toolchain_words(tmp_path, capsys, monkeypatch, path, mod, want):
     assert ("GOTOOLCHAIN=go9.9.9 stands before factory_build.py package" in (out := capsys.readouterr().out), "GOTOOLCHAIN" in out) == (want, want), out
 
 
+@pytest.mark.parametrize("src", ["raise NameError('x')\n", "import sys\nsys.exit(3)\n", None])
+@pytest.mark.parametrize("name,said", [  # expected from: AR-27; reviews t-11287CWD K2, t-11294CWD N2: a hook that does not load is said, `new` goes on
+    ("SESSION_START", "whether this is a cloud host is not judged"), ("BUDGET", "caps: missing")])
+def test_a_hook_that_does_not_load_is_said(tmp_path, capsys, monkeypatch, name, said, src):
+    seeded(tmp_path)
+    src and put(tmp_path, "hook.py", src.encode())
+    monkeypatch.setattr(dispatch, name, str(tmp_path / "hook.py"))
+    assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--owns", "factory/x.go (new)"]) == 0 and said in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("values,code,said", [  # expected from: the coordinator's order on t-11277CWD: a repeat is exit 2 naming the flag
     (("a", "b"), 2, "given twice"), (("a", "a"), 2, "given twice"), (("a",), 0, "task: t-"), (("a\nb",), 2, "holds a newline")])
 def test_unjoined_flags_once_and_one_line(tmp_path, capsys, values, code, said):
     seeded(tmp_path)
-    for f in dispatch.ONCE if len(values) > 1 else ["carry-skip"]:
+    for f in dispatch.ONCE if len(values) > 1 else ["carry-skip", "changes"]:
         base = list(BASE)
         if "--" + f in base:
             del base[(i := base.index("--" + f)):i + 2]
         try:
-            got = dispatch.main(["--root", str(tmp_path)] + base + [w for v in values for w in ("--" + f, v)] + ["--owns", "x (new)"])
+            got = dispatch.main(["--root", str(tmp_path)] + base + [w for v in values for w in ("--" + f, v)] + ["--owns", f + " (new)"])
         except SystemExit as exc:
             got = exc.code
         out, err = capsys.readouterr()

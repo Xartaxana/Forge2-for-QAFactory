@@ -92,7 +92,7 @@ ROLE_CLAUSES = {
                 "written; stop only a process you started, by its pid")}
 # retro sweep F8: Go complexity over the limit was seen only on CI
 GO_CLAUSE = ("; run python -B forge/tools/go_checks.py cyclomatic after your last Go edit (no test run; go-crap refuses the same "
-             "functions on CI only); run every go test with go test -count=1")
+             "functions on CI only); run go test always with -count=1 (forge/TESTING.md)")
 GO_DIRS = ("factory/tools", "factory/cmd")
 # retro sweep F10: the cloud host's environment was typed into each dispatch by hand
 CLOUD_CLAUSE = ("; cloud host: every python, git commit and git push command starts with PATH=$HOME/.forge-venv312/bin:$PATH "
@@ -163,7 +163,7 @@ def caps_line(root, role):
         mod = hook(BUDGET, "forge_hooks_budget")
         # the key stays `caps:` (check parses it); the value says `limits` so it is not read as usage (t-2110)
         return mod.caps_line(root, role).replace("limits:", "caps: limits", 1)
-    except Exception:  # noqa: BLE001 -- the header is printed either way, the cause named
+    except (Exception, SystemExit):  # noqa: BLE001 -- the header is printed either way, the cause named
         return "caps: missing -- forge/hooks/budget.py not loadable (B5)"
 
 
@@ -578,7 +578,7 @@ def on_cloud():
     cloud_clause says (caps_line's rule), never a crash."""
     try:
         return bool(hook(SESSION_START, "forge_hooks_session_start").cloud_text(os.environ)[0])
-    except (Exception, SystemExit):  # as caps_line, plus a sys.exit at import: the header is printed either way
+    except (Exception, SystemExit):  # as caps_line: the header is printed either way
         return None
 
 
@@ -746,7 +746,7 @@ CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not nam
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
 CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck", "go-clone")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
 GO_TEST = re.compile(r"\bgo(?:\s+-C\s+\S+)?\s+test\b([^;&|`]*)")
-QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")  # a -run pattern may hold `|`, which ends no command inside quotes
+QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")  # a `|` of a -run pattern ends no command inside quotes; a quoted target stays a target
 CMD_TESTS = re.compile(r"\./cmd/(?:factory(?![\w-])|\.\.\.)|(?<![\w./])\./\.\.\.")  # a target that runs the command's own tests
 CMD_TESTS_LINE = ("go test: the command's own tests in ./cmd/factory run the changed packages too and stand in no named target "
                   "-- name ./cmd/factory in the DoD's go test (./... is the full set, CI runs it; a fact, nothing is refused)")
@@ -952,7 +952,7 @@ def go_test_lines(a, dod, rels):  # retro bd3b7f8f: two tests of ./cmd/factory f
     owned = [NEW.sub("", r) + "/" for r in rels]  # a test file or its data reaches no other package's tests
     if a.role != "builder" or not any(q.startswith("factory/tools/") and not q.endswith("_test.go/") and "/testdata/" not in q for q in owned):
         return []
-    runs = GO_TEST.findall(QUOTED.sub("", " ".join(TICKS.findall(dod or ""))))
+    runs = GO_TEST.findall(QUOTED.sub(lambda m: re.sub(r"[;&|`]", " ", m[0]), " ".join(TICKS.findall(dod or ""))))
     return [CMD_TESTS_LINE] if runs and not any(CMD_TESTS.search(r) for r in runs) else []
 
 

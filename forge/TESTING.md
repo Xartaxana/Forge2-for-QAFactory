@@ -29,7 +29,7 @@ Card C1-6 (amended by B8). Rule text for workers; each rule is stated once.
    with `not judged here: <job>` and is red on Actions. `all-green` is the only required check. A row of
    `forge/ci-jobs.json` with `"local": false` (the `tests` row: the whole test set) is not run before a push: pre-push
    sets `FORGE_CI_LOCAL=1`, the row prints `not run here: <job>`, and Actions runs it.
-   A local `go test` takes `-count=1`: without it the go command hashes every file a test opened for its result cache; on this Windows machine two runs of the factory's `free` package passed 30 minutes, with it they took 180 to 270 seconds (local Lead, 28.12.2026).
+   A local `go test` takes `-count=1`: without it the go command stats every file a test opened, for the key of its result cache; on the owner's Windows machine two runs of the factory's `free` package passed 30 minutes, with it they took 180 to 270 seconds (local Lead, 28.12.2026).
 8. The `tests` job stays `not_built` until the first file under
    `forge/tests/` lands.
 

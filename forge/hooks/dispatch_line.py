@@ -106,7 +106,7 @@ def plan(payload):
         return "dispatch_line: no task id in description", None
     try:
         roles, node = load_tools()  # G1: not at import; a broken dispatch.py must be said to the Lead, not kill the hook before its guard
-    except Exception as exc:  # as dispatch.py::caps_line does for budget.py
+    except (Exception, SystemExit) as exc:  # as dispatch.py::caps_line does for budget.py
         return "dispatch_line: role table or node grammar not loadable (forge/tools/dispatch.py, journal.py): %r" % exc, None
     if role not in roles:
         return "dispatch_line: role %r is not one of %s" % (role, "|".join(roles)), None
