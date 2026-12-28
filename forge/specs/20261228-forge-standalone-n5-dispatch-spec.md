@@ -354,7 +354,7 @@ Two cards, one after the other: together they pass the 18 edges of one builder h
 
 - After: N13, N4, N6.
 - owns: `forge/tools/product_docs.py`, `forge/tools/memory.py`, `forge/tools/snapshot.py`, `forge/tests/test_product_docs.py`, `forge/tests/test_memory.py`, `forge/tests/test_token_tools.py`, `forge/tests/test_home.py`, `forge/baselines/ties.json`
-- Do: section 4; T7, T9, T10; the row `real` to `test_home.py`; two ties rows (`snapshot.py::old-forge`, `test_memory.py::mybooks`).
+- Do: section 4; the docstring of `product_docs.py` names each key of the data file in one line of its own (the nine top keys and what each holds, as `forge/specs/20261227-product-docs-tool-spec.md` and the code have them): that spec does not ship, and after N10b nothing else would tell a new project the form (ruled by the Lead with N10b's fork F2, 28.12.2026); T7, T9, T10; the row `real` to `test_home.py`; two ties rows (`snapshot.py::old-forge`, `test_memory.py::mybooks`).
 - Commits: 1) `snapshot.py` with T10; 2) `product_docs.py` with T9; 3) `memory.py` with T7; 4) ties.
 - Each commit: `axis 1: covered` (one reader, one joiner), `tier: builder`.
 - DoD: `python -B -m pytest forge/tests/test_memory.py -q`; `python -B -m pytest forge/tests/test_product_docs.py -q`; `python -B -m pytest forge/tests/test_token_tools.py -q -k snapshot`; `python -B -m pytest forge/tests/test_hooks.py -q -k "compact or snapshot"`; `python -B -m pytest forge/tests/test_home.py -q -k carrier`; `python -B forge/tools/ties.py --home`; section 9, items 5-7; the trace of 8.3 for its files.
