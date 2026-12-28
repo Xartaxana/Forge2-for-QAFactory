@@ -33,6 +33,7 @@ Every key is required. A missing key is an error for the tool that reads it, nev
 | `counted_rows` | `factory/data/gate-rules.yaml`, `factory/data/dashboard.yaml` | list | `size_ratchet.py` |
 | `measure_root` | `measure` | yes | `git/pre-push`, `dispatch.py` |
 | `rates` | `measure/rates.yaml` | yes | `band.py` |
+| `dispatch_module` (N5 card C) | `forge/tools/dispatch_go.py` | yes: a dispatch prints the general words only | `dispatch.py`: the project's own duty words and fact lines of a dispatch |
 | `price_module` | `measure/tools/price.py` | yes: the band shows tokens only | `band.py` (today it puts `measure/tools` on `sys.path` and imports `price`) |
 | `calibration_tool` | `measure/tools/calibration.py` | yes | rule texts; `project.py check` (it exists) |
 | `other_vendor_adapter` | `measure/tools/codex_arm.py` | yes | `other_vendor.py` |
