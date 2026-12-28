@@ -70,6 +70,8 @@ function install(payload) {
   // An epic whose every card is done or dropped goes to the bottom of every list (W-719IMT); sort() keeps the rest in the store's order.
   const over=new Map(data.epics.map(e=>{const own=tasks.filter(t=>t.e===e); return [e,own.length>0 && own.every(closed)];}));
   data.epics.sort((a,b)=>over.get(a)-over.get(b));
+  if($("#notice").textContent===loadFault) {$("#notice").textContent="";$("#notice").className="";}
+  loadFault=null;
 }
 function inArea(e) {return !listed(e.area)||e.area===scope;}
 function order() {return data.milestones.map(m=>m.id);}
@@ -532,9 +534,7 @@ async function load() {
     const res=await fetch("/api/board"), payload=await res.json();
     if(!res.ok) throw Error(payload.error||"Не удалось прочитать реестр.");
     install(payload);render();
-    if($("#notice").textContent===loadFault) {$("#notice").textContent="";$("#notice").className="";}
-    loadFault=null;
-  }catch(err){loadFault=err.message;message(loadFault,true);}
+  }catch(err){loadFault=err.message;message(loadFault,true);$("#notice").textContent=loadFault;$("#notice").className="error";}
 }
 $("#search").oninput=()=>{if(data) render();};
 function displayCalibration(info,now=new Date()) {
