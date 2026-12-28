@@ -133,6 +133,13 @@ def merge(mine, base, theirs, keep_mine, page="the page"):
     return Merged("".join(x + "\n" for x in ours).encode("utf-8"), clashes)
 
 
+def _bounds(x, y, z, inked):
+    """How often a line may stand in the result, (least, most): x, y, z times in the project's page, the base, the release's. A line
+    both pages hold stands at least once, unless it is blank."""
+    least = max(x, z) if x > y and z > y else max(1 if x and z and inked else 0, x + z - y)
+    return least, min(x, z) if x < y and z < y else x + z - y
+
+
 def lost(mine, base, theirs, text):
     """Lost(missing, stands, twice) of a result, counted line by line over the whole of it. missing: fewer than must stand. stands:
     more than may stand where a side had taken the line out. twice: a line with a letter or a digit that both sides added, more
@@ -144,14 +151,12 @@ def lost(mine, base, theirs, text):
     missing, stands, twice = [], [], []
     for line in dict.fromkeys(x for p in pages for x in p):
         x, y, z, n = m[line], b[line], t[line], out[line]
-        both = x > y and z > y
-        low = max(x, z) if both else max(1 if x and z and line.strip() else 0, x + z - y)
-        high = min(x, z) if x < y and z < y else x + z - y
+        low, high = _bounds(x, y, z, line.strip())
         if n < low:
             missing.append((line, low - n))
         if n > high and (x < y or z < y):
             stands.append((line, n - high))
-        if both and n > low and any(c.isalnum() for c in line):
+        if x > y and z > y and n > low and any(c.isalnum() for c in line):
             twice.append((line, n - low))
     return Lost(tuple(missing), tuple(stands), tuple(twice))
 

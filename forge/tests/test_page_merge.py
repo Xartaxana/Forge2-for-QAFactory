@@ -127,6 +127,7 @@ def test_lost():
     assert pm.lost(mine, base, theirs, page("a b c own")) == ((("new", 1),), (("b", 1),), ())
     assert pm.lost(page("a n"), page("a"), page("a n n"), page("a n")) == ((("n", 1),), (), ())  # both added: the larger count
     assert pm.lost(page("b c r"), page("r b c r"), page("r b c"), page("b c")) == ((("r", 1),), (), ())  # both pages hold it
+    assert pm.lost(b"b\n\n", b"\nb\n\n", b"\nb\n", b"b\n") == ((), (), ())  # the same of a blank line is formatting
     assert pm.lost(page("n a b"), page("a b"), page("a b n"), page("n a b n")) == ((), (), (("n", 1),))
     old, both = hooks("old"), hooks("old", "theirs")
     assert pm.json_fault(hooks("mine", "old"), old, both, hooks("mine", "old", "theirs")) == ""
