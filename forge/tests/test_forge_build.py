@@ -119,7 +119,7 @@ def test_build(home, tmp_path, capsys):
     assert set(made(tmp_path / "core")) == {*files, "forge/manifest.json"} - {"forge/tools/bread.py"}
 
 
-# expected from: R1 and section 8 (dirty, untracked, deleted, line ends, a commit that lands while the build runs)
+# expected from: R1 and section 8 (dirty, untracked, deleted, line ends, a replaced object, a commit that lands while the build runs)
 def test_same_commit_same_bytes(home, tmp_path, capsys, monkeypatch):
     clean, source = build(capsys, home, tmp_path / "clean")[1], git(home, "rev-parse", "HEAD")
     (home / "forge/tools/oven.py").write_bytes(b"burnt")
@@ -129,6 +129,7 @@ def test_same_commit_same_bytes(home, tmp_path, capsys, monkeypatch):
     (home / "src").mkdir()
     (home / "src/own.txt").write_bytes(b"x")
     git(home, "config", "core.autocrlf", "true")
+    git(home, "replace", "HEAD:forge/tools/bread.py", "HEAD:forge/tools/oven.py")  # the commit's own object is built
     real = forge_build.listed
 
     def lands(*args):
@@ -205,7 +206,6 @@ REFUSED = {
     "against no checkout": ({}, ["--against", "{home}/forge"], 1, "is not the top"),
     "against itself": ({}, ["--against", "{home}"], 1, "is this repository"),
     "against an empty name": ({}, ["--against", ""], 1, "is not the top"),
-    "a replaced object": (lambda home: git(home, "replace", "HEAD:forge/tools/bread.py", "HEAD:forge/tools/oven.py"), [], 2, "git replace swaps"),
 }
 
 
@@ -301,6 +301,7 @@ templateDir = no-such-template
 PROBE = """import os, subprocess, sys
 left = [k for k in ("GIT_DIR", "FORGE_BASE", "FORGE_SESSION") if k in os.environ]
 who = subprocess.run(["git", "log", "-1", "--format=%an %ae"], capture_output=True, text=True).stdout.strip()
+print("said by", who)
 sys.exit(0 if not left and who == "prove prove@example.invalid" else "%s %s" % (left, who))
 """
 STUBS = {"forge/tools/start_project.py": "", "forge/tools/probe.py": PROBE,
@@ -308,7 +309,7 @@ STUBS = {"forge/tools/start_project.py": "", "forge/tools/probe.py": PROBE,
          "forge/tools/slow.py": "import time\ntime.sleep(60)\n"}
 # the arguments, the check's names, what is replaced in the module, exit, what the output holds
 PROVED = {
-    "green": (["--no-tests"], ["probe.py"], {}, 0, ["tests not run: --no-tests", "ok probe.py", "prove: green", "not in the build"]),
+    "green": (["--no-tests"], ["probe.py"], {}, 0, ["tests not run: --no-tests", "ok git add: no output", "ok probe.py: said by prove", "prove: green", "not in the build"]),
     "a red check": (["--no-tests"], ["red.py", "probe.py"], {}, 1, ["red red.py: exit 1\nline 10\n", "ok probe.py", "prove: red: red.py\n"]),
     "no pytest": ([], ["probe.py"], {"TESTS": "-m no_such_pytest"}, 1, ["red tests: exit 1", "No module named", "prove: red: tests\n"]),
     "no end": (["--no-tests"], ["slow.py", "probe.py"], {"CAP_S": 5}, 1, ["red slow.py: no end in 5 s", "ok probe.py"]),

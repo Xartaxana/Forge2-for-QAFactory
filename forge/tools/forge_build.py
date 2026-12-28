@@ -57,13 +57,9 @@ def git(root, *args):
 
 def head(root):
     try:
-        commit = git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
-        replaced = git(root, "for-each-ref", "--count=1", "--format=%(refname)", "refs/replace")
+        return git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
     except (OSError, subprocess.CalledProcessError) as exc:
         raise refuse("git cannot name HEAD: " + fb.detail(exc).partition("\n")[0], "run in a git checkout that has a commit", 2)
-    if replaced:  # every read below would give the replacement under the commit's own id
-        raise refuse("git replace swaps an object of this repository", "git replace -l, then git replace -d <each>", 2)
-    return commit
 
 
 def at_commit(root, commit, rel, door, code):
@@ -382,7 +378,8 @@ def fault_of(argv, folder, env, log):
 
 
 def prove(root, without=(), tests=True):
-    """Every step runs whatever the earlier ones gave; a red one is named with its last 60 lines. Returns the exit."""
+    """Every step runs whatever the earlier ones gave; a red one is named with its last 60 lines, a green one with its last:
+    there a check says what it did not judge, and pytest its counts. Returns the exit."""
     env = secret_scan.HIO.genv()
     for name in ("FORGE_BASE", "FORGE_SESSION"):
         env.pop(name, None)
@@ -397,10 +394,11 @@ def prove(root, without=(), tests=True):
             print("tests not run: --no-tests", flush=True)
         for name, argv in steps_of(tests):
             why = fault_of(argv, folder, env, log)
-            print("red %s: %s" % (name, why) if why else "ok " + name, flush=True)
+            said = log.read_bytes().decode("utf-8", "replace").splitlines()
+            print("red %s: %s" % (name, why) if why else "ok %s: %s" % (name, said[-1] if said else "no output"), flush=True)
             if why:
                 red.append(name)
-                print("\n".join(log.read_bytes().decode("utf-8", "replace").splitlines()[-60:]), flush=True)
+                print("\n".join(said[-60:]), flush=True)
     if os.path.lexists(scratch):
         print("left on disk, remove it by hand: %s" % scratch)
     print("prove: red: %s" % ", ".join(red) if red else "prove: green")
