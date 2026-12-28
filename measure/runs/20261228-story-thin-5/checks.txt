@@ -16,3 +16,4 @@ the critic's step alone on a known case (L-684YTF): 4 of 4 and 0 of 4, `measure/
 - cases the rules of "Stops" leave open (t-11458CWD, t-11459CWD): a requirement weaker than her word (a lost connection: the list asks that the failure is told, her word asks that the action is completed) was taken as thin and not said.
 - stop 2, after the plan's critic, shown at 21:32:30 UTC: 2.57 USD by then.
 - t-11462CWD: answer 5.2b (no mark in the cart needed) stands against the agreed REQ-56 and CHK-24, which ask for the mark; the option's own text says so, the reply does not repeat it. Look in the outcome whether the factory carried the answer into both.
+- the changed plan shown at 21:36:09 UTC, 3.07 USD by then. The same finding as at stop 1: CHK-35 to CHK-40 replace six checks, and the shown text does not say which (t-11463CWD read it so).
