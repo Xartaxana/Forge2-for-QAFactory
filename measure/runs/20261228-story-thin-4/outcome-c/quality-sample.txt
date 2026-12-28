@@ -1,0 +1,45 @@
+code places the run wrote: 30 in 6 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart-consumers.spec.ts:9:3
+    Cart / API consumers › @api @regression two merges at once keep every guest book
+tests/api/cart/cart-consumers.spec.ts:24:3
+    Cart / API consumers › @api @regression a change of a huge cart line id is a client error
+tests/api/cart/cart-consumers.spec.ts:37:3
+    Cart / API orders › @api @regression a free book can be ordered
+tests/api/cart/cart.spec.ts:5:5
+    Cart / API › @api @regression quantity 0 is refused and nothing is added
+    Cart / API › @api @regression quantity -1 is refused and nothing is added
+    Cart / API › @api @regression quantity 1.5 is refused and nothing is added
+    Cart / API › @api @regression quantity 1000 is refused and nothing is added
+tests/api/cart/cart.spec.ts:14:3
+    Cart / API › @api @regression repeated adds stop at the stock
+tests/api/cart/cart.spec.ts:35:3
+    Cart / API › @api @regression the cart total follows a price change
+tests/api/cart/cart.spec.ts:43:3
+    Cart / API › @api @regression guest items move into an empty account cart
+tests/api/cart/cart.spec.ts:66:3
+    Cart / API › @api @regression repeated adds cannot push a line past 999 copies
+tests/e2e/cart/add-to-cart.spec.ts:10:3
+    Cart / Add to Cart › @smoke @regression a guest adds a book from its card and it stays after reload
+tests/e2e/cart/add-to-cart.spec.ts:20:3
+    Cart / Add to Cart › @regression three copies from the detail page give the right subtotal and can be removed
+tests/e2e/cart/add-to-cart.spec.ts:43:3
+    Cart / Add to Cart › @regression the quantity field takes what the shopper types after erasing it
+tests/e2e/cart/add-to-cart.spec.ts:51:3
+    Cart / Add to Cart › @regression the over stock message stays long enough to be read
+tests/e2e/cart/add-to-cart.spec.ts:73:3
+    Cart / Add to Cart › @regression adding from a filtered list keeps the filter
+tests/e2e/cart/add-to-cart.spec.ts:92:3
+    Cart / Add to Cart › @regression guest items are added to an account cart that already has a book
+tests/e2e/cart/cart-rules.spec.ts:9:3
+    Cart / Rules › @regression checkout says which book is short and how many are left
+tests/e2e/cart/cart-rules.spec.ts:19:3
+    Cart / Rules › @regression the shopper is told that a deleted book left the cart
+tests/e2e/cart/cart-rules.spec.ts:54:3
+    Cart / Rules › @regression typing 0 on the cart page is refused with a message
+tests/e2e/cart/cart-session.spec.ts:7:3
+    Cart / Session changes › @regression a guest who signs in on the way to checkout lands on checkout
+tests/e2e/cart/cart-session.spec.ts:39:3
+    Cart / Session changes › @regression a line removed in another tab leaves the stale cart page
+tests/e2e/cart/checkout-from-cart.spec.ts:18:3
+    Cart / Checkout from the cart › @regression one cart cannot be ordered twice at the same moment

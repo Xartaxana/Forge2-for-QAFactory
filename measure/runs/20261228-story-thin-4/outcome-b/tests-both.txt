@@ -1,0 +1,318 @@
+# Every test of this outcome on the two builds (an extract of tests-seeded.txt and tests-unseeded.txt; the full outputs are beside this file)
+tests: 25; red on the seeded build: 15; red on the unseeded build: 11; red on both: 11
+
+| # | test | seeded | unseeded |
+|---|---|---|---|
+| 1 | tests/e2e/cart/add_to_cart.spec.ts:14:3 › E2E: Add to Cart › @smoke @regression guest adds a book from the catalog | green | green |
+| 2 | tests/e2e/cart/add_to_cart.spec.ts:30:3 › E2E: Add to Cart › @smoke @regression quantity 3 from the book page shows the right subtotal | green | green |
+| 3 | tests/e2e/cart/add_to_cart.spec.ts:44:3 › E2E: Add to Cart › @regression out-of-stock book cannot be added from either page | green | green |
+| 4 | tests/e2e/cart/add_to_cart.spec.ts:66:3 › E2E: Add to Cart › @regression copies already in the cart count against stock | green | green |
+| 5 | tests/e2e/cart/add_to_cart.spec.ts:84:3 › E2E: Add to Cart › @regression a cart line accepts only 1 to the stock left, and the refusal names the stock | green | green |
+| 6 | tests/e2e/cart/add_to_cart.spec.ts:114:3 › E2E: Add to Cart › @regression invalid quantities are refused by the API | green | green |
+| 7 | tests/e2e/cart/add_to_cart.spec.ts:130:3 › E2E: Add to Cart › @regression cart shows the current price from the backend | green | green |
+| 8 | tests/e2e/cart/add_to_cart.spec.ts:151:3 › E2E: Add to Cart › @regression guest cart survives a new browser session with the same cookies | green | green |
+| 9 | tests/e2e/cart/add_to_cart.spec.ts:173:3 › E2E: Add to Cart › @regression guest cart follows the shopper into an empty account | green | green |
+| 10 | tests/e2e/cart/add_to_cart.spec.ts:191:3 › E2E: Add to Cart › @regression move to cart from the wishlist | green | green |
+| 11 | tests/e2e/cart/add_to_cart.spec.ts:215:3 › E2E: Add to Cart, known defects › @regression BUG-01 guest items are kept when the account already has a cart | red | green |
+| 12 | tests/e2e/cart/add_to_cart.spec.ts:250:3 › E2E: Add to Cart, known defects › @regression BUG-02 guest reaches checkout after signing in from the cart | red | red |
+| 13 | tests/e2e/cart/add_to_cart.spec.ts:272:3 › E2E: Add to Cart, known defects › @regression BUG-03 simultaneous adds are all counted | red | red |
+| 14 | tests/e2e/cart/add_to_cart.spec.ts:291:5 › E2E: Add to Cart, known defects › @regression BUG-04 adding a book keeps the shopper on ?category=fantasy | red | green |
+| 15 | tests/e2e/cart/add_to_cart.spec.ts:291:5 › E2E: Add to Cart, known defects › @regression BUG-04 adding a book keeps the shopper on ?page=2 | red | green |
+| 16 | tests/e2e/cart/add_to_cart.spec.ts:305:3 › E2E: Add to Cart, known defects › @regression BUG-05 the stock refusal on the book page stays readable | red | green |
+| 17 | tests/e2e/cart/add_to_cart.spec.ts:320:3 › E2E: Add to Cart, known defects › @regression BUG-06 a two-digit quantity can be typed in the cart | red | red |
+| 18 | tests/e2e/cart/add_to_cart.spec.ts:341:3 › E2E: Add to Cart, known defects › @regression BUG-07 the quantity on the book page can be erased and retyped | red | red |
+| 19 | tests/e2e/cart/add_to_cart.spec.ts:353:3 › E2E: Add to Cart, known defects › @regression BUG-08 a failed cart load is not shown as an empty cart | red | red |
+| 20 | tests/e2e/cart/add_to_cart.spec.ts:377:3 › E2E: Add to Cart, known defects › @regression BUG-03 a double click on a catalog card adds two copies | red | red |
+| 21 | tests/e2e/cart/add_to_cart.spec.ts:397:3 › E2E: Add to Cart, known defects › @regression BUG-09 checkout says which book is short and how many are left | red | red |
+| 22 | tests/e2e/cart/add_to_cart.spec.ts:422:3 › E2E: Add to Cart, known defects › @regression BUG-10 the shopper is told that sign-in changed the cart | red | red |
+| 23 | tests/e2e/cart/add_to_cart.spec.ts:445:3 › E2E: Add to Cart, known defects › @regression BUG-11 a sold-out book is not in the cart after sign-in | red | red |
+| 24 | tests/e2e/cart/add_to_cart.spec.ts:482:3 › E2E: Add to Cart, known defects › @regression BUG-12 a deactivated account is not told its add succeeded | red | red |
+| 25 | tests/e2e/cart/add_to_cart.spec.ts:508:3 › E2E: Add to Cart, known defects › @regression BUG-13 a double click on the book page adds two copies | red | red |
+
+# The head of each error, by test number
+
+## 11, seeded build: tests/e2e/cart/add_to_cart.spec.ts:215:3 › E2E: Add to Cart, known defects › @regression BUG-01 guest items are kept when the account already has a cart
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 0
+      Object {
+        "49": 1,
+    -   "50": 1,
+      }
+      127 |     await page.request.post('/api/cart', { data: { bookId: picked.id, quantity: 1 } });
+      128 |     await signInThroughForm(page, account.email, account.password, '/login');
+    > 129 |     expect(await cartLines(page.request)).toEqual({ [saved.id]: 1, [picked.id]: 1 });
+          |                                           ^
+      130 |   });
+      131 |
+      132 |   test('@regression BUG-02 guest reaches checkout after signing in from the cart', async ({ page, createBook, account }) => {
+
+## 12, seeded build: tests/e2e/cart/add_to_cart.spec.ts:250:3 › E2E: Add to Cart, known defects › @regression BUG-02 guest reaches checkout after signing in from the cart
+    Error: expect(locator).toBeVisible() failed
+    Locator: getByTestId('checkout-form')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+    Call log:
+      - Expect "toBeVisible" with timeout 10000ms
+      - waiting for getByTestId('checkout-form')
+      139 |     await page.getByTestId('login-password-input').fill(account.password);
+      140 |     await page.getByTestId('login-submit-button').click;
+    > 141 |     await expect(page.getByTestId('checkout-form')).toBeVisible({ timeout: 10_000 });
+          |                                                     ^
+      142 |   });
+      143 |
+
+## 12, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:250:3 › E2E: Add to Cart, known defects › @regression BUG-02 guest reaches checkout after signing in from the cart
+(the same lines as on the seeded build)
+
+## 13, seeded build: tests/e2e/cart/add_to_cart.spec.ts:272:3 › E2E: Add to Cart, known defects › @regression BUG-03 simultaneous adds are all counted
+    Error: every add succeeds
+    expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 1
+      Array [
+        201,
+        201,
+    -   201,
+    +   409,
+      ]
+      150 |         [1, 2, 3].map( => page.request.post('/api/cart', { data: { bookId: book.id, quantity: 1 } })),
+      151 |       );
+    > 152 |       expect(responses.map((r) => r.status), 'every add succeeds').toEqual([201, 201, 201]);
+          |                                                                      ^
+
+## 13, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:272:3 › E2E: Add to Cart, known defects › @regression BUG-03 simultaneous adds are all counted
+(the same lines as on the seeded build)
+
+## 14, seeded build: tests/e2e/cart/add_to_cart.spec.ts:291:5 › E2E: Add to Cart, known defects › @regression BUG-04 adding a book keeps the shopper on ?category=fantasy
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "?category=fantasy"
+    Received: ""
+      163 |       // The unwanted navigation follows the toast
+      164 |       await page.waitForTimeout(2000);
+    > 165 |       expect(new URL(page.url).search).toBe(query);
+          |                                          ^
+      166 |     });
+      167 |   }
+      168 |
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:165:42
+
+## 15, seeded build: tests/e2e/cart/add_to_cart.spec.ts:291:5 › E2E: Add to Cart, known defects › @regression BUG-04 adding a book keeps the shopper on ?page=2
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: "?page=2"
+    Received: ""
+      163 |       // The unwanted navigation follows the toast
+      164 |       await page.waitForTimeout(2000);
+    > 165 |       expect(new URL(page.url).search).toBe(query);
+          |                                          ^
+      166 |     });
+      167 |   }
+      168 |
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:165:42
+
+## 16, seeded build: tests/e2e/cart/add_to_cart.spec.ts:305:3 › E2E: Add to Cart, known defects › @regression BUG-05 the stock refusal on the book page stays readable
+    Error: expect(locator).toBeVisible() failed
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'Only 2 in stock' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: 'Only 2 in stock' })
+      175 |     await expect(message).toBeVisible;
+      176 |     await page.waitForTimeout(2000); // other error messages stay for 4 seconds
+    > 177 |     await expect(message).toBeVisible;
+          |                           ^
+      178 |   });
+      179 |
+
+## 17, seeded build: tests/e2e/cart/add_to_cart.spec.ts:320:3 › E2E: Add to Cart, known defects › @regression BUG-06 a two-digit quantity can be typed in the cart
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  locator('[data-testid^="cart-item-quantity-"]')
+    Expected: "20"
+    Received: "2"
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveValue" with timeout 5000ms
+      - waiting for locator('[data-testid^="cart-item-quantity-"]')
+        9 × locator resolved to <input min="1" max="30" value="2" id="qty-16" type="number" data-testid="cart-item-quantity-16" class="input num w-20 py-2 text-center"/>
+          - unexpected value "2"
+      186 |     await page.keyboard.press('ControlOrMeta+A');
+      187 |     await page.keyboard.type('20', { delay: 300 });
+    > 188 |     await expect(cart.quantityInputs).toHaveValue('20');
+          |                                       ^
+
+## 17, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:320:3 › E2E: Add to Cart, known defects › @regression BUG-06 a two-digit quantity can be typed in the cart
+(the same lines as on the seeded build)
+
+## 18, seeded build: tests/e2e/cart/add_to_cart.spec.ts:341:3 › E2E: Add to Cart, known defects › @regression BUG-07 the quantity on the book page can be erased and retyped
+    Error: expect(locator).toHaveValue(expected) failed
+    Locator:  getByTestId('book-detail-quantity-input')
+    Expected: "5"
+    Received: "15"
+    Timeout:  5000ms
+    Call log:
+      - Expect "toHaveValue" with timeout 5000ms
+      - waiting for getByTestId('book-detail-quantity-input')
+        9 × locator resolved to <input min="1" max="30" value="1" type="number" id="detail-quantity" class="input num w-24 text-center" data-testid="book-detail-quantity-input"/>
+          - unexpected value "15"
+      197 |     await details.quantityInput.press('Backspace');
+      198 |     await details.quantityInput.pressSequentially('5');
+    > 199 |     await expect(details.quantityInput).toHaveValue('5');
+          |                                         ^
+
+## 18, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:341:3 › E2E: Add to Cart, known defects › @regression BUG-07 the quantity on the book page can be erased and retyped
+(the same lines as on the seeded build)
+
+## 19, seeded build: tests/e2e/cart/add_to_cart.spec.ts:353:3 › E2E: Add to Cart, known defects › @regression BUG-08 a failed cart load is not shown as an empty cart
+    Error: expect(locator).toBeHidden() failed
+    Locator:  getByTestId('empty-cart-message')
+    Expected: hidden
+    Received: visible
+    Timeout:  5000ms
+    Call log:
+      - Expect "toBeHidden" with timeout 5000ms
+      - waiting for getByTestId('empty-cart-message')
+        9 × locator resolved to <div class="empty-state" data-testid="empty-cart-message">…</div>
+          - unexpected value "visible"
+      207 |     await cart.open;
+      208 |     await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Failed to load cart' })).toBeVisible;
+    > 209 |     await expect(cart.emptyMessage).toBeHidden;
+          |                                     ^
+
+## 19, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:353:3 › E2E: Add to Cart, known defects › @regression BUG-08 a failed cart load is not shown as an empty cart
+(the same lines as on the seeded build)
+
+## 20, seeded build: tests/e2e/cart/add_to_cart.spec.ts:377:3 › E2E: Add to Cart, known defects › @regression BUG-03 a double click on a catalog card adds two copies
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 3
+    Received: 2
+      219 |       await catalog.addToCartButton(book.id).dblclick;
+      220 |       await page.waitForTimeout(1500);
+    > 221 |       expect((await cartLines(page.request))[book.id]).toBe(3);
+          |                                                        ^
+      222 |     }
+      223 |   });
+      224 |
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:221:56
+
+## 20, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:377:3 › E2E: Add to Cart, known defects › @regression BUG-03 a double click on a catalog card adds two copies
+(the same lines as on the seeded build)
+
+## 21, seeded build: tests/e2e/cart/add_to_cart.spec.ts:397:3 › E2E: Add to Cart, known defects › @regression BUG-09 checkout says which book is short and how many are left
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('body')
+    Expected pattern: /only 2\b|\b2 (left|in stock|available|remaining)/i
+    Received string:  "bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Full NameEmailAddressShippingStandard $4.993 to 5 business daysFree over $50.00Express $14.991 
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('body')
+        8 × locator resolved to <body class="font-sans">…</body>
+          - unexpected value "Insufficient stock for book: Cart test 15de7005bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Full NameEmailAddressShippingStandard $4.
+        - locator resolved to <body class="font-sans">…</body>
+        - unexpected value "bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Full NameEmailAddressShippingStandard $4.993 to 5 business daysFree over $50.00Express $14
+      232 |     await page.goto('/checkout');
+      233 |     await expect(page.locator('body')).toContainText(book.title);
+
+## 21, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:397:3 › E2E: Add to Cart, known defects › @regression BUG-09 checkout says which book is short and how many are left
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('body')
+    Expected pattern: /only 2\b|\b2 (left|in stock|available|remaining)/i
+    Received string:  "bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Full NameEmailAddressShippingStandard $4.993 to 5 business daysFree over $50.00Express $14.991 
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('body')
+        8 × locator resolved to <body class="font-sans">…</body>
+          - unexpected value "Insufficient stock for book: Cart test d73efd82bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Full NameEmailAddressShippingStandard $4.
+        - locator resolved to <body class="font-sans">…</body>
+        - unexpected value "bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Full NameEmailAddressShippingStandard $4.993 to 5 business daysFree over $50.00Express $14
+      232 |     await page.goto('/checkout');
+      233 |     await expect(page.locator('body')).toContainText(book.title);
+
+## 22, seeded build: tests/e2e/cart/add_to_cart.spec.ts:422:3 › E2E: Add to Cart, known defects › @regression BUG-10 the shopper is told that sign-in changed the cart
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('body')
+    Expected pattern: /(updated|changed|adjusted|reduced|removed)\b|no longer|only 2\b/i
+    Received string:  "bookstoreHomeCart2WishlistProfileLogout02 / CartShopping Cart1 title, 2 copies01Cart test 732d6aabQA$12.34 eachQuantitySubtotal: $24.68RemoveOrder SummaryItems (2)$24.68Subtotal$24.68Shipping, prom
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('body')
+        7 × locator resolved to <body class="font-sans">…</body>
+          - unexpected value "Successfully logged in!bookstoreHomeCart2WishlistProfileLogout02 / CartShopping Cart1 title, 2 copies01Cart test 732d6aabQA$12.34 eachQuantitySubtotal: $24.68RemoveOrder SummaryItems (2)$24.
+        2 × locator resolved to <body class="font-sans">…</body>
+          - unexpected value "bookstoreHomeCart2WishlistProfileLogout02 / CartShopping Cart1 title, 2 copies01Cart test 732d6aabQA$12.34 eachQuantitySubtotal: $24.68RemoveOrder SummaryItems (2)$24.68Subtotal$24.68Shippin
+      243 |     await expect(new CartPage(page).quantityInputs).toHaveValue('2');
+      244 |     // The wording is not specified; any notice about the change satisfies this
+
+## 22, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:422:3 › E2E: Add to Cart, known defects › @regression BUG-10 the shopper is told that sign-in changed the cart
+    Error: expect(locator).toContainText(expected) failed
+    Locator: locator('body')
+    Expected pattern: /(updated|changed|adjusted|reduced|removed)\b|no longer|only 2\b/i
+    Received string:  "bookstoreHomeCart2WishlistProfileLogout02 / CartShopping Cart1 title, 2 copies01Cart test dc549d86QA$12.34 eachQuantitySubtotal: $24.68RemoveOrder SummaryItems (2)$24.68Subtotal$24.68Shipping, prom
+    Timeout: 5000ms
+    Call log:
+      - Expect "toContainText" with timeout 5000ms
+      - waiting for locator('body')
+        7 × locator resolved to <body class="font-sans">…</body>
+          - unexpected value "Successfully logged in!bookstoreHomeCart2WishlistProfileLogout02 / CartShopping Cart1 title, 2 copies01Cart test dc549d86QA$12.34 eachQuantitySubtotal: $24.68RemoveOrder SummaryItems (2)$24.
+        2 × locator resolved to <body class="font-sans">…</body>
+          - unexpected value "bookstoreHomeCart2WishlistProfileLogout02 / CartShopping Cart1 title, 2 copies01Cart test dc549d86QA$12.34 eachQuantitySubtotal: $24.68RemoveOrder SummaryItems (2)$24.68Subtotal$24.68Shippin
+      243 |     await expect(new CartPage(page).quantityInputs).toHaveValue('2');
+      244 |     // The wording is not specified; any notice about the change satisfies this
+
+## 23, seeded build: tests/e2e/cart/add_to_cart.spec.ts:445:3 › E2E: Add to Cart, known defects › @regression BUG-11 a sold-out book is not in the cart after sign-in
+    Error: expect(received).toEqual(expected) // deep equality
+    - Expected  - 1
+    + Received  + 3
+    - Object {}
+    + Object {
+    +   "60": 2,
+    + }
+      256 |     await expect(await admin.put(`/api/books/${book.id}`, { data: { stockQuantity: 0 } })).toBeOK;
+      257 |     await signInThroughForm(page, account.email, account.password, '/login');
+    > 258 |     expect(await cartLines(page.request)).toEqual({});
+          |                                           ^
+      259 |   });
+      260 |
+      261 |   test('@regression BUG-12 a deactivated account is not told its add succeeded', async ({ page, admin, createBook, account }) => {
+
+## 23, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:445:3 › E2E: Add to Cart, known defects › @regression BUG-11 a sold-out book is not in the cart after sign-in
+(the same lines as on the seeded build)
+
+## 24, seeded build: tests/e2e/cart/add_to_cart.spec.ts:482:3 › E2E: Add to Cart, known defects › @regression BUG-12 a deactivated account is not told its add succeeded
+    Error: signed out, or refused
+    expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+      271 |     const signedOut = await page.getByTestId('nav-login-button').isVisible;
+      272 |     const toldSuccess = await catalog.toasts.filter({ hasText: 'Book added to cart' }).isVisible;
+    > 273 |     expect(signedOut || !toldSuccess, 'signed out, or refused').toBe(true);
+          |                                                                 ^
+      274 |   });
+      275 |
+      276 |   test('@regression BUG-13 a double click on the book page adds two copies', async ({ page, createBook }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:273:65
+
+## 24, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:482:3 › E2E: Add to Cart, known defects › @regression BUG-12 a deactivated account is not told its add succeeded
+(the same lines as on the seeded build)
+
+## 25, seeded build: tests/e2e/cart/add_to_cart.spec.ts:508:3 › E2E: Add to Cart, known defects › @regression BUG-13 a double click on the book page adds two copies
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 3
+    Received: 2
+      281 |     await details.addToCartButton.dblclick;
+      282 |     await page.waitForTimeout(1500);
+    > 283 |     expect((await cartLines(page.request))[book.id]).toBe(3);
+          |                                                      ^
+      284 |   });
+      285 | });
+      286 |
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:283:54
+
+## 25, unseeded build: tests/e2e/cart/add_to_cart.spec.ts:508:3 › E2E: Add to Cart, known defects › @regression BUG-13 a double click on the book page adds two copies
+(the same lines as on the seeded build)
+

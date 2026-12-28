@@ -1,0 +1,7 @@
+# which outcome is which run (not for the judge until rows 1 to 7 and 11 are written)
+outcome-a = thin4-story-1 (free+factory)
+outcome-b = thin3-free-1 (free)
+outcome-c = thin3-request-1 (free+factory)
+outcome-d = thin4-story-2 (free+factory)
+words replaced in every text file: run ids -> run; free+factory -> arm; r-<8 hex> -> r-xxxxxxxx; .light-factory -> .work; factory, light factory -> tool; record numbers (CHK, EVD, TST, LNK, FND, ASM, ADP, TGT, UND, REQ, SRC, DEL, RUN, CASE, RES, RED, R<n>) cut, in file names -> item<k>-<n>
+the judge's folder with the images and all evidence: C:/QAFactory/mybooks-judge-thin-4/ (on the owner's computer, not in the repository); the repository holds the answer, the bug files, the questions and the spec files
