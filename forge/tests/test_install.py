@@ -276,6 +276,11 @@ def test_cut_write(tmp_path, monkeypatch, call, at):
     assert work(project) == before and write(project, new)[0] == 0
 
 
+def aside(out):
+    """The two commands of a refusal: what puts the files aside, what brings them back."""
+    return re.search(r"run that was cut: (git .*) ; to bring it back, the staged too: (git .*)", out).groups()
+
+
 def fresh_start(tmp_path):
     project, new = str(tmp_path / "p"), str(tmp_path / "n")
     git(str(tmp_path), "init", "-q", "-b", "main", "p")
@@ -301,7 +306,7 @@ def test_cut_start(tmp_path, monkeypatch, door):
     if door == "half-way":
         commands = [line.strip() for line in out.splitlines() if line.startswith("  git -C")]
     else:  # a killed run prints nothing: the next one names what puts its files aside
-        commands = [run(project, new, *args)[1].split("brings it back: ")[1].splitlines()[0]]
+        commands = aside(run(project, new, *args)[1])[:1]
     undone(project, commands)
     assert work(project) == {"own.txt": OLD} and not mode(project, HOOK)
     code, out = write(project, new, *args)
@@ -321,12 +326,19 @@ def test_start_refused_late(tmp_path, monkeypatch):
 def test_refusal_loses_nothing(tmp_path):
     project, new = pair(tmp_path)
     put(project, ".git/info/exclude", b"forge/sub/\n")
-    for path in (PAGE, "forge/sub/new", "forge/t.forge-new"):  # changed, ignored, untracked
+    put(project, PAGE, NEW)
+    git(project, "add", PAGE)
+    sign = rm.DELIVERED + "it's $x.txt"
+    for path in (PAGE, "forge/sub/new", "forge/t.forge-new", sign):  # staged and changed again, ignored, untracked, a sign
         put(project, path, MINE)
     before = work(project)
-    undone(project, [run(project, new)[1].split("brings it back: ")[1].splitlines()[0]])
-    git(project, "stash", "pop", "-q")
-    assert work(project) == before
+    away, back = aside(run(project, new)[1])
+    assert '"%s"' % sign not in away, away  # a shell would read the $x
+    undone(project, [away])
+    assert "forge/sub/new" not in work(project)
+    subprocess.run(shlex.split(back), check=True, capture_output=True)
+    staged = subprocess.run(["git", "-C", project, "show", ":" + PAGE], capture_output=True).stdout
+    assert work(project) == before and staged == NEW
 
 
 # expected from: section 8, a file changed between the plan and its own write; U1: the undo names nothing of another
@@ -342,11 +354,13 @@ def test_changed_under_the_run(tmp_path, monkeypatch):
 # expected from: section 2, the closing check (a) and (b): bytes that are not the plan's, a red data file
 def test_red_check(tmp_path, monkeypatch):
     project, new = pair(tmp_path, RED)
-    real = install.mark
+    before, real = work(project), install.mark
     monkeypatch.setattr(install, "mark", lambda root, *more: (real(root, *more), put(root, "forge/t", MINE)))
     code, out = write(project, new)
     assert code == 1 and "the data file is red" in out and "written and checked" not in out and "restore --source=HEAD" in out, out
     assert "not read back as written: forge/t\n" in out, out
+    undone(project, [line.strip() for line in out.splitlines() if line.startswith("  git -C")])  # the hook is staged already
+    assert work(project) == before
 
 
 # expected from: section 7, The ceiling: the byte rows are measured on the texts that would be written
@@ -498,8 +512,8 @@ REFUSED = [  # (act, exit, what the output says)
     ("around-release", target(lambda w: os.path.dirname(w["n"])), 1, "the release folder"),
     ("forge-home", committed("forge/project/project.json", start_project.data_text("Bread", "en").replace(
         '"forge_home": false', '"forge_home": true').encode()), 1, "the forge's home"),
-    ("manifest-empty", manifest(lambda raw: b""), 2, "empty; door: git restore"),
-    ("manifest-cut", manifest(lambda raw: raw[:40]), 2, "door: git restore"),
+    ("manifest-empty", manifest(lambda raw: b""), 2, "empty; door: git -C "),
+    ("manifest-cut", manifest(lambda raw: raw[:40]), 2, "door: git -C "),
     ("hand-copy", both(lambda w: put(w["p"], rm.MANIFEST, None), committed("forge/t", MINE)), 1,
      "its edits cannot be told from its text: CLAUDE.md, forge/CHANGELOG.md, forge/t;"),
     ("hand-copy-no-data", both(fresh, committed("forge/t", MINE)), 1, "door: give the call"),
