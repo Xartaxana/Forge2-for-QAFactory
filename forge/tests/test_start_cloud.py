@@ -81,9 +81,17 @@ def test_project_lines(tmp_path, monkeypatch):
             path.write_text(data, encoding="utf-8")
         got = seen()
         assert len(got) == len(want) and all(g.startswith(w) for g, w in zip(got, want)), (data, got)
+    for d in ("me/.claude", "me/forge/hooks"):
+        (tmp_path / d).mkdir()
+    (tmp_path / "me/.claude/settings.json").write_text("{}", encoding="utf-8")
     load = sst.HIO.tool_module
-    monkeypatch.setattr(sst.HIO, "tool_module", lambda name: load({"project": "no_such"}.get(name, name)))
-    assert [x.split(": No module")[0] for x in seen()] == [w + "forge/tools/project.py" for w in lost]
+
+    def broken(name):  # project.py does not parse: ratchets.py, which imports it, falls with it
+        if name in ("project", "ratchets"):
+            raise SyntaxError("broken")
+        return load(name)
+    monkeypatch.setattr(sst.HIO, "tool_module", broken)
+    assert seen() == [w + "forge/tools/project.py: broken" for w in lost] and "harness ? (SyntaxError: broken)" in sst.compose(root, "resume")
 
 
 # expected from: the edges S1-S11 of dispatch t-10997AQF (card L-462WAS)

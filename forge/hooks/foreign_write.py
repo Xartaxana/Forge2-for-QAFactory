@@ -664,7 +664,10 @@ def judge(payload, roots):
 def load_roots(root):
     """Return (normalised roots, why, note): why is the fault of the key protected_roots or of the whole data file, note the
     one line for faults of other keys. An empty list is no fault: the project protects nothing."""
-    values, faults, note = HIO.project_keys(root, ("protected_roots",))
+    try:
+        values, faults, note = HIO.project_keys(root, ("protected_roots",))
+    except Exception as exc:  # project.py itself fails: said, and codex_hook.py goes on to the budget
+        return [], "forge/tools/project.py: %r" % exc, ""
     if faults:
         return [], faults["protected_roots"], ""
     return [norm(r) for r in values["protected_roots"]], None, note
