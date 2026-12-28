@@ -506,7 +506,7 @@
  "line_ok": [
   {
    "glob": "dev1.jsonl",
-   "reason": "CLAUDE.md names dev1.jsonl as the old forge's append-only journal (logs/journal/dev1.jsonl); cases cite its lines"
+   "reason": "forge/rule-origins.md names dev1.jsonl as the old forge's append-only journal (logs/journal/dev1.jsonl); cases cite its lines"
   }
  ],
  "line_ref_aliases": [

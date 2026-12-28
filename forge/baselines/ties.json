@@ -56,42 +56,6 @@
   },
   "rows": [
     {
-      "id": ".claude/agents/builder.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/agents/builder.md::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/agents/builder.md::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/agents/builder.md::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/agents/critic.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/agents/critic.md::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/agents/critic.md::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/agents/designer.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/agents/designer.md::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": ".claude/skills/boot-diet/SKILL.md::old-forge",
       "reason": "recorded by D-162ZSB"
     },
@@ -125,22 +89,6 @@
     },
     {
       "id": ".claude/skills/session-retro/SKILL.md::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "CLAUDE.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "CLAUDE.md::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "CLAUDE.md::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "CLAUDE.md::old-forge",
       "reason": "recorded by D-162ZSB"
     },
     {
