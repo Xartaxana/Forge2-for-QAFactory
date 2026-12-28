@@ -25,7 +25,7 @@ Code refuses no push, commit or task because a page was not edited, a `docs:` li
 
 ## How a change reaches a page
 
-A task on product code carries a `docs:` line, and so does each commit on such code. It reads `docs: <page> -- <what changes>`, or `docs: none -- <why>` when no page needs an edit. `none` is the author's statement: the tool does not judge the reason.
+By rule, a builder's task on product code carries a `docs:` line, and so does each commit on such code. It reads `docs: <page> -- <what changes>`, or `docs: none -- <why>` when no page needs an edit. `none` is the author's statement: the tool does not judge the reason.
 
 ```mermaid
 flowchart TD
