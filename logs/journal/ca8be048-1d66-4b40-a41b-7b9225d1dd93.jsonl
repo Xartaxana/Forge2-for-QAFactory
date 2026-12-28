@@ -646,3 +646,6 @@
 {"ts": "2026-12-28T15:45:51Z", "task": "t-11408CWD", "event": "prepare", "by": "lead", "note": "prepared: critic t-11408CWD", "issued": true, "role": "critic", "dod": "`the file has the table of B2 for both stories with every code place, the sums of B3 that add up to 96 and 65, answers B4 to B7 and a trail; about 1500 words, more for the tables`"}
 {"ts": "2026-12-28T15:46:34Z", "task": "t-11407CWD", "event": "dispatch", "by": "lead", "note": "role:critic handle:a40fe45cfd026dcd0"}
 {"ts": "2026-12-28T15:46:34Z", "task": "t-11408CWD", "event": "dispatch", "by": "lead", "note": "role:critic handle:a752bc8411247cb65"}
+{"ts": "2026-12-28T15:48:59Z", "task": "t-11407CWD", "event": "cap_warning", "by": "budget", "note": "role:critic tokens 266614 of 250000 spend 2205232"}
+{"ts": "2026-12-28T15:51:49Z", "task": "t-11407CWD", "event": "return", "by": "lead", "note": "critic: none of the nine was blocked by a bug; 9 lost by one label for several facts, 6 left out in silence; story-2 does not name two checks behind bugs"}
+{"ts": "2026-12-28T15:51:56Z", "task": "t-11407CWD", "event": "accept", "by": "lead", "note": "trail met; spot check: story-2's report, section Not checked, 8 points, names neither R19 nor the two checks behind bugs 3 and 10, as written. Its snag (results of revised checks) goes into the story rework's brief"}
