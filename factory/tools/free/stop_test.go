@@ -145,7 +145,7 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	saidQ(t, s, rec, 6, "not yet")
 	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"waiting for their stage: ### reply 1\nnot yet"})
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "waiting", "stage": "tale_gather", "open": []int{6}})) // and given back at the open stop
-	if err := r.hand(testpkg.Ok(freeTable(s))(t)[5], 0, 1, "again", true); !errors.Is(err, errHanded) || lastState(testpkg.Ok(readRows(s, rec))(t)) != "resumed" {
+	if err := r.hand(testpkg.Ok(freeTable(s))(t)[5], 0, 1, "again", true); !errors.Is(err, errHanded) || !strings.HasSuffix(strings.Join(kinds(testpkg.Ok(readRows(s, rec))(t)), " "), "waiting resumed stage_start") {
 		t.Errorf("a step is at work while the request waits: %v", err)
 	}
 }
