@@ -350,7 +350,7 @@ def warn_docs(root, heads):
     for base, sha in heads:
         try:
             found += docs_misses(root, base, sha)
-        except Exception as exc:  # noqa: BLE001 -- a warning never stops a push
+        except Exception as exc:  # a warning never stops a push
             print("WARN: docs: not judged: %s" % (str(exc).splitlines() or [type(exc).__name__])[0])
     if found:
         print("\n".join(found + [DOCS_WARNING]), flush=True)
