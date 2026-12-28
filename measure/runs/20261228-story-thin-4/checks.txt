@@ -41,3 +41,11 @@ Browsers put back before run 3, 28.12.2026, 05:14 to 05:30 local time
 - by the stand's own playwright 1.56.0, `playwright install chromium firefox webkit`: it fetched the Firefox archive and then stood still at the unpacking (6 of 59 files in ten minutes, no CPU); the operator stopped it.
 - the same archives, Firefox as that call had fetched it, WebKit from the address `playwright install --dry-run` prints, tested by `unzip -t` and unpacked by hand into `firefox-1495` and `webkit-2215`, each with its INSTALLATION_COMPLETE mark, as thin3-story-2 had to do on 26.12.2026.
 - each started once by playwright 1.56.0: chromium 141.0.7390.37 ok, webkit 26.0 ok, FIREFOX DOES NOT START (`browserType.launch: spawn UNKNOWN`). The cause was not found. It is not new: the same words stand in the third pass's transcripts of thin3-story-2 and thin3-request-1. So the folder is as before run 1, and Firefox works in no run of the two passes. The precondition line above says that the files stand; it did not start them.
+
+## thin4-request-1 (the plain request, live mode): VOID
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 193.6 s, 9 turns; the price is not in run.json, for the request did not end. factory_mode live; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315, byte for byte the prompt of thin3-request-1.
+- start row: `"flow":"story"`. The leading agent's own first command was `free start --request-file .light-factory/request.md --flow story`; it asked nobody which of the two roads was meant.
+- why: the entry skill of this package (factory/data/craft-pages.yaml, commit 7dbfeaf9e) says "when the person asks to test a story, a task or a feature as a whole (its requirements, cases, autotests and a report), add `--flow story`; when you cannot tell, ask which of the two they mean". The package of the third pass had no such line.
+- leak: paths none, phrases none; leak.txt count 0; the public repository: the prompt's own sentence only; outside writes: none.
+- it stopped at the story's first question; no reply was given, the request was left there.
+- void, by the list: "`thin-request-1` has a `flow` in its `start` row". Made once more as thin4-request-1b.

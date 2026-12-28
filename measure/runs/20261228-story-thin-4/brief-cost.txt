@@ -30,3 +30,5 @@ story_test 12-story_test.md: 507.8 s, 1.060526 USD, 22 calls, largest context 19
 story_report 13-story_report.md: 208.4 s, 0.889163 USD, 19 calls, largest context 166115 tokens
 story_test 14-story_test.md: 472.4 s, 1.036864 USD, 24 calls, largest context 179538 tokens
 story_report 15-story_report.md: 103.2 s, 0.548374 USD, 12 calls, largest context 136870 tokens
+== thin4-request-1
+story_sources 1-story_sources.md: 134.4 s, 0.603180 USD, 15 calls, largest context 121849 tokens
