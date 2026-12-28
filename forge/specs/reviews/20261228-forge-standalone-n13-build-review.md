@@ -121,3 +121,9 @@ Base: the reviewed head 8d52045e3260. Fix commit: 21d552acc on `w/t-11254ZSB`, b
 - Q12 one road: untouched.
 
 Not proven by this walk: that each named source is the true one beyond the review's own reading; the review re-read its replacement texts and applied them in a clone.
+
+## CI canon and the comparison of results, read by the Architect on 28.12.2026
+
+- Pull request 345 (branch `w/t-11254ZSB` at 21d552acc), run 52192572793: `all-green` and every job `success` (`list`, `suite`, `quick-a`, `quick-b`, `quick-c`, `tlc`, `go-cover`, `go-crap4go`, `go-race`, `go-staticcheck`, `go-windows`, `install-smoke`, `install-smoke-windows`).
+- Section 7, step 2: the measuring runs 52192572930 (`m/n13-base`, at the cut point 430a08256) and 52192577005 (`m/n13-head`), the `tests` row with `-v`. The builder's `compare_ids.py` over both logs: `read 4257 4261`, `LOST or changed: 0`, `NEW or changed: 4`, each of the four `PASSED`: `test_home.py::test_real_list_every_built_row_in_one_entry`, the link row of `test_ratchets_root.py`, `test_universality.py::test_files_absent`, `measure/tests/test_calibration.py::test_code_roots_hold_the_ratchet_roots`.
+- Control: the ids read equal pytest's own last line on each side (`4257 passed`, `4261 passed`); every result on both sides is `PASSED`. The rows that run on Linux only ran there.
