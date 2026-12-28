@@ -207,7 +207,9 @@ def verdict(old, new, mine, theirs):
     if old is None:
         if mine is None:
             return "new", theirs, new
-        return ("recorded", mine, new) if same(mine, theirs) else ("refused", mine, None)
+        if not same(mine, theirs):
+            return "refused", mine, None
+        return "recorded" if mine == theirs else "replace", theirs, new  # a CR LF its commits hold would stay in them
     if mine is None:
         return "absent", None, new
     if same(mine, theirs):

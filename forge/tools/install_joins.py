@@ -16,8 +16,10 @@ import ties
 
 ATTRIBUTES = ".gitattributes"
 # the forge hashes and counts its working files, so these are LF in git and on the disk of every system, and so are the
-# project's own files beside them: git folds a CR LF before it is committed. A binary file keeps its bytes
+# project's own files beside them: git folds a new CR LF, one the commits hold already stays. A file with a zero byte keeps its bytes
 OWN_LINES = ("forge/**", ".claude/**", ".codex/**", "CLAUDE.md", "AGENTS.md", "logs/journal/**")
+# a line of the project's that keeps a CR LF; not one of git LFS, which commits a text of its own
+KEEPS = re.compile(r"\s*[^#\s](?!.*\sfilter=lfs(?!\S)).*\s(-text|-crlf|binary|eol=crlf)(?!\S)")
 BOM = b"\xef\xbb\xbf"
 
 
@@ -71,7 +73,11 @@ def _below(path, mine, theirs):
 def _attributes(path, mine, theirs):
     """.gitattributes: the head's `* -text` alone would show every file of a Windows checkout as changed. mine None: none there."""
     kept = _own_lines(path, mine or b"")
-    return theirs + b"* !text\n" + kept + "".join("%s text=auto eol=lf\n" % name for name in OWN_LINES).encode(), []
+    held = [line.strip() for line in kept.decode("utf-8", "replace").split("\n") if KEEPS.match(line)]
+    notes = ["your lines of %s give way to the forge's in forge/, .claude/, .codex/ and logs/journal/, where git turns a CR "
+             "LF into LF: %s; for a file of yours there that needs it: after the write put the line again at the end of %s, with the "
+             "file's path" % (path, "; ".join(held), path)] if held else []
+    return theirs + b"* !text\n" + kept + "".join("%s text=auto eol=lf\n" % name for name in OWN_LINES).encode(), notes
 
 
 def _by_key(path, mine, theirs):

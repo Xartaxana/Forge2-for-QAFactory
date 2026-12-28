@@ -89,7 +89,7 @@ HEAD, NEW_HEAD = b"*.tmp\n# project lines\n", b"*.bak\n# project lines\n"
 P_OLD, P_MINE, P_NEW = text("a b c d e"), text("a B c d e"), text("a b c D e")
 GONE = object()
 CASES = {
-    "F1": ((OLD, OLD, NEW), ("replace", NEW, NEW, None, "forge/CHANGELOG.md, forge/F1, forge/F3")),
+    "F1": ((OLD, OLD, NEW), ("replace", NEW, NEW, None, "forge/CHANGELOG.md, forge/F1, forge/F12, forge/F3")),
     "F2": ((OLD, OLD, OLD), ("same", OLD, OLD, None, None)),
     "F3": ((OLD, b"old\r\n", NEW), ("replace", NEW, NEW, None, "line ends of forge/F3 were converted")),
     "F4": ((OLD, NEW, NEW), ("recorded", NEW, NEW, None, "forge/F4")),
@@ -100,7 +100,7 @@ CASES = {
     "F9": ((OLD, OLD, GONE), ("delete", None, None, None, "gone: forge/F9")),
     "F10": ((OLD, MINE, GONE), ("left", MINE, None, None, "yours now: forge/F10")),
     "F11": ((GONE, GONE, NEW), ("new", NEW, NEW, None, "new: forge/F11")),
-    "F12": ((GONE, b"new\r\n", NEW), ("recorded", b"new\r\n", NEW, None, "forge/F12")),
+    "F12": ((GONE, b"new\r\n", NEW), ("replace", NEW, NEW, None, "line ends of forge/F12 were converted")),
     "F13": ((HEAD, HEAD + b"keep/\n", NEW_HEAD), ("replace", NEW_HEAD + b"keep/\n", NEW_HEAD, None, IGNORE)),
     "F14": ((OLD, MINE, NEW), ("yours", MINE, OLD, "1.0.0", "yours, the new version is not in: AGENTS.md")),
     "F15": ((OLD, GONE, GONE), ("none", None, None, None, None)),
@@ -691,6 +691,7 @@ def test_first_meeting(tmp_path, monkeypatch):
     code, out = write(project, new, *args)
     assert code == 0 and "written and checked" in out and "yours, the new version is not in: " + config in out, out
     assert "own hooks stand in .git/hooks: pre-push;" in out and "the same input to both" in out, out
+    assert "turns a CR LF into LF: *.bin binary; for a file" in out, out
     line = re.search(r"to both: (.*) <your own command>", out)[1].replace('forge/hooks/git/pre-push "$@"', "cat") + " cat"
     for refs in (b"", b"a b\nc d\n"):  # an empty line for no ref is a line the forge's hook refuses
         assert subprocess.run([shutil.which("sh"), "-c", line], input=refs, capture_output=True, check=True).stdout == refs * 2
