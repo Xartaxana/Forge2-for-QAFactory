@@ -1090,11 +1090,11 @@ STATE_RULES = {"held": held_fields, "done": done_fields, "dropped": dropped_fiel
 
 
 def state_fields(rec, a, session, ts, root):
-    """The new state's required field; the old state's fields are dropped (history keeps them)."""
+    """The new state's required field; the old state's fields are dropped (git keeps them, the history only the move)."""
     if a.state not in STATES:
         raise Refuse("--state takes %s" % "|".join(STATES))
     for k in STATE_FIELDS:
-        rec.pop(k, None)  # the old state's fields stay in history, never beside the new state
+        rec.pop(k, None)  # the old state's fields never stand beside the new state
     if a.state in STATE_RULES:
         STATE_RULES[a.state](rec, a, session, ts, root)
 

@@ -463,31 +463,35 @@ function sourceLink(path,title) {
   const link=node("a","source",title);
   link.href="/source?path="+encodeURIComponent(path);link.target="_blank";link.rel="noopener";return link;
 }
-// The buttons go into the line beside the priority; the fields a button asks for open in the returned block under it.
-function stateControls(t,line) {
-  const form=node("div","state-form");
+// A line of buttons; the fields a button asks for open under it.
+function stateControls(t) {
+  const line=node("div","formline"), form=node("div","state-form");
   if(stateLocks[t.stored]) line.append(node("p","hint",say(stateLocks[t.stored])));
   for(const a of (stateMoves[t.stored]||[]).map(name=>stateActions[name]))
     line.append(button("state-button",say(a.label),()=>a.fields?stateForm(form,t,a):change({action:"state",id:t.id,state:a.state})));
-  return form;
+  return [node("h3","",say("detail.state")),line,form];
 }
 function stateForm(form,t,a) {
   const inputs={};
   const rows=Object.entries(a.fields).map(([key,[type,caption]])=>{
     const label=node("label","",say(caption)), input=node("input","");
-    input.type=type;inputs[key]=input;label.append(input);return label;
+    input.type=type;inputs[key]=input;label.append(input);
+    if(type==="date") input.min=tomorrow(); else input.maxLength=500; // the store's own limits, met before the call
+    return label;
   });
   form.replaceChildren(...rows,button("save",say("state.save"),()=>sendState(t,a,inputs)));
 }
-// A pause takes words or a date, never both; an empty reason goes to the store, which refuses it in its own words.
+function tomorrow() {
+  const d=new Date();d.setDate(d.getDate()+1);
+  return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
+}
+// A pause takes words or a date, never both; a drop takes its reason.
 function sendState(t,a,{text,date}) {
   const day=date?.value;
-  if(date) {
-    if(!date.reportValidity()) return;
-    text.setCustomValidity(text.value.trim()||day ? "" : say("state.need_one"));
-    if(!text.reportValidity()) return;
-    if(text.value.trim()&&day) return message(say("state.not_both"),true);
-  }
+  if(date&&!date.reportValidity()) return;
+  text.setCustomValidity(text.value.trim()||day ? "" : say(date?"state.need_one":"state.need_reason"));
+  if(!text.reportValidity()) return;
+  if(text.value.trim()&&day) return message(say("state.not_both"),true);
   change({action:"state",id:t.id,state:a.state,...(day?{date:day}:{text:text.value})});
 }
 function show(t) {
@@ -552,7 +556,6 @@ function show(t) {
   lp.append(sel);
   sel.onchange=()=>change({action:"priority",id:t.id,priority:sel.value});
   line.append(lp);
-  const stateBlock=stateControls(t,line);
   if(t.rank!==undefined) {
     const length=data.backlog.length;
     section(box,say("detail.queue"),say("detail.queue_text",{rank:t.rank,total:length,ahead:t.rank-1}));
@@ -567,7 +570,7 @@ function show(t) {
   const source=node("a","source",say("detail.source"));
   source.href="/source?path="+encodeURIComponent(t.source||t.f.source);source.target="_blank";source.rel="noopener";
   const status=node("p","hint");status.id="detailStatus";status.setAttribute("role","status");
-  box.append(line,stateBlock,status,source);
+  box.append(line,...stateControls(t),status,source);
   if(!dlg.open) dlg.showModal();
 }
 function message(text,error=false) {
