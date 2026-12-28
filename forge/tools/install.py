@@ -824,14 +824,34 @@ def write_out(root, release, rows, said, start):
     if red:
         return stopped(red, undo(root, held, new, True))
     print("written and checked; %s" % count)
-    closing(root, said, [row.path for row in written] + (start[0] if start else []))
+    print(rule_lines(release, rows, said))
+    closing(root, [row.path for row in written] + (start[0] if start else []))
     return 0
 
 
-def closing(root, said, paths):
+def rule_lines(release, rows, said):
+    """One line of counts over every page compared by lines, a page the project deleted left out."""
+    by_path = {row.path: row for row in rows}
+    total, unread = [0, 0, 0], []
+    for page in release.doc["files"]:
+        path = page["path"]
+        row = by_path.get(path)
+        if not page.get("by") or path in page_merge.JSON_PAGES or row is None or row.act == "absent":
+            continue
+        mine = row.before or b""
+        kept = by_path.get(release_manifest.kept_name(path))
+        base = kept.before if kept and kept.before is not None else mine
+        clashes = said.pages[path][3].clashes if path in said.pages else []
+        try:
+            total = [a + b for a, b in zip(total, page_merge.counts(mine, base, release.files[path], clashes))]
+        except page_merge.Cannot:  # a page of the project's own that is no text: named, never counted as nothing
+            unread.append(path)
+    line = "rule lines of the pages: %d came, %d are yours, %d wait" % tuple(total)
+    return line + ("; not counted: %s" % ", ".join(unread) if unread else "")
+
+
+def closing(root, paths):
     """What a written and checked run leaves to the person."""
-    counts = [page_merge.counts(mine, base, theirs, got.clashes) for mine, base, theirs, got in said.pages.values()]
-    print("rule lines of the joined pages: %d came, %d are yours, %d wait" % tuple(map(sum, zip((0, 0, 0), *counts))))
     print("not judged: tests, CI rows, your own tools; run python -B forge/tools/ci.py --local")
     tops = sorted({path.split("/")[0] for path in paths})
     if tops:

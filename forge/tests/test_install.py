@@ -215,9 +215,10 @@ def write(project, new, *more):
 
 def pair(tmp_path, tool=GREEN):
     project, new = str(tmp_path / "p [a] ж"), str(tmp_path / "n")  # edge: a space, Cyrillic and a [ in the path
-    before = {PAGE: text("a b c"), "forge/t": OLD, "forge/gone": OLD, TOOL: GREEN, HOOK: OLD}
-    installed(project, before, bits=(HOOK,))
-    release(new, {PAGE: text("a b d"), "forge/t": NEW, "forge/sub/new": NEW, TOOL: tool, HOOK: NEW}, "1.1.0", bits=(HOOK,))
+    before = {PAGE: text("a b c"), "AGENTS.md": text("z"), "forge/t": OLD, "forge/gone": OLD, TOOL: GREEN, HOOK: OLD}
+    installed(project, before, lines=(PAGE, "AGENTS.md"), bits=(HOOK,))
+    release(new, {PAGE: text("a b d"), "AGENTS.md": text("z"), "forge/t": NEW, "forge/sub/new": NEW, TOOL: tool, HOOK: NEW},
+            "1.1.0", lines=(PAGE, "AGENTS.md"), bits=(HOOK,))
     return project, new
 
 
@@ -228,9 +229,12 @@ def mode(root, path):
 # expected from: section 2, the writer and the closing check; section 8, the executable bit and a second run
 def test_write(tmp_path):
     project, new = pair(tmp_path)
+    put(project, "AGENTS.md", b"\xff\n")  # the project's own, the release leaves it: no line of it can be counted
+    commit(project)
     code, out = write(project, new)
     assert code == 0 and "written and checked" in out and "to stage: git add -A -- " in out, out
     assert "not judged: tests" in out and "end every session" in out and "staged already: 1 files" in out, out
+    assert "rule lines of the pages: 1 came, 0 are yours, 0 wait; not counted: AGENTS.md\n" in out, out
     got = work(project)
     assert (got[PAGE], got["forge/t"], got["forge/sub/new"], got[rm.kept_name(PAGE)]) == (text("a b d"), NEW, NEW, text("a b d"))
     assert "forge/gone" not in got and got[rm.MANIFEST] == work(new)[rm.MANIFEST] and mode(project, HOOK) == "100755"
