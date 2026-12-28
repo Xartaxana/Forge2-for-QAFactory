@@ -1,6 +1,6 @@
 # N2: the ratchets and ci.py read the project's rows (L-705ZSB, t-11263ZSB)
 
-designer: this file (first draft, for the Lead's acceptance)
+designer: this file; fix round by the Lead, 28.12.2026, after the plan review `reviews/20261228-forge-standalone-n2-ratchets-review.md` (findings 1-9)
 Frame: `20261227-forge-standalone-phase1-frame-spec.md` (part 1: section 7) and its part 2 (3, 3.1, 3.2, 5, 6, Notes). Drafts built on: N1 (`...-n1-data-file-spec.md`), N13 (`...-n13-tests-spec.md`). None is reopened.
 Память: рэтчеты читают корни кода из файла данных проекта; токен tests / ratchets read code roots from the project data file; uses capability; tests token -- ничего по теме (a miss is no proof); the search returned only D-81LOQ and L-543LOQ, about another token
 manifest-skip: factory answers (`project differs:`, `free agent:`) -- the node touches no file under `factory/`
@@ -137,10 +137,13 @@ def git_hooks(paths):
 - `ROOTS` goes; bridge at the end of the module (fork F1):
 
 ```python
-def __getattr__(name):  # dispatch.py reads ROOTS until node N5 gives it the key; this repository's own rows, as the constant was
+def _late(name):  # dispatch.py reads ROOTS until node N5 gives it the key; this repository's own rows, as the constant was
     if name == "ROOTS":
         return tuple(project.paths(settings(ROOT, ("code",), str)["code"], "ratchet"))
     raise AttributeError(name)
+
+
+__getattr__ = _late  # a variable: vulture skips a special name there, not on a module-level def
 ```
 
 ### 4.3 The list tools
@@ -149,9 +152,17 @@ def __getattr__(name):  # dispatch.py reads ROOTS until node N5 gives it the key
 | --- | --- |
 | `lint_ratchet.py` | `SPEC = Spec("forge/baselines/lint.json", uses=("ratchet", "tests"))`; `basis` and `scan` take `SPEC.roots`; `EXTRA` goes; the docstring says "the code rows with the word ratchet, and those with the word tests (F256 (b))" |
 | `clone_ratchet.py` | `uses=("ratchet",)`; `SPEC.roots` in `basis`, `scan` |
-| `crap_ratchet.py` | the same; `write_rc` begins with `SPEC.load(root, str)`, because the CI feed calls it with no `main`; the rest in 4.5 |
+| `crap_ratchet.py` | the same; `write_rc` begins with `SPEC.load(root, str)`, because the CI feed calls it with no `main`, and takes its folders by the block below; the rest in 4.5 |
 | `vulture_ratchet.py` | `uses=("dead-code",)`; `ROOTS` goes |
 | `suppress_ratchet.py` | below |
+
+`crap_ratchet.py::write_rc`:
+
+```python
+    folders = dict.fromkeys(r if os.path.isdir(os.path.join(root, r)) else os.path.dirname(r) or "." for r in SPEC.roots
+                            if os.path.exists(os.path.join(root, r)))  # coverage takes folders, so a file's row gives its folder
+    roots = "".join("    %s\n" % f for f in folders)
+```
 
 `suppress_ratchet.py`:
 
@@ -178,7 +189,7 @@ def of_product(mod, identity):
 ### 4.4 `forge/tools/size_ratchet.py`
 
 ```python
-KEYS = ("code", "counted_rows")
+DATA_KEYS = ("code", "counted_rows")  # KEYS stays the six answers of a mechanism row
 WORDS = ("mechanism", "go", "product-lines", "test-lines")
 FORGE_MECH = ("forge/hooks/git/*", "forge/tools/*.sh", "forge/hooks/*.json", "forge/*.json", "forge/*.yaml",
               "forge/models/*/joint.json", "forge/project/*.json")  # what every project holds; L-677NVY: the joint file
@@ -192,22 +203,35 @@ def mech_globs(code):
 def rows_at(root, rev, out=str):
     """The project's rows at rev; the working tree's, said through out, when rev holds none that can be read."""
     try:
-        found, why = project.read(root, KEYS, rev, str), "holds no %s" % project.REL
+        found, why = project.read(root, DATA_KEYS, rev, str), "%s holds no %s" % (rev[:12], project.REL)
     except project.Broken as exc:
         found, why = None, str(exc)
     if found is None:
-        out("%s: %s; the rows of the working tree are taken" % (rev[:12], why))
-    return found or ratchets.settings(root, KEYS, str)
+        out("%s; the rows of the working tree are taken" % why)
+    return found or ratchets.settings(root, DATA_KEYS, str)
 ```
 
 - **Why the fallback.** At a base from before N1 every known gap would otherwise look new, and a broken file in the base commit would block the branch that repairs it. The tree's own fault is still exit 2.
 - `items(root, rev, out)`: rows from `rows_at(root, rev)`; files by `mech_globs`; Go folders by `go`; ids of `forge/ci-jobs.json` from `ratchets.table(root, rel, rev, str)`; ids of each `counted_rows` row from `base_doc`, as today. `ids` takes the document in place of `root, rev`.
 - `gaps`: `ROWS` through `ratchets.table(root, ROWS, rev, born.append)`.
-- `run`, in order: `now = ratchets.settings(a.root, KEYS)`; one line `not judged: no code row with the word <words>` for the members of `WORDS` with no path, joined by ", "; budgets by `ratchets.table(a.root, REL)`; base; `old` by `ratchets.table(a.root, REL, base)`, or `base_doc(a.root, None, ...)` when there is no base, for its line.
-- **A budget row with `uses`** (frame 3.2; N8 writes the first one). `check_rows` takes exactly one of `paths` and `uses`; `uses` is one word of `project.USES`, legal with the unit `nonblank_lines` only. After `check_rows`, `resolved(rows, code)` gives such a row `paths = ratchets.suffixed(project.paths(code, uses), ".py")`: the current rows with the tree's `code`, the old ones with `rows_at(root, base, print)`. `measure` and `raised` stay as they are, so a narrowed `code` reads as "scan narrowed" and a base with literal `paths` is read as it stands.
+- `run`, in order: `now = ratchets.settings(a.root, DATA_KEYS)`; budgets by `ratchets.table(a.root, REL)` and `check_rows`; one line `not judged: no code row with the word <words>` for the words with no path, joined by ", "; base; `old` by `ratchets.table(a.root, REL, base)`, or `base_doc(a.root, None, ...)` when there is no base, for its line.
+- **A budget row with `uses`** (frame 3.2; N8 writes the first one). `check_rows` takes exactly one of `paths` and `uses`; `uses` is one word of `project.USES`, legal with the unit `nonblank_lines` only. After `check_rows`, `resolved(rows, code)` (below) gives such a row its globs: the current rows with the tree's `code`, the old ones with `rows_at(root, base, print)`. `measure` and `raised` stay as they are, so a narrowed `code` reads as "scan narrowed" and a base with literal `paths` is read as it stands.
 - `figure(root, code)`: the globs of section 2.
+- The `not judged:` line of `run` is printed after `check_rows` and covers `WORDS` and the words of the budget rows.
 - Fork F2 (a): with a base, print `narrowed: code <path> lost the word <word>` and `narrowed: counted_rows lost <path>` for what the base's rows hold and the tree's do not; never a verdict.
-- `glob`, `count_rows`, `kept`, `hooks`, `owed`, `raised` keep their bodies. Bridge `__getattr__` for `MECH`, as in 4.2, giving `mech_globs(...)` (fork F1).
+- `glob`, `count_rows`, `kept`, `hooks`, `owed`, `raised` keep their bodies. Bridge `_late` and `__getattr__ = _late` for `MECH`, as in 4.2, giving `mech_globs(...)` (fork F1).
+
+```python
+def resolved(rows, code):
+    """The rows; one with `uses` gets the globs of its word's paths: Go files for a Go word, Python files for any other."""
+    out = {}
+    for key, row in rows.items():
+        if isinstance(row, dict) and "uses" in row:
+            suffix = ".go" if row["uses"] in ("go", "mutate-go", "suppress-go") else ".py"
+            row = dict(row, paths=ratchets.suffixed(project.paths(code, row["uses"]), suffix))
+        out[key] = row
+    return out
+```
 
 For N8: `forge_code` resolves to the four literal globs of today in the same order (read, not run), so its change to `uses` prints no "scan narrowed" and the raise line the frame plans for that row is not needed.
 
@@ -250,7 +274,7 @@ def tests_value(root):
 - `fill(cmd, base, head, root=None)`: when `TESTS` stands in `cmd`, `tests_value(root or ROOT)`; an empty value prints `no value for {tests}: no code row with the word tests` and returns `None`, which is exit 3 as for the other tokens.
 - `commands(todo, feeds, base, head, here)` fills no row that `skipped_here(r, here)` names. So pre-push, where the row `tests` is not run, does not read the data file, and a broken file does not stop the other jobs. A run that includes the row stops with exit 2 and names the key.
 - The feed needs nothing: `{module}` carries `{tests}` into `run`, and `fill` comes after `put`.
-- The docstring names `{tests}`.
+- The docstring names `{tests}`; the comment at `BASE_DOOR`, "imports the standard library alone", gains "(and `project.py`, late)".
 
 `crap_ratchet.py`: `tests_command` takes `ci.jobs(root)` and `ci.fill(row["command"], None, None, root)` inside the present `try`; the `PYTEST` check stands before `fill`; a `None` from `fill` is `NotJudged("the tests row holds a token with no value")`, exit 3. `limit_of` reads `project.rows(root, rel)`, with `Broken` turned into `Refuse("crap_limit: ...")`.
 
@@ -273,7 +297,7 @@ A, B: the builder's card (section 9). "K", "N", "T", "J", "U", "P": the test of 
 | tool that needs no key | `universality`, `project.py`, `ci.py matrix`, `check` and `--local` do not load the data file | T (`--local` row); `test_universality.py` unchanged |
 | no row with a word | list tools: `not judged:`, 0; size: the same line, the rest judged; `{tests}`: exit 3 | N, U, T |
 | path of `code` that does not exist | judged as empty, stays in the basis; `project.py check` names it, red at home (N1); in `{tests}` pytest itself fails on it, red (`estimate, not verified`) | not applicable to a new row: N1's `test_check_lists_every_fault_and_lost_path` |
-| a `code` path that is a file, holds a space or a bracket | judged; quoted in `{tests}` | N, T |
+| a `code` path that is a file, holds a space or a bracket | judged; quoted in `{tests}` | N, T (the bracket: no row, cut for the volume) |
 | another project | every fixture has the invented root `bakery` | all general rows |
 | real file, one row per tool | the CI rows of the tools; the joints of `test_home.py` | section 6 |
 | twin deleted at HEAD | `ci.py check`, `gaps`, `raised` red as for any lost row | J |
@@ -285,11 +309,8 @@ Battery `record-file`: the reader is `project.py::load` (whole battery in `test_
 
 | Battery row | Here |
 | --- | --- |
-| absent file; empty file; key absent; key null; wrong type; very large file; duplicate key | K, one row each, each tool |
-| unknown extra key | K: judged as usual, one line |
-| value out of range | K: an unknown word in `uses` |
-| a new key through an existing reader | not applicable: N2 adds no key; both keys are covered by the rows above |
-| a row valid under the old table that a new release no longer permits | K, same row as out of range: a dropped word is an unknown word |
+| absent file; key null; unknown extra key | K |
+| every other row | `test_project.py::test_load_battery`, one reader |
 
 The split tables are read by `project.rows`, whose outcomes are tested in `test_project.py`; N2 adds the row "general half `null`" there. The baselines go through `load_list`, unchanged: not applicable.
 
@@ -310,22 +331,22 @@ New file `forge/tests/test_code_key.py` (card line `L-705ZSB`), strongest first.
 `CODE`: `bakery` [ratchet, mutate-go]; `forge/tools`, `forge/hooks`, `forge/board`, `scales/tools` with the words the real file gives to `forge/tools`, `forge/hooks`, `forge/board`, `measure/tools`; `forge/tests`, `scales/tests` [tests, test-lines]; `bakery/tools` [mechanism, go, product-lines]; `bakery/cmd` [go]; `bakery/data` [mechanism]; `forge` [suppress]; `bakery` [suppress, suppress-go]. `counted_rows`: `bakery/data/gate-rules.yaml` gate, `bakery/data/dashboard.yaml` view.
 
 Card A:
-- test K: tool (crap, lint, clone, suppress, vulture) by fault of the battery table: exit 2, and the text names `key code` or the file's cause; the unknown-key row exits 0 with one line. `importorskip` for vulture.
-- test N: against a baseline written with the full rows: one row dropped, then all rows dropped: exit 2 with `basis roots`; no baseline and no row: exit 0 with `not judged:`; the baseline deleted together with the rows, against its commit: exit 1; a row naming one file, in a folder with a space and a bracket: its finding is printed.
+- test K: tool (crap, lint, clone, suppress, vulture) by three faults: no file and `code: null`, exit 2 with the cause; an unknown extra key, exit 0 with one line; plus `product_root` missing for suppress. `importorskip` for vulture. The other rows of the battery stand in `test_project.py::test_load_battery`.
+- test N: against a baseline written with the full rows: one row dropped, then all rows dropped: exit 2 with `basis roots`; no baseline and no row: exit 0 with `not judged:`; the baseline deleted together with the rows, against its commit: exit 1; a row naming one file, in a folder with a space: its finding is printed.
 - test P: a marker under `bakery/` is red without a word and green with one; with `product_root: null` it is an ordinary finding.
 
 Card B:
-- test T: `fill` with the invented rows gives `forge/tests scales/tests`; a path with a space is quoted; one with `$` is refused; no row is `None` and exit 3; a broken key exits 2 for a run with the row and 0 for `--local`, where the row is skipped; `crap.tests_command` gives the same words.
+- test T: `fill` with the invented rows gives `forge/tests scales/tests`; a path with a space is quoted; one with `$` is refused; no row is `None` and exit 3; a broken key exits 2 for a run with the row and 0 for `--local`, where the row is skipped.
 - test J: one repository, general half and twin committed, twin deleted at HEAD: `ci.check` 1, `size.owed` 1, `size.raised` names the row; a general row fed by a row of the twin: exit 2.
-- test U: a budget row with `uses` measures the word's folders; the word taken from one path is "scan narrowed" and a `narrowed:` line; a base with the literal globs gives no key; a base with no data file says so and owes nothing new; `uses` beside `paths` is refused. K's faults for `size_ratchet` join K's table, `counted_rows` included.
+- test U: a budget row with `uses` measures the word's folders; the word taken from one path is "scan narrowed" and a `narrowed:` line; a base with the literal globs gives no key; a base with no data file says so, and the data file's own row is the only one owed; a budget row with the word `go` over a Go file beyond its ceiling is red. K's three faults, and `counted_rows: null`, for `size_ratchet`.
 
 Existing tests, by file, and what each opens:
 
 | File | Opens | Change |
 | --- | --- | --- |
-| `test_ratchets.py` | own trees; the real `ci-jobs.json` and, once `write_rc` reads the key, the real `project.json` (`test_ci_real_feed`); the real tree (`test_roots_hold_board_and_scope_walks_it`); the real git repository for `HEAD` (`test_ci_base`) | the first two move to `test_home.py`; `world` adds `data_file()`; `factory` becomes `bakery`, `measure/tools` becomes `scales/tools`, two comments lose the old plan's file name |
+| `test_ratchets.py` | own trees; the real `ci-jobs.json` and, once `write_rc` reads the key, the real `project.json` (`test_ci_real_feed`); the real tree (`test_roots_hold_board_and_scope_walks_it`); the real git repository for `HEAD` (`test_ci_base`) | the first two move to `test_home.py`; `world` adds `data_file()`; `test_coverage_child_in_a_subfolder`, which does not use `world`, puts `data_file()` too; `test_ci_real_feed` moves in A still calling `ci.load`, and B turns it to `ci.jobs()`; `factory` becomes `bakery`, `measure/tools` becomes `scales/tools`, two comments lose the old plan's file name |
 | `test_quality_ratchets.py` | own trees; runs the real tool file | the fixture writes `data_file()`; `factory/` becomes `bakery/`; the message text of 4.3. `test_vulture_unavailable` needs no data file: the library is checked first |
-| `test_budgets.py` | own trees; the general `TESTING.md` | card B: `budg` adds `data_file()`; `factory` becomes `bakery`; `figure(g, CODE)`; the row "file null" expects `null is no table`; `test_code_root_lists` moves to `test_home.py` (card A). `put`, `run`, `world`, `REGF`, `clean_env` keep names and signatures: `test_universality.py` imports them |
+| `test_budgets.py` | own trees; the general `TESTING.md` | card B: `budg` adds `data_file()`; `factory` becomes `bakery`; `figure(g, CODE)`, and in `test_go_packages` it prints `tests: 2 lines, product: 3 lines (ratio 0.67)`, since `other_test.go` stands in no `go` folder; the row "file null" expects `null is no table`; `test_code_root_lists` moves to `test_home.py` (card A). `put`, `run`, `world`, `REGF`, `clean_env` keep names and signatures: `test_universality.py` imports them |
 | `test_ratchets_root.py` | runs the real tools from other folders | unchanged: its rows assert the foreign-folder refusal, which comes before any key |
 | `test_log_signature.py` | own repository; copies the general `rule-cuts.json` | unchanged: `ci.check` keeps its signature |
 | `test_hooks.py::_push68` | copies the real `ci.py` alone into its repository | one line (card B): copies `project.py` beside it, because the default list is now read through it |
@@ -335,7 +356,7 @@ Existing tests, by file, and what each opens:
 | `test_home.py` (project) | the real files | gains the two tests of `test_ratchets.py`, `test_code_root_lists`, and the reads below |
 | `measure/tests/test_calibration.py` (project) | the real `project.json` | its last test takes `project.paths(project.read(ROOT, ("code",))["code"], "ratchet")` for `ratchets.ROOTS` |
 
-A test that calls `basis()` before `main` first loads the invented rows. `test_ratchets.py` gets `def basis(mod)`: write `data_file()` into a temporary folder, `mod.SPEC.load(folder)`, return `mod.basis()`. The module-level `DRIFT` and the five calls use it; `test_quality_ratchets.py` imports it.
+A test that calls `basis()` before `main` first loads the invented rows. `test_ratchets.py` gets `def basis_of(mod)` (`test_list_rules` has a parameter `basis`): write `data_file()` into a temporary folder, `mod.SPEC.load(folder)`, return `mod.basis()`. The module-level `DRIFT` and the five calls use it; `test_quality_ratchets.py` imports it.
 
 `test_code_root_lists` in `test_home.py` compares the real rows with the word `ratchet`, less `product_root`, against `rule_cuts.CODE` and `refs.CODE_DIRS` (N3 replaces those) and against the word `product-lines`.
 
@@ -387,7 +408,7 @@ Two cards, one after the other: `crap_ratchet.py`, `helpers.py`, `test_ratchets.
 **Card A: the list tools.** Owns: `forge/tools/{project,ratchets,lint_ratchet,clone_ratchet,crap_ratchet,vulture_ratchet,suppress_ratchet}.py`, `forge/tests/{helpers,test_code_key,test_ratchets,test_quality_ratchets,test_home,test_project,test_budgets}.py` (of the last only the moved test), `measure/tests/test_calibration.py`, `forge/baselines/ties.json`.
 Commits: 1) `project.paths`, the `null` fix, `ratchets.py`, the five tools, and the tests they break, together (no commit with a tool that finds no root); 2) K, N, P; 3) the baseline.
 DoD:
-- `python -B -m pytest forge/tests/test_code_key.py -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_ratchets.py -k "crap or list_rules or driver or clone or lint or unreadable or clean or coverage" -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_quality_ratchets.py -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_home.py -k "root or board" -q -p no:cacheprovider`; `python -B -m pytest measure/tests/test_calibration.py -k code_roots -q -p no:cacheprovider`: green
+- `python -B -m pytest forge/tests/test_code_key.py -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_ratchets.py -k "crap or list_rules or driver or clone or lint or unreadable or clean or coverage or complexity" -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_quality_ratchets.py -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_home.py -k "roots_hold or code_root_lists" -q -p no:cacheprovider`; `python -B -m pytest measure/tests/test_calibration.py -k code_roots -q -p no:cacheprovider`: green
 - `python -B -m pytest forge/tests/test_dispatch_paths.py -k mechanism -q -p no:cacheprovider` green: the bridge
 - section 7 for the five tools: both outputs compared, in the hand-back
 - exit 0: `project.py check`, `ties.py --home`, `lint_ratchet.py`, `clone_ratchet.py`, `suppress_ratchet.py`, `size_ratchet.py`; `vulture_ratchet.py` shows no new name; `crap_ratchet.py --local --list` shows no touched function above `crap_limit`
@@ -395,19 +416,19 @@ DoD:
 **Card B: size, ci, the token.** After A. Owns: `forge/tools/{size_ratchet,ci,crap_ratchet}.py`, `forge/ci-jobs.json`, `forge/mechanisms.json` (texts), `forge/tests/{helpers,test_code_key,test_budgets,test_ratchets,test_home,test_hooks}.py` (`test_hooks.py`: the one line of `_push68`), `forge/baselines/ties.json`.
 Commits: 1) `size_ratchet.py` with `test_budgets.py`; 2) `ci.py`, `tests_command`, `limit_of`, the row `tests`, `mechanisms.json`, `test_home.py`, `test_hooks.py`; 3) T, J, U; 4) the baseline.
 DoD:
-- `python -B -m pytest forge/tests/test_budgets.py -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_code_key.py -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_ratchets.py -k "test_ci or tests_command" -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_home.py -k "real_list or setup" -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_hooks.py -k origin_main_as_base -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_log_signature.py -q -p no:cacheprovider`: green
+- `python -B -m pytest forge/tests/test_budgets.py -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_code_key.py -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_ratchets.py -k "test_ci or tests_command" -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_home.py -k "real_list or setup" -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_hooks.py -k pre_push_ci -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_log_signature.py -q -p no:cacheprovider`: green
 - section 7 for size, crap and ci
 - exit 0: `size_ratchet.py`, `ties.py --home`, `refs.py check`, `ci.py check --base <B>`, `python -B forge/tools/ci.py --local --head HEAD`
 - Grep with a positive control: `EXTRA`, `GATES`, `VIEWS`, `GO_ROOTS`, `PRODUCT` stand in none of the eight tools
 
-CI only, both cards: `tests` and `crap` through the feed (the token on a real runner), `test_ci_real_feed` (Linux). The full set is not run on this machine.
+CI only, both cards: `tests` and `crap` through the feed (the token on a real runner), `test_ci_real_feed` (Linux). The full set is not run on this machine. Both cards are one branch; its volume is counted at the end of B.
 
 **Estimates**, nonblank lines written, `estimate` (command: `git diff --numstat <B>..<H>`):
 
 | | Code | Tests, new | Tests, changed in place | Moved |
 | --- | --- | --- | --- | --- |
-| Card A | 100 (`project` 6, `ratchets` 52, `suppress` 20, the other four 22) | 60 | 30 | 30 |
-| Card B | 115 (`size` 70, `ci` 35, `crap` 10) | 60 | 50 | 0 |
+| Card A | 78, built by the plan review | 45 | 50 | 30 |
+| Card B | 121, built by the plan review | 55 | 45 | 0 |
 
 Data: about 3 lines, and the shrinking baseline. Lines moved between test files are not new test lines, by the ruling given for N13; the Lead confirms it for this node.
 
@@ -434,7 +455,7 @@ The given file, less history. Blind spots searched by Grep over `forge/{tools,ho
 
 (a) is recommended in each, and the draft is written to it.
 
-- **F1. `dispatch.py` reads `ratchets.ROOTS` and `size_ratchet.MECH`, and belongs to N5, which may run beside N2.** (a) Both names stay as values computed on demand from the key; N5 removes them. No name of the project, no write in N5's file, about 10 lines. Until N5, a broken `code` key makes `dispatch.py new` for a builder end in a traceback naming the key. If N5 lands first, the bridge is not built. (b) N2 changes the two places in `dispatch.py`: a second writer of a file under work. (c) N2 waits for N5: `lint_ratchet.py::measure` stays longer.
+- **F1. `dispatch.py` reads `ratchets.ROOTS` and `size_ratchet.MECH`, and belongs to N5, which may run beside N2.** (a) Both names stay as values computed on demand from the key; N5 removes them. No name of the project, no write in N5's file, about 10 lines. Until N5, a broken `code` key makes `dispatch.py new` for a builder end in a traceback naming the key. If N5 lands first, the bridge is not built. (b) N2 changes the two places in `dispatch.py`: a second writer of a file under work. (c) N2 waits for N5: `lint_ratchet.py::measure` stays longer. In `dispatch.py`'s output the `mechanism:` lines change for `forge/project` and `forge/project/project.json` only (none -> MECH).
 - **F2. A narrowed `code` that no baseline sees.** The frame says a narrowed `code` is not silent because of `check_basis`. That holds for crap, vulture and suppress. Lint and clone have no baseline file, and `tests`, `mechanism`, `go`, `product-lines`, `test-lines` and `counted_rows` have none by nature. The worst case: `measure/tests` loses the word `tests` and its tests stop running with all jobs green. (a) `size_ratchet.py`, which already holds both sides, prints a `narrowed:` line for each lost word, never red; about 8 lines; the critic reads it, as it does the `boundary:` lines of `ties`. (b) The same, red without a `ratchet-raise:` line: stronger, but it needs a record for each change of `code`, which no owner's word covers today. (c) Nothing: as silent as an edit of the constants is now.
 
 Ruled by the Architect, 28.12.2026: F1 (a), N2 is built before N5; F2 (a), printed and never red; test lines moved between files are not new test lines, as in N13.
@@ -456,7 +477,7 @@ Notes for other nodes: N4: the line in `_push68`. N5: removes both bridges, turn
 - In part: `dispatch.py` (constants, `code_owns`, CI lines, `mechanism_paths`), `test_hooks.py` (the pre-push tests), `test_calibration.py` (head, last test), `suppress.json` (basis, ids), `mechanisms.json` (rows by Grep; long lines not shown).
 - By Glob: no `*.yaml` in `forge/tools`, `forge/hooks`, `measure/tools`, `factory/tools`; nothing in `factory/hooks`, `factory/tests`; no `*.py` in `factory/tools`, `factory/data`; Go files only under `factory/tools` and `factory/cmd`. Section 7 checks all of it again.
 - Not read: the bodies of the tests that reach the bridge (`test_dispatch_paths`, `test_token_tools`) beyond the lines Grep showed; the texts of the rows `ci:tests` and `lint_ratchet.py` in `mechanisms.json`; rulings D-162ZSB, D-165ZSB, W-887ZSB (taken from the brief).
-- From knowledge, `estimate, not verified`: vulture skips names of the form `__x__`, so the bridges add no finding; vulture with no file scanned gives an empty list; pytest exits with an error on a folder that is not there.
+
 - Written at the token warning (253,573 of 250,000): not re-read against the code afterwards.
 
 similar: `project.rows` reads a `null` table as "born"; a fixture that copies one tool file breaks at that tool's next import (`_push68`).
