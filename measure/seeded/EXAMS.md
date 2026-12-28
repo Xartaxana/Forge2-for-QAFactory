@@ -161,6 +161,7 @@ The protocol of the regular exam is Part B steps 3 to 5; the rules every run obe
 - `given` pointing at a carrier that described the exam: both runs annulled.
 - A judge that declared an existing function missing; judge prompts leaking into the sample; truncated outputs judged as answers.
 - An interpretation key that encoded one answer to an under-specified task: mark such keys "interpretation, the owner decides".
+- A key with several caveats, each checked alone: one answer can meet a phrase of its `caught` and a phrase of its `missed` at once. The key review reads one whole answer against every phrase of the field, and a contradiction is settled in the key (retro d1c7bbbe, 25.12.2026).
 - A run launched twice by a misread refusal (forge 2 critic exam, 26.11.2026).
 - Defect framing left in task headings (forge 2 critic set, removed after the key review).
 - A shared bare topped up by whichever participant ran first: the strict count depended on the order (critic blocker of t-9198; Part B steps 3 to 5).
