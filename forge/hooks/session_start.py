@@ -217,10 +217,19 @@ def harness_text(root, want):
 def set_hooks_path(main):
     """W-650MQX: an UNSET core.hooksPath is set at the start to the absolute forge/hooks/git of the main checkout (a fresh cloud
     clone never got it, so pre-push never ran and a red CI went unseen, retro aff20e1d); `set` | `unset` (no hook file there) |
-    `unset (not set: <why>)`. Only called after a read that said unset; a value someone chose is never reached."""
+    `unset (not set: <why>)`. Only called after a read that said unset; a value someone chose is never reached. A project's
+    own hooks in .git/hooks would be silenced by the setting without a word, so with one there it is left unset and named."""
     folder = os.path.join(main, "forge", "hooks", "git")
     if not os.path.isdir(folder) or not any("." not in f and os.path.isfile(os.path.join(folder, f)) for f in os.listdir(folder)):
         return "unset"
+    try:
+        names, why = HIO.tool_module("install_joins").own_hooks(main, GIT_WAIT_S)
+    except Exception as exc:  # the start never fails; hooks that cannot be looked for are never silenced
+        names, why = None, "install_joins.py: %s" % exc
+    if names is None:
+        return "unset (not set: %s)" % clip(why)
+    if names:
+        return "unset (your own hooks stand in .git/hooks: %s)" % ", ".join(clip(n) for n in names)
     r, why = git_run(main, "config", "core.hooksPath", os.path.abspath(folder))
     if r is None:
         return "unset (not set: %s)" % why

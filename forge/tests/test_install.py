@@ -37,11 +37,11 @@ def put(root, rel, raw):
         fh.write(raw)
 
 
-def release(root, files, version="1.0.0", lines=(PAGE,), log=None, api=(), bits=()):
+def release(root, files, version="1.0.0", lines=(PAGE,), log=None, api=(), bits=(), keys=()):
     """A release folder; returns (the manifest's head, its rows)."""
     files = {"forge/CHANGELOG.md": log or ("## %s\n\nsaid of %s\n" % (version, version)).encode(), **files}
     rows = [rm.row_of(path, raw, "api" if path in api else "core", path in bits, path in lines) for path, raw in sorted(files.items())]
-    head = {"schema": rm.SCHEMA, "version": version, "source": "a" * 40, "digest": rm.digest_of(rows), "parts": [{"id": "api", "gives": "a thing", "keys": {}}] if api else []}
+    head = {"schema": rm.SCHEMA, "version": version, "source": "a" * 40, "digest": rm.digest_of(rows), "parts": [{"id": "api", "gives": "a thing", "keys": dict(keys)}] if api else []}
     for path, raw in files.items():
         put(root, path, raw)
     put(root, rm.MANIFEST, rm.rendered(head, rows))
@@ -89,7 +89,7 @@ HEAD, NEW_HEAD = b"*.tmp\n# project lines\n", b"*.bak\n# project lines\n"
 P_OLD, P_MINE, P_NEW = text("a b c d e"), text("a B c d e"), text("a b c D e")
 GONE = object()
 CASES = {
-    "F1": ((OLD, OLD, NEW), ("replace", NEW, NEW, None, "forge/CHANGELOG.md, forge/F1, forge/F3")),
+    "F1": ((OLD, OLD, NEW), ("replace", NEW, NEW, None, "forge/CHANGELOG.md, forge/F1, forge/F12, forge/F3")),
     "F2": ((OLD, OLD, OLD), ("same", OLD, OLD, None, None)),
     "F3": ((OLD, b"old\r\n", NEW), ("replace", NEW, NEW, None, "line ends of forge/F3 were converted")),
     "F4": ((OLD, NEW, NEW), ("recorded", NEW, NEW, None, "forge/F4")),
@@ -100,7 +100,7 @@ CASES = {
     "F9": ((OLD, OLD, GONE), ("delete", None, None, None, "gone: forge/F9")),
     "F10": ((OLD, MINE, GONE), ("left", MINE, None, None, "yours now: forge/F10")),
     "F11": ((GONE, GONE, NEW), ("new", NEW, NEW, None, "new: forge/F11")),
-    "F12": ((GONE, b"new\r\n", NEW), ("recorded", b"new\r\n", NEW, None, "forge/F12")),
+    "F12": ((GONE, b"new\r\n", NEW), ("replace", NEW, NEW, None, "line ends of forge/F12 were converted")),
     "F13": ((HEAD, HEAD + b"keep/\n", NEW_HEAD), ("replace", NEW_HEAD + b"keep/\n", NEW_HEAD, None, IGNORE)),
     "F14": ((OLD, MINE, NEW), ("yours", MINE, OLD, "1.0.0", "yours, the new version is not in: AGENTS.md")),
     "F15": ((OLD, GONE, GONE), ("none", None, None, None, None)),
@@ -514,10 +514,10 @@ REFUSED = [  # (act, exit, what the output says)
         '"forge_home": false', '"forge_home": true').encode()), 1, "the forge's home"),
     ("manifest-empty", manifest(lambda raw: b""), 2, "empty; door: git -C "),
     ("manifest-cut", manifest(lambda raw: raw[:40]), 2, "door: git -C "),
-    ("hand-copy", both(lambda w: put(w["p"], rm.MANIFEST, None), committed("forge/t", MINE)), 1,
-     "its edits cannot be told from its text: CLAUDE.md, forge/CHANGELOG.md, forge/t;"),
+    ("hand-copy", both(lambda w: put(w["p"], rm.MANIFEST, None), committed("forge/t", MINE), committed(".codex/config.toml", MINE)), 1,
+     "from its text: forge/CHANGELOG.md, forge/t; door: delete these alone in one commit, run again, then put your edits back; do not "
+     "delete .codex/config.toml, CLAUDE.md: "),
     ("hand-copy-no-data", both(fresh, committed("forge/t", MINE)), 1, "door: give the call"),
-    ("f12", both(fresh, committed("CLAUDE.md", MINE)), 1, "does not join two files: CLAUDE.md;"),
     ("data-missing-key", data_without, 1, 'lacks the key chat_language'),
     ("data-broken", committed("forge/project/project.json", b"{"), 2, "door: restore it from git"),
     ("start-option-with-data", lambda w: w["args"].extend(["--product", "B"]), 1, "the start is not run"),
@@ -555,7 +555,8 @@ def template(tmp_path_factory):
     put(str(top / "p"), "own.txt", OLD)
     os.mkdir(top / "plain")
     commit(str(top / "p"))
-    release(str(top / "n"), {PAGE: text("a b d"), "forge/t": NEW, "forge/new": NEW, "forge/budgets.json": TABLE}, "1.1.0")
+    release(str(top / "n"), {PAGE: text("a b d"), "forge/t": NEW, "forge/new": NEW, "forge/budgets.json": TABLE,
+                            ".codex/config.toml": NEW}, "1.1.0")
     return top
 
 
@@ -621,7 +622,7 @@ def test_install(tmp_path, template):
     git(str(tmp_path), "init", "-q", "-b", "main", "p")
     args = ("--session", "s1", "--chat-language", "en", "--product", "Bread")
     code, out = run(project, new, *args)
-    assert code == 0 and "an install" in out and "new: CLAUDE.md, forge/CHANGELOG.md, forge/budgets.json, forge/new, forge/t" in out, out
+    assert code == 0 and "an install" in out and "new: .codex/config.toml, CLAUDE.md, forge/CHANGELOG.md, forge/budgets.json, forge/new, forge/t" in out, out
     assert "the start will make: forge/worklist.yaml" in out and "forge/project/project.json" in out, out
     assert run(project, new, *args[:-1], "Cake")[1].splitlines()[-1] != out.splitlines()[-1]
     assert os.listdir(project) == [".git"]
@@ -654,3 +655,114 @@ def test_notes(tmp_path):
                  'comes: .claude/settings.json: model: "m"'):
         assert said in out, out
     assert "workflows/ci.yml" not in out  # the project's own workflow is not named
+
+
+# expected from: section 5 and card N4's DoD: every line of a project's own files stands after the install, git shows only
+# those changed, a run cut at a joined file is undone byte for byte, the next release leaves the lines
+def test_first_meeting(tmp_path, monkeypatch):
+    project, new, args = fresh_start(tmp_path)
+    ours, config = ".claude/settings.json", ".codex/config.toml"
+
+    def hook(command):
+        return (json.dumps({"hooks": {"Stop": [{"hooks": [{"command": command}]}]}}) + "\n").encode()
+
+    own = {PAGE: b"mine\n", IGNORE: b"keep/\n", ".gitattributes": b"*.bin binary\n", ours: hook("own.py"),
+           ".github/workflows/ci.yml": b"name: own\n", config: b"own = 1\n"}
+    for path, raw in own.items():
+        put(project, path, raw)
+    commit(project)
+    put(project, ".git/hooks/pre-push", b"#!/bin/sh\n")
+    files = {PAGE: b"rule\n", IGNORE: HEAD, ".gitattributes": HEAD, ours: hook("ring.py"), config: b"theirs = 1\n", TOOL: GREEN}
+    release(new, files, lines=(PAGE, ours))
+    before, real, calls = work(project), os.replace, []
+
+    def held(*a):
+        calls.append(a)
+        if len(calls) == 4:  # joined files stand before it in the order of writing
+            raise PermissionError(13, "Permission denied")
+        real(*a)
+
+    monkeypatch.setattr(os, "replace", held)
+    code, out = write(project, new, *args)
+    monkeypatch.undo()
+    assert code == 1 and "not finished: " in out, out
+    undone(project, [line.strip() for line in out.splitlines() if line.startswith("  git -C")])
+    assert work(project) == before
+    code, out = write(project, new, *args)
+    assert code == 0 and "written and checked" in out and "yours, the new version is not in: " + config in out, out
+    assert "own hooks stand in .git/hooks: pre-push;" in out and "the same input to both" in out, out
+    assert "turns a CR LF into LF: *.bin binary; for a file" in out, out
+    line = re.search(r"to both: (.*) <your own command>", out)[1].replace('forge/hooks/git/pre-push "$@"', "cat") + " cat"
+    for refs in (b"", b"a b\nc d\n"):  # an empty line for no ref is a line the forge's hook refuses
+        assert subprocess.run([shutil.which("sh"), "-c", line], input=refs, capture_output=True, check=True).stdout == refs * 2
+    got = work(project)
+    assert got[PAGE] == b"mine\n\nrule\n" and got[IGNORE] == HEAD + b"keep/\n" and b"*.bin binary\n" in got[".gitattributes"]
+    assert b"own.py" in got[ours] and b"ring.py" in got[ours] and got[config] == own[config]
+    status = subprocess.run(["git", "-C", project, "status", "--porcelain"], capture_output=True, text=True).stdout
+    assert {line[3:] for line in status.splitlines() if line[:2] == " M"} == {PAGE, IGNORE, ".gitattributes", ours}
+    commit(project)
+    before = tree(project)
+    code, out = run(project, new)
+    assert code == 0 and "the same version, nothing changed" in out and config in out and tree(project) == before, out
+    release(new, dict(files, **{PAGE: b"rule\nmore\n", IGNORE: b"*.bak\n# project lines\n"}), "1.1.0", lines=(PAGE, ours))
+    assert write(project, new)[0] == 0
+    got = work(project)
+    assert got[PAGE] == b"mine\n\nrule\nmore\n" and got[IGNORE] == b"*.bak\n# project lines\nkeep/\n" and b"own.py" in got[ours]
+
+
+# expected from: section 5: with tracked files and no .gitattributes the folders of the forge are kept; with none, the head alone
+@pytest.mark.parametrize("tracked", [True, False])
+def test_attributes_of_none(tmp_path, tracked):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    git(str(tmp_path), "init", "-q", "-b", "main", "p")
+    if tracked:
+        put(project, "own.txt", OLD)
+        commit(project)
+    release(new, {".gitattributes": HEAD})
+    incoming = install.release_of(new)
+    rows, _ = install.rows_of(incoming, install.project_of(project, incoming), False)
+    after = {row.path: row.after for row in rows}[".gitattributes"]
+    assert after.startswith(HEAD + b"* !text\nforge/** text=auto eol=lf\n") if tracked else after == HEAD
+    if tracked:  # edge: a Windows checkout's CR LF, in a file of the forge and in one of the project's own beside it
+        git(project, "config", "core.autocrlf", "true")
+        put(project, ".gitattributes", after)
+        crlf = {".claude/own.sh": b"a\r\n", "forge/t": b"b\r\n", "forge/b": b"\0\r\n"}
+        for path, raw in crlf.items():
+            put(project, path, raw)
+        git(project, "add", "-A")
+        held = [subprocess.run(["git", "-C", project, "show", ":" + path], capture_output=True).stdout for path in crlf]
+        assert held == [b"a\n", b"b\n", b"\0\r\n"]
+
+
+# expected from: section 5, Parts, the table's rows in order: brought and its key set; a deleted file named; a part gone
+def test_parts(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    api, key = "forge/api.md", "price_module"
+    installed(project, {"forge/t": OLD, TOOL: GREEN})
+
+    def held():
+        got = work(project)
+        parts = [part["id"] for part in rm.read(got[rm.MANIFEST])["parts"]]
+        return parts, json.loads(got["forge/project/project.json"])[key]
+
+    release(new, {"forge/t": OLD, TOOL: GREEN, api: NEW}, "1.1.0", api=(api,), keys={key: api})
+    code, out = run(project, new, "--part", "core")
+    assert code == 1 and "core is no part of this release; the parts: api;" in out, out
+    assert "not here: api (a thing)" in run(project, new)[1]
+    assert write(project, new, "--part", "api", "--part", "api")[0] == 0
+    assert held() == (["api"], api)
+    commit(project)
+    data = "forge/project/project.json"
+    put(project, data, work(project)[data].replace(b'"forge/api.md"', b"null"))
+    commit(project)
+    assert write(project, new, "--part", "api")[0] == 0 and held() == (["api"], api)  # asked for again: set again
+    commit(project)
+    put(project, api, None)
+    commit(project)
+    out = run(project, new)[1]
+    assert "part api is not whole: " + api in out and "key %s of forge/project/project.json names %s" % (key, api) in out, out
+    put(project, data, work(project)[data].replace(b'"forge/api.md"', b"null"))
+    commit(project)
+    assert "set in" not in run(project, new, "--part", "api")[1]  # its file is not there
+    release(new, {"forge/t": OLD, TOOL: GREEN}, "1.2.0")
+    assert write(project, new)[0] == 0 and held() == ([], None)
