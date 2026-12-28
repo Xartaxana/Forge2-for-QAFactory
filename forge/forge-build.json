@@ -9,7 +9,7 @@
   {"id": "other-vendor", "gives": "a second critic by another vendor's program", "files": ["forge/tools/codex_arm.py", "forge/tools/tree_tools.py", "forge/tests/test_codex_arm.py", "forge/tests/test_tree_tools.py", "forge/tests/fixtures/codex_stand.py", "forge/tests/fixtures/fake_codex.py", "forge/other-vendor.md"], "keys": {"other_vendor_adapter": "forge/tools/codex_arm.py"}}],
  "must": ["forge/docs/README.md"],
  "lines": ["CLAUDE.md", "AGENTS.md", ".claude/agents/architect.md", ".claude/agents/builder.md", ".claude/agents/critic.md",
-  ".claude/agents/designer.md", ".claude/agents/scout.md", ".claude/skills/boot-diet/SKILL.md", "forge/COORDINATOR.md",
+  ".claude/agents/designer.md", ".claude/agents/scout.md", ".claude/skills/boot-diet/SKILL.md", ".claude/skills/text-result/SKILL.md", "forge/COORDINATOR.md",
   "forge/PRINCIPLES.md", "forge/calibration.md", "forge/CLOUD.md", "forge/siblings.md", ".claude/settings.json", ".codex/hooks.json"],
  "next": [
   "1. The Architect reads forge/forge-words.yaml whole: those words will stand in a public repository.",

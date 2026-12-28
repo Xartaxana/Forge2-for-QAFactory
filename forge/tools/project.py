@@ -258,6 +258,7 @@ KEYS = {
     "other_repos": (_list(_row(repo=_text, note=_text)), LIST, "other repositories a session is told about"),
     "board_areas": (_list(_row(id=_word, label=_text, plan=_text, epics=_text, goal=_text, aim=_text), _by_id), LIST,
                     "the areas of the board; the first is the default"),
+    "results": (_list(_row(kind=_text, path=_path, page=_path)), LIST, "the kinds of results that are texts, and their pages"),
     "chat_language": (_language, False, "the language of the chat with the owner, for example en"),
     "first_task": (_number, True, "the number of the first task of a new project"),
 }
@@ -270,6 +271,7 @@ def _one(path):
 # the keys whose paths must exist: key -> the paths its value names
 ON_DISK = {key: _one for key, (judge, _, _) in KEYS.items() if judge is _path}
 ON_DISK["project_files"] = list
+ON_DISK["results"] = lambda rows: [row["page"] for row in rows]
 ON_DISK["code"] = ON_DISK["counted_rows"] = lambda rows: list(dict.fromkeys(row["path"] for row in rows))
 
 

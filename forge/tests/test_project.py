@@ -25,7 +25,9 @@ GOOD = {
     "protected_roots": ["C:\\oven", "/srv/oven"], "other_repos": [{"repo": "a/b", "note": "n"}],
     "board_areas": [{"id": "a", "label": "A", "plan": "p", "epics": "e", "goal": "g", "aim": "m"}],
     "chat_language": "en", "first_task": None,
+    "results": [{"kind": "k", "path": "loaves", "page": "bakery/RULES.md"}],
 }
+TEXT = GOOD["results"][0]
 
 
 @pytest.fixture(autouse=True)
@@ -74,6 +76,9 @@ def sized(size):
     (doc(names=[{"id": "n", "kind": "folder", "value": "a/b"}]), {"names"}, "one path part"),
     (doc(names=[{"id": "n", "kind": "word", "value": "a"}]), {"names"}, "folder or regex"),
     (doc(names=GOOD["names"] + GOOD["names"][:1]), {"names"}, "row 3"), (doc(product_scope="forge"), {"product_scope"}, "forge"),
+    (doc(results=None), {"results"}, "write [] for none"), (doc(results=[dict(TEXT, kind=1)]), {"results"}, "non-empty text"),
+    (doc(results=[dict(TEXT, page="../x")]), {"results"}, "leaves"), (doc(results=[dict(TEXT, path=".")]), {"results"}, "empty or . part"),
+    (doc(results=[dict(TEXT, oven=1)]), {"results"}, "extra field"),
     (doc(product_root="a\\b"), {"product_root"}, "a/b"), (doc(product_root="/a"), {"product_root"}, "leaves the repository"),
     (doc(product_root="C:/a"), {"product_root"}, "leaves the repository"), (doc(product_root="a/../b"), {"product_root"}, "leaves"),
     (doc(product_root="a//b"), {"product_root"}, "empty"), (doc(product_root="a/"), {"product_root"}, "trailing"),
@@ -219,7 +224,7 @@ def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     capsys.readouterr()
     assert project.check(str(tmp_path)) == 0
     out = capsys.readouterr().out
-    assert "not there: bakery/s.yaml" in out and "project: green, 25 keys, " in out
+    assert "not there: bakery/s.yaml" in out and "project: green, 26 keys, " in out
 
 
 def manifest_of(version, files, by=()):

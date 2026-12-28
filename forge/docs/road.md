@@ -37,6 +37,18 @@ These are rules.
 
 At an open choice, a repeated failure or a trial before a design, the agents follow [these short rules](../../.claude/skills/evidence/SKILL.md).
 
+## When the result is a text
+
+A page of notes or an answer takes the same road. Name where such texts stand and the page they are judged by in `forge/project/project.json`:
+
+    "results": [{"kind": "a page of notes", "path": "notes", "page": "notes/RULES.md"}]
+
+A `path` is a folder or one file, never the whole repository.
+
+The launch text of a builder and a critic then names that page and holds the rules for a text; when the return is recorded, `journal.py` prints how to accept one.
+
+The rest is rule. A claim leads to its source, or says that it is the author's conclusion and from what; else the text goes back. The session reads the whole text; a critic too when, for example, the session wrote it. The accept line keeps git's ids of the text and the page, so you can tell whether today's text is the accepted one; that it was read is the session's word. No program judges a text or notices that it changed. See [text-result](../../.claude/skills/text-result/SKILL.md).
+
 ## When the critic finds faults
 
 These are rules, except where code is named.

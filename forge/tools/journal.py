@@ -12,6 +12,7 @@ An accept also prints one `owns check ...` line: the paths of branch w/<task> be
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 An accept (beside that line) and a return (after its line) also print one `trail ...` line per critic or scout dispatch of the task:
 trail.py, the file names of its Trail that its transcript never shows (L-437PKP; a warning only).
+A return on a task whose prepared owns hold a text of the key `results` prints its page and how to accept it (dispatch.result_lines).
 A return whose note says `blocker` or `blockers` (not `no blocker`, `0 blockers`, `non-blocker`, `blocker: none`), on a task
 this session prepared for a critic, prints one `blocker: ...` line: the reject and the re-review that follow. It refuses nothing.
 
@@ -750,6 +751,20 @@ def blocker_lines(entries, task, session, note):
     return [BLOCKER_LINE] if roles[-1:] == ["critic"] and BLOCKER.search(note) else []
 
 
+def acceptance_lines(root, task, entries):
+    """How to accept a text, at a return on a task whose owns hold one; a fault of reading is one line: the return is stored."""
+    paths = [p for owns in prepared_owns(task, entries) or [] for p in owns]
+    if not paths:
+        return []
+    import dispatch  # late: dispatch.py imports this module
+    import project
+    try:
+        kinds = project.read(root, ("results",), out=lambda text: None)["results"]
+        return dispatch.result_lines(root, kinds, paths, "acceptance")
+    except (project.Broken, OSError) as exc:
+        return ["text result: not judged: %s" % exc]
+
+
 def mechanism_line(root, task, diff=None):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
     try:
         base, out = diff or changed(root, task)
@@ -999,7 +1014,7 @@ def write(a, held=False, issued=None):
         print(tail)
     elif a.event == "return":
         entries = load(a.root)[0]  # critic t-9693 F8: read once, the journal is large
-        for x in trail_lines(a.root, task, entries) + blocker_lines(entries, task, session, a.note):
+        for x in trail_lines(a.root, task, entries) + blocker_lines(entries, task, session, a.note) + acceptance_lines(a.root, task, entries):
             print(x)
         state = states(entries).get(task)
         if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
