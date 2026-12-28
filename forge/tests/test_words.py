@@ -15,16 +15,16 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import words  # noqa: E402
-import worklist  # noqa: E402
-from test_project import doc  # noqa: E402
 
 ratchets = importlib.import_module("ratchets")  # after the path line, one marker for the three
 refs = importlib.import_module("refs")
+worklist = importlib.import_module("worklist")
+project_doc = importlib.import_module("test_project").doc
 
 BOOT_OK = ("decided by the owner: forge/owner-words.yaml\nstate: order, milestones and priority of work -- forge/worklist.yaml\n# Heading\n"
            "## Sub\na plan line (plan 3.2)\n")
 DESIGN = "forge/DESIGN.md"
-CFG = doc(product_scope="crumb", product_design=DESIGN, chat_language="en",
+CFG = project_doc(product_scope="crumb", product_design=DESIGN, chat_language="en",
           project_files=["bakery/**", "forge/project/**", "forge/specs/**", "forge/worklist.yaml", "forge/owner-words.yaml"])
 P31 = "".join("- P%d: t\n" % i for i in range(1, 32))  # plan record S7: P1-P31, one line each
 

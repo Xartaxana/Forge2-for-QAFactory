@@ -695,7 +695,9 @@ def registry_findings(records, earlier=(), scopes=None, shipped=frozenset()):
 def general_cites(root, cfg):
     """[(file, line, id)] of the citations in the forge's general files, or None when git cannot list them. Wider than rule_files on
     purpose: a skill cites records and `check` does not walk it."""
-    import project, ratchets, ties  # noqa: E401 -- late: a hook loads this module beside journal.py alone
+    import project  # late: a hook loads this module beside journal.py alone
+    import ratchets
+    import ties
     tracked = ratchets.tracked(root)
     if tracked is None:
         return None

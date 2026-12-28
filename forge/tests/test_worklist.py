@@ -15,12 +15,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 import journal  # noqa: E402
 import worklist as wl  # noqa: E402
-from test_project import doc  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(HERE))
 WORDS = {"schema": "words/2", "records": [
     {"id": "W-1", "kind": "word"}, {"id": "W-2", "kind": "word"}, {"id": "W-3", "kind": "word", "supersedes": "W-2"},
     {"id": "D-1", "kind": "decision"}]}
+
+
+project_doc = __import__("test_project").doc
 
 
 def named(*ids, **extra):
@@ -46,7 +48,7 @@ def write_rows(root):
 def write_data(root, **changes):
     os.makedirs(os.path.join(root, "forge", "project"), exist_ok=True)
     with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
-        json.dump(doc(**dict({"forge_home": True, "chat_language": "ru"}, **changes)), fh)
+        json.dump(project_doc(**dict({"forge_home": True, "chat_language": "ru"}, **changes)), fh)
 
 
 _SHARED = {}  # module-level caches: the argparse parser, the base_red fixture tree
