@@ -11,6 +11,9 @@ absent -> refuse. Each refusal that knows its repository root is journaled into 
 (named residual: `crash refusals of git hooks journaled best-effort | node: B17`). B14 (F155): in a main checkout with any `git status --porcelain` path, ci.py judges each pushed head in a
 detached temporary worktree under the OS temp directory (removed after, without force; a killed push leaves it to B17's sweep) and
 the line `judged: pushed head <sha> in a clean checkout (<n> dirty paths here not judged)` is printed; a clean tree judges in place.
+After ci.py passed, each pushed branch head is read by `product_docs.py changes --since <the base ci.py was given> --ref
+<head>` (30 s): its `miss:` blocks and one warning line are printed, or `docs: not judged: <why>`. It never refuses: after the
+push a commit message can no longer be changed, so a missing `docs:` line is told before it.
 Other remote: the TIP commit (the pushed sha) of each pushed ref needs owner-word (brief section
 8, A2). A remote name or URL is printed with any user[:password]@ shown as ***@ and any query as ?***.
 """
@@ -46,6 +49,8 @@ OWNER = re.compile(r"\s*owner-word: «(.+)» (\d{4}-\d{2}-\d{2})\s*", re.ASCII)
 HEX = re.compile(r"[0-9a-f]{40}")
 LOCAL_REF = re.compile(r"refs/(heads|tags)/local/")
 RELEASE_REF = re.compile(r"refs/tags/v.*|refs/heads/release")
+DOCS_S = 30
+DOCS_WARNING = "WARN: docs: a warning, nothing is refused; change the message before the push reaches a pull request"
 
 
 def owner_word(text):
@@ -317,19 +322,61 @@ def ci_clean(root, sha, base=None):
             print("WARN: temporary worktree left at %s: %s" % (wt, exc))
 
 
+def docs_misses(root, base, sha):
+    """The `miss:` lines of product_docs.py changes, each with the two-blank lines under it; Cannot: why it was not judged.
+    The output goes to a file, not a pipe: after the time limit a grandchild git holding a pipe would keep the push waiting."""
+    if not base:
+        raise ss.Cannot("no base")
+    tool = os.path.join(root, "forge", "tools", "product_docs.py")
+    with tempfile.TemporaryFile() as out:
+        r = subprocess.run([sys.executable, "-B", tool, "changes", "--since", base, "--ref", sha, "--root", root], cwd=root,
+                           stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, timeout=DOCS_S,
+                           env=dict(HIO.genv(), PYTHONIOENCODING="utf-8"))
+        out.seek(0)
+        lines = out.read().decode("utf-8", "replace").splitlines()
+    if r.returncode:
+        raise ss.Cannot(next((x for x in lines if x.strip()), "exit %d" % r.returncode))
+    kept, on = [], False
+    for line in lines:
+        on = line.startswith("miss:") or on and line.startswith("  ")
+        kept += [line] if on else []
+    return kept
+
+
+def warn_docs(root, heads):
+    """F19: print what product_docs.py finds in each (base, head). The WARN line is what makes run_steps show a green step.
+    Every error is caught: this runs inside a refusing step, and it never refuses."""
+    found = []
+    for base, sha in heads:
+        try:
+            found += docs_misses(root, base, sha)
+        except Exception as exc:  # a warning never stops a push
+            print("WARN: docs: not judged: %s" % (str(exc).splitlines() or [type(exc).__name__])[0])
+    if found:
+        print("\n".join(found + [DOCS_WARNING]), flush=True)
+
+
 def step_ci(root, name, url, act):
     """The tree is chosen by ONE read, and the `judged:` line comes from that read (t-2134 F2); run_steps shows the WARN
     line of a green step, so the line reaches the output on a pass too. It is printed after ci_clean, never when the temporary
     worktree was not made: nothing was judged then (t-2134 N4)."""
     n = dirty_here(root)
+    heads = sorted({f[1] for f in act if f[2].startswith("refs/heads/")})
     if not n:
-        return run_ci(root, push_base(root))
+        base = push_base(root)
+        r = run_ci(root, base)
+        if not r:
+            warn_docs(root, [(base, sha) for sha in heads])
+        return r
+    bases = {}
     for sha in sorted({f[1] for f in act}):
-        r = ci_clean(root, sha, push_base(root, sha))
+        bases[sha] = push_base(root, sha)
+        r = ci_clean(root, sha, bases[sha])
         if not r or r[1] != "worktree":
             print("WARN: judged: pushed head %s in a clean checkout (%d dirty paths here not judged)" % (sha, n), flush=True)
         if r:
             return r
+    warn_docs(root, [(bases[sha], sha) for sha in heads])
     return None
 
 
