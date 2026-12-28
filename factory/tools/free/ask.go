@@ -613,7 +613,7 @@ func saidNext(row Row, open []int, list bool, q Q, late bool, id string) string 
 	case state == "dead_end":
 		return fmt.Sprintf("recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again", id)
 	case state != "waiting" && q.Stop:
-		return "recorded; the step gets it when it ends"
+		return "recorded; when the step ends, words go to it, and an agreement holds for what was shown"
 	case state != "waiting":
 		return "recorded; the stage gets it when it ends, unless it has had an answer to this question already"
 	case len(open) > 0:

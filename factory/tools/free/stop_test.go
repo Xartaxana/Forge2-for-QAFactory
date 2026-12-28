@@ -91,7 +91,7 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	}
 	again(1, "words not handed on")
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 1}}))
-	holdsAll(t, saidQ(t, s, rec, 1, "for firms alone"), []string{"the step gets it when it ends"}, "unless") // said while the step works on the first words
+	holdsAll(t, saidQ(t, s, rec, 1, "for firms alone"), []string{"when the step ends, words go to it"}, "unless") // said while the step works on the first words
 	if !slices.Equal(pending(), []int{1}) {
 		t.Errorf("later words do not go back: %v", pending())
 	}
@@ -207,7 +207,9 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 			log := filepath.Join(rec.Dir, "stages.jsonl")
 			whole := string(testpkg.Ok(os.ReadFile(log))(t))
 			testpkg.Must(t, os.WriteFile(log, []byte(whole[:strings.LastIndex(strings.TrimSpace(whole), "\n")+1]), 0o600))
-			if n, q := stopped(t, r); n != 2 || !q.open() || count(testpkg.Ok(readRows(r.s, rec))(t), "carried") != 1 {
+			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "waiting", "stage": step, "open": []int{2}})) // or they were asked already
+			stopped(t, r)
+			if n, q := stopped(t, r); n != 2 || !q.open() || !slices.Equal(kinds(testpkg.Ok(readRows(r.s, rec))(t))[2:], []string{"waiting", "carried", "resumed"}) {
 				t.Errorf("a cut leaves the lifted stop open: %d %v", n, q)
 			}
 		}

@@ -132,7 +132,6 @@ func TestFlowWalkFromStartToDone(t *testing.T) {
 	refusedWith(t, s, []string{"page 0 is no part of this step"}, "said", "--task", rec.ID, "--page", "0", "--file", wordsFile(t, "x"))
 	early := []string{"was not handed out yet", "factory free status --task " + rec.ID}
 	refusedWith(t, s, early, "said", "--task", rec.ID, "--page", "2", "--file", wordsFile(t, "x"))
-	refusedWith(t, s, early, "said", "--task", rec.ID, "--checker", "2", "--page", "1", "--file", wordsFile(t, "x"))
 	answer("--page", "1")
 	_, brief = nextBrief(t, s, rec)
 	holdsAll(t, brief, []string{"## Part 2 of 2\n### Page bug\n", "did it", pageFile("levels")}, "### Page levels")
@@ -140,6 +139,7 @@ func TestFlowWalkFromStartToDone(t *testing.T) {
 	out, brief = nextBrief(t, s, rec)
 	holdsAll(t, brief, []string{"I am tale_tester\n", "### Page deep-look\n"})
 	holdsAll(t, out, nil, "Before that")
+	refusedWith(t, s, early, "said", "--task", rec.ID, "--checker", "2", "--page", "1", "--file", wordsFile(t, "x"))
 	_, brief = nextBrief(t, s, rec)
 	holdsAll(t, brief, []string{"I am tale_critic\n", "### Page manual-pass\n"})
 	refused("--checker", "2", "--page", "1")

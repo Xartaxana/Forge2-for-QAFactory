@@ -109,7 +109,14 @@ func (r *runner) liftStop(rs []Row, stage string, q Q) error {
 	if _, err := fmt.Fprintf(r.out, "The stop after %s is lifted by the person's standing word; what it showed: %s/questions/%d.json\n", stage, r.rec.Rel, q.N); err != nil {
 		return err
 	}
-	return appendRow(r.s, r.rec, Row{"kind": "carried", "n": q.N, "stage": stage, "why": "lifted by the person's standing word"})
+	err := appendRow(r.s, r.rec, Row{"kind": "carried", "n": q.N, "stage": stage, "why": "lifted by the person's standing word"})
+	if err == nil {
+		rs, err = readRows(r.s, r.rec)
+	}
+	if err == nil { // the request may stand at this very stop: the wait ends with it
+		_, err = endWaiting(r.s, r.rec, rs)
+	}
+	return err
 }
 
 // stands: nothing they saw was replaced or ended, and no row came into the stop's sections but a source: an answer taken in
