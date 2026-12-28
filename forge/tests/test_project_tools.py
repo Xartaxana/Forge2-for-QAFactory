@@ -38,7 +38,8 @@ WORD = {"forge/owner-words.yaml": tr.WORDS % ("words", "x"), "rules/r.md": CITES
     ({}, {**CARD, **OWN, **SHIPPED}, 1, ["owner-words.yaml: W-1: words:", "!W-2"]),
     ({}, {**CARD, "forge/forge-words.yaml": "{", **OWN}, 2, ["forge/forge-words.yaml"]),
 ])
-def test_refs_states(tmp_path, capsys, data, files, code, says):
+def test_refs_states(tmp_path, monkeypatch, capsys, data, files, code, says):
+    monkeypatch.delenv("FORGE_BASE", raising=False)  # the CI road sets it for every job
     tr.build(str(tmp_path), {"forge/refs.json": json.dumps(tr.CFG), "forge/tools/a.py": "# card: B1\n",
                              **data_file(**{"forge_home": False, **data}), **files}, {})
     assert refs.main(["--root", str(tmp_path), "check"]) == code
