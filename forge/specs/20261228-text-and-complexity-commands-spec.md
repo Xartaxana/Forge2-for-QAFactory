@@ -8,7 +8,7 @@ Why: a commit message and the text of a pull request are English by CLAUDE.md, a
 
 Form: `universality.py text [--root D] [--range A..B] [FILE ... | -]`.
 
-- Sources: each FILE; `-` is standard input; `--range` gives the message of each commit of `git log A..B` (subject and body). At least one source is given, otherwise exit 2 with one line of use. `--range` and files together are both read.
+- Sources: each FILE; `-` is standard input; `--range` gives the message of each commit of `git log A..B` (subject and body). At least one source is given, otherwise exit 2 with one line of use. `--range` and files together are both read. `--range` takes `A..B` only: one revision is refused with exit 2, for git would read its whole history and not the commits after it.
 - The class is `CYRILLIC` of this module, the one that judges `factory/`; no second pattern.
 - Output: one line a hit, `<source>:<line>: <the letters found, as U+XXXX, at most five>`, where the source is the path, `stdin` or the first ten characters of the commit id; then `text: <n> lines read, <m> with Cyrillic`. The output is ASCII, so that no console code page can break it. The line count shows that something was read.
 - Exit 0: read, none found. 1: found. 2: cannot judge: a file is absent or is not UTF-8, standard input is not UTF-8, git fails or the range holds an unknown revision.
