@@ -236,22 +236,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/hooks/protected-roots.json::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/protected-roots.json::ao3",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/protected-roots.json::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/protected-roots.json::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/hooks/session_start.py::factory",
       "reason": "recorded by D-162ZSB"
     },

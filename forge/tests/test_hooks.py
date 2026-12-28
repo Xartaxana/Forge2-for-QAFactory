@@ -590,17 +590,24 @@ def test_foreign_write_cannot_judge(payload):
     assert fw.judge(payload, RT)[0] == "skip"
 
 
-# expected from: the brief's section 3 Roots file edge (absent, unreadable, not an object, empty list, non-absolute root ->
-# the F231 (a) line on every call, exit 0; a session id missing from the input is still judged)
-@pytest.mark.parametrize("text,good", [(None, 0), ('{"roots": []}', 0), ('{"roots": ["rel/x"]}', 0), ("nope", 0), ("[]", 0),
-                                       ('{"roots": [5]}', 0), ('{"roots": ["C:/Prot/Root/"]}', 1)])
-def test_roots_file(tmp_path, capsys, text, good):
-    if text is not None:
-        put(str(tmp_path) + "/forge/hooks/protected-roots.json", text)
-    roots, why = fw.load_roots(str(tmp_path))
-    assert (why is None) == bool(good) and (roots == RT if good else roots == [])
-    assert fw.body(pay("Write", file_path=P + "/a"), "", str(tmp_path)) == (2 if good else 0)
-    assert ("not checked" in capsys.readouterr().err) != bool(good)
+# expected from: the draft of node N4, sections 5.1 and 6 (the foreign_write.py row) and 7.3 row B1
+@pytest.mark.parametrize("fault,roots,code,said", [
+    ("no file", None, 0, "not checked"), ("absent", None, 0, "not checked"), ("null", None, 0, "not checked"),
+    ("number", None, 0, "not checked"), (None, ["rel/x"], 0, "not checked"), ("twice", None, 0, "not checked"), (None, [], 0, ""),
+    (None, ["C:\\Prot\\Root"], 2, "refused"), (None, ["C:/Prot/Root/"], 2, "refused"), ("unknown key", [P], 2, "project data:")])
+def test_roots_file(tmp_path, capsys, monkeypatch, fault, roots, code, said):
+    root = mkrepo(tmp_path / "g")  # a main checkout
+    if roots is not None:  # the unknown key stands beside a sound list
+        put_data(root, protected_roots=roots, **({"oven": 1} if fault else {}))
+    elif fault:
+        spoil(root, "protected_roots", fault)
+    assert fw.body(pay("Write", file_path=P + "/a"), "", root) == code
+    err = capsys.readouterr().err
+    assert said in err and (said or not err) and err.count("foreign_write not checked:") == (said == "not checked")
+    assert err.count("foreign_write: project data:") == (fault == "unknown key")
+    # section 6, repair is never locked: the data file may be written, and the main-checkout rule does not wait for it
+    assert fw.body(pay("Write", cwd=root, file_path="forge/project/project.json"), "", root) == 0
+    assert fw.body(pay("Bash", cwd=root, command="git commit -m x"), "", root) == 2
 
 
 # expected from: B9 part4b-2:27 (a refusal journals one `refuse` line under the hook input's session; a failed write never
@@ -608,7 +615,7 @@ def test_roots_file(tmp_path, capsys, text, good):
 @pytest.mark.parametrize("sid,jrnl", [("s1", True), (None, True), ("bad id!", True), ("s1", False)])
 def test_journal_refuse(tmp_path, capsys, sid, jrnl):
     root = mkroot(tmp_path, ci=False)
-    put(root + "/forge/hooks/protected-roots.json", json.dumps({"roots": [root + "/prot"]}))
+    put_data(root, protected_roots=[root + "/prot"])
     if not jrnl:
         os.remove(root + "/forge/tools/journal.py")
     p = pay("Write", file_path=root + "/prot/a")
@@ -1402,7 +1409,7 @@ def test_codex_hook_event_dispatch(tmp_path, monkeypatch, capsys, name, inputs, 
 
     root = tmp_path.as_posix()
     monkeypatch.setattr(codex_hook, "ROOT", root)
-    put(root + "/forge/hooks/protected-roots.json", json.dumps({"roots": [root + "/outside"]}))
+    put_data(root, protected_roots=[root + "/outside"])
     shutil.copyfile(os.path.join(ROOT, "forge", "caps.json"), root + "/forge/caps.json")
     tool_input = {k: v.replace("{root}", root) for k, v in inputs.items()} if inputs else inputs
     payload = {"tool_name": name, "tool_input": tool_input, "session_id": "fixture", "cwd": root}
