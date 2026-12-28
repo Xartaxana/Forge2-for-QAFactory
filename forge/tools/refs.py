@@ -481,7 +481,7 @@ def owes_card(own, rel):
     a shipped file's card is another project's."""
     if own["forge_home"]:
         return True
-    general = project.covers(ties.GENERAL, rel) and not project.covers(own["project_files"], rel)
+    general = project.covers(ties.GENERAL, rel) and words.general(rel, own)
     # `**` also stands for no part, so a row that names one file holds that file
     return not general and project.covers([p + "/**" for p in project.paths(own["code"], "refs")], rel)
 
