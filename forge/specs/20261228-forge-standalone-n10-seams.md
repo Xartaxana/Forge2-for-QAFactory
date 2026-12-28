@@ -13,6 +13,7 @@ Ruled by the Lead, 28.12.2026, until the owner's word. N10 is cut in two because
 2. The classes are applied as N9 applies them (its spec, sections 2 and 8, and its texts file): R1 to R11, ids of retros, tasks and pull requests as R11 (N9's F3), `W-` and `D-` ids stay. The same line in two files gets the same words: line 4 of `forge/COORDINATOR.md` and its twin in `CLAUDE.md`.
 3. The script is N9's, with its own lists; its page blocks keep N9's marks. No second form.
 4. A path a new project lacks stands without backticks in a general page, as in N9 (`refs.py::path_findings`).
-5. Bytes. `rules_worker` (50,000) counts `CLAUDE.md`, `.claude/agents/*.md` and, after N8, `forge/project/ROLES.md`: 49,954 on 28.12.2026. The sum after N10a stays under the ceiling at home, and the general files alone leave room for N7's starter of `ROLES.md`. `AGENTS.md`: 1,024. Skills have no row; a line of a skill stays under 200 bytes.
-6. Skills are walked neither by `words.py` nor by `rule_cuts.py`, as far as its `files` say: N10b names what guards them and compares old and new words itself.
-7. Forks go back as questions, never decided in a draft. A new page is not born in N10.
+5. Bytes. `rules_worker` (50,000) counts `CLAUDE.md`, `.claude/agents/*.md` and, after N8, `forge/project/ROLES.md`: 49,954 on 28.12.2026. The sum after N10a stays under the ceiling at home, and the general files alone leave room for N7's starter of `ROLES.md`. `AGENTS.md`: 1,024. Skills have no row; 40 lines of them are over 200 characters today, and N10b adds none.
+6. Skills are not walked by `words.py`. `rule_cuts.py` does walk them (`forge/rule-cuts.json`, `files`; corrected 28.12.2026, N10b's designer found the first text of this line false), so N10b's commit owes its `rule-reworded:` lines.
+7. "The frame" as a word for this project's frame spec becomes "where the project has a frame spec", in idea-goal, `designer.md` and `critic.md` alike (N10b's F3).
+8. Forks go back as questions, never decided in a draft. A new page is not born in N10.
