@@ -210,13 +210,6 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err != nil {
 		return err
 	}
-	if r.cut { // its worker may be alive: say so before the door, or another chat starts a second one on the same stand
-		warn, err := r.render("part_cut_door", "", nil)
-		if err != nil {
-			return err
-		}
-		door = warn + door
-	}
 	if !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
 		door += r.replyNote(st, k, page)
 	}
@@ -243,7 +236,12 @@ func (r *runner) door(rs []Row, st rows.FreeStage, name string, same bool) (stri
 	if (same || r.reopened(rs)) && (st.Flow == "" || rs[lastKind(rs, "stage_start")]["stage"] == st.ID) {
 		kind, slots["stage"] = "part_next_same", st.Label
 	}
-	return r.render(kind, "", slots)
+	door, err := r.render(kind, "", slots)
+	if err != nil || !r.cut {
+		return door, err
+	}
+	warn, err := r.render("part_cut_door", "", nil) // its worker may be alive: say so before the door, or another chat starts a second one on the same stand
+	return warn + door, err
 }
 
 // knowledgeCounts are the two counts of the knowledge line (rows handed, rows the store held), taken at the first hand-out
