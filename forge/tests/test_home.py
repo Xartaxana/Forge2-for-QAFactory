@@ -12,6 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "forge" / "tools"))
+sys.path.insert(1, str(ROOT / "forge"))  # board
 import ci
 import product_docs
 import test_hooks
@@ -190,3 +191,9 @@ def test_secret_moved_rules_python():
             assert len(ss.scan(str(ROOT), rows, [("x", "f.txt", "sha" + text)])) == n, text
         finally:
             ss.blobs = old
+
+
+@pytest.mark.parametrize("text,live", [("none", False), ("none: closed by W-475JGZ", False), ("None", False), (" NONE: x ", False), ("a text", True), ("", False), (None, False)])
+def test_check_coverage_live_rule(text, live):  # expected from: dispatch edge (exactly none or `none:` prefix, strip, any case, is not live)
+    from board import check_coverage
+    assert check_coverage.open_is_live(text) is live

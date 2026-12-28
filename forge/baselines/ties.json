@@ -128,14 +128,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": ".gitattributes::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".gitignore::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "CLAUDE.md::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -500,10 +492,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_words.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_worklist.py::measure",
       "reason": "recorded by D-162ZSB"
     },
@@ -533,10 +521,6 @@
     },
     {
       "id": "forge/tools/journal.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/landing.py::factory",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -609,10 +593,6 @@
     },
     {
       "id": "forge/tools/words.py::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/worklist.py::factory",
       "reason": "recorded by D-162ZSB"
     }
   ]
