@@ -36,3 +36,24 @@ def symlink_to(at, to, skip=pytest.skip, **kind):
             skip(f"no link on this system: {error}")
         return False
     return True
+
+
+# The invented code rows: the folders of the forge as every project holds them, beside an invented product.
+FORGE = ["dead-code", "refs", "rule-code", "mutate-python"]
+CODE = [
+    {"path": "bakery", "uses": ["ratchet", "mutate-go"]},
+    {"path": "forge/tools", "uses": ["ratchet", *FORGE, "mechanism", "go", "product-lines", "forge-lines"]},
+    {"path": "forge/hooks", "uses": ["ratchet", *FORGE, "mechanism", "product-lines", "forge-lines"]},
+    {"path": "forge/board", "uses": ["ratchet", *FORGE, "product-lines", "forge-lines"]},
+    {"path": "scales/tools", "uses": ["ratchet", *FORGE, "mechanism", "product-lines", "forge-lines"]},
+    {"path": "forge/tests", "uses": ["tests", "test-lines"]}, {"path": "scales/tests", "uses": ["tests", "test-lines"]},
+    {"path": "bakery/tools", "uses": ["mechanism", "go", "product-lines"]}, {"path": "bakery/cmd", "uses": ["go"]},
+    {"path": "bakery/data", "uses": ["mechanism"]}, {"path": "forge", "uses": ["suppress"]},
+    {"path": "bakery", "uses": ["suppress", "suppress-go"]}]
+
+
+def data_file(**changes):
+    """The invented project data file with these keys changed, as {path: text}."""
+    from test_project import GOOD  # here: conftest.py loads this module before pytest rewrites the test files
+    counted = [{"path": "bakery/data/gate-rules.yaml", "prefix": "gate"}, {"path": "bakery/data/dashboard.yaml", "prefix": "view"}]
+    return {"forge/project/project.json": json.dumps({**GOOD, "code": CODE, "counted_rows": counted, **changes})}

@@ -2138,7 +2138,7 @@ JOBS68 = '[{"id": "probe", "command": "python -c \\"import os;open(os.environ[\'
 
 def _push68(tmp_path, with_origin, dirty=False):
     r = mkrepo(tmp_path / "m")
-    put(r + "/forge/tools/ci.py", open(os.path.join(HOOKS, "..", "tools", "ci.py"), encoding="utf-8").read())
+    for f in ("ci.py", "project.py"): put(r + "/forge/tools/" + f, open(os.path.join(HOOKS, "..", "tools", f), encoding="utf-8").read())
     put(r + "/forge/ci-jobs.json", JOBS68)
     git(r, "add", "-A")
     git(r, "commit", "-q", "-m", "base")
