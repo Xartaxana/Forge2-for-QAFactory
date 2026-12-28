@@ -61,6 +61,8 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 # The Lead's decision t-2101: a `return` is the worker stopping, not the acceptance, so it never closes
 # a dispatch; the task stays open and is listed RESULT PENDING until its accept or reject
 CLOSING = ("accept", "reject")
+# a line of these moved the next number with a task nobody issued (t-901 gave t-906; 18 rejects with a stray CR in the number)
+ON_ISSUED = ("accept", "reject", "return", "escalated", "defect_found")
 NOTE_MAX = 300
 LOCK_WAIT_S = 10
 STAMP_WAIT_S = 1  # the longest a write waits, inside the lock, for a second no other session holds for its task (L-677NVY)
@@ -835,8 +837,19 @@ def vet_launch(a, entries, st):
             a.task, "closed" if st == "" else "not prepared", " --task " + a.task if st == "" else ""))
 
 
+def vet_issued(a, loaded):
+    """Raise Refused for an ON_ISSUED event of a task no prepare or dispatch line names. ascii() shows a stray CR or space; what
+    load() could not read is named, so an unread issue is never told as "never issued" alone."""
+    entries, bad, _ = loaded
+    if a.event in ON_ISSUED and states(entries).get(a.task) is None:
+        raise Refused("%s of %s refused: that task was never prepared or dispatched in this journal; use the number `dispatch.py new` "
+                      "printed (a task issued in another clone: pull its journal first); nothing written%s" % (
+                          a.event, ascii(a.task), "; not read: " + "; ".join(bad) if bad else ""))
+
+
 def judge(a, loaded, held, issued):
-    """(task, extra line fields, tail text) of a line, or Refused: the prepare / dispatch rules of B14 and D-4."""
+    """(task, extra line fields, tail text) of a line, or Refused: an unissued task (vet_issued), the prepare / dispatch rules of B14
+    and D-4."""
     entries, bad, _ = loaded
     if a.event == "prepare" and not a.task:
         return issued[0], dict(issued[1]), ""
@@ -844,6 +857,7 @@ def judge(a, loaded, held, issued):
     close = last_close(entries, a.task) if st == "" else None
     if bad and not held and a.event in ("prepare", "dispatch", "reject"):  # the state is judged on the readable part: say so (t-2133 F11)
         print("judged on an incomplete journal: %s" % "; ".join(bad))
+    vet_issued(a, loaded)
     vet_reject(a, entries)
     if a.event in ("prepare", "dispatch"):
         try:
@@ -905,6 +919,7 @@ def write(a, held=False, issued=None):
         proof = None
         if a.event == "accept":  # the one event that reads the journal here: no other event pays a load (re-review t-10501LOQ N2)
             loaded = load(a.root)  # once: the witness and the owns line read this one journal (critic t-10493LOQ F4)
+            vet_issued(a, loaded)  # before the witness: no command runs and no check is told for a task nobody issued
             proof = witness(a, loaded)  # before the lock: a long run holds no one
             secret_gate(a.root, a.task)  # L-526LOQ: once per accept, after the witness; a refusal writes no line
             diff = changed(a.root, a.task)  # one changed() per accept (its two ancestry runs), shared by both lines below
