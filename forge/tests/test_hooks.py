@@ -50,6 +50,7 @@ CI = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.
 def no_harness_env_file(monkeypatch):
     """A row that runs session_start's body() must never append to the harness's real CLAUDE_ENV_FILE (t-2135 adds that write)."""
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)  # a row about a mark sets it: the file reads the same on a cloud host
 
 
 @pytest.fixture(autouse=True)
@@ -2405,3 +2406,58 @@ def test_long_run_declared(tmp_path, monkeypatch, cmd, age, want, hasnt):
 # expected from: L-650BVV draft E15 (a git hook added later turns this red until journal.GIT_HOOKS names it)
 def test_git_hooks_tuple_is_the_folder():
     assert tuple(sorted(e.name for e in os.scandir(os.path.join(HOOKS, "git")) if e.is_file())) == hio.io.tool_module("journal").GIT_HOOKS
+
+
+def said_by(root, tp, ident, model, spend):
+    """One more usage line of `spend` tokens in the worker's transcript."""
+    line = {"type": "assistant", "message": {"id": ident, "model": model, "usage": {"output_tokens": spend}}}
+    with open(tp[:-6] + "/subagents/agent-a1.jsonl", "a") as fh:
+        fh.write(json.dumps(line) + "\n")
+    return call(root, tp)
+
+
+def step_of(root, key, value):
+    caps = json.load(open(root + "/forge/caps.json"))
+    put(root + "/forge/caps.json", json.dumps([{**r, key: value} if r["role"] == "main" else r for r in caps]))
+
+
+# expected from: the accounting spec, N4 test 1 and test 4: on a cloud host one session_model per model and one session_spend per
+# step passed, several passed at once give one; elsewhere and with no step value no mark
+@pytest.mark.parametrize("cloud,step,spends", [("true", 1000, [2100, 3100]), ("", 1000, []), ("true", None, []), ("true", 0, []),
+                                               ("true", "1", [])])
+def test_budget_marks(tmp_path, monkeypatch, cloud, step, spends):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", cloud)
+    root, tp = fx(tmp_path, 2000, out=100)
+    step_of(root, "spend_step", step)
+    call(root, tp), call(root, tp)
+    said_by(root, tp, "m2", "claude-x", 1000)
+    out = said_by(root, tp, "m3", "claude-y", 1)
+    notes = [e["note"] for e in events(root) if e["event"].startswith("session_")]
+    assert [n for n in notes if "spend" in n] == ["role:builder spend %d" % n for n in spends] and "not judged" not in out[1]
+    assert [n for n in notes if "model:" in n] == (["role:builder model:claude-x", "role:builder model:claude-y"] if cloud else [])
+
+
+# expected from: the accounting spec, N4 test 2: the line for a brief with `role: lead` on the Architect's model, each else silent
+@pytest.mark.parametrize("cloud,brief,model,lead,told", [
+    ("true", "role: lead", "m-arch-1", "m-lead", True), ("", "role: lead", "m-arch-1", "m-lead", False),
+    ("true", "role: architect", "m-arch-1", "m-lead", False), ("true", "go", "m-arch-1", "m-lead", False),
+    ("true", "role: lead", "m-lead-1", "m-lead", False), ("true", "role: lead", "m-arch-1", "arch", False)])
+def test_budget_astray_line(tmp_path, monkeypatch, cloud, brief, model, lead, told):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", cloud)
+    root, tp = fx(tmp_path)
+    put(root + "/.claude/agents/architect.md", "---\nmodel: arch\n---\n")
+    put(root + "/.claude/settings.json", json.dumps({"model": lead}))
+    rows = [{"type": "user", "message": {"role": "user", "content": brief}},
+            {"type": "assistant", "message": {"id": "a", "model": model, "usage": {"output_tokens": 1}}}]
+    put(tp, "".join(json.dumps(r) + "\n" for r in rows))
+    assert ("the Architect's model" in call(root, tp, agent=None)[1]) == told
+
+
+# expected from: the accounting spec, N4 test 3: a state of the old shape is read again once, its clock and marks stay
+def test_budget_old_state_is_read_again(tmp_path):
+    root, tp = fx(tmp_path, 2000, out=100)
+    t0, size = time.time(), os.path.getsize(tp[:-6] + "/subagents/agent-a1.jsonl")
+    put(root + "/logs/budget/a1.json", json.dumps({"t0": t0, "offset": size, "spend": 5, "role": "builder", "said": ["x"]}))
+    call(root, tp)
+    st = json.load(open(root + "/logs/budget/a1.json"))
+    assert (st["model"], st["spend"], st["t0"]) == ("claude-x", 2100, t0) and "x" in st["said"]
