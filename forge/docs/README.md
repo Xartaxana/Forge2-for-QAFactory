@@ -72,6 +72,7 @@ flowchart TD
 ```
 
 Step by step, with the shorter roads and the fix rounds: [from an idea to merged work](road.md).
+What programs check at a commit, at a push and on GitHub, and what to do when one says no: [what checks the work](checks.md).
 The order of this road is a rule. These points are held by code:
 
 - A task gets its number from `dispatch.py`. It refuses a task that claims a file another open task already holds.
@@ -135,6 +136,7 @@ These three are rules; the programs only help with them.
 - **When you stop for the day**, the session writes down what only the chat knows, commits and pushes its work, closes
   its tasks in the journal and writes a short look back at what got in the way. `retro.py` counts part of it from the
   journal. No program runs at the end of a session: you say that you are stopping, or ask it to close.
+  More on [the close, the look back and the weekly reading](close.md).
 - **Once a week** a session on the strongest model reads how the work went. This reading is called the calibration. It
   looks, for example, for results accepted without the critic they needed and for tasks rejected again and again. Its
   list of checks is in [forge/calibration.md](../calibration.md). The text a new session is shown at its start tells when the last one ran, and marks

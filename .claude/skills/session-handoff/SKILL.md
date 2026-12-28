@@ -55,6 +55,7 @@ start reads, the close-out verifies. The outcome is a short report against point
 
 - Outcome: a short report against points 1-6 (OK or FAIL for each, and what was done).
 - A FAIL is fixed BEFORE the session closes, never written down as "later".
+- What points 2 to 6 wrote (a carrier, a fix) came after the commit of point 1: `git status --short` once more, commit and push it before the `session_end` line.
 - Then `journal.py --event session_end --by <lead|architect>`, and after it the commit (`git commit -m <msg> -- <paths>`) and push of the session's journal file and retro file (logs/journal/*.jsonl and logs/retro/*.md are not git-ignored): that commit and push is the session's very last act.
 
 ## Detector
