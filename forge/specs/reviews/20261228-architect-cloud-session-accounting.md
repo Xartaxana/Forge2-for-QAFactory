@@ -1,0 +1,47 @@
+# What a cloud session leaves behind: the measurement and the Architect's decision, 28.12.2026
+
+The owner's word that opens this work is recorded in forge/owner-words.yaml (the record this file's work-list task names in `owner_ids`). She asked it after the Architect could not split the weekly limit between her computer and the cloud sessions: the journal names no model and nothing in the repository holds a cloud session's tokens.
+
+## What was measured
+
+Carrier: inline scripts of session fd592104 over `logs/journal/*.jsonl` and `logs/retro/*.md` of the main checkout, 28.12.2026; a cloud session is a journal with no transcript under `~/.claude/projects` on the owner's computer (45 journals).
+
+| question | answer | carrier |
+|---|---|---|
+| does a journal event name a model | no: the keys of 3,002 events of the week are ts, task, event, by, note, role, dod, issued, owns, cause, attempt, witness | the journals |
+| does anything name it | the retro block's line `requests by role and model`: 33 cloud retro files have it, 8 have no such line, the other cloud journals have no retro file | logs/retro |
+| are tokens kept | no. A budget mark is written only at a cap warning (139 marks in the cloud journals); `logs/budget/` is ignored by git; `archive.py` does nothing on a cloud host by its own text; the transcript stays in the container | forge/hooks/budget.py, .gitignore, forge/tools/archive.py |
+| does every session close | 36 of the 45 cloud journals hold a `session_end` | the journals |
+| which model led the cloud sessions of the limit week 21.12 to 28.12.2026 | coordinator requests: 5,539 on the Architect's model, 445 on the Lead's | the retro lines of the sessions that hold 639 of the week's 644 cloud dispatches |
+
+The week's cloud requests by role and model, 13,922 in all: coordinator on the Architect's model 5,539, builder on Sonnet 3,633, critic on Opus 2,452, scout on Haiku 1,090, designer on Opus 448, coordinator on Opus 445, scout on Sonnet 182, builder on Opus 133. Priced at what a local request of the same role and model cost over 30 days (`C:\Users\i_mas\token-usage\detail.json`), that is about 2.7 bn tokens with cache, 1.45 bn of them on the Architect's model: an estimate, not verified, it assumes a cloud request costs what a local one does.
+
+## What is not fitted to a cloud session
+
+Not recorded at all:
+1. the model of a session and of its workers, in the journal;
+2. the tokens of a session, anywhere in the repository;
+3. the close of a session that ended with no `session_end` (9 of 45).
+
+Held only by a rule line with no code (forge/CLOUD.md says `discipline; no detector` itself):
+4. the Lead's model at a cloud start: the measured outcome is the last row of the table;
+5. the take of the brief's records and their landing on `origin/main` before the start, and the ownership a `cloud:` note gives.
+
+Done by hand at every start or every pull request (as forge/CLOUD.md tells it; not measured again here):
+6. the Python 3.12 environment and its PATH prefix before every command;
+7. the three stores, which GitHub cannot merge;
+8. one branch and one pull request per session, no branch deletion;
+9. no search of past conversations, no message to the Architect on the owner's computer, retros left on session branches.
+
+## Decision
+
+This task covers rows 1 to 3 and the detector of row 4. Rows 5 to 9 stay as they are until a measurement shows what they cost; they are listed so that the next reading of forge/CLOUD.md starts from them.
+
+1. One home: the journal. `journal.py --event session_end` folds the session's own transcripts by the one transcript road (band.py) and writes into its event the tokens by role and model, split into input, output, cache write and cache read, with the request count. No transcript on the host: the fields are absent, never zero.
+2. The model is known from the first tool call: the budget hook, which already reads the transcript then, writes one `session_model` event per session and per worker, naming role and model. On a cloud host, when the role is `main` and the model is the Architect's while the brief is a Lead's track, the same line is shown to the session: that is the detector of row 4. It refuses nothing.
+3. A session that never reaches `session_end` loses at most one step: the budget hook writes a spend mark of the same form as its cap mark each time the session's spend passes a step; the step is a data row beside the caps.
+4. The retro keeps its request line; it gains no token line (one home).
+
+## Acceptance
+
+By the next cloud session that lands: the repository alone answers which model each role ran on and how many tokens of each kind it spent. For one local session the journal's figures agree with a count of its transcript by `C:\Users\i_mas\token-usage\window.py` within 5%. The executor copies that script into the repository's measure tree first, so the count has a carrier inside the repository.
