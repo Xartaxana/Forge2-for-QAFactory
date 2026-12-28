@@ -96,8 +96,10 @@ address than the `origin` in `forge/remote.json`, when the pushed commit carries
 `owner-word: «your words» YYYY-MM-DD`. A release under another name, a tag `1.0` for example, is not stopped. The
 check is that the line is there, not who typed it.
 
-When you said that you are away, or the session runs at night, the rule is that it takes a reversible choice, writes it down for later, and leaves
-what cannot be undone to you.
+When you have said that you are away, or the session runs at night, the rule is that it asks nothing that stops the
+work. It settles a technical choice itself, by the option it recommends or the safest one that can be undone, and
+writes it down for later. What is unclear in your request waits for you. So do acts that cannot be undone, a push or
+release outside this repository, spending, changes of host settings and a narrowing of what you asked.
 
 ## What is kept, and where
 
@@ -148,4 +150,6 @@ These three are rules; the programs only help with them.
 Where the forge's files already stand in a git repository, `start_project.py` writes your project's data file, its
 pages and its empty records, and refuses when one of them is already there. Before the first commit you bring a
 table of secret patterns, `forge/project/secret-patterns.yaml`, and before the first push you write
-`forge/remote.json`. `python -B forge/tools/start_project.py --help` names what the command needs.
+`forge/remote.json`. The command, with your own values in place of the three here:
+`python -B forge/tools/start_project.py --session first --chat-language en --product "My product"`. The session name is
+one word of Latin letters, digits, `-` and `_`.
