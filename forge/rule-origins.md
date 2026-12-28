@@ -1,7 +1,7 @@
 # forge/rule-origins.md -- where the rules of the start files come from
 
 This file holds what only tools read and a person asks for: the origin ids and the pointer-only cases of `CLAUDE.md`, `forge/TESTING.md`, `forge/CLOUD.md`, `forge/siblings.md`,
-`forge/COORDINATOR.md`, `forge/PRINCIPLES.md` and `.claude/agents/*.md`. Readers: `forge/tools/rule_cuts.py` and `forge/tools/carry.py` (the ids),
+`forge/COORDINATOR.md`, `forge/PRINCIPLES.md` and `.claude/agents/*.md`, and of the skills `.claude/skills/*/SKILL.md`. Readers: `forge/tools/rule_cuts.py` and `forge/tools/carry.py` (the ids),
 `forge/tools/words.py` and `forge/tools/refs.py` (the notes); no role reads it at a start. Form: one `## <file>::<heading>` per
 section of a rule file, in file order, holding that section's `carry:` and `rows:` lines verbatim, then one line `- "<first
 words of the rule>" (case: <note>)` per note moved from it. A new pointer of a rule goes here, under its section's heading. The
@@ -374,3 +374,108 @@ carry: FR-203
 ## forge/PRINCIPLES.md::Principles
 
 carry: FR-209, FR-211, FR-218, FR-219, FR-220, FR-221, FR-222, FR-224, FR-226, FR-227, FR-228, FR-229, FR-231, FR-232, FR-263, FR-264, FR-265
+
+## .claude/skills/boot-diet/SKILL.md::The order of moves
+
+carry: FS-7, FS-31
+- "A breach never authorizes a" (case: B11)
+
+## .claude/skills/boot-diet/SKILL.md::2. Relevance walk
+
+carry: FS-27, FS-28, FS-42
+
+## .claude/skills/boot-diet/SKILL.md::4. Trimmed and full pairs
+
+carry: FS-22, FS-23
+- "Confirm every path a trimmed" (case: B13)
+
+## .claude/skills/boot-diet/SKILL.md::6. Report and commit
+
+carry: FS-32
+
+## .claude/skills/boot-diet/SKILL.md::How rules for agents are written
+
+carry: FS-37, FS-38, FS-39, FS-45, FS-48
+- "A retelling of a rule" (case: B13)
+
+## .claude/skills/evidence/SKILL.md::evidence: rules for forks, repeated failures and spikes
+
+- "Each rule is used at" (case: pull request 102; the record of where each rule came from: forge/specs/reports/20261214-adaptive-workflow-comparison.md)
+
+## .claude/skills/idea-goal/SKILL.md::Hard rules
+
+- "Facts are pinned, with their" (case: "CLAUDE.md hygiene pt. 6", a numbering that file no longer has)
+
+## .claude/skills/other-vendor/SKILL.md::other-vendor: a planned review by a critic of another vendor
+
+- "Asked by the owner" (case: L-687VTL)
+
+## .claude/skills/other-vendor/SKILL.md::State
+
+- "`forge/tools/other_vendor.py` launches the session and" (case: t-11115JHC, L-687VTL)
+
+## .claude/skills/product-docs/SKILL.md::C. Upkeep: the page changes with the code
+
+- "`changes` counts landings on main" (case: success number 4 of forge/specs/20261226-product-docs-plan.md)
+
+## .claude/skills/product-docs/SKILL.md::D. The sweep after a change of the idea
+
+- "Who. A scout proposes, a" (case: retro dadaf881)
+
+## .claude/skills/session-handoff/SKILL.md::1. Git, every repo the session touched
+
+carry: FS-138, FS-141
+
+## .claude/skills/session-handoff/SKILL.md::2. Journal closed
+
+carry: FS-143
+
+## .claude/skills/session-handoff/SKILL.md::2a. Accepted work is in the committed HEAD
+
+carry: FS-145, FS-146
+
+## .claude/skills/session-handoff/SKILL.md::2b. Critic-trail candidates
+
+carry: FS-149
+
+## .claude/skills/session-handoff/SKILL.md::4. Size and the boot chain
+
+- "Every file forge/BOOT.md and the" (case: B13)
+
+## .claude/skills/session-handoff/SKILL.md::5. Background processes
+
+carry: FS-158
+- "A process tree of this" (case: docs/RUNBOOK.md 9.8 of the old forge)
+
+## .claude/skills/session-handoff/SKILL.md::6. Retro
+
+carry: FS-161
+
+## .claude/skills/session-handoff/SKILL.md::7. Outcome and the last act
+
+carry: FS-163, FS-164, FS-165
+
+## .claude/skills/session-retro/SKILL.md::2. Reasons and answers
+
+- "The ending only links. A" (case: L-106)
+
+## .claude/skills/session-retro/SKILL.md::3. One file
+
+carry: FS-188
+- "One file per session, no" (case: P18)
+
+## .claude/skills/session-retro/SKILL.md::4. Say it in chat
+
+carry: FS-191, FS-193
+
+## .claude/skills/session-retro/SKILL.md::5. Nothing is fixed from the entry
+
+carry: FS-194, FS-195
+
+## .claude/skills/session-retro/SKILL.md::6. Commit
+
+carry: FS-196
+
+## .claude/skills/session-retro/SKILL.md::Weekly reduction
+
+carry: FS-204, FS-205, FS-206

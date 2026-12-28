@@ -56,42 +56,6 @@
   },
   "rows": [
     {
-      "id": ".claude/skills/boot-diet/SKILL.md::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/skills/idea-goal/SKILL.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/skills/other-vendor/SKILL.md::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/skills/product-docs/SKILL.md::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/skills/session-handoff/SKILL.md::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/skills/session-handoff/SKILL.md::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/skills/session-handoff/SKILL.md::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/skills/session-retro/SKILL.md::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".claude/skills/session-retro/SKILL.md::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/calibration.md::factory",
       "reason": "recorded by D-162ZSB"
     },

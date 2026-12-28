@@ -5,10 +5,10 @@ description: The planned review by a critic of another vendor than the one that 
 
 # other-vendor: a planned review by a critic of another vendor
 
-Asked by the owner (W-842YTF, W-846YTF) under her condition W-853YTF: planned on large pieces, ideas or releases, never
-on each builder. Ground: one measurement, `measure/runs/20261226-cross-vendor-critic/README.md`. On one accepted plan
+Asked by the owner (W-842YTF, W-846YTF) under the condition W-853YTF: planned on large pieces, ideas or releases, never
+on each builder. Ground: one measurement, made in the forge's own repository. On one accepted plan
 and one accepted diff the Codex critic named 8 real points our critic had not, one of them a defect on a money path
-that stood in main (L-687VTL); a blind second pass of our own critic named 4 of the 8; the Codex critic missed our
+that stood in main; a blind second pass of our own critic named 4 of the 8; the Codex critic missed our
 plan review's most serious finding and all five of our code review. So it adds, and it replaces nothing. One sample:
 a direction, not a rate.
 
@@ -46,12 +46,12 @@ verdict is saved and marked as steps 3 and 4 say. Work reviewed on both hosts go
 ## Budget
 
 Counted in sessions. One session, measured on a 36,000-byte plan and on a 230-line diff: about 3 minutes, 5 to 7
-points of one five-hour Codex window, under 1 point of the weekly window (README, Price). A diff too large for one
+points of one five-hour Codex window, under 1 point of the weekly window. A diff too large for one
 session is cut by area, money, schema and core paths first; the step names the parts, and a part not read is named.
 The reading order and the ceiling are the Architect's, until the owner's word: more than six sessions for one step
-need her word (six are at most 42 points of one five-hour window at the measured 5 to 7; her Codex limits are small,
-W-798CWD, and the exam shares them). Until she answers, the six run and the step names the parts left unread; for a
-release they are named to her when her word to publish is asked. The last release's diff was about 20 times the
+need the owner's word (six are at most 42 points of one five-hour window at the measured 5 to 7; the owner's Codex limits are small,
+W-798CWD, and the project's exam of its roles, where it has one, shares them). Until the owner answers, the six run and the step names the parts left unread; for a
+release they are named to the owner when the word to publish is asked. One release's diff was about 20 times the
 measured one, so a release will usually meet this. One session at a time, the cheaper model first (W-798CWD): the
 cheaper one was measured, one real point a review, so the step starts at the bound model. None runs while an exam
 runs.
@@ -66,14 +66,13 @@ runs.
    things change: the worktree path becomes "this folder"; "write and commit the review file" becomes "your final
    answer is the review"; a diff command becomes its verbatim output under `input/`; the commands of the given are
    run by the Lead and their output attached.
-2. The session. One session through the exam's adapter `measure/tools/codex_arm.py`, on the model
-   `.codex/agents/critic.toml` binds, in the exam home: the sandbox flag is the adapter's own `read-only`, nothing
+2. The session. One session through the project's adapter (`other_vendor_adapter` in `forge/project/project.json`), on the model
+   `.codex/agents/critic.toml` binds, in the home that adapter is signed in to (the exam home): the sandbox flag is the adapter's own `read-only`, nothing
    wider, no approval flag, AGENTS.md kept out, the home checked before and after. The command is
    `forge/tools/other_vendor.py` (its docstring holds the flags and exits): it builds the folder of step 1 from the
    commit, the spec path, the task text and the inputs, refuses an unclean folder before the session, writes the
    verdict file of step 3, and after a failed session names the vendor's session file. The program and the home are
-   its arguments: the pinned program of the adapter's spec (`forge/specs/20261224-codex-exam-adapter-spec.md`, G2)
-   and the signed-in exam home the README names (How the Codex critic was run).
+   its arguments; which ones: the adapter's own documents, and forge/project/PAGES.md, where it exists.
 3. The verdict. One file a step, the parts one after another,
    `forge/specs/reviews/<date>-<slug>-other-vendor-review.md`; its first line names the model, the reviewed commit,
    the sessions spent and the parts not read (`none` when all were).
@@ -87,6 +86,8 @@ runs.
   failed session or a spent window the reason says what was tried. After a limit look into the exam home: a
   `paused.json` whose reset is `unknown` refuses every later session, the exam's too, until the Lead removes it once
   the window has reset.
+- A project with no adapter (`other_vendor_adapter` is `null`) runs none: the command says so and exits 2, and the step
+  leaves the line above with that reason.
 - After exit 4, exit 5 or a traceback of the command the answer is looked for before a new session is spent: in the
   file the tool names, else in the newest `sessions/*/*/*/rollout-*.jsonl` of the exam home. The Lead adds it to the
   verdict by hand and counts the session; after exit 4 the part's heading line says `unproved: exit <n>`.
@@ -99,5 +100,5 @@ runs.
 
 (tool: `forge/tools/other_vendor.py` launches the session and writes the verdict; whether a planned review is run and
 marked: discipline; detector: calibration row K22)
-(case: t-11115JHC, accepted 26.12.2026 after two reviews of ours with the resume defect in it; the other vendor's
-critic named it, a run reproduced it: `defect_found` of 26.12.2026, L-687VTL)
+(case: a diff accepted 26.12.2026 after two reviews of ours with the resume defect in it; the other vendor's
+critic named it, a run reproduced it: `defect_found` of 26.12.2026)

@@ -29,3 +29,20 @@ forge/siblings.md, the register; a row enters by the owner's word:
 | document | kept true by |
 |---|---|
 | the description of the product: the pages the data file `forge/product-docs.json` names (W-849DJU, W-852DJU) | the skill `product-docs`: upkeep with each change, the sweep after a change of the idea; read by calibration row K24 |
+
+## other-vendor, How one use goes
+
+.claude/skills/other-vendor/SKILL.md:
+- Ground: one measurement, `measure/runs/20261226-cross-vendor-critic/README.md`; its Price holds the numbers of the skill's Budget.
+- The program and the home are the command's arguments: the pinned program of the adapter's spec (`forge/specs/20261224-codex-exam-adapter-spec.md`, G2) and the signed-in exam home the README names (How the Codex critic was run).
+
+## product-docs, A. The product is built and has no description
+
+.claude/skills/product-docs/SKILL.md, its head and procedure A:
+- The idea and its six success numbers: `forge/specs/20261226-product-docs-plan.md`. What worked, what failed and what it cost: `forge/specs/recon/20261227-docs-first-pass-notes.md`; read its Lessons before procedure A.
+- The keys of the data file: `forge/specs/20261227-product-docs-tool-spec.md`.
+
+## session-handoff, 1. Git, every repo the session touched
+
+.claude/skills/session-handoff/SKILL.md:
+- In the measured project "A comparison run leaves no traces in the project" (forge/project/COORDINATOR.md, Measuring runs), so it gets no commit.
