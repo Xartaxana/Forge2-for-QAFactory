@@ -240,19 +240,7 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/hooks/_io.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/hooks/budget.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/git/pre-push::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/hooks/git/pre-push::old-forge",
       "reason": "recorded by D-162ZSB"
     },
     {

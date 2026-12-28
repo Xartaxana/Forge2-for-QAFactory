@@ -234,7 +234,7 @@ def door_of(keys):
 
 
 def step_irreversible(root, remote, url, act):
-    """B19 (H38, FH-1004): a push of a local/ ref, of local-only history or of a history holding an old forge root is refused;
+    """B19 (H38): a push of a local/ ref, of local-only history or of a history holding an old forge root is refused;
     every pushed line judged, every refusal named. Shallow clone, old_roots absent or malformed, any git failure -> refused."""
     if not act:
         return None
@@ -245,7 +245,7 @@ def step_irreversible(root, remote, url, act):
         return refusal
     if not roots:
         print("WARN: old roots: none listed")
-    present = [r for r in roots if peel(root, r)]  # an absent root cannot be pushed: no line (forge 2's own case)
+    present = [r for r in roots if peel(root, r)]  # an absent root cannot be pushed: no line (the forge's own case)
     only = set(need(root, "rev-list", "--glob=refs/heads/local/*", "--glob=refs/tags/local/*", "--glob=refs/original/*",
                     "--not", "refs/heads/main").split())  # once per push; main's commits stay out
     refs, names, found = {}, [], []  # refs: pushed sha -> its distinct pushed refs, one history read per sha (not per line)

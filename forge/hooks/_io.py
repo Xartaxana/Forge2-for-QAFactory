@@ -69,8 +69,8 @@ def dirty_paths(git, tree):
 
 DEFAULTS = {"old_process_s": 7200, "rows_max": 5, "process_list_timeout_s": 5, "stdin_max_bytes": 16777216, "start_budget_s": 30,
             "git_timeout_s": 5, "hung_after_s": 3600, "hung_check_period_s": 420}
-CUT = 64  # FH-4107: one cut for every outside value (journal fields, command heads, paths)
-CMD_MAX = 65536  # FH-5131
+CUT = 64  # one cut for every outside value (journal fields, command heads, paths)
+CMD_MAX = 65536  # a longer command line is cut before it is read
 NT_DATE = re.compile(r"/Date\((-?\d+)\)/")
 PS_NT = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | "
          "Select-Object ProcessId,ParentProcessId,CreationDate,CommandLine | ConvertTo-Json -Compress")
@@ -89,7 +89,7 @@ def path_form(p, cwd=""):
 
 
 def clip(value, cut=CUT):
-    """An outside value on one line: control characters as \\uXXXX, cut at `cut` characters (FH-4107)."""
+    """An outside value on one line: control characters as \\uXXXX, cut at `cut` characters."""
     return "".join(c if c.isprintable() else "\\u%04x" % ord(c) for c in str(value))[:cut]
 
 
@@ -129,7 +129,7 @@ def parse_ps(text, now_s):
 
 
 def process_list(now_s, timeout_s):
-    """(rows, unreadable, why): rows [(pid, ppid, created_s, command)] from ONE OS call (FH-5121), or None with why. The ONE
+    """(rows, unreadable, why): rows [(pid, ppid, created_s, command)] from ONE OS call, or None with why. The ONE
     listing (B17 (d) start line, B17 (f) hung check; the start budget is the caller's)."""
     if os.name == "nt":
         argv, kw = ["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_NT], {"creationflags": 0x08000000}
@@ -150,8 +150,8 @@ def process_list(now_s, timeout_s):
 
 
 def valid_parent(by, row):
-    """The parent row of `row` when it is listed and created at or before the child, else None (a reused pid is no parent:
-    FH-5117, FH-5118, FH-5127). The ONE parent-link predicate."""
+    """The parent row of `row` when it is listed and created at or before the child, else None (a reused pid is no parent).
+    The ONE parent-link predicate."""
     p = by.get(row[1])
     return p if p and p[2] <= row[2] else None
 
@@ -181,7 +181,7 @@ def limits(path=None):
 
 
 def write_output(text, deadline_s=5, stream=None):
-    """B17 (a): the final stdout write runs on a daemon thread with a deadline (FH-3038); a stuck pipe ends the hook at once
+    """B17 (a): the final stdout write runs on a daemon thread with a deadline; a stuck pipe ends the hook at once
     with no further write. Bytes go to `.buffer` when there is one (Windows' text layer would turn \n into \r\n). True when written."""
     out, done = stream or sys.stdout, []
 
