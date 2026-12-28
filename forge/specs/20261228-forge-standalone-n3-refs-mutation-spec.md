@@ -1,6 +1,6 @@
 # N3: refs, rule cuts, the mutation probe, the band and the other vendor read the project's keys (L-705ZSB, t-11275ZSB)
 
-designer: this file (first draft, for the Lead's acceptance)
+designer: this file; fix round by the Lead, 28.12.2026, after the plan review `reviews/20261228-forge-standalone-n3-refs-mutation-review.md` (findings 1-9)
 Frame: `20261227-forge-standalone-phase1-frame-spec.md` (section 7, row N3; section 9, Q2) and its part 2 (3, 3.1, 3.2, 5, 6, 8, Notes). Built on the drafts of N2, N5 and N6. None is reopened.
 Память: новый проект начинается одной командой; пустые хранилища; первая карточка / start a new project; create empty stores; refs on an empty project; mutation Go root -- ничего по теме узла (a miss is no proof); W-885ZSB is another node's
 manifest-skip: factory answers (`project differs:`, `free agent:`) -- the node touches no file under `factory/`
@@ -52,7 +52,7 @@ The words of `uses` against the constants, by reading `project.json`:
 
 ## 3. `forge/tools/refs.py`
 
-`import project`, `import ties` at the top (`ties.py` imports `ratchets` and `project`, not `refs`).
+`import project`, `import ties` at the top (`ties.py` imports `ratchets` and `project`, not `refs`); neither line carries `# noqa`: lint accepts them, and the suppress baseline must not grow.
 
 ### 3.1 The states of `check`
 
@@ -67,11 +67,30 @@ The words of `uses` against the constants, by reading `project.json`:
 | false | some | any | all judged, but for the card lines and shipped records below |
 
 - A **record** is a line of `worklist.py ids` or a record of `forge/owner-words.yaml`. `has_record(root)`: the project's registry through `words.read_half(root, words.REG)` when the file is there (an error is `Cannot`), or `list_ids(root)` not empty. It runs only outside the home with no heading, so here no process is added.
-- **Card lines** (`card_line_findings`). At home every code file owes one, as today. Outside, by `owes_card(own, rel)`: the file is not general, and it stands under a `code` row with the word `refs` (fork F1). General means `project.covers(ties.GENERAL, rel) and not project.covers(own["project_files"], rel)`. When no row has the word `refs`, one note: `card lines not judged: no code row with the word refs`.
+- **Card lines** (`card_line_findings`). At home every code file owes one, as today. Outside, by `owes_card(own, rel)`: the file is not general, and it stands under, or is, a path of a `code` row with the word `refs` (fork F1): `owes_card` returns true at home, else `not general and project.covers([p + "/**" for p in project.paths(own["code"], "refs")], rel)`; `**` also stands for no part, so a row that names one file holds that file. General means `project.covers(ties.GENERAL, rel) and not project.covers(own["project_files"], rel)`. When no row has the word `refs`, one note: `card lines not judged: no code row with the word refs`.
 - With no heading, `card_line_findings` leaves out its last list (card ids with no heading); a missing card line and an `L-` id are still judged. `key_findings` leaves out the kind `card`.
 - **Plan keys.** Outside the home `words.plan_key_ok` answers `None`, because no other project has this repository's plan. There the key is not judged, with one note `plan keys not judged: this project keeps no plan page`. At home the refusal stays.
 
 `Ctx` gains `home=True` and `notes`; `ctx.heads` empty is the state "no cards". `legacy_row` and the importers keep the defaults.
+
+`check` stays under `crap_limit` (20) through one helper, called right after the headings: `if not something_to_judge(root, own, heads, notes): return None, notes`. `main` prints the notes and, when the first value is `None`, returns 0 with no last line.
+```python
+def something_to_judge(root, own, heads, notes):
+    """False outside the home with no card and no record; notes name what is left out; no card at home is no verdict."""
+    if heads and own["forge_home"]:
+        return True
+    if own["forge_home"]:
+        raise Cannot("forge/specs/ and forge/archive hold no card heading: never green on no data")
+    if not heads and not has_record(root):
+        notes.append("no cards yet: not judged")
+        return False
+    if not heads:
+        notes.append("no cards yet: card ids not judged")
+    if not project.paths(own["code"], "refs"):
+        notes.append("card lines not judged: no code row with the word refs")
+    return True
+```
+The docstring's "no card headings" becomes "no card headings at home".
 
 ### 3.2 `words_findings(ctx)`
 
@@ -117,6 +136,7 @@ def code_dirs(root):
 ```
 
 - `changed(root, base, dirs, head="HEAD")`: with no `dirs` it returns an empty set **before** calling git, because `git diff` with an empty path list prints every file.
+- With no folder, `run` prints `rule-to-code not judged: no code row with the word rule-code` before the verdict; the cut stays red.
 - `refusal`: the test becomes `to not in changed`. `changed` already holds only files under the rows, so the second test by prefix goes, and the core `judge` keeps its signature.
 - `walk`, `in_set`, `CHECKS`, `REL`, read by `carry.py`, do not change.
 
@@ -140,7 +160,7 @@ def roots_with(root, word):
 **Go with no Go root: decided.** The help always offers Go, since `--help` reads no file. A `.go` target is then refused with the line above and `outcome: invalid`, exit 2. It is not "not judged, exit 0": exit 0 of this tool means a mutant was killed or survived, and a critic would take silence for a probe.
 
 - `go_paths`: `roots_with(root, "mutate-go")`; the target through `inside`; the module is the longest listed folder that holds it, so two Go modules work. None holds it: `--target must name production Go source in <root>/[, <root>/]`. Then, with the module's path in place of the constant: `<module>/go.mod is required`, the `--package` test and the rest as today. With two faults at once the first one named may differ from today.
-- `py_paths`: `dirs = roots_with(root, "mutate-python")` in place of `PY_DIRS`, in the test and in the message.
+- `py_paths`: `dirs = roots_with(root, "mutate-python")` in place of `PY_DIRS`, in the test and in the message; the test is `project.covers([d + "/**" for d in dirs], rel)`, so a row that names one file is probed.
 - `main` catches `project.Broken` beside `ValueError`: `probe: <file>: key code: ...`, `outcome: invalid`, exit 2. Faults of other keys are printed as lines above the outcome.
 - The file is run as a program from its own folder, so `import project` needs no path.
 
@@ -159,13 +179,14 @@ def load_price(root, rel):
     path = os.path.join(root, *rel.split("/"))
     sys.path.append(os.path.dirname(path))  # its own neighbours; appended: no name of ours changes its meaning
     try:
-        spec = importlib.util.spec_from_file_location("price", path)
+        spec = importlib.util.spec_from_file_location("project_price_module", path)
         module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module  # under a name of its own: a dataclass looks its module up here
         spec.loader.exec_module(module)
         if callable(module.bucket) and callable(module.compute):
             return module, ""
         return None, "price_module %s: bucket and compute must be functions" % rel
-    except Exception as exc:
+    except (Exception, SystemExit) as exc:
         return None, "price_module %s cannot be loaded (%s)" % (rel, type(exc).__name__)
 
 
@@ -185,7 +206,7 @@ def prices(root):
 - `rates_tag` keeps its form (`os.stat(prices.rates or "")`, flags `:p` and `:-`), so the state files of today stay valid.
 - `main`: `report(sid, base, tempfile.gettempdir(), prices(ROOT))`.
 
-**Exit code.** Always 0 with one JSON line. A broken key, a null key, a missing module and a missing table all give the tokens and one `no_rates` text, which the pane prints once ("цена: нет тарифов -- ..."). This is the one tool of the node that does not stop on its own broken key: it is a status line, and it stands beside the hooks of 3.3 of the frame. A fault of another key goes to stderr, since the pane reads stdout as JSON and shows stderr only on a failure.
+**Exit code.** 0 with one JSON line for every state of the two keys and of the module's file; an error other than `ratchets.Refuse` inside a loaded module's own functions stays a traceback, as today (section 12). A broken key, a null key, a missing module and a missing table all give the tokens and one `no_rates` text, which the pane prints once ("цена: нет тарифов -- ..."). This is the one tool of the node that does not stop on its own broken key: it is a status line, and it stands beside the hooks of 3.3 of the frame. A fault of another key goes to stderr, since the pane reads stdout as JSON and shows stderr only on a failure.
 
 | `price_module` | `rates` | `no_rates` |
 | --- | --- | --- |
@@ -226,7 +247,7 @@ Run in one worktree at the merge-base `B` and at the branch head `H`, from its r
 | --- | --- | --- |
 | refs, files read | command R, piped through `sort -u` | the new test file; `project.json` is not in it |
 | refs, cards | `python -B forge/tools/refs.py cards` | nothing |
-| refs, unjudged cards | `python -B -c "import sys; sys.path.insert(0,'forge/tools'); import refs; print(refs.card_states('.')[1])"` | nothing |
+| refs, unjudged cards | `python -B -c "import sys; sys.path.insert(0,'forge/tools'); import refs; print(sorted(refs.card_states('.')[1]))"` | nothing |
 | rule_cuts, rule files | `python -B -c "import sys,json; sys.path.insert(0,'forge/tools'); import rule_cuts as c; print('\n'.join(sorted(c.trees('.', ['HEAD'], json.load(open(c.REL, encoding='utf-8'))['files'])[0])))"` | nothing |
 | rule_cuts, tool files | command C | the new test file is not in it; nothing |
 | mutate_once | at `B`: `print(m.PY_DIRS)`; at `H`: `print(m.roots_with('.', 'mutate-python'), m.roots_with('.', 'mutate-go'))`, both after `import mutate_once as m` | the same four folders in order, and `factory` |
@@ -249,18 +270,17 @@ New file `forge/tests/test_project_tools.py` (card line `L-705ZSB`): what the fi
 
 Card A
 test: S1 `refs.py check` outside the home, one table (`forge_home: false`, the shipped file `forge/tools/a.py` with the line `# card: B1`): no heading and no record: 0, the line, no `green`; an owner word and no heading: 0 with both notes though a text cites a card id without a heading and `plan 3.1`; the same with a line reference in a text: 1; a work-list record and no heading, a text citing an `L-` id the list lacks: 1; a first card `### B7` and no `B1`: 0; the same with a text citing a card id without a heading: 1; at home with no heading: 2
-test: S2 outside the home with a card: `scales/tools/x.py` with no card line: 1; `notes/x.py`, under no row with `refs`: 0; `forge/project/x.py` with a row for `forge/project`: 1; `code: []`: 0 with the note
+test: S2 outside the home with a card: `scales/tools/x.py` with no card line: 1; `notes/x.py`, under no row with `refs`: 0; `forge/project/x.py` with a row for `forge/project`: 1; `code: []`: 0 with the note; a row that names the file scales/weigh.py itself, no card line: 1
 test: S3 `words_findings`: a line reference in a record of each registry: at home both findings, each with its own file's name; outside only the project's; the forge's file absent: as today; the forge's file broken: 2 naming it
-test: S4 `rule-to-code:` in one small repository: a changed file under `scales/tools` covers the cut, 0; a changed `notes/x.py` does not, 1; `code: []` at HEAD: 1, `not read`; the data file broken at HEAD and no such line in the log: judged as usual
+test: S4 `rule-to-code:` in one small repository: a changed file under `scales/tools` covers the cut, 0; a changed `notes/x.py` does not, 1; `code: []` at HEAD: 1, `not read`, and the line `rule-to-code not judged: no code row with the word rule-code`; the data file broken at HEAD and no such line in the log: judged as usual
 test: S5 twins, both tools: a twin with an `allow` row and a `files` row, equal to the joined base: 0 for `refs.py check --base` and `rule_cuts.py`; the twin deleted at HEAD: `refs.py` 1 by the finding the row covered, `rule_cuts.py` 1 with `files key changed`; the same row in both halves: 2 naming both files
-test: S6 battery table below for `refs.py` (`check`, `cards`) and `rule_cuts.py` (log with a `rule-to-code:` line)
-test: S7 `cards`: a card that owns the bare folder `scales/tools/` is not built; one that owns `notes/` is not judged; `card_states(root, dirs=...)` on a tree with no data file
+test: S6 the five tools by three faults: no file; the tool's key of a wrong type; an unknown extra key: the outcomes of the table below; its other rows stand in `test_project.py::test_load_battery`
+test: S7 `card_states(root, dirs=...)` on a tree with no data file (`test_refs.py` has rows for `cards`)
 
 Card B
-test: M1 `mutate_once.py`: a `.go` target with no `mutate-go` row and a `.py` target with no `mutate-python` row: 2, the words of section 5, no `control:`, bytes unchanged; two Go roots, one inside the other: the package is taken in the inner one; `--help` in a tree with a broken data file: 0
-test: B1 `band.main` on an invented root, a table over the five rows of 6.1: exit 0, one JSON line on stdout, tokens there, the text; an invented module `scales/price.py` that imports its neighbour gives a price
+test: M1 `mutate_once.py`: a `.go` target with no `mutate-go` row and a `.py` target with no `mutate-python` row: 2, the words of section 5, no `control:`, bytes unchanged; two Go roots, one inside the other: the package is taken in the inner one; a row that names one .py file: that file is probed; `--help` in a tree with a broken data file: 0
+test: B1 `band.main` on an invented root, a table over the rows of 6.1 but "set, null": exit 0, one JSON line on stdout, tokens there, the text; an invented module `scales/price.py` that imports its neighbour gives a price
 test: V1 `other_vendor` through a real process: an invented adapter `scales/adapter.py` answers `{"result": ...}`: 0, the part written; it exits 7: 4; key null: 2; its file absent: 2; in both no scratch folder and no verdict
-test: S6 extended by three tools
 
 | Edge of the brief | Outcome, exit | Test |
 | --- | --- | --- |
@@ -277,7 +297,7 @@ test: S6 extended by three tools
 | ties rows leave | section 9 | DoD |
 | real measuring modules | section 8.1 | trace |
 
-Battery `record-file` (S6). The reader is `project.py::load`; its whole table stands in `test_project.py`. One key per tool: `forge_home` and `code` for `refs.py`, `code` for `rule_cuts.py` and `mutate_once.py`, `price_module` for `band.py`, `other_vendor_adapter` for `other_vendor.py`.
+Battery `record-file`: S6 runs three rows of this table (absent file, wrong type, unknown extra key), card A for its tools, card B for the other three; the rest is held by `test_project.py::test_load_battery`. The reader is `project.py::load`; its whole table stands in `test_project.py`. One key per tool: `forge_home` and `code` for `refs.py`, `code` for `rule_cuts.py` and `mutate_once.py`, `price_module` for `band.py`, `other_vendor_adapter` for `other_vendor.py`.
 
 | Battery row | `refs`, `rule_cuts`, `mutate_once`, `other_vendor` | `band` |
 | --- | --- | --- |
@@ -305,7 +325,7 @@ Battery `record-file` (S6). The reader is `project.py::load`; its whole table st
 | `test_band.py` | **the real `price.py`** at import; in `test_missing_root...`, once `main` reads keys, **the real `project.json`** | an invented module object with `bucket` and `compute` in the file, passed in `Prices`; the rows that only count tokens pass `Prices(None, None, None, "x")`; `band.ROOT` is patched to an own tree before `main`; `test_prefix_is_never_a_rate`, `test_price_is_the_one_source` and the rows "bad rate row" and "mixed currency" move to `test_home.py` with the real module |
 | `test_other_vendor.py` | **the real `codex_arm.py`** through `ADAPTER`; the general fixture `fake_codex.py` | `World` patches `ov.ROOT` to its own folder with `data_file(other_vendor_adapter="scales/adapter.py")` and that file; `ov.ADAPTER` becomes `ov.adapter`; `test_real_sessions` moves to `test_home.py` |
 | `test_carry.py` (project) | own trees | `world` and the late fixture add `data_file()`; one row: `late --since` a commit with no data file is judged |
-| `test_home.py` (project) | the real files | gains the moved rows (they import `World`, `template`, `world`, `head`, `git` from `test_other_vendor` and `msg`, `put`, `row`, `rates` from `test_band`); `test_code_root_lists` compares `project.paths` of the real rows for the words `refs`, `rule-code`, `mutate-python`, `mutate-go` with the literal lists of section 2 in place of the two constants; one row: `band.prices(ROOT)` loads a module, `ov.adapter(ov.ROOT)` ends in `codex_arm.py`, `rule_cuts.config_of` takes the real joined table |
+| `test_home.py` (project) | the real files | gains the moved rows. The two files are imported as modules (`import test_band`, `import test_other_vendor`), never name by name: `world`, `git` and `put` are taken here. Fixtures by assignment, as the file does: `vendor, template = test_other_vendor.world, test_other_vendor.template`; the moved test is `test_real_sessions(vendor, capfd)`. `WRAP` and the import of `FAKE, wrap` move with it; the folder is that of `ov.adapter(ov.ROOT)[2]`. The rows "bad rate row" and "mixed currency" become `test_band_bad_rate_row_and_mixed_currency`. Card A: `test_code_root_lists` (the literal lists of section 2) and `test_rule_cuts_root_table`: `config_of` takes the real joined table, and `in_set` holds for `forge/calibration.md` and `forge/siblings.md` (W-376: with an invented `CFG` the two rows of `test_kept` no longer guard the real list). Card B: `test_band_and_adapter_of_this_project`: `band.prices(ROOT)` loads a module, `ov.adapter(ov.ROOT)` ends in `codex_arm.py` |
 | `test_log_signature.py` | copies the general `rule-cuts.json` | unchanged: its log holds no `rule-to-code:` line, so no key is read (`estimate, not verified`; in the DoD) |
 | `test_ratchets_root.py`, `test_dispatch_paths.py`, `test_worklist.py`, `test_hooks.py` | names of the tools, or the foreign-folder refusal, which comes before any key | unchanged |
 
@@ -334,7 +354,7 @@ Two cards, one after the other; both write `test_project_tools.py`, `test_home.p
 **Card A: refs and rule cuts.** After N2, N5, N6. Owns: `forge/tools/{refs,rule_cuts,carry}.py` (of `carry.py` the two places of 3.3), `forge/tests/{test_refs,test_rule_cuts,test_carry,test_project_tools,test_home}.py`, `forge/baselines/ties.json`.
 Commits: 1) `refs.py`, `carry.py`, their tests and `test_code_root_lists`; 2) `rule_cuts.py` with its tests; 3) S1-S7; 4) the baseline.
 DoD:
-- `python -B -m pytest forge/tests/test_refs.py -q -p no:cacheprovider`, the same for `test_rule_cuts.py`, `test_project_tools.py`, `test_log_signature.py`; `python -B -m pytest forge/tests/test_carry.py -k "late or world or status" -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_home.py -k root -q -p no:cacheprovider`: green
+- `python -B -m pytest forge/tests/test_refs.py -q -p no:cacheprovider`, the same for `test_rule_cuts.py`, `test_project_tools.py`, `test_log_signature.py` (but for `test_refs.py::test_absolute_in_repo_carrier_absent_at_both_names_both`, red here before the change: a backslash in the temporary path); `python -B -m pytest forge/tests/test_carry.py -k "late or world or status" -q -p no:cacheprovider`; `python -B -m pytest forge/tests/test_home.py -k root -q -p no:cacheprovider`: green
 - section 7, the rows of `refs` and `rule_cuts`: both outputs compared, in the hand-back
 - exit 0: `refs.py check --base <B>`, `rule_cuts.py --base <B>`, `carry.py` with its CI arguments, `project.py check`, `ties.py --home`, `size_ratchet.py`, `lint_ratchet.py`, `clone_ratchet.py`, `suppress_ratchet.py`; `vulture_ratchet.py` shows no new name
 - Grep with a positive control: `CODE_DIRS` and `rule_cuts.CODE` stand nowhere under `forge/tools`, `forge/tests`, `measure`
@@ -354,8 +374,8 @@ CI only, both: `tests`, `crap`, `vulture`. The full set is not run on this machi
 
 | | Code | Tests, new | Tests, changed in place | Moved |
 | --- | --- | --- | --- | --- |
-| Card A | 75 (`refs` 50, `rule_cuts` 20, `carry` 5) | 75 | 25 | 0 |
-| Card B | 85 (`band` 45, `mutate_once` 22, `other_vendor` 18) | 75 | 40 | 65 |
+| Card A | 92, built by the plan review | 65 | 25 | 0 |
+| Card B | 86, built by the plan review | 45 | 40 | 65 |
 
 Data: the shrinking baseline only. Test rows are written top-down until they reach the code lines; a row left out is named in the report. Lines moved between test files are not new test lines (the ruling for N13 and N2).
 
@@ -403,7 +423,7 @@ Small choices closed:
 - An empty project prints `not judged` and no `green`.
 - `rule_cuts.py` reads `code` only for a log with `rule-to-code:`.
 - The probe reads the review tree's data file; a tree from before N1 is refused by name.
-- `band.py` loads the module by its path and does not enter it in `sys.modules`, so no other `import price` is touched.
+- `band.py` loads the module by its path and enters it in `sys.modules` under the name `project_price_module`, so no other `import price` is touched.
 
 Notes for other nodes:
 - N8: `allow` rows whose token is a card id or `card line` (`rule_cuts.py::B22`, `test_rule_cuts.py::B22`, the `measure/` rows) and those of `forge/worklist.yaml` go to the twin of `refs.json`. Left in the general half, they are red as `stale` in every other project, where those findings do not exist. `W-188` of `not_confirming` goes to the twin of `rule-cuts.json`.
