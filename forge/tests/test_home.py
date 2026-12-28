@@ -172,6 +172,20 @@ def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(tmp_path, monkeypatch):
     assert sst.emitted(out) <= sst.CAP and "\nother repos: Xartaxana/QAFactory (qa-factory/)" in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.startswith("B" * ceiling + "\n")
 
 
+# expected from: card B7 (K2), --close prints every carriers row; reads forge/carriers.json and its twin forge/project/carriers.json
+def test_carriers_table_prints_every_row(tmp_path):
+    rows = project.rows(str(ROOT), "forge/carriers.json")
+    assert rows and all(set(r) == {"carrier", "what goes there"} for r in rows)
+    for rel in ("forge/carriers.json", "forge/project/carriers.json"):
+        if (ROOT / rel).is_file():
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / rel, tmp_path / rel)
+    done = subprocess.run([sys.executable, "-B", str(ROOT / "forge" / "tools" / "snapshot.py"), "--root", str(tmp_path), "--close"],
+                          capture_output=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"), timeout=60)
+    out = done.stdout.replace("\r\n", "\n")
+    assert done.returncode == 0 and "\n".join("%s -> %s" % (r["what goes there"], r["carrier"]) for r in rows) + "\n" in out, out
+
+
 # expected from: card C1-5; reads the table through forge/project/project.json
 def test_table_real_seed_rows():
     rows = ss.load_table(str(ROOT))
@@ -311,3 +325,13 @@ def test_code_root_lists():
         ("rule_cuts.CODE", r + "/" in rc.CODE), ("refs.CODE_DIRS", r + "/" in refs.CODE_DIRS),
         ("the word product-lines", r in real_paths("product-lines"))) if not held]
     assert not miss, "root missing from a list: %s" % miss
+
+
+# expected from: the node draft of N5, sections 3.2, 3.3 and 8.3; reads forge/project/project.json and forge/ci-jobs.json
+def test_dispatch_reads_this_projects_keys():
+    import dispatch
+    own = project.read(str(ROOT), dispatch.KEYS_OF["new"])
+    assert {n: dispatch.is_reader(n, own) for n in ("factory/x", "measure/tools/x", "measure/tests/x", "measure/runs/x")} == {
+        "factory/x": True, "measure/tools/x": True, "measure/tests/x": True, "measure/runs/x": False}
+    assert dispatch.mechanism_paths(["factory/RULES.md"], str(ROOT), own).startswith("factory/RULES.md (MECHANISM")
+    assert {r["id"] for r in ci.jobs() if r.get("in_dod")} == {"go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck"}

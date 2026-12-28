@@ -296,19 +296,7 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_dispatch_checks.py::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_dispatch_paths.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_dispatch_paths.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_memory.py::mybooks",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -364,10 +352,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tools/dispatch.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tools/dispatch.py::go-gates",
       "reason": "recorded by D-162ZSB"
     },
@@ -409,10 +393,6 @@
     },
     {
       "id": "forge/tools/rule_cuts.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/snapshot.py::old-forge",
       "reason": "recorded by D-162ZSB"
     },
     {
