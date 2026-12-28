@@ -46,7 +46,7 @@ def test_answer_question_sends_no_id_and_returns_the_issued_one(monkeypatch):
 def test_answer_question_busy_and_refused(monkeypatch):
     """expected from: N1 edge: registry busy (exit 1) -> the busy text; a refusal names words.py's own line."""
     call(monkeypatch, 1, b"registry busy: x\n")
-    with pytest.raises(ValueError, match="занят"):
+    with pytest.raises(ValueError, match=re.escape(serve.say("error.registry_busy"))):  # in this tree's language
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
     call(monkeypatch, 2, b"refused: omit id: words.py issues it\n")
     with pytest.raises(ValueError, match="omit id"):
@@ -428,6 +428,35 @@ def test_approval_word_by_chat_language(monkeypatch, tmp_path, language, comment
     asked = dict(current(), questions=[{"id": "q1", "key": "k", "text": "ask?", "when": "decision"}])
     serve.answer_question({"id": "q1", "mode": "approve", "comment": comment}, asked)
     assert seen["record"]["words"] == stored
+
+
+OPTIONS = {"options": [{"id": "a", "label": "Rye"}, {"id": "b", "label": "Later", "defer": True}, {"id": "c", "label": "Else", "commentPrompt": "Say what"}]}
+
+
+# expected from: board.md, the answer to a question: one of its options, a word of one's own, or both; a refusal names what is missing
+@pytest.mark.parametrize("asked,body,got", [
+    pytest.param(OPTIONS, {"mode": "answer", "option": "a"}, ("answer", "Rye"), id="an-option"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "a", "comment": "two"}, ("answer", "Rye\n\ntwo"), id="an-option-and-a-word"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "b"}, ("defer", "Later"), id="put-off"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "c", "comment": "wheat"}, ("answer", "Else\n\nwheat"), id="a-word-it-asks-for"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "c", "comment": " "}, "Say what", id="the-word-is-missing"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "z"}, "error.choose_option", id="no-such-option"),
+    pytest.param({}, {"mode": "answer", "option": "a"}, "error.choose_option", id="a-question-with-no-options"),
+    pytest.param({**OPTIONS, "when": "decision"}, {"mode": "approve", "option": "a"}, "error.choose_option", id="an-option-with-an-approval"),
+    pytest.param({}, {"mode": "answer", "comment": 5}, "error.text_needed", id="no-text"),
+    pytest.param({}, {"mode": "approve"}, "error.choose_action", id="an-approval-nobody-asked"),
+    pytest.param({}, {"mode": "answer", "comment": " \n"}, "error.empty_answer", id="empty"),
+    pytest.param({}, {"mode": "answer", "comment": "\u0436" * 4096}, ("answer", "\u0436" * 4096), id="at-the-limit"),
+    pytest.param({}, {"mode": "answer", "comment": "\u0436" * 4096 + "x"}, "error.too_long", id="over-the-limit"),
+])
+def test_chosen(monkeypatch, tmp_path, asked, body, got):
+    world(monkeypatch, tmp_path, [], chat_language="en")
+    if isinstance(got, tuple):
+        assert serve.chosen(asked, body) == got
+    else:
+        with pytest.raises(ValueError) as refused:
+            serve.chosen(asked, body)
+        assert str(refused.value) == columns()["en"].get(got, got)
 
 
 def source(name):
