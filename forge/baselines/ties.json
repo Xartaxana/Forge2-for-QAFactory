@@ -292,14 +292,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_dispatch_checks.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_dispatch_paths.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_mutate_once.py::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -345,14 +337,6 @@
     },
     {
       "id": "forge/tools/band.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/dispatch.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/dispatch.py::go-gates",
       "reason": "recorded by D-162ZSB"
     },
     {

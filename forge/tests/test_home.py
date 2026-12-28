@@ -334,4 +334,4 @@ def test_dispatch_reads_this_projects_keys():
     assert {n: dispatch.is_reader(n, own) for n in ("factory/x", "measure/tools/x", "measure/tests/x", "measure/runs/x")} == {
         "factory/x": True, "measure/tools/x": True, "measure/tests/x": True, "measure/runs/x": False}
     assert dispatch.mechanism_paths(["factory/RULES.md"], str(ROOT), own).startswith("factory/RULES.md (MECHANISM")
-    assert {r["id"] for r in ci.jobs() if r.get("in_dod")} == {"go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck"}
+    assert {r["id"] for r in ci.jobs() if r.get("in_dod")} == {"go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck", "go-clone"}
