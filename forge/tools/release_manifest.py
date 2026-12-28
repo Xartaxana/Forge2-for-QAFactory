@@ -12,6 +12,7 @@ import ties
 
 MANIFEST = "forge/manifest.json"
 SCHEMA = "forge-manifest/1"
+DELIVERED = "forge/delivered/"  # in a project: the text each line page had when it was delivered last
 BY_LINES = "lines"  # the mark of a row whose page an update compares line by line
 VERSION_FORM = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z]+(\.[0-9a-z]+)*)?")
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -93,6 +94,11 @@ def row_of(path, raw, part, executable=False, by_lines=False):
     if executable:
         row["exec"] = True
     return row
+
+
+def kept_name(path):
+    """Where a project keeps the delivered text of a line page. Not under the page's own name: a host reads such names as rules."""
+    return DELIVERED + path.replace("/", "~") + ".txt"
 
 
 def digest_of(rows):
