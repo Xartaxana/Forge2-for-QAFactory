@@ -6,6 +6,7 @@ diagrams.py check <page or folder>... [--browser P] [--library F]  -- every ```m
 diagrams.py draw <page or folder>... --out D [...]  -- the same, and <page name>-<n>.png in D for each drawn diagram
 diagrams.py fetch  -- the one pinned library file into <git common dir>/forge/, kept only when its sha256 is the pinned one
 Exit: 0 all drawn (or no diagram), 1 a diagram is broken, 2 cannot judge (nothing was judged).
+Nothing is loaded from an address: a label's picture stays empty, a node that is such a picture makes the diagram broken.
 """
 import argparse
 import base64
@@ -29,8 +30,9 @@ VERSION = "11.17.2"
 SHA256 = "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8"
 URL = "https://cdn.jsdelivr.net/npm/mermaid@%s/dist/mermaid.min.js" % VERSION
 CAP_S = 120
-# a diagram fence inside a quote or on a list marker's line: not read here, so never silently passed over
-UNREAD = re.compile(r"\s*(?:(?:>|[-*+]|\d+[.)])\s*)+(?:`{3,}|~{3,})\s*mermaid", re.I)
+# what may stand before a fence on its line: quote marks and list markers
+HELD = re.compile(r"(?:\s*(?:>|(?:[-*+]|\d+[.)])(?=\s)))*")
+MERMAID = re.compile(r"\s*\{?\.?mermaid\b", re.I)
 NAMES = ("msedge", "microsoft-edge", "google-chrome", "chrome", "chromium", "chromium-browser")
 WINDOWS = ("Microsoft/Edge/Application/msedge.exe", "Google/Chrome/Application/chrome.exe", "Chromium/Application/chrome.exe")
 MAC = tuple("/Applications/%s.app/Contents/MacOS/%s" % (n, n) for n in ("Microsoft Edge", "Google Chrome", "Chromium"))
@@ -43,7 +45,7 @@ PAGE = """<!doctype html><meta charset="utf-8">
  content="default-src 'none'; script-src file:; style-src 'unsafe-inline'; img-src data:; font-src data:">
 <body><script src="mermaid.js"></script><script src="data.js"></script><script src="run.js"></script>
 """
-# maxTextSize is checked here: past it mermaid draws a picture of its refusal and reports success
+# mermaid draws its refusal of a long text, and the text `error`, as a picture and reports success: both are refused here
 SCRIPT = """(async function () {
   mermaid.initialize({startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true});
   const limit = mermaid.mermaidAPI.getConfig().maxTextSize;
@@ -51,37 +53,33 @@ SCRIPT = """(async function () {
     const holder = document.createElement("div");
     holder.innerHTML = svg;
     const root = holder.querySelector("svg"), box = root.viewBox.baseVal;
-    const size = {width: Math.ceil(box.width), height: Math.ceil(box.height), png: ""};
-    if (!IN.draw) return size;
-    root.setAttribute("width", size.width);
-    root.setAttribute("height", size.height);
+    // a canvas past 65535 a side or 2^28 in all comes out empty: a larger diagram is drawn smaller
+    const scale = Math.min(1, 65535 / box.width, 65535 / box.height, 16384 / Math.sqrt(box.width * box.height));
     const image = new Image(), canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(box.width * scale);
+    canvas.height = Math.ceil(box.height * scale);
+    root.setAttribute("width", canvas.width);
+    root.setAttribute("height", canvas.height);
     image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(root));
     await image.decode();
-    canvas.width = size.width;
-    canvas.height = size.height;
     const pen = canvas.getContext("2d");
     pen.fillStyle = "white";
-    pen.fillRect(0, 0, size.width, size.height);
-    pen.drawImage(image, 0, 0, size.width, size.height);
-    size.png = canvas.toDataURL("image/png");
-    return size;
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(image, 0, 0);
+    return canvas.toDataURL("image/png");
   }
   const found = [];
-  for (let i = 0; i < IN.texts.length; i++) {
-    let svg;
+  for (const text of IN.texts) {
+    let made;
     try {
-      if (IN.texts[i].length > limit) throw new Error("Maximum text size in diagram exceeded (" + limit + ")");
-      svg = (await mermaid.render("d" + i, IN.texts[i])).svg;
+      if (text.length > limit) throw new Error("Maximum text size in diagram exceeded (" + limit + ")");
+      made = await mermaid.render("d" + found.length, text);
+      if (made.diagramType === "error") throw new Error("mermaid draws its own error picture for this text");
     } catch (e) {
       found.push({ok: false, error: String((e && (e.message || e.str)) || e)});
       continue;
     }
-    try {
-      found.push(Object.assign({ok: true}, await picture(svg)));
-    } catch (e) {
-      found.push({ok: true, png: ""});
-    }
+    found.push({ok: true, png: IN.draw ? await picture(made.svg).catch(() => "") : ""});
   }
   const out = document.createElement("pre");
   out.id = "out";
@@ -107,33 +105,37 @@ def pages_of(names):
     return list(dict.fromkeys(pages))
 
 
+def fence_of(line):
+    """(its marks, the quote marks before it, its column after them, whether it holds a diagram); None: no fence opens here."""
+    lead = HELD.match(line).end()
+    opening = product_docs.FENCE.match(line, lead)
+    return opening and (opening.group(1), line.count(">", 0, lead), opening.start(1) - line.rfind(">", 0, lead) - 1,
+                        bool(MERMAID.match(line, opening.end())))
+
+
 def blocks_of(page):
-    """[(line of the fence, its text)] of the page's mermaid fences."""
-    try:
-        text = ratchets.text_file(os.getcwd(), page)
-    except (OSError, ValueError) as exc:
-        raise ratchets.Refuse("%s: %s" % (page, ratchets.describe(exc)))
-    found, fence = [], None
-    for at, line in enumerate(text.split("\n"), 1):
+    """[(line of the fence, its text)] of the page's mermaid fences, in a list or a quote too."""
+    found, fence, start, body = [], None, 0, []
+    for at, line in enumerate(ratchets.text_file(os.getcwd(), page).split("\n"), 1):
         line = line.rstrip("\r")
-        bare = line.strip()
-        if fence is None:
-            opening = product_docs.FENCE.match(line)
-            if opening:
-                mermaid = line[opening.end():].split()[:1] == ["mermaid"]
-                fence = (opening.group(1), len(line) - len(line.lstrip()), at, [] if mermaid else None)
-            elif UNREAD.match(line):
-                raise ratchets.Refuse("%s:%d: a diagram in a quote or on a list marker's line is not read" % (page, at))
-            continue
-        mark, indent, start, body = fence
-        if set(bare) == {mark[0]} and len(bare) >= len(mark):
-            if body is not None:
+        if fence:
+            mark, quotes, indent, mermaid = fence
+            held = re.match(r"(?:\s*>){%d}" % quotes, line)  # None: the quote ended, and its fence with it
+            rest = line[held.end():] if held else ""
+            inner = fence_of(rest)
+            if inner and inner[3] and inner[0].startswith(mark):
+                raise ratchets.Refuse("%s:%d: a diagram opens inside the fence of line %d" % (page, at, start))
+            if held and not (set(rest.strip()) == {mark[0]} and len(rest.strip()) >= len(mark)):
+                body.append(rest[min(indent, len(rest) - len(rest.lstrip())):])
+                continue
+            if mermaid:
                 found.append((start, "\n".join(body)))
             fence = None
-        elif body is not None:
-            body.append(line[min(indent, len(line) - len(line.lstrip())):])
+            if held:
+                continue
+        fence, start, body = fence_of(line), at, []
     if fence:
-        raise ratchets.Refuse("%s:%d: a fence opened and never closed" % (page, fence[2]))
+        raise ratchets.Refuse("%s:%d: a fence opened and never closed" % (page, start))
     return found
 
 
@@ -146,18 +148,16 @@ def place():
 
 def pinned(data, where):
     if hashlib.sha256(data).hexdigest() != SHA256:
-        raise ratchets.Refuse("%s is not mermaid %s (its sha256 is not the pinned one): run `diagrams.py fetch`, or name "
-                              "a copy with --library" % (where, VERSION))
+        raise ratchets.Refuse("%s is not mermaid %s: its sha256 is not the pinned one" % (where, VERSION))
     return data
 
 
 def library(named):
     path = named or place()
     try:
-        data = Path(path).read_bytes()
-    except OSError as exc:
+        return pinned(Path(path).read_bytes(), path)
+    except (OSError, ratchets.Refuse) as exc:
         raise ratchets.Refuse("no library (%s): run `diagrams.py fetch`, or name a copy with --library" % exc)
-    return pinned(data, path)
 
 
 def put(path, data):
@@ -175,8 +175,7 @@ def put(path, data):
 
 def fetch(url, dest):
     with urllib.request.urlopen(url, timeout=60) as got:
-        data = got.read()
-    pinned(data, url)
+        data = pinned(got.read(), url)
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     put(dest, data)
 
@@ -206,23 +205,24 @@ def judge(texts, browser, source, draw):
         shutil.rmtree(work, ignore_errors=True)
     if code is None:
         raise ratchets.Refuse("the browser %s could not start" % browser)
-    if capped:
-        raise ratchets.Refuse("the browser ran past %s s and was ended" % CAP_S)
-    if code != 0:
-        raise ratchets.Refuse("the browser ended with code %s" % code)
-    return answer(out, len(texts))
+    rows = answer(out, len(texts))
+    if rows is None or code != 0 and not capped:  # Edge can answer in 2 s and take a minute to leave: its answer counts
+        raise ratchets.Refuse("the browser ran past %s s and was ended" % CAP_S if capped else
+                              "the browser ended with code %s" % code if code else
+                              "the browser gave no answer for the %d diagrams" % len(texts))
+    return rows
 
 
 def answer(out, count):
+    """The page's rows, one for each text, or None."""
     found = re.search(r'<pre id="out">(.*?)</pre>', out.decode("utf-8", "replace"), re.S)
     try:
         rows = json.loads(html.unescape(found.group(1))) if found else None
     except ValueError:
-        rows = None
-    if not isinstance(rows, list) or len(rows) != count or not all(
-            isinstance(r, dict) and (r.get("ok") is True or isinstance(r.get("error"), str)) for r in rows):
-        raise ratchets.Refuse("the browser gave no answer for the %d diagrams" % count)
-    return rows
+        return None
+    sound = isinstance(rows, list) and len(rows) == count and all(
+        isinstance(r, dict) and (r.get("ok") is True or isinstance(r.get("error"), str)) for r in rows)
+    return rows if sound else None
 
 
 def names_of(pages):
@@ -263,8 +263,9 @@ def report(pages, rows):
 def run(a):
     if a.command == "fetch":
         dest = place()
+        print("fetching %s to %s" % (URL, dest), flush=True)
         fetch(URL, dest)
-        print("mermaid %s is in %s" % (VERSION, dest))
+        print("done, its sha256 is the pinned one")
         return 0
     pages = [(page, blocks_of(page)) for page in pages_of(a.paths)]
     texts = [text for _, blocks in pages for _, text in blocks]

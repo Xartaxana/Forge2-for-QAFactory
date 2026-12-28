@@ -32,7 +32,9 @@ if mode != "mute":
     rows = [{"ok": False, "error": "Parse error\nExpecting <x>"} if "BROKEN" in t else
             {"ok": True, "png": "" if "NOPIC" in t else "data:image/png;base64," + base64.b64encode(b"\x89PNG").decode()}
             for t in data["texts"]]
-    print('<body><pre id="out">%s</pre></body>' % html.escape(json.dumps(rows), quote=False))
+    print('<body><pre id="out">%s</pre></body>' % html.escape(json.dumps(rows), quote=False), flush=True)
+if mode == "linger":
+    time.sleep(60)
 '''
 
 
@@ -62,13 +64,20 @@ def test_each_block_is_read_and_judged(world, capsys):
     Path("b.md").write_text("````md\n```mermaid\nexample\n```\n````\n  ~~~~ mermaid\n  one\n    two\n  ~~~\n  ~~~~\n"
                             "\n````mermaid\nBROKEN\n```\n````\n", encoding="utf-8")
     page("c.md")
-    assert diagrams.main(["check", "a.md", "b.md", "c.md", *world]) == 1
+    Path("d.md").write_text("- ```sh\n  run\n  ```\n1. ```Mermaid\n   in a list\n   ```\n"
+                            "> ```mermaid\n> in a quote\n>   > two\n",
+                            encoding="utf-8")
+    assert diagrams.main(["check", "a.md", "b.md", "c.md", "d.md", *world]) == 1
     assert capsys.readouterr().out.splitlines() == [
-        "a.md: 1 diagram, all drawn", "b.md: 2 diagrams, 1 broken", "b.md:12: Parse error / Expecting <x>", "c.md: 0 diagrams"]
-    assert diagrams.json.loads(Path("seen").read_text("utf-8")) == [hard, "one\n  two\n~~~", "BROKEN\n```"]
+        "a.md: 1 diagram, all drawn", "b.md: 2 diagrams, 1 broken", "b.md:12: Parse error / Expecting <x>", "c.md: 0 diagrams",
+        "d.md: 2 diagrams, all drawn"]
+    assert diagrams.json.loads(Path("seen").read_text("utf-8")) == [hard, "one\n  two\n~~~", "BROKEN\n```",
+                                                                      "in a list", "in a quote\n  > two"]
 
 
-def test_draw_writes_its_names_in_out_alone(world):
+def test_draw_writes_its_names_in_out_alone(world, monkeypatch):
+    monkeypatch.setenv("STAND", "linger")  # the browser answers and does not leave: its answer counts
+    monkeypatch.setattr(diagrams, "CAP_S", 5)
     Path("pages/sub").mkdir(parents=True)
     Path("out").mkdir()
     page("pages/a.md", "one", "BROKEN", "three")
@@ -87,7 +96,7 @@ def test_draw_writes_its_names_in_out_alone(world):
     (["--browser", "no-such-browser"], "", "one", "could not start"),
     (["missing.md"], "", "one", "missing.md"),
     ([], "", "one\n```\n````text\nopen", "never closed"),
-    ([], "", "one\n```\n> ```mermaid", "not read"),
+    ([], "", "one\n```\n```text\n```mermaid\ntwo", "a.md:5: a diagram opens inside the fence of line 4"),
     ([], "die", "one", "code 3"),
     ([], "mute", "one", "no answer"),
     ([], "hang", "one", "was ended"),
@@ -174,7 +183,9 @@ def test_live_browser_and_library(tmp_path, monkeypatch, server):
     except diagrams.ratchets.Refuse as absent:
         pytest.skip(str(absent))
     handler, url = server
-    texts = ['flowchart TD\n A["<img src=\'%s\' onerror=\'fetch(1)\'> </script>"] --> B' % url, "flowchart TD\n A -->"]
-    good, bad = diagrams.judge(texts, browser, source, True)
-    assert good["ok"] and good["png"].startswith("data:image/png") and good["width"] > 0 and good["height"] > 0
-    assert not bad["ok"] and "Parse error" in bad["error"] and handler.hits == []
+    texts = ['flowchart TD\n A["<img src=\'%s\' onerror=\'fetch(1)\'> </script>"] --> B' % url, "flowchart TD\n A -->",
+             "error", "flowchart TD\n%%" + "x" * 50000,
+             "sequenceDiagram\n" + "".join(" participant P%d\n" % i for i in range(400))]
+    good, bad, refusal, long, wide = diagrams.judge(texts, browser, source, True)
+    assert all(row["ok"] and row["png"].startswith("data:image/png") for row in (good, wide)) and handler.hits == []
+    assert not bad["ok"] and "Parse error" in bad["error"] and not refusal["ok"] and not long["ok"]
