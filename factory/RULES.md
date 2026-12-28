@@ -1,6 +1,6 @@
 # RULES.md -- rules for building the factory
 
-Rules of the factory's craft, for whoever changes the factory (not for the factory's own roles). Restored from the old forge at sha b01363a15: the rules behind `docs/FACTORY_RULES_INDEX.md` (full text `ai-packages/qa-factory/design/factory-rules.md`, ids FR-n) and `docs/ARCHITECTURE_INDEX.md` (full text `ai-packages/qa-factory/design/architecture.md`, ids AR-n), grouped by the old headings; reasons and examples dropped. An AR invariant that restated an FR rule is merged into that rule's line, and its id stands on that heading's `carry:` line. `P<n>` is a line of `forge/PRINCIPLES.md` or of `forge/project/PRINCIPLES.md`. Old package tools do not exist here: `(discipline)` marks a duty a tool could hold and none does: its breach is shown only by the walk through this file's headings that every diff of `factory/` owes (forge/COORDINATOR.md, Package changes); an unmarked line says nothing of who holds it. Each `carry:` line names the carry-ledger ids restored under its heading.
+Rules of the factory's craft, for whoever changes the factory (not for the factory's own roles). Restored from the old forge at sha b01363a15: the rules behind `docs/FACTORY_RULES_INDEX.md` (full text `ai-packages/qa-factory/design/factory-rules.md`, ids FR-n) and `docs/ARCHITECTURE_INDEX.md` (full text `ai-packages/qa-factory/design/architecture.md`, ids AR-n), grouped by the old headings; reasons and examples dropped. An AR invariant that restated an FR rule is merged into that rule's line, and its id stands on that heading's `carry:` line. `P<n>` is a line of `forge/PRINCIPLES.md` or of `forge/project/PRINCIPLES.md`. Old package tools do not exist here: `(discipline)` marks a duty a tool could hold and none does: its breach is shown only by the walk through this file's headings that every diff of `factory/` owes (forge/project/COORDINATOR.md, Package changes); an unmarked line says nothing of who holds it. Each `carry:` line names the carry-ledger ids restored under its heading.
 
 ## Minimal code
 - Start every card with one question: which concrete testing result gets worse if the proposed code is removed? If the agent with the project's own tools already gets that result, a craft-page line and a check of it on a task with a known outcome are enough; a factory tool is built only for an established need, and a rule that hinders the right move is simplified first.
@@ -102,6 +102,6 @@ carry: FR-187, FR-139, FR-189, FR-188, FR-192, FR-172, FR-193
 carry: FR-196, FR-197, FR-200, FR-143, FR-202
 
 ## Changing the factory
-- Every change to `factory/` walks the sections of this file it touches (the pass form: `forge/COORDINATOR.md`, Package changes).
+- Every change to `factory/` walks the sections of this file it touches (the pass form: `forge/project/COORDINATOR.md`, Package changes).
 - A change to `factory/` names, in its commit or report, the invariants it touches (the frame spec's section 1 and the lines of this file) and how each is kept, and keeps them; a producer and its readers change in one commit (Continuity between stages). (discipline)
 carry: FR-113, FR-173, FR-1085

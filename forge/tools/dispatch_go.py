@@ -9,7 +9,7 @@ from dispatch import NEW, TICKS, read_text
 
 # retro sweep F8: Go complexity over the limit was seen only on CI
 GO_CLAUSE = ("; run python -B forge/tools/go_checks.py cyclomatic after your last Go edit (no test run; go-crap refuses the same "
-             "functions on CI only); run go test always with -count=1 (forge/TESTING.md)")
+             "functions on CI only); run go test always with -count=1 (forge/project/PAGES.md)")
 GO_DIRS = ("factory/tools", "factory/cmd")
 CLOUD_GO = "; GOTOOLCHAIN=%s stands before factory_build.py package, go_checks.py runs without it"
 GO_TEST = re.compile(r"\bgo(?:\s+-C\s+\S+)?\s+test\b([^;&|`]*)")
