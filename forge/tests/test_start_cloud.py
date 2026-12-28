@@ -91,7 +91,7 @@ def test_project_lines(tmp_path, monkeypatch):
             raise SyntaxError("broken")
         return load(name)
     monkeypatch.setattr(sst.HIO, "tool_module", broken)
-    assert seen() == [w + "forge/tools/project.py: broken" for w in lost]
+    assert seen() == [w + "forge/tools/project.py: broken" for w in lost] and "harness ? (SyntaxError: broken)" in sst.compose(root, "resume")
 
 
 # expected from: the edges S1-S11 of dispatch t-10997AQF (card L-462WAS)

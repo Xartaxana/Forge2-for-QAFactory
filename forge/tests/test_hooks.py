@@ -904,7 +904,8 @@ CMD_A, CMD_B = 'python "$CLAUDE_PROJECT_DIR/forge/hooks/a.py"', 'python -B "$CLA
 
 
 @pytest.mark.parametrize("settings,want", [  # K5: wired, not wired, broken, unparsed
-    (None, "harness 0 of 2 wired (no settings.json)"), ("nope", "harness ?"), ({"hooks": []}, "harness ?"),
+    (None, "harness 0 of 2 wired (no settings.json)"), ("nope", "harness ? (JSONDecodeError: Expecting value: line 1 column 1 (char 0))"),
+    ({"hooks": []}, "harness ? (TypeError: hooks is not an object)"),
     ({"hooks": {"SessionStart": [{"hooks": [{"command": CMD_A}]}], "PreToolUse": [{"hooks": [{"command": CMD_B}]}]}},
      "harness 2 of 2 wired"),
     ({"hooks": {"PreToolUse": [{"hooks": [{"command": CMD_A}, {"command": CMD_A.replace("a.py", "gone.py")},
