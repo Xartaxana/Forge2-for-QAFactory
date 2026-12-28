@@ -792,8 +792,13 @@ def cut_open(p):
 
 
 def cut_work(text):
-    """t-9651: the work list line starts with its counts; the marker keeps them (clipped) and names the command."""
-    return "[cut: work list: %s; python -B forge/tools/worklist.py list]" % text[len("work list:"):].strip()[:50]
+    """t-9651: the work list line starts with its counts; the marker keeps them (clipped) and names the command. Board answers
+    keep a line of their own: the list command prints none of them."""
+    marker = "[cut: work list: %s; python -B forge/tools/worklist.py list]" % text[len("work list:"):].strip()[:50]
+    answers = re.search(r"answers from the board on (\d+ cards?)|board answers unknown", text)
+    if answers:
+        marker += "\n[cut: %s; python -B forge/tools/worklist.py view --for owner]" % answers.group(0)
+    return marker
 
 
 def cut_checklist(text):

@@ -1471,6 +1471,9 @@ def test_cut_markers_count_and_command():
     assert all(len(x.encode()) <= 120 for x in out.splitlines() if "[cut" in x)
     assert "[cut" not in sst.render(dict(p, work=""), 0)  # nothing cut, and no work list: no marker
     assert "[cut: work" not in sst.render(dict(p, work=""), 2)
+    door = "answers from the board on 2 cards: L-4, L-9 -- read: worklist.py view --for owner"  # t-11404ZSB D3
+    out = sst.render(dict(p, work=p["work"] + "; " + door), 2)
+    assert "on 2 cards" in out and "view --for owner" in out and all(len(x) <= 120 for x in out.splitlines() if "[cut" in x)
 
 
 # t-9658 (owner 08.12): the `where to look` block stands on every source, never cut, <= 10 lines and 1000 B; the emitted text stays

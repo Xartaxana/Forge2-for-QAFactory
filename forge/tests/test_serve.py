@@ -3,6 +3,7 @@
 a `board-` session to words.py add and returns the id words.py printed. In-process; subprocess.run is the outside door."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -387,3 +388,41 @@ def test_snapshot_serves_board_areas(monkeypatch, tmp_path):
         data.unlink() if content is None else data.write_text(json.dumps(content))
         with pytest.raises(ValueError, match=named):
             serve.snapshot()
+
+
+PROBE = """
+const make=tag=>({tag,children:[],dataset:{},style:{setProperty(){}},append(...c){this.children.push(...c)},prepend(){},
+  replaceChildren(...c){this.children=c},setAttribute(){},showModal(){},querySelector:()=>make(),querySelectorAll:()=>[]});
+const found={}, document={querySelector:s=>found[s]??=make(),createElement:make,querySelectorAll:()=>[]};
+const window={addEventListener(){}}, location={hash:""}, setInterval=()=>{}, fetch=()=>new Promise(()=>{});
+"""
+CASES = """
+data={milestones:[],questions:[],backlog:[],responses:[]};
+const all=(n,tag)=>n?.children?[...(n.tag===tag?[n]:[]),...n.children.flatMap(c=>all(c,tag))]:[];
+const offered=(state,priority)=>(show({id:"L",state,priority,e:{},f:{}}),all($("#detailBody"),"option").map(o=>o.value));
+const radios=when=>all(replyForm({key:when,when,options:[{id:"a"}]}),"input").length;
+const due=day=>(displayCalibration({complete:true,last:"2026-12-01T12:00:00"},new Date(2026,11,1+day,12)),
+  [$("#calibration").dataset.level,$("#calibration").textContent.includes("срок сегодня")]);
+console.log(JSON.stringify([offered("open","P2"),offered("done","P2"),offered("open"),radios("decision"),radios("now"),due(6),due(7),due(8)]));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node runs the page's script; none on this machine")
+def test_board_script(tmp_path):
+    """expected from: t-11404ZSB D1, D6 and D5 (day 6 normal, day 7 due today, day 8 overdue, as session_start.py counts)."""
+    script = tmp_path / "probe.js"
+    with open(os.path.join(FORGE, "board", "board.js"), encoding="utf-8") as fh:
+        script.write_text(PROBE + fh.read() + CASES, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    four = ["none", "P1", "P2", "P3"]
+    assert got == [four[1:], four, four, 0, 2, ["normal", False], ["soon", True], ["late", False]]
+
+
+@pytest.mark.parametrize("language,comment,stored", [("ru", "", "Одобрить"), ("en", "", "Approved"), ("en", "but", "Approved\n\nbut")])
+def test_approval_word_by_chat_language(monkeypatch, tmp_path, language, comment, stored):
+    """expected from: t-11404ZSB D2: the button's word is Russian for `ru`, `Approved` for anything else."""
+    world(monkeypatch, tmp_path, [], chat_language=language)
+    seen = call(monkeypatch, 0, b"added W-77KQZ\n")
+    asked = dict(current(), questions=[{"id": "q1", "key": "k", "text": "ask?", "when": "decision"}])
+    serve.answer_question({"id": "q1", "mode": "approve", "comment": comment}, asked)
+    assert seen["record"]["words"] == stored

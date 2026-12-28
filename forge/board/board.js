@@ -287,7 +287,7 @@ function replyForm(q,showHistory=true) {
     textBox.placeholder=decision||draft.option&&!choice?.commentPrompt?"Необязательно":"Напишите своими словами";
   }
   textBox.oninput=()=>{draft.comment=textBox.value;textBox.setCustomValidity("");};
-  if(q.options?.length) {
+  if(!decision && q.options?.length) { // the server refuses an approval that names a variant
     const details=node("details","reply-options");details.open=draft.expanded;
     details.append(node("summary","","Варианты ответа"));
     details.ontoggle=()=>{if(details.isConnected)draft.expanded=details.open;};
@@ -486,7 +486,10 @@ function show(t) {
   const line=node("div","formline");
   const lp=node("label","","Приоритет"), sel=node("select","");
   sel.setAttribute("aria-label","Приоритет");
-  for(const [k,v] of Object.entries(priorities)){const o=node("option","",v);o.value=k;sel.append(o);}
+  for(const [k,v] of Object.entries(priorities)) {
+    if(k==="none"&&t.priority&&!closed(t)) continue; // the store refuses it on a live card
+    const o=node("option","",v);o.value=k;sel.append(o);
+  }
   sel.value=t.priority||"none";
   lp.append(sel);
   sel.onchange=()=>change({action:"priority",id:t.id,priority:sel.value});
@@ -546,14 +549,14 @@ function displayCalibration(info,now=new Date()) {
     el.dataset.level="late";return;
   }
   const last=new Date(info.last);
-  const year=last.getFullYear(),month=last.getMonth();
-  const next=new Date(year,month+1,Math.min(last.getDate(),new Date(year,month+2,0).getDate()));
+  // seven days, as session_start.py::calibration_text counts
+  const next=new Date(last.getFullYear(),last.getMonth(),last.getDate()+7);
   const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
   const left=(day(next)-day(now))/86400000;
   const fmt=d=>d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric"});
   const status=left<0?"просрочена с "+fmt(next):left===0?"срок сегодня":"следующая "+fmt(next);
   el.textContent="Последняя калибровка "+fmt(last)+" · "+status;
-  el.dataset.level=left<0?"late":left<=7?"soon":"normal";
+  el.dataset.level=left<0?"late":left===0?"soon":"normal";
 }
 async function loadCalibration() {
   try {
