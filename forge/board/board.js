@@ -526,12 +526,15 @@ async function change(action,feedback,draftKey) {
   }catch(err){if(feedback){feedback.textContent=err.message;feedback.className="error";}else message(err.message,true);return false;}
   finally{saving=false;}
 }
+let loadFault=null; // the text of a failed read; the next good read takes it off the page, and no other message
 async function load() {
   try{
     const res=await fetch("/api/board"), payload=await res.json();
     if(!res.ok) throw Error(payload.error||"Не удалось прочитать реестр.");
     install(payload);render();
-  }catch(err){message(err.message,true);}
+    if($("#notice").textContent===loadFault) {$("#notice").textContent="";$("#notice").className="";}
+    loadFault=null;
+  }catch(err){loadFault=err.message;message(loadFault,true);}
 }
 $("#search").oninput=()=>{if(data) render();};
 function displayCalibration(info,now=new Date()) {
@@ -562,6 +565,6 @@ loadCalibration();
 window.addEventListener("focus",loadCalibration);
 setInterval(()=>{if(!document.hidden)loadCalibration();},60000);
 $("#detail").onclose=()=>{active=null;if(view==="questions" && data)render();};
-window.addEventListener("hashchange",()=>{if(!data) return; readRoute();if($("#detail").open)$("#detail").close();if(data)render();});
+window.addEventListener("hashchange",()=>{if(!data) return; readRoute();if($("#detail").open)$("#detail").close();render();});
 window.addEventListener("focus",()=>{if(!saving&&!$("#detail").open)load();});
 load();

@@ -43,7 +43,6 @@ def test_answer_question_sends_no_id_and_returns_the_issued_one(monkeypatch):
 
 def test_answer_question_busy_and_refused(monkeypatch):
     """expected from: N1 edge: registry busy (exit 1) -> the busy text; a refusal names words.py's own line."""
-    import pytest
     call(monkeypatch, 1, b"registry busy: x\n")
     with pytest.raises(ValueError, match="занят"):
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
@@ -54,7 +53,6 @@ def test_answer_question_busy_and_refused(monkeypatch):
 
 def test_answer_question_crash_shows_words_text(monkeypatch):
     """expected from: review F2: exit 1 that is no registry busy line (an uncaught crash) shows words.py's own text."""
-    import pytest
     call(monkeypatch, 1, b"IsADirectoryError: [Errno 21] x.tmp\n")
     with pytest.raises(ValueError, match="IsADirectoryError"):
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
@@ -119,7 +117,6 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
 def test_change_goes_through_owner_set(monkeypatch, tmp_path):
     """expected from: N5 change() line and W-477JGZ: each write is one `owner-set ... --by pane` argv; a drop across groups is ONE
     argv with --milestones and --before/--after; bad input is refused before any subprocess; serve writes no store bytes itself."""
-    import pytest
     done = dict(ms("L-5M", "z", 512), state="done")  # finding 1: a done milestone is a known value
     store = world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), ms("L-2M", "b", 2048), done, rec("L-3A", milestones=["a", "z"]), rec("L-4A")])
     before, seen = store.read_bytes(), []
@@ -201,7 +198,6 @@ def test_source_allowlist_from_store(monkeypatch, tmp_path):
 
 def test_missing_rows_file_names_it(monkeypatch, tmp_path):
     """expected from: review t-10014JGZ B(ii): load_rows' refusal names the rows file; a missing work list keeps its own text."""
-    import pytest
     store = world(monkeypatch, tmp_path, [rec("L-3A")])
     (store.parent / "worklist-rows.yaml").unlink()
     with pytest.raises(ValueError, match="rows file .*worklist-rows"):
@@ -287,6 +283,7 @@ def test_do_post_gates_and_change(monkeypatch, tmp_path):
         assert post({}, **{"Host": "evil.example"})[0] == 403 and post({}, Origin="http://x")[0] == 403
         assert post({}, **{"Content-Type": "text/plain"})[0] == 403 and post({}, path="/x")[0] == 404
         assert [post(b)[0] for b in (b"", b"x" * 65537, b"[1]")] == [400, 400, 400]
+        assert [post(b"", **{"Content-Length": n})[0] for n in ("junk", "9" * 5000)] == [400, 400]
         status, data = post({"revision": "stale", "action": "priority"})
         assert status == 409 and "План изменился" in json.loads(data)["error"]
         status, data = post({"revision": rev(), "action": "priority", "id": "L-3A", "priority": "P1"})
@@ -307,7 +304,6 @@ def test_do_post_gates_and_change(monkeypatch, tmp_path):
 def test_change_answer_and_refusals(monkeypatch, tmp_path):
     """expected from: change() as written: action answer goes to answer_question with the current snapshot; an unknown action, a stale
     revision, a missing id and a `position` carrying `milestones` are ValueErrors and call no subprocess."""
-    import pytest
     world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), rec("L-3A", milestones=["a"], question={"text": "ask"})])
     seen = call(monkeypatch, 0, b"added W-77KQZ\n")
     rev = serve.snapshot()["revision"]

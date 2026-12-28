@@ -310,7 +310,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         size = self.headers.get("Content-Length", "")
-        size = int(size) if size.isdecimal() else 0
+        size = int(size) if size.isdecimal() and len(size) < 20 else 0  # int() raises on a number of thousands of digits
+        self.connection.settimeout(10)  # a body that never comes must not hold the thread; http.server then closes the connection
         raw = self.rfile.read(min(size, 65537))  # before any refusal: closing on unread bytes resets the connection and loses the answer
         if (not self.local() or self.headers.get("Origin") != "http://" + self.headers["Host"]
                 or self.headers.get("Content-Type") != "application/json"):
