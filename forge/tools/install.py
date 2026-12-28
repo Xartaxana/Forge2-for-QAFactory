@@ -129,7 +129,7 @@ def project_of(root, release):
         try:
             doc = release_manifest.read(raw)
         except project.Broken as exc:
-            raise Cannot("%s: %s; door: git restore -- %s" % (release_manifest.MANIFEST, exc, release_manifest.MANIFEST))
+            raise Cannot("%s: %s; door: %s" % (release_manifest.MANIFEST, exc, command(root, "restore", [release_manifest.MANIFEST])))
     paths = {row["path"] for row in release.doc["files"] + (doc or {}).get("files", [])}
     paths |= {start_project.WORKFLOW, start_project.BESIDE}
     paths |= {release_manifest.kept_name(path) for path in paths} | {release_manifest.MANIFEST, project.REL}
@@ -174,8 +174,8 @@ def kept_faults(proj):
     for row in (proj.doc or {}).get("files", []):
         name = release_manifest.kept_name(row["path"])
         if row.get("by") and not (proj.files[name] is not None and holds(proj.files[name], row["sha256"])):
-            found.append('the kept text %s is absent, cut or edited; door: git restore --source=<commit> -- "%s", from the '
-                         "commit of the last update" % (name, name))
+            found.append("the kept text %s is absent, cut or edited; door: %s, COMMIT the commit of the last update"
+                         % (name, command(proj.root, "restore --source=COMMIT", [name])))
     return found
 
 
@@ -349,9 +349,12 @@ def refused_files(release, rows, proj, wanted):
     differ += [row["path"] for row in release.doc["files"] if row["part"] not in wanted | {"page"}
                and proj.files[row["path"]] is not None and not same(proj.files[row["path"]], release.files[row["path"]])]
     if any(path.startswith("forge/") for path in differ):
+        yours = [path for path in sorted(differ) if path in install_joins.KINDS]
         found.append("this copy of the forge has no manifest, so its edits cannot be told from its text: %s; door: delete the "
-                     "release's paths in one commit, keep forge/project/, forge/BOOT.md, forge/specs/ and the stores; run "
-                     "again, then put your edits back" % ", ".join(sorted(differ)))
+                     "release's paths in one commit, keep forge/project/, forge/BOOT.md, forge/specs/ and the stores%s; run "
+                     "again, then put your edits back" % (
+                         ", ".join(path for path in sorted(differ) if path not in yours),
+                         ", and do not delete %s: take out the release's lines alone" % ", ".join(yours) if yours else ""))
     if os.path.lexists(os.path.join(proj.root, "tools", "install_parity.py")):
         found.append("the kit v0.9.0 is here; its move is a step of its own, not in this version; door: wait for that step")
     return found
@@ -577,11 +580,16 @@ def dirty_faults(root, paths):
     return ([dirty_line(root, dirty, hidden, born)] if dirty else []), modes
 
 
-def command(root, act, paths):
-    """One git command on the named paths, to run as printed from any folder. In double quotes a shell would read a $ of the
-    root's name, and the command would land in another folder."""
-    quote = "'" if re.search(r'[$`"!]', root) else '"'
-    return "git -C %s%s%s --literal-pathspecs %s -- %s" % (quote, root.replace(os.sep, "/"), quote, act, " ".join('"%s"' % p for p in paths))
+def quoted(name):
+    """A name as a shell takes it. In double quotes it would read a $, and the command would land in another folder; cmd knows
+    no single quotes: there git finds no such folder and stops."""
+    return "'%s'" % name.replace("'", "'\"'\"'") if re.search(r'[$`"!%]', name) else '"%s"' % name
+
+
+def command(root, act, paths=()):
+    """One git command on the named paths, to run as printed from any folder."""
+    return "git -C %s --literal-pathspecs %s%s" % (
+        quoted(root.replace(os.sep, "/")), act, " -- " + " ".join(map(quoted, paths)) if paths else "")
 
 
 def undo(root, held, new):
@@ -599,8 +607,8 @@ def dirty_line(root, dirty, hidden, born):
     seen = [path for path in dirty if path not in hidden]
     return ("changed, staged, hidden from git, untracked or ignored: %s; door: commit what is yours (hidden: git update-index "
             "--no-assume-unchanged, then --no-skip-worktree; too long: a shorter path)%s" % (", ".join(dirty), (
-                ", or put all of it aside, as after a run that was cut; git stash pop brings it back: %s"
-                % command(root, "stash push -q --all", seen)) if seen else ""))
+                ", or put all of it aside, as after a run that was cut: %s ; to bring it back, the staged too: %s"
+                % (command(root, "stash push --all", seen), command(root, "stash pop --index"))) if seen else ""))
 
 
 def place_faults(proj, release, rows):
@@ -654,8 +662,8 @@ def difference(release, proj, row):
         shown = list(difflib.unified_diff(a, b, "yours", "the release's", lineterm="", n=1))[:40]
     except UnicodeDecodeError:
         shown = ["not a text"]
-    return ["    " + line for line in shown] + ['  all of it: git diff --no-index -- "%s" "%s"' % (
-        os.path.join(proj.root, row.path), os.path.join(release.folder, source))]
+    return ["    " + line for line in shown] + ["  all of it: git diff --no-index -- %s %s" % (
+        quoted(os.path.join(proj.root, row.path)), quoted(os.path.join(release.folder, source)))]
 
 
 def file_lines(release, proj, rows):
