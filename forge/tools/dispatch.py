@@ -623,14 +623,15 @@ def one_line(text):
 def project_words(a, dod, rels):
     """(duty text, fact lines) of the project's own module (key dispatch_module), loaded from --root; no module: nothing.
     It is code of that tree and runs with the caller's rights. A fault of it, at load, in a call or in what it gives back, is one
-    line and `new` goes on as with none: a project's words never refuse a dispatch. What it prints goes to stderr, no launch text."""
+    line and `new` goes on as with none: a project's words never refuse a dispatch. What it prints goes to stderr, no launch text;
+    the output of a child process it starts is its own to capture: uncaptured, it stands above the header."""
     rel = a.project["dispatch_module"]
     if rel is None:
         return "", []
     try:
         with contextlib.redirect_stdout(sys.stderr):
             mod = hook(os.path.join(a.root, rel), "forge_project_dispatch")
-            # copies: the journal line keeps the owns as given, whatever the module does to its list
+            # copies: facts() gets the owns as given, whatever duty() does to its list
             duty, facts = mod.duty(a.role, a.root, list(rels), on_cloud()), mod.facts(a.role, a.root, dod, list(rels))
         return one_line(duty), [one_line(x) for x in [] + facts]  # `[] +`: a bare text is a fault, not a line per character
     except (Exception, SystemExit) as exc:  # as caps_line: the header is printed either way
@@ -1014,7 +1015,7 @@ def ci_only_lines(a, dod, rels):  # L-105: a builder of the product names in its
         return row["id"] in ids or bool(key) and re.search(re.escape(key) + r"(?![\w-])", flat)
 
     return ["ci-only: %s `%s` runs on CI only (local false): name it in the DoD" % (r["id"], r["command"])
-            for r in rows if r.get("in_dod") and not ci.runs_locally(r) and not named(r)]  # a local one stands in the `ci jobs:` line
+            for r in rows if r.get("in_dod") and not ci.runs_locally(r) and not named(r)]  # a local one: `ci.py --local` runs it, or the `ci jobs:` line names it
 
 
 def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor `none -- <why>` passes, named as a fact

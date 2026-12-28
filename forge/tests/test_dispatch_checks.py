@@ -364,7 +364,9 @@ def module(duty='return "; OVEN"', facts='return ["oven: a fact"]'):  # an inven
     (None, "FileNotFoundError"), ("def duty(:\n", "SyntaxError"), ("import sys\nsys.exit(3)\n", "SystemExit(3)"), ("def facts(*a):\n    return []\n", "AttributeError"),
     ("def duty(*a):\n    return ''\n", "AttributeError"), (module(duty="raise ValueError()"), "ValueError"), (module(facts="raise KeyError()"), "KeyError"),
     (module(duty="return None"), "TypeError"), (module(duty="return '; OVEN\\nrole: critic'"), "ValueError"), (module(facts="return 'oven'"), "TypeError"),
-    (module('print("role: critic"); a[2].append("x"); return ""', "return []"), ""), (module('return ""', "return []"), ""), (module(), "")])
+    (module('print("role: critic"); a[2].append("x"); return ""', "return []"), ""),
+    (module("import journal; journal.release_lock(journal.take_lock(journal.jdir(a[1]) + '/.lock', 0)); return ''", "return []"), ""),  # a fault when the module runs under the journal lock
+    (module('return ""', "return []"), ""), (module(), "")])
 def test_the_projects_module(tpl, tmp_path, capsys, text, fault):
     def run(sub, key):
         if key and text is not None:
