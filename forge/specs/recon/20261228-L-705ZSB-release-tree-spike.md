@@ -87,3 +87,9 @@ jobs:
           cd ../np
           python -B -m pytest forge/tests -q -p no:cacheprovider -n 4 2>&1 | tail -150
 ```
+
+## Repeated after the two fixes
+
+Run 52258345008, the same workflow on Linux alone, on N14's branch at feacfa319 (the carry rows stand in `test_carry.py`,
+`replay.py` writes its own rows): 176 files copied, the eight checks exit 0, `2939 passed, 8 warnings in 63.53s`, no failure and
+no error. The two causes are closed. Windows was not repeated.

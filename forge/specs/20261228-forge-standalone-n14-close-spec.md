@@ -38,7 +38,7 @@ What changes in behaviour: outside the home a set but absent plan is now "cannot
 
 The text of the unreadable plan in `refs.py` names the path: ``plan page <path> unreadable: cannot judge `plan <key>` in <file>``.
 
-Card ids of shipped pages. A new project with one card of its own gets 9 reds for `B9`, a row of the calibration table, in `.claude/skills/session-retro/SKILL.md` and `forge/calibration.md`. Outside the home a card id in a file of the forge is another project's history: `refs.py::shipped(own, rel)` says which files these are, `owes_card` uses it, and `scan_findings` takes `own` and drops the findings of kind `card` there. At home nothing changes.
+Card ids of shipped pages. A new project with one card of its own gets 9 reds for `B9`, a row of the calibration table, in `.claude/skills/session-retro/SKILL.md` and `forge/calibration.md`. Outside the home a card id, a plan key and an `L-` id in a file of the forge are another project's history: `refs.py::shipped(own, rel)` says which files these are, `owes_card` uses it, and `scan_findings` takes `own`, drops every finding but line references there, and names the file in a note. At home nothing changes.
 
 ## 4. The six ties
 
