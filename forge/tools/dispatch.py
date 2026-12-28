@@ -1221,7 +1221,7 @@ class Once(argparse.Action):
 
     def __call__(self, parser, namespace, values, option_string=None):
         if getattr(namespace, self.dest) is not None:
-            parser.error("%s given twice; it takes one value" % self.option_strings[0])
+            parser.error("%s given twice; it takes one value" % option_string)
         setattr(namespace, self.dest, values)
 
 
