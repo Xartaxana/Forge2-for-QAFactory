@@ -1,0 +1,21 @@
+walk V16 at 2026-12-27T02:07:50.309Z
+seeded: arm free at 2026-12-27T03:07:52
+== variant one of two books deleted [c BUG-21, d BUG-12]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T02:07:56.320Z","updatedAt":"2026-12-27T02:07:56.320Z"}
+  POST /api/cart {"bookId":6,"quantity":1} -> 201 {"id":2,"bookId":6,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-27T02:07:56.413Z","updatedAt":"2026-12-27T02:07:56.413Z"}
+  cart page before: 02 / CART Shopping Cart 2 titles, 2 copies 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove 02 Brave New World Aldous Huxley $14.50 each QUANTITY Subtotal: $14.50 Remove Order Summary Items (2) $28.49 Subtotal $28.49 Shipping, promo codes and tax are added at checkout. Proceed to C
+  DELETE /api/books/6 -> 200 {"message":"Book deleted successfully"}
+  no toast message in 6 s
+  cart page after, address /cart: 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+picture: V16.png
+  no toast message in 6 s
+  checkout: 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 4242 4242 4242 to pay, 4000 0000 0000 0002 to 
+picture: V16-checkout.png
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  orders 1: {"id":1,"userId":2,"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","orderDate":"2026-12-27T02:08:13.544Z","shippingMethod":"STANDARD","promoCode":null,"status":"CONFIRMED","createdAt":"2026-12-27T02:08:13.544Z","updatedAt":"2026-12-27T02:08:13.544Z
+part [c BUG-21, d BUG-12]: one of two books deleted: the deleted line is gone, the other stays -> met
+part [c BUG-21, d BUG-12]: one of two books deleted: no message on the cart page -> met
+part [c BUG-21, d BUG-12]: one of two books deleted: no message at checkout -> met
+part [c BUG-21, d BUG-12]: one of two books deleted: the rest is ordered, with no message of the removal -> met
+seen c BUG-21: yes
+seen d BUG-12: yes
