@@ -42,6 +42,31 @@ func TestTrace(t *testing.T) {
 	traced("was failed: CHK-1.1 RES-2", "was failed: CHK-1.1 RES-3")
 }
 
+// expected from: the other vendor's reading of the story (28.12.2026): a check stands on a requirement's old words until it is held
+// against the new ones; a change that leaves the words as they were asks for nothing.
+func TestOutdated(t *testing.T) {
+	s := story(t)
+	says := func(want string) {
+		t.Helper()
+		if got := fmt.Sprint(loaded(t, s).Outdated()); got != want {
+			t.Fatalf("got %s want %s", got, want)
+		}
+	}
+	revise := func(id string, fields f) {
+		t.Helper()
+		if _, err := Revise(s, "r-1", plan, []Change{{ID: id, Fields: fields}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	says("[]")
+	revise("REQ-1", f{"sources": "SRC-1"})
+	says("[]")
+	revise("REQ-2", f{"text": "other words"})
+	says("[CHK-1 names REQ-1, which REQ-3 says in other words]")
+	revise("CHK-1", f{"requirements": []any{"REQ-3"}})
+	says("[]")
+}
+
 // expected from: part B section 4 (several results: its rules and its case table) and section 11, N3. Over random sequences of
 // the doors the trace is, whole, what an own count of the rows says.
 func TestNoPassHidesAFail(t *testing.T) {
