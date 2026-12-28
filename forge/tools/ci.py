@@ -14,8 +14,8 @@ when it does not resolve; matrix never does.
 
 Tokens {tests}, {base}, {head}, {range} are filled in the run path only ({tests}: the project data file's test folders); a token with no value is exit 3 (not judged here,
 red on Actions). The one exception is the first commit: with no base and a HEAD (or --head) that has no parent, a row whose
-command holds {base} prints `not judged: the first commit has no base` and ends with 0; a row it feeds says that its source was
-not judged. On the first push of the default branch matrix writes `whole=1`, which the workflow hands a job as
+command holds {base} prints `not judged: the first commit has no base` and ends with 0, and a feed whose commands hold {base} is
+not taken. On the first push of the default branch, or a forced one whose old commit is not there, matrix writes `whole=1`, which the workflow hands a job as
 FORGE_WHOLE_HISTORY: {range} is then the head alone, its whole history; {base} is unchanged. Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
 malformed, --only a word naming no built row or group, --head, or a given --base outside matrix, not a commit).
 The job ids, group names and commands live in the list only; this file names none of them.
@@ -215,10 +215,10 @@ def resolve_base(base, head, fallback):
 
 
 def whole_history(base, fallback):
-    """True on the first push of the default branch, where no earlier run judged any commit under its tip: an Actions push
-    with an all-zero `before` to the branch the fallback names. What the runner does not tell (event, ref, branch name)
-    takes the wider scan. A v* tag, a release branch and a hand start are not it (L-443PGG: their history is main's)."""
-    if not on_actions() or not base or set(base) != {"0"}:
+    """True on a push of the default branch that names no commit it goes on from: the first one (an all-zero `before`), or a
+    forced one whose old commit is not in the clone. No earlier run is known to have judged what lies under its tip. What the runner does not tell (event, ref, `before`, branch
+    name) takes the wider scan. A v* tag, a release branch and a hand start are not it (L-443PGG: their history is main's)."""
+    if not on_actions() or base and commit_of(base):
         return False
     event, ref = os.environ.get("GITHUB_EVENT_NAME"), os.environ.get("GITHUB_REF")
     branch = (fallback or "").removeprefix("origin/")
@@ -384,13 +384,17 @@ def shell(cmd, base, here):
 
 
 def open_feeds(todo, top, base, head, here):
-    """{source id: (receiver row, folder)}: the feeds this run takes -- on Actions, not local, both rows in it."""
-    feeds, ids = {}, {r["id"] for r in todo}
+    """{source id: (receiver row, folder)}: the feeds this run takes -- on Actions, not local, both rows in it. On the first
+    commit a feed any command of which holds {base} is not taken: each row is then judged, or not, by its own command."""
+    feeds, ids = {}, {r["id"]: r["command"] for r in todo}
     if not on_actions() or here:
         return feeds
     for r in todo:
         f = r.get("feed")
         if not f or f["row"] not in ids:
+            continue
+        if not base and "{base}" in put(" ".join(f.values()), "", module=ids[f["row"]]) and first_commit(head):
+            print("feed not taken: %s -> %s (the first commit has no base): each row runs its own command" % (f["row"], r["id"]))
             continue
         share = os.path.join(top, r["id"])
         os.mkdir(share)
@@ -431,9 +435,6 @@ def close_feed(r, code, feeds, cmds, base, head, here):
     if r["id"] not in feeds or cmds[r["id"]] is None:
         return
     receiver, share = feeds[r["id"]]
-    if cmds[r["id"]] == FIRST_COMMIT:  # it made no data: a verdict on the absent file would be a false red
-        cmds[receiver["id"]] = "echo not judged: its source %s was not judged" % r["id"]
-        return
     started = time.monotonic()
     done = shell(fill(put(receiver["feed"]["after"], share), base, head), base, here)
     print("feed %s -> %s: after exit %d  %.1f s" % (r["id"], receiver["id"], done, time.monotonic() - started))

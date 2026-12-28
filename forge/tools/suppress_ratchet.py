@@ -96,6 +96,8 @@ def update_with_record(mod, argv):
     if result.broken:
         print("refused: --update while a file cannot be parsed")
         return 1
+    ratchets.judge_list(result.sites, rows, mod.SPEC.key, result.read, result.files, str,  # a dead scanner empties no list
+                        *ratchets.emptying(mod.SPEC, args.root, result.read, True))
     if any(of_product(mod, identity) for identity, _ in result.sites):
         err = ratchets.resolve(args.root, args.record, ("word",))
         if err:

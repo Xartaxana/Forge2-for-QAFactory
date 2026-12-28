@@ -464,7 +464,7 @@ def judge_list(sites, rows, key, files_read, scope_files, out=print, mended=Fals
     """sites: [(identity, detail)], rows keyed by key(row). Returns (sites no row allows, stale keys, keys of rows without a
     reason). A dead scanner (no site while rows exist; no file read while the scope holds files) is judged before stale.
     mended: a recorded --update says that every fault is gone, so no site is no dead scanner; no file read still is one.
-    door: what the caller offers for that case."""
+    door: what the caller offers for that case. The list tools take both from emptying."""
     if rows and not sites and not mended:
         raise Refuse("scanner found nothing (%d rows)%s" % (len(rows), door))
     if scope_files and not files_read:
@@ -477,6 +477,17 @@ def judge_list(sites, rows, key, files_read, scope_files, out=print, mended=Fals
     for k in bare:
         out(finding(label(k), "row has no reason"))
     return [s for s in sites if s[0] not in keys], stale, bare
+
+
+def emptying(spec, root, read, recorded):
+    """(whether a list with no site left may be emptied, the door of the refusal when it may not). A folder of the key code that
+    is not there, or a scope with no file, is a scanner that looked elsewhere: no record empties the list on its word."""
+    lost = [r for r in spec.roots if not os.path.exists(os.path.join(root, r))]
+    if lost or not read:
+        return False, ("; %s; door: name the folder that moved in the key code, or, when its files are gone for good, "
+                       "delete the rows by hand" % ("not there: " + ", ".join(lost) if lost else "no file read"))
+    return recorded, "; door: with every fault mended, --update --record <%s> and a `ratchet-raise: %s clear -- <id>` line" % (
+        shapes(RECORD), os.path.basename(spec.rel))
 
 
 def cleared(old_rows, new_rows):
@@ -605,9 +616,8 @@ def conclude(mod, a, held, scan):
     for identity, detail in scan.red:
         print(finding(identity, detail))
     live = [r for r in data[spec.field] if spec.key(r) not in scan.skip]
-    door = "; door: with every fault mended, --update --record <%s> and a `ratchet-raise: %s clear -- <id>` line" % (
-        shapes(RECORD), os.path.basename(spec.rel))
-    new, stale, bare = judge_list(scan.sites, live, spec.key, scan.read, scan.files, stale_out(scan.notes), a.update and a.record, door)
+    new, stale, bare = judge_list(scan.sites, live, spec.key, scan.read, scan.files, stale_out(scan.notes),
+                                  *emptying(spec, a.root, scan.read, a.update and a.record))
     for identity, detail in new:
         print(finding(label(identity), detail))
     for line in scan.green:

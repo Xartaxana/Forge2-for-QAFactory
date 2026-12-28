@@ -241,12 +241,15 @@ IDS = ["bakery/tools/x.py::UnusedImport:os", "bakery/tools/x.py::UnusedImport:re
     ("x = 1\n", "ok", {}, ["--update"], 2, "--update --record <W-n | D-n>", 2),
     ("x = 1\n", "ok", {}, ["--update", "--record", "W-1"], 0, "updated: 2 stale rows removed", 0),
     ("x = 1\n", "ok", {}, ["--update", "--record", "D-1"], 1, "cannot resolve D-1", 2),
+    (None, "ok", {}, ["--update", "--record", "W-1"], 2, "not there: bakery; door", 2),
 ])
 def test_list_rules(tmp_path, src, rows, basis, args, code, has, left):
-    root = world(tmp_path, {"bakery/tools/x.py": src, "forge/owner-words.yaml": '{"schema": "words/2", "records": [{"id": "W-1", "kind": "word"}]}'})
+    root = world(tmp_path, {"bakery/tools/x.py" if src else "moved/x.py": src or "x = 1\n", "forge/owner-words.yaml": '{"schema": "words/2", "records": [{"id": "W-1", "kind": "word"}]}'})
     path = "forge/baselines/lint.json"
     put(root, {path: json.dumps({"basis": dict(basis_of(lint), **basis), "rows": [
         {"id": i, "reason": "r"} if rows == "ok" else {"id": i} for i in IDS]})})
+    for folder in lint.SPEC.roots[0 if src else 1:]:  # basis_of loaded them; without a source the first, bakery, has moved
+        os.makedirs(os.path.join(root, folder), exist_ok=True)
     c, o = run(lint, root, *args)
     assert c == code and has in o and len(json.load(open(os.path.join(root, path), encoding="utf-8"))["rows"]) == left, o
 
@@ -572,7 +575,7 @@ def py(code, *args):
     (0, 0, 0, "", [], False, 1, ["FAIL a (exit 5)", "FAIL b (exit 6)"]),
     (1, 0, 0, "", ["--local"], True, 1, ["not run here: a", "FAIL b (exit 6)"]),
     (0, 0, 0, " {base}", [], True, 1, ["FAIL a (exit 3)", "FAIL b (exit 6)"]),  # a source that never ran
-    (0, 0, 0, " {base}", ["--head", "@c0"], True, 0, ["ok   a", "ok   b", "its source a was not judged"]),
+    (0, 0, 0, " {base}", ["--head", "@c0"], True, 1, ["feed not taken: a -> b (the first", "FAIL a (exit 5)", "FAIL b (exit 6)"]),
     (0, 0, 0, " {base}", ["--base", "@c1", "--head", "@c2"], True, 0, ["ok   a", "feed a -> b: after exit 0", "ok   b"]),
 ])
 def test_ci_feed(tmp_path, ci_repo, monkeypatch, capfd, before, run_, after, tail, args, actions, code, has):
@@ -647,7 +650,9 @@ def test_ci_matrix_first_parent(tmp_path, ci_repo, monkeypatch, actions, args, b
 @pytest.mark.parametrize("actions, event, ref, before, whole", [
     ("true", "push", "refs/heads/main", Z, True), ("true", "push", None, Z, True), ("true", None, "refs/heads/main", Z, True),
     ("true", "push", "refs/tags/v1", Z, False), ("true", "push", "refs/heads/release", Z, False),
-    ("true", "workflow_dispatch", "refs/heads/main", "", False), ("true", "pull_request", "refs/pull/1/merge", "@c2", False),
+    ("true", "push", "refs/heads/main", "", True), ("true", "push", "refs/heads/main", "b" * 40, True), ("true", "push", "refs/tags/v1", "b" * 40, False),
+    ("true", "workflow_dispatch", "refs/heads/main", "", False),
+    ("true", "pull_request", "refs/pull/1/merge", "@c2", False),
     ("true", "push", "refs/heads/main", "@c2", False), (None, "push", "refs/heads/main", Z, False),
 ])
 def test_ci_first_push(tmp_path, ci_repo, monkeypatch, actions, event, ref, before, whole):
