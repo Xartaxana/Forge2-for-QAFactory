@@ -312,3 +312,8 @@ def test_code_root_lists():
     assert not miss, "root missing from a list: %s" % miss
 
 
+# expected from: W-376, calibration.md and siblings.md joined the rule set; reads the joined forge/rule-cuts.json
+def test_rule_cuts_root_table():
+    import rule_cuts as rc
+    files = rc.config_of(ratchets.table(str(ROOT), rc.REL))["files"]
+    assert rc.in_set("forge/calibration.md", files) and rc.in_set("forge/siblings.md", files)
