@@ -340,3 +340,73 @@ def test_return_of_a_critic_with_a_blocker_says_what_follows(tmp_path, capsys, r
         "".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", **o}) + "\n" for o in lines))
     assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "return", "--task", "t-1", "--note", note]) == 0
     assert capsys.readouterr().out.count("blocker: the reviewed task gets a reject with its cause") == hit
+
+
+def data_root(root, text, ids=b""):
+    """A root with this data file (None: absent) and one journal file of these lines."""
+    for rel, data in (("forge/project/project.json", text), ("logs/journal/o.jsonl", ids), ("forge/forge-words.yaml", b"t-900")):
+        if data is not None:
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_bytes(data.encode() if isinstance(data, str) else data)
+    return str(root)
+
+
+def data_text(drop=None, **changes):
+    doc = json.loads(helpers.data_file(**{"forge_home": False, "first_task": 1, **changes})["forge/project/project.json"])
+    doc.pop(drop, None)
+    return json.dumps(doc)
+
+
+# expected from: node N7 draft 4.2 (the table of first_task and --seed-from) and section 6 (battery `record-file`); t-900 stands in forge-words.yaml
+@pytest.mark.parametrize("text, issued, seed, want", [
+    (data_text(), None, None, 1), (data_text(), False, None, 41), (data_text(first_task=500), False, None, 500),
+    (data_text(forge_home=True), False, None, 901), (data_text(oven=1), False, None, 41),
+    (data_text(), False, "seed", "keep one"), (data_text(first_task=None), False, None, "set first_task in"),
+    (None, False, None, "start_project.py"), ("", False, None, "empty"), (" " * 262145, False, None, "over 262144 bytes"),
+    (data_text("forge_home"), True, None, "key forge_home: missing"), (data_text(forge_home=None), True, None, "key forge_home: null"),
+    (data_text("first_task"), False, None, "key first_task: missing"), (data_text("first_task"), True, None, 41),
+    (data_text(first_task="1"), False, None, "key first_task: must be"), (data_text(first_task=0), False, None, "key first_task: must be"),
+    (data_text(first_task="1"), True, None, 41)])
+def test_first_number_of_a_new_project(tmp_path, capsys, text, issued, seed, want):
+    import journal
+    line = None if issued is None else '{"task": "t-40", "event": "prepare", "issued": %s}' % json.dumps(issued)
+    root = data_root(tmp_path, text, line)
+    try:
+        got = journal.issue(root, seed, journal.load(root), "s1")[0]
+    except journal.Refused as exc:
+        got = str(exc)
+    assert got == "t-%d%s" % (want, journal.tag_of("s1")) if isinstance(want, int) else want in got, got
+    assert capsys.readouterr().out == ""
+
+
+# expected from: node N7 draft 4.4 and frame I7: a broken data file locks nobody in
+def test_a_broken_data_file_still_writes_every_event(tmp_path):
+    import subprocess
+    import journal
+    prep = '{"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": "prepare", "note": "p", "role": "critic"}\n'
+    events = [("dispatch", "role:critic x"), ("return", "r"), ("reject", "n"), ("refuse", "n"), ("session_end", "n"), ("accept", "ok")]
+    seen = []
+    for name, text in (("sound", data_text()), ("absent", None), ("cut", "{")):
+        root = data_root(tmp_path / name, text, prep)
+        subprocess.run(["git", "init", "-q", root], check=True)
+        codes = [journal.main(["--root", root, "--session", "s1", "--event", e, "--note", n, "--task", "t-1", "--by", "lead"]
+                              + (["--cause", "spec"] if e == "reject" else [])) for e, n in events]
+        lines = [json.loads(x) for x in (tmp_path / name / "logs" / "journal" / "s1.jsonl").read_text().splitlines()]
+        seen.append((codes, [{k: v for k, v in x.items() if k != "ts"} for x in lines]))
+    assert seen[0] == seen[1] == seen[2] and seen[0][0] == [0] * 6 and len(seen[0][1]) == 6
+
+
+# expected from: frame section 5: two fresh clones with equal session tags issue one id twice; `open` names the collision
+def test_two_new_clones_with_one_tag_collide_in_sight(tmp_path, capsys):
+    import journal
+    by_tag = {}
+    one, two = next((by_tag[t], s) for s in ("s%d" % n for n in range(20000)) for t in [journal.tag_of(s)] if by_tag.setdefault(t, s) != s)
+    lines = []
+    for session in (one, two):
+        task, extra = journal.issue(data_root(tmp_path / session, data_text()), None, ([], [], None), session)
+        lines.append((session, json.dumps({"task": task, "event": "prepare", **extra})))
+    for session, line in lines:
+        data_root(tmp_path / "both", None)
+        (tmp_path / "both" / "logs" / "journal" / (session + ".jsonl")).write_text(line)
+    journal.main(["--root", str(tmp_path / "both"), "open"])
+    assert lines[0][1] == lines[1][1] and "collision: %s issued in" % task in capsys.readouterr().out

@@ -481,8 +481,8 @@ def _shrink(path, data, field, key, stale, out=print):
     if len(keep) == len(data[field]):
         return False
     data[field] = keep
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(data, indent=2) + "\n")
+    with open(path, "w", encoding="utf-8", errors="backslashreplace", newline="\n") as fh:  # half of a surrogate pair stays an escape
+        fh.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     out("updated: %d stale %s rows removed" % (len(stale), field))
     return True
 
