@@ -20,7 +20,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-import codex_arm
+import child
 import journal
 import product_docs
 import ratchets
@@ -201,7 +201,7 @@ def judge(texts, browser, source, draw):
         (work / "run.js").write_text(SCRIPT, encoding="ascii")
         (work / "page.html").write_text(PAGE, encoding="ascii")
         argv = [browser, *FLAGS, "--user-data-dir=%s" % (work / "profile"), (work / "page.html").as_uri()]
-        code, out, capped = codex_arm.run_child(argv, dict(os.environ), "", CAP_S)
+        code, out, capped = child.run_child(argv, dict(os.environ), "", CAP_S)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     if code is None:
