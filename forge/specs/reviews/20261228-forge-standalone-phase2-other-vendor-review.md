@@ -138,4 +138,4 @@ Part optional parts and texts:
 5. known: this is what N7 was cut for (critic t-11393ZSB).
 6. real as part 1, finding 3; the sentence on when git begins to use the hooks stands in `forge/docs/checks.md`.
 
-Outcome: 13 real (one of them twice), 2 false, 3 taste, 1 known.
+Outcome of 19: 14 real (13 faults, one named twice), 2 false, 2 taste, 1 known.
