@@ -156,7 +156,7 @@ func TestChain(t *testing.T) {
 		check("REQ-7", "seen", "person"))
 	must(t, s, tester,
 		on("CHK-2.1", "failed", f{"run": "RUN-3"}), on("CHK-2.2", "passed", f{"run": "RUN-3"}), on("CHK-2.3", "passed", f{"run": "RUN-3"}),
-		on("CHK-4.1", "blocked", f{"run": "RUN-3", "blocked_by": "CHK-2.1"}), on("CHK-5.1", "failed", f{"run": "RUN-3"}),
+		on("CHK-4.1", "not run", f{"why": "no stand yet"}), on("CHK-4.1", "blocked", f{"run": "RUN-3", "blocked_by": "CHK-2.1"}), on("CHK-5.1", "failed", f{"run": "RUN-3"}),
 		on("CHK-6.1", "passed", f{"run": "RUN-3"}), on("CHK-8.1", "not run", f{"why": "no phone"}),
 		row("bugs", f{"title": "total is wrong", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "RUN-3"}),
 		row("reds", f{"expected": "CHK-2.1", "cause": "product", "bugs": "BUG-1"}),
@@ -174,11 +174,11 @@ func TestChain(t *testing.T) {
 - stopped | from: T-1 | blocked, 0 of 1 expected results hold
   - behind | blocked, total is wrong | case: no steps | no hook
 - stand | from: T-1 | not proven, 0 of 1 expected results hold: red of cause environment: disk full
-  - up | failed | case: - | -
+  - up | failed, red of cause environment: disk full | case: - | -
 - partly | from: T-1 | not proven, 1 of 1 expected results hold: no mail
   - one | passed | case: - | -
 - assumed | assumption: one at a time | not proven, 0 of 1 expected results hold: no phone
-  - seen | not run | case: - | by hand`
+  - seen | not run, no phone | case: - | by hand`
 	d := loaded(t, s)
 	if got := strings.Join(d.Chain(), "\n"); got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
@@ -197,7 +197,7 @@ func TestChain(t *testing.T) {
 	if got := d.Chain()[1]; got != "- a total | from: T-1 | broken, 2 of 3 expected results hold" {
 		t.Fatal(got)
 	}
-	if _, _, err := Stale(s, "r-1", tester, []string{"BUG-1", "RED-2", "RES-7"}, "gone"); err != nil {
+	if _, _, err := Stale(s, "r-1", tester, []string{"BUG-1", "RED-2", "RES-8"}, "gone"); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := Stale(s, "r-1", tester, []string{"RED-1"}, "gone"); err != nil {
@@ -215,7 +215,8 @@ func TestChain(t *testing.T) {
 		t.Fatal(err)
 	}
 	must(t, s, plan, Draft{Section: "requirements", None: "no source"})
-	none := "0 requirements: 0 hold, 0 broken, 0 blocked, 0 not proven, 0 not checked; 0 are assumptions\n- none: no source"
+	none := "0 requirements: 0 hold, 0 broken, 0 blocked, 0 not proven, 0 not checked; 0 are assumptions\n- none: no source" +
+		"\n- of no requirement above, not counted:\n  - sum | no result | case: - | -\n  - count | no result | case: - | -"
 	if got := strings.Join(loaded(t, s).Chain(), "\n"); got != none {
 		t.Fatal(got)
 	}

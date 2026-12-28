@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 
-	"factory/tools/local"
 	"factory/tools/rows"
 )
 
@@ -161,5 +160,5 @@ func (d Story) Line(row Item) string {
 			parts = append(parts, fmt.Sprintf("%s: %v", name, v))
 		}
 	}
-	return strings.Join(strings.Fields(local.ModelView(strings.Join(parts, "; "))), " ")
+	return flat(strings.Join(parts, "; "))
 }
