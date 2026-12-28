@@ -4,6 +4,7 @@
 import io
 import json
 import os
+import re
 import shutil
 import string
 import subprocess
@@ -1882,6 +1883,10 @@ def test_line_leads_to_board_answers(box):
     view.update(release_error=None, newest_tag="v2.0.0", counts=dict(view["counts"], release_passed=12))
     short = wl.line_of(view, tails)  # the owner's release notice stays whole, no id is cut in half
     assert "12 marked not done -- ask the owner; " in short and short.endswith(tails[1]) and len(short) <= 200
+    view["top"] = [dict(view["top"][0], text="after L-669CWD " * 9)]
+    seen = [wl.line_of(dict(view, release_error="e" * room), t) for room in range(61) for t in (tails, ("",))]
+    assert not [x for x in seen if len(x) > 200 or re.search(r"L-\d*[A-Z]*\.\.\.", x)]  # no id is cut: L-6 names another card
+    assert any("; top: " in x and x.endswith(tails[1]) for x in seen)  # the answered ids give way before the top card
     shown = box("view", "--for", "owner")[1]
     assert "said 7" in shown and "said 8" in shown and "said 9" not in shown
     with open(registry, "w") as fh:  # her later word replaces the answer: nothing is left to read

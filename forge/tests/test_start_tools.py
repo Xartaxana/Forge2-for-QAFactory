@@ -3,6 +3,7 @@
 import datetime
 import json
 import os
+import shutil
 import pytest
 import subprocess
 import sys
@@ -94,6 +95,13 @@ def test_block6_unknowns_and_cut(tmp_path, monkeypatch):  # card edges: no write
     monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": c, "writer": "hand"} for c in ("forge/BOOT.md", "forge/specs")], ""))
     os.remove(os.path.join(root, "forge", "BOOT.md"))
     assert "dirty hand files: forge/BOOT.md; unknown -- not there: forge/specs" in out()  # a tracked file that was deleted is git's to tell
+    os.mkdir(os.path.join(root, "my plans"))
+    names = ["forge/caf%s.md" % chr(233), "my plans/a.md"]  # git quotes both; for a name out of the project it refuses the whole list
+    [open(os.path.join(root, n), "w").write("x") for n in names]
+    subprocess.run(["git", "-C", root, "add", "--", *names], check=True)
+    os.remove(os.path.join(root, names[0])), shutil.rmtree(os.path.join(root, "my plans"))
+    monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": c, "writer": "hand"} for c in (names[0], "my plans/", "../away.md", "some prose")], ""))
+    assert "dirty hand files: %s, %s; unknown -- carrier is no path: some prose; unknown -- not there: ../away.md" % tuple(names) in out()
     p = {"nb": ("neighbours: 0 dirty", "[cut: neighbours, dirty hand files]"), "sid": "s", "hooks": "h", "boot": "b", "git": "g", "field": "f",
          "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "old": ("o", "o"), "wt": ("w", "w")}
     assert "refused here" in sst.render(p, 4) and "[cut: neighbours, dirty hand files]" in sst.render(p, 4)

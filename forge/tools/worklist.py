@@ -1063,7 +1063,7 @@ def done_fields(rec, a, session, ts, root):
             raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves; an answer that stands in a spec or was "
                          "decided in the work: record a decision by words.py add, then --answer D-<n>")
         if got[1]:  # the question would keep an answer that no longer holds
-            raise Refuse("%s is superseded by %s: name the record that holds now" % (a.answer, got[1]))
+            raise Refuse("cannot resolve %s: superseded by %s %s" % (a.answer, got[1], words.SUPERSEDED_DOOR))
         rec["answer"] = a.answer
         return
     if not a.commit or not SHA_RE.fullmatch(a.commit):
@@ -1381,9 +1381,12 @@ def answers_tail(root, rows, data):
     return said + " (%s%s)" % (", ".join(ids[:3]), ", ..." if len(ids) > 3 else "") + door, said + door
 
 
+HALF_ID_RE = re.compile(r"\W*\b[A-Za-z]{1,2}-\d*[A-Z]*$")  # what a cut can leave of an id: L-6 of L-669CWD names another card
+
+
 def line_of(view, tails=("",)):
-    """At most 200 characters. With a tail the pieces give way whole, never half an id: the top card's text, its key but the id, the
-    ids of the tail, the top card; the counts and the release notice stay."""
+    """At most 200 characters. The pieces give way whole, never half an id: the top card's text, its key but the id, the ids of the
+    tail, the top card; then the end of the counts and the release notice."""
     c, pr = view["counts"], view["counts"]["per_priority"]
     head = "work list: %d open (P1 %d, P2 %d, P3 %d), %d to re-decide, architect: %d, owner: %d" % (
         c["total"], pr["P1"], pr["P2"], pr["P3"], c["redecide"], c["for_architect"], c["for_owner"])
@@ -1393,18 +1396,15 @@ def line_of(view, tails=("",)):
         head += ", release %s: %d marked not done -- ask the owner" % (view["newest_tag"], c["release_passed"])
     t = view["top"][0] if view["top"] else None
     lead = "; top: %s %s #%s %s " % (t["id"], t["milestone"] or "no milestone", t["rank"], t["priority"] or "-") if t else ""
-    tail = tails[-1]
-    if tail:
-        brief = "; top: %s " % t["id"] if t else ""
-        forms = ((tails[0], lead), (tails[0], brief), (tail, brief))
-        tail, lead = next((f for f in forms if len(head + f[1].rstrip() + f[0]) <= 200), (tail, ""))
+    brief = "; top: %s " % t["id"] if t else ""
+    forms = ((tails[0], lead), (tails[0], brief), (tails[-1], brief))
+    tail, lead = next((f for f in forms if len(head + f[1].rstrip() + f[0]) <= 200), (tails[-1], ""))
     limit = 200 - len(tail)
     if not lead:
         return clipped(head, limit) + tail
     room = min(60, limit - len(head) - len(lead))  # the key can take 60 characters (I6): the text gives way, the line keeps 200
-    text = t["text"] if len(t["text"]) <= room else t["text"][:max(0, room - 3)] + "..."
-    out = (head + lead + text) if room > 3 else (head + lead).rstrip()
-    return clipped(out, limit) + tail  # a long release error in the head can leave the key no room: the cap holds (I6)
+    text = t["text"] if len(t["text"]) <= room else HALF_ID_RE.sub("", t["text"][:max(0, room - 3)]) + "..."
+    return ((head + lead + text) if room > 3 else (head + lead).rstrip()) + tail
 
 
 def clipped(text, limit):
