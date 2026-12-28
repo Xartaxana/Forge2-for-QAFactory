@@ -1,14 +1,15 @@
 # card: L-130 (C2)
-"""The other-harness adapter of the exam, for Codex (spec 20261224-codex-exam-adapter, parts 1 to 7 with revision r3).
+"""The other-harness adapter, for Codex (its spec, parts 1 to 7 with revision r3).
 
 codex_arm.py session --exe E [--exe W]* --home H --model M --effort F --role-file R [--probe isolation-off|reach]
 codex_arm.py version --exe E [--exe W]* --home H
 One `codex exec --json` process a session, in the arm tree (cwd), with only the read-only tools of tree_tools.py. Success is one
-JSON line that arm.py reads; every failure is a non-zero exit (part 7) and {"error": ..}. P<n>: a probe of the spec's part 9.
+JSON line that the caller reads; every failure is a non-zero exit (part 7) and {"error": ..}. P<n>: a probe of the spec's part 9.
 """
 import argparse
 import contextlib
 import glob
+import hashlib
 import json
 import os
 import re
@@ -22,7 +23,7 @@ import tomllib
 import uuid
 from pathlib import Path
 
-import arm
+import ratchets
 
 HERE = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/")
 TREE_TOOLS = HERE + "/tree_tools.py"  # part 4
@@ -54,7 +55,7 @@ RECORD_TYPES = {("session_meta", None), ("world_state", None), ("turn_context", 
                                                  "reasoning", "configuration_update"))}  # P3, P5 live, P12 (G5)
 SQLITE = r"(logs_2|queue_1|state_5|thread_history_1|turn_metadata_1|goals_1|memories_1)\.sqlite(-shm|-wal)?"
 ARG0 = r"tmp/arg0-windows/codex-arg0[^/]*"
-# Codex's own locks, admitted only while empty: sqlite maintenance, and one per running session (parallel exam, W-822CWD)
+# Codex's own locks, admitted only while empty: sqlite maintenance, and one per running session (parallel sessions)
 EMPTY_ONLY = r"\.sqlite-maintenance\.lock|thread-writer-locks/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.lock"
 HOME_FILES = re.compile("|".join((  # P1.txt's signed-in list, G4, G12; anything else is exit 12
     r"auth\.json(\.lock)?|auth\.lock|log/codex-login\.log", r"\.sandbox/sandbox\.[^/]+\.log|\.sandbox_migration|installation_id",
@@ -76,6 +77,21 @@ class Exit(Exception):
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise Exit(10, "bad argv: " + message)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def shown(what):
+    """A harness string inside a refusal: its repr, cut at 60 characters."""
+    s = repr(what)
+    return s if len(s) <= 60 else s[:57] + "..."
+
+
+def strict_loads(text):
+    """The strict JSON form of the forge: a duplicate key, NaN and Infinity are ValueError."""
+    return json.loads(text, object_pairs_hook=ratchets.one_object, parse_constant=ratchets.no_constant)
 
 
 def parse(argv):
@@ -116,14 +132,14 @@ def catalog(exe, folder):
     try:
         done = subprocess.run([*exe, "debug", "models", "--bundled"], capture_output=True, stdin=subprocess.DEVNULL,
                               env=child_env(home), timeout=60, check=True)
-        bundled = arm.strict_loads(done.stdout.decode("utf-8"))
+        bundled = strict_loads(done.stdout.decode("utf-8"))
         for model in bundled["models"]:
             model.update(DIRECT)
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
         return None, None
     path, data = Path(folder, "catalog.json"), json.dumps(bundled).encode("ascii")
     path.write_bytes(data)
-    return path.as_posix(), arm.sha(data)
+    return path.as_posix(), sha(data)
 
 
 def version(a):
@@ -134,8 +150,8 @@ def version(a):
     if codex != PROVEN_VERSION or claude is None or made != CATALOG_SHA256:
         return 13
     config = os.path.join(a.home, "config.toml")
-    adapter = arm.sha(b"".join(Path(p).read_bytes() for p in (os.path.abspath(__file__), TREE_TOOLS)))[:12]
-    home = arm.sha(Path(config).read_bytes())[:12] if os.path.isfile(config) else "none"
+    adapter = sha(b"".join(Path(p).read_bytes() for p in (os.path.abspath(__file__), TREE_TOOLS)))[:12]
+    home = sha(Path(config).read_bytes())[:12] if os.path.isfile(config) else "none"
     print("%s | %s | adapter %s | catalog %s | home %s" % (codex, claude.splitlines()[0], adapter, made[:12], home))
     return 0
 
@@ -212,9 +228,9 @@ def dotted(table, head=""):
 def paused(home):
     """Whether a passed pause stands; exit 23 while it holds, 10 when it cannot be read (G12)."""
     path = os.path.join(home, "paused.json")
-    for again in (True, False):  # a neighbour may be writing it (W-822CWD): read once more after SETTLE
+    for again in (True, False):  # a neighbour may be writing it: read once more after SETTLE
         try:
-            reset = arm.strict_loads(Path(path).read_bytes().decode("utf-8"))["reset"]
+            reset = strict_loads(Path(path).read_bytes().decode("utf-8"))["reset"]
             holds = reset == "unknown" or reset > time.time()
             break
         except FileNotFoundError:  # none, or a neighbour removed a passed one since
@@ -266,7 +282,7 @@ def named_type(holder):
     what = holder["type"]
     if not isinstance(what, str):
         return "a " + type(what).__name__
-    return arm.shown(what)
+    return shown(what)
 
 
 def take_item(s, kind, item):
@@ -307,7 +323,7 @@ def jsonl(data):
     for row in data.split(b"\n"):
         if row.strip():
             try:
-                yield arm.strict_loads(row.decode("utf-8"))
+                yield strict_loads(row.decode("utf-8"))
             except (ValueError, RecursionError):
                 yield None
 
@@ -628,14 +644,14 @@ def session(a, state):
 
 def write_pause(a, reset):
     tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], capture_output=True, text=True).stdout.strip() or "unknown"
-    task, role = (arm.sha(Path(p).read_bytes()) for p in ("task.md", a.role_file))
+    task, role = (sha(Path(p).read_bytes()) for p in ("task.md", a.role_file))
     mark = {"tree": tree, "task": task, "role": role, "model": a.model, "reset": reset}
     with open(os.path.join(a.home, "paused.json"), "w", encoding="ascii") as fh:
         json.dump(mark, fh)
 
 
 def keep_marks(a, code, state):
-    """G12 and D-100CWD: paused.json after a limit or two exits 15 in a row, refused.json after one."""
+    """G12: paused.json after a limit or two exits 15 in a row, refused.json after one."""
     refused = os.path.join(a.home, "refused.json")
     if state.get("ran") and state.get("had_pause"):
         with contextlib.suppress(FileNotFoundError):  # the Lead may have removed it during the run

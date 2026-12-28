@@ -24,7 +24,7 @@
     "forge/tools/factory_build.py", "forge/tools/go_checks.py", "forge/tools/go_metrics/**", "forge/tools/install_smoke.py",
     "forge/tools/universality.py", "forge/tools/carry.py", "forge/tools/dispatch_go.py",
     "forge/tests/test_carry.py", "forge/tests/test_factory_build.py",
-    "forge/tests/test_forge_build.py", "forge/tests/test_go_checks.py", "forge/tests/test_install_smoke.py", "forge/tests/test_universality.py", "forge/tests/test_home.py", "forge/tests/test_dispatch_go.py", "forge/tests/fixtures/codex_stand.py", "forge/tests/fixtures/go_control/**", "forge/tests/fixtures/crap4go/**",
+    "forge/tests/test_forge_build.py", "forge/tests/test_go_checks.py", "forge/tests/test_install_smoke.py", "forge/tests/test_universality.py", "forge/tests/test_home.py", "forge/tests/test_dispatch_go.py", "forge/tests/fixtures/go_control/**", "forge/tests/fixtures/crap4go/**",
     ".github/workflows/ci.yml", ".github/workflows/release.yml", ".github/workflows/board-data.yml"
   ],
   "product_root": "factory",
@@ -60,7 +60,7 @@
   "price_module": "measure/tools/price.py",
   "dispatch_module": "forge/tools/dispatch_go.py",
   "calibration_tool": "forge/tools/calibration.py",
-  "other_vendor_adapter": "measure/tools/codex_arm.py",
+  "other_vendor_adapter": "forge/tools/codex_arm.py",
   "carry_ledgers": "forge/specs/recon/carry",
   "secret_patterns": "factory/data/secret-patterns.yaml",
   "protected_roots": [

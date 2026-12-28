@@ -56,6 +56,7 @@ def world(tmp_path_factory):
                                         "forge/COORDINATOR.md": b"c", "forge/BOOT.md": b"b", "code.py": b"x = 1\n",
                                         "measure/tools/t.py": b"s", "forge/tests/test_seeded.py": b"s",
                                         "forge/tests/test_chat_gateway.py": b"s", "forge/tests/fixtures/h.py": b"s", "forge/tools/chat_gateway.py": b"s", "forge/tools/calibration.py": b"s", "forge/tests/test_calibration.py": b"s", "forge/tests/test_calibration_signature.py": b"s", "forge/api.md": b"s",
+                                        "forge/tools/codex_arm.py": b"s", "forge/tools/tree_tools.py": b"s", "forge/tests/test_codex_arm.py": b"s", "forge/tests/test_tree_tools.py": b"s",
                                         "measure/tests/test_seeded.py": b"s"})
     old = repo(os.path.join(tmp, "old"), {"CLAUDE.md": b"OLD RULES\n", ".claude/agents/critic.md": ROLE_OLD,
                                           "docs/TESTING.md": b"old testing\n"})
@@ -115,7 +116,7 @@ def test_tree_per_arm(world, who, present, absent, src):
     for rel, data in present.items():
         assert seeded.raw(os.path.join(dest, rel)) == data, (rel, src)
     always = ["measure/seeded", "forge/specs", "measure/runs/forge-roles", ".claude/settings.json", ".claude/skills",
-              "measure/tools", "forge/tests/test_seeded.py", "forge/tests/test_chat_gateway.py", "forge/tests/fixtures", "measure/tests", "key.yaml", "forge/tools/chat_gateway.py", "forge/tools/calibration.py", "forge/tests/test_calibration.py", "forge/tests/test_calibration_signature.py", "forge/api.md"]  # measure/runs/forge-roles: I2 under read tools (critic t-2062 F6)
+              "measure/tools", "forge/tests/test_seeded.py", "forge/tests/test_chat_gateway.py", "forge/tests/fixtures", "measure/tests", "key.yaml", "forge/tools/chat_gateway.py", "forge/tools/calibration.py", "forge/tests/test_calibration.py", "forge/tests/test_calibration_signature.py", "forge/api.md", "forge/tools/codex_arm.py", "forge/tools/tree_tools.py", "forge/tests/test_codex_arm.py", "forge/tests/test_tree_tools.py"]  # measure/runs/forge-roles: I2 under read tools (critic t-2062 F6)
     assert [p for p in always + absent if os.path.exists(os.path.join(dest, p))] == [], src
     assert os.path.isfile(os.path.join(dest, "input", "d.diff")) and parts["tree"] == doc["export"]["sha"], src
     count = subprocess.run(["git", "-C", dest, "rev-list", "--count", "HEAD"], capture_output=True, text=True).stdout
