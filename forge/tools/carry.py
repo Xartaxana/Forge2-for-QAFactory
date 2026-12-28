@@ -750,9 +750,9 @@ def unplaced_view(root, items):
             if r["verdict"] == "not-found" and r["where"] == "none"]
 
 
-def built_of(root):
+def built_of(root, dirs=None):
     """F161 (a): built = a card heading `refs.py cards` does not list `not built`; a card with no code-kind owns is unjudged."""
-    nb, nj = refs.card_states(root)
+    nb, nj = refs.card_states(root, dirs=dirs)
     return set(refs.card_index(root)) - set(nb) - set(nj), set(nj)
 
 
@@ -772,6 +772,7 @@ def late_view(root, items, since):
 
 def late_since(root, items, since, seen):
     old, late = collections.defaultdict(set), collections.defaultdict(list)
+    dirs = refs.card_dirs(root, str)  # the live list judges both trees: a commit older than the data file holds none
     try:  # AR-9: a refusal from the tree at the ref names the ref, never reads as the live file's
         sha = ratchets.base_of(root, since)
         if not sha:
@@ -780,7 +781,7 @@ def late_since(root, items, since, seen):
             old[L["head"].get("carrier")].update(c[0] for _, _, c in L["rows"])
         with tempfile.TemporaryDirectory() as tmp:
             tarfile.open(fileobj=io.BytesIO(ratchets.git(root, "archive", sha).stdout)).extractall(tmp, filter="data")
-            built, nj = built_of(tmp)
+            built, nj = built_of(tmp, dirs)
     except Cannot as e:
         raise Cannot("--since %s: %s" % (since, e))
     for _, _, h, r in rows_of(items):

@@ -9,7 +9,8 @@ head sentence, or a window of two adjacent sentences of one block, holds `keep` 
 such line of the head set is gone. Lines read from the messages of base..HEAD (a leading `>`, space or tab is skipped):
   rule-cut: <id | "gist"> -- <W-n>               a live owner word, none listed in `not_confirming` (base or HEAD)
   rule-reworded: "<old gist>" -- "<new gist>"    the new gist in a head sentence absent at the base
-  rule-to-code: <id | "gist"> -- <path>          a tool or hook file that differs between the trees
+  rule-to-code: <id | "gist"> -- <path>          a tool or hook file that differs between the trees: under a `code` row of
+                                                 the project data file at HEAD with the word rule-code
 A gist holds `gist_min` words and covers every cut holding it (normal form, casefolded), or equals one whole cut and covers the
 cuts it equals; an id is one of the base set's carry ids and covers its gone id and every cut whose removed line holds it (a
 rule whose case stands in forge/rule-origins.md does not hold it: that cut is named by its gist). `paired:`, `reworded (by
@@ -18,18 +19,17 @@ against the base needs `ratchet-raise: rule-cuts.json <key> -- <W-n>`.
 """
 import collections
 import fnmatch
-import json
 import math
 import re
 import subprocess
 import sys
 
+import project
 import ratchets
 import trim
 
 REL = "forge/rule-cuts.json"
 ORIGINS = "forge/rule-origins.md"  # L-628EVD: the carry/rows lines and pointer cases of the start files
-CODE = ("forge/tools/", "forge/hooks/", "factory/tools/", "factory/hooks/", "factory/cmd/", "forge/board/", "measure/tools/")
 FENCE_RE = re.compile(r"\s*(```|~~~)")
 HEADING_RE = re.compile(r" {0,3}#{1,6}(\s|$)")
 IDS_RE = re.compile(r"(?:carry|rows):(.*)")
@@ -250,7 +250,7 @@ def refusal(kind, target, to, cfg, ctx):
         return "gist under %d words" % cfg["gist_min"]
     if kind == "reworded" and not any(gist(to) in s for s in head.sents - base.sents):
         return "new gist names no new text"
-    if kind == "to-code" and not (to.startswith(CODE) and to in changed):
+    if kind == "to-code" and to not in changed:  # changed holds only files under the rule-code rows
         return "%s is no tool or hook file changed in the range" % to
     return None
 
@@ -332,11 +332,7 @@ def judge(base_files, head_files, log, cfg, resolve, changed=frozenset()):
 
 # ---- git readers (committed trees only) and the run
 
-def config_of(raw):
-    try:
-        cfg = json.loads(raw)
-    except ValueError as exc:  # UnicodeDecodeError is one too
-        raise ratchets.Refuse("%s at HEAD: not valid UTF-8 JSON (%s)" % (REL, exc))
+def config_of(cfg):
     bad = [k for k, ok in CHECKS.items() if not isinstance(cfg, dict) or not ok(cfg.get(k))]
     if bad:
         raise ratchets.Refuse("%s at HEAD: %s absent or malformed" % (REL, ", ".join(bad)))
@@ -385,23 +381,36 @@ def trees(root, revs, pats):
     return out
 
 
-def changed(root, base, head="HEAD"):
-    listed = ratchets.git(root, "diff", "--name-only", "-z", base, head, "--", *[c.rstrip("/") for c in CODE])
+def code_dirs(root):
+    """The folders whose changed file may take a rule over: the code rows at HEAD with the word rule-code."""
+    try:
+        found = project.read(root, ("code",), "HEAD")
+    except project.Broken as exc:
+        raise ratchets.Refuse(str(exc))
+    if found is None:
+        raise ratchets.Refuse("%s: absent at HEAD" % project.REL)
+    return project.paths(found["code"], "rule-code")
+
+
+def changed(root, base, dirs, head="HEAD"):
+    if not dirs:  # git diff with an empty path list prints every file
+        return set()
+    listed = ratchets.git(root, "diff", "--name-only", "-z", base, head, "--", *dirs)
     return set(ratchets.text_of(listed).split("\0")) - {""}
 
 
 def run(argv):
     a = ratchets.parser(__doc__.split("\n")[0]).parse_args(argv)
     a.root = ratchets.root_of(a)
-    shown_cfg = ratchets.git(a.root, "show", "HEAD:" + REL)
-    if shown_cfg.returncode:
+    doc = ratchets.table(a.root, REL, "HEAD", str)  # its `born` line speaks of a base, so it is not printed
+    if doc is None:
         raise ratchets.Refuse("%s: absent at HEAD" % REL)
-    cfg = config_of(shown_cfg.stdout)
+    cfg = config_of(doc)
     base = ratchets.base_of(a.root, a.base)
     if base is None:
         print("cuts not judged: no base")
         return 0
-    old = ratchets.base_doc(a.root, base, REL, print)
+    old = ratchets.table(a.root, REL, base)
     keys = raised(old, cfg) if old is not None else {}
     was = old.get("not_confirming") if isinstance(old, dict) else None
     listed = set(cfg["not_confirming"]) | set(was if CHECKS["not_confirming"](was) else ())  # B2: the push may empty it
@@ -409,7 +418,12 @@ def run(argv):
     # t-2079 B2, t-2082 B2-bis: a listed id never confirms a config change either, whatever else the lines cite
     codes = [ratchets.judge_raises(a.root, base, REL, keys, print, lambda wid: (
         "cannot confirm: %s is listed in not_confirming" % wid if wid in listed else None))]
-    moved = changed(a.root, base) if "rule-to-code:" in log else frozenset()  # one process fewer on most runs
+    dirs = ()  # the data file is read only for a log that needs the folders; with none, no process either
+    if "rule-to-code:" in log:
+        dirs = code_dirs(a.root)
+        if not dirs:
+            print("rule-to-code not judged: no code row with the word rule-code")
+    moved = changed(a.root, base, dirs)
     code, said = judge(*trees(a.root, [base, "HEAD"], cfg["files"]), log, dict(cfg, not_confirming=sorted(listed)),
                        lambda rid: ratchets.resolve(a.root, rid, ("word",)), moved)
     print("\n".join(said))

@@ -3,10 +3,13 @@
 
 band.py <session-id>   prints one JSON object: model, last_ts, ttl_ms, main, sub, agents, cache_hit, bad_lines,
                        and one of price+currency+tariff_from+tariff_to | unknown_rate | no_rates (display only, never written anywhere).
-No rate, price table or multiplier lives here: every figure of money is price.compute's, buckets are price.bucket's (exact model match)."""
+No rate, price table or multiplier lives here: every figure of money is the price module's compute, buckets are its bucket
+(exact model match). The project names that module and its rate table (keys price_module, rates)."""
+import collections
 import datetime
 import glob
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -14,13 +17,10 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
-sys.path.append(os.path.join(ROOT, "forge", "hooks"))  # appended: no module name here or in measure/tools changes its meaning
+sys.path.append(os.path.join(ROOT, "forge", "hooks"))  # appended: no module name here changes its meaning
+import project
+import ratchets
 from usage_line import BAD, KINDS, SKIP, message_use, usage_tokens
-try:
-    import price
-except ImportError:  # B4 not built: the band shows tokens only and says why (frame section 6)
-    price = None
 
 SID = re.compile(r"[\w-]+", re.ASCII)  # outside input: a path is never built from anything else
 # the one form both fromisoformat and the pane's Date.parse read as an instant (review 4 N10; price.py's DATE guard shape)
@@ -134,12 +134,44 @@ def transcripts(sid, base=None):
     return [main] + sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(main)), glob.escape(sid), "subagents", "*.jsonl")))
 
 
-def rates_tag(rates):
-    """The rates file and price import (critic F4), read once per run before the scan: a tag taken at write time sealed
-    buckets cut under the old rates as current (review 3 N6, AR-27)."""
-    flag = ":p" if price else ":-"
+Prices = collections.namedtuple("Prices", "module rates table why")  # table: rates as the project writes it
+
+
+def load_price(root, rel):
+    """(module, why): a module with bucket and compute that refuses by ratchets.Refuse; never raising, the pane must stand."""
+    path = os.path.join(root, *rel.split("/"))
+    sys.path.append(os.path.dirname(path))  # its own neighbours; appended: no name of ours changes its meaning
     try:
-        st = os.stat(rates)
+        spec = importlib.util.spec_from_file_location("project_price_module", path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module  # under a name of its own: a dataclass looks its module up here
+        spec.loader.exec_module(module)
+        if callable(module.bucket) and callable(module.compute):
+            return module, ""
+        return None, "price_module %s: bucket and compute must be functions" % rel
+    except (Exception, SystemExit) as exc:
+        return None, "price_module %s cannot be loaded (%s)" % (rel, type(exc).__name__)
+
+
+def prices(root):
+    """The project's price module and table, or why there is no price; a status line stops on no fault of its own keys."""
+    try:
+        own = project.read(root, ("price_module", "rates"), out=lambda text: print(text, file=sys.stderr))
+    except project.Broken as exc:
+        return Prices(None, None, None, "; ".join(str(exc).splitlines()))
+    for key, thing in (("price_module", "price module"), ("rates", "price table")):
+        if own[key] is None:
+            return Prices(None, None, None, "this project keeps no %s: not judged" % thing)
+    module, why = load_price(root, own["price_module"])
+    return Prices(module, os.path.join(root, *own["rates"].split("/")), own["rates"], why)
+
+
+def rates_tag(prices):
+    """The rates file and whether a price module loaded (critic F4), read once per run before the scan: a tag taken at write
+    time sealed buckets cut under the old rates as current (review 3 N6, AR-27)."""
+    flag = ":p" if prices.module else ":-"
+    try:
+        st = os.stat(prices.rates or "")
         return "%d:%d%s" % (st.st_mtime_ns, st.st_size, flag)
     except OSError:
         return "none" + flag
@@ -167,28 +199,29 @@ def priced(t):
     return {"in": t["in"], "out": t["out"], "cache_read": t["cache_read"], "cache_write": t["cache_write_5m"], "cache_write_1h": t["cache_write_1h"]}
 
 
-def money(buckets, rates):
+def money(buckets, prices):
     """B4's one source: a figure only when an exact row priced every bucket; else the buckets with no row, or why not."""
     if not buckets:
         return {}
-    if price is None:
-        return {"no_rates": "price.py not built"}
+    if prices.module is None:
+        return {"no_rates": prices.why}
+    compute, rates = prices.module.compute, prices.rates
     try:
         # one bucket per call so every bucket with no row is named, not only the first (r1 F8); a bucket's own text, so a prefix never matches
-        missing = [b for b, t in buckets.items() if str(price.compute({b: priced(t)}, path=rates)["price"]).startswith("unmeasured: no rate for " + b)]
+        missing = [b for b, t in buckets.items() if str(compute({b: priced(t)}, path=rates)["price"]).startswith("unmeasured: no rate for " + b)]
         if missing:
             return {"unknown_rate": sorted(missing)}
-        res = price.compute({b: priced(t) for b, t in buckets.items()}, path=rates)
-    except price.ratchets.Refuse as exc:
+        res = compute({b: priced(t) for b, t in buckets.items()}, path=rates)
+    except ratchets.Refuse as exc:
         return {"no_rates": str(exc)}  # B4's own refusal text, tokens kept
     if "rate_rows" not in res:
         why = res["price"].replace("unmeasured: ", "", 1)
-        return {"no_rates": "no measure/rates.yaml" if why == "no rates file" else why}
+        return {"no_rates": "no %s" % prices.table if why == "no rates file" else why}
     dates = sorted(res["rate_rows"].values())
     return {"price": res.get("price"), "currency": res["currency"], "tariff_from": dates[0], "tariff_to": dates[-1]}
 
 
-def report(sid, root, tmp, rates):
+def report(sid, root, tmp, prices):
     if not isinstance(sid, str) or not SID.fullmatch(sid):
         return {"error": "no session id"}
     projects = os.path.join(root, "projects")
@@ -197,15 +230,15 @@ def report(sid, root, tmp, rates):
         return {"error": "transcript not found", "root": projects}
     main = found[0]
     state_path = os.path.join(tmp, "cost-band-%s.json" % sid)
-    tag = rates_tag(rates)  # once, before any bucket is cut: the same value seals the write
+    tag = rates_tag(prices)  # once, before any bucket is cut: the same value seals the write
     files = load_state(state_path, tag)
 
     def bucket_of(model, speed, prompt):
-        if price is None:
+        if prices.module is None:
             return model
         try:
-            return price.bucket(model, speed, prompt, rates)
-        except price.ratchets.Refuse:
+            return prices.module.bucket(model, speed, prompt, prices.rates)
+        except ratchets.Refuse:
             return model  # the refusal itself is shown by money(); the stamp rescans once the file is fixed
 
     m = scan(main, files, bucket_of)
@@ -226,15 +259,14 @@ def report(sid, root, tmp, rates):
     out = {"model": m["last"].get("model"), "last_ts": m["last"].get("ts"), "ttl_ms": 3600000 if m["last"].get("ttl1h") else 300000,
            "main": m["totals"], "sub": sub, "agents": sum(1 for e in subs if e["calls"] > 0),
            "cache_hit": fed["cache_read"] / divisor if divisor else None, "bad_lines": m["bad"] + sum(e["bad"] for e in subs)}
-    out.update(money(buckets, rates))
+    out.update(money(buckets, prices))
     return out
 
 
 def main(argv):
     sid = argv[0] if argv else None
     base = config_base()
-    rates = price.RATES if price else os.path.join(ROOT, "measure", "rates.yaml")
-    print(json.dumps(report(sid, base, tempfile.gettempdir(), rates)))
+    print(json.dumps(report(sid, base, tempfile.gettempdir(), prices(ROOT))))
     return 0
 
 
