@@ -64,11 +64,8 @@ def read_file(root, rel):
     path = os.path.join(root, rel)
     if not os.path.isfile(path):
         return None
-    try:
-        with open(path, "rb") as fh:
-            return fh.read()
-    except OSError as exc:
-        raise Cannot("%s cannot be read: %s; door: make it readable, run again" % (rel, exc.strerror or exc))
+    with open(path, "rb") as fh:
+        return fh.read()
 
 
 def release_of(folder):
@@ -286,12 +283,9 @@ def change(path, before, after):
 def kept_rows(path, old, row, release, proj):
     """The kept text beside a row with `by`: the release's where the row is the release's, else the one that stands."""
     name = release_manifest.kept_name(path)
-    if not ((old or {}).get("by") or (row or {}).get("by")):
-        return []
-    held = proj.files.get(name)
+    held, theirs = proj.files.get(name), release.files.get(path)
     if not (row or {}).get("by"):
-        return [change(name, held, None)]
-    theirs = release.files.get(path)
+        return [change(name, held, None)] if (old or {}).get("by") else []
     return [change(name, held, theirs if theirs is not None and sha(theirs) == row["sha256"] else held)]
 
 
@@ -336,8 +330,8 @@ def refused_files(rows, proj):
 
 
 def rows_of(release, proj, keep_mine):
-    """(rows, said): one Row for each path, the kept texts, the manifest and the data file among them. Pure over the bytes
-    read, but for git's merge in a temporary folder."""
+    """(rows, said): one Row for each path, the kept texts and the manifest among them. Pure over the bytes read, but for
+    git's merge in a temporary folder."""
     said = Said([], [], [], {})
     olds = {row["path"]: row for row in (proj.doc or {}).get("files", [])}
     here = parts_here(release, proj.doc)
@@ -347,10 +341,9 @@ def rows_of(release, proj, keep_mine):
     for path in sorted(news.keys() | olds.keys()):
         old, new = olds.get(path), news.get(path)
         if new is None and path in release.files:  # moved to a part that is not here: nothing of it is said by the release
-            said.notes.append("yours now, the release has it in a part that is not here: %s" % path)
-            rows += kept_rows(path, old, None, release, proj)
-            continue
-        row, entry = judge_file(path, old, new, release, proj, keep_mine, said)
+            row, entry = Row(path, "away", proj.files[path], proj.files[path], ""), None
+        else:
+            row, entry = judge_file(path, old, new, release, proj, keep_mine, said)
         rows += [row, *kept_rows(path, old, entry, release, proj)]
         entries += [entry] if entry else []
     said.problems.extend(refused_files(rows, proj))
@@ -358,9 +351,6 @@ def rows_of(release, proj, keep_mine):
     head = {key: value for key, value in release.doc.items() if key != "files"}
     rendered = release_manifest.rendered(dict(head, parts=here), entries)
     rows.append(change(release_manifest.MANIFEST, proj.files[release_manifest.MANIFEST], rendered))
-    data = proj.files[project.REL]
-    if data is not None:
-        rows.append(Row(project.REL, "same", data, data, ""))
     return rows, said
 
 
@@ -459,49 +449,47 @@ def git_names(root, args, ok=(0,)):
     return [name for name in out.split("\0") if name]
 
 
+def folders_of(paths):
+    return {path[:at] for path in paths for at, char in enumerate(path) if char == "/"}
+
+
 def link_faults(root, paths):
     """A link on the way, a folder where a file goes, a file where a folder goes."""
-    found, top = {}, os.path.realpath(root)
-    for path in paths:
-        parts = path.split("/")
-        for n in range(1, len(parts) + 1):
-            prefix = "/".join(parts[:n])
-            full = os.path.join(root, prefix)
-            if not os.path.lexists(full):
-                break
-            if os.path.normcase(os.path.realpath(full)) != os.path.normcase(os.path.join(top, prefix)):
-                found[prefix] = "%s is a link, a write would land elsewhere; door: replace it by a file or a folder" % prefix
-                break
-            if os.path.isdir(full) != (n < len(parts)):
-                found[prefix] = "%s is a %s where a %s goes; door: move it aside, commit, run again" % (
-                    (prefix, "folder", "file") if n == len(parts) else (prefix, "file", "folder"))
-                break
+    found, top, folders = {}, os.path.realpath(root), folders_of(paths)
+    for step in sorted(folders | paths):
+        full = os.path.join(root, step)
+        if not os.path.lexists(full) or any(step.startswith(bad + "/") for bad in found):
+            continue
+        folder = os.path.isdir(full)
+        if os.path.normcase(os.path.realpath(full)) != os.path.normcase(os.path.join(top, step)):
+            found[step] = "%s is a link, a write would land elsewhere; door: replace it by a file or a folder" % step
+        elif step in (paths if folder else folders):
+            found[step] = "%s is a %s where a %s goes; door: move it aside, commit, run again" % (
+                (step, "folder", "file") if folder else (step, "file", "folder"))
     return list(found.values())
 
 
 def case_faults(root, paths, tracked):
     """A name that differs from a path of the run in case only, on disk or in the index, on every system."""
-    held, found = collections.defaultdict(set), {}
-    for name in tracked:
-        parts = name.split("/")
-        for n in range(len(parts)):
-            held["/".join(parts[:n])].add(parts[n])
-    for path in paths:
-        parts = path.split("/")
-        for n, part in enumerate(parts):
-            folder = "/".join(parts[:n])
-            there = os.path.join(root, folder)
-            names = held[folder] | set(os.listdir(there) if os.path.isdir(there) else ())
-            found.update(("/".join([*parts[:n], other]), "/".join(parts[:n + 1]))
-                         for other in names - {part} if other.casefold() == part.casefold())
-    return ["%s and %s are one name but for case; door: rename yours, commit, run again" % pair for pair in found.items()]
+    folders, held, found = folders_of(paths), collections.defaultdict(set), []
+    for step in folders_of(tracked) | set(tracked):
+        held[step.rpartition("/")[0]].add(step.rpartition("/")[2])
+    for folder in folders | {""}:
+        there = os.path.join(root, folder)
+        held[folder].update(os.listdir(there) if os.path.isdir(there) else ())
+    for step in sorted(folders | paths):
+        folder, slash, name = step.rpartition("/")
+        found += ["%s and %s are one name but for case; door: rename yours, commit, run again" % (folder + slash + other, step)
+                  for other in sorted(held[folder] - {name}) if other.casefold() == name.casefold()]
+    return found
 
 
 def dirty_faults(root, paths):
-    """git can undo every write: each path is committed as it stands, or is nowhere."""
+    """git can undo every write: each path is committed as it stands, or is nowhere. A path git was told not to look at
+    (assume-unchanged, skip-worktree), or holds and this system does not find (a path too long), is not known to be so."""
     status = git_names(root, ["--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=no"])
     changed = {line[3:] for line in status}
-    modes = dict(line.split("\t", 1)[::-1] for line in git_names(root, ["ls-files", "-s", "-z"]))  # {path: mode, blob, stage}
+    modes = dict(line.split("\t", 1)[::-1] for line in git_names(root, ["ls-files", "-v", "-s", "-z"]))  # {path: tag, mode, blob, stage}
     tracked = set(modes)
     born = journal.git_text(root, ["rev-parse", "-q", "--verify", "HEAD"])[0] is not None
     delivered = os.path.join(root, release_manifest.DELIVERED)
@@ -511,7 +499,7 @@ def dirty_faults(root, paths):
     for path in sorted(paths):
         full = os.path.join(root, path)
         there = os.path.isfile(full) or os.path.islink(full)
-        if path in changed or there and path not in tracked or not born and path in tracked:
+        if path in changed or there != (path in tracked) or not born and there or modes.get(path, "H")[0] != "H":
             dirty.append(path)
         if os.path.lexists(full + ".forge-new"):
             dirty.append(path + ".forge-new")
@@ -527,26 +515,23 @@ def dirty_line(dirty, tracked, born):
     new = ['"%s"' % p for p in dirty if p not in tracked]
     undo = ["git restore --source=HEAD --worktree -- %s" % " ".join(held)] if held else []
     undo += ["remove: %s" % " ".join(new)] if new else []
-    return ("changed, staged, untracked or ignored: %s; door: commit what is yours or move it aside; after a run that was cut: %s"
+    return ("changed, staged, hidden from git, untracked or ignored: %s; door: commit what is yours or move it aside (hidden: git "
+            "update-index --no-assume-unchanged, then --no-skip-worktree; a shorter path); after a run that was cut: %s"
             % (", ".join(dirty), ", and ".join(undo)))
 
 
 def place_faults(proj, release, rows):
     """(refusals, notes) of the places the run touches, all of them, not only those to write: a cut run left files."""
-    here = {"core", *(part["id"] for part in parts_here(release, proj.doc))}
-    paths = {row["path"] for row in release.doc["files"] if row["part"] in here}
-    paths |= {row["path"] for row in (proj.doc or {}).get("files", [])}
-    paths |= {release_manifest.MANIFEST, project.REL} | {row.path for row in rows if row.act in WRITES}
-    paths |= {release_manifest.kept_name(row["path"]) for row in (proj.doc or {}).get("files", []) if row.get("by")}
+    paths = {project.REL} | {row.path for row in rows if row.act != "yours" or not row.path.startswith(".github/")}
     dirty, modes = dirty_faults(proj.root, paths)
-    found = link_faults(proj.root, sorted(paths)) + case_faults(proj.root, sorted(paths), modes) + dirty
+    found = link_faults(proj.root, paths) + case_faults(proj.root, paths, modes) + dirty
     writes = sorted(row.path for row in rows if row.act in ("new", "replace", "join"))
     ignored = journal.git_text(proj.root, ["-c", "core.quotePath=false", "check-ignore", "--no-index", "--", *writes],
                                ok=(0, 1))[0] if writes else ""
     notes = ["git ignores it, not in your commits, change that line or git add -f: %s" % path
              for path in (ignored or "").splitlines()]
     bits = {row["path"] for row in release.doc["files"] if row.get("exec")}
-    notes += ["the right to run is not set: %s" % path for path in sorted(bits & modes.keys()) if modes[path].startswith("100644")]
+    notes += ["the right to run is not set: %s" % path for path in sorted(bits & modes.keys()) if modes[path].startswith("H 100644")]
     return found, notes
 
 
@@ -594,14 +579,15 @@ def file_lines(release, proj, rows):
     """The files by what happens to each."""
     by = collections.defaultdict(list)
     for row in rows:
-        if not row.path.startswith(release_manifest.DELIVERED) and row.path not in (release_manifest.MANIFEST, project.REL):
+        if not row.path.startswith(release_manifest.DELIVERED) and row.path != release_manifest.MANIFEST:
             by[row.act].append(row.path)
     lines = []
     if by["replace"] or by["new"] or by["delete"]:
         lines.append("comes: %d files changed, %d new, %d gone" % (len(by["replace"]), len(by["new"]), len(by["delete"])))
     for act, label in (("replace", "changed"), ("new", "new"), ("delete", "gone"), ("join", "joined"),
                        ("recorded", "recorded, the release's text stands"), ("edited", "yours"),
-                       ("absent", "deleted by you, not brought back"), ("left", "yours now")):
+                       ("absent", "deleted by you, not brought back"), ("left", "yours now"),
+                       ("away", "yours now, the release has it in a part that is not here")):
         if by[act]:
             lines.append("  %s: %s" % (label, ", ".join(by[act])))
     for path in by["left"]:
@@ -698,6 +684,8 @@ def main(argv=None, folder=None):
         lines, code = ([why], 1) if why else plan(args, release, project_of(root, release))
     except Cannot as exc:
         lines, code = [str(exc)], 2
+    except OSError as exc:  # a file or a folder that cannot be read, a path too long for the system
+        lines, code = ["%s; door: make it readable, or take a shorter path, run again" % exc], 2
     print("\n".join(lines))
     return code
 

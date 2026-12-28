@@ -321,12 +321,23 @@ def cover(cuts, gone, lines, cfg, out):
     return code, covered
 
 
-def release_cuts(texts):
-    """({line: copies}, ids) the release itself dropped from its delivered texts (brought); none with no release."""
+def fallen(base, head):
+    """{(page, line): copies} the pages of base hold and the same pages of head do not."""
+    was, now = (collections.Counter((place.split("::")[0], n.casefold()) for place, _, n in side.lines) for side in (base, head))
+    return was - now
+
+
+def release_cuts(texts, base, head):
+    """({line: copies}, ids) the release itself dropped from its delivered texts (brought); none with no release. A line, or an
+    id, counts only where it left the project's copy of that very page: one the project had moved to a page of its own is its cut."""
     if texts is None:
         return collections.Counter(), set()
     was, now = map(read, texts)
-    return collections.Counter(n.casefold() for _, _, n in removed(was, now)), set(was.ids) - set(now.ids)
+    left = collections.Counter()
+    for (_, line), times in (fallen(was, now) & fallen(base, head)).items():
+        left[line] += times
+    ids = {rid for rid in was.ids.keys() - now.ids if base.ids.get(rid, "").split("::")[0] == was.ids[rid].split("::")[0]}
+    return collections.Counter(n.casefold() for _, _, n in removed(was, now)) & left, ids
 
 
 def judge(base_files, head_files, log, cfg, resolve, changed=frozenset(), release=None):
@@ -335,7 +346,7 @@ def judge(base_files, head_files, log, cfg, resolve, changed=frozenset(), releas
     release: the delivered texts of brought, whose cuts are not the project's."""
     said = []
     base, head = read(base_files), read(head_files)
-    lines_cut, ids_cut = release_cuts(release)
+    lines_cut, ids_cut = release_cuts(release, base, head)
     cuts = cuts_of(base, head, cfg, said.append, lines_cut)
     gone = {rid: p for rid, p in base.ids.items() if rid not in head.ids and rid not in ids_cut}
     if release is not None:

@@ -328,6 +328,8 @@ RAISE = "ratchet-raise: budgets.json rules_worker -- W-1"
     ({}, {**UP, TW: '{"ceilings": {"rules_worker": 300}}'}, RAISE, 0, 0, "ceiling 300"),
     ({}, {**UP, TW: '{"ceilings": {"rules_worker": 150}}'}, "m", 0, 0, "ceiling 150"),  # a lowering asks nothing
     ({}, {**UP, CI_TW: "[]"}, "m", 0, 1, "built row absent"),
+    ({**release("1.0.0", limits(100, **MINE), jobs("size", "old")), TW: '{"ceilings": {"mine": 2}}'}, {**UP, TW: '{"rows": {}}'}, "m", 0, 0,
+     "ceiling 200"),  # the release drops a row the project had given room, and raises another
     ({}, {GEN: limits(200), MF: manifest_of("1.0.0", {GEN: limits(200), CI_GEN: jobs("size", "old")})}, "m", 1, 0, "ceiling 100 -> 200"),
     ({}, {CI_GEN: jobs("size")}, "m", 0, 1, "built row absent"),
     ({MF: None}, release("1.0.0", limits(200), jobs("size", "old")), "m", 1, 0, "ceiling 100 -> 200"),

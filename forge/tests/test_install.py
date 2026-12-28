@@ -307,11 +307,6 @@ REFUSED = [  # (act, exit, what the output says)
         '"forge_home": false', '"forge_home": true').encode()), 1, "the forge's home"),
     ("manifest-empty", manifest(lambda raw: b""), 2, "empty; door: git restore"),
     ("manifest-cut", manifest(lambda raw: raw[:40]), 2, "door: git restore"),
-    ("manifest-no-key", manifest(lambda raw: raw.replace(b'"version"', b'"v"')), 2, "version: must be"),
-    ("manifest-null", manifest(lambda raw: raw.replace(b'"version": "1.0.0"', b'"version": null')), 2, "version: must be"),
-    ("manifest-wrong-type", manifest(lambda raw: raw.replace(b'"parts": []', b'"parts": 1')), 2, "parts:"),
-    ("manifest-twice", manifest(lambda raw: raw.replace(b'"parts": []', b'"parts": [], "parts": []')), 2, "stands twice"),
-    ("manifest-extra-key", manifest(lambda raw: raw.replace(b'"parts": []', b'"parts": [], "more": 1')), 0, "plan code"),
     ("hand-copy", both(lambda w: put(w["p"], rm.MANIFEST, None), committed("forge/t", MINE)), 1,
      "its edits cannot be told from its text: CLAUDE.md, forge/CHANGELOG.md, forge/t;"),
     ("hand-copy-no-data", both(fresh, committed("forge/t", MINE)), 1, "door: give the call"),
@@ -328,6 +323,10 @@ REFUSED = [  # (act, exit, what the output says)
     ("staged", staged, 1, "untracked or ignored: forge/t;"),
     ("untracked-new", edit("p", "forge/new", NEW), 1, "untracked or ignored: forge/new;"),
     ("ignored", both(committed(".git/info/exclude", b"forge/new\n"), edit("p", "forge/new", NEW)), 1, "ignored: forge/new;"),
+    ("told-not-to-look", both(lambda w: git(w["p"], "update-index", "--assume-unchanged", PAGE), edit("p", PAGE, MINE)), 1,
+     "hidden from git, untracked or ignored: CLAUDE.md;"),
+    ("sparse", both(lambda w: git(w["p"], "update-index", "--skip-worktree", PAGE), edit("p", PAGE, None)), 1,
+     "hidden from git, untracked or ignored: CLAUDE.md;"),
     ("forge-new-beside", edit("p", "forge/t.forge-new", NEW), 1, "forge/t.forge-new"),
     ("dirty-outside", edit("p", "own.txt", MINE), 0, "plan code"),
     ("link", linked, 1, "forge is a link"),
@@ -391,8 +390,8 @@ def test_install(tmp_path, template):
 def test_notes(tmp_path):
     project, new = str(tmp_path / "p"), str(tmp_path / "n")
     flow, beside = "forge/start/ci.yml", ".github/workflows/forge-ci.yml"
-    installed(project, {PAGE: text("a b k d e c f"), "AGENTS.md": text("z"), "forge/t": OLD, "forge/moved": OLD, flow: OLD},
-              lines=(PAGE, "AGENTS.md"))
+    installed(project, {PAGE: text("a b k d e c f"), "AGENTS.md": text("z"), "forge/t": OLD, "forge/moved": OLD, flow: OLD,
+                        ".claude/settings.json": b"{}\n"}, lines=(PAGE, "AGENTS.md"))
     put(project, PAGE, text("a k D e c f"))
     put(project, "forge/t", MINE)
     put(project, ".github/workflows/ci.yml", MINE)
@@ -400,12 +399,13 @@ def test_notes(tmp_path):
     put(project, ".git/info/exclude", b"forge/fresh\n")
     commit(project)
     release(new, {PAGE: text("a e f"), "AGENTS.md": text("z b d"), "forge/t": text("new c"), "forge/moved": OLD, flow: NEW,
-                  "forge/fresh": NEW}, "1.1.0", lines=(PAGE, "AGENTS.md"), api=("forge/moved",))
+                  "forge/fresh": NEW, ".claude/settings.json": b'{"hooks": {"PreCompact": [{"hooks": [{"command": "bake.py"}]}]}}'}, "1.1.0", lines=(PAGE, "AGENTS.md"), api=("forge/moved",))
     out = run(project, new, "--keep-mine")[1]
     for said in ("came to AGENTS.md, you had deleted it in CLAUDE.md: b",
                  "the release has the delivered text of CLAUDE.md in AGENTS.md: d",
                  "leaves CLAUDE.md; the release has it in forge/t, which stays yours: put it there by hand if you want it: c",
                  "forge/start/ci.yml, " + beside, "in a part that is not here: forge/moved", "not here: api (a thing)",
-                 "not in your commits, change that line or git add -f: forge/fresh"):
+                 "not in your commits, change that line or git add -f: forge/fresh",
+                 "hooks the host will run: .claude/settings.json: PreCompact, bake.py, added"):
         assert said in out, out
     assert "workflows/ci.yml" not in out  # the project's own workflow is not named

@@ -318,6 +318,8 @@ FORGED = dict(release("1.0.0", PAGE2, NOTE1, 0.6))
     ({}, {**UP, "forge/project/rule-cuts.json": '{"not_confirming": ["W-2"]}'}, 1, ["not_confirming key changed", "!::keep"]),
     ({}, {**UP, "CLAUDE.md": None}, 1, ['cut "- Velvet', 'cut "- Marble', "!Lantern", "!KT-1"]),  # deleted: the kept texts speak
     ({}, {**UP, "forge/BOOT.md": NOTE2 + MINE}, 1, ['cut "- Copper walrus', "!Lantern"]),  # a page the project edited
+    ({"CLAUDE.md": PAGE2 + MINE, "forge/BOOT.md": NOTE1 + "- Lantern quokka rules every zephyr.\n"}, UP, 1,
+     ['cut "- Lantern quokka', "!Marble"]),  # a rule the project had moved to a page of its own, and cut there with the update
     ({}, {**UP, KEPT: PAGE2 + MINE}, 1, ['cut "- Lantern', "!Copper"]),  # a kept text that is not the listed one
     ({}, {"forge/BOOT.md": NOTE2}, 1, ['cut "- Copper walrus', "!by the release"]),
     ({}, FORGED, 1, ['cut "- Lantern', "!by the release"]),  # page, kept text and digest edited, one version

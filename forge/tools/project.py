@@ -410,14 +410,15 @@ def rows(root, table, rev=None, brought_to=None):
         raise Broken("%s: absent" % table)
     if brought_to is not None and delivered(root, rev, brought_to, table):
         try:
-            return _with_own(root, table, _half(root, table, brought_to or None), rev)
+            return _with_own(root, table, _half(root, table, brought_to or None), rev, general)
         except Broken:
             pass  # the two do not join (the release took a row over from the twin): both at rev, as with no release
     return _with_own(root, table, general, rev)
 
 
-def _with_own(root, table, general, rev):
-    """general joined with the project's half at rev."""
+def _with_own(root, table, general, rev, was=None):
+    """general joined with the project's half at rev. was: the general half the release replaced: a ceiling of the project's
+    over a row the release dropped goes with the row."""
     if general is None:
         raise Broken("%s: null is no table" % table)
     twin = "forge/project/" + table.rsplit("/", 1)[-1]
@@ -439,11 +440,12 @@ def _with_own(root, table, general, rev):
             raise Broken("%s: no list %s, which %s holds" % (table, name, twin))
         joined[name] = _join(files, name, general[name], add, parts[name])
     if lifted:
-        joined["rows"] = _ceilings(files, general.get("rows"), joined.get("rows"), own["ceilings"])
+        gone = was.get("rows") if isinstance(was, dict) else None
+        joined["rows"] = _ceilings(files, general.get("rows"), joined.get("rows"), own["ceilings"], gone or ())
     return joined
 
 
-def _ceilings(files, general, joined, add):
+def _ceilings(files, general, joined, add, gone):
     """The rows of joined with the twin's ceilings laid over the rows of the general table: a project's own room."""
     table, twin = files
     if not isinstance(add, dict) or not isinstance(general, dict):
@@ -451,6 +453,8 @@ def _ceilings(files, general, joined, add):
     out = dict(joined)
     for key, number in add.items():
         row = general.get(key)
+        if key not in general and key in gone:
+            continue
         if key not in general:
             why = "is no row of %s" % table
         elif not (isinstance(row, dict) and type(row.get("ceiling")) is int):
