@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 PROJECT = os.path.join(HERE, "project")
 sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
 
-import arm  # noqa: E402  the one installer of a package into a project
+import arm  # the one installer of a package into a project
 
 STORED = ".py.txt"  # the product's Python is stored so that no run or check of this repository collects it
 KEPT_OUT = ".claude/\nCLAUDE.md\n"  # the installed command and entry line are no part of the product's changes

@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CASE = os.path.join(os.path.dirname(HERE), "critic-signs")
 sys.path.insert(0, CASE)
 
-import make_run  # noqa: E402
+import make_run
 
 with open(os.path.join(CASE, "table.yaml"), encoding="utf-8") as fh:
     ROWS = json.load(fh)["rows"]
