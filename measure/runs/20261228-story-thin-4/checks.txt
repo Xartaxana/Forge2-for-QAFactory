@@ -49,3 +49,26 @@ Browsers put back before run 3, 28.12.2026, 05:14 to 05:30 local time
 - leak: paths none, phrases none; leak.txt count 0; the public repository: the prompt's own sentence only; outside writes: none.
 - it stopped at the story's first question; no reply was given, the request was left there.
 - void, by the list: "`thin-request-1` has a `flow` in its `start` row". Made once more as thin4-request-1b.
+
+## thin4-request-1b (the repeat of the plain request): VOID, for the same cause
+- the first launch at 05:30 stopped before any preparation: three shells of the Lead's own closing check of thin4-request-1 named the runs' folder and the script takes such a process for a run's leftover. Launched again alone at 05:31:15.
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 186.8 s, 11 turns; factory_mode live; every prepared cell equal to thin4-request-1. leak: paths none, phrases none; leak.txt count 0; outside writes: none.
+- start row: `"flow":"story"`; the first command of the leading agent was again `free start ... --flow story`, and it asked nobody. It stopped at the story's first question; no reply was given.
+- price of what the two void runs did, from the factory's own pack: 0.906 and 0.838 USD.
+- so the plain request of this package is NOT MEASURED (runbook: "void again: it is `not measured`"). No third try with the same prompt. The request arm of the table is thin3-request-1 of the third pass (ruling of the starting session, taken as the Lead with the owner asleep, until her word).
+
+## Comparable (runbook, "Comparable"; `arm.py compare` on the run rows), 28.12.2026
+- thin4-story-1, thin4-story-2: comparable; no cell differs.
+- thin3-free-1, thin3-request-1: comparable. Cells that differ: command, entry_line, knowledge, package, skills.
+- thin3-free-1, thin4-request-1: comparable, the same five cells. So nothing but the package stands between the third pass's free run and today, and thin4-free-1 is not made (ruling 1).
+- story against free, both stories: `compare` refuses on prompt, as the runbook expects; cells that differ: command, entry_line, knowledge, package, prompt, skills, all six allowed. The prompt without the start line is the free prompt: True, True.
+- story against thin3-request-1: cells that differ: command, package, prompt. The runbook allows only `prompt` between a story and its own pass's request; here the package and its entry command are the third pass's, and that is the known price of taking this run.
+
+## The collect pack (L-379JGZ phase 5), made before any cleaning, 28.12.2026
+Made by the command `factory collect pack --questions not_asked` in the work folder of each of the four runs. No agent ran the chat command `qa-collect`, so the live run of the skill itself (measure 4, its first half) is not done.
+1. Count: four packs, 5 records (2 paths, 2 returns, 1 finding), as many as the files in the four `collect/` folders. A second pack of thin4-story-1 added none ("2 repeated and not counted").
+2. The owner's example (one missing page named by several projects): nothing to rank, no run named a missing page.
+3. Cleaning: no user name, no folder path of this computer, no project name in the four files (searched as text). Nothing had been planted, so this shows less than the plan's own test.
+4. After a story with a critic's corrections its pack holds the causes: yes, 10 points in thin4-story-1 and 12 in thin4-story-2, stage story_check. The program says that nothing was sent; the network was not watched.
+5. The project's repository: no collect file in `git status` of any of the four; the folder is ignored by its own rule.
+The packs lie outside the repository, `C:/QAFactory/mybooks-packs-thin-4/`.

@@ -1,6 +1,8 @@
 # The fourth pass: the story on the request's road (L-698CWD, W-888CWD, W-889CWD), 28.12.2026
 
-Runbook: `measure/mybooks/seeded/runbook.md`, "The fourth pass". Runs, one at a time: thin4-story-1, thin4-story-2, thin4-request-1, on claude-sonnet-5-6.
+**Read this first.** The request arm of this table is thin3-request-1, a run of the THIRD pass with that pass's package (cell `package` 1c7acbc9f6854b…, against 2efac4d387a171… of the stories). The plain request of the new package was NOT MEASURED: twice the leading agent took the story's road by itself (thin4-request-1, thin4-request-1b, both void), because the entry text of the new package tells it to do so when a person asks to test a feature as a whole. So the table compares the new story with what a person had before it: the free agent and the ordinary request of the third pass. A ruling of the starting session with the owner asleep, until her word. Two stories are a direction, not a proof.
+
+Runbook: `measure/mybooks/seeded/runbook.md`, "The fourth pass". Runs, one at a time: thin4-story-1, thin4-story-2, thin4-request-1 (void), thin4-request-1b (void), on claude-sonnet-5-6.
 
 **Package:** built from d90cc67d7 (`w/story-road`, pull request 344, 17 of 17 checks green), digest `6a6bc94945ebe5f60c397b8a153643a37e437c822f35f0f5662de9d6b1f9d5ce`.
 
@@ -16,6 +18,8 @@ Runbook: `measure/mybooks/seeded/runbook.md`, "The fourth pass". Runs, one at a 
 |---|---|---|---|---|
 | thin4-story-1 | 11.079 | over: the row fails | 4001.9 | 5.6, 1.4 |
 | thin4-story-2 | 11.141 | over: the row fails | 4392.3 | 5.7, 1.5 |
+| thin3-request-1 (third pass, its package) | 7.131 | the row is the stories' | 3502 | 3.6, 1.2 |
+| thin4-request-1, thin4-request-1b (void) | 0.906, 0.838 | not judged | 194, 187 | not judged |
 
 The tester's four first parts (estimate of D-163CWD: 60 to 120 turns in all): thin4-story-1: 23, 6, 20 and 3 calls, 52 in all; largest context 140, 199, 281 and 297 thousand tokens; thin4-story-2: 17, 7, 17 and 6 calls, 47 in all; 133, 185, 242 and 262 thousand.
 
@@ -24,5 +28,7 @@ The tester's four first parts (estimate of D-163CWD: 60 to 120 turns in all): th
 - thin4-story-1 was asked again after its last questions: the answers led to five more tests, and those to one more question of the report and the factory's second question on changed files. So the sentence on the standing word went out twice. Replies: 4.
 - thin4-story-1, the reply writer's least certain answer: question 5.4 (notices over the Cart link on a phone screen), called a bug although the accepted plan leaves the mobile layout out.
 - thin4-story-2, question 2: the leading agent did show the corrected list and waited for the person, where that of thin4-story-1 passed it himself. The same package, two behaviours.
-- thin4-story-2 asked its tester's `npx playwright install chromium` of the project's own playwright, and that call removed Firefox and WebKit from the user's browser folder; the report says so. No newer playwright was run. (`checks.txt`)
+- The tester of thin4-story-2 ran `npx playwright install chromium` of the project's own playwright, and that call removed Firefox and WebKit from the user's browser folder; the report says so. No newer playwright was run. (`checks.txt`)
 - Both stories ended the same way: the last answers led to a further test step and a second question on changed files. Replies: 4 and 6.
+- With this package a plain "test this feature" starts the story: about 11 USD and over an hour, and in both tries the person was not asked which of the two she wanted.
+- A fault of the factory that thin4-story-2 noted itself (its pack): the brief of the last step says that the stage writes no `plan.json`, while the text on the person's answer at the end of the same brief tells the performer to write lasting facts into `plan.json`.
