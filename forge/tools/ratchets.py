@@ -25,6 +25,7 @@ import words  # the owner-words registry reader (B3); words imports ratchets bac
 TOOL_VERSION = "1"
 GIT_HOOKS = "forge/hooks/git/*"  # hook files have no extension, so no *.py glob finds them
 RECORD = ("word", "decision")  # the kinds a raise or a --record may resolve to
+ID_SHAPE = {"word": "W-n", "decision": "D-n"}  # the id of a record of each kind (words.py)
 FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
 DEFS = FUNCS + (ast.ClassDef,)
 BAD = (SyntaxError, ValueError, RecursionError, MemoryError, OSError)  # ValueError holds UnicodeError and a NUL byte
@@ -240,6 +241,11 @@ def resolve(root, rid, kinds=("word",)):
     return "cannot resolve %s: %s %s" % (rid, cause, words.cause_door(cause, RESOLVE_DOOR % " or ".join(kinds)))
 
 
+def shapes(kinds):
+    """The ids a door may offer: of the kinds it takes and no other (a W-n alone where a decision confirms nothing)."""
+    return " | ".join(ID_SHAPE[k] for k in kinds)
+
+
 def judge_raises(root, base, rel, keys, out, refuse=None):
     """keys: {key: (what, kinds)}. Each needs `ratchet-raise: <file> <key> -- <id>` in --base..HEAD, the id resolving to a kind.
     refuse(id): the caller's red text for an id that never confirms here (B22: not_confirming), read before the registry."""
@@ -252,7 +258,7 @@ def judge_raises(root, base, rel, keys, out, refuse=None):
         errs = [(refuse(i) if refuse else None) or resolve(root, i, kinds) for i in ids]  # F1: None is a record that resolves
         if None in errs:
             continue
-        msg = errs[0] if ids else "%s needs `ratchet-raise: %s %s -- <W-n | D-n>`" % (what, os.path.basename(rel), key)
+        msg = errs[0] if ids else "%s needs `ratchet-raise: %s %s -- <%s>`" % (what, os.path.basename(rel), key, shapes(kinds))
         out(finding("%s::%s" % (rel, key), msg))
         code = 1
     return code
@@ -454,11 +460,13 @@ def basis_changed(old, new):
     return strip(old) != strip(new)
 
 
-def judge_list(sites, rows, key, files_read, scope_files, out=print):
+def judge_list(sites, rows, key, files_read, scope_files, out=print, mended=False, door=""):
     """sites: [(identity, detail)], rows keyed by key(row). Returns (sites no row allows, stale keys, keys of rows without a
-    reason). A dead scanner (no site while rows exist; no file read while the scope holds files) is judged before stale."""
-    if rows and not sites:
-        raise Refuse("scanner found nothing (%d rows)" % len(rows))
+    reason). A dead scanner (no site while rows exist; no file read while the scope holds files) is judged before stale.
+    mended: a recorded --update says that every fault is gone, so no site is no dead scanner; no file read still is one.
+    door: what the caller offers for that case."""
+    if rows and not sites and not mended:
+        raise Refuse("scanner found nothing (%d rows)%s" % (len(rows), door))
     if scope_files and not files_read:
         raise Refuse("scanner read none of the %d files in scope" % scope_files)
     keys = {key(r) for r in rows}
@@ -486,7 +494,7 @@ def _shrink(path, data, field, key, stale, out=print):
     data[field] = keep
     with open(path, "w", encoding="utf-8", errors="backslashreplace", newline="\n") as fh:  # half of a surrogate pair stays an escape
         fh.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    out("updated: %d stale %s rows removed" % (len(stale), field))
+    out("updated: %d stale rows removed" % len(stale))
     return True
 
 
@@ -502,8 +510,8 @@ def update(root, path, data, field, key, stale, record, kinds, scope, out=print)
             out(err)
             return 1
     if not record and cleared(data[field], [r for r in data[field] if key(r) not in stale]):
-        out("refused: --update would empty %s; door: --record <W-n | D-n> and a `ratchet-raise: %s clear -- <id>` line"
-            % (field, os.path.basename(path)))
+        out("refused: --update would empty %s; door: --record <%s> and a `ratchet-raise: %s clear -- <id>` line"
+            % (field, shapes(kinds), os.path.basename(path)))
         return 1
     _shrink(path, data, field, key, stale, out)
     specs = [":(glob)" + s for s in scope]
@@ -597,7 +605,9 @@ def conclude(mod, a, held, scan):
     for identity, detail in scan.red:
         print(finding(identity, detail))
     live = [r for r in data[spec.field] if spec.key(r) not in scan.skip]
-    new, stale, bare = judge_list(scan.sites, live, spec.key, scan.read, scan.files, stale_out(scan.notes))
+    door = "; door: with every fault mended, --update --record <%s> and a `ratchet-raise: %s clear -- <id>` line" % (
+        shapes(RECORD), os.path.basename(spec.rel))
+    new, stale, bare = judge_list(scan.sites, live, spec.key, scan.read, scan.files, stale_out(scan.notes), a.update and a.record, door)
     for identity, detail in new:
         print(finding(label(identity), detail))
     for line in scan.green:

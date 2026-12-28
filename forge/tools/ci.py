@@ -14,7 +14,9 @@ when it does not resolve; matrix never does.
 
 Tokens {tests}, {base}, {head}, {range} are filled in the run path only ({tests}: the project data file's test folders); a token with no value is exit 3 (not judged here,
 red on Actions). The one exception is the first commit: with no base and a HEAD (or --head) that has no parent, a row whose
-command holds {base} prints `not judged: the first commit has no base` and ends with 0. Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
+command holds {base} prints `not judged: the first commit has no base` and ends with 0; a row it feeds says that its source was
+not judged. On the first push of the default branch matrix writes `whole=1`, which the workflow hands a job as
+FORGE_WHOLE_HISTORY: {range} is then the head alone, its whole history; {base} is unchanged. Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
 malformed, --only a word naming no built row or group, --head, or a given --base outside matrix, not a commit).
 The job ids, group names and commands live in the list only; this file names none of them.
 """
@@ -46,6 +48,7 @@ DEFAULT_REF = "refs/remotes/origin/main"  # L-461WAS: a local run given none tak
 TESTS = "{tests}"
 BARE = re.compile(r"[\w./-]+")  # a path that a shell takes as one word
 FIRST_COMMIT = "echo not judged: the first commit has no base"  # the row's own words in the log: never read as a judged green
+WHOLE = "FORGE_WHOLE_HISTORY"  # the workflow sets it from matrix's `whole` output, the one job that sees `before`
 
 
 class Refuse(Exception):
@@ -211,6 +214,19 @@ def resolve_base(base, head, fallback):
     return None, None, given
 
 
+def whole_history(base, fallback):
+    """True on the first push of the default branch, where no earlier run judged any commit under its tip: an Actions push
+    with an all-zero `before` to the branch the fallback names. What the runner does not tell (event, ref, branch name)
+    takes the wider scan. A v* tag, a release branch and a hand start are not it (L-443PGG: their history is main's)."""
+    if not on_actions() or not base or set(base) != {"0"}:
+        return False
+    event, ref = os.environ.get("GITHUB_EVENT_NAME"), os.environ.get("GITHUB_REF")
+    branch = (fallback or "").removeprefix("origin/")
+    if event and event != "push":
+        return False
+    return not ref or not branch or ref == "refs/heads/" + branch
+
+
 def on_actions():
     """True on a GitHub Actions runner: the runner sets GITHUB_ACTIONS=true in every step; no other value counts."""
     return os.environ.get("GITHUB_ACTIONS") == "true"
@@ -260,7 +276,8 @@ def fill(cmd, base, head, root=None):
             print("no value for {tests}: no code row with the word tests")
             return None
         cmd = cmd.replace(TESTS, found)
-    rng = ("%s..%s" % (base, head) if base else head) if head else None
+    since = None if os.environ.get(WHOLE) == "1" else base
+    rng = ("%s..%s" % (since, head) if since else head) if head else None
     for token, value in (("{range}", rng), ("{base}", base), ("{head}", head)):
         if token in cmd:
             if not value:
@@ -278,7 +295,7 @@ def job_env(base, local=False):
     """The env of every job: FORGE_BASE is the base this run resolved, else absent, never inherited (F245); FORGE_CI_LOCAL=1
     when the run is local, so a job's own skipped_here agrees. A job's git reads the real object, not a `git replace`
     stand-in (t-11383ZSB)."""
-    env = dict({k: v for k, v in os.environ.items() if k != "FORGE_BASE"}, GIT_NO_REPLACE_OBJECTS="1")
+    env = dict({k: v for k, v in os.environ.items() if k not in ("FORGE_BASE", WHOLE)}, GIT_NO_REPLACE_OBJECTS="1")
     if base:
         env["FORGE_BASE"] = base
     if local:
@@ -394,16 +411,16 @@ def first_commit(head):
 
 def commands(todo, feeds, base, head, here):
     """{row id: the command it runs}: the source of a taken feed runs the feed's `run` in place of its own. On the first
-    commit a row whose command holds {base} only says that it is not judged; any other missing value stays None."""
+    commit a row whose command that will run holds {base} only says that it is not judged; any other missing value stays None."""
     cmds = {}
     for r in todo:
         if skipped_here(r, here):  # a row that will not run is not filled: its token never stops the others
             continue
         cmd = r["command"]
-        first = not base and "{base}" in cmd and first_commit(head)
         if r["id"] in feeds:
             receiver, share = feeds[r["id"]]
             cmd = put(receiver["feed"]["run"], share, module=cmd[len(MODULE):])
+        first = not base and "{base}" in cmd and first_commit(head)
         filled = fill(cmd, "none" if first else base, head)  # "none" only asks whether anything but the base is missing
         cmds[r["id"]] = FIRST_COMMIT if first and filled is not None else filled
     return cmds
@@ -414,6 +431,9 @@ def close_feed(r, code, feeds, cmds, base, head, here):
     if r["id"] not in feeds or cmds[r["id"]] is None:
         return
     receiver, share = feeds[r["id"]]
+    if cmds[r["id"]] == FIRST_COMMIT:  # it made no data: a verdict on the absent file would be a false red
+        cmds[receiver["id"]] = "echo not judged: its source %s was not judged" % r["id"]
+        return
     started = time.monotonic()
     done = shell(fill(put(receiver["feed"]["after"], share), base, head), base, here)
     print("feed %s -> %s: after exit %d  %.1f s" % (r["id"], receiver["id"], done, time.monotonic() - started))
@@ -461,15 +481,15 @@ def run_all(rows, base, head, only=None, local=False):
     return 1 if failed else 0
 
 
-def matrix(rows, base, head, gh_path=None):
+def matrix(rows, base, head, gh_path=None, whole=False):
     """Only the id, runner and setup flags of an entry reach the workflow, never a command."""
     include = entries(rows)
     line, ids = not_built_line(rows)
     print(json.dumps({"count": len(include), "include": include, "not_built": ids}))
     if gh_path:
         with open(gh_path, "a", encoding="utf-8") as fh:
-            fh.write("include=%s\ncount=%d\nnb_line=%s\nbase=%s\nhead=%s\n"
-                     % (json.dumps({"include": include}), len(include), line, base or "", head or ""))
+            fh.write("include=%s\ncount=%d\nnb_line=%s\nbase=%s\nhead=%s\nwhole=%s\n"
+                     % (json.dumps({"include": include}), len(include), line, base or "", head or "", "1" if whole else ""))
     return 0
 
 
@@ -531,7 +551,7 @@ def main(argv):
         if note:
             print(note, file=sys.stderr if a.cmd == "matrix" else sys.stdout)
         if a.cmd == "matrix":
-            return matrix(rows, base, a.head, a.gh_path)
+            return matrix(rows, base, a.head, a.gh_path, whole_history(a.base, a.fallback))
         if a.cmd == "check":
             return check(rows, base, a.head)
         return run_all(rows, base, a.head, a.only, a.local)
