@@ -17,3 +17,4 @@ the critic's step alone on a known case (L-684YTF): 4 of 4 and 0 of 4, `measure/
 - stop 2, after the plan's critic, shown at 21:32:30 UTC: 2.57 USD by then.
 - t-11462CWD: answer 5.2b (no mark in the cart needed) stands against the agreed REQ-56 and CHK-24, which ask for the mark; the option's own text says so, the reply does not repeat it. Look in the outcome whether the factory carried the answer into both.
 - the changed plan shown at 21:36:09 UTC, 3.07 USD by then. The same finding as at stop 1: CHK-35 to CHK-40 replace six checks, and the shown text does not say which (t-11463CWD read it so).
+- the plan shown a third time at 21:38:17 UTC, 3.29 USD: the answer to a question the factory itself called "does not block testing" added three rows, and the stop asked for one more "go on". Five replies before testing began (two at stop 1, three at stop 2): a finding on the person's attention.
