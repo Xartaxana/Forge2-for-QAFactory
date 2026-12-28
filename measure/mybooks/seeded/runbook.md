@@ -264,7 +264,7 @@ The judge writes, for each row, the story's result, that of thin4-request-1 and 
 Also: both stories confirm one set of roots and give one verdict; false bugs 0; the operator opens each of the six results or its why. K25 gets its line in README.md.
 
 ## The fifth pass (W-912CWD, D-173SKE): the reworked story
-Runs, one at a time, in this order: thin5-story-1, thin5-story-2, thin5-request-1; results in `measure/runs/<date>-story-thin-5/`. Started by the owner's word W-912CWD ("another run, without the free agent") after the other vendor's reading of the whole story and its fixes.
+Runs, one at a time, in this order: thin5-story-1, thin5-story-2, thin5-request-1; results in `measure/runs/20261228-story-thin-5/`. Started by the owner's word W-912CWD ("another run, without the free agent") after the other vendor's reading of the whole story and its fixes.
 Everything of the fourth pass's section holds, with `thin5-*` for `thin4-*`, but for what stands here:
 1. The free arm is thin3-free-1 again, not run again (W-912CWD), and judged again, blind, beside the three new outcomes. `arm.py compare` of thin3-free-1 and thin5-request-1 may name only what the package explains.
 2. The plain request is measured on the same package as the stories: one run, a second only when the first is void (D-173SKE, L-710CWD). thin3-request-1 is not this package's request and is not in the table.
