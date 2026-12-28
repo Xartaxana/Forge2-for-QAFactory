@@ -4,7 +4,7 @@ A new session of the agent does not remember the last one. What carries over sta
 
 | What | Where | Who writes it |
 |---|---|---|
-| Your words and the decisions | `forge/owner-words.yaml` | the session, with `words.py` |
+| Your words and the decisions | `forge/owner-words.yaml` | the session, and the board when you answer there, both with `words.py` |
 | Records that come with the forge | `forge/forge-words.yaml` | the forge's authors |
 | Tasks, bugs, ideas, open questions | `forge/worklist.yaml` | the agents and you, with `worklist.py` or the board |
 | General principles | [forge/PRINCIPLES.md](../PRINCIPLES.md) | the forge's authors |
@@ -23,11 +23,11 @@ By rule, the session writes your words down as you said them, then the decision.
 
 A new answer is a new record that names the old one in `supersedes`. The old one stays, and search marks it as replaced. A second replacement of the same record is refused.
 
-`forge/forge-words.yaml` holds records of the forge's own history, some quoted in Russian. `words.py` and the search read them beside yours. Each record names its scope, what it is about, and by rule one of another scope is listed, not applied.
+`forge/forge-words.yaml` holds records of the forge's own history; the words quoted there are Russian. `words.py` and the search read them beside yours. Each record names its scope, what it is about, and by rule one of another scope is listed, not applied.
 
 ## Principles, goal documents and specs
 
-A principle is one line with a number, such as `P101`. The general ones come with the forge; yours start at 101. `words.py check` fails when `forge/BOOT.md`, for example, cites a number that neither file has.
+A principle is one line with a number, such as `P101`. The general ones come with the forge; by rule yours start at 101. `words.py check` fails when `forge/BOOT.md`, for example, cites a number that neither file has.
 
 By rule, goal documents (a short plan of a new idea, which you approve) and specs (what exactly to build) stand in `forge/specs/`. See [the goal document skill](../../.claude/skills/idea-goal/SKILL.md).
 
@@ -40,8 +40,8 @@ Claude Code and Codex write each conversation into a file on your computer. The 
 What goes in:
 
 - The copies are compressed transcripts of Claude Code and Codex on this computer, **of other projects too**. Tool output is in them; some of the host program's service lines are dropped.
-- The text in `text/` is made when you search. It holds what you and the agent said, without tool calls and their output. It covers conversations held in your checkout's parent folder or in a git repository standing directly in it, so a neighbouring project can turn up.
-- **A password or key said in a talk stays readable** in the copy and in the text, and a search can print it. Nothing masks it.
+- The text in `text/` is made when you search. It holds what you and the agent said, without tool calls and their output. It covers conversations you held in your checkout's parent folder or in a git repository standing directly in it, so a neighbouring project can turn up.
+- **A password or key stays readable**: one said in a talk, in the copy and in the text, where a search can print it; one that a command printed, in the copy. Nothing masks it.
 
 A copy stays when the original transcript is removed.
 
@@ -51,14 +51,14 @@ A copy stays when the original transcript is removed.
 
 ```mermaid
 flowchart TD
-  said["You say something in the chat"] --> record["By rule the session writes a record"]
+  said["You say something in the chat"] -- "a decision, a no, a condition" --> record["By rule the session writes a record"]
   said --> transcript["Claude Code or Codex saves the conversation"]
   record --> words["forge/owner-words.yaml, a file in git"]
   words --> find["A later session searches with memory.py find"]
   transcript --> folder{"Is there a memory folder?"}
   folder -- "yes" --> find
   folder -- "no" --> none["The conversation is not searched"]
-  find --> later["It sees what was said and decided"]
+  find --> later["It sees the records and talks that match"]
 ```
 
 ## The search

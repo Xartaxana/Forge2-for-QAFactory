@@ -5,8 +5,9 @@ such as rule, code, worktree and journal are explained in [the overview](README.
 
 ## The roles
 
-The session has one of two roles. By rule it reads which from the model it actually runs on. The **Lead** plans, hands
-out tasks and accepts the results. The **Architect** is the same session on the strongest model.
+By rule the session reads its role from the model it actually runs on. The **Lead** plans, hands out tasks and accepts
+the results. The **Architect** is the same session on the strongest model. On a model weaker than the Lead's it is,
+by the same rule, neither.
 
 | Role | What it does | What it may write | What it never does | Claude Code | Codex |
 |---|---|---|---|---|---|
@@ -28,9 +29,12 @@ tools: the scout's, for example, are Read, Glob and Grep.
 | The Lead's | `model` in `.claude/settings.json` | `model` in `.codex/config.toml` |
 | Any other role's | the `model:` line in `.claude/agents/<role>.md` | `model` in `.codex/agents/<role>.toml` |
 
-A running session keeps the old definition of a role, the rules say, so start a new session after a change. The
-forge's programs do not refuse a worker because of its model; comparing what ran with what is set is part of the weekly
-calibration, a rule. A cloud session takes its own model from neither file: see [forge/CLOUD.md](../CLOUD.md).
+The Architect's line does not switch your session. By rule it says which model counts as the Architect; you switch to it
+yourself.
+
+A running session keeps the old definition of a role, the rules say, so start a new session after a change. A
+worker launched on another model is not refused; comparing what ran with what is set is part of the weekly calibration,
+a rule. A cloud session takes its own model from neither file: see [forge/CLOUD.md](../CLOUD.md).
 
 ## Optional parts with another model
 
@@ -44,8 +48,8 @@ in `forge/api.md`, including what was not measured.
 
 Switch the model of your session when you bring a new idea, when the weekly calibration is due, or when the Lead says
 that a question has gone up to the Architect, for example a conflict between two rules. By rule the Lead writes it into
-the work list, goes on with other work and tells you. The Architect takes what needs it first, then says that the
-rest is better done as the Lead.
+the work list, goes on with other work and tells you. The Architect, by rule too, takes what needs it first, then says
+that the rest is better done as the Lead.
 
 ## How a task reaches a worker
 
@@ -89,7 +93,7 @@ DoD: `python -B src/app.py`; ...
 duties: one verification run after your last edit, ...
 ```
 
-These lines go into the launch itself. By rule the launch label starts with the role and names the task, as in
+By rule these lines go into the launch itself, and the launch label starts with the role and names the task, as in
 `builder: t-1ABC ...`. In Claude Code a hook reads that label and records the launch in the journal.
 
 ## Two builders at once
@@ -100,9 +104,9 @@ Give each its own files. While one task is open, `dispatch.py new` refuses anoth
 held: src/app.py by t-1ABC (open) -- accept or reject t-1ABC if it is done or dead ...
 ```
 
-The check happens when the task is issued. Nothing stops a builder from writing outside its files while it works. When
-the branch is accepted, `journal.py` prints the changed paths beyond them, as a warning. A worktree of its own for each
-builder is a rule.
+The check happens when the task is issued. In a new project a builder that writes into another file is not stopped at
+that moment. When the branch is accepted, `journal.py` prints the changed paths beyond them, as a warning. A worktree
+of its own for each builder is a rule.
 
 ## A worker's limits
 

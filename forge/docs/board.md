@@ -6,7 +6,7 @@ Where you see the planned work, and what you can change there yourself. The othe
 
 The work list is one file, `forge/worklist.yaml`, written by the program `forge/tools/worklist.py`. Each entry in it is a **card**. A new project has five kinds of card: task, bug, idea, question and milestone. A **milestone** is a stop on your timeline, such as a first release. A card of the kind task is planned work; the numbered tasks that the session hands to workers are kept apart from it, in the journal, `logs/journal/`.
 
-A card has an id, a short title, a full text, where it came from, a state and a history, and it can have a note. The board shows the title; open a card to read the rest. The field names of the title and the note end in `_ru`, and the program calls the title Russian, but in a project set to English it takes an English one. A card other than a milestone also has:
+A card has an id, a short title, a full text, where it came from, a state and a history, and it can have a note. The board shows the title; open a card to read its text and its note. The field names of the title and the note end in `_ru`, and the program calls the title Russian, but in a project set to English it takes an English one. A card other than a milestone also has:
 
 - a **feature**: a part of an **epic**, which is a large part of the product. Both are listed in `forge/worklist-rows.yaml`, edited by hand. A new project starts with one of each, to replace with yours;
 - a **priority**: P1 means the goal is not reached without it, P2 noticeably better, P3 desirable.

@@ -54,7 +54,7 @@ flowchart TD
   four -- "yes" --> top["It goes to the Architect or to you"]
   four -- "no" --> bad{"Were two rejections caused by the spec?"}
   bad -- "yes" --> designer["The designer writes the spec again"]
-  designer --> rebuild["A builder works from the new spec"]
+  designer --> rebuild["Once the session accepts the new spec, a builder works from it"]
   rebuild --> review
   bad -- "no" --> up{"Is it time to move one level up?"}
   up -- "yes, up to the session's own model" --> higher["A stronger model takes over"]
