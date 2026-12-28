@@ -199,7 +199,7 @@ def reads(call):
         cmds = [fw.parse(e[1], "", ps) for e in segs]
         return (all(to == "/dev/null" for e in segs for to in e[2]) and any(c and c.head not in ("cd", "export") for c in cmds)
                 and all(c is None or reads_too(fw, c) for c in cmds))
-    except Exception:  # noqa: BLE001
+    except Exception:
         return False
 
 
@@ -601,7 +601,7 @@ def cloud():
     try:
         import session_start  # late: asked at a new model or a passed step alone
         return bool(session_start.cloud_text(os.environ)[0])
-    except Exception:  # noqa: BLE001
+    except Exception:
         return False
 
 
@@ -621,7 +621,7 @@ def astray(root, model, path):
         read_dispatch(brief, path)
         if bound and bound in model and isinstance(lead, str) and lead != bound and brief["role"] == "lead":
             return [ASTRAY % model]
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     return []
 
@@ -658,7 +658,7 @@ def asides(root, role, st, path, rows, info):
         owed += [mark] if mark else []
         if positive(row.get("read_chain")) and st["chain"] >= row["read_chain"]:
             once(st, "chain", ONE_CALL % st["chain"] + (", or give the search to a scout" if role == "main" else ""), info)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         print("budget: marks not judged: %r" % exc, file=sys.stderr)
     return owed
 
