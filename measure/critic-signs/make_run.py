@@ -29,15 +29,6 @@ class Stop(Exception):
     pass
 
 
-def story_call_read(text, parse=arm.parse_register):
-    """arm.py's reader asks `<request>` of the printed call, and the story command's call takes no words, so it
-    refuses `--command qa-story` (met here 28.12.2026). The words are given to the reader alone: nothing placed changes."""
-    return parse(text.replace("command call: /qa-story\n", "command call: /qa-story <request>\n"))
-
-
-arm.parse_register = story_call_read
-
-
 def real(path):
     return os.path.realpath(path).replace(os.sep, "/")  # the form arm.under compares
 
