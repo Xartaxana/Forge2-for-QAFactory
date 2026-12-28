@@ -148,13 +148,13 @@ def blob_answer(p, err, sha):
     return data[:size]
 
 
-def blobs(root, shas):
+def blobs(root, shas, env=None):
     """Yield each sha's blob bytes, in order, from one `git cat-file --batch` (a process per blob ran a clean push past 300 s).
     One request is answered whole before the next is written: neither pipe can fill, and one blob at a time is held.
     rule_cuts.py::batch is not used: it holds every object in memory and reads a missing one as empty."""
     try:  # stderr is a file, not a pipe nobody reads while the answers flow
         with tempfile.TemporaryFile() as err, subprocess.Popen(["git", "-C", root, "cat-file", "--batch"], stdin=subprocess.PIPE,
-                                                              stdout=subprocess.PIPE, stderr=err, env=HIO.genv(KEEP)) as p:
+                                                              stdout=subprocess.PIPE, stderr=err, env=HIO.genv(KEEP) if env is None else env) as p:
             for sha in shas:
                 yield blob_answer(p, err, sha)
     except (OSError, subprocess.SubprocessError) as exc:
