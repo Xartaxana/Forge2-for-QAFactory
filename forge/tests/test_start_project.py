@@ -109,6 +109,13 @@ def test_a_run_cut_at_each_write_names_what_stands(tmp_path, capsys, monkeypatch
     assert not n or "%d of 8 targets exist: %s\n" % (n, ", ".join(EIGHT[:n])) in capsys.readouterr().out
 
 
+def test_a_file_another_run_made_is_not_named_for_removal(tmp_path, capsys, monkeypatch):  # expected from: section 2.3 (two runs at once)
+    root = new_repo(tmp_path / "r")
+    monkeypatch.setattr(words, "create_empty", lambda *args: "it exists")
+    assert start(root) == 1
+    assert "forge/worklist.yaml: it exists; written: none; remove what is written, then run again" in capsys.readouterr().out
+
+
 def test_a_file_in_place_of_a_folder(tmp_path, capsys):  # expected from: section 6, `forge/project` is a file
     root = new_repo(tmp_path / "r")
     (root / "forge").mkdir()
@@ -127,7 +134,7 @@ def test_refused_roots_and_arguments(tmp_path, capsys):
     for name, said in (("w", "is a linked worktree: run python -B "), ("plain", "run git init there first"), ("absent", "is no folder")):
         assert start(tmp_path / name) == 2 and said in capsys.readouterr().out
     assert os.listdir(tmp_path / "plain") == [] and not (tmp_path / "absent").exists() and not (tmp_path / "w" / "forge").exists()
-    assert start(main, "a b", "EN", " ") == 2 and not (main / "forge").exists()
+    assert start(main, "a b", "EN", " ") == 2 and start(main, product="a\nb") == 2 and not (main / "forge").exists()
     out = capsys.readouterr().out
     assert out.startswith("3 problems in one call") and all(w in out for w in ("session id", "--chat-language:", "--product:")), out
 
