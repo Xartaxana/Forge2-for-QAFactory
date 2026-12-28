@@ -1,0 +1,27 @@
+from decimal import Decimal
+
+import pytest
+
+from ferrydeck import fares
+
+
+def a_three_year_old_travels_free():
+    assert fares.passenger_fare(3) == Decimal("0.00")
+
+
+@pytest.mark.parametrize("age, fare", [
+    pytest.param(16, "12.00", id="adult"),
+    pytest.param(15, "6.00", id="child"),
+])
+def test_passenger_fare(age, fare):
+    assert fares.passenger_fare(age) == Decimal(fare)
+
+
+@pytest.mark.parametrize("length, fare", [
+    pytest.param("4.50", "40.00", id="car"),
+    pytest.param("6.00", "40.00", id="six-metres"),
+    pytest.param("6.01", "48.00", id="just-over-six"),
+    pytest.param("8.00", "56.00", id="two-metres-over"),
+])
+def test_vehicle_fare(length, fare):
+    assert fares.vehicle_fare(Decimal(length)) == Decimal(fare)

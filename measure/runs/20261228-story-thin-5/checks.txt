@@ -1,0 +1,23 @@
+Package of the fifth pass: C:/QAFactory/mybooks-runs/packages/story-road-5, built from w/story-road at 9d1f75236768eb1c10f8bb422dc394f87946f422
+factory_build.py digest: e12e35155d539380339db3b6a6e83ec979cbed6e88b0d6d7e741cb9b35587b50
+Preconditions, 28.12.2026, 22:20 local time
+checks of pull request 344 at that commit: all green
+throwaway preparations of the three cards (removed after): exit 0 each; the prompts begin `/qa-story` and `/qa-factory`, both hold the free text; one `prompt` cell in all three, 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315, that of thin3-free-1 too
+free start --flow nosuch: refused, "known: story"
+harness: 2.1.357 (Claude Code), the same as thin3-free-1's run row
+stand: unseeded when started, switched to the seeded build, `seeded` then and after the preparations
+browsers, folder = number of files: .links=9, b=0, chromium-1194=252, chromium-1254=307, chromium_headless_shell-1194=16, chromium_headless_shell-1254=291, ffmpeg-1011=4, ffmpeg-1013=4, firefox-1495=50, webkit-2215=339, winldd-1007=3
+the critic's step alone on a known case (L-684YTF): 4 of 4 and 0 of 4, `measure/runs/20261228-critic-signs/README.md`
+
+## thin5-story-1 (story, live mode), notes while it runs
+- the first launch was refused before anything was made: the script's own search for leftovers met the operator's shell commands, which held the words it looks for. Launched again at 21:20:09 UTC, no other change.
+- stop 1 shown at 21:23:09 UTC, shown again with the changes at 21:26:41 UTC.
+- finding on the print of the changed list: a new row that replaces an old one (`replaces` in the record: REQ-64 for REQ-37) is shown without that word, and the old row's end is not shown, so a reader takes both as standing. The reply writer, who sees only the text, read it so (t-11459CWD).
+- cases the rules of "Stops" leave open (t-11458CWD, t-11459CWD): a requirement weaker than her word (a lost connection: the list asks that the failure is told, her word asks that the action is completed) was taken as thin and not said.
+- stop 2, after the plan's critic, shown at 21:32:30 UTC: 2.57 USD by then.
+- t-11462CWD: answer 5.2b (no mark in the cart needed) stands against the agreed REQ-56 and CHK-24, which ask for the mark; the option's own text says so, the reply does not repeat it. Look in the outcome whether the factory carried the answer into both.
+- the changed plan shown at 21:36:09 UTC, 3.07 USD by then. The same finding as at stop 1: CHK-35 to CHK-40 replace six checks, and the shown text does not say which (t-11463CWD read it so).
+- the plan shown a third time at 21:38:17 UTC, 3.29 USD: the answer to a question the factory itself called "does not block testing" added three rows, and the stop asked for one more "go on". Five replies before testing began (two at stop 1, three at stop 2): a finding on the person's attention.
+- testing and the first check: 21:39:19 to 22:17:55 UTC, 8.46 USD by then. The critic sent the work back to the tester; four questions "bug or not" were asked before the report, as W-911CWD orders.
+- back to the tester, second check, report: 22:19:40 to 22:38:42 UTC, 11.12 USD by then. Report: not ready, 23 bugs (1 critical, 7 major, 15 minor), 72 requirements: 43 hold, 28 broken, 1 not checked; 77 tests, 40 passed, 37 failed.
+- the report itself says that nobody has reviewed the rework after the critic's findings: a finding for the pass.

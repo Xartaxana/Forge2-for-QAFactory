@@ -58,14 +58,14 @@ comes: 21 files changed, 12 new, 1 gone: <each path>
 by lines: forge/COORDINATOR.md: 4 lines come, 3 are yours, 0 wait
 yours, the new version is not in: forge/tools/words.py (yours since 1.0.0) <at most 40 lines of difference, the git diff --no-index command for all>
 deleted by you, not brought back: <paths>
-hooks the host will run: <event, matcher, command>, each added, gone or as before
+hooks the host will run: <event, matcher, command>, as before; one added or gone with its whole object
 parts here: api; not here: other-vendor (<what it gives>): --part other-vendor
 to write it: python -B ... --write 3f2a91c0d4e7
 ```
 
-**The writer.** `write_rows(target, rows)`: folders, then for each row a new file beside the path (`<name>.forge-new`) and `os.replace`; deletions; the executable bit where the system has one. Order: general files, `forge/delivered/`, the data file, `forge/manifest.json` last. An `OSError` stops it: `not finished: <path>: <why>; written: <n> of <m>`, then the undo: `git restore --source=HEAD --worktree -- <the paths HEAD has>`, and `remove: <the new paths, and each <name>.forge-new>`. The manifest is still the old one. The next run finds the paths dirty and refuses with two doors: `commit what is yours, or, after a run that was cut:` and the same undo.
+**The writer.** `write_rows(target, rows)`: folders, then for each row a new file beside the path (`<name>.forge-new`) and `os.replace`; deletions; the executable bit where the system has one. Order: general files, `forge/delivered/`, the data file, `forge/manifest.json` last. An `OSError` stops it: `not finished: <path>: <why>; written: <n> of <m>`, then the undo of what this run alone wrote: `git restore --source=HEAD --staged --worktree -- <the paths HEAD has>`, and for the new paths and each `<name>.forge-new` `git rm --cached`, then `git clean -f -x`. The manifest is still the old one. The next run finds the paths dirty and refuses; it cannot know whose they are, so its one command loses nothing: `git stash push --all -- <the paths, hidden ones left out>`, and `git stash pop --index` brings them back, the staged too (t-11461ZSB: the undo printed there took a person's own rule and untracked file).
 
-**The closing check.** (a) every written path is read back and its digest compared; (b) `project.py check` of the project's own new copy, as a process; (c) one line of counts over all pages: rule lines that came, that are the project's, that wait; (d) `not judged: tests, CI rows, your own tools; run python -B forge/tools/ci.py --local`, and the command to stage: `git add -A -- <top names>`; (e) `end every session that is open in this project and start a new one: an open session keeps the rules it has read, and may keep its hooks`.
+**The closing check.** (a) every written path is read back and its digest compared; (b) `project.py check` of the project's own new copy, as a process; (c) dropped: the plan above it names each changed page with its counts, and no edge reads a sum; (d) `not judged: tests, CI rows, your own tools; run python -B forge/tools/ci.py --local`, and the command to stage: `git add -A -- <top names>`; (e) `end every session that is open in this project and start a new one: an open session keeps the rules it has read, and may keep its hooks`.
 
 Before (d), after the start, `release_manifest.mark_exec(root, paths)` runs over the rows with `exec` whose files stand: `git add --chmod=+x -- <all of them>`, as the start does today. It stages these few files with their content (measured in N1, 28.12.2026: `git update-index --chmod=+x` stages the content too, so no shorter way leaves it out), line (d) says `staged already: <n> files with the right to run`, and a later `git add -A` keeps the mode on Windows too. What git refuses is printed with the command to run by hand.
 
@@ -146,7 +146,7 @@ After that run the kept text is the new release's, so the line is settled: the n
 
 The three planted cases are L2, L1 and L4: nothing is written until L4 is answered.
 
-**The two JSON pages** (`page_merge.JSON_PAGES`) are not compared by lines: `merge`, `lost` and `counts` never see them. `merge_json(mine, base, theirs, keep_mine, page)` gives `(Merged, Counts)`, both types as they are. They stay in the key `lines` and keep `by`, for the delivered text.
+**The two JSON pages** (`page_merge.JSON_PAGES`) are not compared by lines: `merge`, `lost` and `counts` never see them. `merge_json(mine, base, theirs, keep_mine, page)` gives a `Merged`, the type as it is. They stay in the key `lines` and keep `by`, for the delivered text.
 
 1. **Read.** Each page is parsed (no key twice, no NaN) and judged by `ratchets.hook_entries`, and must be writable as UTF-8.
 2. **Keys.** Objects on both sides are joined key by key; the key `hooks` is step 3's alone. The lists `permissions.allow`, `deny` and `ask`, where both sides hold one, are joined by item: the project's items, less those the release took out, then the release's new ones; a clash when both took out one item and the release added one the project's list lacks; it holds the release's whole change of that list. Any other value, any other list too, is one unit: changed by one side, that side's; by both alike, that; by both differently, or changed here and deleted there, a clash.
@@ -160,7 +160,7 @@ The three planted cases are L2, L1 and L4: nothing is written until L4 is answer
 
 A place is always taken from one page, so no hook stands where neither has it. A hook the release adds comes under the release's matcher, also where the project chose another for its neighbour.
 
-**Shown.** Such a `Clash` has `line` 0 (the plan then prints no line number) and one line for each key, or hook and place: `model: "opus"`, `PreToolUse {"matcher": "Bash"}: {"command": ...}`; an empty side prints `(deleted)`. A key, a right or a ban that comes or goes is named, `comes: <page>: <line>`, `goes: <page>: <line>`, on a page nobody changed and on a new page too. With `--keep-mine` each release line the project's side lacks is named: `does not come: <page>: <line>`. The count: `come`, for each change outside a clash (one place of hooks, one list of rights) the larger of its two sides, and one for a key or a moved hook; `yours`, the same of the project; `wait`, the clashes; what both changed alike is in none. H1 gives 2, 1, 0; H6 1, 1, 0; H11 0, 0, 1. Printed: `by key and hook: .claude/settings.json: 1 come, 2 are yours, 0 wait`; the closing sum of rule lines leaves it out. A written page gets `written anew, line breaks and escapes may change: <page>`.
+**Shown.** Such a `Clash` has `line` 0 (the plan then prints no line number) and one line for each key, right, or hook and place; of keys and rights only what the three pages do not all say: `model: "opus"`, `PreToolUse {"matcher": "Bash"}: {"command": ...}`; an empty side prints `(deleted)`. A key, a right or a ban that comes or goes is named, `comes: <page>: <line>`, `goes: <page>: <line>`, on a page nobody changed and on a new page too. With `--keep-mine` each release line the project's side lacks is named: `does not come: <page>: <line>`. No count of what comes and what is the project's: each is named. Printed: `by key and hook: .claude/settings.json: 0 wait`, the clashes; the closing sum of rule lines leaves it out. A written page gets `written anew, line breaks and escapes may change: <page>`.
 
 **A way through.** `--keep-mine` never refuses a clash; only a broken page stops it (B1 to B3). The kept text is then the new release's, so the clash returns only when the release changes that hook or key again. To have your matcher with the release's command (H3 as `Edit[a2]`), write it, commit, and run with `--keep-mine`.
 
@@ -219,9 +219,9 @@ An absent page is F8, one nobody changed F2 or F5: not read here.
 
 | Kind | Join |
 | --- | --- |
-| `CLAUDE.md`, `AGENTS.md` | the project's text, an empty line, the forge's text. On top: releases add at the end (L9) |
+| `CLAUDE.md`, `AGENTS.md` | the project's text, an empty line, the forge's text. On top: releases add at the end (L9). A page that holds the forge's text whole stays as it is; one that ends inside an open code fence or comment is named |
 | `.gitignore` | the forge's head to its marker, then the project's lines: the last match wins, so its exceptions hold |
-| `.gitattributes` | head and marker; `* !text`; the project's lines; then `<path> -text` for `forge/**`, `.claude/**`, `.codex/**`, `CLAUDE.md`, `AGENTS.md`, `logs/**`. The head's `* -text` alone would show every file of a Windows checkout as changed. So also where tracked files stand and no `.gitattributes`; a repository with no tracked file gets the head alone |
+| `.gitattributes` | head and marker; `* !text`; the project's lines; then `<path> -text` for `forge/**`, `.claude/**`, `.codex/**`, `CLAUDE.md`, `AGENTS.md`, `logs/journal/**`; a folder where the project has files of its own gets the release's files by name, or git would commit those files' CR LF. The head's `* -text` alone would show every file of a Windows checkout as changed. So also where tracked files stand and no `.gitattributes`; a repository with no tracked file gets the head alone |
 | `.claude/settings.json`, `.codex/hooks.json` | `merge_json(mine, b"{}", theirs, True)`: all of the project stays, the keys and hooks it lacks come (section 4). No stop: what both have differently stays the project's and is named, `stays yours: <page>: <line>` and `does not come: <page>: <line>`. Every hook is in the plan. `disableAllHooks` stays, and is named |
 | `.github/workflows/ci.yml` | not here: `start_project.targets_of` writes `forge-ci.yml` beside it |
 | `LICENSE`, `README.md` (part `page`) | never installed |
@@ -229,7 +229,7 @@ An absent page is F8, one nobody changed F2 or F5: not read here.
 
 The kept text and the row are the release's alone, so the project's lines are its additions from the first day. A `.gitignore` or `.gitattributes` that holds the marker line, and a JSON file that does not parse: refused.
 
-**A hand copy.** The project has no manifest and a path of the release under `forge/` stands: refused, `this copy of the forge has no manifest, so its edits cannot be told from its text`. When all such files equal the release, they are recorded instead (F12). The files that differ are listed. Door: `delete the release's paths in one commit, keep forge/project/, forge/BOOT.md, forge/specs/ and the stores; run again, then put your edits back`. `tools/install_parity.py` stands: `the kit v0.9.0 is here; its move is a step of its own, not in this version`, exit 1.
+**A hand copy.** The project has no manifest and a path of the release under `forge/` stands: refused, `this copy of the forge has no manifest, so its edits cannot be told from its text`. When all such files equal the release, they are recorded instead (F12). The files that differ are listed. Door: delete the listed files of `forge/` alone in one commit, run again, then put your edits back; a listed file outside `forge/` is not deleted, the release's lines go out of it. `tools/install_parity.py` stands: `the kit v0.9.0 is here; its move is a step of its own, not in this version`, exit 1.
 
 **Parts.**
 
@@ -247,7 +247,7 @@ The kept text and the row are the release's alone, so the project's lines are it
 
 **Start.** Where `forge/project/project.json` is absent, `start_project.judge` runs in step 7 and its problems join the refusals; after the files stand, `start_project.main([... "--root", target])` runs from the release. It sees the manifest written, so its own `parts_of` sets the keys of the parts. With a data file there the start is not run and its options are refused. Its files are not shown by content: they follow from the release and the options, and the plan's code covers both.
 
-**The project's own git hooks.** Where `core.hooksPath` is unset and `.git/hooks` holds a hook (a file with no dot in its name: git-lfs, pre-commit and people put them there), `session_start.py::set_hooks_path` leaves the setting alone, since setting it would silence them without a word, and its line says `unset (your own hooks stand in .git/hooks: <names>)`. The plan names them too, with the two ways: `call forge/hooks/git/<name> "$@" from yours`, or `git config core.hooksPath` with the forge's folder. Until then the forge's two hooks do not run there and CI alone judges.
+**The project's own git hooks.** Where `core.hooksPath` is unset and `.git/hooks` holds a hook (a file with no dot in its name: git-lfs, pre-commit and people put them there), `session_start.py::set_hooks_path` leaves the setting alone, since setting it would silence them without a word, and its line says `unset (your own hooks stand in .git/hooks: <names>)`. The plan names them too, and how yours call the forge's: with `|| exit 1`, and in `pre-push` with one input given to both (git-lfs pushed no object when the forge's hook had read the input first). Until then the forge's two hooks do not run there and CI alone judges.
 
 ## 6. What the project keeps
 
@@ -305,7 +305,7 @@ The rest needs nothing: `words` gets the new `forge/forge-words.yaml` with the p
 | a path, or a folder on its way, that is a link | refused: the write would land elsewhere | U1 |
 | a folder where a file goes, a file where a folder goes | refused, named | U1 |
 | a name that differs from a release path in case only (`Claude.md`) | refused, both named, on every system | U1 |
-| space, Cyrillic, a `[` in the path | paths go to git as arguments after `--`, with `--literal-pathspecs`; printed commands are quoted | -- |
+| space, Cyrillic, a `[` in the path | paths go to git as arguments after `--`, with `--literal-pathspecs`; every printed command names the project's folder and is quoted: in single quotes where a shell would read a sign of the name; cmd then stops with an error | -- |
 | no right to write, a file held open on Windows, a full disk | the half-way line and the undo of section 2 | U5 |
 | the run is killed | the same state, told by the next run: dirty paths | U5 |
 | a second run at the same time | both read; the later finds dirty paths or another plan code. In the seconds of writing nothing locks them: named, not held | U3 |
@@ -323,7 +323,7 @@ The rest needs nothing: `words` gets the new `forge/forge-words.yaml` with the p
 | 20 pages with clashes | all are shown in one run, one code | U3 |
 | an update over two versions; over one the project never committed whole | one comparison with the last delivered text; a half-made one is dirty and refused | U6 |
 | the project is the forge's home (`forge_home` true) | refused: a release is built there, not installed | U8 |
-| the executable bit | set in the index by `mark_exec`, on every system, at the start, the install and each update, as the last act: a cut write leaves nothing in the index, so its undo is of the work tree alone; so a bit lost earlier comes back. On Linux the writer sets it on the disk too | -- |
+| the executable bit | set in the index by `mark_exec`, on every system, at the start, the install and each update, as the last act: a cut write leaves nothing in the index; so a bit lost earlier comes back. On Linux the writer sets it on the disk too | -- |
 
 ## 9. To measure before the critic (the Lead runs these)
 
