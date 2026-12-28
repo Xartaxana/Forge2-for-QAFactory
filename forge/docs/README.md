@@ -107,6 +107,18 @@ The board shows the work list: run `python -B forge/board/serve.py` and open the
 set priority, order and milestones, and answer a question. An answer does not close its card. The board's screen
 text is in Russian.
 
+## What happens around the work
+
+These three are rules; the programs only help with them.
+
+- **When you stop for the day**, the session writes down what only the chat knows, commits and pushes its work, closes
+  its tasks in the journal and writes a short look back at what got in the way. `retro.py` counts part of it from the
+  journal. No program runs at the end of a session: you say that you are stopping, or ask it to close.
+- **Once a week** a session on the strongest model reads how the work went: results accepted without a check, repeated
+  rejects, defects found late. The list of questions is in [the weekly reading](../calibration.md). The start text says
+  when the last one was more than seven days ago.
+- **After a large piece of work** a critic from another vendor can read it too, when your project has such a program set up.
+
 ## What it does not do
 
 - Copy itself into your project (not built).
