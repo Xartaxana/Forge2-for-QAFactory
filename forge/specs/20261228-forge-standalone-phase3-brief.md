@@ -27,7 +27,18 @@ that moment, so the proof here is a scratch project.
 - `git merge-file` merges three texts, but two changed lines that stand next to each other give a conflict (exit 1). In a
   rule file nearly every line is a rule and neighbours are common. With a separator line put after each line of all three
   texts and taken out afterwards, the same case merges clean (exit 0) and gives the wanted text. So git's own merge can
-  carry the comparison by rule lines; no matcher of ours is needed. One case was tried, no more: the edges below are not.
+  carry the comparison by rule lines; no matcher of ours is needed.
+- That merge with separators, `git merge-file -p --diff3 <project> <base> <release>`, on sixteen planted cases of ten rules:
+
+| Case | What came out |
+| --- | --- |
+| changed lines next to each other; the same change on both sides; the first and the last line; an own line added after a rule the release rewords; a rule deleted by nobody but moved by the release; a rule split in two beside an edit; no last line end in the project | clean, the wanted text |
+| both changed one line; both added at one place, the end of the file too; one deleted what the other changed, either way; the release moved a rule the project had changed | stops, exit 1 |
+| the project deleted a rule and the release reworded the NEXT one; own lines on top and the release rewords the very first line; an own edit right after a paragraph the release added between repeated blank lines | stops although a person would see no clash |
+
+  So it errs to the safe side only: it stops too often, never joins wrongly. 300 random trials on the release's `CLAUDE.md` and
+  `forge/COORDINATOR.md` (six lines changed by each side, 140 trials with a line both changed): the exit was the number of
+  such lines each time, and each clean text was the wanted one. Whether the third row is worth code is the draft's question.
 - Pages with one rule on one line (no indented continuation): the five `.claude/agents/*.md`, `CLAUDE.md`, `AGENTS.md`,
   `forge/COORDINATOR.md`, `forge/PRINCIPLES.md`, `forge/calibration.md`, `forge/CLOUD.md`, `forge/siblings.md`,
   `forge/CHANGELOG.md`, `.claude/skills/boot-diet/SKILL.md`. In the other skill pages, `forge/TESTING.md`, `forge/api.md`
@@ -38,6 +49,10 @@ that moment, so the proof here is a scratch project.
 - In the same project an edit of `CLAUDE.md` (own lines on top, one rule deleted, one changed) passed `quick-a`.
 - The ceiling of the worker rules is 50,000 bytes (`forge/budgets.json`); the release's own take 43,196. A project that
   brings a `CLAUDE.md` of its own has about 6,800 bytes before the row `size` is red on its first pull request.
+
+Память: `обновление форджа; правка правила в проекте; трёхстороннее слияние; установка в проект` / `forge update; three-way
+merge; install into a project; project's own rule` -- found: W-872ZSB, W-875ZSB, D-43 (one three-way judge of a store, as a
+pure function; the merge driver), the factory's package installed over an older one (L-577IMT); nothing against the brief.
 
 ## Rulings of the Lead (a ruling proved wrong is a finding, not a thing to work around)
 
