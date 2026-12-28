@@ -197,6 +197,11 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err = r.s.Write(r.rec.name+"/"+name, []byte(text)); err != nil {
 		return err
 	}
+	if lastState(rs) == "waiting" { // a step given back at an open stop: it is at work again, so the wait ends and the stop stays open
+		if err = claim(r.s, r.rec, stillAt(lastKind(rs, stateKinds...), r.rec.ID), Row{"choice": "handed", "stage": st.ID}); err != nil {
+			return err
+		}
+	}
 	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned)); err != nil {
 		return err
 	}

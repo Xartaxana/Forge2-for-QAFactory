@@ -144,6 +144,10 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	again(6, "the step was handed again after its gate")
 	saidQ(t, s, rec, 6, "not yet")
 	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"waiting for their stage: ### reply 1\nnot yet"})
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "waiting", "stage": "tale_gather", "open": []int{6}})) // and given back at the open stop
+	if err := r.hand(testpkg.Ok(freeTable(s))(t)[5], 0, 1, "again", true); !errors.Is(err, errHanded) || lastState(testpkg.Ok(readRows(s, rec))(t)) != "resumed" {
+		t.Errorf("a step is at work while the request waits: %v", err)
+	}
 }
 
 // Expected from: part A section 5 (modes; the step's own questions stand beside the stop) and A3's test lines.
@@ -212,6 +216,7 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 			if n, q := stopped(t, r); n != 2 || !q.open() || !slices.Equal(kinds(testpkg.Ok(readRows(r.s, rec))(t))[2:], []string{"waiting", "carried", "resumed"}) {
 				t.Errorf("a cut leaves the lifted stop open: %d %v", n, q)
 			}
+			holdsAll(t, saidQ(t, r.s, rec, 2, "and this"), []string{"every brief from the next on carries these words"})
 		}
 		testpkg.Must(t, os.WriteFile(filepath.Join(r.s.Work, "knowledge.yaml"), []byte("{"), 0o600))
 		if knowledge.StopLifted(r.s, step) {

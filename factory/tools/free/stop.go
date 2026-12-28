@@ -51,7 +51,7 @@ func (q Q) behind(rs []Row) bool {
 			last = kind
 		}
 	}
-	return q.Stop && last == "gate"
+	return q.Stop && (last == "gate" || q.Carried != "") // a carried one goes to no step either
 }
 
 // openStop writes the look the person takes at what a finished step left, as one more blocking question of that step (`asked`
