@@ -6,7 +6,7 @@
   {"from": "forge/project/first-page.md", "to": "README.md", "part": "page"}],
  "parts": [
   {"id": "api", "gives": "a session on another model, paid by an API key", "files": ["forge/tools/chat_gateway.py", "forge/tests/test_chat_gateway.py", "forge/api.md"], "keys": {}},
-  {"id": "other-vendor", "gives": "a second critic by another vendor's program", "files": ["forge/tools/codex_arm.py", "forge/tools/tree_tools.py", "forge/tests/test_codex_arm.py", "forge/tests/test_tree_tools.py", "forge/tests/fixtures/codex_stand.py"], "keys": {"other_vendor_adapter": "forge/tools/codex_arm.py"}}],
+  {"id": "other-vendor", "gives": "a second critic by another vendor's program", "files": ["forge/tools/codex_arm.py", "forge/tools/tree_tools.py", "forge/tests/test_codex_arm.py", "forge/tests/test_tree_tools.py", "forge/tests/fixtures/codex_stand.py", "forge/tests/fixtures/fake_codex.py"], "keys": {"other_vendor_adapter": "forge/tools/codex_arm.py"}}],
  "must": ["forge/docs/README.md"],
  "next": [
   "1. The Architect reads forge/forge-words.yaml whole: those words will stand in a public repository.",
