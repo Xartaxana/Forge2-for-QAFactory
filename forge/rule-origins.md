@@ -517,5 +517,9 @@ carry: FS-48, FS-204
 
 ## Tools
 
+- forge/tools/chat_gateway.py::KEY_OK: W-357
+- forge/tests/test_chat_gateway.py::KEY: W-357
+- forge/tools/calibration.py::priority: D-48HOU
+- forge/mechanisms.json::forge/tools/chat_gateway.py: W-355
 - forge/hooks/budget.py::shape_of: FH-5128
 - forge/hooks/budget.py::inner_of: FH-5131

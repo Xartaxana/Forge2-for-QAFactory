@@ -38,31 +38,31 @@
       "reason": "recorded by D-116JHC"
     },
     {
-      "id": "measure/tools/chat_gateway.py::method::do_HEAD",
+      "id": "forge/tools/chat_gateway.py::method::do_HEAD",
       "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
     },
     {
-      "id": "measure/tools/chat_gateway.py::method::do_POST",
+      "id": "forge/tools/chat_gateway.py::method::do_POST",
       "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
     },
     {
-      "id": "measure/tools/chat_gateway.py::method::handle_error",
+      "id": "forge/tools/chat_gateway.py::method::handle_error",
       "reason": "http.server protocol callback: socketserver calls handle_error on a failed request"
     },
     {
-      "id": "measure/tools/chat_gateway.py::method::log_message",
+      "id": "forge/tools/chat_gateway.py::method::log_message",
       "reason": "http.server protocol callback: the handler base class calls log_message for each request"
     },
     {
-      "id": "measure/tools/chat_gateway.py::method::redirect_request",
+      "id": "forge/tools/chat_gateway.py::method::redirect_request",
       "reason": "urllib protocol callback: HTTPRedirectHandler calls redirect_request on a 3xx answer"
     },
     {
-      "id": "measure/tools/chat_gateway.py::variable::client_address",
+      "id": "forge/tools/chat_gateway.py::variable::client_address",
       "reason": "parameter of the socketserver handle_error signature, fixed by the protocol"
     },
     {
-      "id": "measure/tools/chat_gateway.py::variable::daemon_threads",
+      "id": "forge/tools/chat_gateway.py::variable::daemon_threads",
       "reason": "socketserver class attribute read by ThreadingMixIn, not by this repo"
     },
     {

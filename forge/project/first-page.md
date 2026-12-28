@@ -42,7 +42,10 @@ pages and its empty records, says what is left to do, and overwrites nothing.
 
 ## Optional parts
 
-This version has none: every file is the core.
+Everything is the core but for one part, which a release may leave out:
+
+- `api`: a session on another model, paid by an API key. A copy that has it holds the page `api.md` in its `forge`
+  folder.
 
 ## Read further
 

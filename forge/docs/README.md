@@ -139,6 +139,11 @@ These three are rules; the programs only help with them.
   than four tasks, and a release. This needs a program for it, named in `forge/project/project.json`; a new project
   names none, and then the session writes down that the step was skipped.
 
+## Optional parts
+
+A release may leave out a part; the forge works without it. The part `api` runs a session on another model, paid by
+an API key. A copy that has it holds the page `api.md` in its `forge` folder.
+
 ## What it does not do
 
 - Copy itself into your project (not built).

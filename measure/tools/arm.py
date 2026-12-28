@@ -64,7 +64,8 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import chat_gateway  # same folder: local_why reads is_local, the one local-URL test (R1, W-357)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "forge", "tools"))
+import chat_gateway  # local_why reads is_local, the one local-URL test (R1, W-357)
 
 MODE = "comparison"
 WINDOWS = os.name == "nt"  # t-10796IMT: the leak scan and the harness's own space read Windows paths here; a test sets it on any OS

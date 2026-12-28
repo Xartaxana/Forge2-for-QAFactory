@@ -1,12 +1,11 @@
 # card: L-585NRG
-"""measure/tools/calibration.py on small journals and transcripts in a temporary folder: one invariant a case."""
+"""forge/tools/calibration.py on small journals and transcripts in a temporary folder: one invariant a case."""
 import json
 import os
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
 sys.path.insert(0, os.path.join(ROOT, "forge", "tools"))
 import calibration
 
@@ -15,6 +14,12 @@ SINCE = "2026-12-16T00:00:00Z"
 
 def line(event, task="t-1", note="", ts="2026-12-16T10:00:00Z", **more):
     return dict({"ts": ts, "event": event, "task": task, "note": note, "by": "lead"}, **more)
+
+
+def data_file(root, path, word):
+    os.makedirs(os.path.join(root, "forge", "project"), exist_ok=True)
+    with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
+        json.dump({"code": [{"path": path, "uses": [word]}]}, fh)
 
 
 def journals(tmp_path, **files):
@@ -170,11 +175,17 @@ def test_git_part_names_the_mechanism_and_the_large_commits(tmp_path, capsys):
     subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
     assert "rows 2, 8: unmeasured, git log failed" in run(tmp_path, capsys, "git")
     commit(tmp_path, "forge/hooks/a.py", 1, "bare mechanism")
-    commit(tmp_path, "factory/big.py", 101, "big, review t-7")
+    commit(tmp_path, "kitchen/big.py", 101, "big, review t-7")
+    commit(tmp_path, "kitchenette/big.py", 102, "a neighbour whose name only starts the same")
+    data_file(tmp_path, "kitchen", "ratchet")  # the phase 2 spec, node N4: the folders are the code rows with the word ratchet
     origin_main(tmp_path)
     out = run(tmp_path, capsys, "git")
     assert "on mechanism paths: 1 | no axis line: 1 | no tier line: 1" in out and "bare mechanism" in out
     assert "over 100 non-test code lines: 1 | message names a task, card, review or PR: 1" in out
+    data_file(tmp_path, "kitchen", "tests")
+    assert "row 2: unmeasured: no code row with the word ratchet\n" in run(tmp_path, capsys, "git")
+    os.remove(tmp_path / "forge" / "project" / "project.json")
+    assert "row 2: unmeasured: forge/project/project.json: absent" in run(tmp_path, capsys, "git")
 
 
 def test_a_date_only_since_starts_at_midnight(tmp_path, capsys):
@@ -184,9 +195,3 @@ def test_a_date_only_since_starts_at_midnight(tmp_path, capsys):
     commit(tmp_path, "a.py", 1, "just after midnight")
     origin_main(tmp_path)
     assert "since 2026-12-16T00:00:00Z: 1\n" in run(tmp_path, capsys, "git", "2026-12-16")
-
-
-# expected from: the key code, word ratchet, L-622IQC (split from test_budgets.py::test_code_root_lists)
-def test_code_roots_hold_the_ratchet_roots():
-    import project
-    assert not [r for r in project.paths(project.read(ROOT, ("code",))["code"], "ratchet") if not (r + "/").startswith(calibration.CODE_ROOTS)]

@@ -66,7 +66,9 @@ DAY = re.compile(r"[0-9]{8}(-[0-9]+)?")  # the name of a result folder; a report
 # measure/tools, measure/tests and forge/tests/fixtures are the stand itself: they show the form of the measurement (L-74);
 # the two single files stay, because arms.yaml pins the export to a commit from before the move.
 ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles", "measure/tools", "measure/tests", "forge/tests/test_seeded.py",
-          "forge/tests/test_chat_gateway.py", "forge/tests/fixtures")
+          "forge/tests/test_chat_gateway.py", "forge/tests/fixtures",
+          "forge/tools/chat_gateway.py", "forge/tools/calibration.py", "forge/tests/test_calibration.py",
+          "forge/tests/test_calibration_signature.py", "forge/api.md")
 REFERENCE, CANDIDATE, CONTROL = "old", "new", "bare"  # draft Q5's three arms
 ROWS_LOCK = threading.RLock()  # run --jobs: the run counter, the row files and lot.json have one writer at a time
 REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at least twice

@@ -4,7 +4,8 @@
   {"from": "forge/project/LICENSE", "to": "forge/LICENSE", "part": "core"},
   {"from": "forge/project/LICENSE", "to": "LICENSE", "part": "page"},
   {"from": "forge/project/first-page.md", "to": "README.md", "part": "page"}],
- "parts": [],
+ "parts": [
+  {"id": "api", "gives": "a session on another model, paid by an API key", "files": ["forge/tools/chat_gateway.py", "forge/tests/test_chat_gateway.py", "forge/api.md"], "keys": {}}],
  "must": ["forge/docs/README.md"],
  "next": [
   "1. The Architect reads forge/forge-words.yaml whole: those words will stand in a public repository.",
