@@ -56,6 +56,8 @@ ROLES_PAGE = """# The project's own rules for each role
 
 `dispatch.py new` prints the section of the dispatched role into the launch text. An empty section prints nothing. Write one rule per line under the role it binds; a rule for every role stands under Worker duties, which no dispatch prints and CLAUDE.md sends to.
 
+Where results are texts (notes, answers, reviews), name each kind in the key `results` of forge/project/project.json, for example {"kind": "a page of notes", "path": "notes", "page": "notes/RULES.md"}: the launch text then holds the rules for a text. Write here only what your project asks beyond them.
+
 """ + "\n\n".join("## %s" % role for role in ("Worker duties", *journal.ROLES)) + "\n"
 
 PRINCIPLES_PAGE = """# The project's own principles

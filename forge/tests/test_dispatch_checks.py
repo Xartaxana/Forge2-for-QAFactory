@@ -379,3 +379,37 @@ def test_the_projects_module(tpl, tmp_path, capsys, text, fault):
     assert (code, base, len(said)) == (0, 0, bool(fault)) and all(fault in x for x in said), got
     assert [x for x in got if x not in said and x != "oven: a fact"] == [x.replace("; sign a", "; OVEN; sign a") if text == module() else x for x in null]
     assert got.count("oven: a fact") == (text == module())
+
+
+# expected from: forge-standalone phase 4 spec, sections 3, 4 and 6 (test 1); the skill page is an invented one
+TEXTS = [{"kind": "a page of notes", "path": "notes", "page": "notes/RULES.md"}, {"kind": "an answer", "path": "my answers", "page": "A.md"}]
+SKILL = ".claude/skills/text-result/SKILL.md"
+NOTE, ANSWER = "text result: a page of notes (notes) is judged by notes/RULES.md", "text result: an answer (my answers) is judged by A.md"
+SAY = NOTE + " -- %s: go by `edges:` and say so"
+
+
+@pytest.mark.parametrize("role,paths,page,want", [
+    ("builder", ["notes/rye.md (new)"], b"r", [NOTE, "  b-rule"]),
+    ("critic", ["{r}/notes/\u00e9.md"], b"r", [NOTE, "  c-rule"]),
+    ("critic", ["`my answers/q.md`", "notes/\u00e9.md -- the draft"], b"r", [NOTE, ANSWER, "  c-rule"]),
+    ("builder", ["notes"], "gone", [SAY % "absent, not read", "  b-rule"]),
+    ("builder", ["notes"], b"", [SAY % "empty", "  b-rule"]),
+    ("builder", ["notes"], "no skill", [NOTE, "  rule not printed: %s absent, not read" % SKILL]),
+    ("builder", ["notes2/x.md (new)", "notes/RULES.md"], b"r", []),
+    ("scout", ["notes/\u00e9.md"], b"r", [])])
+def test_a_text_gets_its_page_and_rules(tpl, tmp_path, capsys, role, paths, page, want):
+    root = tmp_path / "r"
+    shutil.copytree(tpl, root)
+    seeded(root)
+    keyed(root, results=TEXTS)
+    for rel in ("notes/\u00e9.md", "my answers/q.md"):
+        put(root, rel, b"t")
+    put(root, "A.md", b"r")
+    if page != "gone":
+        put(root, "notes/RULES.md", b"r" if page == "no skill" else page)
+    if page != "no skill":
+        put(root, SKILL, b"## builder\nb-rule\n## critic\nc-rule\n## acceptance\na-rule\n")
+    flag = "--owns" if role == "builder" else "--given"
+    code, out = said(root, capsys, ["new", "--role", role, *BASE[3:], flag, *[p.format(r=root.as_posix()) for p in paths]])
+    got = [x for x in out.splitlines() if x.startswith("text result:") or x.endswith("-rule") or "rule not printed" in x]
+    assert (code, got) == (0, want), out
