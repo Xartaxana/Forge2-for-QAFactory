@@ -216,24 +216,36 @@ def verdict(old, new, mine, theirs):
 
 
 def join(path, mine, kept, theirs, keep_mine, said):
-    """(act, after) of a page both changed, compared by lines."""
+    """(act, after) of a page both changed: a hook file by key and hook, any other by lines."""
+    by_key = path in page_merge.JSON_PAGES
     try:
-        got = page_merge.merge(mine, kept, theirs, keep_mine, path)
+        if by_key:
+            got, count = page_merge.merge_json(mine, kept, theirs, keep_mine, path)
+        else:
+            got = page_merge.merge(mine, kept, theirs, keep_mine, path)
+            count = page_merge.counts(mine, kept, theirs, got.clashes)
     except page_merge.Cannot as exc:
         said.problems.append(str(exc))
         return "refused", mine
     said.clashes.extend((path, clash) for clash in got.clashes)
-    count = page_merge.counts(mine, kept, theirs, got.clashes)
-    said.notes.append("by lines: %s: %d lines come, %d are yours, %d wait" % (path, *count))
-    said.pages[path] = (mine, kept, theirs, got)
+    said.notes.append(("by key and hook: %s: %d come, %d are yours, %d wait" if by_key
+                       else "by lines: %s: %d lines come, %d are yours, %d wait") % (path, *count))
+    if not by_key:
+        said.pages[path] = (mine, kept, theirs, got)
     if got.text is None:
         return "waits", mine
-    check_join(path, mine, kept, theirs, got, said)
+    if not by_key:
+        check_join(path, mine, kept, theirs, got, said)
+    else:
+        said.notes.extend("does not come: %s: %s" % (path, line)
+                          for clash in got.clashes for line in clash.theirs if line not in clash.mine)
+        if got.text != mine:
+            said.notes.append("written anew, line breaks and escapes may change: %s" % path)
     return ("same", mine) if same(got.text, mine) else ("join", got.text)
 
 
 def check_join(path, mine, kept, theirs, got, said):
-    """git's word is not taken: every page is counted, and a JSON one holds its hooks."""
+    """git's word is not taken: every page joined by lines is counted."""
     lost = page_merge.lost(mine, kept, theirs, got.text)
     held = collections.Counter(line for clash in got.clashes for line in clash.theirs)  # there is one with keep_mine alone
     for line, times in lost.missing:
@@ -242,12 +254,7 @@ def check_join(path, mine, kept, theirs, got, said):
         else:
             said.problems.append("cannot join %s: a line is lost: %s; %s" % (path, line, JOIN_DOOR))
     said.notes.extend("stands, though one side took it out: %s: %s" % (path, line) for line, _ in lost.stands)
-    if path not in page_merge.JSON_PAGES:
-        said.notes.extend("stands twice: %s: %s" % (path, line) for line, _ in lost.twice)
-        return
-    why = page_merge.json_fault(mine, kept, theirs, got.text)
-    if why:
-        said.problems.append("cannot join %s: %s; %s" % (path, why, JOIN_DOOR))
+    said.notes.extend("stands twice: %s: %s" % (path, line) for line, _ in lost.twice)
 
 
 def judge_file(path, old, new, release, proj, keep_mine, said):
@@ -369,8 +376,6 @@ def moved_notes(release, rows, said):
     befores = {row.path: row.before for row in rows}  # of a page nobody joined: it is the delivered text
     found = []
     for path, (mine, kept, theirs, got) in said.pages.items():
-        if path in page_merge.JSON_PAGES:
-            continue
         m, k, t = normal(mine), normal(kept), normal(theirs)
         gone = m.keys() - normal(got.text).keys() if got.text is not None else set()
         found += ["leaves %s; the release has it in %s, which stays yours: put it there by hand if you want it: %s"
@@ -603,29 +608,34 @@ def file_lines(release, proj, rows):
 def clash_lines(clashes):
     lines = []
     for path, clash in clashes:
-        lines.append("waits: %s, line %d" % (path, clash.line))
+        lines.append("waits: %s, line %d" % (path, clash.line) if clash.line else "waits: %s" % path)
         for name, side in (("yours", clash.mine), ("delivered", clash.base), ("the release's", clash.theirs)):
             lines += ["  %s: %s" % (name, line) for line in side] or ["  %s: (deleted)" % name]
     return lines
 
 
-def hook_lines(rows):
-    """Every hook the host will run, each added, gone or as before."""
+def json_lines(rows):
+    """Of each hook file: every hook the host will run, each added, gone or as before; each key, right and ban that comes or
+    goes."""
     lines = []
     for row in rows:
         if row.path not in page_merge.JSON_PAGES:
             continue
         try:
-            before, after = (page_merge._hooks(raw) if raw is not None else collections.Counter()
-                             for raw in (row.before, row.after))
-        except (ValueError, TypeError, AttributeError, RecursionError):
+            (old, was), (new, now) = (page_merge.hooks(raw) for raw in (row.before, row.after))
+        except page_merge.Cannot:
             lines.append("hooks of %s are not read: it is no hook file" % row.path)
             continue
-        for place, entry in sorted(before | after):
-            more = after[place, entry] - before[place, entry]
+        before, after = (collections.Counter((place, hook) for hook, at in side.items() for place in at.elements())
+                         for side in (was, now))
+        for place, hook in sorted(before | after):
+            more = after[place, hook] - before[place, hook]
             state = "added" if more > 0 else "gone" if more < 0 else "as before"
             lines.append("hooks the host will run: %s: %s, %s, %s" % (
-                row.path, place, json.loads(entry).get("command", entry), state))
+                row.path, page_merge.place_name(place), json.loads(hook).get("command", hook), state))
+        held, come = page_merge.stated(old), page_merge.stated(new)
+        lines += ["goes: %s: %s" % (row.path, line) for line in held if line not in come]
+        lines += ["comes: %s: %s" % (row.path, line) for line in come if line not in held]
     return lines
 
 
@@ -654,7 +664,7 @@ def plan(args, release, proj):
     place_refused, place_notes = place_faults(proj, release, rows)
     refused += said.problems + start_refused + stores_faults(proj, after) + table_faults(proj, after) + place_refused
     lines = head_lines(release, proj) + file_lines(release, proj, rows) + clash_lines(said.clashes)
-    lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + hook_lines(rows) + part_lines(release, proj)
+    lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + json_lines(rows) + part_lines(release, proj)
     if start:
         lines.append("the start will make: %s" % ", ".join(start[0]))
     waits = bool(said.clashes) and not args.keep_mine

@@ -2,6 +2,7 @@
 """The plan of an install and of an update, over a scratch release of invented files: phase 3 spec, sections 2, 3, 6 and 8."""
 import io
 import contextlib
+import json
 import os
 import re
 import shutil
@@ -371,6 +372,33 @@ def test_refused(tmp_path, monkeypatch, template, act, code, said):
         assert refusals and out.rstrip().endswith(refusals[-1]), out
 
 
+# expected from: section 4, "Shown", and card N2b: one stop, then --keep-mine; a comes and a goes on a page nobody changed
+# too (test_notes) and on a new one
+def test_hook_files(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    ours, codex = ".claude/settings.json", ".codex/hooks.json"
+
+    def page(model, command, **more):
+        doc = {"model": model, "hooks": {"Stop": [{"hooks": [{"command": command}]}]}, **more}
+        return (json.dumps(doc, indent=2) + "\n").encode()
+
+    installed(project, {ours: page("a", "ring.py", gone=1)}, lines=(ours,))
+    put(project, ours, page("b", "ring.py", gone=1))
+    commit(project)
+    release(new, {ours: page("c", "ring.py", fresh=2), codex: page("d", "tick.py")}, "1.1.0", lines=(ours, codex))
+    code, out = run(project, new)
+    assert code == 1 and "plan code" not in out and "written anew" not in out, out
+    assert 'waits: %s\n  yours: model: "b"\n  delivered: model: "a"\n  the release\'s: model: "c"' % ours in out, out
+    code, out = run(project, new, "--keep-mine")
+    assert code == 0, out
+    for said in ("by key and hook: %s: 2 come, 0 are yours, 1 wait" % ours, 'does not come: %s: model: "c"' % ours,
+                 "written anew, line breaks and escapes may change: " + ours, "comes: %s: fresh: 2" % ours,
+                 "goes: %s: gone: 1" % ours, 'comes: %s: model: "d"' % codex,
+                 "hooks the host will run: %s: Stop, ring.py, as before" % ours,
+                 "hooks the host will run: %s: Stop, tick.py, added" % codex):
+        assert said + "\n" in out, out
+
+
 # expected from: section 5 (a new project gets the core alone) and section 2 step 8 (the files the start will make, in the code)
 def test_install(tmp_path, template):
     project, new = str(tmp_path / "p"), str(template / "n")
@@ -399,13 +427,14 @@ def test_notes(tmp_path):
     put(project, ".git/info/exclude", b"forge/fresh\n")
     commit(project)
     release(new, {PAGE: text("a e f"), "AGENTS.md": text("z b d"), "forge/t": text("new c"), "forge/moved": OLD, flow: NEW,
-                  "forge/fresh": NEW, ".claude/settings.json": b'{"hooks": {"PreCompact": [{"hooks": [{"command": "bake.py"}]}]}}'}, "1.1.0", lines=(PAGE, "AGENTS.md"), api=("forge/moved",))
+                  "forge/fresh": NEW, ".claude/settings.json": b'{"model": "m", "hooks": {"PreCompact": [{"hooks": [{"command": "bake.py"}]}]}}'}, "1.1.0", lines=(PAGE, "AGENTS.md"), api=("forge/moved",))
     out = run(project, new, "--keep-mine")[1]
     for said in ("came to AGENTS.md, you had deleted it in CLAUDE.md: b",
                  "the release has the delivered text of CLAUDE.md in AGENTS.md: d",
                  "leaves CLAUDE.md; the release has it in forge/t, which stays yours: put it there by hand if you want it: c",
                  "forge/start/ci.yml, " + beside, "in a part that is not here: forge/moved", "not here: api (a thing)",
                  "not in your commits, change that line or git add -f: forge/fresh",
-                 "hooks the host will run: .claude/settings.json: PreCompact, bake.py, added"):
+                 "hooks the host will run: .claude/settings.json: PreCompact, bake.py, added",
+                 'comes: .claude/settings.json: model: "m"'):
         assert said in out, out
     assert "workflows/ci.yml" not in out  # the project's own workflow is not named

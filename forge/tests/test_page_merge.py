@@ -1,8 +1,11 @@
 # card: L-705ZSB
 """Three texts of a page: the rows of the phase 3 spec, section 4, and its edges. Pages are written one word per line."""
+import collections
 import concurrent.futures
+import json
 import os
 import random
+import re
 import subprocess
 import sys
 
@@ -114,13 +117,8 @@ def test_astray(base, mine, theirs, line):
             pm.merge(*texts, True)
 
 
-def hooks(*commands):
-    entries = ", ".join('{"command": "%s"}' % c for c in commands)
-    return ('{"hooks": {"Stop": [{"hooks": [%s]}]}}' % entries).encode()
-
-
-# expected from: section 4, The guard (U2): a line or an added hook entry that the result lacks is named, and so is a line that
-# stands though a side took it out; a JSON result has no key twice
+# expected from: section 4, The guard (U2): a line that the result lacks is named, and so is one that stands though a side
+# took it out
 def test_lost():
     base, mine, theirs = page("a b c"), page("a b c own"), page("a c new")
     assert pm.lost(mine, base, theirs, page("a c own new")) == ((), (), ())
@@ -129,12 +127,6 @@ def test_lost():
     assert pm.lost(page("b c r"), page("r b c r"), page("r b c"), page("b c")) == ((("r", 1),), (), ())  # both pages hold it
     assert pm.lost(b"b\n\n", b"\nb\n\n", b"\nb\n", b"b\n") == ((), (), ())  # the same of a blank line is formatting
     assert pm.lost(page("n a b"), page("a b"), page("a b n"), page("n a b n")) == ((), (), (("n", 1),))
-    old, both = hooks("old"), hooks("old", "theirs")
-    assert pm.json_fault(hooks("mine", "old"), old, both, hooks("mine", "old", "theirs")) == ""
-    assert pm.json_fault(hooks("mine", "old"), old, both, hooks("old", "theirs")) == 'hook entry gone: Stop {"command": "mine"}'
-    narrow, wide = (old.replace(b'{"hooks": [{', b'{"matcher": "%s", "hooks": [{' % word) for word in (b"Edit", b"Bash"))
-    assert pm.json_fault(narrow, wide, wide, wide) == 'hook entry gone: Stop {"matcher": "Edit"} {"command": "old"}'
-    assert "duplicate key" in pm.json_fault(old, old, old, b'{"hooks": {}, "hooks": {}}')
 
 
 # expected from: section 4 steps 1 to 3 and the dispatch's edges: endings and a UTF-8 mark, a marker-like line, an empty text,
@@ -165,3 +157,188 @@ def test_cannot_git(monkeypatch):
     monkeypatch.setattr(journal, "git_rc", old)
     with pytest.raises(pm.Cannot, match="git version 1.6.0.*diff3"):
         pm.merge(b"a\n", b"a\n", b"a\n", False)
+
+
+# ---- the two JSON pages: "Bash[a b] Edit[a]" is one event with a group per matcher and a hook per word
+def doc(spec):
+    if not isinstance(spec, str):
+        return spec
+    groups = [{"matcher": matcher, "hooks": [{"command": c} for c in words.split()]}
+              for matcher, words in re.findall(r"(\w+)\[([^\]]*)\]", spec)]
+    return {"hooks": {"PreToolUse": groups}} if groups else {}
+
+
+def raw(spec):
+    return (json.dumps(doc(spec), indent=2) + "\n").encode()
+
+
+def allow(*items):
+    return {"permissions": {"allow": list(items)}}
+
+
+def noted(note, *words):
+    group = {"matcher": "Bash", "note": note, "hooks": [{"command": c} for c in words]}
+    return {"hooks": {"PreToolUse": [group]}}
+
+
+# expected from: phase 3 spec, section 4, the decision table: (base, project, release) -> the page under --keep-mine, whether it
+# stops without it, and what the clashes name of the release
+TABLE_ROWS = {
+    "H1": ("Bash[a]", "Bash[a own]", "Bash[a2 t]", "Bash[own a2 t]"),
+    "H2": ("Bash[a]", "Edit[a]", "Bash[a t]", "Edit[a] Bash[t]"),
+    "H3-reworded": ("Bash[a]", "Edit[a]", "Bash[a2]", "Edit[a]", "a2"),
+    "H3-gone": ("Bash[a]", "Edit[a]", "", "Edit[a]", ""),
+    "H4": ("Bash[a]", "Edit[a]", "Agent[a]", "Edit[a]", "a"),
+    "H5": ("Bash[a]", "Edit[a]", "Edit[a]", "Edit[a]"),
+    "H6": ("Bash[a]", "Bash[a own]", "Agent[a]", "Bash[own] Agent[a]"),
+    "H7-reworded": ("Bash[a]", "", "Bash[a2]", "", "a2"),
+    "H7-moved": ("Bash[a]", "", "Agent[a]", "", "a"),
+    "H8": ("Bash[a]", "", "Bash[a t]", "Bash[t]"),
+    "H9": ("Bash[a]", "", "", ""),
+    "H10-reworded": ("Bash[a]", "Bash[a1]", "Bash[a2]", "Bash[a1]", "a2"),
+    "H10-gone": ("Bash[a]", "Bash[a1]", "", "Bash[a1]", ""),
+    "H11": ("Bash[a b]", "Bash[b]", "Bash[a2 b2]", "Bash[b]", "a2 b2"),
+    "H12": ("", "Bash[t]", "Bash[t]", "Bash[t]"),
+    "H13": ("", "Edit[t]", "Bash[t]", "Edit[t]", "t"),
+    "H14": ("Bash[a]", "Bash[a2 own]", "Bash[a2]", "Bash[a2 own]"),
+    "H15": ("Bash[a]", "", "Bash[t]", "", "t"),
+    "H16": ("Bash[a]", "Bash[a a]", "Bash[a t]", "Bash[a a t]"),
+    "H17": ("Bash[a]", "Bash[a a]", "", "Bash[a a]", ""),
+    "H18": ("Bash[a b]", "Bash[a b own]", "Bash[a]", "Bash[a own]"),
+    "H19": ("Bash[a] Edit[a]", "Bash[a]", "Bash[a] Edit[a2]", "Bash[a]", "a2"),
+    "H20": ("Bash[a]", "Edit[a]", "Agent[a] Bash[t]", "Edit[a] Bash[t]", "a"),
+    "H21": ("Bash[a b]", "Bash[b own]", "Bash[b]", "Bash[b own]", ""),
+    "removal-alone": ("Bash[a] Edit[b]", "Bash[a] Edit[b]", "Bash[a]", "Bash[a]"),
+    "G3-moved": (noted(1, "a"), doc("Edit[a]"), noted(2, "a"), doc("Edit[a]"), "a"),
+    "K1": ({"model": "a"}, {"model": "b"}, {"model": "c"}, {"model": "b"}, "c"),
+    "K2": (allow("x"), allow("x", "own"), allow("x2"), allow("own", "x2")),
+    "K2a": (allow("x"), allow("x1"), allow("x2"), allow("x1"), "x2"),
+    "K2b": (allow("x"), allow(), allow("x", "y"), allow("y")),
+    "K2c": ({"permissions": {}}, allow("p"), allow("r", "p"), allow("p", "r")),
+    "K2d": (allow("x"), allow(), allow("x2"), allow(), "x2"),
+    "K2e": (allow("x"), allow("x1"), allow(), allow("x1")),
+    "K3-deleted": ({"k": 1}, {}, {"k": 2}, {}, "2"),
+    "K3-reverse": ({"k": 1}, {"k": 2}, {}, {"k": 2}, ""),
+    "K4": ({"a": 1}, {"a": 1, "z": 1}, {"new": 1, "a": 1}, {"a": 1, "z": 1, "new": 1}),
+    "K5": ({"e": {"a": 1}}, {"e": {"a": 2}}, {"e": 3}, {"e": {"a": 2}}, "3"),
+}
+COUNTED = {"H1": (2, 1, 0), "H6": (1, 1, 0), "H11": (0, 0, 1), "K2": (1, 1, 0)}
+
+
+@pytest.mark.parametrize("row", TABLE_ROWS)
+def test_json(row):
+    base, mine, theirs, want, *named = TABLE_ROWS[row]
+    texts = raw(mine), raw(base), raw(theirs)
+    dry, count = pm.merge_json(*texts, False)
+    got, _ = pm.merge_json(*texts, True)
+    assert json.dumps(json.loads(got.text)) == json.dumps(doc(want))  # the order counts, so as texts
+    assert dry == (pm.Merged(None, got.clashes) if named else got)
+    assert len(got.clashes) == len(named) and count == COUNTED.get(row, count)
+    if named:
+        said = " ".join(got.clashes[0].theirs)
+        assert all(word in said for word in named[0].split()) and bool(said) == bool(named[0]), said
+    if doc(want) == doc(mine):
+        assert got.text == texts[0]
+
+
+# expected from: section 4 rows G1, G2, W1, W2, M1 and step 5, byte for byte
+def test_json_bytes():
+    empty = {"hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": []}]}}
+    got, _ = pm.merge_json(raw(empty), raw({}), raw("Bash[t]"), False)  # G1: the project's empty group stays where it is
+    assert json.loads(got.text)["hooks"]["PreToolUse"] == empty["hooks"]["PreToolUse"] + doc("Bash[t]")["hooks"]["PreToolUse"]
+    same = raw("Bash[a b]")
+    assert pm.merge_json(same, same, raw("Bash[b a]"), False) == ((same, ()), (0, 0, 0))  # G2
+    assert pm.merge_json(same, same, raw(empty), False)[0].text != same  # the control: here the hooks do go
+    mine = b'\xef\xbb\xbf{\r\n\t"z": "\xd0\xb6",\r\n\t"l": [1, 2]\r\n}\r\n'
+    assert pm.merge_json(mine, raw({}), raw({}), False)[0] == (mine, ())  # W2
+    got, _ = pm.merge_json(mine, raw({}), raw({"new": 1}), True)  # W1, and M1: the first meeting's base is {}
+    assert got.text == '{\n\t"z": "\u0436",\n\t"l": [\n\t\t1,\n\t\t2\n\t],\n\t"new": 1\n}\n'.encode()
+
+
+GOOD = raw("Bash[a]")
+BAD = {"twice": b'{"a": 1, "a": 2}', "no-json": b"{", "empty": b"", "not-utf8": b'{"a": "\xff"}', "nan": b'{"a": NaN}',
+       "surrogate": b'{"a": "\\ud800"}', "list": b"[]", "shape": b'{"hooks": {"Stop": [{"hooks": ["x"]}]}}'}
+
+
+# expected from: section 4, rows B1 to B3 and step 6
+@pytest.mark.parametrize("bad", BAD)
+def test_json_refused(bad):
+    for at, door in enumerate(("door: mend it", "door: put the release's file in whole", "door: take another release")):
+        texts = [GOOD] * 3
+        texts[at] = BAD[bad]
+        with pytest.raises(pm.Cannot, match="p.json, %s is no hook file: .*%s" % (pm.NAMES[at], door)):
+            pm.merge_json(*texts, True, "p.json")
+
+
+def test_json_read_back():  # 1e400 reads as infinity, which no page may be written with
+    with pytest.raises(pm.Cannot, match="does not read back.*door: "):
+        pm.merge_json(b'{"a": 1e400}', b"{}", b'{"b": 1}', False)
+
+
+PLACES = [(event, matcher) for event in ("Pre", "Post") for matcher in ("Bash", "Edit", "Agent")]
+
+
+def invented(rng, groups, rights, tag):
+    """One side's few changes of the base: hooks added, deleted, moved, reworded or copied; a right added or taken out."""
+    groups, rights = {place: list(words) for place, words in groups.items()}, list(rights)
+    for _ in range(rng.randint(1, 3)):
+        act, to = rng.choice("add del move word copy right".split()), rng.choice(PLACES)
+        full = [place for place in groups if groups[place]]
+        if act == "right":
+            if rights and rng.random() < .5:
+                rights.pop(rng.randrange(len(rights)))
+            else:
+                rights.append(tag)
+        elif act == "add" or not full:
+            groups.setdefault(to, []).append(rng.choice("xyz") + rng.choice(["", tag]))
+        else:
+            place = rng.choice(full)
+            word = groups[place].pop(rng.randrange(len(groups[place])))
+            if act in ("move", "copy"):
+                groups.setdefault(to, []).append(word)
+            if act in ("word", "copy"):
+                groups[place].append(word + tag if act == "word" else word)
+    return groups, rights
+
+
+def page_of(groups, rights):
+    events = {}
+    for (event, matcher), words in groups.items():
+        if words:
+            events.setdefault(event, []).append({"matcher": matcher, "hooks": [{"command": w} for w in words]})
+    return raw({"permissions": {"allow": rights}, "hooks": events})
+
+
+def stands(text):
+    """({(hook, event, matcher): how many}, the rights) of a page, read without the tool."""
+    page = json.loads(text)
+    found = collections.Counter((h["command"], event, group["matcher"]) for event, groups in page.get("hooks", {}).items()
+                                for group in groups for h in group["hooks"])
+    return found, set(page["permissions"]["allow"])
+
+
+# expected from: section 10, the properties of 300 seeded pages with keep_mine (U1, U2)
+def test_json_random():
+    rng, stops = random.Random(11), 0
+    for trial in range(300):
+        base = {}
+        for word in "abcd":
+            base.setdefault(rng.choice(PLACES), []).append(word)
+        rights = ["p", "q", "r"]
+        sides = [invented(rng, base, rights, "1"), (base, rights), invented(rng, base, rights, "2")]
+        mine, old, theirs = (page_of(*side) for side in sides)
+        got, _ = pm.merge_json(mine, old, theirs, True)
+        (m, mr), (b, br), (t, tr), (o, out) = (stands(x) for x in (mine, old, theirs, got.text))
+        stops += bool(got.clashes)
+        named = " ".join(line for clash in got.clashes for line in clash.theirs)
+        for hook in {key[0] for key in m | b | t | o}:
+            of = lambda side: {key: n for key, n in side.items() if key[0] == hook}
+            if of(m) != of(b):
+                assert of(o) == of(m), (trial, hook)
+        for key in t - b:
+            assert o[key] or '"command": "%s"' % key[0] in named, (trial, key)
+        assert not set(o) - set(m) - set(t), trial
+        assert mr - br <= out and not (br - mr) & out and out <= mr | tr, trial
+        assert all(x in out or '"%s"' % x in named for x in tr - br - (br - mr)), trial
+        assert pm.merge_json(got.text, theirs, theirs, True)[0] == (got.text, ()), trial
+    assert 50 < stops < 250  # the generator reaches both outcomes
