@@ -144,7 +144,8 @@ def place():
     out, why = journal.git_text(os.getcwd(), ["rev-parse", "--path-format=absolute", "--git-common-dir"])
     if out is None:
         raise ratchets.Refuse("git names no repository here (%s): name the library with --library" % why)
-    return os.path.join(out.strip(), "forge", "mermaid-%s.min.js" % VERSION)
+    folder = os.fsdecode(out.strip().encode("utf-8"))  # git names it in UTF-8, an ASCII locale opens the same bytes escaped
+    return os.path.join(folder, "forge", "mermaid-%s.min.js" % VERSION)
 
 
 def pinned(data, where):
@@ -294,7 +295,7 @@ def main(argv=None):
             one.add_argument("--out", required=True)
     a = top.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors="replace")
+        stream.reconfigure(encoding="utf-8", errors="replace" if os.name == "nt" else "surrogateescape")  # a name's own bytes
     try:
         return run(a)
     except Exception as exc:  # exit 1 says a diagram is broken, so no other failure may leave by it
