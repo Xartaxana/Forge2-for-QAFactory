@@ -23,7 +23,7 @@
   "texts": {
     "files": ["factory/README.md", "factory/docs/**/*.md", "factory/START.md", "factory/RULES.md", "factory/craft/*.md",
       "factory/cmd/**/*.go", "factory/tools/**/*.go", "factory/data/**/*.yaml", "README.md", "visual/README.md", "CLAUDE.md",
-      ".claude/agents/*.md", "forge/BOOT.md", "forge/PRINCIPLES.md", "forge/COORDINATOR.md", "forge/FACTORY.md"],
+      ".claude/agents/*.md", "forge/BOOT.md", "forge/PRINCIPLES.md", "forge/project/PRINCIPLES.md", "forge/COORDINATOR.md", "forge/FACTORY.md"],
     "except": "(_test\\.go$|/testdata/)",
     "elsewhere": ["the README of the public release repository: its root README.md at the last release tag",
       "forge/owner-words.yaml: verbatim words, nobody corrects them"],

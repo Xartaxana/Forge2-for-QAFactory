@@ -3,8 +3,9 @@
 no PyYAML. Card B3 (amended by B13, B14, B20).
 
 words.py [--root D] check               every W-/D- citation in the rule files exists and is live; BOOT line classes;
-                                        every P<n> in CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, forge/rule-origins.md, .claude/agents/*.md
-                                        resolves to one `- P<n>:` line of forge/PRINCIPLES.md (plan record S7)
+                                        every P<n> in CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, forge/rule-origins.md,
+                                        forge/PRINCIPLES.md and every page of .claude/agents/ and forge/project/ resolves to one
+                                        `- P<n>:` line of forge/PRINCIPLES.md or forge/project/PRINCIPLES.md
 words.py [--root D] show <id>           print the record
 words.py [--root D] resolve <id>        print `<id> <kind> live|superseded by <id>`; exit 0 only for a live record (B20)
 words.py [--root D] add <file|->        the ONE writer: a record as UTF-8 JSON, append-only, every bad field named (B14)
@@ -44,9 +45,13 @@ SETTINGS_KEYS = ("forge_home", "project_files", "product_root", "product_scope",
 PLAN = "forge/archive/20261125-forge2-light-factory-plan.md"  # slimming pass 3: history lives in forge/archive, keys still resolve there
 BOOT = "forge/BOOT.md"
 PRINCIPLES = "forge/PRINCIPLES.md"
-P_FILES = ("CLAUDE.md", "forge/COORDINATOR.md", "forge/rule-origins.md", BOOT)  # plus .claude/agents/*.md; a missing file is skipped
-P_CITE_RE = re.compile(r"\bP\d{1,2}\b(?!-\d)")  # t-2054: "fix P11-1" is a fix id, not a principle citation
-P_LINE_RE = re.compile(r"- (P\d{1,2}):")
+OWN_PRINCIPLES = "forge/project/PRINCIPLES.md"
+P_BOOKS = (PRINCIPLES, OWN_PRINCIPLES)
+P_FILES = ("CLAUDE.md", "forge/COORDINATOR.md", "forge/rule-origins.md", BOOT, PRINCIPLES)  # a missing file is skipped
+P_DIRS = (".claude/agents", "forge/project")  # and every .md page of these
+P_CITE_RE = re.compile(r"\bP\d{1,3}\b(?!-\d)")  # t-2054: "fix P11-1" is a fix id, not a principle citation
+P_LINE_RE = re.compile(r"- (P\d{1,3}):")
+P_DOOR = "(door: cite a key that stands there; a priority is written in words)"
 SCHEMA = "words/2"
 KINDS = ("word", "decision")
 SCOPES = ("forge", "both", "unknown")  # the project's product_scope goes before them (scopes_of)
@@ -570,33 +575,43 @@ def boot_findings(root):
 
 
 def principle_keys(root):
-    """(keys, red) of forge/PRINCIPLES.md: keys None when the file is absent; a `- P<n>:` line standing twice is red."""
-    lines = text_lines(root, PRINCIPLES)
-    if lines is None:
-        return None, ["%s: absent: no P<n> citation can resolve (plan record S7)" % PRINCIPLES]
+    """({key: "<file>:<line>"}, red) over both files; a key standing twice is red, both places named. The general file absent:
+    None. The project's absent: a project with no principle of its own."""
+    if text_lines(root, PRINCIPLES) is None:
+        return None, ["%s: absent: no P<n> citation can resolve (door: restore it from git)" % PRINCIPLES]
     first, red = {}, []
-    for n, line in enumerate(lines, 1):
-        m = P_LINE_RE.match(line)
-        if m and m.group(1) in first:
-            red.append("%s:%d: %s stands twice (first at line %d)" % (PRINCIPLES, n, m.group(1), first[m.group(1)]))
-        elif m:
-            first[m.group(1)] = n
-    return set(first), red
-
-
-def principle_findings(root):
-    """(red, count): every P<n> of the checked files names a line of forge/PRINCIPLES.md; P05 is not P5 (keys are literal)."""
-    keys, red = principle_keys(root)
-    agents = os.path.join(root, ".claude", "agents")
-    names = sorted(n for n in os.listdir(agents) if n.endswith(".md")) if os.path.isdir(agents) else []
-    count = 0
-    for rel in list(P_FILES) + [".claude/agents/" + n for n in names]:
+    for rel in P_BOOKS:
         for n, line in enumerate(text_lines(root, rel) or [], 1):
-            for key in P_CITE_RE.findall(line):
-                count += 1
-                if keys is not None and key not in keys:
-                    red.append("%s:%d: %s no such principle in %s" % (rel, n, key, PRINCIPLES))
-    return red, count
+            m, here = P_LINE_RE.match(line), "%s:%d" % (rel, n)
+            if m and first.setdefault(m.group(1), here) != here:
+                red.append("%s: %s stands twice, first at %s (door: keep one; a new principle takes a number not used yet)"
+                           % (here, m.group(1), first[m.group(1)]))
+    return first, red
+
+
+def principle_cites(root):
+    """(file, line, key) of every P<n> in the walked pages; the key that opens a principle's own line is no citation."""
+    pages = list(P_FILES)
+    for folder in P_DIRS:
+        top = os.path.join(root, folder)
+        pages += [folder + "/" + n for n in sorted(os.listdir(top)) if n.endswith(".md")] if os.path.isdir(top) else []
+    for rel in pages:
+        for n, line in enumerate(text_lines(root, rel) or [], 1):
+            own = P_LINE_RE.match(line) if rel in P_BOOKS else None
+            for key in P_CITE_RE.findall(line[own.end():] if own else line):
+                yield rel, n, key
+
+
+def principle_findings(root, cfg):
+    """(red, listed, count): every P<n> of the walked pages stands in one of the two files; P05 is not P5 (keys are literal)."""
+    first, red = principle_keys(root)
+    cites = list(principle_cites(root))
+    if first is None:
+        return red, [], len(cites)
+    red += ["%s:%d: %s no such principle in %s or %s %s" % (c + P_BOOKS + (P_DOOR,)) for c in cites if c[2] not in first]
+    held = ["%s:%d: %s" % c for c in cites if cfg["forge_home"] and general(c[0], cfg) and first.get(c[2], "").startswith(OWN_PRINCIPLES)]
+    note = ["general files cite principles that do not ship (door: say it in the rule's own words): " + ", ".join(held)] if held else []
+    return (red + note, [], len(cites)) if STRICT else (red, note, len(cites))
 
 
 def judged_texts(rec):
@@ -764,9 +779,9 @@ def check(root):
         print("cannot judge: " + str(e))
         return 2
     r0, l0 = pair_findings(root, halves, cfg)
-    r4, pcount = principle_findings(root)
+    r4, l4, pcount = principle_findings(root, cfg)
     print("%d citations\n%d principle citations" % (count, pcount))
-    for tag, rows in (("red", r0 + r1 + r2 + r3 + r4), ("listed", l0 + l1 + l2 + l3)):
+    for tag, rows in (("red", r0 + r1 + r2 + r3 + r4), ("listed", l0 + l1 + l2 + l3 + l4)):
         for row in rows:
             print("%s: %s" % (tag, row))
     return 1 if r0 + r1 + r2 + r3 + r4 else 0

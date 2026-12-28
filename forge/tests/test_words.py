@@ -150,6 +150,12 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     ([FORGE], {words.PRINCIPLES: P31 + "- P7: again\n"}, 1, ["forge/PRINCIPLES.md:32: P7 stands twice"],
      "t-2054 edge: a `- P<n>:` line twice -> red"),
     ([FORGE], {"forge/rule-origins.md": "P99"}, 1, ["forge/rule-origins.md:1: P99 no such principle"], "Lead ruling on t-10916EVD: moved cites stay judged"),
+    ([FORGE], {words.OWN_PRINCIPLES: "x\n- P7: t\n"}, 1, ["forge/project/PRINCIPLES.md:2: P7 stands twice, first at forge/PRINCIPLES.md:7"],
+     "N12 spec 7, T1"),
+    ([FORGE], {words.OWN_PRINCIPLES: "- P101: t\n", "forge/project/ROLES.md": "P101, P05, P11-1 (P102)"}, 1,
+     ["ROLES.md:1: P102 no such principle", "ROLES.md:1: P05 no such principle", "3 principle citations"], "N12 spec 7, T2"),
+    ([FORGE], {words.OWN_PRINCIPLES: "* P101: t\n"}, 1, ["forge/project/PRINCIPLES.md:1: P101 no such principle"], "N12 spec 7, T3"),
+    ([FORGE], {words.OWN_PRINCIPLES: "# own\nfrom 101\n", "forge/project/ROLES.md": "P20"}, 0, ["1 principle citations"], "N12 spec 7, T4"),
 ]
 
 
@@ -787,6 +793,19 @@ def test_a_general_file_citing_a_project_record(tmp_path, monkeypatch):  # expec
         json.dump(dict(CFG, forge_home=False), fh)
     code, out = run(root, "check")
     assert code == 0 and "registry (door" not in out and "general files" not in out, out
+
+
+def test_a_general_file_citing_a_principle_of_the_project(tmp_path, monkeypatch):  # expected from: N12 spec 7, row T5
+    files = {words.OWN_PRINCIPLES: "- P101: t\n", "CLAUDE.md": "P101", "forge/project/ROLES.md": "P101"}
+    root = world(tmp_path, [FORGE], files)
+    code, out = run(root, "check")
+    assert code == 0 and "do not ship" in out and "CLAUDE.md:1: P101" in out and "ROLES.md:1" not in out, out
+    monkeypatch.setattr(words, "STRICT", True)
+    assert run(root, "check")[0] == 1
+    with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
+        json.dump(dict(CFG, forge_home=False), fh)
+    code, out = run(root, "check")
+    assert code == 0 and "do not ship" not in out, out
 
 
 NOTHING = {"product_root": None, "product_scope": None, "product_design": None}
