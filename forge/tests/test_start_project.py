@@ -204,7 +204,7 @@ def test_a_workflow_of_the_projects_own(tmp_path, capsys):
 # expected from: section 7, `--origin`, and the three keys `pre-push` requires (the row forge/remote.json)
 @pytest.mark.parametrize("origin, ok", [
     ("https://github.com/me/bread.git", True), ("git@github.com:me/bread.git", True), ("ssh://git@host:22/me/bread", True),
-    ("https://me:s3cret@github.com/me/bread", False), ("https://me:12/s3cret@host/bread", False), ("", False),
+    ("https://me:s3cret@github.com/me/bread", False), ("https://me:12/s3cret@host/bread", False), ("HTTPS://s3cret@host/bread", False), ("", False),
     ("https://github.com", False), ("bread", False), (None, True)])
 def test_origin(tmp_path, capsys, origin, ok):
     root = new_repo(tmp_path / "r")

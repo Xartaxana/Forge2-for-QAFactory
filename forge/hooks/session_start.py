@@ -707,7 +707,7 @@ WHERE = "\n".join((
     "snapshot: logs/journal/snapshots/ (newest by name) -- after a compaction",
     "worktrees, neighbours: git worktree list -- before writing in the main checkout",
     "end-of-session carriers: forge/carriers.json -- on a session-end trigger",
-    "CI: gh api repos/<owner>/<repo>/actions/runs -- on a PR and on main; no PR: a draft PR; conflict: merge main in; by hand: gh workflow run ci.yml --ref <b>",
+    "CI: gh api repos/<owner>/<repo>/actions/runs -- on a PR and on main; no PR: a draft PR; conflict: merge main in; by hand: gh workflow run ci.yml (forge-ci.yml where both stand) --ref <b>",
     "landing: git merge <ref>; on a stop: git merge --abort, remove the cause it names, merge again -- a neighbour's branch"))
 
 # L-462WAS: three retros of 08..15.12 found these roads by trial on a cloud host. One row per host signal (AR-1): the environment

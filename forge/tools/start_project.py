@@ -21,9 +21,9 @@ FOLDERS = ("forge", "forge/project", "logs/journal", ".github/workflows")
 WORKFLOW, BESIDE = ".github/workflows/ci.yml", ".github/workflows/forge-ci.yml"
 REMOTE, MANIFEST, VERSION = "forge/remote.json", "forge/manifest.json", "forge/VERSION"
 SHIPPED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "start", "ci.yml")
-# `git@host:path`, or a URL with a repository path: its user name holds no colon, so no password; its port is digits and
-# its path holds no `@`, so a password that holds a `/` does not pass as a port and a path
-ORIGIN = re.compile(r"[^/@:\s]+@[^/@:\s]+:\S+|(?:file://(?=/)|[A-Za-z][A-Za-z0-9+.-]*://(?:[^/@:\s]*@)?"
+# `git@host:path`, or a URL with a repository path: no user name in http, where a token may stand for one, and none with a
+# colon elsewhere; its port is digits and its path holds no `@`, so a password that holds a `/` does not pass as a port and a path
+ORIGIN = re.compile(r"[^/@:\s]+@[^/@:\s]+:\S+|(?i:file://(?=/)|(?:https?://|(?!https?:)[A-Za-z][A-Za-z0-9+.-]*://(?:[^/@:\s]*@)?)"
                     r"(?:\[[0-9A-Fa-f:.]+\]|[^/@:\s\[\]]+)(?::[0-9]+)?)/+[^/\s@][^\s@]*")
 FILE_ROW = lambda row: (project._path(row.get("path")) or project._word(row.get("part"))) if isinstance(row, dict) else "must be an object"
 PARTS = project._list(project._row(id=project._word, gives=project._text,
@@ -209,7 +209,7 @@ def judge(a, root):
     if not (a.product.strip() and a.product.isprintable()):
         problems.append("--product: must be a printable text that is not blank")
     if a.origin is not None and not (a.origin.isprintable() and ORIGIN.fullmatch(a.origin)):  # never printed: it may hold a password
-        problems.append("--origin: must be a URL of a repository or git@host:path, with no password in it")
+        problems.append("--origin: must be a URL of a repository or git@host:path, with no password or token in it, and in http no user name")
     if not os.path.isdir(root):  # a mistyped path never becomes a tree
         return session, problems + ["%s is no folder" % root], None
     workflow, lost = shipped_workflow()
