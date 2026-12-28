@@ -660,10 +660,10 @@ def test_ci_native_runner(tmp_path, ci_repo):
     assert go(tmp_path, bad(runner="self-hosted"), [], ci_repo)[0] == 2
 
 
-@pytest.mark.parametrize("val", ["false", 0, None])
-def test_ci_local_not_boolean_refused(tmp_path, ci_repo, val):
-    c, o = go(tmp_path, bad(local=val), [], ci_repo)
-    assert c == 2 and "cannot judge" in o and "row a" in o and "local" in o, o
+@pytest.mark.parametrize("key,val", [("local", "false"), ("local", 0), ("local", None), ("in_dod", "true")])
+def test_ci_local_not_boolean_refused(tmp_path, ci_repo, key, val):
+    c, o = go(tmp_path, bad(**{key: val}), [], ci_repo)
+    assert c == 2 and "cannot judge" in o and "row a" in o and key + " must be" in o, o
 
 
 def bad(**kw):
