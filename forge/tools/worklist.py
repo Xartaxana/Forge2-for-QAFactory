@@ -66,7 +66,7 @@ RUSSIAN_RE = re.compile("[а-яё]", re.I)  # what the owner reads on the board 
 WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommendation", "commentPrompt"), 10
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
 PRIORITY_RULE = ("a live %s card needs a priority (W-574MQX); door: %s, by importance, never urgency or a milestone (W-575MQX): "
-                 "P1 -- without it the goal is not reached; P2 -- noticeably better, the factory works without it; P3 -- desirable "
+                 "P1 -- without it the goal is not reached; P2 -- noticeably better, the product works without it; P3 -- desirable "
                  "(W-576MQX); cannot judge: give your best and tell the Lead, who asks the owner")
 PRIORITY_FLAG = "--priority P1|P2|P3"
 HER_PRIORITY = "her value stands (%s): the Lead asks her, then worklist.py owner-set %s --priority P1|P2|P3 --word W-<n>"
@@ -272,6 +272,11 @@ def writable(root):
     if err:
         raise Refuse("%s; fix the named line by hand, then `worklist.py reseal --reason` (never overwritten)" % err)
     return rows, data or {"records": [], "reseals": []}
+
+
+def create_empty(root):
+    """A new list, sealed by its own render; None, or why nothing was written."""
+    return words.create_empty(root, LIST, render([], []))
 
 
 def save(root, data):
@@ -771,7 +776,18 @@ def key_value(key, data):
     return key
 
 
-def question_value(a, rec, data):
+def not_in_chat_language(root, text):
+    """True when the owner's chat language is Russian and text holds no Russian letter; another language is not judged."""
+    if RUSSIAN_RE.search(text):
+        return False
+    import project  # late: only this answer needs the data file
+    try:
+        return project.read(root, ("chat_language",))["chat_language"] == "ru"
+    except project.Broken as e:
+        raise Refuse(str(e))
+
+
+def question_value(a, rec, data, root):
     """The checked question object --question or --resolve makes, or None when neither is given."""
     if a.question is not None and getattr(a, "resolve", None) is not None:
         raise Refuse("pass --question or --resolve, not both")
@@ -785,7 +801,7 @@ def question_value(a, rec, data):
     bad = question_problems(q, {r["id"] for r in data["records"]}) if q is not None else []
     if not bad and a.question is not None:
         bad = ["question %s holds no Russian: the owner reads it on the board (W-727IMT)" % k for k in ("text", "context")
-               if k in q and not RUSSIAN_RE.search(q[k])]
+               if k in q and not_in_chat_language(root, q[k])]
     refuse_all(bad)
     return q
 
@@ -846,7 +862,7 @@ def plain_values(a, rows, data, rec=None, root=None, ask=True):
         val = attempt(bad, check, *args)
         if len(bad) == n:
             out[name] = val
-    q = attempt(bad, question_value, a, rec, data) if ask else None
+    q = attempt(bad, question_value, a, rec, data, root) if ask else None
     return (dict(out, question=q) if q is not None else out), bad
 
 
@@ -986,7 +1002,7 @@ def held_fields(rec, a, session, ts, root):
         held_date(rec, a)
     elif a.probe_action and a.probe_who and WHO_RE.fullmatch(a.probe_who):
         action = text_check(a.probe_action, "probe action")
-        if not RUSSIAN_RE.search(action):
+        if not_in_chat_language(root, action):
             raise Refuse("--probe-action holds no Russian: the owner reads the condition on the card (W-735IMT)")
         rec["probe"] = {"action": action, "who": a.probe_who}
     else:
@@ -1600,18 +1616,18 @@ def named_and_left(head, base, new_words):
 
 def left_behind(root, ref, head, base):
     """(red, info, why): named_and_left over the two stores and the owner-words added since ref, the head's from the working tree."""
-    was, why = git_list(root, ref, words.REG, words.parse_bytes)
+    was, why = words_at(root, ref)
     if why:
-        return [], [], why
+        return [], [], why[1]
     new, info = [], []
-    if was is None:
+    if words.REG not in was:
         info = ["named_and_left: no owner-words at the base, G2 not judged"]
-    if was is not None or os.path.exists(os.path.join(root, words.REG)):
+    if words.REG in was or os.path.exists(os.path.join(root, words.REG)):
         now, why = words.read_registry(root)
         if why:
             return [], [], why
-        if was is not None:
-            seen = words.by_id(was)
+        if words.REG in was:
+            seen = {str(r.get("id")) for records in was.values() for r in records}  # a moved record is no new word
             new = [r for r in now if str(r.get("id")) not in seen]
     red, held = named_and_left(head["records"], base["records"], new)
     if red:
@@ -1632,6 +1648,18 @@ def git_list(root, ref, rel=LIST, parse=sealed_store):
         return None, None
     out, err = git(root, "show", "%s:%s" % (ref, rel))
     return (None, err) if err else parse(out, "%s@%s" % (rel, ref), False)
+
+
+def words_at(root, ref):
+    """({path: records} of the registries at a git ref, a path absent there left out; None), or (None, (path, error text))."""
+    found = {}
+    for path in words.REGS:
+        records, why = git_list(root, ref, path, words.parse_bytes)
+        if why:
+            return None, (path, why)
+        if records is not None:
+            found[path] = records
+    return found, None
 
 
 def unborn(root):
@@ -1914,13 +1942,37 @@ def render_data(data):
     return render(data["records"], data["reseals"])
 
 
-Store = collections.namedtuple("Store", "parse merge3 render ids inner")
+Store = collections.namedtuple("Store", "parse merge3 render ids inner other")  # other: the second file records move to, or None
+
+
+def word_store():
+    return (words.parse_bytes, words.merge3, words.render, lambda recs: [r["id"] for r in recs],
+            lambda b, o, t, **moves: words.merge3(b, o, t, inner=True, **moves))
+
+
 STORES = {LIST: Store(sealed_store, merge3, render_data, lambda d: [r["id"] for r in d["records"]],
-                      lambda b, o, t: merge3(b, o, t, inner=True)),
-          words.REG: Store(words.parse_bytes, words.merge3, words.render, lambda recs: [r["id"] for r in recs], words.merge3)}
+                      lambda b, o, t: merge3(b, o, t, inner=True), None),
+          **{path: Store(*word_store(), other) for path, other in words.OTHER.items()}}
 
 
-def merge_bytes(path, o, a, b, inner=False):
+def side_other(rev, path, raw):
+    """The records of the other registry on the side rev, or None when rev cannot be proven to be that side: its copy of path must be
+    the bytes git gave the driver (merge-tree runs with a HEAD that may be no side)."""
+    held, why = git(".", "cat-file", "blob", "%s:%s" % (rev, path))
+    if why or held != raw:
+        return None
+    records, why = git_list(".", rev, STORES[path].other, words.parse_bytes)
+    return None if why else records or []
+
+
+def sides_of(path, ours, theirs):
+    """(the other registry on our side, on theirs): ours is HEAD, theirs the commit of the one GITHEAD_<sha> variable of git merge
+    (rebase, cherry-pick, revert set none). Windows gives the name in capitals."""
+    named = [k[len("GITHEAD_"):].lower() for k in os.environ if k.upper().startswith("GITHEAD_")]
+    return side_other("HEAD", path, ours), side_other(named[0], path, theirs) if len(named) == 1 else None
+
+
+def merge_bytes(path, o, a, b, inner=False, others=(None, None)):
     """(bytes, problems) of one store path from git's three files' bytes; %O empty = no base (add/add, M5)."""
     st = STORES[path]
     base, err = (None, None) if o == b"" else st.parse(o, path, False)  # the base is judged by shape, never by seal
@@ -1930,7 +1982,8 @@ def merge_bytes(path, o, a, b, inner=False):
     probs = ["%s: %s" % (n, e) for n, (_, e) in zip(("ours", "theirs"), sides) if e]
     if probs:
         return None, probs
-    merged, probs = (st.inner if inner else st.merge3)(base, sides[0][0], sides[1][0])
+    moves = {"others": others, "rel": path} if st.other else {}
+    merged, probs = (st.inner if inner else st.merge3)(base, sides[0][0], sides[1][0], **moves)
     return (None if probs else st.render(merged).encode("utf-8")), probs
 
 
@@ -1948,7 +2001,8 @@ def driver(args):
         if path not in STORES:
             return stop(2, ["driver fault: %s has no store row" % path])
         raws = [open(f, "rb").read() for f in (o, a, b)]
-        out, probs = merge_bytes(path, *raws, inner)
+        asks = STORES[path].other and not inner  # the merge of two bases keeps what is gone: no side to read
+        out, probs = merge_bytes(path, *raws, inner, sides_of(path, *raws[1:]) if asks else (None, None))
         if probs:
             return stop(1, ["conflict: %s: %s" % (path, p) for p in probs])
         with open(a + ".tmp", "wb") as fh:
@@ -1972,7 +2026,15 @@ def store_loss(root, path, c, p):
     if now is None:
         return ["%s@%s: store gone" % (path, c[:8])], None
     keep = set(STORES[path].ids(now))
-    return ["%s@%s: %s of parent %s is gone" % (path, c[:8], i, p[:8]) for i in STORES[path].ids(was) if i not in keep], None
+    gone = [i for i in STORES[path].ids(was) if i not in keep]
+    other = STORES[path].other
+    if gone and other:  # moved, not lost, when the same bytes stand in the other registry of the same commit
+        there, why = git_list(root, c, other, words.parse_bytes)
+        if why:
+            return [], why
+        had, moved = words.by_id(was), words.by_id(there or [])
+        gone = [i for i in gone if not words.same(moved.get(str(i)), had[str(i)])]
+    return ["%s@%s: %s of parent %s is gone" % (path, c[:8], i, p[:8]) for i in gone], None
 
 
 def merge_losses(root, base):
