@@ -1,6 +1,6 @@
 # card: L-681YTF
 """The command of the other-vendor review; expected values: spec 20261227-other-vendor-command-spec (steps 1 to 5, the
-verdict file, the price, the refusals, the children, the exits). The vendor's program is fixtures/fake_codex.py.
+verdict file, the price, the refusals, the children, the exits). No vendor's program runs: a stand-in replaces the adapter.
 
 Not applicable: diff.relative and submodule rows of the git-child battery (the tool runs no diff, reads no submodule)."""
 import json

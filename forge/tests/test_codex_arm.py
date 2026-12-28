@@ -126,7 +126,6 @@ def test_each_failure_has_its_exit_and_never_scores(world, number, scenario, set
         world.patch.setattr(codex_arm, "catalog", world.real_catalog)
     code, doc = world.run(scenario)
     assert (code, doc["error"]["exit"]) == (number, number), doc
-    assert code and "error" in doc, doc
 
 
 def test_bad_argv_and_unproved_effort(world):
