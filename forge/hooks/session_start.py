@@ -539,6 +539,12 @@ def two_names(names):
     return ", ".join(names[:2]) + (", and %d more" % (len(names) - 2) if len(names) > 2 else "")
 
 
+def gone(root, paths, changed):
+    """The paths that neither stand under root nor are in git's list of changes (a deleted tracked file is in it)."""
+    told = [c for c in paths if any(x == c or x.startswith((c + "/", c + " -> ")) for x in changed)]
+    return [clip(c) for c in paths if c not in told and not os.path.exists(os.path.join(root, c))]
+
+
 def dirty_text(root):
     """B14 rule 4: the carriers.json rows with `writer: hand` that git lists as changed; no file, no writer column or no git
     answer -> unknown, never none. The rows come from snapshot.carrier_rows, the one reader (AR-13, t-2135 F3)."""
@@ -551,8 +557,8 @@ def dirty_text(root):
     except (KeyError, TypeError):
         return "dirty hand files: unknown -- no writer column in carriers.json (B7)"
     # t-2135 F2: git status on a pathspec that matches nothing exits 0 with no output, so a prose carrier would read `none`
-    there = [c for c in hand if isinstance(c, str) and os.path.exists(os.path.join(root, c))]
-    paths = [c for c in hand if c in there or isinstance(c, str) and " " not in c]  # one that is gone too: git tells a deletion
+    # a name without a space is asked about even when nothing stands there: git tells a deletion
+    paths = [c for c in hand if isinstance(c, str) and (" " not in c or os.path.exists(os.path.join(root, c)))]
     prose = [clip(c) for c in hand if c not in paths]
     # t-2135 R2: under status.showUntrackedFiles=no an untracked hand file printed nothing and read `none`; the flag pins the view
     out, why = git_out(root, "status", "--short", "--untracked-files=normal", "--", *paths) if paths else ("", None)
@@ -561,7 +567,7 @@ def dirty_text(root):
     changed = [x[3:] for x in out.splitlines()]
     dirty = two_names([clip(x) for x in changed])
     # a new project has no forge/specs yet: a path that neither stands nor is in git's list is told as that, never `none`
-    absent = [clip(c) for c in paths if c not in there and not any(x == c or x.startswith((c + "/", c + " -> ")) for x in changed)]
+    absent = gone(root, paths, changed)
     notes = [why + ", ".join(names) for why, names in (("unknown -- carrier is no path: ", prose), ("unknown -- not there: ", absent)) if names]
     if notes:
         return "dirty hand files: " + "; ".join(([dirty] if dirty else []) + notes)
