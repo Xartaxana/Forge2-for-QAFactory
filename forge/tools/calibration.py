@@ -209,7 +209,7 @@ def commit(w, folders, chunk):
 
 
 def git_part(w):
-    run = subprocess.run(["git", "-C", w.root, "log", "--no-show-signature", "origin/main", "--since=" + w.since, "--no-merges", "--numstat",
+    run = subprocess.run(["git", "-C", w.root, "-c", "core.quotepath=false", "log", "--no-show-signature", "origin/main", "--since=" + w.since, "--no-merges", "--numstat",
                           "--format=%x01%h%x02%ad%x02%B%x03", "--date=short"], capture_output=True, text=True, encoding="utf-8")
     if run.returncode:
         return ["rows 2, 8: unmeasured, git log failed: %s" % run.stderr.strip()[:200]]
@@ -218,8 +218,8 @@ def git_part(w):
     mech = [c for c in all_ if c[3]]
     big = [c for c in all_ if c[6] > 100]
     out = ["non-merge commits on origin/main since %s: %d" % (w.since, len(all_)),
-           "row 8: on mechanism paths: %d | no axis line: %d | no tier line: %d" % (
-               len(mech), sum(not c[4] for c in mech), sum(not c[5] for c in mech))]
+           "row 8: on mechanism paths: %d | no axis line: %d | no tier line: %d%s" % (
+               len(mech), sum(not c[4] for c in mech), sum(not c[5] for c in mech), dispatch.mechanism_lists(w.root, None)[2])]
     out += ["   %s %s axis:%s tier:%s %s" % (c[0], c[1], "y" if c[4] else "-", "y" if c[5] else "-", c[2])
             for c in mech if not (c[4] and c[5])][:60]
     if unmeasured:

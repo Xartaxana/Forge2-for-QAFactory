@@ -533,7 +533,7 @@ def sse(data):
     return {"raw": b"data: %s\n\n" % data.encode(), "headers": {"Content-Type": "text/event-stream"}}
 
 
-# expected from: Lead rulings t-10821PUV on critic findings F1 and F6 (forge/specs/reviews/20261222-savant15-gateway-critic.md)
+# expected from: Lead rulings t-10821PUV on critic findings F1 and F6
 def test_a_malformed_reply_is_a_named_error(world, monkeypatch):
     world.fake.queue.append(sse('{"choices": [null]}'))
     status, text = post(world, msg())
