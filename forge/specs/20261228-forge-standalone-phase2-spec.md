@@ -152,7 +152,7 @@ The release repository gets no workflow (why the start writes it): with no `proj
 3. The eight commands of the N14 spec, section 2 (`CHECKS` in the code): exit 0 each.
 4. `python -B -m pytest forge/tests -q -p no:cacheprovider -n auto --dist loadfile`, unless `--no-tests`.
 
-A red step of 3 or 4 does not stop the rest; its last 60 lines are printed. Exit 1 when any is red, 2 when the build cannot be made. The environment loses every `GIT_*`, `FORGE_BASE` and `FORGE_SESSION`.
+A red step of 3 or 4 does not stop the rest; its last 60 lines are printed; a green step prints its last line, where a check says what it did not judge. Exit 1 when any is red, 2 when the build cannot be made. The environment loses every `GIT_*`, `FORGE_BASE` and `FORGE_SESSION`.
 
 Rows in `forge/project/ci-jobs.json`, `card` L-705ZSB, `state` built, `local` false, `setup` ["pip"], no `group` (each its own entry, beside the others):
 
@@ -219,7 +219,7 @@ By `start_project.py`, unless said otherwise.
 | A tracked file missing on disk | no effect, its blob is read | R1 |
 | A blob git cannot give (a shallow or partial clone) | exit 2, the path named; door: fetch it | R1 |
 | No git, no HEAD | exit 2, git's first line | R1 |
-| An object replaced by `git replace` | exit 2; door: `git replace -d` | R1 |
+| An object replaced by `git replace` | no effect: the commit's own object is read | R1 |
 | A commit lands here while the build runs | the build stays at the commit it resolved at its start, and names it | R1 |
 | OUT present, an empty folder or a dangling link included; its parent absent; OUT inside the repository | refused by `place_of`, today's texts | R4 |
 | The build is cut | the hidden folder beside OUT may stay, OUT never half-made | R4 |

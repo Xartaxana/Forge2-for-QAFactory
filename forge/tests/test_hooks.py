@@ -230,6 +230,18 @@ def test_pre_push_range(leaky, monkeypatch):
     assert '"event": "refuse"' in log and "pre-push:" in log and tok() not in log and not os.path.exists(r + "/logs/journal/git-hooks.jsonl")  # L-650BVV: no shared file
 
 
+# expected from: dispatch t-11383ZSB edges 1, 2 (`git push` sends the real object, never a `git replace` stand-in)
+@pytest.mark.parametrize("what", ["blob", "commit"])
+def test_pre_push_reads_past_git_replace(tmp_path, what):
+    r = mkrepo(tmp_path / "g")
+    base = commit(r, "base", {"a.txt": "clean\n"})
+    head = commit(r, "leak", {"k.txt": "key " + tok() + "\n"})
+    ids = (head, base) if what == "commit" else (head + ":k.txt", base + ":a.txt")
+    assert git(r, "replace", *ids)[0] == 0
+    code, out = hook("git/pre-push", ["origin", "o"], r, ("refs/heads/main %s refs/heads/main %s\n" % (head, Z)).encode())
+    assert code and "row fixture-key" in out and tok() not in out, out
+
+
 # expected from: t-1983 F1, F6, M2 and the brief's section 8 A1 (pre-commit judges the index GIT_INDEX_FILE names, as git sets
 # it for `commit -a` and `commit <path>`; the hook is called directly, never through core.hooksPath); the root commit holds
 # the token, so `--range HEAD` finds it only with --root

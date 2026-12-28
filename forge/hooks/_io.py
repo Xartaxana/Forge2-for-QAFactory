@@ -18,8 +18,9 @@ def genv(keep=()):
     """The environment of a subprocess: no GIT_* variable except the names in keep (an inherited GIT_DIR or GIT_INDEX_FILE
     would aim a fixture or ci.py at the wrong repository). Only secret_scan's reads of the repository git is committing keep
     GIT_INDEX_FILE, GIT_DIR, GIT_WORK_TREE: `git commit -a` and `git commit <path>` point the first at a temporary index
-    (t-1983 F1)."""
-    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in keep}
+    (t-1983 F1). GIT_NO_REPLACE_OBJECTS=1 always: `git push` and a clone send the real object, never a `git replace`
+    stand-in, so a guard that read the stand-in passed the secret it hid (t-11383ZSB)."""
+    return dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in keep}, GIT_NO_REPLACE_OBJECTS="1")
 
 
 def tool_module(name):
