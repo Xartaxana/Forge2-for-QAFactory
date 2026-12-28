@@ -196,18 +196,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/board/board.js::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/board/index.html::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/board/index.html::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/budgets.json::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -321,18 +309,6 @@
     },
     {
       "id": "forge/mechanisms.json::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mods/.claude-plugin/marketplace.json::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mods/cost-band/.claude-plugin/plugin.json::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mods/cost-band/hooks/register.js::forge-2",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -461,10 +437,6 @@
     },
     {
       "id": "forge/tests/test_rule_cuts.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_serve.py::factory",
       "reason": "recorded by D-162ZSB"
     },
     {
