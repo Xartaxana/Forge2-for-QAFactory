@@ -246,6 +246,7 @@ KEYS = {
     "measure_root": (_path, True, "the folder of measuring runs, held back from a push"),
     "rates": (_path, True, "the price table of models"),
     "price_module": (_path, True, "the module that turns tokens into money"),
+    "dispatch_module": (_path, True, "the module that adds the project's own words to a dispatch"),
     "calibration_tool": (_path, True, "the tool that counts calibration rows"),
     "other_vendor_adapter": (_path, True, "the program that runs another vendor's session"),
     "carry_ledgers": (_path, True, "the folder of carry ledgers"),

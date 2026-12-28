@@ -481,8 +481,8 @@ def _shrink(path, data, field, key, stale, out=print):
     if len(keep) == len(data[field]):
         return False
     data[field] = keep
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(data, indent=2) + "\n")
+    with open(path, "w", encoding="utf-8", errors="backslashreplace", newline="\n") as fh:  # half of a surrogate pair stays an escape
+        fh.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     out("updated: %d stale %s rows removed" % (len(stale), field))
     return True
 
@@ -661,12 +661,3 @@ def entry(mod, argv):
     except Exception as exc:
         print("cannot judge: %s" % describe(exc))  # t-1997 X4: describe keeps an OSError's absolute path out
         return 2
-
-
-def _late(name):  # dispatch.py reads ROOTS until node N5 gives it the key; this repository's own rows, as the constant was
-    if name == "ROOTS":
-        return tuple(project.paths(settings(ROOT, ("code",), str)["code"], "ratchet"))
-    raise AttributeError(name)
-
-
-__getattr__ = _late  # a variable: vulture skips a special name there, not on a module-level def

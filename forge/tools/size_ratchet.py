@@ -293,15 +293,6 @@ def run(argv):
     return ratchets.verdict(codes)
 
 
-def _late(name):  # dispatch.py reads MECH until node N5 gives it the key; this repository's own rows, as the constant was
-    if name == "MECH":
-        return tuple(mech_globs(ratchets.settings(ratchets.ROOT, ("code",), str)["code"]))
-    raise AttributeError(name)
-
-
-__getattr__ = _late  # a variable: vulture skips a special name there, not on a module-level def
-
-
 def main(argv):
     return ratchets.guarded(run, argv)
 

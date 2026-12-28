@@ -20,6 +20,7 @@ GOOD = {
     "docs_data": "bakery/docs.json", "code": [{"path": "bakery", "uses": ["ratchet", "refs"]}],
     "counted_rows": [{"path": "bakery/g.yaml", "prefix": "gate"}], "measure_root": "runs", "rates": None, "price_module": None,
     "calibration_tool": None, "other_vendor_adapter": None, "carry_ledgers": None, "secret_patterns": "bakery/s.yaml",
+    "dispatch_module": None,
     "protected_roots": ["C:\\oven", "/srv/oven"], "other_repos": [{"repo": "a/b", "note": "n"}],
     "board_areas": [{"id": "a", "label": "A", "plan": "p", "epics": "e", "goal": "g", "aim": "m"}],
     "chat_language": "en", "first_task": None,
@@ -103,7 +104,7 @@ def test_read_stops_only_on_its_key(tmp_path):
 
 def test_every_key_is_named_when_missing_or_null(tmp_path):
     null_legal = {"product_root", "product_scope", "product_rules", "product_design", "docs_data", "measure_root", "rates",
-                  "price_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task"}
+                  "price_module", "dispatch_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task"}
     assert set(project.KEYS) == set(GOOD)
     for key, (_, _, means) in project.KEYS.items():
         put(tmp_path, project.REL, {k: v for k, v in GOOD.items() if k != key})
@@ -196,4 +197,4 @@ def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     capsys.readouterr()
     assert project.check(str(tmp_path)) == 0
     out = capsys.readouterr().out
-    assert "not there: bakery/s.yaml" in out and "project: green, 23 keys, " in out
+    assert "not there: bakery/s.yaml" in out and "project: green, 24 keys, " in out

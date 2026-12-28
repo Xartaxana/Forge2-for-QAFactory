@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 import pytest
-from helpers import symlink_to
+from helpers import data_file as project_file, symlink_to
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import product_docs
@@ -111,6 +111,28 @@ def test_table(tmp_path, capsys, name, made, files, command, code, texts, absent
     assert got == code, out
     assert [t for t in texts if t not in out] + [t for t in absent if t in out] == [], out
     assert not (tmp_path / "rel" / "README.md").exists() and not (tmp_path / "out.md").exists(), out
+
+
+# expected from: forge/specs/20261228-forge-standalone-n5-dispatch-spec.md, sections 4 and 7 (T9); made: the data file's text,
+# or the value of its key docs_data
+@pytest.mark.parametrize("made,command,code,why", [
+    ("d.json", "complete", 0, "complete: named 0 of 1"),
+    (None, "blocks", 0, "this project keeps no documentation map (key docs_data is null)"),
+    (None, README, 0, "not judged, nothing written"),
+    ("{}", "complete", 2, "key docs_data: missing"),
+    ("gone.json", "complete", 2, "gone.json: absent"),
+    ("{", "complete --data d.json", 0, "complete: named 0 of 1"),
+])
+def test_map_by_key(tmp_path, capsys, made, command, code, why):
+    files = {"d.json": json.dumps(data(screens=ROLE)), "screens.md": "- x\n", **project_file(docs_data=made)}
+    if made and made.startswith("{"):
+        files["forge/project/project.json"] = made
+    for rel, text in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text, encoding="utf-8")
+    got = product_docs.main([*command.split(), "--root", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert got == code and why in out and not (tmp_path / "rel").exists(), out
 
 
 def release(tmp_path, capsys, files, data_file="d.json", *more):

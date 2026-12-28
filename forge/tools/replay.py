@@ -411,7 +411,8 @@ def template(tree, tmp, env):
     if info.returncode:
         raise CannotJudge("the tools of %s did not load: %s" % (tree, info.stderr.strip()[-300:]))
     registry, empty, rows, keys = json.loads(info.stdout)
-    for part in ("tools", "board", "hooks"):
+    own = ["project"] if os.path.isdir(os.path.join(tree, "forge", "project")) else []  # dispatch.py reads its keys there
+    for part in ["tools", "board", "hooks"] + own:
         shutil.copytree(os.path.join(tree, "forge", part), os.path.join(top, "forge", part), ignore=shutil.ignore_patterns("__pycache__"))
     for name in (rows, ".gitattributes", ".gitignore"):
         shutil.copy(os.path.join(tree, name), os.path.join(top, name))
