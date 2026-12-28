@@ -11,8 +11,8 @@ An accept also prints one `owns check ...` line: the paths of branch w/<task> be
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 An accept (beside that line) and a return (after its line) also print one `trail ...` line per critic or scout dispatch of the task:
 trail.py, the file names of its Trail that its transcript never shows (L-437PKP; a warning only).
-A return whose note says `blocker` (not `no blocker`, `0 blocker`), on a task this session prepared for a critic, prints one
-`blocker: ...` line: the reject and the re-review that follow. It refuses nothing.
+A return whose note says `blocker` or `blockers` (not `no blocker`, `0 blockers`, `non-blocker`, `blocker: none`), on a task
+this session prepared for a critic, prints one `blocker: ...` line: the reject and the re-review that follow. It refuses nothing.
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -69,7 +69,7 @@ LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. 
                "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, "
                "record its dispatch and write this return again")
 # F21 (retro 28.12.2026): a critic's `blocker` came back and no line said what follows; `blocking` is another word
-BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )\bblocker\b", re.IGNORECASE)
+BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )(?<!\bnon-)\bblockers?\b(?!: (?:none|0)(?:[,.;]|$))", re.IGNORECASE)
 BLOCKER_LINE = "blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review"
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")

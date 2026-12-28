@@ -96,6 +96,9 @@ def test_checks(tmp_path, monkeypatch, check, mod, extra, returncode, output, ex
             assert "@v" in a[2] and k["env"]["GOBIN"] != str(factory)
             return subprocess.CompletedProcess(a, 0, "", "")
         if check == "cyclomatic":
+            if k["cwd"].endswith("go_control"):  # no function of the control is over the real limit: it is judged at 0
+                with open(a[-1], encoding="utf-8") as fh:
+                    assert json.load(fh)["rows"]["go_cyclomatic"]["ceiling"] == 0
             if a[0] == "go" or k["cwd"].endswith("go_control"):
                 return subprocess.CompletedProcess(a, int(a[0] != "go" and extra != "silent"), "go-cyclomatic: ", "")
         if k["cwd"].endswith("go_control"):

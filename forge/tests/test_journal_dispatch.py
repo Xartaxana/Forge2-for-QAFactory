@@ -322,8 +322,8 @@ def test_late_return_names_both_moves(tmp_path, capsys):  # expected from: dispa
 # expected from: the text-and-complexity-commands spec, section 5 F21; dispatch t-11299CWD: another session's prepare, no line
 @pytest.mark.parametrize("role, sid, note, hit", [
     ("critic", "s1", "verdict: Blocker, 2 of 9", 1),
-    ("critic", "s1", "10 blocker findings", 1),
-    ("critic", "s1", "no blocker, 0 blocker, 2 blocking", 0),
+    ("critic", "s1", "unfit, 10 blockers", 1),
+    ("critic", "s1", "no blocker, 0 blockers, 2 blocking, non-blocker, blocker: none, blockers: 0", 0),
     ("builder", "s1", "blocker found", 0),
     ("critic", "s0", "blocker", 0)])
 def test_return_of_a_critic_with_a_blocker_says_what_follows(tmp_path, capsys, role, sid, note, hit):
