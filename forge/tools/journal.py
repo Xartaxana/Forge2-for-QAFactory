@@ -232,7 +232,7 @@ def git_rc(root, args, timeout=30, ok=(0,)):
     """(returncode, stdout, "") of `git -C root <args>` for an exit inside ok, else (None, None, why): git absent, slower than
     timeout, or an exit outside ok (why = git's first 200 characters). GIT_* is dropped: an inherited GIT_DIR (a git hook's) would
     answer for another tree (t-2134 genv). The one runner; git_text hides the exit code, branch_in_main (L-61) reads it."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, GIT_NO_REPLACE_OBJECTS="1")  # t-11383ZSB
     try:
         r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, env=env)

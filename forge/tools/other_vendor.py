@@ -220,7 +220,7 @@ def ready(a, sha, task):
 
 def run_adapter(argv, cwd):
     """(exit code, stdout bytes), (None, b"") when the wait ran out."""
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+    env = dict({k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}, GIT_NO_REPLACE_OBJECTS="1")
     try:
         done = subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               timeout=WAIT)  # its stderr is ours: a crash of the adapter is seen

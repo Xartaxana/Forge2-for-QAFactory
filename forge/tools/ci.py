@@ -274,8 +274,9 @@ def not_built_line(rows):
 
 def job_env(base, local=False):
     """The env of every job: FORGE_BASE is the base this run resolved, else absent, never inherited (F245); FORGE_CI_LOCAL=1
-    when the run is local, so a job's own skipped_here agrees."""
-    env = {k: v for k, v in os.environ.items() if k != "FORGE_BASE"}
+    when the run is local, so a job's own skipped_here agrees. A job's git reads the real object, not a `git replace`
+    stand-in (t-11383ZSB)."""
+    env = dict({k: v for k, v in os.environ.items() if k != "FORGE_BASE"}, GIT_NO_REPLACE_OBJECTS="1")
     if base:
         env["FORGE_BASE"] = base
     if local:
