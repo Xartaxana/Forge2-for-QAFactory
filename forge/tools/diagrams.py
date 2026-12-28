@@ -54,10 +54,11 @@ SCRIPT = """(async function () {
     holder.innerHTML = svg;
     const root = holder.querySelector("svg"), box = root.viewBox.baseVal;
     // a canvas past 65535 a side or 2^28 in all comes out empty: a larger diagram is drawn smaller
-    const scale = Math.min(1, 65535 / box.width, 65535 / box.height, 16384 / Math.sqrt(box.width * box.height));
+    const wide = Math.ceil(box.width), high = Math.ceil(box.height);
+    const scale = Math.min(1, 65535 / wide, 65535 / high, 16384 / Math.sqrt(wide * high));
     const image = new Image(), canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(box.width * scale);
-    canvas.height = Math.ceil(box.height * scale);
+    canvas.width = Math.floor(wide * scale);
+    canvas.height = Math.floor(high * scale);
     root.setAttribute("width", canvas.width);
     root.setAttribute("height", canvas.height);
     image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(root));
@@ -122,11 +123,11 @@ def blocks_of(page):
             mark, quotes, indent, mermaid = fence
             held = re.match(r"(?:\s*>){%d}" % quotes, line)  # None: the quote ended, and its fence with it
             rest = line[held.end():] if held else ""
-            inner = fence_of(rest)
-            if inner and inner[3] and inner[0].startswith(mark):
+            inner, gap = fence_of(rest), len(rest) - len(rest.lstrip())
+            if inner and inner[3] and (inner[0].startswith(mark) or gap < indent):  # left of the fence: its list has ended
                 raise ratchets.Refuse("%s:%d: a diagram opens inside the fence of line %d" % (page, at, start))
             if held and not (set(rest.strip()) == {mark[0]} and len(rest.strip()) >= len(mark)):
-                body.append(rest[min(indent, len(rest) - len(rest.lstrip())):])
+                body.append(rest[min(indent, gap):])
                 continue
             if mermaid:
                 found.append((start, "\n".join(body)))
