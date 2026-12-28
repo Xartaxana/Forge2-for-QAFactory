@@ -65,14 +65,14 @@ def test_each_block_is_read_and_judged(world, capsys):
                             "\n````mermaid\nBROKEN\n```\n````\n", encoding="utf-8")
     page("c.md")
     Path("d.md").write_text("- ```sh\n  run\n  ```\n1. ```Mermaid\n   in a list\n   ```\n"
-                            "> ```mermaid\n> in a quote\n>   > two\n",
+                            "> ```mermaid\n> in a quote\n>   > two\n```mermaid\nafter\n```\n",
                             encoding="utf-8")
     assert diagrams.main(["check", "a.md", "b.md", "c.md", "d.md", *world]) == 1
     assert capsys.readouterr().out.splitlines() == [
         "a.md: 1 diagram, all drawn", "b.md: 2 diagrams, 1 broken", "b.md:12: Parse error / Expecting <x>", "c.md: 0 diagrams",
-        "d.md: 2 diagrams, all drawn"]
+        "d.md: 3 diagrams, all drawn"]
     assert diagrams.json.loads(Path("seen").read_text("utf-8")) == [hard, "one\n  two\n~~~", "BROKEN\n```",
-                                                                      "in a list", "in a quote\n  > two"]
+                                                                      "in a list", "in a quote\n  > two", "after"]
 
 
 def test_draw_writes_its_names_in_out_alone(world, monkeypatch):
@@ -97,6 +97,7 @@ def test_draw_writes_its_names_in_out_alone(world, monkeypatch):
     (["missing.md"], "", "one", "missing.md"),
     ([], "", "one\n```\n````text\nopen", "never closed"),
     ([], "", "one\n```\n```text\n```mermaid\ntwo", "a.md:5: a diagram opens inside the fence of line 4"),
+    ([], "", "one\n```\n- ~~~text\n  open\n```mermaid\ntwo\n```\n~~~", "a.md:6: a diagram opens inside the fence of line 4"),
     ([], "die", "one", "code 3"),
     ([], "mute", "one", "no answer"),
     ([], "hang", "one", "was ended"),
@@ -186,6 +187,7 @@ def test_live_browser_and_library(tmp_path, monkeypatch, server):
     texts = ['flowchart TD\n A["<img src=\'%s\' onerror=\'fetch(1)\'> </script>"] --> B' % url, "flowchart TD\n A -->",
              "error", "flowchart TD\n%%" + "x" * 50000,
              "sequenceDiagram\n" + "".join(" participant P%d\n" % i for i in range(400))]
-    good, bad, refusal, long, wide = diagrams.judge(texts, browser, source, True)
-    assert all(row["ok"] and row["png"].startswith("data:image/png") for row in (good, wide)) and handler.hits == []
+    texts.append(texts[-1] + " P1->>P2: a\n" * 200)  # past the canvas by its area, not by a side alone
+    good, bad, refusal, long, wide, vast = diagrams.judge(texts, browser, source, True)
+    assert all(row["ok"] and row["png"].startswith("data:image/png") for row in (good, wide, vast)) and handler.hits == []
     assert not bad["ok"] and "Parse error" in bad["error"] and not refusal["ok"] and not long["ok"]
