@@ -96,6 +96,14 @@ def row_of(path, raw, part, executable=False, by_lines=False):
     return row
 
 
+def order(version):
+    """The key that sorts versions: three numbers, then a version with a mark before the one without; marks part by part, a
+    number before a word."""
+    numbers, mark, marks = version.partition("-")
+    parts = tuple((0, int(part), "") if part.isdigit() else (1, 0, part) for part in marks.split("."))
+    return tuple(map(int, numbers.split("."))), (0, parts) if mark else (1, ())
+
+
 def kept_name(path):
     """Where a project keeps the delivered text of a line page. Not under the page's own name: a host reads such names as rules."""
     return DELIVERED + path.replace("/", "~") + ".txt"

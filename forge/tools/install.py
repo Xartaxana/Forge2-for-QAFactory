@@ -1,0 +1,709 @@
+# card: L-705ZSB
+"""The plan of an install or an update: what would happen to each file of a project. It writes nothing.
+
+Run the incoming release's own copy: python -B RELEASE/forge/tools/install.py PROJECT [--keep-mine]
+and, for a project with no data file yet: --session S --chat-language L --product NAME [--origin URL].
+Exit 0 the plan, or nothing to do; 1 a line or a file waits for you, or a refusal; 2 cannot judge.
+Read, judge, rows and print are functions apart: a writer belongs after the last of the first three."""
+import argparse
+import collections
+import difflib
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+
+import journal
+import page_merge
+import project
+import release_manifest
+import rule_cuts
+import start_project
+import ties
+import words
+import worklist
+
+DIR = "forge/project/"
+CHANGELOG, SHIPPED_CI = "forge/CHANGELOG.md", "forge/start/ci.yml"
+WRITES = ("new", "replace", "delete", "join")
+JOIN_DOOR = "door: put your lines into the release's file, commit, run again"
+
+Row = collections.namedtuple("Row", "path act before after note")  # after: the bytes that stand after the run, or None
+Release = collections.namedtuple("Release", "folder doc files")
+Project = collections.namedtuple("Project", "root doc files")  # doc: its manifest or None; files: {path: bytes or None}
+Said = collections.namedtuple("Said", "problems notes clashes pages")  # what the judging of the files found, filled in place
+
+
+class Cannot(Exception):
+    """Nothing can be judged: exit 2."""
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def fold(raw):
+    return raw.replace(b"\r\n", b"\n")
+
+
+def same(a, b):
+    return a is not None and b is not None and fold(a) == fold(b)
+
+
+def holds(raw, digest):
+    """The bytes are the delivered ones, converted line ends aside."""
+    return digest in (sha(raw), sha(fold(raw)))
+
+
+# ---- read
+
+def read_file(root, rel):
+    """The bytes of a file, or None where no file is (a folder in its place is the place check's)."""
+    path = os.path.join(root, rel)
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "rb") as fh:
+            return fh.read()
+    except OSError as exc:
+        raise Cannot("%s cannot be read: %s; door: make it readable, run again" % (rel, exc.strerror or exc))
+
+
+def release_of(folder):
+    """The incoming release, each file under its digest; the first that is not ends the run."""
+    again = "; door: take the release again"
+    raw = read_file(folder, release_manifest.MANIFEST)
+    if raw is None:
+        raise Cannot("%s is absent in %s%s" % (release_manifest.MANIFEST, folder, again))
+    try:
+        doc = release_manifest.read(raw)
+    except project.Broken as exc:
+        raise Cannot("%s: %s%s" % (release_manifest.MANIFEST, exc, again))
+    files = {}
+    for row in doc["files"]:
+        held = read_file(folder, row["path"])
+        if held is None or sha(held) != row["sha256"]:
+            why = "is absent" if held is None else "is not the released file"
+            if held is not None and sha(fold(held)) == row["sha256"]:
+                why += ", the line ends were converted"
+            raise Cannot("release: %s %s%s" % (row["path"], why, again))
+        files[row["path"]] = held
+    if release_manifest.digest_of(doc["files"]) != doc["digest"]:
+        raise Cannot("%s: digest is not the one of its rows%s" % (release_manifest.MANIFEST, again))
+    return Release(folder, doc, files)
+
+
+def target_fault(root, folder):
+    """Why this folder is no project to plan for, or ""."""
+    if not os.path.isdir(root):
+        return "%s is no folder; door: make it, run git init in it" % root
+    a, b = (os.path.normcase(os.path.realpath(p)) for p in (root, folder))
+    if a == b or a.startswith(os.path.join(b, "")) or b.startswith(os.path.join(a, "")):
+        return ("%s is the release folder, or in it, or holds it; door: run the copy of the incoming release, from a folder "
+                "outside the project" % root)
+    bare, why = journal.git_text(root, ["rev-parse", "--is-bare-repository"])
+    if bare is None:
+        if journal.NO_REPO in why:
+            return "%s is not a git repository; door: git init there" % root
+        raise Cannot("git cannot answer: %s; door: put git on PATH, run again" % why)
+    if bare.strip() == "true":
+        return "%s is a bare repository; door: name a checkout of it" % root
+    top = journal.git_text(root, ["rev-parse", "--show-toplevel"])[0]
+    if top is None:
+        return "%s has no work tree; door: name the top of a checkout" % root
+    if not os.path.samefile(top.strip(), root):
+        return "%s is a folder inside the repository %s; door: name the top, or git init in the folder" % (root, top.strip())
+    return ""
+
+
+def project_of(root, release):
+    raw, doc = read_file(root, release_manifest.MANIFEST), None
+    if raw is not None:
+        try:
+            doc = release_manifest.read(raw)
+        except project.Broken as exc:
+            raise Cannot("%s: %s; door: git restore -- %s" % (release_manifest.MANIFEST, exc, release_manifest.MANIFEST))
+    paths = {row["path"] for row in release.doc["files"] + (doc or {}).get("files", [])}
+    paths |= {start_project.WORKFLOW, start_project.BESIDE}
+    paths |= {release_manifest.kept_name(path) for path in paths} | {release_manifest.MANIFEST, project.REL}
+    return Project(root, doc, {path: read_file(root, path) for path in sorted(paths)})
+
+
+def data_faults(proj):
+    """(refusals, notes) of the data file; a broken one is Cannot. A missing key is refused by name."""
+    if not os.path.lexists(os.path.join(proj.root, project.REL)):
+        return [], []
+    data, found = project.load(proj.root)
+    broken = [p.text for p in found if p.key is None]
+    if not broken:
+        doc = json.loads(proj.files[project.REL].decode("utf-8"))
+        broken = [p.text for p in found if p.key in doc and p.key in project.KEYS]
+    if broken:
+        raise Cannot(" ".join(broken) + "; door: restore it from git or mend it, commit, run again")
+    refused, notes = [], []
+    for problem in found:
+        if problem.key in doc:
+            notes.append("the release knows no key %s of %s; it stays" % (problem.key, project.REL))
+            continue
+        _, nullable, means = project.KEYS[problem.key]
+        value = start_project.VALUES.get(problem.key, [] if nullable == project.LIST else None if nullable else "<value>")
+        refused.append('%s lacks the key %s (%s); door: add the line "%s": %s, commit, run again'
+                       % (project.REL, problem.key, means, problem.key, json.dumps(value)))
+    if data.get("forge_home"):
+        refused.append("%s is the forge's home, a release is built there; door: name another project" % proj.root)
+    return refused, notes
+
+
+def version_faults(old, new):
+    if old is None:
+        return []
+    have, come = (release_manifest.order(doc["version"]) for doc in (old, new))
+    if come < have:
+        return ["the project has %s, this release is the older %s; door: git restores the older state of a project"
+                % (old["version"], new["version"])]
+    if come == have and old["digest"] != new["digest"]:
+        return ["the project has another release of the version %s, one version is one release; door: take the release again"
+                % new["version"]]
+    return []
+
+
+def kept_faults(proj):
+    """The delivered texts the manifest says the project keeps."""
+    found = []
+    for row in (proj.doc or {}).get("files", []):
+        name = release_manifest.kept_name(row["path"])
+        if row.get("by") and not (proj.files[name] is not None and holds(proj.files[name], row["sha256"])):
+            found.append('the kept text %s is absent, cut or edited; door: git restore --source=<commit> -- "%s", from the '
+                         "commit of the last update" % (name, name))
+    return found
+
+
+# ---- judge
+
+def head_of(raw):
+    """(down to the line of the project's own lines, the rest); with no such line the whole is the head."""
+    lines = raw.split(b"\n")
+    for at, line in enumerate(lines):
+        if line.rstrip(b"\r") == ties.HEAD_LINE.encode():
+            return b"\n".join(lines[:at + 1]) + b"\n", b"\n".join(lines[at + 1:])
+    return raw, b""
+
+
+def stayed(old, new, since):
+    """The row of a file that did not take the release's bytes: the old delivered text, or the new one where it is the same."""
+    if old["sha256"] == new["sha256"]:
+        return {key: value for key, value in new.items() if key != "by" or "by" in old}
+    return dict(old, **{"from": old.get("from") or since})
+
+
+def verdict(old, new, mine, theirs):
+    """(act, after, row) of one file by its bytes alone. old, new: its rows; `edited` with another delivered text is judged
+    by the caller, as `join` or `yours`."""
+    if new is None:  # gone from the release
+        if mine is None:
+            return "none", None, None
+        return ("delete", None, None) if holds(mine, old["sha256"]) else ("left", mine, None)
+    if old is None:
+        if mine is None:
+            return "new", theirs, new
+        return ("recorded", mine, new) if same(mine, theirs) else ("refused", mine, None)
+    if mine is None:
+        return "absent", None, new
+    if same(mine, theirs):
+        return "same" if old["sha256"] == new["sha256"] else "recorded", mine, new
+    if holds(mine, old["sha256"]):
+        return "replace", theirs, new
+    return "edited", mine, new
+
+
+def join(path, mine, kept, theirs, keep_mine, said):
+    """(act, after) of a page both changed, compared by lines."""
+    try:
+        got = page_merge.merge(mine, kept, theirs, keep_mine, path)
+    except page_merge.Cannot as exc:
+        said.problems.append(str(exc))
+        return "refused", mine
+    said.clashes.extend((path, clash) for clash in got.clashes)
+    count = page_merge.counts(mine, kept, theirs, got.clashes)
+    said.notes.append("by lines: %s: %d lines come, %d are yours, %d wait" % (path, *count))
+    said.pages[path] = (mine, kept, theirs, got)
+    if got.text is None:
+        return "waits", mine
+    check_join(path, mine, kept, theirs, got, said)
+    return ("same", mine) if same(got.text, mine) else ("join", got.text)
+
+
+def check_join(path, mine, kept, theirs, got, said):
+    """git's word is not taken: every page is counted, and a JSON one holds its hooks."""
+    lost = page_merge.lost(mine, kept, theirs, got.text)
+    held = collections.Counter(line for clash in got.clashes for line in clash.theirs)  # there is one with keep_mine alone
+    for line, times in lost.missing:
+        if times <= held[line]:
+            said.notes.append("does not come: %s: %s" % (path, line))
+        else:
+            said.problems.append("cannot join %s: a line is lost: %s; %s" % (path, line, JOIN_DOOR))
+    said.notes.extend("stands, though one side took it out: %s: %s" % (path, line) for line, _ in lost.stands)
+    if path not in page_merge.JSON_PAGES:
+        said.notes.extend("stands twice: %s: %s" % (path, line) for line, _ in lost.twice)
+        return
+    why = page_merge.json_fault(mine, kept, theirs, got.text)
+    if why:
+        said.problems.append("cannot join %s: %s; %s" % (path, why, JOIN_DOOR))
+
+
+def judge_file(path, old, new, release, proj, keep_mine, said):
+    """(Row, the file's row in the new manifest or None)."""
+    mine, theirs = proj.files[path], release.files.get(path)
+    kept = proj.files.get(release_manifest.kept_name(path))
+    whole, tail = mine, b""
+    if mine is not None and new and new.get("until"):
+        mine, tail = head_of(mine)
+    act, after, row = verdict(old, new, mine, theirs)
+    since = old and proj.doc["version"]
+    if act == "edited" and old["sha256"] != new["sha256"] and old.get("by") and new.get("by") and kept is not None:
+        act, after = join(path, mine, kept, theirs, keep_mine, said)
+    elif act == "edited":
+        act, row = "yours" if old["sha256"] != new["sha256"] else "edited", stayed(old, new, since)
+    elif act == "absent":
+        row = stayed(old, new, since)
+    if act in ("replace", "join") and b"\r\n" in mine:
+        said.notes.append("line ends of %s were converted" % path)
+    after = whole if act not in WRITES else None if after is None else after + tail
+    note = row.get("from", "") if row else ""
+    return Row(path, act, whole, after, note), row
+
+
+def change(path, before, after):
+    """The row of a file the tool alone writes."""
+    if after is None:
+        return Row(path, "delete" if before is not None else "none", before, None, "")
+    act = "new" if before is None else "same" if same(before, after) else "replace"
+    return Row(path, act, before, after, "")
+
+
+def kept_rows(path, old, row, release, proj):
+    """The kept text beside a row with `by`: the release's where the row is the release's, else the one that stands."""
+    name = release_manifest.kept_name(path)
+    if not ((old or {}).get("by") or (row or {}).get("by")):
+        return []
+    held = proj.files.get(name)
+    if not (row or {}).get("by"):
+        return [change(name, held, None)]
+    theirs = release.files.get(path)
+    return [change(name, held, theirs if theirs is not None and sha(theirs) == row["sha256"] else held)]
+
+
+def workflow_rows(release, proj, said):
+    """The workflow the start wrote has no row: it follows the shipped text where it still is the delivered one."""
+    old = next((r for r in (proj.doc or {}).get("files", []) if r["path"] == SHIPPED_CI), None)
+    theirs = release.files.get(SHIPPED_CI)
+    path = next((p for p in (start_project.BESIDE, start_project.WORKFLOW) if proj.files[p] is not None), None)
+    if old is None or theirs is None or path is None or old["sha256"] == sha(theirs):
+        return []
+    mine = proj.files[path]
+    if same(mine, theirs):
+        return []
+    if holds(mine, old["sha256"]):
+        return [change(path, mine, theirs)]
+    said.notes.append("the shipped workflow changed, %s is yours" % path)
+    return [Row(path, "yours", mine, mine, "")]
+
+
+def parts_here(release, old):
+    have = [part["id"] for part in (old or {}).get("parts", [])]
+    return [part for part in release.doc["parts"] if part["id"] in have]
+
+
+def refused_files(rows, proj):
+    """F12 and the hand copy: files that stand where the release brings one and no row knows them."""
+    known = {row["path"] for row in (proj.doc or {}).get("files", [])}  # a known one stands there as a join that failed
+    paths = [row.path for row in rows if row.act == "refused" and row.path not in known]
+    copy = paths if proj.doc is None and any(p.startswith("forge/") for p in paths) else []
+    other = [] if copy else paths
+    found = []
+    if copy:
+        found.append("this copy of the forge has no manifest, so its edits cannot be told from its text: %s; door: delete the "
+                     "release's paths in one commit, keep forge/project/, forge/BOOT.md, forge/specs/ and the stores; run "
+                     "again, then put your edits back" % ", ".join(copy))
+    if other:
+        found.append("these stand and are not the release's text, and this version does not join two files: %s; door: move "
+                     "them aside, commit, run again, then put your lines back" % ", ".join(other))
+    if proj.doc is None and os.path.lexists(os.path.join(proj.root, "tools", "install_parity.py")):
+        found.append("the kit v0.9.0 is here; its move is a step of its own, not in this version; door: wait for that step")
+    return found
+
+
+def rows_of(release, proj, keep_mine):
+    """(rows, said): one Row for each path, the kept texts, the manifest and the data file among them. Pure over the bytes
+    read, but for git's merge in a temporary folder."""
+    said = Said([], [], [], {})
+    olds = {row["path"]: row for row in (proj.doc or {}).get("files", [])}
+    here = parts_here(release, proj.doc)
+    wanted = {"core", *(part["id"] for part in here)}
+    news = {row["path"]: row for row in release.doc["files"] if row["part"] in wanted}
+    rows, entries = [], []
+    for path in sorted(news.keys() | olds.keys()):
+        old, new = olds.get(path), news.get(path)
+        if new is None and path in release.files:  # moved to a part that is not here: nothing of it is said by the release
+            said.notes.append("yours now, the release has it in a part that is not here: %s" % path)
+            rows += kept_rows(path, old, None, release, proj)
+            continue
+        row, entry = judge_file(path, old, new, release, proj, keep_mine, said)
+        rows += [row, *kept_rows(path, old, entry, release, proj)]
+        entries += [entry] if entry else []
+    said.problems.extend(refused_files(rows, proj))
+    rows += workflow_rows(release, proj, said)
+    head = {key: value for key, value in release.doc.items() if key != "files"}
+    rendered = release_manifest.rendered(dict(head, parts=here), entries)
+    rows.append(change(release_manifest.MANIFEST, proj.files[release_manifest.MANIFEST], rendered))
+    data = proj.files[project.REL]
+    if data is not None:
+        rows.append(Row(project.REL, "same", data, data, ""))
+    return rows, said
+
+
+def normal(raw):
+    """{normal form of a line: the line} of a page, lines with no word left out."""
+    lines = raw.decode("utf-8", "replace").split("\n")
+    return {" ".join(rule_cuts.norm(line)).casefold(): line.strip() for line in lines if rule_cuts.norm(line)}
+
+
+def moved_notes(release, rows, said):
+    """Lines that went to another file of the release, told by equal text."""
+    acts = {row.path: row.act for row in rows}
+    pages = {row["path"]: normal(release.files[row["path"]]) for row in release.doc["files"] if row.get("by")
+             and row["path"] not in page_merge.JSON_PAGES}
+    stays = {path: normal(release.files[path]) for path, act in acts.items() if act in ("yours", "absent")}
+    befores = {row.path: row.before for row in rows}  # of a page nobody joined: it is the delivered text
+    found = []
+    for path, (mine, kept, theirs, got) in said.pages.items():
+        if path in page_merge.JSON_PAGES:
+            continue
+        m, k, t = normal(mine), normal(kept), normal(theirs)
+        gone = m.keys() - normal(got.text).keys() if got.text is not None else set()
+        found += ["leaves %s; the release has it in %s, which stays yours: put it there by hand if you want it: %s"
+                  % (path, other, m[line]) for other, text in stays.items() for line in sorted(gone & text.keys())]
+        clashed = {key for name, clash in said.clashes if name == path for key in normal("\n".join(clash.base).encode())}
+        for other, text in pages.items():
+            if other == path:
+                continue
+            found += ["the release has the delivered text of %s in %s: %s; to keep one copy, move your line there first"
+                      % (path, other, k[line]) for line in sorted(clashed - t.keys() & text.keys())]
+            before = said.pages[other][1] if other in said.pages else befores.get(other)
+            if before is not None:
+                came = k.keys() - m.keys() - t.keys() & text.keys() - normal(before).keys()
+                found += ["came to %s, you had deleted it in %s: %s" % (other, path, k[line]) for line in sorted(came)]
+    return found
+
+
+# ---- the start, the stores, the tables, the places
+
+def start_of(args, root):
+    """(refusals, what the start would make or None). With no data file the start's own judge runs."""
+    given = (args.session, args.chat_language, args.product, args.origin)
+    if os.path.lexists(os.path.join(root, project.REL)):
+        if any(value is not None for value in given):
+            return ["%s stands, the start is not run; door: leave --session, --chat-language, --product and --origin out"
+                    % project.REL], None
+        why = None if os.path.lexists(os.path.join(root, release_manifest.MANIFEST)) else start_project.root_problem(root)
+        return [why + "; door: run it on the main checkout"] if why else [], None
+    asked = argparse.Namespace(session=args.session, chat_language=args.chat_language or "", product=args.product or "",
+                               origin=args.origin)
+    session, problems, found = start_project.judge(asked, root)
+    refused = [p if "; door: " in p else p + "; door: give the call what the line names, run again" for p in problems]
+    return refused, [list(found["targets"]), session, args.chat_language, args.product, args.origin]
+
+
+def stores_faults(proj, after):
+    """The stores of the project as the incoming tools read them; the forge's words as they will stand."""
+    found = []
+    for rel, schema, parse in ((worklist.LIST, worklist.SCHEMA, worklist.parse_store),
+                               (words.REG, words.SCHEMA, lambda raw, name: words.parse_bytes(raw, name, False)),
+                               (words.FORGE_REG, words.SCHEMA, lambda raw, name: words.parse_bytes(raw, name, False))):
+        raw = after[rel] if rel in after else read_file(proj.root, rel)
+        why = parse(raw, rel)[1] if raw is not None else None
+        if why:
+            named = re.search(rb'"schema"\s*:\s*"([^"]*)"', raw)
+            found.append("%s (the file names %s, the tool expects %s); door: bring it to that form or restore it, commit, run "
+                         "again" % (why, named[1].decode("utf-8", "replace") if named else "none", schema))
+    return found
+
+
+def table_faults(proj, after):
+    """Each general table as it will stand, joined with the project's half by the incoming reader."""
+    found = []
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        os.makedirs(os.path.join(folder, DIR))
+        for table in project.TABLES:
+            twin = DIR + table.rsplit("/", 1)[-1]
+            own = read_file(proj.root, twin)
+            general = after[table] if table in after else read_file(proj.root, table)
+            if own is None or general is None:
+                continue
+            for rel, raw in ((table, general), (twin, own)):
+                with open(os.path.join(folder, rel), "wb") as fh:
+                    fh.write(raw)
+            try:
+                project.rows(folder, table)
+            except project.Broken as exc:
+                found.append("%s; door: change %s there, commit, run again" % (exc, twin))
+    return found
+
+
+def git_names(root, args, ok=(0,)):
+    out, why = journal.git_text(root, args, ok=ok)
+    if out is None:
+        raise Cannot("git cannot answer: %s; door: mend the repository, run again" % why)
+    return [name for name in out.split("\0") if name]
+
+
+def link_faults(root, paths):
+    """A link on the way, a folder where a file goes, a file where a folder goes."""
+    found, top = {}, os.path.realpath(root)
+    for path in paths:
+        parts = path.split("/")
+        for n in range(1, len(parts) + 1):
+            prefix = "/".join(parts[:n])
+            full = os.path.join(root, prefix)
+            if not os.path.lexists(full):
+                break
+            if os.path.normcase(os.path.realpath(full)) != os.path.normcase(os.path.join(top, prefix)):
+                found[prefix] = "%s is a link, a write would land elsewhere; door: replace it by a file or a folder" % prefix
+                break
+            if os.path.isdir(full) != (n < len(parts)):
+                found[prefix] = "%s is a %s where a %s goes; door: move it aside, commit, run again" % (
+                    (prefix, "folder", "file") if n == len(parts) else (prefix, "file", "folder"))
+                break
+    return list(found.values())
+
+
+def case_faults(root, paths, tracked):
+    """A name that differs from a path of the run in case only, on disk or in the index, on every system."""
+    held, found = collections.defaultdict(set), {}
+    for name in tracked:
+        parts = name.split("/")
+        for n in range(len(parts)):
+            held["/".join(parts[:n])].add(parts[n])
+    for path in paths:
+        parts = path.split("/")
+        for n, part in enumerate(parts):
+            folder = "/".join(parts[:n])
+            there = os.path.join(root, folder)
+            names = held[folder] | set(os.listdir(there) if os.path.isdir(there) else ())
+            for other in names - {part}:
+                if other.casefold() == part.casefold():
+                    found["/".join([*parts[:n], other])] = "/".join(parts[:n + 1])
+    return ["%s and %s are one name but for case; door: rename yours, commit, run again" % pair for pair in found.items()]
+
+
+def dirty_faults(root, paths):
+    """git can undo every write: each path is committed as it stands, or is nowhere."""
+    status = git_names(root, ["--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=no"])
+    changed = {line[3:] for line in status}
+    modes = dict(line.split("\t", 1)[::-1] for line in git_names(root, ["ls-files", "-s", "-z"]))  # {path: mode, blob, stage}
+    tracked = set(modes)
+    born = journal.git_text(root, ["rev-parse", "-q", "--verify", "HEAD"])[0] is not None
+    delivered = os.path.join(root, release_manifest.DELIVERED)
+    paths = set(paths) | {p for p in changed if p.startswith(release_manifest.DELIVERED)}
+    paths |= {release_manifest.DELIVERED + name for name in (os.listdir(delivered) if os.path.isdir(delivered) else ())}
+    dirty = []
+    for path in sorted(paths):
+        full = os.path.join(root, path)
+        there = os.path.isfile(full) or os.path.islink(full)
+        if path in changed or there and path not in tracked or not born and path in tracked:
+            dirty.append(path)
+        if os.path.lexists(full + ".forge-new"):
+            dirty.append(path + ".forge-new")
+    return ([dirty_line(dirty, tracked, born)] if dirty else []), modes
+
+
+def dirty_line(dirty, tracked, born):
+    """The one refusal of every unclean path, with the door and the undo of a cut run."""
+    if not born:
+        return ("the repository has no commit and these stand: %s; door: make the first commit of your files"
+                % ", ".join(dirty))
+    held = ['"%s"' % p for p in dirty if p in tracked]
+    new = ['"%s"' % p for p in dirty if p not in tracked]
+    undo = ["git restore --source=HEAD --worktree -- %s" % " ".join(held)] if held else []
+    undo += ["remove: %s" % " ".join(new)] if new else []
+    return ("changed, staged, untracked or ignored: %s; door: commit what is yours or move it aside; after a run that was cut: %s"
+            % (", ".join(dirty), ", and ".join(undo)))
+
+
+def place_faults(proj, release, rows):
+    """(refusals, notes) of the places the run touches, all of them, not only those to write: a cut run left files."""
+    here = {"core", *(part["id"] for part in parts_here(release, proj.doc))}
+    paths = {row["path"] for row in release.doc["files"] if row["part"] in here}
+    paths |= {row["path"] for row in (proj.doc or {}).get("files", [])}
+    paths |= {release_manifest.MANIFEST, project.REL} | {row.path for row in rows if row.act in WRITES}
+    paths |= {release_manifest.kept_name(row["path"]) for row in (proj.doc or {}).get("files", []) if row.get("by")}
+    dirty, modes = dirty_faults(proj.root, paths)
+    found = link_faults(proj.root, sorted(paths)) + case_faults(proj.root, sorted(paths), modes) + dirty
+    writes = sorted(row.path for row in rows if row.act in ("new", "replace", "join"))
+    ignored = journal.git_text(proj.root, ["-c", "core.quotePath=false", "check-ignore", "--no-index", "--", *writes],
+                               ok=(0, 1))[0] if writes else ""
+    notes = ["git ignores it, not in your commits, change that line or git add -f: %s" % path
+             for path in (ignored or "").splitlines()]
+    bits = {row["path"] for row in release.doc["files"] if row.get("exec")}
+    notes += ["the right to run is not set: %s" % path for path in sorted(bits & modes.keys()) if modes[path].startswith("100644")]
+    return found, notes
+
+
+# ---- print
+
+def sections(log, old):
+    """The changelog's sections above the installed version, and whether it has a heading of it."""
+    found = []
+    for block in re.split(r"(?m)^(?=## )", log.decode("utf-8", "replace").replace("\r\n", "\n")):
+        if not block.startswith("## "):
+            continue
+        head = block.split("\n", 1)[0][3:].strip()
+        if release_manifest.VERSION_FORM.fullmatch(head) and release_manifest.order(head) <= release_manifest.order(old):
+            return found, head == old
+        found.append(block.rstrip())
+    return found, False
+
+
+def head_lines(release, proj):
+    new = release.doc["version"]
+    if proj.doc is None:
+        return ["forge %s into %s, an install" % (new, proj.root)]
+    old = proj.doc["version"]
+    lines = ["forge %s -> %s in %s" % (old, new, proj.root)]
+    if old != new and CHANGELOG in release.files:
+        found, has = sections(release.files[CHANGELOG], old)
+        lines += found + ([] if has else ["the changelog has no heading of %s: the sections down to the first not newer" % old])
+    return lines
+
+
+def difference(release, proj, row):
+    """At most 40 lines of what the release holds against the project's file, and the command for all of it."""
+    source = SHIPPED_CI if row.path.startswith(".github/") else row.path
+    theirs = release.files[source]
+    try:
+        a, b = (fold(raw).decode("utf-8").split("\n") for raw in (row.before, theirs))
+        shown = list(difflib.unified_diff(a, b, "yours", "the release's", lineterm="", n=1))[:40]
+    except UnicodeDecodeError:
+        shown = ["not a text"]
+    return ["    " + line for line in shown] + ['  all of it: git diff --no-index -- "%s" "%s"' % (
+        os.path.join(proj.root, row.path), os.path.join(release.folder, source))]
+
+
+def file_lines(release, proj, rows):
+    """The files by what happens to each."""
+    by = collections.defaultdict(list)
+    for row in rows:
+        if not row.path.startswith(release_manifest.DELIVERED) and row.path not in (release_manifest.MANIFEST, project.REL):
+            by[row.act].append(row.path)
+    lines = []
+    if by["replace"] or by["new"] or by["delete"]:
+        lines.append("comes: %d files changed, %d new, %d gone" % (len(by["replace"]), len(by["new"]), len(by["delete"])))
+    for act, label in (("replace", "changed"), ("new", "new"), ("delete", "gone"), ("join", "joined"),
+                       ("recorded", "recorded, the release's text stands"), ("edited", "yours"),
+                       ("absent", "deleted by you, not brought back"), ("left", "yours now")):
+        if by[act]:
+            lines.append("  %s: %s" % (label, ", ".join(by[act])))
+    for path in by["left"]:
+        twins = [p for p in by["new"] if p.rsplit("/", 1)[-1] == path.rsplit("/", 1)[-1]]
+        lines += ["  %s is yours, and %s comes" % (path, twin) for twin in twins]
+    for row in rows:
+        if row.act == "yours":
+            since = " (yours since %s)" % row.note if row.note else ""
+            lines += ["yours, the new version is not in: %s%s" % (row.path, since), *difference(release, proj, row)]
+    return lines
+
+
+def clash_lines(clashes):
+    lines = []
+    for path, clash in clashes:
+        lines.append("waits: %s, line %d" % (path, clash.line))
+        for name, side in (("yours", clash.mine), ("delivered", clash.base), ("the release's", clash.theirs)):
+            lines += ["  %s: %s" % (name, line) for line in side] or ["  %s: (deleted)" % name]
+    return lines
+
+
+def hook_lines(rows):
+    """Every hook the host will run, each added, gone or as before."""
+    lines = []
+    for row in rows:
+        if row.path not in page_merge.JSON_PAGES:
+            continue
+        try:
+            before, after = (page_merge._hooks(raw) if raw is not None else collections.Counter()
+                             for raw in (row.before, row.after))
+        except (ValueError, TypeError, AttributeError, RecursionError):
+            lines.append("hooks of %s are not read: it is no hook file" % row.path)
+            continue
+        for place, entry in sorted(before | after):
+            more = after[place, entry] - before[place, entry]
+            state = "added" if more > 0 else "gone" if more < 0 else "as before"
+            lines.append("hooks the host will run: %s: %s, %s, %s" % (
+                row.path, place, json.loads(entry).get("command", entry), state))
+    return lines
+
+
+def part_lines(release, proj):
+    here = [part["id"] for part in parts_here(release, proj.doc)]
+    away = ["%s (%s)" % (part["id"], part["gives"]) for part in release.doc["parts"] if part["id"] not in here]
+    return ["parts here: %s; not here: %s" % (", ".join(here) or "none, the core alone", ", ".join(away) or "none")]
+
+
+def plan_code(release, keep_mine, said, rows, start):
+    """12 hex digits over the release, the answer, each clash shown, each writing row and the start."""
+    seen = [release.doc["digest"], keep_mine,
+            [[path, clash.mine, clash.base, clash.theirs] for path, clash in said.clashes],
+            [[r.path, r.act, *(None if raw is None else sha(raw) for raw in (r.before, r.after))] for r in rows if r.act in WRITES],
+            start]
+    return sha(json.dumps(seen).encode("utf-8"))[:12]
+
+
+def plan(args, release, proj):
+    """(the lines, the exit)."""
+    refused, notes = data_faults(proj)
+    refused += version_faults(proj.doc, release.doc) + kept_faults(proj)
+    rows, said = rows_of(release, proj, args.keep_mine)
+    start_refused, start = start_of(args, proj.root)
+    after = {row.path: row.after for row in rows if row.after is not None}
+    place_refused, place_notes = place_faults(proj, release, rows)
+    refused += said.problems + start_refused + stores_faults(proj, after) + table_faults(proj, after) + place_refused
+    lines = head_lines(release, proj) + file_lines(release, proj, rows) + clash_lines(said.clashes)
+    lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + hook_lines(rows) + part_lines(release, proj)
+    if start:
+        lines.append("the start will make: %s" % ", ".join(start[0]))
+    waits = bool(said.clashes) and not args.keep_mine
+    if refused:
+        return lines + [words.refusal_text(refused)], 1
+    if waits:
+        return lines + ["a line waits for you: put your text, the release's or a third into the page and commit; or, to keep "
+                        "your pages as they are at these places, add --keep-mine"], 1
+    idle = not (start or place_notes or said.clashes or any(row.act in WRITES for row in rows))
+    if idle and proj.doc and proj.doc["digest"] == release.doc["digest"]:
+        return lines + ["the same version, nothing changed"], 0
+    return lines + ["plan code: %s" % plan_code(release, args.keep_mine, said, rows, start)], 0
+
+
+def main(argv=None, folder=None):
+    p = argparse.ArgumentParser(prog="install.py", description=__doc__.split("\n")[0], allow_abbrev=False)
+    p.add_argument("project")
+    p.add_argument("--keep-mine", action="store_true", help="at a line both changed, keep yours; the plan shows each")
+    for name in ("--session", "--chat-language", "--product", "--origin"):
+        p.add_argument(name, help="for a project with no data file yet, as start_project.py takes it")
+    args = p.parse_args(argv)
+    folder = folder or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    root = os.path.abspath(args.project)
+    try:
+        release = release_of(folder)
+        why = target_fault(root, folder)
+        lines, code = ([why], 1) if why else plan(args, release, project_of(root, release))
+    except Cannot as exc:
+        lines, code = [str(exc)], 2
+    print("\n".join(lines))
+    return code
+
+
+if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+    sys.exit(main())

@@ -1,0 +1,385 @@
+# card: L-705ZSB
+"""The plan of an install and of an update, over a scratch release of invented files: phase 3 spec, sections 2, 3, 6 and 8."""
+import io
+import contextlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import helpers
+import install
+import release_manifest as rm
+import start_project
+
+helpers.quiet_git(os.environ)
+PAGE, IGNORE = "CLAUDE.md", ".gitignore"
+TABLE = b'{"rows": {}}\n'
+
+
+def text(words):
+    return "".join(w + "\n" for w in words.split()).encode()
+
+
+def put(root, rel, raw):
+    path = os.path.join(root, rel)
+    if raw is None:
+        os.remove(path)
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(raw)
+
+
+def release(root, files, version="1.0.0", lines=(PAGE,), log=None):
+    """A release folder; returns (the manifest's head, its rows)."""
+    files = {"forge/CHANGELOG.md": log or ("## %s\n\nsaid of %s\n" % (version, version)).encode(), **files}
+    rows = [rm.row_of(path, raw, "core", False, path in lines) for path, raw in sorted(files.items())]
+    head = {"schema": rm.SCHEMA, "version": version, "source": "a" * 40, "digest": rm.digest_of(rows), "parts": []}
+    for path, raw in files.items():
+        put(root, path, raw)
+    put(root, rm.MANIFEST, rm.rendered(head, rows))
+    return head, rows
+
+
+def git(root, *args):
+    subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t.invalid", "-c", "commit.gpgsign=false",
+                    "-c", "core.autocrlf=false", *args], check=True, capture_output=True)
+
+
+def commit(root):
+    git(root, "add", "-A", "-f")
+    git(root, "commit", "-q", "--allow-empty", "-m", "c")
+
+
+def installed(root, files, lines=(PAGE,)):
+    """A project as an install of the release 1.0.0 with these files left it, committed."""
+    head, rows = release(root, files, lines=lines)
+    for path in lines:
+        if path in files:
+            put(root, rm.kept_name(path), files[path])
+    put(root, "forge/project/project.json", start_project.data_text("Bread", "en").encode())
+    git(root, "init", "-q", "-b", "main")
+    commit(root)
+
+
+def run(target, folder, *more):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = install.main([str(target), *more], folder=str(folder))
+    return code, out.getvalue()
+
+
+def tree(root):
+    """Every byte under a folder, git's index and all."""
+    return {os.path.join(top, name): open(os.path.join(top, name), "rb").read()
+            for top, _, names in os.walk(root) for name in names}
+
+
+# ---- section 3, one row each: (in 1.0.0, in the project, in 1.1.0) -> (act, bytes after, the row's text, from, by, a word said)
+OLD, NEW, MINE = b"old\n", b"new\n", b"mine\n"
+HEAD, NEW_HEAD = b"*.tmp\n# project lines\n", b"*.bak\n# project lines\n"
+P_OLD, P_MINE, P_NEW = text("a b c d e"), text("a B c d e"), text("a b c D e")
+GONE = object()
+CASES = {
+    "F1": ((OLD, OLD, NEW), ("replace", NEW, NEW, None, "forge/CHANGELOG.md, forge/F1, forge/F3")),
+    "F2": ((OLD, OLD, OLD), ("same", OLD, OLD, None, None)),
+    "F3": ((OLD, b"old\r\n", NEW), ("replace", NEW, NEW, None, "line ends of forge/F3 were converted")),
+    "F4": ((OLD, NEW, NEW), ("recorded", NEW, NEW, None, "forge/F4")),
+    "F5": ((OLD, MINE, OLD), ("edited", MINE, OLD, None, "yours: forge/F5")),
+    "F6": ((P_OLD, P_MINE, P_NEW), ("join", text("a B c D e"), P_NEW, None, "by lines: CLAUDE.md: 1 lines come, 1 are yours, 0 wait")),
+    "F7": ((OLD, MINE, NEW), ("yours", MINE, OLD, "1.0.0", "yours, the new version is not in: forge/F7 (yours since 1.0.0)")),
+    "F8": ((OLD, GONE, NEW), ("absent", None, OLD, "1.0.0", "deleted by you, not brought back: forge/F8")),
+    "F9": ((OLD, OLD, GONE), ("delete", None, None, None, "gone: forge/F9")),
+    "F10": ((OLD, MINE, GONE), ("left", MINE, None, None, "yours now: forge/F10")),
+    "F11": ((GONE, GONE, NEW), ("new", NEW, NEW, None, "new: forge/F11")),
+    "F12": ((GONE, b"new\r\n", NEW), ("recorded", b"new\r\n", NEW, None, "forge/F12")),
+    "F13": ((HEAD, HEAD + b"keep/\n", NEW_HEAD), ("replace", NEW_HEAD + b"keep/\n", NEW_HEAD, None, IGNORE)),
+    "F14": ((OLD, MINE, NEW), ("yours", MINE, OLD, "1.0.0", "yours, the new version is not in: AGENTS.md")),
+    "F15": ((OLD, GONE, GONE), ("none", None, None, None, None)),
+}
+PATHS = {"F6": PAGE, "F13": IGNORE, "F14": "AGENTS.md"}
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    old, project, new = (str(tmp_path_factory.mktemp(name)) for name in ("old", "project", "new"))
+    at = {case: PATHS.get(case, "forge/" + case) for case in CASES}
+    installed(project, {at[c]: files[0] for c, (files, _) in CASES.items() if files[0] is not GONE})
+    for case, ((_, mine, _), _) in CASES.items():
+        if mine is not GONE:
+            put(project, at[case], mine)
+        elif os.path.exists(os.path.join(project, at[case])):
+            put(project, at[case], None)
+    commit(project)
+    release(new, {at[c]: f[2] for c, (f, _) in CASES.items() if f[2] is not GONE}, "1.1.0", lines=(PAGE, "AGENTS.md"))
+    incoming = install.release_of(new)
+    rows, _ = install.rows_of(incoming, install.project_of(project, incoming), False)
+    before = tree(project)
+    said = run(project, new)
+    assert tree(project) == before  # U4: the plan writes nothing
+    return at, {row.path: row for row in rows}, said
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_files(world, case):
+    at, rows, (code, out) = world
+    act, after, delivered, since, word = CASES[case][1]
+    path = at[case]
+    assert code == 0, out
+    if path in rows:
+        assert (rows[path].act, rows[path].after) == (act, after)
+    else:
+        assert act == "none"
+    entries = {r["path"]: r for r in rm.read(rows[rm.MANIFEST].after)["files"]}
+    if delivered is None:
+        assert path not in entries
+    else:
+        row = entries[path]
+        assert (row["sha256"], row.get("from"), "by" in row) == (rm.row_of(path, delivered, "core")["sha256"], since, case == "F6")
+    assert word is None or word in out, out
+    kept = rows.get(rm.kept_name(path))  # section 6: a row with `by` and its kept text have one digest
+    assert (kept.after == delivered) if case == "F6" else kept is None
+
+
+# expected from: the dispatch's three planted cases (the release's line comes, the project's stays, a line both changed stops)
+@pytest.mark.parametrize("base,mine,theirs,line", [
+    pytest.param("a b c d e f g", "a b c M e F g", "a B c T e f g", 4, id="apart"),
+    pytest.param("a b c d e f", "a b M D e f", "a B T d e f", 3, id="neighbours"),
+    pytest.param("a b c", "M b C", "T B c", 1, id="first-and-last"),
+])
+def test_update(tmp_path, base, mine, theirs, line):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    installed(project, {PAGE: text(base)})
+    put(project, PAGE, text(mine))
+    commit(project)
+    release(new, {PAGE: text(theirs)}, "1.1.0")
+    before = tree(project)
+    code, out = run(project, new)
+    assert code == 1 and "waits: CLAUDE.md, line %d\n  yours: M" % line in out and "--keep-mine" in out, out
+    assert "plan code" not in out
+    code, out = run(project, new, "--keep-mine")
+    assert code == 0 and "the release's: T" in out and "does not come: CLAUDE.md: T" in out, out
+    assert re.search(r"(?m)^plan code: [0-9a-f]{12}$", out) and tree(project) == before
+
+
+def test_plan_code(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    installed(project, {PAGE: text("a b c"), "forge/t": OLD})
+    put(project, PAGE, text("a M c"))
+    commit(project)
+
+    def code_of(theirs, tool=NEW):
+        shutil.rmtree(new, ignore_errors=True)
+        release(new, {PAGE: text(theirs), "forge/t": tool}, "1.1.0")
+        return re.search(r"plan code: (\w+)", run(project, new, "--keep-mine")[1])[1]
+
+    first = code_of("a T c")
+    assert code_of("a T c") == first
+    assert code_of("a U c") != first and code_of("a T c", b"other\n") != first  # U3: a line that is kept, a file of the release
+    put(project, PAGE, text("a M2 c"))
+    commit(project)
+    assert code_of("a T c") != first
+
+
+# ---- section 6, the table of versions: (the incoming version, another digest, the changelog) -> (exit, said, not said)
+LOG = b"## %s\n\ns4\n\n## 1.1.0\n\ns3\n\n## 1.0.0\n\ns2\n\n## 0.9.0\n\ns1\n"
+
+
+@pytest.mark.parametrize("version,changed,log,code,said,unsaid", [
+    pytest.param("1.0.1", True, b"## 1.0.1\n\ns3\n\n## 1.0.0\n\ns2\n", 0, "s3", "s2", id="newer-by-one"),
+    pytest.param("1.2.0", True, LOG % b"1.2.0", 0, "s3", "s2", id="newer-by-many"),
+    pytest.param("1.0.0", False, None, 0, "the same version, nothing changed", "plan code", id="same"),
+    pytest.param("1.0.0", True, None, 1, "one version is one release; door: take the release again", "plan code", id="same-other-digest"),
+    pytest.param("0.9.0", True, None, 1, "the project has 1.0.0, this release is the older 0.9.0; door: git", "plan code", id="older"),
+    pytest.param("1.2.0", True, b"## 1.2.0\n\ns4\n\n## 0.9.0\n\ns1\n", 0, "no heading of 1.0.0", "s1", id="no-heading"),
+])
+def test_versions(tmp_path, version, changed, log, code, said, unsaid):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    installed(project, {"forge/t": OLD})
+    release(new, {"forge/t": NEW if changed else OLD}, version, log=log or b"## 1.0.0\n\nsaid of 1.0.0\n")
+    got, out = run(project, new)
+    assert got == code and said in out and unsaid not in out, out
+
+
+def test_order():  # expected from: section 6, a number before a word, a marked version before the one without
+    versions = ["0.9.9", "1.0.0-rc.2", "1.0.0-rc.10", "1.0.0-rc.a", "1.0.0", "1.0.10"]
+    assert sorted(reversed(versions), key=rm.order) == versions
+
+
+# ---- section 8 and section 2, the refusals
+def edit(where, rel, raw):
+    return lambda w: put(w[where], rel, raw)
+
+
+def committed(rel, raw):
+    return lambda w: (put(w["p"], rel, raw), commit(w["p"]))
+
+
+def manifest(change):
+    def act(w):
+        with open(os.path.join(w["p"], rm.MANIFEST), "rb") as fh:
+            raw = fh.read()
+        committed(rm.MANIFEST, change(raw))(w)
+    return act
+
+
+def data_without(w):
+    doc = start_project.data_text("Bread", "en").replace('  "chat_language": "en",\n', "")
+    committed("forge/project/project.json", doc.encode())(w)
+
+
+def linked(w):
+    """`forge` of the project moved out and a link, on Windows a junction, left in its place."""
+    there, away = os.path.join(w["p"], "forge"), os.path.join(w["top"], "away")
+    os.rename(there, away)
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(away, there)
+    else:
+        os.symlink(away, there)
+
+
+def renamed(w):
+    git(w["p"], "mv", "CLAUDE.md", "x")
+    git(w["p"], "mv", "x", "Claude.md")
+    commit(w["p"])
+
+
+def staged(w):
+    put(w["p"], "forge/t", MINE)
+    git(w["p"], "add", "forge/t")
+
+
+def writable(remove, path, _):
+    os.chmod(path, 0o700)
+    remove(path)
+
+
+def fresh(w):
+    """No forge in the project: one commit, a file of its own."""
+    shutil.rmtree(w["p"], onerror=writable)
+    put(w["p"], "own.txt", OLD)
+    git(w["p"], "init", "-q", "-b", "main")
+    commit(w["p"])
+
+
+def both(*acts):
+    return lambda w: [act(w) for act in acts]
+
+
+def target(path):
+    return lambda w: w.update(t=path(w))
+
+
+def bare(w):
+    subprocess.run(["git", "init", "-q", "--bare", os.path.join(w["top"], "bare")], check=True)
+    w["t"] = os.path.join(w["top"], "bare")
+
+
+def git_env(w):
+    w["env"] = {"GIT_DIR": os.path.join(w["top"], "nowhere"), "GIT_LITERAL_PATHSPECS": "1"}
+    git(w["p"], "config", "core.autocrlf", "true")
+    git(w["p"], "config", "status.showUntrackedFiles", "no")
+
+
+REFUSED = [  # (act, exit, what the output says)
+    ("release-absent", edit("n", "forge/t", None), 2, "release: forge/t is absent; door: take the release again"),
+    ("release-edited", edit("n", "forge/t", MINE), 2, "forge/t is not the released file"),
+    ("release-line-ends", edit("n", "forge/t", b"new\r\n"), 2, "the line ends were converted"),
+    ("release-no-manifest", edit("n", rm.MANIFEST, None), 2, "manifest.json is absent"),
+    ("release-broken-manifest", edit("n", rm.MANIFEST, b"{"), 2, "not valid JSON"),
+    ("release-other-digest", lambda w: put(w["n"], rm.MANIFEST, re.sub(
+        rb'"digest": "\w+"', b'"digest": "' + b"0" * 64 + b'"', open(os.path.join(w["n"], rm.MANIFEST), "rb").read())), 2, "digest"),
+    ("release-extra-file", edit("n", "forge/extra", OLD), 0, "plan code"),
+    ("no-folder", target(lambda w: os.path.join(w["top"], "none")), 1, "is no folder"),
+    ("no-repository", target(lambda w: os.path.join(w["top"], "plain")), 1, "not a git repository; door: git init"),
+    ("subfolder", target(lambda w: os.path.join(w["p"], "forge")), 1, "a folder inside the repository"),
+    ("bare", bare, 1, "bare repository"),
+    ("release-itself", target(lambda w: w["n"]), 1, "the release folder"),
+    ("inside-release", target(lambda w: os.path.join(w["n"], "forge")), 1, "the release folder"),
+    ("around-release", target(lambda w: os.path.dirname(w["n"])), 1, "the release folder"),
+    ("forge-home", committed("forge/project/project.json", start_project.data_text("Bread", "en").replace(
+        '"forge_home": false', '"forge_home": true').encode()), 1, "the forge's home"),
+    ("manifest-empty", manifest(lambda raw: b""), 2, "empty; door: git restore"),
+    ("manifest-cut", manifest(lambda raw: raw[:40]), 2, "door: git restore"),
+    ("manifest-no-key", manifest(lambda raw: raw.replace(b'"version"', b'"v"')), 2, "version: must be"),
+    ("manifest-null", manifest(lambda raw: raw.replace(b'"version": "1.0.0"', b'"version": null')), 2, "version: must be"),
+    ("manifest-wrong-type", manifest(lambda raw: raw.replace(b'"parts": []', b'"parts": 1')), 2, "parts:"),
+    ("manifest-twice", manifest(lambda raw: raw.replace(b'"parts": []', b'"parts": [], "parts": []')), 2, "stands twice"),
+    ("manifest-extra-key", manifest(lambda raw: raw.replace(b'"parts": []', b'"parts": [], "more": 1')), 0, "plan code"),
+    ("hand-copy", both(lambda w: put(w["p"], rm.MANIFEST, None), committed("forge/t", MINE)), 1,
+     "its edits cannot be told from its text: CLAUDE.md, forge/CHANGELOG.md, forge/t;"),
+    ("hand-copy-no-data", both(fresh, committed("forge/t", MINE)), 1, "door: give the call"),
+    ("f12", both(fresh, committed("CLAUDE.md", MINE)), 1, "does not join two files: CLAUDE.md;"),
+    ("data-missing-key", data_without, 1, 'lacks the key chat_language'),
+    ("data-broken", committed("forge/project/project.json", b"{"), 2, "door: restore it from git"),
+    ("start-option-with-data", lambda w: w["args"].extend(["--product", "B"]), 1, "the start is not run"),
+    ("kept-edited", committed(rm.kept_name(PAGE), MINE), 1, "the kept text"),
+    ("page-not-utf8", committed(PAGE, b"\xff\n"), 1, "not UTF-8"),
+    ("store-schema", committed("forge/worklist.yaml", b'{"schema": "worklist/9", "records": []}'), 1,
+     "the file names worklist/9, the tool expects worklist/1"),
+    ("table", committed("forge/project/budgets.json", b'{"nope": 1}'), 1, "door: change forge/project/budgets.json there"),
+    ("changed", edit("p", "forge/t", MINE), 1, "untracked or ignored: forge/t;"),
+    ("staged", staged, 1, "untracked or ignored: forge/t;"),
+    ("untracked-new", edit("p", "forge/new", NEW), 1, "untracked or ignored: forge/new;"),
+    ("ignored", both(committed(".git/info/exclude", b"forge/new\n"), edit("p", "forge/new", NEW)), 1, "ignored: forge/new;"),
+    ("forge-new-beside", edit("p", "forge/t.forge-new", NEW), 1, "forge/t.forge-new"),
+    ("dirty-outside", edit("p", "own.txt", MINE), 0, "plan code"),
+    ("link", linked, 1, "forge is a link"),
+    ("folder-for-file", lambda w: os.mkdir(os.path.join(w["p"], "forge", "new")), 1, "forge/new is a folder where a file goes"),
+    ("case", renamed, 1, "Claude.md and CLAUDE.md are one name but for case"),
+    ("no-commit", both(fresh, lambda w: shutil.rmtree(os.path.join(w["p"], ".git"), onerror=writable),
+                       lambda w: git(w["p"], "init", "-q"), edit("p", "forge/t", NEW)), 1, "make the first commit"),
+    ("all-together", both(committed(rm.kept_name(PAGE), MINE), edit("p", "forge/t", MINE)), 1, "  - the kept text"),
+    ("inherited-git-and-config", git_env, 0, "plan code"),
+    ("flag-twice", lambda w: w["args"].extend(["--keep-mine", "--keep-mine"]), 0, "plan code"),
+]
+
+
+@pytest.fixture(scope="module")
+def template(tmp_path_factory):
+    top = tmp_path_factory.mktemp("template")
+    installed(str(top / "p"), {PAGE: text("a b c"), "forge/t": OLD, "forge/budgets.json": TABLE})
+    put(str(top / "p"), "own.txt", OLD)
+    os.mkdir(top / "plain")
+    commit(str(top / "p"))
+    release(str(top / "n"), {PAGE: text("a b d"), "forge/t": NEW, "forge/new": NEW, "forge/budgets.json": TABLE}, "1.1.0")
+    return top
+
+
+@pytest.mark.parametrize("act,code,said", [pytest.param(*row[1:], id=row[0]) for row in REFUSED])
+def test_refused(tmp_path, monkeypatch, template, act, code, said):
+    top = str(tmp_path / "w [a] ж")  # edge: a space, Cyrillic and a [ in every path
+    shutil.copytree(template, top)
+    w = {"top": top, "p": os.path.join(top, "p"), "n": os.path.join(top, "n"), "args": [], "env": {}}
+    act(w)
+    for key, value in w["env"].items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.chdir(top)
+    where = os.path.relpath(w.get("t", w["p"]), top)  # edge: the target given relative
+    before = tree(top)
+    got, out = run(where, w["n"], *w["args"])
+    assert got == code and said in out, out
+    assert tree(top) == before
+    if code:
+        refusals = [line for line in out.splitlines() if "; door: " in line]
+        assert refusals and out.rstrip().endswith(refusals[-1]), out
+
+
+# expected from: section 5 (a new project gets the core alone) and section 2 step 8 (the files the start will make, in the code)
+def test_install(tmp_path, template):
+    project, new = str(tmp_path / "p"), str(template / "n")
+    git(str(tmp_path), "init", "-q", "-b", "main", "p")
+    args = ("--session", "s1", "--chat-language", "en", "--product", "Bread")
+    code, out = run(project, new, *args)
+    assert code == 0 and "an install" in out and "new: CLAUDE.md, forge/CHANGELOG.md, forge/budgets.json, forge/new, forge/t" in out, out
+    assert "the start will make: forge/worklist.yaml" in out and "forge/project/project.json" in out, out
+    assert run(project, new, *args[:-1], "Cake")[1].splitlines()[-1] != out.splitlines()[-1]
+    assert os.listdir(project) == [".git"]
+    code, out = run(project, new)
+    assert code == 1 and "--chat-language" in out and "--product" in out, out
