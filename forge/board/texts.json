@@ -149,7 +149,7 @@
     "error.busy": "План занят. Повторите сохранение."
   },
   "en": {
-    "meta.locale": "en-GB",
+    "meta.locale": "en-CA",
 
     "page.title": "Planning · Forge",
     "page.section": "Planning",
@@ -194,7 +194,7 @@
     "board.empty": "No tasks",
     "board.none_found": "No matching tasks.",
 
-    "backlog.hint": "The overall working order: milestones in sequence, and by number within a milestone. Independent tasks can run in parallel. Change a position in the card or drag the row, also into another milestone.",
+    "backlog.hint": "The overall working order: milestones in sequence, and by number within a milestone. Independent tasks can run in parallel. Change a position in the card or drag the row, even into another milestone.",
     "backlog.drop_here": "Empty. Drag a card here.",
 
     "bar.milestone": "Milestone",
@@ -205,7 +205,7 @@
 
     "timeline.more": "{n} more",
     "timeline.done": "done",
-    "timeline.progress": "done {done} of {total}",
+    "timeline.progress": "{done} of {total} done",
 
     "tree.goal": "Epic goal: {goal}",
 
@@ -286,7 +286,7 @@
     "error.choose_option": "Choose one of the options of this question.",
     "error.empty_answer": "Choose an option or write an answer.",
     "error.too_long": "The answer is too long for the record (limit 8192 bytes of UTF-8).",
-    "error.registry_busy": "Another write holds the record. Save again.",
+    "error.registry_busy": "Another session is writing to the record of your words. Save again.",
     "error.not_saved": "The answer was not saved. {detail}",
     "error.milestone": "Unknown milestone.",
     "error.stale": "The plan has changed. Reload the page and try again.",

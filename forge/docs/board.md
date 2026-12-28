@@ -45,9 +45,10 @@ If the port is taken, it prints that and stops; choose another with `--port`. Wi
 ## What is on the screen
 
 The screen follows `chat_language` in `forge/project/project.json`: Russian for `ru`, and also when that file
-does not say or cannot be read; English for another language, such as `en` or `de`. The texts stand in
-`forge/board/texts.json`, a column per language; another column, named by its code, adds a language. Your cards,
-epics and milestones are shown as written. A new project shows your product's name as the heading, and on the left:
+does not say, cannot be read or holds a value the forge refuses: a language is two or three lower-case letters, so
+`en` and not `en-US`. Another language, such as `en` or `de`, gives English. The texts stand in
+`forge/board/texts.json`, a column per language; another column, named by its code, adds a language: copy `en` whole
+and translate it, for a text the column lacks shows as its key. Your cards, epics and milestones are shown as written. A new project shows your product's name as the heading, and on the left:
 
 | Part | What it does |
 |---|---|

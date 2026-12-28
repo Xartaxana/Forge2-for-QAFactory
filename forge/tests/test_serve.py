@@ -263,7 +263,7 @@ def test_do_get_routes_and_refusals(monkeypatch, tmp_path):
         assert [request("GET", p)[0] for p in ("/nope", "/source?path=other.md", "/source?path=", "/source?path=../x")] == [404] * 4
         (tmp_path / "forge" / "worklist.yaml").unlink()
         status, data = request("GET", "/api/board")
-        assert status == 500 and "error" in json.loads(data)
+        assert status == 500 and {"error", "lang", "texts"} <= set(json.loads(data))  # t-11434ZSB edge 9: a failed first load has its words
     finally:
         server.shutdown()
 
@@ -474,10 +474,11 @@ def test_server_refusals_and_payload_in_english(monkeypatch, tmp_path):
     store = world(monkeypatch, tmp_path, [rec("L-3A")], chat_language="en")
     got = serve.snapshot()
     assert (got["lang"], got["texts"], got["epics"][-1]["title"]) == ("en", columns()["en"], columns()["en"]["unsorted.label"])
-    for body in ({"revision": "x"}, {"revision": got["revision"], "id": "no"}, {"revision": got["revision"], "action": "answer"}):
+    for body, key in (({"revision": "x"}, "error.stale"), ({"revision": got["revision"], "id": "no"}, "error.no_card"),
+                      ({"revision": got["revision"], "action": "answer"}, "error.question_gone")):
         with pytest.raises(ValueError) as refused:
             serve.change(body)
-        assert str(refused.value) in columns()["en"].values()
+        assert str(refused.value) == columns()["en"][key]
     store.unlink()
     with pytest.raises(ValueError, match="no work list"):
         serve.read_work()
@@ -505,6 +506,7 @@ def test_texts_file_battery(monkeypatch, tmp_path, content, table):
         assert list(serve.failure(ValueError("x"))) == ["error"] and "cannot be read" in serve.say("a.b")
     else:
         assert serve.screen()[1] == table and serve.say("no.key") == "no.key"
+        assert serve.chosen({"when": "decision"}, {"mode": "approve"}) == ("approve", "Approved")  # never a key as the owner's words
 
 
 @pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
@@ -517,3 +519,30 @@ def test_script_puts_hostile_text_as_text(tmp_path):
     assert got == ['<b> "{w}<i>" & {w} {', "no.key"] and "innerHTML" not in source("board.js")
     words = {w.strip() for w in re.findall(r">([^<>]*)<", source("index.html"))} - {""}
     assert words == {"F", "Forge", "/", "?"} and not re.search("[\u0400-\u04ff]", source("index.html"))
+
+
+FAILED_READS = """
+const failed=(lang,title)=>({ok:false,json:async()=>({error:"broken",lang,texts:{"page.title":title}})}), replies=[failed("en","Plan")];
+"""
+FAILED_CASES = """
+document.documentElement={};
+setTimeout(async()=>{
+  const got=[lang,document.title];
+  install({lang:"en",texts:{"page.title":"Plan"},board_areas:[],epics:[],tasks:[],milestones:[]});
+  replies.push(failed("ru","План")); await load();
+  displayCalibration({complete:true,last:"2026-12-01T12:00:00"}); // the table holds no meta.locale
+  console.log(JSON.stringify([...got,lang,document.title,$("#notice").textContent,$("#calibration").textContent]));
+});
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_failed_read_and_the_page_language(tmp_path):
+    """expected from: t-11434ZSB edges 1, 3 and 9: a failed first read brings the words; a later one leaves an open page's language."""
+    script = tmp_path / "failed.js"
+    waits = "fetch=()=>new Promise(()=>{})"
+    assert waits in PROBE
+    probe = PROBE.replace(waits, "fetch=u=>u===\"/api/board\"&&replies.length?Promise.resolve(replies.shift()):new Promise(()=>{})")
+    script.write_text(FAILED_READS + probe + source("board.js") + FAILED_CASES, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert got == ["en", "Plan", "en", "Plan", "broken", "calibration.last"]

@@ -419,7 +419,7 @@ function render() {
     $("#content").replaceChildren(grid);
     return;
   }
-  const locale=say("meta.locale");
+  const locale=texts["meta.locale"]; // absent: the browser's own; a key is no locale, and the call would throw
   const search=$("#search").value.trim().toLocaleLowerCase(locale);
   const items=tasks.filter(t=>inArea(t.e) && (view!=="backlog"||t.rank!==undefined) && (view!=="tree"||!closed(t)) && (!filter.size||filter.has(t.e.id)) &&
     matchesMilestone(t,milestone) && (!urgency.size||urgency.has(t.priority)) &&
@@ -557,7 +557,7 @@ async function load() {
   try{
     const res=await fetch("/api/board"), payload=await res.json();
     if(!res.ok) {
-      if(payload.texts) localize(payload);
+      if(payload.texts && !data) localize(payload); // an open page keeps its language: a broken data file answers in Russian
       throw Error(payload.error||say("page.read_failed"));
     }
     install(payload);render();
@@ -576,7 +576,7 @@ function displayCalibration(info,now=new Date()) {
   // seven days to the second, as session_start.py::calibration_text counts
   const next=new Date(last.getTime()+7*86400000),late=now>next;
   const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
-  const fmt=d=>d.toLocaleDateString(say("meta.locale"),{day:"2-digit",month:"2-digit",year:"numeric"});
+  const fmt=d=>d.toLocaleDateString(texts["meta.locale"],{day:"2-digit",month:"2-digit",year:"numeric"});
   const today=day(next)===day(now);
   const status=late?say("calibration.late",{date:fmt(next)}):today?say("calibration.today"):say("calibration.next",{date:fmt(next)});
   el.textContent=say("calibration.last",{date:fmt(last),status});

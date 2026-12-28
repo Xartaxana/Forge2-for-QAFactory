@@ -208,7 +208,7 @@ def chosen(q, body):
         raise Refused("error.choose_action")
     title = ""
     if mode == "approve":  # stored as the owner's words, so it takes the chat language
-        title = screen()[1]["approve.stored"]
+        title = screen()[1].get("approve.stored", "Approved")  # never a key as the owner's words
     if option is not None:
         selected = next((o for o in q.get("options", []) if o["id"] == option), None)
         if not selected or mode != "answer":
