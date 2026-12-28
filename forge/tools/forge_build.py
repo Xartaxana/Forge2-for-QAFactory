@@ -48,7 +48,7 @@ def git(root, *args):
 def head(root):
     try:
         commit = git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
-        replaced = git(root, "for-each-ref", "--count=1", "refs/replace")
+        replaced = git(root, "for-each-ref", "--count=1", "--format=%(refname)", "refs/replace")
     except (OSError, subprocess.CalledProcessError) as exc:
         raise refuse("git cannot name HEAD: " + fb.detail(exc).partition("\n")[0], "run in a git checkout that has a commit", 2)
     if replaced:  # every read below would give the replacement under the commit's own id

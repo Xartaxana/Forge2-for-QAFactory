@@ -13,14 +13,21 @@ over what cannot be undone. It keeps its records as files beside your code, in a
 
 ## Start
 
-Copy the files of this release into the folder of your project, the hidden ones too (`.claude`, `.codex`,
-`.gitattributes`, `.gitignore`). Leave out this page and the license file at the top, which belong to this repository
-(the license also travels with the forge, in its own folder), and the folder `.git` if you cloned the release.
+Copying overwrites your files of the same name. So if you have your own `CLAUDE.md`, `AGENTS.md`, `.gitattributes`,
+`.gitignore`, `.claude` or `.codex`, first move them out of the folder of your project.
 
-Copying overwrites your files of the same name. If you have your own `CLAUDE.md`, `AGENTS.md`, `.gitattributes`,
-`.gitignore`, `.claude` or `.codex`, set them aside first. Afterwards put the lines of your two git files under the
-line `# project lines` of the new ones, and your rules for the agents into `forge/project/ROLES.md`, which the second
-command below writes. What you had in `.claude` and `.codex` under names the forge does not use can go back.
+Then copy the files of this release into that folder, the hidden ones too (`.claude`, `.codex`, `.gitattributes`,
+`.gitignore`). Leave out this page and the license file at the top, which belong to this repository (the license also
+travels with the forge, in its own folder), and the folder `.git` if you cloned the release.
+
+Then bring back what you moved out:
+
+- The lines of your two git files go under the line `# project lines` of the new ones. Leave out a line that hides
+  `logs/`: the forge keeps its journal there.
+- Your rules for the agents go into `forge/project/ROLES.md`, under `## Worker duties`, once the second command below
+  has written that file.
+- What you had in `.claude` and `.codex` under names the forge does not use goes back as it was. From a file the forge
+  has too, such as `.claude/settings.json`, add your own lines to the forge's file.
 
 Then, with your own values:
 

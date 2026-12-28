@@ -279,6 +279,9 @@ def test_against(home, tmp_path, capsys):
     assert code == 0 and git(release, "status", "--porcelain") == before, err
     assert "\nA forge/tools/bread.py\nD old.md\nM forge/LICENSE\nM mode forge/tools/oven.py\nA 1, D 1, M 2\n" in err, err
     assert "\ngit update-index --chmod=+x -- forge/tools/oven.py\n" in err and "is dirty" in err
+    odd_name(release)  # git lists the name there, the comparison cannot read it
+    code, _, err = build(capsys, home, tmp_path / "late", "--against", str(release))
+    assert code == 2 and not (tmp_path / "late").exists(), err  # the rename is the last step
     git(release, "tag", "v1.0.0-alpha.1")
     code, _, err = build(capsys, home, tmp_path / "again", "--against", str(release))
     assert code == 1 and "the tag v1.0.0-alpha.1 exists" in err and not (tmp_path / "again").exists(), err
