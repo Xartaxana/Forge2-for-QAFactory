@@ -214,7 +214,7 @@ def write(project, new, *more):
 
 
 def pair(tmp_path, tool=GREEN):
-    project, new = str(tmp_path / "p [a] ж"), str(tmp_path / "n")  # edge: a space, Cyrillic and a [ in the path
+    project, new = str(tmp_path / "p [a] ж $x"), str(tmp_path / "n")  # edge: a space, Cyrillic, a [ and a $ in the path
     before = {PAGE: text("a b c"), "AGENTS.md": text("z"), "forge/t": OLD, "forge/gone": OLD, TOOL: GREEN, HOOK: OLD}
     installed(project, before, lines=(PAGE, "AGENTS.md"), bits=(HOOK,))
     release(new, {PAGE: text("a b d"), "AGENTS.md": text("z"), "forge/t": NEW, "forge/sub/new": NEW, TOOL: tool, HOOK: NEW},
@@ -229,12 +229,9 @@ def mode(root, path):
 # expected from: section 2, the writer and the closing check; section 8, the executable bit and a second run
 def test_write(tmp_path):
     project, new = pair(tmp_path)
-    put(project, "AGENTS.md", b"\xff\n")  # the project's own, the release leaves it: no line of it can be counted
-    commit(project)
     code, out = write(project, new)
-    assert code == 0 and "written and checked" in out and "to stage: git add -A -- " in out, out
+    assert code == 0 and "written and checked" in out and "add -A -- " in out, out
     assert "not judged: tests" in out and "end every session" in out and "staged already: 1 files" in out, out
-    assert "rule lines of the pages: 1 came, 0 are yours, 0 wait; not counted: AGENTS.md\n" in out, out
     got = work(project)
     assert (got[PAGE], got["forge/t"], got["forge/sub/new"], got[rm.kept_name(PAGE)]) == (text("a b d"), NEW, NEW, text("a b d"))
     assert "forge/gone" not in got and got[rm.MANIFEST] == work(new)[rm.MANIFEST] and mode(project, HOOK) == "100755"
@@ -242,6 +239,7 @@ def test_write(tmp_path):
     before = tree(project)
     code, out = run(project, new)
     assert code == 0 and "the same version, nothing changed" in out and tree(project) == before, out
+    os.chmod(os.path.join(project, HOOK), 0o644)
     git(project, "update-index", "--chmod=-x", HOOK)  # only the right to run is left to do
     git(project, "commit", "-q", "-m", "c")
     code, out = write(project, new)
@@ -272,21 +270,26 @@ def test_cut_write(tmp_path, monkeypatch, call, at):
     assert code == 1 and "not finished: " in out and ": Permission denied; written: " in out, out
     assert work(project)[rm.MANIFEST] == before[rm.MANIFEST]  # the manifest last: the old one stands
     code, again = run(project, new)
-    assert code == 1 and "after a run that was cut: git -C" in again, again
+    assert code == 1 and "stash push" in again, again
+    assert "git -C '" in out and 'git -C "' not in out + again  # a shell would read the $x of the root's name
     undone(project, [line.strip() for line in out.splitlines() if line.startswith("  git -C")])
     assert work(project) == before and write(project, new)[0] == 0
 
 
-# expected from: section 5, Start, and section 8: a run cut after the manifest, before the end of the start
-@pytest.mark.parametrize("door", ["half-way", "next-run"])
-def test_cut_start(tmp_path, monkeypatch, door):
+def fresh_start(tmp_path):
     project, new = str(tmp_path / "p"), str(tmp_path / "n")
     git(str(tmp_path), "init", "-q", "-b", "main", "p")
     git(project, "config", "core.autocrlf", "false")
     put(project, "own.txt", OLD)
     commit(project)
     release(new, {TOOL: GREEN, HOOK: OLD}, bits=(HOOK,))
-    args = ("--session", "s1", "--chat-language", "en", "--product", "Bread")
+    return project, new, ("--session", "s1", "--chat-language", "en", "--product", "Bread")
+
+
+# expected from: section 5, Start, and section 8: a run cut after the manifest, before the end of the start
+@pytest.mark.parametrize("door", ["half-way", "next-run"])
+def test_cut_start(tmp_path, monkeypatch, door):
+    project, new, args = fresh_start(tmp_path)
 
     def full(*_):
         raise OSError(28, "No space left on device")
@@ -297,13 +300,33 @@ def test_cut_start(tmp_path, monkeypatch, door):
     assert code == 1 and "not finished: the start" in out, out
     if door == "half-way":
         commands = [line.strip() for line in out.splitlines() if line.startswith("  git -C")]
-    else:  # a killed run prints nothing: the next one names the undo
-        refused = run(project, new, *args)[1]
-        commands = refused.split("after a run that was cut: ")[1].splitlines()[0].split(" and then ")
+    else:  # a killed run prints nothing: the next one names what puts its files aside
+        commands = [run(project, new, *args)[1].split("brings it back: ")[1].splitlines()[0]]
     undone(project, commands)
     assert work(project) == {"own.txt": OLD} and not mode(project, HOOK)
     code, out = write(project, new, *args)
     assert code == 0 and "started in " in out and "written and checked" in out and mode(project, HOOK) == "100755", out
+
+
+# expected from: U1: a start that refuses has written nothing, the file it met is the person's
+def test_start_refused_late(tmp_path, monkeypatch):
+    project, new, args = fresh_start(tmp_path)
+    real = install.write_rows
+    monkeypatch.setattr(install, "write_rows", lambda root, rows: (real(root, rows), put(root, "forge/BOOT.md", MINE))[0])
+    code, out = write(project, new, *args)
+    assert code == 1 and "not finished: the start" in out and "clean -f" in out and '"forge/BOOT.md"' not in out, out
+
+
+# expected from: U1: the command a refusal prints loses no byte of the person's, a cut run's files or not
+def test_refusal_loses_nothing(tmp_path):
+    project, new = pair(tmp_path)
+    put(project, ".git/info/exclude", b"forge/sub/\n")
+    for path in (PAGE, "forge/sub/new", "forge/t.forge-new"):  # changed, ignored, untracked
+        put(project, path, MINE)
+    before = work(project)
+    undone(project, [run(project, new)[1].split("brings it back: ")[1].splitlines()[0]])
+    git(project, "stash", "pop", "-q")
+    assert work(project) == before
 
 
 # expected from: section 8, a file changed between the plan and its own write; U1: the undo names nothing of another
@@ -316,10 +339,14 @@ def test_changed_under_the_run(tmp_path, monkeypatch):
     assert "forge/sub/new\"" not in out and work(project)["forge/sub/new"] == MINE, out
 
 
-def test_red_check(tmp_path):
-    project, new = pair(tmp_path, RED)  # expected from: section 2, the closing check (b): a red one is exit 1
+# expected from: section 2, the closing check (a) and (b): bytes that are not the plan's, a red data file
+def test_red_check(tmp_path, monkeypatch):
+    project, new = pair(tmp_path, RED)
+    real = install.mark
+    monkeypatch.setattr(install, "mark", lambda root, *more: (real(root, *more), put(root, "forge/t", MINE)))
     code, out = write(project, new)
     assert code == 1 and "the data file is red" in out and "written and checked" not in out and "restore --source=HEAD" in out, out
+    assert "not read back as written: forge/t\n" in out, out
 
 
 # expected from: section 7, The ceiling: the byte rows are measured on the texts that would be written

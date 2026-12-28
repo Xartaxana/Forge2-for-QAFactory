@@ -524,7 +524,7 @@ def dirty_faults(root, paths):
     status = git_names(root, ["--no-optional-locks", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=no"])
     changed = {line[3:] for line in status}
     modes = dict(line.split("\t", 1)[::-1] for line in git_names(root, ["ls-files", "-v", "-s", "-z"]))  # {path: tag, mode, blob, stage}
-    tracked = set(modes)
+    tracked, hidden = set(modes), {path for path, said in modes.items() if said[0] != "H"}
     born = journal.git_text(root, ["rev-parse", "-q", "--verify", "HEAD"])[0] is not None
     delivered = os.path.join(root, release_manifest.DELIVERED)
     paths = set(paths) | {p for p in changed if p.startswith(release_manifest.DELIVERED)}
@@ -533,33 +533,37 @@ def dirty_faults(root, paths):
     for path in sorted(paths):
         full = os.path.join(root, path)
         there = os.path.isfile(full) or os.path.islink(full)
-        if path in changed or there != (path in tracked) or not born and there or modes.get(path, "H")[0] != "H":
+        if path in changed or there != (path in tracked) or not born and there or path in hidden:
             dirty.append(path)
         if os.path.lexists(full + ".forge-new"):
             dirty.append(path + ".forge-new")
-    return ([dirty_line(root, dirty, tracked, born)] if dirty else []), modes
+    return ([dirty_line(root, dirty, hidden, born)] if dirty else []), modes
 
 
-def undo(root, held, new, staged=False):
-    """The commands that put the named paths back, to run as printed from any folder. held: HEAD has them; new: it does not;
-    staged: the index may hold them too."""
-    git = 'git -C "%s" --literal-pathspecs' % root.replace(os.sep, "/")
-    held, new = (" ".join('"%s"' % path for path in paths) for paths in (held, new))
-    found = ["%s restore --source=HEAD%s --worktree -- %s" % (git, " --staged" if staged else "", held)] if held else []
-    if new and staged:
-        found.append("%s rm -q -f --cached --ignore-unmatch -- %s" % (git, new))
-    return found + (["%s clean -f -q -x -- %s" % (git, new)] if new else [])
+def command(root, act, paths):
+    """One git command on the named paths, to run as printed from any folder. In double quotes a shell would read a $ of the
+    root's name, and the command would land in another folder."""
+    quote = "'" if re.search(r'[$`"!]', root) else '"'
+    return "git -C %s%s%s --literal-pathspecs %s -- %s" % (quote, root.replace(os.sep, "/"), quote, act, " ".join('"%s"' % p for p in paths))
 
 
-def dirty_line(root, dirty, tracked, born):
-    """The one refusal of every unclean path, with the door and the undo of a cut run."""
+def undo(root, held, new):
+    """The commands that put back what this run alone wrote. held: HEAD has these paths; new: it does not."""
+    return ([command(root, "restore --source=HEAD --staged --worktree", held)] if held else []) + (
+        [command(root, "rm -q -f --cached --ignore-unmatch", new), command(root, "clean -f -q -x", new)] if new else [])
+
+
+def dirty_line(root, dirty, hidden, born):
+    """The one refusal of every unclean path. Whose they are is not known, a cut run's or the person's, so its command loses
+    nothing: the stash keeps every byte, untracked and ignored files too. It does not see the hidden ones."""
     if not born:
         return ("the repository has no commit and these stand: %s; door: make the first commit of your files"
                 % ", ".join(dirty))
-    commands = undo(root, [p for p in dirty if p in tracked], [p for p in dirty if p not in tracked], True)
-    return ("changed, staged, hidden from git, untracked or ignored: %s; door: commit what is yours or move it aside (hidden: git "
-            "update-index --no-assume-unchanged, then --no-skip-worktree; a shorter path); after a run that was cut: %s"
-            % (", ".join(dirty), " and then ".join(commands)))
+    seen = [path for path in dirty if path not in hidden]
+    return ("changed, staged, hidden from git, untracked or ignored: %s; door: commit what is yours (hidden: git update-index "
+            "--no-assume-unchanged, then --no-skip-worktree; too long: a shorter path)%s" % (", ".join(dirty), (
+                ", or put all of it aside, as after a run that was cut; git stash pop brings it back: %s"
+                % command(root, "stash push -q --all", seen)) if seen else ""))
 
 
 def place_faults(proj, release, rows):
@@ -718,7 +722,7 @@ def plan(args, release, proj):
     code = plan_code(release, args.keep_mine, said, rows, start)
     lines.append("let the sessions open here finish first")
     if args.write == code:
-        return lines, 0, (rows, said, start)
+        return lines, 0, (rows, start)
     if args.write is None:
         return lines + ["to write it: run again with --write %s" % code, "plan code: %s" % code], 0, None
     return lines + ["the plan is not the one of the code given, nothing is written; door: read this plan, run again with its code",
@@ -779,7 +783,7 @@ def mark(root, release, rows):
         return
     why = release_manifest.mark_exec(root, paths)
     if why:
-        print('before the commit: git add --chmod=+x -- %s (refused: %s)' % (" ".join('"%s"' % p for p in paths), " ".join(why.split())))
+        print("before the commit: %s (refused: %s)" % (command(root, "add --chmod=+x", paths), " ".join(why.split())))
         return
     staged = journal.git_text(root, ["diff", "--cached", "--name-only", "-z", "--", *paths])[0]
     if staged:
@@ -795,7 +799,7 @@ def read_back(root, row):
 
 def project_check(root):
     """"" when the project's new copy of project.py is green on it, else what it said."""
-    env = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, PYTHONIOENCODING="utf-8")
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")  # GIT_* is taken out by its one git runner
     call = [sys.executable, "-B", os.path.join(root, "forge/tools/project.py"), "check", "--root", root]
     try:
         r = subprocess.run(call, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, env=env)
@@ -804,7 +808,7 @@ def project_check(root):
     return "" if r.returncode == 0 else (r.stdout + r.stderr).strip() or "exit %d" % r.returncode
 
 
-def write_out(root, release, rows, said, start):
+def write_out(root, release, rows, start):
     """Write the plan, start the project where it has no data file, check what stands; the exit."""
     written, left, why = write_rows(root, rows)
     held = [row.path for row in written if row.before is not None]
@@ -816,38 +820,16 @@ def write_out(root, release, rows, said, start):
     if start and code != 2:  # 2: the start refused and wrote nothing
         new += start[0]
     if code:
-        return stopped(["not finished: the start; %s" % count], undo(root, held, new, True))
+        return stopped(["not finished: the start; %s" % count], undo(root, held, new))
     mark(root, release, rows)
     red = ["not read back as written: %s" % row.path for row in written if not read_back(root, row)]
     said_red = project_check(root)
     red += ["project.py check of the new copy is red: %s" % said_red] if said_red else []
     if red:
-        return stopped(red, undo(root, held, new, True))
+        return stopped(red, undo(root, held, new))
     print("written and checked; %s" % count)
-    print(rule_lines(release, rows, said))
     closing(root, [row.path for row in written] + (start[0] if start else []))
     return 0
-
-
-def rule_lines(release, rows, said):
-    """One line of counts over every page compared by lines, a page the project deleted left out."""
-    by_path = {row.path: row for row in rows}
-    total, unread = [0, 0, 0], []
-    for page in release.doc["files"]:
-        path = page["path"]
-        row = by_path.get(path)
-        if not page.get("by") or path in page_merge.JSON_PAGES or row is None or row.act == "absent":
-            continue
-        mine = row.before or b""
-        kept = by_path.get(release_manifest.kept_name(path))
-        base = kept.before if kept and kept.before is not None else mine
-        clashes = said.pages[path][3].clashes if path in said.pages else []
-        try:
-            total = [a + b for a, b in zip(total, page_merge.counts(mine, base, release.files[path], clashes))]
-        except page_merge.Cannot:  # a page of the project's own that is no text: named, never counted as nothing
-            unread.append(path)
-    line = "rule lines of the pages: %d came, %d are yours, %d wait" % tuple(total)
-    return line + ("; not counted: %s" % ", ".join(unread) if unread else "")
 
 
 def closing(root, paths):
@@ -855,7 +837,7 @@ def closing(root, paths):
     print("not judged: tests, CI rows, your own tools; run python -B forge/tools/ci.py --local")
     tops = sorted({path.split("/")[0] for path in paths})
     if tops:
-        print("to stage: git add -A -- %s" % " ".join('"%s"' % name for name in tops))
+        print("to stage, with whatever else is changed there: %s" % command(root, "add -A", tops))
     if journal.git_text(root, ["symbolic-ref", "-q", "HEAD"], ok=(0, 1))[0] == "":
         print("the head is detached: make a branch before the commit")
     print("end every session that is open in this project and start a new one: an open session keeps the rules it has read, "
