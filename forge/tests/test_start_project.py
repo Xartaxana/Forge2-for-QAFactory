@@ -251,7 +251,8 @@ FILES = [{"path": path, "sha256": "0" * 64, "part": word}
 
 
 def manifest(**changes):
-    return json.dumps({"schema": "forge-manifest/1", "parts": PARTS, "files": FILES, **changes}).encode()
+    top = {"schema": "forge-manifest/1", "version": "1.0.0", "source": "0" * 40, "digest": "0" * 64}
+    return json.dumps({**top, "parts": PARTS, "files": FILES, **changes}).encode()
 
 
 def row(**changes):
@@ -273,6 +274,9 @@ def row(**changes):
     (manifest(parts=[dict(PARTS[0], keys={"calibration_tool": "forge/a.py"})]), [], 2, "take the release again", None),
     (manifest(parts=[dict(PARTS[0], keys={"chat_language": "forge/api.md"})]), [], 2, "take the release again", None),
     (row(by="lines", exec=True, until="# project lines", new=None, **{"from": "1.0.0-rc.1"}), [], 0, "parts: api, other-vendor\n", "forge/a.py"),
+    (manifest(version="v1"), [], 2, "version: must be", None),
+    (manifest(digest=None), [], 2, "digest: must be", None),
+    (manifest(source="HEAD"), [], 2, "source: must be", None),
     (row(sha256=None), [], 2, "files: row 1: sha256", None),
     (row(sha256=7), [], 2, "files: row 1: sha256", None),
     (row(sha256="0" * 63), [], 2, "files: row 1: sha256", None),

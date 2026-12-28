@@ -22,7 +22,7 @@ JSON_PAGES = (".claude/settings.json", ".codex/hooks.json")  # json_fault is for
 
 Merged = collections.namedtuple("Merged", "text clashes")  # text: bytes with LF ends; None where a clash stops
 Clash = collections.namedtuple("Clash", "line mine base theirs")  # line: 1-based, in the project's page; the rest: lines
-Lost = collections.namedtuple("Lost", "missing stands")  # each a tuple of (line, how many times)
+Lost = collections.namedtuple("Lost", "missing stands twice")  # each a tuple of (line, how many times)
 Counts = collections.namedtuple("Counts", "come yours wait")
 
 
@@ -96,11 +96,12 @@ def _line_in(mine, ours, at):
 def _astray(mine, base, theirs, out):
     """A line, blank ones aside, that the join takes from the project's page or writes once more though no side did so, else
     None. git may align one side's change a line off: a neighbour nobody touched then sits inside a clash and leaves with it,
-    and `git merge-file --ours` loses it too."""
+    and `git merge-file --ours` loses it too. Or each side took out another copy of one line: git takes out both, and a line
+    that both pages hold is gone."""
     m, b, t, o = (collections.Counter(p) for p in (mine, base, theirs, out))
     for line in dict.fromkeys(mine + theirs + out):
         x, y, z, n = m[line], b[line], t[line], o[line]
-        if line.strip() and (n < min(x, max(0, x + z - y)) or (x >= y and z >= y and n > x + z - y)):
+        if line.strip() and (n < min(x, max(z > 0, x + z - y)) or (x >= y and z >= y and n > x + z - y)):
             return line
     return None
 
@@ -133,21 +134,26 @@ def merge(mine, base, theirs, keep_mine, page="the page"):
 
 
 def lost(mine, base, theirs, text):
-    """Lost(missing, stands) of a result, counted line by line over the whole of it. missing: fewer than must stand. stands:
-    more than may stand where a side had taken the line out. After keep_mine a missing line belongs to a clash when some
-    Clash.theirs holds it (as often as they hold it); any other missing line is a failed join."""
+    """Lost(missing, stands, twice) of a result, counted line by line over the whole of it. missing: fewer than must stand. stands:
+    more than may stand where a side had taken the line out. twice: a line with a letter or a digit that both sides added, more
+    often than either page holds it (each at its own place; in a JSON page this is common and says nothing).
+    After keep_mine a missing line belongs to a clash when some Clash.theirs holds it (as often as they hold it); any other
+    missing line is a failed join."""
     pages = [_lines(raw) for raw in (mine, base, theirs, text)]
     m, b, t, out = (collections.Counter(p) for p in pages)
-    missing, stands = [], []
+    missing, stands, twice = [], [], []
     for line in dict.fromkeys(x for p in pages for x in p):
         x, y, z, n = m[line], b[line], t[line], out[line]
-        low = max(x, z) if x > y and z > y else max(0, x + z - y)
+        both = x > y and z > y
+        low = max(x, z) if both else max(1 if x and z and line.strip() else 0, x + z - y)
         high = min(x, z) if x < y and z < y else x + z - y
         if n < low:
             missing.append((line, low - n))
         if n > high and (x < y or z < y):
             stands.append((line, n - high))
-    return Lost(tuple(missing), tuple(stands))
+        if both and n > low and any(c.isalnum() for c in line):
+            twice.append((line, n - low))
+    return Lost(tuple(missing), tuple(stands), tuple(twice))
 
 
 def counts(mine, base, theirs, clashes):
@@ -168,13 +174,22 @@ def counts(mine, base, theirs, clashes):
 
 
 def _hooks(raw):
+    """The hook entries of a page, each with its event and what its group says beside `hooks`: under another matcher a hook runs
+    for other tools."""
     doc = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=ratchets.one_object)
-    return collections.Counter((event, json.dumps(entry, sort_keys=True)) for event, entry in ratchets.hook_entries(doc))
+    ratchets.hook_entries(doc)  # the one judge of the shape
+    found = collections.Counter()
+    for event, groups in (doc.get("hooks") or {}).items():
+        for group in groups:
+            rest = {key: value for key, value in group.items() if key != "hooks"}
+            place = "%s %s" % (event, json.dumps(rest, sort_keys=True)) if rest else event
+            found.update((place, json.dumps(entry, sort_keys=True)) for entry in group.get("hooks") or [])
+    return found
 
 
 def json_fault(mine, base, theirs, text):
-    """"" when the result of a JSON_PAGES page parses with no key twice and holds each hook entry either side added, else
-    what failed. A side that does not parse fails too: what it added cannot be told."""
+    """"" when the result of a JSON_PAGES page parses with no key twice and holds each hook entry either side added, under
+    its own matcher, else what failed. A side that does not parse fails too: what it added cannot be told."""
     read = []
     for name, raw in zip(NAMES + ("result",), (mine, base, theirs, text)):
         try:

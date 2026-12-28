@@ -17,6 +17,9 @@ VERSION_FORM = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z]+(\.[0-9a-z]+)*)?")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 PARTS = project._list(project._row(id=project._word, gives=project._text,
                                    keys=lambda v: "" if isinstance(v, dict) else "must be an object"), project._by_id)
+# the keys above `files` that an update reads: (key, its form, what it must be)
+HEAD = (("version", VERSION_FORM, "must be <n>.<n>.<n>[-<word>[.<word>]*]"), ("digest", SHA256, "must be 64 lower-case hex digits"),
+        ("source", re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}"), "must be the full id of a commit"))
 # the keys a row may lack; a key named nowhere here is passed over, so a later release may add one
 OPTIONAL = {"exec": lambda v: v is True, "by": lambda v: v == BY_LINES, "until": lambda v: v == ties.HEAD_LINE,
             "from": lambda v: isinstance(v, str) and bool(VERSION_FORM.fullmatch(v))}
@@ -58,6 +61,9 @@ def fault(doc):
     """Why a manifest cannot be trusted, or ""."""
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA:
         return "not an object of the schema %s" % SCHEMA
+    for name, form, must in HEAD:
+        if not (isinstance(doc.get(name), str) and form.fullmatch(doc[name])):
+            return "%s: %s" % (name, must)
     for name, judge in (("parts", PARTS), ("files", project._list(_row_fault))):
         why = judge(doc.get(name))
         if why:

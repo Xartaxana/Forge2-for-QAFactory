@@ -9,6 +9,7 @@ build: stdout is the digest. Exit 0 done, 1 refused, 2 cannot build here; every 
 prove: build into a temporary folder, start a project there, run its checks, then its CI rows as its workflow runs them,
 on the first commit and on a second one. Exit 0 green, 1 a step is red, 2 there is no build."""
 import argparse
+import hashlib
 import itertools
 import json
 import os
@@ -285,14 +286,18 @@ def release_checkout(root, checkout, version):
         raise refuse("the tag v%s exists in %s" % (version, fb.shown(checkout)), "raise forge/VERSION and the changelog")
 
 
-def differs(checkout, path, executable, raw, mode):
-    """The line on a path both hold that is not as built, or None: the whole mode of the index, and no link on the disk."""
+def differs(checkout, path, executable, raw, mode, blob):
+    """The line on a path both hold that is not as built, or None: no link on the disk, the bytes on the disk, the whole mode of the
+    index, and the index's own blob: a filter or `assume-unchanged` of the clone commits other bytes than the disk shows."""
     there = os.path.join(checkout, path)
     if os.path.normcase(os.path.realpath(there)) != os.path.normcase(os.path.join(os.path.realpath(checkout), path)):
         return "M link " + path
     if not os.path.isfile(there) or Path(there).read_bytes() != raw:
         return "M " + path
-    return "M mode " + path if mode != ("100755" if executable else "100644") else None
+    if mode != ("100755" if executable else "100644"):
+        return "M mode " + path
+    name = hashlib.new("sha256" if len(blob) == 64 else "sha1", b"blob %d\0" % len(raw) + raw).hexdigest()
+    return "M staged " + path if blob != name else None
 
 
 def against(files, checkout):
@@ -303,7 +308,7 @@ def against(files, checkout):
         if git(checkout, "status", "--porcelain").strip() else []
     added = ["A " + path for path in sorted(built.keys() - held.keys())]
     gone = ["D " + path for path in sorted(held.keys() - built.keys())]
-    changed = [line for path in sorted(built.keys() & held.keys()) if (line := differs(checkout, path, *built[path], held[path][0]))]
+    changed = [line for path in sorted(built.keys() & held.keys()) if (line := differs(checkout, path, *built[path], *held[path][:2]))]
     lines += added + gone + changed + ["A %d, D %d, M %d" % (len(added), len(gone), len(changed))]
     modes = [shlex.quote(path) for path, (executable, _) in built.items() if executable]
     return lines + (["git update-index --chmod=+x -- " + " ".join(modes)] if modes else [])
@@ -370,16 +375,17 @@ def fault_of(argv, folder, env, log):
 
 
 def noted(said):
-    """The lines of a step's output that say a row was not judged or not run, or count tests, and its last line. A row's own
-    `not judged` words get the id of the verdict line below them: two such rows would read as one."""
+    """The lines of a step's output that say a row was not judged or not run, or count tests, and its last line. A line with
+    `not judged` anywhere in it gets the id of the verdict line below it: a row says it in its own words, two rows in the same."""
     rid, kept = "", []
     for at, line in reversed(list(enumerate(said))):
         verdict = re.match(r"(?:ok   |FAIL )(\S+)", line)
         rid = verdict[1] if verdict else rid
         if at == len(said) - 1:
             kept.append(line)
-        elif re.match(r"not judged|not run|[0-9]+ passed", line):
-            kept.append(line + (" [%s]" % rid if rid and line.startswith("not judged:") else ""))
+        elif re.match(r"(.*\b)?not judged|not run|[0-9]+ passed", line):
+            named = rid and "not judged" in line and not line.startswith("not judged here:")  # that one ends with its id
+            kept.append(line + (" [%s]" % rid if named else ""))
     return kept[::-1]
 
 
@@ -411,7 +417,8 @@ def ci_rows(folder, env, log, tests, red):
     base = "0" * 40  # what a first push gives
     for turn in ("first commit", "second commit"):
         if turn == "second commit":
-            print("not run on the second commit: the tests and crap (the CI entry %s), they run on the first alone" % SUITE, flush=True)
+            print("not run on the second commit: the tests and crap (the CI entry %s)%s"
+                  % (SUITE, ", they run on the first alone" if tests else ", nor on the first: --no-tests"), flush=True)
             made = subprocess.run(["git", "rev-parse", "HEAD"], cwd=folder, env=env, capture_output=True, text=True)
             base = made.stdout.strip() or base
             Path(folder, "product.txt").write_bytes(b"bread\n")

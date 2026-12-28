@@ -327,6 +327,12 @@ def test_a_link_a_mode_and_a_foreign_git(home, tmp_path, capsys, monkeypatch):
     blob = git(release, "rev-parse", ":forge/LICENSE")
     git(release, "update-index", "--cacheinfo", "120000,%s,forge/LICENSE" % blob)  # the disk holds the built bytes
     git(release, "commit", "-qm", "x")
+    version = release / "forge/VERSION"  # the commit holds other bytes than the disk, and git is told not to look
+    raw = version.read_bytes()
+    version.write_bytes(b"9.9.9\n")
+    git(release, "commit", "-qm", "y", "forge/VERSION")
+    git(release, "update-index", "--assume-unchanged", "forge/VERSION")
+    version.write_bytes(raw)
     shutil.move(release / "forge/docs", tmp_path / "docs")
     link(release / "forge/docs", tmp_path / "docs")
     other = tmp_path / "other"
@@ -334,7 +340,7 @@ def test_a_link_a_mode_and_a_foreign_git(home, tmp_path, capsys, monkeypatch):
     for name, value in {"GIT_DIR": ".git", "GIT_WORK_TREE": "", "GIT_INDEX_FILE": ".git/index", "GIT_OBJECT_DIRECTORY": ".git/objects"}.items():
         monkeypatch.setenv(name, str(other / value))
     code, out, err = build(capsys, home, tmp_path / "out", "--against", str(release))
-    assert (code, out) == (0, clean) and "\nM mode forge/LICENSE\nM link forge/docs/README.md\nA 0, D 0, M 2\n" in err, err
+    assert (code, out) == (0, clean) and "\nM mode forge/LICENSE\nM staged forge/VERSION\nM link forge/docs/README.md\nA 0, D 0, M 3\n" in err, err
 
 
 PERSON = """[user]
@@ -358,7 +364,7 @@ CI = """import json, os, sys
 if "matrix" in sys.argv:
     print(json.dumps({"include": [{"id": name} for name in open("forge/tools/entries").read().split()]}))
 else:
-    print("not judged: a row\\nok   bake  1.0 s\\nnot judged: a row\\nok   loaf  1.0 s\\n7 passed in 1 s")
+    print("not judged: a row\\nok   bake  1.0 s\\ncuts not judged: a row\\nok   loaf  1.0 s\\n7 passed in 1 s")
     print("base", sys.argv[sys.argv.index("--base") + 1].strip("0") or "none", os.environ.get("GITHUB_ACTIONS"), *sys.argv[-1:])
 """
 STUBS = {"forge/tools/start_project.py": "", "forge/tools/probe.py": PROBE, "forge/tools/ci.py": CI,
@@ -368,8 +374,8 @@ STUBS = {"forge/tools/start_project.py": "", "forge/tools/probe.py": PROBE, "for
 # the arguments, the check's names, what is replaced in the module, exit, what the output holds
 PROVED = {
     "green": (["--no-tests"], ["probe.py"], {}, 0, ["tests not run: --no-tests", "ok git add: no output", "ok probe.py: said by prove", "prove: green", "not in the build",
-                                                    "ok quick, first commit: not judged: a row [bake] | not judged: a row [loaf] | 7 passed in 1 s | base none true quick\n",
-                                                    "not run on the second commit: the tests", "ok quick, second commit: "]),
+                                                    "ok quick, first commit: not judged: a row [bake] | cuts not judged: a row [loaf] | 7 passed in 1 s | base none true quick\n",
+                                                    "not run on the second commit: the tests and crap (the CI entry suite), nor on the first: --no-tests\n", "ok quick, second commit: "]),
     "a red check": (["--no-tests"], ["red.py", "probe.py"], {}, 1, ["red red.py: exit 1\nline 10\n", "ok probe.py", "prove: red: red.py\n"]),
     "with tests": ([], ["probe.py"], {}, 0, ["ok suite, first commit: ", "prove: green"]),
     "nothing but the suite": (["--no-tests"], ["probe.py"], {"entries": "suite"}, 1, ["red the entries of ci.py matrix: suite\n"]),
