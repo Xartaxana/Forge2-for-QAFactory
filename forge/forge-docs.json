@@ -1,0 +1,99 @@
+{
+ "schema": "product-docs/1",
+ "built": true,
+ "pages": {
+  "language": "en",
+  "overview": "forge/docs/README.md",
+  "files": [
+   "forge/docs/**/*.md"
+  ]
+ },
+ "kinds": {
+  "tools": {
+   "from": "command",
+   "command": [
+    "python",
+    "-B",
+    "-c",
+    "import sys; sys.path.insert(0, 'forge/tools'); import glob, project; own = project.load('.')[0].get('project_files', []); [print('item ' + p[len('forge/tools/'):]) for p in sorted(x.replace(chr(92), '/') for x in glob.glob('forge/tools/*.py')) if not project.covers(own, p)]"
+   ],
+   "cwd": ".",
+   "line": "^item (\\S+?)(?:\\.(?:py|md)|/SKILL\\.md)?$"
+  },
+  "hooks": {
+   "from": "command",
+   "command": [
+    "python",
+    "-B",
+    "-c",
+    "import sys; sys.path.insert(0, 'forge/tools'); import glob, project; own = project.load('.')[0].get('project_files', []); [print('item ' + p[len('forge/hooks/'):]) for p in sorted(x.replace(chr(92), '/') for x in glob.glob('forge/hooks/[a-z]*.py')) if not project.covers(own, p)]"
+   ],
+   "cwd": ".",
+   "line": "^item (\\S+?)(?:\\.(?:py|md)|/SKILL\\.md)?$"
+  },
+  "git-hooks": {
+   "from": "command",
+   "command": [
+    "python",
+    "-B",
+    "-c",
+    "import sys; sys.path.insert(0, 'forge/tools'); import glob, project; own = project.load('.')[0].get('project_files', []); [print('item ' + p[len('forge/hooks/git/'):]) for p in sorted(x.replace(chr(92), '/') for x in glob.glob('forge/hooks/git/*')) if not project.covers(own, p)]"
+   ],
+   "cwd": ".",
+   "line": "^item (\\S+?)(?:\\.(?:py|md)|/SKILL\\.md)?$"
+  },
+  "skills": {
+   "from": "command",
+   "command": [
+    "python",
+    "-B",
+    "-c",
+    "import sys; sys.path.insert(0, 'forge/tools'); import glob, project; own = project.load('.')[0].get('project_files', []); [print('item ' + p[len('.claude/skills/'):]) for p in sorted(x.replace(chr(92), '/') for x in glob.glob('.claude/skills/*/SKILL.md')) if not project.covers(own, p)]"
+   ],
+   "cwd": ".",
+   "line": "^item (\\S+?)(?:\\.(?:py|md)|/SKILL\\.md)?$"
+  },
+  "roles": {
+   "from": "command",
+   "command": [
+    "python",
+    "-B",
+    "-c",
+    "import sys; sys.path.insert(0, 'forge/tools'); import glob, project; own = project.load('.')[0].get('project_files', []); [print('item ' + p[len('.claude/agents/'):]) for p in sorted(x.replace(chr(92), '/') for x in glob.glob('.claude/agents/*.md')) if not project.covers(own, p)]"
+   ],
+   "cwd": ".",
+   "line": "^item (\\S+?)(?:\\.(?:py|md)|/SKILL\\.md)?$"
+  },
+  "checks": {
+   "from": "command",
+   "command": [
+    "python",
+    "-B",
+    "-c",
+    "import json; [print('item ' + r['id']) for r in json.load(open('forge/ci-jobs.json', encoding='utf-8'))]"
+   ],
+   "cwd": ".",
+   "line": "^item (\\S+)$"
+  }
+ },
+ "blocks": {},
+ "texts": {
+  "files": [
+   "forge/docs/**/*.md"
+  ]
+ },
+ "code": {
+  "roots": [
+   "forge/tools/",
+   "forge/hooks/",
+   "forge/board/",
+   ".claude/skills/",
+   ".claude/agents/"
+  ],
+  "map": []
+ },
+ "questions": {
+  "overview": null,
+  "scout": null
+ }
+}
