@@ -413,8 +413,8 @@ OLD = [row("a"), row("b"), row("nb", "not_built")]
 
 
 @pytest.fixture(scope="module")
-def repo(tmp_path_bakery):
-    root, shas = str(tmp_path_bakery.mktemp("cirepo")), {}
+def repo(tmp_path_factory):
+    root, shas = str(tmp_path_factory.mktemp("cirepo")), {}
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
 
