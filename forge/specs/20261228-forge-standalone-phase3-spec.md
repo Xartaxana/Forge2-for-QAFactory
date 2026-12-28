@@ -1,6 +1,6 @@
 # Phase 3: install and update (L-705ZSB, t-11394ZSB)
 
-designer: this file. Brief: `forge/specs/20261228-forge-standalone-phase3-brief.md`; none of its rulings was proved wrong. Read in `C:/QAFactory/forge2-wt/read-ph3`. No shell: every number of lines or seconds is an estimate.
+designer: this file. Brief: `forge/specs/20261228-forge-standalone-phase3-brief.md`; none of its rulings was proved wrong. The critic's twelve findings (`forge/specs/reviews/20261228-forge-standalone-phase3-spec-review.md`) are in the text; seven nodes instead of the brief's 5 or 6: accepted by the Lead. Read in `C:/QAFactory/forge2-wt/read-ph3`. No shell: every number of lines or seconds is an estimate.
 manifest-skip: line-level readers -- section 11 names the files; each builder greps again at its base.
 
 ## 1. Scope, invariants, checks
@@ -20,11 +20,11 @@ variety: none -- the factory's package does not change; "a project built otherwi
 Siblings, axis 1: `start_project.py` is called; `forge_build.py` shares the manifest's one reader and writer (N1), but its staged rename makes a new folder, and here a tree stands; the stores' merge driver merges records, not lines; the factory's update replaces a folder it owns whole.
 Checks added, owner, class: the release's and the project's manifest -- data (code), shape and xref; the clean check, the links, the plan code -- data, safety; a line both changed -- intent (the person); whether a joined page reads well -- judgment (the project's critic).
 
-**Direction of error.** The tool may stop where a person sees no clash, never join where one exists. The manifest now also excuses cuts and raises (section 7); the error there is a project's cut told as the release's. Adversarial inputs: a hand edit of `forge/delivered/` (the next update refuses on its digest) or of the manifest (seen in the diff of a file only the tool writes).
+**Direction of error.** The tool may stop where a person sees no clash, never join where one exists. The manifest now also excuses cuts and raises (section 7); the error there is a project's cut told as the release's. Adversarial inputs: a hand edit of `forge/delivered/` (the next update refuses on its digest, and a range without a new version excuses nothing); a hand edit of the manifest (a digest alone excuses nothing; a version and digests forged together would, and stand in the diff of a file only the tool writes: discipline, detector: the review of the pull request).
 
 ## 2. The command
 
-`python -B RELEASE/forge/tools/install.py PROJECT [--part ID]... [--settled CODE] [--write PLAN]`
+`python -B RELEASE/forge/tools/install.py PROJECT [--part ID]... [--keep-mine] [--write PLAN]`
 and, where the project has no data file yet: `--session S --chat-language L --product NAME [--origin URL]`, handed to `start_project.py` as they are.
 
 New files under `forge/tools/`, all core, so they ship: `install.py` (command, plan, writer), `install_joins.py` (first meeting of two files, parts, keys), `page_merge.py` (three texts of a page), `release_manifest.py`.
@@ -42,11 +42,11 @@ Every refusal ends with `; door: <act>`; all are printed together (`words.refusa
 1. `release_of(folder)`: the incoming manifest, read once, and the bytes of each file of it. Each digest and the whole digest must match. `folder`: the root of the running copy.
 2. `project_of(target)`: the target is the top of a git checkout; its manifest, kept texts and data file, each read once.
 3. `versions(...)`: section 6, the table of versions.
-4. `stores_fault(target)`: `worklist.read_store`, `words.read_halves` and `project.load` of the incoming tools on the project's files, those that stand. An error is a refusal; the line holds the schema the file names and the one the tool expects.
+4. `stores_fault(target)`: `worklist.read_store`, `words.read_halves` and `project.load` of the incoming tools on the project's files, those that stand; then each table of `project.TABLES`: the text that will stand after the run, joined with the project's half under `forge/project/`. An error is a refusal. For a store the line holds the schema the file names and the one the tool expects; for a table, the reader's own line (it names both files and the row or key), `door: change forge/project/<file> there, commit, run again`.
 5. `rows_of(...)` -> one `Row(path, act, before, after, note)` for each path. A pure function of the bytes read; sections 3 to 5 are its cases.
 6. `delivered`, `manifest`, data file: their new bytes, as rows like the others.
-7. `place_faults(target, rows)`: links, folders, names, git's state (section 8).
-8. The plan is printed. Its code: the first 12 hex digits of sha256 over the release's digest and each writing row's path, act, digests before and after.
+7. `place_faults(target, rows)`: links, folders, names, git's state (section 8). The clean check covers every path that the standing manifest names, every path of the incoming one that belongs to the core or to a part that is here or is named by `--part` (never the part `page`: `README.md` and `LICENSE` are the project's), `forge/delivered/`, the data file and the manifest, not only the paths to write: a run that was cut leaves files that F4 and F12 would take for text brought by hand. The same version with the same digest and no `--part` ended in step 3.
+8. The plan is printed. Its code: the first 12 hex digits of sha256 over the release's digest and each writing row's path, act, digests before and after. On an install the plan also lists the files the start will make (`start_project.targets_of`), and its code covers them and the options handed to it.
 9. With `--write PLAN`: another code -> exit 1, nothing written, the new plan printed. Else `write_rows`, the start where needed, the closing check.
 
 **The plan, printed:**
@@ -62,9 +62,11 @@ parts here: api; not here: other-vendor (<what it gives>): --part other-vendor
 to write it: python -B ... --write 3f2a91c0d4e7
 ```
 
-**The writer.** `write_rows(target, rows)`: folders, then for each row a new file beside the path (`<name>.forge-new`) and `os.replace`; deletions; the executable bit where the system has one. Order: general files, `forge/delivered/`, the data file, `forge/manifest.json` last. An `OSError` stops it: `not finished: <path>: <why>; written: <n> of <m>`, then the undo: `git restore --source=HEAD --worktree -- <paths that stood>` and the new paths to remove. The manifest is still the old one; a second run refuses on the dirty paths with the same undo.
+**The writer.** `write_rows(target, rows)`: folders, then for each row a new file beside the path (`<name>.forge-new`) and `os.replace`; deletions; the executable bit where the system has one. Order: general files, `forge/delivered/`, the data file, `forge/manifest.json` last. An `OSError` stops it: `not finished: <path>: <why>; written: <n> of <m>`, then the undo: `git restore --source=HEAD --worktree -- <the paths HEAD has>`, and `remove: <the new paths, and each <name>.forge-new>`. The manifest is still the old one. The next run finds the paths dirty and refuses with two doors: `commit what is yours, or, after a run that was cut:` and the same undo.
 
-**The closing check.** (a) every written path is read back and its digest compared; (b) `project.py check` of the project's own new copy, as a process; (c) one line of counts over all pages: rule lines that came, that are the project's, that wait; (d) `not judged: tests, CI rows, your own tools; run python -B forge/tools/ci.py --local`, and the commands to stage: `git add -A -- <top names>`, on Windows also `git add --chmod=+x -- <files with exec>`; (e) `end every session that is open in this project and start a new one: an open session keeps the rules it has read, and may keep its hooks`.
+**The closing check.** (a) every written path is read back and its digest compared; (b) `project.py check` of the project's own new copy, as a process; (c) one line of counts over all pages: rule lines that came, that are the project's, that wait; (d) `not judged: tests, CI rows, your own tools; run python -B forge/tools/ci.py --local`, and the command to stage: `git add -A -- <top names>`; (e) `end every session that is open in this project and start a new one: an open session keeps the rules it has read, and may keep its hooks`.
+
+Before (d) `release_manifest.mark_exec(root, rows)` runs: for the rows with `exec` whose files stand, `git add -N -- <those the index lacks>`, then `git update-index --chmod=+x -- <all of them>`. It sets a mode in the index and stages no content, and a later `git add -A` keeps the mode on Windows too. What git refuses is printed with the command to run by hand.
 
 Line (e) holds whether a host reloads hooks or not: rules that were read stay read. A session started after the update reads all from the disk. An open one's hook may meet a half-new tree for seconds, so the plan says: `let the sessions open here finish first`.
 
@@ -87,9 +89,10 @@ D: the digest in the project's row. P: the project's bytes. N: the release's. Eq
 | F11 | no D, nothing at the path, N of the core or of a part that is here | comes | N |
 | F12 | no D, a file stands there | equal to N: recorded. Else section 5 | N, or none when it stays the project's |
 | F13 | `.gitignore`, `.gitattributes` (`until`) | the head is judged as a file by F1 to F7; the lines below the marker are copied byte for byte | digest of the head |
-| F14 | edited, and compared by lines only from this release on | no delivered text exists: F7 | D stays |
+| F14 | edited, and compared by lines only from this release on | no delivered text exists: F7 | D stays, and the row gets no `by` until the project's file equals a delivered text |
 | F15 | absent, no N | nothing | none |
 
+- A line that leaves a page because the release moved it into a file that stays the project's (F7) or stays away (F8) is named: `leaves <page>; the release has it in <file>, which stays yours: put it there by hand if you want it`. Found by equal text (normal form) of each line that goes from a line page over the release's files that do not come.
 - A renamed file is F9 (or F10) and F11; F10 and F11 of one base name are shown side by side.
 - `.github/workflows/ci.yml` is written by the start and has no row. One extra pair in `rows_of`: where that file, or `forge-ci.yml`, equals the delivered `forge/start/ci.yml` (by D), it follows the new one; else, when the shipped text changed, the difference is shown.
 - Digests of the kept texts are judged in step 2: for each row with `"by": "lines"` the file under `forge/delivered/` must have the row's digest. Absent, cut or edited: refused, `door: git restore --source=<commit> -- <path>, from the commit of the last update`.
@@ -98,17 +101,22 @@ D: the digest in the project's row. P: the project's bytes. N: the release's. Eq
 
 **The list** is the key `lines` of `forge/forge-build.json`: `CLAUDE.md`, `AGENTS.md`, `.claude/agents/{architect,builder,critic,designer,scout}.md` (five full paths), `.claude/skills/boot-diet/SKILL.md`, `forge/{COORDINATOR,PRINCIPLES,calibration,CLOUD,siblings}.md`, and `.claude/settings.json`, `.codex/hooks.json`. The JSON files are in, so that new hooks reach a project with hooks of its own.
 
-**The merge.** `page_merge.merge(mine, base, theirs, settled)` -> `Merged(text, clashes)`:
+**The merge.** `page_merge.merge(mine, base, theirs, keep_mine)` -> `Merged(text, clashes)`:
 
 1. CR LF is folded; each text gets a last line end; a text that holds NUL or is not UTF-8 is `Cannot`, naming the page. A UTF-8 mark is part of the first line and stays the project's.
 2. After each line of the three texts the constant line `SEPARATOR` is put (a printable text no page holds; one that does is `Cannot`). The three go into a temporary folder outside the project.
 3. `git merge-file -p --diff3 --marker-size=60 mine base theirs`, with every `GIT_*` dropped. Exit 0: clean; 1 to 127: that many clashes; anything else: `Cannot` with git's line.
 4. Separators go out. Clashes are read from the marked output: the base's, the project's and the release's lines of each.
-5. With `settled` the call has `--ours`: each clash keeps the project's lines, all else merges as before.
+5. With `keep_mine` the call has `--ours`: each clash keeps the project's lines, all else merges as before.
 
 Written files have LF ends; the plan says it when that changes a page.
 
-**The guard.** `lost(mine, base, theirs, text, clashes)` counts lines and does not take git's word. Clashes apart: each line a side added to `base` stands in the result as often, and none that a side took out is back. For the JSON files also: the result parses with no key twice and holds each hook entry (`ratchets.hook_entries`) either side added. A failure stops the update, `cannot join <page>`; `door: put your lines into the release's file, commit, run again`.
+**The guard.** `lost(mine, base, theirs, text)` counts each line in the whole result and does not take git's word. For a line that stands x times in the project's page, y in the base, z in the release's: it must stand at least max(x, z) times where both sides added it, else at least x + z - y (never below 0). It may stand at most min(x, z) times where both sides took it out, else at most x + z - y.
+
+- Fewer: on a page with no clash the update stops, `cannot join <page>`; `door: put your lines into the release's file, commit, run again`. With `--keep-mine` a line of the release that belongs to a clash is expected here, and the plan names it: `does not come: <page>: <line>`; any other missing line stops the update.
+- More, where a side had taken the line out: never a stop. The plan names it: `stands, though one side took it out: <page>: <line>`. This is a rule that one side deleted and the other moved, and a rule you changed and the release moved (L6): the page then holds both.
+
+For the JSON files also: the result parses with no key twice and holds each hook entry (`ratchets.hook_entries`) either side added. A failure there stops the update, `cannot join <page>`, with the same door.
 
 | # | A rule line | Comes | Shown |
 | --- | --- | --- | --- |
@@ -117,9 +125,10 @@ Written files have LF ends; the plan says it when that changes a page.
 | L3 | both changed it alike | that text | -- |
 | L4 | both changed it | **stops** | page, line, the three texts |
 | L5 | the project changed it, the release deleted it | stops | the release side `(deleted)` |
-| L6 | the project changed it, the release moved it within the page or to another | stops | as L5, and `the release has the delivered text in <page>`, found by equal text over its line pages |
+| L6 | the project changed it, the release moved it within the page or to another | stops | as L5, and `the release has the delivered text in <page>`, found by equal text over its line pages; `to keep one copy, move your line to that place first` |
 | L7 | the project deleted it, the release reworded it | stops | the project side `(deleted)` |
 | L8 | the project deleted it, the release moved it to another page | it comes there | `came to <page>, you had deleted it in <page>` |
+| L8a | the project deleted it, the release moved it within the page, or the reverse | it stands at the new place | `stands, though one side took it out` |
 | L9 | both added at one place, the end of the page too | stops | both |
 | L10 | the project's deleted rule stands above a reworded one; own lines right above a reworded first line; an edit after a paragraph added between repeated blank lines | stops, though a person sees no clash | as L4 |
 | L11 | a line that stands several times in the page | merged by place; `lost` counts it as often as it must stand | -- |
@@ -128,8 +137,8 @@ L10 is not worth code: it costs one answer, and a matcher of ours could join wro
 
 **The answer.** It is the text of the line in the project's own page. After a stop the person leaves the line (keep mine), writes the release's text, or a third one, and commits the page. The next run:
 
-- the release's text taken: L3;
-- kept or rewritten: the stop prints one code over all clashes left: `these lines stay as your pages have them now: --settled 7be0142c`, the first 8 hex digits of sha256 over each clash's page, base and release lines. A code for other clashes is refused, so nobody settles a line that was not shown.
+- the release's text taken, no other clash at that place: L3, nothing waits;
+- a line kept or rewritten, or a clash of the kind L10: it stops again and says `to keep your pages as they are at these places, add --keep-mine`. With that word the plan shows every clash with its three texts, what does not come and what stands twice (the guard), and gives the plan code; `--keep-mine --write <code>` writes it. A page or a release that changed since gives another code, so nobody settles a line that was not shown.
 
 After that run the kept text is the new release's, so the line is settled: the next update stops at it again only if the release changes it a third time, and shows as the base the text the person decided against. The page and the update's commit are the record.
 
@@ -159,9 +168,8 @@ The kept text and the row are the release's alone, so the project's lines are it
 | `--part ID` | its files are F11 or F12; its id joins the manifest's `parts`; its keys that are null in the data file are set |
 | a part not here, or new in the release | not brought; the one line `not here:` |
 | a part that is here | its files by section 3, new ones too |
-| one of its files deleted | F8; `part <id> is not whole: <path>` |
-| all of its files deleted | the part has left: rows and id go; its keys that name its files become null |
-| a part gone from the release | F9, F10; the id goes, its keys as above |
+| one or all of its files deleted | F8; `part <id> is not whole: <paths>`; a key of the data file that names one of them is named too, the person sets it to null |
+| a part gone from the release | F9, F10; the id goes, and its keys that name its files become null |
 | a word that is no part, `core`, `page` | refused, the known ones named |
 
 **The data file.** A key of the new `project.KEYS` the project lacks: written `null` or `[]` where that is legal, before the closing brace, and told with its meaning; one that needs a value: refused, with the line to add (its value from `start_project.VALUES` where one stands). A key the release no longer knows stays and is named. The new text must parse to the old document with those changes, else the run refuses and prints the lines. All other bytes stay.
@@ -194,11 +202,12 @@ The kept text and the row are the release's alone, so the project's lines are it
 
 By the code of today an update's commit is red when the release drops or rewords a rule (`rule_cuts.judge`), raises a ceiling or changes a key of `rule-cuts.json` (`size_ratchet.raised`, `rule_cuts.raised`), drops a CI row (`ci.check`) or adds a legacy row (`refs.base_findings`). The measured update was green, so it had none of these.
 
-**One rule:** against a base of an older release, the general half of a table is the release's.
+**One rule:** in a range that brings a new release, the general half of a table is the release's.
 
-- `project.delivered(root, base, head, rel)`: true when the manifest at `head` has a row of `rel` with the digest of its bytes there, and the manifest at `base` has another digest for it or is absent.
-- `project.rows(root, table, rev, brought_to=None)`: with a head given and `delivered` true, the general half is read there, the project's half at `rev`. No general file at `rev`: None, as today. Passed on by `ratchets.table` and `ci.jobs`; used by the base reads of `size_ratchet.run`, `rule_cuts.run`, `ci.check`, `refs.base_findings`. The project's own change of a twin, and a general table it edited (not `delivered`), are judged as before.
-- `rule_cuts.py::brought(root, base)`: the texts delivered at a revision are the kept text of each `by` row and, for the other pages of the set, the page itself where it has its row's digest. Lines (normal form, casefolded) and carry ids of the base's delivered texts that the head's lack are the release's own cuts: skipped, and counted in one line, `by the release: <n> lines, <m> ids`. No manifest at the base or at the head: empty, so the forge's home is judged as today.
+- `project.delivered(root, base, head, rel)`: true when both revisions hold a manifest, its `version` differs between them, both manifests have a row of `rel` with different digests, and the bytes of `rel` at `head` give the digest of the head's row. Anything else is false. No manifest at the base is false too: an install has no general half there to compare.
+- `project.rows(root, table, rev, brought_to=None)`: with a head given and `delivered` true, the general half is read there, the project's half at `rev`. Where these two do not join (`Broken`), both halves are read at `rev`, as today: a change is then asked for, and the check never ends with 2 because of the mix. No general file at `rev`: None, as today. Passed on by `ratchets.table` and `ci.jobs`; used by the base reads of `size_ratchet.run`, `rule_cuts.run`, `ci.check`, `refs.base_findings`. The project's own change of a twin, and a general table it edited, are judged as before.
+- `rule_cuts.py::brought(root, base)`: empty when a manifest is absent at the base or at the head, or when both have one `version`: a commit without an update is judged as today. Else the delivered text of a page of the rule set at a revision is its kept text (a row with `by`) or the page itself (any other row), and only when those bytes give the digest of its row there. A page that has a row at the head but no such text there (edited, or deleted by the project) is left out on both sides, so its cuts are the project's. Lines (normal form, casefolded) and carry ids of the base's delivered texts that the head's lack are the release's own cuts: skipped, and counted in one line, `by the release: <n> lines, <m> ids`.
+- `refs.py::agents_findings` judges `AGENTS.md` at the forge's home only. Elsewhere the page holds the project's own text beside the forge's pointers, and one line says `AGENTS.md not judged: a page of the project`.
 - An answer to a clash that rewrites the project's own rule is the project's cut and needs its line.
 
 The rest needs nothing: `words` gets the new `forge/forge-words.yaml` with the pages that cite it (`EXEMPT_DIRS` gains `forge/delivered`, a repeat of judged pages); `landing` meets no dropped record, since they are only added; the code ratchets judge the project's `code` rows; `project` is green once the keys are written; `pre-push` runs the new `ci.py` with the same base.
@@ -216,9 +225,10 @@ The rest needs nothing: `words` gets the new `forge/forge-words.yaml` with the p
 | a linked worktree | an update runs there, and leaves the main checkout's sessions alone; an install is refused by `start_project.root_problem` | -- |
 | a detached head; a bare repository | said in the closing: `make a branch before the commit`; refused | U5 |
 | a merge or rebase half-way in the project | its paths are dirty, refused as such | U5 |
-| a path to write or delete that is changed, staged, untracked or ignored by git | refused, all named. A path is clean when `git ls-files` has it and `git diff --name-only HEAD` does not: an ignored file has no way back | U5 |
-| a dirty path the plan does not touch | nothing | -- |
-| a release path that git ignores in the project (`.claude/` in its `.gitignore`) | the plan names it (`git check-ignore`): `not in your commits; change that line, or git add -f` | U2 |
+| a path of step 7 that is changed, staged, untracked or ignored by git, or a `<name>.forge-new` beside one | refused, all named. A path is clean when `git ls-files` has it and `git diff --name-only HEAD` does not name it, or when neither the disk nor git has it | U5 |
+| a dirty path outside the list of step 7 | nothing | -- |
+| a repository with no commit where a path of the release stands or is staged | refused; door: make the first commit of your files | U5 |
+| a path the run will write that git ignores, `forge/delivered/` among them (`.claude/` or `*.txt` in the project's `.gitignore`) | the plan names it (`git check-ignore --no-index`): `not in your commits; change that line, or git add -f` | U2 |
 | a path, or a folder on its way, that is a link | refused: the write would land elsewhere | U1 |
 | a folder where a file goes, a file where a folder goes | refused, named | U1 |
 | a name that differs from a release path in case only (`Claude.md`) | refused, both named, on every system | U1 |
@@ -240,7 +250,7 @@ The rest needs nothing: `words` gets the new `forge/forge-words.yaml` with the p
 | 20 pages with clashes | all are shown in one run, one code | U3 |
 | an update over two versions; over one the project never committed whole | one comparison with the last delivered text; a half-made one is dirty and refused | U6 |
 | the project is the forge's home (`forge_home` true) | refused: a release is built there, not installed | U8 |
-| the executable bit | written on Linux; on Windows the closing prints the staging line; a bit lost in the project alone is no edit | -- |
+| the executable bit | set in the index by `mark_exec`, on every system, at the start, the install and each update; so a bit lost earlier comes back. On Linux the writer sets it on the disk too | -- |
 
 ## 9. To measure before the critic (the Lead runs these)
 
@@ -251,7 +261,7 @@ The rest needs nothing: `words` gets the new `forge/forge-words.yaml` with the p
 | M3 | `.claude/settings.json` of the release; mine: the same with one own `SessionStart` hook joined by `json.dumps(indent=2)`; theirs: one more `PostToolUse` hook; the merge of M1 | not clean or not valid: the two JSON files leave the list `lines`, become F7, and the plan prints the hooks to add by hand |
 | M4 | in a live session of a scratch project change `.claude/settings.json` and a hook's file, then use a tool | the wording of closing line (e) only |
 
-N2 waits for M1 and M3, N4 for M2; the results go into `given`.
+Measured on 28.12.2026: `forge/specs/recon/20261228-L-705ZSB-phase3-merge-measured.md`. M1 to M3 came out as the draft expects; M4 was not run, the closing line (e) holds in both cases.
 
 ## 10. Tests
 
@@ -259,7 +269,7 @@ Strongest first. World: a scratch release of ten invented files, made through `r
 
 | File: test, rows | Expected | From |
 | --- | --- | --- |
-| `test_install.py::test_update`: the three planted cases in one page, apart, as neighbours, first and last line | dry and `--write` stop, exit 1, the page and line named, every byte of the project as before; after the answer and `--settled` the three texts stand | brief, the measure |
+| `test_install.py::test_update`: the three planted cases in one page, apart, as neighbours, first and last line | dry and `--write` stop, exit 1, the page and line named, every byte of the project as before; after the answer and `--keep-mine` the three texts stand | brief, the measure |
 | `::test_files`: F1 to F15, one row each | bytes, row, `from`, the word in the plan | section 3 |
 | `::test_two_updates_later`: a tool edited, a line kept, a file deleted; two more releases, the second changes the kept line again | the tool stays, `from` the first version; the line stops again with the second text as base; the file stays away | section 6 |
 | `::test_refused`: a table of the refusals of section 8 | exit, the name, a door, the tree unchanged | section 8 |
@@ -272,9 +282,9 @@ Strongest first. World: a scratch release of ten invented files, made through `r
 | `test_install_joins.py::test_join`: each kind of section 5, with a UTF-8 mark, CR LF, no last line end | the text; a second run of the same release changes nothing | section 5 |
 | `::test_parts_and_keys`: the two tables | manifest, keys, all other bytes of the data file equal | section 5 |
 | `test_start_project.py`, `test_forge_build.py` | green after the move of the manifest's functions; a manifest with `by`; a `lines` path that is absent, twice, not general: exit 2 | N1 |
-| `test_rule_cuts.py`, `test_budgets.py`, `test_project.py`, one table each: a release drops a rule, raises a ceiling, drops a CI row; the project does the same beside it; no manifest | the first green, the second red, the third as today | section 7 |
+| `test_rule_cuts.py`, `test_budgets.py`, `test_project.py`, one table each: a release drops a rule, raises a ceiling, drops a CI row; the project does the same beside it; no manifest. With no update in the range, each red as today: a rule cut in a page that is not `by`; a rule cut in a page and in its kept text; a ceiling raised with its digest in the manifest edited; the manifest taken out at the base and brought back with a raise. A twin row dropped in the update's commit because the release took it over: not exit 2. | the first green, the second red, the third as today; the rest as said | section 7 |
 
-`forge_build.py prove`: its first commit is made by `install.py` into an empty repository; its second, today a file `product.txt`, becomes an update to a copy of the release with a raised version, a rule dropped, a ceiling raised and a line changed in a page the project also edited. The CI rows of the second commit then judge a real update, for about 15 s more.
+`forge_build.py prove`: its first commit is made by `install.py` into an empty repository, with `--part` for each part the built release holds, so `release-tree` still runs the tests of all parts and `release-tree-core` those of the core; its second, today a file `product.txt`, becomes an update to a copy of the release with a raised version, a rule dropped, a ceiling raised and a line changed in a page the project also edited. The CI rows of the second commit then judge a real update, for about 15 s more.
 
 ## 11. Readers
 
@@ -288,6 +298,7 @@ Strongest first. World: a scratch release of ten invented files, made through `r
 | `forge/budgets.json` and twin | `size_ratchet.py`, `crap_ratchet.py`, `go_checks.py` through `ratchets.table`; `test_budgets.py`, `test_go_checks.py`, `test_code_key.py`; `test_home.py` reads the general half alone | N5: they see the laid-over ceiling; the general file is unchanged |
 | `rule_cuts.py::judge` | `run`, its tests; `carry.py` uses `walk` and `REL` | N5: a new optional argument |
 | `words.py::EXEMPT_DIRS` | `words.py` alone (three uses) | N5: one more folder |
+| `refs.py::agents_findings` | `refs.check`; `test_refs.py` | N5: outside the home a note, no red |
 | `forge/docs/README.md`, two lines under "What it does not do" | people; `forge/forge-docs.json`; `test_forge_build.py` | N6: the lines go, a link to `install.md` comes |
 | `forge/project/first-page.md` | the build | N6: the start in three commands becomes the install |
 | `start_project.py` as the person's first command | first page, docs, `project.py` DOOR | N6: it stays callable by itself in a copied release; the pages name `install.py` |
@@ -305,23 +316,28 @@ Every node also owns `forge/mechanisms.json` (its rows below) and the baselines 
 | --- | --- | --- |
 | N1 manifest | 70 (50 of them moved) | 40 |
 | N2 pages by lines | 120 | 90 |
-| N3 the command | 260 | 150 |
+| N3a the plan | 150 | 90 |
+| N3b the writing | 110 | 60 |
 | N4 joins, parts, keys | 150 | 90 |
 | N5 the project's checks | 75 | 70 |
 | N6 proof and page | 60, one page | 20 |
 | **the phase** | **735, printed texts counted** | **460** |
 
 **N1. One reader of the manifest.** owns: `forge/tools/{release_manifest,start_project,forge_build}.py`, `forge/forge-build.json`, `forge/tests/{test_start_project,test_forge_build}.py`.
-`release_manifest.py`: `fault(doc)`, `read(raw)`, `digest_of(rows)`, `rendered(head, rows)`, `order(version)`, `kept_name(path)`. The judge gains: the form of `sha256`, a path twice or twice but for case, `by`, `from`, `until`. A path of `lines` must be a chosen text file, UTF-8, LF, not cut at a marker, with no `~`: else exit 2. DoD also: a build shows every row equal but for the files this node changes. Gives N3 the reader. Otherwise: a caller of a moved name outside the owned files -> to the Lead.
+`release_manifest.py`: `fault(doc)`, `read(raw)`, `digest_of(rows)`, `rendered(head, rows)`, `mark_exec(root, rows)`. `order` and `kept_name` come with their first caller, in N3a. `mark_exec` moves here from `start_project.py`, where phase 2's N6 puts it; `start_project.py` calls it after its last write. The judge gains: the form of `sha256`, a path twice or twice but for case, `by`, `from`, `until`. A path of `lines` must be a chosen text file, UTF-8, LF, not cut at a marker, with no `~`: else exit 2. DoD also: a build shows every row equal but for the files this node changes. Gives N3a the reader. Otherwise: a caller of a moved name outside the owned files -> to the Lead.
 
 **N2. Three texts of a page.** owns: `forge/tools/page_merge.py`, `forge/tests/test_page_merge.py`. given: M1, M3.
-Section 4. Pure but for one git call in a temporary folder. Gives N3 `merge`, `lost`, `counts`, `code_of(clashes)`. Otherwise: a git without `--diff3` or `--marker-size` -> `Cannot`, with its version.
+Section 4. Pure but for one git call in a temporary folder. Gives N3a `merge`, `lost`, `counts`. Otherwise: a git without `--diff3` or `--marker-size` -> `Cannot`, with its version.
+The node is accepted on its branch and lands in one pull request with N3a, its first caller: alone, the row `vulture` is red on `merge`.
 
-**N3. The command.** owns: `forge/tools/install.py`, `forge/tests/test_install.py`.
-Sections 2, 3, 6 and 8. Until N4 every F12 whose bytes differ and every missing key is refused by name, and `--part` is not there. Read, judge, rows, print, write and close are functions apart. DoD also: an install into an empty repository and an update of it on Windows, output in the report. Otherwise: a case none of F1 to F15 names -> the file stays the project's, is shown and reported.
+**N3a. The plan.** owns: `forge/tools/{install,release_manifest}.py`, `forge/tests/test_install.py`. given: N2's branch.
+Steps 1 to 6 and 8 of section 2, sections 3 and 6, `order`, `kept_name`. The tool prints the plan and its code; `--write` is not there yet. Until N4 every F12 whose bytes differ and every missing key is refused by name, `--part` is not there, and a new project gets the core. Read, judge, rows and print are functions apart. DoD also: the plan of an install into an empty repository and of an update, on Windows, output in the report. Otherwise: a case none of F1 to F15 names -> the file stays the project's, is shown and reported.
+
+**N3b. The writing.** owns: `forge/tools/install.py`, `forge/tests/test_install.py`.
+Steps 7 and 9, the writer, the closing check, section 8, and the paragraph Start of section 5. DoD also: an install into an empty repository, an update of it, and an update cut at a file held open, undone by the printed lines, on Windows, output in the report. Otherwise: a refusal section 8 does not name -> nothing is written, the line says what was met.
 
 **N4. First meeting, parts, keys.** owns: `forge/tools/{install_joins,install}.py`, `forge/tests/{test_install_joins,test_install}.py`. given: M2.
-Section 5. DoD also: a scratch repository with its own `CLAUDE.md`, `.gitignore`, `.gitattributes`, `.claude/settings.json` with one hook and `ci.yml`: after the install all its lines stand, and `git status` shows only the joined files changed. Otherwise: a kind the table does not name -> it stays the project's.
+Section 5 without the paragraph Start, which N3b built. DoD also: a scratch repository with its own `CLAUDE.md`, `.gitignore`, `.gitattributes`, `.claude/settings.json` with one hook and `ci.yml`: after the install all its lines stand, and `git status` shows only the joined files changed. Otherwise: a kind the table does not name -> it stays the project's.
 
 **N5. The project's checks.** owns: `forge/tools/{project,ratchets,rule_cuts,size_ratchet,ci,refs,words}.py`, `forge/tests/{test_project,test_budgets,test_rule_cuts,test_ratchets,test_refs,test_words,test_code_key}.py`. May run beside N2: no shared file but `forge/mechanisms.json`.
 Section 7. DoD also: on this repository the output of `rule_cuts.py`, `size_ratchet.py` and `ci.py check` with one base is equal before and after. Otherwise: a fifth check red on an update's commit -> the same rule; no split table in it: to the Lead.
@@ -345,7 +361,7 @@ After N6 another vendor's review is owed (the plan, Price).
 ## 13. Forks
 
 - **Q1. Where a project whose own rules stand in `CLAUDE.md` gets room.** (a) `ceilings` in its twin, each raise with its owner's word -- recommended: one door, every reader sees it, 10 lines. (b) Count the forge's lines alone: no door, but nobody sees how much a worker reads. (c) The install writes the ceiling itself: silent.
-- **Q2. The answer to a line both changed.** (a) The page holds the text, a code on the command line says that the clashes were seen -- recommended: no new file, and it cannot settle a clash that was not shown. (b) Conflict marks written into the page, as git does: a stopped run has then written into rules that sessions read, against ruling 5. (c) A file of answers: a second place for one decision.
+- **Q2. The answer to a line both changed.** (a) The page holds the text, the word `--keep-mine` on the dry run shows every clash beside the plan code -- recommended: no new file, no second code. (b) Conflict marks written into the page, as git does: a stopped run has then written into rules that sessions read, against ruling 5. (c) A file of answers: a second place for one decision.
 - **Q3. Line ends in a project with files of its own.** (a) `* -text` for the forge's folders alone -- recommended. (b) For the whole project: simpler, but on Windows every file of it may show as changed.
 
 With no answer the Lead builds by (a).
