@@ -13,7 +13,9 @@ a reject's cause or an accept's check run.
 new line. The files are not in `.gitignore`: once committed, they are in git.
 
 `dispatch.py new` writes the line that issues a task. In Claude Code a hook writes the line for a launch. By rule
-the session records the return, the acceptance and the rejection with `journal.py`.
+the session records the return, the acceptance and the rejection with `journal.py`. By rule it also records, for
+example, a question to you (`ask_owner`), a worker's job it did itself (`dispatch_skipped`), a move one level up
+(`escalated`) and work on a model weaker than the Lead's (`lead_degraded`).
 
 ## The life of a task
 
@@ -50,11 +52,16 @@ The code also refuses, for example:
 
 - a builder's accept with no `--run`;
 - an accept with no `--by`, or a reject with no `--cause`;
+- an accept of a task whose branch holds a secret in commits not pushed yet;
 - a launch line for a number that was never issued;
 - a new launch of an accepted task: accepted work is not reopened.
 
 But an `accept` or a `reject` that names a number never issued is written. A second `accept` of a closed task is
 written too, and the program says that the task was already closed.
+
+For a critic's or a scout's task the program compares the files its report says it read with the ones its conversation
+shows, and names those it did not find (`trail_unbacked`) or says that it could not compare (`trail_unchecked`). This is a warning;
+the session judges it.
 
 These are rules only. A critic reads the work before acceptance where judging it takes judgment. Nobody accepts
 their own work, and a worker writes neither accept nor reject. `by` is the text given after `--by`: an accept with

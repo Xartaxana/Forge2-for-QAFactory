@@ -35,6 +35,8 @@ These are rules.
 - **A part of an approved plan** gets no new goal document either.
 - **A bug whose cause is unclear** goes to a critic before the session starts debugging it itself.
 
+At an open choice, a repeated failure or a trial before a design, the agents follow [these short rules](../../.claude/skills/evidence/SKILL.md).
+
 ## When the critic finds faults
 
 These are rules, except where code is named.

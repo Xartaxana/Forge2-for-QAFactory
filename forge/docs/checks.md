@@ -19,10 +19,10 @@ flowchart TD
 
 | Moment | Looked at | Refused | Only said or recorded |
 |---|---|---|---|
-| While an agent works | its tool calls | a write into a folder you list as protected (a new project lists none); in a dirty main checkout, git commands that can lose work, such as `git stash`; a worker past its limit of tokens or time | warnings near a limit; a record of worker launches |
+| While an agent works | its tool calls | a write into a folder you list as protected (a new project lists none); in the main checkout, `git switch`, `git add -A` and a `git commit` that names no files; there too, while changes are not committed, git commands that can lose work, such as `git stash`; a worker past its limit of tokens or time | warnings near a limit; a record of worker launches |
 | At a commit | staged files | a secret | warnings |
 | At a push | what is pushed | the steps below | warnings, for example about a page not edited |
-| On GitHub | the pull request or push | a red job | measurements with no ceiling |
+| On GitHub | the pull request or push | a merge while `all-green` is red, once you make that check required | red jobs; measurements with no ceiling |
 
 The first row is Claude Code; Codex has fewer hooks. A hook that cannot judge a call can let it through.
 
@@ -81,7 +81,8 @@ For a check of your own, write `forge/project/ci-jobs.json`:
 [{"id": "my-check", "command": "python -B tools/t.py", "card": "none", "state": "built", "local": false}]
 ```
 
-`"local": false` leaves it out at a push. Removing the job later needs a commit line `retire-job: my-check -- <reason>`.
+`"local": false` leaves it out at a push. The job also needs a row with the id `ci:my-check`, or the job `size` is red: see
+[the price of a mechanism](#the-price-of-a-mechanism). Removing the job later needs a commit line `retire-job: my-check -- <reason>`.
 
 ## Known faults and size limits
 
@@ -92,7 +93,9 @@ the list. Adding a row to a list that the base already has needs a commit line
 one.
 
 `forge/budgets.json` limits the size of the rule files and of `forge/BOOT.md`, among others. By rule a higher limit
-waits for you. Code asks for the same line with a record of your words; a decision is refused.
+waits for you. Code asks for the same line with a record of your words; a decision is refused. By rule, a passed limit is
+answered first by moving or joining text, and a rule is cut to fit only on your word: see
+[its skill](../../.claude/skills/boot-diet/SKILL.md).
 
 ## The price of a mechanism
 
@@ -105,7 +108,8 @@ is not counted unless its folder has the word `mechanism` in `code`.
 
 By rule (`forge/TESTING.md`), tool code is tested, text is not. An expected value comes from the spec, a rule or your
 word, never from the code under test. A branch has no more test lines than code lines. The `size` job prints both counts and
-does not judge them.
+does not judge them. By rule a critic also breaks new code on purpose, at most three times, to see whether a test fails
+(`mutate_once.py`).
 
 ## What no program checks
 

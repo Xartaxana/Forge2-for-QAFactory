@@ -20,7 +20,7 @@ The full checklist is [the handoff skill](../../.claude/skills/session-handoff/S
 | 4 | Checks size limits, and that the files named by `forge/BOOT.md` and the start text exist | rule; `size_ratchet.py` checks sizes when run |
 | 5 | Stops its own background processes or names them, and copies the conversation if you have a memory folder | rule |
 | 6 | Writes the retro | rule; `retro.py` counts part of it |
-| 7 | Reports to you, adds the `session_end` line to the journal, then commits and pushes the journal and the retro | rule; `journal.py` refuses a `session_end` with no note or no name of who closed |
+| 7 | Reports to you, commits and pushes what steps 2 to 6 changed, adds the `session_end` line to the journal, then commits and pushes the journal and the retro | rule; `journal.py` refuses a `session_end` with no note or no name of who closed |
 
 The `session_end` line proves little. In a trial `journal.py` accepted it from a session with a task still unjudged, and from one with no retro file.
 
@@ -33,7 +33,7 @@ flowchart TD
   ended -- "no" --> wrote{"Did it write any journal line?"}
   wrote -- "no" --> unseen["The neighbour lines do not name it"]
   wrote -- "yes" --> day{"Was the last one within 24 hours?"}
-  day -- "yes" --> row["The next start gives it a row of its own"]
+  day -- "yes" --> row["The next start lists it: five rows at most, then a count"]
   day -- "no" --> count["The next start only counts it among older sessions"]
 ```
 

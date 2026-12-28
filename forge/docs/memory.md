@@ -29,7 +29,7 @@ A new answer is a new record that names the old one in `supersedes`. The old one
 
 A principle is one line with a number, such as `P101`. The general ones come with the forge; by rule yours start at 101. `words.py check` fails when `forge/BOOT.md`, for example, cites a number that neither file has.
 
-By rule, goal documents (a short plan of a new idea, which you approve) and specs (what exactly to build) stand in `forge/specs/`. See [the goal document skill](../../.claude/skills/idea-goal/SKILL.md).
+By rule, goal documents (a short plan of a new idea, which you approve) and specs (what exactly to build) stand in `forge/specs/`. See [the goal document skill](../../.claude/skills/idea-goal/SKILL.md). By rule, history such as an old plan or an applied draft moves to `forge/archive/`.
 
 ## Past conversations
 

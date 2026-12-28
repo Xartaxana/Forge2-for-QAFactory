@@ -106,13 +106,14 @@ held: src/app.py by t-1ABC (open) -- accept or reject t-1ABC if it is done or de
 
 The check happens when the task is issued. In a new project a builder that writes into another file is not stopped at
 that moment. When the branch is accepted, `journal.py` prints the changed paths beyond them, as a warning. A worktree
-of its own for each builder is a rule.
+of its own for each builder is a rule. So is the goal of six builders writing at once when there is parallel work.
 
 ## A worker's limits
 
 By default a worker is warned at 250,000 tokens of context or 48 minutes, and cut at 400,000 tokens or 60 minutes. The
 numbers stand in `forge/caps.json`; [the session page](session.md) says what a cut worker can still do. By rule it hands
-back what is done and what is not, a fresh worker gets the rest, and unfinished work is not accepted as done.
+back what is done and what is not, a fresh worker gets the rest, and unfinished work is not accepted as done. By rule, a task too large for
+the limits, or made of independent parts, comes back with a proposal of how to split it.
 
 ## Your project's own lines for a role
 

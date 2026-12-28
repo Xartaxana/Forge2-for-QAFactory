@@ -86,7 +86,7 @@ One board serves the project. To split it, for example into the product and its 
 
 ## Several writers
 
-The board and several sessions can use one file. A save from a board page that is out of date is refused: reload the page. A command that finds another write running waits, and after some seconds is refused as busy. The list is written in the main checkout only: in a linked worktree (a second folder of the repository, for one task) `worklist.py` refuses.
+The board and several sessions can use one file. A save from a board page that is out of date is refused: reload the page. A command that finds another write running waits, and after some seconds is refused as busy. A card that one session has in work is refused to another, unless that one takes it over with a reason, which the history keeps. The list is written in the main checkout only: in a linked worktree (a second folder of the repository, for one task) `worklist.py` refuses.
 
 The board does not commit. By rule the session commits the list together with your words. When two branches are merged, the forge's merge rule, set at a session start, joins changes to different cards; a title given a different text on each side, for example, is a conflict.
 
