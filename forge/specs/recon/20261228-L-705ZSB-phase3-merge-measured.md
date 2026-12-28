@@ -35,3 +35,9 @@ So the two JSON files stay in the list `lines`.
 the hooks were committed without the executable bit (`core.fileMode` is false on Windows, so `git add` takes 100644). On Linux git
 skips such a hook without stopping. A line to stage by hand is easy to miss. Node N6 of phase 2 gets the fix; the installer has to
 use the same one, and a later `git add -A` on Windows keeps a mode that stands in the index.
+
+**One pass instead of two** (asked by the other vendor's review). Is the marked output of `--diff3`, each clash replaced by the
+project's lines, the text that a second call with `--ours` gives? 600 random pages (3 to 14 lines, one to five edits a side: reword,
+the same reword on both sides, delete, add, move, a blank line), the separator line after each line, seed 7:
+`trials 600 with a clash 395 differ 0`. So one call is enough, and each line that does not come belongs to a clash that is known.
+The script: a loop over `git merge-file -p --diff3 --marker-size=60 m b t` and `git merge-file -p --ours m b t`, texts compared line by line.
