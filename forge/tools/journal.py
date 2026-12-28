@@ -69,7 +69,7 @@ LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. 
                "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, "
                "record its dispatch and write this return again")
 # F21 (retro 28.12.2026): a critic's `blocker` came back and no line said what follows; `blocking` is another word
-BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )(?<!\bnon-)\bblockers?\b(?!: (?:none|0)(?:[,.;]|$))", re.IGNORECASE)
+BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )(?<!\bnon-)\bblockers?\b(?!: (?:none|0)(?:[,.;]|[ \t]+--|$))", re.IGNORECASE)
 BLOCKER_LINE = "blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review"
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")
@@ -328,7 +328,7 @@ def next_id(prefix, ids, session):
 
 
 def door(root, tool):
-    """`run python -B <main>/forge/tools/<tool>.py`, <main> from hooks/_io.main_checkout (hio loaded by path); any failure or
+    """`run python -B "<main>/forge/tools/<tool>.py"` and what to give it, <main> from hooks/_io.main_checkout (hio loaded by path); any failure or
     None gives the literal <main checkout> (a cloud host has no such path; the refusal stands either way)."""
     try:
         spec = importlib.util.spec_from_file_location("forge_hio_door", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "hio.py"))
@@ -337,7 +337,7 @@ def door(root, tool):
         main = hio.io.main_checkout(root)[0]
     except Exception:  # noqa: BLE001 -- the door text must never raise
         main = None
-    return "run python -B %s/forge/tools/%s.py" % (str(main).replace(os.sep, "/") if main else "<main checkout>", tool)
+    return "run python -B \"%s/forge/tools/%s.py\" with the same arguments and no --root" % (str(main).replace(os.sep, "/") if main else "<main checkout>", tool)
 
 
 def main_root(root):

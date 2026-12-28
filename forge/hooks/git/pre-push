@@ -30,20 +30,24 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import secret_scan as ss  # noqa: E402
 from hio import io as HIO  # noqa: E402
 
+OWNER_LINE = "owner-word: «<words>» <YYYY-MM-DD>"  # the one form OWNER reads: every door and refusal shows it
 DOORS = {
     "line": "a pushed line is <local ref> <local sha> <remote ref> <remote sha>; a malformed line is refused whole",
-    "remote": "forge/remote.json carries origin and measure_cleared (B8); the Lead writes it before the hooks are placed",
-    "other": "a push to a remote other than origin needs an owner-word line in the tip commit of each pushed ref",
+    "remote": "forge/remote.json carries origin, measure_cleared (null until the owner answers) and old_roots ([] when none) (B8); "
+              "the Lead writes it before the hooks are placed",
+    "other": "a push to a remote other than origin needs a line `%s` in the tip commit of each pushed ref" % OWNER_LINE,
     "scan": "a secret in the pushed range leaves the history before the push; patterns change by a reviewed commit",
     **ss.KIND_DOORS,
-    "clearance": "the folder of the key measure_root leaves the machine only after the owner clears it: measure_cleared in forge/remote.json is an owner-word line (F88), or a live W-<n> of kind word the Lead records in forge/owner-words.yaml",
-    "release": "a release push carries owner-word: <words> <date> in the pushed commit, a person's recorded word",
+    "clearance": "the folder of the key measure_root leaves the machine only after the owner clears it: measure_cleared in forge/remote.json is an owner-word line `" + OWNER_LINE + "` (F88), or a live W-<n> of kind word the Lead records in forge/owner-words.yaml",
+    "release": "a release push carries `%s` in the pushed commit, a person's recorded word" % OWNER_LINE,
     "ci": "ci.py is green before a push; fix the red job, then push",
     "history": "rebuild the reviewed commits on main without the local-only history (cherry-pick), then push that branch",
     "root": "rebuild the branch on main without that history (cherry-pick or export)",
     "shallow": "git fetch --unshallow, then push",
     "worktree": "retry, or push from a clean tree",
     "git": "git must run to judge the push; fix git, then push",
+    "trunk": "a forge project's trunk is named `main`: git branch -m <your trunk> main, or in a clone that has only another "
+             "branch git fetch origin main:main",
 }
 OWNER = re.compile(r"\s*owner-word: «(.+)» (\d{4}-\d{2}-\d{2})\s*", re.ASCII)
 HEX = re.compile(r"[0-9a-f]{40}")
@@ -129,7 +133,10 @@ def clearance_refusal(root, cleared, folder):
     held = "%s/ in the pushed range" % folder
     if isinstance(cleared, str) and (re.fullmatch(jr.id_form("W"), cleared) or re.fullmatch(jr.id_form("D"), cleared)):
         cause = HIO.tool_module("words").id_cause(root, cleared)  # the one cause (F2); the door is DOORS["clearance"] (B19 door form)
-        return None if cause is None else ("%s: cannot resolve %s: %s" % (held, cleared, cause), "clearance")
+        if cause is None:
+            return None
+        key = "registry" if HIO.tool_module("words").cause_door(cause, None) else "clearance"
+        return "%s: cannot resolve %s: %s" % (held, cleared, cause), key
     if cleared is None:
         return held + " and measure_cleared is null: F88's question is not answered", "clearance"
     return held + " and measure_cleared is malformed", "clearance"
@@ -144,7 +151,7 @@ def release_refusal(root, act):
             except ss.Cannot:
                 return "cannot judge release %s: %s is not a commit" % (f[2], f[1]), "release"
             if not owner_word(message(root, commit)):
-                return "release %s: commit %s lacks owner-word: <words> <date>" % (f[2], commit[:12]), "release"
+                return "release %s: commit %s lacks %s" % (f[2], commit[:12], OWNER_LINE), "release"
     return None
 
 
@@ -230,7 +237,8 @@ def joined(out):
 
 def door_of(keys):
     """The door line of a step's refusal: each distinct door of its `,`-joined keys once, joined by ` | ` (review t-9123 F1)."""
-    return " | ".join(dict.fromkeys(DOORS[k] for k in keys.split(",")))
+    return " | ".join(dict.fromkeys(  # `registry` is words.py's own door, loaded only when it is printed
+        HIO.tool_module("words").REPAIR if k == "registry" else DOORS[k] for k in keys.split(",")))
 
 
 def step_irreversible(root, remote, url, act):
@@ -245,6 +253,8 @@ def step_irreversible(root, remote, url, act):
         return refusal
     if not roots:
         print("WARN: old roots: none listed")
+    if not peel(root, "refs/heads/main"):
+        return "no branch main here", "trunk"
     present = [r for r in roots if peel(root, r)]  # an absent root cannot be pushed: no line (the forge's own case)
     only = set(need(root, "rev-list", "--glob=refs/heads/local/*", "--glob=refs/tags/local/*", "--glob=refs/original/*",
                     "--not", "refs/heads/main").split())  # once per push; main's commits stay out

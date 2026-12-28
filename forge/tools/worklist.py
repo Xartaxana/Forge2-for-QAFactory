@@ -342,7 +342,7 @@ def resolve_refusal(root, rid):
     if cause is None:
         return None
     door = words.SUPERSEDED_DOOR if cause.startswith("superseded by") else words.NO_RECORD_DOOR
-    return "cannot resolve %s: %s %s" % (rid, cause, door)
+    return "cannot resolve %s: %s %s" % (rid, cause, words.cause_door(cause, door))
 
 
 def source_problem(root, rows, src, at_add):
@@ -1042,7 +1042,12 @@ def newest_naming(root, rid):
 
 def done_fields(rec, a, session, ts, root):
     if rec["kind"] == "question":
+        why = a.answer and words.id_cause(root, a.answer)
+        if why and words.cause_door(why, None):  # an unreadable registry: recording a decision opens nothing
+            raise Refuse(resolve_refusal(root, a.answer))
         got = words.resolve_id(root, a.answer) if a.answer and (WID_RE.fullmatch(a.answer) or DID_RE.fullmatch(a.answer)) else None
+        if got is None and why and why.startswith(words.both_text()):  # the id stands twice: one more record opens nothing
+            raise Refuse("cannot resolve %s: %s" % (a.answer, why))
         # D-<n> is the Architect's answer (L-54: D-5..D-10 could not close their questions); only a decision record counts
         if got is None or (a.answer.startswith("D-") and got[0] != "decision"):
             raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves; an answer that stands in a spec or was "

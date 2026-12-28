@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import sys
 import types
 
@@ -52,7 +53,7 @@ def compute(tokens, path):
     return {"price": " ".join(sorted(tokens)), "currency": "XTS", "rate_rows": dict.fromkeys(tokens, "2026-01-01")}
 
 
-MODULE = types.SimpleNamespace(bucket=bucket, compute=compute)  # invented: the real one is the project's, test_home.py
+MODULE = types.SimpleNamespace(bucket=bucket, compute=compute, __file__=__file__)  # invented: the real one is the project's, test_home.py
 
 
 def run(tmp_path, rates_path, sid=SID, module=MODULE):
@@ -166,6 +167,12 @@ def test_stamp_follows_price_import(tmp_path):
     put(tmp_path, [msg("1", input_tokens=500)])
     run(tmp_path, r, module=None)
     assert "unknown_rate" not in run(tmp_path, r)
+    one, two, gone = (types.SimpleNamespace(__file__=str(tmp_path / n)) for n in ("rates.yaml", os.path.basename(__file__), "gone"))
+    shutil.copy(__file__, tmp_path)  # fix round spec G: the tag follows the module's file, one stat cannot read is none
+    tags = [band.rates_tag(band.Prices(m, r, "", "")) for m in (one, two, gone, None)]
+    assert tags[0] != tags[1] and tags[2] == tags[3]
+    os.utime(two.__file__, ns=(1, 1))  # the same module, edited
+    assert band.rates_tag(band.Prices(two, r, "", "")) != tags[1]
 
 
 def test_rates_edit_mid_run_is_never_sealed_as_current(tmp_path, monkeypatch):
