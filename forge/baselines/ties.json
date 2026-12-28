@@ -188,14 +188,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/budgets.json::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/budgets.json::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/calibration.md::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -216,67 +208,7 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/carriers.json::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/ci-jobs.json::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/ci-jobs.json::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/ci-jobs.json::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/hooks/budget.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mechanisms.json::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mechanisms.json::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mechanisms.json::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mechanisms.json::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mechanisms.json::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/refs.json::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/refs.json::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/refs.json::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/refs.json::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/refs.json::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/rule-cuts.json::factory",
       "reason": "recorded by D-162ZSB"
     },
     {
