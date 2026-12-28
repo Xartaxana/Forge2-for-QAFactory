@@ -13,7 +13,7 @@ Read by the Lead or the Architect of a cloud session after `forge/BOOT.md`, when
 - Before any work read each record of the brief with `worklist.py show <id>`. It is yours when it is `in_work` and no `take-over:` or `taken back` entry follows the note `cloud: <the name in your brief>`: take it with `set <id> --take-over --reason "cloud start: <name>"`; the refusal of a plain take is expected here. A brief with record ids and no name: take the records that are `open` and say so in your first message. Any other record is not yours: do not work on it, name it in your first message and go on with the rest.
 - The clone is shallow and pre-push refuses a shallow clone: the script fetches the history (`git fetch --unshallow origin`).
 - The local gates need Python 3.12 with `forge/ci-requirements.txt`. The container's `python` is 3.13 without pyflakes: `lint` fails there, so pre-push refuses, and `suppress`, `universality` and `crap` print `not judged here`; python3.12's own pip refuses a system install (measured). The script builds the environment (default `$HOME/.forge-venv312`) and prints the prefix `PATH=<environment>/bin:$PATH`. `crap` was not judged locally with it either: read CI.
-- Put that prefix before every python, `git commit` and `git push` command (the git hooks run the `python` first on PATH), and into every worker's dispatch: a shell call keeps no state, and an export written to the profile does not reach the next call (measured).
+- Put that prefix before every python, `git commit` and `git push` command (the git hooks run the `python` first on PATH), and into every worker's dispatch (`dispatch.py new` prints it on a cloud host, for the default environment): a shell call keeps no state, and an export written to the profile does not reach the next call (measured).
 - Before the first push run `git fetch origin +refs/heads/main:refs/remotes/origin/main` and `git merge origin/main`; do it again whenever the `worklist` row is red with `history lost an entry of the base's` or `id present at the base is gone`.
 
 ## Role and acceptance
@@ -21,7 +21,7 @@ Read by the Lead or the Architect of a cloud session after `forge/BOOT.md`, when
 
 ## What the host lacks
 - `forge/tools/memory.py find` is refused (no memory archive beside the checkout): the `Память:` line of a designer brief says `not searched: cloud host`.
-- The container's Go is go1.27.5, the factory's is go1.26.12 (`factory/go.mod`; measured 25.12.2026): put `GOTOOLCHAIN=go1.26.12` before `factory_build.py package`, in a worker's dispatch too. Run `go_checks.py` without it: with it `go_checks.py dead` cannot judge (exit 2). (case: retro fc15f60e)
+- The container's Go is go1.27.5, the factory's is go1.26.12 (`factory/go.mod`; measured 25.12.2026): put `GOTOOLCHAIN=go1.26.12` before `factory_build.py package`, in a worker's dispatch too (`dispatch.py new` prints it on a cloud host when the owns hold Go). Run `go_checks.py` without it: with it `go_checks.py dead` cannot judge (exit 2). (case: retro fc15f60e)
 - The Architect session on the owner's computer cannot be messaged: what it needs to land a pull request stands in that pull request's text, and a Lead's question to it is a work-list record `--for architect` (COORDINATOR). The owner's machine paths named in notes and rules (`C:/QAFactory/...`) do not exist here.
 - Three of five retros of 24.12.2026 stood only on their session branches: `git ls-remote --heads origin` lists the branches, then `git fetch origin <branch>` and `git show origin/<branch>:<path>`.
 

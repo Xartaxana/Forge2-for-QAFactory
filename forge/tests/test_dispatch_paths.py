@@ -122,7 +122,7 @@ def test_held_owns(tmp_path, capsys, made, rows, ours, extra, git_kw, code, word
         made(tmp_path, git_kw)
     r = str(tmp_path).replace("\\", "/")
     # in-process main(): a python start a row broke the 10 s (N6); the process road is test_duties and test_held_owns_no_journal
-    got = dispatch.main(["--root", r] + BASE + ["--owns", r + "/" + ours, "--session", "s1"] + [x.replace("@", r) for x in extra])
+    got = dispatch.main(["--root", r] + BASE + ["--owns", r + "/" + ours] + [x.replace("@", r) for x in extra])
     out = capsys.readouterr().out
     assert got == code and word.replace("@", r) in out and out.count("carry no owns") == ("carry no owns" in word)
     assert ("note:" in out) == (("(closed," in word or word == DROPNOTE) and code == 0)  # the note: a closed last writer, or a dropped path
@@ -435,7 +435,7 @@ def test_new_issues_tagged_id(tmp_path):
     """Draft N5: `dispatch.py new` prints the task as t-<n><tag of the session>; the number is 1 + the largest, as before."""
     import journal
     seeded(tmp_path)
-    got, out = run("dispatch.py", BASE + ["--owns", str(tmp_path).replace("\\", "/") + "/x (new)", "--session", "s7"], tmp_path)
+    got, out = run("dispatch.py", ["s7" if x == "s1" else x for x in BASE] + ["--owns", str(tmp_path).replace("\\", "/") + "/x (new)"], tmp_path)
     assert got == 0 and ("task: t-9" + journal.tag_of("s7") + "\n") in out
 
 
@@ -444,6 +444,69 @@ def test_new_given_twice_keeps_both(tmp_path, capsys):  # dispatch.py new: --giv
     assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--given", "alpha", "--given", "beta", "--owns"]) in (0, 1)
     out = capsys.readouterr().out
     assert "alpha" in out and "beta" in out and out.index("alpha") < out.index("beta")
+
+
+def test_joined_values(tmp_path, capsys):  # expected from: retro sweep 28.12.2026 F2; the dispatch's edge: a blank value is missing
+    seeded(tmp_path)
+    more = [w for f in ("--edges", "--test", "--non-goals", "--siblings") for w in (f, "a", "b \r\n \n c", f, "d\n")]
+    assert dispatch.main(["--root", str(tmp_path)] + BASE + more + ["--owns", "x (new)"]) == 0
+    out, want = capsys.readouterr().out, ("edges: e", "test: none -- t", "non-goals: n", "siblings: none -- s")
+    assert all("\n%s; a; b; c; d\n" % w in out for w in want), out
+    assert dispatch.main(["--root", str(tmp_path)] + BASE[:-2] + ["--test", " \n ", "--owns", "y (new)"]) == 1 and "missing: test" in capsys.readouterr().out
+
+
+CLAUSES = {"gone between two calls": "designer", "shaped like a secret": "critic", "on each side of it": "builder"}  # expected from: retro sweep F12, F11
+
+
+@pytest.mark.parametrize("role,path,remote,go,cloud", [  # expected from: retro sweep F8, F10-F12
+    ("designer", "x.go", None, False, False), ("critic", "x.go", "1", False, False), ("scout", "x.py", " TRUE", False, True),
+    ("builder", "x.go", "true", True, True), ("builder", "factory/tools/p", None, True, False), ("builder", "factory/x.py", None, False, False)])
+def test_duties_per_role_go_and_cloud(tmp_path, capsys, monkeypatch, role, path, remote, go, cloud):
+    seeded(tmp_path)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    remote and monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
+    args = list(BASE) + ["--unknowns", "none -- t", "--owns", path + " (new)"]
+    args[2] = role
+    dispatch.main(["--root", str(tmp_path)] + args)
+    line = next(r for r in capsys.readouterr().out.splitlines() if r.startswith("duties: "))
+    assert {w: w in line for w in CLAUSES} == {w: r == role for w, r in CLAUSES.items()}, line
+    assert ("cyclomatic after your last Go edit" in line, "PATH=$HOME/.forge-venv312/bin:$PATH" in line) == (go, cloud), line
+
+
+@pytest.mark.parametrize("path,mod,want", [  # expected from: forge/CLOUD.md (the words), factory/go.mod's `toolchain` line
+    ("x.go", "go 1.26.0\n\ntoolchain go9.9.9 // pin\n", True), ("x.py", "toolchain go9.9.9\n", False), ("x.go", "go 1.26.0\n", False), ("x.go", None, False)])
+def test_cloud_toolchain_words(tmp_path, capsys, monkeypatch, path, mod, want):
+    seeded(tmp_path)
+    mod and put(tmp_path, "factory/go.mod", mod.encode())
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--owns", path + " (new)"]) == 0
+    assert ("GOTOOLCHAIN=go9.9.9 stands before factory_build.py package" in (out := capsys.readouterr().out), "GOTOOLCHAIN" in out) == (want, want), out
+
+
+@pytest.mark.parametrize("src", ["raise NameError('x')\n", "import sys\nsys.exit(3)\n", None])
+@pytest.mark.parametrize("name,said", [  # expected from: AR-27; reviews t-11287CWD K2, t-11294CWD N2: a hook that does not load is said, `new` goes on
+    ("SESSION_START", "whether this is a cloud host is not judged"), ("BUDGET", "caps: missing")])
+def test_a_hook_that_does_not_load_is_said(tmp_path, capsys, monkeypatch, name, said, src):
+    seeded(tmp_path)
+    src and put(tmp_path, "hook.py", src.encode())
+    monkeypatch.setattr(dispatch, name, str(tmp_path / "hook.py"))
+    assert dispatch.main(["--root", str(tmp_path)] + BASE + ["--owns", "factory/x.go (new)"]) == 0 and said in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("values,code,said", [  # expected from: the coordinator's order on t-11277CWD: a repeat is exit 2 naming the flag
+    (("a", "b"), 2, "given twice"), (("a", "a"), 2, "given twice"), (("a",), 0, "task: t-"), (("a\nb",), 2, "holds a newline")])
+def test_unjoined_flags_once_and_one_line(tmp_path, capsys, values, code, said):
+    seeded(tmp_path)
+    for f in dispatch.ONCE if len(values) > 1 else ["carry-skip", "changes"]:
+        base = list(BASE)
+        if "--" + f in base:
+            del base[(i := base.index("--" + f)):i + 2]
+        try:
+            got = dispatch.main(["--root", str(tmp_path)] + base + [w for v in values for w in ("--" + f, v)] + ["--owns", f + " (new)"])
+        except SystemExit as exc:
+            got = exc.code
+        out, err = capsys.readouterr()
+        assert got == code and said in out + err and (len(values) < 2 or "--%s " % f in err), (f, out, err)
 
 
 # expected from: t-10313WAS (a re-prepare of a rejected task prints a `retry:` line and the page's repeated-failure section; tooling is no attempt)
@@ -560,7 +623,7 @@ def ci_run(root, capsys, dod, jobs=JOBS, role="critic", owns=("x/a.py",)):  # cr
 
 @pytest.mark.parametrize("dod,jobs,want,unwanted,code", [
     (PYT, JOBS, [LINE], [], 0),
-    (PYT, None, ["ci jobs not printed: "], ["refus", "ci jobs: "], 0),
+    (PYT, None, ["ci jobs not printed: "], ["refused", "ci jobs: "], 0),
     ("`python -B forge/tools/ci.py --only lint --base main`", JOBS, ["2 of 3", ": worklist, pages --"], [], 0),
     ("`python -B forge/tools/ci.py --only=lint --only worklist`", JOBS, [": lint, pages --"], [], 0),
     (dispatch.CI_RUN.join("``"), JOBS, [], ["ci jobs"], 0),

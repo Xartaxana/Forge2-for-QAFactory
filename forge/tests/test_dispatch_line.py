@@ -106,6 +106,16 @@ def test_non_forge_agent_type_is_silent(tmp_path, st):
     assert r.returncode == 0 and r.stdout == r.stderr == b"" and not (tmp_path / "logs").exists()
 
 
+@pytest.mark.parametrize("desc,prompt,n,told", [("scout: t-2109 x", "task: t-2109\nrole: scout", 1, False), ("scout: no id", "task: t-2109", 0, True),
+                                                ("fetch: t-2109 x", "task: t-2109", 0, False), ("scout: spot check of t-2109 claim", "Fetch the page", 0, False)])
+def test_role_word_makes_a_worker(tmp_path, desc, prompt, n, told):  # retro e2b4c431: a scout started as general-purpose left no line
+    p = json.loads(typed(desc, "general-purpose"))
+    p["tool_input"]["prompt"] = prompt
+    r = launch(tmp_path, json.dumps(p))
+    assert [x["note"] for x in journal_lines(tmp_path)] == ["role:scout handle:ab12"] * n
+    assert (b"NOT written" in r.stdout) == told and (told or r.stdout == b"")
+
+
 def test_forge_role_type_without_task_id_warns(tmp_path):
     r = launch(tmp_path, typed("builder: no id here", "builder"), prepared=False)
     assert "dispatch line NOT written" in json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
@@ -245,9 +255,9 @@ def test_header_is_stored_and_reprinted(tmp_path, capsys, monkeypatch):
     import journal
     monkeypatch.setattr(journal, "LOCK_WAIT_S", 0)
     fd = journal.take_lock(str(tmp_path / "logs/journal/.lock"))
-    before = {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file()}
-    assert called(tmp_path, capsys, ["header", task]) == (0, head) and "edges: second\n" in head
-    assert before == {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file()} and called(tmp_path, capsys, ["header", "a" * 64])[0] == 1
+    before = {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file() and f.name != ".lock"}
+    assert called(tmp_path, capsys, ["header", task]) == (0, head) and "edges: e; second\n" in head
+    assert before == {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file() and f.name != ".lock"} and called(tmp_path, capsys, ["header", "a" * 64])[0] == 1
     journal.release_lock(fd)
     r = subprocess.run(["git", "-C", str(tmp_path), "status", "--porcelain", "-uall"], capture_output=True, text=True, check=True)
     assert "seed.jsonl" in r.stdout and "headers/" not in r.stdout
@@ -255,7 +265,7 @@ def test_header_is_stored_and_reprinted(tmp_path, capsys, monkeypatch):
 
 # expected from: edges A2 (the store never fails new), A3 (a refused new stores nothing), A6 (the door); review F4 (overwrite), F5 (path)
 @pytest.mark.parametrize("broken,more,code,said,door", [
-    ("folder", [], 0, "\nheader not stored: ", True), ("", ["--edges", ""], 1, "(not issued: refused)", True), ("replace", [], 0, "\nheader not stored: no\n", True),
+    ("folder", [], 0, "\nheader not stored: ", True), ("", ["--owns", "nope"], 1, "(not issued: refused)", True), ("replace", [], 0, "\nheader not stored: no\n", True),
     ("replace remove", [], 0, "\nheader not stored: no; an older header of {t} is still stored, do not reprint it\n", False)])
 def test_header_store_edges(tmp_path, capsys, monkeypatch, broken, more, code, said, door):
     from test_token_tools import put
