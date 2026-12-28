@@ -6,6 +6,7 @@ band.py <session-id>   prints one JSON object: model, last_ts, ttl_ms, main, sub
 No rate, price table or multiplier lives here: every figure of money is the price module's compute, buckets are its bucket
 (exact model match). The project names that module and its rate table (keys price_module, rates)."""
 import collections
+import contextlib
 import datetime
 import glob
 import hashlib
@@ -266,7 +267,9 @@ def report(sid, root, tmp, prices):
 def main(argv):
     sid = argv[0] if argv else None
     base = config_base()
-    print(json.dumps(report(sid, base, tempfile.gettempdir(), prices(ROOT))))
+    with contextlib.redirect_stdout(sys.stderr):  # the pane reads stdout as JSON: a print of the price module is no part of it
+        out = report(sid, base, tempfile.gettempdir(), prices(ROOT))
+    print(json.dumps(out))
     return 0
 
 

@@ -67,11 +67,11 @@ def test_rule_to_code(tmp_path, capsys, data, changed, code, says):
     ({"price_module": None}, "no price module: not judged"),
     ({"rates": None}, "no price table: not judged"),
     ({"rates": 1}, "key rates:"),
-    ({}, "scales/price.py cannot be loaded"),
+    ({}, "scales/price.py cannot be loaded (SystemExit)"),
 ])
 def test_b1_no_price_keeps_the_tokens(tmp_path, keys, says):
     data = data_file(**{"price_module": "scales/price.py", "rates": "scales/rates.yaml", **keys})
-    cuts.put(str(tmp_path), {**data, "projects/p/s.jsonl": tb.msg("1", input_tokens=7) + "\n"})
+    cuts.put(str(tmp_path), {**data, "scales/price.py": "raise SystemExit(3)\n", "projects/p/s.jsonl": tb.msg("1", input_tokens=7) + "\n"})
     out = tb.band.report("s", str(tmp_path), str(tmp_path), tb.band.prices(str(tmp_path)))
     assert says in out["no_rates"] and out["main"]["in"] == 7
 
@@ -79,10 +79,11 @@ def test_b1_no_price_keeps_the_tokens(tmp_path, keys, says):
 vendor, template = tov.world, tov.template
 
 
-def test_v1_null_adapter_writes_nothing(vendor, capsys):
-    cuts.put(str(vendor.own), data_file(other_vendor_adapter=None))
+@pytest.mark.parametrize("path, says", [(None, "other_vendor_adapter is null"), ("scales/gone.py", "scales/gone.py is not there")])
+def test_v1_no_adapter_writes_nothing(vendor, capsys, path, says):
+    cuts.put(str(vendor.own), data_file(other_vendor_adapter=path))
     assert vendor.run(out=vendor.out) == 2
-    assert "other_vendor_adapter is null" in capsys.readouterr().err
+    assert says in capsys.readouterr().err
     assert not (vendor.scratch.exists() or vendor.out.exists() or vendor.verdicts())
 
 
