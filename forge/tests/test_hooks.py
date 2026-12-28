@@ -2461,3 +2461,53 @@ def test_budget_old_state_is_read_again(tmp_path):
     call(root, tp)
     st = json.load(open(root + "/logs/budget/a1.json"))
     assert (st["model"], st["spend"], st["t0"]) == ("claude-x", 2100, t0) and "x" in st["said"]
+
+
+def replies(path, start, shapes):
+    """Append one reply per shape to a transcript, one line a tool call: r one Read, rr two, n none, w a Write."""
+    with open(path, "a") as fh:
+        for i, shape in enumerate(shapes.split(), start):
+            for name in {"r": ["Read"], "rr": ["Read", "Read"], "n": [None], "w": ["Write"]}[shape]:
+                blocks = [{"type": "tool_use", "name": name, "input": {}}] if name else []
+                fh.write(json.dumps({"type": "assistant", "message": {"id": "q%d" % i, "model": "claude-x", "content": blocks,
+                                                                      "usage": {"output_tokens": 1}}}) + "\n")
+
+
+# expected from: the accounting spec, N5 test 1: the third single read, once a streak; two reads, no call and a write break it
+@pytest.mark.parametrize("breaker", ["rr", "n", "w"])
+def test_budget_one_call_line(tmp_path, breaker):
+    root, tp = fx(tmp_path)
+    sub = tp[:-6] + "/subagents/agent-a1.jsonl"
+    replies(sub, 0, "r r r r")
+    first, again = call(root, tp)[1], call(root, tp)[1]
+    assert "last 3 replies" in first and "scout" not in first and "one-call" not in again
+    replies(sub, 4, breaker + " r r r")
+    assert "one-call" not in call(root, tp)[1]
+    replies(sub, 8, "r")
+    assert "one-call" in call(root, tp)[1]
+    replies(tp, 0, "r r r r")
+    assert "scout" in call(root, tp, agent=None)[1]
+    step_of(root, "read_chain", None)  # test 3: no value in the row, silence
+    replies(sub, 9, "w r r r r")
+    assert "one-call" not in call(root, tp)[1]
+
+
+# expected from: the accounting spec, N5 test 2 (the decision's read-only list)
+@pytest.mark.parametrize("want,calls", [
+    (True, ["grep x f | head -3", "cd d && git -C e log", "sed -n 1,5p f 2>/dev/null", 'grep "a|b" f',
+            "S=/d; grep x $S/f | cut -c1-80", "grep x f; echo --; cat g", "sed -ne 5p f"]),
+    (False, ["S=1", "export A=1", "echo a > b", "grep x f && rm f", "cat a > b", "sed -i s/a/b/ f", "git push", "python x.py"])])
+def test_budget_reads(want, calls):
+    import budget
+    assert [c for c in calls if budget.reads({"name": "Bash", "input": {"command": c}}) != want] == []
+    assert not budget.reads({"name": "Unknown", "input": {}}) and not budget.reads({"name": "Bash", "input": []})
+
+
+# expected from: N5 test 1, last row: a fault of the shell reader never lets a worker past its cap
+def test_budget_cut_stands_without_the_shell_reader(tmp_path, monkeypatch):
+    root, tp = fx(tmp_path, 400000)
+    line = {"type": "assistant", "message": {"id": "z", "model": "claude-x", "usage": {"input_tokens": 400000},
+                                             "content": [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]}}
+    put(tp[:-6] + "/subagents/agent-a1.jsonl", json.dumps(line) + "\n")
+    monkeypatch.setitem(sys.modules, "foreign_write", None)
+    assert call_wall(root, tp, monkeypatch)[0] == 2

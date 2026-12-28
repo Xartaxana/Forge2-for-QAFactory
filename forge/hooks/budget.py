@@ -33,6 +33,8 @@ error -> the call passes and `hook_failed` is journaled; a call with no session 
 On a cloud host alone (a local session leaves its transcript on the computer): `session_model` once per model seen and a
 `session_spend` mark at each `spend_step` of the main row passed by a transcript's spend; a cloud session started for a Lead's
 track that runs on the Architect's model gets one line. Any fault in these prints one line and never skips a cap.
+One-call reads: `read_chain` replies of the main row in a row that each carried a single read-only call get one line per streak; a
+reply is judged when the next one begins, and what cannot be read as read-only breaks the streak (advice, never a refusal).
 B17 (f), hung tool calls (W-211): main only, at most once per `hung_check_period_s` (the claim `hung_at` rides evaluate's one
 save), the call lists processes once and prints, after the cap lines, `hung?:` (a call of THIS session process older than
 `hung_after_s`), `orphan calls` (parent gone, once per session process) or `hung check: ? (why)` at EVERY due check when it
@@ -76,7 +78,7 @@ SHELL_TEXT = ("budget: refused for this call: logs/budget/ holds the hook's stat
 NONE = type(None)
 SHAPE = {"t0": (int, float), "offset": int, "ctx": (int, NONE), "spend": int, "last_id": (str, NONE), "role": (str, NONE),
          "handoff": (str, NONE), "task": (str, NONE), "said": list, "level_tokens": int, "level_wall": int,
-         "hung_at": (int, float, NONE), "last_at": (int, float, NONE), "model": (str, NONE), "step": int}
+         "hung_at": (int, float, NONE), "last_at": (int, float, NONE), "model": (str, NONE), "step": int, "calls": list, "chain": int}
 # B17 (f): per host, where a worker's transcript lives, how usage is read and the process forms of this OS (measured by N0 on
 # Claude Code desktop, Windows 11: a Bash call is `bash.exe -c "source ... eval '<cmd>' ..."`, a PowerShell call is
 # `cmd.exe /d /s /c ""chcp.com" ... powershell.exe ...`, both direct children of claude.exe). codex/nt: estimate, not verified
@@ -108,6 +110,10 @@ NEW_RUN = re.compile(r"dispatch\.py\b[\s\S]*?\bnew\b")  # the cheap test: dispat
 FORM_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
 ASTRAY = ("model: this cloud session was started for a Lead's track (role: lead in its brief) and runs on %s, the Architect's "
           "model: say so in your first message and go on; the starter restarts it or lets it run (forge/CLOUD.md)")
+ONE_CALL = ("one-call reads: the last %d replies each carried a single read-only call, and every reply pays for the whole context "
+            "again: send the next independent reads in one message")
+READ_TOOLS = ("Read", "Grep", "Glob")
+READ_HEADS = tuple("cat cd cut echo export grep head ls printf pwd sort tail tr uniq wc".split())
 MISSING = "caps missing: forge/caps.json is absent, malformed or holds no row for role:%s (card B5); no cap is judged"
 
 
@@ -160,7 +166,7 @@ def read_dispatch(st, path):
 
 
 def line_use(line):
-    """(dedup key or None, context, spend, model) of one transcript line; None, silent, for a line with nothing to count, a damaged
+    """(dedup key or None, context, spend, model, reads() of each call) of one transcript line; None, silent, for a line with nothing to count, a damaged
     one or a torn one. The parsed object is read as band.py reads it (usage_line); decoding and line length stay each reader's own."""
     if '"usage"' not in line:
         return None
@@ -173,7 +179,38 @@ def line_use(line):
         return None
     t = usage_tokens(use[2])
     context = t["in"] + t["cache_read"] + t["cache_write_5m"] + t["cache_write_1h"]
-    return use[0], context, context + t["out"], use[1]
+    content = j["message"].get("content")
+    calls = [reads(b) for b in content if isinstance(b, dict) and b.get("type") == "tool_use"] if isinstance(content, list) else []
+    return use[0], context, context + t["out"], use[1], calls
+
+
+def reads(call):
+    """True for a tool call that only reads. Anything unsure is False and breaks the streak; so is any fault, the import's too: an
+    error out of here would let a worker past its cap."""
+    try:
+        name = call.get("name")
+        if name in READ_TOOLS:
+            return True
+        if name not in SHELLS:
+            return False
+        import foreign_write as fw  # late: a shell call alone is read by the shell reader
+        ps = name == "PowerShell"
+        segs = [e for e in fw.events(call["input"]["command"], ps) if e[0] == "seg"]
+        cmds = [fw.parse(e[1], "", ps) for e in segs]
+        return (all(to == "/dev/null" for e in segs for to in e[2]) and any(c and c.head not in ("cd", "export") for c in cmds)
+                and all(c is None or reads_too(fw, c) for c in cmds))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def reads_too(fw, c):
+    """One parsed segment of a shell command reads only."""
+    if c.head == "sed":
+        return any(re.match(r"-[A-Za-z]*n", a) for a in c.args) and not fw.writes(c.head, c.args, c.ps)
+    if c.head == "git":
+        at = fw.git_target(c.args, c.cwd, c.env).i
+        return "".join(c.args[at:at + 1]) in ("status", "log", "diff", "show")
+    return c.head in READ_HEADS
 
 
 def codex_use(line):
@@ -201,7 +238,7 @@ def scan(path, st, codex=False):
     try:
         with open(path, "rb") as fh:
             if st["offset"] > os.fstat(fh.fileno()).st_size:
-                st.update(offset=0, ctx=None, spend=0, last_id=None)
+                st.update(offset=0, ctx=None, spend=0, last_id=None, calls=[], chain=0)
             fh.seek(st["offset"])
             data = fh.read()
     except OSError:
@@ -215,12 +252,28 @@ def scan(path, st, codex=False):
             continue
         use = line_use(line)
         if use:
-            st["ctx"], st["model"] = use[1], use[3]
-            if use[0] is None or use[0] != st["last_id"]:
-                st["spend"] += use[2]
-            st["last_id"] = use[0]
+            take(st, *use)
     st["offset"] += cut
     return True
+
+
+def take(st, ident, context, spend, model, calls):
+    """One usage line into the state; the first line of a new reply closes the one before."""
+    if ident is None or ident != st["last_id"]:
+        close_reply(st)
+        st["spend"] += spend
+    st["ctx"], st["model"], st["last_id"] = context, model, ident
+    st["calls"] += calls
+
+
+def close_reply(st):
+    """A reply of one read-only call lengthens the streak; any other ends it, and its line may come again."""
+    if st["calls"] == [True]:
+        st["chain"] += 1
+    else:
+        st["chain"] = 0
+        st["said"] = [x for x in st["said"] if x != "chain"]
+    st["calls"] = []
 
 
 def spend_text(st):
@@ -230,7 +283,7 @@ def spend_text(st):
 
 def fresh():
     return {"t0": None, "offset": 0, "ctx": None, "spend": 0, "last_id": None, "role": None, "handoff": None, "task": None,
-            "said": [], "hung_at": None, "last_at": None, "model": None, "step": 0}
+            "said": [], "hung_at": None, "last_at": None, "model": None, "step": 0, "calls": [], "chain": 0}
 
 
 def shaped(got):
@@ -603,6 +656,8 @@ def asides(root, role, st, path, rows, info):
         info += lines
         mark = spend_mark(role, st, row.get("spend_step"))
         owed += [mark] if mark else []
+        if positive(row.get("read_chain")) and st["chain"] >= row["read_chain"]:
+            once(st, "chain", ONE_CALL % st["chain"] + (", or give the search to a scout" if role == "main" else ""), info)
     except Exception as exc:  # noqa: BLE001
         print("budget: marks not judged: %r" % exc, file=sys.stderr)
     return owed
