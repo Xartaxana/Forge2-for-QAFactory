@@ -34,7 +34,7 @@ Not here: citations of cards, `L-` and `t-` ids in shipped code (history: class 
 | a path, the key not there exactly once | red | red, as today | red, as today |
 | a path that leaves the repository, a wrong type | the key's own fault | exit 2, the key named | exit 2, the key named |
 
-What changes in behaviour: outside the home a set but absent plan is now "cannot judge" (until now a note), since a project that names a plan wants it read; at home a null is a note, and there `refs.py` is then red by its allow row `plan 0.37` left with nothing to allow: whoever nulls the key removes the row.
+What changes in behaviour: outside the home a set but absent plan is now "cannot judge" (until now a note), since a project that names a plan wants it read; at home a null is a note, and there `refs.py` is then red by its one allow row of a plan key left with nothing to allow: whoever nulls the key removes the row.
 
 The text of the unreadable plan in `refs.py` names the path: ``plan page <path> unreadable: cannot judge `plan <key>` in <file>``.
 
@@ -72,7 +72,7 @@ At home, from then on: a new citation of a project's record in a general file is
 | a branch from before N6 that adds a record | refused by its own older driver, `present at the base, gone on theirs`; first `git merge 2e21bc6ad`, then main |
 | her new word cited in a rule page | recorded in the project's file by `words.py add`, then promoted by the Lead before the commit |
 
-The last row is a duty, so it stands on a page: `forge/project/COORDINATOR.md` gains `- A record that a general file cites stands in forge/forge-words.yaml: after words.py add, run words.py promote <id> in the main checkout, commit both registries, and merge that commit into the branch that cites it.`
+The last row is a duty; it is met where it is broken, in the door of the red line: `in the main checkout words.py promote <id>, commit both registries, merge that commit into this branch`. No page line: `rules_coordinator` has 39 bytes free.
 
 ## 7. The baseline goes
 
@@ -90,14 +90,14 @@ A file put back would count as born and its rows would not be judged, so a tie c
 | `test_project_tools.py`: the note on plan keys | unchanged, by null | section 3 |
 | `test_project.py`: the table of null keys gains `plan_page` | legal | section 3 |
 | `test_ties.py`: a tie recorded, then `--base HEAD` | exit 1, `none is born again` | section 7 |
-| `test_project_tools.py`: `CARD`, a scan of `forge/*.md`, `forge/x.md` with `B99`, outside the home | exit 0 | section 3 |
+| `test_project_tools.py`: `CARD`, a scan of `forge/*.md`, `forge/x.md` with a card id that has no heading, outside the home | exit 0 | section 3 |
 | the two tests that set `STRICT` | red without the switch; their listed halves go | section 5 |
 
 Fixtures: `CFG` of `test_words.py` and the data file of `test_refs.py` name an invented plan path. Estimate: about 38 lines of code changed, 28 test lines.
 
 ## 9. The builder's card
 
-- owns: `forge/tools/{project,words,refs,ties}.py`, `forge/hooks/budget.py`, `forge/project/{project.json,COORDINATOR.md}`, `forge/rule-origins.md`, `forge/baselines/ties.json`, `forge/tests/{test_words,test_refs,test_project,test_project_tools,test_token_tools,test_worklist,test_ties}.py`; `forge/tools/start_project.py` and its test only if the new key is not taken from `KEYS`.
+- owns: `forge/tools/{project,words,refs,ties}.py`, `forge/hooks/budget.py`, `forge/project/project.json`, `forge/rule-origins.md`, `forge/baselines/ties.json`, `forge/tests/{test_words,test_refs,test_project,test_project_tools,test_token_tools,test_worklist,test_ties}.py`; `forge/tools/start_project.py` and its test only if the new key is not taken from `KEYS`.
 - one commit or two (the key; the close). `tier: builder`, `axis 1: covered`.
 - DoD, each output in the hand-back, `B` the base:
   - the touched test files, with `FORGE_BASE` set to a commit that does not exist: green but the known reds of this machine (15 errors of the `foreign_cwd` fixture in `test_home.py`, rows of `test_token_tools.py` red at the base too)
