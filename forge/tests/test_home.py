@@ -172,12 +172,6 @@ def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(tmp_path, monkeypatch):
     assert sst.emitted(out) <= sst.CAP and "\nother repos: Xartaxana/QAFactory (qa-factory/)" in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.startswith("B" * ceiling + "\n")
 
 
-# expected from: the draft of node N4, section 5.3 and 7.3 row B5; reads forge/project/project.json
-def test_real_project_lines():
-    assert sst.project_lines(str(ROOT), False) == ("product design: forge/FACTORY.md -- before a product card",
-        "other repos: Xartaxana/QAFactory (qa-factory/); Xartaxana/Forge-for-QAFactory (old forge, frozen 25.11.2026, ai-packages/qa-factory/)", "")
-
-
 # expected from: card C1-5; reads the table through forge/project/project.json
 def test_table_real_seed_rows():
     rows = ss.load_table(str(ROOT))

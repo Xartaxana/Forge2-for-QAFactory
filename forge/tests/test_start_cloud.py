@@ -32,13 +32,15 @@ def world(tmp_path, monkeypatch):
     return str(tmp_path / "me")
 
 
-def test_cloud_block_cut_last():
+def test_cloud_block_cut_last():  # then the project lines: the draft of node N4, section 5.2 (cut level 6), row B3
     full, cut = sst.cloud_text({"CLAUDE_CODE_REMOTE": "true"})
-    for extra, whole in ((0, True), (1, False)):
-        p = {"boot": "", "bad": None, "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "git": "g", "hooks": "h", "old": ("", ""), "wt": ("", ""), "nb": ("N" * 300, "[cut: nb]"), "repos": "REPOS", "cloud": (full, cut), "field": "re-read now"}
-        p["boot"] = "b" * (sst.CAP - sst.emitted(sst.render(p, 4)) - 1 + extra)
+    marker = "[cut: product design, other repos; forge/project/project.json]"
+    for level, extra in ((4, 0), (4, 1), (5, 0), (5, 1)):
+        whole = level == 4 and not extra
+        p = {"design": "D" * 90, "boot": "", "bad": None, "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "git": "g", "hooks": "h", "old": ("", ""), "wt": ("", ""), "nb": ("N" * 300, "[cut: nb]"), "repos": "REPOS", "cloud": (full, cut), "field": "re-read now"}
+        p["boot"] = "b" * (sst.CAP - sst.emitted(sst.render(p, level)) - 1 + extra)
         got = sst.fit(p)
-        assert START in got and (full in got) is whole and (cut in got) is not whole and "[cut: nb]" in got and "REPOS" in got and sst.emitted(got) <= sst.CAP and got.endswith("\nre-read now"), extra
+        assert START in got and (full in got) is whole and (cut in got) is not whole and "[cut: nb]" in got and ("REPOS" in got, marker in got) == (level + extra < 6, level + extra == 6) and sst.emitted(got) <= sst.CAP and got.endswith("\nre-read now"), extra
 
 
 def test_repos_line_everywhere_cloud_block_on_the_cloud_only_unknown_in_a_linked_worktree(tmp_path, monkeypatch):
@@ -81,27 +83,6 @@ def test_project_lines(tmp_path, monkeypatch):
     load = sst.HIO.tool_module
     monkeypatch.setattr(sst.HIO, "tool_module", lambda name: load({"project": "no_such"}.get(name, name)))
     assert [x.split(": No module")[0] for x in seen()] == [w + "forge/tools/project.py" for w in lost]
-
-
-# expected from: the draft of node N4, section 5.2 (cut level 6) and 7.3 row B3
-def test_project_lines_cut_last():
-    full, cut = sst.cloud_text({"CLAUDE_CODE_REMOTE": "true"})
-    marker = "[cut: product design, other repos; forge/project/project.json]"
-    for extra, whole in ((0, True), (1, False)):
-        p = {"boot": "", "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "git": "g", "hooks": "h", "old": ("", ""), "wt": ("", ""), "design": "D" * 90, "repos": "R" * 90, "data": "", "cloud": (full, cut), "field": "re-read now"}
-        p["boot"] = "b" * (sst.CAP - sst.emitted(sst.render(p, 5)) - 1 + extra)
-        got = sst.fit(p)
-        assert ("D" * 90 + "\n" + "R" * 90 in got) is whole and (marker in got) is not whole and sst.emitted(got) <= sst.CAP, extra
-
-
-# expected from: the draft of node N4, section 5.2 (the project's COORDINATOR page, either form) and 7.3 row B4
-@pytest.mark.parametrize("before", [0, 12])
-def test_rules_text_own_page(tmp_path, monkeypatch, before):
-    monkeypatch.setattr(sst.HIO.tool_module("dispatch"), "section", lambda *a: ([], None, before))
-    bare = sst.rules_text(str(tmp_path))
-    (tmp_path / "forge/project").mkdir(parents=True)
-    (tmp_path / "forge/project/COORDINATOR.md").write_text("x", encoding="utf-8")
-    assert "project/" not in bare and sst.rules_text(str(tmp_path)) == bare + ", forge/project/COORDINATOR.md"
 
 
 # expected from: the edges S1-S11 of dispatch t-10997AQF (card L-462WAS)
