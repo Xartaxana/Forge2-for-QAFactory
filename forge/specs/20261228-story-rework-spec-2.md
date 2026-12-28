@@ -1,6 +1,6 @@
 # Rework of the story, part two: items 6, 7, 11 and 12 (t-11413CWD, 28.12.2026)
 
-Part one: `forge/specs/20261228-story-rework-spec.md` (items 1 to 5, 8 to 10, the nodes, forks F1 and F2, readers of its files). Brief: `forge/specs/20261228-story-rework-brief.md`, its three added sections. Facts of the old critics and of the five missed behaviours: `forge/specs/recon/20261228-old-critics-against-story.md`, taken as the Lead's measurement. Branch `w/story-road`, head d90cc67d7.
+Part one: `forge/specs/20261228-story-rework-spec.md` (items 1 to 5, 8 to 10, the nodes, forks F1 and F2, readers of its files). Brief: `forge/specs/20261228-story-rework-brief.md`, its four added sections. Part three: `forge/specs/20261228-story-rework-spec-3.md` (item 12). Facts of the old critics and of the five missed behaviours: `forge/specs/recon/20261228-old-critics-against-story.md`, taken as the Lead's measurement. Branch `w/story-road`, head d90cc67d7.
 
 designer: forge/specs/20261228-story-rework-spec-2.md
 
@@ -8,11 +8,11 @@ No code in this part. A text is a fragment to find and what stands in its place,
 
 ## 1. What it touches
 
-**Variety walk.** 12 (craft kinds): four pages change (`test-code`, `automate`, `red-analysis`, `test-design`), none is added. 9 (stops): fork F4 may add rows the second stop shows. The other axes: not touched. variety: narrows none.
+**Variety walk.** 12 (craft kinds): four pages change (`test-code`, `automate`, `red-analysis`, `test-design`), none is added. 9 (stops): part three. The other axes: not touched. variety: narrows none.
 
 **Invariants.** A rule has one home: how values are laid out and where asserts stand is `test-code`; `automate` and `red-analysis` point at it. Change check: a search of `factory/craft` for `shares an instance`, `joins no row`, `own parameter`, `reordered or split` gives no hit (today one each: `test-code`, `automate`, `test-code`, `red-analysis`). Every form is a default: a row or a test per value stands where the person or the project wants it. The critic judges by the page the author worked by: T11.5.
 
-**Checks altered:** `join` or `keep` (owner the story's critic, class judgment, accepted by the Lead's tier above in the factory's build and by the person's report in use); the checks held against their targets (F4, judgment). **Direction of error.** The critic's question on extra tests goes from a remark to a return. Its error loses a test that alone catches a fault. Held by: `join` names the place, every assert moves with the test, and the tester keeps a test whose assert has no place (T11.3). Adversarial inputs: three values of three classes, all red by one cause (all stay, one test); two bodies alike but for a value (one body, two parameters); a `join` across levels (`keep`); a `join` that puts an assert behind one that can stop the test (the placing rule); a project of one test per case (`keep`, the reason is the project's rule).
+**Checks altered:** `join` or `keep` (owner the story's critic, class judgment, accepted by the Lead's tier above in the factory's build and by the person's report in use); the checks held against their targets (TP2 here, T12.1 in part three; judgment). **Direction of error.** The critic's question on extra tests goes from a remark to a return. Its error loses a test that alone catches a fault. Held by: `join` names the place, every assert moves with the test, and the tester keeps a test whose assert has no place (T11.3). Adversarial inputs: three values of three classes, all red by one cause (all stay, one test); two bodies alike but for a value (one body, two parameters); a `join` across levels (`keep`); a `join` that puts an assert behind one that can stop the test (the placing rule); a project of one test per case (`keep`, the reason is the project's rule).
 
 **project differs:** no soft assertion in the framework: T6.3 gives the other two forms; no parameters: the framework's own equivalent, as the page says today; a test per case or value wanted: it stands; no tests of its own: the join question is asked of the new tests alone; cases only, no autotests: the critic judges the cases. **free agent:** both stories missed behaviours a free agent or an ordinary request checked; item 7 answers that. Outside a story an agent gets the four pages. **harness:** texts and one data list; nothing reads a profile.
 
@@ -67,9 +67,11 @@ Judged anew: the old ban was right for one body with stopping asserts and wrong 
 
 **T6.8** `story_plan`. Step 4. Old: "and where it stands, is a `findings` row with `files`." New: "and where it stands, is a `findings` row with `files`; so is each lower test of the project that already holds a rule of this story, with the rule: what it shows needs no new test. That the project has no tests of its own is said in one row." Step 5. Old: "How many tests there are is the tester's to decide." New: "Name the classes of values and the outcomes that matter, never rows or a number of tests: that is the tester's to decide, unless the person or the project sets it."
 
-**T6.9** `story_test`. Second bullet, old: "or why no test can." New: "or why there is none: no test can, a test of the project holds it already, or one look was enough by the page on automation." Fourth bullet, old: "shown by one red test, or by its evidence". New: "shown by one red test, and one more only at another place or way in that can stay broken after the first is mended, or by its evidence". Moment `first_run`, old: "fold reds of one cause into one test." New: "fold reds of one cause into one test, values of other classes as its parameters, but for one at another place or way in, as the page on automation says."
+**T6.9** `story_test`. Second bullet, old: "or why no test can." New: "or why there is none: no test can, a test of the project holds it already, or one look was enough by the page on automation. A requirement on an assumption the person was shown gets its test like any other; for one you add yourself, write an `Open question:` row beside its case, and its test too when nobody can be asked." Fourth bullet, old: "shown by one red test, or by its evidence". New: "shown by one red test, and one more only at another place or way in that can stay broken after the first is mended, or by its evidence". Moment `first_run`, old: "fold reds of one cause into one test." New: "fold reds of one cause into one test, values of other classes as its parameters, but for one at another place or way in, as the page on automation says."
 
 **T6.10** `craft/test-design.md`, Equivalence classes, Rule, add after "when a Then differs, split it.": " The same refusal alone does not make one class: a negative number, zero and a text are three, for the product can treat each apart, also when one fault lets all of them in." (Without it the page's "the same Then holds for both" could be read as one class for all that is refused.)
+
+**T6.11** `craft/test-code.md`. Old: "Avoid comparing two empty values and a copied helper." New: "Avoid comparing two empty values, or two masked ones (read the value where it stands whole, or assert what the write did), and a copied helper. A count taken by a matching text counts everything that repeats the word: count through the element's own locator." (Two marks of the old critic of autotests that no page held: the recon file, last section.)
 
 For the free request: the four pages alone. It writes no second body and no second value of a class, and its checker names those and hidden asserts. Its rows in `assignments.yaml` are untouched.
 
@@ -77,7 +79,7 @@ For the free request: the four pages alone. It writes no second body and no seco
 
 Ruling: the question `join` or `keep` is asked twice: by the tester before the first line of a test, where it costs a few lines, and by the critic of the finished tests. No new section and no list of verdicts: the two words stand in a `findings` row.
 
-**T11.1** `critic`, question 2, new whole: "2. Are the new tests and cases as few and as well built as they can be? Read what the asserts prove, in `links` and in the file, and lay the new tests and the project's own of the same area side by side by setup and action. Of each new test ask: can it be a step or an assert of another, a parameter of one, or part of an existing one? Answer `join`, with the place, or `keep`, with the reason: another setup or level, a red line that could no longer tell what broke, a place or way in that the code or a look shows can break alone (never one that can only be imagined), the project's own rule. A second body for the same setup and action is `join`, and so is a second value of an equivalence class already tried. A value of another class (the edges of a range are classes of their own) is `keep`, as a parameter of the one test, also when one cause turns all of them red. A second red of one cause is `keep` at another place or way in that can stay broken after the first is mended; a test that waits behind a bug is `keep`. Can an assert stop the test before an independent one is reached, or is a soft one followed by a read that is junk once it has failed? Then the cases, by the page they were written by: does each step follow from the state before it, has each precondition its giver and each expected result its source and something to see, do two cases differ only in a value? One `findings` row holds the answer for each new test, a few words each. A second value of a class already tried is no gap when it is missing; a class nobody tried is one."
+**T11.1** `critic`, question 2, new whole: "2. Are the new tests and cases as few and as well built as they can be? Read what the asserts prove, in `links` and in the file, and lay the new tests and the project's own of the same area side by side by setup and action. Of each new test ask: can it be a step or an assert of another, a parameter of one, or part of an existing one? Answer `join`, with the place, or `keep`, with the reason: another setup or level, a red line that could no longer tell what broke, a place or way in that the code or a look shows can break alone (never one that can only be imagined), the project's own rule. A second body for the same setup and action is `join`, and so is a second value of an equivalence class already tried. A value of another class (the edges of a range are classes of their own) is `keep`, as a parameter of the one test, also when one cause turns all of them red. A second red of one cause is `keep` at another place or way in that can stay broken after the first is mended; a test that waits behind a bug is `keep`. Can an assert stop the test before an independent one is reached, or is a soft one followed by a read that is junk once it has failed? Then the cases, by the page they were written by: does each step follow from the state before it, has each precondition its giver and each expected result its source and something to see, do two cases differ only in a value? One `findings` row holds the answer for each new test, a few words each. A second value of a class already tried is no gap when it is missing; a class nobody tried is one, and so is a value the check names that no parameter or assert takes."
 
 **T11.2** `critic`, paragraph on `send_back`. Old: "or when something the plan or a requirement asked for is missing and the tester can still make it: there is one return, and taste is not worth it." New: "when a test repeats a body or proves nothing others do not, when an assert hides another, or when something the plan or a requirement asked for is missing and the tester can still make it: there is one return, and taste is not worth it. Put every `join` into one finding, each with its place; one that would only save upkeep goes back when something else goes back too." Its aim line ("or a new test that adds nothing") stays.
 
@@ -94,7 +96,7 @@ What was taken from the old critics (the recon file's table):
 | merge candidates; a new test where one can be extended; the same setup not parametrised | T11.1, T11.4, T6.5 |
 | several inputs of one requirement are one case | T6.1, T6.2; `test-case` says it of cases already |
 | independent assert behind one that stops; recorded as blocked; a junk read behind a soft check | T6.3, T11.1; item 5 of part one |
-| seed the defect, asked of the plan; every requirement a row; a row with no hypothesis; a limit with no row at it and beyond | F4 |
+| seed the defect, asked of the plan; every requirement a row; a row with no hypothesis; a limit with no row at it and beyond | T12.1, part three |
 | a case: reachable steps, preconditions, observable and sourced results | T11.1, T11.5 |
 | red line names the result; assert stricter than the requirement; refusal that does not tell its cause | stand in `test-code`, unchanged |
 | forms with ids and hashes, roll calls, round counters, a critic at every step | not taken |
@@ -105,7 +107,7 @@ Why the first three were lost: "twice or two at once" is asked of the changed ac
 
 | behaviour | cause | answered by |
 |---|---|---|
-| two moves of the guest's cart at once | a target weakened when it became a check; the overlap was not shown | T7.2, T7.4, F4 |
+| two moves of the guest's cart at once | a target weakened when it became a check; the overlap was not shown | T7.2, T7.4, T12.1 |
 | a free book ordered | extremes taken of the entered field, not of the data the feature reads | T7.1, T7.3 |
 | a book added while the order is being placed | "while" became "before" | T7.2 |
 | the line grows past the limit by adding again | the limit tried on one request, not on what adds up | T7.1, T7.3 |
@@ -115,7 +117,16 @@ Why the first three were lost: "twice or two at once" is asked of the changed ac
 
 **T7.2** `story_plan`, step 5, add after "each one observable thing with a source.": " A check asks no less than its target and its requirement: \"while\" and \"at once\" stay so and never become \"before\" or \"twice\", and one you make weaker is a `findings` row with why. Where a person is refused or warned, ask what they need to know to go on (the reason, the limit, what is left): with no source for it, it is an assumption or a question, not left out."
 
-**T7.3** `craft/test-design.md`. Boundary values, Hidden edges, add at the end, before the full stop: "; the extremes of the data the feature reads though nobody enters it there (an amount of zero, an empty name, the longest list); and, for a limit, what adds up over several acts, not only one request". Concurrent and repeated actions, Rule, add after "at the API and not only through the button.": " A requirement that says \"while\" is checked with the two acts overlapping, and the proof shows that they did; one after the other is another check."
+**T7.3** `craft/test-design.md`, reworded at the root. The owner's supposition holds by the text: the rule speaks of a class, but every concrete word of it is of a field someone fills. The principle now: classes are drawn for every datum the behaviour depends on, entered or not, and each ordered class has its edges.
+- Outcome. Old: "each class the story touches has an example or is set aside with a reason;". New: "for each datum the behaviour depends on, entered or not, each class the story touches has an example or is set aside with a reason;"
+- Equivalence classes, Pays. Old: "Pays when inputs or outputs fall into groups the product treats alike:". New: "Pays when any datum the behaviour depends on falls into groups the product treats alike, whether a person enters it, it is read from a store or another service, is computed, adds up over several acts, or is a count or a time; the outputs too:". Rule, old: "Rule: one example per class that behaves differently,". New: "Rule: name the data the behaviour depends on first, those nobody enters here among them, then the classes of each; one example per class that behaves differently,". Mistake, old: "classes drawn from the field's name, not from the outcome." New: "classes drawn only for what is entered on the screen; classes drawn from a name, not from the outcome." (T6.10 stands in the same Rule.)
+- Boundary values, Pays. Old: "a size, a position in a list." New: "a size, a position in a list, wherever the value comes from." Rule, old: "Edges and refusals are chosen by meaning and risk, not every edge of every field." New: "Zero, empty and the largest are edges of a value that is stored, computed or added up as much as of one that is entered; a limit on what adds up is reached by several acts, not only by one. Edges and refusals are chosen by meaning and risk, not every edge of every datum." Hidden edges, old: "the field's data type (the largest number it holds,". New: "the type the value is kept in (the largest number it holds,". Mistake, old: "edges on an unordered field; one fixed list of values for every field." New: "edges on data with no order; edges only of what is entered; one fixed list of values for every datum."
+- Where bugs hide. Old: "Edges of input: the field's limits and the classes its type allows:". New: "Edges of the data: the limits and the classes the type allows, of what is entered and of what is only read or adds up (a stored amount of zero, a record with an empty name, none or very many of a thing, a total past its limit after several acts). For what is entered:"
+- Concurrent and repeated actions, Rule, add after "at the API and not only through the button.": " A requirement that says \"while\" is checked with the two acts overlapping, and the proof shows that they did; one after the other is another check."
+- Examples, a new line after "Boundary values.": "- Data nobody enters. Weak: \"the form has one number, seats, so its edges are the edges.\" Good: \"The booking also depends on the event's price and on its free seats, both only read here. Price: 0 (a free event, booked through to the end), the smallest and the largest the store can hold. Free seats: 0, 1, and exactly as many as are booked. A member may hold 8 seats of one event: 5, then 3, then 1 more.\"" The last sentence adds a rule to the made-up form, so its opening gains "at most 8 seats of one event a member," after "1 to 8 seats per booking,".
+- How checked, self-check, a new second question: "Are the classes and edges drawn for every datum the behaviour depends on, what is read, computed or adds up included, and not only for what is entered?" `data/craft-pages.yaml`, page `test-design`, one criterion more after the first: "the data the behaviour depends on are named, entered or not, and each has its classes and, where it is ordered, its edges; a plan that draws them only for what is entered is a finding". The generated block is made anew as in T6.7.
+
+By a search for edges and boundaries, `check-selection`, `requirements`, `exploration`, `deep-look` and `manual-pass` tie none of them to fields: they stay.
 
 **T7.4** `story_test`, Part one, add after "a new expected result at the end of `then`, with its place in `proves`." (T3.3 of part one): " A check that says \"while\" or \"at once\" is done with the acts overlapping, and its proof shows it; when you could not make them overlap, it is `unknown`."
 
@@ -123,35 +134,21 @@ General words for any product; none names this one. The tester has no `test-desi
 
 ### Item 12. The plan has no second reader
 
-A fork, F4. No text of it goes in before the owner's word.
+Ruled (the brief, fourth addition): a critic of the plan stands before the person's second stop. It is written whole in part three, `forge/specs/20261228-story-rework-spec-3.md`.
 
-## 4. Fork
+## 4. The critic at the end keeps one question on the plan
 
-**F4. Who holds the plan against its targets before the testing?** The person sees the checks at the second stop, but not the targets. Prices are estimates, not verified; one time of the free agent is about 1.97 USD (11.08 / 5.63).
-
-| option | price a story | what it gives |
-|---|---|---|
-| (a) a critic of the plan with a fresh context, before the second stop | +0.5 to 1.0 USD (its own reading of the sources and the code 0.4 to 0.7, the planner's repair 0.1 to 0.3), +0.25 to 0.5 times; 4 to 8 minutes; a new stage or checker, and whether the code takes a second `back` was not looked at | an independent reader before the dearest part |
-| (b) the planner's own closing look with set questions | +0.05 to 0.15 USD, under 0.1 times | cheap and early; the author judges himself and may miss again what he missed |
-| (c) the critic at the end asks whether each check still asks what its target asked | +0.03 to 0.1 USD, and more in the return when it finds something | independent, but after the testing: a gap costs a repair, and only the one return is left |
-
-**Recommended: (b) and (c) together**, about +0.1 to 0.25 USD. Four of the five losses are of the kind a set question shows (a weakened word, an extreme not taken); (c) catches what the author passes over. (a) would take the story from about 5.6 to about 6 times while the ceiling is 5. If the next pass still loses a behaviour between target and check, (a) is the next step, with that pass as its ground.
-
-Text **TP1** for (b), `story_plan`, a new step after step 7: "8. Before you end, read your rows once more as someone who wants the plan to fail. Does each main target have a check that asks as much as the target says? Does each limit have a value at it and one beyond it? What could break that each check would show, and would its expected result fail if it did? Is a check above the level its risk needs? Put right what you find; what you leave is a `findings` row with why, and the person sees it with the plan."
-
-Text **TP2** for (c), `critic`, question 4, add after "whatever tool makes them?": " Does each check still ask what its target and its requirement asked, or did a word get weaker on the way (\"while\" to \"before\", \"at once\" to \"twice\")?"
-
-For (a) a node of its own would be specified after the owner's word: the row in `free-stages.yaml`, its assignment, the look at `back` in `tools/free`.
+**TP2**, `critic`, question 4, add after "whatever tool makes them?": " Does each check still ask what its target and its requirement asked, or did a word get weaker on the way (\"while\" to \"before\", \"at once\" to \"twice\")? The rows that begin `Plan changed:` were shown to nobody: does the reason of each hold, and is what was ended or narrowed still checked? With no row that begins `The plan was read a second time:`, write a finding that the second reading has no end." +0.03 to 0.1 USD, estimate. It is asked after the testing on purpose: the tester may weaken a check too.
 
 ## 5. Price of these items
 
-Estimates, not verified, USD a story: item 6 -0.2 to 0 (31 tests fewer went with 0.17 less, measured, one pair; no number is aimed at); item 7 +0.15 to 0.35 (more targets, real overlap); item 11 +0.1 to 0.25 (the page on cases in the critic's context, a line a test, joins made in the return, less by T11.4); item 12 by F4. The sum with part one stands there, item 10.
+Estimates, not verified, USD a story: item 6 -0.2 to 0 (31 tests fewer went with 0.17 less, measured, one pair; no number is aimed at); item 7 +0.15 to 0.35 (more targets, real overlap); item 11 +0.1 to 0.25 (the page on cases in the critic's context, a line a test, joins made in the return, less by T11.4); item 12 in part three. The sum with part one stands there, item 10.
 
 ## 6. Where it is built
 
 No new node. The texts go to the nodes of part one, whose `owns` hold these files:
-- **R1**: T6.1 to T6.7, T6.10, T7.3 (`craft/test-code.md`, `automate.md`, `red-analysis.md`, `test-design.md`, `data/craft-pages.yaml`)
-- **R2**: T6.8, T6.9, T7.1, T7.2, T7.4, T11.1 to T11.5; TP1, TP2 by F4 (`data/assignments.yaml`, `data/free-stages.yaml`)
+- **R1**: T6.1 to T6.7, T6.10, T6.11, T7.3 (`craft/test-code.md`, `automate.md`, `red-analysis.md`, `test-design.md`, `data/craft-pages.yaml`)
+- **R2**: T6.8, T6.9, T7.1, T7.2, T7.4, T11.1 to T11.5, TP2 (`data/assignments.yaml`, `data/free-stages.yaml`)
 
 `test:` R1 `go -C factory test ./tools/pages_check` (fresh blocks, the criteria on the page). R2 `go -C factory test ./tools/free ./tools/rows -run "TestShipped|Story|Brief"` (a shipped story walks with the critic's third page; each step names only sections it may write). No test pins a wording.
 
@@ -163,7 +160,7 @@ No new node. The texts go to the nodes of part one, whose `owns` hold these file
 
 **Who else orders the same act.** Merging: `levels` (merge candidates), `test-case` (cases one branch apart), `test-code` (extend before new): all to the author and in the same direction. Folding reds: `first_run`, `story_test`, `automate`, `red-analysis` ("how many of its tests stay is on the `automate` page"): brought in line by T6.6 and T6.9. Taking a test out of the run: `test-code` on masking asks where its asserts went; T11.3 answers.
 
-**Edges.** Z5: one red value beside green ones: soft form, or all tried and named, or a row. A value let in by a fault spoils the next: the state is put back (T6.1). A joined test whose old results stand: the old row is ended, its results fall with their proof, the joined test is run. A project that wants a test per case: `keep`. Night: F4 (b) and (c) need nobody.
+**Edges.** Z5: one red value beside green ones: soft form, or all tried and named, or a row. A value let in by a fault spoils the next: the state is put back (T6.1). A joined test whose old results stand: the old row is ended, its results fall with their proof, the joined test is run. A project that wants a test per case: `keep`. A story with no data but what is entered: T7.3 asks to name the data, and that is the answer.
 
 **States.** `links` of a test that joined: new place or, for an assert with no place, the old. A record begun before this change: its critic gets the new text and answers `join` or `keep` for the tests it finds; nothing in the record is needed for it.
 

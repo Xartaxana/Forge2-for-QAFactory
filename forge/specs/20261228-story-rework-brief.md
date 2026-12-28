@@ -32,7 +32,7 @@ Facts, each with its carrier:
 - Universal: no word of this product, of its language or of its runner enters `factory/`.
 - No second road for an act that has one; a rule stands in one home.
 - The next pass and the merge are the owner's.
-- `craft` page changes reach the free request: its behaviour changes only by items 1 and 6.
+- `craft` page changes reach the free request: its behaviour changes only by items 1, 6, 7 (the page `test-design`) and 9 (`part_safety`); so the next pass has one plain request of the same package beside the two stories (D-173SKE).
 - What the designer cannot settle comes back as a fork with options, never decided.
 
 ## Added 28.12.2026: the owner's replies (the five words of this date after W-896CWD in forge/owner-words.yaml)
@@ -92,3 +92,17 @@ They correct two lines above.
 **F1**: (a), the bullet on shared tools stands in `part_safety`.
 **F2** goes to the owner. Until the answer the draft stands on (b), as today; TF2 stays written, ready to be put in.
 **CHK-47 and CHK-48**: confirmed by a run of `--trace` on a copy, 28.12.2026: all six expected results have their results. No change.
+
+## Added 28.12.2026, fifth: W-911CWD, W-912CWD
+
+**F2 is (a)**, the owner's yes: the open questions are asked at the end of the check, before the report; TF2 goes in, and its lines in `docs/story.md`.
+
+**The critic of the plan** judges by the page the planner worked by: the recon file's last table compares the old critic line by line. The page already holds almost all of it. Its assignment names the page's self-check and "How checked" and adds three questions: a branch of the change no check walks; a limit with no value at it and beyond it, or a class with no value; a check weaker than its target or its requirement. It repeats nothing the page says.
+
+**After the build** (W-912CWD): the other vendor's critic reads the whole story flow, its findings are mended, then the next pass, without the free agent.
+
+## Added 28.12.2026, sixth: W-913CWD, W-914CWD
+
+**What the plan's critic changed is not shown to the person** (W-913CWD: too much noise; with no question there is nothing to show). The `Plan changed:` rows and the closing row stay in the record, for the later steps and for whoever asks. The second stop shows the plan as it stands now, and questions when there are any. Where the critic doubts something the person said or agreed to, that is a question, never a change with a note. So: `findings` leaves the `stop` list of the second stop; T12.3 loses its sentence on `Plan changed:`, T12.4 its first sentence; T2.4 is judged by the same word: a changed requirement the person agreed to is a question. `docs/story.md` follows.
+
+**Price** (W-914CWD): quality first, then the price is brought down with no loss of quality. Passing over five times the free agent's price in the next pass is no reason to cut a step.
