@@ -18,13 +18,17 @@ sys.path.insert(1, str(ROOT / "forge"))  # board
 import band
 import ci
 import crap_ratchet as crap
+import other_vendor as ov
 import product_docs
 import project
 import ratchets
 import test_band
 import test_hooks
+import test_other_vendor
 import test_ratchets_root
 from helpers import symlink_to
+sys.path.insert(2, str(ROOT / "forge" / "tests" / "fixtures"))
+from codex_stand import FAKE, wrap
 from test_hooks import FIX, git, hook, put, ss, table, tok
 from test_product_docs import release
 from test_ratchets import put as put_files
@@ -370,3 +374,43 @@ def test_band_bad_rate_row_and_mixed_currency(tmp_path):
     put(tmp_path, [msg("2", "model-b", input_tokens=1)], sub="a")
     mixed = run(tmp_path, rates(tmp_path, row(), row("model-b").replace("USD", "EUR")))
     assert mixed["no_rates"].startswith("refused, mixed currency") and mixed["main"]["in"] == 7 and mixed["sub"]["in"] == 1
+
+
+vendor, template = test_other_vendor.world, test_other_vendor.template
+WRAP = wrap(Path(ov.adapter(ov.ROOT)[2]).parent)
+
+
+def test_real_sessions(vendor, capfd):
+    """One success and one failure through the adapter as a real process."""
+    world, git, head = vendor, test_other_vendor.git, test_other_vendor.head
+    PRICE, HARNESS = test_other_vendor.PRICE, test_other_vendor.HARNESS
+    world.patch.setenv("FAKE_LOG", str(world.base / "fake.log"))
+    world.patch.setenv("GIT_DIR", str(world.root / ".git"))  # the adapter's own git must not see it
+    world.patch.setattr(ov, "adapter", lambda root: [sys.executable, "-B", "-c", WRAP.replace("sys.exit", "codex_arm.SETTLE = 0.02; sys.exit")])
+    exe = ["--exe", FAKE, "--exe", "ok"]
+    assert world.run(*exe, input=world.input, out=world.out) == 0, capfd.readouterr().err
+    price = json.loads(capfd.readouterr().out)
+    [verdict] = world.verdicts()
+    assert verdict.read_bytes() == head(world, 1, "none") + b"## Part whole\n\nOK\n"
+    assert set(price) == PRICE | HARNESS and price["exit"] == 0 and price["verdict"] == verdict.relative_to(world.root).as_posix()
+    assert json.loads((world.out / "price.json").read_bytes()) == price
+    [log] = (world.home / "calls").iterdir()
+    assert (world.out / "calls.jsonl").read_bytes() == log.read_bytes()
+    assert git(world.root, "status", "--porcelain", "-uall") == "?? " + price["verdict"]  # nothing else under the root
+    world.fresh()
+    old = set(world.home.rglob("rollout-*"))
+    assert world.run("--exe", FAKE, "--exe", "exit1", part="two") == 4
+    said = capfd.readouterr()
+    adapter, tool, *files = said.err.splitlines()  # the adapter's own stderr comes through
+    assert adapter.startswith("codex_arm: exit 15: ") and tool.startswith("other-vendor: session failed: exit 15: ")
+    [left] = set(world.home.rglob("rollout-*")) - old
+    assert files == ["other-vendor: the session's file, if it ran: %s" % left]
+    failed = json.loads(said.out)
+    assert failed["error"] and failed["verdict"] is None and failed["exit"] == 15
+    assert failed["session_files"] == [str(left)]
+    assert verdict.read_bytes() == head(world, 2, "none") + b"## Part whole\n\nOK\n"
+
+
+# expected from: draft n3 8.1; reads forge/project/project.json and the two programs it names
+def test_band_and_adapter_of_this_project():
+    assert band.prices(str(ROOT)).module and ov.adapter(ov.ROOT)[2].endswith("codex_arm.py")
