@@ -714,7 +714,7 @@ def add_checks(root, rows, data, a):
     attempt(bad, check_kind_topic, rows, a)
     text = attempt(bad, text_check, a.text)
     if a.title_ru is None:
-        bad.append("title_ru is required: the plain Russian title the board shows")
+        bad.append("title_ru is required: the plain title the board shows, in the project's chat language")
     if a.question is not None and a.kind != "question":
         bad.append("--question is for --kind question")
     source = source_problem(root, rows, a.source, True)
@@ -796,13 +796,23 @@ def key_value(key, data):
 
 def not_in_chat_language(root, text):
     """True when the owner's chat language is Russian and text holds no Russian letter; another language is not judged."""
-    if RUSSIAN_RE.search(text):
-        return False
-    import project  # late: only this answer needs the data file
+    return not RUSSIAN_RE.search(text) and chat_language(root) == "ru"
+
+
+def chat_language(root, out=print):
+    import project  # late: only these answers need the data file
     try:
-        return project.read(root, ("chat_language",))["chat_language"] == "ru"
+        return project.read(root, ("chat_language",), out=out)["chat_language"]
     except project.Broken as e:
         raise Refuse(str(e))
+
+
+def says_russian(root):
+    """The language of the program's own words here. A data file that does not say keeps the Russian ones: a reader is never refused for a label."""
+    try:
+        return chat_language(root, lambda text: None) == "ru"
+    except Refuse:
+        return True
 
 
 def question_value(a, rec, data, root):
@@ -1052,6 +1062,8 @@ def done_fields(rec, a, session, ts, root):
         if got is None or (a.answer.startswith("D-") and got[0] != "decision"):
             raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves; an answer that stands in a spec or was "
                          "decided in the work: record a decision by words.py add, then --answer D-<n>")
+        if got[1]:  # the question would keep an answer that no longer holds
+            raise Refuse("cannot resolve %s: superseded by %s %s" % (a.answer, got[1], words.SUPERSEDED_DOOR))
         rec["answer"] = a.answer
         return
     if not a.commit or not SHA_RE.fullmatch(a.commit):
@@ -1252,8 +1264,18 @@ def cmd_owner_set(root, a):
             place(data, rows, rec, a, ts, src, True, root)
         save(root, data)
         print("owner-set %s (%s)" % (a.id, src))
+        if a.word:
+            show_word(root, a.word)
         return 0
     return locked(root, run)
+
+
+def show_word(root, wid):
+    """The first line of the cited words, so that a wrong id is seen at once; a record with no words shows nothing."""
+    records = words.read_registry(root)[0]  # owner_road has resolved wid, so the registry reads
+    for line in str(words.by_id(records)[wid].get("words") or "").strip().splitlines()[:1]:
+        shown = "".join(c if c.isprintable() else " " if c.isspace() else "" for c in line)
+        print("  %s says: %s" % (wid, shown[:120]))
 
 
 def store_or_none(root):
@@ -1268,12 +1290,14 @@ def store_or_none(root):
     return rows, data, ("no records yet" if data is None else None)
 
 
-def visible_records(recs, day, who, release):  # recs: the queue-kind records (build_view filters `queue: false` kinds out)
+def visible_records(recs, day, who, release, answered=()):  # recs: the queue-kind records (build_view filters `queue: false` kinds out)
     visible = [r for r in recs if r["state"] in ("open", "in_work") or is_due(r, day)]
     if release:
         visible = [r for r in recs if r.get("release") == "yes" and r["state"] not in words.CLOSED]
     if who:
         visible = [r for r in visible if r.get("for", "lead") == who]
+    if who == "owner" and not release:  # the start line's door: every answered card, held or another's
+        visible += [r for r in recs if r["id"] in answered and r["state"] not in words.CLOSED and r not in visible]
     return visible
 
 
@@ -1302,9 +1326,13 @@ def group_key(c):
     return c["for"] if c["for"] in ("architect", "owner") else "topic:" + c["topic"]
 
 
-def group_cards(rows, cards):
+def group_cards(rows, cards, root=None):
+    """With no root the two role groups keep their keys as labels: the reader of the counts needs no data file."""
     order = ["architect", "owner"] + ["topic:" + t for t in ids_of(rows, "topics")]
-    labels = {"architect": "Архитектору", "owner": "Владельцу"}
+    labels = {}
+    if root and any(group_key(c) in ("architect", "owner") for c in cards):
+        russian = says_russian(root)
+        labels = {"architect": "Архитектору" if russian else "For the architect", "owner": "Владельцу" if russian else "For the owner"}
     labels.update({"topic:" + t["id"]: t["label"] for t in rows["topics"]})
     groups = [{"key": k, "label": labels.get(k, k), "records": [c for c in cards if group_key(c) == k]} for k in order]
     groups += [{"key": k, "label": k, "records": [c for c in cards if group_key(c) == k]} for k in sorted({group_key(c) for c in cards} - set(order))]
@@ -1323,11 +1351,11 @@ def view_counts(recs, cards, kinds, day, tag, due_n):
     return counts
 
 
-def build_view(root, rows, data, who=None, release=False):
+def build_view(root, rows, data, who=None, release=False, answered=(), labelled=False):
     day, (tag, terr) = today(), newest_tag(root)
     kinds = {k["id"]: k for k in rows["kinds"]}
     recs = [r for r in data["records"] if is_queued(r, rows)]
-    visible = visible_records(recs, day, who, release)
+    visible = visible_records(recs, day, who, release, answered)
     due_n = sum(1 for r in visible if is_due(r, day))
     order = milestone_order(data["records"])
     flat = sorted(visible, key=lambda r: queue_key(r, order))
@@ -1336,12 +1364,29 @@ def build_view(root, rows, data, who=None, release=False):
     ranks = queue_rank(data["records"], rows)  # one global rank over the whole queue, not a rank among the visible (W-478JGZ)
     counts = id_counts(data["records"])  # an origin may be closed or hidden by a filter
     cards = [card_of(r, kinds, day, tag, ranks.get(r["id"]), order, counts) for r in flat]
-    groups = group_cards(rows, cards)
+    groups = group_cards(rows, cards, root if labelled else None)
     return {"schema": "worklist-view/1", "counts": view_counts(recs, cards, kinds, day, tag, due_n), "top": cards[:3],
             "groups": [g for g in groups if g["records"]], "newest_tag": tag, "release_error": terr, "empty": None if cards else "0 open"}
 
 
-def line_of(view):
+def answers_tail(root, rows, data):
+    """What the `line` adds while unclosed cards hold board answers: the count, the first ids, the door; the long form, then the short one."""
+    held, error = board_answers.answered_cards(root)
+    if error:
+        return "; board answers unknown: %s" % error[:50], "; board answers unknown"
+    ids = [r["id"] for r in data["records"] if r["id"] in held and r["state"] not in words.CLOSED and is_queued(r, rows)]
+    if not ids:
+        return ("",)
+    said, door = "; board answers on %d card%s" % (len(ids), "" if len(ids) == 1 else "s"), ": worklist.py view --for owner"
+    return said + " (%s%s)" % (", ".join(ids[:3]), ", ..." if len(ids) > 3 else "") + door, said + door
+
+
+HALF_ID_RE = re.compile(r"\W*\b[A-Za-z]{1,2}-\d*[A-Z]*$")  # what a cut can leave of an id: L-6 of L-669CWD names another card
+
+
+def line_of(view, tails=("",)):
+    """At most 200 characters. The pieces give way whole, never half an id: the top card's text, its key but the id, the ids of the
+    tail, the top card; then the end of the counts and the release notice."""
     c, pr = view["counts"], view["counts"]["per_priority"]
     head = "work list: %d open (P1 %d, P2 %d, P3 %d), %d to re-decide, architect: %d, owner: %d" % (
         c["total"], pr["P1"], pr["P2"], pr["P3"], c["redecide"], c["for_architect"], c["for_owner"])
@@ -1349,14 +1394,21 @@ def line_of(view):
         head += ", release: unknown -- %s" % view["release_error"].splitlines()[0][:60]
     elif c["release_passed"]:
         head += ", release %s: %d marked not done -- ask the owner" % (view["newest_tag"], c["release_passed"])
-    if not view["top"]:
-        return head
-    t = view["top"][0]
-    lead = "; top: %s %s #%s %s " % (t["id"], t["milestone"] or "no milestone", t["rank"], t["priority"] or "-")
-    room = min(60, 200 - len(head) - len(lead))  # the key can take 60 characters (I6): the text gives way, the line keeps 200
-    text = t["text"] if len(t["text"]) <= room else t["text"][:max(0, room - 3)] + "..."
-    out = (head + lead + text) if room > 3 else (head + lead).rstrip()
-    return out if len(out) <= 200 else out[:197] + "..."  # a long release error in the head can leave the key no room: the cap holds (I6)
+    t = view["top"][0] if view["top"] else None
+    lead = "; top: %s %s #%s %s " % (t["id"], t["milestone"] or "no milestone", t["rank"], t["priority"] or "-") if t else ""
+    brief = "; top: %s " % t["id"] if t else ""
+    forms = ((tails[0], lead), (tails[0], brief), (tails[-1], brief))
+    tail, lead = next((f for f in forms if len(head + f[1].rstrip() + f[0]) <= 200), (tails[-1], ""))
+    limit = 200 - len(tail)
+    if not lead:
+        return clipped(head, limit) + tail
+    room = min(60, limit - len(head) - len(lead))  # the key can take 60 characters (I6): the text gives way, the line keeps 200
+    text = t["text"] if len(t["text"]) <= room else HALF_ID_RE.sub("", t["text"][:max(0, room - 3)]) + "..."
+    return ((head + lead + text) if room > 3 else (head + lead).rstrip()) + tail
+
+
+def clipped(text, limit):
+    return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
 def cmd_view(root, a):
@@ -1364,7 +1416,8 @@ def cmd_view(root, a):
     if data is None:
         print(json.dumps({"schema": "worklist-view/1", "empty": note}) if a.json and note.startswith("no") else note)
         return 0 if note.startswith("no") else 2
-    view = build_view(root, rows, data, a.for_, a.release)
+    answered = board_answers.answered_cards(root)[0] or ()
+    view = build_view(root, rows, data, a.for_, a.release, answered, labelled=True)
     board_answers.attach_to_view(view, root)
     if a.json:
         print(json.dumps(view, ensure_ascii=False))
@@ -1375,7 +1428,7 @@ def cmd_view(root, a):
 
 def cmd_line(root, a):
     rows, data, note = store_or_none(root)
-    print("work list: " + note if data is None else line_of(build_view(root, rows, data)))
+    print("work list: " + note if data is None else line_of(build_view(root, rows, data), answers_tail(root, rows, data)))
     return 0 if data is not None or note.startswith("no") else 2
 
 

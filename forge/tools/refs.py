@@ -386,7 +386,8 @@ def path_findings(judge, rel, text):
 def named_judge(name, sites, rows, scanned, msgs):
     """N4: a dead scanner names which list it judged (`allow` or `legacy`)."""
     try:
-        return ratchets.judge_list(sites, rows, allow_key, scanned, scanned, msgs.append)
+        return ratchets.judge_list(sites, rows, allow_key, scanned, scanned, msgs.append,
+                                   door="; door: with every fault mended, delete the rows by hand" if scanned else "")
     except Cannot as e:
         raise Cannot("%s list: %s" % (name, e))
 

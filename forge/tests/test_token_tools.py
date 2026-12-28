@@ -129,6 +129,8 @@ def put(root, rel, data):
     ("accept", "n", "t-1", "s1", 2, "--by"),  # t-2071 F4: an accept naming no acceptor is refused, never read as lead
 ])
 def test_journal_write(tmp_path, event, note, task, session, code, word):
+    if code == 0 and task:  # an accept, escalated or defect_found line needs an issued task (t-11411ZSB)
+        put(tmp_path, "logs/journal/issued.jsonl", b'{"ts": "x", "task": "%s", "event": "prepare"}\n' % task.encode())
     got, out = jw(tmp_path, event, note, task, session, by=None if word == "--by" else "lead")
     assert got == code and word in out
     assert bool(list((tmp_path / "logs" / "journal").glob("*.jsonl"))) == (code == 0)
@@ -143,6 +145,15 @@ def test_journal_session_end_names_its_closer(tmp_path):  # t-9713 (d): `by: arc
     assert jw(tmp_path, "session_end", "n", None, "s1", by="architect")[0] == 0
     assert json.loads((tmp_path / "logs" / "journal" / "s1.jsonl").read_text())["by"] == "architect"
     assert "required for session_end" in jw(tmp_path, "session_end", "n", None, "s2", by=None)[1]
+
+
+@pytest.mark.parametrize("event,note,more", [("accept", "n", []), ("reject", "n", ["--cause", "tooling"]), ("return", "n", []), ("escalated", "a: n", []), ("defect_found", "a: n", [])])
+def test_journal_refuses_a_task_never_issued(tmp_path, event, note, more):  # expected from: dispatch t-11411ZSB item 1; t-1 never launched
+    put(tmp_path, "logs/journal/o.jsonl", b'{"ts": "x", "task": "t-1", "event": "prepare"}\n{cut\n')
+    for task in ("t-2", "t-1\r", "t-1 "):
+        got, out = jw(tmp_path, event, note, task, more=more)
+        assert got == 2 and "%s of %a refused" % (event, task) in out and "pull its journal" in out and "not read: unparsable line 2" in out
+    assert not (f := tmp_path / "logs/journal/s1.jsonl").exists() and "never prepared" not in jw(tmp_path, event, note, more=more)[1] and f.exists() == (event != "accept")  # an issued accept on a cut journal asks for --run
 
 
 # expected from: card C1-4 (the open list, the unparsable line, no journal is unknown)
@@ -225,6 +236,7 @@ def test_journal_session_pick(tmp_path, env, code, word):
 # expected from: card C1-4 (a lock serialises writers: every line lands whole)
 def test_journal_concurrent_writers(tmp_path):
     gitted(tmp_path)  # the accept-time secret scan needs a repository (L-526LOQ)
+    put(tmp_path, "logs/journal/issued.jsonl", b'{"ts": "x", "task": "t", "event": "prepare"}\n')
     ps = [subprocess.Popen([sys.executable, "-B", os.path.join(T, "journal.py"), "--root", str(tmp_path), "--event",
                             "accept", "--task", "t", "--by", "lead", "--note", "w%d" % i, "--session", "r"],
                            stdout=subprocess.DEVNULL) for i in range(8)]
@@ -907,7 +919,7 @@ def rows(root, *evs):
     ([("dispatch", B)], "echo b", 0, ["no dispatched DoD to compare"]),
     # t-9118 F2: an unknown never reads as `no builder` -- (i) a broken line, (ii) a builder prepare with no dispatch line, (iii) a
     # dispatch note with no role takes the latest prepare AT OR BEFORE it, so a later critic prepare relabels nothing
-    ([("!", "{broken t-5")], None, 2, ["--run is required: journal incomplete"]),
+    ([("prepare", "p"), ("!", "{broken t-5")], None, 2, ["--run is required: journal incomplete"]),
     ([("prepare", "p", {"role": "builder"})], None, 2, ["--run is required"]),
     ([("prepare", "p", {"role": "builder"}), ("dispatch", "h"), ("return", "r"), ("prepare", "p2", {"role": "critic"})], None, 2, ["--run is required"]),
     # F4: the run itself takes the journal lock (a refuse of another task): the witness run holds no lock; F5: the DoD's first span
@@ -929,6 +941,24 @@ def test_accept_witness(tmp_path, evs, run_, code, words):
         w = json.loads(f.read_text().splitlines()[0])["witness"]
         assert w["exit"] == 0 and w["cmd"] == run_ and len(w["tail"]) < 5000 and re.fullmatch("[0-9a-f]{40}", w["head"])
         assert os.path.samefile(w["tree"], root)  # no worktree of w/t-5: --root
+
+
+def test_an_accept_stores_no_secret(tmp_path):  # expected from: dispatch t-11421ZSB edge 2 (pre-commit refuses the journal that holds one)
+    root, key = tmp_path / "r", "AKIA" + "Q" * 16
+    repo(root)
+    rows(root, ("dispatch", B))
+    for note, run_ in (("see " + key, "echo x > ran"), ("n", "echo x > ran && echo " + key)):
+        got, out = jw(root, "accept", note, "t-5", more=["--run", run_])
+        assert got == 2 and "row fixture-key" in out and key not in out and not (root / "ran").exists()
+    got, out = jw(root, "defect_found", "builder: " + key, "t-5")  # finding F6: the other events typed by hand
+    assert got == 2 and "defect_found refused" in out and key not in out
+    show = PY + " -c \"print('AKIA' + 'Q' * 16); print('body' + chr(10) * 30)\""  # its line has left the last 20
+    got, out = jw(root, "accept", "n", "t-5", more=["--run", show])
+    assert got == 0 and "its output is not stored" in out and key not in out and "body" not in json.loads(
+        (root / "logs/journal/s1.jsonl").read_text())["witness"]["tail"]
+    (root / "bakery/s.yaml").write_text("{")
+    got, out = jw(root, "accept", "n", "t-5", more=["--run", "echo a"])
+    assert got == 0 and "not judged for a secret" in out and "[withheld: the secret table cannot be read]" in out
 
 
 def owns_repo(tmp_path, owns, branch, base=None, ahead=None, prep=True):
@@ -1253,6 +1283,7 @@ def at(off, event, task="t-1"):
 ])
 def test_stamp_never_shares_a_second(tmp_path, monkeypatch, seed, act, stuck, want):
     import journal as J
+    put(tmp_path, "logs/journal/aa.jsonl", at(-5, "prepare"))  # t-1 is issued (t-11411ZSB); a seed of aa replaces it
     for session, data in seed.items():
         put(tmp_path, "logs/journal/%s.jsonl" % session, data)
     clock = Clock(stuck)
