@@ -288,10 +288,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_band.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_dispatch_checks.py::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -312,10 +308,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_mutate_once.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_token_tools.py::measure",
       "reason": "recorded by D-162ZSB"
     },
@@ -325,10 +317,6 @@
     },
     {
       "id": "forge/tests/test_worklist.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/band.py::measure",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -353,18 +341,6 @@
     },
     {
       "id": "forge/tools/journal.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/mutate_once.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/mutate_once.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/other_vendor.py::measure",
       "reason": "recorded by D-162ZSB"
     },
     {
