@@ -468,7 +468,8 @@ SHELL = [("echo x > \"%s/a\"" % P, 1), ("# don't\nrm -rf %s/d" % P, 1), ("rm C:/
          ("GIT_DIR=C:/work/.git git -C %s checkout -- ." % P, 1), ("git -C %s --work-tree=C:/work commit -m x" % P, 1),
          ("echo \"x \\\\\" it\\'s; rm -rf %s/d" % P, 1), ("GIT_WORK_TREE=%s/new git clone https://x/y.git C:/work/y" % P, 1),  # t-1985
          ("git init %s/new" % P, 1), ("git worktree add %s/wt" % P, 1), ("git clone --separate-git-dir=%s/g u C:/work/y" % P, 1),
-         ("cp --target-directory %s C:/work/b" % P, 1)]  # t-1986 D1 (residual R4)
+         ("cp --target-directory %s C:/work/b" % P, 1),  # t-1986 D1 (residual R4)
+         ("R=%s; rm $R/x" % P, 1), ("R=%s; echo x > $R/y" % P, 1)]  # variable spec section 6 row 7
 POWER = [("Set-Content -Path \"%s/a\" -Value x" % P, 1), ("set-content C:\\Prot\\Root\\a x", 1), ("Remove-Item %s/a -Force" % P, 1),
          ("Copy-Item %s/a C:/work/b" % P, 0), ("Copy-Item C:/work/a -Destination %s/b" % P, 1), ("\"x\" | Out-File %s/a" % P, 1),
          ("echo x > %s/a" % P, 1), ("Get-Content %s/a" % P, 0), ("Move-Item %s/a C:/work/b" % P, 1),
@@ -1126,7 +1127,7 @@ def test_budget_main_warn_text_keeps_work_going_worker_text_unchanged(tmp_path):
     assert "spend 251000; write what is done, hand back the rest" in call(root, tp)[1]
 
 
-CAPS = json.load(open(os.path.join(ROOT, "forge", "caps.json")))
+CAPS = json.load(open(os.path.join(ROOT, "forge", "caps.json"), encoding="utf-8"))
 WORKERS, MAIN = json.dumps([r for r in CAPS if r["role"] != "main"]), json.dumps([r for r in CAPS if r["role"] == "main"])
 
 
@@ -1170,10 +1171,10 @@ def test_budget_cut_edges(tmp_path):  # F7: no handoff line; t-2032 N1: a torn s
     put(side, "{torn")
     got = [call(root, tp, t)[0] for t in ("Read", "SubagentHandback", "Read")]
     lost = [e["event"] for e in events(root) if "budget state unreadable" in e["note"]]
-    assert got == [2, 0, 2] and lost == ["cut"] and "cut" in json.load(open(side))["said"]
+    assert got == [2, 0, 2] and lost == ["cut"] and "cut" in json.load(open(side, encoding="utf-8"))["said"]
     root, tp = fx(tmp_path / "b", 10)
     assert call(root, tp.replace("sess", "gone"))[0] == 0 and call(root, tp)[0] == 0  # dispatch unreadable at call 1, read at call 2
-    got = json.load(open(root + "/logs/budget/a1.json"))
+    got = json.load(open(root + "/logs/budget/a1.json", encoding="utf-8"))
     assert (got["role"], got["handoff"]) == ("builder", str(tmp_path / "b" / "rep.md"))
     put(tp[:-6] + "/subagents/agent-a2.jsonl", json.dumps({"type": "user", "message": {"content": "x"}}) + "\n")
     assert ["no usage line" in call(root, tp, agent="a2")[1] for _ in range(3)] == [False, True, False]
@@ -1197,7 +1198,7 @@ def test_budget_state_fail_closed(tmp_path, side, ctx, tool, ti, cause, after, e
     evs = events(root)
     assert [g[0] for g in got] == [2, 2, after] and cause in got[0][1]
     assert [e["event"] for e in evs] == [event] and (event == "refuse" or cause in evs[0]["note"])
-    assert ("cut_forced" in json.load(open(root + "/logs/budget/a1.json"))["said"]) == (event == "cut")  # F1 producer: evaluate() marks a forced cut
+    assert ("cut_forced" in json.load(open(root + "/logs/budget/a1.json", encoding="utf-8"))["said"]) == (event == "cut")  # F1 producer: evaluate() marks a forced cut
 
 
 @pytest.mark.parametrize("side", ["{torn", '{"t0": 1, "said": 5}'])
@@ -1652,7 +1653,7 @@ def hung(tmp_path, monkeypatch, rows, seed=None, payload=None, caps=True, os_nam
     monkeypatch.setattr(budget.os, "getpid", lambda: 500)
     monkeypatch.setattr(budget.HIO, "process_list", pl or (lambda n, t: calls.append(1) or (rows, 0, "")))
     out = budget.evaluate({"session_id": "s1", **({"agent_id": agent} if agent else {}), **(payload or {})}, root)
-    return "\n".join(out[2]), json.load(open(sp)) if not raw else None, calls
+    return "\n".join(out[2]), json.load(open(sp, encoding="utf-8")) if not raw else None, calls
 
 
 def orphan_line(text):
@@ -1693,7 +1694,7 @@ def test_hung_period_claim_and_no_lost_update(tmp_path, monkeypatch):  # K8: bri
     sp = str(tmp_path) + "/logs/budget/main-s1.json"
 
     def pl(n, t):  # another call saved meanwhile: the claim is already on disk, and its field must survive the mark
-        mine = json.load(open(sp))
+        mine = json.load(open(sp, encoding="utf-8"))
         assert mine["hung_at"] == NOW
         put(sp, json.dumps({**mine, "level_tokens": 7}))
         return rows, 0, ""
@@ -1736,9 +1737,9 @@ def test_hung_compaction_forgets_the_marks(tmp_path):  # K11: F2; `<name>:` is t
     said = ["unmeasured", "nousage", "hung_orphans:100@9", "coord_read", "hung_orphansX", "other"]
     put(sp, json.dumps({**budget.fresh(), "t0": 1, "said": said}))
     sst.reset_coordinator_mark(str(tmp_path), {"session_id": "s1"}, "resume")
-    assert json.load(open(sp))["said"] == said
+    assert json.load(open(sp, encoding="utf-8"))["said"] == said
     sst.reset_coordinator_mark(str(tmp_path), {"session_id": "s1"}, "clear")
-    assert json.load(open(sp))["said"] == ["hung_orphansX", "other"]
+    assert json.load(open(sp, encoding="utf-8"))["said"] == ["hung_orphansX", "other"]
     os.remove(sp)
     budget.said_edit(sp, lambda s: s + ["x"])  # a vanished sidecar is never recreated
     assert not os.path.exists(sp)
@@ -1864,6 +1865,22 @@ def test_main_checkout_rule_scratch_clone(mr, tmp_path):  # L-78: git checkout /
     assert got(c, "git checkout -b y") is None and got(r, "git -C %s checkout -b y2" % c) is None  # a clone: allowed, plain and by -C
     assert got(c, "git -C %s checkout side" % r)[1] == "b" and got(r, "git checkout side")[1] == "b"  # main: still refused
     assert got(wt, "git checkout side") is None and got(wt, "git -C %s checkout side" % r)[1] == "b"  # linked worktree: today's rules
+    # expected from: forge/specs/20261228-hook-reads-a-variable-spec.md section 6, rows 1-6 and 8-10 (row 1: red before)
+    s, sha, x = str(tmp_path), git(r, "rev-parse", "HEAD")[1].strip(), "git commit -qam x"
+    os.makedirs(s + "/a b")
+    for cwd, cmd, want in (
+            (r, "S=%s; cd $S; git checkout -q %s" % (c, sha), 0), (c, "S=%s; cd $S && git checkout -b x" % r, "b"),
+            (r, "S=%s; D=${S}/c; git -C $D commit -qam x" % s, 0), (r, "S=%s; S=$(pwd); cd $S; git switch x" % s, "b"),
+            (r, "S=%s\nfor S in a b; do\ngit -C $S commit -qam x\ndone" % s, "c"),
+            (r, "(S=%s); cd $S; git switch x" % s, "b"), (r, "S=%s git -C $S commit -qam x" % s, "c"),
+            (r, "S=%s; git -C $SX commit -qam x" % s, "c"), (r, "S=%s; git -C ${S:-y} commit -qam x" % s, "c"),
+            (r, "S=%s; if true; then S=%s; fi; cd $S; %s" % (s, r, x), "c"), (r, "S=%s; S=%s D=$S; cd $D; %s" % (s, r, x), "c"),
+            (r, "S=%s; S=%s | cat; cd $S; %s" % (r, s, x), "c"), (r, "S=%s; S=`git rev-parse --show-toplevel`; cd $S; %s" % (s, x), "c"),
+            (r, "S=%s; S=%s & cd $S; %s" % (r, s, x), "c"), (r, "S=%s; printf -vS %%s %s; cd $S; %s" % (s, r, x), "c"),
+            (r, "S=%s; S=%s GIT_DIR=$S/.git GIT_WORK_TREE=$S %s" % (c, r, x), "c"),
+            (r, "E=; git commit -qm x -- a.py $E", 0), (r, "S=%s; git --git-dir=$S/.git --work-tree=$S status; cd $S; %s" % (c, x), 0),
+            (r, "S='%s/a b'; cd $S; %s" % (s, x), "c"), (r, "O='-C %s'; git $O commit -qam x" % c, 0)):
+        assert (got(cwd, cmd) or (0, 0))[1] == want, cmd
     # expected from: dispatch t-9570 edges R1, R2, N1, N2, N3, T1 (bugs-1208b F2): the NAMED tree is judged, its branch and its dirt
     put(r + "/u.txt", "x\n")  # main dirty, the clone clean: a letter that reads the tree must read the named one
     m, n = "--git-dir=%s/.git --work-tree=%s" % (r, r), "--git-dir=%s/.git --work-tree=%s" % (c, c)
@@ -2010,6 +2027,8 @@ def test_foreign_write_unread_value(mr, capsys):
                       ("git -C `x` commit -m x", "-C value `x` ("), ('git -C "~/a\n$B" commit -m x', "-C value ~/a $B ("),
                       ('GIT_DIR="$G" git commit -m x', "$G of --git-dir"), ('cd "$D"; cd .; git commit -m x', None),
                       ("git -C ~/a commit -m x", "-C value ~/a ("),  # ~ alone: the row above also holds $B
+                      ("S=~/a; git -C $S commit -qam x", "-C value $S ("),
+                      ("D=$(mktemp -d); git -C $D commit -qam x", "-C value $D ("),  # variable spec section 6 row 3
                       ('cd "$D"; git -C "%s" commit -m x' % r, None),  # an absolute -C: the cd did not matter
                       ('cd "$D"; git -C "../%s" commit -m x' % os.path.basename(r), "$D of cd")]:  # a relative -C: it did
         assert fw.body(pay("Bash", cwd=r, command=cmd), "", r) == 2
@@ -2085,7 +2104,7 @@ def test_pre_push_dirty_main_judges_a_clean_head(tmp_path, monkeypatch, capsys):
         return code, out, sha, os.path.normcase(os.path.normpath(open(mark, encoding="utf-8").read()))
 
     code, out, sha, ran = go(LEAVE="1")  # F2: ci writes into the tree it judges (another session writing): the line is from the first read
-    assert code == 0 and "judged:" not in out and ran == os.path.normcase(os.path.normpath(r)) and os.path.exists(r + "/left.txt")
+    assert code == 0 and "judged: pushed" not in out and ran == os.path.normcase(os.path.normpath(r)) and os.path.exists(r + "/left.txt")
     os.remove(r + "/left.txt")
     git(r, "config", "status.showUntrackedFiles", "no")  # F1: the config must not make the dirty tree read clean
     put(r + "/bad.txt", "x\n")  # an untracked red: the dirty path is not judged
@@ -2162,6 +2181,43 @@ def test_pre_push_ci_base_is_each_heads_merge_base(tmp_path):  # expected from: 
         put(r + "/u.txt", "x\n")
 
 
+# expected from: variable spec section 7 (F19) and the dispatch t-11286CWD edges; the stubs stand for ci.py and product_docs.py
+CI19 = "import os,sys\nsys.exit(int(os.environ.get('CI_RC', 0)))\n"
+DOCS19 = ("import os,sys\nopen(os.environ['RAN'],'w').write(' '.join(sys.argv[1:6]))\n"
+          "print(os.environ['SAY'].replace('E', chr(233)))\nsys.exit(int(os.environ.get('RC', 0)))\n")
+
+
+def test_pre_push_docs_warning(tmp_path):
+    r, ran = mkrepo(tmp_path / "m"), tmp_path / "ran"
+    base = commit(r, "base", {"forge/tools/ci.py": CI19, "forge/tools/product_docs.py": DOCS19})
+    git(r, "update-ref", "refs/remotes/origin/main", base)
+    sha = commit(r, "next")
+    miss = 'miss: abc E: no page edited: p.md\n  no "docs: none -- why": abc E'
+    for say, ref, env, code, want in (
+            (miss + "\nno page owed: x/\nchanges: good 0 of 1", "heads/b", {}, 0, miss.replace("E", chr(233)) + "\n" + pp.DOCS_WARNING),
+            ("changes: good 1 of 1", "heads/b", {}, 0, ""),  # from here the tree is clean: ci.py is judged in place
+            ("cannot judge: why\nmore", "heads/b", {"RC": "2"}, 0, "WARN: docs: not judged: cannot judge: why\n"),
+            (miss, "heads/b", {"CI_RC": "1"}, 1, None), (miss, "tags/t", {}, 0, None)):
+        got, out = hook("git/pre-push", ["origin", "o"], r, ("refs/%s %s refs/%s %s\n" % (ref, sha, ref, Z)).encode(),
+                        SAY=say, RAN=str(ran), PYTHONIOENCODING="ascii", **env)
+        out = out.replace(os.linesep, "\n")
+        assert got == code and ran.exists() == (want is not None), out
+        assert (want in out if want else "docs:" not in out) and "no page owed" not in out and "\nmore" not in out, out
+        if want is not None:
+            assert ran.read_text() == "changes --since %s --ref %s" % (base, sha)
+            ran.unlink()
+        git(r, "add", "-A")  # the first row ran in a dirty tree (a temporary worktree of the head)
+        git(r, "commit", "-q", "--allow-empty", "-m", "clean")
+
+
+def test_pre_push_docs_limit(tmp_path, monkeypatch, capsys):  # section 7: a time limit, and no base: told, never refused
+    put(str(tmp_path) + "/forge/tools/product_docs.py", "import time\ntime.sleep(60)\n")
+    monkeypatch.setattr(pp, "DOCS_S", 1)
+    pp.warn_docs(str(tmp_path), [("a" * 40, "b" * 40), (None, "b" * 40)])
+    out = capsys.readouterr().out
+    assert "not judged: " in out and "timed out" in out and "WARN: docs: not judged: no base" in out
+
+
 # --- budget.py edges of t-9569 (L-142 a, b; L-104). expected from: the Lead's edges lines of the dispatch and the verdict bugs-1208b F1 F4 F7.
 # The printed forms of a `handoff:` value are dispatch.py's header (`handoff: %s`): backticks, ` (new)`, backslashes, a drive letter's case.
 @pytest.mark.parametrize("gap,said,code", [(3601, ["wall", "cut"], 0), (3600, ["wall", "cut"], 2), (100, ["wall", "cut"], 2),
@@ -2169,7 +2225,7 @@ def test_pre_push_ci_base_is_each_heads_merge_base(tmp_path):  # expected from: 
 def test_resume_restarts_clock(tmp_path, monkeypatch, gap, said, code):
     root, tp = fx(tmp_path)
     got = call_wall(root, tp, monkeypatch, seed={"t0": 1e9 - 7259, "last_at": 1e9 - gap, "said": said})
-    st = json.load(open(root + "/logs/budget/a1.json"))
+    st = json.load(open(root + "/logs/budget/a1.json", encoding="utf-8"))
     assert got[0] == code and (st["t0"] == 1e9) == (gap == 3601) and ("wall clock restarted" in got[1]) == (gap == 3601)
 
 

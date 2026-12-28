@@ -15,6 +15,7 @@ dispatch.py [--root D] context [--all] --owns P...      print the context lines 
 and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md by section.
 `new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command
 that runs them against main (a fact, no refusal).
+--non-goals, --edges, --siblings and --test take several values and may be repeated: values and their lines are joined by `; ` (F2 of 28.12.2026). A repeat of a single-value flag (ONCE) is refused, exit 2.
 `new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map of forge/product-docs.json gives
 them and the owns it has no page for, or, for any owns, why that file could not be used (no refusal).
 
@@ -22,7 +23,7 @@ owns: repo-relative, or absolute inside the root or inside a linked worktree of 
 (held_by compares them across worktrees); --worktree-base D prints them in the header as D/<issued id>/<path> (t-2133 F1: the id
 is issued from the main checkout, then the worktree is added there).
 Exit: 0 ok, 1 something missing or repeated, an owns path outside the root and its worktrees or held by another prepared task
-(B14, D-4: a refusal writes nothing), 2 unknown role, a newline in a value, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
+(B14, D-4: a refusal writes nothing), 2 unknown role, a newline in a single-value flag, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
 Card B18 (d) paths: a given word that is absolute or holds a slash must exist (a given keeps its whole text when that exists, else its
 first word is judged; URLs and prose with no slash print `not a path, not checked`), an owns path must exist or end ` (new)`; more
 than 200 path entries is a refusal. (e) held owns: a path inside another open task's owns (per role, of its newest prepare that names any) refuses `new`; a path last written by a closed task whose
@@ -55,6 +56,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 ROLES = ("scout", "builder", "critic", "designer")
 NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "docs", "test", "carry", "duties", "unknowns", "otherwise")
 PATHS = ("given", "owns")
+# the single-value flags of `new` whose repeat is refused: argparse's own store silently kept the last
+ONCE = ("role", "task", "handoff", "dod", "docs", "card", "carry-skip", "worktree-base", "session", "seed-from")
+# retro sweep F2: a second value of these was an argparse error, a repeated flag silently kept the last
+JOINED = ("non_goals", "edges", "siblings", "test")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
 NEW = re.compile(r"\s+\(new\)$")  # an owns path that does not exist yet is marked so
 # L-655BVV: a coordinator refused for a path on its own working branch read `mark it (new)` as "the file must be new";
@@ -75,6 +80,27 @@ MECH_CLAUSE = ("; a commit on a mechanism path carries `axis 1: covered | queued
 # four builders of 24.12.2026 signed by a Co-Authored-By line typed into the dispatch prose while their own reminder named another model
 SIGN_CLAUSE = ("; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, "
                "and with none when it gave none; never copy one from the dispatch")
+ROLE_CLAUSES = {
+    # 5666bce8, bd3b7f8f, 9cf18f42: states of a file left out, "who else orders this row" not asked
+    "designer": ("; for each file, store or answer a node reads or writes the edges name its states (absent, empty, cut, busy, gone between "
+                 "two calls); for each row, word or text a node orders you say who else writes or orders the same, a person included"),
+    # 1e5c3234, 024e3060: pre-commit refused a verdict's probe value and a secret variable's name; "exact" with no condition
+    "critic": ("; in the verdict mask a probe value shaped like a secret and name the AWS secret key variable in words, not by its literal name "
+               "(pre-commit refuses both); a count or a match you call exact carries the condition under which it is"),
+    # 9cf18f42, de1888d4: one side of a boundary untested; a process of another session stopped
+    "builder": ("; a limit or condition you add on outside input has a test row on each side of it, a row over the test budget reported as not "
+                "written; stop only a process you started, by its pid")}
+# retro sweep F8: Go complexity over the limit was seen only on CI
+GO_CLAUSE = ("; run python -B forge/tools/go_checks.py cyclomatic after your last Go edit (no test run; go-crap refuses the same "
+             "functions on CI only); run go test always with -count=1 (forge/TESTING.md)")
+GO_DIRS = ("factory/tools", "factory/cmd")
+# retro sweep F10: the cloud host's environment was typed into each dispatch by hand
+CLOUD_CLAUSE = ("; cloud host: every python, git commit and git push command starts with PATH=$HOME/.forge-venv312/bin:$PATH "
+                "(forge/CLOUD.md)")
+CLOUD_UNKNOWN = ("; whether this is a cloud host is not judged (forge/hooks/session_start.py not loadable): on one, forge/CLOUD.md gives the "
+                 "prefix of every command")
+CLOUD_GO = "; GOTOOLCHAIN=%s stands before factory_build.py package, go_checks.py runs without it"
+SESSION_START = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "session_start.py")
 ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
 FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
 HEAD = re.compile(r"^(%s):(.*)$" % "|".join(re.escape(n) for n in NAMES))
@@ -91,7 +117,9 @@ TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file n
 # every line here is ASCII and under 200 characters: test_dispatch_paths.py refuses another
 REQUIREMENTS = (
     "requirements of `dispatch.py new`, before the first attempt:",
-    "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings; no value holds a newline",
+    "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings",
+    "- --non-goals, --edges, --siblings, --test take several values and lines, joined by `; `; others hold no newline",
+    "- given once, a repeat is refused: " + ", ".join("--" + f for f in ONCE),
     "- new work goes without --task (the id is issued); --task <id> only repeats a task already prepared or dispatched",
     "- an owns path absent under --root (%s) ends ` (new)`" % NEW_MEANS,
     "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
@@ -100,6 +128,11 @@ REQUIREMENTS = (
     "- a builder owning factory/ or forge/tools/ paths names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
     "- a builder owning product code (forge/product-docs.json, code) names --docs; absent: a fact line, no refusal",
+    "- not judged by `new`: state a defect class by its cause, not by its symptom",
+    "- not judged by `new`: state what is protected as a rule with its allowed error direction, never as a list of forms; "
+    "it also covers text that an earlier step of ours changed",
+    "- not judged by `new`: work that rests on another branch names that branch and its commit",
+    "- not judged by `new`: for a stop, a hold or a state this change sets, the edges say what lifts it, who does it and what then goes on",
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
     "- the header prints once (`dispatch.py header <task>` prints it again); its lines go into the launch text itself: "
     "a pointer to a file with them counts in retro.py as no header",
@@ -130,7 +163,7 @@ def caps_line(root, role):
         mod = hook(BUDGET, "forge_hooks_budget")
         # the key stays `caps:` (check parses it); the value says `limits` so it is not read as usage (t-2110)
         return mod.caps_line(root, role).replace("limits:", "caps: limits", 1)
-    except Exception:  # noqa: BLE001 -- the header is printed either way, the cause named
+    except (Exception, SystemExit):  # noqa: BLE001 -- the header is printed either way, the cause named
         return "caps: missing -- forge/hooks/budget.py not loadable (B5)"
 
 
@@ -455,11 +488,11 @@ def held_by(entries, task, owns, root):
 def form_problems(a):
     """The problems (a list) of the flags of `new`, every one of the call (L-464WAS, the model of worklist.py's L-458WAS)."""
     bad = [] if a.role in ROLES else ["unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))]
-    flags = {"task": a.task, "non-goals": a.non_goals, "handoff": a.handoff, "edges": a.edges, "dod": a.dod,
-             "siblings": a.siblings, "docs": getattr(a, "docs", None), "test": a.test, "worktree-base": a.worktree_base}
+    flags = {"task": a.task, "handoff": a.handoff, "dod": a.dod, "docs": getattr(a, "docs", None), "worktree-base": a.worktree_base,
+             "carry-skip": getattr(a, "carry_skip", None)}
     bad += ["--%s holds a newline; a one-line value takes none" % f
             for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
-    bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
+    bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise", "changes") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
     bad += unknowns_problems(a) + battery_problems(a)
     for step in (lambda: journal.session_id(a.session), lambda: journal.main_root(a.root)):
         try:
@@ -529,10 +562,48 @@ def refusal(a):
     return refusal_text(bad) if bad else None
 
 
+def joined(values):
+    """The one line of a repeatable text flag: its values and their lines joined by `; `, blank pieces dropped."""
+    return "; ".join(p for v in values for p in re.split(r"\s*[\r\n]\s*", v) if p.strip())
+
+
+def go_owns(path):
+    """An owned .go file, or a folder (a name with no suffix) of the factory's Go trees."""
+    q = NEW.sub("", path).replace("\\", "/").rstrip("/")
+    return q.endswith(".go") or not os.path.splitext(q)[1] and any("/%s/" % d in "/%s/" % q for d in GO_DIRS)
+
+
+def on_cloud():
+    """session_start.py's own reading of CLOUD_HOSTS. A hook that cannot be loaded, for any reason: None, which
+    cloud_clause says (caps_line's rule), never a crash."""
+    try:
+        return bool(hook(SESSION_START, "forge_hooks_session_start").cloud_text(os.environ)[0])
+    except (Exception, SystemExit):  # as caps_line: the header is printed either way
+        return None
+
+
+def go_toolchain(root):
+    """The `toolchain` line of factory/go.mod, or None when there is not exactly one. factory_build.py::toolchain reads the same
+    line but cannot be asked for it: it runs `go` and reads its own checkout."""
+    got = re.findall(r"(?m)^toolchain[ \t]+(\S+)", read_text(root, "factory/go.mod")[0] or "")
+    return got[0] if len(got) == 1 else None
+
+
+def cloud_clause(root, rels):
+    cloud = on_cloud()
+    if not cloud:
+        return CLOUD_UNKNOWN if cloud is None else ""
+    pin = go_toolchain(root) if any(go_owns(q) for q in rels) else None
+    return CLOUD_CLAUSE + (CLOUD_GO % pin if pin else "")
+
+
 def duties(a, owns, rels):
     return ("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else "")
             + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root) else "")
             + (DUTY_UNKNOWNS if a.role == "designer" else "")
+            + ROLE_CLAUSES.get(a.role, "")
+            + (GO_CLAUSE if a.role == "builder" and any(go_owns(q) for q in rels or owns) else "")
+            + cloud_clause(a.root, rels or owns)
             + (SIGN_CLAUSE if a.role == "builder" else ""))
 
 
@@ -673,7 +744,12 @@ PAGE, FORM = "forge/COORDINATOR.md", "## Dispatch form"
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
-CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
+CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck", "go-clone")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
+GO_TEST = re.compile(r"\bgo(?:\s+-C\s+\S+)?\s+test\b([^;&|`]*)")
+QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")  # a `|` of a -run pattern ends no command inside quotes; a quoted target stays a target
+CMD_TESTS = re.compile(r"\./cmd/(?:factory(?![\w-])|\.\.\.)|(?<![\w./])\./\.\.\.")  # a target that runs the command's own tests
+CMD_TESTS_LINE = ("go test: the command's own tests in ./cmd/factory run the changed packages too and stand in no named target "
+                  "-- name ./cmd/factory in the DoD's go test (./... is the full set, CI runs it; a fact, nothing is refused)")
 BATTERIES = "forge/batteries.json"
 BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why, for every reader of that input "
                 "in the owns, listed in the first round; a review that finds a missed edge of this kind names the row to add to "
@@ -682,7 +758,6 @@ CHANGE_PATHS = ("factory/", "forge/tools/")
 CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
 SHELL_VAR = re.compile(r"""(?<![\w$])([A-Za-z_]\w*)=(?:"([^"]*)"|'([^']*)'|([^\s;&"']+))""")  # NAME=value of a command text
-SHELL_USE = re.compile(r"\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})")
 PY_ENDS = ("-m", "-c")  # a module or code runs, no script: the search ends (t-9581 R3-residual)
 
 
@@ -758,10 +833,10 @@ def runs_new(command):  # L-631EVD, for budget.py: the shell command RUNS `dispa
     known = {}  # `D="python ... dispatch.py new"; $D --role x` (t-10923EVD N1); a value is cut, or a self-reference grows without end (t-10924EVD F1)
     put = lambda m: known.get(m[1] or m[2], m[0])
     for name, *values in SHELL_VAR.findall(text):
-        value = SHELL_USE.sub(put, "".join(values).replace("\n", " "))
+        value = fw.USE.sub(put, "".join(values).replace("\n", " "))
         if "dispatch.py" in value:
             known[name] = value[:500]
-    text = SHELL_USE.sub(put, text)
+    text = fw.USE.sub(put, text)
     return any(fw.positional(rest, takes=("--root",))[:1] == ["new"] for rest in script_args(text, "dispatch.py"))
 
 
@@ -872,6 +947,14 @@ def ci_only_lines(a, dod, rels):  # L-105: a factory builder's DoD names the loc
             "ci-only: %s `%s` runs on CI only (local false): name it in the DoD" % (i, rows[i]["command"]) for i in CI_ONLY if not named[i] or i not in rows]
 
 
+def go_test_lines(a, dod, rels):  # retro bd3b7f8f: two tests of ./cmd/factory failed on CI after a narrow run
+    owned = [NEW.sub("", r) + "/" for r in rels]  # a test file or its data reaches no other package's tests
+    if a.role != "builder" or not any(q.startswith("factory/tools/") and not q.endswith("_test.go/") and "/testdata/" not in q for q in owned):
+        return []
+    runs = GO_TEST.findall(QUOTED.sub(lambda m: re.sub(r"[;&|`]", " ", m[0]), " ".join(TICKS.findall(dod or ""))))
+    return [CMD_TESTS_LINE] if runs and not any(CMD_TESTS.search(r) for r in runs) else []
+
+
 def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor `none -- <why>` passes, named as a fact
     return ["unknowns: %s: no `| <how to measure>`" % u for u in (x.strip() for x in getattr(a, "unknowns", None) or [])
             if u and not re.search(r"\S\s*\|\s*\S", u) and not re.match(r"none -- \S", u, re.I)] if a.role == "designer" else []
@@ -911,7 +994,7 @@ def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed factory/tools/free and 
 
 def fact_lines(a, dod, rels, bases):
     return (memory_lines(a) + changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
-            + docs_lines(a, rels))
+            + docs_lines(a, rels) + go_test_lines(a, dod, rels))
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
@@ -1133,19 +1216,25 @@ def new(a):
         journal.release_lock(fd)
 
 
+class Once(argparse.Action):
+    """Store, refusing a second use of the flag (argparse exits 2)."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            parser.error("%s given twice; it takes one value" % option_string)
+        setattr(namespace, self.dest, values)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", default=ROOT)
     sub = p.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS), formatter_class=argparse.RawDescriptionHelpFormatter)
-    n.add_argument("--role", required=True, help="one of: " + ", ".join(ROLES))
-    for f in ("task", "non-goals", "handoff", "edges", "dod", "siblings", "docs", "test"):
-        n.add_argument("--" + f, dest=f.replace("-", "_"))
-    n.add_argument("--session")
-    n.add_argument("--seed-from")
-    n.add_argument("--worktree-base")
-    n.add_argument("--card")
-    n.add_argument("--carry-skip")
+    n.add_argument("--role", required=True, action=Once, help="one of: " + ", ".join(ROLES))
+    for f in ONCE[1:]:
+        n.add_argument("--" + f, action=Once)
+    for f in JOINED:
+        n.add_argument("--" + f.replace("_", "-"), nargs="+", action="extend")
     for f in ("changes", "input", "unknowns", "otherwise"):
         n.add_argument("--" + f, nargs="*", default=[], action="extend")
     for f in PATHS:
@@ -1159,6 +1248,9 @@ def main(argv=None):
     x.add_argument("--owns", nargs="*", default=[])
     a = p.parse_args(argv)
     if a.cmd == "new":
+        for f in JOINED:  # once, here: every later reader of a.edges and its like gets the one line
+            if getattr(a, f) is not None:
+                setattr(a, f, joined(getattr(a, f)))
         return new(a)
     if a.cmd == "form":
         print(form_text(a.root)[0])

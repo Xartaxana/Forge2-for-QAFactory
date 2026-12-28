@@ -37,7 +37,7 @@ The owner's principles that hold for the factory, one line each: `- P<n>: <the p
 ## How this page is read
 - The rules of reading are those of `forge/PRINCIPLES.md`.
 - The general principles there bind the factory too: in the factory an agent is also a role, and a place, a case or a piece of work is also a stage or a gate. An internal name in the sense of P9 is, for example, `person.review_recorded`.
-- P33 and P34 are the parts of P27 and P22 that hold for the factory alone. A text written before the split of 27.12.2026 that cites P27 or P22 means both of its lines together.
+- P33 and P34 are the parts of P27 and P22 that hold for the factory alone. A text written before this page existed that cites P27 or P22 means both of its lines together.
 
 ## Principles
 - P2: The factory is universal: what varies across projects is never turned into code.
