@@ -113,7 +113,7 @@ def test_universality_forms(tmp_path, files, code, has, hasnt):
 def test_universality_planted(tmp_path):
     here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     shutil.copytree(os.path.join(here, "factory"), tmp_path / "factory")
-    doc = json.load(open(os.path.join(here, "forge/universality-names.json")))
+    doc = json.load(open(os.path.join(here, "forge/universality-names.json"), encoding="utf-8"))
     put(tmp_path, {"forge/universality-names.json": json.dumps(dict(doc, basis=dict(doc["basis"], python=uni.basis()["python"])))})
     shutil.copyfile(os.path.join(here, "forge/factory-build.json"), tmp_path / "forge/factory-build.json")
     want = set()
@@ -220,7 +220,7 @@ def test_doors(tmp_path):
     with pytest.raises(SystemExit, match="2"):
         run(uni, tmp_path, "--list")
     put(tmp_path, names([row("z")]))
-    allow = lambda: json.load(open(tmp_path / "forge/universality-names.json"))["allow"]
+    allow = lambda: json.load(open(tmp_path / "forge/universality-names.json", encoding="utf-8"))["allow"]
     assert run(uni, tmp_path, "--update", "--record", "W-1")[0] == 1 and allow() == [row("z")]
     put(tmp_path, {REGF: json.dumps({"schema": "words/2", "records": [{"id": "W-1", "kind": "word"}]})})
     run(uni, tmp_path, "--update", "--record", "W-1")

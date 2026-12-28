@@ -3,6 +3,7 @@
 worktree refusal. Every row ends with `expected from:` (forge/TESTING.md rule 4); in-process through main(argv)."""
 import codecs
 import contextlib
+import datetime
 import hashlib
 import importlib
 import io
@@ -80,6 +81,7 @@ def issued(i, **kw):
 
 FORGE, LEAD, FACT = rec(1), rec(2, scope_by="lead"), rec(3, scope="crumb")
 CHECK = [  # (records, files, exit, fragments in the output, expected from)
+    ([rec(1, date="2999-01-01")], {}, 0, ["0 citations"], "spec N3 row 2: check reads no clock"),
     ([rec(1), rec(7, id="W-7KQZ"), rec(7, id="W-7KQZ")], {}, 1, ["W-7KQZ: id W-7KQZ exists"], "N1 edge I5: an existing id in the registry is refused (exists)"),
     ([FORGE], {"bakery/a.md": "(case: W-1)"}, 1, ["bakery/a.md:1: W-1 scope mismatch"], "card B3 K2; plan 3.11 (money case)"),
     ([LEAD], {"bakery/a.md": "(case: W-2)"}, 0, ["listed: bakery/a.md:1: W-2 scope mismatch", "named by the lead"], "card B3 K2"),
@@ -220,6 +222,18 @@ def test_add(tmp_path, mut, frag, source):
         assert code == 0 and after.startswith(before[:-4]) and after.count(b"\n") == before.count(b"\n") + 1
     else:
         assert code == 2 and frag in out and after == before, out
+
+
+@pytest.mark.parametrize("date,code", [("2026-11-28", 0), ("2026-11-29~23:59", 0), ("2026-11-30", 2)])
+def test_add_date_not_come(tmp_path, monkeypatch, date, code):  # expected from: spec N3 row 1; the clock stands at noon UTC of 2026-11-28
+    class Noon(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 11, 28, 12, tzinfo=tz)
+    monkeypatch.setattr(datetime, "datetime", Noon)
+    root = world(tmp_path, [rec(1)])
+    got, out = run(root, "add", "-", stdin=json.dumps(issued(2, date=date, scope="x" if code else "forge")).encode("ascii"))
+    assert got == code and ("date 2026-11-30 has not come yet\n  - scope 'x'" in out) == bool(code), out
 
 
 def test_add_refusals(tmp_path):
