@@ -182,11 +182,11 @@ func TestStopAsAQuestion(t *testing.T) {
 // Expected from: part A A7 (fork F1): their answer lifts the stop of that step alone; no other source or value is taken.
 func TestStopLiftedByTheirWord(t *testing.T) {
 	t.Parallel()
-	for _, step := range []string{"story_plan", "tale_gather"} {
+	for _, step := range []string{"story_plan_check", "tale_gather"} {
 		r, rec, out := stopWorld(t, "live")
 		testpkg.Must(t, story.Init(r.s, rec.ID))
 		keys := filepath.Join(r.s.Package, "data", "knowledge-keys.yaml")
-		table := strings.Replace(string(testpkg.Ok(os.ReadFile(keys))(t)), `"story_plan"`, `"story_plan","tale_gather"`, 1)
+		table := strings.Replace(string(testpkg.Ok(os.ReadFile(keys))(t)), `"story_plan_check"`, `"story_plan_check","tale_gather"`, 1)
 		testpkg.Must(t, os.WriteFile(keys, []byte(table), 0o600))
 		file := filepath.Join(rec.Dir, "q.md")
 		testpkg.Must(t, os.WriteFile(file, []byte("Stop each time?"), 0o600))

@@ -18,6 +18,7 @@ func TestStoryRowsWriteOnlyWhatTheirStepMay(t *testing.T) {
 	told := regexp.MustCompile("(?:[Ww]rite(?: one)?|is (?:a|one)|in one|Say in) `([a-z_]+)`|`([a-z_]+)` row at once")
 	for _, c := range []struct{ kind, stage, step string }{
 		{"performer", "story_sources", "story_sources"}, {"performer", "story_plan", "story_plan"},
+		{"performer", "story_plan_check", "story_plan_check"},
 		{"performer", "story_test", "story_test"}, {"performer", "second_tester", "story_check"},
 		{"performer", "critic", "story_check"}, {"performer", "story_report", "story_report"},
 		{"part_check_return", "", "story_test"}, {"part_answer_list", "story_test", "story_test"},

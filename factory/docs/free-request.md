@@ -44,7 +44,7 @@ A request runs as a series of steps, called stages. Which of them run depends on
 
 Every brief tells its performer the aim of the whole work and what the step is for.
 
-The first table below is every row of the stages table, so the five steps of a [story](story.md) stand under those of a free request; the two stops and the return after the check are the story's alone.
+The first table below is every row of the stages table, so the six steps of a [story](story.md) stand under those of a free request; the two stops and the return after the check are the story's alone.
 
 <!-- generated: stages -->
 
@@ -57,6 +57,7 @@ The first table below is every row of the stages table, so the five steps of a [
 | the final answer | free_final | T4 |
 | sources and understanding | story_sources | T6 |
 | the check plan | story_plan | T6 |
+| the second reading of the plan | story_plan_check | T6 |
 | testing | story_test | T6 |
 | checking | story_check | T6 |
 | the report | story_report | T4 |

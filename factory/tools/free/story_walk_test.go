@@ -111,7 +111,11 @@ func TestShippedStoryWalk(t *testing.T) {
 	for _, doc := range []string{"requirements", "cases", "autotests", "bugs", "questions", "report"} {
 		w.add(draft("delivery", recOf("doc", doc, "why", "the project keeps none")))
 	}
-	w.next() // the stop
+	w.next() // the gate, then the second reading
+	w.owes("nothing is recorded in findings")
+	w.add(draft("findings", recOf("text", "Plan changed: a check was added")))
+	out, _ := w.next() // the stop: what the second reader changed is not shown
+	holdsAll(t, out, []string{"A second reader who did not write the plan"}, "Plan changed: a check")
 	w.stop(4, func() { w.add(draft("assumptions", recOf("text", "one member at a time", "why", "no word"))) })
 
 	// testing, a reply to each part but the last
@@ -147,7 +151,7 @@ func TestShippedStoryWalk(t *testing.T) {
 	out, brief := w.next()
 	holdsAll(t, out+brief, []string{fresh, "assert the message too", "What the check sent back"}, "a remark")
 	w.owes("came back and is not answered")
-	w.add(draft("findings", recOf("text", "asserted it", "answers", []any{"FND-3"})))
+	w.add(draft("findings", recOf("text", "asserted it", "answers", []any{"FND-4"})))
 	w.next()
 	save := func(more string) {
 		write(t, s, rec.Rel+"/save.json", `{"answer":"out/case.md","verdict":{"word":"not ready","why":"BUG-1"},"defects":[{"title":"it stays","severity":"major","file":"out/bug.md"}],"knowledge":[],"path":[],"tests":[]`+more+`}`)
@@ -172,7 +176,8 @@ func TestShippedStoryWalk(t *testing.T) {
 	w.next()
 
 	want := []string{"story_sources", "waiting", "story_sources", "waiting", "gate story_sources",
-		"story_plan", "waiting", "story_plan", "waiting", "gate story_plan",
+		"story_plan", "gate story_plan",
+		"story_plan_check", "waiting", "story_plan_check", "waiting", "gate story_plan_check",
 		"story_test", "story_test p2", "story_test p3", "story_test p4", "gate story_test",
 		"story_check 1", "story_check 1 p2", "gate story_check", "story_check 2", "gate story_check",
 		"story_test p4", "gate story_test", "story_report", "waiting",

@@ -80,7 +80,7 @@ The keys come from the table `.light-factory/factory/data/knowledge-keys.yaml` o
 | stand | address, liveness, build_identity, build_identity_timeout_s, variants.\*.address, variants.\*.build_identity, name, sharing, reset, variants.\*.sharing, variants.\*.reset | any |
 | secret_patterns |  | person |
 | areas |  | person |
-| stops | story_sources, story_plan | person |
+| stops | story_sources, story_plan_check | person |
 
 <!-- /generated -->
 
@@ -91,7 +91,7 @@ The program keeps a value as a row. Four keys do more:
 - `stand`: `stand.name` and the variant names make stand scopes known.
 - `secret_patterns`: adds your pattern, a regular expression, to the secret check; see [safety](safety.md).
 - `areas`: makes area scopes known; the value is names separated by commas, or `none`.
-- `stops`: `stops.story_sources` or `stops.story_plan` with the value `lifted`, the only one taken, lifts that stop of [the story](story.md) for good. Only the `project` row counts. By hand, after your answer: `factory knowledge set stops.story_plan --value lifted --source answer:<task>/<n>`. The command line cannot end the row; to get the stop back, tell the factory in words, as [the story's page](story.md) says.
+- `stops`: `stops.story_sources` or `stops.story_plan_check` with the value `lifted`, the only one taken, lifts that stop of [the story](story.md) for good. Only the `project` row counts. By hand, after your answer: `factory knowledge set stops.story_plan_check --value lifted --source answer:<task>/<n>`. The command line cannot end the row; to get the stop back, tell the factory in words, as [the story's page](story.md) says.
 
 A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Three exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` and `stops.<name>` are refused unless the source is your answer.
 
