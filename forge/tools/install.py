@@ -1,7 +1,7 @@
 # card: L-705ZSB
 """An install or an update of a project: the plan of what happens to each file, and with --write the writing of it.
 
-Run the incoming release's own copy: python -B RELEASE/forge/tools/install.py PROJECT [--keep-mine] [--write PLAN]
+Run the incoming release's own copy: python -B RELEASE/forge/tools/install.py PROJECT [--part ID]... [--keep-mine] [--write PLAN]
 and, for a project with no data file yet: --session S --chat-language L --product NAME [--origin URL].
 Exit 0 the plan, or written and checked, or nothing to do; 1 a line or a file waits for you, a refusal, a write cut
 half-way or a red closing check; 2 cannot judge. The plan writes nothing; the writer is called last, from main alone."""
@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 
+import install_joins
 import journal
 import page_merge
 import project
@@ -36,7 +37,7 @@ JOIN_DOOR = "door: put your lines into the release's file, commit, run again"
 
 Row = collections.namedtuple("Row", "path act before after note")  # after: the bytes that stand after the run, or None
 Release = collections.namedtuple("Release", "folder doc files")
-Project = collections.namedtuple("Project", "root doc files")  # doc: its manifest or None; files: {path: bytes or None}
+Project = collections.namedtuple("Project", "root doc files tracked")  # doc: its manifest or None; files: {path: bytes or None}
 Said = collections.namedtuple("Said", "problems notes clashes pages")  # what the judging of the files found, filled in place
 
 
@@ -132,11 +133,12 @@ def project_of(root, release):
     paths = {row["path"] for row in release.doc["files"] + (doc or {}).get("files", [])}
     paths |= {start_project.WORKFLOW, start_project.BESIDE}
     paths |= {release_manifest.kept_name(path) for path in paths} | {release_manifest.MANIFEST, project.REL}
-    return Project(root, doc, {path: read_file(root, path) for path in sorted(paths)})
+    tracked = bool(git_names(root, ["ls-files", "-z"]))
+    return Project(root, doc, {path: read_file(root, path) for path in sorted(paths)}, tracked)
 
 
 def data_faults(proj):
-    """(refusals, notes) of the data file; a broken one is Cannot. A missing key is refused by name."""
+    """(refusals, notes) of the data file; a broken one is Cannot. A missing key is for install_joins.data_file."""
     if not os.path.lexists(os.path.join(proj.root, project.REL)):
         return [], []
     data, found = project.load(proj.root)
@@ -146,15 +148,8 @@ def data_faults(proj):
         broken = [p.text for p in found if p.key in doc and p.key in project.KEYS]
     if broken:
         raise Cannot(" ".join(broken) + "; door: restore it from git or mend it, commit, run again")
-    refused, notes = [], []
-    for problem in found:
-        if problem.key in doc:
-            notes.append("the release knows no key %s of %s; it stays" % (problem.key, project.REL))
-            continue
-        _, nullable, means = project.KEYS[problem.key]
-        value = start_project.VALUES.get(problem.key, [] if nullable == project.LIST else None if nullable else "<value>")
-        refused.append('%s lacks the key %s (%s); door: add the line "%s": %s, commit, run again'
-                       % (project.REL, problem.key, means, problem.key, json.dumps(value)))
+    refused = []
+    notes = ["the release knows no key %s of %s; it stays" % (p.key, project.REL) for p in found if p.key in doc]
     if data.get("forge_home"):
         refused.append("%s is the forge's home, a release is built there; door: name another project" % proj.root)
     return refused, notes
@@ -264,6 +259,24 @@ def check_join(path, mine, kept, theirs, got, said):
     said.notes.extend("stands twice: %s: %s" % (path, line) for line, _ in lost.twice)
 
 
+def meet(path, mine, theirs, new, said):
+    """(act, after, row) of a file the project had before any manifest knew it (section 5)."""
+    if path not in install_joins.KINDS:
+        return "yours", mine, None
+    try:
+        after, notes = install_joins.KINDS[path](path, mine, theirs)
+    except page_merge.Cannot as exc:
+        said.problems.append(str(exc))
+        return "refused", mine, None
+    said.notes.extend(notes)
+    return "new" if mine is None else "same" if after == mine else "join", after, new
+
+
+def first_meeting(path, old, act, proj):
+    """A file no manifest knew that section 5 judges: F12, and no .gitattributes beside tracked files."""
+    return old is None and (act == "refused" or act == "new" and path == install_joins.ATTRIBUTES and proj.tracked)
+
+
 def judge_file(path, old, new, release, proj, keep_mine, said):
     """(Row, the file's row in the new manifest or None)."""
     mine, theirs = proj.files[path], release.files.get(path)
@@ -273,7 +286,10 @@ def judge_file(path, old, new, release, proj, keep_mine, said):
         mine, tail = head_of(mine)
     act, after, row = verdict(old, new, mine, theirs)
     since = old and proj.doc["version"]
-    if act == "edited" and old["sha256"] != new["sha256"] and old.get("by") and new.get("by") and kept is not None:
+    if first_meeting(path, old, act, proj):
+        mine, tail = whole, b""
+        act, after, row = meet(path, whole, theirs, new, said)
+    elif act == "edited" and old["sha256"] != new["sha256"] and old.get("by") and new.get("by") and kept is not None:
         act, after = join(path, mine, kept, theirs, keep_mine, said)
     elif act == "edited":
         act, row = "yours" if old["sha256"] != new["sha256"] else "edited", stayed(old, new, since)
@@ -282,7 +298,7 @@ def judge_file(path, old, new, release, proj, keep_mine, said):
     if act in ("replace", "join") and b"\r\n" in mine:
         said.notes.append("line ends of %s were converted" % path)
     after = whole if act not in WRITES else None if after is None else after + tail
-    note = row.get("from", "") if row else ""
+    note = (row or {}).get("from", "")
     return Row(path, act, whole, after, note), row
 
 
@@ -319,36 +335,59 @@ def workflow_rows(release, proj, said):
     return [Row(path, "yours", mine, mine, "")]
 
 
-def parts_here(release, old):
-    have = [part["id"] for part in (old or {}).get("parts", [])]
+def parts_here(release, old, asked=()):
+    have = {part["id"] for part in (old or {}).get("parts", [])} | set(asked)
     return [part for part in release.doc["parts"] if part["id"] in have]
 
 
-def refused_files(rows, proj):
-    """F12 and the hand copy: files that stand where the release brings one and no row knows them."""
-    known = {row["path"] for row in (proj.doc or {}).get("files", [])}  # a known one stands there as a join that failed
-    paths = [row.path for row in rows if row.act == "refused" and row.path not in known]
-    copy = paths if proj.doc is None and any(p.startswith("forge/") for p in paths) else []
-    other = [] if copy else paths
+def refused_files(release, rows, proj, wanted):
+    """The hand copy and the old kit: a project with no manifest whose forge files are not the release's."""
+    if proj.doc is not None:
+        return []
     found = []
-    if copy:
-        found.append("this copy of the forge has no manifest, so its edits cannot be told from its text: %s; door: delete the "
-                     "release's paths in one commit, keep forge/project/, forge/BOOT.md, forge/specs/ and the stores; run "
-                     "again, then put your edits back" % ", ".join(copy))
-    if other:
-        found.append("these stand and are not the release's text, and this version does not join two files: %s; door: move "
-                     "them aside, commit, run again, then put your lines back" % ", ".join(other))
-    if proj.doc is None and os.path.lexists(os.path.join(proj.root, "tools", "install_parity.py")):
+    differ = [row.path for row in rows if row.act in ("yours", "join", "refused") and row.before is not None]
+    differ += [row["path"] for row in release.doc["files"] if row["part"] not in wanted | {"page"}
+               and proj.files[row["path"]] is not None and not same(proj.files[row["path"]], release.files[row["path"]])]
+    if any(path.startswith("forge/") for path in differ):
+        yours = [path for path in sorted(differ) if not path.startswith("forge/")]
+        found.append("this copy of the forge has no manifest, so its edits cannot be told from its text: %s; door: delete these "
+                     "alone in one commit, run again, then put your edits back%s" % (
+                         ", ".join(path for path in sorted(differ) if path not in yours),
+                         "; do not delete %s: take out the release's lines alone, where it has any" % ", ".join(yours) if yours else ""))
+    if os.path.lexists(os.path.join(proj.root, "tools", "install_parity.py")):
         found.append("the kit v0.9.0 is here; its move is a step of its own, not in this version; door: wait for that step")
     return found
 
 
-def rows_of(release, proj, keep_mine):
-    """(rows, said): one Row for each path, the kept texts and the manifest among them. Pure over the bytes read, but for
-    git's merge in a temporary folder."""
+def data_rows(release, proj, here, asked, rows, said):
+    """The data file's row, and what is said of the parts: one that is not whole."""
+    old = proj.doc or {}
+    had = {part["id"] for part in old.get("parts", [])}
+    parts = {row["path"]: row["part"] for row in release.doc["files"]}
+    absent = {row.path for row in rows if row.act == "absent"}
+    for part in here:
+        lacking = sorted(path for path in absent if parts.get(path) == part["id"])
+        if lacking:
+            said.notes.append("part %s is not whole: %s" % (part["id"], ", ".join(lacking)))
+    raw = proj.files[project.REL]
+    if raw is None:
+        return []
+    set_keys = {key: value for part in here if part["id"] in asked for key, value in part["keys"].items()
+                if value not in absent}
+    left = had - {part["id"] for part in release.doc["parts"]}
+    gone = {row["path"] for row in old.get("files", []) if row["part"] in left and row["path"] not in release.files}
+    after, refused, notes = install_joins.data_file(raw, set_keys, gone, absent)
+    said.problems.extend(refused)
+    said.notes.extend(notes)
+    return [change(project.REL, raw, after)]
+
+
+def rows_of(release, proj, keep_mine, asked=()):
+    """(rows, said): one Row for each path, the kept texts, the data file and the manifest among them. Pure over the bytes
+    read, but for git's merge in a temporary folder."""
     said = Said([], [], [], {})
     olds = {row["path"]: row for row in (proj.doc or {}).get("files", [])}
-    here = parts_here(release, proj.doc)
+    here = parts_here(release, proj.doc, asked)
     wanted = {"core", *(part["id"] for part in here)}
     news = {row["path"]: row for row in release.doc["files"] if row["part"] in wanted}
     rows, entries = [], []
@@ -360,8 +399,8 @@ def rows_of(release, proj, keep_mine):
             row, entry = judge_file(path, old, new, release, proj, keep_mine, said)
         rows += [row, *kept_rows(path, old, entry, release, proj)]
         entries += [entry] if entry else []
-    said.problems.extend(refused_files(rows, proj))
-    rows += workflow_rows(release, proj, said)
+    said.problems.extend(refused_files(release, rows, proj, wanted))
+    rows += workflow_rows(release, proj, said) + data_rows(release, proj, here, asked, rows, said)
     head = {key: value for key, value in release.doc.items() if key != "files"}
     rendered = release_manifest.rendered(dict(head, parts=here), entries)
     rows.append(change(release_manifest.MANIFEST, proj.files[release_manifest.MANIFEST], rendered))
@@ -685,8 +724,8 @@ def json_lines(rows):
     return lines
 
 
-def part_lines(release, proj):
-    here = [part["id"] for part in parts_here(release, proj.doc)]
+def part_lines(release, proj, asked):
+    here = [part["id"] for part in parts_here(release, proj.doc, asked)]
     away = ["%s (%s)" % (part["id"], part["gives"]) for part in release.doc["parts"] if part["id"] not in here]
     return ["parts here: %s; not here: %s" % (", ".join(here) or "none, the core alone", ", ".join(away) or "none")]
 
@@ -704,14 +743,16 @@ def plan(args, release, proj):
     """(the lines, the exit, what --write is to write or None)."""
     refused, notes = data_faults(proj)
     refused += version_faults(proj.doc, release.doc) + kept_faults(proj)
-    rows, said = rows_of(release, proj, args.keep_mine)
+    refused += install_joins.unknown_parts(release.doc["parts"], args.part)
+    rows, said = rows_of(release, proj, args.keep_mine, args.part)
     start_refused, start = start_of(args, proj.root)
     after = {row.path: row.after for row in rows if row.after is not None}
     place_refused, place_notes = place_faults(proj, release, rows)
     table_refused, budgets = table_faults(proj, after)
     refused += said.problems + start_refused + stores_faults(proj, after) + table_refused + place_refused
     lines = head_lines(release, proj) + file_lines(release, proj, rows) + clash_lines(said.clashes)
-    lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + json_lines(rows) + part_lines(release, proj)
+    lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + json_lines(rows) + part_lines(release, proj, args.part)
+    lines += install_joins.hook_notes(proj.root)
     lines += ceiling_notes(proj.root, budgets, rows, start)
     if start:
         lines.append("the start will make: %s" % ", ".join(start[0]))
@@ -737,11 +778,12 @@ def plan(args, release, proj):
 # ---- write
 
 def write_rows(root, rows):
-    """(the rows written, the file left beside a path or None, "" or why it stopped). The kept texts after the files, the
-    manifest last: a run that was cut leaves the old one."""
+    """(the rows written, the file left beside a path or None, "" or why it stopped). The kept texts after the files, then the
+    data file, the manifest last: a run that was cut leaves the old one."""
     written, left = [], None
     todo = [row for row in rows if row.act in WRITES]
-    todo.sort(key=lambda r: (r.path == release_manifest.MANIFEST, r.path.startswith(release_manifest.DELIVERED)))
+    todo.sort(key=lambda r: (r.path == release_manifest.MANIFEST, r.path == project.REL,
+                             r.path.startswith(release_manifest.DELIVERED)))
     for row in todo:
         full = os.path.join(root, row.path)
         try:
@@ -852,6 +894,7 @@ def closing(root, paths):
 def main(argv=None, folder=None):
     p = argparse.ArgumentParser(prog="install.py", description=__doc__.split("\n")[0], allow_abbrev=False)
     p.add_argument("project")
+    p.add_argument("--part", action="append", default=[], metavar="ID", help="bring this part of the release too")
     p.add_argument("--keep-mine", action="store_true", help="at a line both changed, keep yours; the plan shows each")
     p.add_argument("--write", metavar="PLAN", help="write the plan of this code; without it nothing is written")
     for name in ("--session", "--chat-language", "--product", "--origin"):
