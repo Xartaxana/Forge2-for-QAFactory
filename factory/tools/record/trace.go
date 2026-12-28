@@ -204,6 +204,20 @@ func (d Story) Dangling(w Writer) (out []string) {
 	return out
 }
 
+// Outdated is each live check that names a requirement by an id whose words were changed since: its results stand on the old
+// words until somebody has held it against the new ones.
+func (d Story) Outdated() (out []string) {
+	for _, check := range d.Live("checks") {
+		for _, ref := range check.List("requirements") {
+			was, _ := d.row(ref)
+			if now, ok := d.Current(ref); ok && now.Ended == "" && now.Text("text") != was.Text("text") {
+				out = append(out, check.ID+" names "+ref+", which "+now.ID+" says in other words")
+			}
+		}
+	}
+	return out
+}
+
 // flat is stored words as one printed line.
 func flat(text string) string { return strings.Join(strings.Fields(local.ModelView(text)), " ") }
 
@@ -243,7 +257,7 @@ type chain struct {
 // that a report does not judge them by hand.
 func (d Story) Chain() []string {
 	c := chain{d, d.Outcomes(), d.ByExpected("links"), d.ByExpected("reds")}
-	count, assumed, total := map[string]int{}, 0, 0
+	count, assumed, unsure, total := map[string]int{}, 0, 0, 0
 	var body []string
 	for _, req := range d.Live("requirements") {
 		if req.None != "" {
@@ -254,6 +268,9 @@ func (d Story) Chain() []string {
 		body, total, count[word] = append(body, lines...), total+1, count[word]+1
 		if req.Fields["assumption"] != nil {
 			assumed++
+			if word == "holds" {
+				unsure++
+			}
 		}
 	}
 	above := func(refs []string) bool {
@@ -272,8 +289,8 @@ func (d Story) Chain() []string {
 	if len(rest) > 0 {
 		body = append(append(body, "- of no requirement above, not counted:"), rest...)
 	}
-	first := fmt.Sprintf("%d requirements: %d hold, %d broken, %d blocked, %d not proven, %d not checked; %d are assumptions",
-		total, count["holds"], count["broken"], count["blocked"], count["not proven"], count["not checked"], assumed)
+	first := fmt.Sprintf("%d requirements: %d hold (%d of them on an assumption), %d broken, %d blocked, %d not proven, %d not checked; %d are assumptions",
+		total, count["holds"], unsure, count["broken"], count["blocked"], count["not proven"], count["not checked"], assumed)
 	return append([]string{first}, body...)
 }
 

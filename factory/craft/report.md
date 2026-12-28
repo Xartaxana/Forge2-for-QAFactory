@@ -29,7 +29,7 @@ Craft page for the stage that writes the final report the person reads.
 - Every claim, positive or negative, has a witness: a path to recorded evidence plus the minimal facts needed to trust it without re-reading everything (for a run: the path to its summary, its exit code, the one-line totals), never pasted output. A conclusion with no recorded trace is an opinion.
 - Keep three things apart: proven (a test green and shown to catch a failure), reviewed only (a test read but not shown to work, or not verified by the critic), not proven (not run, not run to the end, or no oracle). A green test the critic could not verify is left with the person, never counted as proven.
 - A reviewed link between a check and a requirement is not verified until fresh execution evidence exists for the build under test. Stale or missing freshness reads "unverified", never green.
-- A result whose expectation rests on an assumption no one has confirmed is listed under not proven, never under proven.
+- A result whose expectation rests on an assumption no one has confirmed is never given as proven: it stands with what is left with the person, and the count says how many such there are.
 - What the plan decided not to check and the person approved is listed first, each with its reason verbatim and the risk it leaves; "not proven" then holds what could not run, each with what stopped it and the risk. A failing test under a waiver is neither: it is a bug.
 
 ### Left with you, open items and assumptions
@@ -44,7 +44,7 @@ Craft page for the stage that writes the final report the person reads.
 - Where the project keeps a Definition of Done or exit criteria, the verdict lists each item as met, not met or not known, with the witness. An item about testing takes the place of the line above on the same thing (how many bugs are allowed, how much must be checked), and the other lines stand: one not met gives "not ready", one not known "once you finish the checks" unless "not ready" or "not decided" already fits. An item outside testing is listed and moves nothing.
 - A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
 - Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
-- Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those written after the test plan was shown are "confirmed if you approve this report". For a stop they waived: "awaiting your word".
+- Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those written after the test plan was shown, and those of a stop they waived: "awaiting your word".
 
 ### Regression to run because of this task
 

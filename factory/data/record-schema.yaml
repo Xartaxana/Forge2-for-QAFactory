@@ -24,9 +24,10 @@
     "not_looked": {"type": "text", "says": "why those targets were not looked at"},
     "files": {"type": "files", "says": "what shows it"},
     "send_back": {"type": "text", "says": "what the tester is to put right; this field returns the finding", "steps": ["story_check"]},
+    "closes": {"type": "text", "says": "in the last row of a reading alone, beside `text`: what you opened, and what you did not", "steps": ["story_plan_check", "story_check"]},
     "answers": {"type": "refs:findings", "says": "the returned findings this row settles; `text` says what was done", "steps": ["story_test"]}
   }},
-  "assumptions": {"prefix": "ASM", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test", "story_report"], "needs": [["text", "why"]], "fields": {
+  "assumptions": {"prefix": "ASM", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test"], "needs": [["text", "why"]], "fields": {
     "text": {"type": "text", "says": "what was taken as true", "shown": true},
     "why": {"type": "text", "says": "why, and what would prove it wrong"},
     "about": {"type": "refs:*", "says": "the rows that stand on it"}

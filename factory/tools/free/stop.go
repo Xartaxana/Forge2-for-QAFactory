@@ -54,6 +54,20 @@ func (q Q) behind(rs []Row) bool {
 	return q.Stop && (last == "gate" || q.Carried != "") // a carried one goes to no step either
 }
 
+// looks is the stops of a step and, apart from them, those of other steps that the person agreed to.
+func looks(qs []Q, stage string) (own, agreed []Q) {
+	for _, q := range qs {
+		switch {
+		case !q.Stop:
+		case q.Stage == stage:
+			own = append(own, q)
+		case q.passed():
+			agreed = append(agreed, q)
+		}
+	}
+	return own, agreed
+}
+
 // openStop writes the look the person takes at what a finished step left, as one more blocking question of that step (`asked`
 // parks or carries it). Nothing while the step's last stop is carried, open or holds words not handed on yet, and nothing
 // once they agreed to what still stands.
@@ -69,7 +83,7 @@ func (r *runner) openStop(st rows.FreeStage, form []string) error {
 	if err != nil {
 		return err
 	}
-	stops := slices.DeleteFunc(qs, func(q Q) bool { return !q.Stop || q.Stage != st.ID })
+	stops, agreed := looks(qs, st.ID)
 	var last Q
 	if len(stops) > 0 {
 		last = stops[len(stops)-1]
@@ -84,7 +98,7 @@ func (r *runner) openStop(st rows.FreeStage, form []string) error {
 	if last.passed() && stands(d, st.Stop, last.Shown) {
 		return nil
 	}
-	lines, ids, err := r.stopShown(d, st.Stop, stops)
+	lines, ids, err := r.stopShown(d, st.Stop, stops, agreed)
 	if err != nil {
 		return err
 	}
@@ -119,8 +133,8 @@ func (r *runner) liftStop(rs []Row, stage string, q Q) error {
 	return err
 }
 
-// stands: nothing they saw was replaced or ended, and no row came into the stop's sections but a source: an answer taken in
-// is one, and alone it changes nothing they agreed to.
+// stands: nothing they saw was replaced or ended, and no row came into the stop's sections but their own answer taken in
+// as a source: alone it changes nothing they agreed to.
 func stands(d story.Story, sections, shown []string) bool {
 	for _, id := range shown {
 		if now, _ := d.Current(id); now.ID != id || now.Ended != "" {
@@ -128,16 +142,18 @@ func stands(d story.Story, sections, shown []string) bool {
 		}
 	}
 	return !slices.ContainsFunc(sections, func(name string) bool {
-		return name != "sources" && slices.ContainsFunc(d.Live(name), func(row story.Item) bool { return !slices.Contains(shown, row.ID) })
+		return slices.ContainsFunc(d.Live(name), func(row story.Item) bool {
+			return !slices.Contains(shown, row.ID) && (name != "sources" || !strings.HasPrefix(row.Text("where"), "question "))
+		})
 	})
 }
 
-// stopShown is the stop's list: section by section the live rows no earlier stop of the step showed, then the rows of the
-// last stop that were ended with nothing in their place; at a repeat it stands between the two lines of the row part_stop.
+// stopShown is the stop's list: section by section the live rows that neither an earlier stop of the step nor a stop of
+// another step they agreed to showed, then the rows of the last of those that were ended with nothing in their place; at a repeat it stands between the two lines of the row part_stop.
 // ids are every live row of the sections, what a go_on holds for: a stop that shows only a change asks consent for the rest too.
-func (r *runner) stopShown(d story.Story, sections []string, earlier []Q) (lines, ids []string, err error) {
+func (r *runner) stopShown(d story.Story, sections []string, earlier, agreed []Q) (lines, ids []string, err error) {
 	var seen, before []string
-	for _, q := range earlier {
+	for _, q := range slices.Concat(agreed, earlier) {
 		seen, before = append(seen, q.Shown...), q.Shown
 	}
 	for _, name := range sections {
@@ -151,7 +167,7 @@ func (r *runner) stopShown(d story.Story, sections []string, earlier []Q) (lines
 		switch {
 		case len(fresh) > 0:
 			lines = append(append(lines, name), fresh...)
-		case len(earlier) == 0:
+		case len(earlier) == 0 && len(d.Live(name)) == 0:
 			lines = append(lines, name+": nothing recorded")
 		}
 	}

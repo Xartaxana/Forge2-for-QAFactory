@@ -94,6 +94,13 @@ func TestStoryAsks(t *testing.T) {
 			func(t *testing.T, r *runner) {
 				tell(t, r, checking, story.Draft{Section: "findings", None: "."})
 			}},
+		{"closed", "story_check", 1, func(t *testing.T, r *runner) {
+			tell(t, r, checking, draft("findings", rec{"text": "cut after this"}))
+			tell(t, r, story.Writer{Step: "story_check", Checker: 2}, draft("findings", rec{"text": "another's end", "closes": "all"}))
+		}, []string{"this reading was not closed"},
+			func(t *testing.T, r *runner) {
+				tell(t, r, checking, draft("findings", rec{"text": "nothing more", "closes": "the ticket"}))
+			}},
 		{"targets", "story_plan", 0, nil,
 			[]string{"needs `targets`: the parts of the request's scope in this product, at least one of them main; put it right in the targets rows"},
 			func(t *testing.T, r *runner) {
@@ -102,9 +109,12 @@ func TestStoryAsks(t *testing.T) {
 		{"requirements", "story_plan", 0, func(t *testing.T, r *runner) {
 			tell(t, r, planner, draft("requirements", rec{"text": "a tax", "sources": "SRC-1"}))
 			testpkg.Ok(story.Revise(r.s, "r-1", planner, []story.Change{{ID: "REQ-1", Fields: rec{"text": "a sum"}}}))(t) // its checks follow
-		}, []string{"REQ-2 have no check: add a check, or a checks row with not_checked"},
+		}, []string{"REQ-2 have no check: add a check, or a checks row with not_checked",
+			"CHK-1 names REQ-1, which REQ-3 says in other words, CHK-2 names REQ-1, which REQ-3 says in other words: hold each"},
 			func(t *testing.T, r *runner) {
 				tell(t, r, planner, draft("checks", rec{"requirements": "REQ-2", "not_checked": "."}))
+				testpkg.Ok(story.Revise(r.s, "r-1", planner, []story.Change{{ID: "CHK-1", Fields: rec{"requirements": "REQ-3"}},
+					{ID: "CHK-2", Fields: rec{"requirements": "REQ-3"}}, {ID: "REQ-3", Fields: rec{"sources": "SRC-1"}}}))(t) // the same words ask nothing
 			}},
 		{"added_pages", "story_plan", 0, func(t *testing.T, r *runner) {
 			tell(t, r, planner, draft("added_pages", rec{"step": "story_check", "page": "p1", "why": "."}),
@@ -207,7 +217,7 @@ func TestStoryAsks(t *testing.T) {
 // (who writes: the step in flight; `nothing is open; end your step`).
 func TestStoryStep(t *testing.T) {
 	r := telling(t)
-	for _, name := range strings.Fields("filled:sources targets requirements added_pages delivery results links cases reds account answers refs verdict six_results") {
+	for _, name := range strings.Fields("filled:sources closed targets requirements added_pages delivery results links cases reds account answers refs verdict six_results") {
 		if _, err := r.storyAsks(taleStep("story_test", name), 0); err != nil {
 			t.Error(err)
 		}

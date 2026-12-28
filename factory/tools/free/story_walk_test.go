@@ -106,16 +106,16 @@ func TestShippedStoryWalk(t *testing.T) {
 	// plan
 	w.next()
 	w.owes("have no check")
-	w.add(draft("targets", recOf("name", "the cancel", "weight", "main")),
-		draft("checks", recOf("requirements", []any{"REQ-1", "REQ-2"}, "what", "cancel a booking", "then", []any{"it leaves the list"}, "proves", []any{"REQ-1, REQ-2"}, "level", "e2e", "mode", "auto")))
+	w.add(draft("targets", recOf("name", "the cancel", "weight", "main")), draft("requirements", recOf("text", "the seat is free again", "sources", []any{"SRC-1"})),
+		draft("checks", recOf("requirements", []any{"REQ-1", "REQ-2", "REQ-3"}, "what", "cancel a booking", "then", []any{"it leaves the list"}, "proves", []any{"REQ-1, REQ-2, REQ-3"}, "level", "e2e", "mode", "auto")))
 	for _, doc := range []string{"requirements", "cases", "autotests", "bugs", "questions", "report"} {
 		w.add(draft("delivery", recOf("doc", doc, "why", "the project keeps none")))
 	}
 	w.next() // the gate, then the second reading
-	w.owes("nothing is recorded in findings")
-	w.add(draft("findings", recOf("text", "Plan changed: a check was added")))
-	out, _ := w.next() // the stop: what the second reader changed is not shown
-	holdsAll(t, out, []string{"A second reader who did not write the plan"}, "Plan changed: a check")
+	w.owes("this reading was not closed")
+	w.add(draft("findings", recOf("text", "Plan changed: a check was added", "closes", "the ticket")))
+	out, _ := w.next() // the stop: neither what the second reader changed is shown nor what they agreed to at the first
+	holdsAll(t, out, []string{"A second reader who did not write the plan", "REQ-3; ", "assumptions: nothing recorded"}, "Plan changed: a check", "REQ-1; ", "REQ-2; ")
 	w.stop(4, func() { w.add(draft("assumptions", recOf("text", "one member at a time", "why", "no word"))) })
 
 	// testing, a reply to each part but the last
@@ -142,9 +142,9 @@ func TestShippedStoryWalk(t *testing.T) {
 	w.owes("nothing is recorded in findings")
 	w.add(draft("findings", recOf("about", []any{"TGT-1"}, "looks", 1.0, "text", "walked it")))
 	w.next()
-	w.owes("nothing is recorded in findings")
+	w.owes("this reading was not closed")
 	w.add(draft("findings", recOf("text", "the test checks too little", "send_back", "assert the message too")),
-		draft("findings", recOf("text", "a remark")))
+		draft("findings", recOf("text", "a remark", "closes", "the ticket and the test")))
 
 	// the return, then the report
 	fresh := "Give this brief file to a subagent with a fresh context"

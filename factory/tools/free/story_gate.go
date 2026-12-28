@@ -31,7 +31,7 @@ type askIn struct {
 
 // storyAskOf is the asks a row may name; each gives its lines, none when the record holds what it asks.
 var storyAskOf = map[string]func(askIn) []string{
-	"filled": askFilled, "targets": askTargets, "requirements": askRequirements, "added_pages": askAddedPages,
+	"filled": askFilled, "closed": askClosed, "targets": askTargets, "requirements": askRequirements, "added_pages": askAddedPages,
 	"delivery": askDelivery, "results": askResults, "links": askLinks, "cases": askCases, "reds": askReds,
 	"account": askAccount, "answers": askAnswers, "refs": askRefs, "verdict": askVerdict, "six_results": askSixResults,
 }
@@ -81,6 +81,16 @@ func askFilled(in askIn) []string {
 		return nil
 	}
 	return []string{"nothing is recorded in " + in.section + "; add rows, or one row with none and why (factory record add)"}
+}
+
+// askClosed: a reading that was cut leaves rows too, so one more row says that it came to its end.
+func askClosed(in askIn) []string {
+	if slices.ContainsFunc(in.d.Live("findings"), func(row story.Item) bool {
+		return row.Step == in.st.ID && row.Checker == in.k && row.Text("closes") != ""
+	}) {
+		return nil
+	}
+	return []string{"this reading was not closed: finish it, then add its last findings row, with closes: what you opened, and what you did not"}
 }
 
 // storyTargets is the record's targets in the form of the free plan's, so both roads have one checker.
@@ -143,7 +153,8 @@ func unnamed(owing []story.Item, named map[string]bool, owes func(story.Item) bo
 
 func askRequirements(in askIn) []string {
 	ids := unnamed(in.d.Live("requirements"), in.named(in.d.Live("checks"), "requirements"), func(row story.Item) bool { return row.None == "" })
-	return line("", ids, " have no check: add a check, or a checks row with not_checked")
+	return append(line("", ids, " have no check: add a check, or a checks row with not_checked"), line("", in.d.Outdated(),
+		": hold each of these checks against the new words, revise its requirements to name the new id, and make again each result that no longer answers")...)
 }
 
 func askCases(in askIn) []string {

@@ -112,8 +112,8 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	qs := testpkg.Ok(questionsOf(s, rec, nil))(t)
 	holdsAll(t, askedText(s, qs, testpkg.Ok(readRows(s, rec))(t)), []string{closed, "reply used: ### reply 1\noption: go_on", "add the tax"}, "REQ-2; ")
 	holdsAll(t, testpkg.Ok(r.partAnswer(qs[1]))(t), []string{closed}, "REQ-2; ")
-	tell(t, r, planner, source("their answer"))
-	again(2, "passed, a source alone")
+	tell(t, r, planner, draft("sources", map[string]any{"what": "their answer", "where": "question 1", "read": "."}))
+	again(2, "passed, their answer alone")
 	testpkg.Ok(story.Revise(s, rec.ID, planner, []story.Change{{ID: "SRC-1", Fields: map[string]any{"read": "page"}}}))(t)
 	holdsAll(t, again(3, "a shown source reworded").Text, []string{"SRC-3; "}, "REQ-2; ")
 	saidQ(t, s, rec, 3, "go_on")
@@ -125,26 +125,30 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	saidQ(t, s, rec, 5, "go_on")
 	again(5, "the end of a row is said once")
 
-	saidQ(t, s, rec, 5, "wait, no") // go_on then words goes back
-	if !slices.Equal(pending(), []int{5}) {
+	tell(t, r, planner, source("a page read after they agreed; left out: the refund"))
+	holdsAll(t, again(6, "a source they never saw").Text, []string{"left out: the refund"}, "REQ-2; ")
+	saidQ(t, s, rec, 6, "go_on")
+
+	saidQ(t, s, rec, 6, "wait, no") // go_on then words goes back
+	if !slices.Equal(pending(), []int{6}) {
 		t.Errorf("words after go_on: %v", pending())
 	}
-	saidQ(t, s, rec, 5, "go_on") // and words then go_on passes: the last reply decides
+	saidQ(t, s, rec, 6, "go_on") // and words then go_on passes: the last reply decides
 	if len(pending()) != 0 {
 		t.Errorf("go_on after words: %v", pending())
 	}
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "gate", "stage": "tale_gather"}))
-	holdsAll(t, saidQ(t, s, rec, 5, "too late"), []string{"every brief from the next on carries these words"})
+	holdsAll(t, saidQ(t, s, rec, 6, "too late"), []string{"every brief from the next on carries these words"})
 	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"not taken in: ### reply 4\ntoo late"}, "waiting for their stage")
-	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "5", "--file", wordsFile(t, "option: go_on")); err == nil || !strings.Contains(err.Error(), "begin with `option: `") {
+	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "6", "--file", wordsFile(t, "option: go_on")); err == nil || !strings.Contains(err.Error(), "begin with `option: `") {
 		t.Errorf("words posing as consent: %v", err)
 	}
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "c.md", "answer": []int{5}, "replies": map[string]any{"5": 4}}))
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "c.md", "answer": []int{6}, "replies": map[string]any{"6": 4}}))
 	tell(t, r, planner, requirement("a second pass"))
-	again(6, "the step was handed again after its gate")
-	saidQ(t, s, rec, 6, "not yet")
+	again(7, "the step was handed again after its gate")
+	saidQ(t, s, rec, 7, "not yet")
 	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"waiting for their stage: ### reply 1\nnot yet"})
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "waiting", "stage": "tale_gather", "open": []int{6}})) // and given back at the open stop
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "waiting", "stage": "tale_gather", "open": []int{7}})) // and given back at the open stop
 	if err := r.hand(testpkg.Ok(freeTable(s))(t)[5], 0, 1, "again", true); !errors.Is(err, errHanded) || !strings.HasSuffix(strings.Join(kinds(testpkg.Ok(readRows(s, rec))(t)), " "), "waiting resumed stage_start") {
 		t.Errorf("a step is at work while the request waits: %v", err)
 	}
@@ -175,6 +179,26 @@ func TestStopAsAQuestion(t *testing.T) {
 		}
 		if n, _ := stopped(t, r); n != 2 {
 			t.Errorf("%s: a second stop beside an %s one", mode, want)
+		}
+	}
+}
+
+// Expected from: the other vendor's reading of the whole story, part 1 finding 4: words added to an answer while the step
+// works on it go to the step once more, and once they were handed on nothing goes round again.
+func TestLaterWordsReachTheirStep(t *testing.T) {
+	t.Parallel()
+	r, rec, _ := stopWorld(t, "live")
+	file := filepath.Join(rec.Dir, "q.md")
+	testpkg.Must(t, os.WriteFile(file, []byte("Is it a fault?"), 0o600))
+	testpkg.Ok(say(t, r.s, "ask", "--task", rec.ID, "--blocks", "the total", "--file", file))(t)
+	for i, words := range []string{"yes", "for guests alone"} {
+		saidQ(t, r.s, rec, 1, words)
+		for _, want := range []int{1, 0} {
+			rs := testpkg.Ok(readRows(r.s, rec))(t)
+			if _, pend := partition(testpkg.Ok(questionsOf(r.s, rec, rs))(t), rs, "tale_gather"); len(pend) != want {
+				t.Errorf("%q: %d wait for the step, want %d", words, len(pend), want)
+			}
+			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": i + 1}}))
 		}
 	}
 }

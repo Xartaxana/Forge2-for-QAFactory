@@ -163,7 +163,7 @@ func TestChain(t *testing.T) {
 		row("reds", f{"expected": "CHK-5.1", "cause": "environment", "why": "disk full"}),
 		row("cases", f{"checks": "CHK-2", "path": "full.log", "name": "3"}), row("cases", f{"checks": "CHK-4", "why": "no steps"}),
 		row("links", f{"expected": "CHK-2.1", "test": "TST-1", "assert": "x == 2"}), row("links", f{"expected": "CHK-4.1", "why": "no hook"}))
-	want := `7 requirements: 1 hold, 1 broken, 1 blocked, 3 not proven, 1 not checked; 2 are assumptions
+	want := `7 requirements: 1 hold (1 of them on an assumption), 1 broken, 1 blocked, 3 not proven, 1 not checked; 2 are assumptions
 - a total | from: T-1 | broken, 1 of 2 expected results hold
   - sum | failed, total is wrong | case: full.log, 3 | t, x == 2
   - kept | passed | case: full.log, 3 | -
@@ -218,7 +218,7 @@ func TestChain(t *testing.T) {
 		t.Fatal(err)
 	}
 	must(t, s, plan, Draft{Section: "requirements", None: "no source"}, row("checks", f{"requirements": "REQ-2", "not_checked": "no stand"}))
-	none := "0 requirements: 0 hold, 0 broken, 0 blocked, 0 not proven, 0 not checked; 0 are assumptions\n- none: no source" +
+	none := "0 requirements: 0 hold (0 of them on an assumption), 0 broken, 0 blocked, 0 not proven, 0 not checked; 0 are assumptions\n- none: no source" +
 		"\n- of no requirement above, not counted:\n  - sum | no result | case: - | -\n  - count | no result | case: - | -\n  - not checked: no stand"
 	if got := strings.Join(loaded(t, s).Chain(), "\n"); got != none {
 		t.Fatal(got)

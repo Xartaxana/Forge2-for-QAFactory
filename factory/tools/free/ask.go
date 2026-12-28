@@ -166,10 +166,10 @@ func openNums(s local.Store, rec Record, rs []Row, stage string) (out []int, err
 	return out, err
 }
 
-// consumed: q's replies were handed on, in the `answer` list of a stage_start row that carries its `brief`; words to a stop said
-// after that brief go back too, for its step asks for consent again.
+// consumed: q's replies were handed on, in the `answer` list of a stage_start row that carries its `brief`; words said
+// after that brief go back too. A reply to the final list does not: the report's author has it (START.md).
 func consumed(rs []Row, q Q) bool {
-	return (!q.Stop || taken(q, rs) == q.count()) &&
+	return (q.List || taken(q, rs) == q.count()) &&
 		slices.ContainsFunc(rs, func(r Row) bool { return str(r["brief"]) != "" && holds(r, "answer", q.N) })
 }
 
@@ -615,7 +615,7 @@ func saidNext(row Row, open []int, list bool, q Q, late bool, id string) string 
 	case state != "waiting" && q.Stop:
 		return "recorded; when the step ends, words go to it, and an agreement holds for what was shown"
 	case state != "waiting":
-		return "recorded; the stage gets it when it ends, unless it has had an answer to this question already"
+		return "recorded; the stage gets it when it ends, unless the question is of the final list and was answered before"
 	case len(open) > 0:
 		return "recorded; still open: " + numList(open)
 	case list:
