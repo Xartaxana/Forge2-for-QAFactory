@@ -39,6 +39,7 @@
     {"path": "forge/hooks", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mechanism", "product-lines", "forge-lines"]},
     {"path": "forge/board", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "product-lines", "forge-lines"]},
     {"path": "measure/tools", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mechanism", "product-lines", "forge-lines"]},
+    {"path": "measure/mybooks", "uses": ["mutate-python"]},
     {"path": "forge/tests", "uses": ["tests", "test-lines"]},
     {"path": "measure/tests", "uses": ["tests", "test-lines"]},
     {"path": "forge/mods", "uses": ["refs"]},
