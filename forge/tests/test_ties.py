@@ -88,7 +88,7 @@ def test_no_git_cannot_judge(tmp_path, capsys):
 
 
 def test_the_baseline_holds_one_row_per_file_and_name(home, capsys):
-    put(home.root, project.REL, doc(names=GOOD["names"] + [{"id": "loaf", "kind": "regex", "value": "хлеб"}]))
+    put(home.root, project.REL, doc(names=GOOD["names"] + [{"id": "loaf", "kind": "regex", "value": "хлеб" + chr(0xD83C)}]))
     home("forge/one.md", "crumb\ncrumb\n")
     home("forge/two.md", "crumb\n")
     assert run(capsys, home.root, "--update", "--record", "D-1")[0] == 0
