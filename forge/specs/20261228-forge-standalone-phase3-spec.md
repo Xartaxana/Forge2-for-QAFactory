@@ -67,7 +67,7 @@ to write it: python -B ... --write 3f2a91c0d4e7
 
 **The closing check.** (a) every written path is read back and its digest compared; (b) `project.py check` of the project's own new copy, as a process; (c) one line of counts over all pages: rule lines that came, that are the project's, that wait; (d) `not judged: tests, CI rows, your own tools; run python -B forge/tools/ci.py --local`, and the command to stage: `git add -A -- <top names>`; (e) `end every session that is open in this project and start a new one: an open session keeps the rules it has read, and may keep its hooks`.
 
-Before (d), after the start, `release_manifest.mark_exec(root, paths)` runs over the rows with `exec` whose files stand: `git add -N -- <those the index lacks>`, then `git update-index --chmod=+x -- <all of them>`. It sets a mode in the index and stages no content, and a later `git add -A` keeps the mode on Windows too. What git refuses is printed with the command to run by hand.
+Before (d), after the start, `release_manifest.mark_exec(root, paths)` runs over the rows with `exec` whose files stand: `git add --chmod=+x -- <all of them>`, as the start does today. It stages these few files with their content (measured in N1, 28.12.2026: `git update-index --chmod=+x` stages the content too, so no shorter way leaves it out), line (d) says `staged already: <n> files with the right to run`, and a later `git add -A` keeps the mode on Windows too. What git refuses is printed with the command to run by hand.
 
 Line (e) holds whether a host reloads hooks or not: rules that were read stay read. A session started after the update reads all from the disk. An open one's hook may meet a half-new tree for seconds, so the plan says: `let the sessions open here finish first`.
 
