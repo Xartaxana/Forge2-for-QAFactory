@@ -370,6 +370,9 @@ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):
     assert got == code and ls[0].startswith(first) and (code == 2 or (len(ls) == count and ls[-1] == lastline))
 
 
+CARRIER = '[{"carrier": "%(c)s", "what goes there": "at %(c)s"}]'
+
+
 # expected from: card C1-4 and card B7 (snapshot sections, never refuses, --close prints the carriers rows) and the
 # verdict t-1944 F10 (a journal it cannot read is named, the snapshot is still written), C1-4 (200 lines cut with a marker)
 @pytest.mark.parametrize("git,carriers,close,extra,words", [
@@ -377,7 +380,9 @@ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):
     (True, None, True, "journal", ["forge/carriers.json absent (B7)", "t-2 (result pending)", "git status"]),
     (True, [{"carrier": "BOOT.md", "what goes there": "state"}], True, None, ["state -> BOOT.md"]),
     (True, "{bad", True, None, ["carriers.json malformed"]),
-    (True, "real", True, None, []),  # K2 (B7): the repository's own forge/carriers.json, every row printed
+    # N5 T10: a tuple is (general table, the project's twin): joined in order; a broken twin is named
+    (True, (CARRIER % {"c": "A"}, CARRIER % {"c": "B"}), True, None, ["at A -> A\nat B -> B"]),
+    (True, ("[]", "{bad"), True, None, ["carriers.json malformed: forge/project/carriers.json"]),
     (True, None, False, "many", ["open tasks: ? -- no journal", "[cut: 200 of 205 lines shown]"]),
     (False, None, False, "odd", ["unreadable file x.jsonl", "incomplete", "## open tasks\nno journal lines"]),
 ])
@@ -394,13 +399,11 @@ def test_snapshot(tmp_path, git, carriers, close, extra, words):
         subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], capture_output=True)
     if extra == "odd":
         put(tmp_path, "logs/journal/x.jsonl", None)
-    if carriers == "real":
-        with open(os.path.join(os.path.dirname(T), "carriers.json"), encoding="utf-8") as fh:
-            rows = json.load(fh)
-        assert rows and all(set(r) == {"carrier", "what goes there"} for r in rows)
-        carriers, words = rows, ["%s -> %s" % (r["what goes there"], r["carrier"]) for r in rows]
+    if isinstance(carriers, tuple):
+        put(tmp_path, "forge/project/carriers.json", carriers[1].encode())
+        carriers = carriers[0]
     if carriers is not None:
-        (tmp_path / "forge").mkdir()
+        (tmp_path / "forge").mkdir(exist_ok=True)
         (tmp_path / "forge" / "carriers.json").write_text(carriers if isinstance(carriers, str) else json.dumps(carriers))
     got, out = run("snapshot.py", ["--close"] if close else [], tmp_path,
                    env={"GIT_CEILING_DIRECTORIES": str(tmp_path.parent)})

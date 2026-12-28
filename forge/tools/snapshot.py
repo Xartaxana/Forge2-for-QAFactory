@@ -9,7 +9,6 @@ files as one count line), branch.
 It never refuses: git failing or carriers.json absent / malformed is said in the text and the snapshot is written.
 """
 import argparse
-import json
 import os
 import subprocess
 import sys
@@ -20,7 +19,7 @@ import journal  # noqa: E402
 
 ROOT = journal.ROOT
 STATUS_MAX = 200
-GIT_DEADLINE_S = 10  # B17 (FH-2060): every git fact of one snapshot shares this; past it the rest print `?`
+GIT_DEADLINE_S = 10  # B17: every git fact of one snapshot shares this; past it the rest print `?`
 END = None  # monotonic time the git facts stop at, set by main()
 
 
@@ -42,16 +41,16 @@ ABSENT = "forge/carriers.json absent (B7)"
 
 
 def carrier_rows(root):
-    """The one reader of forge/carriers.json (t-2010 B2-4, AR-13): (raw rows, "") or (None, error); error is ABSENT for no
-    file, else `... malformed: <why>`. Callers: carriers() below, session_start.py checklist() through it and dirty_text()
-    (t-2135 F3: dirty_text had its own json read)."""
-    p = os.path.join(root, "forge", "carriers.json")
-    if not os.path.isfile(p):
+    """The one reader of forge/carriers.json (t-2010 B2-4, AR-13), the project's own rows after the general ones
+    (project.rows): (raw rows, "") or (None, error); error is ABSENT for no general file, else `... malformed: <why>`.
+    Callers: carriers() below, session_start.py checklist() through it and dirty_text() (t-2135 F3: dirty_text had its own
+    json read)."""
+    if not os.path.isfile(os.path.join(root, "forge", "carriers.json")):
         return None, ABSENT
+    import project  # here: a hook test copies this file alone into its fixture
     try:
-        with open(p, encoding="utf-8") as fh:
-            rows = json.load(fh)
-    except (OSError, ValueError) as exc:
+        rows = project.rows(root, "forge/carriers.json")
+    except project.Broken as exc:
         return None, "forge/carriers.json malformed: %s" % exc
     return (rows, "") if isinstance(rows, list) else (None, "forge/carriers.json malformed: not an array")
 
