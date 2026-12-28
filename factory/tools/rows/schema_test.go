@@ -54,7 +54,7 @@ func TestSchemaForm(t *testing.T) {
 	}
 	for _, line := range []string{
 		"links (LNK): expected+test+assert, or expected+why",
-		"- result: text, one of: passed, failed, not run, unknown -- `unknown` takes every other case, with `why`",
+		"- result: text, one of: passed, failed, blocked, not run, unknown -- `unknown` takes every other case, with `why`",
 		"- ended: text, known: finished, timed out, cut, or your own word -- how it ended",
 		"- answers: refs:findings -- the returned findings this row settles; `text` says what was done",
 	} {
