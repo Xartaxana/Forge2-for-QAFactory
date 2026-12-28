@@ -1,6 +1,6 @@
 # N8: the six tables split into a general half and the project's (L-705ZSB, t-11283ZSB)
 
-designer: this file (first draft, for the Lead's acceptance)
+designer: this file; fix round by the Lead, 28.12.2026, after the plan review `reviews/20261228-forge-standalone-n8-split-tables-review.md` (findings 1-7)
 second file: `forge/specs/20261228-forge-standalone-n8-split-tables-rows.md` (called "rows file"): scripts A, C, D, the whole halves B, the new rows E, F
 Память: раздельные таблицы; таблица механизмов; общая и проектная половина / split table; mechanisms row; twin; two halves -- found only the history of single mechanism rows (L-656BVV, L-633EVD), nothing on a split (from the brief; not searched again, no shell)
 manifest-skip: a run of any command -- the designer has no shell; every number marked `estimate` has its command
@@ -9,7 +9,7 @@ manifest-skip: a run of any command -- the designer has no shell; every number m
 
 Six tables (`mechanisms`, `ci-jobs`, `budgets`, `refs`, `rule-cuts`, `carriers`, all `forge/*.json`) are cut into a general half at the old path and a twin `forge/project/<same name>`. `carry.py` and `go_checks.py` stop reading a half by itself. No row loses a check, no ceiling rises.
 
-**The two requirements that pull apart.** The Lead's way out holds: commit 2 is the pure move, shown equal by a command; commits 3 and 4 change words and settings, and the same command then prints exactly the changed rows. One correction to the size: 53 rows of general files name the project, but 33 of them (Go and factory CI rows, `rates`, `universality`, `go_metrics`, the views and gates) go to the twin with their words untouched. **20 are reworded.**
+**The two requirements that pull apart.** The Lead's way out holds: commit 2 is the pure move, shown equal by a command; commits 3 and 4 change words and settings, and the same command then prints exactly the changed rows. One correction to the size: 53 rows of general files name the project, but 33 of them (Go and factory CI rows, `rates`, `universality`, `go_metrics`, the views and gates) go to the twin with their words untouched but for the path of the job list. **20 are reworded.**
 
 Invariants of the frame: I1 (a project may still edit the general half), I2 (section 5), I3 (`go_checks.py` keeps no fallback), I4 (one joiner, `project.rows`, reached through `ratchets.table`), I7 (a broken half is named, exit 2).
 variety: none -- the factory's package does not change.
@@ -74,7 +74,7 @@ def budgets_file(data, folder):
 
 - `cognitive_args(root)`: `data = ratchets.table(root, BUDGETS)`; `rel` goes. The rest stays.
 - `metrics`: `data = ratchets.table(root, BUDGETS)` in place of the two lines that build and read the path; inside the temporary folder `budgets = budgets_file(data, folder)`.
-- `zeroed_budgets(root)`: `data = ratchets.table(root, BUDGETS)`; its key check stays. `crap4go_findings`: `rows = zeroed_budgets(root)`, `zero = budgets_file(rows, folder)`; the own `open` goes.
+- `zeroed_budgets(root)`: `data = ratchets.table(root, BUDGETS)`; its key check stays; its text becomes `"%s or its twin in forge/project: rows.%s.ceiling must be an integer" % (BUDGETS, key)`. `crap4go_findings`: `rows = zeroed_budgets(root)`, `zero = budgets_file(rows, folder)`; the own `open` goes.
 
 `forge/tools/carry.py`, `Rules.__init__`: the file check and the JSON step become
 
@@ -100,7 +100,7 @@ def budgets_file(data, folder):
 **The scan row.** `refs.json::scan` gains `forge/project/*.md`. On the day it finds nothing: the folder holds only `project.json` (Glob, 28.12.2026). If N12's page lands first, `refs.py check` judges it; a red line there goes to the Lead.
 **One row beyond the wish.** `path_scan` gains `forge/project/COORDINATOR.md` and `ROLES.md`. `CLAUDE.md`, the role files and `COORDINATOR.md` have their paths checked today; without these entries every line N9 and N10 move would lose that check.
 
-**Ties rows that leave, 17:** `budgets.json::{factory,measure}`, `carriers.json::measure`, `ci-jobs.json::{factory,measure,go-gates}`, `mechanisms.json::{factory,measure,forge-2,go-gates,old-forge}`, `refs.json::{factory,measure,qafactory,forge-2,old-forge}`, `rule-cuts.json::factory`. After that a project's row put into a general half by any later branch is red in `ties`.
+**Ties rows that leave, 17:** `budgets.json::{factory,measure}`, `carriers.json::measure`, `ci-jobs.json::{factory,measure,go-gates}`, `mechanisms.json::{factory,measure,forge-2,go-gates,old-forge}`, `refs.json::{factory,measure,qafactory,forge-2,old-forge}`, `rule-cuts.json::factory`. After that a project's row that holds one of the names is red in `ties` when a later branch puts it into a general half. A row that holds none (36 today, the three Go limits and `W-188` among them) has no detector there; the critic of that branch reads its side by rule 2.1.
 
 ## 5. Before and after, per reader
 
@@ -111,7 +111,7 @@ def budgets_file(data, folder):
 | all six tables | script C with `B`, at `S` | none: exit 0 |
 | the same | script C with `B`, at `N` | the rows of the rows file, D, E, F, and nothing else |
 | `ci.py` | `ci.py matrix`, `ci.py check --base B` | the order of entries (`tlc` comes third; inside `quick-a` general jobs run first); the set, runners and `go`/`pip` flags are equal |
-| `size_ratchet.py` | `--base B` | order of the budget lines; `mechanism rows:` counts six more items; no `ignored:` line that `B` lacks |
+| `size_ratchet.py` | `--base B` | order of the budget lines; `mechanism rows:` counts six more items; no `ignored:` line that `B` lacks; `forge_code` and the figure line move by the size of the diff |
 | `refs.py` | `check --base B` | none |
 | `rule_cuts.py` | `--base B` | none, no `files key changed` |
 | `carry.py` | `check`, `dropped` | none |
@@ -120,6 +120,7 @@ def budgets_file(data, folder):
 | `crap_ratchet.py` | `--list` with no coverage file | none |
 | `go_checks.py` | `cognitive`, `crap`, `crap4go` | none; in CI if Go is not at hand |
 | `ties.py` | `--home --list` | the 17 rows are gone |
+| `words.py` | `check` | 17 citations fewer (`D-162ZSB` of the ties rows that leave); fewer records in the line on general files; `scope mismatch` lines name the twin |
 
 **Against N8 itself.** In a scratch clone one empty commit on top of `N`, then the same commands with `--base N`: all green, no `born:` line.
 **A twin deleted at HEAD.** In the same clone, each twin deleted in a commit of its own, base `N`: `ci.py check` 1; `size_ratchet.py` 1 (mechanisms, and `row removed` for budgets); `refs.py check` 1; `rule_cuts.py` 1. For `carriers.json` no tool is red: T3 is its detector.
@@ -129,11 +130,11 @@ def budgets_file(data, folder):
 
 ## 6. Tests, strongest first
 
-Code added: about 14 nonblank lines (`estimate`; `git diff --stat` of commit 1). The rows T1 to T4 take about 38. See fork F3 on the limit of `TESTING.md`.
+Code added: about 14 nonblank lines (`estimate`; `git diff --stat` of commit 1). The rows T1 to T4 take about 50, as built by the plan review. See fork F3 on the limit of `TESTING.md`.
 
 test: T1 `test_go_checks.py::test_both_halves_reach_the_go_tools`: general half `crap_limit` 20, twin `go_cyclomatic` 15, `go_coverage` 85, `go_cognitive` 13. `crap`: the file after `-budgets` holds all four rows; `cognitive`: `-over 13`; `crap4go`: both ceilings 0 in its file. The twin `{bad`: exit 2 and the text names `forge/project/budgets.json`.
 test: T2 `test_home.py::test_the_general_halves_stand_alone`: the six real general halves copied to an empty folder, no twin, no data file: `ci.jobs` accepts the list (so no general row is fed from the twin), `size_ratchet.check_rows`, `refs.load_cfg` and every `rule_cuts.CHECKS` entry accept theirs, `snapshot.carrier_rows` gives rows.
-test: T3 `test_home.py::test_each_half_holds_its_own_rows`: in the real twin of `mechanisms.json` every id without a colon is covered by `project_files` (a general file's row there would not ship); the joined carriers hold a row that starts with `measure/runs`.
+test: T3 `test_home.py::test_each_half_holds_its_own_rows`: in the real twin of `mechanisms.json` every id without a colon is covered by `project_files` and is none of `forge/worklist.yaml`, `forge/worklist-rows.yaml`, `forge/owner-words.yaml`, `forge/remote.json`, `forge/project/*.json` (their rows ship); its `ci:` ids are exactly the ids of the real twin of `ci-jobs.json`; the joined carriers hold a row that starts with `measure/runs`.
 test: T4 `test_carry.py`, one row in `test_rule_homes`: a twin whose `files` names one more page; a carry line of that page is judged, though the general half does not name it.
 
 Existing rows that change: `test_rule_cuts_unread`, two expected texts (section 3), the same exit 2. No other expected value changes.
@@ -210,7 +211,7 @@ otherwise:
 - alone: no other branch that writes one of the six tables lands between commit 2 and the merge.
 - narrow commands: `python -B -m pytest forge/tests/test_go_checks.py forge/tests/test_carry.py forge/tests/test_home.py -q -p no:cacheprovider`; `python -B forge/tools/ci.py --only size,refs,rule-cuts,carry,ties,project,words --base B`; the commands of section 5.
 - stop: `forge_code` reads as narrowed; script A says `undecided:`; a table of B differs from the facts file.
-- size, `estimate`: code +14/-20 lines, tests about 38; the rest is data that moves.
+- size, `estimate`: code +16/-20 lines, tests about 50; the rest is data that moves.
 
 ## 9. Readers
 
@@ -224,7 +225,7 @@ The Lead's list, live names; blind spot by Grep of the bare file names over `mea
 | `test_budgets`, `test_ratchets`, `test_refs`, `test_rule_cuts`, `test_log_signature`, `test_token_tools`, `test_start_tools`, `test_hooks`, `test_dispatch_checks`, `test_dispatch_paths` | unchanged, section 6 |
 | `ci.yml`, `FACTORY.md`, `baselines/ties.json` | changed |
 | `factory/RULES.md`, `worklist-rows.yaml`, `fixtures/go_control/cognitive.go`, `CLAUDE.md`, `TESTING.md`, `calibration.md` | unchanged: they name the table, and its name stays |
-| `COORDINATOR.md` (Cost of a mechanism), `builder.md`, skills `boot-diet`, `session-handoff` | unchanged here; N9 and N10 say which half takes a new row: a row about a project file goes to `forge/project/` |
+| `COORDINATOR.md` (Cost of a mechanism), `builder.md`, skills `boot-diet`, `session-handoff` | unchanged here; N9 and N10 say which half takes a new row: a row about a project file goes to `forge/project/`. N10 owns one more condition: `rules_worker` now counts `forge/project/ROLES.md` and had 46 bytes free on 28.12.2026, so N10's commits leave the general files small enough for N7's starter of that page; its DoD runs `size_ratchet.py` in a tree with the starter. |
 | `carry.py` read by `dispatch`, `refs`, `rule_cuts`, `test_token_tools`; `go_checks.py` by `critic.md`, `CLOUD.md`, `test_dispatch_checks` | unchanged: commands and exits stay |
 
 **Wishes left to N8, each answered**
@@ -246,7 +247,7 @@ The Lead's list, live names; blind spot by Grep of the bare file names over `mea
 
 - **F1. Where the paths of measuring runs go when they leave eight places of general rows.** (a) The row keeps its numbers and names the record (L-677NVY, L-97, L-513LOQ, L-681YTF), which holds the path -- recommended: no other file, and the number keeps its carrier. (b) The pointers move to `forge/rule-origins.md`, as class R8 does for rule texts: one more writer of a file that N9 to N11 own, about eight lines. (c) The rows stay as they are under the ties baseline until N14: no work now, but N14 needs an empty baseline.
 - **F2. In which half the twins' own mechanism rows stand.** (a) General -- recommended: a twin is a place the forge defines; a project that makes its first twin is not red for lack of a row. Cost: a project without twins reads up to six `ignored:` lines. (b) In the twin: no such lines, but each new project writes the forge's reasons itself.
-- **F3. Tests beyond the code's lines.** The branch adds about 14 lines of code and splits 300 rows of data. (a) T1 to T4 all stand, about 24 lines over -- recommended: T2 and T3 are the only standing guards of the split itself. (b) By the letter of `TESTING.md` only T1 stands; T2 and T3 become commands run once, and a general row put into a twin later is found by nobody before phase 2.
+- **F3. Tests beyond the code's lines.** The branch adds about 14 lines of code and splits 300 rows of data. (a) T1 to T4 all stand, about 35 lines over -- recommended: T2 and T3 are the only standing guards of the split itself. (b) By the letter of `TESTING.md` only T1 stands; T2 and T3 become commands run once, and a general row put into a twin later is found by nobody before phase 2.
 
 Ruled by the Lead, 28.12.2026, the owner away, until the Architect's check: (a) in all three. F3 is an exception to the volume rule of `TESTING.md` item 5 for this node alone: what T2 and T3 guard is split data, not the 14 lines of code.
 

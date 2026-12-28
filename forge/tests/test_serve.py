@@ -6,6 +6,8 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(FORGE, "board"))
 import serve  # noqa: E402
@@ -41,7 +43,6 @@ def test_answer_question_sends_no_id_and_returns_the_issued_one(monkeypatch):
 
 def test_answer_question_busy_and_refused(monkeypatch):
     """expected from: N1 edge: registry busy (exit 1) -> the busy text; a refusal names words.py's own line."""
-    import pytest
     call(monkeypatch, 1, b"registry busy: x\n")
     with pytest.raises(ValueError, match="занят"):
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
@@ -52,25 +53,29 @@ def test_answer_question_busy_and_refused(monkeypatch):
 
 def test_answer_question_crash_shows_words_text(monkeypatch):
     """expected from: review F2: exit 1 that is no registry busy line (an uncaught crash) shows words.py's own text."""
-    import pytest
     call(monkeypatch, 1, b"IsADirectoryError: [Errno 21] x.tmp\n")
     with pytest.raises(ValueError, match="IsADirectoryError"):
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
 
 
-def world(monkeypatch, tmp_path, records, rows=None):
-    """A tmp checkout: forge/worklist.yaml, worklist-rows.yaml, owner-words.yaml; serve reads and serves it."""
+AREAS = [dict(id=i, label=i.title(), plan="p", epics="e", goal="g", aim="m") for i in ("bread", "oven")]
+
+
+def world(monkeypatch, tmp_path, records, rows=None, **project):
+    """A tmp checkout: forge/worklist.yaml, worklist-rows.yaml, owner-words.yaml, project.json; serve reads and serves it."""
+    import test_project
     from worklist import render
     forge = tmp_path / "forge"
     forge.mkdir(exist_ok=True)
-    (forge / "worklist.yaml").write_text(render(records, []))
+    test_project.put(tmp_path, "forge/project/project.json", test_project.doc(**dict(dict(product_scope="bread", board_areas=AREAS), **project)))
+    (forge / "worklist.yaml").write_text(render(records, []), encoding="utf-8")
     (forge / "owner-words.yaml").write_text(__import__("words").render([]))
     (forge / "worklist-rows.yaml").write_text(json.dumps(rows or {
         "kinds": [{"id": k, "label": k, "color": "c"} for k in ("task", "question")] + [{"id": "milestone", "label": "m", "color": "c", "queue": False}],
         "topics": [{"id": "t", "label": "t"}], "sources": [{"id": "session", "check": "path"}],
-        "epics": [{"id": "E", "area": "forge", "label": "l", "title": "t", "goal": "g", "source": "e.md",
+        "epics": [{"id": "E", "area": "bread", "label": "l", "title": "t", "goal": "g", "source": "e.md",
                    "features": [{"id": "F", "title": "t", "source": "f.md"}]}]}))
-    for name, value in (("ROOT", tmp_path), ("FORGE", forge), ("WORDS", forge / "owner-words.yaml")):
+    for name, value in (("ROOT", tmp_path), ("FORGE", forge)):
         monkeypatch.setattr(serve, name, value)
     return forge / "worklist.yaml"
 
@@ -112,7 +117,6 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
 def test_change_goes_through_owner_set(monkeypatch, tmp_path):
     """expected from: N5 change() line and W-477JGZ: each write is one `owner-set ... --by pane` argv; a drop across groups is ONE
     argv with --milestones and --before/--after; bad input is refused before any subprocess; serve writes no store bytes itself."""
-    import pytest
     done = dict(ms("L-5M", "z", 512), state="done")  # finding 1: a done milestone is a known value
     store = world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), ms("L-2M", "b", 2048), done, rec("L-3A", milestones=["a", "z"]), rec("L-4A")])
     before, seen = store.read_bytes(), []
@@ -192,60 +196,8 @@ def test_source_allowlist_from_store(monkeypatch, tmp_path):
         server.shutdown()
 
 
-def test_coverage_on_store(tmp_path):
-    """expected from: check_coverage's regexes (`### A1 `, `### C4-1 `, `Фаза n` rows): red names the spec key with no home only;
-    a second record keyed A1 is 'duplicated'; the same key as a ref id is a home."""
-    import pytest
-    sys.path.insert(0, os.path.join(FORGE, "board"))
-    import check_coverage
-    from worklist import render
-    forge = tmp_path / "forge"
-    for d in ("archive", "specs"):
-        (forge / d).mkdir(parents=True)
-    (forge / "archive/x-light-factory-plan.md").write_text("#### Порядок фаз\n| 1. a |\n\nДля фаз\n", encoding="utf-8")
-    (forge / "specs/x-light-factory-spec.md").write_text("### A1 a\n### C4-1 b\n")
-    (forge / "owner-words.yaml").write_text(__import__("words").render([]))
-    (forge / "worklist-rows.yaml").write_text(json.dumps({
-        "kinds": [{"id": "build", "label": "b", "color": "c"}, {"id": "milestone", "label": "m", "color": "c", "queue": False}],
-        "topics": [{"id": "build", "label": "b"}], "sources": [{"id": "session", "check": "path"}],
-        "epics": [{"id": "E", "area": "forge", "label": "l", "title": "t", "goal": "g", "features": [{"id": "F", "title": "t"}]}]}))
-
-    def make(i, **kw):
-        return dict({"id": i, "kind": "build", "topic": "build", "text": "t", "source": "session:S", "created": "2026-12-09",
-                     "state": "open", "feature": "F"}, **kw)
-    ms = make("L-1MS", kind="milestone", key="phase-1", feature=None)
-    del ms["feature"]
-    recs = [ms, make("L-1AA", key="A1", milestones=["phase-1"], refs=[{"id": "Фаза 1", "source": "x", "title": "t"}]),
-            make("L-1BB", feature=None)]
-    del recs[2]["feature"]
-    (forge / "x").write_text("x")
-
-    def store(rs):
-        (forge / "worklist.yaml").write_text(render(rs, []))
-    store(recs)
-    with pytest.raises(AssertionError, match=r"\['C4-1'\]"):
-        check_coverage.verify(tmp_path)
-    store(recs + [make("L-1CC", key="A1")])
-    with pytest.raises(AssertionError, match=r"source keys: \['A1'"):
-        check_coverage.verify(tmp_path)
-    green = [recs[0], dict(recs[1], refs=recs[1]["refs"] + [{"id": "C4-1", "source": "x", "title": "t"}]), recs[2]]
-    store(green)
-    assert "1 open records without feature" in check_coverage.verify(tmp_path)
-    # finding 4: A1 is a card and also another record's ref -> still green (a ref mention is never a duplicate)
-    store(green + [make("L-1DD", key="B7", refs=[{"id": "A1", "source": "x", "title": "t"}])])
-    check_coverage.verify(tmp_path)
-    # fix 3: each guard red alone, on keys outside the expected set
-    store(green + [make("L-1EE", key="X9"), make("L-1FF", key="X9")])
-    with pytest.raises(AssertionError, match="Keys duplicated in the store"):
-        check_coverage.verify(tmp_path)
-    store(green + [green[2]])
-    with pytest.raises(AssertionError, match="Duplicate record ID"):
-        check_coverage.verify(tmp_path)
-
-
 def test_missing_rows_file_names_it(monkeypatch, tmp_path):
     """expected from: review t-10014JGZ B(ii): load_rows' refusal names the rows file; a missing work list keeps its own text."""
-    import pytest
     store = world(monkeypatch, tmp_path, [rec("L-3A")])
     (store.parent / "worklist-rows.yaml").unlink()
     with pytest.raises(ValueError, match="rows file .*worklist-rows"):
@@ -331,6 +283,7 @@ def test_do_post_gates_and_change(monkeypatch, tmp_path):
         assert post({}, **{"Host": "evil.example"})[0] == 403 and post({}, Origin="http://x")[0] == 403
         assert post({}, **{"Content-Type": "text/plain"})[0] == 403 and post({}, path="/x")[0] == 404
         assert [post(b)[0] for b in (b"", b"x" * 65537, b"[1]")] == [400, 400, 400]
+        assert [post(b"", **{"Content-Length": n})[0] for n in ("junk", "9" * 5000)] == [400, 400]
         status, data = post({"revision": "stale", "action": "priority"})
         assert status == 409 and "План изменился" in json.loads(data)["error"]
         status, data = post({"revision": rev(), "action": "priority", "id": "L-3A", "priority": "P1"})
@@ -351,7 +304,6 @@ def test_do_post_gates_and_change(monkeypatch, tmp_path):
 def test_change_answer_and_refusals(monkeypatch, tmp_path):
     """expected from: change() as written: action answer goes to answer_question with the current snapshot; an unknown action, a stale
     revision, a missing id and a `position` carrying `milestones` are ValueErrors and call no subprocess."""
-    import pytest
     world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), rec("L-3A", milestones=["a"], question={"text": "ask"})])
     seen = call(monkeypatch, 0, b"added W-77KQZ\n")
     rev = serve.snapshot()["revision"]
@@ -363,3 +315,73 @@ def test_change_answer_and_refusals(monkeypatch, tmp_path):
         with pytest.raises(ValueError):
             serve.change(body)
     assert seen == {}
+
+
+@pytest.mark.parametrize("area,product,sent", [("bread", "bread", "bread"), ("forge", None, "forge"), ("oven", "bread", "unknown"),
+                                               ("bread", None, "unknown"), ("bread", 5, None)])
+def test_answer_scope_by_product(monkeypatch, tmp_path, area, product, sent):
+    """expected from: N15 draft section 6, T3: (epic area, product_scope, scope sent); a broken product_scope refuses by name."""
+    world(monkeypatch, tmp_path, [], product_scope=product)
+    seen = call(monkeypatch, 0, b"added W-77KQZ\n")
+    cur = dict(current(), tasks=[{"id": "q1", "feature": "F"}], epics=[{"area": area, "features": [{"id": "F"}]}])
+    body = {"id": "q1", "mode": "answer", "comment": "yes"}
+    if sent is None:
+        with pytest.raises(ValueError, match="product_scope"):
+            serve.answer_question(body, cur)
+        assert seen == {}
+    else:
+        serve.answer_question(body, cur)
+        assert seen["record"]["scope"] == sent
+
+
+def word(wid, date):
+    return {"id": wid, "kind": "word", "date": date, "scope": "forge", "asked": "q", "words": "said " + wid,
+            "carrier": serve.answers.BOARD_ANSWER + "task=L-3A&question=k&mode=answer"}
+
+
+def test_snapshot_reads_both_registries(monkeypatch, tmp_path):
+    """expected from: N15 draft section 6, T1 and section 1, direction of error: bytes are read before the records."""
+    store = world(monkeypatch, tmp_path, [rec("L-3A", owner_ids=["W-1", "W-2"])])
+    files = {"owner-words.yaml": word("W-1", "2026-01-01"), "forge-words.yaml": word("W-2", "2026-01-02")}
+    for name, record in files.items():
+        (store.parent / name).write_text(__import__("words").render([record]), encoding="utf-8")
+    got = serve.snapshot()
+    assert [d["id"] for d in got["tasks"][0]["decisions"]] == ["W-1", "W-2"]
+    assert [r["wordId"] for r in got["responses"]] == ["W-1", "W-2"]
+    for name in files:
+        before = serve.snapshot()["revision"]
+        with open(store.parent / name, "a") as fh:
+            fh.write(" ")
+        assert serve.snapshot()["revision"] != before, name
+    read = serve.registry.read_registry
+
+    def raced(root):
+        (store.parent / "owner-words.yaml").write_text(__import__("words").render([word("W-3", "2026-01-03")]), encoding="utf-8")
+        return read(root)
+    monkeypatch.setattr(serve.registry, "read_registry", raced)
+    got = serve.snapshot()
+    assert [r["wordId"] for r in got["responses"]] == ["W-2", "W-3"] and serve.snapshot()["revision"] != got["revision"]
+    monkeypatch.setattr(serve.registry, "read_registry", read)
+    (store.parent / "forge-words.yaml").write_text("{")
+    with pytest.raises(ValueError, match="forge/forge-words.yaml"):
+        serve.snapshot()
+    (store.parent / "forge-words.yaml").unlink()
+    (store.parent / "owner-words.yaml").unlink()
+    with pytest.raises(ValueError, match="forge/owner-words.yaml"):
+        serve.snapshot()
+
+
+def test_snapshot_serves_board_areas(monkeypatch, tmp_path):
+    """expected from: N15 draft section 6, T2 and section 5: the key as written; its fault or the file's is a ValueError."""
+    import test_project
+    for areas in (AREAS, []):
+        world(monkeypatch, tmp_path, [], board_areas=areas, rates=5)
+        assert serve.snapshot()["board_areas"] == areas
+    data = tmp_path / "forge" / "project" / "project.json"
+    absent = test_project.doc()
+    del absent["board_areas"]
+    for content, named in ((absent, "board_areas"), (test_project.doc(board_areas=None), "board_areas"),
+                           (test_project.doc(board_areas={}), "board_areas"), (None, "project.json")):
+        data.unlink() if content is None else data.write_text(json.dumps(content))
+        with pytest.raises(ValueError, match=named):
+            serve.snapshot()

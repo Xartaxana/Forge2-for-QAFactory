@@ -12,6 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "forge" / "tools"))
+sys.path.insert(1, str(ROOT / "forge"))  # board
 import ci
 import product_docs
 import test_hooks
@@ -190,3 +191,60 @@ def test_secret_moved_rules_python():
             assert len(ss.scan(str(ROOT), rows, [("x", "f.txt", "sha" + text)])) == n, text
         finally:
             ss.blobs = old
+
+
+@pytest.mark.parametrize("text,live", [("none", False), ("none: closed by W-475JGZ", False), ("None", False), (" NONE: x ", False), ("a text", True), ("", False), (None, False)])
+def test_check_coverage_live_rule(text, live):  # expected from: dispatch edge (exactly none or `none:` prefix, strip, any case, is not live)
+    from board import check_coverage
+    assert check_coverage.open_is_live(text) is live
+
+
+def test_coverage_on_store(tmp_path):
+    """expected from: check_coverage's regexes (`### A1 `, `### C4-1 `, `Фаза n` rows): red names the spec key with no home only;
+    a second record keyed A1 is 'duplicated'; the same key as a ref id is a home."""
+    import pytest
+    sys.path.insert(0, os.path.join(FORGE, "board"))
+    import check_coverage
+    from worklist import render
+    forge = tmp_path / "forge"
+    for d in ("archive", "specs"):
+        (forge / d).mkdir(parents=True)
+    (forge / "archive/x-light-factory-plan.md").write_text("#### Порядок фаз\n| 1. a |\n\nДля фаз\n", encoding="utf-8")
+    (forge / "specs/x-light-factory-spec.md").write_text("### A1 a\n### C4-1 b\n")
+    (forge / "owner-words.yaml").write_text(__import__("words").render([]))
+    (forge / "worklist-rows.yaml").write_text(json.dumps({
+        "kinds": [{"id": "build", "label": "b", "color": "c"}, {"id": "milestone", "label": "m", "color": "c", "queue": False}],
+        "topics": [{"id": "build", "label": "b"}], "sources": [{"id": "session", "check": "path"}],
+        "epics": [{"id": "E", "area": "forge", "label": "l", "title": "t", "goal": "g", "features": [{"id": "F", "title": "t"}]}]}))
+
+    def make(i, **kw):
+        return dict({"id": i, "kind": "build", "topic": "build", "text": "t", "source": "session:S", "created": "2026-12-09",
+                     "state": "open", "feature": "F"}, **kw)
+    ms = make("L-1MS", kind="milestone", key="phase-1", feature=None)
+    del ms["feature"]
+    recs = [ms, make("L-1AA", key="A1", milestones=["phase-1"], refs=[{"id": "Фаза 1", "source": "x", "title": "t"}]),
+            make("L-1BB", feature=None)]
+    del recs[2]["feature"]
+    (forge / "x").write_text("x")
+
+    def store(rs):
+        (forge / "worklist.yaml").write_text(render(rs, []), encoding="utf-8")
+    store(recs)
+    with pytest.raises(AssertionError, match=r"\['C4-1'\]"):
+        check_coverage.verify(tmp_path)
+    store(recs + [make("L-1CC", key="A1")])
+    with pytest.raises(AssertionError, match=r"source keys: \['A1'"):
+        check_coverage.verify(tmp_path)
+    green = [recs[0], dict(recs[1], refs=recs[1]["refs"] + [{"id": "C4-1", "source": "x", "title": "t"}]), recs[2]]
+    store(green)
+    assert "1 open records without feature" in check_coverage.verify(tmp_path)
+    # finding 4: A1 is a card and also another record's ref -> still green (a ref mention is never a duplicate)
+    store(green + [make("L-1DD", key="B7", refs=[{"id": "A1", "source": "x", "title": "t"}])])
+    check_coverage.verify(tmp_path)
+    # fix 3: each guard red alone, on keys outside the expected set
+    store(green + [make("L-1EE", key="X9"), make("L-1FF", key="X9")])
+    with pytest.raises(AssertionError, match="Keys duplicated in the store"):
+        check_coverage.verify(tmp_path)
+    store(green + [green[2]])
+    with pytest.raises(AssertionError, match="Duplicate record ID"):
+        check_coverage.verify(tmp_path)

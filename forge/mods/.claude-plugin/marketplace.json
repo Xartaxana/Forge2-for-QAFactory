@@ -1,7 +1,7 @@
 {
-  "name": "forge2-mods",
-  "description": "Claude Code mods of forge 2",
-  "owner": { "name": "forge2" },
+  "name": "forge-plugins",
+  "description": "Claude Code mods of the forge",
+  "owner": { "name": "forge" },
   "plugins": [
     { "name": "cost-band", "source": "./cost-band", "description": "Band above the prompt: model, tokens, list price from band.py (B4's rates), cache hit, time until the cache goes cold" }
   ]

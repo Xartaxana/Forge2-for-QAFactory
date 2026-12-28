@@ -128,14 +128,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": ".gitattributes::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": ".gitignore::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "CLAUDE.md::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -201,18 +193,6 @@
     },
     {
       "id": "forge/TESTING.md::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/board/board.js::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/board/index.html::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/board/index.html::forge-2",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -329,18 +309,6 @@
     },
     {
       "id": "forge/mechanisms.json::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mods/.claude-plugin/marketplace.json::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mods/cost-band/.claude-plugin/plugin.json::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/mods/cost-band/hooks/register.js::forge-2",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -472,10 +440,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_serve.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_start_cloud.py::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -497,10 +461,6 @@
     },
     {
       "id": "forge/tests/test_token_tools.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_words.py::factory",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -533,10 +493,6 @@
     },
     {
       "id": "forge/tools/journal.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/landing.py::factory",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -609,10 +565,6 @@
     },
     {
       "id": "forge/tools/words.py::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/worklist.py::factory",
       "reason": "recorded by D-162ZSB"
     }
   ]

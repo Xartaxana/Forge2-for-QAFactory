@@ -13,7 +13,7 @@ import dispatch  # on sys.path through test_token_tools
 
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CRAP = "python -B forge/tools/go_checks.py crap"
-IDS = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck")  # go-staticcheck: pull request 235, ST1005 red on CI after the accept
+IDS = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck", "go-clone")  # go-staticcheck: pull request 235, ST1005 red on CI after the accept
 JOBS = [{"id": i, "command": "python -B forge/tools/go_checks.py " + i[3:], "card": "C1-9", "state": "built", "local": False} for i in IDS]
 FILES = {"factory/own.go": "Alpha_Value here\n", "factory/a/x.go": "", "forge/tools/other.py": "alpha_value x.y\n", ".claude/agents/cy.md": "Значение и ЗНАЧЕНИЕ\n",
          ".github/w.yml": "xzy\n", "forge/archive/old.md": "alpha_value\n", "forge/specs/r.md": "alpha_value\n",
@@ -36,7 +36,10 @@ def go(tpl, tmp_path, capsys, args, role="builder", owns=("factory/own.go",), dr
     shutil.copytree(tpl, root)
     seeded(root)
     [os.remove(root / d) for d in drop]
-    argv = ["--root", str(root), "new", "--role", role] + BASE[3:] + args + ["--owns", *owns]
+    base = BASE[3:]
+    if "--dod" in args:  # a repeated single-value flag is refused
+        del base[(i := base.index("--dod")):i + 2]
+    argv = ["--root", str(root), "new", "--role", role] + base + args + ["--owns", *owns]
     code = dispatch.main(argv)
     return code, capsys.readouterr().out
 
@@ -76,6 +79,11 @@ FACTS = [  # (role, owns, extra args, [(fragment, count)], expected from, catalo
         (["--unknowns", "latency | time ten runs"], [("unknowns: latency | time ten runs", 1), ("measuring step", 1), ("no `| ", 0)], "a property line passes and prints"),
         (["--unknowns", "latency"], [("unknowns: latency: no `| <how to measure>`", 1), ("measuring step", 1)], "S1: an entry with no how passes and names itself")]],
 ]
+
+
+FACTS += [pytest.param("builder", (own,), ["--dod", "`%s`" % dod], [("run the changed packages too", n)], "retro bd3b7f8f", None, 0, id="go_test-%d" % i)
+          for i, (own, dod, n) in enumerate([("factory/tools/a.go (new)", "go -C factory test ./tools/x", 1), ("factory/tools/a.go (new)", "go test ./cmd/factory ./tools/x", 0),
+                                             ("factory/tools/a.go (new)", "go test ./...", 0), ("factory/tools/a.go (new)", "go test -run 'A|B' './cmd/...'", 0), ("factory/tools/a_test.go (new)", "go test ./tools/x", 0), ("factory/own.go", "go test ./tools/x", 0)])]
 
 
 @pytest.mark.parametrize("role,owns,extra,frags,source,catalogue,want", FACTS)
