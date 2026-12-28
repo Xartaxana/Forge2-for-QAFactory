@@ -6,7 +6,7 @@ Where you see the planned work, and what you can change there yourself. The othe
 
 The work list is one file, `forge/worklist.yaml`, written by the program `forge/tools/worklist.py`. Each entry in it is a **card**. A new project has five kinds of card: task, bug, idea, question and milestone. A **milestone** is a stop on your timeline, such as a first release. A card of the kind task is planned work; the numbered tasks that the session hands to workers are kept apart from it, in the journal, `logs/journal/`.
 
-A card has an id, a short title, a full text, where it came from, a state and a history, and it can have a note. The board shows the title; open a card to read its text and its note. The field names of the title and the note end in `_ru`, and the program calls the title Russian, but in a project set to English it takes an English one. A card other than a milestone also has:
+A card has an id, a short title, a full text, where it came from, a state and a history, and it can have a note. The board shows the title; open a card to read its text and its note. The field names of the title and the note end in `_ru`, whatever language they are written in. A card other than a milestone also has:
 
 - a **feature**: a part of an **epic**, which is a large part of the product. Both are listed in `forge/worklist-rows.yaml`, edited by hand. A new project starts with one of each, to replace with yours;
 - a **priority**: P1 means the goal is not reached without it, P2 noticeably better, P3 desirable.
@@ -61,7 +61,7 @@ The board, backlog and goal tree also have a search field, a milestone selector,
 
 Click an unfinished card to open it. There you can choose its milestones, its priority and its place in the queue. In the backlog you can also drag a row.
 
-A priority is written when you choose it, and a dragged row when you drop it. Milestones ticked in the card, and a place typed there, wait until you press their button. Each is written into `forge/worklist.yaml`, marked as yours. After that `worklist.py set`, the command agents use to change a card, refuses to overwrite that value. The priority list also offers "not set"; for an unfinished card the board refuses it.
+A priority is written when you choose it, and a dragged row when you drop it. Milestones ticked in the card, and a place typed there, wait until you press their button. Each is written into `forge/worklist.yaml`, marked as yours. After that `worklist.py set`, the command agents use to change a card, refuses to overwrite that value.
 
 The board does not change a card's text, title or state. Tell the session. By rule, when the session writes a priority, milestone or place on your word, it uses `worklist.py owner-set` with the id of your recorded words. Code checks that such a record exists, not that it says this. In Claude Code a hook also refuses an agent's shell command that passes itself off as the board (`--by pane`).
 
@@ -69,7 +69,7 @@ The board does not change a card's text, title or state. Tell the session. By ru
 
 A question for you is a card, and it appears under Questions. You type an answer, or pick one of the offered variants where there are some. A preliminary decision has two buttons instead: approve, or send a clarification.
 
-Your answer is saved in `forge/owner-words.yaml`, the record of your words. **It does not close the card.** A plain answer or an approval takes the question off the list; after a clarification, or a variant that means "later", it stays. `worklist.py view` prints answers under the open cards they belong to; `list` and `show` do not. The board does not notify a session, so tell it that you have answered. To mark a question done, the session has to name a recorded answer or decision.
+Your answer is saved in `forge/owner-words.yaml`, the record of your words. **It does not close the card.** A plain answer or an approval takes the question off the list; after a clarification, or a variant that means "later", it stays. `worklist.py view` prints answers under the open cards they belong to, `view --for owner` also those of held cards; `list` and `show` print none. The start text of the next session names the unfinished cards that hold an answer. A session that is already running is not told, so tell it that you have answered. To mark a question done, the session has to name a recorded answer or decision.
 
 ## Who changes what
 

@@ -53,11 +53,14 @@ The code also refuses, for example:
 - a builder's accept with no `--run`;
 - an accept with no `--by`, or a reject with no `--cause`;
 - an accept of a task whose branch holds a secret in commits not pushed yet;
-- a launch line for a number that was never issued;
+- a launch, an `accept`, a `reject`, a `return`, an `escalated` or a `defect_found` line for a number that was never
+  issued;
+- an `accept`, a `reject` or another of these with a value in its note that looks like a secret, or an `accept` with one
+  in its command;
 - a new launch of an accepted task: accepted work is not reopened.
 
-But an `accept` or a `reject` that names a number never issued is written. A second `accept` of a closed task is
-written too, and the program says that the task was already closed.
+A second `accept` of a closed task is written, and the program says that the task was already closed. When the output of
+a run holds what looks like a secret, the `accept` is written without that output and says so.
 
 For a critic's or a scout's task the program compares the files its report says it read with the ones its conversation
 shows, and names those it did not find (`trail_unbacked`) or says that it could not compare (`trail_unchecked`). This is a warning;
