@@ -15,14 +15,20 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "forge" / "tools"))
 sys.path.insert(1, str(ROOT / "forge"))  # board
+import band
 import ci
 import crap_ratchet as crap
+import other_vendor as ov
 import product_docs
 import project
 import ratchets
+import test_band
 import test_hooks
+import test_other_vendor
 import test_ratchets_root
 from helpers import symlink_to
+sys.path.insert(2, str(ROOT / "forge" / "tests" / "fixtures"))
+from codex_stand import FAKE, wrap
 from test_hooks import FIX, git, hook, put, ss, table, tok
 from test_product_docs import release
 from test_ratchets import put as put_files
@@ -304,10 +310,107 @@ def test_roots_hold_board_and_scope_walks_it():
 
 # expected from: the key code, word ratchet (the C1-3 roots; the product stands in these lists by its subfolders), L-622IQC
 def test_code_root_lists():
-    import refs
-    import rule_cuts as rc
+    forge = ["forge/tools", "forge/hooks", "forge/board", "measure/tools"]
+    assert real_paths("refs") == forge + ["forge/mods", "factory/tools", "factory/cmd"]
+    assert real_paths("rule-code") == forge + ["factory/tools", "factory/cmd"]
     product = project.read(str(ROOT), ("product_root",))["product_root"]
-    miss = [(r, name) for r in real_paths("ratchet") if r != product for name, held in (
-        ("rule_cuts.CODE", r + "/" in rc.CODE), ("refs.CODE_DIRS", r + "/" in refs.CODE_DIRS),
-        ("the word product-lines", r in real_paths("product-lines"))) if not held]
+    miss = [(r, w) for r in real_paths("ratchet") if r != product for w in ("refs", "rule-code", "product-lines") if r not in real_paths(w)]
     assert not miss, "root missing from a list: %s" % miss
+
+
+# expected from: W-376, calibration.md and siblings.md joined the rule set; reads the joined forge/rule-cuts.json
+def test_rule_cuts_root_table():
+    import rule_cuts as rc
+    files = rc.config_of(ratchets.table(str(ROOT), rc.REL))["files"]
+    assert rc.in_set("forge/calibration.md", files) and rc.in_set("forge/siblings.md", files)
+
+
+def real_run(tmp_path, rates_path):
+    """test_band.run with this project's own price module; reads forge/project/project.json."""
+    return test_band.run(tmp_path, rates_path, module=band.prices(str(ROOT)).module)
+
+
+def test_prefix_is_never_a_rate(tmp_path):
+    put, msg, row, rates, run = test_band.put, test_band.msg, test_band.row, test_band.rates, real_run
+    # expected from: card B12 K2 and B4 (i): exact equality of the model id; `model-a-2026` is not `model-a`; r1 F8: a subagent on another model.
+    r = rates(tmp_path, row())
+    put(tmp_path, [msg("1", "model-a-2026", input_tokens=7)])
+    out = run(tmp_path, r)
+    assert out["unknown_rate"] == ["model-a-2026"] and "price" not in out and out["main"]["in"] == 7
+    put(tmp_path, [msg("1", input_tokens=7)])
+    put(tmp_path, [msg("2", "model-b", input_tokens=1)], sub="a")
+    out = run(tmp_path, r)
+    assert out["unknown_rate"] == ["model-b"] and "price" not in out and out["sub"]["in"] == 1
+
+
+def test_price_is_the_one_source(tmp_path):
+    put, msg, row, rates, run = test_band.put, test_band.msg, test_band.row, test_band.rates, real_run
+    # expected from: card B12 Delivers: price = compute's, dates oldest..newest; a 1h write on a row without cache_write_1h and a long prompt with no row are unknown.
+    put(tmp_path, [msg("1", input_tokens=10**6, output_tokens=10**6)])
+    put(tmp_path, [msg("2", "model-b", input_tokens=10**6)], sub="a")
+    out = run(tmp_path, rates(tmp_path, row(), row("model-b", "2026-03-01")))
+    assert (out["price"], out["currency"], out["tariff_from"], out["tariff_to"]) == (4.0, "USD", "2026-01-01", "2026-03-01")
+    put(tmp_path, [msg("1", cache_creation={"ephemeral_1h_input_tokens": 10**6})])
+    put(tmp_path, [msg("2")], sub="a")  # a 1h write is priced by the row's cache_write_1h, not cache_write
+    assert run(tmp_path, rates(tmp_path, row(w1h=', "cache_write_1h": 2')))["price"] == 2.0
+    put(tmp_path, [msg("1", cache_creation={"ephemeral_1h_input_tokens": 5})])
+    put(tmp_path, [msg("2", input_tokens=1)], sub="a")
+    assert run(tmp_path, rates(tmp_path, row()))["unknown_rate"] == ["model-a"]
+    put(tmp_path, [msg("1", input_tokens=300)])
+    put(tmp_path, [msg("2", "model-b", cache_read_input_tokens=300)], sub="a")
+    long = rates(tmp_path, row(extra=', "prompt_over": 200'), row("model-a", "2026-01-02", extra=', "prompt_over": 200').replace("1.25", "1.5"))
+    assert run(tmp_path, long)["unknown_rate"] == ["model-b"]  # model-a>200 has a row; model-b has none
+    put(tmp_path, [msg("1", input_tokens=300, speed="fast")])
+    put(tmp_path, [msg("2", input_tokens=1)], sub="a")
+    assert run(tmp_path, rates(tmp_path, row()))["unknown_rate"] == ["model-a@fast"]
+
+
+def test_band_bad_rate_row_and_mixed_currency(tmp_path):
+    # expected from: card B12 K3 and edges: rates.yaml malformed or of two currencies -> `no_rates` with its why, tokens present.
+    put, msg, row, rates, run = test_band.put, test_band.msg, test_band.row, test_band.rates, real_run
+    put(tmp_path, [msg("1", input_tokens=7)])
+    bad = run(tmp_path, rates(tmp_path, "- {not json}\n"))
+    assert "not a rate row" in bad["no_rates"] and bad["main"]["in"] == 7
+    put(tmp_path, [msg("2", "model-b", input_tokens=1)], sub="a")
+    mixed = run(tmp_path, rates(tmp_path, row(), row("model-b").replace("USD", "EUR")))
+    assert mixed["no_rates"].startswith("refused, mixed currency") and mixed["main"]["in"] == 7 and mixed["sub"]["in"] == 1
+
+
+vendor, template = test_other_vendor.world, test_other_vendor.template
+WRAP = wrap(Path(ov.adapter(ov.ROOT)[2]).parent)
+
+
+def test_real_sessions(vendor, capfd):
+    """One success and one failure through the adapter as a real process."""
+    world, git, head = vendor, test_other_vendor.git, test_other_vendor.head
+    PRICE, HARNESS = test_other_vendor.PRICE, test_other_vendor.HARNESS
+    world.patch.setenv("FAKE_LOG", str(world.base / "fake.log"))
+    world.patch.setenv("GIT_DIR", str(world.root / ".git"))  # the adapter's own git must not see it
+    world.patch.setattr(ov, "adapter", lambda root: [sys.executable, "-B", "-c", WRAP.replace("sys.exit", "codex_arm.SETTLE = 0.02; sys.exit")])
+    exe = ["--exe", FAKE, "--exe", "ok"]
+    assert world.run(*exe, input=world.input, out=world.out) == 0, capfd.readouterr().err
+    price = json.loads(capfd.readouterr().out)
+    [verdict] = world.verdicts()
+    assert verdict.read_bytes() == head(world, 1, "none") + b"## Part whole\n\nOK\n"
+    assert set(price) == PRICE | HARNESS and price["exit"] == 0 and price["verdict"] == verdict.relative_to(world.root).as_posix()
+    assert json.loads((world.out / "price.json").read_bytes()) == price
+    [log] = (world.home / "calls").iterdir()
+    assert (world.out / "calls.jsonl").read_bytes() == log.read_bytes()
+    assert git(world.root, "status", "--porcelain", "-uall") == "?? " + price["verdict"]  # nothing else under the root
+    world.fresh()
+    old = set(world.home.rglob("rollout-*"))
+    assert world.run("--exe", FAKE, "--exe", "exit1", part="two") == 4
+    said = capfd.readouterr()
+    adapter, tool, *files = said.err.splitlines()  # the adapter's own stderr comes through
+    assert adapter.startswith("codex_arm: exit 15: ") and tool.startswith("other-vendor: session failed: exit 15: ")
+    [left] = set(world.home.rglob("rollout-*")) - old
+    assert files == ["other-vendor: the session's file, if it ran: %s" % left]
+    failed = json.loads(said.out)
+    assert failed["error"] and failed["verdict"] is None and failed["exit"] == 15
+    assert failed["session_files"] == [str(left)]
+    assert verdict.read_bytes() == head(world, 2, "none") + b"## Part whole\n\nOK\n"
+
+
+# expected from: draft n3 8.1; reads forge/project/project.json and the two programs it names
+def test_band_and_adapter_of_this_project():
+    assert band.prices(str(ROOT)).module and ov.adapter(ov.ROOT)[2].endswith("codex_arm.py")

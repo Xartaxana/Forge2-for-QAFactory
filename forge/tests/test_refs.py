@@ -12,6 +12,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import refs  # noqa: E402
+from helpers import data_file
 
 LR = "part" + "2:126"  # a line reference, built at run time
 P3, P9 = "part" + "3:9", "part" + "9:1"
@@ -19,7 +20,7 @@ ALLOW = {"file": "rules/r.md", "token": "example.com:8080", "reason": "a host"}
 CFG = {"scan": [{"glob": "forge/specs/*.md"}, {"glob": "rules/*.md"}, {"glob": "AGENTS.md"}], "line_ok": [{"glob": "logs/journal/*.jsonl"}],
        "code_kinds": [{"glob": "**/*.py", "comment": "#"}, {"glob": "**/*.mjs", "comment": "//"}], "card_id": "A<n> | B<n> | C<d>-<n>", "line_ref_aliases": ["part2", "part3", "part9"],
        "path_scan": ["rules/*.md"], "path_suffixes": [".md", ".py"], "local_roots": ["C:/Other/repo"]}
-PLAN = "forge/archive/20261125-forge2-light-factory-plan.md"
+PLAN = refs.words.PLAN
 SPEC = "### B1 one\n- owns: forge/tools/a.py\n### B2 two\n"
 sha = lambda text: hashlib.sha256(text.encode()).hexdigest()
 SRC = {"forge/specs/SOURCES.md": "| file | sha256 |\n|---|---|\n| c.md | %s |\n" % sha("orig")}
@@ -101,7 +102,7 @@ ROWS = [
     ({"rules/r.md": "see part8:1\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "see " + LR + " and README.md:12\n", "forge/specs/20261125-x-spec-part2.md": "x\n"}, {}, ["check"], 1, LR),
     ({"rules/r.md": "see example.com:8080\n"}, {}, ["check"], 1, "example.com:8080"),
-    ({"rules/r.md": "at 22:20 ~21:38 C:/QAFactory https://example.com:8080 sha256:abc fr:A14\n"}, {}, ["check"], 0, "green"),
+    ({"rules/r.md": "at 22:20 ~21:38 C:/Bakery https://example.com:8080 sha256:abc kt:A14\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "see logs/journal/s1.jsonl:4\n"}, {}, ["check"], 0, "green"),
     # card K3 card lines: missing red, absent card red, shebang may precede, empty exempt, the widened remark forms (F9 b)
     ({"t.py": "x = 1\n"}, {}, ["check"], 1, "t.py: no `# card: <id>` line"),
@@ -168,7 +169,7 @@ def build(tmp, files, cfg):
 
 def world(tmp, files, cfg):
     defaults = {"forge/specs/s.md": SPEC, PLAN: "### 3. Plan\n1. x\n", "forge/refs.json": json.dumps(dict(CFG, **cfg))}
-    build(tmp, {**defaults, **files}, cfg)
+    build(tmp, {**defaults, **data_file(), **files}, cfg)
 
 
 @pytest.mark.parametrize("files,cfg,args,code,says", ROWS, ids=range(len(ROWS)))
