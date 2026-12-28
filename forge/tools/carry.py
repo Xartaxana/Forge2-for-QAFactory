@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ratchets  # noqa: E402
 import refs  # noqa: E402
 import rule_cuts  # noqa: E402
+import universality  # noqa: E402
 import words  # noqa: E402
 import worklist  # noqa: E402
 
@@ -50,7 +51,6 @@ CYR_OK = ("section", "searched")  # D-5.3: the old heading and the trace of a se
 ROW_MAX, ROWS_MAX, BYTES_MAX = 1200, 300, 150000
 HEAD_RE = re.compile(r"^(%s): (.*)$" % "|".join(HEADS + ("glob",)))
 DECIDER = re.compile(r"(-|owner\?|spec (\S+)|architect (\d{4}-\d{2}-\d{2})( (\S+))?|owner (%s))" % words.journal.id_form("W"))
-CYR = re.compile("[Ѐ-ӿ]")
 THEME_WORD = {"carry": "carried", "carried-differently": "carried-differently", "dropped": "dropped", "work-list": "carried"}
 PART = re.compile(r"(?:^|; )(%s)(?: \([^)]*\))?:" % "|".join(THEME_WORD))  # THEMES: `split -- <word>: ...; <word>: ...`
 ROW_ID = re.compile(r"[A-Z]{2,3}-\d+")
@@ -201,7 +201,7 @@ def cells_findings(rel, n, line, cells):
     if len(line) > ROW_MAX:
         out.append("%s: row over %d chars" % (where, ROW_MAX))
     for k in (k for k in COLS if k not in CYR_OK):  # D-5.3: a note's `"..."` spans removed left to right, curly quotes none
-        if CYR.search(re.sub(r'"[^"]*"', "", r[k]) if k == "note" else r[k]):
+        if universality.CYRILLIC.search(re.sub(r'"[^"]*"', "", r[k]) if k == "note" else r[k]):
             out.append("%s: %s" % (where, "Cyrillic outside double quotes in note" if k == "note" else "Cyrillic in " + k))
     out += ["%s: %s length outside %d..%d" % (where, k, *LIM[k]) for k in LIM if cell_bad(r[k], k)]
     return out
