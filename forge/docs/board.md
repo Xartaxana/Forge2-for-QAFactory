@@ -1,0 +1,95 @@
+# The work list and the board
+
+Where you see the planned work, and what you can change there yourself. The other pages start at [README.md](README.md). "The session" below is the one you talk to.
+
+## The work list and its cards
+
+The work list is one file, `forge/worklist.yaml`, written by the program `forge/tools/worklist.py`. Each entry in it is a **card**. A new project has five kinds of card: task, bug, idea, question and milestone. A **milestone** is a stop on your timeline, such as a first release.
+
+A card has an id, a full text, where it came from, a state and a history. A card other than a milestone also has:
+
+- a **feature**: a part of an **epic**, which is a large part of the product. Both are listed in `forge/worklist-rows.yaml`, edited by hand. A new project starts with one of each, to replace with yours;
+- a **priority**: P1 means the goal is not reached without it, P2 noticeably better, P3 desirable;
+- a short title and, if written, a note. These are what you read on the board. Their field names end in `_ru`, and the program calls the title Russian, but in a project set to English it takes an English one.
+
+The states are open, in work, held, done and dropped. Held means waiting for a named condition or a date.
+
+The usual paths of a card:
+
+```mermaid
+flowchart TD
+  new["Added: open"] -- "a session takes it" --> work["In work"]
+  new -- "it has to wait" --> held["Held"]
+  work -- "it has to wait" --> held
+  held -- "taken up again" --> work
+  work -- "finished, with the commit or the answer" --> done["Done"]
+  new -- "not wanted, with a reason" --> dropped["Dropped"]
+  held -- "not wanted, with a reason" --> dropped
+  work -- "not wanted, with a reason" --> dropped
+  done -- "it comes up again" --> new
+  dropped -- "it comes up again" --> new
+```
+
+## Starting the board
+
+The board is a page in your browser over the same file. In the project folder run:
+
+```text
+python -B forge/board/serve.py
+```
+
+and open the address it prints, `http://127.0.0.1:8733/` by default. It answers on your own computer only. With `--open` it opens the browser itself; on Windows the `.cmd` file in `forge/board/` does that on a double click.
+
+If the port is taken, it prints that and stops; choose another with `--port`. With `--open`, a board already running from the same folder is opened again.
+
+## What is on the screen
+
+The screen text is Russian. A new project shows your product's name as the heading, and on the left:
+
+| Part | What it does |
+|---|---|
+| Epic map | the epics and their goals |
+| Board | columns: idea, spec ready, in work, done (folded); held and dropped cards stand below |
+| Backlog | unfinished cards in working order, grouped by milestone |
+| Goal tree | unfinished cards under their epics and features |
+| Questions | what waits for your answer, with a count |
+| Epic buttons | narrow the list to the epics you press |
+
+The board, backlog and goal tree also have a search field, a milestone selector, a line of milestones and buttons P1, P2 and P3 that filter. The top line is about the calibration, the periodic check of how the work went.
+
+## What you can set
+
+Click an unfinished card to open it. There you can choose its milestones, its priority and its place in the queue. In the backlog you can also drag a row.
+
+Each of these is written into `forge/worklist.yaml` at once, marked as yours. After that `worklist.py set`, the command agents use to change a card, refuses to overwrite that value. The priority list also offers "not set"; for an unfinished card the board refuses it.
+
+The board does not change a card's text, title or state. Tell the session. When the session writes a priority, milestone or place for you, it uses `worklist.py owner-set` with the id of your recorded words. Code checks that such a record exists, not that it says this. In Claude Code a hook also refuses an agent's shell command that passes itself off as the board (`--by pane`).
+
+## Questions to you
+
+A question for you is a card, and it appears under Questions. You type an answer, or pick one of the offered variants where there are some. A preliminary decision has two buttons instead: approve, or send a clarification.
+
+Your answer is saved in `forge/owner-words.yaml`, the record of your words. **It does not close the card.** A plain answer or an approval takes the question off the list; after a clarification, or a variant that means "later", it stays. `worklist.py view` prints answers under the open cards they belong to; `list` and `show` do not. The board does not notify a session, so tell it that you have answered. To close a question the session has to name a recorded answer or decision.
+
+## Who changes what
+
+| What | You, on the board | Agents, through `worklist.py` |
+|---|---|---|
+| Add a card | no | yes |
+| State, title, note | no | yes |
+| Priority, milestones, place | yes | yes, unless the value is recorded as yours |
+| Record your words | your answer to a question | what you say in chat, with `words.py` |
+
+## Areas
+
+One board serves the project. To split it, for example into the product and its website, add a row to `board_areas` in `forge/project/project.json`, and give epics in `forge/worklist-rows.yaml` that area's id. With two or more areas the board shows a switch at the top left.
+
+## Several writers
+
+The board and several sessions can use one file. A save from a board page that is out of date is refused: reload the page. A command that finds another write running waits, and after some seconds is refused as busy. The list is written in the main checkout only: in a linked worktree (a second folder of the repository, for one task) `worklist.py` refuses.
+
+The board does not commit. By rule the session commits the list together with your words. When two branches are merged, the forge's merge rule, set at a session start, joins changes to different cards; the same field changed on both sides is a conflict.
+
+## After an update of the forge
+
+A board that is running keeps the program it started with. End it with Ctrl+C and start it again.
