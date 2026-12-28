@@ -6,6 +6,7 @@ ci.py matrix [--base R] [--head R] [--base-fallback REF] [--github-output F]   o
 ci.py check [--base R] [--head R] [--base-fallback REF]   not_built only shrinks; a built row is not deleted
 A row with "local": false is not run under --local, or when FORGE_CI_LOCAL is exactly 1 (pre-push sets it; --local passes it
 to every job): one "not run here: <id>" line, no verdict; matrix and check ignore both.
+A row with "in_dod": true is one a builder of the product names in the DoD (dispatch.py prints the ones it does not).
 On Actions, a row with a `feed` is fed by its source row's one run; elsewhere each runs its own command. The feed's commands
 also take {share} (its temporary folder), {module} (`run`: the source's module call) and {exit} (`command`: the source's exit).
 Off Actions, run and check with no resolved base take the merge base of origin/main and the head, and print its "base: <sha>" line, or "base: none -- ..."
@@ -28,7 +29,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LIST_REL = "forge/ci-jobs.json"
 FIELDS = {"id", "command", "card", "state"}
-OPTIONAL = {"local", "runner", "group", "setup", "feed"}
+OPTIONAL = {"local", "runner", "group", "setup", "feed", "in_dod"}
 FEED = {"row", "before", "run", "after", "command"}  # the keys of `feed`, which sits on the row that receives
 MODULE = "python -B -m "  # what a source command starts with when `run` takes its {module}
 SETUP = ("go", "pip")  # what a row's command may need on a runner; the workflow names these two and no job
@@ -51,9 +52,11 @@ class Refuse(Exception):
 
 def check_fields(r, i, where):
     if not isinstance(r, dict) or set(r) - OPTIONAL != FIELDS:
-        raise Refuse("%s: row %d must hold exactly %s (and optionally local, runner, group, setup, feed)" % (where, i, ", ".join(sorted(FIELDS))))
+        raise Refuse("%s: row %d must hold exactly %s (and optionally local, runner, group, setup, feed, in_dod)" % (where, i, ", ".join(sorted(FIELDS))))
     if not isinstance(r.get("local", True), bool):
         raise Refuse("%s: row %s local must be a JSON boolean" % (where, r["id"]))
+    if not isinstance(r.get("in_dod", False), bool):
+        raise Refuse("%s: row %s in_dod must be a JSON boolean" % (where, r["id"]))
     if r.get("runner", "ubuntu-latest") not in ("ubuntu-latest", "windows-latest"):
         raise Refuse("%s: row %s has an unsupported runner" % (where, r["id"]))
     group, setup = r.get("group", "g"), r.get("setup", [])

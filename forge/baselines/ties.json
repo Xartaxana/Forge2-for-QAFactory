@@ -15,7 +15,7 @@
       {
         "id": "factory",
         "kind": "regex",
-        "value": "(?i:(?<!qa)(?<!qa-)(?<!tmp_path_)(?<!default_)(?<!row_)(?<!satis)factor(?:y|ies)|\u0444\u0430\u0431\u0440\u0438[\u043a\u0447])"
+        "value": "(?i:(?<!qa)(?<!qa-)(?<!tmp_path_)(?<!default_)(?<!row_)(?<!satis)factor(?:y|ies)|фабри[кч])"
       },
       {
         "id": "measure",
@@ -288,26 +288,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_dispatch_checks.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_dispatch_checks.py::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_dispatch_paths.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_dispatch_paths.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_memory.py::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_token_tools.py::measure",
       "reason": "recorded by D-162ZSB"
     },
@@ -320,18 +300,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tools/dispatch.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/dispatch.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/dispatch.py::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tools/journal.py::measure",
       "reason": "recorded by D-162ZSB"
     },
@@ -341,10 +309,6 @@
     },
     {
       "id": "forge/tools/journal.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tools/snapshot.py::old-forge",
       "reason": "recorded by D-162ZSB"
     },
     {

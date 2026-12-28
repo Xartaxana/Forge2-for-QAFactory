@@ -13,11 +13,17 @@ dispatch.py [--root D] context [--all] --owns P...      print the context lines 
 `new` prints `context:` lines after the header when it has owns: mechanism paths, readers outside the owns, rule lines, sibling exits.
 `new` of a task with earlier non-tooling rejects prints a `retry:` line and the evidence page's repeated-failure section (facts, no refusal),
 and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md by section.
+`new` prints after the header the role's own section of forge/project/ROLES.md, at most ROLE_MAX bytes (no page or no section: no line).
 `new` with owns prints one `ci jobs:` line naming the built local jobs of forge/ci-jobs.json its DoD does not name, with the one ci.py command
 that runs them against main (a fact, no refusal).
+`new` adds the project's own words from the module of the key `dispatch_module`: a text of the `duties:` line after the cloud words and
+fact lines; a fault of that module is one line, never a refusal.
 --non-goals, --edges, --siblings and --test take several values and may be repeated: values and their lines are joined by `; ` (F2 of 28.12.2026). A repeat of a single-value flag (ONCE) is refused, exit 2.
-`new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map of forge/product-docs.json gives
+`new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map named by the key `docs_data` gives
 them and the owns it has no page for, or, for any owns, why that file could not be used (no refusal).
+
+`new`, `check` and `context` take the project's names from the keys of KEYS_OF (forge/project/project.json): a broken one is exit 2 with its
+name; `form`, `header` and `new --help` read no key.
 
 owns: repo-relative, or absolute inside the root or inside a linked worktree of its repository; the line stores them repo-relative
 (held_by compares them across worktrees); --worktree-base D prints them in the header as D/<issued id>/<path> (t-2133 F1: the id
@@ -49,8 +55,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import journal  # noqa: E402 -- one lock, one writer, one state reader
-import ratchets  # noqa: E402 -- the crap scope (ROOTS, is_test)
+import journal, project  # noqa: E401, E402 -- one lock, one writer, one state reader; the one reader of the project data file
+import ratchets  # noqa: E402 -- is_test, the tree's names, the one json reader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
@@ -90,16 +96,11 @@ ROLE_CLAUSES = {
     # 9cf18f42, de1888d4: one side of a boundary untested; a process of another session stopped
     "builder": ("; a limit or condition you add on outside input has a test row on each side of it, a row over the test budget reported as not "
                 "written; stop only a process you started, by its pid")}
-# retro sweep F8: Go complexity over the limit was seen only on CI
-GO_CLAUSE = ("; run python -B forge/tools/go_checks.py cyclomatic after your last Go edit (no test run; go-crap refuses the same "
-             "functions on CI only); run go test always with -count=1 (forge/TESTING.md)")
-GO_DIRS = ("factory/tools", "factory/cmd")
 # retro sweep F10: the cloud host's environment was typed into each dispatch by hand
 CLOUD_CLAUSE = ("; cloud host: every python, git commit and git push command starts with PATH=$HOME/.forge-venv312/bin:$PATH "
                 "(forge/CLOUD.md)")
 CLOUD_UNKNOWN = ("; whether this is a cloud host is not judged (forge/hooks/session_start.py not loadable): on one, forge/CLOUD.md gives the "
                  "prefix of every command")
-CLOUD_GO = "; GOTOOLCHAIN=%s stands before factory_build.py package, go_checks.py runs without it"
 SESSION_START = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "session_start.py")
 ENVWORD = re.compile(r"[A-Za-z_]\w*=")  # a segment's leading word (foreign_write.parse's own test)
 FOREIGN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "foreign_write.py")
@@ -111,7 +112,10 @@ TAIL = "`.,;:)]"  # trailing set of the word and of its cut, written once (t-911
 KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash after its colon, so it is no key
 
 
-DOCS_DATA = "forge/product-docs.json"  # the product's map of code to pages; product_docs.py reads it too
+# the one place that takes the project's keys; no other command here reads any
+KEYS_OF = {"new": ("product_root", "product_rules", "docs_data", "code", "measure_root", "carry_ledgers", "chat_language", "dispatch_module"),
+           "check": ("product_root", "product_rules", "carry_ledgers"),
+           "context": ("product_root", "product_rules", "code", "measure_root")}
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
 # what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does (the edges line: advice, nothing counts), its number a constant's
 # every line here is ASCII and under 200 characters: test_dispatch_paths.py refuses another
@@ -123,11 +127,11 @@ REQUIREMENTS = (
     "- new work goes without --task (the id is issued); --task <id> only repeats a task already prepared or dispatched",
     "- an owns path absent under --root (%s) ends ` (new)`" % NEW_MEANS,
     "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
-    "- a builder needs --test, at least one --owns, and --card <id> or --carry-skip \"<reason>\"",
-    "- a designer, and a builder owning factory/ paths, needs --otherwise `<choice> -> <what happens>` or `none -- <why>`",
-    "- a builder owning factory/ or forge/tools/ paths names changed values by --changes <name>... (absent: a fact line, no refusal)",
+    "- a builder needs --test, at least one --owns, and, where the project keeps carry ledgers, --card <id> or --carry-skip \"<reason>\"",
+    "- a designer, and a builder owning paths of the product, needs --otherwise `<choice> -> <what happens>` or `none -- <why>`",
+    "- a builder owning paths of the product or forge/tools/ names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
-    "- a builder owning product code (forge/product-docs.json, code) names --docs; absent: a fact line, no refusal",
+    "- a builder owning product code (the map of the key docs_data, code) names --docs; absent: a fact line, no refusal",
     "- not judged by `new`: state a defect class by its cause, not by its symptom",
     "- not judged by `new`: state what is protected as a rule with its allowed error direction, never as a list of forms; "
     "it also covers text that an earlier step of ours changed",
@@ -231,7 +235,7 @@ def parse(text):
     return out, rep
 
 
-def carry_problems(v, root):
+def carry_problems(v, root, ledgers):
     """B15: `carry: <card> -- <row ids> | none | skipped: <reason>`; the row ids must stand in a ledger (a hand-typed id is no id)."""
     if re.fullmatch(r"skipped -- \S.*", v):  # a builder dispatch with no card (a class fix, a records task): the Lead's word alone
         return []
@@ -239,7 +243,7 @@ def carry_problems(v, root):
     if not m:
         return ["carry: not `<card> -- <row ids> | none | skipped: <reason>`"]
     ids = re.findall(r"[A-Z]{2,3}-\d+", m.group(2))
-    if not ids:
+    if not ids or ledgers is None:  # a project with no ledgers: the form is judged, no id is looked up
         return []
     try:
         import carry
@@ -264,30 +268,40 @@ def entry(raw):
     return t, bool(n1 or n2)
 
 
-def otherwise_problems(h, role, bases):
-    """W-779IMT, W-780IMT: a designer's header, and a builder's that writes factory/, says what happens in a case each choice does not name."""
+def on_product(path, own, inside_only=False):
+    """Is path the product's? A parent folder counts, `.` too; inside_only: only what stands below product_root, never the folder itself."""
+    root = own["product_root"]
+    if root is None:
+        return False
+    return NEW.sub("", path).startswith(root + "/") if inside_only else path == "." or related(path, root)
+
+
+def otherwise_problems(h, role, bases, own):
+    """W-779IMT, W-780IMT: a designer's header, and a builder's that writes the product, says what happens in a case each choice does not name."""
     owns = [rel_owns(bases, NEW.sub("", o.strip().strip("`"))) for o in h.get("owns", ("", []))[1]]
-    if role != "designer" and not (role == "builder" and any(o == "." or o and related(o, "factory") for o in owns)):
+    if role != "designer" and not (role == "builder" and any(o and on_product(o, own) for o in owns)):
         return []
     got = [x.strip() for x in h.get("otherwise", ("", []))[0].split("; ")]
     if all(re.fullmatch(r"(?!none\s*->)[^-\s].*?->\s*\S.*|none -- \S.*", x, re.I) for x in got):
         return []
+    rules = own["product_rules"]
     return ["missing: otherwise -- name each choice the work holds (a list of words, a fork of the workflow, a state of the environment or of a "
             "tool, an answer of the person, a fault) as `<choice> -> <what happens in a case it does not name>`, e.g. `kinds of a fault -> kept "
-            "in the agent's word, shown as other`: the case is kept, shown and carried on (factory/RULES.md, Every choice has an otherwise); "
-            "or `none -- <why>`, and `no project reads it` is no reason: a project meets every case; entries are parted by `; `, so an entry holds none"]
+            "in the agent's word, shown as other`: the case is kept, shown and carried on%s; "
+            "or `none -- <why>`, and `no project reads it` is no reason: a project meets every case; entries are parted by `; `, so an entry holds none"
+            % (" (%s, Every choice has an otherwise)" % rules if rules else "")]
 
 
-def problems(n, h, role, bases, root):
+def problems(n, h, role, bases, root, own):
     """The problem lines of header name n (empty when it is fine); bases: worktrees(root), read once by the caller (t-2133 N4);
-    root: the ledgers the `carry:` row ids are judged against (card B15)."""
+    root: the ledgers the `carry:` row ids are judged against (card B15); own: the project's keys."""
     if n == "otherwise":
-        return otherwise_problems(h, role, bases)
+        return otherwise_problems(h, role, bases, own)
     if n not in h:
         return ["missing: " + n] if role == {"test": "builder", "carry": "builder", "unknowns": "designer", "docs": None}.get(n, role) else []
     v, paths = h[n]
     if n == "carry":
-        return carry_problems(v, root)
+        return carry_problems(v, root, own["carry_ledgers"])
     if n not in PATHS:
         return value_problems(n, v)
     paths = entries(h, n)
@@ -323,7 +337,7 @@ def reach(h, root, bases):
 def candidate(t):
     """The path a given names when its whole text is no path: a leading backticked span's inner text (card (d) `as its backticked
     text`; t-9118 N2: `` `C:/x/journal.py` -- the writer `` was judged with its ticks), else the first word; trailing `,;:` go
-    (N3: `factory/RULES.md;` of s-2119h was refused while the file exists). Only trailing: `C:/x` keeps its drive colon. The first
+    (N3: `docs/RULES.md;` of s-2119h was refused while the file exists). Only trailing: `C:/x` keeps its drive colon. The first
     word also loses wrapping ticks, `(` `[` and the trailing `.,;:)]` of refs.py words_of (N7: `(C:/x/spec.md)` and the
     hand-written `` `C:/x/y` and `z` ``, whose outer ticks entry() takes for one pair, were refused while the file exists).
     Returns (word, cut): the span and the word strip one set (t-9118 W2: `` `(C:/x/spec.md)` x `` was refused), and the cut at
@@ -356,14 +370,26 @@ def judge(n, raw, root, bases):
     return None
 
 
-def check(text, root, bases=None):
+def read_keys(root, cmd):
+    """The keys `cmd` reads, or None with the reader's text printed: a tool stops on a broken key, never judges with a guess."""
+    try:
+        return project.read(root, KEYS_OF[cmd])
+    except project.Broken as exc:
+        print(exc)
+        return None
+
+
+def check(text, root, bases=None, own=None):
+    own = read_keys(root, "check") if own is None else own
+    if own is None:
+        return 2
     h, rep = parse(text)
     role = h.get("role", ("", []))[0]
     bases = worktrees(root) if bases is None else bases
     unknown = bool(role) and role not in ROLES  # L-464WAS: named with the missing parts, exit 2 still beats 1
     bad = ["unknown role %r; roles: %s" % (role, ", ".join(ROLES))] * unknown + ["repeated: " + n for n in rep]
     for n in NAMES:
-        bad += problems(n, h, role, bases, root)
+        bad += problems(n, h, role, bases, root, own)
     notes, gone = reach(h, root, bases)
     bad += gone
     print("\n".join(notes + bad + ([] if bad else ["ok"])))
@@ -373,6 +399,11 @@ def check(text, root, bases=None):
 def carry_line(a):
     """The `carry:` line of a dispatch (card B15), printed by carry.py rows --card; never typed. A refusal comes back as its
     own text (no `carry:` prefix) and `new` exits 1; the Lead's informed pass is --carry-skip."""
+    if a.project["carry_ledgers"] is None:  # carry.py is the ledgers' tool: with none it is not run, and a builder owes no flag
+        why = a.carry_skip or "this project keeps no carry ledgers"
+        if a.card:
+            return "carry: %s -- skipped: %s" % (a.card, why)
+        return "carry: skipped -- %s" % why if a.carry_skip or a.role == "builder" else None
     if not a.card:
         return "carry: skipped -- %s" % a.carry_skip if a.carry_skip else None
     if a.carry_skip:
@@ -567,12 +598,6 @@ def joined(values):
     return "; ".join(p for v in values for p in re.split(r"\s*[\r\n]\s*", v) if p.strip())
 
 
-def go_owns(path):
-    """An owned .go file, or a folder (a name with no suffix) of the factory's Go trees."""
-    q = NEW.sub("", path).replace("\\", "/").rstrip("/")
-    return q.endswith(".go") or not os.path.splitext(q)[1] and any("/%s/" % d in "/%s/" % q for d in GO_DIRS)
-
-
 def on_cloud():
     """session_start.py's own reading of CLOUD_HOSTS. A hook that cannot be loaded, for any reason: None, which
     cloud_clause says (caps_line's rule), never a crash."""
@@ -582,28 +607,43 @@ def on_cloud():
         return None
 
 
-def go_toolchain(root):
-    """The `toolchain` line of factory/go.mod, or None when there is not exactly one. factory_build.py::toolchain reads the same
-    line but cannot be asked for it: it runs `go` and reads its own checkout."""
-    got = re.findall(r"(?m)^toolchain[ \t]+(\S+)", read_text(root, "factory/go.mod")[0] or "")
-    return got[0] if len(got) == 1 else None
-
-
-def cloud_clause(root, rels):
+def cloud_clause():
     cloud = on_cloud()
-    if not cloud:
-        return CLOUD_UNKNOWN if cloud is None else ""
-    pin = go_toolchain(root) if any(go_owns(q) for q in rels) else None
-    return CLOUD_CLAUSE + (CLOUD_GO % pin if pin else "")
+    return CLOUD_UNKNOWN if cloud is None else CLOUD_CLAUSE if cloud else ""
+
+
+def one_line(text):
+    """A text of the project's module that may stand in a printed line; no text, a line break or a lone surrogate raises."""
+    ("" + text).encode()
+    if text and text.splitlines() != [text]:
+        raise ValueError("a line break in %r" % text)
+    return text
+
+
+def project_words(a, dod, rels):
+    """(duty text, fact lines) of the project's own module (key dispatch_module), loaded from --root; no module: nothing.
+    It is code of that tree and runs with the caller's rights. A fault of it, at load, in a call or in what it gives back, is one
+    line and `new` goes on as with none: a project's words never refuse a dispatch. What it prints goes to stderr, no launch text;
+    the output of a child process it starts is its own to capture: uncaptured, it stands above the header."""
+    rel = a.project["dispatch_module"]
+    if rel is None:
+        return "", []
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            mod = hook(os.path.join(a.root, rel), "forge_project_dispatch")
+            # copies: facts() gets the owns as given, whatever duty() does to its list
+            duty, facts = mod.duty(a.role, a.root, list(rels), on_cloud()), mod.facts(a.role, a.root, dod, list(rels))
+        return one_line(duty), [one_line(x) for x in [] + facts]  # `[] +`: a bare text is a fault, not a line per character
+    except (Exception, SystemExit) as exc:  # as caps_line: the header is printed either way
+        return "", ["dispatch module not used: %s: %r" % (rel, exc)]
 
 
 def duties(a, owns, rels):
-    return ("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q) for q in owns) else "")
-            + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root) else "")
+    return ("duties: " + DUTIES + (CRAP_CLAUSE if a.role == "builder" and any(code_owns(q, a.project["code"]) for q in owns) else "")
+            + (MECH_CLAUSE if a.role == "builder" and on_mechanism(rels or owns, a.root, a.project) else "")
             + (DUTY_UNKNOWNS if a.role == "designer" else "")
             + ROLE_CLAUSES.get(a.role, "")
-            + (GO_CLAUSE if a.role == "builder" and any(go_owns(q) for q in rels or owns) else "")
-            + cloud_clause(a.root, rels or owns)
+            + cloud_clause() + a.module_duty
             + (SIGN_CLAUSE if a.role == "builder" else ""))
 
 
@@ -627,10 +667,10 @@ def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative own
     return "\n".join(rows) + "\n"
 
 
-def on_mechanism(rels, root):
+def on_mechanism(rels, root, own):
     """Calibration 1 finding 1: a builder owning a mechanism path is told its commit line. Any failure: no clause, never a crash."""
     try:
-        got = mechanism_paths(rels, root).replace(" (size_ratchet.MECH not read)", "")
+        got = mechanism_paths(rels, root, own).replace(" (size_ratchet.MECH not read)", "")
     except Exception:  # noqa: BLE001 -- the header is still printed
         return False
     return got != "none"
@@ -667,11 +707,11 @@ def wide(text):
     return out
 
 
-def code_owns(path):
-    """L-100: an owned .py under forge/tools or forge/hooks (the crap_ratchet scope)."""
+def code_owns(path, code):
+    """L-100: an owned .py of the crap_ratchet scope: the code rows with the word ratchet."""
     q = NEW.sub("", path).replace("\\", "/")
-    # F3: the scope is ratchets.ROOTS (leading root or a /root/ segment) minus its tests, never a second list
-    in_root = any(q.startswith(r + "/") or "/" + r + "/" in q for r in ratchets.ROOTS)
+    # F3: the scope is those paths (leading root or a /root/ segment) minus their tests, never a second list
+    in_root = any(q.startswith(r + "/") or "/" + r + "/" in q for r in project.paths(code, "ratchet"))
     return q.endswith(".py") and in_root and not ratchets.is_test(q)
 
 
@@ -707,10 +747,11 @@ def envs(text):
     return out
 
 
-MECHANISM = ("CLAUDE.md", "AGENTS.md", ".claude/agents/", ".claude/skills/", "forge/*.md", "factory/RULES.md", "forge/tools/",
-             "forge/hooks/", ".github/workflows/")  # the Cost of a mechanism list of COORDINATOR (t-9233: one definition)
-READER_ROOTS = ("forge/", "factory/", ".claude/", "measure/tools/", ".github/", "CLAUDE.md", "AGENTS.md")
-RECORDS = ("forge/specs/", "forge/owner-words.yaml", "forge/worklist.yaml", "logs/journal/")  # records name everything, depend on nothing
+MECHANISM = ("CLAUDE.md", "AGENTS.md", ".claude/agents/", ".claude/skills/", "forge/*.md", "forge/project/*.md", "forge/tools/",
+             "forge/hooks/", ".github/workflows/")  # the Cost of a mechanism list of COORDINATOR (t-9233: one definition); product_rules joins it
+READER_ROOTS = ("forge/", ".claude/", ".github/", "CLAUDE.md", "AGENTS.md")  # product_root and the paths of `code` join them (is_reader)
+# records name everything, depend on nothing
+RECORDS = ("forge/specs/", "forge/owner-words.yaml", "forge/forge-words.yaml", "forge/worklist.yaml", "logs/journal/")
 HEAD_FORMS = ((".py", "docstring"), ("#!", "comments"))  # a suffix (starts with `.`) or first bytes; a `.md` has none
 READ_MAX, CUT = 1 << 20, 200
 SHOWN = {"readers": 10, "invariants": 8, "exits": 20, "lines": 60, "jobs": 20}
@@ -744,17 +785,11 @@ PAGE, FORM = "forge/COORDINATOR.md", "## Dispatch form"
 CI_RUN = "python -B forge/tools/ci.py --local --head HEAD"  # L-461WAS: no env prefix (L-101); base: ci.py's default
 CI_LINE = ("ci jobs: %d of %d built local jobs of forge/ci-jobs.json are not named in the DoD: %s -- CI runs every job on every "
            "pull request (ci.py has no path filter); all of them against origin/main: `%s` (a fact, nothing is refused)")
-CI_ONLY = ("go-crap", "go-cognitive", "go-errcheck", "go-dead", "go-staticcheck", "go-clone")  # L-105 + spec item 4: the factory builder's Go jobs that run on CI only
-GO_TEST = re.compile(r"\bgo(?:\s+-C\s+\S+)?\s+test\b([^;&|`]*)")
-QUOTED = re.compile(r"'[^']*'|\"[^\"]*\"")  # a `|` of a -run pattern ends no command inside quotes; a quoted target stays a target
-CMD_TESTS = re.compile(r"\./cmd/(?:factory(?![\w-])|\.\.\.)|(?<![\w./])\./\.\.\.")  # a target that runs the command's own tests
-CMD_TESTS_LINE = ("go test: the command's own tests in ./cmd/factory run the changed packages too and stand in no named target "
-                  "-- name ./cmd/factory in the DoD's go test (./... is the full set, CI runs it; a fact, nothing is refused)")
 BATTERIES = "forge/batteries.json"
 BATTERY_TAIL = ("battery: each row above is a table row of the test, or named not applicable with why, for every reader of that input "
                 "in the owns, listed in the first round; a review that finds a missed edge of this kind names the row to add to "
                 "forge/batteries.json")
-CHANGE_PATHS = ("factory/", "forge/tools/")
+CHANGE_PATHS = ("forge/tools/",)  # beside the product
 CI_TAKES = ("--base", "--head", "--base-fallback", "--only", "--list", "--github-output")  # ci.py options that take a value
 PY_TAKES = ("-W", "-X")  # python's options that take the next word (t-9578 R3)
 SHELL_VAR = re.compile(r"""(?<![\w$])([A-Za-z_]\w*)=(?:"([^"]*)"|'([^']*)'|([^\s;&"']+))""")  # NAME=value of a command text
@@ -770,6 +805,27 @@ def section(root, rel, head):  # the one section reader: (nonblank lines under h
     body, n = ["  " + l for l in body if l.strip()], rows.count(head)
     why = None if body and n == 1 else 'heading "%s" stands %d times in %s' % (head, n, rel) if body else 'no section "%s" in %s' % (head, rel)
     return body, why, rows.index(head) if n == 1 and [l for l in rows if l.startswith("## ")][-1:] == [head] else 0
+
+
+ROLE_PAGE, ROLE_MAX = "forge/project/ROLES.md", 6000  # the project's own rules per role; the cap is in bytes of the section as printed
+
+
+def role_lines(root, role):
+    """The role's section of ROLE_PAGE, indented so that no line of it reads as a header line. No page, no section: nothing."""
+    head = "## " + role
+    body, why, _ = section(root, ROLE_PAGE, head)
+    if not body:
+        unread = os.path.exists(os.path.join(root, ROLE_PAGE)) and read_text(root, ROLE_PAGE)[0] is None
+        return ["role rules: not printed: " + why] if unread else []
+    kept = body[:sum(n <= ROLE_MAX for n in itertools.accumulate(len(x.encode()) + 1 for x in body))]
+    out = ['role rules: %s, "%s" -- the project\'s own rules for this role, a part of the launch text' % (ROLE_PAGE, head)] + kept
+    if len(kept) < len(body):
+        out.append('  [cut: %d more lines, read "%s" in %s]' % (len(body) - len(kept), head, ROLE_PAGE))
+    if why:  # the heading stands twice: the first section was printed
+        out.append("  (%s)" % why)
+    if sum(bool(FENCE.match(x)) for x in kept) % 2:  # a `## ` line inside a code block ends a section
+        out.append('  (a code block stands open here: read "%s" in %s)' % (head, ROLE_PAGE))
+    return out
 
 
 def retry_rule(root):  # the page's repeated-failure section as indented lines, or one `rule not printed` line
@@ -862,7 +918,7 @@ def ci_lines(root, dod, owns):  # L-460WAS: the built local jobs the DoD does no
         return []
     import ci  # late, as size_ratchet in mechanism_paths: a module-level import after sys.path.insert would need a suppress word
     try:
-        rows = ci.load(os.path.join(root, ci.LIST_REL))
+        rows = ci.jobs(root)
     except ci.Refuse as exc:
         return ["ci jobs not printed: %s" % exc]
     loaded, rows = rows, [r for r in rows if r["state"] == "built" and ci.runs_locally(r)]
@@ -880,7 +936,7 @@ def with_ci_run(a, dod):  # L-625EVD: a builder's DoD with no ci.py run gets the
         return dod
     import ci  # late, as in ci_lines
     try:
-        ci.load(os.path.join(a.root, ci.LIST_REL))
+        ci.jobs(a.root)
     except ci.Refuse:  # ci_lines names it
         return dod
     return "%s; `%s` once after the commit (the checks a push runs, no test set: not the wide local run the worker rule forbids)" % (dod, CI_RUN)
@@ -895,9 +951,21 @@ def changes_given(a, rels, bases):  # the repo-relative paths whose files count 
     return out
 
 
+def is_reader(name, own):
+    """Is name a file that may depend on another: under READER_ROOTS, the product or a code path. Under measure_root only a path
+    longer than it counts, since runs are data. Paths are compared by parts: `shop` does not cover `shop2/x`."""
+    if name.startswith(READER_ROOTS):
+        return True
+    runs = own["measure_root"]
+    roots = [p for p in [own["product_root"]] + [row["path"] for row in own["code"]] if p is not None]
+    if runs is not None and name.startswith(runs + "/"):
+        roots = [p for p in roots if p.startswith(runs + "/")]
+    return any(name == p or name.startswith(p + "/") for p in roots)
+
+
 def changes_texts(a, rels, bases):  # {path: casefolded text} of the files that may name a changed value (not owns, not given, no records)
     skip = changes_given(a, rels, bases)
-    cands = [n for n in ratchets.tree_names(a.root, "HEAD") if n.startswith(READER_ROOTS) and not n.startswith(RECORDS + ("forge/archive/",))
+    cands = [n for n in ratchets.tree_names(a.root, "HEAD") if is_reader(n, a.project) and not n.startswith(RECORDS + ("forge/archive/",))
              and not any(related(n, s) for s in skip)]
     return {n: (read_text(a.root, n)[0] or "").casefold() for n in cands}
 
@@ -924,35 +992,30 @@ def changes_lines(a, rels, bases):
     return out
 
 
-def none_named(a, rels):  # a builder owning factory/ or forge/tools/ paths names no changed value: one line, nothing refused
-    own = any(NEW.sub("", r).startswith(CHANGE_PATHS) for r in rels)
+def none_named(a, rels):  # a builder owning the product or forge/tools/ names no changed value: one line, nothing refused
+    own = any(NEW.sub("", r).startswith(CHANGE_PATHS) or on_product(r, a.project, inside_only=True) for r in rels)
     return ["changes: none named -- name each changed value, name or text with --changes (COORDINATOR Dispatch form, checklist (3))"] \
         if a.role == "builder" and own and not a.changes else []
 
 
-def ci_only_lines(a, dod, rels):  # L-105: a factory builder's DoD names the local-false Go jobs of the Dispatch form, or one line each
-    if a.role != "builder" or not any(NEW.sub("", r).startswith("factory/") for r in rels):
+def ci_only_lines(a, dod, rels):  # L-105: a builder of the product names in its DoD the jobs the list marks in_dod, or one line each
+    if a.role != "builder" or not any(on_product(r, a.project, inside_only=True) for r in rels):
         return []
     import ci  # late, as in ci_lines
     try:
-        rows = {r["id"]: r for r in ci.load(os.path.join(a.root, ci.LIST_REL))}
+        rows = ci.jobs(a.root)
     except ci.Refuse as exc:
         return ["ci-only not printed: %s" % exc]
     spans = [t.strip("`").replace("\\", "/") for t in TICKS.findall(dod or "")]
-    flat, ids = " ".join(" ".join(spans).split()), ci_named([x for x in spans if "--local" not in x], list(rows.values()))[1]  # S2: `ci.py --only <id>` names a job; N2: not under --local, ci.py skips a local-false row there
-    keys = {i: job_key(rows[i]["command"]) if i in rows else None for i in CI_ONLY}
-    # a key is a prefix of its sibling (`crap` of `crap4go`): the word must end there
-    named = {i: i in ids or bool(k) and re.search(re.escape(k) + r"(?![\w-])", flat) for i, k in keys.items()}
-    return ["ci-only: %s absent from forge/ci-jobs.json" % i if i not in rows else
-            "ci-only: %s `%s` runs on CI only (local false): name it in the DoD" % (i, rows[i]["command"]) for i in CI_ONLY if not named[i] or i not in rows]
+    flat, ids = " ".join(" ".join(spans).split()), ci_named([x for x in spans if "--local" not in x], rows)[1]  # S2: `ci.py --only <id>` names a job; N2: not under --local, ci.py skips a local-false row there
 
+    def named(row):
+        key = job_key(row["command"])
+        # a key may be the prefix of its sibling: the word must end there
+        return row["id"] in ids or bool(key) and re.search(re.escape(key) + r"(?![\w-])", flat)
 
-def go_test_lines(a, dod, rels):  # retro bd3b7f8f: two tests of ./cmd/factory failed on CI after a narrow run
-    owned = [NEW.sub("", r) + "/" for r in rels]  # a test file or its data reaches no other package's tests
-    if a.role != "builder" or not any(q.startswith("factory/tools/") and not q.endswith("_test.go/") and "/testdata/" not in q for q in owned):
-        return []
-    runs = GO_TEST.findall(QUOTED.sub(lambda m: re.sub(r"[;&|`]", " ", m[0]), " ".join(TICKS.findall(dod or ""))))
-    return [CMD_TESTS_LINE] if runs and not any(CMD_TESTS.search(r) for r in runs) else []
+    return ["ci-only: %s `%s` runs on CI only (local false): name it in the DoD" % (r["id"], r["command"])
+            for r in rows if r.get("in_dod") and not ci.runs_locally(r) and not named(r)]  # a local one: `ci.py --local` runs it, or the `ci jobs:` line names it
 
 
 def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor `none -- <why>` passes, named as a fact
@@ -961,9 +1024,15 @@ def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor 
 
 
 def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
-    return (['memory: before the draft the LEAD runs `python -B forge/tools/memory.py find --ru "<term>; <term>" --en "<term>; <term>"` and puts '
-             "`Память: <ru> / <en> -- <found | ничего>` in the brief's facts; the draft carries that line"]
-            if a.role == "designer" else [])
+    if a.role != "designer":
+        return []
+    lang, both = a.project["chat_language"], 'find --ru "<term>; <term>" --en "<term>; <term>"'
+    command, label = {"ru": (both, "<ru> / <en> -- <found | ничего>"),
+                      "en": ('find --ru none --en "<term>; <term>"', "none / <en> -- <found | nothing>")}.get(
+        lang, (both + "` (--ru takes the terms in the chat language, %s)" % lang, "<%s> / <en> -- <found | nothing>" % lang))
+    tick = "" if command.endswith(")") else "`"  # the note of another language stands after the command's backtick
+    return ["memory: before the draft the LEAD runs `python -B forge/tools/memory.py %s%s and puts `Память: %s` in the brief's facts; "
+            "the draft carries that line" % (command, tick, label)]
 
 
 def product_owns(root, rels, code):  # [(path, directory flag)] of the owns that are product code; code: what product_docs.code_of gives
@@ -973,28 +1042,29 @@ def product_owns(root, rels, code):  # [(path, directory flag)] of the owns that
             or d and any(r.startswith(q + "/") and product_docs.on_code(r, code) for r in code[0])]  # a folder that holds a root holds product code
 
 
-def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed factory/tools/free and no page, its dispatch had no docs: line; a fact, nothing refused
-    if a.role != "builder" or not rels or (getattr(a, "docs", None) or "").strip():
+def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed product code and no page, its dispatch had no docs: line; a fact, nothing refused
+    data = a.project["docs_data"]
+    if data is None or a.role != "builder" or not rels or (getattr(a, "docs", None) or "").strip():
         return []
     import product_docs  # late, as ci in ci_lines
     try:
-        code = product_docs.code_of(ratchets.read_json(os.path.join(a.root, DOCS_DATA), DOCS_DATA))
+        code = product_docs.code_of(ratchets.read_json(os.path.join(a.root, data), data))
     except ratchets.Refuse as exc:
-        return ["docs line: not judged by %s: %s" % (DOCS_DATA, exc)]
+        return ["docs line: not judged by %s: %s" % (data, exc)]
     owns = product_owns(a.root, rels, code)
     if not owns:
         return []
     hits = [[q for q, d in owns if any(hit(q, p, d) for p in paths)] for paths, _ in code[2]]
     due = dict.fromkeys(page for got, (_, pages) in zip(hits, code[2]) if got for page in pages)
     bare = [q for q, _ in owns if not any(q in got for got in hits)]
-    parts = ["%s maps these owns to: %s" % (DOCS_DATA, ", ".join(due))] if due else []
+    parts = ["%s maps these owns to: %s" % (data, ", ".join(due))] if due else []
     parts += ["no page mapped for: " + ", ".join(bare)] if bare else []
     return ['docs line: not given -- %s; write --docs "<page> -- <what changes on it>" or "none -- <why>"' % "; ".join(parts)]
 
 
 def fact_lines(a, dod, rels, bases):
     return (memory_lines(a) + changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
-            + docs_lines(a, rels) + go_test_lines(a, dod, rels))
+            + docs_lines(a, rels))
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
@@ -1002,17 +1072,31 @@ def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a fil
                                                                  not e.endswith("/") and size_ratchet.glob(q, e))
 
 
-def mechanism_paths(paths, root):  # the paths on MECHANISM or size_ratchet.MECH, not under RECORDS, each with its list: a fact
+def mechanism_lists(root, own):
+    """(MECHANISM with the product's rule page, MECH, the tail that says what was not read). own None: journal.py and
+    calibration.py give no keys and must not stop on a broken data file, so the general lists stand."""
+    tail = ""
+    if own is None:
+        try:
+            own = project.read(root, ("product_rules", "code"), out=lambda _: None)
+        except project.Broken:
+            tail = " (project keys not read)"
+    rules = own["product_rules"] if own else None
     try:
         import size_ratchet
-        mech, tail = size_ratchet.MECH, ""
+        mech = size_ratchet.mech_globs(own["code"]) if own else size_ratchet.FORGE_MECH
     except Exception:  # noqa: BLE001 -- MECHANISM alone, said once
         mech, tail = (), " (size_ratchet.MECH not read)"
+    return MECHANISM + ((rules,) if rules else ()), mech, tail
+
+
+def mechanism_paths(paths, root, own=None):  # the paths on MECHANISM or size_ratchet.MECH, not under RECORDS, each with its list: a fact
+    general, mech, tail = mechanism_lists(root, own)
     out = []
     for raw in paths:
         q = NEW.sub("", raw.strip())
         d = q == "." or os.path.isdir(os.path.join(root, q))
-        got = [n for n, es in (("MECHANISM", MECHANISM), ("MECH", mech)) if any(hit(q, e, d) for e in es)]
+        got = [n for n, es in (("MECHANISM", general), ("MECH", mech)) if any(hit(q, e, d) for e in es)]
         out += ["%s (%s)" % (raw.strip(), ", ".join(got))] if got and not q.startswith(RECORDS) else []
     return (", ".join(out) or "none") + tail
 
@@ -1049,9 +1133,9 @@ def invariant_lines(root, rels, all_):
     return out
 
 
-def reader_lines(root, rels, names, all_):  # per owned path: the files outside the owns that name it (count whole, names capped)
+def reader_lines(root, rels, names, all_, own):  # per owned path: the files outside the owns that name it (count whole, names capped)
     bare = [NEW.sub("", r) for r in rels]
-    cands = [] if "." in bare else [n for n in names if n.startswith(READER_ROOTS) and not n.startswith(RECORDS) and not any(related(n, r) for r in bare)]
+    cands = [] if "." in bare else [n for n in names if is_reader(n, own) and not n.startswith(RECORDS) and not any(related(n, r) for r in bare)]
     texts, out = {n: read_text(root, n)[0] for n in cands}, []
     for r in bare:
         base = os.path.basename(r)
@@ -1076,7 +1160,7 @@ def exit_lines(root, rels, names, all_):  # per folder of the owns: the exit lin
     return out
 
 
-def context_lines(root, owns, bases, all_=False):
+def context_lines(root, owns, bases, own, all_=False):
     """Facts a worker misses (t-9233: T2-1, T4-2, T5-3, T9-1): mechanism, readers, rule lines, sibling exits; names from HEAD, bytes from disk."""
     rels, pre = [], []
     for raw in owns:
@@ -1088,7 +1172,7 @@ def context_lines(root, owns, bases, all_=False):
     except Exception as exc:  # noqa: BLE001 -- Refuse or OSError: said, the rest still prints
         names, why = None, "readers not listed: %s" % exc
     sha = (journal.git_text(root, ["rev-parse", "--short=8", "HEAD"])[0] or "not read").strip()
-    body = pre + ["mechanism: " + mechanism_paths(rels, root)] + ([why] if names is None else reader_lines(root, rels, names, all_))
+    body = pre + ["mechanism: " + mechanism_paths(rels, root, own)] + ([why] if names is None else reader_lines(root, rels, names, all_, own))
     body += invariant_lines(root, rels, all_) + ([] if names is None else exit_lines(root, rels, names, all_))
     flag = "" if os.path.normcase(os.path.abspath(root)) == os.path.normcase(os.path.abspath(ROOT)) else "--root %s " % ('"%s"' % root if " " in root else root)
     shown = body if all_ else body[:SHOWN["lines"]]
@@ -1100,12 +1184,12 @@ def context_lines(root, owns, bases, all_=False):
 
 def context_of(a, bases):
     try:  # none with no owns (no tree read); a failure is one line, never a refusal
-        return context_lines(a.root, a.owns, bases) if a.owns else []
+        return context_lines(a.root, a.owns, bases, a.project) if a.owns else []
     except Exception as exc:  # noqa: BLE001 -- the dispatch goes on as without it
         return ["context not printed: %r" % exc]
 
 
-def prepared(a, loaded, carry, bases, ctx):
+def prepared(a, loaded, carry, bases, ctx, said):
     """Run under the journal lock: issue the id, print the header, check it and the owns; write the `prepare` line on success."""
     if loaded[1]:
         print("judged on an incomplete journal: %s" % "; ".join(loaded[1]))
@@ -1114,25 +1198,21 @@ def prepared(a, loaded, carry, bases, ctx):
     except journal.Refused as exc:
         print(exc)
         return 2
-    dod = a.dod
-    if dod and not TICKS.search(dod):
-        dod = "`%s`" % dod
-    dod = with_ci_run(a, dod)
-    rels, shown = owns_forms(a, task, bases)
+    dod, (rels, shown) = a.dod, owns_forms(a, task, bases)
     buf = io.StringIO()  # L-90: the diagnostics are held until the verdict, so a refused call never shows an id as issued
     head = header(a, task, shown, dod, carry, rels)
     code = clash = None
     try:
         with contextlib.redirect_stdout(buf):
             print(head, end="")
-            for line in list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases):
+            for line in role_lines(a.root, a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases) + said:
                 print(line)
             for line in envs(dod):
                 print(line)
             if a.role == "builder":
                 for line in wide("%s %s" % (dod or "", a.test or "")):
                     print(line)
-            code = check(header(a, task, rels, dod, carry), a.root, bases)  # one git worktree list per new (t-2133 N4)
+            code = check(header(a, task, rels, dod, carry), a.root, bases, a.project)  # one git worktree list per new (t-2133 N4)
             clash = clash_of(loaded, task, rels, a.root)
             if clash:
                 print(clash)
@@ -1194,7 +1274,12 @@ def show_header(root, task):
 
 def new(a):
     bad = form_problems(a)  # L-464WAS: the flags, the owns and the card are judged together; exit 2 beats exit 1
-    carry = carry_line(a)  # card B15: produced, or refused, before the journal is touched (D-4: a refusal writes nothing)
+    try:
+        a.project = project.read(a.root, KEYS_OF["new"])
+    except project.Broken as exc:  # named beside the other problems of the call (L-464WAS); exit 2
+        a.project = None
+        bad += str(exc).split("\n")
+    carry = carry_line(a) if a.project else None  # card B15: produced, or refused, before the journal is touched (D-4: a refusal writes nothing)
     soft = [carry] if carry and not carry.startswith("carry:") else []
     bases = worktrees(a.root)  # one git worktree list per new (t-2133 N4); the context is built before the lock is taken
     # L-138, F3 (AR-9): an empty entry, ./, x/.. and the root itself store '.', the whole repo: never legal
@@ -1204,6 +1289,10 @@ def new(a):
         print(refusal_text(bad + soft))
         return 2 if bad else 1
     ctx = context_of(a, bases)
+    if a.dod and not TICKS.search(a.dod):
+        a.dod = "`%s`" % a.dod
+    a.dod = with_ci_run(a, a.dod)
+    a.module_duty, said = project_words(a, a.dod, owns_forms(a, "", bases)[0])  # before the lock: a module that hangs holds no other session
     lock = os.path.join(journal.jdir(a.root), ".lock")
     os.makedirs(os.path.dirname(lock), exist_ok=True)
     fd = journal.take_lock(lock)  # one lock from the id to the line: two requests for one area cannot both win (D-4)
@@ -1211,7 +1300,7 @@ def new(a):
         print("journal busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
         return 1
     try:
-        return prepared(a, journal.load(a.root), carry, bases, ctx)
+        return prepared(a, journal.load(a.root), carry, bases, ctx, said)
     finally:
         journal.release_lock(fd)
 
@@ -1223,6 +1312,18 @@ class Once(argparse.Action):
         if getattr(namespace, self.dest) is not None:
             parser.error("%s given twice; it takes one value" % option_string)
         setattr(namespace, self.dest, values)
+
+
+def show_context(a):
+    """`context`: the context lines alone; with no --owns nothing is read."""
+    if not a.owns:
+        print("context: no --owns")
+        return 2
+    own = read_keys(a.root, "context")
+    if own is None:
+        return 2
+    print("\n".join(context_lines(a.root, a.owns, worktrees(a.root), own, a.all)))
+    return 0
 
 
 def main(argv=None):
@@ -1258,8 +1359,7 @@ def main(argv=None):
     if a.cmd == "header":
         return show_header(a.root, a.task)
     if a.cmd == "context":
-        print("\n".join(context_lines(a.root, a.owns, worktrees(a.root), a.all)) if a.owns else "context: no --owns")
-        return 0 if a.owns else 2
+        return show_context(a)
     try:
         text = sys.stdin.buffer.read() if a.file == "-" else open(a.file, "rb").read()
     except OSError:

@@ -8,6 +8,7 @@ memory.py contents [--since YYYY-MM-DD]
 memory.py find --ru "<term>; <term>" --en "<term>; <term>" [--since D] [--limit N]     (`none`: the explicit pass for a language)
 
 Every command refreshes first. Writes only <memory>/text/ (the texts are private, W-265: never inside a git work tree).
+Outside the forge's home (key forge_home false) `find` with no archive at the default path searches the registries only.
 Exit: 0 done (a miss too), 2 refused (flags, folder).
 """
 import argparse
@@ -28,6 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(TOOLS))
 sys.path[:0] = [TOOLS, os.path.join(os.path.dirname(TOOLS), "hooks")]
 import band  # config_base: the one place of the host's folder (AR-13)
 import journal  # take_lock: the one OS lock
+import project  # the one reader of the project data file
 import words  # the one reader of the owner-words registry
 import worklist  # the one reader of the work list
 from hio import io as HIO  # the one rule for the main checkout
@@ -65,8 +67,12 @@ def lp(path):
     return "\\\\?\\" + path if os.name == "nt" and not path.startswith("\\\\") else path
 
 
+def default_dir(main):
+    return os.path.join(os.path.dirname(main), "memory-archive")
+
+
 def memory_dir(flag, main):
-    got = flag or os.environ.get("FORGE_MEMORY") or os.path.join(os.path.dirname(main), "memory-archive")
+    got = flag or os.environ.get("FORGE_MEMORY") or default_dir(main)
     if not os.path.isdir(got):
         raise Refuse("memory folder %s is absent: name it by --memory D, env FORGE_MEMORY, or make memory-archive beside the main checkout" % got)
     here = os.path.realpath(os.path.join(got, "text"))
@@ -75,6 +81,19 @@ def memory_dir(flag, main):
         if os.path.exists(os.path.join(here, ".git")):
             raise Refuse("memory folder %s lies inside the git work tree %s: the texts are private, move it out" % (got, here))
     return os.path.abspath(got)
+
+
+def kept_nowhere(a, main):
+    """The default archive's path when `find` may answer without it: nothing names a folder, nothing stands at that path
+    and this is not the forge's home (L-705ZSB: a new project has no archive); else None, and the data file is not opened."""
+    path = default_dir(main)
+    if a.cmd != "find" or a.memory or os.environ.get("FORGE_MEMORY") or os.path.lexists(path):
+        return None
+    try:
+        home = project.read(a.root, ("forge_home",), out=lambda line: print(line, file=sys.stderr))["forge_home"]
+    except project.Broken as exc:
+        raise Refuse(str(exc))
+    return None if home else path
 
 
 def rows(source):
@@ -567,7 +586,7 @@ def around(text, got, idf, width):
 
 
 def registries(root):
-    """(records with their superseding id, the `not judged` lines) of owner-words.yaml and worklist.yaml (E6)."""
+    """(records with their superseding id, the `not judged` lines) of owner-words.yaml, forge-words.yaml and worklist.yaml (E6)."""
     found, broken = [], []
     for name, read in (("owner-words.yaml", words.read_registry), ("worklist.yaml", worklist.read_store)):
         try:
@@ -668,13 +687,14 @@ def talk_lines(hit, idf, memory, convs, terms):
     return head
 
 
-def find(a, memory, convs):
+def find(a, memory, convs, absent=None):
     terms = a.terms
     records, record_idf, broken = record_hits(a.root, terms, a.since)
     talks, talk_idf = talk_hits(memory, convs, terms, a.since)
     caps = (a.limit, a.limit) if a.limit else LIMITS
     print("\n".join(["== records"] + broken + [record_line(h, record_idf, memory, convs) for h in records[:caps[0]]]))
-    print("\n".join(["== conversations"] + [x for h in talks[:caps[1]] for x in talk_lines(h, talk_idf, memory, convs, terms)]))
+    said = ["no conversations kept: %s is absent" % absent] if absent else []
+    print("\n".join(["== conversations"] + said + [x for h in talks[:caps[1]] for x in talk_lines(h, talk_idf, memory, convs, terms)]))
     hit = set().union(*(h[1] for h in records), *(h[2] for h in talks))
     miss = [t for t, _ in terms if t not in hit]
     if miss:
@@ -727,13 +747,17 @@ def main(argv=None):
         main_root, why = HIO.main_checkout(a.root)
         if main_root is None:
             raise Refuse("main checkout of %s not found: %s" % (a.root, why))
-        memory = memory_dir(a.memory, main_root)
-        convs, counts = refresh(memory, os.path.dirname(os.path.abspath(main_root)))
+        absent = kept_nowhere(a, main_root)
+        if absent:
+            memory, convs = absent, {}
+        else:
+            memory = memory_dir(a.memory, main_root)
+            convs, counts = refresh(memory, os.path.dirname(os.path.abspath(main_root)))
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2
     if a.cmd == "find":
-        find(a, memory, convs)
+        find(a, memory, convs, absent)
     elif a.cmd == "contents":
         print("\n".join(table(convs, a.since)) or "no conversations")
     else:
