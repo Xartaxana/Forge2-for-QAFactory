@@ -148,23 +148,23 @@ The three planted cases are L2, L1 and L4: nothing is written until L4 is answer
 
 **The two JSON pages** (`page_merge.JSON_PAGES`) are not compared by lines: `merge`, `lost` and `counts` never see them. `merge_json(mine, base, theirs, keep_mine, page)` gives `(Merged, Counts)`, both types as they are. They stay in the key `lines` and keep `by`, for the delivered text.
 
-1. **Read.** Each page is parsed (no key twice, no NaN) and judged by `ratchets.hook_entries`.
-2. **Keys.** Objects on both sides are joined key by key. The lists `permissions.allow`, `deny` and `ask`, where both sides hold one, are joined by item: the project's items, less those the release took out, then the release's new ones; a clash only when both took out one item and each added another. Any other value, any other list too, is one unit: changed by one side, that side's; by both alike, that; by both differently, or changed here and deleted there, a clash.
+1. **Read.** Each page is parsed (no key twice, no NaN) and judged by `ratchets.hook_entries`, and must be writable as UTF-8.
+2. **Keys.** Objects on both sides are joined key by key; the key `hooks` is step 3's alone. The lists `permissions.allow`, `deny` and `ask`, where both sides hold one, are joined by item: the project's items, less those the release took out, then the release's new ones; a clash when both took out one item and the release added one the project's list lacks; it holds the release's whole change of that list. Any other value, any other list too, is one unit: changed by one side, that side's; by both alike, that; by both differently, or changed here and deleted there, a clash.
 3. **Hooks.** The unit is the hook's own object (command, type, timeout, all of it). Compared is the list of places it stands at: its event, and what its group says beside `hooks`, the matcher among it.
    - Another place: the same hook, moved. Rule 2 holds for the list of places.
-   - Another command or timeout: one hook taken out and one added; the file says no more. So what the release took out and what it added **at one place** is one change. It is a clash when the project gave one of the hooks taken out other places, or took one out too while the page lacks an added one, or took one out and put its own there while the release added none.
-   - A clash holds the whole change: an old hook never goes while its new wording waits.
+   - Another command or timeout: one hook taken out and one added; the file says no more. Taken out: the release has it at fewer places than the delivered text; added: at more; a moved hook is neither. What the release took out **at one place** and what it added there is one change. It is a clash when one of its hooks clashes by rule 2; or the project too took one of those out there, while its page lacks an added one there; or the project took one of those out there and put its own there, while the release added none there.
+   - A clash holds the whole change, and every change that shares a hook with it: an old hook never goes while its new wording waits.
 4. **Clash.** Without `keep_mine` no text; with it the project's side stands there and all else is joined.
-5. **Write.** The project's document is changed in place. A hook that comes goes to the end of the first group of its place, else into a new group at the end of its event; new keys go last; a group or event the join empties goes, after the additions, so a reworded group keeps its position. The project's indent (2 where none is seen), non-ASCII as it is, LF, no UTF-8 mark. Where nothing comes, the project's bytes are returned.
-6. **Read back.** The new text must hold each hook exactly where step 3 put it, else `Cannot`.
+5. **Write.** The project's document is changed in place. A hook that comes goes to the end of the first group of its place, else into a new group at the end of its event; what comes stands in the release's order, each object as the release wrote it; new keys go last; a group or event the join empties goes, after the additions, so a reworded group keeps its position. The project's indent (2 where none is seen), non-ASCII as it is, LF, no UTF-8 mark. Where nothing comes and nothing goes, the project's bytes are returned.
+6. **Read back.** The new text must hold each hook exactly where step 3 put it, and each key and item as step 2 left it, else `Cannot`.
 
 A place is always taken from one page, so no hook stands where neither has it. A hook the release adds comes under the release's matcher, also where the project chose another for its neighbour.
 
-**Shown.** Such a `Clash` has `line` 0 (the plan then prints no line number) and one line for each key, or hook and place: `model: "opus"`, `PreToolUse {"matcher": "Bash"}: {"command": ...}`; an empty side prints `(deleted)`. A key or a right that comes is named, `comes: <page>: <line>`, on a page nobody changed too: no right comes unseen. With `--keep-mine` each release line the project's side lacks is named: `does not come: <page>: <line>`. The count is of keys and hooks, a reworded hook as one: `by key and hook: .claude/settings.json: 1 come, 2 are yours, 0 wait`; the closing sum of rule lines leaves it out. A written page gets `written anew, line breaks and escapes may change: <page>`.
+**Shown.** Such a `Clash` has `line` 0 (the plan then prints no line number) and one line for each key, or hook and place: `model: "opus"`, `PreToolUse {"matcher": "Bash"}: {"command": ...}`; an empty side prints `(deleted)`. A key, a right or a ban that comes or goes is named, `comes: <page>: <line>`, `goes: <page>: <line>`, on a page nobody changed and on a new page too. With `--keep-mine` each release line the project's side lacks is named: `does not come: <page>: <line>`. The count: `come`, for each change outside a clash (one place of hooks, one list of rights) the larger of its two sides, and one for a key or a moved hook; `yours`, the same of the project; `wait`, the clashes; what both changed alike is in none. H1 gives 2, 1, 0; H6 1, 1, 0; H11 0, 0, 1. Printed: `by key and hook: .claude/settings.json: 1 come, 2 are yours, 0 wait`; the closing sum of rule lines leaves it out. A written page gets `written anew, line breaks and escapes may change: <page>`.
 
-**A way through.** `--keep-mine` never refuses a clash; only a broken page stops it (B1 to B3). The kept text is then the new release's, so the clash returns only when the release changes that hook or key again.
+**A way through.** `--keep-mine` never refuses a clash; only a broken page stops it (B1 to B3). The kept text is then the new release's, so the clash returns only when the release changes that hook or key again. To have your matcher with the release's command (H3 as `Edit[a2]`), write it, commit, and run with `--keep-mine`.
 
-**Can run twice.** (a) The release changes a hook's command and matcher at once: if the project had reworded it, it stops, and with `--keep-mine` both run; if it had deleted it, the new one comes without a stop. (b) At the first meeting the project has the same script in other words. (c) The project put a reworded copy beside ours. The plan's hook lines show the new one as `added`; the door is to delete one.
+**Can run twice.** (a) The release changes a hook's command and matcher at once: if the project had reworded or moved it, it stops, and with `--keep-mine` both run; if it had deleted it, the new one comes without a stop. (b) At the first meeting the project has the same script in other words. (c) The project put a reworded copy beside ours. The plan's hook lines show the new one as `added`; the door is to delete one.
 
 **The decision table.**
 
@@ -189,6 +189,10 @@ A place is always taken from one page, so no hook stands where neither has it. A
 | H15 | Bash[a] | none | Bash[t], no kin of a | stops, though a person sees no clash; keep none, t named |
 | H16 | Bash[a] | Bash[a a] | Bash[a t] | Bash[a a t] |
 | H17 | Bash[a] | Bash[a a] | none | stops; keep Bash[a a] |
+| H18 | Bash[a b] | Bash[a b own] | Bash[a] | Bash[a own] |
+| H19 | Bash[a] Edit[a] | Bash[a] | Bash[a] Edit[a2] | stops; keep Bash[a], a2 named |
+| H20 | Bash[a] | Edit[a] | Agent[a] Bash[t] | stops; keep Edit[a] Bash[t] |
+| H21 | Bash[a b] | Bash[b own] | Bash[b] | stops, though a person sees no clash; keep Bash[b own] |
 | G1 | -- | an empty group | -- | stays where it is |
 | G2 | -- | -- | an empty group, or hooks in a new order | does not come, not named: no hook in it |
 | G3 | a third key in a group | -- | that key changed | its hooks moved: H4, H6 |
@@ -197,6 +201,8 @@ A place is always taken from one page, so no hook stands where neither has it. A
 | K2a | allow [x] | [x1] | [x2] | stops; keep [x1], x2 named |
 | K2b | allow [x] | [ ] | [x y] | [y] |
 | K2c | no `allow` | [p] | [r p] | [p r] |
+| K2d | allow [x] | [ ] | [x2] | stops; keep [ ], x2 named |
+| K2e | allow [x] | [x1] | [ ] | [x1] |
 | K3 | a key | deleted | changed, or the reverse | stops; keep the project's |
 | K4 | -- | -- | a new key | comes, last in its object |
 | K5 | -- | an object | another kind of value | one unit, K1 |
@@ -204,7 +210,7 @@ A place is always taken from one page, so no hook stands where neither has it. A
 | B2 | the same | -- | -- | refused; door: put the release's file in whole, commit, run again (F4), then your changes |
 | B3 | -- | -- | the same | refused; door: take another release |
 | W1 | -- | own order, tabs, Cyrillic | something comes | order, indent, letters stay |
-| W2 | -- | CR LF, one-line lists | nothing comes | byte for byte |
+| W2 | -- | CR LF, one-line lists | nothing comes, nothing goes | byte for byte |
 | M1 | `{}` | own hooks and keys | any | first meeting, section 5 |
 
 An absent page is F8, one nobody changed F2 or F5: not read here.
@@ -386,13 +392,13 @@ Every node also owns `forge/mechanisms.json` (its rows below) and the baselines 
 | --- | --- | --- |
 | N1 manifest | 70 (50 of them moved) | 40 |
 | N2 pages by lines | 120 | 90 |
-| N2b the JSON pages | 115 | 100 |
+| N2b the JSON pages | 137 | 110 |
 | N3a the plan | 150 | 90 |
 | N3b the writing | 110 | 60 |
 | N4 joins, parts, keys | 130 | 90 |
 | N5 the project's checks | 75 | 70 |
 | N6 proof and page | 60, one page | 20 |
-| **the phase** | **830, printed texts counted** | **560** |
+| **the phase** | **852, printed texts counted** | **570** |
 
 **N1. One reader of the manifest.** owns: `forge/tools/{release_manifest,start_project,forge_build}.py`, `forge/forge-build.json`, `forge/tests/{test_start_project,test_forge_build}.py`.
 `release_manifest.py`: `fault(doc)`, `read(raw)`, `digest_of(rows)`, `rendered(head, rows)`, `mark_exec(root, paths)`. `order` and `kept_name` come with their first caller, in N3a. `mark_exec` moves here from `start_project.py`, where phase 2's N6 puts it; `start_project.py` calls it where it calls `runnable` today, before its writes, with the hooks found in their folder (a copy made by hand has no manifest). The judge gains: the form of `sha256`, a path twice or twice but for case, `by`, `from`, `until`. A path of `lines` must be a chosen text file, UTF-8, LF, not cut at a marker, with no `~`: else exit 2. DoD also: a build shows every row equal but for the files this node changes. Gives N3a the reader. Otherwise: a caller of a moved name outside the owned files -> to the Lead.
@@ -402,7 +408,7 @@ Section 4. Pure but for one git call in a temporary folder. Gives N3a `merge`, `
 The node is accepted on its branch and lands in one pull request with N3a, its first caller: alone, the row `vulture` is red on `merge`.
 
 **N2b. The JSON pages by key and hook.** owns: `forge/tools/{page_merge,install}.py`, `forge/tests/{test_page_merge,test_install}.py`. After N3a, in its pull request. Replaces `json_fault` and `_hooks`, whose rule failed two critic rounds (t-11435ZSB, t-11439ZSB): a line is the wrong unit of these pages.
-`merge_json` and `hooks(raw)` in `page_merge.py`. In `install.py`: `join` calls it for `JSON_PAGES` with its own count line and notes, without `said.pages` and `check_join`; `check_join` loses its JSON half, `moved_notes` the skip over `said.pages`; `clash_lines` prints a line number only when it is not 0; `hook_lines` reads `hooks(raw)`. DoD also: `test_install.py` shows one stop, then `--keep-mine`, and each line of "Shown". Otherwise: a case the table does not name -> a clash; a shape -> `Cannot`.
+`merge_json` and `hooks(raw)` in `page_merge.py`. In `install.py`: `join` calls it for `JSON_PAGES` with its own count line and notes, without `said.pages` and `check_join`; `check_join` loses its JSON half, `moved_notes` the skip over `said.pages`; `clash_lines` prints a line number only when it is not 0; `hook_lines` reads `hooks(raw)`; beside it a function compares the keys and the items of the three lists in `before` and `after` of each row of `JSON_PAGES`. DoD also: `test_install.py` shows one stop, then `--keep-mine`, and each line of "Shown". Otherwise: a case the table does not name -> a clash; a shape -> `Cannot`.
 Decided by the Lead, until the owner's word: the join by structure, not the critic's patch; the rights by item; a key or a right that comes is named.
 
 **N3a. The plan.** owns: `forge/tools/{install,release_manifest}.py`, `forge/tests/test_install.py`. given: N2's branch.
