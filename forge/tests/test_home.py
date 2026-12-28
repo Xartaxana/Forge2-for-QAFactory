@@ -304,10 +304,11 @@ def test_roots_hold_board_and_scope_walks_it():
 
 # expected from: the key code, word ratchet (the C1-3 roots; the product stands in these lists by its subfolders), L-622IQC
 def test_code_root_lists():
-    import refs
-    import rule_cuts as rc
+    forge = ["forge/tools", "forge/hooks", "forge/board", "measure/tools"]
+    assert real_paths("refs") == forge + ["forge/mods", "factory/tools", "factory/cmd"]
+    assert real_paths("rule-code") == forge + ["factory/tools", "factory/cmd"]
     product = project.read(str(ROOT), ("product_root",))["product_root"]
-    miss = [(r, name) for r in real_paths("ratchet") if r != product for name, held in (
-        ("rule_cuts.CODE", r + "/" in rc.CODE), ("refs.CODE_DIRS", r + "/" in refs.CODE_DIRS),
-        ("the word product-lines", r in real_paths("product-lines"))) if not held]
+    miss = [(r, w) for r in real_paths("ratchet") if r != product for w in ("refs", "rule-code", "product-lines") if r not in real_paths(w)]
     assert not miss, "root missing from a list: %s" % miss
+
+
