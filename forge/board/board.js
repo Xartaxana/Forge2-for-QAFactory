@@ -276,6 +276,7 @@ function replyForm(q,showHistory=true) {
   const draft=replyDrafts.get(q.key)||{comment:"",option:null,expanded:false};
   replyDrafts.set(q.key,draft);
   const decision=q.when==="decision";
+  if(decision) draft.option=null; // chosen while it was a question: no list is left to take it back
   const textBox=node("textarea","");
   textBox.rows=2;textBox.value=draft.comment;
   const label=node("label","reply-label");
@@ -549,14 +550,14 @@ function displayCalibration(info,now=new Date()) {
     el.dataset.level="late";return;
   }
   const last=new Date(info.last);
-  // seven days, as session_start.py::calibration_text counts
-  const next=new Date(last.getFullYear(),last.getMonth(),last.getDate()+7);
+  // seven days to the second, as session_start.py::calibration_text counts
+  const next=new Date(last.getTime()+7*86400000),late=now>next;
   const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
-  const left=(day(next)-day(now))/86400000;
   const fmt=d=>d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric"});
-  const status=left<0?"просрочена с "+fmt(next):left===0?"срок сегодня":"следующая "+fmt(next);
+  const today=day(next)===day(now);
+  const status=late?"просрочена с "+fmt(next):today?"срок сегодня":"следующая "+fmt(next);
   el.textContent="Последняя калибровка "+fmt(last)+" · "+status;
-  el.dataset.level=left<0?"late":left===0?"soon":"normal";
+  el.dataset.level=late?"late":today?"soon":"normal";
 }
 async function loadCalibration() {
   try {

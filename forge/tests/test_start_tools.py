@@ -91,6 +91,9 @@ def test_block6_unknowns_and_cut(tmp_path, monkeypatch):  # card edges: no write
     assert "dirty hand files: forge/new.md, forge/new2.md, and 1 more" in out()
     monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": "forge/specs", "writer": "hand"}], ""))
     assert "dirty hand files: unknown -- not there: forge/specs" in out()  # a new project has no such folder yet: never `none`
+    monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": c, "writer": "hand"} for c in ("forge/BOOT.md", "forge/specs")], ""))
+    os.remove(os.path.join(root, "forge", "BOOT.md"))
+    assert "dirty hand files: forge/BOOT.md; unknown -- not there: forge/specs" in out()  # a tracked file that was deleted is git's to tell
     p = {"nb": ("neighbours: 0 dirty", "[cut: neighbours, dirty hand files]"), "sid": "s", "hooks": "h", "boot": "b", "git": "g", "field": "f",
          "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "old": ("o", "o"), "wt": ("w", "w")}
     assert "refused here" in sst.render(p, 4) and "[cut: neighbours, dirty hand files]" in sst.render(p, 4)

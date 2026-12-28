@@ -551,15 +551,17 @@ def dirty_text(root):
     except (KeyError, TypeError):
         return "dirty hand files: unknown -- no writer column in carriers.json (B7)"
     # t-2135 F2: git status on a pathspec that matches nothing exits 0 with no output, so a prose carrier would read `none`
-    paths = [c for c in hand if isinstance(c, str) and os.path.exists(os.path.join(root, c))]
-    # a new project has no forge/specs yet: a path that is not there is told as that, not as words, and never `none`
-    absent = [clip(c) for c in hand if c not in paths and isinstance(c, str) and " " not in c]
-    prose = [clip(c) for c in hand if c not in paths and clip(c) not in absent]
+    there = [c for c in hand if isinstance(c, str) and os.path.exists(os.path.join(root, c))]
+    paths = [c for c in hand if c in there or isinstance(c, str) and " " not in c]  # one that is gone too: git tells a deletion
+    prose = [clip(c) for c in hand if c not in paths]
     # t-2135 R2: under status.showUntrackedFiles=no an untracked hand file printed nothing and read `none`; the flag pins the view
     out, why = git_out(root, "status", "--short", "--untracked-files=normal", "--", *paths) if paths else ("", None)
     if out is None:
         return "dirty hand files: unknown (%s)" % why
-    dirty = two_names([clip(x[3:]) for x in out.splitlines()])
+    changed = [x[3:] for x in out.splitlines()]
+    dirty = two_names([clip(x) for x in changed])
+    # a new project has no forge/specs yet: a path that neither stands nor is in git's list is told as that, never `none`
+    absent = [clip(c) for c in paths if c not in there and not any(x == c or x.startswith((c + "/", c + " -> ")) for x in changed)]
     notes = [why + ", ".join(names) for why, names in (("unknown -- carrier is no path: ", prose), ("unknown -- not there: ", absent)) if names]
     if notes:
         return "dirty hand files: " + "; ".join(([dirty] if dirty else []) + notes)
@@ -795,9 +797,9 @@ def cut_work(text):
     """t-9651: the work list line starts with its counts; the marker keeps them (clipped) and names the command. Board answers
     keep a line of their own: the list command prints none of them."""
     marker = "[cut: work list: %s; python -B forge/tools/worklist.py list]" % text[len("work list:"):].strip()[:50]
-    answers = re.search(r"answers from the board on (\d+ cards?)|board answers unknown", text)
+    answers = re.search(r"; (board answers (?:on \d+ cards?|unknown))", text)
     if answers:
-        marker += "\n[cut: %s; python -B forge/tools/worklist.py view --for owner]" % answers.group(0)
+        marker += "\n[cut: %s; python -B forge/tools/worklist.py view --for owner]" % answers.group(1)
     return marker
 
 

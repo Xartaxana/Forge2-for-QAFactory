@@ -799,12 +799,20 @@ def not_in_chat_language(root, text):
     return not RUSSIAN_RE.search(text) and chat_language(root) == "ru"
 
 
-def chat_language(root):
+def chat_language(root, out=print):
     import project  # late: only these answers need the data file
     try:
-        return project.read(root, ("chat_language",))["chat_language"]
+        return project.read(root, ("chat_language",), out=out)["chat_language"]
     except project.Broken as e:
         raise Refuse(str(e))
+
+
+def says_russian(root):
+    """The language of the program's own words here. A data file that does not say keeps the Russian ones: a reader is never refused for a label."""
+    try:
+        return chat_language(root, lambda text: None) == "ru"
+    except Refuse:
+        return True
 
 
 def question_value(a, rec, data, root):
@@ -1054,6 +1062,8 @@ def done_fields(rec, a, session, ts, root):
         if got is None or (a.answer.startswith("D-") and got[0] != "decision"):
             raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves; an answer that stands in a spec or was "
                          "decided in the work: record a decision by words.py add, then --answer D-<n>")
+        if got[1]:  # the question would keep an answer that no longer holds
+            raise Refuse("%s is superseded by %s: name the record that holds now" % (a.answer, got[1]))
         rec["answer"] = a.answer
         return
     if not a.commit or not SHA_RE.fullmatch(a.commit):
@@ -1263,7 +1273,7 @@ def cmd_owner_set(root, a):
 def show_word(root, wid):
     """The first line of the cited words, so that a wrong id is seen at once; a record with no words shows nothing."""
     records = words.read_registry(root)[0]  # owner_road has resolved wid, so the registry reads
-    for line in str(words.by_id(records)[wid].get("words") or "").splitlines()[:1]:
+    for line in str(words.by_id(records)[wid].get("words") or "").strip().splitlines()[:1]:
         shown = "".join(c if c.isprintable() else " " if c.isspace() else "" for c in line)
         print("  %s says: %s" % (wid, shown[:120]))
 
@@ -1321,7 +1331,7 @@ def group_cards(rows, cards, root=None):
     order = ["architect", "owner"] + ["topic:" + t for t in ids_of(rows, "topics")]
     labels = {}
     if root and any(group_key(c) in ("architect", "owner") for c in cards):
-        russian = chat_language(root) == "ru"
+        russian = says_russian(root)
         labels = {"architect": "Архитектору" if russian else "For the architect", "owner": "Владельцу" if russian else "For the owner"}
     labels.update({"topic:" + t["id"]: t["label"] for t in rows["topics"]})
     groups = [{"key": k, "label": labels.get(k, k), "records": [c for c in cards if group_key(c) == k]} for k in order]
@@ -1360,20 +1370,20 @@ def build_view(root, rows, data, who=None, release=False, answered=(), labelled=
 
 
 def answers_tail(root, rows, data):
-    """What the `line` adds while unclosed cards hold board answers: the count, the first ids, the door."""
+    """What the `line` adds while unclosed cards hold board answers: the count, the first ids, the door; the long form, then the short one."""
     held, error = board_answers.answered_cards(root)
     if error:
-        return "; board answers unknown: %s" % error[:50]
+        return "; board answers unknown: %s" % error[:50], "; board answers unknown"
     ids = [r["id"] for r in data["records"] if r["id"] in held and r["state"] not in words.CLOSED and is_queued(r, rows)]
     if not ids:
-        return ""
-    return "; answers from the board on %d card%s: %s%s -- read: worklist.py view --for owner" % (
-        len(ids), "" if len(ids) == 1 else "s", ", ".join(ids[:3]), ", ..." if len(ids) > 3 else "")
+        return ("",)
+    said, door = "; board answers on %d card%s" % (len(ids), "" if len(ids) == 1 else "s"), ": worklist.py view --for owner"
+    return said + " (%s%s)" % (", ".join(ids[:3]), ", ..." if len(ids) > 3 else "") + door, said + door
 
 
-def line_of(view, tail=""):
-    """At most 200 characters; the tail stays whole and the head gives way."""
-    limit = 200 - len(tail)
+def line_of(view, tails=("",)):
+    """At most 200 characters. With a tail the pieces give way whole, never half an id: the top card's text, its key but the id, the
+    ids of the tail, the top card; the counts and the release notice stay."""
     c, pr = view["counts"], view["counts"]["per_priority"]
     head = "work list: %d open (P1 %d, P2 %d, P3 %d), %d to re-decide, architect: %d, owner: %d" % (
         c["total"], pr["P1"], pr["P2"], pr["P3"], c["redecide"], c["for_architect"], c["for_owner"])
@@ -1381,10 +1391,16 @@ def line_of(view, tail=""):
         head += ", release: unknown -- %s" % view["release_error"].splitlines()[0][:60]
     elif c["release_passed"]:
         head += ", release %s: %d marked not done -- ask the owner" % (view["newest_tag"], c["release_passed"])
-    if not view["top"]:
+    t = view["top"][0] if view["top"] else None
+    lead = "; top: %s %s #%s %s " % (t["id"], t["milestone"] or "no milestone", t["rank"], t["priority"] or "-") if t else ""
+    tail = tails[-1]
+    if tail:
+        brief = "; top: %s " % t["id"] if t else ""
+        forms = ((tails[0], lead), (tails[0], brief), (tail, brief))
+        tail, lead = next((f for f in forms if len(head + f[1].rstrip() + f[0]) <= 200), (tail, ""))
+    limit = 200 - len(tail)
+    if not lead:
         return clipped(head, limit) + tail
-    t = view["top"][0]
-    lead = "; top: %s %s #%s %s " % (t["id"], t["milestone"] or "no milestone", t["rank"], t["priority"] or "-")
     room = min(60, limit - len(head) - len(lead))  # the key can take 60 characters (I6): the text gives way, the line keeps 200
     text = t["text"] if len(t["text"]) <= room else t["text"][:max(0, room - 3)] + "..."
     out = (head + lead + text) if room > 3 else (head + lead).rstrip()

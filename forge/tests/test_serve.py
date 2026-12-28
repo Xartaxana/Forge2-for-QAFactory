@@ -400,27 +400,28 @@ CASES = """
 data={milestones:[],questions:[],backlog:[],responses:[]};
 const all=(n,tag)=>n?.children?[...(n.tag===tag?[n]:[]),...n.children.flatMap(c=>all(c,tag))]:[];
 const offered=(state,priority)=>(show({id:"L",state,priority,e:{},f:{}}),all($("#detailBody"),"option").map(o=>o.value));
+replyDrafts.set("decision",{comment:"",option:"a"}); // chosen while it was a question
 const radios=when=>all(replyForm({key:when,when,options:[{id:"a"}]}),"input").length;
-const due=day=>(displayCalibration({complete:true,last:"2026-12-01T12:00:00"},new Date(2026,11,1+day,12)),
+const due=(day,s=0)=>(displayCalibration({complete:true,last:"2026-12-01T12:00:00"},new Date(2026,11,1+day,12,0,s)),
   [$("#calibration").dataset.level,$("#calibration").textContent.includes("срок сегодня")]);
-console.log(JSON.stringify([offered("open","P2"),offered("done","P2"),offered("open"),radios("decision"),radios("now"),due(6),due(7),due(8)]));
+console.log(JSON.stringify([offered("open","P2"),offered("done","P2"),offered("open"),radios("decision"),replyDrafts.get("decision").option,radios("now"),due(6),due(7),due(7,1)]));
 """
 
 
-@pytest.mark.skipif(not shutil.which("node"), reason="node runs the page's script; none on this machine")
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
 def test_board_script(tmp_path):
-    """expected from: t-11404ZSB D1, D6 and D5 (day 6 normal, day 7 due today, day 8 overdue, as session_start.py counts)."""
+    """expected from: t-11404ZSB D1, D6 and D5 (day 6 normal, day 7 due today, one second later overdue, as session_start.py counts)."""
     script = tmp_path / "probe.js"
     with open(os.path.join(FORGE, "board", "board.js"), encoding="utf-8") as fh:
         script.write_text(PROBE + fh.read() + CASES, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
     four = ["none", "P1", "P2", "P3"]
-    assert got == [four[1:], four, four, 0, 2, ["normal", False], ["soon", True], ["late", False]]
+    assert got == [four[1:], four, four, 0, None, 2, ["normal", False], ["soon", True], ["late", False]]
 
 
-@pytest.mark.parametrize("language,comment,stored", [("ru", "", "Одобрить"), ("en", "", "Approved"), ("en", "but", "Approved\n\nbut")])
+@pytest.mark.parametrize("language,comment,stored", [("ru", "", "Одобрить"), (5, "", "Одобрить"), ("en", "", "Approved"), ("de", "but", "Approved\n\nbut")])
 def test_approval_word_by_chat_language(monkeypatch, tmp_path, language, comment, stored):
-    """expected from: t-11404ZSB D2: the button's word is Russian for `ru`, `Approved` for anything else."""
+    """expected from: t-11404ZSB D2: the button's word is Russian for `ru` and a broken key, `Approved` for anything else."""
     world(monkeypatch, tmp_path, [], chat_language=language)
     seen = call(monkeypatch, 0, b"added W-77KQZ\n")
     asked = dict(current(), questions=[{"id": "q1", "key": "k", "text": "ask?", "when": "decision"}])
