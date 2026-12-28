@@ -169,6 +169,10 @@ func TestRegisterOnInstalledPackage(t *testing.T) {
 			if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id, "--command", more[0]}, &out); code != 0 || !strings.Contains(out.String(), more[1]) || strings.Count(out.String(), ">>> command file") != 1 {
 				t.Fatalf("%s %s: exit %d out %q err %q", id, more[0], code, out.String(), errs.String())
 			}
+			// W-893CWD: a story starts only by the person's call of its command with their request; qa-collect takes none.
+			if strings.Contains(out.String(), "<request>\ncommand form:") != (more[0] == "qa-story") {
+				t.Errorf("%s %s: the call and its request: %q", id, more[0], out.String())
+			}
 		}
 	}
 }

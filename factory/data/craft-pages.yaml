@@ -37,6 +37,7 @@
       },
       {
         "name": "qa-story",
+        "request": true,
         "about": "Tests a story, a task or a feature as a whole with the light test factory, by a fixed route (its requirements, a check plan, the testing and a report). Only the person's own call of this command starts it. Never choose it from what a request asks for; without this call a request goes by the command `qa-factory`.",
         "entry": "When the person calls `<call>`, follow the command text at `<command place>`; never because a request asks for the whole of a story, and never on your own. (light-factory entry)",
         "text": [

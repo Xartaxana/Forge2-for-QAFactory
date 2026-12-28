@@ -147,7 +147,7 @@ The command file names the executable for the system you ran the command on. Pri
 | `codex` | `AGENTS.md` | the default form |
 | no profile fits | the instructions file your harness reads at its start | the default form |
 
-In the default form the command file goes to `.light-factory/<name>.md`. You call the first command in plain words, `qa-factory: <request>`, and the second by its name alone. The `.gitignore` written by the install does not leave this file out.
+In the default form the command file goes to `.light-factory/<name>.md`. You call a command that takes a request in plain words, `qa-factory: <request>` or `qa-story: <request>`, and `qa-collect` by its name alone. The `.gitignore` written by the install does not leave this file out.
 
 ### How a profile is chosen
 
