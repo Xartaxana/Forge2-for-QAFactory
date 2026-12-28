@@ -339,14 +339,14 @@ def ok(c):
     (dict(remote=ok("yes"), ents=["runs/r.txt"]), "clearance", False), (dict(remote=ok(5), ents=["runs/r.txt"]), "clearance", False),
     (dict(remote=ok(None), ents=["x/runs/r.txt"]), None, True),
     (dict(remote=ok(None), ref="refs/tags/v1"), "release", False), (dict(remote=ok(None), ref="refs/tags/v1", msg=OW), None, True),
-    (dict(remote=ok(None), ref="refs/heads/release"), "release", False), (dict(remote=ok(None), ref="refs/tags/x1"), None, True),
+    (dict(remote=ok(None), ref="refs/tags/x1"), None, True),
     (dict(remote=ok(None), ci=1), "ci", True), (dict(remote=ok(None), ci=2), "ci", True), (dict(remote=ok(None), ci=7), "ci", True),
     (dict(remote=ok(None), ci=None), "ci", False),
     (dict(remote="absent", blob=tok(), ents=["f"]), "remote", False),
     (dict(remote=ok(None), blob=tok(), ents=["f"], ci=1), "scan", False),
     (dict(remote=ok(None), blob=tok(), ents=["runs/a"], ref="refs/tags/v1", ci=1), "scan", False),
     (dict(remote=ok(None), ents=["runs/a"], ref="refs/tags/v1", ci=1), "clearance", False),
-    *[(dict(remote=ok(None), ref="refs/" + r, msg=m), None if m == OW else "release", m == OW) for r in ("tags/v1", "tags/1.0", "tags/release-1.0", "heads/release/1.0", "heads/release-1.0") for m in ("m", OW)], (dict(remote=ok(None), ref="refs/heads/released"), None, True),  # phase 2 spec N1
+    *[(dict(remote=ok(None), ref="refs/" + r, msg=m), None if m == OW else "release", m == OW) for r in ("heads/release", "tags/1.0", "tags/release-1.0", "heads/release/1.0", "heads/release-1.0") for m in ("m", OW)], (dict(remote=ok(None), ref="refs/heads/released"), None, True),  # phase 2 spec N1
     (dict(remote=ok(None), ref="refs/tags/v1", ci=1), "release", False)])
 def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
     res, ran = steps(tmp_path, monkeypatch, **kw)

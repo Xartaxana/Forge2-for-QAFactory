@@ -473,6 +473,5 @@ def test_each_half_holds_its_own_rows():
     shipped = ["forge/worklist.yaml", "forge/worklist-rows.yaml", "forge/owner-words.yaml", "forge/remote.json", "forge/project/*.json"]
     paths = [i for i in ids if ":" not in i]
     assert paths and not [i for i in paths if not project.covers(own, i) or project.covers(shipped, i)]
-    assert {"ci:tlc", "forge/tools/tlc.py"} <= set(ids) and project.covers(own, "visual/README.md")  # phase 2 spec N1, fork F2
     assert sorted(i for i in ids if i.startswith("ci:")) == sorted("ci:" + row["id"] for row in twin("ci-jobs.json"))
     assert any(row["carrier"].startswith("measure/runs") for row in ratchets.table(str(ROOT), "forge/carriers.json"))

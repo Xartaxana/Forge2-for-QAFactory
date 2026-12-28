@@ -94,7 +94,8 @@ acceptor's name and does not check who that is.
 Code also stops a push of a tag whose name begins with `v`, with a digit or with `release`, of a branch named
 `release` or one that begins with `release/` or `release-`, and of anything to another address than the `origin` in
 `forge/remote.json`, when the pushed commit carries no line `owner-word: «your words» YYYY-MM-DD`. A release under
-another name is not stopped. The check is that the line is there, not who typed it.
+another name, a tag `V1.0` for example, is not stopped, nor is the deletion of a tag or a branch. The check is that the
+line is there, not who typed it.
 
 When you have said that you are away, or the session runs at night, the rule is that it asks nothing that stops the
 work. It settles a technical choice itself, by the option it recommends or the safest one that can be undone, and

@@ -554,7 +554,9 @@ def dirty_text(root):
     out, why = git_out(root, "status", "--short", "--untracked-files=normal", "--", *paths) if paths else ("", None)
     if out is None:
         return "dirty hand files: unknown (%s)" % why
-    dirty = ", ".join(clip(x[3:]) for x in out.splitlines())
+    # two names and a count: a carrier may be a folder, and four changed specs cut this line and the open list from the start text
+    names = [clip(x[3:]) for x in out.splitlines()]
+    dirty = ", ".join(names[:2]) + (", and %d more" % (len(names) - 2) if len(names) > 2 else "")
     notes = [why + ", ".join(names) for why, names in (("unknown -- carrier is no path: ", prose), ("unknown -- not there: ", absent)) if names]
     if notes:
         return "dirty hand files: " + "; ".join(([dirty] if dirty else []) + notes)
