@@ -55,14 +55,17 @@ def test_refused_only_from_a_foreign_cwd_naming_both_roots(world, request, row, 
     judge(world, request, row, cwd, env, refused)
 
 
-# expected from: card C1-5 (the value is never printed; the project's own table is no finding of its own scan); reads factory/data/secret-patterns.yaml
+# expected from: card C1-5 (the value is never printed; the project's own table is no finding of its own scan); reads
+# forge/project/project.json and the table its key secret_patterns names
 def test_real_secret_table_passes_itself(leaky):
     r = leaky[0]
-    put(r + "/" + ss.TABLE, (ROOT / ss.TABLE).read_text(encoding="utf-8"))
-    git(r, "add", "--", ss.TABLE)
+    real = project.read(str(ROOT), ("secret_patterns",))["secret_patterns"]
+    for rel in (test_hooks.TABLE, real):  # read at the fixture's path, and staged at its own name, which is judged too
+        put(r + "/" + rel, (ROOT / real).read_text(encoding="utf-8"))
+    git(r, "add", "--", real)
     out = hook("secret_scan.py", ["--staged"], r)
     git(r, "reset", "-q")
-    put(r + "/" + ss.TABLE, table(FIX))
+    put(r + "/" + test_hooks.TABLE, table(FIX))
     assert out[0] == 0 and tok() not in out[1]
 
 
@@ -158,7 +161,7 @@ def test_cap_at_the_boot_page_ceiling_on_the_cloud_host(monkeypatch):
     assert sst.emitted(out) <= sst.CAP and "\nold factory repos: " + QA in out and "\ncloud host (CLAUDE_CODE_REMOTE=true)" in out and out.rsplit("\n", 1)[-1].startswith("re-read now, whole") and out.startswith("B" * ceiling + "\n")
 
 
-# expected from: card C1-5; reads factory/data/secret-patterns.yaml
+# expected from: card C1-5; reads the table through forge/project/project.json
 def test_table_real_seed_rows():
     rows = ss.load_table(str(ROOT))
     blob = {"aws": "AKIA" + "ABCDEFGHIJ012345", "gh": "gh" + "p_" + "a1" * 18, "pat": "github" + "_pat_" + "a" * 22,
@@ -180,7 +183,7 @@ def test_table_real_seed_rows():
 
 
 # expected from: L-449PGG (the header, bearer and JWT rules moved from secret_rows.go to the table; the Go side proves the same
-# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header"); reads factory/data/secret-patterns.yaml
+# samples in secret_rows_test.go TestRedact, rows "authorization", "bearer", "JWT overlap", "ref header"); reads the table through forge/project/project.json
 def test_secret_moved_rules_python():
     rows, v = ss.load_table(str(ROOT)), "z" * 20
     head = "Author" + "ization"

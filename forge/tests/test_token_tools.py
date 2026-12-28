@@ -33,10 +33,12 @@ def gitted(root):
     if os.path.isdir(str(root)) and not os.path.exists(os.path.join(str(root), ".git")):
         subprocess.run(["git", "init", "-q", str(root)], check=True, capture_output=True)
     # a root that has a branch w/<task> gets the scanner run, which reads the pattern table under the root (absent: 'cannot judge')
-    table = os.path.join(str(root), "factory", "data", "secret-patterns.yaml")
-    if os.path.isdir(str(root)) and not os.path.exists(table):
-        os.makedirs(os.path.dirname(table), exist_ok=True)
-        pathlib.Path(table).write_text(helpers.SECRET_TABLE, encoding="utf-8")
+    if os.path.isdir(str(root)):
+        for rel, text in [*helpers.data_file().items(), ("bakery/s.yaml", helpers.SECRET_TABLE)]:
+            path = pathlib.Path(str(root), rel)
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
 
 
 def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):

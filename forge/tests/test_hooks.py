@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+import helpers
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -37,6 +38,7 @@ def load(name):
 
 pp, pc = load("pre-push"), load("pre-commit")
 Z = "0" * 40
+TABLE = "bakery/s.yaml"  # the key secret_patterns of the invented data file (helpers.data_file)
 OW = "owner-word: \u00abyes, go\u00bb 2026-11-26"
 FIX = [{"id": "env-file", "kind": "path_glob", "pattern": ".env*", "what": "env file"},
        {"id": "fixture-key", "kind": "token_regex", "pattern": "ZQXK[0-9]{12}", "what": "fixture key"}]
@@ -89,10 +91,16 @@ def hook(name, args, cwd, stdin=b"", **env):
     return run([sys.executable, "-B", os.path.join(HOOKS, name)] + args, cwd, stdin, **env)
 
 
+def put_data(root, **changes):
+    for rel, text in helpers.data_file(**changes).items():
+        put(root + "/" + rel, text)
+
+
 def mkroot(p, remote=None, ci=True):
-    """A fixture repository root with the table, the ci stub, remote.json and journal.py."""
+    """A fixture repository root with the data file, the table, the ci stub, remote.json and journal.py."""
     p = str(p)
-    put(p + "/factory/data/secret-patterns.yaml", table(FIX))
+    put_data(p)
+    put(p + "/" + TABLE, table(FIX))
     if ci:
         put(p + "/forge/tools/ci.py", CI)
     put(p + "/forge/remote.json", json.dumps(remote if remote is not None else {"origin": "o", "measure_cleared": None}))
@@ -254,8 +262,8 @@ def test_refuse_git_door_line(capsys, door, want):
     assert hio.io.refuse_git(None, "h", "t", door) == 1 and capsys.readouterr().err.splitlines() == ["h: refused: t", "door: " + want]
 
 
-# expected from: card C1-5 (the one table, AR-15) and the brief's section 3 Table edge (every malformed shape ->
-# exit 2 naming file, row id and the door "restore secret-patterns.yaml (C1-5)"); AR-28
+# expected from: card C1-5 (the one table, AR-15) and the brief's section 3 Table edge (every malformed shape -> exit 2
+# naming file, row id and the door); the draft of node N4, section 3.2 (the path and the key in the text, kind `table`); AR-28
 def _row(**kw):
     return dict(FIX[1], **kw)
 
@@ -274,23 +282,26 @@ def _row(**kw):
     (table(FIX)[:-1] + ', "extra": 1}', ""), (table(FIX)[:-1] + ', "decode": {"percent_rounds": 4}}', ""),
     (table(FIX + [_row(id="d")]).replace('"id": "d"', '"id": "d", "id": "o"'), "")])
 def test_table_refused(tmp_path, text, rid):
+    put_data(str(tmp_path))
     if text is not None:
-        put(str(tmp_path) + "/" + ss.TABLE, text)
+        put(str(tmp_path) + "/" + TABLE, text)
     with pytest.raises(ss.Cannot) as e:
         ss.load_table(str(tmp_path))
-    assert ss.TABLE in str(e.value) and "restore secret-patterns.yaml (C1-5)" in str(e.value) and rid in str(e.value)
+    assert TABLE in str(e.value) and "correct the key secret_patterns" in str(e.value) and rid in str(e.value) and e.value.kind == "table"
 
 
 # expected from: secret_rows_test.go TestLoad "decode disabled", a table the Go reader loads (t-10490LOQ F12): one answer
 def test_table_decode_as_go(tmp_path):
-    put(str(tmp_path) + "/" + ss.TABLE, table(FIX)[:-1] + ', "decode": {"percent_rounds": 0, "unescape_rounds": 0}}')
+    put_data(str(tmp_path))
+    put(str(tmp_path) + "/" + TABLE, table(FIX)[:-1] + ', "decode": {"percent_rounds": 0, "unescape_rounds": 0}}')
     assert [r["id"] for r in ss.load_table(str(tmp_path))] == ["env-file", "fixture-key"]
 
 
 # expected from: the brief's section 3 Pre-push steps and Owner-word edges (fixed order, first refusal stops, ci.py exit
 # 0 passes, anything else refuses); B8 part4b-2:15, 21 (remote.json, other remote, measure_cleared, W-id refused: F237)
-def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/heads/main", ci=0, blob="clean", walk=None, reg=None):
+def steps(tmp_path, monkeypatch, remote, url="o", ents=(), msg="m", ref="refs/heads/main", ci=0, blob="clean", walk=None, reg=None, data=None):
     root = mkroot(tmp_path, remote if remote != "absent" else None, ci is not None)
+    put_data(root, **data or {})
     if reg is not None:
         put(root + "/forge/owner-words.yaml", json.dumps({"schema": "words/2", "records": reg}))
     if remote == "absent":
@@ -323,23 +334,23 @@ def ok(c):
     (dict(remote=ok(None), url="https://h/m.git?access_token=PW123"), "other", False),  # t-1984 N4: a query token
     (dict(remote=ok(None), url="other", walk=[]), "other", False),  # t-1984 N3, A2: an empty range still judges the tip
     (dict(remote={"origin": "https://h/a", "measure_cleared": None}, url="https://u:PW123@h/a.git"), None, True),
-    (dict(remote=ok(None), ents=["measure/r.txt"]), "measure", False),
-    (dict(remote=ok(OW), ents=["measure/r.txt"]), None, True), (dict(remote=ok("W-1"), ents=["measure/r.txt"]), "measure", False),
-    (dict(remote=ok("yes"), ents=["measure/r.txt"]), "measure", False), (dict(remote=ok(5), ents=["measure/r.txt"]), "measure", False),
-    (dict(remote=ok(None), ents=["x/measure/r.txt"]), None, True),
+    (dict(remote=ok(None), ents=["runs/r.txt"]), "clearance", False),
+    (dict(remote=ok(OW), ents=["runs/r.txt"]), None, True), (dict(remote=ok("W-1"), ents=["runs/r.txt"]), "clearance", False),
+    (dict(remote=ok("yes"), ents=["runs/r.txt"]), "clearance", False), (dict(remote=ok(5), ents=["runs/r.txt"]), "clearance", False),
+    (dict(remote=ok(None), ents=["x/runs/r.txt"]), None, True),
     (dict(remote=ok(None), ref="refs/tags/v1"), "release", False), (dict(remote=ok(None), ref="refs/tags/v1", msg=OW), None, True),
     (dict(remote=ok(None), ref="refs/heads/release"), "release", False), (dict(remote=ok(None), ref="refs/tags/x1"), None, True),
     (dict(remote=ok(None), ci=1), "ci", True), (dict(remote=ok(None), ci=2), "ci", True), (dict(remote=ok(None), ci=7), "ci", True),
     (dict(remote=ok(None), ci=None), "ci", False),
     (dict(remote="absent", blob=tok(), ents=["f"]), "remote", False),
     (dict(remote=ok(None), blob=tok(), ents=["f"], ci=1), "scan", False),
-    (dict(remote=ok(None), blob=tok(), ents=["measure/a"], ref="refs/tags/v1", ci=1), "scan", False),
-    (dict(remote=ok(None), ents=["measure/a"], ref="refs/tags/v1", ci=1), "measure", False),
+    (dict(remote=ok(None), blob=tok(), ents=["runs/a"], ref="refs/tags/v1", ci=1), "scan", False),
+    (dict(remote=ok(None), ents=["runs/a"], ref="refs/tags/v1", ci=1), "clearance", False),
     (dict(remote=ok(None), ref="refs/tags/v1", ci=1), "release", False)])
 def test_pre_push_steps(tmp_path, monkeypatch, kw, door, ci_ran):
     res, ran = steps(tmp_path, monkeypatch, **kw)
     assert (res[1] if res else None) == door and ran == ci_ran and "PW123" not in str(res)
-    assert door != "measure" or ("F88" in res[0]) == (kw["remote"]["measure_cleared"] is None)
+    assert door != "clearance" or ("F88" in res[0]) == (kw["remote"]["measure_cleared"] is None)
 
 
 REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id": "W-6", "kind": "word", "supersedes": "W-5"},
@@ -354,14 +365,87 @@ def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
     """expected from: F237 (a) and part4b-2 carriers row: a live kind-word id clears; absent, unreadable, superseded (newer id
     named) are refused; a decision is never the owner's word; a two-letter tag is malformed. B19 door form: no inline door, the
     text is the cause and the door is the one DOORS line, which names both clearing forms."""
-    res, _ = steps(tmp_path, monkeypatch, remote=ok(cid), ents=["measure/r.txt"], reg=reg)
+    res, _ = steps(tmp_path, monkeypatch, remote=ok(cid), ents=["runs/r.txt"], reg=reg)
     if want is None:
         assert res is None
         return
-    assert res[1] == "measure" and "door:" not in res[0]
-    assert res[0] == ("measure/ in the pushed range and measure_cleared is malformed" if want == "malformed"
-                      else "measure/ in the pushed range: cannot resolve %s: %s" % (cid, want))
+    assert res[1] == "clearance" and "door:" not in res[0]
+    assert res[0] == ("runs/ in the pushed range and measure_cleared is malformed" if want == "malformed"
+                      else "runs/ in the pushed range: cannot resolve %s: %s" % (cid, want))
     assert "W-<n> of kind word" in pp.door_of(res[1]) and "owner-word line" in pp.door_of(res[1])
+
+
+def spoil(root, key, fault):
+    """Writes one fault of the data file: a state of the whole file, or what is wrong with `key` or beside it."""
+    path = root + "/forge/project/project.json"
+    good = json.loads(helpers.data_file()["forge/project/project.json"])
+    values = {"null": None, "number": 5, "list": [], "leaves": "../s.yaml", "backslash": "bakery\\s.yaml"}
+    if fault == "no file":
+        return os.path.exists(path) and os.remove(path)
+    if fault in values:
+        good[key] = values[fault]
+    elif fault == "absent":
+        del good[key]
+    elif fault in ("unknown key", "old schema"):
+        good.update({"oven": 1} if fault == "unknown key" else {"schema": "project/2"})
+    text = json.dumps(good)
+    if fault == "twice":
+        text = text[:-1] + ', "%s": "x"}' % key
+    put(path, {"empty": "", "large": text.ljust(262145)}.get(fault, text))
+
+
+# expected from: the draft of node N4, sections 6 (every cell of the scan and clearance steps) and 7.3 row A1
+@pytest.mark.parametrize("fault", ["no file", "empty", "large", "absent", "null", "number", "list", "twice", "leaves", "backslash",
+                                   "unknown key", "old schema"])
+def test_data_file_faults_in_git_hooks(tmp_path, monkeypatch, capsys, fault):
+    root, act = mkroot(tmp_path), [["refs/heads/m", "a" * 40, "refs/heads/m", Z]]
+    monkeypatch.setattr(pp, "ents_of", lambda *a: [])
+    whole, beside = fault in ("no file", "empty", "large"), fault in ("unknown key", "old schema")
+    for key in ("secret_patterns", "measure_root"):
+        spoil(root, key, fault)
+        refused = whole or not beside and key == "secret_patterns"
+        held = whole or not beside and key == "measure_root" and fault != "null"
+        notes = []
+        capsys.readouterr()
+        if refused:
+            with pytest.raises(ss.Cannot):
+                ss.load_table(root, notes.append)
+            assert ss.main(["--root", root, "--staged"]) == 2 and not notes
+            seen = capsys.readouterr().err[:300]
+            assert "secret_patterns" in seen and "forge/project/project.json" in seen  # the key the scanner reads
+        else:
+            ss.load_table(root, notes.append)
+            assert len(notes) == (0 if key == "measure_root" and fault == "null" else 1)
+        got = pp.step_scan(root, "origin", "o", act)
+        assert (got[1] if got else None) == ("key" if refused else None)
+        capsys.readouterr()
+        got = pp.step_clearance(root, "origin", "o", act)
+        assert (got[1] if got else None) == ("key" if held else None) and capsys.readouterr().out == ""
+        assert not held or "measure_root" in got[0][:300] and "forge/project/project.json" in got[0][:300]
+
+
+# expected from: the draft of node N4, section 4 (nothing pushed reads no key; null: none) and 7.3 row A2
+@pytest.mark.parametrize("folder,path,door", [
+    (None, "runs/a", None), ("за меры/x", "за меры/x/a", "clearance"), ("за меры/x", "за меры/xy", None)])
+def test_clearance_folder_by_key(tmp_path, monkeypatch, folder, path, door):
+    res, _ = steps(tmp_path, monkeypatch, remote=ok(None), ents=[path], data={"measure_root": folder})
+    assert (res[1] if res else None) == door
+    put(str(tmp_path) + "/forge/project/project.json", "{")
+    assert pp.step_clearance(str(tmp_path), "origin", "o", []) is None and pp.step_scan(str(tmp_path), "origin", "o", []) is None
+
+
+# expected from: the draft of node N4, section 7.3 row A4: through the process, the door follows the kind of the fault
+@pytest.mark.parametrize("fault,door", [("unknown key", None), ("no table", "table"), ("no file", "key")])
+def test_pre_commit_data_file_door(tmp_path, fault, door):
+    r = mkrepo(tmp_path / "g")
+    os.remove(r + "/" + TABLE) if fault == "no table" else spoil(r, "secret_patterns", fault)
+    put(r + "/n.txt", "clean\n")
+    git(r, "add", "n.txt")
+    code, out = hook("git/pre-commit", [], r)
+    if door:
+        assert code == 1 and out.strip().splitlines()[-1] == "door: " + pc.DOORS[door]
+    else:
+        assert code == 0 and sum(x.startswith("WARN: project data:") for x in out.splitlines()) == 1
 
 
 def test_pre_push_lines(monkeypatch, tmp_path):
@@ -371,7 +455,7 @@ def test_pre_push_lines(monkeypatch, tmp_path):
     good = "refs/heads/m %s refs/heads/m %s" % ("a" * 40, Z)
     assert pp.body([], "") == 0 and pp.body(None, "no input") == 1 and not calls
     names = lambda: [s[0] for s in calls[-1][0]]  # noqa: E731
-    assert pp.body([good], "") == 0 and names() == ["remote", "irreversible", "scan", "measure", "release", "ci"] and calls[-1][1] == good + "\n"
+    assert pp.body([good], "") == 0 and names() == ["remote", "irreversible", "scan", "clearance", "release", "ci"] and calls[-1][1] == good + "\n"
     assert pp.body(["a b c", None, "r " + "g" * 40 + " r " + Z, good], "") == 1 and "ci" not in names() and good in calls[-1][1]
 
 
@@ -1295,6 +1379,7 @@ def test_git_launches_hook_interpreter(tmp_path, name, stdin, args, seen):
     root = mkrepo(tmp_path / "g")
     hook_dir = tmp_path / "g" / "forge" / "hooks"
     shutil.copytree(HOOKS, hook_dir, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copy(os.path.join(ROOT, "forge", "tools", "project.py"), root + "/forge/tools/project.py")
     put(root + "/.env", "FIXTURE=1\n")
     git(root, "add", "-f", "--", ".env")
     input_file = tmp_path / "hook-stdin"

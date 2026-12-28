@@ -116,13 +116,17 @@ def test_owns_check_skips_a_prepare_with_no_owns(owns, said):  # expected from: 
 
 # expected from: L-526LOQ (accept scans w/<task> from the owns-check base: found -> refused, no line, no value; exit 2 -> refused; no branch -> no scan)
 @pytest.mark.parametrize("shape, code, said", [
-    ("key", 2, "leaves its history before the accept"), ("clean", 0, ""), ("pushed key", 0, ""), ("table absent", 2, "not judged"), ("no branch", 0, "")])
+    ("key", 2, "leaves its history before the accept"), ("clean", 0, ""), ("pushed key", 0, ""), ("table absent", 2, "restore bakery/s.yaml"), ("no branch", 0, ""),
+    ("key null", 2, "repair the key secret_patterns"), ("other key", 0, ""), ("Cyrillic table absent", 2, "restore Иван/s.yaml")])
 def test_accept_scans_the_task_branch_for_secrets(tmp_path, capsys, shape, code, said):
     import journal
     root, _, git = cut_repo(tmp_path)
-    table = os.path.join(root, "factory", "data", "secret-patterns.yaml")
-    os.makedirs(os.path.dirname(table))
-    pathlib.Path(table).write_text(helpers.SECRET_TABLE, encoding="utf-8")
+    changes = {"key null": {"secret_patterns": None}, "other key": {"oven": 1},
+               "Cyrillic table absent": {"secret_patterns": "Иван/s.yaml"}}.get(shape, {})
+    table = os.path.join(root, "bakery", "s.yaml")
+    for rel, text in [*helpers.data_file(**changes).items(), ("bakery/s.yaml", helpers.SECRET_TABLE)]:
+        os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+        pathlib.Path(root, rel).write_text(text, encoding="utf-8")
     key = "AKIA" + "Q" * 16  # built from parts: no secret-shaped literal in the repo
     git("checkout", "-q", "w/t-1")
     if shape in ("key", "pushed key"):
@@ -143,6 +147,8 @@ def test_accept_scans_the_task_branch_for_secrets(tmp_path, capsys, shape, code,
     assert (got, wrote, said in out, key in out) == (code, code == 0, True, False), out
     if shape == "key":
         assert "k.txt" in out
+    elif code:
+        assert "secret_patterns" in out and "not judged" in out
 
 
 SPEC, TOOL = ("reject", "spec"), ("reject", "tooling")

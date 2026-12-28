@@ -632,7 +632,7 @@ def secret_gate(root, task):
     scanner = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "secret_scan.py")
     try:
         r = subprocess.run([sys.executable, "-B", scanner, "--root", root, "--range", "%s..refs/heads/w/%s" % (base, task), "--unpushed"],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, encoding="utf-8", errors="replace", timeout=120)  # the scanner writes UTF-8 (_io.guard)
     except (OSError, subprocess.SubprocessError) as exc:
         raise Refused("secret scan not judged: %s; nothing written" % exc)
     if r.returncode == 0:

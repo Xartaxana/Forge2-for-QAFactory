@@ -31,6 +31,27 @@ def tool_module(name):
     return importlib.import_module(name)
 
 
+def project_keys(root, keys):
+    """The ONE road of a hook to the project data file: (values, faults, note). values: the sound keys of `keys`; faults:
+    {key: text} of the others, every key when the file as a whole cannot be read; note: one line for the faults of keys this
+    hook does not read, else "". It raises when project.py itself does; each caller's guard judges that."""
+    data, problems = tool_module("project").load(root)
+    faults = {k: p.text for p in problems for k in keys if p.key in (None, k)}
+    rest = [p.text for p in problems if p.key is not None and p.key not in keys]
+    note = ""
+    if rest:
+        more = " (and %d more)" % (len(rest) - 1) if len(rest) > 1 else ""
+        note = "project data: %s%s; all of them: python -B forge/tools/project.py check" % (clip(rest[0], 200), more)
+    return {k: data[k] for k in keys if k not in faults}, faults, note
+
+
+def key_door(key):
+    """The door of a fault of one key, said before the fault: accept keeps only the first 300 characters. An old branch takes
+    the one file first and commits: git refuses the merge itself while the refused commit's files are staged."""
+    return ("repair the key %s in forge/project/project.json, or restore that file from git (a branch older than the file: "
+            "git checkout main -- forge/project/project.json, commit, then git merge main)" % key)
+
+
 def is_main_checkout(tree):
     """B14 rule 3 (t-2134 F4): (main, why) by journal.linked_worktree, the one rule (L-50); main is False only for `linked`, an
     unknown is judged as the main checkout with why naming it (the card: errs toward refusing). Imported lazily: a broken
