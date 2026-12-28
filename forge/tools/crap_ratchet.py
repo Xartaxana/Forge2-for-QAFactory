@@ -24,7 +24,6 @@ from collections import namedtuple
 from fractions import Fraction
 
 import ci
-import project
 import ratchets
 
 SPEC = ratchets.Spec("forge/baselines/crap.json", uses=("ratchet",))
@@ -75,8 +74,8 @@ def limit_of(root):
     """The one data row `crap_limit` (F242), read once a function exists (F253 (a)): no function is judged against a guess."""
     rel = "forge/budgets.json"
     try:
-        doc = project.rows(root, rel)
-    except project.Broken as exc:
+        doc = ratchets.table(root, rel)
+    except ratchets.Refuse as exc:
         raise ratchets.Refuse("crap_limit: %s" % exc)
     rows = doc.get("rows") if isinstance(doc, dict) else None
     row = rows.get("crap_limit") if isinstance(rows, dict) else None

@@ -526,7 +526,8 @@ class Spec:
     """A list tool's constants: rel (its list file), key(row), field (the rows' name), scope (globs for --update's warning),
     labels (the `row added` and `emptied` raise texts), extra(old, data) -> {key: text} (a tool's own raise keys), validate(data)
     (a Refuse for a malformed non-list part), must_exist (a list file that is never born absent), listing (the tool takes
-    --list; False: the flag is not registered, so it is a usage error, t-1997 X3)."""
+    --list; False: the flag is not registered, so it is a usage error, t-1997 X3), uses (the words of the key `code` whose
+    folders it judges), keys (more keys of the project data file it reads), shape(code) -> scope, for globs of its own."""
 
     def __init__(self, rel, key=ident, field="rows", scope=(), labels=("baseline row added", "list emptied"), extra=None,
                  validate=None, must_exist=False, listing=True, uses=(), keys=(), shape=None):

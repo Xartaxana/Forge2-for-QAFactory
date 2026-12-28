@@ -9,11 +9,11 @@ import pytest
 
 import test_budgets as tb
 import test_ratchets as tr
+import suppress_ratchet as suppress  # after test_ratchets, which puts the tools on sys.path
+import vulture_ratchet as vulture
 from helpers import CODE, data_file
 
 ci, crap, sz = tr.ci, tr.crap, tb.sz
-suppress = pytest.importorskip("suppress_ratchet")  # by name: test_ratchets has put the tools on sys.path
-vulture = pytest.importorskip("vulture_ratchet")
 clean_env = tr.clean_env  # the autouse fixture, by assignment: no GIT_*, no FORGE_BASE
 TOOLS = dict(tr.TOOLS, suppress=suppress, vulture=vulture)
 NO_PRODUCT = {k: v for k, v in json.loads(data_file()["forge/project/project.json"]).items() if k != "product_root"}
@@ -107,9 +107,10 @@ def test_the_token_is_read_only_for_a_row_that_runs(tmp_path, monkeypatch, capsy
     tr.put(str(tmp_path), {**data_file(code=None), "forge/ci-jobs.json": json.dumps([job("tests", local=False)])})
     assert ci.main([]) == 2 and "key code: null" in capsys.readouterr().out
     assert ci.main(["--local"]) == 0 and "not run here: tests" in capsys.readouterr().out
-    tr.put(str(tmp_path), {**data_file(code=[]), "forge/ci-jobs.json": json.dumps([job("tests", command=crap.PYTEST + "{tests}")])})
+    other = str(tmp_path / "other")  # a --root that is not ci.ROOT: the token is read from the root that was named
+    tr.put(other, {**data_file(code=[]), "forge/ci-jobs.json": json.dumps([job("tests", command=crap.PYTEST + "{tests}")])})
     with pytest.raises(crap.NotJudged, match="no value"):
-        crap.tests_command(str(tmp_path))
+        crap.tests_command(other)
 
 
 def budgets(**row):
@@ -136,18 +137,20 @@ def test_a_deleted_twin_is_red(tmp_path_factory, monkeypatch, capsys):
 
 # expected from: sections 4.4 and 6 (test U): a row with `uses` measures its word's folders, Go files for a Go word
 def test_a_budget_row_measures_the_folders_of_its_word(tmp_path):
-    tr.put(str(tmp_path), {**data_file(), "forge/budgets.json": budgets(x={"uses": "go", "ceiling": 1}, y={"uses": "ratchet"}),
+    rows = budgets(x={"uses": "go", "ceiling": 1}, y={"uses": "ratchet"}, z={"uses": "suppress-go"})
+    tr.put(str(tmp_path), {**data_file(code=CODE[:-1]), "forge/budgets.json": rows,
                            "bakery/tools/a.go": "package a\n\nfunc a() {}\nfunc b() {}\n", "bakery/a.py": "a\nb\n"})
     got, out = tr.run(sz, tmp_path)
     assert got == 1 and "value 3 > ceiling 1" in out and "y: 2 nonblank_lines" in out, out
+    assert "not judged: no code row with the word suppress-go\n" in out, out
 
 
 # expected from: sections 4.4 (with fork F2) and 6 (test U); the literal globs are those of section 4.2's `suffixed`
 def test_a_budget_row_against_its_base(tmp_path_factory):
     globs = ["%s/**/*.py" % p for p in ("bakery", "forge/tools", "forge/hooks", "forge/board", "scales/tools")]
-    less = data_file(code=CODE[1:], counted_rows=[])
+    less = data_file(code=CODE[1:] + [{"path": "oven", "uses": ["mechanism"]}], counted_rows=[])
     g, shas, checkout = tb.world(tmp_path_factory, [
-        ("old", {"forge/budgets.json": budgets(y={"paths": globs}), "forge/mechanisms.json": '{"rows": []}'}),
+        ("old", {"forge/budgets.json": budgets(y={"paths": globs}), "forge/mechanisms.json": '{"rows": []}', "oven/a.py": "a\n"}),
         ("data", data_file()), ("uses", {"forge/budgets.json": budgets(y={"uses": "ratchet"})}), ("less", less)])
     checkout(1)
     got, out = tr.run(sz, g, "--base", shas[0])
@@ -160,3 +163,4 @@ def test_a_budget_row_against_its_base(tmp_path_factory):
     got, out = tr.run(sz, g, "--base", shas[2])
     assert got == 1 and "scan narrowed" in out and "narrowed: code bakery lost the word ratchet" in out, out
     assert "narrowed: counted_rows lost bakery/data/dashboard.yaml" in out, out
+    assert "new: mechanism::oven/a.py" in out, out  # the base is read by its own rows: a widened code owes the files it adds
