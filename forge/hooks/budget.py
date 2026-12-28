@@ -97,7 +97,7 @@ HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message",
 STDIN_WORDS = ("cat", "head", "tail", "more", "sort")
 WAIT_LOOP = re.compile(r"\b(while|until)\b[^\n]*\bsleep\b")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
-JOURNAL_EVENT = re.compile(r"journal\.py\b.*--event[ =](dispatch|accept|reject)\b")
+DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
 COORD = re.compile(r"COORDINATOR\.md$", re.I)
 REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
           "before a dispatch, accept or reject. This is a reminder, not a refusal")
@@ -323,14 +323,15 @@ def norm(p, cwd):
 
 
 def coordinator_line(st, payload):
-    """main only (wl-21): the reminder, once, when the first journal.py --event dispatch|accept|reject comes before any Read of
-    forge/COORDINATOR.md; session_start.py clears both marks on compact and clear. A print, never a refusal."""
+    """main only (wl-21): the reminder, once, at the first shell or Agent/Task call that comes before any Read of
+    forge/COORDINATOR.md, whatever the command says (a test of its text missed a journal call through a shell variable and a
+    dispatch from a script file); session_start.py clears both marks on compact and clear. A print, never a refusal."""
     tool, ti = call_of(payload)
     if "coord_read" in st["said"] or "coord_told" in st["said"]:
         return []
     if tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
         st["said"].append("coord_read")
-    elif tool in SHELLS and JOURNAL_EVENT.search(str(ti.get("command", ""))):
+    elif tool in SHELLS + DISPATCHERS:
         st["said"].append("coord_told")
         return [REMIND]
     return []
