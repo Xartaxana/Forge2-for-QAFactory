@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import project
+import ratchets
 
 # One test run, in seconds: it only stops a mutant that never ends. The process around it gets 30 s more for Go, so that
 # go's own -timeout reports first (F20: 90 and 120 cut slow runs that were fine).
@@ -201,4 +202,4 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(ratchets.guarded(main))  # a name the console cannot show never ends the run

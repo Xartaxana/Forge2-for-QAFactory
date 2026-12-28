@@ -1,0 +1,24 @@
+walk P10 at 2026-12-28T05:39:24.570Z
+seeded: arm free at 2026-12-28T06:39:25
+== variant register from the checkout sign-in page [d 18-registration-loses-return-to-checkout.md]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"c3ea1567-...","userId":null,"createdAt":"2026-12-28T05:39:32.031Z","updatedAt":"2026-12-28T05:39:32.031Z"}
+  address: /cart
+  after Proceed to Checkout: /login?callbackUrl=%2Fcheckout
+  after "Register here": /register
+  register walk-p10-1798436367350@example.com -> 201
+  after registration: /login
+  pressed Sign In 0.4 s after Proceed to Checkout
+  address at 0 s: /login
+  address at 1 s: /
+  message "Registration successful! Please log in. We sent you an email to verify your address." seen from 0.0 s to 3.1 s (stayed about 3.1 s, gone at 10 s)
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.1 s, gone at 10 s)
+  after sign-in: address /, sign-in form shown false, header shows Logout true
+  home page shown true
+picture: P10.png
+  printed only: Cart, then Proceed to Checkout
+  address at 0 s: /cart
+  address at 1 s: /login?callbackUrl=%2Fcheckout
+  after Proceed to Checkout: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+part [d 18-registration-loses-return-to-checkout.md]: register from the checkout sign-in page: the home page opens, not checkout -> met
+part [d 18-registration-loses-return-to-checkout.md]: register from the checkout sign-in page: the return address is gone at /register -> met
+seen d 18-registration-loses-return-to-checkout.md: yes

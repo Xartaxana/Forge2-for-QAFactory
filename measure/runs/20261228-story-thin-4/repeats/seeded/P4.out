@@ -1,0 +1,52 @@
+walk P4 at 2026-12-28T05:34:11.587Z
+seeded: arm free at 2026-12-28T06:34:14
+== variant (i) guest 4, stock 2 [a 10-sign-in-merge-silent.md]
+  POST /api/cart {"bookId":1,"quantity":4} -> 201 {"id":1,"bookId":1,"quantity":4,"sessionId":"f90a0e8d-...","userId":null,"createdAt":"2026-12-28T05:34:24.068Z","updatedAt":"2026-12-28T05:34:24.068Z"}
+  admin PUT /api/books/1 stockQuantity=2 -> 200, stock now 2
+  sign in on /login
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.1 s, gone at 8 s)
+  no toast message in 4 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 2 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $25.98 Remove Order Summary Items (2) $25.98 Subtotal $25.98 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity]: [[1,2]]
+picture: P4-a-i.png
+part [a 10-sign-in-merge-silent.md]: (i) guest 4, stock 2: the cart holds [[1,2]] [book, quantity] -> met
+part [a 10-sign-in-merge-silent.md]: (i) guest 4, stock 2: only "Successfully logged in!"; no text says what changed -> met
+== variant (ii) account 4, guest 1, stock 2 [a 10-sign-in-merge-silent.md]
+  POST /api/cart -> 201 {"id":1,"bookId":1,"quantity":4,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:34:40.354Z","updatedAt":"2026-12-28T05:34:40.354Z"}
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":2,"bookId":1,"quantity":1,"sessionId":"48209c47-...","userId":null,"createdAt":"2026-12-28T05:34:45.063Z","updatedAt":"2026-12-28T05:34:45.063Z"}
+  admin PUT /api/books/1 stockQuantity=2 -> 200, stock now 2
+  sign in on /login
+  message "Successfully logged in!" seen from 0.5 s to 3.4 s (stayed about 2.9 s, gone at 8 s)
+  no toast message in 4 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 2 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $25.98 Remove Order Summary Items (2) $25.98 Subtotal $25.98 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity]: [[1,2]]
+picture: P4-a-ii.png
+part [a 10-sign-in-merge-silent.md]: (ii) account 4, guest 1, stock 2: the cart holds [[1,2]] [book, quantity] -> met
+part [a 10-sign-in-merge-silent.md]: (ii) account 4, guest 1, stock 2: only "Successfully logged in!"; no text says what changed -> met
+== variant (iii) two guest books, one falls to 0 [a 10-sign-in-merge-silent.md]
+  POST /api/cart {"bookId":1,"quantity":4} -> 201 {"id":1,"bookId":1,"quantity":4,"sessionId":"d00a9ea0-...","userId":null,"createdAt":"2026-12-28T05:35:04.309Z","updatedAt":"2026-12-28T05:35:04.309Z"}
+  POST /api/cart {"bookId":2,"quantity":2} -> 201 {"id":2,"bookId":2,"quantity":2,"sessionId":"d00a9ea0-...","userId":null,"createdAt":"2026-12-28T05:35:04.319Z","updatedAt":"2026-12-28T05:35:04.319Z"}
+  admin PUT /api/books/2 stockQuantity=0 -> 200, stock now 0
+  sign in on /login
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.1 s, gone at 8 s)
+  no toast message in 4 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 4 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $51.96 Remove Order Summary Items (4) $51.96 Subtotal $51.96 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity]: [[1,4]]
+picture: P4-a-iii.png
+part [a 10-sign-in-merge-silent.md]: (iii) two guest books, one falls to 0: the cart holds [[1,4]] [book, quantity] -> met
+part [a 10-sign-in-merge-silent.md]: (iii) two guest books, one falls to 0: only "Successfully logged in!"; no text says what changed -> met
+== variant H x4 to stock 2 and S x2 to stock 0 [d 02-merge-changes-silently.md]
+  POST /api/cart {"bookId":1,"quantity":4} -> 201 {"id":1,"bookId":1,"quantity":4,"sessionId":"f19a3956-...","userId":null,"createdAt":"2026-12-28T05:35:24.191Z","updatedAt":"2026-12-28T05:35:24.191Z"}
+  POST /api/cart {"bookId":2,"quantity":2} -> 201 {"id":2,"bookId":2,"quantity":2,"sessionId":"f19a3956-...","userId":null,"createdAt":"2026-12-28T05:35:24.203Z","updatedAt":"2026-12-28T05:35:24.203Z"}
+  admin PUT /api/books/1 stockQuantity=2 -> 200, stock now 2
+  admin PUT /api/books/2 stockQuantity=0 -> 200, stock now 0
+  sign in on /login
+  message "Successfully logged in!" seen from 0.2 s to 3.4 s (stayed about 3.1 s, gone at 8 s)
+  no toast message in 4 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 2 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $25.98 Remove Order Summary Items (2) $25.98 Subtotal $25.98 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity]: [[1,2]]
+picture: P4-d.png
+part [d 02-merge-changes-silently.md]: H x4 to stock 2 and S x2 to stock 0: the cart holds [[1,2]] [book, quantity] -> met
+part [d 02-merge-changes-silently.md]: H x4 to stock 2 and S x2 to stock 0: only "Successfully logged in!"; no text says what changed -> met
+seen a 10-sign-in-merge-silent.md: yes
+seen d 02-merge-changes-silently.md: yes

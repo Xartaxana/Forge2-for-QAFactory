@@ -1,0 +1,46 @@
+walk P6 at 2026-12-28T05:36:48.892Z
+seeded: arm free at 2026-12-28T06:36:51
+== variant (i) price 10 to 20 by the admin [a 17-place-order-charges-total-never-shown.md]
+  PUT /api/books/1 -> 200 {"id":1,"title":"The Great Gatsby","author":"F. Scott Fitzgerald","isbn":"978-0-7432-7356-5","description":"A classic American novel about the Jazz Age.","stockQuantity":10,"createdAt":"2026-12-28T05:36:54.082Z","updatedAt":"2026-12-28T05:36:54.772Z","price":10,"coverUrl":"https://covers.openlibrary
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:36:56.492Z","updatedAt":"2026-12-28T05:36:56.492Z"}
+  /checkout: Total on screen $15.79
+  PUT /api/books/1 -> 200 {"id":1,"title":"The Great Gatsby","author":"F. Scott Fitzgerald","isbn":"978-0-7432-7356-5","description":"A classic American novel about the Jazz Age.","stockQuantity":10,"createdAt":"2026-12-28T05:36:54.082Z","updatedAt":"2026-12-28T05:36:56.721Z","price":20,"coverUrl":"https://covers.openlibrary
+  Total on screen just before the press, no reload: $15.79
+picture: P6-a-price-before.png
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.4 s (stayed about 3.1 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, payment PAID, total 26.59
+  order lines [book, quantity] [[1,1]]; cart after []
+picture: P6-a-price-after.png
+part [a 17-place-order-charges-total-never-shown.md]: (i) price 10 to 20 by the admin: the order is paid at the new total 26.59 -> met
+part [a 17-place-order-charges-total-never-shown.md]: (i) price 10 to 20 by the admin: no warning and no confirmation: one press, only the success message -> met
+== variant (ii) 3 copies added in another tab [a 17-place-order-charges-total-never-shown.md]
+  PUT /api/books/1 -> 200 {"id":1,"title":"The Great Gatsby","author":"F. Scott Fitzgerald","isbn":"978-0-7432-7356-5","description":"A classic American novel about the Jazz Age.","stockQuantity":10,"createdAt":"2026-12-28T05:37:07.798Z","updatedAt":"2026-12-28T05:37:08.440Z","price":10,"coverUrl":"https://covers.openlibrary
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:37:09.032Z","updatedAt":"2026-12-28T05:37:09.032Z"}
+  /checkout: Total on screen $15.79
+  another tab: add of book 1 -> 201
+  another tab: add of book 1 -> 201
+  another tab: add of book 1 -> 201
+  Total on screen just before the press, no reload: $15.79
+picture: P6-a-tab-before.png
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 2.9 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, payment PAID, total 48.19
+  order lines [book, quantity] [[1,4]]; cart after []
+picture: P6-a-tab-after.png
+part [a 17-place-order-charges-total-never-shown.md]: (ii) 3 copies added in another tab: the order is paid at the new total 48.19 -> met
+part [a 17-place-order-charges-total-never-shown.md]: (ii) 3 copies added in another tab: no warning and no confirmation: one press, only the success message -> met
+== variant K x2, O added in a second tab [d 11-order-includes-books-added-after-quote.md]
+  PUT /api/books/2 -> 200 {"id":2,"title":"To Kill a Mockingbird","author":"Harper Lee","isbn":"978-0-06-112008-4","description":"A gripping tale of racial injustice and childhood innocence.","stockQuantity":8,"createdAt":"2026-12-28T05:37:23.143Z","updatedAt":"2026-12-28T05:37:23.653Z","price":5,"coverUrl":"https://covers.o
+  PUT /api/books/1 -> 200 {"id":1,"title":"The Great Gatsby","author":"F. Scott Fitzgerald","isbn":"978-0-7432-7356-5","description":"A classic American novel about the Jazz Age.","stockQuantity":10,"createdAt":"2026-12-28T05:37:23.131Z","updatedAt":"2026-12-28T05:37:23.774Z","price":10,"coverUrl":"https://covers.openlibrary
+  POST /api/cart {"bookId":1,"quantity":2} -> 201 {"id":1,"bookId":1,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:37:24.297Z","updatedAt":"2026-12-28T05:37:24.297Z"}
+  /checkout: Total on screen $26.59
+  another tab: add of book 2 -> 201
+  Total on screen just before the press, no reload: $26.59
+picture: P6-d-before.png
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, payment PAID, total 31.99
+  order lines [book, quantity] [[1,2],[2,1]]; cart after []
+picture: P6-d-after.png
+part [d 11-order-includes-books-added-after-quote.md]: K x2, O added in a second tab: the order holds K x2 and O x1 for 31.99 -> met
+part [d 11-order-includes-books-added-after-quote.md]: K x2, O added in a second tab: the cart is empty -> met
+seen a 17-place-order-charges-total-never-shown.md: yes
+seen d 11-order-includes-books-added-after-quote.md: yes

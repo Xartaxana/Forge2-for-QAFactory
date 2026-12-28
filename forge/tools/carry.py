@@ -866,4 +866,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(ratchets.guarded(main))  # a name the console cannot show never ends the run
