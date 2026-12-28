@@ -324,15 +324,15 @@ estimate: 25 code lines, the rest moves
 
 ### N6. The start of a project
 
-First step, the Lead's measurement Q3. **The card's part on the CI rows stops until that file is in `given`**; the rest is ready.
-
-owns: `forge/tools/start_project.py`, `forge/start/ci.yml`, `.github/workflows/ci.yml`, `forge/tests/{test_start_project,test_home}.py`, `forge/tools/ci.py` and its test only if Q3 asks, `forge/mechanisms.json`
-estimate: 70 code lines, 50 test lines; `ci.py`: 10 lines, estimate
+owns: `forge/tools/start_project.py`, `forge/start/ci.yml`, `.github/workflows/ci.yml`, `forge/tests/{test_start_project,test_home}.py`, `forge/tools/{ci,crap_ratchet}.py`, `forge/tests/{test_ci,test_crap_ratchet}.py`, `forge/mechanisms.json`
+estimate: 75 code lines, 60 test lines
 
 - Section 7: the two targets, `--origin`, `code`, `calibration_tool`, the keys of parts, the closing text. `project_files` of `VALUES` gains `.github/workflows/**` and `forge/remote.json`.
-- Direction for Q3, to be confirmed by it: the first commit has no base, so the rows with `{base}` (`worklist`, `landing`) end with exit 3, red on Actions. A row left without a value **because HEAD has no parent** prints `not judged: the first commit has no base` and is not red; any other missing value stays red.
+- `ci.py::fill` (Q3): `{base}` has no value and HEAD is a commit with no parent -> the row's command becomes one that prints `not judged: the first commit has no base` and ends with 0. Any other missing value stays exit 3, red on Actions: a base given and unknown, a shallow clone, no HEAD. Test rows: a root commit, a second commit with no base, an unknown base.
+- `crap_ratchet.py::write_rc` (Q3): no `code` row with the word `ratchet` -> coverage's `source` is the folders of the word `tests`. With an empty `source` coverage measured every file met, the removed scratch trees of tests too, and `coverage json` ended with `No source for code`. Test row: a data file with the word `tests` alone gives those folders in `rc`.
 - The `code` row makes the project's CI run the forge's tests: a project may edit any file of the forge, and this tells it what it broke.
-- DoD also: `prove` green; a scratch project on Actions, its first push and one pull request: `all-green` green.
+- `prove` gains step 5: every CI row by `ci.py --base <none> --head HEAD` with `GITHUB_ACTIONS=true` on the first commit, and again on a second commit with the first as base; the row `tests` is left to step 4.
+- DoD also: `prove` green; a scratch project on Actions, its first push and one pull request: `all-green` green (the Lead).
 
 **Cost rows** for the mechanism tables, one per new or moved item; moved tools take their rows along with the id changed. `forge/mechanisms.json` holds the general ones, the twin the rest. Here the rows of `forge/manifest.json` and `forge/secret-patterns.yaml` print `ignored`, since the files exist in a release only; there they are owed.
 
@@ -378,7 +378,7 @@ Questions to measure, for the Lead:
 
 - **Q1, answered 28.12.2026:** `100755` are `forge/hooks/git/pre-commit`, `pre-push` and `forge/tools/cloud_start.sh`. The bit is right here.
 - **Q2.** Digest of one commit built on Linux and on Windows. In N2.
-- **Q3.** In a project started from the general half, on Actions: `ci.py` with every row, with no base and with one. The spike ran eight commands; `lint`, `clone`, `crap`, `suppress`, `vulture`, `landing`, `worklist --base`, `product-docs` were not run. Before N6.
+- **Q3, answered:** recon `20261228-L-705ZSB-started-project-ci.md`. As shipped, red are `secrets` (no table), `crap`, and on the first commit `worklist` and `landing`. With the table in place and the two changes of N6 every row is green, on the first push and on a pull request.
 - **Q4.** One session of Claude Code through `chat_gateway.py serve`: which variables it needs, and what model id reaches the upstream for a role file that says `opus`. Costs a few cents and the owner's key. Before `forge/api.md` is written; without it the page says `not measured` at that line.
 - **Q5, answered:** 39 bytes are left (`size_ratchet.py`, row `rules_coordinator`), so the line of section 5 stands in `forge/project/PAGES.md`; the build prints the steps at the moment of the act.
 - **Q6, answered:** `words.py::carrier_name`; the log keeps no traceback, the call was found by reading. N1 closes it.
@@ -396,4 +396,4 @@ Every published build raises the version. The secret table ships under `forge/`,
 - No shell: no command was run. Line counts of nodes and the minutes of the Windows row are estimates.
 
 similar: the workflow's two copies: one carrier, or a test that holds them equal.
-friction: the measurement ran eight commands, not all CI rows of a started project (Q3).
+friction: the first measurement ran eight commands, not all CI rows; the second closed Q3.
