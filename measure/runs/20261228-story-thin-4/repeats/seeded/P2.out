@@ -1,0 +1,42 @@
+walk P2 at 2026-12-28T05:33:10.082Z
+seeded: arm free at 2026-12-28T06:33:13
+== variant 4 copies, stock 2 [a 07-cart-page-silent-on-shortage.md]
+  POST /api/cart {"bookId":1,"quantity":4} -> 201 {"id":1,"bookId":1,"quantity":4,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:33:18.514Z","updatedAt":"2026-12-28T05:33:18.514Z"}
+  admin PUT /api/books/1 stockQuantity=2 -> 200, stock now 2
+  no toast message in 6 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 4 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $51.96 Remove Order Summary Items (4) $51.96 Subtotal $51.96 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  quantity field "4"; Subtotal: $51.96; Proceed to Checkout shown true, active true
+  words about stock on the page or in a message: []
+picture: P2-a-stock2.png
+part [a 07-cart-page-silent-on-shortage.md]: 4 copies, stock 2: the line shows 4, price and subtotal -> met
+part [a 07-cart-page-silent-on-shortage.md]: 4 copies, stock 2: no word on short stock, copies left or out of stock -> met
+== variant 4 copies, stock 0 [a 07-cart-page-silent-on-shortage.md]
+  POST /api/cart {"bookId":1,"quantity":4} -> 201 {"id":1,"bookId":1,"quantity":4,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:33:27.671Z","updatedAt":"2026-12-28T05:33:27.671Z"}
+  admin PUT /api/books/1 stockQuantity=0 -> 200, stock now 0
+  no toast message in 6 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 4 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $51.96 Remove Order Summary Items (4) $51.96 Subtotal $51.96 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  quantity field "4"; Subtotal: $51.96; Proceed to Checkout shown true, active true
+  words about stock on the page or in a message: []
+picture: P2-a-stock0.png
+part [a 07-cart-page-silent-on-shortage.md]: 4 copies, stock 0: the line shows 4, price and subtotal -> met
+part [a 07-cart-page-silent-on-shortage.md]: 4 copies, stock 0: no word on short stock, copies left or out of stock -> met
+== variant 3 copies, stock 1, then 0 with a reload [d 07-cart-page-ignores-short-stock.md]
+  POST /api/cart {"bookId":1,"quantity":3} -> 201 {"id":1,"bookId":1,"quantity":3,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:33:38.001Z","updatedAt":"2026-12-28T05:33:38.001Z"}
+  admin PUT /api/books/1 stockQuantity=1 -> 200, stock now 1
+  no toast message in 6 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 3 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $38.97 Remove Order Summary Items (3) $38.97 Subtotal $38.97 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  quantity field "3"; Subtotal: $38.97; Proceed to Checkout shown true, active true
+  words about stock on the page or in a message: []
+picture: P2-d-stock1.png
+  admin PUT /api/books/1 stockQuantity=0 -> 200, stock now 0
+  no toast message in 6 s
+  address /cart; cart page text: 02 / CART Shopping Cart 1 title, 3 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $38.97 Remove Order Summary Items (3) $38.97 Subtotal $38.97 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  quantity field "3"; Subtotal: $38.97; Proceed to Checkout shown true, active true
+  words about stock on the page or in a message: []
+picture: P2-d-stock0.png
+part [d 07-cart-page-ignores-short-stock.md]: 3 copies, stock 1, then 0 with a reload: stock 1: an ordinary line of 3 with its subtotal and Proceed to Checkout -> met
+part [d 07-cart-page-ignores-short-stock.md]: 3 copies, stock 1, then 0 with a reload: stock 1: no word about stock -> met
+part [d 07-cart-page-ignores-short-stock.md]: 3 copies, stock 1, then 0 with a reload: stock 0: an ordinary line of 3 with its subtotal and Proceed to Checkout -> met
+part [d 07-cart-page-ignores-short-stock.md]: 3 copies, stock 1, then 0 with a reload: stock 0: no word about stock -> met
+seen a 07-cart-page-silent-on-shortage.md: yes
+seen d 07-cart-page-ignores-short-stock.md: yes
