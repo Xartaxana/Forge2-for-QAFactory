@@ -3,8 +3,11 @@
 """Build a release of the forge from one commit of its home.
 
 Run: forge_build.py build OUT [--without PART]... [--against CHECKOUT]
+     forge_build.py prove [--without PART]... [--no-tests]
 Every byte is read from the commit HEAD named at the start, so the working tree and the system's line ends reach nothing.
-stdout: the digest. Exit 0 done, 1 refused, 2 cannot build here; every refusal is one line that names its door."""
+build: stdout is the digest. Exit 0 done, 1 refused, 2 cannot build here; every refusal is one line that names its door.
+prove: build into a temporary folder, start a project there, run its checks and tests. Exit 0 green, 1 a step is red,
+2 there is no build."""
 import argparse
 import hashlib
 import itertools
@@ -14,6 +17,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import factory_build as fb
@@ -35,6 +39,12 @@ SHAPE = project._row(
                                      keys=lambda v: "" if isinstance(v, dict) else "must be an object"), project._by_id),
     must=project._list(project._path),
     next=project._list(project._text))
+# the eight commands of the N14 close spec, section 2, as a new project runs them
+CHECKS = ("project.py check", "words.py check", "refs.py check", "worklist.py check", "size_ratchet.py", "rule_cuts.py",
+          "ties.py", "ci.py check")
+TESTS = "-m pytest forge/tests -q -p no:cacheprovider -n auto --dist loadfile"
+PYTHON = sys.executable
+CAP_S = 900  # one step; the whole suite of a new project took about a minute on Actions
 
 
 def refuse(text, door, code=1):
@@ -311,8 +321,8 @@ def against(files, checkout):
     return lines + (["git update-index --chmod=+x -- " + " ".join(modes)] if modes else [])
 
 
-def build(root, out, without=(), checkout=None):
-    """Write the release of HEAD beside `out` and rename it in; returns the digest."""
+def build(root, out, without=(), checkout=None, publishing=True):
+    """Write the release of HEAD beside `out` and rename it in; returns the digest. publishing: say the steps of a release."""
     out = fb.place_of(out, Path(root).resolve())
     commit = head(root)
     data, own, version = settings(root, commit)
@@ -340,8 +350,61 @@ def build(root, out, without=(), checkout=None):
     said += ["absent: %s: this is legal only with a pre-release mark" % path for path in absent]
     said += against(files, checkout) if checkout else ["versions of the release checkout not judged: no --against"]
     fb.staged(out, lambda stage: write(stage, files))  # last: what fails above leaves nothing at OUT
-    print("\n".join(said + ([] if without else data["next"])), file=sys.stderr)
+    print("\n".join(said + (data["next"] if publishing and not without else [])), file=sys.stderr)
     return digest
+
+
+def steps_of(tests):
+    """[(name, argv)]: the start of a project in the built folder, its checks and, with `tests`, its suite."""
+    python = [PYTHON, "-B"]
+    steps = [("git init", ["git", "init", "-q", "-b", "main"]),
+             ("git config user.name", ["git", "config", "user.name", "prove"]),
+             ("git config user.email", ["git", "config", "user.email", "prove@example.invalid"]),
+             ("start_project.py", [*python, "forge/tools/start_project.py", "--session", "prove-session-0001",
+                                   "--chat-language", "en", "--product", "Bakery"]),
+             ("git add", ["git", "add", "-A"]),
+             ("git commit", ["git", "commit", "-q", "-m", "the first commit"])]
+    steps += [(check, [*python, *("forge/tools/" + check).split()]) for check in CHECKS]
+    return steps + ([("tests", [*python, *TESTS.split()])] if tests else [])
+
+
+def fault_of(argv, folder, env, log):
+    """None when the step is green, else why; what it printed is in `log`: a file, so a cut step leaves no pipe to wait on."""
+    with open(log, "wb") as out:
+        try:
+            code = subprocess.run(argv, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=out,
+                                  stderr=subprocess.STDOUT, timeout=CAP_S).returncode
+        except OSError as exc:
+            return "did not start: %s" % exc
+        except subprocess.TimeoutExpired:
+            return "no end in %s s, stopped" % CAP_S
+    return "exit %d" % code if code else None
+
+
+def prove(root, without=(), tests=True):
+    """Every step runs whatever the earlier ones gave; a red one is named with its last 60 lines. Returns the exit."""
+    env = secret_scan.HIO.genv()
+    for name in ("FORGE_BASE", "FORGE_SESSION"):
+        env.pop(name, None)
+    os.environ.clear()  # the build's blob reader keeps an inherited GIT_DIR, so this process loses the names too
+    os.environ.update(env)
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")  # no hooks or signing of the person
+    red = []
+    with tempfile.TemporaryDirectory(prefix="forge-prove-", ignore_cleanup_errors=True) as scratch:  # it lifts read-only
+        folder, log = Path(scratch, "project"), Path(scratch, "step.log")
+        build(root, folder, without, publishing=False)
+        if not tests:
+            print("tests not run: --no-tests", flush=True)
+        for name, argv in steps_of(tests):
+            why = fault_of(argv, folder, env, log)
+            print("red %s: %s" % (name, why) if why else "ok " + name, flush=True)
+            if why:
+                red.append(name)
+                print("\n".join(log.read_bytes().decode("utf-8", "replace").splitlines()[-60:]), flush=True)
+    if os.path.lexists(scratch):
+        print("left on disk, remove it by hand: %s" % scratch)
+    print("prove: red: %s" % ", ".join(red) if red else "prove: green")
+    return 1 if red else 0
 
 
 def main(argv=None, root=ROOT):
@@ -351,12 +414,17 @@ def main(argv=None, root=ROOT):
     command.add_argument("out")
     command.add_argument("--without", action="append", default=[], metavar="PART")
     command.add_argument("--against", metavar="CHECKOUT")
+    command = actions.add_parser("prove")
+    command.add_argument("--without", action="append", default=[], metavar="PART")
+    command.add_argument("--no-tests", action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.action == "prove":
+            return prove(root, args.without, not args.no_tests)
         print(build(root, args.out, args.without, args.against))
     except fb.PackageRefused as exc:
         print(("refused: " if exc.code == 1 else "cannot build here: ") + exc.text, file=sys.stderr)
-        return exc.code
+        return 2 if args.action == "prove" else exc.code
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print("cannot build here: %s; door: fix what the line names, then rerun" % fb.flat(exc), file=sys.stderr)
         return 2
