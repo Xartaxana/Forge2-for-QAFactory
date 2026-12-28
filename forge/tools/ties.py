@@ -1,5 +1,5 @@
 # card: L-705ZSB
-"""Ties ratchet: a general file that names its project is red; the names held today stand in a baseline.
+"""Ties check: a general file that names its project is red; the baseline of names held before is closed.
 
 Judged at the forge's home only. Run: ties.py [--home] [--base R] [--root D] [--update [--record ID]] [--basis] [--list].
 Exit 0 green or not judged here, 1 red, 2 cannot judge."""
@@ -116,6 +116,10 @@ def run(argv):
     base = ratchets.base_of(root, args.base)
     if base and "--basis" not in rest:
         boundary(root, base)
+    if base and "--update" not in rest and os.path.lexists(os.path.join(root, SPEC.rel)):
+        if ratchets.base_doc(root, base, SPEC.rel, lambda line: None) is None:
+            print(ratchets.finding(SPEC.rel, "the baseline is closed, none is born again (door: remove it; say the line without the name)"))
+            return 1
     handed = ["--root", root] + (["--base", base] if base else []) + rest
     mod = sys.modules[__name__]
     done = suppress_ratchet.update_with_record(mod, handed)  # only this road writes new rows of a baseline

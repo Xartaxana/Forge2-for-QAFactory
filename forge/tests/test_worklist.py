@@ -418,7 +418,7 @@ def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a reco
     (["--state", "held", "--redecide", "2026-11-27"], "after today"), (["--state", "held", "--redecide", "2027-11-29"], "366"),
     (["--state", "held", "--redecide", "2027-11-28"], None), (["--state", "done", "--commit", "abc1234"], None),
     (["--state", "held", "--probe-action", "замер готов", "--probe-who", "ci:tests"], None),
-    (["--state", "held", "--probe-action", "measure", "--probe-who", "lead"], "no Russian"),  # W-735IMT
+    (["--state", "held", "--probe-action", "look", "--probe-who", "lead"], "no Russian"),  # W-735IMT
     (["--commit", "abc1234"], "--commit is read only"), (["--answer", "W-1"], "--answer is read only"),  # t-11052BVJ E1-E3
     (["--reason", "r"], "--reason is read only")])
 def test_state_required_fields(box, args, said):
@@ -755,8 +755,8 @@ GOOD = {"id": "L-1", "kind": "task", "topic": "gates", "source": "session:s1", "
     ({"source": "session:"}, [wl.NO_VALUE_TEXT % ("session:", ", ".join(wl.ids_of(ROWS_DOC, "sources")))]),  # source_problem's message is passed through
     ({"state": "weird"}, ["state 'weird' unknown"]),
     ({"state": "held"}, ["state held lacks its required field"]),
-    ({"state": "held", "probe": {"action": "measure"}}, ["state held lacks its required field"]),  # probe needs who too
-    ({"state": "held", "probe": {"action": "measure", "who": "lead"}}, []),
+    ({"state": "held", "probe": {"action": "look"}}, ["state held lacks its required field"]),  # probe needs who too
+    ({"state": "held", "probe": {"action": "look", "who": "lead"}}, []),
     ({"state": "held", "redecide": "2026-12-01"}, []),
     ({"state": "done"}, ["state done lacks its required field"]),  # task: commit
     ({"state": "done", "commit": "abc1234"}, []),

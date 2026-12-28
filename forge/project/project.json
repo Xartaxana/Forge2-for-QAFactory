@@ -27,6 +27,7 @@
   "product_scope": "factory",
   "product_rules": "factory/RULES.md",
   "product_design": "forge/FACTORY.md",
+  "plan_page": "forge/archive/20261125-forge2-light-factory-plan.md",
   "docs_data": "forge/product-docs.json",
   "code": [
     {"path": "factory", "uses": ["ratchet", "mutate-go"]},

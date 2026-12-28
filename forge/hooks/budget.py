@@ -571,7 +571,7 @@ def clock_text(created):
 
 
 def shape_of(inner, cmd, kids):
-    """FH-5128: a hint for the Lead, never a verdict: stdin | wait-loop | sleep | -. Kids are read first, then the inner
+    """A hint for the Lead, never a verdict: stdin | wait-loop | sleep | -. Kids are read first, then the inner
     command (on this host the started program is not a descendant of the Bash wrapper: N0)."""
     heads = [HIO.head(k[3]).lower() for k in kids]
     word = inner.strip().lower()
@@ -585,7 +585,7 @@ def shape_of(inner, cmd, kids):
 
 
 def inner_of(row, cmd):
-    """The command inside a wrapper (the group of the host's `inner` that matched, over the cut command), else the head (FH-5131)."""
+    """The command inside a wrapper (the group of the host's `inner` that matched, over the cut command), else the head."""
     m = re.search(row["inner"], cmd)
     return m.group(m.lastindex) if m else HIO.head(cmd)
 

@@ -516,3 +516,8 @@ carry: FS-48, FS-204
 - "K17" (case: t-10313WAS, t-10314WAS, t-10316WAS)
 - "K21" (case: L-76)
 - "K24" (case: forge/specs/recon/20261226-product-docs-recon.md F2; forge/specs/recon/20261227-docs-first-pass-notes.md; its numbers and its phase 4: forge/specs/20261226-product-docs-plan.md)
+
+## Tools
+
+- forge/hooks/budget.py::shape_of: FH-5128
+- forge/hooks/budget.py::inner_of: FH-5131

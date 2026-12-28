@@ -240,6 +240,7 @@ KEYS = {
     "product_scope": (_scope, True, "the scope word of the product in the owner's records"),
     "product_rules": (_path, True, "the product's own rule file"),
     "product_design": (_path, True, "the product's design page"),
+    "plan_page": (_path, True, "the plan whose items a text cites as plan <h>.<n>"),
     "docs_data": (_path, True, "the map of the product's code to its pages"),
     "code": (_list(_row(path=_path, uses=_uses), _by_use), LIST, "the code folders and what judges each"),
     "counted_rows": (_list(_row(path=_path, prefix=_word)), LIST, "the data files whose rows count as mechanisms"),

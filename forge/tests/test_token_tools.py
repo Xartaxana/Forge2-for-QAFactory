@@ -151,7 +151,7 @@ def test_journal_session_end_names_its_closer(tmp_path):  # t-9713 (d): `by: arc
     ([("dispatch", "t-1")], "", 0, ["t-1@o"]),
     ([("dispatch", "t-1"), ("accept", "t-1")], "", 0, ["none"]),
     ([("dispatch", "t-1"), ("dispatch", "t-2"), ("return", "t-1")], "", 0, ["t-1@o RESULT PENDING", "t-2@o"]),
-    # the Lead's decision t-2101 on FR-1127 (a return never closes a dispatch); "!" = must not appear
+    # the Lead's decision t-2101 (a return never closes a dispatch); "!" = must not appear
     ([("dispatch", "t-1"), ("return", "t-1"), ("accept", "t-1")], "", 0, ["none", "!PENDING"]),
     ([("dispatch", "t-1"), ("return", "t-1"), ("reject", "t-1")], "", 0, ["none", "!PENDING"]),
     ([("dispatch", "t-1"), ("return", "t-1"), ("dispatch", "t-1")], "", 0, ["t-1", "!PENDING"]),
@@ -1084,14 +1084,14 @@ def test_trim_lines_and_read_lines_width():
 
 
 # expected from: record L-143 and the Lead's note of 08.12.2026 (every issue takes 1 + max of the journal, the work list, the
-# owner words and the review file names; an absent source is 0, an unreadable one refuses; measure/seeded is no source)
+# owner words and the review file names; an absent source is 0, an unreadable one refuses; a measuring folder is no source)
 @pytest.mark.parametrize("files,journal,want", [
     ({"forge/worklist.yaml": b"L-1 t-500 t-3"}, 10, "t-501"),
     ({"forge/specs/reviews/t-700-x.md": b"", "forge/worklist.yaml": b"t-600"}, 10, "t-701"),
     ({"forge/owner-words.yaml": b"see t-650", "forge/worklist.yaml": b"t-600"}, 10, "t-651"),
     ({"forge/worklist.yaml": b"t-5"}, 40, "t-41"),
     ({}, 10, "t-11"),  # absent sources are skipped
-    ({"measure/seeded/x.md": b"t-9999", "forge/specs/reviews/20261113-t-9998.md": b""}, 10, "t-11"),
+    ({"bakery/runs/x.md": b"t-9999", "forge/specs/reviews/20261113-t-9998.md": b""}, 10, "t-11"),
 ])
 def test_issue_takes_clone_sources(tmp_path, files, journal, want):
     import journal as J
