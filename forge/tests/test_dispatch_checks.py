@@ -179,10 +179,10 @@ def test_ci_only_lines(tpl, tmp_path, capsys):  # spec item 4: one line per id t
 def test_ci_only_owns_outside_the_product(tpl, tmp_path, capsys):  # spec item 4 edges
     code, out = go(tpl, tmp_path, capsys, [], owns=("forge/tools/other.py",))
     assert "ci-only:" not in out
-    put(tpl, "forge/ci-jobs.json", json.dumps([dict(JOBS[0], in_dod=False), JOBS[1]]).encode())
+    put(tpl, "forge/ci-jobs.json", json.dumps([dict(JOBS[0], in_dod=False), JOBS[1], dict(JOBS[2], local=True)]).encode())
     try:
         out = go(tpl, tmp_path / "b", capsys, [])[1]
-        assert "ci-only: oven-crap" not in out and "ci-only: oven-cognitive" in out  # only a marked row is asked for
+        assert out.count("ci-only: ") == 1 and "ci-only: oven-cognitive" in out  # only a marked row that no local run takes
     finally:
         put(tpl, "forge/ci-jobs.json", json.dumps(JOBS).encode())
 
@@ -363,7 +363,10 @@ def module(duty='return "; OVEN"', facts='return ["oven: a fact"]'):  # an inven
 @pytest.mark.parametrize("text,fault", [  # expected from: the node's brief: any fault of the module is one line and `new` goes on as with null
     (None, "FileNotFoundError"), ("def duty(:\n", "SyntaxError"), ("import sys\nsys.exit(3)\n", "SystemExit(3)"), ("def facts(*a):\n    return []\n", "AttributeError"),
     ("def duty(*a):\n    return ''\n", "AttributeError"), (module(duty="raise ValueError()"), "ValueError"), (module(facts="raise KeyError()"), "KeyError"),
-    (module(duty="return None"), "TypeError"), (module('return ""', "return []"), ""), (module(), "")])
+    (module(duty="return None"), "TypeError"), (module(duty="return '; OVEN\\nrole: critic'"), "ValueError"), (module(facts="return 'oven'"), "TypeError"),
+    (module('print("role: critic"); a[2].append("x"); return ""', "return []"), ""),
+    (module("import journal; journal.release_lock(journal.take_lock(journal.jdir(a[1]) + '/.lock', 0)); return ''", "return []"), ""),  # a fault when the module runs under the journal lock
+    (module('return ""', "return []"), ""), (module(), "")])
 def test_the_projects_module(tpl, tmp_path, capsys, text, fault):
     def run(sub, key):
         if key and text is not None:
