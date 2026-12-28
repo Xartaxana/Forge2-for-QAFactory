@@ -18,24 +18,8 @@
       "reason": "http.server protocol callback: BaseHTTPRequestHandler dispatches do_<VERB> by name"
     },
     {
-      "id": "forge/tools/lint_ratchet.py::method::flake",
-      "reason": "pyflakes reporter protocol: the checker calls Reporter.flake by name, no caller in this repo"
-    },
-    {
-      "id": "forge/tools/lint_ratchet.py::method::syntaxError",
-      "reason": "pyflakes reporter protocol: the checker calls Reporter.syntaxError by name"
-    },
-    {
-      "id": "forge/tools/lint_ratchet.py::method::unexpectedError",
-      "reason": "pyflakes reporter protocol: the checker calls Reporter.unexpectedError by name"
-    },
-    {
-      "id": "forge/tools/worklist.py::variable::BY_DOOR",
-      "reason": "test-only: forge/tests/test_worklist.py asserts it equals the board's PANE_DOOR text; no tool reads it"
-    },
-    {
-      "id": "measure/tools/arm.py::function::road_argv",
-      "reason": "recorded by D-116JHC"
+      "id": "forge/board/serve.py::variable::allow_reuse_address",
+      "reason": "recorded by D-171ZSB"
     },
     {
       "id": "forge/tools/chat_gateway.py::method::do_HEAD",
@@ -58,12 +42,36 @@
       "reason": "urllib protocol callback: HTTPRedirectHandler calls redirect_request on a 3xx answer"
     },
     {
+      "id": "forge/tools/chat_gateway.py::variable::allow_reuse_address",
+      "reason": "recorded by D-171ZSB"
+    },
+    {
       "id": "forge/tools/chat_gateway.py::variable::client_address",
       "reason": "parameter of the socketserver handle_error signature, fixed by the protocol"
     },
     {
       "id": "forge/tools/chat_gateway.py::variable::daemon_threads",
       "reason": "socketserver class attribute read by ThreadingMixIn, not by this repo"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::method::flake",
+      "reason": "pyflakes reporter protocol: the checker calls Reporter.flake by name, no caller in this repo"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::method::syntaxError",
+      "reason": "pyflakes reporter protocol: the checker calls Reporter.syntaxError by name"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::method::unexpectedError",
+      "reason": "pyflakes reporter protocol: the checker calls Reporter.unexpectedError by name"
+    },
+    {
+      "id": "forge/tools/worklist.py::variable::BY_DOOR",
+      "reason": "test-only: forge/tests/test_worklist.py asserts it equals the board's PANE_DOOR text; no tool reads it"
+    },
+    {
+      "id": "measure/tools/arm.py::function::road_argv",
+      "reason": "recorded by D-116JHC"
     },
     {
       "id": "measure/tools/price.py::attribute::prec",
