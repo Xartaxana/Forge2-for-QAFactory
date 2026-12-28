@@ -18,7 +18,8 @@ its own branch. The **journal** is the record of tasks handed out, accepted and 
 ## What stands where
 
 The session you talk to coordinates, and "the session" below means this one: it asks, plans, hands out tasks and accepts the results. It hands work to
-workers. A scout looks things up, a designer drafts a spec, a builder writes the code, a critic reviews.
+workers. A scout looks things up, a designer drafts a spec, a builder writes the code, a critic reviews. More on
+[the roles and their models](roles.md).
 
 ```mermaid
 flowchart TD
@@ -79,7 +80,8 @@ The order of this road is a rule. These points are held by code:
 - A rejected result is recorded with a cause.
 
 That a worker does not accept its own work, and when a critic is owed, are rules. `journal.py` asks for the
-acceptor's name and does not check who that is.
+acceptor's name and does not check who that is. More on [how work is accepted
+and rejected](journal.md).
 
 ## Where you decide
 
@@ -113,6 +115,7 @@ release outside this repository, spending, changes of host settings and a narrow
 | Tasks handed out, accepted and rejected | `logs/journal/` |
 | A snapshot, written before a long conversation is shortened to a summary | `logs/journal/snapshots/` |
 | Goal documents, specs, reviews | `forge/specs/`, by rule |
+| What your product does today | pages that the session writes once you ask for them: [the description of your product](product-description.md) |
 | Past conversations | a folder `memory-archive` beside your checkout, outside git |
 
 A new answer that replaces an old one is a new record naming the old one, and the old one stays. Past conversations are kept once you make
