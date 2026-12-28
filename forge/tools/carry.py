@@ -9,14 +9,13 @@ carry.py [--root D] rows --card X [--for critic] [--handback FILE]
 carry.py [--root D] dropped | waiting | unplaced | late [--since REF]    the owner's views: a print, never red
 Exit: 0 green, 1 red or refused (each miss named), 2 cannot judge (folder absent, not UTF-8, BOM, unknown base, an
 exception while judging one file, forge/rule-cuts.json unreadable).
-Rule homes (D-5.1, D-5.2): the rule-file set is rule_cuts.in_set over the `files` of forge/rule-cuts.json, judged by
+Rule homes (D-5.1, D-5.2): the rule-file set is rule_cuts.in_set over the joined `files` of forge/rule-cuts.json, judged by
 rule_cuts.CHECKS["files"] alone; headings and `carry:` lines come only from rule_cuts.walk.
 """
 import argparse
 import collections
 import fnmatch
 import io
-import json
 import os
 import re
 import subprocess
@@ -211,13 +210,7 @@ class Rules:
     """D-5.1/D-5.2, ONE SET, ONE READER: the rule files are the tracked paths rule_cuts.in_set accepts over the `files` of
     forge/rule-cuts.json as it stands (rule_cuts.CHECKS["files"], read once per run); each is walked once by rule_cuts.walk."""
     def __init__(self, root):
-        path = os.path.join(root, rule_cuts.REL)
-        if not os.path.isfile(path):
-            raise Cannot("%s: files absent or malformed (no file)" % rule_cuts.REL)
-        try:  # F4 of review 3: only `files` is judged here; the other keys are B22's alone
-            cfg = json.loads(open(path, "rb").read())
-        except ValueError as e:  # UnicodeDecodeError is one too
-            raise Cannot("%s: not valid UTF-8 JSON (%s)" % (rule_cuts.REL, e))
+        cfg = ratchets.table(root, rule_cuts.REL)  # F4 of review 3: only `files` is judged here; the other keys are rule_cuts.py's alone
         self.files = cfg.get("files") if isinstance(cfg, dict) else None
         if not rule_cuts.CHECKS["files"](self.files):
             raise Cannot("%s: files absent or malformed" % rule_cuts.REL)
@@ -233,8 +226,8 @@ class Rules:
         """None when `<file>::<heading>` resolves (a rule file, tracked, the heading exactly once, whole, case-sensitive)."""
         f, h = home.split("::", 1)
         if not rule_cuts.in_set(f, self.files):
-            return ("%s is no rule file (not in the files of %s; door: the owner's word, then the commit line ratchet-raise: "
-                    "rule-cuts.json files -- <W-n>)" % (f, rule_cuts.REL))
+            return ("%s is no rule file (not in the files of %s or its twin in forge/project; door: the owner's word, then the commit line "
+                    "ratchet-raise: rule-cuts.json files -- <W-n>)" % (f, rule_cuts.REL))
         if f not in self.tracked:
             return "%s is not tracked" % f
         k = sum(w.kind == "heading" and w.place == "%s::%s" % (f, h) for w in self.walk(f))  # F2: walk's own place

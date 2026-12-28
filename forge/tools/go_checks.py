@@ -79,9 +79,19 @@ def require_success(command, folder, **extra):
     return proc.stdout
 
 
+BUDGETS = "forge/budgets.json"
+
+
+def budgets_file(data, folder, name="budgets.json"):
+    """The joined table as one file: go_metrics takes a path, and neither half holds all of its rows."""
+    path = os.path.join(folder, name)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle)
+    return path
+
+
 def cognitive_args(root):
-    rel = "forge/budgets.json"
-    data = ratchets.read_json(os.path.join(root, rel), rel)
+    data = ratchets.table(root, BUDGETS)
     try:
         row = data["rows"]["go_cognitive"]
         limit = row["ceiling"]
@@ -150,9 +160,9 @@ def analyze(check, root):
 
 def metrics(root, factory):
     helper = os.path.join(root, OWN)
-    budgets = os.path.join(root, "forge", "budgets.json")
-    ratchets.read_json(budgets, "forge/budgets.json")
+    data = ratchets.table(root, BUDGETS)
     with tempfile.TemporaryDirectory() as folder:
+        budgets = budgets_file(data, folder)
         binary = build_metrics(helper, folder)
         # L-446PGG: go_metrics is judged by its own binary with the same budgets; each module has its own profile.
         # `go test` exits 0 with "[no test files]", which would leave the helper unjudged, so that refuses.
@@ -227,9 +237,9 @@ def cross_findings(c4_text, gm_text):
     return out
 
 
-def zeroed_budgets(path):
+def zeroed_budgets(root):
     # A budgets.json that cannot be read as the two rows is "cannot judge" with the key named, as cognitive_args does.
-    data = ratchets.read_json(path, "forge/budgets.json")
+    data = ratchets.table(root, BUDGETS)
     for key in ("crap_limit", "go_cyclomatic"):
         try:
             row = data["rows"][key]
@@ -237,16 +247,9 @@ def zeroed_budgets(path):
         except (KeyError, TypeError):
             ok = False
         if not ok:
-            raise ratchets.Refuse("forge/budgets.json: rows.%s.ceiling must be an integer" % key)
+            raise ratchets.Refuse("%s or its twin in forge/project: rows.%s.ceiling must be an integer" % (BUDGETS, key))
         row["ceiling"] = 0  # every function is listed as a finding with its scores
     return data
-
-
-def write_budgets(folder, rows):
-    path = os.path.join(folder, "budgets0.json")
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(json.dumps(rows))
-    return path
 
 
 def cyclomatic_report(binary, budgets, module):
@@ -259,12 +262,13 @@ def cyclomatic_report(binary, budgets, module):
 def cyclomatic(root, factory):
     """The go_cyclomatic limit of the full run with no test run, so it can be asked on a builder's machine."""
     helper = os.path.join(root, OWN)
-    budgets = os.path.join(root, "forge", "budgets.json")
-    rows = zeroed_budgets(budgets)  # no control function is over the real limit: it runs at 0
+    data = ratchets.table(root, BUDGETS)
+    rows = zeroed_budgets(root)  # no control function is over the real limit: it runs at 0
     findings, heads = [], []
     with tempfile.TemporaryDirectory() as folder:
         binary = build_metrics(helper, folder)
-        if cyclomatic_report(binary, write_budgets(folder, rows), SEEDED)[0] != 1:
+        budgets = budgets_file(data, folder)
+        if cyclomatic_report(binary, budgets_file(rows, folder, "budgets0.json"), SEEDED)[0] != 1:
             raise ratchets.Refuse("positive control of cyclomatic did not fire")
         for label, where in (("factory", factory), (OWN, helper)):
             head, *lines = cyclomatic_report(binary, budgets, where)[1]
@@ -275,12 +279,11 @@ def cyclomatic(root, factory):
 
 def crap4go_findings(root, factory):
     helper = os.path.join(root, OWN)
-    budgets = os.path.join(root, "forge", "budgets.json")
-    rows = zeroed_budgets(budgets)
+    rows = zeroed_budgets(root)
     with tempfile.TemporaryDirectory() as folder:
         work = os.path.join(folder, "factory")  # crap4go writes target/coverage into its working folder
         shutil.copytree(factory, work)
-        zero = write_budgets(folder, rows)
+        zero = budgets_file(rows, folder)
         crap4go = install(CRAP4GO, folder)
         binary = build_metrics(helper, folder)
         c4 = execute([crap4go], work)

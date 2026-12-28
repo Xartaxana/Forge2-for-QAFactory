@@ -444,3 +444,34 @@ def test_band_and_adapter_of_this_project():
 def test_journal_home_keys():  # reads forge/project/project.json
     import journal
     assert journal.own_key(str(ROOT), "forge_home") is True and journal.own_key(str(ROOT), "first_task") is None
+
+
+# expected from: N8 draft section 6, T2: the six general halves alone, as a project with no twin and no data file has them
+def test_the_general_halves_stand_alone(tmp_path):
+    import refs
+    import rule_cuts
+    import size_ratchet
+    import snapshot
+    (tmp_path / "forge").mkdir()
+    for rel in project.TABLES:
+        shutil.copy(ROOT / rel, tmp_path / rel)
+    root = str(tmp_path)
+    assert ci.jobs(root) and ratchets.table(root, "forge/mechanisms.json")["rows"]
+    assert size_ratchet.check_rows(ratchets.table(root, size_ratchet.REL)) and refs.load_cfg(root)["allow"]
+    cuts = ratchets.table(root, rule_cuts.REL)
+    assert not [key for key, fits in rule_cuts.CHECKS.items() if not fits(cuts.get(key))]
+    assert snapshot.carrier_rows(root)[0]
+
+
+# expected from: N8 draft section 6, T3 (rule 2.1): the real twins hold the project's rows only; reads forge/project/mechanisms.json,
+# forge/project/ci-jobs.json and the joined forge/carriers.json
+def test_each_half_holds_its_own_rows():
+    def twin(name):
+        return json.loads((ROOT / "forge" / "project" / name).read_text(encoding="utf-8"))
+    ids = [row["id"] for row in twin("mechanisms.json")["rows"]]
+    own = project.read(str(ROOT), ("project_files",))["project_files"]
+    shipped = ["forge/worklist.yaml", "forge/worklist-rows.yaml", "forge/owner-words.yaml", "forge/remote.json", "forge/project/*.json"]
+    paths = [i for i in ids if ":" not in i]
+    assert paths and not [i for i in paths if not project.covers(own, i) or project.covers(shipped, i)]
+    assert sorted(i for i in ids if i.startswith("ci:")) == sorted("ci:" + row["id"] for row in twin("ci-jobs.json"))
+    assert any(row["carrier"].startswith("measure/runs") for row in ratchets.table(str(ROOT), "forge/carriers.json"))

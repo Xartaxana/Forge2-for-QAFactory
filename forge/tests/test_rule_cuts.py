@@ -109,7 +109,7 @@ def holds(out, has):
     ([(LONG, "")], "", 0, 1, ['cut "%s..." -- needs' % LONG[:200]]),
     ([(LONG, "")], 'rule-cut: "%s" -- W-1' % " ".join("w%03d" % i for i in range(50, 58)), 0, 0, ["1 covered"]),
     ([], GL % "W-1", 0, 0, ["unused: " + GL % "W-1"]),
-    ([CUT], GL % "W-188", 0, 1, ["cannot confirm: W-188 is listed in forge/rule-cuts.json not_confirming"]),
+    ([CUT], GL % "W-188", 0, 1, ["cannot confirm: W-188 is listed in not_confirming of forge/rule-cuts.json or its twin in forge/project"]),
     ([CUT], "rule-cut: - -- W-1", 0, 1, ["not read: - is no carry id", "0 covered"]),  # t-2079 B1: only a base carry id
     ([CUT], "rule-to-code: every -- forge/tools/x.py", 0, 1, ["not read: every is no carry id", "0 covered"]),
     ([CUT], 'rule-to-code: "Lantern quokka rules" -- bakery/cmd/main.go', 0, 0, ["1 covered"]),  # C1-9 K5
@@ -262,7 +262,7 @@ def repo(tmp_path_factory):
     (16, 16, 0, ["cuts: 0 fragments, 0 ids gone"]),
     (17, 16, 1, ["new: forge/rule-cuts.json::keep cannot confirm: W-188 is listed in not_confirming",
                  "new: forge/rule-cuts.json::not_confirming cannot confirm: W-188",
-                 "cannot confirm: W-188 is listed in forge/rule-cuts.json not_confirming"]),
+                 "cannot confirm: W-188 is listed in not_confirming of forge/rule-cuts.json or its twin in forge/project"]),
     # t-2082 B2-bis: a raise line citing an id that does not resolve opens nothing beside the listed one
     (18, 16, 1, ["new: forge/rule-cuts.json::keep cannot", "new: forge/rule-cuts.json::not_confirming cannot"]),
     (19, 16, 0, ["1 covered", "!new:"]),  # the same with a live word not listed: that word confirms

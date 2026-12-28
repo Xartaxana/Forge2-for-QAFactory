@@ -233,7 +233,7 @@ O = lambda body: {"CLAUDE.md": MD.replace("carry: XX-1\n", ""), OF: "# o\n" + bo
     (X5("CLAUDE.md::Nohead"), MD, None, '"Nohead" stands 0 times', ""), (X5("CLAUDE.md::Twice"), MD, None, '"Twice" stands 2 times', ""),
     (X5("CLAUDE.md::Fenced"), MD, None, '"Fenced" stands 0 times', ""),
     (X5(".claude/skills/x/SKILL.md::A"), MD, None, ".claude/skills/x/SKILL.md is not tracked", ""),
-    (X5(CAL), MD, None, "where %s: forge/calibration.md is no rule file (not in the files of forge/rule-cuts.json; door: the owner's "
+    (X5(CAL), MD, None, "where %s: forge/calibration.md is no rule file (not in the files of forge/rule-cuts.json or its twin in forge/project; door: the owner's "
      "word, then the commit line ratchet-raise: rule-cuts.json files -- <W-n>)" % CAL, ""),
     (X5(CAL), MD, RC["files"] + ["forge/calibration.md"], "", ""), (X5("forge/tools/x.py::f"), MD, None, "x.py is no rule file", ""),
     (X5(".claude/skills/g/SKILL.md::1. Git"), MD, None, "", ""),
@@ -248,6 +248,9 @@ O = lambda body: {"CLAUDE.md": MD.replace("carry: XX-1\n", ""), OF: "# o\n" + bo
     ([], O("## CLAUDE.md::Gone\ncarry: XX-1\n"), RC["files"] + [OF], "\nCLAUDE.md::Gone: carry id XX-1 has no carried row", ""),
     ([], O("## %s\ncarry: XX-1\n## CLAUDE.md::Twice\ncarry: XX-1\n" % WD), RC["files"] + [OF], "\nCLAUDE.md::Twice: carry id XX-1 has", ""),
     ([], O("## Worker duties\ncarry: XX-1\n"), RC["files"] + [OF], "%s::Worker duties: carry id XX-1 has" % OF, ""),
+    # N8 draft section 6, T4: a page only the twin's `files` names is judged
+    ([], {"CLAUDE.md": MD, "forge/extra.md": "## X\ncarry: XX-1\n", "forge/project/rule-cuts.json": json.dumps({"files": ["forge/extra.md"]})},
+     None, "forge/extra.md::X: carry id XX-1 has no carried row naming this section", ""),
 ])
 def test_rule_homes(tmp_path, rows, md, files, word, note):
     root = world(tmp_path, {"l.md": ledger([row(where=WD, proof="rule")] + rows)}, base={
@@ -262,8 +265,8 @@ def test_rule_homes(tmp_path, rows, md, files, word, note):
 
 
 @pytest.mark.parametrize("rc,code,word", [  # K24: no set is exit 2, never an empty green set; F4: other keys are B22's
-    (None, 2, "files absent or malformed"), (json.dumps(dict(RC, files=[])), 2, "files absent or malformed"),
-    (json.dumps(dict(RC, files="CLAUDE.md")), 2, "files absent or malformed"), ("{", 2, "not valid UTF-8 JSON"),
+    (None, 2, "forge/rule-cuts.json: absent"), (json.dumps(dict(RC, files=[])), 2, "files absent or malformed"),
+    (json.dumps(dict(RC, files="CLAUDE.md")), 2, "files absent or malformed"), ("{", 2, "forge/rule-cuts.json: not valid JSON"),
     (json.dumps(dict(RC, keep=5)), 0, "carry: green")])
 def test_rule_cuts_unread(tmp_path, capsys, rc, code, word):
     root = world(tmp_path, {"l.md": ledger(GOOD)}, base={"forge/rule-cuts.json": rc or ""})

@@ -238,3 +238,46 @@ def json_ceilings(path):
     with open(path, encoding="utf-8") as handle:
         rows = json.load(handle)["rows"]
     return rows["crap_limit"]["ceiling"], rows["go_cyclomatic"]["ceiling"]
+
+
+# expected from: N8 draft section 6, T1: the general half holds crap_limit, the twin the Go limits, and go_metrics is handed all four;
+# section 3 for cyclomatic (go_metrics takes one path, so it gets the joined table); a broken twin is exit 2 and is named
+@pytest.mark.parametrize("check,broken", [("crap", False), ("cognitive", False), ("crap4go", False), ("cyclomatic", False), ("crap", True)])
+def test_both_halves_reach_the_go_tools(tmp_path, monkeypatch, check, broken):
+    for folder in ("factory", "forge/tools/go_metrics", "forge/project"):
+        (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "factory/go.mod").write_text("module x", encoding="utf-8")
+    general = {"crap_limit": {"unit": "limit", "ceiling": 20}}
+    twin = {"go_cyclomatic": {"unit": "limit", "ceiling": 15}, "go_coverage": {"unit": "limit", "floor": 85},
+            "go_cognitive": {"unit": "limit", "ceiling": 13}}
+    (tmp_path / "forge/budgets.json").write_text(json.dumps({"rows": general}), encoding="utf-8")
+    (tmp_path / "forge/project/budgets.json").write_text("{bad" if broken else json.dumps({"rows": twin}), encoding="utf-8")
+    handed, analyzer = [], []
+    def command(a, **k):
+        if a[0] == "go":
+            return subprocess.CompletedProcess(a, 0, "ok", "")
+        seeded = k["cwd"].endswith("go_control")
+        if os.path.basename(a[0]).startswith("crap4go"):
+            return subprocess.CompletedProcess(a, 0, read_fixture("crap4go.txt"), "")
+        if "-budgets" not in a:  # the cognitive analyzer
+            analyzer.append(a[1:])
+            return subprocess.CompletedProcess(a, 0, "cognitive.go:1: seeded" if seeded else "", "")
+        with open(a[a.index("-budgets") + 1], encoding="utf-8") as handle:
+            handed.append(json.load(handle)["rows"])
+        if "-cyclomatic" in a:
+            return subprocess.CompletedProcess(a, int(seeded), "go-cyclomatic: ", "")
+        return subprocess.CompletedProcess(a, 0, read_fixture("go_metrics.txt") if "-defaults" in a else "go-crap: 0 findings\n", "")
+    monkeypatch.setattr(go_checks.subprocess, "run", command)
+    monkeypatch.setattr(go_checks.shutil, "which", lambda _: "go")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        result = go_checks.main([check, "--root", str(tmp_path)])
+    out = buf.getvalue()
+    if broken:
+        assert result == 2 and "forge/project/budgets.json" in out, out
+        return
+    assert result == 0, out
+    joined = dict(general, **twin)
+    zero = dict(joined, crap_limit={"unit": "limit", "ceiling": 0}, go_cyclomatic={"unit": "limit", "ceiling": 0})
+    assert handed == {"crap": [joined, joined], "cognitive": [], "crap4go": [zero], "cyclomatic": [zero, joined, joined]}[check]
+    assert check != "cognitive" or ["-test=false", "-exact-recursion", "-over", "13", "."] in analyzer
