@@ -20,7 +20,7 @@ SIZE = 60
 MARKER = re.compile("|".join(re.escape(sign) * SIZE for sign in "<|=>"))
 NAMES = ("mine", "base", "theirs")
 JSON_PAGES = (".claude/settings.json", ".codex/hooks.json")  # joined by merge_json, never by lines
-RIGHTS = ("allow", "deny", "ask")  # the lists of `permissions` joined by item
+HOOKS, RIGHTS = ("hooks",), {("permissions", name) for name in ("allow", "deny", "ask")}  # joined by hook; by item
 
 Merged = collections.namedtuple("Merged", "text clashes")  # text: bytes with LF ends; None where a clash stops
 Clash = collections.namedtuple("Clash", "line mine base theirs")  # line: 1-based, in the project's page; the rest: lines
@@ -185,45 +185,32 @@ def _canon(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False)
 
 
-def _place(event, group):
-    """Where a hook stands: its event, and what its group says beside `hooks`."""
-    return event, _canon({key: value for key, value in group.items() if key != "hooks"})
-
-
 def place_name(place):
     return place[0] if place[1] == "{}" else "%s %s" % place
 
 
-def _entries(doc):
-    """(place, group, hook) of each hook of a judged document, in file order."""
+def _groups(doc):
+    """(place, group, its hooks) of each group of a judged document, in file order. A place: the event, and what the group says
+    beside `hooks`."""
     for event, groups in (doc.get("hooks") or {}).items():
         for group in groups:
-            for hook in group.get("hooks") or []:
-                yield _place(event, group), group, hook
+            yield (event, _canon({key: value for key, value in group.items() if key != "hooks"})), group, group.get("hooks") or []
 
 
 def hooks(raw):
     """(document, {hook's text: Counter of its places}) of a JSON page; None, an absent page, holds nothing."""
-    if raw is None:
-        return {}, {}
     try:
-        doc = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=ratchets.one_object, parse_constant=ratchets.no_constant)
+        doc = json.loads((b"{}" if raw is None else raw).decode("utf-8-sig"), object_pairs_hook=ratchets.one_object,
+                         parse_constant=ratchets.no_constant)
         ratchets.hook_entries(doc)  # the one judge of the shape
         json.dumps(doc, ensure_ascii=False).encode("utf-8")  # a lone surrogate parses, and then no write takes it
     except (ValueError, TypeError, AttributeError, RecursionError) as exc:  # AttributeError: the document is no object
         raise Cannot(str(exc))
-    places = {}
-    for place, _, hook in _entries(doc):
-        places.setdefault(_canon(hook), collections.Counter())[place] += 1
+    places = collections.defaultdict(collections.Counter)
+    for place, _, held in _groups(doc):
+        for hook in held:
+            places[_canon(hook)][place] += 1
     return doc, places
-
-
-def _at(places, hook):
-    return places.get(hook) or collections.Counter()
-
-
-def _said(path, value):
-    return "%s: %s" % (".".join(path), json.dumps(value, ensure_ascii=False))
 
 
 def stated(doc, path=()):
@@ -231,190 +218,126 @@ def stated(doc, path=()):
     lines = []
     for key, value in doc.items():
         at = (*path, key)
-        if at == ("hooks",):
+        if at == HOOKS:
             continue
         if isinstance(value, dict) and value:
             lines += stated(value, at)
-        elif path == ("permissions",) and key in RIGHTS and isinstance(value, list):
-            lines += [_said(at, item) for item in value]
         else:
-            lines.append(_said(at, value))
+            items = value if at in RIGHTS and isinstance(value, list) and value else [value]
+            lines += ["%s: %s" % (".".join(at), _canon(item)) for item in items]
     return lines
 
 
-def _changed(side, other, base):
-    """How many items of a right's list this side alone took out or added, the larger of the two."""
-    return max(len(base & other - side), len(side - base - other))
-
-
-def _items(mine, base, theirs, tally):
+def _items(mine, base, theirs):
     """A list of rights joined by item; None where the release's change of it must wait."""
     m, b, t = ([_canon(x) for x in side] for side in (mine, base, theirs))
-    ms, bs, ts = set(m), set(b), set(t)
-    if bs - ms - ts and ts - bs - ms:  # both took one out, and the release put in one the project lacks
+    gone, come = set(b) - set(t), set(t) - set(b) - set(m)
+    if gone - set(m) and come:  # both took one out, and the release put in one the project lacks
         return None
-    tally[0] += _changed(ts, ms, bs)
-    tally[1] += _changed(ms, ts, bs)
-    return ([x for x, text in zip(mine, m) if text not in bs - ts]
-            + [x for x, text in zip(theirs, t) if text not in bs and text not in ms])
+    return [x for x, text in zip(mine, m) if text not in gone] + [x for x, text in zip(theirs, t) if text in come]
 
 
-def _unit(m, b, t, path, clashes, tally):
-    """(is it there, value) of a value taken whole: the one side's that changed it. Where both did, a clash, the project's."""
-    key = path[-1]
-    x, y, z = (_canon(side[key]) if key in side else None for side in (m, b, t))
-    if x != z and x != y and z != y:
-        return _clashed(m, b, t, path, clashes)
-    side = t if x == y else m
-    if x != z:
-        tally[0 if x == y else 1] += 1
-    return key in side, side.get(key)
+def _whole(x, y, z):
+    """The side that alone changed a value; None where both did, each otherwise."""
+    m, b, t = map(_canon, (x, y, z))
+    if m != t and b not in (m, t):
+        return None
+    return z if m == b else x
 
 
-def _clashed(m, b, t, path, clashes):
-    key = path[-1]
-    clashes.append(Clash(0, *((_said(path, side[key]),) if key in side else () for side in (m, b, t))))
-    return key in m, m.get(key)
-
-
-def _key(m, b, t, path, clashes, tally):
-    """(is it there, value) of one key that is in the project's object or the release's: objects key by key, the lists of
-    rights item by item, anything else whole."""
-    key = path[-1]
-    mine, base, theirs = m.get(key), b.get(key), t.get(key)
-    if isinstance(mine, dict) and isinstance(theirs, dict):
-        return True, _keys(mine, base if isinstance(base, dict) else {}, theirs, path, clashes, tally)
-    if path[:-1] == ("permissions",) and key in RIGHTS and isinstance(mine, list) and isinstance(theirs, list):
-        joined = _items(mine, base if isinstance(base, list) else [], theirs, tally)
-        return (True, joined) if joined is not None else _clashed(m, b, t, path, clashes)
-    return _unit(m, b, t, path, clashes, tally)
-
-
-def _keys(m, b, t, path, clashes, tally):
-    """Two objects joined key by key, the project's order kept and new keys last. tally: [come, yours]."""
+def _keys(m, b, t, path, clashes):
+    """Two objects joined key by key, the project's order kept and new keys last: objects key by key, the lists of rights by
+    item, anything else whole; `hooks` stays as it is."""
     out = {}
     for key in [*m, *(k for k in t if k not in m)]:
         at = (*path, key)
-        there, value = (key in m, m.get(key)) if at == ("hooks",) else _key(m, b, t, at, clashes, tally)
-        if there:
-            out[key] = value
+        x, y, z = sides = [{key: side[key]} if key in side else {} for side in (m, b, t)]
+        mine, base, theirs = (side.get(key) for side in sides)
+        if at == HOOKS:
+            got = x
+        elif isinstance(mine, dict) and isinstance(theirs, dict):
+            got = {key: _keys(mine, base if isinstance(base, dict) else {}, theirs, at, clashes)}
+        elif at in RIGHTS and isinstance(mine, list) and isinstance(theirs, list):
+            items = _items(mine, base if isinstance(base, list) else [], theirs)
+            got = None if items is None else {key: items}
+        else:
+            got = _whole(x, y, z)
+        if got is None:  # a clash: what the three sides do not all say, and the project's stands
+            got, lines = x, [stated(side, path) for side in sides]
+            clashes.append(Clash(0, *(tuple(line for line in side if not all(line in s for s in lines)) for side in lines)))
+        out.update(got)
     return out
 
 
-def _changes(b, t, every):
-    """{place: (the hooks the release took out there, those it added)}; a moved hook is neither."""
-    changes = collections.defaultdict(lambda: (set(), set()))
-    for h in every:
-        was, now = _at(b, h), _at(t, h)
-        if sum(now.values()) < sum(was.values()):
-            for place in was - now:
-                changes[place][0].add(h)
-        elif sum(now.values()) > sum(was.values()):
-            for place in now - was:
-                changes[place][1].add(h)
-    return changes
+def _seeds(m, b, t):
+    """(hooks, does it wait) of each change to weigh: a hook both sides changed, each otherwise, and the release's change at one
+    place, which waits where the project took out a hook of it and lacks its new one, or put one of its own there."""
+    every = {*m, *b, *t}
+    fewer, more = ({h for h in every if sign * (sum(t[h].values()) - sum(b[h].values())) > 0} for sign in (-1, 1))  # no moved one
+    seeds = [({h}, True) for h in every if m[h] != b[h] and t[h] != b[h] and m[h] != t[h]]
+    for place in {place for side in (b, t) for at in side.values() for place in at}:  # the release's change at one place
+        out, new = {h for h in fewer if t[h][place] < b[h][place]}, {h for h in more if t[h][place] > b[h][place]}
+        lacks = any(m[h][place] < t[h][place] for h in new) if new else any(m[h][place] > b[h][place] for h in every)
+        seeds.append((out | new, lacks and any(m[h][place] < b[h][place] for h in out)))
+    return seeds
 
 
 def _waiting(m, b, t):
-    """The groups of hooks whose change waits, each {hooks}: phase 3 spec section 4 step 3."""
-    every = list(dict.fromkeys([*m, *b, *t]))
-    seeds = [({h}, True) for h in every
-             if _at(m, h) != _at(b, h) and _at(t, h) != _at(b, h) and _at(m, h) != _at(t, h)]
-    for place, (out, new) in _changes(b, t, every).items():
-        took = any(_at(m, h)[place] < _at(b, h)[place] for h in out)
-        lacks = any(_at(m, h)[place] < _at(t, h)[place] for h in new)
-        own = any(_at(m, h)[place] > _at(b, h)[place] for h in every)
-        seeds.append((out | new, took and (lacks if new else own)))
+    """The groups of hooks whose change waits, each sorted."""
     groups = []  # changes that share a hook are one: an old hook never goes while its new wording waits
-    for held, stops in seeds:
+    for held, stops in _seeds(m, b, t):
         for group in [g for g in groups if g[0] & held]:
             groups.remove(group)
             held, stops = held | group[0], stops or group[1]
         groups.append((held, stops))
-    return [held for held, stops in groups if stops]
+    return sorted(sorted(held) for held, stops in groups if stops)
 
 
-def _moves(side, other, base, held):
-    """The count of one side's own hook changes outside a clash: a place counts the larger of out and in, a move one."""
-    moved, out, new = 0, collections.Counter(), collections.Counter()
-    for h in {*side, *base} - held:
-        was, now = _at(base, h), _at(side, h)
-        if _at(other, h) != was:  # not this side's alone
-            continue
-        if sum(was.values()) == sum(now.values()):
-            moved += was != now
-        else:
-            out.update(was - now)
-            new.update(now - was)
-    return moved + sum((out | new).values())
+def _settle(doc, theirs, left):
+    """The project's document changed in place to hold the hooks of left, {(place, hook): how many}: its own that are in it stay
+    and the others go; what is left then comes in the release's order, into the first group of its place, else a new one. A
+    group or an event this empties goes, one the project had empty stays."""
+    def taken(place, held):
+        kept = []
+        for hook in held:
+            if left[place, _canon(hook)] > 0:
+                left[place, _canon(hook)] -= 1
+                kept.append(hook)
+        return kept
+    first, emptied = {}, []
+    for place, group, held in _groups(doc):
+        first.setdefault(place, group)
+        kept = taken(place, held)
+        if kept != held:
+            group["hooks"] = kept
+            emptied += [] if kept else [id(group)]
+    for place, group, held in _groups(theirs):
+        come = taken(place, held)
+        if come and place not in first:
+            doc["hooks"] = doc.get("hooks") or {}
+            first[place] = dict(group, hooks=[])
+            doc["hooks"].setdefault(place[0], []).append(first[place])
+        if come:
+            first[place]["hooks"] = (first[place].get("hooks") or []) + come
+    for event, groups in list((doc.get("hooks") or {}).items()):
+        doc["hooks"][event] = [group for group in groups if group.get("hooks") or id(group) not in emptied]
+        if groups and not doc["hooks"][event]:
+            del doc["hooks"][event]
 
 
-def _take(counter, key):
-    if counter[key] <= 0:
-        return False
-    counter[key] -= 1
-    return True
-
-
-def _add(doc, theirs, missing):
-    """The hooks that come, in the release's order: into the first group of their place, else a new one."""
-    for place, group, hook in _entries(theirs):
-        if not _take(missing, (_canon(hook), place)):
-            continue
-        doc["hooks"] = doc.get("hooks") or {}
-        groups = doc["hooks"].setdefault(place[0], [])
-        there = next((g for g in groups if _place(place[0], g) == place), None)
-        if there is None:
-            there = dict(group, hooks=[])
-            groups.append(there)
-        there["hooks"] = (there.get("hooks") or []) + [hook]
-
-
-def _empties(event, group, gone):
-    """The group's hooks that go are taken out; True where that leaves it empty."""
-    entries = group.get("hooks") or []
-    kept = [hook for hook in entries if not _take(gone, (_canon(hook), _place(event, group)))]
-    if len(kept) == len(entries):
-        return False
-    group["hooks"] = kept
-    return not kept
-
-
-def _drop(events, gone):
-    """The hooks that go; a group or an event this empties goes, one the project had empty stays."""
-    for event, groups in list(events.items()):
-        left = [group for group in groups if not _empties(event, group, gone)]
-        if left or not groups:
-            events[event] = left
-        else:
-            del events[event]
-
-
-def _bare(doc):
-    return {key: value for key, value in doc.items() if key != "hooks"}
-
-
-def _written(mine, theirs, joined, have, want):
-    """The project's document with the hooks brought to `want`, as bytes; its own bytes where nothing comes and goes."""
-    before = _canon(hooks(mine)[0])
-    _add(joined, theirs, collections.Counter((h, p) for h in want for p in (want[h] - _at(have, h)).elements()))
-    _drop(joined.get("hooks") or {}, collections.Counter((h, p) for h in have for p in (have[h] - _at(want, h)).elements()))
-    if _canon(joined) == before:
-        return mine
+def _written(mine, joined, want, page):
+    """The joined document as bytes in the project's indent. git's part has `lost`; here the text is read back, and must hold
+    each hook at its place and each key and item."""
     indent = re.search(rb"(?m)^([ \t]+)\S", mine)
-    text = json.dumps(joined, indent=indent[1].decode() if indent else "  ", ensure_ascii=False)
-    return (text + "\n").encode("utf-8")
-
-
-def _read_back(text, keys, want, page):
-    """git's part has `lost`; here the written text must hold each hook at its place and each key and item."""
+    text = (json.dumps(joined, indent=indent[1].decode() if indent else "  ", ensure_ascii=False) + "\n").encode("utf-8")
     try:
         doc, places = hooks(text)
-    except Cannot as exc:
-        doc, places = {}, str(exc)
-    if places != {h: p for h, p in want.items() if p} or _canon(_bare(doc)) != _canon(keys):
+    except Cannot:
+        doc, places = None, None
+    if places != want or _canon(doc) != _canon(joined):
         raise Cannot("cannot join %s: the written text does not read back as joined; door: put your text into the release's "
                      "file, commit, run again" % page)
+    return text
 
 
 # the door of a broken page, by the side that holds it
@@ -424,7 +347,7 @@ DOORS = ("mend it, commit, run again",
 
 
 def merge_json(mine, base, theirs, keep_mine, page="the page"):
-    """(Merged, Counts) of a hook file, joined by key and hook. A Clash has line 0; its sides are lines of keys and hooks."""
+    """The Merged of a hook file, joined by key and hook. A Clash has line 0; its sides are lines of keys and hooks."""
     read = []
     for name, raw, door in zip(NAMES, (mine, base, theirs), DOORS):
         try:
@@ -432,19 +355,17 @@ def merge_json(mine, base, theirs, keep_mine, page="the page"):
         except Cannot as exc:
             raise Cannot("%s, %s is no hook file: %s; door: %s" % (page, name, exc, door))
     (m, have), (b, was), (t, new) = read
-    clashes, tally = [], [0, 0]
-    joined = _keys(m, b, t, (), clashes, tally)
+    clashes, before = [], _canon(m)
+    joined = _keys(m, b, t, (), clashes)
     held = set()
     for group in _waiting(have, was, new):
-        held |= group
-        clashes.append(Clash(0, *(tuple("%s: %s" % (place_name(p), h) for h in sorted(group)
-                                        for p in sorted(_at(side, h).elements())) for side in (have, was, new))))
-    tally[0] += _moves(new, have, was, held)
-    tally[1] += _moves(have, new, was, held)
-    count = Counts(*tally, len(clashes))
+        held.update(group)
+        clashes.append(Clash(0, *(tuple("%s: %s" % (place_name(p), h) for h in group for p in sorted(side[h].elements()))
+                                  for side in (have, was, new))))
     if clashes and not keep_mine:
-        return Merged(None, tuple(clashes)), count
-    want = {h: _at(have if h in held or _at(new, h) == _at(was, h) else new, h) for h in {*have, *was, *new}}
-    text = _written(mine, t, joined, have, want)
-    _read_back(text, _bare(joined), want, page)
-    return Merged(text, tuple(clashes)), count
+        return Merged(None, tuple(clashes))
+    want = {h: have[h] if h in held or new[h] == was[h] else new[h] for h in {*have, *was, *new}}
+    want = {h: at for h, at in want.items() if at}
+    _settle(joined, t, collections.Counter((p, h) for h, at in want.items() for p in at.elements()))
+    text = mine if _canon(joined) == before else _written(mine, joined, want, page)
+    return Merged(text, tuple(clashes))

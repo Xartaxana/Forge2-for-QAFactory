@@ -64,8 +64,11 @@ def read_file(root, rel):
     path = os.path.join(root, rel)
     if not os.path.isfile(path):
         return None
-    with open(path, "rb") as fh:
-        return fh.read()
+    try:
+        with open(path, "rb") as fh:
+            return fh.read()
+    except OSError as exc:  # a failed read, unlike a failed open, does not name its file
+        raise OSError(exc.errno, exc.strerror, path)
 
 
 def release_of(folder):
@@ -220,16 +223,16 @@ def join(path, mine, kept, theirs, keep_mine, said):
     by_key = path in page_merge.JSON_PAGES
     try:
         if by_key:
-            got, count = page_merge.merge_json(mine, kept, theirs, keep_mine, path)
+            got = page_merge.merge_json(mine, kept, theirs, keep_mine, path)
+            note = "by key and hook: %s: %d wait" % (path, len(got.clashes))
         else:
             got = page_merge.merge(mine, kept, theirs, keep_mine, path)
-            count = page_merge.counts(mine, kept, theirs, got.clashes)
+            note = "by lines: %s: %d lines come, %d are yours, %d wait" % (path, *page_merge.counts(mine, kept, theirs, got.clashes))
     except page_merge.Cannot as exc:
         said.problems.append(str(exc))
         return "refused", mine
     said.clashes.extend((path, clash) for clash in got.clashes)
-    said.notes.append(("by key and hook: %s: %d come, %d are yours, %d wait" if by_key
-                       else "by lines: %s: %d lines come, %d are yours, %d wait") % (path, *count))
+    said.notes.append(note)
     if not by_key:
         said.pages[path] = (mine, kept, theirs, got)
     if got.text is None:
@@ -615,8 +618,8 @@ def clash_lines(clashes):
 
 
 def json_lines(rows):
-    """Of each hook file: every hook the host will run, each added, gone or as before; each key, right and ban that comes or
-    goes."""
+    """Of each hook file: every hook the host will run, by its command as before, whole where it is added or gone (a new timeout
+    is both); each key, right and ban that comes or goes."""
     lines = []
     for row in rows:
         if row.path not in page_merge.JSON_PAGES:
@@ -632,7 +635,7 @@ def json_lines(rows):
             more = after[place, hook] - before[place, hook]
             state = "added" if more > 0 else "gone" if more < 0 else "as before"
             lines.append("hooks the host will run: %s: %s, %s, %s" % (
-                row.path, page_merge.place_name(place), json.loads(hook).get("command", hook), state))
+                row.path, page_merge.place_name(place), hook if more else json.loads(hook).get("command", hook), state))
         held, come = page_merge.stated(old), page_merge.stated(new)
         lines += ["goes: %s: %s" % (row.path, line) for line in held if line not in come]
         lines += ["comes: %s: %s" % (row.path, line) for line in come if line not in held]

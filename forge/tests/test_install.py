@@ -372,6 +372,16 @@ def test_refused(tmp_path, monkeypatch, template, act, code, said):
         assert refusals and out.rstrip().endswith(refusals[-1]), out
 
 
+# expected from: t-11447ZSB finding 5; a locked file has no world on every system, so `open` is stood in for
+def test_not_readable(tmp_path, monkeypatch):
+    def locked(path, mode):
+        raise OSError(13, "Permission denied")
+    put(str(tmp_path), rm.MANIFEST, b"{}")
+    monkeypatch.setattr(install, "open", locked, raising=False)
+    code, out = run(tmp_path, tmp_path)
+    assert code == 2 and "Permission denied" in out and "manifest.json" in out and "; door: make it readable" in out, out
+
+
 # expected from: section 4, "Shown", and card N2b: one stop, then --keep-mine; a comes and a goes on a page nobody changed
 # too (test_notes) and on a new one
 def test_hook_files(tmp_path):
@@ -391,11 +401,11 @@ def test_hook_files(tmp_path):
     assert 'waits: %s\n  yours: model: "b"\n  delivered: model: "a"\n  the release\'s: model: "c"' % ours in out, out
     code, out = run(project, new, "--keep-mine")
     assert code == 0, out
-    for said in ("by key and hook: %s: 2 come, 0 are yours, 1 wait" % ours, 'does not come: %s: model: "c"' % ours,
+    for said in ("by key and hook: %s: 1 wait" % ours, 'does not come: %s: model: "c"' % ours,
                  "written anew, line breaks and escapes may change: " + ours, "comes: %s: fresh: 2" % ours,
                  "goes: %s: gone: 1" % ours, 'comes: %s: model: "d"' % codex,
                  "hooks the host will run: %s: Stop, ring.py, as before" % ours,
-                 "hooks the host will run: %s: Stop, tick.py, added" % codex):
+                 'hooks the host will run: %s: Stop, {"command": "tick.py"}, added' % codex):
         assert said + "\n" in out, out
 
 
@@ -434,7 +444,7 @@ def test_notes(tmp_path):
                  "leaves CLAUDE.md; the release has it in forge/t, which stays yours: put it there by hand if you want it: c",
                  "forge/start/ci.yml, " + beside, "in a part that is not here: forge/moved", "not here: api (a thing)",
                  "not in your commits, change that line or git add -f: forge/fresh",
-                 "hooks the host will run: .claude/settings.json: PreCompact, bake.py, added",
+                 'hooks the host will run: .claude/settings.json: PreCompact, {"command": "bake.py"}, added',
                  'comes: .claude/settings.json: model: "m"'):
         assert said in out, out
     assert "workflows/ci.yml" not in out  # the project's own workflow is not named

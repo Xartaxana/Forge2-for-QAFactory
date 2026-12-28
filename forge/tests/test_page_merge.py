@@ -209,10 +209,12 @@ TABLE_ROWS = {
     "H20": ("Bash[a]", "Edit[a]", "Agent[a] Bash[t]", "Edit[a] Bash[t]", "a"),
     "H21": ("Bash[a b]", "Bash[b own]", "Bash[b]", "Bash[b own]", ""),
     "removal-alone": ("Bash[a] Edit[b]", "Bash[a] Edit[b]", "Bash[a]", "Bash[a]"),
+    "place-kept": ("Bash[a] Edit[b]", "Bash[a] Edit[b own]", "Bash[a2] Edit[b]", "Bash[a2] Edit[b own]"),  # step 5
     "G3-moved": (noted(1, "a"), doc("Edit[a]"), noted(2, "a"), doc("Edit[a]"), "a"),
     "K1": ({"model": "a"}, {"model": "b"}, {"model": "c"}, {"model": "b"}, "c"),
     "K2": (allow("x"), allow("x", "own"), allow("x2"), allow("own", "x2")),
     "K2a": (allow("x"), allow("x1"), allow("x2"), allow("x1"), "x2"),
+    "K2-by-hand": (allow("x"), allow("x2"), allow("x2"), allow("x2")),
     "K2b": (allow("x"), allow(), allow("x", "y"), allow("y")),
     "K2c": ({"permissions": {}}, allow("p"), allow("r", "p"), allow("p", "r")),
     "K2d": (allow("x"), allow(), allow("x2"), allow(), "x2"),
@@ -222,18 +224,17 @@ TABLE_ROWS = {
     "K4": ({"a": 1}, {"a": 1, "z": 1}, {"new": 1, "a": 1}, {"a": 1, "z": 1, "new": 1}),
     "K5": ({"e": {"a": 1}}, {"e": {"a": 2}}, {"e": 3}, {"e": {"a": 2}}, "3"),
 }
-COUNTED = {"H1": (2, 1, 0), "H6": (1, 1, 0), "H11": (0, 0, 1), "K2": (1, 1, 0)}
 
 
 @pytest.mark.parametrize("row", TABLE_ROWS)
 def test_json(row):
     base, mine, theirs, want, *named = TABLE_ROWS[row]
     texts = raw(mine), raw(base), raw(theirs)
-    dry, count = pm.merge_json(*texts, False)
-    got, _ = pm.merge_json(*texts, True)
+    dry = pm.merge_json(*texts, False)
+    got = pm.merge_json(*texts, True)
     assert json.dumps(json.loads(got.text)) == json.dumps(doc(want))  # the order counts, so as texts
     assert dry == (pm.Merged(None, got.clashes) if named else got)
-    assert len(got.clashes) == len(named) and count == COUNTED.get(row, count)
+    assert len(got.clashes) == len(named)
     if named:
         said = " ".join(got.clashes[0].theirs)
         assert all(word in said for word in named[0].split()) and bool(said) == bool(named[0]), said
@@ -244,16 +245,23 @@ def test_json(row):
 # expected from: section 4 rows G1, G2, W1, W2, M1 and step 5, byte for byte
 def test_json_bytes():
     empty = {"hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": []}], "Stop": []}}
-    got, _ = pm.merge_json(raw(empty), raw({}), raw("Bash[t]"), False)  # G1: the project's empty group and event stay
+    got = pm.merge_json(raw(empty), raw({}), raw("Bash[t]"), False)  # G1: the project's empty group and event stay
     both = empty["hooks"]["PreToolUse"] + doc("Bash[t]")["hooks"]["PreToolUse"]
     assert json.loads(got.text)["hooks"] == {"PreToolUse": both, "Stop": []}
     same = raw("Bash[a b]")
-    assert pm.merge_json(same, same, raw("Bash[b a]"), False) == ((same, ()), (0, 0, 0))  # G2
-    assert pm.merge_json(same, same, raw(empty), False)[0].text != same  # the control: here the hooks do go
+    assert pm.merge_json(same, same, raw("Bash[b a]"), False) == (same, ())  # G2
+    assert pm.merge_json(same, same, raw(empty), False).text != same  # the control: here the hooks do go
     mine = b'\xef\xbb\xbf{\r\n\t"z": "\xd0\xb6",\r\n\t"l": [1, 2]\r\n}\r\n'
-    assert pm.merge_json(mine, raw({}), raw({}), False)[0] == (mine, ())  # W2
-    got, _ = pm.merge_json(mine, raw({}), raw({"new": 1}), True)  # W1, and M1: the first meeting's base is {}
+    assert pm.merge_json(mine, raw({}), raw({}), False) == (mine, ())  # W2
+    got = pm.merge_json(mine, raw({}), raw({"new": 1}), True)  # W1, and M1: the first meeting's base is {}
     assert got.text == '{\n\t"z": "\u0436",\n\t"l": [\n\t\t1,\n\t\t2\n\t],\n\t"new": 1\n}\n'.encode()
+
+
+# expected from: section 4, "Shown", one line for each right: what the three pages do not all say
+def test_json_rights_shown():
+    clash, = pm.merge_json(raw(allow("w", "x1")), raw(allow("w", "x")), raw(allow("w", "x2", "y")), False).clashes
+    said = [[line.split(": ")[1] for line in side] for side in clash[1:]]
+    assert clash.line == 0 and said == [['"x1"'], ['"x"'], ['"x2"', '"y"']]
 
 
 GOOD = raw("Bash[a]")
@@ -328,7 +336,7 @@ def test_json_random():
         rights = ["p", "q", "r"]
         sides = [invented(rng, base, rights, "1"), (base, rights), invented(rng, base, rights, "2")]
         mine, old, theirs = (page_of(*side) for side in sides)
-        got, _ = pm.merge_json(mine, old, theirs, True)
+        got = pm.merge_json(mine, old, theirs, True)
         (m, mr), (b, br), (t, tr), (o, out) = (stands(x) for x in (mine, old, theirs, got.text))
         stops += bool(got.clashes)
         named = " ".join(line for clash in got.clashes for line in clash.theirs)
@@ -341,5 +349,5 @@ def test_json_random():
         assert not set(o) - set(m) - set(t), trial
         assert mr - br <= out and not (br - mr) & out and out <= mr | tr, trial
         assert all(x in out or '"%s"' % x in named for x in tr - br - (br - mr)), trial
-        assert pm.merge_json(got.text, theirs, theirs, True)[0] == (got.text, ()), trial
+        assert pm.merge_json(got.text, theirs, theirs, True) == (got.text, ()), trial
     assert 50 < stops < 250  # the generator reaches both outcomes
