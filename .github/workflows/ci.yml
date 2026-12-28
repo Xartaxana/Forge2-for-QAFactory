@@ -1,16 +1,19 @@
 # card: C1-6 (amended by B8). The job list is forge/ci-jobs.json and its twin, joined by ci.py: this file names no job.
 # all-green is the one required check; it is red when the list step failed, or any matrix job failed,
 # was cancelled or was skipped while count is above 0.
-# A push runs CI only on main, release and v* tags (L-443PGG, W-681LOQ); a pull request always. A branch
-# with no PR gets a draft PR; a PR with conflicts merges main in; by hand: gh workflow run ci.yml --ref <branch>. A matrix entry
-# is a group of rows of that list (`group` key) or one ungrouped row; its go and pip flags pick the setup steps.
-# A new run of a pull request cancels its older run still going (L-661XHI): re-run only the newest head, a re-run of an
+# A push runs CI only on main, release and v* tags; a pull request always. A branch
+# with no PR gets a draft PR; a PR with conflicts merges main in; by hand: gh workflow run <this file> --ref <branch>. A matrix entry
+# is a group of rows of that list (`group` key) or one ungrouped row; its flags pick the setup steps of
+# the matrix job, and a flag with no step there picks nothing: a toolchain that a row needs gets its own step there.
+# A new run of a pull request cancels its older run still going: re-run only the newest head, a re-run of an
 # older head cancels the newer run. The key is the PR number, not the head ref: two PRs can share a ref. Every other run
 # has a group of its own, so no later run cancels it.
+# project lines
 # The Go set-up installs the toolchain factory/go.mod names (its toolchain line, else its go line): given the go line alone,
 # a job fetched Go a second time at its first go command (L-669CWD). On a Windows runner Go's own temp folder and build
 # cache stand on the runner's work drive, faster there than the system drive (same record); TMP and TEMP stay the runner's:
 # their short 8.3 form (RUNNER~1) is a path form that showed a real fault on 21.12.2026 (t-10755IMT).
+# end of project lines
 name: ci
 
 permissions:
@@ -74,6 +77,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # project lines
       - if: runner.os == 'Windows'
         shell: bash
         run: python -B -c "import os; e = os.environ; t = os.path.join(e['RUNNER_TEMP'], 'go-tmp'); os.makedirs(t, exist_ok=True); open(e['GITHUB_ENV'], 'a').write('GOTMPDIR=%s\nGOCACHE=%s\n' % (t, os.path.join(e['RUNNER_TEMP'], 'go-build')))"
@@ -89,6 +93,7 @@ jobs:
         with:
           go-version: ${{ steps.go.outputs.version }}
           cache: false
+      # end of project lines
       - if: matrix.pip
         run: python -m pip install -r forge/ci-requirements.txt
       - env:

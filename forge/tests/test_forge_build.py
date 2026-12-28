@@ -304,14 +304,25 @@ who = subprocess.run(["git", "log", "-1", "--format=%an %ae"], capture_output=Tr
 print("said by", who)
 sys.exit(0 if not left and who == "prove prove@example.invalid" else "%s %s" % (left, who))
 """
-STUBS = {"forge/tools/start_project.py": "", "forge/tools/probe.py": PROBE,
+CI = """import json, os, sys
+if "matrix" in sys.argv:
+    print(json.dumps({"include": [{"id": name} for name in open("forge/tools/entries").read().split()]}))
+else:
+    print("not judged: a row\\n7 passed in 1 s")
+    print("base", sys.argv[sys.argv.index("--base") + 1].strip("0") or "none", os.environ.get("GITHUB_ACTIONS"), *sys.argv[-1:])
+"""
+STUBS = {"forge/tools/start_project.py": "", "forge/tools/probe.py": PROBE, "forge/tools/ci.py": CI,
+         "forge/tools/entries": "quick suite",
          "forge/tools/red.py": "for n in range(70):\n    print('line', n)\nraise SystemExit(1)\n",
          "forge/tools/slow.py": "import time\ntime.sleep(60)\n"}
 # the arguments, the check's names, what is replaced in the module, exit, what the output holds
 PROVED = {
-    "green": (["--no-tests"], ["probe.py"], {}, 0, ["tests not run: --no-tests", "ok git add: no output", "ok probe.py: said by prove", "prove: green", "not in the build"]),
+    "green": (["--no-tests"], ["probe.py"], {}, 0, ["tests not run: --no-tests", "ok git add: no output", "ok probe.py: said by prove", "prove: green", "not in the build",
+                                                    "ok quick, first commit: not judged: a row | 7 passed in 1 s | base none true quick\n", "ok quick, second commit: "]),
     "a red check": (["--no-tests"], ["red.py", "probe.py"], {}, 1, ["red red.py: exit 1\nline 10\n", "ok probe.py", "prove: red: red.py\n"]),
-    "no pytest": ([], ["probe.py"], {"TESTS": "-m no_such_pytest"}, 1, ["red tests: exit 1", "No module named", "prove: red: tests\n"]),
+    "with tests": ([], ["probe.py"], {}, 0, ["ok suite, first commit: ", "prove: green"]),
+    "nothing but the suite": (["--no-tests"], ["probe.py"], {"entries": "suite"}, 1, ["red the entries of ci.py matrix: suite\n"]),
+    "no suite entry": ([], ["probe.py"], {"entries": "quick"}, 1, ["red the entries of ci.py matrix: quick\n"]),
     "no end": (["--no-tests"], ["slow.py", "probe.py"], {"CAP_S": 5}, 1, ["red slow.py: no end in 5 s", "ok probe.py"]),
     "nothing starts": (["--no-tests"], ["probe.py"], {"PYTHON": "no-such-python"}, 1,
                        ["red start_project.py: did not start", "red probe.py: did not start", "ok git commit"]),
@@ -322,7 +333,7 @@ PROVED = {
 # expected from: section 6 of the phase 2 spec (test_prove_names_the_red_step of section 9) and the eight edges of dispatch t-11384ZSB
 @pytest.mark.parametrize("args, checks, instead, code, holds", PROVED.values(), ids=PROVED)
 def test_prove_names_the_red_step(home, tmp_path, capsys, monkeypatch, args, checks, instead, code, holds):
-    commit(home, STUBS)
+    commit(home, {**STUBS, "forge/tools/entries": instead.get("entries", STUBS["forge/tools/entries"])})
     (home / "forge/tools/oven.py").write_bytes(b"burnt")  # not committed: the commit is proved
     (tmp_path / "scratch").mkdir()
     (tmp_path / ".gitconfig").write_text(PERSON)
@@ -330,10 +341,12 @@ def test_prove_names_the_red_step(home, tmp_path, capsys, monkeypatch, args, che
     for name, value in {"HOME": str(tmp_path), "GIT_DIR": "no-such-git", "FORGE_BASE": "0" * 40, "FORGE_SESSION": "s"}.items():
         monkeypatch.setenv(name, value)
     for name, value in {"CHECKS": checks, **instead}.items():
-        monkeypatch.setattr(forge_build, name, value)
+        if name != "entries":
+            monkeypatch.setattr(forge_build, name, value)
     got = forge_build.main(["prove", *args], root=home)
     said = "".join(capsys.readouterr())
     assert got == code and all(text in said for text in holds) and "line 9\n" not in said and "the next step" not in said, said
+    assert "suite, second commit" not in said and ("ok suite," in said) == (code == 0 and not args), said
     assert (code == 2) == ("git init" not in said) and os.listdir(tmp_path / "scratch") == []  # a refused build runs no step
 
 

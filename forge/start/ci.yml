@@ -1,0 +1,96 @@
+# card: C1-6 (amended by B8). The job list is forge/ci-jobs.json and its twin, joined by ci.py: this file names no job.
+# all-green is the one required check; it is red when the list step failed, or any matrix job failed,
+# was cancelled or was skipped while count is above 0.
+# A push runs CI only on main, release and v* tags; a pull request always. A branch
+# with no PR gets a draft PR; a PR with conflicts merges main in; by hand: gh workflow run <this file> --ref <branch>. A matrix entry
+# is a group of rows of that list (`group` key) or one ungrouped row; its flags pick the setup steps of
+# the matrix job, and a flag with no step there picks nothing: a toolchain that a row needs gets its own step there.
+# A new run of a pull request cancels its older run still going: re-run only the newest head, a re-run of an
+# older head cancels the newer run. The key is the PR number, not the head ref: two PRs can share a ref. Every other run
+# has a group of its own, so no later run cancels it.
+name: ci
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main, release]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.m.outputs.include }}
+      count: ${{ steps.m.outputs.count }}
+      nb_line: ${{ steps.m.outputs.nb_line }}
+      base: ${{ steps.m.outputs.base }}
+      head: ${{ steps.m.outputs.head }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: m
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then BASE="$PR_BASE"; HEAD="$PR_HEAD"; else BASE="$PUSH_BEFORE"; HEAD="$PUSH_AFTER"; fi
+          python -B forge/tools/ci.py matrix --github-output "$GITHUB_OUTPUT" --base "$BASE" --head "$HEAD" --base-fallback "origin/$DEFAULT_BRANCH" > /dev/null
+          python -B forge/tools/ci.py check --base "$BASE" --head "$HEAD" --base-fallback "origin/$DEFAULT_BRANCH"
+
+  matrix:
+    needs: list
+    if: needs.list.outputs.count != '0'
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.list.outputs.include) }}
+    name: ${{ matrix.id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: matrix.pip
+        run: python -m pip install -r forge/ci-requirements.txt
+      - env:
+          JOB_ID: ${{ matrix.id }}
+          BASE: ${{ needs.list.outputs.base }}
+          HEAD: ${{ needs.list.outputs.head }}
+        shell: bash
+        run: python -B forge/tools/ci.py --only "$JOB_ID" --base "$BASE" --head "$HEAD"
+
+  all-green:
+    needs: [list, matrix]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          LIST_RESULT: ${{ needs.list.result }}
+          MATRIX_RESULT: ${{ needs.matrix.result }}
+          COUNT: ${{ needs.list.outputs.count }}
+          NB_LINE: ${{ needs.list.outputs.nb_line }}
+        run: |
+          if [ "$LIST_RESULT" != "success" ]; then echo "red: the list step is $LIST_RESULT"; exit 1; fi
+          if [ "$COUNT" != "0" ] && [ "$MATRIX_RESULT" != "success" ]; then echo "red: the matrix is $MATRIX_RESULT"; exit 1; fi
+          echo "green, $NB_LINE"

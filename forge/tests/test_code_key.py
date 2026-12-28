@@ -113,6 +113,25 @@ def test_the_token_is_read_only_for_a_row_that_runs(tmp_path, monkeypatch, capsy
         crap.tests_command(other)
 
 
+# expected from: phase 2 spec, node N6 (Q3): only a commit with no parent is excused; a second commit, its depth-1 clone: 3; no commit as base: 2
+@pytest.mark.parametrize("n, depth, args, want", [(1, 0, [], 0), (2, 0, [], 1), (1, 0, ["--base", "1" * 40], 2), (2, 1, [], 1)])
+def test_only_the_first_commit_needs_no_base(tmp_path_factory, monkeypatch, capfd, n, depth, args, want):
+    rows = {"jobs.json": json.dumps([job("w", command="echo {base}")])}  # the message below is no `parent` line of the header
+    root = tb.world(tmp_path_factory, [("c\n\nparent " + "0" * 40, rows)] + [("d", None)] * (n - 1))[0]
+    if depth:
+        subprocess.run(["git", "clone", "-q", "--no-local", "--depth", "1", root, root + "c"], check=True)
+        root += "c"
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")  # a row that ends with 3 then makes ci.py exit 1
+    monkeypatch.setattr(ci, "ROOT", root)
+    got, out = ci.main(["--list", root + "/jobs.json", "--head", "HEAD", *args]), capfd.readouterr().out
+    assert (got, "not judged: the first commit has no base" in out, "(exit 3)" in out) == (want, want == 0, want == 1), out
+
+
+def test_rc_source_without_a_ratchet_row(tmp_path):  # expected from: the same node: the folders of the word tests
+    tr.put(str(tmp_path), {**data_file(code=[{"path": "t", "uses": ["tests"]}]), "t/a.py": ""})
+    assert "source =\n    t\npatch" in open(crap.write_rc(str(tmp_path), str(tmp_path)), encoding="utf-8").read()
+
+
 def budgets(**row):
     return json.dumps({"rows": {k: dict({"unit": "nonblank_lines", "ceiling": 9}, **v) for k, v in row.items()}})
 

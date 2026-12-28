@@ -118,10 +118,22 @@ def test_ci_real_list_setup():
         ("quick-a", "ubuntu-latest"), ("quick-b", "ubuntu-latest"), ("quick-c", "ubuntu-latest"), ("go-cover", "ubuntu-latest"), ("suite", "ubuntu-latest")}
 
 
+# expected from: the phase 2 spec, section 7, "One text for two workflows"
+def test_the_shipped_workflow_is_ours_without_the_project_lines():
+    ours, kept, inside = (ROOT / ".github/workflows/ci.yml").read_bytes(), [], False
+    for line in ours.split(b"\n"):
+        if line.strip() in (b"# project lines", b"# end of project lines"):
+            inside = line.strip() == b"# project lines"
+        elif not inside:
+            kept.append(line)
+    assert b"\n".join(kept) == (ROOT / "forge/start/ci.yml").read_bytes()
+
+
 def test_ci_setup_steps_in_workflow():
     text = open(os.path.join(ci.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
     ifs = "\n".join(l for l in text.splitlines() if l.strip().startswith(("if:", "- if:")))
     assert all(re.search(r"matrix\.%s\b" % item, ifs) for item in ci.SETUP)
+    text = re.sub(r"(?m)^ *# (end of )?project lines$", "", text)  # the markers of section 7 of the phase 2 spec name no job
     listed = ci.jobs()
     names = {r["id"] for r in listed} | {r["group"] for r in listed if "group" in r}
     assert not [n for n in names if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(n), text)]

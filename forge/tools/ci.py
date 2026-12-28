@@ -13,7 +13,8 @@ Off Actions, run and check with no resolved base take the merge base of origin/m
 when it does not resolve; matrix never does.
 
 Tokens {tests}, {base}, {head}, {range} are filled in the run path only ({tests}: the project data file's test folders); a token with no value is exit 3 (not judged here,
-red on Actions). Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
+red on Actions). The one exception is the first commit: with no base and a HEAD (or --head) that has no parent, a row whose
+command holds {base} prints `not judged: the first commit has no base` and ends with 0. Exit: 0 green, 1 a job failed (or the list rules broke), 2 cannot judge (the list absent or
 malformed, --only a word naming no built row or group, --head, or a given --base outside matrix, not a commit).
 The job ids, group names and commands live in the list only; this file names none of them.
 """
@@ -44,6 +45,7 @@ DEFAULT_REF = "refs/remotes/origin/main"  # L-461WAS: a local run given none tak
 
 TESTS = "{tests}"
 BARE = re.compile(r"[\w./-]+")  # a path that a shell takes as one word
+FIRST_COMMIT = "echo not judged: the first commit has no base"  # the row's own words in the log: never read as a judged green
 
 
 class Refuse(Exception):
@@ -360,6 +362,7 @@ def shell(cmd, base, here):
     """The exit of one command; None (a token with no value) is 3, part not judged."""
     if cmd is None:
         return 3
+    sys.stdout.flush()  # piped, as on Actions, a row's own words would land above the verdicts of the rows before it
     return subprocess.run(cmd, shell=True, cwd=ROOT, env=job_env(base, here)).returncode
 
 
@@ -382,17 +385,27 @@ def open_feeds(todo, top, base, head, here):
     return feeds
 
 
+def first_commit(head):
+    """True when the header of the raw commit (head, or HEAD) reads and holds no `parent` line: not HEAD^, which a shallow
+    clone hides, and not a `git replace` stand-in. A commit that cannot be read is no first commit: red."""
+    r = git("--no-replace-objects", "cat-file", "commit", head or "HEAD")
+    return r.returncode == 0 and b"\nparent " not in r.stdout.split(b"\n\n", 1)[0]
+
+
 def commands(todo, feeds, base, head, here):
-    """{row id: the command it runs}: the source of a taken feed runs the feed's `run` in place of its own."""
+    """{row id: the command it runs}: the source of a taken feed runs the feed's `run` in place of its own. On the first
+    commit a row whose command holds {base} only says that it is not judged; any other missing value stays None."""
     cmds = {}
     for r in todo:
         if skipped_here(r, here):  # a row that will not run is not filled: its token never stops the others
             continue
         cmd = r["command"]
+        first = not base and "{base}" in cmd and first_commit(head)
         if r["id"] in feeds:
             receiver, share = feeds[r["id"]]
             cmd = put(receiver["feed"]["run"], share, module=cmd[len(MODULE):])
-        cmds[r["id"]] = fill(cmd, base, head)
+        filled = fill(cmd, "none" if first else base, head)  # "none" only asks whether anything but the base is missing
+        cmds[r["id"]] = FIRST_COMMIT if first and filled is not None else filled
     return cmds
 
 

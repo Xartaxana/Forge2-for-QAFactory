@@ -24,6 +24,7 @@ from collections import namedtuple
 from fractions import Fraction
 
 import ci
+import project
 import ratchets
 
 SPEC = ratchets.Spec("forge/baselines/crap.json", uses=("ratchet",))
@@ -192,7 +193,9 @@ def step(root, cmd, why):
 
 def write_rc(root, tmp):
     SPEC.load(root, str)
-    folders = dict.fromkeys(r if os.path.isdir(os.path.join(root, r)) else os.path.dirname(r) or "." for r in SPEC.roots
+    # with an empty `source` coverage measures every file met, the removed scratch trees of tests too, and `coverage json` fails
+    measured = SPEC.roots or project.paths(SPEC.values["code"], "tests")
+    folders = dict.fromkeys(r if os.path.isdir(os.path.join(root, r)) else os.path.dirname(r) or "." for r in measured
                             if os.path.exists(os.path.join(root, r)))  # coverage takes folders, so a file's row gives its folder
     roots = "".join("    %s\n" % f for f in folders)
     # no relative_files (L-541LOQ): a child with cwd in a subfolder of the root then recorded its files relative to that cwd, and
