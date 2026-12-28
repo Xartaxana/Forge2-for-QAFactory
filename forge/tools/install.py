@@ -1,10 +1,10 @@
 # card: L-705ZSB
-"""The plan of an install or an update: what would happen to each file of a project. It writes nothing.
+"""An install or an update of a project: the plan of what happens to each file, and with --write the writing of it.
 
-Run the incoming release's own copy: python -B RELEASE/forge/tools/install.py PROJECT [--keep-mine]
+Run the incoming release's own copy: python -B RELEASE/forge/tools/install.py PROJECT [--keep-mine] [--write PLAN]
 and, for a project with no data file yet: --session S --chat-language L --product NAME [--origin URL].
-Exit 0 the plan, or nothing to do; 1 a line or a file waits for you, or a refusal; 2 cannot judge.
-Read, judge, rows and print are functions apart: a writer belongs after the last of the first three."""
+Exit 0 the plan, or written and checked, or nothing to do; 1 a line or a file waits for you, a refusal, a write cut
+half-way or a red closing check; 2 cannot judge. The plan writes nothing; the writer is called last, from main alone."""
 import argparse
 import collections
 import difflib
@@ -12,14 +12,17 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
 import journal
 import page_merge
 import project
+import ratchets
 import release_manifest
 import rule_cuts
+import size_ratchet
 import start_project
 import ties
 import words
@@ -27,6 +30,7 @@ import worklist
 
 DIR = "forge/project/"
 CHANGELOG, SHIPPED_CI = "forge/CHANGELOG.md", "forge/start/ci.yml"
+BUDGETS = "forge/budgets.json"
 WRITES = ("new", "replace", "delete", "join")
 JOIN_DOOR = "door: put your lines into the release's file, commit, run again"
 
@@ -430,23 +434,45 @@ def stores_faults(proj, after):
 
 
 def table_faults(proj, after):
-    """Each general table as it will stand, joined with the project's half by the incoming reader."""
-    found = []
+    """(refusals, the joined budgets or None): each general table as it will stand, joined with the project's half by the
+    incoming reader."""
+    found, budgets = [], None
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         os.makedirs(os.path.join(folder, DIR))
         for table in project.TABLES:
             twin = DIR + table.rsplit("/", 1)[-1]
             own = read_file(proj.root, twin)
             general = after[table] if table in after else read_file(proj.root, table)
-            if own is None or general is None:
+            if general is None or own is None and table != BUDGETS:
                 continue
             for rel, raw in ((table, general), (twin, own)):
+                if raw is None:
+                    continue
                 with open(os.path.join(folder, rel), "wb") as fh:
                     fh.write(raw)
             try:
-                project.rows(folder, table)
+                joined = project.rows(folder, table)
+                budgets = joined if table == BUDGETS else budgets
             except project.Broken as exc:
                 found.append("%s; door: change %s there, commit, run again" % (exc, twin))
+    return found, budgets
+
+
+def ceiling_notes(root, budgets, rows, start):
+    """The byte rows over their ceiling on the texts that will stand; the number is the owner's, so it is not written."""
+    sizes = {rel: len(text.encode("utf-8")) for rel, text in start_project.TEXTS.items()} if start else {}
+    sizes.update({row.path: len(row.after or b"") for row in rows})
+    found = []
+    for key, row in (budgets or {}).get("rows", {}).items():
+        if not isinstance(row, dict) or row.get("unit") != "bytes" or type(row.get("ceiling")) is not int:
+            continue
+        paths = row.get("paths") or []
+        names = set(ratchets.files_of(root, paths))
+        names |= {path for path in sizes if any(size_ratchet.glob(path, name) for name in paths)}
+        value = sum(sizes[path] if path in sizes else os.path.getsize(os.path.join(root, path)) for path in names)
+        if value > row["ceiling"]:
+            found.append("%s: %d of %d: put a ceiling into forge/project/budgets.json before the first pull request"
+                         % (key, value, row["ceiling"]))
     return found
 
 
@@ -511,21 +537,29 @@ def dirty_faults(root, paths):
             dirty.append(path)
         if os.path.lexists(full + ".forge-new"):
             dirty.append(path + ".forge-new")
-    return ([dirty_line(dirty, tracked, born)] if dirty else []), modes
+    return ([dirty_line(root, dirty, tracked, born)] if dirty else []), modes
 
 
-def dirty_line(dirty, tracked, born):
+def undo(root, held, new, staged=False):
+    """The commands that put the named paths back, to run as printed from any folder. held: HEAD has them; new: it does not;
+    staged: the index may hold them too."""
+    git = 'git -C "%s" --literal-pathspecs' % root.replace(os.sep, "/")
+    held, new = (" ".join('"%s"' % path for path in paths) for paths in (held, new))
+    found = ["%s restore --source=HEAD%s --worktree -- %s" % (git, " --staged" if staged else "", held)] if held else []
+    if new and staged:
+        found.append("%s rm -q -f --cached --ignore-unmatch -- %s" % (git, new))
+    return found + (["%s clean -f -q -x -- %s" % (git, new)] if new else [])
+
+
+def dirty_line(root, dirty, tracked, born):
     """The one refusal of every unclean path, with the door and the undo of a cut run."""
     if not born:
         return ("the repository has no commit and these stand: %s; door: make the first commit of your files"
                 % ", ".join(dirty))
-    held = ['"%s"' % p for p in dirty if p in tracked]
-    new = ['"%s"' % p for p in dirty if p not in tracked]
-    undo = ["git restore --source=HEAD --worktree -- %s" % " ".join(held)] if held else []
-    undo += ["remove: %s" % " ".join(new)] if new else []
+    commands = undo(root, [p for p in dirty if p in tracked], [p for p in dirty if p not in tracked], True)
     return ("changed, staged, hidden from git, untracked or ignored: %s; door: commit what is yours or move it aside (hidden: git "
             "update-index --no-assume-unchanged, then --no-skip-worktree; a shorter path); after a run that was cut: %s"
-            % (", ".join(dirty), ", and ".join(undo)))
+            % (", ".join(dirty), " and then ".join(commands)))
 
 
 def place_faults(proj, release, rows):
@@ -658,34 +692,161 @@ def plan_code(release, keep_mine, said, rows, start):
 
 
 def plan(args, release, proj):
-    """(the lines, the exit)."""
+    """(the lines, the exit, what --write is to write or None)."""
     refused, notes = data_faults(proj)
     refused += version_faults(proj.doc, release.doc) + kept_faults(proj)
     rows, said = rows_of(release, proj, args.keep_mine)
     start_refused, start = start_of(args, proj.root)
     after = {row.path: row.after for row in rows if row.after is not None}
     place_refused, place_notes = place_faults(proj, release, rows)
-    refused += said.problems + start_refused + stores_faults(proj, after) + table_faults(proj, after) + place_refused
+    table_refused, budgets = table_faults(proj, after)
+    refused += said.problems + start_refused + stores_faults(proj, after) + table_refused + place_refused
     lines = head_lines(release, proj) + file_lines(release, proj, rows) + clash_lines(said.clashes)
     lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + json_lines(rows) + part_lines(release, proj)
+    lines += ceiling_notes(proj.root, budgets, rows, start)
     if start:
         lines.append("the start will make: %s" % ", ".join(start[0]))
     waits = bool(said.clashes) and not args.keep_mine
     if refused:
-        return lines + [words.refusal_text(refused)], 1
+        return lines + [words.refusal_text(refused)], 1, None
     if waits:
         return lines + ["a line waits for you: put your text, the release's or a third into the page and commit; or, to keep "
-                        "your pages as they are at these places, add --keep-mine"], 1
+                        "your pages as they are at these places, add --keep-mine"], 1, None
     idle = not (start or place_notes or said.clashes or any(row.act in WRITES for row in rows))
     if idle and proj.doc and proj.doc["digest"] == release.doc["digest"]:
-        return lines + ["the same version, nothing changed"], 0
-    return lines + ["plan code: %s" % plan_code(release, args.keep_mine, said, rows, start)], 0
+        return lines + ["the same version, nothing changed"], 0, None
+    code = plan_code(release, args.keep_mine, said, rows, start)
+    lines.append("let the sessions open here finish first")
+    if args.write == code:
+        return lines, 0, (rows, said, start)
+    if args.write is None:
+        return lines + ["to write it: run again with --write %s" % code, "plan code: %s" % code], 0, None
+    return lines + ["the plan is not the one of the code given, nothing is written; door: read this plan, run again with its code",
+                    "plan code: %s" % code], 1, None
+
+
+# ---- write
+
+def write_rows(root, rows):
+    """(the rows written, the file left beside a path or None, "" or why it stopped). The kept texts after the files, the
+    manifest last: a run that was cut leaves the old one."""
+    written, left = [], None
+    todo = [row for row in rows if row.act in WRITES]
+    todo.sort(key=lambda r: (r.path == release_manifest.MANIFEST, r.path.startswith(release_manifest.DELIVERED)))
+    for row in todo:
+        full = os.path.join(root, row.path)
+        try:
+            if read_file(root, row.path) != row.before:
+                raise OSError("changed since the plan was made")
+            if row.after is None:
+                os.remove(full)
+            else:
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                with open(full + ".forge-new", "xb") as fh:  # never over a file of another
+                    left = row.path + ".forge-new"
+                    fh.write(row.after)
+                os.replace(full + ".forge-new", full)
+                left = None
+        except OSError as exc:
+            return written, left, "%s: %s" % (row.path, exc.strerror or exc)
+        written.append(row)
+    return written, None, ""
+
+
+def stopped(lines, commands):
+    """Say what stopped and how to undo what was written; the exit."""
+    print("\n".join(lines + (["to undo it:", *("  " + line for line in commands)] if commands else ["nothing to undo"])))
+    return 1
+
+
+def run_start(root, start):
+    """The start's exit, run as its own command would be."""
+    _, session, language, product, origin = start
+    given = (("root", root), ("session", session), ("chat-language", language), ("product", product), ("origin", origin))
+    try:
+        return start_project.main(["--%s=%s" % pair for pair in given if pair[1] is not None])
+    except OSError as exc:
+        print(exc)
+        return 1
+
+
+def mark(root, release, rows):
+    """The right to run, set in the index as the last act, over the files of the new manifest."""
+    bits = {row["path"] for row in release.doc["files"] if row.get("exec")}
+    held = {row["path"] for row in release_manifest.read(rows[-1].after)["files"]}
+    paths = sorted(path for path in bits & held if os.path.isfile(os.path.join(root, path)))
+    if not paths:
+        return
+    why = release_manifest.mark_exec(root, paths)
+    if why:
+        print('before the commit: git add --chmod=+x -- %s (refused: %s)' % (" ".join('"%s"' % p for p in paths), " ".join(why.split())))
+        return
+    staged = journal.git_text(root, ["diff", "--cached", "--name-only", "-z", "--", *paths])[0]
+    if staged:
+        print("staged already: %d files with the right to run" % staged.count("\0"))
+
+
+def read_back(root, row):
+    try:
+        return read_file(root, row.path) == row.after
+    except OSError:
+        return False
+
+
+def project_check(root):
+    """"" when the project's new copy of project.py is green on it, else what it said."""
+    env = dict({k: v for k, v in os.environ.items() if not k.startswith("GIT_")}, PYTHONIOENCODING="utf-8")
+    call = [sys.executable, "-B", os.path.join(root, "forge/tools/project.py"), "check", "--root", root]
+    try:
+        r = subprocess.run(call, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, env=env)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return str(exc)
+    return "" if r.returncode == 0 else (r.stdout + r.stderr).strip() or "exit %d" % r.returncode
+
+
+def write_out(root, release, rows, said, start):
+    """Write the plan, start the project where it has no data file, check what stands; the exit."""
+    written, left, why = write_rows(root, rows)
+    held = [row.path for row in written if row.before is not None]
+    new = [row.path for row in written if row.before is None] + ([left] if left else [])
+    count = "written: %d of %d" % (len(written), sum(row.act in WRITES for row in rows))
+    if why:
+        return stopped(["not finished: %s; %s" % (why, count)], undo(root, held, new))
+    code = run_start(root, start) if start else 0
+    if start and code != 2:  # 2: the start refused and wrote nothing
+        new += start[0]
+    if code:
+        return stopped(["not finished: the start; %s" % count], undo(root, held, new, True))
+    mark(root, release, rows)
+    red = ["not read back as written: %s" % row.path for row in written if not read_back(root, row)]
+    said_red = project_check(root)
+    red += ["project.py check of the new copy is red: %s" % said_red] if said_red else []
+    if red:
+        return stopped(red, undo(root, held, new, True))
+    print("written and checked; %s" % count)
+    closing(root, said, [row.path for row in written] + (start[0] if start else []))
+    return 0
+
+
+def closing(root, said, paths):
+    """What a written and checked run leaves to the person."""
+    counts = [page_merge.counts(mine, base, theirs, got.clashes) for mine, base, theirs, got in said.pages.values()]
+    print("rule lines of the joined pages: %d came, %d are yours, %d wait" % tuple(map(sum, zip((0, 0, 0), *counts))))
+    print("not judged: tests, CI rows, your own tools; run python -B forge/tools/ci.py --local")
+    tops = sorted({path.split("/")[0] for path in paths})
+    if tops:
+        print("to stage: git add -A -- %s" % " ".join('"%s"' % name for name in tops))
+    if journal.git_text(root, ["symbolic-ref", "-q", "HEAD"], ok=(0, 1))[0] == "":
+        print("the head is detached: make a branch before the commit")
+    print("end every session that is open in this project and start a new one: an open session keeps the rules it has read, "
+          "and may keep its hooks")
 
 
 def main(argv=None, folder=None):
     p = argparse.ArgumentParser(prog="install.py", description=__doc__.split("\n")[0], allow_abbrev=False)
     p.add_argument("project")
     p.add_argument("--keep-mine", action="store_true", help="at a line both changed, keep yours; the plan shows each")
+    p.add_argument("--write", metavar="PLAN", help="write the plan of this code; without it nothing is written")
     for name in ("--session", "--chat-language", "--product", "--origin"):
         p.add_argument(name, help="for a project with no data file yet, as start_project.py takes it")
     args = p.parse_args(argv)
@@ -694,13 +855,13 @@ def main(argv=None, folder=None):
     try:
         release = release_of(folder)
         why = target_fault(root, folder)
-        lines, code = ([why], 1) if why else plan(args, release, project_of(root, release))
+        lines, code, todo = ([why], 1, None) if why else plan(args, release, project_of(root, release))
     except Cannot as exc:
-        lines, code = [str(exc)], 2
+        lines, code, todo = [str(exc)], 2, None
     except OSError as exc:  # a file or a folder that cannot be read, a path too long for the system
-        lines, code = ["%s; door: make it readable, or take a shorter path, run again" % exc], 2
+        lines, code, todo = ["%s; door: make it readable, or take a shorter path, run again" % exc], 2, None
     print("\n".join(lines))
-    return code
+    return write_out(root, release, *todo) if todo else code
 
 
 if __name__ == "__main__":

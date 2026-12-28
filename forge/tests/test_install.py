@@ -1,10 +1,11 @@
 # card: L-705ZSB
-"""The plan of an install and of an update, over a scratch release of invented files: phase 3 spec, sections 2, 3, 6 and 8."""
+"""The plan and the writing of an install and of an update, over a scratch release of invented files: phase 3 spec, sections 2, 3, 6 and 8."""
 import io
 import contextlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -36,10 +37,10 @@ def put(root, rel, raw):
         fh.write(raw)
 
 
-def release(root, files, version="1.0.0", lines=(PAGE,), log=None, api=()):
+def release(root, files, version="1.0.0", lines=(PAGE,), log=None, api=(), bits=()):
     """A release folder; returns (the manifest's head, its rows)."""
     files = {"forge/CHANGELOG.md": log or ("## %s\n\nsaid of %s\n" % (version, version)).encode(), **files}
-    rows = [rm.row_of(path, raw, "api" if path in api else "core", False, path in lines) for path, raw in sorted(files.items())]
+    rows = [rm.row_of(path, raw, "api" if path in api else "core", path in bits, path in lines) for path, raw in sorted(files.items())]
     head = {"schema": rm.SCHEMA, "version": version, "source": "a" * 40, "digest": rm.digest_of(rows), "parts": [{"id": "api", "gives": "a thing", "keys": {}}] if api else []}
     for path, raw in files.items():
         put(root, path, raw)
@@ -57,14 +58,15 @@ def commit(root):
     git(root, "commit", "-q", "--allow-empty", "-m", "c")
 
 
-def installed(root, files, lines=(PAGE,)):
+def installed(root, files, lines=(PAGE,), bits=()):
     """A project as an install of the release 1.0.0 with these files left it, committed."""
-    head, rows = release(root, files, lines=lines)
+    head, rows = release(root, files, lines=lines, bits=bits)
     for path in lines:
         if path in files:
             put(root, rm.kept_name(path), files[path])
     put(root, "forge/project/project.json", start_project.data_text("Bread", "en").encode())
     git(root, "init", "-q", "-b", "main")
+    git(root, "config", "core.autocrlf", "false")  # an undo must give these bytes back on every machine
     commit(root)
 
 
@@ -155,10 +157,10 @@ def test_files(world, case):
 ])
 def test_update(tmp_path, base, mine, theirs, line):
     project, new = str(tmp_path / "p"), str(tmp_path / "n")
-    installed(project, {PAGE: text(base)})
+    installed(project, {PAGE: text(base), TOOL: GREEN})
     put(project, PAGE, text(mine))
     commit(project)
-    release(new, {PAGE: text(theirs)}, "1.1.0")
+    release(new, {PAGE: text(theirs), TOOL: GREEN}, "1.1.0")
     before = tree(project)
     code, out = run(project, new)
     assert code == 1 and "waits: CLAUDE.md, line %d\n  yours: M" % line in out and "--keep-mine" in out, out
@@ -166,6 +168,8 @@ def test_update(tmp_path, base, mine, theirs, line):
     code, out = run(project, new, "--keep-mine")
     assert code == 0 and "the release's: T" in out and "does not come: CLAUDE.md: T" in out, out
     assert re.search(r"(?m)^plan code: [0-9a-f]{12}$", out) and tree(project) == before
+    code, out = write(project, new, "--keep-mine")
+    assert code == 0 and work(project)[PAGE].count(b"M") == 1 and b"T" not in work(project)[PAGE], out
 
 
 def test_plan_code(tmp_path):
@@ -185,6 +189,163 @@ def test_plan_code(tmp_path):
     put(project, PAGE, text("a M2 c"))
     commit(project)
     assert code_of("a T c") != first
+    before = tree(project)
+    for given in (first, ""):  # U3: the code of another plan writes nothing
+        code, out = run(project, new, "--keep-mine", "--write", given)
+        assert code == 1 and "nothing is written" in out and tree(project) == before, out
+
+
+# ---- steps 7 and 9: the writing
+TOOL, HOOK = "forge/tools/project.py", "forge/hooks/git/pre-commit"
+GREEN, RED = b"raise SystemExit(0)\n", b"raise SystemExit('the data file is red')\n"
+
+
+def work(root):
+    """The files of a work tree, git's own left out."""
+    return {os.path.relpath(path, root).replace(os.sep, "/"): raw for path, raw in tree(root).items()
+            if os.sep + ".git" + os.sep not in path}
+
+
+def write(project, new, *more):
+    """The dry run, then --write with its code."""
+    code, out = run(project, new, *more)
+    assert code == 0, out
+    return run(project, new, *more, "--write", re.search(r"plan code: (\w+)", out)[1])
+
+
+def pair(tmp_path, tool=GREEN):
+    project, new = str(tmp_path / "p [a] ж"), str(tmp_path / "n")  # edge: a space, Cyrillic and a [ in the path
+    before = {PAGE: text("a b c"), "forge/t": OLD, "forge/gone": OLD, TOOL: GREEN, HOOK: OLD}
+    installed(project, before, bits=(HOOK,))
+    release(new, {PAGE: text("a b d"), "forge/t": NEW, "forge/sub/new": NEW, TOOL: tool, HOOK: NEW}, "1.1.0", bits=(HOOK,))
+    return project, new
+
+
+def mode(root, path):
+    return subprocess.run(["git", "-C", root, "ls-files", "-s", "--", path], capture_output=True, text=True).stdout[:6]
+
+
+# expected from: section 2, the writer and the closing check; section 8, the executable bit and a second run
+def test_write(tmp_path):
+    project, new = pair(tmp_path)
+    code, out = write(project, new)
+    assert code == 0 and "written and checked" in out and "to stage: git add -A -- " in out, out
+    assert "not judged: tests" in out and "end every session" in out and "staged already: 1 files" in out, out
+    got = work(project)
+    assert (got[PAGE], got["forge/t"], got["forge/sub/new"], got[rm.kept_name(PAGE)]) == (text("a b d"), NEW, NEW, text("a b d"))
+    assert "forge/gone" not in got and got[rm.MANIFEST] == work(new)[rm.MANIFEST] and mode(project, HOOK) == "100755"
+    commit(project)
+    before = tree(project)
+    code, out = run(project, new)
+    assert code == 0 and "the same version, nothing changed" in out and tree(project) == before, out
+    git(project, "update-index", "--chmod=-x", HOOK)  # only the right to run is left to do
+    git(project, "commit", "-q", "-m", "c")
+    code, out = write(project, new)
+    assert code == 0 and mode(project, HOOK) == "100755", out
+
+
+def undone(project, commands):
+    for command in commands:
+        subprocess.run(shlex.split(command), check=True, capture_output=True)
+    assert not subprocess.run(["git", "-C", project, "status", "--porcelain"], capture_output=True).stdout
+
+
+# expected from: section 2, the writer: the half-way line and its undo; section 8, a file held open, a full disk
+@pytest.mark.parametrize("call,at", [("replace", 1), ("replace", 5), ("remove", 1)])
+def test_cut_write(tmp_path, monkeypatch, call, at):
+    project, new = pair(tmp_path)
+    before, real, calls = work(project), getattr(os, call), []
+
+    def held(*args):
+        calls.append(args)
+        if len(calls) == at:
+            raise PermissionError(13, "Permission denied")
+        real(*args)
+
+    monkeypatch.setattr(os, call, held)
+    code, out = write(project, new)
+    monkeypatch.undo()
+    assert code == 1 and "not finished: " in out and ": Permission denied; written: " in out, out
+    assert work(project)[rm.MANIFEST] == before[rm.MANIFEST]  # the manifest last: the old one stands
+    code, again = run(project, new)
+    assert code == 1 and "after a run that was cut: git -C" in again, again
+    undone(project, [line.strip() for line in out.splitlines() if line.startswith("  git -C")])
+    assert work(project) == before and write(project, new)[0] == 0
+
+
+# expected from: section 5, Start, and section 8: a run cut after the manifest, before the end of the start
+@pytest.mark.parametrize("door", ["half-way", "next-run"])
+def test_cut_start(tmp_path, monkeypatch, door):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    git(str(tmp_path), "init", "-q", "-b", "main", "p")
+    git(project, "config", "core.autocrlf", "false")
+    put(project, "own.txt", OLD)
+    commit(project)
+    release(new, {TOOL: GREEN, HOOK: OLD}, bits=(HOOK,))
+    args = ("--session", "s1", "--chat-language", "en", "--product", "Bread")
+
+    def full(*_):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(start_project.words, "create_empty", full)
+    code, out = write(project, new, *args)
+    monkeypatch.undo()
+    assert code == 1 and "not finished: the start" in out, out
+    if door == "half-way":
+        commands = [line.strip() for line in out.splitlines() if line.startswith("  git -C")]
+    else:  # a killed run prints nothing: the next one names the undo
+        refused = run(project, new, *args)[1]
+        commands = refused.split("after a run that was cut: ")[1].splitlines()[0].split(" and then ")
+    undone(project, commands)
+    assert work(project) == {"own.txt": OLD} and not mode(project, HOOK)
+    code, out = write(project, new, *args)
+    assert code == 0 and "started in " in out and "written and checked" in out and mode(project, HOOK) == "100755", out
+
+
+# expected from: section 8, a file changed between the plan and its own write; U1: the undo names nothing of another
+def test_changed_under_the_run(tmp_path, monkeypatch):
+    project, new = pair(tmp_path)
+    real = install.write_rows
+    monkeypatch.setattr(install, "write_rows", lambda root, rows: (put(root, "forge/sub/new", MINE), real(root, rows))[1])
+    code, out = write(project, new)
+    assert code == 1 and "forge/sub/new: changed since the plan was made" in out, out
+    assert "forge/sub/new\"" not in out and work(project)["forge/sub/new"] == MINE, out
+
+
+def test_red_check(tmp_path):
+    project, new = pair(tmp_path, RED)  # expected from: section 2, the closing check (b): a red one is exit 1
+    code, out = write(project, new)
+    assert code == 1 and "the data file is red" in out and "written and checked" not in out and "restore --source=HEAD" in out, out
+
+
+# expected from: section 7, The ceiling: the byte rows are measured on the texts that would be written
+def test_ceiling(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    budgets = b'{"rows": {"rules_worker": {"unit": "bytes", "paths": ["CLAUDE.md"], "ceiling": 7}}}\n'
+    installed(project, {PAGE: text("a b c"), "forge/budgets.json": budgets})
+    release(new, {PAGE: text("a b c d"), "forge/budgets.json": budgets}, "1.1.0")
+    out = run(project, new)[1]
+    assert "rules_worker: 8 of 7: put a ceiling into forge/project/budgets.json" in out, out
+
+
+# expected from: section 6: what stayed is remembered over two releases, and the kept line stops again on the second text
+def test_two_updates_later(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    installed(project, {PAGE: text("a b c"), "forge/t": OLD, "forge/gone": OLD, TOOL: GREEN})
+    put(project, PAGE, text("a M c"))
+    put(project, "forge/t", MINE)
+    put(project, "forge/gone", None)
+    commit(project)
+    release(new, {PAGE: text("a T c"), "forge/t": NEW, "forge/gone": NEW, TOOL: GREEN}, "1.1.0")
+    assert write(project, new, "--keep-mine")[0] == 0
+    commit(project)
+    release(new, {PAGE: text("a U c"), "forge/t": text("third"), "forge/gone": text("third"), TOOL: GREEN}, "1.2.0")
+    code, out = run(project, new)
+    assert code == 1 and "  yours: M\n  delivered: T\n  the release's: U" in out, out
+    assert write(project, new, "--keep-mine")[0] == 0
+    rows = {row["path"]: row for row in rm.read(work(project)[rm.MANIFEST])["files"]}
+    assert work(project)["forge/t"] == MINE and "forge/gone" not in work(project)
+    assert [rows[path].get("from") for path in ("forge/t", "forge/gone")] == ["1.0.0", "1.0.0"]
 
 
 # ---- section 6, the table of versions: (the incoming version, another digest, the changelog) -> (exit, said, not said)
