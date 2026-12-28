@@ -134,6 +134,7 @@ M, C, B, R = ("forge/mechanisms.json", "forge/ci-jobs.json", "forge/budgets.json
     (R, {"scan": []}, {}, {"scan": []}), (R, {}, {"scan": []}, "forge/refs.json: no list scan"),
     (C, [], [{"id": "a"}, 7], "forge/project/ci-jobs.json: the file: row 2 must be an object with the text id"),
     (R, {"path_scan": []}, {"path_scan": [None]}, "forge/project/refs.json: path_scan: row 1 must be a text"),
+    (R, {"allow": []}, {"allow": [{"file": "f"}]}, "forge/project/refs.json: allow: row 1 must be an object with the text file and token"),
     ("forge/caps.json", {}, None, "no split table"),
 ])
 def test_rows_joins_a_split_table(tmp_path, table, general, twin, want):

@@ -233,7 +233,7 @@ O = lambda body: {"CLAUDE.md": MD.replace("carry: XX-1\n", ""), OF: "# o\n" + bo
     (X5("CLAUDE.md::Nohead"), MD, None, '"Nohead" stands 0 times', ""), (X5("CLAUDE.md::Twice"), MD, None, '"Twice" stands 2 times', ""),
     (X5("CLAUDE.md::Fenced"), MD, None, '"Fenced" stands 0 times', ""),
     (X5(".claude/skills/x/SKILL.md::A"), MD, None, ".claude/skills/x/SKILL.md is not tracked", ""),
-    (X5(CAL), MD, None, "where %s: forge/calibration.md is no rule file (not in the files of forge/rule-cuts.json; door: the owner's "
+    (X5(CAL), MD, None, "where %s: forge/calibration.md is no rule file (not in the files of forge/rule-cuts.json or its twin in forge/project; door: the owner's "
      "word, then the commit line ratchet-raise: rule-cuts.json files -- <W-n>)" % CAL, ""),
     (X5(CAL), MD, RC["files"] + ["forge/calibration.md"], "", ""), (X5("forge/tools/x.py::f"), MD, None, "x.py is no rule file", ""),
     (X5(".claude/skills/g/SKILL.md::1. Git"), MD, None, "", ""),
