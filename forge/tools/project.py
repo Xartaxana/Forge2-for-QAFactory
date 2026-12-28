@@ -16,7 +16,7 @@ REL = "forge/project/project.json"
 LIMIT = 262144
 TABLE_LIMIT = 1048576  # one half of a split table: the mechanism rows alone are over a hundred KB
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DOOR = " (door: restore it from git, or write a new one with forge/tools/start_project.py)"
+DOOR = " (door: restore it from git; start_project.py writes one only in a folder that has no project yet)"
 WORD = re.compile(r"[a-z0-9][a-z0-9_-]*")
 USES = ("ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mutate-go", "mechanism", "go", "product-lines",
         "forge-lines", "test-lines", "tests", "suppress", "suppress-go")

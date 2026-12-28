@@ -78,6 +78,9 @@ def id_door(prefix):
 OFF_BRANCH = "; a record that stands on main: git merge origin/main; a record of another branch: name it in words with its branch"
 NO_RECORD_DOOR = "(door: cite an id that stands in forge/owner-words.yaml, or ask the Lead to record it%s)" % OFF_BRANCH
 SUPERSEDED_DOOR = "(door: cite the newer record named here)"
+UNREADABLE = "the registry cannot be read"  # another id or a new record opens nothing here: the file is the fault
+REPAIR = "repair the file the text names (python -B forge/tools/words.py check lists what is wrong), then run again"
+REPAIR_DOOR = "(door: %s)" % REPAIR
 FORM_HEAD = "%d problems in one call, each named below:"
 
 
@@ -190,9 +193,13 @@ def superseded(records):
 
 
 def resolve_id(root, rid):
-    """B20: (kind, None) for a live record, (kind, <superseding id>) for a superseded one, None when absent or unreadable."""
-    records, err = read_registry(root)
-    rec = None if err else by_id(records).get(rid)
+    """B20: (kind, None) for a live record, (kind, <superseding id>) for a superseded one, None when absent, unreadable or
+    held by both files with two different records."""
+    halves, err = read_halves(root)
+    if err or rid in in_both(halves) and not same(by_id(halves.own)[rid], by_id(halves.forge)[rid]):
+        return None
+    records = joined(halves)
+    rec = by_id(records).get(rid)
     return None if rec is None else (rec.get("kind"), superseded(records).get(rid))
 
 
@@ -210,18 +217,25 @@ def both_finding(rid, halves, home):
 
 def id_cause(root, rid, kinds=("word",)):
     """The one cause (F2, L-166JGZ): None when rid is a live record of the tree under root whose kind is in kinds, else why not.
-    An absent or unreadable registry is a cause, never a pass. ratchets.resolve and the pre-push hook each add their own door."""
+    An absent or unreadable registry is a cause, never a pass. Each caller adds its own door through cause_door."""
     halves, err = read_halves(root)
-    if not err and rid in in_both(halves):
+    if err:
+        return "%s: %s" % (UNREADABLE, err)
+    if rid in in_both(halves):
         return both_text()
-    records = [] if err else joined(halves)
+    records = joined(halves)
     rec = by_id(records).get(rid)
     if rec is None:
-        return "not in %s or the registry is unreadable" % REG
+        return "not in %s nor %s" % REGS
     newer = superseded(records).get(rid)
     if newer is not None:
         return "superseded by %s" % newer
     return None if rec.get("kind") in kinds else "kind %s, wants %s" % (rec.get("kind"), " or ".join(kinds))
+
+
+def cause_door(cause, other):
+    """The door after a cause of id_cause: the repair door for an unreadable registry, else the caller's own."""
+    return REPAIR_DOOR if cause.startswith(UNREADABLE) else other
 
 
 def text_problem(rec, key):

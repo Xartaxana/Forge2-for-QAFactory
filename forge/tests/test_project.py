@@ -57,7 +57,7 @@ def sized(size):
 
 
 @pytest.mark.parametrize("content,keys,piece", [
-    (None, {None}, "absent (door: restore it from git"), (b"", {None}, "empty"), (b" \n", {None}, "empty"),
+    (None, {None}, "absent (door: restore it from git; start_project.py writes one only in a folder that has no project yet)"), (b"", {None}, "empty"), (b" \n", {None}, "empty"),
     (b"\xff{}", {None}, "not UTF-8"), (b"{", {None}, "not valid JSON"), (b'{"a": NaN}', {None}, "not valid JSON"),
     (b"[" * 100000, {None}, "not valid JSON"), (b"[]", {None}, "not one JSON object"),
     (sized(262144), set(), ""), (sized(262145), {None}, "over 262144 bytes"),

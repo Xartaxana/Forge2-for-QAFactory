@@ -395,7 +395,7 @@ def code_dirs(root):
 def changed(root, base, dirs, head="HEAD"):
     if not dirs:  # git diff with an empty path list prints every file
         return set()
-    listed = ratchets.git(root, "diff", "--name-only", "-z", base, head, "--", *dirs)
+    listed = ratchets.git(root, "diff", "--name-only", "--diff-filter=d", "-z", base, head, "--", *dirs)
     return set(ratchets.text_of(listed).split("\0")) - {""}
 
 

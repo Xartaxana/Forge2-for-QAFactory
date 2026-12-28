@@ -69,7 +69,7 @@ LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. 
                "nothing more to write (next time: the return, the closing line, then the new header); if it reports the new round, "
                "record its dispatch and write this return again")
 # F21 (retro 28.12.2026): a critic's `blocker` came back and no line said what follows; `blocking` is another word
-BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )(?<!\bnon-)\bblockers?\b(?!: (?:none|0)(?:[,.;]|$))", re.IGNORECASE)
+BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )(?<!\bnon-)\bblockers?\b(?!: (?:none|0)(?:[,.;]|[ \t]+--|$))", re.IGNORECASE)
 BLOCKER_LINE = "blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review"
 # N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")

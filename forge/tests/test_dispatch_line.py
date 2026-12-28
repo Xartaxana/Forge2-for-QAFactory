@@ -175,6 +175,16 @@ def test_unprepared_id_is_told_with_its_door(tmp_path):
     assert "journal.py refused the line for t-2109: t-2109 is not prepared: prepare it first" in ctx and 'note="role:builder handle:ab12"' in ctx  # L-50: its own cause, no guess; L-463WAS Q5 door
 
 
+def test_busy_journal_door_is_the_command(tmp_path, monkeypatch, capsys):  # expected from: fix round spec D
+    spec = importlib.util.spec_from_file_location("dl_busy", HOOK)
+    dl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dl)
+    monkeypatch.setattr(dl.HIO, "journal", lambda *a: "journal busy: x held")
+    dl.body(pay("builder: t-2109 x", {"agentId": "ab12"}), "", str(tmp_path))
+    out = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert out.endswith('python -B forge/tools/journal.py --event dispatch --task t-2109 --session s-1 --by lead --note="role:builder handle:ab12"')
+
+
 def test_task_is_the_issuers_id_pattern():  # t-2133 N6, G1: a copy, not an import; pinned equal to journal.TID
     mods = []
     for name, path in (("dl_for_test", HOOK), ("journal_for_test", os.path.join(FORGE, "tools", "journal.py"))):

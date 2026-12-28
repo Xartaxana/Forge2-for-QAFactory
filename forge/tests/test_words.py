@@ -683,6 +683,7 @@ def test_a_cut_promote_is_red_and_the_same_command_finishes_it(tmp_path, monkeyp
     both = "W-1 stands in both forge/owner-words.yaml and forge/forge-words.yaml (door: words.py promote W-1, in the main checkout"
     assert code == 1 and both in out, out
     assert run(root, "resolve", "W-1")[0] == 1 and words.id_cause(root, "W-1") == words.both_text()
+    assert words.resolve_id(root, "W-1") == ("word", None) and words.resolve_id(two(tmp_path / "d", [A], [A2]), "W-1") is None
     assert run(root, "promote", "W-1")[0] == 0 and run(root, "check")[0] == 0
 
 

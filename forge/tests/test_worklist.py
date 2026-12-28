@@ -8,6 +8,7 @@ import shutil
 import string
 import subprocess
 import sys
+import types
 
 import pytest
 
@@ -154,7 +155,7 @@ def tag(box, t):
 @pytest.mark.parametrize("args,code,said", [  # expected from: plan record 22:50 (r0b), card K12
     (["--word", "W-1", "--priority", "P1"], 0, "owner-set L-1" + TAG + " (W-1)"),
     (["--word", "D-1", "--priority", "P1"], 2, "not a word id"),
-    (["--word", "W-9", "--priority", "P1"], 2, "cannot resolve W-9: not in forge/owner-words.yaml or the registry is unreadable " + wl.words.NO_RECORD_DOOR),
+    (["--word", "W-9", "--priority", "P1"], 2, "cannot resolve W-9: not in forge/owner-words.yaml nor forge/forge-words.yaml " + wl.words.NO_RECORD_DOOR),
     (["--word", "W-2", "--priority", "P1"], 2, "cannot resolve W-2: superseded by W-3 " + wl.words.SUPERSEDED_DOOR),
     (["--priority", "P1"], 2, "exactly one road"),
 ])
@@ -573,7 +574,7 @@ def test_for_groups_and_view_keys(box):  # K11, K7: architect group first, count
     ({"text": "a\nb"}, False, "newline"), ({"text": "\ud800"}, False, "not UTF-8"), ({"topic": "nope"}, False, "forge/worklist-rows.yaml"),
     ({"kind": "nope"}, False, "unknown kind"), ({"source": "session:"}, False, "has no value; write kind:value, known kinds: "),
     ({"source": "zzz:x"}, False, "unknown; write kind:value, known kinds: "),
-    ({"source": "retro:logs/retro/absent.md"}, False, "does not exist"), ({"source": "owner:W-9"}, False, "cannot resolve W-9: not in forge/owner-words.yaml or the registry is unreadable " + wl.words.NO_RECORD_DOOR),
+    ({"source": "retro:logs/retro/absent.md"}, False, "does not exist"), ({"source": "owner:W-9"}, False, "cannot resolve W-9: not in forge/owner-words.yaml nor forge/forge-words.yaml " + wl.words.NO_RECORD_DOOR),
     ({"source": "owner:W-2"}, False, "cannot resolve W-2: superseded by W-3 " + wl.words.SUPERSEDED_DOOR),
     ({"source": "owner:W-1"}, True, "")])
 def test_add_battery(box, kw, ok, said):
@@ -595,6 +596,11 @@ def test_absent_and_broken_inputs(box):  # card edges: first world is not `0 ope
         code, out = box(*cmd)
         assert code == 2 and "forge/worklist.yaml:" in out
     assert open(path, "rb").read() != good and b"<<<<<<<" in open(path, "rb").read()
+    open(os.path.join(box.root, wl.words.REG), "wb").write(b"{")
+    said = box("owner-set", "L-1" + TAG, "--word", "W-1", "--priority", "P1")[1]
+    assert "the registry cannot be read: forge/owner-words.yaml:1: " in said and "(door: repair the file the text names" in said
+    with pytest.raises(wl.Refuse, match="the registry cannot be read"):
+        wl.done_fields({"kind": "question"}, types.SimpleNamespace(answer="W-1"), "s", "t", box.root)
     os.remove(os.path.join(box.root, wl.ROWS))
     assert box("line")[1].startswith("work list: unknown -- rows file") and box("view")[0] == 2
 
@@ -1540,7 +1546,7 @@ def test_attempt_and_refuse_all():  # expected from: draft B2 T9
 
 def test_owner_ids_names_every_bad_id(box):  # expected from: draft B2 T10
     code, lines = refused(box, *A, "--owner-ids", "W-9,W-2")
-    assert code == 2 and lines[1:] == ["  - cannot link W-9: not in forge/owner-words.yaml or the registry is unreadable",
+    assert code == 2 and lines[1:] == ["  - cannot link W-9: not in forge/owner-words.yaml nor forge/forge-words.yaml",
                                        "  - cannot link W-2: superseded by W-3"]
 
 

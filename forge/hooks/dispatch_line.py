@@ -11,7 +11,7 @@ async launch result of this harness: toolUseResult {"isAsync":true,"status":"asy
 (`node: <id>`), `reviewed:<sha>` for a review and `replaces:<old handle>` for a replacement. Worker launches are ignored.
 A launch whose agent type is no role of ours is a tool and gets no line, unless its description opens with a role word of ours and a colon and its prompt holds a `task: t-<n>` header line
 (a scout started as general-purpose for the web, retro e2b4c431). No task id, an unknown role, an unloadable role table or node grammar or no agent id -> no line, one stderr note.
-No session id -> no line (journal.py's own rule), told as such with the hand-written journal.py door; journal busy or refusing -> a note. Every no-line case is said on stderr AND
+No session id -> no line (journal.py's own rule), told as such with the hand-written journal.py door; journal busy -> a note with the command to run again; refusing -> a note. Every no-line case is said on stderr AND
 as additionalContext on stdout (the Lead sees only the latter). An unreadable input -> the same note, once from this body.
 """
 import json
@@ -154,7 +154,10 @@ def body(payload, note, root):
         return 0
     said = []  # L-634EVD: the line is written, but an earlier dispatch of the task was never closed
     why = HIO.journal(root, "dispatch", "lead", sid, text, task, said)  # None: written; else journal.py's own cause (t-2133 F3, L-50)
-    if why:
+    if why and "journal busy" in why:  # a lock held too long: nothing to prepare, the same line is written again
+        tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
+             "run it again: python -B forge/tools/journal.py --event dispatch --task %s --session %s --by lead --note=\"%s\"" % (task, sid, text))
+    elif why:
         # D-4: a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
         tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
              "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id> --note=\"%s\"" % (task, text))

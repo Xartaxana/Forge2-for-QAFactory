@@ -99,7 +99,7 @@ def holds(out, has):
     ([CUT], GL % "D-1", 0, 1, ["new: CLAUDE.md::Worker%20duties cannot resolve D-1: kind decision, wants word"]),
     ([CUT], GL % "W-2", 0, 1, ["cannot resolve W-2: superseded by W-3"]),
     ([CUT], GL % "W-9", 0, 1, ["cannot resolve W-9: not in"]),
-    ([CUT], GL % "W-1", 1, 1, ["the registry is unreadable"]),
+    ([CUT], GL % "W-1", 1, 1, ["the registry cannot be read: forge/owner-words.yaml:1: ", "(door: repair the file the text names"]),
     ([CUT], 'rule-cut: "quokka rules" -- W-1', 0, 1, ["not read: gist under 3 words", "0 covered"]),
     ([CUT], 'rule-cut: "quokka rules every" -- W-1', 0, 0, ["1 covered"]),
     ([CUT], "m\n\n  > " + GL % "W-1" + "\n", 0, 0, ["1 covered"]),
@@ -274,6 +274,14 @@ def test_range(repo, head, base, code, has):
     with redirect_stdout(buf):
         c = rc.main(["--root", g] + (["--base", shas[base] if isinstance(base, int) else base] if base is not None else []))
     assert c == code and holds(buf.getvalue(), has) and ("\n" + buf.getvalue()).count("\ndoor:") == (c == 1), buf.getvalue()
+
+
+def test_a_deleted_file_is_not_changed(tmp_path):  # expected from: fix round spec H
+    git = lambda *a: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True)
+    put(str(tmp_path), {"tools/a.py": "a\n"})
+    git("init", "-q"), git("add", "-A"), git("commit", "-qm", "1"), os.remove(tmp_path / "tools/a.py")
+    git("commit", "-qam", "2")
+    assert rc.changed(str(tmp_path), "HEAD~1", ["tools"]) == set()
 
 
 # expected from: t-2070 2.2 step 1 and 2.5 (a malformed config is exit 2); I3 (a HEAD config that is no object refuses: the

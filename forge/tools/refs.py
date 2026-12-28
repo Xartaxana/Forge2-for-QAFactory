@@ -605,8 +605,12 @@ def card_states(root, cfg=None, dirs=None):
     never `built`, never `not built`)."""
     cfg = cfg or load_cfg(root)
     forms, rels = Forms(cfg["card_id"]), tracked(root)
-    named = set()
+    named, own = set(), None
+    if os.path.isfile(os.path.join(root, project.REL)):  # carry reads a tree older than the data file: nothing is shipped there
+        own = ratchets.settings(root, ("forge_home", "project_files"), str)
     for rel, comment in code_files(root, cfg, rels).items():
+        if own and shipped(own, rel):
+            continue  # a shipped file's card is another project's: no evidence that ours is built
         named |= set(card_ids_of(ratchets.text_file(root, rel), comment, forms) or ())
     kinds = [row["glob"] for row in cfg["code_kinds"]]
     dirs = card_dirs(root) if dirs is None else dirs

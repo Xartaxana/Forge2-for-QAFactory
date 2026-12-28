@@ -202,6 +202,8 @@ def test_archived_card_keeps_built_state(tmp_path):  # review t-9922 finding 1: 
     subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
     nb, nj = refs.card_states(str(tmp_path))
     assert "B7" not in nb + nj
+    world(str(tmp_path), data_file(forge_home=False, project_files=["forge/archive/**", "forge/project/**"]), {})
+    assert "B7" in refs.card_states(str(tmp_path))[0]  # fix round spec E: outside the home a shipped card line is no evidence
 
 
 def test_absolute_in_repo_carrier_absent_at_both_names_both(tmp_path, capsys, monkeypatch):  # review t-9940JGZ F3: the absolute form lost the twin note
