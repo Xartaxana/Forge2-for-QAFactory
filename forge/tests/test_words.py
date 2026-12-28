@@ -30,10 +30,6 @@ CFG = project_doc(product_scope="crumb", product_design=DESIGN, chat_language="e
 P31 = "".join("- P%d: t\n" % i for i in range(1, 32))  # plan record S7: P1-P31, one line each
 
 
-def day(hours, ahead=0):  # the date `ahead` days from today in the zone UTC+hours
-    return (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=hours))).date() + datetime.timedelta(ahead)).isoformat()
-
-
 def rec(i, **kw):
     r = {"id": "W-%d" % i, "kind": "word", "date": "2026-11-25~01:30", "scope": "forge", "scope_by": "owner", "asked": "q",
          "carrier": "forge/specs/p.md:1 (h)", "words": "слова", "executed_in": [], "open": "not traced"}
@@ -210,8 +206,6 @@ BAD = [  # (mutation of a valid word record, fragment of the refusal, expected f
     ({"carrier": "/Elsewhere/old/x.md" + ":7"}, None, "carrier narrowing: outside the repository passes"),
     ({"executed_in": ["forge/tools/x.py" + ":575"]}, "executed_in cites a line reference forge/tools/x.py:575", "F6 (review): a list field is judged"),
     ({"words": "\ud800", "id": "W-2"}, "text is not encodable as UTF-8", "rule 11: encoding battery"),
-    ({"date": day(0, 2), "scope": "x"}, "date %s has not come yet\n  - scope 'x'" % day(0, 2), "spec N3 row 1"),
-    ({"date": day(0)}, None, "spec N3 row 1: today in UTC"), ({"date": day(14)}, None, "spec N3 row 1: today at UTC plus 14 hours"),
 ]
 
 
@@ -228,6 +222,18 @@ def test_add(tmp_path, mut, frag, source):
         assert code == 0 and after.startswith(before[:-4]) and after.count(b"\n") == before.count(b"\n") + 1
     else:
         assert code == 2 and frag in out and after == before, out
+
+
+@pytest.mark.parametrize("date,code", [("2026-11-28", 0), ("2026-11-29~23:59", 0), ("2026-11-30", 2)])
+def test_add_date_not_come(tmp_path, monkeypatch, date, code):  # expected from: spec N3 row 1; the clock stands at noon UTC of 2026-11-28
+    class Noon(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 11, 28, 12, tzinfo=tz)
+    monkeypatch.setattr(datetime, "datetime", Noon)
+    root = world(tmp_path, [rec(1)])
+    got, out = run(root, "add", "-", stdin=json.dumps(issued(2, date=date, scope="x" if code else "forge")).encode("ascii"))
+    assert got == code and ("date 2026-11-30 has not come yet\n  - scope 'x'" in out) == bool(code), out
 
 
 def test_add_refusals(tmp_path):

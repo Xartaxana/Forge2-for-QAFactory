@@ -455,7 +455,16 @@ def test_set_prints_the_replaced_text(box):  # expected from: spec N3 section 2,
     note = lambda *more: box("--session", "s", "set", a, "--note-ru", "новый", *more)[1]
     assert "replaced" not in note("--for", "zz")
     assert note() == 'set %s\nreplaced note_ru: два "три"\\nчетыре\n' % a and note() == "set %s\n" % a
-    assert box("--session", "s", "set", box.add("y"), "--note-ru", "новый")[1].count("\n") == 1
+    assert box("--session", "s", "set", box.add("y"), "--title-ru", "другой", "--note-ru", "новый")[1].split("\n", 1)[1] == "replaced title_ru: заголовок\n"
+
+
+def test_set_prints_the_replaced_question(box, monkeypatch):  # expected from: spec N3 section 2, build review finding 7
+    def ask(q, *head):
+        monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(q)))
+        return box(*head, "--question", "-")
+    rid = ask(Q(), "add", "--kind", "question", "--topic", "gates", "--text", "x", "--source", "session:s1", "--new")[1].strip()
+    assert 'replaced question: {"text": "т"}' in ask(Q(text="другой"), "--session", "s", "set", rid)[1]
+    assert "replaced" not in ask(Q(text="другой"), "--session", "s", "set", rid)[1]
 
 
 def test_help_ends_with_the_lists_of_the_rows(box, capsys):  # expected from: spec N3 section 2, row 5
@@ -465,11 +474,18 @@ def test_help_ends_with_the_lists_of_the_rows(box, capsys):  # expected from: sp
         assert done.value.code == 0
         return capsys.readouterr().out
     box.noprio = box.nofeature = True  # the box reads the rows file to fill add; a help call needs neither
+    gone = {"id": "gone", "title": "gone", "retired": True}
+    epics = [dict(ROWS_DOC["epics"][0], features=ROWS_DOC["epics"][0]["features"] + [gone])] + ROWS_DOC["epics"][1:]
     with open(os.path.join(box.root, wl.ROWS), "w", encoding="utf-8") as fh:
-        json.dump(dict(ROWS_DOC, kinds=ROWS_DOC["kinds"] + named("gone", retired=True)), fh)
+        json.dump(dict(ROWS_DOC, kinds=ROWS_DOC["kinds"] + named("gone", retired=True), epics=epics,
+                       sources=ROWS_DOC["sources"] + [dict(ROWS_DOC["sources"][-1], id="gone", retired=True)]), fh)
     out = told("add")
     assert all(x in out for x in ("kinds: bug-product", "topics: stages", "sources: retro", "features: planning: queue; accept: manual"))
-    assert "gone" not in out and "sources:" not in told("set")
+    assert "gone" not in out and not any(x in told("set") for x in ("kinds:", "topics:", "sources:"))
+    add = ("add", "--kind", "task", "--topic", "gates", "--text", "x", "--new")
+    assert box(*add, "--source", "session:s1", "--feature", "gone")[0] == 2
+    code, said = box(*add, "--source", "nope:1", "--feature", "queue")
+    assert code == 2 and "known kinds: retro" in said and "gone" not in said
     with open(os.path.join(box.root, wl.ROWS), "w") as fh:
         fh.write("{")
     assert "lists: not read: " in told("add")
@@ -1223,7 +1239,7 @@ OPTS = lambda n: [{"id": "o%d" % i, "label": "l"} for i in range(n)]  # noqa: E7
     (A + ("--title-ru", "т" * 500), None, 0, "L-"), (A + ("--title-ru", "т" * 501), None, 2, "over 500"), (A + ("--title-ru", ""), None, 2, "is empty"),
     (A + ("--title-ru", "a\nb"), None, 2, "newline"), (A + ("--title-ru", "см. a.py:12"), None, 2, "line reference"),
     (A + ("--note-ru", "n" * 1500), None, 0, "L-"), (A + ("--note-ru", "n" * 1501), None, 2, "over 1500"), (A + ("--note-ru", ""), None, 2, "is empty"),
-    (A + ("--feature", "manual"), None, 0, "L-"), (A + ("--feature", "nope"), None, 2, "not in the epics of forge/worklist-rows.yaml; known: planning: queue; accept: manual"), (A + ("--feature", ""), None, 2, "not in the epics"),
+    (A + ("--feature", "manual"), None, 0, "L-"), (A + ("--feature", "nope"), None, 2, "not in the epics of forge/worklist-rows.yaml; known (<epic>: <its features>): planning: queue; accept: manual"), (A + ("--feature", ""), None, 2, "not in the epics"),
     (A + ("--milestones", "phase-1"), None, 0, "L-"), (A + ("--milestones", "phase-1,phase-1"), None, 0, "L-"), (A + ("--milestones", "none"), None, 0, "L-"),
     (A + ("--milestones", ","), None, 2, "takes keys"), (A + ("--milestones", "zz"), None, 2, "unknown milestone"), (A + ("--milestones", "old"), None, 2, "unknown milestone"),
     (A + ("--stage", "in_work"), None, 0, "L-"), (A + ("--stage", "done"), None, 2, "--stage takes"), (A + ("--stage", ""), None, 2, "--stage takes"),
@@ -1592,7 +1608,7 @@ def test_help_names_each_limit_from_its_constant(monkeypatch):  # expected from:
     monkeypatch.setattr(wl, "NOTE_MAX", 9222)
     told = {(c, o): a.help or "" for g in wl.build_parser()._actions if isinstance(g.choices, dict) for c, s in g.choices.items() for a in s._actions for o in a.option_strings}
     assert all("4111 characters, refused over it, never cut" in told[k] for k in [("add", "--text"), ("add", "--title-ru"), ("set", "--probe-action"), ("set", "--reason"), ("set", "--note"), ("set", "--resolve"), ("reseal", "--reason")])
-    assert "at most 9222" in told["add", "--note-ru"] and "context at most 9222" in told["set", "--question"] and told["add", "--title-ru"].startswith("required;") and told["add", "--feature"] == told["add", "--priority"] == "required for a queue kind: every kind whose row in forge/worklist-rows.yaml lacks queue: false (a question too)" and told["add", "--new"] == "write the record although records of the topic were shown (without it: exit 4, nothing written)" and told["add", "--kind"] == told["add", "--topic"] == told["add", "--source"] == "required" and told["add", "--text"].startswith("required;") and not told["add", "--goal"]
+    assert "at most 9222" in told["add", "--note-ru"] and "context at most 9222" in told["set", "--question"] and told["add", "--title-ru"].startswith("required;") and told["add", "--feature"] == told["add", "--priority"] == "required for a queue kind: every kind whose row in forge/worklist-rows.yaml lacks queue: false (a question too)" and told["add", "--new"] == "write the record although records of the topic were shown (without it: exit 4, nothing written)" and told["add", "--kind"] == told["add", "--topic"] == "required" and "sources: below" in told["add", "--source"] and told["add", "--text"].startswith("required;") and not told["add", "--goal"]
     assert all(s in told[c, "--state"] for c in ("set", "list") for s in wl.STATES)
 
 
