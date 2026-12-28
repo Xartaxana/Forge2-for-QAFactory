@@ -1,0 +1,16 @@
+﻿== thin4-story-1
+story_sources 1-story_sources.md: 133.6 s, 0.587027 USD, 14 calls, largest context 115823 tokens
+story_sources 2-story_sources.md: 48.2 s, 0.189130 USD, 6 calls, largest context 135477 tokens
+story_plan 3-story_plan.md: 122.3 s, 0.542289 USD, 11 calls, largest context 125853 tokens
+story_plan 4-story_plan.md: 47.6 s, 0.251098 USD, 10 calls, largest context 147522 tokens
+story_test 5-story_test.md: 448.1 s, 0.838432 USD, 23 calls, largest context 140437 tokens
+story_test 6-story_test.md: 127.7 s, 0.391298 USD, 6 calls, largest context 199264 tokens
+story_test 7-story_test.md: 986.9 s, 1.203193 USD, 20 calls, largest context 281146 tokens
+story_test 8-story_test.md: 51.7 s, 0.202417 USD, 3 calls, largest context 297196 tokens
+story_check 9-story_check.md: 391.8 s, 0.688696 USD, 22 calls, largest context 122895 tokens
+story_check 10-story_check.md: 106.9 s, 0.213608 USD, 5 calls, largest context 148503 tokens
+story_check 11-story_check.md: 177.8 s, 0.821447 USD, 18 calls, largest context 178204 tokens
+story_test 12-story_test.md: 491.4 s, 0.921081 USD, 18 calls, largest context 156304 tokens
+story_report 13-story_report.md: 227.8 s, 0.871437 USD, 17 calls, largest context 163959 tokens
+story_test 14-story_test.md: 272.8 s, 1.028398 USD, 20 calls, largest context 199756 tokens
+story_report 15-story_report.md: 126.3 s, 0.509433 USD, 15 calls, largest context 106722 tokens
