@@ -63,3 +63,17 @@ Decision:
 2. First the one experiment: teleport one session whose branch still stands, in a clean clone, and look for its transcript under the host's projects folder. If a file appears, the archive takes it with no new code and the road is teleport at the end of each cloud track, before its branch is removed.
 3. Otherwise the road is the reading tool: a light local session pages each cloud session not yet in the archive, the ids from the commit messages, once a week and before a cloud session is deleted; the executor measures whether the search reads tool output of a local transcript and adds a source if it does not.
 4. The other half: a cloud session cannot search the memory at all. The starter runs `memory.py find` for the brief's subject on the owner's computer and puts what it found into the brief; a cloud designer's `not searched: cloud host` line then names what the starter searched.
+
+## The memory section after two experiments and the owner's two cases (added late the same day)
+
+The owner named when she works in the cloud (the record W-921SKE): to spare her computer, which is then at hand, and on a trip, when it is not; a pull after every session and a search by the starter both need the computer.
+
+Experiment 1, teleport, run by the owner in a clean clone (`claude --teleport` of the session whose branch is `claude/friendly-bohr-y5t9ea`): the branch was checked out, and no transcript appeared: no project folder for the clone under the host's projects folder, none of the five transcripts changed in the 90 minutes around it came from it, no journal in the clone. The teleport road is closed.
+
+Experiment 2, the reading tool in a subagent on the lightest model: the tool was available after one load by name; six calls of 100 events read the whole session (19 minutes of work, 141,150 characters of rows, 91 rows cut at their start) in 68 seconds for 752,117 tokens with cache, a few cents at list prices (measure/rates.yaml). The text then stood in the subagent's transcript. `memory.py find` for the session's first words did not find it: the search reads no tool output of a subagent's transcript.
+
+Decision, replacing items 2 and 3 above:
+1. The road is the reading tool. A model session only pages; a script with no model takes the rows out of the pulling subagent's transcript and writes one text per cloud session into the archive folder as a new store, which the search reads. A long session is paged by several subagents, each from the cursor the one before ended on. The rows cut at their start stay cut: the coordinator's own messages are whole, and they are what the search is for.
+2. A pull is a catch-up, not an end-of-track step: it takes every cloud session whose id stands in a commit message and whose text is not in the archive. After a trip one run takes them all. It must run before the host drops the text; the host's limit is not measured, so the first run after a trip reports any session it could no longer read.
+3. The procedure is a skill, and its worker is a light agent that has the reading tool; the scout has Read, Glob and Grep only and stays as it is.
+4. On a trip a cloud session searches the registries, which travel in the repository; the conversations it cannot search. Two things could change that and neither is decided here: a tool inside a cloud session that reads another cloud session (the next cloud session checks whether it has one, one call), and a private repository of the memory's texts attached read only, which the owner's word W-265 forbids today and only she can allow.
