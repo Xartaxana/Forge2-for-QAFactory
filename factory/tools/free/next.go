@@ -205,8 +205,8 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err = appendRow(r.s, r.rec, r.startRow(rs, st, k, page, name, returned)); err != nil {
 		return err
 	}
-	again := r.answers != nil || r.cut || returnOpen(rs)
-	door, err := r.door(rs, st, name, page > 1 || returned || again)
+	again := returned || r.answers != nil || r.cut || returnOpen(rs)
+	door, err := r.door(rs, st, name, page > 1 || again)
 	if err != nil {
 		return err
 	}
@@ -217,7 +217,7 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 		}
 		door = warn + door
 	}
-	if !returned && !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
+	if !again { // a return, an answer turn or a cut step stands at the last page, whose reply is recorded: a second one would replace it
 		door += r.replyNote(st, k, page)
 	}
 	if _, err = fmt.Fprint(r.out, door+say); err != nil {
