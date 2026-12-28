@@ -70,15 +70,7 @@
       "reason": "recorded by W-388"
     },
     {
-      "id": "forge/tests/test_budgets.py::noqa::x3",
-      "reason": "recorded by W-388"
-    },
-    {
       "id": "forge/tests/test_carry.py::noqa",
-      "reason": "recorded by W-388"
-    },
-    {
-      "id": "forge/tests/test_chat_gateway.py::noqa",
       "reason": "recorded by W-388"
     },
     {
@@ -90,23 +82,11 @@
       "reason": "recorded by W-388"
     },
     {
-      "id": "forge/tests/test_ratchets.py::noqa::x6",
-      "reason": "recorded by W-388"
-    },
-    {
       "id": "forge/tests/test_refs.py::noqa",
       "reason": "recorded by W-388"
     },
     {
       "id": "forge/tests/test_rule_cuts.py::noqa::x2",
-      "reason": "recorded by W-388"
-    },
-    {
-      "id": "forge/tests/test_score.py::noqa::x10",
-      "reason": "recorded by W-388"
-    },
-    {
-      "id": "forge/tests/test_seeded.py::noqa::x2",
       "reason": "recorded by W-388"
     },
     {

@@ -376,107 +376,11 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/fixtures/crap4go/crap4go.txt::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/fixtures/crap4go/go_metrics.txt::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/fixtures/crap4go/go_metrics.txt::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/fixtures/go_control/dead.go::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/fixtures/go_control/errcheck.go::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/fixtures/go_control/staticcheck.go::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_arm_prepare.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_arm_prepare.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_arm_prepare.py::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_arm_prepare.py::ao3",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_arm_prepare.py::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_arm_prepare.py::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_band.py::measure",
       "reason": "recorded by D-162ZSB"
     },
     {
       "id": "forge/tests/test_budgets.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_budgets.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_calibration.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_calibration.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_carry.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_carry.py::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_cells.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_cells.py::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_cells.py::ao3",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_chat_gateway.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_codex_arm.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_collect_rank.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_collect_rank.py::measure",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -496,22 +400,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_factory_build.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_free_road.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_go_checks.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_go_checks.py::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_hooks.py::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -528,15 +416,7 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_install_smoke.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_journal_dispatch.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_log_signature.py::measure",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -545,26 +425,6 @@
     },
     {
       "id": "forge/tests/test_mutate_once.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_product_docs.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_prompt_templates.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_prompt_templates.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_prompt_templates.py::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_prompt_templates.py::ao3",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -581,22 +441,6 @@
     },
     {
       "id": "forge/tests/test_ratchets.py::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_ratchets.py::go-gates",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_ratchets_root.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_ratchets_root.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_ratchets_root.py::go-gates",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -628,42 +472,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_score.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_score.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_score.py::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_score.py::ao3",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_score.py::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_seeded.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_seeded.py::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_seeded.py::forge-2",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_seeded.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_serve.py::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -680,22 +488,6 @@
       "reason": "recorded by D-162ZSB"
     },
     {
-      "id": "forge/tests/test_thin_pass.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_thin_pass.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_thin_pass.py::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_thin_pass.py::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
       "id": "forge/tests/test_token_tools.py::factory",
       "reason": "recorded by D-162ZSB"
     },
@@ -705,26 +497,6 @@
     },
     {
       "id": "forge/tests/test_token_tools.py::old-forge",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_trap_scan.py::factory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_trap_scan.py::measure",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_trap_scan.py::mybooks",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_trap_scan.py::qafactory",
-      "reason": "recorded by D-162ZSB"
-    },
-    {
-      "id": "forge/tests/test_tree_tools.py::measure",
       "reason": "recorded by D-162ZSB"
     },
     {
@@ -766,6 +538,10 @@
     {
       "id": "forge/tools/landing.py::factory",
       "reason": "recorded by D-162ZSB"
+    },
+    {
+      "id": "forge/tools/lint_ratchet.py::measure",
+      "reason": "recorded by D-165ZSB"
     },
     {
       "id": "forge/tools/mutate_once.py::factory",

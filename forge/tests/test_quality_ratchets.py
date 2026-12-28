@@ -93,9 +93,9 @@ def test_vulture_unavailable(tmp_path):
 
 def test_factory_suppression_recorded_word(tmp_path, monkeypatch):
     write(tmp_path, "factory/a.go", "//nolint\n")
-    write(tmp_path, "forge/owner-words.yaml", (ROOT / "forge/owner-words.yaml").read_text(encoding="utf-8"))
+    write(tmp_path, "forge/owner-words.yaml", '{"schema": "words/2", "records": [{"id": "W-1", "kind": "word"}]}')
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
-    result = run("suppress", tmp_path, "--update", "--record", "W-388")
+    result = run("suppress", tmp_path, "--update", "--record", "W-1")
     assert result.returncode == 0 and "base:" not in result.stdout, result.stdout  # R7: --update judges nothing against a base
     result = run("suppress", tmp_path)
     assert result.returncode == 0, result.stdout
@@ -106,9 +106,9 @@ def test_suppress_python_drift_names_remedy(tmp_path, monkeypatch):
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     write(tmp_path, "forge/a.py", "x = 1  # type: ignore\n")
     baseline(tmp_path, "suppress", dict(suppress.basis(), python="0.0"), [{"id": "forge/a.py::type:%20ignore", "reason": "r"}])
-    write(tmp_path, "forge/owner-words.yaml", (ROOT / "forge/owner-words.yaml").read_text(encoding="utf-8"))
+    write(tmp_path, "forge/owner-words.yaml", '{"schema": "words/2", "records": [{"id": "W-1", "kind": "word"}]}')
     want = "python0.0 -m pip install -r forge/ci-requirements.txt, then python0.0 -B forge/tools/suppress_ratchet.py (elsewhere)"
-    result = run("suppress", tmp_path, "--update", "--record", "W-388")
+    result = run("suppress", tmp_path, "--update", "--record", "W-1")
     assert result.returncode == 3 and want in result.stdout, result.stdout
 
 

@@ -1,5 +1,5 @@
 # card: C1-3
-"""Lint ratchet: pyflakes over the C1-3 roots (and forge/tests, F256 (b)), against forge/baselines/lint.json.
+"""Lint ratchet: pyflakes over the C1-3 roots (and forge/tests, measure/tests, F256 (b)), against forge/baselines/lint.json.
 
 lint_ratchet.py [--root D] [--base R] [--update [--record ID]] [--basis] [--list]
 Identity of a finding: `<path>::<MessageClass>:<args joined by ,>`, no line (a moved finding keeps it); the line argument of
@@ -12,7 +12,7 @@ import sys
 
 import ratchets
 
-EXTRA = ("forge/tests",)  # F256 (b): one lint rule for test files in every tree
+EXTRA = ("forge/tests", "measure/tests")  # F256 (b): one lint rule for test files in every tree
 SPEC = ratchets.Spec("forge/baselines/lint.json", scope=ratchets.globs(ratchets.ROOTS + EXTRA))
 LINE_CLASSES = ("RedefinedWhileUnused", "ImportShadowedByLoopVar", "UndefinedLocal")  # message_args[1] is a line
 
