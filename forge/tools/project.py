@@ -361,7 +361,7 @@ def _half(root, rel, rev):
 
 
 def _row_keys(part, fields):
-    """The keys of a part's rows; a row with no key is left to the table's own checks."""
+    """The keys of a part's rows; a general row with no key is left to the table's own checks."""
     if fields is None:
         return {(key,) for key in part}
     if not fields:
@@ -370,11 +370,24 @@ def _row_keys(part, fields):
     return {key for key in keys if all(isinstance(value, str) for value in key)}
 
 
+def _misshapen(part, fields):
+    """The fault of the first row that has not the form of the part's key, or ""; the values of an object are the table's own."""
+    for number, row in enumerate(part if fields is not None else (), 1):
+        if fields and not (isinstance(row, dict) and all(isinstance(row.get(field), str) for field in fields)):
+            return "row %d must be an object with the text %s" % (number, " and ".join(fields))
+        if not fields and not isinstance(row, str):
+            return "row %d must be a text" % number
+    return ""
+
+
 def _join(files, name, base, add, fields):
     table, twin = files
     want = dict if fields is None else list
     if not isinstance(base, want) or not isinstance(add, want):
         raise Broken("%s: %s must be of the same type as in %s: %s" % (twin, name, table, "object" if want is dict else "list"))
+    fault = _misshapen(add, fields)  # only here is it known that the row came from the twin: a reader names the general file
+    if fault:
+        raise Broken("%s: %s: %s" % (twin, name, fault))
     both = _row_keys(base, fields) & _row_keys(add, fields)
     if both:
         raise Broken("%s and %s: both hold the row %s" % (table, twin, _shown("::".join(min(both)))))

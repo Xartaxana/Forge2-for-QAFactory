@@ -174,7 +174,7 @@ def owed(root, base, out):
     out("mechanism rows: %d of %d items answered" % (len(head) - len(now[0]), len(head)))
     new = {i: [k for k in ks if k not in was[0].get(i, ())] for i, ks in now[0].items()}
     for item in sorted(i for i in new if new[i]):
-        out(ratchets.finding("mechanism::" + item, "no complete row in %s: lacks %s" % (ROWS, ", ".join(new[item]))))
+        out(ratchets.finding("mechanism::" + item, "no complete row in %s or its twin in forge/project: lacks %s" % (ROWS, ", ".join(new[item]))))
     gone = g_now is None and g_was is not None
     if gone:
         out(ratchets.finding("mechanism::" + ROWS, "deleted at HEAD, the base holds it"))

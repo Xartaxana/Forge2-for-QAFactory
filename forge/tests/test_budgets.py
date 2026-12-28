@@ -231,7 +231,7 @@ def mech(tmp_path_factory):
     return world(tmp_path_factory, steps)
 
 
-@pytest.mark.parametrize("head, code, has", [(1, 1, "x.py no complete row in forge/mechanisms.json: lacks protects, origin, cost, pays, detector, skip"), (2, 0, "mechanism rows:"), (3, 1, "z.py no complete row in forge/mechanisms.json: lacks cost\n"),
+@pytest.mark.parametrize("head, code, has", [(1, 1, "x.py no complete row in forge/mechanisms.json or its twin in forge/project: lacks protects, origin, cost, pays, detector, skip"), (2, 0, "mechanism rows:"), (3, 1, "z.py no complete row in forge/mechanisms.json or its twin in forge/project: lacks cost\n"),
                                              (4, 1, "mechanism::forge/hooks/git/pre-push"), (5, 1, "mechanism::forge/k.yaml"),
                                              (6, 1, "mechanism::settings:h.py"), (7, 0, "mechanisms:"), (8, 0, "mechanisms:"),
                                              (9, 1, "mechanism::settings:guard.sh"), (10, 1, "mechanism::bakery/data/q.yaml"),
@@ -253,8 +253,8 @@ def test_mechanism_lines(mech, head, code, has):
 
 
 # expected from: 2.4 of the spec 20261202-code-held-build.md and W-285: gaps only shrink against the base named, a null or deleted file is judged as such
-@pytest.mark.parametrize("head, base, code, has", [(23, 22, 1, "y2.py no complete row in forge/mechanisms.json: lacks detector\n"),
-                                             (24, 23, 1, "y2.py no complete row in forge/mechanisms.json: lacks protects\n"), (25, 22, 2, "a repeated id"),
+@pytest.mark.parametrize("head, base, code, has", [(23, 22, 1, "y2.py no complete row in forge/mechanisms.json or its twin in forge/project: lacks detector\n"),
+                                             (24, 23, 1, "y2.py no complete row in forge/mechanisms.json or its twin in forge/project: lacks protects\n"), (25, 22, 2, "a repeated id"),
                                              (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'null is no table'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted"), (29, 22, 1, "mechanism::view:V9"), (0, 0, 0, "mechanism rows: 0 of")])
 def test_mechanism_rows(mech, head, base, code, has):
     g, shas, checkout = mech
