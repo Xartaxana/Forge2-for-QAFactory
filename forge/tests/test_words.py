@@ -613,6 +613,7 @@ MERGE = [  # (base, ours, theirs, others, more, ids, fragment); expected from: N
     ([A], [], [A], (None, []), {"rel": words.FORGE_REG}, None, "(door: a revert of a promote"),
     ([A], [], [], ([A], None), {}, [], None),  # moved on ours, unknown on theirs
     ([A], [], [A], (None, None), {"inner": True}, ["W-1"], None),
+    ([A, B], [B], [B], ([A], [A]), {"inner": True}, ["W-2", "W-1"], None),  # gone on both: the virtual base keeps it
     ([A], [], [A, dec(2)], ([A], []), {}, ["D-2"], None),  # theirs' new record rests on a record we moved
     ([A], [A], [A, SUP2], ([SUP3], []), {}, None, "already superseded by W-3"),  # the other successor is in the other file
 ]
