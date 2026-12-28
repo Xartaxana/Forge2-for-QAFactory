@@ -20,7 +20,7 @@
     "forge/board/check_coverage.py",
     "forge/tools/factory_build.py", "forge/tools/go_checks.py", "forge/tools/go_metrics/**", "forge/tools/install_smoke.py",
     "forge/tools/universality.py", "forge/tools/carry.py", "forge/tools/dispatch_go.py",
-    "forge/tests/test_carry.py", "forge/tests/test_factory_build.py", "forge/tests/test_go_checks.py", "forge/tests/test_install_smoke.py", "forge/tests/test_universality.py", "forge/tests/test_home.py", "forge/tests/test_dispatch_go.py", "forge/tests/fixtures/go_control/**", "forge/tests/fixtures/crap4go/**",
+    "forge/tests/test_carry.py", "forge/tests/test_factory_build.py", "forge/tests/test_go_checks.py", "forge/tests/test_install_smoke.py", "forge/tests/test_universality.py", "forge/tests/test_home.py", "forge/tests/test_dispatch_go.py", "forge/tests/fixtures/codex_stand.py", "forge/tests/fixtures/go_control/**", "forge/tests/fixtures/crap4go/**",
     ".github/workflows/ci.yml", ".github/workflows/release.yml", ".github/workflows/board-data.yml"
   ],
   "product_root": "factory",

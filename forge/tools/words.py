@@ -1083,15 +1083,17 @@ def canonical_halves(root):
 
 
 def cited_ids(root, cfg, halves):
-    """The records of the project's file that general files cite, or None when git cannot list them."""
+    """The live records of the project's file that general files cite, or None when git cannot list them; a superseded one is named."""
     cites = general_cites(root, cfg)
     if cites is None:
         return None
-    own, shipped = by_id(halves.own), by_id(halves.forge)
+    own, shipped, newer = by_id(halves.own), by_id(halves.forge), superseded(joined(halves))
     for rel, n, rid in cites:
+        if rid in own and rid in newer:
+            print("%s:%d: %s superseded by %s: not moved %s" % (rel, n, rid, newer[rid], SUPERSEDED_DOOR))
         if rid not in own and rid not in shipped:
             print("%s:%d: %s no such record" % (rel, n, rid))
-    return sorted({rid for _, _, rid in cites if rid in own})
+    return sorted({rid for _, _, rid in cites if rid in own and rid not in newer})
 
 
 def move_problems(ids, halves):

@@ -780,14 +780,16 @@ def test_add_numbers_over_both_files_and_writes_the_projects(tmp_path):  # expec
 
 def test_a_general_file_citing_a_project_record(tmp_path):  # expected from: N6 spec 4, row T8
     files = {"CLAUDE.md": "W-1", ".claude/skills/s/SKILL.md": "W-3", "forge/tests/fixtures/x.md": "W-2"}
-    root = two(tmp_path, [A, B, rec(3)], [], files)
+    root = two(tmp_path, [A, B, rec(3), rec(4, supersedes="W-3")], [], files)
     _git(root, "init", "-q")
     _git(root, "add", "-A")
     before = stored(root)
     code, out = run(root, "promote", "--dry-run", "--cited")
-    assert (code, out) == (0, "would promote 2: W-1, W-3\n") and stored(root) == before
+    dead = ".claude/skills/s/SKILL.md:1: W-3 superseded by W-4: not moved (door: cite the newer record named here)\n"
+    assert (code, out) == (0, dead + "would promote 1: W-1\n") and stored(root) == before
     code, out = run(root, "check")
     assert code == 1 and "CLAUDE.md:1: W-1 stands in the project's registry (door: in the main checkout words.py promote W-1, commit" in out, out
+    assert "SKILL.md:1: W-3 stands in the project's registry (door: cite the newer record W-4)" in out, out
     with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
         json.dump(dict(CFG, forge_home=False), fh)
     code, out = run(root, "check")

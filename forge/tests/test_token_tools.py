@@ -709,8 +709,8 @@ def test_journal_append_after_a_missing_line_feed(tmp_path):
 
 NOCARD = BASE[:BASE.index("--card")] + BASE[BASE.index("--test"):]
 
-# expected from: card B15 DISPATCH and K8 (new --card prints `carry:` by calling carry.py rows; a builder dispatch without it
-# is `missing: carry`; --carry-skip prints the skipped line; a refusal or an absent folder makes new exit 1) and C1-4 check
+# expected from: card B15 DISPATCH and K8 (a builder dispatch without `carry:` is `missing: carry`; --carry-skip prints the
+# skipped line) and C1-4 check; the rows that call carry.py stand in the project's test_carry.py
 @pytest.mark.parametrize("args,code,word", [
     (BASE, 0, "carry: A1 -- skipped: s"),
     (NOCARD, 1, "missing: carry"),
