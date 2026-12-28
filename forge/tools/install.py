@@ -37,7 +37,7 @@ JOIN_DOOR = "door: put your lines into the release's file, commit, run again"
 
 Row = collections.namedtuple("Row", "path act before after note")  # after: the bytes that stand after the run, or None
 Release = collections.namedtuple("Release", "folder doc files")
-Project = collections.namedtuple("Project", "root doc files tracked")  # doc: its manifest or None; files: {path: bytes or None}
+Project = collections.namedtuple("Project", "root doc files tracked")  # doc: its manifest or None; files: {path: bytes or None}; tracked: git's names
 Said = collections.namedtuple("Said", "problems notes clashes pages")  # what the judging of the files found, filled in place
 
 
@@ -133,8 +133,7 @@ def project_of(root, release):
     paths = {row["path"] for row in release.doc["files"] + (doc or {}).get("files", [])}
     paths |= {start_project.WORKFLOW, start_project.BESIDE}
     paths |= {release_manifest.kept_name(path) for path in paths} | {release_manifest.MANIFEST, project.REL}
-    tracked = bool(git_names(root, ["ls-files", "-z"]))
-    return Project(root, doc, {path: read_file(root, path) for path in sorted(paths)}, tracked)
+    return Project(root, doc, {path: read_file(root, path) for path in sorted(paths)}, git_names(root, ["ls-files", "-z"]))
 
 
 def data_faults(proj):
@@ -259,12 +258,16 @@ def check_join(path, mine, kept, theirs, got, said):
     said.notes.extend("stands twice: %s: %s" % (path, line) for line, _ in lost.twice)
 
 
-def meet(path, mine, theirs, new, said):
+def meet(path, mine, new, release, proj, said):
     """(act, after, row) of a file the project had before any manifest knew it (section 5)."""
-    if path not in install_joins.KINDS:
+    kinds, theirs, names = install_joins.KINDS, release.files[path], ()
+    if path not in kinds:
         return "yours", mine, None
+    if path == install_joins.ATTRIBUTES:
+        own = {p for p in proj.tracked if p not in kinds and not same(proj.files.get(p), release.files.get(p))}
+        names = (install_joins.own_bytes([p for p in release.files if p not in own], own),)
     try:
-        after, notes = install_joins.KINDS[path](path, mine, theirs)
+        after, notes = kinds[path](path, mine, theirs, *names)
     except page_merge.Cannot as exc:
         said.problems.append(str(exc))
         return "refused", mine, None
@@ -288,7 +291,7 @@ def judge_file(path, old, new, release, proj, keep_mine, said):
     since = old and proj.doc["version"]
     if first_meeting(path, old, act, proj):
         mine, tail = whole, b""
-        act, after, row = meet(path, whole, theirs, new, said)
+        act, after, row = meet(path, whole, new, release, proj, said)
     elif act == "edited" and old["sha256"] != new["sha256"] and old.get("by") and new.get("by") and kept is not None:
         act, after = join(path, mine, kept, theirs, keep_mine, said)
     elif act == "edited":
@@ -349,12 +352,11 @@ def refused_files(release, rows, proj, wanted):
     differ += [row["path"] for row in release.doc["files"] if row["part"] not in wanted | {"page"}
                and proj.files[row["path"]] is not None and not same(proj.files[row["path"]], release.files[row["path"]])]
     if any(path.startswith("forge/") for path in differ):
-        yours = [path for path in sorted(differ) if path in install_joins.KINDS]
-        found.append("this copy of the forge has no manifest, so its edits cannot be told from its text: %s; door: delete the "
-                     "release's paths in one commit, keep forge/project/, forge/BOOT.md, forge/specs/ and the stores%s; run "
-                     "again, then put your edits back" % (
+        yours = [path for path in sorted(differ) if not path.startswith("forge/")]
+        found.append("this copy of the forge has no manifest, so its edits cannot be told from its text: %s; door: delete these "
+                     "alone in one commit, run again, then put your edits back%s" % (
                          ", ".join(path for path in sorted(differ) if path not in yours),
-                         ", and do not delete %s: take out the release's lines alone" % ", ".join(yours) if yours else ""))
+                         "; do not delete %s: take out the release's lines alone, where it has any" % ", ".join(yours) if yours else ""))
     if os.path.lexists(os.path.join(proj.root, "tools", "install_parity.py")):
         found.append("the kit v0.9.0 is here; its move is a step of its own, not in this version; door: wait for that step")
     return found
@@ -373,8 +375,7 @@ def data_rows(release, proj, here, asked, rows, said):
     raw = proj.files[project.REL]
     if raw is None:
         return []
-    set_keys = {key: value for part in here if part["id"] in asked and part["id"] not in had
-                for key, value in part["keys"].items()}
+    set_keys = {key: value for part in here if part["id"] in asked for key, value in part["keys"].items()}
     left = had - {part["id"] for part in release.doc["parts"]}
     gone = {row["path"] for row in old.get("files", []) if row["part"] in left and row["path"] not in release.files}
     after, refused, notes = install_joins.data_file(raw, set_keys, gone, absent)

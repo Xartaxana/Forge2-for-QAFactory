@@ -13,7 +13,7 @@ import start_project
 
 MARK = b"\xef\xbb\xbf"
 HEAD = b"*.tmp\n# project lines\n"
-OWN = ("forge/**", ".claude/**", ".codex/**", "CLAUDE.md", "AGENTS.md", "logs/**")
+OWN = ("forge/**", ".claude/**", ".codex/**", "CLAUDE.md", "AGENTS.md", "logs/journal/**")
 TAIL = "".join("%s -text\n" % name for name in OWN).encode()
 
 
@@ -21,9 +21,8 @@ TAIL = "".join("%s -text\n" % name for name in OWN).encode()
 @pytest.mark.parametrize("path,mine,theirs,after", [
     ("CLAUDE.md", b"a\nb\n", b"f\n", b"a\nb\n\nf\n"),
     ("AGENTS.md", MARK + b"a\r\nb", b"f\n", MARK + b"a\nb\n\nf\n"),
-    ("CLAUDE.md", b"", b"f\n", b"f\n"),
+    ("CLAUDE.md", b"a\r\nf\r\ng", b"f\n", b"a\r\nf\r\ng"),
     (".gitignore", MARK + b"!x.tmp\r\nown", HEAD, HEAD + b"!x.tmp\nown\n"),
-    (".gitignore", b"", HEAD, HEAD),
     (".gitattributes", MARK + b"* text=auto\r\n", HEAD, HEAD + b"* !text\n* text=auto\n" + TAIL),
     (".gitattributes", None, HEAD, HEAD + b"* !text\n" + TAIL),
 ])
@@ -34,7 +33,6 @@ def test_join(path, mine, theirs, after):
 # expected from: section 5 (the marker, a JSON file that does not parse) and section 8 (a page that is no text)
 @pytest.mark.parametrize("path,mine,said", [
     (".gitignore", MARK + b"# project lines\r\nkeep\n", "holds the line '# project lines' already"),
-    (".gitattributes", b"a\n# project lines\n", "holds the line '# project lines' already"),
     (".claude/settings.json", b"{", "mine is no hook file"),
     (".codex/hooks.json", b"", "mine is no hook file"),
     ("CLAUDE.md", b"\xff\n", "CLAUDE.md: a text is not UTF-8"),
@@ -58,8 +56,11 @@ def test_join_hooks():  # expected from: section 5: the project's stays, the res
     assert joins.KINDS[path](path, again, theirs)[0] == again  # nothing comes: byte for byte
 
 
-def test_rule_line_twice():  # expected from: a page that already holds a line of the forge keeps both, and it is said
-    assert joins.KINDS["AGENTS.md"]("AGENTS.md", b"rule\n", b"rule\n") == (b"rule\n\nrule\n", ["stands twice: AGENTS.md: rule"])
+def test_rule_notes():  # expected from: a page that holds a line of the forge keeps both, and it is said; so is an open fence or comment
+    after, notes = joins.KINDS["AGENTS.md"]("AGENTS.md", b"rule\n", b"rule\nmore\n")
+    assert after == b"rule\n\nrule\nmore\n" and notes == ["stands twice: AGENTS.md: rule"]
+    for mine, said in ((b"```\na\n```\n<!-- b -->\n", 0), (b"````\na\n```\n", 1), (b"a\n<!-- b\n", 1)):
+        assert len(joins.KINDS["AGENTS.md"]("AGENTS.md", mine, b"rule\n")[1]) == said, mine
 
 
 def data(eol):
@@ -80,6 +81,8 @@ def test_parts_and_keys(eol):
     assert any("new in forge/project/project.json: results: []" in note for note in notes)
     kept, _, notes = joins.data_file(after, {}, set(), {"forge/api.py"})
     assert kept == after and "key price_module of forge/project/project.json names forge/api.py" in notes[0]
+    needed = "forge/secret-patterns.yaml"  # null is not legal there
+    assert "null" not in joins.data_file(after, {}, set(), {needed})[2][0]
 
 
 @pytest.mark.parametrize("old,new,set_keys,said", [
@@ -90,8 +93,3 @@ def test_keys_refused(old, new, set_keys, said):  # expected from: section 5: a 
     raw = start_project.data_text("Bread", "en").replace(old, new).encode()
     refused = joins.data_file(raw, set_keys, set(), set())[1]
     assert any(said in line for line in refused), refused
-
-
-def test_unknown_parts():  # expected from: section 5: a word that is no part, core and page among them
-    said = joins.unknown_parts([{"id": "api"}], ["core", "api", "api", "page"])
-    assert [line.split()[0] for line in said] == ["core", "page"] and "the parts: api;" in said[0]

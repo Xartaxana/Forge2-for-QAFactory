@@ -514,9 +514,9 @@ REFUSED = [  # (act, exit, what the output says)
         '"forge_home": false', '"forge_home": true').encode()), 1, "the forge's home"),
     ("manifest-empty", manifest(lambda raw: b""), 2, "empty; door: git -C "),
     ("manifest-cut", manifest(lambda raw: raw[:40]), 2, "door: git -C "),
-    ("hand-copy", both(lambda w: put(w["p"], rm.MANIFEST, None), committed("forge/t", MINE)), 1,
-     "from its text: forge/CHANGELOG.md, forge/t; door: delete the release's paths in one commit, keep forge/project/, forge/BOOT.md, "
-     "forge/specs/ and the stores, and do not delete CLAUDE.md: "),
+    ("hand-copy", both(lambda w: put(w["p"], rm.MANIFEST, None), committed("forge/t", MINE), committed(".codex/config.toml", MINE)), 1,
+     "from its text: forge/CHANGELOG.md, forge/t; door: delete these alone in one commit, run again, then put your edits back; do not "
+     "delete .codex/config.toml, CLAUDE.md: "),
     ("hand-copy-no-data", both(fresh, committed("forge/t", MINE)), 1, "door: give the call"),
     ("data-missing-key", data_without, 1, 'lacks the key chat_language'),
     ("data-broken", committed("forge/project/project.json", b"{"), 2, "door: restore it from git"),
@@ -555,7 +555,8 @@ def template(tmp_path_factory):
     put(str(top / "p"), "own.txt", OLD)
     os.mkdir(top / "plain")
     commit(str(top / "p"))
-    release(str(top / "n"), {PAGE: text("a b d"), "forge/t": NEW, "forge/new": NEW, "forge/budgets.json": TABLE}, "1.1.0")
+    release(str(top / "n"), {PAGE: text("a b d"), "forge/t": NEW, "forge/new": NEW, "forge/budgets.json": TABLE,
+                            ".codex/config.toml": NEW}, "1.1.0")
     return top
 
 
@@ -621,7 +622,7 @@ def test_install(tmp_path, template):
     git(str(tmp_path), "init", "-q", "-b", "main", "p")
     args = ("--session", "s1", "--chat-language", "en", "--product", "Bread")
     code, out = run(project, new, *args)
-    assert code == 0 and "an install" in out and "new: CLAUDE.md, forge/CHANGELOG.md, forge/budgets.json, forge/new, forge/t" in out, out
+    assert code == 0 and "an install" in out and "new: .codex/config.toml, CLAUDE.md, forge/CHANGELOG.md, forge/budgets.json, forge/new, forge/t" in out, out
     assert "the start will make: forge/worklist.yaml" in out and "forge/project/project.json" in out, out
     assert run(project, new, *args[:-1], "Cake")[1].splitlines()[-1] != out.splitlines()[-1]
     assert os.listdir(project) == [".git"]
@@ -670,6 +671,7 @@ def test_first_meeting(tmp_path, monkeypatch):
     for path, raw in own.items():
         put(project, path, raw)
     commit(project)
+    put(project, ".git/hooks/pre-push", b"#!/bin/sh\n")
     files = {PAGE: b"rule\n", IGNORE: HEAD, ".gitattributes": HEAD, ours: hook("ring.py"), config: b"theirs = 1\n", TOOL: GREEN}
     release(new, files, lines=(PAGE, ours))
     before, real, calls = work(project), os.replace, []
@@ -688,6 +690,7 @@ def test_first_meeting(tmp_path, monkeypatch):
     assert work(project) == before
     code, out = write(project, new, *args)
     assert code == 0 and "written and checked" in out and "yours, the new version is not in: " + config in out, out
+    assert "own hooks stand in .git/hooks: pre-push;" in out and "the same input to both" in out, out
     got = work(project)
     assert got[PAGE] == b"mine\n\nrule\n" and got[IGNORE] == HEAD + b"keep/\n" and b"*.bin binary\n" in got[".gitattributes"]
     assert b"own.py" in got[ours] and b"ring.py" in got[ours] and got[config] == own[config]
@@ -711,11 +714,14 @@ def test_attributes_of_none(tmp_path, tracked):
     if tracked:
         put(project, "own.txt", OLD)
         commit(project)
-    release(new, {".gitattributes": HEAD})
+    if tracked:  # a folder with a file of the project's own is not named whole: git would commit that file's CR LF
+        put(project, ".claude/own.sh", OLD)
+        commit(project)
+    release(new, {".gitattributes": HEAD, ".claude/ring.md": OLD})
     incoming = install.release_of(new)
     rows, _ = install.rows_of(incoming, install.project_of(project, incoming), False)
     after = {row.path: row.after for row in rows}[".gitattributes"]
-    assert after.startswith(HEAD + b"* !text\nforge/** -text\n") if tracked else after == HEAD
+    assert after.startswith(HEAD + b"* !text\nforge/** -text\n.claude/ring.md -text\n.codex/** -text\n") if tracked else after == HEAD
 
 
 # expected from: section 5, Parts, the table's rows in order: brought and its key set; a deleted file named; a part gone
@@ -735,6 +741,11 @@ def test_parts(tmp_path):
     assert "not here: api (a thing)" in run(project, new)[1]
     assert write(project, new, "--part", "api", "--part", "api")[0] == 0
     assert held() == (["api"], api)
+    commit(project)
+    data = "forge/project/project.json"
+    put(project, data, work(project)[data].replace(b'"forge/api.md"', b"null"))
+    commit(project)
+    assert write(project, new, "--part", "api")[0] == 0 and held() == (["api"], api)  # asked for again: set again
     commit(project)
     put(project, api, None)
     commit(project)
