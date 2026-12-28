@@ -505,7 +505,7 @@ def test_line_judge_raising_fails_closed(box, monkeypatch):  # E2
     assert "text: cannot judge line references: division by zero" in box("set", t, "--note", "y")[1]
 
 
-@pytest.mark.parametrize("ans, ok", [("D-1", True), ("D-9", False), ("D-0", False), ("L-5", False), ("", False)])
+@pytest.mark.parametrize("ans, ok", [("D-1", True), ("W-2", False), ("W-3", True), ("D-9", False), ("D-0", False), ("L-5", False), ("", False)])
 def test_question_done_by_decision(box, ans, ok):  # E4
     assert (box("set", box.add("ask", kind="question"), "--state", "done", "--answer", ans)[0] == 0) is ok
 
@@ -1281,7 +1281,7 @@ def test_new_field_battery(box, monkeypatch, cmd, stdin, code, said):
 def test_title_required_and_carried_and_stored_shapes(box):  # section 2: add needs title_ru; carried; stored [] and numbers red
     box.notitle = True
     code, out = box(*A)
-    assert (code, "title_ru is required: the plain Russian title the board shows" in out) == (2, True)
+    assert (code, "title_ru is required: the plain title the board shows, in the project's chat language" in out) == (2, True)
     box.notitle = False
     rows, a = wl.load_rows(box.root), box.add("one")
     good = dict(GOOD, owner_source={"number": PANE, "milestones": PANE}, history=[{"field": "number"}, {"field": "milestones"}])
@@ -1459,7 +1459,7 @@ def test_add_names_every_form_problem(box):  # expected from: L-458WAS draft B2 
         "refused: 5 problems in one call, each named below:", "  - unknown kind 'bug'; known: " + live("kinds"),
         "  - unknown topic 'nope'; known: " + live("topics") + "; add a row to forge/worklist-rows.yaml in the same commit",
         "  - text is 501 characters, over 500: write the detail in the source and cite it, it is never cut",
-        "  - title_ru is required: the plain Russian title the board shows", "  - source path logs/retro/absent.md does not exist"]
+        "  - title_ru is required: the plain title the board shows, in the project's chat language", "  - source path logs/retro/absent.md does not exist"]
     assert box.store() is None
 
 
@@ -1481,7 +1481,7 @@ def test_owner_set_names_every_form_problem(box):  # expected from: draft B3 T3,
     assert refused(box, "owner-set", a, "--priority", "", "--by", "pane") == (2, ["refused: --priority takes P1|P2|P3|none"])
 
 
-@pytest.mark.parametrize("extra, frag", [((), "title_ru is required: the plain Russian title the board shows"), (("--state", "done"), wl.DONE_DOOR),
+@pytest.mark.parametrize("extra, frag", [((), "title_ru is required: the plain title the board shows, in the project's chat language"), (("--state", "done"), wl.DONE_DOOR),
                                           (("--state", "done", "--commit", "HEAD"), wl.DONE_DOOR)])
 def test_one_problem_text_unchanged(box, extra, frag):  # expected from: draft I5, B4 T4: one problem prints as before
     a = box.add()
@@ -1862,3 +1862,47 @@ def test_chat_language_decides_the_russian_checks(box, monkeypatch, language, co
     got, out = box("add", "--kind", "question", "--topic", "gates", "--text", "q", "--source", "session:s1", "--new", "--question", "-")
     assert got == code and said in out, out
     assert box("set", t, "--probe-action", "жду", "--probe-who", "lead")[0] == 0
+
+
+def test_line_leads_to_board_answers(box):
+    """expected from: t-11404ZSB D3: unclosed cards (held too) with a live board answer, the door kept inside 200 characters."""
+    repo(box, tags=("v1",))  # a real tag read: the long git error would eat the room of the ids
+    ids = [box.add("x" * 150 + str(i), "--for", "lead") for i in range(3)]
+    assert box("--session", "s", "set", ids[0], "--state", "held", "--redecide", "2027-01-01")[0] == 0
+    assert box("--session", "s", "set", ids[2], "--state", "dropped", "--reason", "r")[0] == 0
+    plain, registry = box("line")[1], os.path.join(box.root, "forge", "owner-words.yaml")
+    answers = [{"id": "W-%d" % n, "kind": "word", "words": "said %d" % n, "asked": "q", "date": "2026-11-27", "scope": "forge",
+                "carrier": wl.board_answers.BOARD_ANSWER + "task=%s&question=k&mode=answer" % i} for n, i in enumerate(ids, 7)]
+    with open(registry, "w") as fh:
+        json.dump(dict(WORDS, records=WORDS["records"] + answers), fh)
+    line = box("line")[1].strip()
+    assert line.endswith("; board answers on 2 cards (%s, %s): worklist.py view --for owner" % (ids[0], ids[1])) and len(line) <= 200
+    rows, data, _ = wl.store_or_none(box.root)
+    view, tails = wl.build_view(box.root, rows, data), wl.answers_tail(box.root, rows, data)
+    view.update(release_error=None, newest_tag="v2.0.0", counts=dict(view["counts"], release_passed=12))
+    short = wl.line_of(view, tails)  # the owner's release notice stays whole, no id is cut in half
+    assert "12 marked not done -- ask the owner; " in short and short.endswith(tails[1]) and len(short) <= 200
+    shown = box("view", "--for", "owner")[1]
+    assert "said 7" in shown and "said 8" in shown and "said 9" not in shown
+    with open(registry, "w") as fh:  # her later word replaces the answer: nothing is left to read
+        json.dump(dict(WORDS, records=WORDS["records"] + answers + [{"id": "W-10", "kind": "word", "words": "other", "supersedes": "W-7"}]), fh)
+    assert "; board answers on 1 card (%s): " % ids[1] in box("line")[1]
+    with open(registry, "w") as fh:
+        fh.write("{")
+    assert "; board answers unknown: " in box("line")[1]
+    os.replace(registry, registry.replace("owner-words", "forge-words"))  # the forge's own half alone: the project has no registry
+    assert box("line")[1] == plain
+
+
+@pytest.mark.parametrize("language,labels", [("ru", ("Архитектору", "Владельцу")), (5, ("Архитектору", "Владельцу")), ("de", ("For the architect", "For the owner"))])
+def test_view_labels_and_owner_set_words(box, language, labels):
+    """expected from: t-11404ZSB D2 (labels by chat_language) and D4 (first line of the cited words, 120 at most, no controls)."""
+    write_data(box.root, chat_language=language)
+    a = box.add("a", "--for", "architect")
+    box.add("o", "--for", "owner")
+    out = box("view")[1]
+    assert all("== " + label in out for label in labels)
+    with open(os.path.join(box.root, "forge", "owner-words.yaml"), "w") as fh:
+        json.dump(dict(WORDS, records=[{"id": "W-1", "kind": "word", "words": "\nLater\x1b" + "y" * 200 + "\nsecond"}]), fh)
+    said = box("owner-set", a, "--priority", "P1", "--word", "W-1")[1]
+    assert said.splitlines()[1] == "  W-1 says: Later" + "y" * 115
