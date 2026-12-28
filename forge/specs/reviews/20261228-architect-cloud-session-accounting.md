@@ -45,3 +45,21 @@ This task covers rows 1 to 3 and the detector of row 4. Rows 5 to 9 stay as they
 ## Acceptance
 
 By the next cloud session that lands: the repository alone answers which model each role ran on and how many tokens of each kind it spent. For one local session the journal's figures agree with a count of its transcript by `C:\Users\i_mas\token-usage\window.py` within 5%. The executor copies that script into the repository's measure tree first, so the count has a carrier inside the repository.
+
+## The text of a cloud session for the memory search (added the same day)
+
+The owner's second word of the day on cloud sessions (the record the second task of this file names in `owner_ids`): the memory is a search over all sessions, and a cloud session's text is not among them.
+
+Measured 28.12.2026 from the owner's computer:
+- the app's tool that reads a cloud session (`list_events` of the cloud-sessions connector) returned the text of a cloud session that ended on 25.12.2026: the coordinator's messages, its tool calls and their output, each with its time; by its own description it gives no subagent's text and cuts a long row at about 15,000 characters, a page is at most 100 events. Only a model session can call it, no script;
+- the id it needs stands in the commit messages the cloud host writes (a `claude.ai/code/session_...` line);
+- the archive holds no cloud session (the manifest's stores: claude-projects, codex-sessions, claude-app-sessions);
+- the repository is public, and the archive is not for git by the owner's word W-265: a cloud session never commits its transcript.
+
+Read in the host's documentation the same day by a subagent, not measured: `claude --teleport <session id>` loads a cloud session's conversation into the terminal of a clean checkout of the same repository whose session branch is still on the remote; whether a transcript file appears on the computer is not said; no interface is documented that lists cloud sessions or reads their events from a script; the host keeps a transcript for a limited time and a deleted session's events are gone. Two `claude/` branches stood on origin at the measurement, so the teleport road is closed for most ended sessions.
+
+Decision:
+1. The text is pulled to the owner's computer and lands in the archive; it never travels through git.
+2. First the one experiment: teleport one session whose branch still stands, in a clean clone, and look for its transcript under the host's projects folder. If a file appears, the archive takes it with no new code and the road is teleport at the end of each cloud track, before its branch is removed.
+3. Otherwise the road is the reading tool: a light local session pages each cloud session not yet in the archive, the ids from the commit messages, once a week and before a cloud session is deleted; the executor measures whether the search reads tool output of a local transcript and adds a source if it does not.
+4. The other half: a cloud session cannot search the memory at all. The starter runs `memory.py find` for the brief's subject on the owner's computer and puts what it found into the brief; a cloud designer's `not searched: cloud host` line then names what the starter searched.
