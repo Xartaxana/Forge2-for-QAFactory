@@ -1,8 +1,8 @@
 # Phase 2: the forge's release (L-705ZSB, t-11357ZSB)
 
-other-vendor: planned, one session, on the commit our plan critic reads
+other-vendor: run 28.12.2026, one session, on cac7bc05; verdict and marks: `forge/specs/reviews/20261228-forge-standalone-phase2-spec-other-vendor-review.md`
 Память: состав поставки форджа; сборка выпуска; подключаемые части; журнал изменений / release composition; release build; optional parts; changelog; manifest -- ничего о выпуске форджа (совпадения только о пакете фабрики)
-designer: this file, first draft, for the Lead's acceptance
+designer: this file; the Lead applied the fixes of both reviews (the critic's: `forge/specs/reviews/20261228-forge-standalone-phase2-spec-review.md`)
 manifest-skip: line-level readers of moved tools -- section 11 names the files; each builder greps the names again at its base
 
 Brief: `forge/specs/20261228-forge-standalone-phase2-brief.md`; its ten rulings are fixed. Base: main with N14 (read in `C:/QAFactory/forge2-wt/t-11354ZSB`). Paths are from the repository root.
@@ -31,7 +31,7 @@ A **part** is a group of files a project may leave out. Everything else is the c
 | Candidate | Verdict | Without it a project loses | Files | Key |
 | --- | --- | --- | --- | --- |
 | API connection | part `api` | sessions on another model paid by an API key | `forge/tools/chat_gateway.py`, `forge/tests/test_chat_gateway.py`, `forge/api.md` | none (fork F3) |
-| Other vendor's adapter | part `other-vendor` | the second critic by Codex; the skill then skips the step and says so (`other_vendor.py::adapter`, exit 2, already built) | `forge/tools/codex_arm.py`, `tree_tools.py`, `forge/tests/test_codex_arm.py`, `test_tree_tools.py` | `other_vendor_adapter` |
+| Other vendor's adapter | part `other-vendor` | the second critic by Codex; the skill then skips the step and says so (`other_vendor.py::adapter`, exit 2, already built) | `forge/tools/codex_arm.py`, `tree_tools.py`, `forge/tests/test_codex_arm.py`, `test_tree_tools.py`, `fixtures/codex_stand.py` | `other_vendor_adapter` |
 | Counting tool of the calibration | core | the numbers of the weekly reading, by hand instead | `forge/tools/calibration.py` and its two tests | `calibration_tool` |
 | Board | core, no choice | -- : `worklist.py` imports `board.answers`, so the work list does not load without it | `forge/board/` | `board_areas` |
 | Mod `cost-band` | core, asleep | nothing until a person installs the plugin | `forge/mods/`, `band.py` | `price_module`, `rates` stay null; the band then says there is no price module |
@@ -54,11 +54,11 @@ Tools and tests of parts stand flat in `forge/tools/` and `forge/tests/`: a fold
 New file `forge/tools/forge_build.py`, a project file (only the forge's home releases). `import factory_build as fb`, as `install_smoke.py` does. Exit codes as in `factory_build.py package`: 0 done, 1 refused, 2 cannot build here. Every refusal is one line on stderr and ends with `; door: <act>`.
 
 **Shared code.** `factory_build.py::package` is split and its behaviour kept:
-- `place_of(out)`: the three checks of today (exists, parent is no folder, inside the repository), same texts and order; returns the absolute path.
+- `place_of(out, root)`: the three checks of today (exists, parent is no folder, inside the repository), same texts and order; returns the absolute path.
 - `staged(out, fill)`: makes the hidden folder beside `out`, calls `fill(stage)`, renames, removes the stage in `finally`, returns what `fill` returned. The texts of its two refusals stay.
 - `package` calls `package_parts`, `place_of`, the toolchain and host checks, then `staged` with today's body. `test_factory_build.py` stays green with no expected text changed: that is the proof.
 
-**Data:** `forge/project/forge-build.json`, one row per thing. No key has a default; an unknown or missing key is exit 2.
+**Data:** `forge/forge-build.json`, one row per thing. No key has a default; an unknown or missing key is exit 2. The files cut at their marker, and the marker, are not repeated here: `ties.BLOCKED` and `ties.HEAD_LINE`.
 
 ```json
 {"schema": "forge-build/1",
@@ -67,10 +67,9 @@ New file `forge/tools/forge_build.py`, a project file (only the forge's home rel
   {"from": "forge/project/LICENSE", "to": "forge/LICENSE", "part": "core"},
   {"from": "forge/project/LICENSE", "to": "LICENSE", "part": "page"},
   {"from": "forge/project/first-page.md", "to": "README.md", "part": "page"}],
- "cut": {".gitignore": "# project lines", ".gitattributes": "# project lines"},
  "parts": [
   {"id": "api", "gives": "a session on another model, paid by an API key", "files": ["forge/tools/chat_gateway.py", "forge/tests/test_chat_gateway.py", "forge/api.md"], "keys": {}},
-  {"id": "other-vendor", "gives": "a second critic by another vendor's program", "files": ["forge/tools/codex_arm.py", "forge/tools/tree_tools.py", "forge/tests/test_codex_arm.py", "forge/tests/test_tree_tools.py"], "keys": {"other_vendor_adapter": "forge/tools/codex_arm.py"}}],
+  {"id": "other-vendor", "gives": "a second critic by another vendor's program", "files": ["forge/tools/codex_arm.py", "forge/tools/tree_tools.py", "forge/tests/test_codex_arm.py", "forge/tests/test_tree_tools.py", "forge/tests/fixtures/codex_stand.py"], "keys": {"other_vendor_adapter": "forge/tools/codex_arm.py"}}],
  "must": ["forge/docs/README.md"],
  "next": ["<the steps of section 5>"]}
 ```
@@ -79,11 +78,13 @@ New file `forge/tools/forge_build.py`, a project file (only the forge's home rel
 
 **Functions of `forge_build.py`:**
 
-1. `settings(root)` -> the data file, `project_files`, `forge/VERSION` and `forge/CHANGELOG.md`, all read at `HEAD` (`project.read(root, ("project_files",), "HEAD")` for the first list; `git cat-file` for the rest). It judges the shape and the version.
+`HEAD` is resolved to its full commit id once, at the start of `build`; below `HEAD` means that id, so a commit another session makes meanwhile reaches nothing.
+
+1. `settings(root)` -> the data file, `project_files`, `forge/VERSION` and `forge/CHANGELOG.md`, all read at `HEAD` (`project.read(root, ("project_files",), HEAD)` for the first list; `git cat-file` for the rest). It judges the shape and the version.
 2. `listed(root)` -> `{path: (mode, blob)}` from `git ls-tree -r -z --full-tree HEAD`. Names are decoded as UTF-8 from the raw bytes, so a Cyrillic name needs no quoting rule.
-3. `chosen(listed, held, data, without)` -> `[(path, mode, blob, part)]`, sorted by path. General = not `project.covers(held, path)`. Then the parts by exact path, then `add`. Pure function: no file, git or clock.
-4. `contents(root, blobs)` -> `{blob: bytes}` through one `git cat-file --batch` process.
-5. `shaped(path, raw, cut)` -> the bytes; for a path in `cut`, everything up to and including the marker line, so that a project has the place for its own lines.
+3. `chosen(listed, held, data, without)` -> `[(path, mode, blob, part)]`, sorted by path. General = covered by `ties.GENERAL` and not by `project_files` (`project.covers(held, path)`); a tracked file in neither is refused. Then the parts by exact path, then `add`. Pure function: no file, git or clock.
+4. `contents(root, blobs)` -> `{blob: bytes}` through `secret_scan.blobs`, the reader that refuses a missing blob; its `Cannot` becomes exit 2.
+5. `shaped(path, raw)` -> the bytes; for a path in `ties.BLOCKED`, everything up to and including the marker line, so that a project has the place for its own lines.
 6. `digest_of(rows)` -> sha256 over one record per file in path order: path, NUL, `1` or `0` for executable, NUL, sha256 of the bytes, LF. The manifest itself is not in it.
 7. `manifest(...)` -> section 4. `build(root, out, without)` writes all through `fb.staged` in `wb` mode and sets the executable bit where the system has one.
 8. `against(rows, checkout)` -> what differs (below). `prove(...)` -> section 6. `main(argv)`.
@@ -95,7 +96,7 @@ New file `forge/tools/forge_build.py`, a project file (only the forge's home rel
 - `versions of <checkout> not judged: no --against`
 - the lines of `next`
 
-**`--against CHECKOUT`.** CHECKOUT is the top of a git checkout, else exit 1 before anything is built. The tool compares `git ls-files -z` there with the built files, by bytes, and prints `A`, `D`, `M` with the path, the three counts, and one `git update-index --chmod=+x -- <paths>` line, since a commit made on Windows loses the bit. It changes nothing there.
+**`--against CHECKOUT`.** CHECKOUT is the top of a git checkout, else exit 1 before anything is built. The tool compares `git ls-files -s -z` there with the built files, by bytes and by the executable bit of the index, and prints `A`, `D`, `M` (`M mode` when only the bit differs) with the path, the three counts, and one `git update-index --chmod=+x -- <paths>` line, since a commit made on Windows loses the bit. It changes nothing there.
 
 ## 4. Manifest, version, changelog, first page, description
 
@@ -108,14 +109,16 @@ New file `forge/tools/forge_build.py`, a project file (only the forge's home rel
            {"path": "forge/hooks/git/pre-push", "sha256": "...", "part": "core", "exec": true}]}
 ```
 
-UTF-8, `ensure_ascii=False`, `files` one per line and sorted by path, LF. `parts` lists only the parts in this build. How phase 3 reads it:
+A row of a cut file has `"until": "# project lines"`: its digest is that of the bytes up to and including that line, in the release and in a project alike. No such line in the project's file: the project changed it.
+
+UTF-8, `ensure_ascii=False`, `files` one per line and sorted by path, LF. `parts` lists only the parts in this build. How phase 3 reads it (always the manifest that stands in the project, never the incoming one: only it tells a file a person removed from a part that was left out; a file renamed between releases is a removal and an addition):
 
 | In the project | Means |
 | --- | --- |
 | bytes give the listed digest | not changed: may be replaced |
 | bytes give another digest | the project changed it |
 | the digest matches only after CR LF is folded to LF | not changed, the checkout converted line ends |
-| absent | removed there, or its part was left out |
+| absent | removed there by a person; a part this build left out has no rows here |
 | a file under `forge/` that is not listed | the project's own |
 
 **Version.** `forge/VERSION`, one line, `1.0.0-alpha.1`. General, so it ships. Form: `<n>.<n>.<n>` with an optional mark `-<word>[.<word>]*` of `[0-9a-z]`. Readers: `forge_build.py`, `start_project.py` (prints it), phase 3. The mark goes only with the owner's word in phase 5; no code guards that, since the push itself waits for her word (discipline; detector: the diff of `forge/VERSION` in review).
@@ -129,10 +132,12 @@ Row for the register in `forge/siblings.md`: `| forge/CHANGELOG.md | the Lead at
 
 ## 5. A release, step by step (the texts of `next`)
 
+A published release is the full build: `--without` serves the proof and a trial.
+
 1. The Architect has read `forge/forge-words.yaml` whole: those words will stand in a public repository.
 2. The owner gives the word for this version.
-3. In a fresh clone of the release repository: remove every tracked file, copy the built folder in, `git add -A`, run the printed `update-index` line.
-4. One commit: `forge <version>`, a line `owner-word: <words> <date>`, a line `digest: <64 hex>`. The tag `v<version>`. Then the push.
+3. In a fresh clone of the release repository, its tags with it: `build OUT --against CHECKOUT` first, then remove every tracked file, copy the built folder in, `git add -A`, run the printed `update-index` line.
+4. One commit: `forge <version>`, a line `owner-word: <words> <date>`, a line `digest: <64 hex>`. After the commit and before the tag `build OUT2 --against CHECKOUT` runs from the same commit here: its three counts are 0, else no tag and no push. The tag `v<version>`. Then the push.
 
 `forge/project/PAGES.md` gains one line (Q5): "A forge release: `forge_build.py build OUT --against CHECKOUT`, then the steps it prints; each push to that repository waits for the owner's word at that moment. (discipline; no detector)".
 
@@ -153,9 +158,9 @@ Rows in `forge/project/ci-jobs.json`, `card` L-705ZSB, `state` built, `local` fa
 
 | id | command | runner |
 | --- | --- | --- |
-| `release-tree` | `forge_build.py prove` | ubuntu |
-| `release-tree-core` | `forge_build.py prove --without api --without other-vendor` | ubuntu |
-| `release-tree-windows` | `forge_build.py prove --no-tests` | windows |
+| `release-tree` | `python -B forge/tools/forge_build.py prove` | the default |
+| `release-tree-core` | `python -B forge/tools/forge_build.py prove --without api --without other-vendor` | the default |
+| `release-tree-windows` | `python -B forge/tools/forge_build.py prove --no-tests` | `windows-latest` |
 
 Event: that of the whole list, every pull request and push to main, so a general test that calls a project's tool is caught where it comes in (ruling 10). Price: about two minutes on Linux, measured, two entries in parallel; Windows two minutes, estimate.
 
@@ -168,7 +173,7 @@ By `start_project.py`, unless said otherwise.
 | Thing | How | Without it |
 | --- | --- | --- |
 | Secret table | a file of the release, `forge/secret-patterns.yaml`; `VALUES["secret_patterns"]` names it | the commit hook refuses every commit |
-| CI | `.github/workflows/ci.yml`, a new target, written from the shipped `forge/start/ci.yml` | nothing judges a push |
+| CI | `.github/workflows/ci.yml`, a new target, written from the shipped `forge/start/ci.yml`; a `ci.yml` that stands already is the project's own and is not touched: the forge's is written as `.github/workflows/forge-ci.yml`, and the closing text says so in one line | nothing judges a push |
 | `code` | `[{"path": "forge/tests", "uses": ["tests"]}]` | the row `tests` has no value for `{tests}`: exit 3, red on Actions for ever |
 | `calibration_tool` | `forge/tools/calibration.py` | the weekly reading is by hand |
 | Keys of parts | from the manifest: a part whose files all stand sets its `keys` | the person writes them by hand |
@@ -177,9 +182,9 @@ By `start_project.py`, unless said otherwise.
 
 **One text for two workflows.** Here the Go steps of `ci.yml` and their comment go between the lines `# project lines` and `# end of project lines`. One test in `test_home.py`: our `ci.yml` without those blocks equals `forge/start/ci.yml` byte for byte; else a repair of `all-green` would reach one of the two.
 
-**Host files.** `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` and all of `.codex/` are the forge's and ship as they are; the model line is a default the project may change. `.gitignore` and `.gitattributes` are the forge's above their marker, this project's below it (`cut`).
+**Host files.** `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` and all of `.codex/` are the forge's and ship as they are; the model line is a default the project may change. `.gitignore` and `.gitattributes` are the forge's above their marker, this project's below it (`ties.BLOCKED`).
 
-**Order of the targets:** `.github/workflows/ci.yml` and, when asked for, `forge/remote.json` stand before `project.json`, which stays last. The closing text drops the line about the secret table when the file is there, prints the version, and prints the parts line once.
+**Order of the targets:** `.github/workflows/ci.yml` and, when asked for, `forge/remote.json` stand before `project.json`, which stays last. `ci.yml` alone of the targets may stand already (the row CI above); it and `forge-ci.yml` both there: refused as any target that stands. The closing text drops the line about the secret table when the file is there, prints the version, and prints the parts line once.
 
 | `forge/manifest.json` at the start | Outcome |
 | --- | --- |
@@ -187,6 +192,7 @@ By `start_project.py`, unless said otherwise.
 | absent | no part key is set; `parts not judged: no forge/manifest.json, this copy is no release`; exit unchanged |
 | empty, cut, not JSON, another schema, a key that `project.KEYS` does not have | refused, exit 2, nothing written; door: take the release again |
 | a part with some of its files gone | its keys stay null; `part <id> is not whole: <path> is gone` |
+| a part with all of its files gone | left out: its keys stay null, it is not named in the parts line |
 | gone between the look and the write | not met: it is read once, in `judge` |
 
 `--origin`: not a URL or `git@host:path` form, or a URL that holds a user name and password: refused in the common list of problems. Not given: no file; never guessed from `git remote`, which may be the release repository.
@@ -201,7 +207,8 @@ By `start_project.py`, unless said otherwise.
 | Codex | part `other-vendor` left out or its key null: `other_vendor.py` says so, exit 2, no session |
 | API key | `serve` refuses with exit 2 and names the variable; nothing else reads the part |
 | English chat | `--chat-language`; the build and the manifest hold no chat text |
-| GitHub | `ci.yml` lies unused; every row runs by `ci.py --local` |
+| an empty place for `ci.yml`: it has a workflow of that name | the forge's stands beside it as `forge-ci.yml` |
+| GitHub | `ci.yml` lies unused; `ci.py --local` runs the quick rows, `ci.py` without the word all of them |
 | any part | R3: the core alone, said once by the start |
 
 ## 8. Edges
@@ -212,6 +219,7 @@ By `start_project.py`, unless said otherwise.
 | A tracked file missing on disk | no effect, its blob is read | R1 |
 | A blob git cannot give (a shallow or partial clone) | exit 2, the path named; door: fetch it | R1 |
 | No git, no HEAD | exit 2, git's first line | R1 |
+| A commit lands here while the build runs | the build stays at the commit it resolved at its start, and names it | R1 |
 | OUT present, an empty folder or a dangling link included; its parent absent; OUT inside the repository | refused by `place_of`, today's texts | R4 |
 | The build is cut | the hidden folder beside OUT may stay, OUT never half-made | R4 |
 | OUT is made by another run before the rename | refused by `staged`, today's text | R4 |
@@ -219,9 +227,11 @@ By `start_project.py`, unless said otherwise.
 | `--without` a word that is no part, or `core`, `page`; the same part twice | exit 1, the known parts named; as once | R2 |
 | A file named by two parts | exit 2, file and both parts; door: fix the data file | R5 |
 | A file named by none | core | R2 |
+| A tracked file outside `ties.py::GENERAL` and outside `project_files` (a new top-level file) | exit 2, the path; door: name it in `project_files`, or add its folder to `GENERAL` | R2, R5 |
+| A part's `keys`: a name `project.KEYS` does not have, or a value that is no file of that part; a part with no files | exit 2, the part and the key; door: fix the data file | R5 |
 | A part's file that is absent at HEAD, or is a project file | exit 2, the path; door: fix `project_files` or the part | R3, R5 |
-| `add.from` absent; `add.to` that is a general file or stands twice | exit 2, the path | R5 |
-| A marker of `cut` absent or standing twice; its file absent | exit 2: never a guess what is the project's | R1 |
+| `add.from` absent; `add.to` that is a general file, stands twice, is `forge/manifest.json`, or is a folder of another built file (or has one as its folder) | exit 2, the path | R5 |
+| The marker of a cut file absent or standing twice; its file absent | exit 2: never a guess what is the project's | R1 |
 | A link (mode 120000) or a submodule (160000) among the chosen files | exit 1, the path; door: replace it by a file | R5 |
 | A path outside (`..`, a drive, a leading `/`, a backslash) in the data file | exit 2 through `project.KEYS`' own path judge `project._path` | R4 |
 | Two names that differ only by case, or by a trailing dot or space, in any folder part | exit 1, both named (`fb.host_name` per part): Windows would keep one | R5 |
@@ -242,7 +252,7 @@ By `start_project.py`, unless said otherwise.
 
 | Test, rows | Expected | From |
 | --- | --- | --- |
-| `test_build`: the whole tree | the exact set of files, parts, `exec`; a cut file ends at its marker; every digest recomputed by the test from the bytes; stdout is the one digest line | section 4 |
+| `test_build`: the whole tree | the exact set of files, parts, `exec`; a cut file ends at its marker, and a line added below it leaves the digest of the part above equal; every digest recomputed by the test from the bytes; stdout is the one digest line | section 4 |
 | `test_same_commit_same_bytes`: dirty file, untracked file, deleted file, `core.autocrlf=true` | the digest of the clean build each time; the first three also named on stderr | R1 |
 | `test_refused`: a table, one row per refusal of section 8 | exit, the path, one line, `; door:`; nothing at OUT and no stage left | section 8 |
 | `test_chosen`: by two parts, by none, `--without` each | parts per file, or the refusal | R2, R5 |
@@ -253,7 +263,7 @@ By `start_project.py`, unless said otherwise.
 | Elsewhere | Expected | From |
 | --- | --- | --- |
 | `test_factory_build.py`, whole | unchanged and green | R4 |
-| `test_start_project.py`: manifest states (the table of section 7), `--origin` good, with a password, no URL, absent; the list of targets | the outcome of each row | section 7 |
+| `test_start_project.py`: manifest states (the table of section 7), `--origin` good, with a password, no URL, absent; the list of targets; a `ci.yml` of the project's own: unchanged byte for byte, `forge-ci.yml` written, exit 0 | the outcome of each row | section 7 |
 | `test_home.py`: the two workflows | equal but for the marked blocks | section 7 |
 | `test_words.py`: `carrier_name` with a root on another drive | the repo-relative name; None outside | N1 |
 | `test_calibration.py`: code folders from an invented `code` key | the rows of that key alone counted | N4 |
@@ -263,7 +273,7 @@ By `start_project.py`, unless said otherwise.
 One at a time, in this order; each lands before the next begins. Every node: `tier: builder`, `axis 1: covered`, and in its DoD (`B` = the base):
 `refs.py check --base B`, `words.py check`, `ties.py --home --base B`, `project.py check`, `size_ratchet.py --base B`, `vulture_ratchet.py`, `clone_ratchet.py`, `ci.py --local --head HEAD`: exit 0; the touched test files green but the known reds of this machine.
 
-Moved files (a general file citing a project's record is red): the builder takes the id out, keeps the words, and writes `- <file>::<name>: <id>` under `## Tools` in `forge/rule-origins.md`. Known: `chat_gateway.py` W-357; `codex_arm.py` W-822CWD twice, D-100CWD; `calibration.py` D-48HOU; the tests are to be read.
+Moved files (a general file citing a project's record is red): the builder takes the id out, keeps the words, and writes `- <file>::<name>: <id>` under `## Tools` in `forge/rule-origins.md`. Known: `chat_gateway.py` W-357; `codex_arm.py` W-822CWD twice, D-100CWD; `calibration.py` D-48HOU; W-355 in the mechanism row of the gateway, W-365 and W-784CWD in that of the adapter; the tests are to be read. The text of a moved mechanism row is cleaned as the file is, the word `measure` too, and test data named after this project gets invented names.
 
 ### N1. What is left of the measurement
 
@@ -274,17 +284,17 @@ estimate: 3 code lines, the rest moves
 
 - Two drives (Q6, answered): `words.py::carrier_name` holds a token that lost its drive letter (`/repo/forge/x.md`), and `os.path.relpath` reads it on the drive of the current folder. The name gets the drive of `root` before `relpath`: `os.path.splitdrive(os.path.abspath(root))[0] + name`. Test: root `Z:/repo`, the token `/repo/forge/x.md` with a line number after it -> `forge/x.md`, the same of `/other/x.md` -> None; Windows only, since a drive exists there alone.
 - `test_mutate_once.py`, the word `OUTSIDE`: its `relpath` runs only in the row that uses the word, to a file beside the scratch tree, never to the runner on another drive.
-- Fork F2 (a): `project_files` gains `forge/models/**`, `forge/tools/tlc.py`, `forge/tools/replay.py`, `forge/tests/test_writers_model.py`, `forge/tests/test_tlc.py`. The CI row `tlc` and the mechanism rows of these files (`tlc.py`, `replay.py`, `joint.json`, `ci:tlc`, those that exist) move to the twins byte for byte. The two lines of `TESTING.md` on `tlc.problems` and `replay.trace_problems` move to the list of the same name in `PAGES.md`.
+- Fork F2 (a): `project_files` gains `forge/models/**`, `forge/tools/tlc.py`, `forge/tools/replay.py`, `forge/tests/test_writers_model.py`, `forge/tests/test_tlc.py`. `project_files` also gains `visual/**`: a README and nine pictures of the factory, which no check sees. The CI row `tlc` and the mechanism rows of these files (`tlc.py`, `replay.py`, `joint.json`, `ci:tlc`, those that exist) move to the twins byte for byte, but for a word of `ci:tlc` that names the general CI list. The two lines of `TESTING.md` on `tlc.problems` and `replay.trace_problems` move to the list of the same name in `PAGES.md`.
 - DoD also: `ci.py check --base B` exit 0 (no built row is gone).
 - otherwise: a general test met that needs a moved file -> moved in the same way and named in the report.
 
 ### N2. The build
 
-owns: `forge/tools/{forge_build,factory_build,start_project}.py`, `forge/project/{forge-build,project,mechanisms}.json`, `forge/project/{LICENSE,first-page.md,PAGES.md}`, `forge/{VERSION,CHANGELOG.md,siblings.md,mechanisms.json}`, `.gitignore`, `.gitattributes`, `forge/tests/{test_forge_build,test_start_project}.py`
+owns: `forge/tools/{forge_build,factory_build,start_project}.py`, `forge/forge-build.json`, `forge/project/{project,mechanisms}.json`, `forge/project/{LICENSE,first-page.md,PAGES.md}`, `forge/{VERSION,CHANGELOG.md,siblings.md,mechanisms.json}`, `.gitignore`, `.gitattributes`, `forge/tests/{test_forge_build,test_start_project}.py`
 estimate: 230 code lines (190 in `forge_build.py`, 25 changed in `factory_build.py`), 170 test lines
 
 - Sections 3, 4 and 5. `parts` is `[]` in this node; the rows come with their files (N4, N5).
-- `project_files` gains `forge/tools/forge_build.py` and `forge/tests/test_forge_build.py`; the rest it adds stands under `forge/project/`.
+- `project_files` gains `forge/forge-build.json` (beside `forge/factory-build.json`: a twin's cost row may not name a file under `forge/project/`), `forge/tools/forge_build.py` and `forge/tests/test_forge_build.py`; the rest it adds stands under `forge/project/`.
 - `start_project.py`: `VALUES["secret_patterns"]` is `forge/secret-patterns.yaml`; the line about bringing the table is printed only when the file is not there.
 - `LICENSE`: the text of the release repository's `LICENSE`, brought by the Lead in `given`.
 - **Measured in this node (Q2):** the Lead runs `build` of the node's commit on both systems on Actions; the digests go to `forge/specs/recon/`.
@@ -292,31 +302,33 @@ estimate: 230 code lines (190 in `forge_build.py`, 25 changed in `factory_build.
 
 ### N3. The proof on Actions
 
-owns: `forge/tools/forge_build.py`, `forge/tests/test_forge_build.py`, `forge/project/{ci-jobs,mechanisms}.json`
+owns: `forge/tools/forge_build.py`, `forge/tests/{test_forge_build,test_home}.py`, `forge/project/{ci-jobs,mechanisms}.json`
 estimate: 60 code lines, 30 test lines
 
-- `prove` and the rows `release-tree` and `release-tree-windows` of section 6. The row of the core comes with the first part (N4).
+- `prove` and the rows `release-tree` and `release-tree-windows` of section 6. The row of the core comes with the first part (N4). The new rows join the lists of `test_home.py::test_ci_real_list_local_false_set`: every row the set, the Windows row the list of runners too.
 - DoD also: both rows green on the node's pull request, the link in the report.
 - otherwise: a red test on Linux that is neither of the two causes -> named to the Lead, not worded away.
 
 ### N4. The API part and the counting tool
 
-owns: `forge/tools/{chat_gateway,calibration}.py`, `forge/tests/{test_chat_gateway,test_calibration,test_calibration_signature}.py`, `forge/api.md`, the five old paths under `measure/`, `measure/tools/{arm,seeded}.py`, `measure/tests/test_seeded.py`, `measure/seeded/EXAMS.md`, `forge/project/{project,forge-build,mechanisms,ci-jobs}.json`, `forge/mechanisms.json`, `forge/baselines/`, `forge/rule-origins.md`
-estimate: 20 code lines changed, the rest moves; given: Q4
+owns: `forge/tools/{chat_gateway,calibration}.py`, `forge/tests/{test_chat_gateway,test_calibration,test_calibration_signature,test_home}.py`, `forge/api.md`, the five old paths under `measure/`, `measure/tools/{arm,seeded}.py`, `measure/tests/test_seeded.py`, `measure/seeded/EXAMS.md`, `forge/forge-build.json`, `forge/project/{project,mechanisms,ci-jobs}.json`, `forge/mechanisms.json`, `forge/baselines/`, `forge/rule-origins.md`
+estimate: 20 code lines changed, the rest moves; given: Q4; a decision record of the Lead for the seven renamed vulture keys of the gateway
 
 - `git mv` of the two tools and three tests. `arm.py` puts `forge/tools` on `sys.path` before `import chat_gateway`, as `calibration.py` does today; `calibration.py` drops its insertion.
-- `calibration.py::CODE_ROOTS` goes: the folders are the `code` rows with the word `ratchet`, read by `project.read` and `project.paths`; no such row: rows 2 and 8 print `unmeasured: no code row with the word ratchet`. `calibration_tool` gets the new path.
+- `calibration.py::CODE_ROOTS` goes: the folders are the `code` rows with the word `ratchet`, read by `project.read` and `project.paths`; no such row: row 2 prints `unmeasured: no code row with the word ratchet`, and row 8 is counted as before. The data file absent or broken: row 2 prints `unmeasured: ` and the reader's first line. `calibration_tool` gets the new path.
+- The moved tests: `test_chat_gateway.py` puts `forge/tools` on `sys.path`, not `measure/tools`. In `test_calibration.py` the check of the real `code` rows against `CODE_ROOTS` goes with the constant; in its place an invented `code` key with a row `ratchet`, a neighbour whose name only starts the same (`tools` and `toolshed`) and the case of no such row. The fixture of `test_calibration_signature.py` gets a data file with a `ratchet` row, so that it still reaches the git log.
 - `seeded.py::ALWAYS` gains the two tools and the two calibration tests, so an examined role sees no more than today; `test_chat_gateway.py` is in it already under its new path.
-- The part row `api`, the CI row `release-tree-core`.
-- Baseline rows are keyed by path: the keys are renamed, the values kept; the lines the ratchets ask for are reported as printed.
-- DoD also: `calibration.py --since <the last reading>` before and after: equal output; the test files of `arm.py` and `seeded.py` green; `chat_gateway.py serve` against a local stub in a folder without `measure/`.
+- The part row `api`, the CI row `release-tree-core`, its id also in the set of `test_ci_real_list_local_false_set`.
+- Baseline rows are keyed by path: the keys are renamed, the values kept; the commit carries a `ratchet-raise:` line for each of the seven, with that record.
+- DoD also: `calibration.py --since <the last reading>` before and after, on one commit's journals and with nothing written between: equal output; the test files of `arm.py` and `seeded.py` green; `chat_gateway.py serve` against a local stub in a folder without `measure/`.
 
 ### N5. The adapter of the other vendor
 
-owns: `forge/tools/{codex_arm,tree_tools}.py`, `forge/tests/{test_codex_arm,test_tree_tools,test_home}.py`, the four old paths under `measure/`, `measure/tools/seeded.py`, `measure/tests/test_seeded.py`, `measure/seeded/EXAMS.md`, `forge/project/{project,forge-build,mechanisms,ci-jobs}.json`, `forge/mechanisms.json`, `forge/baselines/`, `forge/rule-origins.md`
+owns: `forge/tools/{codex_arm,tree_tools}.py`, `forge/tests/{test_codex_arm,test_tree_tools,test_home}.py`, `forge/tests/fixtures/codex_stand.py`, `measure/tests/test_codex_arm_launch.py` (new), the four old paths under `measure/`, `measure/tools/seeded.py`, `measure/tests/test_seeded.py`, `measure/seeded/EXAMS.md`, `forge/forge-build.json`, `forge/project/{project,mechanisms,ci-jobs}.json`, `forge/mechanisms.json`, `forge/baselines/`, `forge/rule-origins.md`
 estimate: 25 code lines, the rest moves
 
 - `import arm` goes. Only three small functions of it are used: `sha`, `shown`, `strict_loads`. `codex_arm.py` gets its own `sha` and `shown`; `strict_loads` is `json.loads` with `ratchets.one_object` and `ratchets.no_constant`, the hooks `arm.py` itself uses through `price`.
+- `test_codex_arm.py` is split. The rows that need `arm.py` (`test_launch_scores_only_the_ids_of_the_records_and_the_reroute`, `World.spec`) go to the new file, which takes `world` and `template` from `test_codex_arm`. `status()` goes; its one other caller asserts a non-zero exit and an `error` in the document. `codex_stand.py` leaves `project_files` and joins the part's `files`.
 - `other_vendor_adapter` gets the new path; the part row `other-vendor`; `--without other-vendor` joins the command of `release-tree-core`; `ALWAYS` gains the two tools and their tests.
 - The adapter's digest (`codex_arm.py version`) changes with its bytes: said in the report, no exam is run.
 - DoD also: `test_home.py` rows of the adapter green; `grep -n "import arm\|measure" forge/tools/codex_arm.py forge/tools/tree_tools.py`: nothing.
@@ -324,14 +336,15 @@ estimate: 25 code lines, the rest moves
 
 ### N6. The start of a project
 
-owns: `forge/tools/start_project.py`, `forge/start/ci.yml`, `.github/workflows/ci.yml`, `forge/tests/{test_start_project,test_home}.py`, `forge/tools/{ci,crap_ratchet}.py`, `forge/tests/{test_ci,test_crap_ratchet}.py`, `forge/mechanisms.json`
+owns: `forge/tools/{start_project,forge_build}.py`, `forge/start/ci.yml`, `.github/workflows/ci.yml`, `forge/tests/{test_start_project,test_home,test_forge_build}.py`, `forge/tools/{ci,crap_ratchet}.py`, `forge/tests/{test_code_key,test_ratchets}.py`, `forge/mechanisms.json`, `forge/rule-origins.md`
 estimate: 75 code lines, 60 test lines
 
 - Section 7: the two targets, `--origin`, `code`, `calibration_tool`, the keys of parts, the closing text. `project_files` of `VALUES` gains `.github/workflows/**` and `forge/remote.json`.
-- `ci.py::fill` (Q3): `{base}` has no value and HEAD is a commit with no parent -> the row's command becomes one that prints `not judged: the first commit has no base` and ends with 0. Any other missing value stays exit 3, red on Actions: a base given and unknown, a shallow clone, no HEAD. Test rows: a root commit, a second commit with no base, an unknown base.
+- `ci.py::commands` (Q3), never `fill`, which `crap_ratchet.py` and the feeds call too: `{base}` stands in the row's command, no base was resolved and HEAD is a commit with no parent -> the row's command becomes one that prints `not judged: the first commit has no base` and ends with 0. Any other missing value stays exit 3, red on Actions: a shallow clone, no HEAD. A base given that is no commit stays exit 2 for the whole run (`base_for`). No parent is read from the raw commit (`git cat-file commit <head, or HEAD>`: no `parent` line in its header), never from `HEAD^`, which a shallow clone hides. Test rows: a root commit, a second commit with no base (3), a base that is no commit (2), a clone of depth 1 of a second commit (3).
+- The docstring of `ci.py` names the first commit as the one exception to exit 3. W-681LOQ leaves the head comment of both workflows and goes to `forge/rule-origins.md`.
 - `crap_ratchet.py::write_rc` (Q3): no `code` row with the word `ratchet` -> coverage's `source` is the folders of the word `tests`. With an empty `source` coverage measured every file met, the removed scratch trees of tests too, and `coverage json` ended with `No source for code`. Test row: a data file with the word `tests` alone gives those folders in `rc`.
 - The `code` row makes the project's CI run the forge's tests: a project may edit any file of the forge, and this tells it what it broke.
-- `prove` gains step 5: every CI row by `ci.py --base <none> --head HEAD` with `GITHUB_ACTIONS=true` on the first commit, and again on a second commit with the first as base; the row `tests` is left to step 4.
+- `prove` gains step 5: `ci.py check` with the same base, then every entry that `ci.py matrix` lists, by `ci.py --base <none> --head HEAD` with `GITHUB_ACTIONS=true` on the first commit, and again on a second commit with the first as base. The entry `suite` (`tests` and `crap` in one call, so that `crap` takes its feed) runs on the first commit alone and replaces step 4, the other rows run on both. With `--no-tests` the entry `suite` is left out, and that is said.
 - DoD also: `prove` green; a scratch project on Actions, its first push and one pull request: `all-green` green (the Lead).
 
 **Cost rows** for the mechanism tables, one per new or moved item; moved tools take their rows along with the id changed. `forge/mechanisms.json` holds the general ones, the twin the rest. Here the rows of `forge/manifest.json` and `forge/secret-patterns.yaml` print `ignored`, since the files exist in a release only; there they are owed.
@@ -339,7 +352,7 @@ estimate: 75 code lines, 60 test lines
 | id, table | protects | cost | pays | detector | skip |
 | --- | --- | --- | --- | --- | --- |
 | `forge/tools/forge_build.py`, twin | a release holds what one commit holds, each file with digest and part | 250 lines, seconds per run | the Lead, per release | `test_forge_build.py`; CI `release-tree` | a folder copied by hand: no manifest, no update |
-| `forge/project/forge-build.json`, twin | what a release adds, cuts and calls a part | 20 lines | who adds a part | the build refuses a broken row | no |
+| `forge/forge-build.json`, twin | what a release adds, cuts and calls a part | 20 lines | who adds a part | the build refuses a broken row | no |
 | `ci:release-tree`, `ci:release-tree-core`, twin | the forge lives without this project and without its parts | two entries of 2 minutes per pull request | CI | the rows; `ci.py check` when one is dropped | a `retire-job:` line |
 | `ci:release-tree-windows`, twin | a project starts on the owner's system | one entry, estimate 2 minutes | CI | the same | the same |
 | `forge/manifest.json`, general | a changed file is told from an unchanged one | 1 line per file | phase 3's update | `start_project.py` refuses a broken one | no |
