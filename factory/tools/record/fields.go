@@ -57,7 +57,7 @@ func (d Story) judge(s local.Store, w Writer, row *Item, changed map[string]any)
 			return err
 		}
 	}
-	if err := cmp.Or(needs(def, row), d.tied(*row)); err != nil {
+	if err := cmp.Or(needs(def, row), d.tied(*row, changed)); err != nil {
 		return err
 	}
 	if row.section == "runs" && changed["output"] != nil {
@@ -104,20 +104,24 @@ func needs(def rows.Section, row *Item) error {
 }
 
 // tied: each expected result of a check names the requirements it proves, so that code can say which of them a red one
-// breaks. A check of one requirement may leave proves out.
-func (d Story) tied(row Item) error {
+// breaks. A check of one requirement may leave proves out. A changed then is asked for its proves again: an entry may have
+// moved.
+func (d Story) tied(row Item, changed map[string]any) error {
 	then := row.List("then")
 	if row.section != "checks" || len(then) == 0 {
 		return nil
 	}
 	of := strings.Split(d.ids(row.List("requirements")), ",")
 	proves := row.List("proves")
+	_, again := changed["proves"]
 	switch {
 	case proves == nil && len(of) == 1:
 		return nil
 	case len(proves) != len(then):
 		return fmt.Errorf("proves: %d entries for the %d of then; write one for each, the ids of %s it proves, a comma between two",
 			len(proves), len(then), strings.Join(of, ", "))
+	case changed["then"] != nil && !again:
+		return errors.New("proves: then changed; write proves beside it, one entry for each of then in its new order")
 	}
 	proved := map[string]bool{}
 	for k := range proves {
@@ -305,7 +309,7 @@ func (d Story) proof(row Item) error {
 	return d.onRun(word, row.Text("run"), shown)
 }
 
-// onRun judges a passed or failed result that names a run.
+// onRun judges a passed, failed or blocked result that names a run.
 func (d Story) onRun(word, id string, shown []Item) error {
 	run, _ := d.Current(id)
 	switch {

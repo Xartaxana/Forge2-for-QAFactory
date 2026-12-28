@@ -153,10 +153,10 @@ func TestChain(t *testing.T) {
 	}
 	must(t, s, plan, row("checks", f{"requirements": "REQ-3", "not_checked": "no way in"}), check("REQ-4", "behind", "auto"),
 		check("REQ-5", "up", "auto"), check("REQ-6", "one", "auto"), row("checks", f{"requirements": "REQ-6", "not_checked": "no mail"}),
-		check("REQ-7", "seen", "person"))
+		check("REQ-7", "seen", "person"), row("checks", f{"requirements": []any{"REQ-1", "REQ-4"}, "not_checked": "no time"}))
 	must(t, s, tester,
 		on("CHK-2.1", "failed", f{"run": "RUN-3"}), on("CHK-2.2", "passed", f{"run": "RUN-3"}), on("CHK-2.3", "passed", f{"run": "RUN-3"}),
-		on("CHK-4.1", "blocked", f{"run": "RUN-3", "blocked_by": "CHK-2.1"}), on("CHK-5.1", "failed", f{"run": "RUN-3"}),
+		on("CHK-4.1", "not run", f{"why": "no stand yet"}), on("CHK-4.1", "blocked", f{"run": "RUN-3", "blocked_by": "CHK-2.1"}), on("CHK-5.1", "failed", f{"run": "RUN-3"}),
 		on("CHK-6.1", "passed", f{"run": "RUN-3"}), on("CHK-8.1", "not run", f{"why": "no phone"}),
 		row("bugs", f{"title": "total is wrong", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "RUN-3"}),
 		row("reds", f{"expected": "CHK-2.1", "cause": "product", "bugs": "BUG-1"}),
@@ -167,18 +167,20 @@ func TestChain(t *testing.T) {
 - a total | from: T-1 | broken, 1 of 2 expected results hold
   - sum | failed, total is wrong | case: full.log, 3 | t, x == 2
   - kept | passed | case: full.log, 3 | -
+  - not checked: no time
 - both | from: T-1; assumption: one at a time | holds, 2 of 2 expected results hold
   - count | passed | case: full.log, 3 | -
   - kept | passed | case: full.log, 3 | -
 - skipped | from: T-1 | not checked, 0 of 0 expected results hold: no way in
 - stopped | from: T-1 | blocked, 0 of 1 expected results hold
   - behind | blocked, total is wrong | case: no steps | no hook
+  - not checked: no time
 - stand | from: T-1 | not proven, 0 of 1 expected results hold: red of cause environment: disk full
-  - up | failed | case: - | -
+  - up | failed, red of cause environment: disk full | case: - | -
 - partly | from: T-1 | not proven, 1 of 1 expected results hold: no mail
   - one | passed | case: - | -
 - assumed | assumption: one at a time | not proven, 0 of 1 expected results hold: no phone
-  - seen | not run | case: - | by hand`
+  - seen | not run, no phone | case: - | by hand`
 	d := loaded(t, s)
 	if got := strings.Join(d.Chain(), "\n"); got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
@@ -197,7 +199,7 @@ func TestChain(t *testing.T) {
 	if got := d.Chain()[1]; got != "- a total | from: T-1 | broken, 2 of 3 expected results hold" {
 		t.Fatal(got)
 	}
-	if _, _, err := Stale(s, "r-1", tester, []string{"BUG-1", "RED-2", "RES-7"}, "gone"); err != nil {
+	if _, _, err := Stale(s, "r-1", tester, []string{"BUG-1", "RED-2", "RES-8"}, "gone"); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := Stale(s, "r-1", tester, []string{"RED-1"}, "gone"); err != nil {
@@ -205,6 +207,7 @@ func TestChain(t *testing.T) {
 	}
 	got := strings.Join(loaded(t, s).Chain(), "\n")
 	for _, line := range []string{"0 broken", "| not proven, 1 of 2 expected results hold: failed with no cause recorded",
+		"  - behind | blocked, failed with no cause recorded | ",
 		"- assumed | assumption: one at a time | not proven, 0 of 1 expected results hold: no result"} {
 		if !strings.Contains(got, line) {
 			t.Fatalf("no %q in\n%s", line, got)
@@ -214,8 +217,9 @@ func TestChain(t *testing.T) {
 	if _, _, err := Stale(s, "r-1", plan, []string{"REQ-1"}, "gone"); err != nil {
 		t.Fatal(err)
 	}
-	must(t, s, plan, Draft{Section: "requirements", None: "no source"})
-	none := "0 requirements: 0 hold, 0 broken, 0 blocked, 0 not proven, 0 not checked; 0 are assumptions\n- none: no source"
+	must(t, s, plan, Draft{Section: "requirements", None: "no source"}, row("checks", f{"requirements": "REQ-2", "not_checked": "no stand"}))
+	none := "0 requirements: 0 hold, 0 broken, 0 blocked, 0 not proven, 0 not checked; 0 are assumptions\n- none: no source" +
+		"\n- of no requirement above, not counted:\n  - sum | no result | case: - | -\n  - count | no result | case: - | -\n  - not checked: no stand"
 	if got := strings.Join(loaded(t, s).Chain(), "\n"); got != none {
 		t.Fatal(got)
 	}

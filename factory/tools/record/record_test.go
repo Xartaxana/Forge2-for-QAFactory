@@ -366,6 +366,7 @@ func TestTiedAndBlocked(t *testing.T) {
 		return err
 	}
 	refused(t, revise("CHK-2", f{"then": []any{"a", "b", "c"}}), "proves: 2 entries for the 3 of then")
+	refused(t, revise("CHK-2", f{"then": []any{"b", "a"}}), "proves: then changed")
 	for _, err := range []error{revise("REQ-1", f{"text": "a sum"}), revise("CHK-2", f{"level": "narrow"})} {
 		if err != nil {
 			t.Fatal(err)

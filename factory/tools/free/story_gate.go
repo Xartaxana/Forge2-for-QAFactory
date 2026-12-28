@@ -175,7 +175,7 @@ func askResults(in askIn) []string {
 		return len(rows) > 0 && rows[0].Text("result") == "blocked" && len(in.d.Behind(outcomes, e.ID)) == 0
 	})
 	return append(line("", ids, " have no result: name them in a results row, or as not run with why"), line("", stuck,
-		" is blocked by a result that does not fail: run it again, or say what stops it; correct that results row with factory record revise")...)
+		" is blocked by a result that does not fail: run it again, or say what stops it; correct its results row with factory record revise, for a pass added beside it changes nothing")...)
 }
 
 func askLinks(in askIn) []string {

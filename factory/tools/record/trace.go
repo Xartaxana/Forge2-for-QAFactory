@@ -29,14 +29,14 @@ func (d Story) Expected() (out []Expectation) {
 	return out
 }
 
-// Outcomes is the standing rows that decide each expected result, all of one word: the failed ones, else those of the first
-// word that is not passed, else the passes. No order decides, so a pass beside a standing fail changes nothing (D-156CWD).
+// Outcomes is the standing rows that decide each expected result, all of one word: the failed ones, else the blocked, else
+// those of the first word that is not passed, else the passes. A pass beside a standing fail changes nothing (D-156CWD).
 func (d Story) Outcomes() map[string][]Item {
 	out := d.ByExpected("results")
 	for id, rows := range out {
 		word := "passed"
 		for _, row := range rows {
-			if got := row.Text("result"); got == "failed" || word == "passed" {
+			if got := row.Text("result"); got == "failed" || word == "passed" || got == "blocked" && word != "failed" {
 				word = got
 			}
 		}
@@ -256,9 +256,35 @@ func (d Story) Chain() []string {
 			assumed++
 		}
 	}
+	above := func(refs []string) bool {
+		return slices.ContainsFunc(d.Live("requirements"), func(req Item) bool { return req.None == "" && d.names(refs, req.ID) })
+	}
+	var rest []string // of none of the requirements above: they were ended, or a none row stood in their place
+	for _, e := range d.Expected() {
+		check, _ := d.row(e.Check)
+		if !above(proven(check, e.K)) {
+			rest = append(rest, "  - "+flat(c.expected(e, check)))
+		}
+	}
+	for _, why := range d.unchecked(func(refs []string) bool { return !above(refs) }) {
+		rest = append(rest, "  - not checked: "+flat(why))
+	}
+	if len(rest) > 0 {
+		body = append(append(body, "- of no requirement above, not counted:"), rest...)
+	}
 	first := fmt.Sprintf("%d requirements: %d hold, %d broken, %d blocked, %d not proven, %d not checked; %d are assumptions",
 		total, count["holds"], count["broken"], count["blocked"], count["not proven"], count["not checked"], assumed)
 	return append([]string{first}, body...)
+}
+
+// unchecked is why something was not checked, each once, of the checks whose requirements are asked for.
+func (d Story) unchecked(asked func(requirements []string) bool) (out []string) {
+	for _, check := range d.Live("checks") {
+		if why := check.Text("not_checked"); why != "" && asked(check.List("requirements")) {
+			out = append(out, why)
+		}
+	}
+	return once(out)
 }
 
 // requirement is the word of one requirement and its lines.
@@ -283,17 +309,17 @@ func (c chain) requirement(req Item) (string, []string) {
 	if text := c.d.words(req.List("assumption"), "text"); len(text) > 0 {
 		from = append(from, "assumption: "+strings.Join(text, ", "))
 	}
-	var unchecked []string
-	for _, check := range c.d.Live("checks") {
-		if why := check.Text("not_checked"); why != "" && c.d.names(check.List("requirements"), req.ID) {
-			unchecked = append(unchecked, why)
-		}
-	}
+	unchecked := c.d.unchecked(func(refs []string) bool { return c.d.names(refs, req.ID) })
 	word, why := c.word(mine, unchecked)
 	head := fmt.Sprintf("%s | %s | %s, %d of %d expected results hold", req.Text("text"), cmp.Or(strings.Join(from, "; "), "-"),
 		word, held, len(mine))
 	if len(why) > 0 {
-		head += ": " + strings.Join(slices.Compact(why), "; ")
+		head += ": " + strings.Join(once(why), "; ")
+	}
+	if word == "broken" || word == "blocked" { // their head gives no reason, so what was not checked gets lines
+		for _, text := range unchecked {
+			under = append(under, "  - not checked: "+flat(text))
+		}
 	}
 	return word, append([]string{"- " + flat(head)}, under...)
 }
@@ -310,14 +336,10 @@ func (c chain) word(mine []Expectation, unchecked []string) (string, []string) {
 			why = append(why, "no result")
 		case Failed(rows) && len(c.bugs(e.ID)) > 0:
 			return "broken", nil
-		case Failed(rows):
-			why = append(why, c.causes(e.ID)...)
 		case rows[0].Text("result") == "blocked":
 			blocked = true
-		case rows[0].Text("result") != "passed":
-			for _, row := range rows {
-				why = append(why, row.Text("why"))
-			}
+		default:
+			why = append(why, c.reasons(e.ID)...)
 		}
 	}
 	switch {
@@ -340,6 +362,41 @@ func (c chain) bugs(expected string) []string {
 	return c.d.words(refs, "title")
 }
 
+// reasons is why an expected result does not hold: for a failed one, and for each that stops a blocked one, its bugs, else
+// the cause of the red; for any other the tester's words. A pass has none.
+func (c chain) reasons(expected string) (out []string) {
+	rows, failed := c.outcomes[expected], []string{expected}
+	switch {
+	case len(rows) == 0 || rows[0].Text("result") == "passed":
+		return nil
+	case rows[0].Text("result") == "blocked":
+		failed = c.d.Behind(c.outcomes, expected)
+	case !Failed(rows):
+		for _, row := range rows {
+			out = append(out, row.Text("why"))
+		}
+		return once(out)
+	}
+	for _, e := range failed {
+		if titles := c.bugs(e); len(titles) > 0 {
+			out = append(out, titles...)
+		} else {
+			out = append(out, c.causes(e)...)
+		}
+	}
+	return once(out)
+}
+
+// once is texts, each once, in their order.
+func once(texts []string) (out []string) {
+	for _, text := range texts {
+		if !slices.Contains(out, text) {
+			out = append(out, text)
+		}
+	}
+	return out
+}
+
 // causes is why a red with no bug is one.
 func (c chain) causes(expected string) (out []string) {
 	for _, red := range c.reds[expected] {
@@ -351,22 +408,13 @@ func (c chain) causes(expected string) (out []string) {
 	return out
 }
 
-// expected is the line of one expected result: what it says, its outcome with the bugs, its case and its assert.
+// expected is the line of one expected result: what it says, its outcome with the reasons, its case and its assert.
 func (c chain) expected(e Expectation, check Item) string {
-	outcome, titles := "no result", []string(nil)
+	outcome := "no result"
 	if rows := c.outcomes[e.ID]; len(rows) > 0 {
 		outcome = rows[0].Text("result")
 	}
-	switch outcome {
-	case "failed":
-		titles = c.bugs(e.ID)
-	case "blocked":
-		for _, failed := range c.d.Behind(c.outcomes, e.ID) {
-			titles = append(titles, c.bugs(failed)...)
-		}
-		titles = slices.Compact(titles)
-	}
-	return fmt.Sprintf("%s | %s | case: %s | %s", check.List("then")[e.K], strings.Join(append([]string{outcome}, titles...), ", "),
+	return fmt.Sprintf("%s | %s | case: %s | %s", check.List("then")[e.K], strings.Join(append([]string{outcome}, c.reasons(e.ID)...), ", "),
 		c.cased(check.ID), c.asserted(e.ID, check.Text("mode")))
 }
 
