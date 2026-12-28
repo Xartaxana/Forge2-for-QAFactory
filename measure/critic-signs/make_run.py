@@ -38,9 +38,8 @@ def story_call_read(text, parse=arm.parse_register):
 arm.parse_register = story_call_read
 
 
-def inside(path, root):
-    path, root = (os.path.normcase(os.path.realpath(p)) for p in (path, root))
-    return path == root or path.startswith(root + os.sep)
+def real(path):
+    return os.path.realpath(path).replace(os.sep, "/")  # the form arm.under compares
 
 
 def host_exe(package):
@@ -54,7 +53,7 @@ def preflight(package, work):
     """The package's executable; every refusal comes before anything is written."""
     if os.path.exists(work):
         raise Stop("--work %s exists already: name a folder that does not" % work)
-    if inside(work, ROOT):
+    if arm.under(real(work), real(ROOT)):
         raise Stop("--work %s lies in this repository: name a folder outside it" % work)
     exe = host_exe(package)
     if not os.path.isfile(exe):
