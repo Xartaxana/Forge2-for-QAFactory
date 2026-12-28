@@ -1,0 +1,9 @@
+Preconditions, 28.12.2026, 02:36
+package: d90cc67d7, digest 6a6bc94945ebe5f60c397b8a153643a37e437c822f35f0f5662de9d6b1f9d5ce
+throwaway preparations thin4-check-free, thin4-check-story, thin4-check-request: exit 0 each
+the story's prompt is the free one under the start line: True; the request's holds the free text: True; prompt cell of free, request and thin3-free-1: 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315
+cells of thin3-free-1 against today's preparation of the free arm: only `seed`, for the throwaway one was made without --seed
+harness: 2.1.357 (Claude Code), the same as thin3-free-1's run row
+free start --flow nosuch: refused, "known: story"; L-689YTF and L-691YTF are closed on the board
+stand: unseeded at 02:01, switched, `seeded` at 02:05 and at 02:36 (the check is stand-check.py)
+browsers: the set of playwright 1.56.0 stands whole: chromium 1194, headless shell 1194, firefox 1495, webkit 2215, ffmpeg 1011
