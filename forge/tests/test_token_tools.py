@@ -1095,6 +1095,7 @@ def test_trim_lines_and_read_lines_width():
 ])
 def test_issue_takes_clone_sources(tmp_path, files, journal, want):
     import journal as J
+    keyed(tmp_path)
     for rel, data in files.items():
         put(tmp_path, rel, data)
     loaded = ([(None, "a.jsonl", 1, 't-%d' % journal, {"issued": True})], [], None)
@@ -1103,6 +1104,7 @@ def test_issue_takes_clone_sources(tmp_path, files, journal, want):
 
 def test_issue_unreadable_source_refuses(tmp_path):
     import journal as J
+    keyed(tmp_path)
     put(tmp_path, "forge/worklist.yaml", None)  # a folder where the file is read: present, not readable
     with pytest.raises(J.Refused, match="unreadable"):
         J.issue(str(tmp_path), None, ([(None, "a.jsonl", 1, "t-10", {"issued": True})], [], None), "s1")
@@ -1199,6 +1201,7 @@ def test_door_names_main_checkout_and_falls_back(tmp_path, monkeypatch):
 def test_issue_tagged_two_clones_same_number_different_tags(tmp_path, monkeypatch):
     import journal as J
     for c in ("c1", "c2"):  # two copies of one journal dir
+        keyed(tmp_path / c)
         put(tmp_path / c, "logs/journal/a.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "t-7", "event": "prepare", "issued": true}\n')
     got = []
     for c, sess in (("c1", "s-one"), ("c2", "s-two")):
