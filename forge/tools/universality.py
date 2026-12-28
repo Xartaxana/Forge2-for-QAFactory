@@ -172,6 +172,8 @@ def text_sources(a):
                            "--end-of-options", span, "--")
         if got.returncode:
             raise ratchets.Refuse("git log %s: %s" % (span, got.stderr.decode("utf-8", "replace").split("\n")[0]))
+        if ".." not in span:  # git reads one revision as its whole history: the commits after it would pass unread
+            raise ratchets.Refuse("--range %s: not A..B" % span)
         parts = got.stdout.split(b"\0")  # id, message, id, message, then one empty tail
         yield [(sha.decode("ascii")[:10], body) for sha, body in zip(parts[::2], parts[1::2])]
 
@@ -184,6 +186,21 @@ def text_lines(name, raw):
     return lines if lines[-1] else lines[:-1]
 
 
+def text_judge(a):
+    """(lines read, lines with Cyrillic, whether some source held no line); each hit is printed as it is found."""
+    read, hits, empty = 0, 0, False
+    for texts in text_sources(a):
+        before = read
+        for name, raw in texts:
+            lines = text_lines(name, raw)
+            read += len(lines)
+            for n, found in ((n, CYRILLIC.findall(line)) for n, line in enumerate(lines, 1) if CYRILLIC.search(line)):
+                hits += 1
+                say("%s:%d: %s" % (name, n, " ".join("U+%04X" % ord(c) for c in found[:5])))
+        empty = empty or read == before
+    return read, hits, empty
+
+
 def text_main(argv):
     """Cyrillic in a text that leaves the repository. 0 none, 1 found, 2 cannot judge; a source with no line is never a pass."""
     ap = argparse.ArgumentParser(prog="universality.py text", usage=USAGE)
@@ -194,18 +211,8 @@ def text_main(argv):
     a = ap.parse_intermixed_args(argv)
     if not (a.files or a.ranges):
         ap.error("no source")
-    read, hits, empty = 0, 0, False
     try:
-        for texts in text_sources(a):
-            before = read
-            for name, raw in texts:
-                for n, line in enumerate(text_lines(name, raw), 1):
-                    read += 1
-                    found = CYRILLIC.findall(line)
-                    if found:
-                        hits += 1
-                        say("%s:%d: %s" % (name, n, " ".join("U+%04X" % ord(c) for c in found[:5])))
-            empty = empty or read == before
+        read, hits, empty = text_judge(a)
     except (OSError, ratchets.Refuse) as e:
         say("cannot judge: %s" % e)
         return 2

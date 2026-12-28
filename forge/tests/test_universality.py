@@ -254,7 +254,7 @@ ACCENTS = "\ufeffcaf\u00e9 \u201cq\u201d \u2018r\u2019\n".encode("utf-8")
     (["-"], ACCENTS, 0, "text: 1 lines read, 0 with"),
     (["-", NAME], b"a\n", 1, "\\u0436 'q'.txt:1: U+0436\ntext: 2 lines read, 1 with"),
     (["-"], b"", 2, "text: 0 lines read, 0 with Cyrillic\n"),
-    ([NAME, "-"], b"", 2, "text: 1 lines read, 1 with"),
+    (["-", NAME], b"", 2, "text: 1 lines read, 1 with"),  # the empty source first: a later one does not clear it
     (["-"], b"\xff", 2, "cannot judge: stdin: not UTF-8"),
     (["bad"], b"", 2, "cannot judge: bad: not UTF-8"),
     (["absent"], b"", 2, "cannot judge: "),
@@ -281,6 +281,7 @@ def messages(tmp_path_factory):  # the second commit holds Cyrillic in its body 
     (["{2}..{2}"], 2, "text: 0 lines read"),
     (["nope..{2}"], 2, "cannot judge: git log nope.."),
     ([""], 2, "cannot judge: "),
+    (["{2}"], 2, ": not A..B"),
     (["--all"], 2, "cannot judge: git log --all"),  # a revision, never a git option
 ])
 def test_text_range(messages, spans, code, has):

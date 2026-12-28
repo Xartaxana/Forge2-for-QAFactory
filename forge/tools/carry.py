@@ -28,7 +28,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ratchets  # noqa: E402
 import refs  # noqa: E402
 import rule_cuts  # noqa: E402
-import universality  # noqa: E402
 import words  # noqa: E402
 import worklist  # noqa: E402
 
@@ -196,6 +195,7 @@ def cells_findings(rel, n, line, cells):
     where = "%s:%d" % (rel, n)
     if len(cells) != len(COLS):
         return ["%s: %d cells, 12 expected (a pipe inside a cell is no cell)" % (where, len(cells))]
+    import universality  # late, as dispatch.py takes ci: at the top it would need one more suppression
     r = dict(zip(COLS, cells))
     out = []
     if len(line) > ROW_MAX:
