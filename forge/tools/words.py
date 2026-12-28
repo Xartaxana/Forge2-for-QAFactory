@@ -222,7 +222,7 @@ def id_cause(root, rid, kinds=("word",)):
     if err:
         return "%s: %s" % (UNREADABLE, err)
     if rid in in_both(halves):
-        return both_text()
+        return "%s (python -B forge/tools/words.py resolve %s names the way out)" % (both_text(), rid)
     records = joined(halves)
     rec = by_id(records).get(rid)
     if rec is None:

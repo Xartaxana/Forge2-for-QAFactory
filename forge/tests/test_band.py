@@ -171,6 +171,8 @@ def test_stamp_follows_price_import(tmp_path):
     shutil.copy(__file__, tmp_path)  # fix round spec G: the tag follows the module's file, one stat cannot read is none
     tags = [band.rates_tag(band.Prices(m, r, "", "")) for m in (one, two, gone, None)]
     assert tags[0] != tags[1] and tags[2] == tags[3]
+    os.utime(two.__file__, ns=(1, 1))  # the same module, edited
+    assert band.rates_tag(band.Prices(two, r, "", "")) != tags[1]
 
 
 def test_rates_edit_mid_run_is_never_sealed_as_current(tmp_path, monkeypatch):

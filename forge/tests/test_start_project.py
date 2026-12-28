@@ -151,7 +151,7 @@ def test_a_trunk_that_is_not_main_is_told(tmp_path, capsys, head, told):  # expe
     git(root, "symbolic-ref", "HEAD", head or "refs/heads/trunk")
     if not head:
         git(root, "commit", "-qm", "x", "--allow-empty"), git(root, "checkout", "-q", "--detach")
-    assert start(root) == 0 and ("git branch -m main" in capsys.readouterr().out) == told
+    assert start(root) == 0 and ("git branch -m <your trunk> main" in capsys.readouterr().out) == told
 
 
 # expected from: section 2.4 (the data file's values) and section 3 (the headings of ROLES.md; the name stands in no page)

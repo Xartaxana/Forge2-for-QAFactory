@@ -107,7 +107,7 @@ def root_problem(root):
     """Why no project may start in this folder, or None; git that cannot answer is said and passed, as in every single-writer tool."""
     kind, why = journal.linked_worktree(root)
     if kind == "linked":
-        return "root %s is a linked worktree: %s" % (root, journal.door(root, "start_project"))
+        return "root %s is a linked worktree: %s" % (root, journal.door(root, "start_project") + "; the forge's files must stand there first")
     if journal.NO_REPO in why:
         return "%s is not a git repository: run git init there first" % root
     if kind == "unknown":
@@ -186,7 +186,7 @@ def main(argv=None):
     if code:
         return code
     branch = journal.git_text(root, ["symbolic-ref", "--short", "-q", "HEAD"], ok=(0, 1))[0]  # None: git cannot say
-    trunk = ["the forge reads `main` as the trunk; if yours has another name: git branch -m main"] if (branch or "").strip() not in ("", "main") else []
+    trunk = ["the forge reads `main` as the trunk; if yours has another name: git branch -m <your trunk> main"] if (branch or "").strip() not in ("", "main") else []
     print("\n".join(["started in %s: %d files" % (root, len(TARGETS)), *("  " + rel for rel in TARGETS),
                      *trunk,
                      "now: python -B forge/tools/project.py check",
