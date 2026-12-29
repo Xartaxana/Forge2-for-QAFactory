@@ -112,11 +112,10 @@ def test_the_baseline_holds_one_row_per_file_and_name(home, capsys):
 def test_what_is_not_judged(home, capsys):
     home("forge/loose.md", "crumb\n", track=False)
     home("forge/p.png", "crumb\n")
-    home("forge/forge-words.yaml", "crumb\n")
     home(".gitignore", "a\n# project lines\ncrumb\n")
     code, out = run(capsys, home.root)
     assert code == 0 and "new:" not in out, out
-    assert "files not judged (binary): forge/p.png" in out and "not judged: forge/forge-words.yaml (verbatim records)" in out
+    assert "files not judged (binary): forge/p.png" in out
     home(".gitattributes", "crumb\n# project lines\n")
     home("forge/bad.md", b"\xff\n")
     code, out = run(capsys, home.root)

@@ -10,8 +10,7 @@ the same commit; no code checks that. A line that moved to a page of
 `forge/project/` keeps its ids and notes here under the heading it left.
 A general file of the forge cites no record and leans on no dated word: a rule there says its reason or names a principle, and
 the id goes here. A test's `expected from:` quotes the words; a made-up id has one digit or a number no record holds. (tool:
-`words.py check` at the forge's home, for the id, once N4 of 20261229-no-words-registry-in-the-release-spec.md has landed; the
-dated word: discipline, no detector)
+`words.py check` at the forge's home and `forge_build.py build`, for the id; the dated word: discipline, no detector)
 In the notes, dev1.jsonl = C:/QAFactory/forge-repo/logs/journal/dev1.jsonl; FH-<n> = rows of
 forge/specs/recon/carry/forge-hooks.*.md; fr: = recon forge-rules, fp: = recon forge-process.
 
@@ -31,6 +30,7 @@ carry: FR-59, FR-66, FR-68, FR-70, FR-71, FR-76, FR-79, FR-84, FR-86, FR-87, FR-
 - "Session start prints now, last" (case: FH-1007, FH-4151)
 - "For work on the product, read" (case: plan 8)
 - "An optional hand-back line `snag" (case: plan record 25.11.2026 22:20; B11)
+- "Write only your dispatch's owns" (case: owner 24.11.2026)
 - "A task that does not" (case: S9, dev1.jsonl:5031)
 - "A writing or parallel dispatch" (case: FR-239, FR-243)
 - "Read the repo freely beyond" (case: FR-242)
@@ -416,7 +416,7 @@ carry: FS-37, FS-38, FS-39, FS-45, FS-48
 
 - "A product preference, a priority" (case: W-576MQX)
 
-## .claude/skills/idea-goal/SKILL.md::The eight steps and their documents
+## .claude/skills/idea-goal/SKILL.md::idea-goal: the goal document of a new idea (steps 1-4)
 
 - "The deliverable is ONE file," (case: D-157CWD)
 
@@ -571,6 +571,7 @@ carry: FS-48, FS-204
 - forge/tools/memory.py: W-265, W-290, W-713VHO, W-715VHO
 - forge/tools/refs.py: D-6, W-390
 - forge/tools/rule_cuts.py: D-5, D-15
+- forge/tools/words.py: D-46HOU, W-101, W-390
 - forge/tools/size_ratchet.py: W-226, the owner's word of 02.12.2026
 - forge/tools/ci.py and forge/hooks/git/pre-push: the owner's word of 01.12.2026
 - forge/hooks/budget.py: W-211, W-364

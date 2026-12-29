@@ -178,7 +178,7 @@ def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     assert code == 0 or [m in out for m in both] == [len(prior) < 2 or prior[1] == TOOL] * len(both)
 
 
-# expected from: the owner's word of 24.12.2026 on L-634EVD (the journal counts the attempt); tooling rejects are no attempt, and the
+# expected from: L-634EVD, the journal counts the attempt; tooling rejects are no attempt, and the
 # ceiling of COORDINATOR.md, Escalation, counts a task's rejects over an accept or an escalation too
 @pytest.mark.parametrize("prior, cause, want", [([], "spec", 1), ([SPEC], "capability", 2), ([TOOL], "spec", 1), ([SPEC], "tooling", None),
                                                 ([SPEC, ("escalated", None), SPEC], "spec", 3)])

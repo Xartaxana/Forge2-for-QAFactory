@@ -3,6 +3,8 @@
 ## 1.0.0-alpha.1
 
 - This version replaces v0.9.0 whole: take it as a new copy, not as an update of that one.
+- A project that has the old kit is moved by hand, as the page `forge/docs/move-from-old-kit.md` says. A push over a
+  branch that holds no forge is not judged for cut rules.
 - One command, `install.py`, puts the forge into a git repository, empty or with files of your own. It prints a plan
   first and writes only with that plan's code; your own lines, keys and hooks stay.
 - The same command updates a project to a later release. Rule pages are updated line by line. A line that you and the

@@ -33,6 +33,7 @@ DIR = "forge/project/"
 CHANGELOG, SHIPPED_CI = "forge/CHANGELOG.md", "forge/start/ci.yml"
 BUDGETS = "forge/budgets.json"
 WRITES = ("new", "replace", "delete", "join")
+OLD_KIT = ("delegation.config.yaml", "tools/journal_validator.py")  # in every version of the old kit, v0.1.0 to v0.9.0
 JOIN_DOOR = "door: put your lines into the release's file, commit, run again"
 
 Row = collections.namedtuple("Row", "path act before after note")  # after: the bytes that stand after the run, or None
@@ -357,8 +358,11 @@ def refused_files(release, rows, proj, wanted):
                      "alone in one commit, run again, then put your edits back%s" % (
                          ", ".join(path for path in sorted(differ) if path not in yours),
                          "; do not delete %s: take out the release's lines alone, where it has any" % ", ".join(yours) if yours else ""))
-    if os.path.lexists(os.path.join(proj.root, "tools", "install_parity.py")):
-        found.append("the kit v0.9.0 is here; its move is a step of its own, not in this version; door: wait for that step")
+    kit = [path for path in OLD_KIT if os.path.lexists(os.path.join(proj.root, path))]
+    if kit:
+        found.append("the old kit is here: %s; door: take it out as forge/docs/move-from-old-kit.md of the release says, commit, "
+                     "run again; a file of your own by that name, with no old kit here: take it out for this install alone, then put it back"
+                     % ", ".join(kit))
     return found
 
 
@@ -783,7 +787,7 @@ def plan(args, release, proj):
     refused += said.problems + start_refused + stores_faults(proj, after) + table_refused + place_refused
     lines = head_lines(release, proj) + file_lines(release, proj, rows) + clash_lines(said.clashes)
     lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + json_lines(rows) + part_lines(release, proj, args.part)
-    lines += install_joins.hook_notes(proj.root) + journal_notes(proj.root)
+    lines += install_joins.hook_notes(proj.root, command) + journal_notes(proj.root)
     lines += ceiling_notes(proj.root, budgets, rows, start)
     if start:
         lines.append("the start will make: %s" % ", ".join(start[0]))

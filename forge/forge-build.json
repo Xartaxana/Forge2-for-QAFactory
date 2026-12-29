@@ -12,8 +12,7 @@
   ".claude/agents/designer.md", ".claude/agents/scout.md", ".claude/skills/boot-diet/SKILL.md", ".claude/skills/text-result/SKILL.md", "forge/COORDINATOR.md",
   "forge/PRINCIPLES.md", "forge/calibration.md", "forge/CLOUD.md", "forge/siblings.md", ".claude/settings.json", ".codex/hooks.json"],
  "next": [
-  "1. The Architect reads forge/forge-words.yaml whole: those words will stand in a public repository.",
-  "2. The owner gives the word for this version.",
-  "3. In a fresh clone of the release repository, its tags with it: build OUT --against CHECKOUT first, then in the clone `git rm -r -q .`, copy the content of the built folder in, `git add -A`, run the printed update-index line.",
-  "4. One commit: `forge <version>`, a line `owner-word: «<words>» <YYYY-MM-DD>`, a line `digest: <64 hex>`. After the commit and before the tag, build OUT2 --against CHECKOUT from the same commit here: its three counts are 0 and no line says the checkout is dirty, else no tag and no push. Then the tag v<version>, then the push; each push to the release repository, and each tag, waits for the owner's word at that moment."]
+  "1. The owner gives the word for this version.",
+  "2. In a fresh clone of the release repository, its tags with it: build OUT --against CHECKOUT first, then in the clone `git rm -r -q .`, copy the content of the built folder in, `git add -A`, run the printed update-index line.",
+  "3. One commit: `forge <version>`, a line `owner-word: «<words>» <YYYY-MM-DD>`, a line `digest: <64 hex>`. After the commit and before the tag, build OUT2 --against CHECKOUT from the same commit here: its three counts are 0 and no line says the checkout is dirty, else no tag and no push. Then the tag v<version>, then the push; each push to the release repository, and each tag, waits for the owner's word at that moment."]
 }

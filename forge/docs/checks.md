@@ -43,7 +43,8 @@ A refusal prints what it found and a line `door:` with the way out.
 
 Git runs these hooks when `core.hooksPath` points at `forge/hooks/git` of your main checkout. The start of a session
 sets it only when it is not set and `.git/hooks` holds no hook of yours. With one there it stays unset, and the start line
-names your hooks. If your project has set its own path, it stays, and the start line says `hooksPath wrong`. In both cases
+names your hooks. If your project has set its own path, it stays, and the start line says `hooksPath wrong`, with the command
+that takes the setting out where no such folder stands. In both cases
 these checks run only if your hooks call them.
 
 To see that they run, read the start line, or look for `gates: ok` when you commit. On Linux and macOS git skips a hook
@@ -72,7 +73,7 @@ A new project's jobs, each with what makes it red:
 - `refs`: a reference that leads nowhere.
 - `landing`: a file or change lost in a merge, or a conflict marker left in.
 - `product-docs`: a generated block that differs from its source.
-- `project`: a wrong key or path in `forge/project/project.json`.
+- `project`: a wrong key or value in `forge/project/project.json`.
 
 At first `tests` runs the forge's own tests, and `clone`, `crap`, `suppress` and `vulture` pass as `not judged`. To have
 your code judged, name its folder in `code` of `forge/project/project.json` with the words `ratchet` (for `lint`,

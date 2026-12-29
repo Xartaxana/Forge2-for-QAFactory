@@ -112,13 +112,15 @@ release outside this repository, spending, changes of host settings and a narrow
 | The page a coordinating session is shown at its start: what you build and why | `forge/BOOT.md` |
 | Tasks, bugs, ideas, open questions | `forge/worklist.yaml`, written by `worklist.py` |
 | Your words and the decisions taken | `forge/owner-words.yaml`, written by `words.py` |
-| Records that come with the forge itself | `forge/forge-words.yaml` |
 | Tasks handed out, accepted and rejected | `logs/journal/` |
 | A snapshot, written before a long conversation is shortened to a summary | `logs/journal/snapshots/` |
 | Goal documents, specs, reviews | `forge/specs/`, by rule |
 | What your product does today | by rule, pages that the agents write: [the description of your product](product-description.md) |
 | Past conversations | a folder `memory-archive` beside your checkout, outside git |
 | The spend page | `spend.html` in the memory folder, outside git, written by `spend.py` |
+
+Ids such as L-12, t-345 or B7 and commit names in comments and in `forge/mechanisms.json` are the forge's own history;
+there is nothing to look up.
 
 A new answer that replaces an old one is a new record naming the old one, and the old one stays. Past conversations are kept once you make
 the `memory-archive` folder. Passwords and keys said in a conversation stay
@@ -164,4 +166,5 @@ one version of Codex, the one it was tried on, and refuses any other. A copy tha
 - Stop a builder from writing outside its task's files at the moment of writing. Acceptance of the task's branch prints such files.
 - Run every job before a push: the check there leaves out some, the test job among them.
 
-To put the forge into a repository of yours, and to update it there: [install and update](install.md).
+To put the forge into a repository of yours, and to update it there: [install and update](install.md). To change its
+rules and settings there: [make the forge follow your project](project.md).

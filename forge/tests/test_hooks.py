@@ -372,7 +372,7 @@ REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id":
 
 
 @pytest.mark.parametrize("cid,reg,want", [
-    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml nor forge/forge-words.yaml"),
+    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml"),
     ("W-401KQZ", None, "the registry cannot be read: forge/owner-words.yaml: No such file or directory"),
     ("W-5", REG, "superseded by W-6"), ("D-7", REG, "kind decision, wants word"), ("W-401KQ", REG, "malformed")])
 def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
@@ -937,8 +937,10 @@ def test_session_start_hooks_line(tmp_path, settings, want):
 
 
 @pytest.mark.parametrize("path,want", [(None, "hooksPath set, "), ("forge/hooks/git", "hooksPath ok, "),
-                                       ("elsewhere", "hooksPath wrong: elsewhere, ")])
-def test_session_start_git_hooks(tmp_path, path, want):
+                                       ("elsewhere", "hooksPath wrong: elsewhere (no such folder; door: git config --unset core.hooksPath, with --global where it is set there, then a new session), "),
+                                       ("forge/hooks", "hooksPath wrong: forge/hooks, "), ("~", "hooksPath wrong: {home}, ")])
+def test_session_start_git_hooks(tmp_path, monkeypatch, path, want):
+    monkeypatch.setenv("HOME", tmp_path.as_posix())
     root = mkrepo(tmp_path)
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
     put(root + "/forge/hooks/git/pre-commit", "#!/bin/sh\n")  # untracked
@@ -947,7 +949,15 @@ def test_session_start_git_hooks(tmp_path, path, want):
     git(root, "update-index", "--chmod=+x", "forge/hooks/git/pre-push")
     if path:
         git(root, "config", "core.hooksPath", path)
-    assert sst.git_hooks_text(root) == want + "1 of 2 tracked executable (1 untracked)"
+    assert sst.git_hooks_text(root) == want.replace("{home}", sst.clip(tmp_path.as_posix())) + "1 of 2 tracked executable (1 untracked)"
+
+
+def test_a_hooks_folder_that_main_alone_has_is_not_gone(tmp_path):  # untracked in main, so no linked worktree holds it
+    root = mkrepo(tmp_path)
+    os.mkdir(root + "/own")
+    git(root, "config", "core.hooksPath", "own")
+    git(root, "worktree", "add", "-q", str(tmp_path / "side"))
+    assert sst.git_hooks_text(str(tmp_path / "side")).startswith("hooksPath wrong: own, ")
 
 
 # expected from: phase 3 spec, section 5, "The project's own git hooks": a hook in .git/hooks leaves the setting unset and is
@@ -982,7 +992,7 @@ def test_session_start_wrong_hooks_path_is_not_overwritten(tmp_path):  # S2
     root = mkrepo(tmp_path)
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
     git(root, "config", "core.hooksPath", "elsewhere")
-    assert sst.git_hooks_text(root).startswith("hooksPath wrong: elsewhere, ")
+    assert sst.git_hooks_text(root).startswith("hooksPath wrong: elsewhere (no such folder; ")
     assert git(root, "config", "--get", "core.hooksPath")[1].strip() == "elsewhere"
 
 
@@ -1496,7 +1506,7 @@ def test_cut_markers_count_and_command():
     assert "on 2 cards" in out and "view --for owner" in out and all(len(x) <= 120 for x in out.splitlines() if "[cut" in x)
 
 
-# t-9658 (owner 08.12): the `where to look` block stands on every source, never cut, <= 10 lines and 1000 B; the emitted text stays
+# t-9658: the `where to look` block stands on every source, never cut, <= 10 lines and 1000 B; the emitted text stays
 # under CAP 9500 (margin under the harness's 10,000-character stdout cap); a cut list keeps its count-and-command marker
 def test_where_to_look_block_never_cut(tmp_path):
     root = mkroot(tmp_path, ci=False)
