@@ -1,0 +1,10 @@
+# checks.txt of the sixth pass (runbook: measure/mybooks/seeded/runbook.md, "The sixth pass")
+Preconditions, 29.12.2026
+stand: brought up at 14:2x UTC, `seeded` (it kept the seeded build of the fifth pass's walks); nothing was applied
+harness: 2.1.358 (Claude Code), as thin5-story-2 and thin5-request-1; the free run thin3-free-1 is of 2.1.357
+Package of the sixth pass: C:/QAFactory/mybooks-runs/packages/main-6, built from origin/main at 87da72c06 (the merge of pull request 344)
+factory_build.py digest: 9434bf4671bf720fa2b2d3662ad9a9b273cc04c3155bf2bcebd0bb5b005d349b
+checks of pull request 344 at 2c54be436: all green
+throwaway preparations of the three cards (removed after): exit 0 each; the prompts begin `/qa-story` and `/qa-factory`, both hold the free text; one `prompt` cell in all three, 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315, that of thin3-free-1 too
+free start --flow nosuch: refused, "known: story"
+browsers, folder = number of files: .links=9, b=0, chromium-1194=252, chromium-1254=307, chromium_headless_shell-1194=16, chromium_headless_shell-1254=291, ffmpeg-1011=4, ffmpeg-1013=4, firefox-1495=50, webkit-2215=339, winldd-1007=3
