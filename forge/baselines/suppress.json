@@ -42,10 +42,6 @@
       "reason": "recorded by W-388"
     },
     {
-      "id": "forge/hooks/foreign_write.py::noqa::x4",
-      "reason": "recorded by W-388"
-    },
-    {
       "id": "forge/hooks/git/pre-commit::noqa::x2",
       "reason": "recorded by W-388"
     },
