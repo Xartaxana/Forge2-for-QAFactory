@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -76,7 +77,7 @@ func (r *runner) lead(rs []Row) error {
 	last, g, j := lastKind(rs, stateKinds...), lastKind(rs, "gate"), lastKind(rs, "stage_start")
 	if last >= 0 && kindOf(rs[last]) == "resumed" && str(rs[last]["choice"]) == "retry" {
 		if g < last {
-			r.once = "part_why_retry" // 13.8: the one launch a retry gives, its next failure
+			r.once = "part_why_retry" // 13.8: the one run a retry gives, its next failure
 		}
 		// the dead end this `resumed` answers is the state row just before it: a `resumed` after a `waiting` answers none, and an
 		// older dead end is no reason to read it as one (F3)
@@ -182,7 +183,7 @@ func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 	return r.hand(st, k, r.lastPage(st, k), brief+"\n\n"+cut, false)
 }
 
-// hand writes the brief whole to briefs/<n>-<stage id>.md (n the launch count; this is its one writer), records it as the stage
+// hand writes the brief whole to briefs/<n>-<stage id>.md (n counts the briefs handed; this is its one writer), records it as the stage
 // in flight and prints the door: the brief for a fresh subagent, or for the one that did the step this one goes on from.
 func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool) error {
 	rs, err := readRows(r.s, r.rec)
@@ -385,9 +386,30 @@ func (r *runner) saidCommand(n, p int) string {
 	return fmt.Sprintf("factory free said --task %s%s --page %d --file %s (first write %s reply word for word to that file with your file-writing tool)", r.rec.ID, whose, p, paths.ReplyFile, which)
 }
 
-// readReply is the person's words in the file they were written to, verbatim: not empty, within the record bound.
-func readReply(path string) (string, error) {
-	return readGivenFile(path, "reply", "give its substance in fewer")
+// readReply is the words in the file they were written to, verbatim or not at all: not empty, within the record bound, no secret.
+func readReply(s local.Store, path string) (string, error) {
+	text, err := readGivenFile(path, "reply", "give its substance in fewer")
+	if err != nil {
+		return "", err
+	}
+	if err = refuseSecret(s, "reply", text); err != nil {
+		return "", err
+	}
+	return text, nil
+}
+
+// refuseSecret refuses a text holding a secret, a request as a reply: it names the first line and the way on, never the value.
+func refuseSecret(s local.Store, what, text string) error {
+	err := s.Check(text)
+	if err == nil {
+		return nil
+	}
+	lines := strings.Split(text, "\n")
+	at := 1 + sort.Search(len(lines), func(i int) bool { // a value may stand on the line after its name
+		e := s.Check(strings.Join(lines[:i+1], "\n"))
+		return e != nil && e.Error() == err.Error()
+	})
+	return fmt.Errorf("free: the %s: %w (first at line %d); nothing was recorded. In that file put plain words in place of the secret and of the name and sign before it, such as `the test user's password, in the team vault` or `the test user's password, in the variable MEMBER_PASSWORD`; where it is no secret, drop the sign after the name, such as `the wrong password was rejected`; where the name or a web address is refused with no such sign, put plain words in place of it too, such as `the AWS secret key variable`. The steps see only the words of this file: a value a step needs must first be put where the project keeps such values, by the person or with their word, and the words name that place; with nobody to ask, the words say that the value is not there; save the file as UTF-8 and give the same command again", what, err, at)
 }
 
 // saidFlags are `said`'s flag refusals: words come from --file, a closed answer (--option) is its token and carries none.
@@ -444,7 +466,7 @@ func saidPart(s local.Store, rec Record, rs []Row, a map[string]string, out io.W
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
-	body, err := readReply(a["file"])
+	body, err := readReply(s, a["file"])
 	if err != nil {
 		return err
 	}

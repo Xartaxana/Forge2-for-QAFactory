@@ -93,7 +93,7 @@ The background build has 60 seconds. If it fails or runs longer, the earlier pag
 
 It reads the journal, the request records, your agent host's session files, the rates and your archive choices. It writes `index.html` and, for finished weeks, `weeks.json`. It prints `dashboard: built .light-factory/dashboard/index.html`.
 
-When it cannot build, it prints `dashboard: not built: <reason>; free the folder` and ends with an error. For example, when `.light-factory/dashboard` is a link or a file, the reason is `dashboard is a link or not a folder`. The closing words about the folder are printed for other reasons too, so read the reason.
+When it cannot build, it prints `dashboard: not built: <reason>; if the dashboard folder is in the way, free it` and ends with an error. For example, when `.light-factory/dashboard` is a link or a file, the reason is `dashboard is a link or not a folder`.
 
 A call with other words, such as a second argument that is not `--end`, is refused with `expected the verb page, archive or show` and the usage line.
 
@@ -147,7 +147,7 @@ The folder is `.light-factory/dashboard/`. When the program creates it, it puts 
 
 - It is no bill. A subscription, a discount or a charge your provider makes outside the listed rates is not in the figure.
 - It does not guess a price. A model with no rate has no amount, and a total that includes it is marked incomplete.
-- Warnings is not the full list of gaps. In a run with a model that had no rate, the price cells said `unmeasured` while Warnings said `Nothing unmeasured.`. Read the price and `Data` cells too.
+- Warnings names the gaps and does not say which lines they touch, and a long list is cut. A price gap of an archived request is not there: the weekly trends still count that request, and the week's own words, shown when you point at it, name the gap. Read the price and `Data` cells too.
 - It depends on the session files. If your host removes them, the figures of a request become `unmeasured`, apart from the finished weeks kept in `weeks.json`.
 - It does not judge the work. The verdicts, bugs and tests on the Testing tab are what the agents recorded.
 - While `factory stop` is in force, the dashboard commands are refused until you run `factory stop --lift`.

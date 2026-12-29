@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"factory/tools/journal"
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -100,6 +102,47 @@ func TestNextWalksTheRoute(t *testing.T) {
 		if err != nil || kindOf(rs[len(rs)-1]) != "done" || !strings.Contains(out, render(t, items, "part_done_led", nil)) ||
 			!(g < slices.Index(ks, "doubted") && slices.Index(ks, "doubted") < g+slices.Index(ks[g:], "stage_start")) || slices.Index(ks, "saved") > slices.Index(ks, "done") || count(rs, "saved") != 1 {
 			t.Errorf("end: %v, err %v\n%s", ks, err, out)
+		}
+	}
+}
+
+// Expected from: spec 20261229-factory-defects-a N1, edges 1-3: refused, the value not printed, nothing written; the way on is taken.
+func TestReplyWithASecretIsRefused(t *testing.T) {
+	t.Parallel()
+	s, _ := host(t, "happy")
+	rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_check", "group": 1, "page": 1}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(`{"checks":[{"pages":["p1"]}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "q.md"), []byte("Raise?"), 0o600))
+	testpkg.Ok(say(t, s, "ask", "--task", rec.ID, "--blocks", "x", "--file", filepath.Join(rec.Dir, "q.md")))(t)
+	bad, _ := host(t, "planbad")
+	stopped, _ := drive(t, bad, "live")
+	for _, c := range []struct {
+		s    local.Store
+		args []string
+	}{
+		{s, []string{"said", "--task", rec.ID, "--question", "1"}},
+		{s, []string{"said", "--task", rec.ID, "--checker", "1", "--page", "1"}},
+		{bad, []string{"resume", "--task", stopped.ID, "--choice", "retry"}},
+	} {
+		before := testpkg.Snapshot(t, c.s.Work)
+		for text, want := range map[string]string{"fine\nuse sk-SECRET1": "(first at line 2); nothing was recorded", "\xff\xfe": "save the file as UTF-8"} {
+			if _, err := say(t, c.s, append(c.args, "--file", wordsFile(t, text))...); err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "sk-SECRET1") || !maps.Equal(testpkg.Snapshot(t, c.s.Work), before) {
+				t.Errorf("%v %q: %v", c.args, text, err)
+			}
+		}
+		if _, err := say(t, c.s, append(c.args, "--file", wordsFile(t, "the test user's password, in the team vault"))...); err != nil {
+			t.Errorf("%v: the way on: %v", c.args, err)
+		}
+	}
+	// B10, edge 18: a request is refused as a reply is; the line is the file's own, also where the onboarding's text stands before it.
+	before := testpkg.Snapshot(t, s.Work)
+	for i, args := range [][]string{{"start", "--onboard"}, {"start"}} {
+		if i == 1 { // an ordinary start asks for the onboarding first
+			testpkg.Must(t, knowledge.MarkOnboarded(s, rec.ID))
+			before = testpkg.Snapshot(t, s.Work)
+		}
+		if _, err := say(t, s, append(args, "--request-file", wordsFile(t, "fine\nuse sk-SECRET1"))...); err == nil || !strings.Contains(err.Error(), "free: the request: secret detected: mask the value before recording it (first at line 2); nothing was recorded") || !maps.Equal(testpkg.Snapshot(t, s.Work), before) {
+			t.Errorf("%v: %v", args, err)
 		}
 	}
 }
@@ -641,14 +684,13 @@ func TestAnotherChatGoesOn(t *testing.T) {
 	}
 }
 
-// Expected from: the spec of 24.12.2026 (factory blocks), section 3a: their own words at a stopped step stand redacted on the
+// Expected from: the spec of 24.12.2026 (factory blocks), section 3a: their own words at a stopped step stand as given (spec 20261229 N1) on the
 // `resumed` row and in the brief of the step run again; `stop` takes no file.
 func TestRetryWithTheirWords(t *testing.T) {
 	t.Parallel()
 	s, _ := host(t, "planbad")
-	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
 	rec, _ := drive(t, s, "live")
-	words := wordsFile(t, "leave the sk-SECRET1 part out")
+	words := wordsFile(t, "leave the login part out")
 	if _, err := say(t, s, "resume", "--task", rec.ID, "--choice", "stop", "--file", words); err == nil {
 		t.Error("stop took a file")
 	}
@@ -658,7 +700,7 @@ func TestRetryWithTheirWords(t *testing.T) {
 	testpkg.Must(t, err)
 	rs := testpkg.Ok(readRows(s, rec))(t)
 	brief, _, err := rec.read(s, str(rs[lastKind(rs, "stage_start")]["brief"]))
-	if said := rs[lastKind(rs, "resumed")]["words"]; err != nil || said != "leave the [redacted] part out" || !strings.Contains(brief, "## What the person said when the step stopped\n\nleave the [redacted] part out") {
+	if said := rs[lastKind(rs, "resumed")]["words"]; err != nil || said != "leave the login part out" || !strings.Contains(brief, "## What the person said when the step stopped\n\nleave the login part out") {
 		t.Errorf("%v %v\n%s", said, err, brief)
 	}
 }
