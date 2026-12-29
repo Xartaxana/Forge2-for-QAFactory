@@ -1,5 +1,21 @@
 # Changelog of the forge
 
+## 1.1.0
+
+- The token spend page adds up several computers and cloud sessions. Each sends its counts to a private git repository that
+  you name, and fetches those of the others; the page shows the spend by device too. No word of a conversation is sent, and
+  without that setting nothing leaves your computer. How to set it up: `forge/docs/spend-devices.md`.
+- The counts of a conversation are kept after its host deletes the transcript.
+- The board has a button that refreshes the token spend page, and a link to the page.
+- The close of a session counts and sends. The start of a session says when a computer with the setting has not sent for over
+  a day.
+- One command, `to_main.py`, lands an accepted branch: it pushes, opens the pull request, waits for the checks of that very
+  commit, merges, and removes the branch on GitHub and its worktree. It stops when an accept is missing, a check is red or
+  the pull request is a draft.
+- The start of a session no longer removes a worktree that holds another worktree in its folder.
+- `forge/CLOUD.md` says where the setup script of a cloud environment is set; two cloud sessions measured that the
+  environment it builds is kept.
+
 ## 1.0.0
 
 - One file, `forge/project/models.json`, names the model of every role, for Claude Code, for Codex and for paid services.
