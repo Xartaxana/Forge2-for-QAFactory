@@ -2,7 +2,9 @@
 
 A release may leave this part out; the forge works without it. It is one program,
 `forge/tools/chat_gateway.py`, on 127.0.0.1. It turns Claude Code's calls into Chat Completions calls to the address
-you give, with your API key, and refuses a reply served by another model id than the one asked for.
+of each service, with your API key for it, and refuses a reply served by another model id than the one asked for.
+
+With Anthropic's own API key alone you need no gateway: Claude Code takes it from `ANTHROPIC_API_KEY`.
 
 ## Run it
 
@@ -42,29 +44,51 @@ itself after an hour with no call. `serve --help` lists the other options. The l
 the upstream refuses a call, up to 200 characters of its answer stand there, and they may quote your task. Git leaves the
 log out.
 
-## A model for each role
+## A model for each role, from several services
 
-Each worker's model stands in the `model:` line of `.claude/agents/<role>.md`, the Lead's in `model` of
-`.claude/settings.json` ([the page on roles](docs/roles.md)). Use the exact id that your service puts in its replies:
-the gateway refuses a reply that names another.
-Try each id first, while the gateway runs: the `claude` line of terminal 2 with that id as `MODEL_ID`.
+`forge/project/models.json` names the model of every role ([the page on roles](docs/roles.md)). Fill in `api` and
+`services`, and write `api` for `in_use`:
 
-- **The session.** Write the Lead's id into `model` of `.claude/settings.json` and the Architect's into the `model:`
-  line of `.claude/agents/architect.md`. By rule, a session whose model matches neither does not count as the Lead. In
-  terminal 2, set `MODEL_ID` to the Lead's id, or to the Architect's for an Architect session.
-- **The workers.** In terminal 2, before the `claude` line, with your own ids:
+```json
+"in_use": "api",
+"api": {"lead": "first/big-1", "architect": "first/big-2", "critic": "first/big-1",
+        "designer": "first/big-1", "builder": "second/vendor-x/mid-1", "scout": "second/small-1"},
+"services": {
+  "first": {"upstream": "https://api.first.example/v1", "key_env": "FIRST_API_KEY"},
+  "second": {"upstream": "https://api.second.example/v1", "key_env": "SECOND_API_KEY"}
+}
+```
 
-  ```sh
-  export ANTHROPIC_DEFAULT_OPUS_MODEL=id-for-the-critic-and-designer
-  export ANTHROPIC_DEFAULT_SONNET_MODEL=id-for-the-builder ANTHROPIC_DEFAULT_HAIKU_MODEL=id-for-the-scout
-  ```
+What stands before the first slash names the service. The rest is the exact id that the service puts in its replies:
+the gateway refuses a reply that names another. A service must speak Chat Completions. One service is fine too.
 
-- **One worker apart.** To give the critic and the designer different models, write an id into the `model:` line of
-  one of them; it wins over the variable. Put an id that starts with `@` in quotes.
+```sh
+python -B forge/tools/models.py apply
+```
 
-Before a session without the gateway, put the old names back into the files and open a new terminal.
+Terminal 1: each key into its own variable, one line at a time, then the gateway.
 
-A gateway knows one address and one key, so all the roles of a session use models of one service.
+```sh
+read -rs FIRST_API_KEY && export FIRST_API_KEY
+read -rs SECOND_API_KEY && export SECOND_API_KEY
+python -c "import os; os.makedirs('logs/budget', exist_ok=True)"
+python -B forge/tools/chat_gateway.py serve --port 8787 --models --log logs/budget/gateway.jsonl
+```
+
+Terminal 2:
+
+```sh
+python -B forge/tools/chat_gateway.py ready --port 8787
+unset ANTHROPIC_API_KEY FIRST_API_KEY SECOND_API_KEY
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=second/small-1
+ANTHROPIC_BASE_URL=http://127.0.0.1:8787 ANTHROPIC_AUTH_TOKEN=gateway-local claude -p "your task"
+```
+
+The session takes the Lead's model from its settings; for an Architect session add `--model` with the Architect's id.
+The `export` line gives Claude Code's own small calls, if it makes any, to the scout's model. An id with no service in the
+file gets an error that names the services, and is sent nowhere. Each key goes to its own service alone.
+
+Before a session without the gateway, write `claude` for `in_use`, run `apply` and open a new terminal.
 
 ## What was measured
 
@@ -77,6 +101,6 @@ A gateway knows one address and one key, so all the roles of a session use model
   The scout read a file, the builder wrote one. The ids had a dot; the role files were short ones made for the run, not the forge's.
 - Another model of that service refused every call.
 - Measured on the stand-in service: an id in `model` of `.claude/settings.json`, `svc-a/lead-1`, reached the service with no `--model`.
-- Not measured: an interactive session; an id with a colon or `@`.
+- Not measured: an interactive session; two real services in one run; an id with a colon or `@`.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.
