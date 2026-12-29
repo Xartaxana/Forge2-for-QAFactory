@@ -6,13 +6,14 @@ things, and how you see a mistake. A **rule** is something the agents are told, 
 
 ## What a new project holds
 
-The four files in `forge/project/` are yours: an [update](install.md) leaves your text. In `project.json` alone it may add a
+The five files in `forge/project/` are yours: an [update](install.md) leaves your text. In `project.json` alone it may add a
 key that is new, fill the key of a part you add, and empty the key of a part that the release no longer has; its plan names
 each.
 
 | File | What it is for |
 |---|---|
 | `project.json` | facts about your project that the programs read |
+| `models.json` | the model of each role: [how to change one](roles.md#changing-a-model) |
 | `ROLES.md` | your own rules for the workers |
 | `COORDINATOR.md` | your own rules for the session you talk to |
 | `PRINCIPLES.md` | your own principles, numbered from 101 |
@@ -67,7 +68,7 @@ rule-cut: "critic review about 1800 words" -- W-<n>
 | Nothing: a file you never touched, and the release no longer has it | deletes it; one you changed stays |
 
 A page is updated line by line when its row in `forge/manifest.json` says `"by": "lines"`: `CLAUDE.md`, the role
-pages and `forge/COORDINATOR.md` do. Most skills and programs do not. To answer a stop, see
+files of both hosts and `forge/COORDINATOR.md` do. Most skills and programs do not. To answer a stop, see
 [update](install.md#update). If you keep your line, the plan names the release's one after `does not come:`, and
 after the write `forge/delivered/` holds the release's page. For another file that stays yours, the plan prints
 `yours, the new version is not in:` with its path.
