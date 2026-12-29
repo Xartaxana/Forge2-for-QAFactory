@@ -175,14 +175,29 @@ def own_hooks(root, timeout=30):
     return sorted(n for n in names if "." not in n and os.path.isfile(os.path.join(folder, n))), ""
 
 
+def _forge_folder(root, folder):
+    """Whether core.hooksPath names the forge's hooks: of this checkout, or of the main one, as a linked worktree has it."""
+    main = journal.git_text(root, ["worktree", "list", "--porcelain"])[0] or ""
+    tops = [root, *main.split("\n")[0].split(" ", 1)[1:]]
+    real = lambda path: os.path.normcase(os.path.realpath(path))
+    return real(os.path.join(root, folder)) in {real(os.path.join(top, start_project.HOOKS)) for top in tops}
+
+
 def hook_notes(root):
-    """The plan's line on hooks of the project's own that keep core.hooksPath unset."""
-    if journal.git_text(root, ["config", "--get", "core.hooksPath"], ok=(0, 1))[0] != "":
-        return []
-    names = own_hooks(root)[0]
-    if not names:
-        return []
-    return ['your own hooks stand in .git/hooks: %s; the forge\'s commit and push checks do not run there, CI alone judges, until '
+    """The plan's line where the forge's two git hooks do not run: hooks of the project's own keep core.hooksPath unset, or it
+    names a folder of the project's own."""
+    said = journal.git_text(root, ["config", "--type=path", "--get", "core.hooksPath"], ok=(0, 1))[0]
+    if said:
+        folder = said.rstrip("\n")
+        if _forge_folder(root, folder):
+            return []
+        where = "core.hooksPath is %s, a folder of your own" % folder
+    else:
+        names = own_hooks(root)[0] if said == "" else None
+        if not names:
+            return []
+        where = "your own hooks stand in .git/hooks: %s" % ", ".join(names)
+    return [where + '; the forge\'s commit and push checks do not run there, CI alone judges, until '
             'yours call them: forge/hooks/git/pre-commit "$@" || exit 1; in pre-push, which must give the same input to both: '
-            'refs=$(cat); printf "${refs:+%%s\\n}" "$refs" | forge/hooks/git/pre-push "$@" || exit 1; '
-            'printf "${refs:+%%s\\n}" "$refs" | <your own command>' % ", ".join(names)]
+            'refs=$(cat); printf "${refs:+%s\\n}" "$refs" | forge/hooks/git/pre-push "$@" || exit 1; '
+            'printf "${refs:+%s\\n}" "$refs" | <your own command>']
