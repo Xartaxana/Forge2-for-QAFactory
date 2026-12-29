@@ -147,7 +147,7 @@ def put(root, rel, data):
 # expected from: card C1-4 and card B2 (the note cap, the closed event list, the session id) and B7, B9 (session_end,
 # refuse, ask_owner); an ASCII-only session id is B2's pattern; a note with a newline is one line in the file
 @pytest.mark.parametrize("event,note,task,session,code,word", [
-    ("dispatch", "ok", "t-1", "s1", 2, "not prepared"),  # B14 D-4: a launch names a prepared id (the flow test writes it)
+    ("dispatch", "ok", "t-1", "s1", 2, "not prepared"),  # B14: a launch names a prepared id (the flow test writes it)
     ("accept", "x" * 300, "t-1", "s1", 0, ""),
     ("accept", "x" * 301, "t-1", "s1", 2, "301"),
     ("accept", "  ", "t-1", "s1", 2, "empty"),
@@ -187,7 +187,7 @@ def put(root, rel, data):
     ("session_model", "role:main model:m-1", None, "s1", 0, ""),  # the accounting spec, N3 test 3: a mark needs no task
     ("session_spend", "role:main spend 1", None, "s1", 0, ""),
     ("prepare", "n", None, "s1", 2, "dispatch.py new"),  # t-2133 F5: one road to an id and its owns
-    ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 2, "event"),  # D-1: the event is unknown again, one store for a take-over
+    ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 2, "event"),  # the event is unknown again, one store for a take-over
     ("accept", "n", "t-1", "s1", 2, "--by"),  # t-2071 F4: an accept naming no acceptor is refused, never read as lead
 ])
 def test_journal_write(tmp_path, event, note, task, session, code, word):
@@ -776,7 +776,7 @@ def test_retro_counts_git_refusals_of_both_places(tmp_path):
     assert "refuse (git hooks): pre-commit=3 pre-push=1" in run("retro.py", ["sum", "--since", "2026-11-20"], tmp_path)[1]
 
 
-# expected from: card B4 N4 beyond B4 (D-3 item 3): a last line lacking its line feed stays its own row; the next append is a second row
+# expected from: card B4 N4 beyond B4: a last line lacking its line feed stays its own row; the next append is a second row
 def test_journal_append_after_a_missing_line_feed(tmp_path):
     put(tmp_path, "logs/journal/s1.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "", "event": "refuse", "note": "a"}')
     assert jw(tmp_path, "refuse", "b", task=None)[0] == 0
@@ -798,7 +798,7 @@ def test_dispatch_new_carry(tmp_path, args, code, word):
     put(tmp_path, "a.py", b"")
     got, out = run("dispatch.py", args + ["--owns", str(tmp_path).replace("\\", "/") + "/a.py"], tmp_path)
     assert got == code and word in out
-    assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # D-4: a carry refusal writes nothing
+    assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # a carry refusal writes nothing
 
 
 @pytest.mark.parametrize("line,word", [
@@ -822,7 +822,7 @@ def jlines(root):
     return [json.loads(x) for f in sorted((root / "logs" / "journal").glob("*.jsonl")) for x in f.read_text().splitlines()]
 
 
-# expected from: card B14 as amended by D-4 (the id comes from `dispatch.py new` and its `prepare` line; a refusal writes nothing;
+# expected from: card B14 as amended (the id comes from `dispatch.py new` and its `prepare` line; a refusal writes nothing;
 # the launch line names a prepared, not closed id; the open list shows <task>@<session>, PREPARED with its age; K1, K2, K17)
 def test_prepare_then_dispatch_flow(tmp_path):
     seeded(tmp_path)
@@ -847,7 +847,7 @@ def test_prepare_then_dispatch_flow(tmp_path):
     assert new(tmp_path, ["z"], extra=["--task", "t-99"])[0] == 2 and len(jlines(tmp_path)) == 9
 
 
-# expected from: card B14 D-4 items 4 and 6 (a prepare holds an id, runs nothing; a closed task frees its area; a reject
+# expected from: card B14, items 4 and 6 of its amendment (a prepare holds an id, runs nothing; a closed task frees its area; a reject
 # reopens the id for a retry) and COORDINATOR Acceptance (accepted work is never reopened)
 def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     seeded(tmp_path)
@@ -1253,8 +1253,8 @@ def test_id_grammar_accepts_and_refuses():
 def test_id_grammar_next_id_counts_plain_and_tagged(monkeypatch):
     """expected from: N1 item 1: next_id = 1 + the largest number over ids of that prefix, plain or tagged; no session refuses."""
     import journal
-    ids = ["W-3", "W-40KQZ", "D-99", "W-0X", "L-500"]
-    assert journal.next_id("W", ids, "s1") == "W-41" + journal.tag_of("s1")
+    ids = ["W-3", "W-400KQZ", "D-99", "W-0X", "L-500"]
+    assert journal.next_id("W", ids, "s1") == "W-401" + journal.tag_of("s1")
     monkeypatch.delenv("FORGE_SESSION", raising=False)
     with pytest.raises(journal.Refused):
         journal.next_id("W", ids, None)

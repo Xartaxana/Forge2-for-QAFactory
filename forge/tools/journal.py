@@ -23,8 +23,8 @@ The closed event list lives here and nowhere else; hooks of later cards import l
 Tokens: with the project's key journal_tokens true a session_end and a session_spend line hold `tokens`, requests and token counts by role and model (`coordinator` there is
 the role the hook's notes call `main`). The count is cumulative over the whole session, so the LAST line of a journal that holds
 the field is the session's count: never add two of them. Not counted: the field is absent, never a zero.
-B14: no --session and no FORGE_SESSION -> refused; a root that is a linked worktree -> refused (D-1: no take-over event);
-`prepare` (D-4) holds an id and its owns (repo-relative) before the launch and is written only by dispatch.py new;
+B14: no --session and no FORGE_SESSION -> refused; a root that is a linked worktree -> refused (no take-over event);
+`prepare` holds an id and its owns (repo-relative) before the launch and is written only by dispatch.py new;
 `dispatch --task` names a prepared or dispatched id that is not closed; an accepted id is never reopened. Residual, known: a note that starts with a hyphen is given as --note=<text>.
 L-634EVD: a non-tooling reject stores `attempt`, 1 + the task's earlier ones; a dispatch on a task whose earlier non-critic dispatch
 stands open, with no `replaces:`, is written and shown as one `repeat dispatch:` line.
@@ -52,11 +52,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 EVENTS = ("dispatch", "accept", "reject", "return", "session_end", "cap_warning", "cut", "hook_failed", "refuse",
           "ask_owner", "decomposable",  # decomposable (plan S9): a worker's `decomposable: <split>` hand-back, the split in the note
           "dispatch_skipped",  # t-2059 B4: COORDINATOR.md makes this event the Lead's only legal door to do a role's work itself
-          "escalated",  # old rule 1047, returned by the owner 26.11.2026: work moved one tier up
+          "escalated",  # old rule 1047: work moved one tier up leaves its own line, or the journal would not show it
           "lead_degraded", "lead_restored",  # old rules 1141-1145 (t-2066): the Lead degradation window, COORDINATOR.md
           "defect_found", "calibrated",  # t-2071 F3: COORDINATOR.md's defect record (task = the ORIGINAL accept) and
           # calibration record had no event the one writer accepts
-          "prepare")  # B14 D-4: the id and the owns held before a launch; only `dispatch` is a launch
+          "prepare")  # B14: the id and the owns held before a launch; only `dispatch` is a launch
 MARKS = ("session_model", "session_spend")  # written by the budget hook on a cloud host; no sign of work (no_work)
 EVENTS += MARKS
 # dispatch_skipped, escalated, lead_degraded, lead_restored, defect_found, calibrated neither open nor close a task:
@@ -86,7 +86,7 @@ LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. 
 # F21 (retro 28.12.2026): a critic's `blocker` came back and no line said what follows; `blocking` is another word
 BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )(?<!\bnon-)\bblockers?\b(?!: (?:none|0)(?:[,.;]|[ \t]+--|$))", re.IGNORECASE)
 BLOCKER_LINE = "blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review"
-# N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
+# N1: the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")
 # N5 + F6: plain or tagged, and no letter or digit right after (t-9KQ and t-9KQZW are typos, not t-9 / t-9KQZ); the tag text is
 # TAG_RE's (the one copy); the pattern string is a byte copy of hooks/dispatch_line.py::TASK; the right guard (?![^\W_]) is any
@@ -525,7 +525,7 @@ def prep_line(s, prep, o):
 
 def scan(entries):
     """task -> {win: roles of the dispatches since its last accept, cur: role of the dispatch not yet closed, rej: [(file, n,
-    cause, role of the dispatch it closed or None)]}, dod: the latest builder prepare's dod} (B18; D-4/D-10: the role is the
+    cause, role of the dispatch it closed or None)]}, dod: the latest builder prepare's dod} (B18; the role is the
     dispatch note's `role:<r>`, else the task's latest prepare line's role, else `?`, which counts as a builder)."""
     objs = [(e, e[4]) for e in entries if e[4] and e[4].get("task")]
     prep = {}  # task -> role of its latest prepare AT OR BEFORE the line read: a later critic prepare never relabels a builder dispatch (t-9118 F2 iii)
@@ -918,7 +918,7 @@ def vet_reject(a, entries):
 
 
 def vet_launch(a, entries, st):
-    """Raise Refused for a prepare or dispatch of a.task that B14 and D-4 bar (split out of judge, t-2133 F9 crap note)."""
+    """Raise Refused for a prepare or dispatch of a.task that B14 bars (split out of judge, t-2133 F9 crap note)."""
     if a.event == "prepare" and st is None:
         raise Refused("%s was never prepared or dispatched: omit --task, the journal issues ids" % a.task)
     # COORDINATOR Acceptance: never a reopening; ANY accept counts, a late reject after it reopens nothing (t-2133 N2)
@@ -940,8 +940,7 @@ def vet_issued(a, loaded):
 
 
 def judge(a, loaded, held, issued):
-    """(task, extra line fields, tail text) of a line, or Refused: an unissued task (vet_issued), the prepare / dispatch rules of B14
-    and D-4."""
+    """(task, extra line fields, tail text) of a line, or Refused: an unissued task (vet_issued), the prepare / dispatch rules of B14."""
     entries, bad, _ = loaded
     if a.event == "prepare" and not a.task:
         return issued[0], dict(issued[1]), ""
@@ -1090,7 +1089,7 @@ def count_tokens(a, session):
 
 def write(a, held=False, issued=None):
     """Append one line. held: the caller (dispatch.py new) holds the journal lock, has judged the root and passes `issued`, the
-    (task, fields) it took; `prepare` is written only so (D-4: one road to an id and its owns)."""
+    (task, fields) it took; `prepare` is written only so (one road to an id and its owns)."""
     session, bad = write_problems(a, held)
     if bad:
         import words  # late: words.py imports this module

@@ -108,7 +108,7 @@ def test_changes_none_named_is_for_a_builder(tpl, tmp_path, capsys):  # spec ite
 KEPT = "kinds -> kept as written, shown as other"
 
 
-@pytest.mark.parametrize("role,owns,cases,want", [  # W-779IMT, W-780IMT: who must say what happens in a case not named, and in what form
+@pytest.mark.parametrize("role,owns,cases,want", [  # who must say what happens in a case not named, and in what form
     ("designer", (), [], 1), ("builder", ("bakery/own.go",), [], 1), ("builder", ("bakery",), [], 1), ("builder", ("forge/tools/other.py", "bakery/own.go"), [], 1),
     ("builder", ("forge/tools/other.py",), [], 0), ("critic", (), [], 0),
     ("designer", (), ["kinds of a finding"], 1), ("designer", (), [KEPT, "areas"], 1), ("designer", (), ["none"], 1), ("designer", (), ["kinds ->"], 1), ("designer", (), ["none -> none"], 1),

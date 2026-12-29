@@ -104,7 +104,7 @@ def test_state_file_is_a_cache_never_a_price(tmp_path):
 
 
 def test_state_is_read_only_under_its_seal(tmp_path):
-    # expected from: D-7 / dispatch E2, E3: a wrong hash or a wrong version is a cold run; review 2's eight wrong-typed entries.
+    # expected from: the sealed state / dispatch E2, E3: a wrong hash or a wrong version is a cold run; review 2's eight wrong-typed entries.
     r = rates(tmp_path, row())
     put(tmp_path, [msg("1", input_tokens=7), msg("2", input_tokens=3)])
     first = run(tmp_path, r)
@@ -138,7 +138,7 @@ TS = "2026-12-01T10:00:00Z"
     ({"usage": 5}, 0, 1, None),
     ({"timestamp": [1]}, 1, 0, None),  # the field is dropped: no false `cold` in the pane
     ({"timestamp": "t"}, 1, 0, None),  # review 3 N8: not an ISO instant, Date.parse gives NaN
-    ({"usage": {"input_tokens": "1", "output_tokens": True, "cache_read_input_tokens": -1}}, 0, 1, None),  # review 4 N11, D-14
+    ({"usage": {"input_tokens": "1", "output_tokens": True, "cache_read_input_tokens": -1}}, 0, 1, None),  # review 4 N11
     ({"usage": {"input_tokens": 1, "cache_creation": "x", "cache_creation_input_tokens": 2.5}}, 0, 1, None),
     *[({"usage": {"input_tokens": 1, k: v}}, 0, 1, None) for k, v in (("input_tokens", "1500"), ("output_tokens", True),
       ("cache_read_input_tokens", -1), ("cache_creation", {"ephemeral_1h_input_tokens": "5"}),
@@ -146,13 +146,13 @@ TS = "2026-12-01T10:00:00Z"
     ({"message": 5, "uuid": "usage"}, 0, 1, None),  # review 4 N11 / W3 message5+usage: counted, not skipped
     *[({"timestamp": t}, 1, 0, None) for t in ("2026-W48-2", "20261201T100000Z", "2026-12-01T10", "2026-12-01T10:00:00+00",
       "2026-12-01T10:00:00", "2026-12-01", "2026-12-01T10:00:00z", "2026-12-01T10:00:61Z", "2026-12-01T10:00:00+00:60",
-      "2026-12-01T10:00:00+24:00", "2026-12-01T10:00:00+05:75")],  # review 4 N10 / W4, D-14; review 5 N12 / W5: Date.parse NaN
+      "2026-12-01T10:00:00+24:00", "2026-12-01T10:00:00+05:75")],  # review 4 N10 / W4; review 5 N12 / W5: Date.parse NaN
     *[({"timestamp": t}, 1, 0, t) for t in ("2026-12-01T10:00:00.123Z", "2026-12-01T10:00:00+01:00", "2026-12-01T10:00:00-23:59")],
     ({"usage": {"input_tokens": 1, "speed": 5}}, 0, 1, None),  # a wrong-typed speed names no bucket: counted, not folded
     ({"id": ["x"]}, 2, 0, TS),  # no dedup key: both copies fold; a real stamp with Z is kept
 ])
 def test_transcript_fields_are_typed_in_fold(tmp_path, j, folded, bad, last_ts):
-    # expected from: D-7 / dispatch E4, review 3 N7 N8: the transcript is outside input, each field typed where fold reads it; never a crash.
+    # expected from: the transcript is outside input / dispatch E4, review 3 N7 N8: the transcript is outside input, each field typed where fold reads it; never a crash.
     line = {"type": "assistant", "timestamp": TS, "message": {"id": "a", "model": "model-a", "usage": {"input_tokens": 1}}}
     for k, v in j.items():
         (line if k in ("timestamp", "message", "uuid") else line["message"])[k] = v

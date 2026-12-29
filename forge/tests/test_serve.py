@@ -1,5 +1,5 @@
 # card: B11
-"""forge/board/serve.py::answer_question (N1 item 6, W-390): the board no longer issues W ids; it sends the record with no id and
+"""forge/board/serve.py::answer_question (N1 item 6): the board no longer issues W ids; it sends the record with no id and
 a `board-` session to words.py add and returns the id words.py printed. In-process; subprocess.run is the outside door."""
 import json
 import os
@@ -110,14 +110,14 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
     assert "L-1M" not in tasks and tasks["L-5A"]["feature"] == "unsorted" and tasks["L-3A"]["title"] == "Три"
     assert got["backlog"] == ["L-4A", "L-3A", "L-5A", "L-7A"] and tasks["L-4A"]["rank"] == 1 and tasks["L-6A"]["rank"] is None
     assert tasks["L-3A"]["column"] == "specified" and tasks["L-6A"]["column"] == "done" and tasks["L-3A"]["source"] == "d.md"
-    assert (tasks["L-4A"]["condition"], tasks["L-3A"]["condition"]) == ("выйдет релиз", None)  # W-735IMT
+    assert (tasks["L-4A"]["condition"], tasks["L-3A"]["condition"]) == ("выйдет релиз", None)
     key = serve.version(json.dumps(["L-3A", "ask", "c"]).encode())
     assert sorted((x["id"], x["key"] if x["id"] == "L-3A" else 0) for x in got["questions"]) == [("L-3A", key), ("L-5A", 0)]
     assert [(x["text"], x["context"]) for x in got["questions"] if x["id"] == "L-5A"] == [("Пять?", "Почему")]  # never the agents' English text
 
 
 def test_change_goes_through_owner_set(monkeypatch, tmp_path):
-    """expected from: N5 change() line and W-477JGZ: each write is one `owner-set ... --by pane` argv; a drop across groups is ONE
+    """expected from: N5 change() line: each write is one `owner-set ... --by pane` argv; a drop across groups is ONE
     argv with --milestones and --before/--after; bad input is refused before any subprocess; serve writes no store bytes itself."""
     done = dict(ms("L-5M", "z", 512), state="done")  # finding 1: a done milestone is a known value
     store = world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), ms("L-2M", "b", 2048), done, rec("L-3A", milestones=["a", "z"]), rec("L-4A")])
@@ -569,7 +569,7 @@ console.log(JSON.stringify([distinct("a"),distinct("b"),"unsorted" in first&&fir
 
 @pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
 def test_epics_of_one_area_differ_in_colour(tmp_path):
-    """expected from: the owner's word of 29.12.2026: 13 and 8 epics, each area with no colour twice; no colour for the pseudo-epic; an epic that sinks when done keeps its own."""
+    """expected from: 13 and 8 epics, each area with no colour twice; no colour for the pseudo-epic; an epic that sinks when done keeps its own."""
     script = tmp_path / "epics.js"
     script.write_text(PROBE + source("board.js") + EPIC_CASE, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)

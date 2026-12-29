@@ -813,7 +813,7 @@ def start(root, source):
 RN = "re-read now, whole, before the first dispatch, accept or commit: forge/BOOT.md"  # wl-21 (2): read whole, before the first dispatch, accept or commit
 
 
-# B17 (c): resume prints the same BOOT as the other sources (owner word W-245: no eval arm).
+# B17 (c): resume prints the same BOOT as the other sources (no eval arm: that measurement was too expensive).
 @pytest.mark.parametrize("source,carr", [("startup", 0), ("resume", 0), ("clear", 0), ("compact", 1), (None, 0), ("bogus", 0)])
 def test_session_start_blocks(tmp_path, source, carr):
     root = mkroot(tmp_path, ci=False)
@@ -904,7 +904,7 @@ def test_session_start_crash_and_cap(tmp_path, monkeypatch, capsys):
     assert sst.body({}, "", root) == 0 and "session_start not checked: division by zero; read forge/BOOT.md and forge/COORDINATOR.md by hand" in capsys.readouterr().out
 
 
-# expected from: card B17 (c) (d) start facts; owner's word 27.11.2026: stable lines first, so the start text keeps the
+# expected from: card B17 (c) (d) start facts; stable lines first, so the start text keeps the
 # longest byte-equal prefix between sessions (prompt cache) -- BOOT, re-read, hooks, checklist, then the volatile lines
 def test_session_start_order_stable_first(tmp_path):
     root = mkroot(tmp_path, ci=False)
@@ -969,7 +969,7 @@ def test_own_hooks_are_not_silenced(tmp_path, own, linked):
     assert (git(root, "config", "--get", "core.hooksPath")[0] == 0) != own
 
 
-def test_session_start_sets_unset_hooks_path_once(tmp_path):  # S1, W-650MQX: unset + hooks folder -> absolute main path; then ok
+def test_session_start_sets_unset_hooks_path_once(tmp_path):  # S1: unset + hooks folder -> absolute main path; then ok
     root = mkrepo(tmp_path)
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
     assert sst.git_hooks_text(root).startswith("hooksPath set, ")
@@ -1248,7 +1248,7 @@ def test_budget_main_warned_never_cut(tmp_path, ctx, had, levels):
     assert got[0] == 0 and len(events(root)) == levels and (levels == 0 or "spend %d" % ctx in got[1])
 
 
-def test_budget_main_warn_text_keeps_work_going_worker_text_unchanged(tmp_path):  # t-9620, W-364
+def test_budget_main_warn_text_keeps_work_going_worker_text_unchanged(tmp_path):  # t-9620
     root, tp = fx(tmp_path, 300000)
     put(tp, json.dumps({"type": "assistant", "message": {"model": "claude-x", "usage": {"input_tokens": 300000}}}) + "\n")
     main = call(root, tp, agent=None)[1]
@@ -1755,7 +1755,7 @@ def test_form_once_a_session_beside_a_cap_warning(tmp_path):
     assert RULE_HEAD in get()
 
 
-# expected from: card B17 (f) keys K1-K11 of forge/specs/20261201-w211-hung-process-draft.md and its N0 amendment (W-211): the forms
+# expected from: card B17 (f) keys K1-K11 of forge/specs/20261201-w211-hung-process-draft.md and its N0 amendment: the forms
 # are the two measured call forms of Claude Code on Windows, redacted; time and the process list are patched, os.name is nt.
 NOW = 1_000_000.0
 SESS = r"C:\Users\u\AppData\Local\Claude-Data\claude-code\2.1\x\claude.exe --output-format stream-json"
@@ -1801,7 +1801,7 @@ def orphan_line(text):
     return ([x for x in text.splitlines() if x.startswith("orphan calls")] or [""])[0]
 
 
-def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: W-211; AT hung_after_s is not listed, +1 s is
+def test_hung_the_case_and_its_edge(tmp_path, monkeypatch):  # K1, K2: the case; AT hung_after_s is not listed, +1 s is
     rows = hung_world(wrap(201, 100, 3601, "python feed.py | cat"), (202, 201, NOW - 3600, "cat"), wrap(221, 100, 5000, "python -m pytest forge/tests"),
                  (222, 221, NOW - 4999, "python -m pytest forge/tests"))
     text = hung(tmp_path, monkeypatch, rows)[0]
@@ -1901,7 +1901,7 @@ def test_hung_hook_wrapper_never_and_powershell_form(tmp_path, monkeypatch):  # 
     assert "400@" not in text and "500@" not in text
 
 
-def test_hung_worker_lost_state_and_caps_missing(tmp_path, monkeypatch):  # K9: W-211 scope
+def test_hung_worker_lost_state_and_caps_missing(tmp_path, monkeypatch):  # K9: the card's scope
     assert hung(tmp_path, monkeypatch, [], pl=boom, agent="a1")[1]["hung_at"] == NOW - 1000  # a worker never lists nor claims
     assert "budget state unreadable" in hung(tmp_path, monkeypatch, [], pl=boom, raw="{")[0]
     text, st, calls = hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601)), caps=False)
@@ -2235,7 +2235,7 @@ CI14 = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.pat
         "open(os.environ['MARK'],'w').write(d)\nif os.environ.get('LEAVE'): open(d+'/left.txt','w').close()\nprint('job line')\nsys.exit(1 if os.path.exists(d+'/bad.txt') else 0)\n")
 
 
-# expected from: dispatch t-9173 (W-282): run_ci hands ci.py FORGE_CI_LOCAL=1 in the child's environment only
+# expected from: dispatch t-9173: run_ci hands ci.py FORGE_CI_LOCAL=1 in the child's environment only
 def test_pre_push_run_ci_sets_local_flag(tmp_path, monkeypatch):
     monkeypatch.delenv("FORGE_CI_LOCAL", raising=False)
     put(str(tmp_path) + "/forge/tools/ci.py", "import os,sys\nsys.exit(0 if os.environ.get('FORGE_CI_LOCAL') == '1' else 1)\n")

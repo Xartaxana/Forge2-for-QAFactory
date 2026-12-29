@@ -1,14 +1,14 @@
 # card: B2
 # hook: SessionStart
 """SessionStart hook (cards B2, B17 (c) (d) start facts): prints what to re-read at a session start and after a compaction.
-It prints, sweeps worktrees (8) and sets the stores' merge driver in the git config (D-43), exit 0.
+It prints, sweeps worktrees (8) and sets the stores' merge driver in the git config, exit 0.
 
 session_start.py [--root D]   D defaults to this repository. Input: the event JSON on stdin, field `source`
 (startup|resume|clear|compact); empty, broken or unknown -> as startup.
-Order -- stable lines first, volatile ones last (owner's word 27.11.2026: the start text must not break the prompt cache; it
+Order -- stable lines first, volatile ones last (the start text must not break the prompt cache: it
 is written once per session, and a stable head keeps the longest prefix byte-equal between sessions):
 (1) forge/BOOT.md on every source; (2) the imperative line `re-read now: ...`, always, printed LAST (wl-21); (3) `hooks: harness <w> of <n> wired[ (...)]; git:
-hooksPath <ok|wrong: v|unset>, <t> of <m> tracked executable; merge driver: <state>` (B17 (c), D-43); (4) the carriers checklist on compact; then the volatile
+hooksPath <ok|wrong: v|unset>, <t> of <m> tracked executable; merge driver: <state>` (B17 (c)); (4) the carriers checklist on compact; then the volatile
 lines: (5) `now: <date weekday HH:MM offset> | last: <ts> <event> <task> by <by> | snapshot: <newest> (<age> old) | open: <ids>`;
 (6) `main: ahead <a>, behind <b> of origin/main (no fetch)` or `main: ahead/behind unknown (<why>)` (S10); (7) `old processes:
 <k> started from this tree, older than 7200 s[: <pid> <age> <parent gone|parent <pid>> <head>; ...]` (B17 (d), advice: code
@@ -19,7 +19,7 @@ LAST, under an OS lock, inside the start budget (B17 (e)); other sources only re
 B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
 the `calibration: ...` line (item 2 of L-95), the `archive: ...` line (L-76: only when the transcript archiver needs a look;
 the main checkout's session with no --root also starts it detached) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
-(8c) L-438PKP (owner W-554PKP), after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
+(8c) L-438PKP, after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
 (one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <card> (last accept <task> <date>), ...]`
 (worklist.unclosed_cards, then worklist.closed_milestones: `<id> (all <n> cards closed)`); they only print, nothing is deleted or closed;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
@@ -215,7 +215,7 @@ def harness_text(root, want):
 
 
 def set_hooks_path(main):
-    """W-650MQX: an UNSET core.hooksPath is set at the start to the absolute forge/hooks/git of the main checkout (a fresh cloud
+    """An UNSET core.hooksPath is set at the start to the absolute forge/hooks/git of the main checkout (a fresh cloud
     clone never got it, so pre-push never ran and a red CI went unseen, retro aff20e1d); `set` | `unset` (no hook file there) |
     `unset (not set: <why>)`. Only called after a read that said unset; a value someone chose is never reached. A project's
     own hooks in .git/hooks would be silenced by the setting without a word, so with one there it is left unset and named."""
@@ -239,7 +239,7 @@ def set_hooks_path(main):
 
 
 def git_hooks_text(root):
-    """An unset core.hooksPath is SET here to main's forge/hooks/git (W-650MQX, set_hooks_path; wrong is
+    """An unset core.hooksPath is SET here to main's forge/hooks/git (set_hooks_path; wrong is
     never overwritten); core.hooksPath resolves to forge/hooks/git of the main checkout; every extensionless file
     there is tracked with mode 100755. A relative hooksPath is resolved as git does: against the top of the work tree of `root`
     (git rev-parse --show-toplevel), so from a linked worktree whose hooks are not main's the line reads `wrong: <value>`
@@ -280,7 +280,7 @@ def git_hooks_text(root):
 
 def hooks_text(root):
     """The `hooks:` start line; the warning stays for hooksPath unset (also `unset (not set: ...)`) and wrong, absent for set and ok
-    (the start sets an unset value, W-650MQX)."""
+    (the start sets an unset value)."""
     if not os.path.isdir(os.path.join(root, "forge", "hooks")):
         return "hooks: none in the repo yet (C1-5)"
     git_part = git_hooks_text(root)
@@ -291,7 +291,7 @@ def hooks_text(root):
 
 
 def driver_text(root):
-    """D-43 (landing N3): `merge driver: ok | set | not set (<why>) | ? (<why>)`. The stores' merge driver is set in the common git
+    """Landing N3: `merge driver: ok | set | not set (<why>) | ? (<why>)`. The stores' merge driver is set in the common git
     config at every start, so a clone the hook started never meets git's text merge on a store (words.driver_keys is the one source);
     `?` with its reason, never a guess (AR-27, AR-28). Idempotent: an equal value is read, not written."""
     if spent():
@@ -459,7 +459,7 @@ def takes(root):
 
 
 def merged_text(root):
-    """(full, cut) text of the merged-branches line (L-438PKP, owner W-554PKP): origin's branches already merged into origin/main, from
+    """(full, cut) text of the merged-branches line (L-438PKP): origin's branches already merged into origin/main, from
     the local refs of the last fetch, ONE git call, no network; the names are shown without `origin/`. Prints only: nothing is deleted
     here (16 merged branches stood on the host on 09.12.2026). A missing origin/main or a failing git is `unknown -- <why>`, never a
     crash. The cut form keeps the count and names the command that prints the selection (t-9651 form)."""
@@ -724,7 +724,7 @@ REFUSED = ("refused here: a journal, take or id-issuing add (worklist.py, words.
            "forge root (door: the pre-push line names it)")  # B14 rule 5 (+ card B19): fixed text, printed on every source, never cut
 
 
-# t-9658 (owner 08.12): pointers with when each is needed, so a cut list never leaves the reader without the way to it. Fixed text,
+# t-9658: pointers with when each is needed, so a cut list never leaves the reader without the way to it. Fixed text,
 # never cut; the owner/repo in the CI line is a placeholder the reader fills (no network call at start).
 WHERE = "\n".join((
     "where to look (what: command or path -- when):",
@@ -811,7 +811,7 @@ def cloud_text(environ):
 
 
 def cut_open(p):
-    """t-9651: the marker says how many open tasks and RESULT PENDING went and the command that prints them (owner 08.12: was information lost)."""
+    """t-9651: the marker says how many open tasks and RESULT PENDING went and the command that prints them, so a cut never reads as lost information."""
     n, pending = p.get("open_n", (None, None))
     if n is None:
         return "[cut: open list; python -B forge/tools/journal.py open]"

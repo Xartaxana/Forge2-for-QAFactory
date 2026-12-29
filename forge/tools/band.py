@@ -30,7 +30,7 @@ SID = re.compile(r"[\w-]+", re.ASCII)  # outside input: a path is never built fr
 INSTANT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)", re.ASCII)
 CHUNK = 16 * 1024 * 1024
 SEEN_KEEP = 5000
-VERSION = 2  # the state's schema; v1 files were unsealed and are one rescan, no migration (D-7)
+VERSION = 2  # the state's schema; v1 files were unsealed and are one rescan, no migration
 
 
 def zero():
@@ -113,7 +113,7 @@ def read_line(e, seen, line, bucket_of):
 def scan(path, files, bucket_of):
     """New complete lines of one file folded into its saved entry; chunks end at the last newline, a longer line is skipped."""
     size = os.path.getsize(path)
-    e = files.get(path)  # trusted whole: load_state passed it only under this writer's seal (D-7)
+    e = files.get(path)  # trusted whole: load_state passed it only under this writer's seal
     if e is None or size < e["offset"]:  # shrank: rescan
         e = fresh()
     seen = set(e["seen"])
@@ -275,12 +275,12 @@ def rates_tag(prices):
 
 
 def stamp(tag, files):
-    """The state's seal for writer and reader (D-7): version, the run's rates tag, sha256 of the entries."""
+    """The state's seal for writer and reader: version, the run's rates tag, sha256 of the entries."""
     return {"v": VERSION, "stamp": tag, "sha256":hashlib.sha256(json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()}
 
 
 def load_state(path, tag):
-    """Entries only under this writer's seal; any other content is {}, a full rescan: per-field checks never ended (D-7, AR-27)."""
+    """Entries only under this writer's seal; any other content is {}, a full rescan: per-field checks never ended (AR-27)."""
     try:
         with open(path, encoding="utf-8") as f:
             s = json.load(f)
