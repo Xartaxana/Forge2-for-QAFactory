@@ -10,12 +10,17 @@ project. It runs every command from the top folder of the project, in the main c
 ## 1. A branch, and the kit's git hooks off
 
 **You** close the other agent sessions of the project. Turn the kit's commit checks off, so that they stop no commit
-from here on, and commit all your work on your main branch before you leave it. This page calls that branch `main`; put
-its own name there.
+from here on:
 
 ```sh
 git config --unset core.hooksPath   # silent; where it was never set, only an exit code
-git status --short                  # commit what it names, then go on
+git status --short
+```
+
+Commit all your work on your main branch before you leave it; this page calls that branch `main`, put its own name there.
+A file that git should not hold, such as one with a password, stays untracked. Only when your work is committed go on:
+
+```sh
 git switch -c move-to-forge
 git fetch --no-tags <address> "+refs/tags/v*:refs/kit/v*"
 git fetch --no-tags <address> 89ce7a60db62bcba52b3b459e68e81e3dc22c860:refs/kit/v0.9.0-fixes
@@ -31,18 +36,21 @@ where it says `not our ref`, that repository does not have them: go on without.
 ## 2. The version
 
 `docs/ADOPTION_LEDGER.md`, where you kept it, names it at `Kit snapshot revision`. A copy taken after a tag may match
-a later one better, so you count the files equal to yours. A file committed with Windows line ends equals none, so look for
-such files first:
-
-```sh
-git ls-files --eol | grep -c -E '^i/(crlf|mixed)'
-```
-
-If this prints more than 0, give the files at the kit's paths plain line ends, and commit:
+a later one better, so you count the files equal to yours. A file committed with Windows line ends equals none. List such
+files at the kit's paths first. `README.md` and the other three that the last filter drops are yours and keep theirs:
 
 ```sh
 git for-each-ref --format='%(refname)' refs/kit | xargs -n1 git ls-tree -r --name-only | sort -u > .git/kit-paths.txt
-git ls-files | grep -x -F -f .git/kit-paths.txt | xargs sed -i 's/\r$//'
+git ls-files --eol | grep -E '^i/(crlf|mixed)' | cut -f2- | grep -x -F -f .git/kit-paths.txt |
+  grep -v -x -E 'LICENSE|README.md|.gitignore|.gitattributes' > .git/kit-crlf.txt
+wc -l < .git/kit-crlf.txt
+```
+
+If this prints more than 0, give those files plain line ends, and commit:
+
+```sh
+while IFS= read -r f; do
+  tr -d '\r' < "$f" > .git/kit-lf.txt && cat .git/kit-lf.txt > "$f"; done < .git/kit-crlf.txt
 git commit -q -a -m "Plain line ends in the files of the kit"
 ```
 

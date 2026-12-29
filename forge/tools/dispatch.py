@@ -209,21 +209,25 @@ def inside(root, path):
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")  # a fence marker, indented or not
 
 
-def parse(text):
-    """Return ({name: (inline value, [path lines])}, [repeated names]). Fenced and > quoted lines are no header lines
-    (R11-f); the first of a repeated name stays; a key-shaped line ends a path block, any other line joins it."""
-    out, rep, cur, fence = {}, [], None, None
+def unfenced(text):
+    """The lines outside code blocks. A block is closed only by its own character, at least as long, nothing after it (review
+    t-1947, N1); an unclosed one leaves the rest unread: a missing line is reported, never a false ok."""
+    fence = None
     for ln in text.splitlines():
         f = FENCE.match(ln)
         if fence is None and f:
             fence = f.group(1)
-            continue
-        if fence is not None:
-            # closed only by its own character, at least as long, nothing after it (review t-1947, N1); an unclosed
-            # fence leaves the rest unread: a missing line is reported, never a false ok
-            if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) and not f.group(2).strip():
-                fence = None
-            continue
+        elif fence is None:
+            yield ln
+        elif f and f.group(1).startswith(fence) and not f.group(2).strip():
+            fence = None
+
+
+def parse(text):
+    """Return ({name: (inline value, [path lines])}, [repeated names]). Fenced and > quoted lines are no header lines
+    (R11-f); the first of a repeated name stays; a key-shaped line ends a path block, any other line joins it."""
+    out, rep, cur = {}, [], None
+    for ln in unfenced(text):
         if ln.startswith(">"):
             continue
         m = HEAD.match(ln)
@@ -888,9 +892,7 @@ def role_lines(root, role):
     if not os.path.exists(os.path.join(root, ROLE_PAGE)):
         return []
     text = read_text(root, ROLE_PAGE)[0]
-    rows = (text or "").splitlines()
-    fences = itertools.accumulate(bool(FENCE.match(x)) for x in rows)  # an odd count: the line stands in a code block, no heading
-    near = [x for x, n in zip(rows, fences) if n % 2 == 0 and x.rstrip() != head and x.casefold().split() == head.split()]
+    near = [x for x in unfenced(text or "") if x.rstrip() != head and x.casefold().split() == head.split()]
     lost = ['role rules: not printed: %s: write "%s" as "%s"' % (ROLE_PAGE, near[0], head)] if near else []
     if not body:
         return lost or (["role rules: not printed: " + why] if text is None else [])

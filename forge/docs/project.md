@@ -78,7 +78,7 @@ Keep every key in the file. For "none" a list takes `[]`, not `null`; a key that
 | `chat_language` | the language the agents use with you, such as `en`; it needs a value |
 | `board_areas` | the areas of [the board](board.md); the first is the default |
 | `code` | your code folders and what judges each: [the words](checks.md#in-ci) |
-| `protected_roots` | folders outside the repository, as absolute paths: in Claude Code a hook refuses a write there that the call itself names, not one inside a script |
+| `protected_roots` | folders outside the repository, as absolute paths: a hook refuses a write there that the call itself names, not one inside a script |
 | `product_design` | your design page, read before work on the product; `null`: none |
 | `docs_data` | the file behind [the description of your product](product-description.md); `null`: nothing is judged |
 | `results` | kinds of results that are texts, and [the page that judges each](road.md); `[]`: none |

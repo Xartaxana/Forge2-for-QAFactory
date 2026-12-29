@@ -464,7 +464,9 @@ def run(argv):
     if old is None and ratchets.git(a.root, "cat-file", "-e", "%s:forge/tools/rule_cuts.py" % base).returncode:
         print("born: %s holds no forge, cuts not judged" % base[:12])
         return 0
-    keys = raised(old, cfg) if old is not None else {}  # the forge is there, its table was lost: judged
+    if old is None:  # the forge is there, its table was lost: the cuts are judged, a changed key cannot be seen
+        print("%s lost %s: compare its keys by hand with the last commit that holds it" % (base[:12], REL))
+    keys = raised(old, cfg) if old is not None else {}
     was = old.get("not_confirming") if isinstance(old, dict) else None
     listed = set(cfg["not_confirming"]) | set(was if CHECKS["not_confirming"](was) else ())  # B2: the push may empty it
     log = ratchets.text_of(ratchets.git(a.root, "log", "--no-show-signature", "--format=%B", "%s..HEAD" % base))

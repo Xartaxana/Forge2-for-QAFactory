@@ -291,6 +291,7 @@ TWO = "\u044f" * 2996  # 5992 bytes: with `a` above it the printed section is 60
     ("builder", "## builder\na\n%sx\n" % TWO, [PAGE % "builder", "  a", "  %sx" % TWO]),
     ("builder", "## builder\na\n%sxx\n" % TWO, [PAGE % "builder", "  a", '  [cut: 1 more lines, read "## builder" in forge/project/ROLES.md]']),
     ("builder", "```\n## Builder\n```\n", []),
+    ("builder", "~~~\n```\n~~~\n## Builder\nx\n", ['role rules: not printed: forge/project/ROLES.md: write "## Builder" as "## builder"']),
     ("builder", "## Builder\nx\n", ['role rules: not printed: forge/project/ROLES.md: write "## Builder" as "## builder"']),
     ("builder", "## builder\na\n## Builder\nx\n", [PAGE % "builder", "  a", 'role rules: not printed: forge/project/ROLES.md: write "## Builder" as "## builder"']),
     ("builder", b"\xff", ["role rules: not printed: forge/project/ROLES.md not text, not read"])])
