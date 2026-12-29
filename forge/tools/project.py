@@ -232,9 +232,9 @@ def _by_use(row):
     return ["%s with the word %s" % (row["path"], word) for word in row["uses"]]
 
 
-# key: (judge, nullable, means)
 _spend = _row(groups=_list(_row(name=_text, folders=_list(_text)), lambda row: [row["name"]]))
 
+# key: (judge, nullable, means)
 KEYS = {
     "schema": (_schema, False, "the form of this file"),
     "forge_home": (_bool, False, "true only in the repository where the forge itself is developed"),

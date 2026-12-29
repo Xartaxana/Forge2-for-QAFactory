@@ -136,10 +136,35 @@ def test_the_shares_of_the_input_add_up_to_the_input(tmp_path):
     put(tmp_path / "claude" / "projects" / "c--bakery" / "s-1" / "subagents" / "agent-1.jsonl",
         dict(reply("w1", cache_creation_input_tokens=300, input_tokens=100), attributionAgent="builder"))
     total, _ = totals(tmp_path, root)
-    assert sum(a + b for a, b in total.cats.values()) == pytest.approx(900 + 500 + 400)
-    assert sum(sum(v) for k, v in total.cats.items() if k[2] == "role") == pytest.approx(10)
+    assert sum(total.cats.values()) == pytest.approx(900 + 500 + 400)
+    assert sum(v for k, v in total.cats.items() if k[2] == "role") == pytest.approx(10)
     assert {k[2] for k in total.cats} >= {"system", "owner", "summary"}
     assert [f["compactions"] for f in total.facts.values()] == [1] and dict(total.launches) == {("2026-02-10", "builder"): 1}
+
+
+def test_the_second_view_by_a_hand_count(tmp_path):
+    session(tmp_path, "s-1", reply("m1", cache_creation_input_tokens=40_000, output_tokens=8),
+            reply("m2", cache_creation_input_tokens=60_000, output_tokens=2, output_tokens_details={"thinking_tokens": 2}),
+            reply("m3", cache_read_input_tokens=61_000), dict(reply("m4", input_tokens=9), timestamp="no time"))
+    put(tmp_path / "claude" / "projects" / "c--bakery" / "s-1" / "subagents" / "workflows" / "w-1" / "agent-1.jsonl", reply("w1", input_tokens=50))
+    total, _ = totals(tmp_path, repo(tmp_path))
+    day = "2026-02-10"
+    assert dict(total.misses) == {(day, 0): [60_000, 1]} and total.damaged == 1
+    assert dict(total.buckets) == {(day, 0, 0): [40_008, 1], (day, 0, 1): [121_002, 2], (day, 1, 0): [50, 1]}
+    assert {k[2]: v for k, v in total.outs.items() if v} == {"text": 8, "thinking": 2}
+    assert {sid: (f["main"], f["sub"], f["peak"]) for sid, f in total.facts.items()} == {"s-1": (161_010, 50, 61_000)}
+
+
+@pytest.mark.parametrize("sound", ["    return model +", "    total = 0"])
+def test_a_fault_of_the_price_module_costs_the_price_not_the_page(tmp_path, capsys, sound):
+    root = repo(tmp_path)
+    put(os.path.join(root, "p", "price.py"), PRICE.replace(sound, "    raise KeyError('odd')\n" + sound))
+    session(tmp_path, "s-1", reply("m1", input_tokens=1, speed="fast"), reply("m2", input_tokens=2))
+    (tmp_path / "private").mkdir()
+    assert run(root, tmp_path / "private") == 0
+    assert capsys.readouterr().err.count("spend: no price: price module: KeyError('odd')") == 1
+    data = json.loads((tmp_path / "private" / "spend.html").read_text(encoding="utf-8"))
+    assert [row[9] for row in data["rows"]] == [None] * len(data["rows"]) and data["currency"] is None
 
 
 def test_groups_and_codex(tmp_path):
@@ -220,4 +245,5 @@ def test_markup_of_a_transcript_stays_text_and_labels_fall_back_to_english(tmp_p
     data = json.loads(block)
     assert "<" not in block and [data["top"][0][0], data["agents"], data["projects"]] == [nasty, [nasty], [nasty]]
     assert data["texts"] == {"t.a": "x", "t.b": "b", "t.c": "c"}
-    assert json.loads(written("de"))["texts"] == {"t.a": "a", "t.b": "b", "t.c": "c"}
+    other = json.loads(written("de"))
+    assert other["texts"] == {"t.a": "a", "t.b": "b", "t.c": "c"} and [data["lang"], other["lang"]] == ["ru", "en"]

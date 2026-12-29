@@ -11,8 +11,8 @@ python -B forge/tools/spend.py --memory <a folder outside git>
 ```
 
 It runs only when you ask. It reads every conversation on the computer, so it takes minutes, and a second run costs the
-same. It prints the path of the page and one line of counts: files, replies, damaged lines. It writes the page and
-nothing else.
+same. It prints the path of the page and one line of counts: files, replies, damaged lines. When
+there is no price table, or the price module fails, it also says so, once. It writes the page and nothing else.
 
 The page is one file, `spend.html`. Open it from disk: it needs no server and asks the network for nothing. It has two
 views, an overview and "Where the tokens go", with switches for the period, the cache, the fixed part and whose spend.
@@ -48,13 +48,17 @@ One reply stands on several lines of a transcript and may be copied into another
 first appears, by its message id. A journal's `tokens` is a running total, so the last value counts, and it is spread
 over the days it grew on. A session with a transcript or a Codex file here is never taken from its journal.
 
+A Codex file holds a running total and no message ids: its growth is counted, file by file. A conversation that Codex
+copied into a second file is counted in both.
+
 ## What a price is
 
 The price comes from your project's rate table and price module, by the exact model. Speed, the size of the prompt, and
 five-minute and one-hour cache writes each have their own rate, and each reply is priced at the tariff of its day. These
 are list prices, not a bill.
 
-A model with no rate row is shown apart, with its tokens, never as zero. With no price table the page shows no money.
+A model with no rate row is shown apart, with its tokens, never as zero. With no price table the page shows no money. A
+price module that fails costs the price of those replies, not the page.
 
 The price module must offer two functions:
 
@@ -62,6 +66,8 @@ The price module must offer two functions:
 |---|---|
 | `bucket(model, speed, prompt_tokens, path)` | the id of the rate row one reply belongs to |
 | `compute(tokens, at=, path=)` | for `{id: token counts}` at the day `at`: `price`, `currency` and `rate_rows`, the date of the row used for each id; a `price` text that begins `unmeasured:` when it cannot say |
+
+The token counts of one id are `in`, `out`, `cache_read`, `cache_write` (five-minute writes only) and `cache_write_1h`.
 
 ## What is an estimate
 
@@ -78,7 +84,7 @@ Token counts are not estimates.
 - Chats outside Claude Code and Codex.
 - Cloud sessions, and conversations your host has deleted, unless this project's journal holds their tokens. The page
   shows how many sessions of this project have no count, and adds nothing for them.
-- Damaged lines. Their number is printed.
+- Damaged lines, and replies with no readable time. Their number is printed.
 
 ## What a project sets
 

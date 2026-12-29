@@ -19,7 +19,6 @@
   --track: rgba(159, 232, 220, .10);
   --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
   --other: #6f8a87;
-  --cloud: #c9d6d4;
   --display: "Manrope", "Segoe UI", system-ui, sans-serif;
   --body: "Golos Text", "Segoe UI", system-ui, sans-serif;
 }
@@ -266,13 +265,15 @@ const css = name => getComputedStyle(document.documentElement).getPropertyValue(
 
 // a label by its key, the values put in one pass; the key itself when there is no label
 const T = (key, values = {}) => D.texts[key] === undefined ? key : D.texts[key].replace(/\{(\w+)\}/g, (m, name) => name in values ? values[name] : m);
-const LOCALE = D.texts['meta.locale'] || 'en';
+let LOCALE = D.texts['meta.locale'] || 'en';
+try { Intl.getCanonicalLocales(LOCALE); } catch { LOCALE = 'en'; }  // a set of the project's own may hold no valid name: it would stop the script
 const format = (n, options) => new Intl.NumberFormat(LOCALE, options).format(n);
 const num = n => format(Math.round(n), { notation: 'compact', maximumFractionDigits: n >= 1e9 ? 2 : 1 });
 const int = n => format(Math.round(n));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// null: no price is known, never shown as zero
 function usd(n) {
-  if (D.currency === null) return '—';
+  if (n === null) return '—';
   const digits = n >= 100 ? 0 : 2, shown = { minimumFractionDigits: digits, maximumFractionDigits: digits };
   // a rate table may name a currency Intl does not take: it would stop the script
   if (!/^[A-Za-z]{3}$/.test(D.currency)) return format(n, shown) + ' ' + esc(D.currency);
@@ -351,7 +352,7 @@ function renderCloud(R, counted) {
 
 function renderOverview(R, rows, cached) {
   const tokens = r => r[4] + r[5] + (cached ? r[6] + r[7] : 0);
-  let total = 0, plain = 0, local = 0, responses = 0, money = 0;
+  let total = 0, plain = 0, local = 0, responses = 0, money = null, localMoney = null;
   const counted = { tokens: 0, money: null };
   const usdModel = new Map(), noPrice = new Map(), byProject = new Map(), usdProject = new Map();
   const byAgent = new Map(), byModel = new Map(), byDay = new Map(), parts = [0, 0, 0, 0], sessions = new Set(), respDay = new Map();
@@ -360,9 +361,9 @@ function renderOverview(R, rows, cached) {
     const t = tokens(r), day = D.days[r[0]], source = D.sources[r[3]], model = D.models[r[1]];
     total += t; plain += r[4] + r[5];
     if (source === 'cloud') { counted.tokens += t; if (r[9] !== null) counted.money = (counted.money || 0) + r[9]; }
-    else { local += t; responses += r[8]; }
+    else { local += t; responses += r[8]; if (r[9] !== null) localMoney = (localMoney || 0) + r[9]; }
     if (r[9] === null) put(noPrice, model, r[4] + r[5] + r[6] + r[7]);
-    else { money += r[9]; put(usdModel, model, r[9]); }
+    else { money = (money || 0) + r[9]; put(usdModel, model, r[9]); }
     const pr = D.projects[r[10]] ?? (source === 'Codex' || source === 'cloud' ? sourceName(source) : T('t.projects.other'));
     put(byProject, pr, t);
     if (r[9] !== null) put(usdProject, pr, r[9]);
@@ -379,7 +380,7 @@ function renderOverview(R, rows, cached) {
   const split = (here, there) => T('t.tile.split', { local: here, cloud: there });
   $('tiles').innerHTML = tiles([
     [cached ? T('t.tile.with') : T('t.tile.without'), num(total), counted.tokens ? split(num(local), num(counted.tokens)) : cached ? T('t.tile.plain', { v: num(plain) }) : T('t.tile.nocache')],
-    [T('t.tile.usd'), usd(money), D.currency === null ? T('t.usd.notable') : counted.money ? split(usd(money - counted.money), usd(counted.money)) : T('t.tile.usd.note')],
+    [T('t.tile.usd'), usd(money), money === null && noPrice.size ? T('t.usd.notable') : counted.money ? split(usd(localMoney), usd(counted.money)) : T('t.tile.usd.note')],
     [T('t.tile.replies'), int(responses), T('t.tile.replies.note')],
     [T('t.tile.sessions'), int(sessions.size), T('t.tile.active', { active: int(active), days: R.days.length })],
   ]);
@@ -419,7 +420,7 @@ function renderWhere(R, rows, inR) {
   let total = 0, read = 0, sub = 0;
   for (const r of cc) { const t = r[4] + r[5] + r[6] + r[7]; total += t; read += r[7]; if (D.agents[r[2]] !== 'main') sub += t; }
   let big = 0, bigN = 0, allN = 0;
-  for (const b of D.buckets) if (inR(b[0])) { allN += b[6]; if (b[2] >= 3) { big += b[3] + b[4] + b[5]; bigN += b[6]; } }
+  for (const b of D.buckets) if (inR(b[0])) { allN += b[4]; if (b[2] >= 3) { big += b[3]; bigN += b[4]; } }
   let miss = 0, missN = 0;
   for (const m of D.misses) if (inR(m[0])) { miss += m[2]; missN += m[3]; }
   let launches = 0;
@@ -438,7 +439,7 @@ function renderWhere(R, rows, inR) {
   const groupOf = k => (CATS[k] || [null, null, 'tools'])[2];
   let base = 0, whole = 0;
   for (const c of D.cats) if (inR(c[0]) && scopeOk(c[1])) {
-    const v = c[3] + c[4];
+    const v = c[3];
     whole += v;
     if (groupOf(c[2]) === 'cc') { base += v; if (state.base === '0') continue; }
     byCat.set(c[2], (byCat.get(c[2]) || 0) + v); cTotal += v;
@@ -458,7 +459,7 @@ function renderWhere(R, rows, inR) {
   // context size at the moment of a reply: an ordered scale, so not sorted by value
   const bk = SIZES.map(() => [0, 0]);
   let bTotal = 0;
-  for (const b of D.buckets) if (inR(b[0]) && scopeOk(b[1])) { const v = b[3] + b[4] + b[5]; bk[b[2]][0] += v; bk[b[2]][1] += b[6]; bTotal += v; }
+  for (const b of D.buckets) if (inR(b[0]) && scopeOk(b[1])) { bk[b[2]][0] += b[3]; bk[b[2]][1] += b[4]; bTotal += b[3]; }
   $('w-buckets').innerHTML = bars(SIZES.map((k, i) => ({ k: T(k), v: bk[i][0], n: pct(bk[i][0], bTotal) + ' · ' + T('t.size.replies', { n: int(bk[i][1]) }) })), bTotal);
 
   const byOut = new Map();
@@ -483,7 +484,7 @@ function renderWhere(R, rows, inR) {
   // sessions
   const top = D.top.filter(s => s[2] >= R.from && s[2] <= R.to).sort((a, b) => (b[3] + b[4]) - (a[3] + a[4])).slice(0, 12);
   $('w-top').innerHTML = heads(['t.th.session', 't.th.days', 't.th.tokens', 't.th.workers', 't.th.replies', 't.th.peak', 't.th.compactions']) +
-    (top.length ? top.map(s => `<tr><td>${esc(s[0] || T('t.untitled'))}</td><td>${dayLabel(s[1])}${s[1] !== s[2] ? ' — ' + dayLabel(s[2]) : ''}</td><td>${num(s[3] + s[4])}</td><td>${pct(s[4], s[3] + s[4])}</td><td>${int(s[6])}</td><td>${num(s[7])}</td><td>${s[8] || '—'}</td></tr>`).join('')
+    (top.length ? top.map(s => `<tr><td>${esc(s[0] || T('t.untitled'))}</td><td>${dayLabel(s[1])}${s[1] !== s[2] ? ' — ' + dayLabel(s[2]) : ''}</td><td>${num(s[3] + s[4])}</td><td>${pct(s[4], s[3] + s[4])}</td><td>${int(s[5])}</td><td>${num(s[6])}</td><td>${s[7] || '—'}</td></tr>`).join('')
       : `<tr><td class="empty">${T('t.top.empty')}</td></tr>`);
 }
 
@@ -536,8 +537,8 @@ const tip = $('tip');
 document.addEventListener('pointermove', e => {
   const t = e.target.closest && e.target.closest('[data-tip]');
   if (!t) { tip.hidden = true; return; }
-  const [a, b] = t.dataset.tip.split('|');
-  tip.innerHTML = `<b>${esc(a)}</b><br><span>${esc(b)}</span>`;
+  const text = t.dataset.tip, cut = text.lastIndexOf('|');  // the last bar: a name may hold one
+  tip.innerHTML = `<b>${esc(text.slice(0, cut))}</b><br><span>${esc(text.slice(cut + 1))}</span>`;
   tip.hidden = false;
   const w = tip.offsetWidth, x = Math.min(e.clientX + 14, innerWidth - w - 8);
   tip.style.left = Math.max(8, x) + 'px';

@@ -31,7 +31,6 @@ SOURCE, CODEX, CLOUD = "Claude Code", "Codex", "cloud"
 SIZES = (50_000, 100_000, 200_000, 300_000)  # the upper borders of the context sizes; the page names them
 IMG = 1500.0  # estimated tokens of one image
 FIXED_MOST = 80_000.0  # more than a system prompt with tool schemas can be: a copied conversation's history
-TOP_SESSIONS = 120
 TESTS = re.compile(r"pytest|unittest|ci\.py|npm (run )?test|go test|jest|vitest|playwright|\btox\b|mutate_once")
 GIT = re.compile(r"(^|[;&|]\s*|\s)(git|gh)\s")
 SHELLS, EDITS = ("Bash", "PowerShell", "BashOutput"), ("Edit", "Write", "MultiEdit", "NotebookEdit")
@@ -39,13 +38,10 @@ TOOL_KINDS = dict({name: "edit_results" for name in EDITS}, Grep="search", Glob=
                   Task="sub_reports", Workflow="sub_reports", WebFetch="web", WebSearch="web", Skill="skills", ToolSearch="skills")
 PEER, BROWSER = ("session_mgmt", "ccd_session", "claude-code-remote"), ("Browser", "chrome", "computer-use")
 ATT = dict({name: "hooks" for name in ("hook_additional_context", "hook_success", "hook_blocking_error", "hook_non_blocking_error")},
-           **{name: "harness" for name in ("skill_listing", "deferred_tools_delta", "mcp_instructions_delta", "agent_listing_delta",
-                                           "output_style", "output_style_instructions", "auto_mode", "date", "session_context",
-                                           "environment", "model", "plan_mode", "todo_reminder", "diagnostics")},
            **{name: "rules" for name in ("instructions", "account_memory_recall", "nested_memory", "memory")},
            **{name: "read" for name in ("edited_text_file", "compact_file_reference", "file", "new_file", "selected_lines_in_ide",
                                         "opened_file_in_ide")},
-           invoked_skills="skills", task_status="notify")
+           invoked_skills="skills", task_status="notify")  # any other kind is an insert of the host: "harness"
 SKIP_ATT = ("prompt_snapshot", "deferred_tools_record", "credential_org", "remote_session_change", "command_permissions")
 KINDS_READ = ("user", "assistant", "attachment", "system", "custom-title")
 CARRIED = {"text": "own_text", "edits": "own_edits", "briefs": "own_briefs"}
@@ -158,11 +154,15 @@ def call_kind(name):
     return "peer" if family_kind(name) == "peer" else "calls"
 
 
+def place(path):
+    """The parts of a transcript's path under `projects`: the session folder, then the file or the folder of a session's workers."""
+    parts = path.replace("\\", "/").split("/")
+    return parts[len(parts) - parts[::-1].index("projects"):] if "projects" in parts else []
+
+
 def group_of(path, groups):
     """The name of the first group whose pattern matches the transcript's folder under `projects`, or None."""
-    parts = path.replace("\\", "/").split("/")
-    after = len(parts) - parts[::-1].index("projects") if "projects" in parts else len(parts)
-    folder = parts[after].lower() if after < len(parts) else ""
+    folder = (place(path) or [""])[0].lower()
     for row in groups:
         if any(fnmatch.fnmatchcase(folder, pattern.lower()) for pattern in row["folders"]):
             return row["name"]
@@ -183,21 +183,32 @@ class Totals:
         self.root, self.prices, self.groups, self.rules = root, prices, groups, rule_globs(root)
         self.rows = collections.defaultdict(lambda: dict(band.zero(), n=0))  # day, model, agent, source, rate bucket, group
         self.sessions = collections.defaultdict(set)
-        self.cats = collections.defaultdict(lambda: [0.0, 0.0])
+        self.cats = collections.defaultdict(float)
         self.outs = collections.defaultdict(float)
-        self.buckets = collections.defaultdict(lambda: [0, 0, 0, 0])
+        self.buckets = collections.defaultdict(lambda: [0, 0])
         self.misses = collections.defaultdict(lambda: [0, 0])
         self.launches = collections.Counter()
-        self.facts, self.ids, self.local, self.flat, self.roles = {}, set(), set(), {}, {}
+        self.facts, self.ids, self.local, self.flat, self.roles, self.said = {}, set(), set(), {}, {}, set()
         self.files = self.replies = self.damaged = 0
 
     def bucket(self, model, speed, prompt):
-        """The rate bucket; asked of the price module at every reply only for a pair whose rate depends on the prompt's size."""
+        """The rate bucket; asked of the price module at every reply only for a pair whose rate depends on the prompt's size.
+        None when the module fails on it: such a reply has no price, never the base rate."""
         pair = (model, speed)
-        if pair not in self.flat:
-            short, long = (band.bucket_name(self.prices, model, speed, size) for size in (0, 10**12))
-            self.flat[pair] = short if short == long else None
-        return self.flat[pair] or band.bucket_name(self.prices, model, speed, prompt)
+        try:
+            if pair not in self.flat:
+                short, long = (band.bucket_name(self.prices, model, speed, size) for size in (0, 10**12))
+                self.flat[pair] = short if short == long else None
+            return self.flat[pair] or band.bucket_name(self.prices, model, speed, prompt)
+        except Exception as exc:
+            self.unpriced("price module: %r" % exc)
+            return None
+
+    def unpriced(self, why):
+        """Why there is no price, said once: a fault of the project's module or table costs the price, never the run."""
+        if why and why not in self.said:
+            self.said.add(why)
+            print("spend: no price: %s" % why, file=sys.stderr)
 
     def add(self, key, tokens, replies):
         row = self.rows[key]
@@ -229,10 +240,11 @@ class Reader:
         name = os.path.basename(path)
         self.total, self.group = total, group_of(path, total.groups)
         self.worker = name.startswith("agent-")
-        self.sid = os.path.basename(os.path.dirname(os.path.dirname(path))) if self.worker else name[:-len(".jsonl")]
+        under = place(path)  # a worker's file stands at any depth under its session's folder; an old host kept it beside the session
+        self.sid = under[1] if self.worker and len(under) > 2 else name[:-len(".jsonl")]
         self.file_agent = agent_of_file(path) if self.worker else ""
         total.local.add(self.sid)
-        self.facts = total.facts.setdefault(self.sid, {"title": "", "main": 0, "sub": 0, "plain": 0, "replies": 0, "peak": 0,
+        self.facts = total.facts.setdefault(self.sid, {"title": "", "main": 0, "sub": 0, "replies": 0, "peak": 0,
                                                        "compactions": 0, "first": None, "last": None})
         self.context, self.tools = collections.Counter(), {}
         self.fixed = self.before = self.reply = None
@@ -331,7 +343,7 @@ class Reader:
         details = reply["usage"].get("output_tokens_details")
         think = min(count(details.get("thinking_tokens")) if isinstance(details, dict) else 0, tokens["out"])
         real = tokens["in"] + tokens["cache_read"] + tokens["cache_write_5m"] + tokens["cache_write_1h"]
-        if self.fixed is None:
+        if self.fixed is None and real:
             self.measure_fixed(reply, real)
         self.count(reply, tokens, real, think)
         self.before = real or self.before
@@ -349,7 +361,10 @@ class Reader:
     def count(self, reply, tokens, real, think):
         """One reply into the totals, once per id over all files."""
         total, ident, day, agent = self.total, reply["id"], reply["day"], reply["agent"]
-        if ident in total.ids or not real + tokens["out"] or day is None:
+        if ident in total.ids or not real + tokens["out"]:
+            return
+        if day is None:
+            total.damaged += 1
             return
         if ident is not None:
             total.ids.add(ident)
@@ -359,12 +374,11 @@ class Reader:
         total.sessions[day].add("cc:" + self.sid)
         scope = 0 if agent == "main" else 1
         for kind, part in self.shares(reply["seen"], real, agent).items():
-            total.cats[day, scope, kind][0] += tokens["in"] * part
-            total.cats[day, scope, kind][1] += (real - tokens["in"]) * part
+            total.cats[day, scope, kind] += real * part
         self.output(day, scope, reply["own"], tokens["out"], think)
         size = total.buckets[day, scope, sum(real >= border for border in SIZES)]
-        for column, value in enumerate((tokens["in"], real - tokens["in"], tokens["out"], 1)):
-            size[column] += value
+        size[0] += real + tokens["out"]
+        size[1] += 1
         self.missed(day, scope, tokens)
         self.remember(day, scope, tokens, real)
         if self.worker and not self.launched:
@@ -410,7 +424,6 @@ class Reader:
     def remember(self, day, scope, tokens, real):
         facts = self.facts
         facts["sub" if scope else "main"] += real + tokens["out"]
-        facts["plain"] += tokens["in"] + tokens["out"]
         facts["replies"] += 1
         if not scope:
             facts["peak"] = max(facts["peak"], real)
@@ -438,6 +451,7 @@ def read_codex(total, path):
         stamp, model, tokens = event
         day = local_day(stamp)
         if day is None:
+            total.damaged += 1
             continue
         total.replies += 1
         bucket = total.bucket(model, None, tokens["in"] + tokens["cache_read"])
@@ -461,7 +475,11 @@ def priced(total, prices):
     group]; each is priced by its own bucket at its own day, so an unknown one hides no other's price."""
     rows, currency = [], None
     for (day, model, agent, source, bucket, group), t in sorted(total.rows.items(), key=lambda item: str(item[0])):
-        got = band.money({bucket: t}, prices, at=day)
+        try:
+            got = {} if bucket is None else band.money({bucket: t}, prices, at=day)
+        except Exception as exc:  # the project's own module: its fault is said, the run of minutes is kept
+            got = {"no_rates": "price module: %r" % exc}
+        total.unpriced(got.get("no_rates"))
         dollars = got.get("price")
         if dollars is not None:
             currency = currency or got["currency"]
@@ -479,7 +497,7 @@ def counts(row):
 def grow(total, counted):
     """A journal's `tokens` is a running total: each value is first cut to the one after it, so the sum is the last line's,
     and the growth since the line before goes to the day of the line."""
-    for name in sorted({key for _, tokens in counted for key in tokens}):
+    for name in sorted({key for _, tokens in counted for key in tokens if "/" in key}):
         role, _, model = name.partition("/")
         values = [counts(tokens.get(name)) for _, tokens in counted]
         for i in range(len(values) - 2, -1, -1):
@@ -541,13 +559,13 @@ def shape(total, rows, currency):
     agents, agent = indexed([r[2] for r in rows] + [key[1] for key in total.launches])
     sources, source = indexed(r[3] for r in rows)
     groups, group = indexed(r[10] for r in rows)
-    top = sorted((s for s in total.facts.values() if s["replies"]), key=lambda s: -(s["main"] + s["sub"]))[:TOP_SESSIONS]
+    top = sorted((s for s in total.facts.values() if s["replies"]), key=lambda s: -(s["main"] + s["sub"]))
     now = datetime.datetime.now().astimezone()
     return dict(tables(total, day, agent), **{
         "generated": now.strftime("%Y-%m-%d %H:%M"), "last": now.strftime("%Y-%m-%d"), "currency": currency,
         "days": days, "models": models, "agents": agents, "sources": sources, "projects": groups,
         "rows": [[day[r[0]], model[r[1]], agent[r[2]], source[r[3]]] + r[4:10] + [group[r[10]]] for r in rows],
-        "top": [[s[k] for k in ("title", "first", "last", "main", "sub", "plain", "replies", "peak", "compactions")] for s in top],
+        "top": [[s[k] for k in ("title", "first", "last", "main", "sub", "replies", "peak", "compactions")] for s in top],
     })
 
 
@@ -556,8 +574,7 @@ def tables(total, day, agent):
     ids = {}
     return {
         "sessions": {d: sorted(ids.setdefault(s, len(ids)) for s in sorted(found)) for d, found in total.sessions.items()},
-        "cats": [[day[d], sc, kind, round(v[0]), round(v[1])] for (d, sc, kind), v in sorted(total.cats.items())
-                 if round(v[0]) + round(v[1]) > 0],
+        "cats": [[day[d], sc, kind, round(v)] for (d, sc, kind), v in sorted(total.cats.items()) if round(v) > 0],
         "outs": [[day[d], sc, kind, round(v)] for (d, sc, kind), v in sorted(total.outs.items()) if round(v) > 0],
         "buckets": [[day[d], sc, size] + v for (d, sc, size), v in sorted(total.buckets.items())],
         "misses": [[day[d], sc] + v for (d, sc), v in sorted(total.misses.items())],
@@ -566,39 +583,40 @@ def tables(total, day, agent):
 
 
 def labels(root, language):
-    """The set `en` with the non-empty texts of the language's set laid over it."""
+    """(language, texts): the set `en` with the non-empty texts of the language's set laid over it; `en` when it has no set."""
     path = os.path.join(root, "forge", "tools", "spend-texts.json")
     try:
         sets = read_json(path)
-        return dict(sets["en"], **{key: text for key, text in sets.get(language, {}).items() if text})
+        over = {key: text for key, text in sets.get(language, {}).items() if text and isinstance(text, str)}
+        return language if over else "en", dict(sets["en"], **over)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise memory.Refuse("labels %s cannot be read (%s)" % (path, type(exc).__name__))
 
 
-def page(root, data, language):
+def page(root, data):
     """The template with its data; no `<` stands in the data block, so no text of a transcript can close or comment it."""
     path = os.path.join(root, "forge", "tools", "spend.html")
-    texts = labels(root, language)
     try:
         with open(path, encoding="utf-8") as fh:
             template = fh.read()
     except (OSError, UnicodeDecodeError) as exc:
         raise memory.Refuse("template %s cannot be read (%s)" % (path, type(exc).__name__))
-    blob = json.dumps(dict(data, lang=language if texts else "en", texts=texts), ensure_ascii=False, separators=(",", ":"))
+    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return template.replace("__DATA__", blob.replace("<", chr(92) + "u003c"))
 
 
 def build(root, main_root, folder):
     """Write the page into folder; (path or None, totals)."""
     own = project.read(root, ("spend", "chat_language", "journal_tokens"), out=lambda text: print(text, file=sys.stderr))
+    lang, texts = labels(root, own["chat_language"])  # before the pass of minutes: a broken label file is told at once
     with contextlib.redirect_stdout(sys.stderr):  # a price module's print is no part of the two lines this tool says
         prices = band.prices(root)
         total = collect(root, None, prices, (own["spend"] or {}).get("groups", []))
         elsewhere = dict(cloud(total, main_root), journaled=own["journal_tokens"])
         rows, currency = priced(total, prices)
-    data = dict(shape(total, rows, currency), posts=posts(root), cloud=elsewhere)
+    data = dict(shape(total, rows, currency), posts=posts(root), cloud=elsewhere, lang=lang, texts=texts)
     path = os.path.join(folder, "spend.html")
-    return path if memory.write_atomic(path, page(root, data, own["chat_language"])) else None, total
+    return path if memory.write_atomic(path, page(root, data)) else None, total
 
 
 def main(argv=None):
