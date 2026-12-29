@@ -45,6 +45,9 @@ def no_cloud(monkeypatch):
     ("see task-notification-handler-names", [], "see task-notification-handler-names"),
     ("(sk-" + "a1" * 10 + ")", [], "(<key>)"),
     ("AIza" + "b" * 35 + ".", [], "<key>."),
+    ("sk-" + "a" * 19, [], "sk-" + "a" * 19),
+    ("AIza" + "b" * 34, [], "AIza" + "b" * 34),
+    ("TOKEN: " + A[:15], [], "TOKEN: " + A[:15]),
 ])
 def test_the_mask(text, values, out):
     rows = talk_share.table(str(FACTORY.parents[2]))
