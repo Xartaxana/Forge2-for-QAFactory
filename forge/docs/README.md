@@ -100,7 +100,8 @@ Code also asks for a line `owner-word: «your words» YYYY-MM-DD` in the pushed 
 three cases: a tag whose name begins with `v`, with a digit or with `release`; a branch named `release` or one that
 begins with `release/` or `release-`; and anything pushed to another address than the `origin` in `forge/remote.json`. A release under
 another name, a tag `V1.0` for example, is not stopped, nor is the deletion of a tag or a branch. The check is that the
-line is there, not who typed it.
+line is there, not who typed it. Where the commit is public, a fixed mark may stand in place of your words:
+`owner-word: «go-ahead given» YYYY-MM-DD`.
 
 The token counts are apart from this: they go only to the private repository you name yourself
 ([token counts of several computers](spend-devices.md)).
