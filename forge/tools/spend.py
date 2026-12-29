@@ -25,7 +25,7 @@ import journal  # the one reader of the journals
 import memory  # the private folder, its writer and the Codex files
 import project
 from hio import io as HIO
-from usage_line import BAD, SKIP, count, message_use, usage_tokens
+from usage_line import BAD, KINDS, SKIP, count, message_use, usage_tokens
 
 SOURCE, CODEX, CLOUD = "Claude Code", "Codex", "cloud"
 SIZES = (50_000, 100_000, 200_000, 300_000)  # the upper borders of the context sizes; the page names them
@@ -501,7 +501,7 @@ def cloud(total, main_root):
         sid = os.path.basename(path)[:-len(".jsonl")]
         if sid in total.local:
             continue
-        lines = [(local_day(obj.get("ts")), obj.get("tokens")) for *_, obj in journal.load(main_root, sid)[0]]
+        lines = [(local_day(obj.get("ts")), obj.get("tokens")) for *_, obj in journal.load(main_root, sid)[0] if obj]
         days = [day for day, _ in lines if day]
         if not days:
             continue
