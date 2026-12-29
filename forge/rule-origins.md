@@ -251,7 +251,7 @@ rows: fr:A3, fr:A2, fr:A27
 
 - "For Lead-class work name the" (case: L-696CWD; pull requests 317, 318 and 332)
 - "A cloud session sees only" (case: L-700VTL, L-684YTF)
-- "The app refused a cloud" (case: retro 2cf7c849)
+- "The app refused a cloud" (case: retro 2cf7c849; W-811CWD)
 
 ## forge/CLOUD.md::Role and acceptance
 
