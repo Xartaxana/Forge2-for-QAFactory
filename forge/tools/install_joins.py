@@ -183,14 +183,18 @@ def _forge_folder(root, folder):
     return real(os.path.join(root, folder)) in {real(os.path.join(top, start_project.HOOKS)) for top in tops}
 
 
-def hook_notes(root):
+def hook_notes(root, command):
     """The plan's line where the forge's two git hooks do not run: hooks of the project's own keep core.hooksPath unset, or it
-    names a folder of the project's own."""
-    said = journal.git_text(root, ["config", "--type=path", "--get", "core.hooksPath"], ok=(0, 1))[0]
+    names a folder of the project's own, or one that is gone. command(root, act): a git command to print."""
+    said = journal.git_text(root, ["config", "--show-scope", "--type=path", "--get", "core.hooksPath"], ok=(0, 1))[0]
     if said:
-        folder = said.rstrip("\n")
+        scope, folder = said.rstrip("\n").split("\t", 1)
         if _forge_folder(root, folder):
             return []
+        if not os.path.isdir(os.path.join(root, folder)):  # the move off the old kit: no check ran and no line said how
+            return ["core.hooksPath is %s, and no folder stands there: git runs no hook now; take the setting out: %s; after the "
+                    "write a session start sets the forge's, where .git/hooks holds no hook of yours"
+                    % (folder, command(root, "config --%s --unset-all core.hooksPath" % scope))]
         where = "core.hooksPath is %s, a folder of your own" % folder
     else:
         names = own_hooks(root)[0] if said == "" else None
