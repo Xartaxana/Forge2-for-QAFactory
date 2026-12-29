@@ -4,7 +4,9 @@ A release may leave this part out; the forge works without it. It is one program
 `forge/tools/chat_gateway.py`, on 127.0.0.1. It turns Claude Code's calls into Chat Completions calls to the address
 of each service, with your API key for it, and refuses a reply served by another model id than the one asked for.
 
-With Anthropic's own API key alone you need no gateway: Claude Code takes it from `ANTHROPIC_API_KEY`.
+With Anthropic's own API key alone you need no gateway: Claude Code takes it from `ANTHROPIC_API_KEY`. Anthropic also has a
+Chat Completions address, `https://api.anthropic.com/v1`. By [its page](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk)
+it is meant for tests and has no prompt caching, so a long session pays for its whole context at each call.
 
 ## Run it
 
@@ -97,10 +99,10 @@ Before a session without the gateway, write `claude` for `in_use`, run `apply` a
 - Measured on a stand-in service on 127.0.0.1: a worker whose role file names `haiku` asks your service for Anthropic's
   `claude-haiku-5-5`, whatever `--model` the session has. With the variables set, the session and a worker each asked for the id of its own name (`opus`, `sonnet`, `haiku`);
   with an exact id in its role file, `vendor-x/small-1`, the worker asked for that id.
-- Measured on a real service, in one `claude -p` session: the session and its builder used one model and its scout another, each id set by its variable.
-  The scout read a file, the builder wrote one. The ids had a dot; the role files were short ones made for the run, not the forge's.
+- Measured on a real service, with the forge's own role files and `forge/project/models.json`: a `claude -p` session and its builder used one
+  model and its scout another, each under a service name of its own. The scout read a file, the builder wrote one. Both names stood for one address.
 - Another model of that service refused every call.
 - Measured on the stand-in service: an id in `model` of `.claude/settings.json`, `svc-a/lead-1`, reached the service with no `--model`.
-- Not measured: an interactive session; two real services in one run; an id with a colon or `@`.
+- Not measured: an interactive session; two real services at two addresses in one run; Anthropic's Chat Completions address; an id with a colon or `@`.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.

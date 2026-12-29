@@ -1,0 +1,33 @@
+listening 127.0.0.1:8995 sha 2a768caf8e3875443d8c4e61b7fa260ac7b7d67f9db5f4fcb0b817b64347c7bf
+ready 2a768caf8e3875443d8c4e61b7fa260ac7b7d67f9db5f4fcb0b817b64347c7bf
+models.py apply exit 0
+.claude/settings.json: opus -> first/subq-savant-1.5
+.claude/agents/architect.md: fable -> first/subq-savant-1.5
+.claude/agents/critic.md: opus -> first/subq-savant-1.5
+.claude/agents/designer.md: opus -> first/subq-savant-1.5
+.claude/agents/builder.md: sonnet -> first/subq-savant-1.5
+.claude/agents/scout.md: haiku -> second/subq-savant-1.4
+start a new session: an open one keeps the models it has read
+
+models.py check exit 0
+models: green, 12 places, 0 left as they are
+
+session exit 0 seconds 34
+Done. The scout read `fact.txt` ("The kennel holds 41 dogs.") and reported 41 dogs. The builder wrote `out.txt` containing one line: `41`. I verified the file contents.
+Claude Code doesn't recognize the model "first/subq-savant-1.5", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.
+[claude-code:unrecognized_model] {"model":"first/subq-savant-1.5","query_source":"sdk"}
+[claude-code:unrecognized_model] {"model":"second/subq-savant-1.4","query_source":"agent:c
+out.txt: 41
+{'model': 'first/subq-savant-1.5', 'served': 'first/subq-savant-1.5', 'status': 200, 'tools_called': ['Agent']}
+{'model': 'second/subq-savant-1.4', 'served': 'second/subq-savant-1.4', 'status': 200, 'tools_called': ['Glob']}
+{'model': 'second/subq-savant-1.4', 'served': 'second/subq-savant-1.4', 'status': 200, 'tools_called': ['Read']}
+{'model': 'second/subq-savant-1.4', 'served': 'second/subq-savant-1.4', 'status': 200, 'tools_called': []}
+{'model': 'first/subq-savant-1.5', 'served': 'first/subq-savant-1.5', 'status': 200, 'tools_called': ['Agent']}
+{'model': 'first/subq-savant-1.5', 'served': 'first/subq-savant-1.5', 'status': 200, 'tools_called': ['Bash']}
+{'model': 'first/subq-savant-1.5', 'served': 'first/subq-savant-1.5', 'status': 200, 'tools_called': ['Read']}
+{'model': 'first/subq-savant-1.5', 'served': 'first/subq-savant-1.5', 'status': 200, 'tools_called': ['Write']}
+{'model': 'first/subq-savant-1.5', 'served': 'first/subq-savant-1.5', 'status': 200, 'tools_called': ['Bash']}
+{'model': 'first/subq-savant-1.5', 'served': 'first/subq-savant-1.5', 'status': 200, 'tools_called': []}
+{'model': 'first/subq-savant-1.5', 'served': 'first/subq-savant-1.5', 'status': 200, 'tools_called': ['Read']}
+{'model': 'first/subq-savant-1.5', 'served': 'first/subq-savant-1.5', 'status': 200, 'tools_called': []}
+a key in the log: 0
