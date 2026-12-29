@@ -41,7 +41,7 @@ NET = ("http.lowSpeedLimit=1000", "http.lowSpeedTime=30", "push.gpgSign=false")
 COMMAND = "python -B forge/tools/spend_share.py"
 ELSEWHERE = ("your git settings send %s to another address: nothing was sent. Look at url.*.insteadOf, url.*.pushInsteadOf, "
              "remote.*.url and remote.*.pushurl in git config --global --list")
-PUBLIC = "%s answers without a login, so it is public: nothing was sent. Make it private, or name another in %s"
+PUBLIC = "%s is public: nothing was sent. Make it private, or name another in %s"
 UNKNOWN = "cannot tell whether %s is private: nothing was sent (%s); %s"
 AGAIN, ATTACH = "the next run tries again", "attach it with the add_repo tool, access push, then run again"  # ATTACH: cloud
 SHUT = "git cannot open %s: it does not exist, or this computer has no login for it. Run once by hand: git ls-remote %s"

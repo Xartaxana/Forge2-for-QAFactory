@@ -33,9 +33,9 @@ No title, no words of a conversation, no file path and no price is sent.
 Make a new, empty, **private** repository. Everyone who can read it can read what is listed above. The counts go to
 its branch `forge-spend`; its other branches are left alone, so it can hold other private things.
 
-Before each send the tool asks the repository with no login (in [cloud sessions](#cloud-sessions) it asks another way).
-When it answers, it is public and nothing is sent. A
-repository that becomes public later is refused from then on, but what was already sent cannot be taken back this way.
+Before each send the tool asks the repository with no login (in [cloud sessions](#cloud-sessions) it asks
+another way). When it answers, it is public and nothing is sent. A repository that becomes public later is refused
+from then on, but what was already sent cannot be taken back this way.
 Some git hosts have an "internal" kind of repository that every signed-in user can open: it passes this check, so do
 not use one.
 
@@ -87,7 +87,7 @@ The line begins `spend: not shared:`, and the command ends with exit code 3 (2 w
 |---|---|
 | `... must hold {"repository": ...` | correct the setting; the line says what is wrong |
 | `... must be an https address with no name or password in it` | write the plain `https` address |
-| `... answers without a login, so it is public` | make the repository private, or name another |
+| `... is public: nothing was sent` | make the repository private, or name another |
 | `cannot tell whether ... is private` | often no network; the next run tries again. This question does not read `git config --global`: name a proxy in the environment variable `https_proxy` too, and a certificate in `git config --system`. In a cloud session: the repository is not opened to it (`add_repo`, access push), is not on `github.com`, or `gh` did not say `private` |
 | `git cannot open ...` | check the address, then run the `git ls-remote` line above once |
 | `the push failed 4 times` | your login may be allowed to read and not to write; the counts wait on this computer |

@@ -122,7 +122,7 @@ def test_a_public_repository_gets_nothing(tmp_path, monkeypatch, capsys, world):
     a = joins(tmp_path, monkeypatch, "a", url)
     monkeypatch.setattr(spend_share, "visible", VISIBLE)  # a path answers without a login, as a public repository does
     assert send(root) == 3
-    line = "%s answers without a login, so it is public: nothing was sent." % url
+    line = "%s is public: nothing was sent." % url
     assert "spend: not shared: " + line in capsys.readouterr().err
     assert held(url) == [] and os.listdir(store(a) / "shared") == [".git"]
     assert json.loads((store(a) / "last-run.json").read_text())["why"].startswith(line)
