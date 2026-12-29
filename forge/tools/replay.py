@@ -398,7 +398,7 @@ def call_args(c, root, rec):
         return "journal", base + ["--event", "reject", "--task", c["task"], "--cause", "tooling", "--note", "failure_class: tooling; " + text]
     args = ["--root", root, "new", "--role", "builder", "--session", session, "--given", "a.md", "--non-goals", "n",
             "--handoff", "h", "--edges", "e", "--dod", "python -B x.py", "--siblings", "none -- replay", "--card", "A1",
-            "--carry-skip", "replay", "--otherwise", "none -- replay", "--test", "none -- replay",
+            "--carry-skip", "replay", "--otherwise", "none -- replay", "--test", "none -- replay", "--work", "none -- replay",
             "--owns", "%s/%s (new)" % (root, c["path"])]
     return "dispatch", args + (["--task", c["task"]] if "task" in c else [])
 

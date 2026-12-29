@@ -1,13 +1,13 @@
 # card: L-97
 """The contents of past conversations and one word search over them and the registries (forge/specs/20261223-memory-find-spec.md):
-standard library only, no database, no model, no network (owner's word W-713VHO). A tool of the Lead and the Architect on this
-machine (W-290); no dispatch depends on it.
+standard library only, no database, no model, no network. A tool of the Lead and the Architect on this
+machine; no dispatch depends on it.
 
 memory.py [--root D] [--memory D] refresh
 memory.py contents [--since YYYY-MM-DD]
 memory.py find --ru "<term>; <term>" --en "<term>; <term>" [--since D] [--limit N]     (`none`: the explicit pass for a language)
 
-Every command refreshes first. Writes only <memory>/text/ (the texts are private, W-265: never inside a git work tree).
+Every command refreshes first. Writes only <memory>/text/ (the texts are private: never inside a git work tree).
 Outside the forge's home (key forge_home false) `find` with no archive at the default path searches the registries only.
 Exit: 0 done (a miss too), 2 refused (flags, folder).
 """
@@ -532,7 +532,7 @@ def terms_of(flags):
 
 
 def all_terms(ru, en):
-    """R6, W-715VHO: both languages, or `none` said for one."""
+    """R6: both languages, or `none` said for one."""
     passed = {name for name, flags in (("--ru", ru), ("--en", en)) if [f.strip().lower() for f in flags or []] == ["none"]}
     got = {name: [] if name in passed else terms_of(flags) for name, flags in (("--ru", ru), ("--en", en))}
     missing = [name for name in got if not got[name] and name not in passed]

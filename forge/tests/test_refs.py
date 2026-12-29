@@ -88,7 +88,7 @@ ROWS = [
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites L-8\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 1, "L-8: not in the list"),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "sys.exit(3)\n"}, {}, ["check"], 2, "worklist.yaml unreadable"),
-    # N2 (W-390): one id grammar; a tagged L id is read whole, a token that starts like an id and fails the grammar is red
+    # N2: one id grammar; a tagged L id is read whole, a token that starts like an id and fails the grammar is red
     ({"rules/r.md": "cites L-7KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 1, "L-7: not in the list"),
     ({"rules/r.md": "cites L-7KQ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "malformed id L-7KQ; " + refs.L_DOOR),

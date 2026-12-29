@@ -118,6 +118,7 @@ release outside this repository, spending, changes of host settings and a narrow
 | Goal documents, specs, reviews | `forge/specs/`, by rule |
 | What your product does today | by rule, pages that the agents write: [the description of your product](product-description.md) |
 | Past conversations | a folder `memory-archive` beside your checkout, outside git |
+| The spend page | `spend.html` in the memory folder, outside git, written by `spend.py` |
 
 A new answer that replaces an old one is a new record naming the old one, and the old one stays. Past conversations are kept once you make
 the `memory-archive` folder. Passwords and keys said in a conversation stay
@@ -128,6 +129,9 @@ The board shows the work list: run `python -B forge/board/serve.py` and open the
 set priority, order and milestones, and answer a question. An answer does not close its card. The board's screen
 follows `chat_language`: Russian and English today. A running board keeps its port and its old program: after an update of the forge end it with
 Ctrl+C, then start it again. More on [the work list and the board](board.md).
+
+`python -B forge/tools/spend.py` writes a page that shows where your tokens go: by agent, model, project and day, and
+what lay in the context. It reads every conversation on the computer and is kept outside git: [the token spend page](spend.md).
 
 ## What happens around the work
 

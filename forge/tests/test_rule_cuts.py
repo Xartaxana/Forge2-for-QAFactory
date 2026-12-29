@@ -22,10 +22,10 @@ from test_project import manifest_of
 REGF = "forge/owner-words.yaml"
 CFG = {"schema": "rule-cuts/1", "files": ["CLAUDE.md", "forge/COORDINATOR.md", "forge/BOOT.md", "forge/PRINCIPLES.md",
        "forge/calibration.md", "forge/siblings.md", "forge/rule-origins.md", "bakery/RULES.md"],
-       "keep": 0.6, "prefix": 4, "gist_min": 3, "not_confirming": ["W-188"]}
+       "keep": 0.6, "prefix": 4, "gist_min": 3, "not_confirming": ["W-401KQZ"]}
 CFG_TEXT = json.dumps(CFG)
 RECS = [{"id": "W-1", "kind": "word"}, {"id": "D-1", "kind": "decision"}, {"id": "W-2", "kind": "word"},
-        {"id": "W-3", "kind": "word", "supersedes": "W-2"}, {"id": "W-188", "kind": "word"}]
+        {"id": "W-3", "kind": "word", "supersedes": "W-2"}, {"id": "W-401KQZ", "kind": "word"}]
 B1 = "- Lantern quokka rules every zephyr -- always.\n"
 B2 = "- Marble otter guards each harbor (case: KT-7).\n"
 J = "- Alfa bravo charlie delta echo foxtrot golf hotel india juliet.\n"
@@ -35,7 +35,7 @@ CLAUDE = ("# Rules\n\n## Worker duties\n\ncarry: KT-7, KT-8\nrows: kt:A1\n\n" + 
           + "\n## Waits\n\n- Wait caps stay 3600 seconds firmly.\n- Quartz lynx sleeps.\n\n"
           "Velvet thistle opens. Copper walrus sings; amber ferret naps.\nBasalt heron flies.\n")
 BOOT = "# Boot\n\ncarry: KT-9\n\n- Quartz lynx sleeps.\n- Nimbus gecko waits (case: KT-9).\n"
-ORIG, HEAD6 = "forge/rule-origins.md", "# o\n\n## CLAUDE.md::Waits\n\n"  # card W-752EVD: the place is the heading's own name
+ORIG, HEAD6 = "forge/rule-origins.md", "# o\n\n## CLAUDE.md::Waits\n\n"  # the place is the heading's own name
 BASE = {"CLAUDE.md": CLAUDE, "forge/BOOT.md": BOOT, ORIG: HEAD6 + "carry: KT-6\n"}
 CUT, CARRY, GL = (B1, ""), ("carry: KT-7, KT-8", "carry: KT-8"), 'rule-cut: "Lantern quokka rules every" -- %s'
 LOW = (J, "- Alfa bravo charlie delta echo kilo lima mike november oscar.\n")  # 5 of 10 equal-weight tokens kept: 0.5
@@ -110,7 +110,7 @@ def holds(out, has):
     ([(LONG, "")], "", 0, 1, ['cut "%s..." -- needs' % LONG[:200]]),
     ([(LONG, "")], 'rule-cut: "%s" -- W-1' % " ".join("w%03d" % i for i in range(50, 58)), 0, 0, ["1 covered"]),
     ([], GL % "W-1", 0, 0, ["unused: " + GL % "W-1"]),
-    ([CUT], GL % "W-188", 0, 1, ["cannot confirm: W-188 is listed in not_confirming of forge/rule-cuts.json or its twin in forge/project"]),
+    ([CUT], GL % "W-401KQZ", 0, 1, ["cannot confirm: W-401KQZ is listed in not_confirming of forge/rule-cuts.json or its twin in forge/project"]),
     ([CUT], "rule-cut: - -- W-1", 0, 1, ["not read: - is no carry id", "0 covered"]),  # t-2079 B1: only a base carry id
     ([CUT], "rule-to-code: every -- forge/tools/x.py", 0, 1, ["not read: every is no carry id", "0 covered"]),
     ([CUT], 'rule-to-code: "Lantern quokka rules" -- bakery/cmd/main.go', 0, 0, ["1 covered"]),  # C1-9 K5
@@ -132,7 +132,7 @@ def test_cut(roots, subs, log, broken, code, has):
     ([CUT], {}, "rule-cut: KT-8 -- W-1", 1, ["unused: rule-cut: KT-8", "new: CLAUDE.md::Worker%20duties cut"]),
     ([], {"forge/BOOT.md": None}, "", 1, ["new: KT-9 left", 'new: forge/BOOT.md::Boot cut "- Nimbus gecko waits ."', "1 fragments"]),
     ([], {"forge/BOOT.md": None}, "rule-cut: KT-9 -- W-1", 0, ["1 fragments, 1 ids gone, 2 covered"]),
-    ([CUT], {ORIG: BASE[ORIG] + B1}, "", 1, ['cut "- Lantern quokka']),  # W-752EVD: the origins file's text is no rule text
+    ([CUT], {ORIG: BASE[ORIG] + B1}, "", 1, ['cut "- Lantern quokka']),  # the origins file's text is no rule text
     ([], {ORIG: HEAD6}, "", 1, ["new: KT-6 left every carry line (base: CLAUDE.md::Waits)"]),
 ])
 def test_ids(roots, subs, extra, log, code, has):
@@ -140,7 +140,7 @@ def test_ids(roots, subs, extra, log, code, has):
     assert c == code and holds(o, has), o
 
 
-# expected from: card B15 K33 (D-5.1 ONE READER, D-15 on F6): heading and ids only outside a fence, every place of an id
+# expected from: card B15 K33 (ONE READER): heading and ids only outside a fence, every place of an id
 # kept; a base carry id whose line stands inside a fence at head is gone, red (the one behaviour change of rule_cuts.py)
 def test_walk_fence():
     w = rc.walk("C.md", "# A\ncarry: XX-1\n```\n## x\ncarry: XX-9\n```\n## B\ncarry: XX-1, XX-2\n")
@@ -157,7 +157,7 @@ def test_walk_fence():
     ([CUT], {"forge/notes.md": B1}, "", 1, ["new: CLAUDE.md::Worker%20duties cut"]),
     ([], {"forge/BOOT.md": None, "forge/PRINCIPLES.md": BOOT}, "", 0, ["!new:"]),
     ([], {"forge/BOOT.md": None, "forge/notes.md": BOOT}, "", 1, ["new: KT-9"]),
-    # W-376: calibration.md and siblings.md joined the set, a rule moved into either is kept
+    # calibration.md and siblings.md joined the set, a rule moved into either is kept
     ([CUT], {"forge/calibration.md": B1}, "", 0, ["!new:"]),
     ([CUT], {"forge/siblings.md": B1}, "", 0, ["!new:"]),
     ([("Copper walrus sings; amber ferret naps.\nBasalt", "Copper walrus\nsings; amber ferret naps. Basalt")], {}, "", 0, ["!new:"]),
@@ -226,7 +226,7 @@ def repo(tmp_path_factory):
             ("merge", None), ("rule-to-code: KT-7 -- forge/tools/x.py", {**nocarry, **x1}), ("m", {"CLAUDE.md": cut}),
             ("rule-to-code: KT-7 -- forge/tools/x.py", nocarry), ("m", {"CLAUDE.md": b"\xff\xfe# x\n"}), ("m", {"CLAUDE.md": cut}),
             ("m", {rc.REL: lose}), ("ratchet-raise: rule-cuts.json files -- W-1", {rc.REL: CFG_TEXT}),
-            (probe % (("W-188",) * 3), {"CLAUDE.md": cut.replace(B2, ""), rc.REL: narrow}), (probe % (("W-0",) * 3), {}),
+            (probe % (("W-401KQZ",) * 3), {"CLAUDE.md": cut.replace(B2, ""), rc.REL: narrow}), (probe % (("W-0",) * 3), {}),
             (probe % (("W-1",) * 3), {})]):
         sh("checkout", "-q", "-b", "side") if i == 7 else sh("checkout", "-q", "-") if i == 8 else None
         if files is None:
@@ -261,9 +261,9 @@ def repo(tmp_path_factory):
     (16, None, 0, ["cuts not judged: no base"]),
     (16, "nope", 2, ["not a commit"]),
     (16, 16, 0, ["cuts: 0 fragments, 0 ids gone"]),
-    (17, 16, 1, ["new: forge/rule-cuts.json::keep cannot confirm: W-188 is listed in not_confirming",
-                 "new: forge/rule-cuts.json::not_confirming cannot confirm: W-188",
-                 "cannot confirm: W-188 is listed in not_confirming of forge/rule-cuts.json or its twin in forge/project"]),
+    (17, 16, 1, ["new: forge/rule-cuts.json::keep cannot confirm: W-401KQZ is listed in not_confirming",
+                 "new: forge/rule-cuts.json::not_confirming cannot confirm: W-401KQZ",
+                 "cannot confirm: W-401KQZ is listed in not_confirming of forge/rule-cuts.json or its twin in forge/project"]),
     # t-2082 B2-bis: a raise line citing an id that does not resolve opens nothing beside the listed one
     (18, 16, 1, ["new: forge/rule-cuts.json::keep cannot", "new: forge/rule-cuts.json::not_confirming cannot"]),
     (19, 16, 0, ["1 covered", "!new:"]),  # the same with a live word not listed: that word confirms

@@ -5,7 +5,7 @@ description: How a product the forge builds gets a description of what it does t
 
 # product-docs: a product's description, built and kept true
 
-Asked by the owner (W-849DJU, W-852DJU, W-856DJU). What a first pass taught the project stands
+A description goes stale with the next change unless that change updates it. What a first pass taught the project stands
 in forge/project/PAGES.md, where it exists; read it before procedure A.
 
 Everything a product has of its own stands in ONE file, the one the key `docs_data` of `forge/project/project.json` names: built or not, the pages, the kinds
