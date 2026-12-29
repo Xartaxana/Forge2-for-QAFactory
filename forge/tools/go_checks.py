@@ -33,7 +33,9 @@ GO = {
     "windows": ["test", "-count=1", "./..."],
     # the free package's race run is mostly exit sleeps unless its tests switch them off: each race-built child process sleeps 1 s at exit
     # (L-501LOQ: 595.5 s on 17.12.2026, 66 s with GORACE=atexit_sleep_ms=0 set by the tests; L-669CWD: the setting was lost, 171 s on
-    # 25.12.2026, 77 s with it back and a test that holds it), so Go's default 10-minute limit stands
+    # 25.12.2026, 77 s with it back and a test that holds it), so Go's default 10-minute limit stands. A one-thread test of many random
+    # inputs gives the detector nothing for their number, so a race build runs fewer (L-671VOP: knowledge's TestRedactedNeverShowsMore
+    # and TestPairReadingNeverShowsMore, texts_race_test.go)
     "race": ["test", "-race", "./..."],
     "fuzz": ["test", "-run", "^$", "-fuzz", "^FuzzRenderPage$", "-fuzztime", "10s", "./tools/pages_check"],
 }
