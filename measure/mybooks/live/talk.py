@@ -22,27 +22,31 @@ import arm  # resolve_exe: a bare `claude` starts the same install as in the mea
 CAP = 1800
 
 
+def unsaid(say, sent):
+    """(name, text) of each say file not sent yet, in name order; one that is empty or held by its writer waits for the next round."""
+    for path in sorted(say.glob("*.md")):
+        try:
+            text = "" if path.name in sent else path.read_text(encoding="utf-8-sig", errors="replace").strip()
+        except OSError:
+            continue
+        if text:
+            yield path.name, text
+
+
 def feed(stdin, say, heard):
-    """One user line for each new say file, in name order; then the input closes."""
-    sent = set()
+    """One user line for each new say file; then the input closes."""
+    sent, last = set(), False
     try:
-        while True:
+        while not last:
             # read before the folder is listed: a word that comes together with `end` still goes
             last = (say / "end").exists() or time.monotonic() > heard[0] + CAP
-            for path in sorted(say.glob("*.md")):
-                try:
-                    text = "" if path.name in sent else path.read_text(encoding="utf-8-sig", errors="replace").strip()
-                except OSError:  # held by the program writing it: the next round reads it
-                    continue
-                if text:  # an empty file is one still being written
-                    line = {"type": "user", "message": {"role": "user", "content": text}}
-                    stdin.write((json.dumps(line, ensure_ascii=False) + "\n").encode("utf-8"))
-                    stdin.flush()
-                    sent.add(path.name)
-                    heard[0] = time.monotonic()
-            if last:
-                break
-            time.sleep(0.5)
+            for name, text in unsaid(say, sent):
+                line = {"type": "user", "message": {"role": "user", "content": text}}
+                stdin.write((json.dumps(line, ensure_ascii=False) + "\n").encode("utf-8"))
+                stdin.flush()
+                sent.add(name)
+                heard[0] = time.monotonic()
+            time.sleep(0 if last else 0.5)
     except OSError:  # the harness ended and the pipe is closed
         pass
     finally:
