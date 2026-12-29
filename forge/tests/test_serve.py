@@ -556,6 +556,26 @@ def test_script_puts_hostile_text_as_text(tmp_path):
     assert words == {"F", "Forge", "/", "?"} and not re.search("[\u0400-\u04ff]", source("index.html"))
 
 
+EPIC_CASE = """
+document.documentElement={};
+const rows=(area,n)=>Array.from({length:n},(_,i)=>({id:area+i,area,label:area+i,title:area+i,goal:"g",features:[{id:area+i+"f",title:"f"}]}));
+const done=[{id:"L-1",feature:"a0f",column:"done"}], none={id:"unsorted",area:null,label:"",title:"",goal:"g",features:[{id:"unsorted",title:""}]};
+const seen=tasks=>{install({lang:"en",texts:{},board_areas:[{id:"a"},{id:"b"}],epics:[...rows("a",13),...rows("b",8),none],tasks,milestones:[]});
+  return Object.fromEntries(data.epics.map(e=>[e.id,JSON.stringify(e.paint)]));};
+const first=seen([]), sorted=seen(done), distinct=a=>new Set(Object.entries(first).filter(([id])=>id[0]===a).map(([,p])=>p)).size;
+console.log(JSON.stringify([distinct("a"),distinct("b"),"unsorted" in first&&first.unsorted===undefined,data.epics.at(-1).id,Object.keys(first).every(id=>first[id]===sorted[id])]));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_epics_of_one_area_differ_in_colour(tmp_path):
+    """expected from: the owner's word of 29.12.2026: 13 and 8 epics, each area with no colour twice; no colour for the pseudo-epic; an epic that sinks when done keeps its own."""
+    script = tmp_path / "epics.js"
+    script.write_text(PROBE + source("board.js") + EPIC_CASE, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert got == [13, 8, True, "a0", True]
+
+
 FAILED_READS = """
 const failed=(lang,title)=>({ok:false,json:async()=>({error:"broken",lang,texts:{"page.title":title}})}), replies=[failed("en","Plan")];
 """
