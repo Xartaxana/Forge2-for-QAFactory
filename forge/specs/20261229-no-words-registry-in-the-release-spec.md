@@ -275,6 +275,14 @@ edges: 1 the doors that name `promote` (`both_finding`, `unseen_move`) name a wa
 DoD: `python -B -m pytest -q forge/tests/test_words.py forge/tests/test_worklist.py`; `python -B forge/tools/words.py check`.
 test: rows removed with the command; none new.
 
+Ruled by the Lead before the build, 29.12.2026 (edge 1 named no way that exists):
+- One id in both files with one and the same record: one door everywhere, `(door: remove the copy in forge/owner-words.yaml)`, at the home as in a project, because `joined` already takes the forge's copy and a check over the base reads this as a move. `both_finding` loses `home`; `lookup` no longer reads `forge_home`, so a broken data file no longer hides the finding.
+- `unseen_move`, a record gone from the project's file: the door keeps `use git merge in place of a rebase or cherry-pick` and the line on a broken file, and names no command. A record gone from the forge's file: `a revert of a move`, the rest of the door as it is.
+- Two different records under one id: unchanged, the Lead decides.
+- What the command alone used goes with it: a helper, constant, parameter or import that nothing else reads after the cut. What `add`, `check`, `merge3` or another module reads stays.
+- The tests of a move between the files stay and make the move by writing both files (`by_hand` stands there already). A row leaves only when it judges the command itself.
+- Changelog: its top section must be the version's own, so the line on the removed command is written with the next version.
+
 ### The order
 
 | Step | Lands | Waits for | Why |
