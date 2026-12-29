@@ -539,8 +539,8 @@ def group_text(g):
 
 
 def column_of(rec):
-    """The one Python copy of board.js::install's column (read 09.12): closed states and in_work stand whatever the stage (work
-    launched on an idea is work), else the stage, else the raw state; an open card's stage in_work shows as specified."""
+    """The one place that names a card's column, for the page, the digest and the list: closed states and in_work stand whatever the
+    stage (work launched on an idea is work), else the stage, else the raw state; an open card's stage in_work shows as specified."""
     raw, stage = rec.get("state") or "open", rec.get("stage")
     if raw in ("done", "dropped", "held", "in_work"):
         return raw
