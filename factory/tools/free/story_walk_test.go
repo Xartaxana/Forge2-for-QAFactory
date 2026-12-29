@@ -153,6 +153,10 @@ func TestShippedStoryWalk(t *testing.T) {
 	holdsAll(t, out+brief, []string{fresh, "assert the message too", "What the check sent back"}, "a remark")
 	w.owes("came back and is not answered")
 	w.add(draft("findings", recOf("text", "asserted it", "answers", []any{"FND-4"})))
+	out, brief = w.next() // the gate, then the critic reads the mend
+	holdsAll(t, out+brief, []string{fresh, "## Your second reading", "- FND-4: assert the message too; answered in FND-6: asserted it"})
+	w.owes("this reading was not closed")
+	w.add(draft("findings", recOf("text", "closed: the assert is there", "about", []any{"FND-4"}, "closes", "the test")))
 	w.next()
 	save := func(more string) {
 		write(t, s, rec.Rel+"/save.json", `{"answer":"out/case.md","verdict":{"word":"not ready","why":"BUG-1"},"defects":[{"title":"it stays","severity":"major","file":"out/bug.md"}],"knowledge":[],"path":[],"tests":[]`+more+`}`)
@@ -181,7 +185,7 @@ func TestShippedStoryWalk(t *testing.T) {
 		"story_plan_check", "waiting", "story_plan_check", "waiting", "gate story_plan_check",
 		"story_test", "story_test p2", "story_test p3", "story_test p4", "gate story_test",
 		"story_check 1", "story_check 1 p2", "gate story_check", "story_check 2", "gate story_check",
-		"story_test p4", "gate story_test", "story_report", "waiting",
+		"story_test p4", "gate story_test", "story_check 2", "gate story_check", "story_report", "waiting",
 		"story_test p4", "gate story_test", "story_report", "gate story_report", "done"}
 	var got []string
 	for _, r := range testpkg.Ok(readRows(s, rec))(t) {

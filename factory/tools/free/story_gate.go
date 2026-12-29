@@ -26,6 +26,7 @@ type askIn struct {
 	docs    []string // the results a story delivers: the schema's known words
 	st      rows.FreeStage
 	k       int
+	mark    int    // the rows before the last return this step's checkers made: an older closing row closes no new reading
 	section string // of `filled:<section>`
 }
 
@@ -55,6 +56,15 @@ func (r *runner) storyAsks(st rows.FreeStage, k int) ([]string, error) {
 		return nil, err
 	}
 	in := askIn{r: r, d: d, docs: schema.Sections["delivery"].Fields["doc"].Known, st: st, k: k}
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range kindRows(rs, "check_return") {
+		if row["from"] == st.ID {
+			in.mark = mark(row, d)
+		}
+	}
 	var out []string
 	for _, ask := range asks {
 		name, section, colon := strings.Cut(ask, ":")
@@ -85,8 +95,8 @@ func askFilled(in askIn) []string {
 
 // askClosed: a reading that was cut leaves rows too, so one more row says that it came to its end.
 func askClosed(in askIn) []string {
-	if slices.ContainsFunc(in.d.Live("findings"), func(row story.Item) bool {
-		return row.Step == in.st.ID && row.Checker == in.k && row.Text("closes") != ""
+	if slices.ContainsFunc(in.d.Rows[in.mark:], func(row story.Item) bool {
+		return row.Ended == "" && row.Step == in.st.ID && row.Checker == in.k && row.Text("closes") != ""
 	}) {
 		return nil
 	}

@@ -404,7 +404,7 @@ func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
 	if text, err = r.withWords(rs, st, text); err != nil {
 		return "", err
 	}
-	if text, err = r.withReturn(rs, text); err != nil {
+	if text, err = r.withReturn(rs, st, text); err != nil {
 		return "", err
 	}
 	kind, handed, err := r.listPart(rs, st.ID, r.answers)

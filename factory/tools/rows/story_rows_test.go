@@ -21,7 +21,7 @@ func TestStoryRowsWriteOnlyWhatTheirStepMay(t *testing.T) {
 		{"performer", "story_plan_check", "story_plan_check"},
 		{"performer", "story_test", "story_test"}, {"performer", "second_tester", "story_check"},
 		{"performer", "critic", "story_check"}, {"performer", "story_report", "story_report"},
-		{"part_check_return", "", "story_test"}, {"part_answer_list", "story_test", "story_test"},
+		{"part_check_return", "", "story_test"}, {"part_check_again", "", "story_check"}, {"part_answer_list", "story_test", "story_test"},
 	} {
 		row, ok := FindAssignment(items, c.kind, c.stage)
 		found := told.FindAllStringSubmatch(row.Text, -1)

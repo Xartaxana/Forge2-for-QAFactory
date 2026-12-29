@@ -43,6 +43,8 @@ type FlowKeys struct {
 	Asks     []string  `json:"asks"`
 	// Back is the earlier row of the flow a checker's finding returns to ("" none).
 	Back string `json:"back"`
+	// Returns is how often the findings go back (0: once); while one is left, the last checker reads the mend.
+	Returns int `json:"returns"`
 }
 
 // Portion is the pages a step or a checker gets at one moment of its work.
@@ -116,7 +118,7 @@ func flowsProblem(flows []string, raw []freeRow) string {
 }
 
 func (k FlowKeys) none() bool {
-	return k.Core == nil && k.Checkers == nil && k.Stop == nil && k.Asks == nil && k.Back == ""
+	return k.Core == nil && k.Checkers == nil && k.Stop == nil && k.Asks == nil && k.Back == "" && k.Returns == 0
 }
 
 // flowRowProblem names what is wrong with the keys only a flow's row holds, or "": a wrong one would surface in a paid run as
@@ -124,7 +126,7 @@ func (k FlowKeys) none() bool {
 func flowRowProblem(row freeRow, seen map[string]bool, flow string) string {
 	if flow == "" {
 		if !row.none() {
-			return "core, checkers, stop, asks and back belong to a row of a flow only"
+			return "core, checkers, stop, asks, back and returns belong to a row of a flow only"
 		}
 		return ""
 	}
@@ -133,18 +135,27 @@ func flowRowProblem(row freeRow, seen map[string]bool, flow string) string {
 		return "onboarding, page and groups_max belong to a row with no flow"
 	case (row.Core == nil) == (row.Checkers == nil):
 		return "a flow's row holds core or checkers, one of them"
-	case row.Back != "" && (row.Checkers == nil || !seen["row/"+flow+"/"+row.Back]):
-		return "back belongs to a row with checkers and names an earlier row of its flow"
 	case row.Stop != nil && row.Checkers != nil:
 		return "stop is a step's, not a checker's: none beside checkers"
 	}
-	if why := cmp.Or(wordsProblem("stop must list identifiers", "", row.Stop), asksProblem(row.Asks)); why != "" {
+	if why := cmp.Or(backProblem(row, seen, flow), wordsProblem("stop must list identifiers", "", row.Stop), asksProblem(row.Asks)); why != "" {
 		return why
 	}
 	if row.Checkers != nil {
 		return checkersProblem(row.Checkers, seen, flow)
 	}
 	return portionsProblem(row.Core, seen)
+}
+
+// backProblem: what is wrong with where a row's findings return to and how often, or "".
+func backProblem(row freeRow, seen map[string]bool, flow string) string {
+	switch {
+	case row.Back != "" && (row.Checkers == nil || !seen["row/"+flow+"/"+row.Back]):
+		return "back belongs to a row with checkers and names an earlier row of its flow"
+	case row.Returns < 0 || row.Returns > 0 && row.Back == "":
+		return "returns is a number from 1 beside back"
+	}
+	return ""
 }
 
 // wordsProblem: an absent list is fine; a written one holds at least one word, each an identifier, bare or after prefix.

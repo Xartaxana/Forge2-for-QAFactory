@@ -170,7 +170,7 @@ func TestFreeStagesFlows(t *testing.T) {
 	const (
 		head   = `{"id":"one","label":"x","runs_on":["a"],"exit":"T1","groups_max":2,"test_page":"p","view_page":"q"}`
 		steps  = `{"id":"go","label":"x","runs_on":["trip"],"exit":"T1","core":[{"moment":"m1","pages":["p"]}],"stop":["s"],"asks":["n","filled:n"]}`
-		check  = `{"id":"see","label":"x","runs_on":["trip"],"exit":"T1","back":"go","checkers":[{"id":"c1","label":"x","core":[{"moment":"m2","pages":["p"]}],"asks":["n"]},{"id":"c2","label":"x","core":[{"moment":"m3","pages":["p"]}]}]}`
+		check  = `{"id":"see","label":"x","runs_on":["trip"],"exit":"T1","back":"go","returns":2,"checkers":[{"id":"c1","label":"x","core":[{"moment":"m2","pages":["p"]}],"asks":["n"]},{"id":"c2","label":"x","core":[{"moment":"m3","pages":["p"]}]}]}`
 		single = `{"id":"two","label":"x","runs_on":["a"],"exit":"T1"}`
 	)
 	root := t.TempDir()
@@ -191,7 +191,7 @@ func TestFreeStagesFlows(t *testing.T) {
 	if !maps.Equal(walks, map[string]string{"": "one two ", "trip": "go see "}) || !slices.Equal(Flows(got), []string{"trip"}) {
 		t.Fatal(walks, Flows(got))
 	}
-	if st := got[3]; st.GroupsMax != 2 || st.Flow != "trip" || st.Back != "go" || st.Checkers[1].ID != "c2" || got[2].GroupsMax != 0 || got[2].Core[0].Moment != "m1" || len(got[2].Stop) != 1 || len(got[2].Asks) != 2 {
+	if st := got[3]; st.GroupsMax != 2 || st.Flow != "trip" || st.Back != "go" || st.Returns != 2 || st.Checkers[1].ID != "c2" || got[2].GroupsMax != 0 || got[2].Core[0].Moment != "m1" || len(got[2].Stop) != 1 || len(got[2].Asks) != 2 {
 		t.Fatalf("%+v", got)
 	}
 	// The free request's last row is the last with no flow: an onboarding row there is refused though a flow's rows follow.
@@ -228,6 +228,9 @@ func TestFreeStagesFlows(t *testing.T) {
 		{single, `"exit"`, `"stop":["s"],"exit"`, "(two): core, checkers"},
 		{single, `"exit"`, `"asks":["n"],"exit"`, "(two): core, checkers"},
 		{single, `"exit"`, `"back":"go","exit"`, "(two): core, checkers"},
+		{single, `"exit"`, `"returns":2,"exit"`, "(two): core, checkers"},
+		{check, `"back":"go",`, ``, "(see): returns is a number from 1 beside back"},
+		{check, `"returns":2`, `"returns":-1`, "(see): returns is"},
 	} {
 		rows := []string{head, steps, check, single}
 		rows[slices.Index(rows, tc.row)] = strings.Replace(tc.row, tc.old, tc.with, 1)

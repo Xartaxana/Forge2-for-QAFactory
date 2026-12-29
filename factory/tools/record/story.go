@@ -145,6 +145,27 @@ func (d Story) Live(section string) []Item {
 	return out
 }
 
+// Since is a line per section of the live rows at place n and after; rows are only appended, so a count taken earlier is a
+// true border, where a time is not: rows hold none.
+func (d Story) Since(n int) (out []string) {
+	for _, name := range slices.Sorted(maps.Keys(d.table.Sections)) {
+		var ids []string
+		for _, row := range d.Live(name) {
+			switch {
+			case d.at[row.ID] < n:
+			case row.Replaces != "":
+				ids = append(ids, row.ID+" (for "+row.Replaces+")")
+			default:
+				ids = append(ids, row.ID)
+			}
+		}
+		if ids != nil {
+			out = append(out, name+": "+strings.Join(ids, ", "))
+		}
+	}
+	return out
+}
+
 // Line is a row as a stop shows it: the id and the fields the schema marks shown, on one line.
 func (d Story) Line(row Item) string {
 	parts := []string{row.ID}
