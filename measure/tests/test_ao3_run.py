@@ -39,7 +39,8 @@ def copies(tmp_path, arm, res, judge=None):
 
 def test_an_outcome_holds_no_word_of_its_arm(tmp_path):
     arm, res = made_run(tmp_path, {
-        "out/report.md": "by qa-story in ao3-story-1: .light-factory/free/r-0a1b2c3d/shot one.txt and .light-factory/free/e.txt, not .light-factory/../../prepare.json\n",
+        "out/report.md": "by qa-story in ao3-story-1: .light-factory/free/r-0a1b2c3d/shot one.txt and .light-factory/free/e.txt, not .light-factory/../../prepare.json; .light-factory/free/stages.jsonl\n",
+        ".light-factory/free/stages.jsonl": '{"flow": "story"}', "out/run.diff": "by qa-story\n",
         ".light-factory/free/e.txt": "seen by the factory\n",
         "out/отчёт о баге.md": "ok\n",
         "app/src/test/T.kt": "class T {\n    @Test\n    fun rates() {}\n}\n"})
@@ -50,6 +51,7 @@ def test_an_outcome_holds_no_word_of_its_arm(tmp_path):
     assert "evidence-more/1-e.txt" in report and (out / "evidence-more" / "1-e.txt").read_text() == "seen by the tool\n"
     assert [p.name for p in (out / "evidence-more").iterdir()] == ["1-e.txt"]  # `..` took nothing from outside the folder
     assert (out / "out" / "отчёт о баге.md").is_file() and (out / "tests.txt").read_text() == "app/src/test/T.kt:3 rates\n"
+    assert (out / "out" / "run.diff").read_text() == "by command\n"  # masked whatever its ending
     asked = (out / "questions-asked.md").read_text(encoding="utf-8")
     assert "Is it a bug?" in asked and "answered by: operator" in asked and "There is no decision" in asked and "a stop" not in asked
 

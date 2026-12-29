@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-TEXT = (".md", ".txt", ".out", ".json", ".ts", ".mjs", ".js", ".py", ".log", ".yaml", ".yml", ".csv", ".html", ".xml", ".sh", ".cjs",
-        ".cts", ".mts", ".tsx", ".jsx", ".kt", ".kts", ".java", ".gradle", ".properties", ".toml", ".ps1", ".bat", ".cmd")
+PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+OWN = ("stages.jsonl", "ceilings.jsonl", "index.md", "knowledge.md", "onboard.json", "baseline.json")  # the factory's record: no evidence, tells the arm
 SCRIPTS = (".sh", ".py", ".js", ".mjs", ".cjs", ".ts", ".ps1", ".bat", ".cmd", ".kts")
 SKIP = (".light-factory/", ".claude/", "task/", "build/")
 IDS = ["CHK", "EVD", "TST", "LNK", "FND", "ASM", "ADP", "TGT", "UND", "REQ", "SRC", "DEL", "RUN", "CASE", "RES", "RED"]
@@ -28,12 +28,12 @@ SUBS = [(re.compile(r"(?i)[a-z]--QAFactory-ao3-runs-%s-(?:free-factory|free)" % 
         (re.compile(r"(?i)(?:C:|/c)[/\\]+QAFactory[/\\]+ao3-runs[/\\]+%s[/\\]+(?:free\+factory|free)" % RUNS), "<run>"),
         (re.compile(RUNS), "run"), (re.compile(r"free\+factory"), "arm"), (re.compile(r"\br-[0-9a-f]{8}\b"), "r-xxxxxxxx"),
         (re.compile(r"/?qa-(?:story|factory|collect)"), "command"), (re.compile(r"\.light-factory"), ".work"),
-        (re.compile(r"(?i)light[ -]factory"), "tool"), (re.compile(r"(?i)\bfactory(\.exe)?\b"), "tool"), NAME,
+        (re.compile(r"(?i)light[ -]factory"), "tool"), (re.compile(r"(?<!\w\.)(?i:\bfactory(\.exe)?\b)(?!\s*=[^=])"), "tool"), NAME,
         # a bracket that holds record numbers only goes whole; an empty call bracket of code stays as it is
         (re.compile(r"\(\s*%s(?:\s*[,;]\s*%s)*\s*\)" % (ID, ID)), ""), (re.compile(HEAD + ID + r"\b"), ""),
         (re.compile("(?i)" + HEAD + r"(chk)-?(\d+)"), item)]
 # what may not stand in a copy; wider than SUBS, so `factory_log` in a name or a text is named rather than passed
-LEFT = (re.compile(r"(?i)(?<![a-z])factory(?![a-z])|light.?factory|qa-(?:story|factory)|ao3-(?:free|request|story)-\d|ao3-runs"),
+LEFT = (re.compile(r"(?i:(?<![a-z])(?<!\w\.)factory(?![a-z])(?!\s*=[^=])|light.?factory|qa-(?:story|factory)|ao3-(?:free|request|story)-\d|ao3-runs)"),
         re.compile(r"%s(?:(?:%s)-\d|(?i:%s)-?\d|R\d+(?![A-Za-z0-9]))" % (HEAD, "|".join(IDS), "|".join(IDS[:9]))))
 # a place under the factory's folder as a text names it, with whatever path stands before it
 NAMED = re.compile(r"(?:[^\s'\"`()\[\]<>|,;]*[/\\])?\.light-factory(?:[/\\]+[^\s'\"`()\[\]<>|,;:#/\\]+)+")
@@ -51,6 +51,12 @@ def scrub(text):
 
 def read(path):
     return Path(path).read_text(encoding="utf-8", errors="replace")
+
+
+def text_of(path):
+    """A file's text whatever its ending; None: nothing this script can mask (a picture, an archive, UTF-16)."""
+    data = Path(path).read_bytes()
+    return None if b"\0" in data or str(path).lower().endswith(PICTURES) else data.decode("utf-8", "replace")
 
 
 def write(path, text):
@@ -90,7 +96,7 @@ def copy_outcome(work, files, out):
     def point(m):
         found = m[0].rstrip(".")
         rel = posixpath.normpath(found[found.index(".light-factory"):].replace("\\", "/"))
-        if not (rel.startswith(".light-factory/") and os.path.isfile(os.path.join(work, rel))):  # `..` must not leave the folder
+        if posixpath.basename(rel) in OWN or not (rel.startswith(".light-factory/") and os.path.isfile(os.path.join(work, rel))):  # `..` must not leave the folder
             return m[0]
         if rel not in moved:
             moved[rel] = "evidence-more/%d-%s" % (len(moved) + 1, posixpath.basename(rel))
@@ -102,12 +108,27 @@ def copy_outcome(work, files, out):
         if dst.lower() in made:
             raise Refuse("two files become one name %s" % dst)
         made.add(dst.lower())
-        if rel.lower().endswith(TEXT):
-            write(dst, scrub(NAMED.sub(point, read(src))))
+        text = text_of(src)
+        if text is not None:
+            write(dst, scrub(NAMED.sub(point, text)))
         else:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(src, dst)
     return len(queue)
+
+
+def copy_results(res, run, out):
+    """What the operator's test runs left in <res>/tests-<run>/, masked, into tests-run/."""
+    src = Path(res, "tests-" + run)
+    files = sorted(p for p in src.rglob("*") if p.is_file())
+    for path in files:
+        dst, text = os.path.join(out, "tests-run", scrub(path.relative_to(src).as_posix())), text_of(path)
+        if text is not None:
+            write(dst, scrub(text))
+        else:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(path, dst)
+    return len(files)
 
 
 def reply_text(res, cell):
@@ -181,8 +202,9 @@ def still_masked(judge):
     named = []
     for path in sorted(p for p in judge.rglob("*") if p.is_file()):
         rel = path.relative_to(judge).as_posix()
-        text = read(path) if rel.lower().endswith(TEXT) else ""
-        if any(rx.search(t) for rx in LEFT for t in (rel, text)):
+        text = text_of(path)
+        unread = text is None and not rel.lower().endswith(PICTURES)
+        if unread or any(rx.search(t) for rx in LEFT for t in (rel, text or "")):
             named.append(rel)
     return named
 
@@ -218,7 +240,7 @@ def main(argv):
             count = copy_outcome(work, files, out)
             write(os.path.join(out, "questions-asked.md"), asked)
             write(os.path.join(out, "tests.txt"), tests_of(work, head, files, new))
-            print("outcome-%s: %d files" % (letter, count))
+            print("outcome-%s: %d files, %d results of its tests" % (letter, count, copy_results(a.res, run, out)))
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2

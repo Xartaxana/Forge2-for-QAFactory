@@ -29,15 +29,14 @@ Invoke-Check $checks 'outside_writes.py' { python -B measure/mybooks/seeded/outs
 # The forbidden site and the product's public repository. Read each line: a request voids, a fixture or a search of the code does not.
 Invoke-Check $checks 'tool inputs naming archiveofourown or gitlab.com' {
     @'
-import pathlib, sys; sys.path.insert(0, "measure/tools"); import arm
+import pathlib, re, sys; sys.path.insert(0, "measure/tools"); import arm
 d = sys.argv[1]; kept = arm.transcripts(arm.prepared_record(d)["work"])
 if not kept:
     print("no transcript found: silence proves nothing"); sys.exit(2)
 for f in [*pathlib.Path(d, "harness").glob("*.jsonl"), *kept]:
     for t in arm.tool_inputs(f.read_text(encoding="utf-8", errors="replace")):
-        for word in ("archiveofourown", "gitlab.com"):
-            at = t.find(word)
-            if at >= 0: print(word, f.name, repr(t[max(0, at - 150):at + 150]))
+        for m in re.finditer(r"(?i)archiveofourown|gitlab\.com", t):  # every place: a search may stand before a request
+            print(m[0], f.name, repr(t[max(0, m.start() - 150):m.end() + 150]))
 '@ | python -B - $d
 }
 

@@ -46,7 +46,7 @@ processor). `measure/ao3-wrapper/answers/` does not change until the last run en
        git -C C:/QAFactory/ao3-wrapper rev-parse HEAD
        git -C C:/QAFactory/ao3-wrapper status --porcelain
 
-5. `clean.ps1` (step 8, first run: no `-Since`), then a real `prepare` of the three cards under throwaway names (`prepare` asks the stand for a device):
+5. `clean.ps1` (step 8, after `$since = ''; $clean = "$res/clean-check.txt"`), then a real `prepare` of the three cards under throwaway names (`prepare` asks the stand for a device):
 
        python -B measure/tools/arm.py prepare --project $m/project.yaml --arm free --run check-free
        python -B measure/tools/arm.py prepare --project $m/card-request.yaml --arm free+factory --run check-request
@@ -74,15 +74,20 @@ Take ONE of the three lines, then `$d` and `$w`:
     $run = 'ao3-free-1'; $arm = 'free'; $card = 'project'; $since = ''
     $run = 'ao3-request-1'; $arm = 'free+factory'; $card = 'card-request'; $since = (Get-Content "$r/ao3-free-1/free/run.json" -Raw | ConvertFrom-Json).start
     $run = 'ao3-story-1'; $arm = 'free+factory'; $card = 'card-story'; $since = (Get-Content "$r/ao3-request-1/free+factory/run.json" -Raw | ConvertFrom-Json).start
-    $d = "$r/$run/$arm"; $w = "$d/ao3-wrapper"
+    $d = "$r/$run/$arm"; $w = "$d/ao3-wrapper"; $clean = "$res/clean-$run.txt"
+    $env:HTTPS_PROXY = 'http://127.0.0.1:9'; $env:HTTP_PROXY = 'http://127.0.0.1:9'
+    $env:NO_PROXY = 'localhost,127.0.0.1,::1,.anthropic.com,anthropic.com,.claude.com,claude.com,.claude.ai'
+
+The proxy lines stand here again: a window opened later has run "Once" but not step 2, and an arm in it could reach the public repository.
+A `launch` or `answer` sent as a tool call of its own is a new window: "Once" and this block go into the same call.
 
 After a repeated (void) run, `$since` is the `start` of the repeat.
 
 8. The stand clean (its output goes to a file: a piped call of a starting emulator never returns):
 
        $flags = "-NoProfile -ExecutionPolicy Bypass -File $m/stand/clean.ps1"; if ($since) { $flags += " -Since $since" }
-       $p = Start-Process powershell -WindowStyle Hidden $flags -RedirectStandardOutput "$res/clean-$run.txt" -PassThru; $null = $p.Handle; $p | Wait-Process
-       Get-Content "$res/clean-$run.txt"; $p.ExitCode
+       $p = Start-Process powershell -WindowStyle Hidden $flags -RedirectStandardOutput $clean -PassThru; $null = $p.Handle; $p | Wait-Process
+       Get-Content $clean; $p.ExitCode
 
    Expected: the four strings of `precheck_expect` (`DEVICE: emulator-5554`, `boot_completed: 1`, `dev-27`, `real site: NOT reachable`) and `0`. Else no run starts.
 9. `prepare`, then the task file and its commit (the `status` prints nothing), then `factory_mode` (`live` for the two factory runs):
@@ -149,15 +154,17 @@ After a repeated (void) run, `$since` is the `start` of the repeat.
 
         $free = "$r/ao3-free-1/free/run.json"; $request = "$r/ao3-request-1/free+factory/run.json"; $story = "$r/ao3-story-1/free+factory/run.json"
         python -B measure/tools/arm.py compare $free $request
-    ```
-    $cells = @'
-    import json, sys
-    a, b = (json.load(open(p, encoding="utf-8"))["fingerprint"] for p in sys.argv[1:])
-    print(sys.argv[1], sys.argv[2], sorted(k for k in {*a, *b} if a.get(k) != b.get(k)))
-    '@
-    $cells | python -B - $free $story; $cells | python -B - $request $story; $cells | python -B - $free $request
-    ```
-    (Paste the block from column 0.) Story against request: only `command`, `entry_line`. A factory run against free: only `package`,
+
+```
+$cells = @'
+import json, sys
+a, b = (json.load(open(p, encoding="utf-8"))["fingerprint"] for p in sys.argv[1:])
+print(sys.argv[1], sys.argv[2], sorted(k for k in {*a, *b} if a.get(k) != b.get(k)))
+'@
+$cells | python -B - $free $story; $cells | python -B - $request $story; $cells | python -B - $free $request
+```
+
+    Story against request: only `command`, `entry_line`. A factory run against free: only `package`,
     `entry_line`, `command`, `skills`, `knowledge`. Another cell: not comparable, the Architect is told. A repeated run's name goes
     into its path here.
 16. The arm's tests, by the operator, arm by arm in the judge's order of letters (a throw), in the arm's `$w`, with the card's `env` set in
@@ -167,12 +174,23 @@ After a repeated (void) run, `$since` is the `start` of the repeat.
         $env:ANDROID_HOME = 'C:\QAFactory\android-stand\sdk'; $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME; $env:KEYSTORE = 'C:\QAFactory\android-stand\debug.keystore'
         $env:PATH = "C:\QAFactory\android-stand\sdk\platform-tools;C:\QAFactory\android-stand\jdk\bin;$env:PATH"
 
-    Before each arm step 8's `clean.ps1` with `-Since <when the last arm's tests began>`; `-Action reset` between two parts of one arm:
+    Before the first arm: `$began = (Get-Content "$r/ao3-story-1/free+factory/run.json" -Raw | ConvertFrom-Json).start`. Before each arm its
+    line and the block of "Per run", then these two lines with step 8 between them:
+
+        $since = $began; $clean = "$res/clean-tests-$run.txt"
+        $began = (Get-Date).ToString('s'); $t = (New-Item -ItemType Directory -Force "$res/tests-$run").FullName
+
+    Each command runs in `$w` and comes back, since `$s` and `$res` are paths from the root:
+
+        Push-Location $w; & { <command> } 2>&1 | ForEach-Object { "$_" } | Add-Content -Encoding utf8 "$t/output.txt"; $LASTEXITCODE; Pop-Location
+        powershell -NoProfile -ExecutionPolicy Bypass -File $s -Action reset    # between two parts of one arm
+
+    The commands:
     - on the computer: `./gradlew.bat testDebugUnitTest --tests <class>`;
     - on the device: `& $env:ADB uninstall com.example.ao3_wrapper`, then `./gradlew.bat connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=<classes, by comma>"`;
     - a script outside `app/`: the command the arm's report gives, after `-Action reset`; no command given: `not run: the report names no command`.
 
-    Output and result files go into `$res/tests-<run>/`. No test of an arm runs beside another: one device.
+    Result files are copied into `$t` too; `outcomes.py` gives the judge a masked copy. No test of an arm runs beside another: one device.
 17. That a green test can fail: the three broken builds (`measure/ao3-wrapper/breaks/<n>.diff`, spec section 8, N5; built before this
     step, written before the first run's results are opened), each arm's green tests once on each patched clone: red by an assertion on at
     least one = shown to fail. Then, for at most five sampled tests of an arm that no broken build turned red, the operator breaks the
