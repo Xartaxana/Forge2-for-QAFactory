@@ -10,6 +10,7 @@ import re
 import sys
 
 import journal
+import models
 import project
 import release_manifest
 import words
@@ -17,7 +18,7 @@ import worklist
 
 # in the order of writing; the data file is last: without it every tool says so, and a run cut half-way cannot pass for a project
 TARGETS = (worklist.LIST, words.REG, worklist.ROWS, words.BOOT, "forge/project/COORDINATOR.md", "forge/project/ROLES.md",
-           "forge/project/PRINCIPLES.md", project.REL)
+           "forge/project/PRINCIPLES.md", models.REL, project.REL)
 FOLDERS = ("forge", "forge/project", "logs/journal", ".github/workflows")
 WORKFLOW, BESIDE = ".github/workflows/ci.yml", ".github/workflows/forge-ci.yml"
 REMOTE, VERSION = "forge/remote.json", "forge/VERSION"
@@ -154,7 +155,7 @@ def look_problem(root, targets):
         return None
     lines = ["refused, nothing written: %d of %d targets exist: %s" % (len(there), len(targets), ", ".join(there)),
              "door: restore each from git, or remove it yourself"]
-    gone = [rel for rel in targets if rel not in there and rel not in (BESIDE, REMOTE)]  # a start may never have written these
+    gone = [rel for rel in targets if rel not in there and rel not in (BESIDE, REMOTE, models.REL)]  # a start may never have written these
     if gone:
         lines.append("not there: %s -- in a project that has begun: git checkout HEAD -- <path>" % ", ".join(gone))
     return "\n".join(lines)
@@ -254,6 +255,7 @@ def texts_of(a, found):
     """{target: text}; the two stores have none."""
     texts = {**TEXTS, project.REL: data_text(a.product, a.chat_language, found["keys"])}
     texts[found["targets"][len(TARGETS) - 1]] = found["workflow"]
+    texts[models.REL] = models.text_of(os.path.abspath(a.root))
     if a.origin is not None:
         texts[REMOTE] = json.dumps({"origin": a.origin, "measure_cleared": None, "old_roots": []}, indent=2) + "\n"
     return texts
