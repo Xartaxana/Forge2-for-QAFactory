@@ -92,11 +92,11 @@ New module `forge/tools/cardfacts.py`: no writes, no store read.
 
 Rules of `judge`. *Said* = the time of the last history entry that changed the state (`from` differs from `to`, no `field` key),
 else `created`. An entry written from the facts is no such change. An event counts for the state only when it is later than *said*.
-While a task's newest verdict is a `reject`, its accept and its word say nothing (F1). A tip that is the branch's own cut point is no `head` (F2).
+While a task's newest verdict is a `reject`, its accept and its word say nothing (F1). A bare accept after it says the last word again, at its own time. A tip that the branch was only moved to, its cut point or a commit of main, is no `head` (F2). An accept with no `head` keeps the one before, unless a launch came between.
 
 1. Stored `done`, `dropped` or `held`: the state stands. A person's or a session's stop is never lifted by a fact.
 2. **done** when all hold: the newest word on the card is `done`; no task of the card is live; the task that said it, and every builder task of the card accepted since *said*, is landed. A task is landed when its `head` is among the commits of main, or when a non-merge commit of main, committed later than the task's newest launch, names the task id whole and touches a path of its `owns` (`dispatch.related`; paths under `dispatch.RECORDS` count only for a task that owns nothing else). Otherwise it is not landed, and the page says so; the door is `set --state done --commit`. `commit` = the `head`, or that commit, of the task that said it.
-3. **done** too when a commit of main later than *said* has the line `done: <card>` and no task of the card is live.
+3. **done** too when a commit of main later than *said* has the line `done: <card>`, no task of the card is live, and no `left` and no reject of a builder's task of the card is newer than that commit.
 4. **in_work** when a builder or designer was launched, or the newest word is `done` and not landed (`by` and `since` of that accept). `since` = the first such launch, `by` = the newest one's session. `probe` and
    `redecide` go, as `state_fields` does on a state change.
 5. Else the stored state.
@@ -110,7 +110,7 @@ In `worklist.py`:
   closed. `loaded` is a journal already read.
 - `writable(root, session, rid)` settles the record `rid` being written, whatever its computed state, and no other. So `hold_refused`, `set_gap`
   and the owner's `--state` of L-732ZSB judge the true state and need no change. An `in_work` with no live task is
-  settled with `by` = the writing session, so an idle card needs no take-over, where the write itself names the state; one with a live task keeps its
+  settled with `by` = the writing session, so an idle card needs no take-over (stored only where the write itself names the state); one with a live task keeps its
   holder. The history entry is dated by the fact, not the clock: `by the facts: t-11466ZSB accepted, in main at 60d387d2a`.
 - `column_of`: `in_work` is the column "in work" whatever the stage; an open card with stage `in_work` (none live
   today) shows as `specified`.

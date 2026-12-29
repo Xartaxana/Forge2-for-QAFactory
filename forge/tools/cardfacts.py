@@ -39,13 +39,17 @@ def texts(value):
 
 
 def take_verdict(t, ts, session, o):
-    """An accept or a reject onto the task. A second accept that found no branch keeps the head of the first."""
-    t["verdict"] = (ts, o["event"])
+    """An accept or a reject onto the task. A second accept that found no branch keeps the head of the first, unless a launch came
+    between: that round's work is not in it. A bare accept after a reject says the last word again, at its own time."""
+    before, t["verdict"] = t["verdict"][1], (ts, o["event"])
     if o["event"] == "reject":
         t["head"] = ""
         return
     done, left = texts(o.get("done")), o.get("left") if isinstance(o.get("left"), str) else ""
-    t["accepted"], t["head"] = ts, str(o.get("head") or "") or t["head"]
+    if before == "reject" and not (done or left) and t["words"]:
+        done, left = t["words"][-1][1:3]
+    kept = "" if any(x[0] > t["accepted"] for x in t["launches"]) else t["head"]
+    t["accepted"], t["head"] = ts, str(o.get("head") or "") or kept
     if done or left:
         t["words"].append((ts, done, left, session))
 
@@ -144,12 +148,13 @@ def landing(word, own, later, commits):
     return found[0] if all(found) else None
 
 
-def done_by(rid, word, landed, later, commits):
+def done_by(rid, own, word, landed, later, commits):
     """(commit, date, text) that finishes a card with no live task, else None: the landed `done` word, else a `done:` line."""
     if word and landed and later(word["at"]):
         return landed["sha"], max(word["at"], landed["at"]), "%s accepted, in main at %s" % (word["task"]["id"], landed["sha"][:9])
-    # a newer `left` is a doubt on an older `done:` line
-    floor = word["at"] if word and word["kind"] == "left" else ""
+    # a newer `left`, or a newer reject of a builder's work, is a doubt on an older `done:` line
+    floor = max([word["at"] if word and word["kind"] == "left" else ""]
+                + [t["verdict"][0] for t in own if t["builder"] and t["verdict"][1] == "reject"])
     line = max((c for c in commits or [] if rid in c["done"] and later(c["at"]) and c["at"] > floor), key=lambda c: c["at"], default=None)
     return (line["sha"], line["at"], "`done:` line in main at %s" % line["sha"][:9]) if line else None
 
@@ -157,7 +162,7 @@ def done_by(rid, word, landed, later, commits):
 def state_of(rec, own, word, landed, later, commits):
     """The state fields that differ from the store of a record that is not closed or held."""
     live = any(t["live"] for t in own)
-    done = None if live or rec["kind"] == "question" else done_by(rec["id"], word, landed, later, commits)
+    done = None if live or rec["kind"] == "question" else done_by(rec["id"], own, word, landed, later, commits)
     if done:
         return {"state": "done", "commit": done[0], "fact": (done[1], MADE_BY_FACTS + done[2])}
     if rec["state"] == "in_work":
@@ -185,7 +190,9 @@ def live_line(own):
 
 def line_of(rec, own, word, landed, commits):
     """The one line of the face of a card with no live task as data, or None."""
-    if rec["state"] == "held" and (landed or done_by(rec["id"], word, None, lambda ts: True, commits)):
+    # the hold itself is younger than what it holds; a reopening before it is not
+    later = later_than_said(dict(rec, history=[h for h in rec.get("history", []) if h.get("to") != "held"]))
+    if rec["state"] == "held" and done_by(rec["id"], own, word, landed, later, commits):
         return {"key": "held_landed"}
     at, verdict = max((t["verdict"] for t in own), default=("", ""))
     if verdict == "reject" and (not word or at > word["at"]):

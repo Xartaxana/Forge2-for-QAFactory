@@ -624,6 +624,9 @@ def prepared_owns(task, entries):
     return qs if all(isinstance(q, list) and all(isinstance(p, str) for p in q) for q in qs) else None
 
 
+MOVED = re.compile(r"branch: (?:Created from|Reset to) |reset: moving to |.*: Fast-forward$")  # a reflog line of no new commit
+
+
 def cut_point(root, task):
     """(sha, why) L-445PGG: the commit w/<task> was cut from, read from the branch's own reflog: its oldest entry only when that is
     the creation (`branch: Created from <ref>`, <ref> neither naming nor sitting on the branch's own remote tip) and the branch still contains it; else
@@ -649,6 +652,19 @@ def cut_point(root, task):
     if rc is None:
         return None, "cannot say: %s" % ((why.splitlines() or ["git failed"])[0])
     return (sha, "") if rc == 0 else (None, "w/%s does not contain its cut point %s" % (task, sha[:9]))
+
+
+def only_moved(root, task, tip):
+    """True when w/<task> stands on a commit it was only moved to, its cut point or one of main's: nothing of the task is there, and
+    as a `head` it would read as the work landed. A move that names w/<task> brought the task's own commits; with no reflog line at
+    the tip nothing is said."""
+    lines = (git_text(root, ["reflog", "show", "--format=%H%x09%gs", "refs/heads/w/" + task])[0] or "").splitlines()
+    here = [subject for sha, _, subject in (x.partition("\t") for x in lines) if sha == tip]
+    own = re.compile(r"w/%s(?![\w-])" % re.escape(task))
+    if not here or any(own.search(s) or not MOVED.match(s) for s in here):
+        return False
+    return tip == cut_point(root, task)[0] or any(git_rc(root, ["merge-base", "--is-ancestor", tip, ref], ok=(0, 1))[0] == 0
+                                                  for ref in ("refs/remotes/origin/main", "refs/heads/main"))
 
 
 def pick_base(root, task):
@@ -1042,8 +1058,7 @@ def card_fields(a, entries):
         raise Refused(words.refusal_text(bad))
     a.done = done
     tip = (git_text(a.root, ["rev-parse", "--verify", "-q", "refs/heads/w/" + a.task])[0] or "").strip()
-    # a branch with nothing committed stands on main's own commit, which would read as the work landed
-    a.head = "" if tip and tip == cut_point(a.root, a.task)[0] else tip
+    a.head = "" if tip and only_moved(a.root, a.task, tip) else tip
 
 
 def extra_fields(a, proof):

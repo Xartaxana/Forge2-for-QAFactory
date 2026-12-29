@@ -450,7 +450,12 @@ LEFT = "ы" * 200  # the list's chat language is Russian; 200 is the spec's limi
     ("", ["--done", "L-3"], 2, "the card is done"),
     ("", ["--done", "L-4"], 2, "a question card"),
     ("", ["--done", ","], 2, "names no card"),
+    ("", ["--done", "L-1,L-5"], 2, "--done L-5: the card is done"),  # finished by the facts, open in the store
     ("no branch", ["--done", "L-1"], 0, ""),
+    ("empty: branch w/t-1 w/t-A", ["--done", "L-1"], 0, ""),  # nothing of its own committed: no head
+    ("moved: reset -q --hard main", ["--done", "L-1"], 0, ""),
+    ("pushed: update-ref refs/remotes/origin/w/t-1 main", ["--done", "L-1"], 0, ""),
+    ("landed: update-ref refs/remotes/origin/main w/t-1", ["--done", "L-1"], 0, ""),  # before its accept: the head stays
     ("scout", [], 0, ""),
     ("none -- x", [], 0, ""),
     ("before this node", [], 0, ""),
@@ -464,12 +469,14 @@ LEFT = "ы" * 200  # the list's chat language is Russian; 200 is the spec's limi
 def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, flags, code, said):
     import journal
     root, _, git = cut_repo(tmp_path)
-    cards = [("L-1", "task", "open"), ("L-2", "task", "in_work"), ("L-3", "task", "done"), ("L-4", "question", "open")]
+    cards = [("L-1", "task", "open"), ("L-2", "task", "in_work"), ("L-3", "task", "done"), ("L-4", "question", "open"), ("L-5", "task", "open")]
     records = [{"id": i, "kind": k, "topic": "t", "text": "x", "source": "s", "created": "2026-11-01", "state": s} for i, k, s in cards]
     prep = {"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": "prepare", "note": "p", "role": "scout" if shape == "scout" else "builder",
             "owns": ["fix.py"], **({} if shape == "before this node" else {"work": shape if shape.startswith("none") else "L-3" if shape == "closed card" else "L-1"})}
     old = [prep] + [{**prep, "ts": "2026-11-25T10:30:00Z", "role": "critic", "work": "none -- a review"}] * (shape == "critic after")
     old += [{"ts": "2026-11-25T11:00:00Z", "task": "t-1", "event": "accept", "note": "first"}] * (shape == "accepted")
+    old += [{**prep, "task": "t-5", "work": "L-5"}, {"ts": "2026-11-25T10:01:00Z", "task": "t-5", "event": "dispatch", "note": "role:builder handle:x"},
+            {"ts": "2026-11-25T10:02:00Z", "task": "t-5", "event": "accept", "done": ["L-5"], "head": git("rev-parse", "main")}]
     for rel, text in [*helpers.data_file(chat_language="ru").items(), ("bakery/s.yaml", helpers.SECRET_TABLE),
                       ("forge/worklist.yaml", json.dumps({"schema": "worklist/1", "records": records})),
                       ("logs/journal/o.jsonl", "".join(json.dumps(x) + "\n" for x in old))]:
@@ -478,6 +485,12 @@ def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, fl
     tip = "" if shape == "no branch" else git("rev-parse", "w/t-1")
     if shape == "no branch":
         git("checkout", "-q", "main"), git("branch", "-D", "w/t-1")
+    how, _, move = shape.partition(": ")
+    if how in ("empty", "pushed"):
+        git("checkout", "-q", "main"), git("branch", "-D", "w/t-1"), how == "pushed" and git("branch", "w/t-1", "main")
+    if move:
+        git(*move.split())
+        tip = tip if how == "landed" else ""
     got = journal.main(["--root", root, "--event", "accept", "--task", "t-1", "--by", "lead", "--session", "s9", "--note", "ok",
                         "--run", "echo ran> ran.txt", *flags])
     out = capsys.readouterr().out

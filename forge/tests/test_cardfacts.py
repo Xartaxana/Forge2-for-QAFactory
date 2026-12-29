@@ -69,10 +69,15 @@ ROWS = {  # name: (journal, commits, record fields, state, state fields, keys of
                 {"state": "in_work", "history": [{"from": "held", "to": "open", "date": T % 2}, {"from": "open", "to": "in_work", "date": T % 5,
                                                   "note": "by the facts: t-1 accepted, not in main"}]}, "in_work", {}, ["not_landed"]),
     "no head": (SAID + [A(6, done=(), head="")], [C()], {}, "done", {"commit": "aaa"}, []),
+    "round 2 no head": (SAID + [D(5), A(6, done=(), head="")], [C()], {}, "in_work", {}, ["not_landed"]),
+    "said again": (SAID + [E(5, "t-1", "reject"), A(7, done=(), head="ccc")], [C("ccc", 6)], {"history": OPENED}, "done", {"commit": "ccc"}, []),
     "early commit": (RUN + [E(3, "t-1", "reject"), D(5), A(6, head="zzz")], [C("bbb", 4, "t-1", CODE)], {}, "in_work", {}, ["not_landed"]),
     "holder": (RUN, [], {"state": "in_work", "by": "sb"}, "in_work", {"by": None}, ["live"]),  # nothing to settle: a typed hold stands
     "held line": ([], [C("bbb", 3, "done: L-70")], {"state": "held"}, "held", {}, ["held_landed"]),
     "question": ([], [C("aaa", 3, "done: L-70")], {"kind": "question"}, "open", {}, []),
+    "line then reject": (RUN + [E(5, "t-1", "reject")], [C("bbb", 3, "done: L-70")], {}, "in_work", {}, ["rejected"]),
+    "held reopened": ([], [C("bbb", 3, "done: L-70")], {"state": "held", "history": [
+        {"from": "done", "to": "open", "date": T % 5}, {"from": "open", "to": "held", "date": T % 6}]}, "held", {}, []),
 }
 
 
