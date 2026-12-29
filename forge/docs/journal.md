@@ -51,8 +51,13 @@ python -B forge/tools/journal.py --session <session> --event accept --by lead --
 ```
 
 When the task was issued for a card of the work list, the command also takes `--done <card>` if nothing of the card is left,
-or `--left "<what is left>"`, in the chat language and up to 200 characters. A builder's first accept without one of the two
-is refused while the card is unfinished.
+or `--left "<what is left>"`, in the chat language and up to 200 characters. A builder's accept without one of the two
+is refused while the card is unfinished, unless an earlier accept of the task said it and no rejection or new launch
+came since. A rejection also takes back what an earlier `--done` said of other cards: the next accept prints those that
+are unfinished and not named again.
+
+The accept does not close the card by itself: after `--done` the card is done once the work is in the main version, and
+the [board](board.md) says until then that the work was not found there.
 
 The code runs the command in the task's worktree (the one on branch `w/<task>`) where there is one, and otherwise in
 your main checkout. If the command fails, the accept is refused and nothing is written. If it passes, the line keeps
