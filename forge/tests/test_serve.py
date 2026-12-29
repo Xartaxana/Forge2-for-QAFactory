@@ -100,10 +100,10 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
     world(monkeypatch, tmp_path, [
         ms("L-1M", "b", 2048), ms("L-2M", "a", 1024), dict(ms("L-8M", "y", 512), state="done"), dict(ms("L-9M", "x", 256), state="done"),
         dict(ms("L-10M", "w", 128), state="dropped"),
-        rec("L-3A", feature="F", milestones=["b"], number=1024, title_ru="Три", stage="specified", doc="d.md", question=q),
-        rec("L-4A", feature="F", milestones=["a"], number=1024, probe={"action": "выйдет релиз", "who": "lead"}),
+        rec("L-3A", feature="F", milestones=["b"], number=1024, title_ru="Три", stage="specified", doc="d.md", question=q, kind="idea"),
+        rec("L-4A", feature="F", milestones=["a"], number=1024, probe={"action": "выйдет релиз", "who": "lead"}, stage="idea"),
         rec("L-5A", kind="question", title_ru="Пять?", note_ru="Почему", **{"for": "owner"}), rec("L-6A", state="done", question={"resolved": "r"}),
-        rec("L-7A", question={"resolved": "r"})])
+        rec("L-7A", question={"resolved": "r"}, kind="idea")])
     got = serve.snapshot()
     assert [m["id"] for m in got["milestones"]] == ["a", "b"] and "kind" not in got["milestones"][0]
     assert got["past"] == [{"id": k, "title": "M " + k, "note": "n " + k} for k in ("x", "y")]  # the timeline: done, by number, no dropped
@@ -113,6 +113,8 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
     assert got["backlog"] == ["L-4A", "L-3A", "L-5A", "L-7A"] and tasks["L-4A"]["rank"] == 1 and tasks["L-6A"]["rank"] is None
     assert tasks["L-3A"]["column"] == "specified" and tasks["L-6A"]["column"] == "done" and tasks["L-3A"]["source"] == "d.md"
     assert (tasks["L-4A"]["condition"], tasks["L-3A"]["condition"]) == ("выйдет релиз", None)
+    assert sorted(i for i, t in tasks.items() if t["idea"]) == ["L-4A", "L-7A"]  # by stage, by kind; L-3A is in another column
+    assert tasks["L-5A"]["now"] == "Ждёт вас"
     key = serve.version(json.dumps(["L-3A", "ask", "c"]).encode())
     assert sorted((x["id"], x["key"] if x["id"] == "L-3A" else 0) for x in got["questions"]) == [("L-3A", key), ("L-5A", 0)]
     assert [(x["text"], x["context"]) for x in got["questions"] if x["id"] == "L-5A"] == [("Пять?", "Почему")]  # never the agents' English text

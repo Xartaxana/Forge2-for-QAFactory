@@ -104,6 +104,12 @@ ROWS = {  # name: (journal, commits, record fields, state, state fields, keys of
     "one second": (SAID + [P("t-2"), D(3, "t-2"), E(4, "t-2", "reject")], [C()], {}, "in_work", {}, ["rejected"]),
     "taken back": ([P("t-9", "L-9"), D(2, "t-9"), A(4, "t-9", done=("L-9", "L-70")), E(5, "t-9", "reject")], [C()], {}, "in_work", {}, ["rejected"]),
     "bare": (RUN + [A(done=(), head="")], [C()], {}, "in_work", {}, ["accepted"]),
+    # spec board-conditions B, edges 8 and 9; a record with no `for` is the lead's: every row above
+    "for architect": ([], [], {"for": "architect"}, "open", {}, ["waits_for:architect"]),
+    "for owner, unread": ([], None, {"for": "owner"}, "open", {}, ["waits_for:owner", "main_unread"]),
+    "owner, live": (CRITIC[:2], [], {"for": "owner"}, "open", {}, ["live"]),
+    "owner, a date": ([], [], {"for": "owner", "redecide": "2027-01-05"}, "open", {}, []),
+    "owner, held": ([], [], {"for": "owner", "state": "held"}, "held", {}, []),
 }
 
 
@@ -112,7 +118,7 @@ def test_judge(journal_, commits, more, state, fields, keys):
     rec = dict({"id": "L-70", "kind": "task", "state": "open", "created": T % 0}, **more)
     closed = {"id": "L-9", "state": "done", "created": T % 0, "history": [{"from": "open", "to": "done", "date": T % 3}]}
     got, now = cardfacts.judge(rec, cardfacts.collect(journal_).get("L-70", []), commits, [rec, closed])
-    assert (got.get("state", rec["state"]), [n["key"] for n in now]) == (state, keys)
+    assert (got.get("state", rec["state"]), [":".join(filter(None, (n["key"], n.get("who")))) for n in now]) == (state, keys)
     assert {k: got.get(k) for k in fields} == fields
 
 

@@ -38,7 +38,7 @@ NO_TEXTS = "The board's texts cannot be read: restore forge/board/texts.json."
 AT_WORK = {"builder": "now.building", "designer": "now.designing", "critic": "now.checking", "scout": "now.gathering"}
 LINES = {"returned": "now.returned", "left": "now.left", "accepted": "now.accepted", "not_landed": "now.not_landed",
          "held_landed": "now.held_landed", "rejected": "now.rejected", "named": "now.named", "waits_closed": "now.waits_closed",
-         "main_unread": "now.main_unread"}
+         "main_unread": "now.main_unread", "waits_architect": "now.waits_architect", "waits_owner": "now.waits_owner"}
 DOUBTS = ("named", "waits_closed", "main_unread")  # not confirmed: they stand beside the line of what happens now
 GIT_WAIT_S = 5  # each git call of a load; the slowest measured took 0.55 s
 KEPT = (None, None)  # (what the facts were read from, digest.computed's answer)
@@ -86,7 +86,8 @@ def worded(table, entries):
     in the one pass of `fill`, and the page sets it as text."""
     now, doubts = None, []
     for e in entries:
-        key = AT_WORK.get(e["role"], "now.at_it") if e["key"] == "live" else LINES.get(e["key"], e["key"])
+        name = "waits_" + e["who"] if e["key"] == "waits_for" else e["key"]
+        key = AT_WORK.get(e["role"], "now.at_it") if e["key"] == "live" else LINES.get(name, name)
         line = fill(table, key, dict(e, t=local_time(table, e.get("at", ""))))
         if e["key"] in DOUBTS:
             doubts.append(line)
@@ -225,6 +226,7 @@ def card(r, rows, words, responses, rank, order):
                 milestones=r.get("milestones") or [], refs=r.get("refs") or [], ownerIds=r.get("owner_ids") or [],
                 source=r.get("doc"), priority=r.get("priority"), number=r.get("number"), rank=rank,
                 question=worklist.question_of(r), condition=worklist.condition_of(r), milestone=worklist.earliest(r, order))
+    task["idea"] = task["column"] == "idea" and "idea" in (r["kind"], r.get("stage"))  # the first column holds bugs and tasks too
     task["responses"] = [x for x in responses if r["id"] in (x["task"], x.get("related"))]
     task["decisions"] = [{"id": k, "title": words[k].get("words") or words[k].get("text", ""), "detail": words[k].get("open")}
                          for k in task["ownerIds"] if k in words]

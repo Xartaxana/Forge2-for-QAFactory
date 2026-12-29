@@ -1076,6 +1076,22 @@ def set_condition(rec, a, session, ts, root):
     held_fields(rec, a, session, ts, root)
 
 
+def condition_problems(a, rec, data):
+    """[] or the one refusal of a lead's condition a `set` would write that names no card able to close: in free words nothing
+    showed it met, and such cards stood wrong. The write alone judges; another who, and owner-set, say when themselves."""
+    if not (a.probe_who == "lead" and a.probe_action and not a.redecide and a.state in (None, "held")):
+        return []
+    states = {r["id"]: r["state"] for r in data["records"]}
+    named = [i for i in dict.fromkeys(cardfacts.ID_RE.findall(a.probe_action)) if i != rec["id"] and re.fullmatch(cardfacts.CARD, i)]
+    if any(i in states and states[i] not in words.CLOSED for i in named):
+        return []
+    unknown, shut = [i for i in named if i not in states], [i for i in named if i in states]
+    why = (["the list holds no " + ", ".join(unknown)] if unknown else []) + (
+        ["closed, so met already: " + ", ".join(shut)] if shut else [])
+    return ["a lead's condition names another card that is not closed (%s); door: name the card it waits for (L-<n>), or give a date "
+            "(--redecide), or give no condition, since the card's own work holds nothing back" % ("; ".join(why) or "none is named")]
+
+
 def held_fields(rec, a, session, ts, root):
     if a.redecide:
         held_date(rec, a)
@@ -1218,6 +1234,7 @@ def set_checks(root, rows, data, rec, a, ts, owned):
         attempt(bad, state_fields, dict(rec), a, session, ts, root)
     elif not a.state and condition_given(a):
         attempt(bad, set_condition, dict(rec), a, session, ts, root)
+    bad += condition_problems(a, rec, data)
     if a.note:
         attempt(bad, text_check, a.note)
     if a.for_:

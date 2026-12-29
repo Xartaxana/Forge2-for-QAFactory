@@ -13,6 +13,11 @@ A card has an id, a short title, a full text, where it came from, a state and a 
 
 The states are open, in work, held, done and dropped. Held means waiting for a named condition or a date.
 
+An open card can have a condition to start, and a held one a condition to return. When the session sets a condition that it has
+to meet itself (`--probe-who lead`), the words have to name another card that is not closed, as `L-<n>`, so that the forge can
+see it met. Else the session gives a date, or no condition. A condition for somebody else to answer is not checked, and neither
+is one you give on the board.
+
 **In work and done follow from the work; nobody has to type them.** When the board or `worklist.py` is read, the forge
 looks at the journal and at the commits of the main version (`main`):
 
@@ -65,7 +70,7 @@ and translate it, for a text the column lacks shows as its key. Your cards, epic
 | Part | What it does |
 |---|---|
 | Epic map | the epics and their goals |
-| Board | columns: idea, spec ready, in work, done (folded); held and dropped cards stand below |
+| Board | columns: not started, spec ready, in work, done (folded); held and dropped cards stand below |
 | Backlog | unfinished cards in working order, grouped by milestone |
 | Goal tree | unfinished cards under their epics and features |
 | Questions | what waits for your answer, with a count |
@@ -73,7 +78,11 @@ and translate it, for a text the column lacks shows as its key. Your cards, epic
 
 A card says what is happening with it: who is at it and since when, that the work waits to be accepted, what was left
 after the last acceptance, or that finished work was not found in the main version. Times are those of the computer that
-serves the page.
+serves the page. An open card that is for you or for the Architect, with no condition and nothing else happening to it,
+says that it waits for you or for the Architect.
+
+The column **Not started** holds every open card with no spec, bugs and decided tasks too. A card there that is an idea, by its
+kind or its stage, shows the word **Idea**.
 
 A card marked **not confirmed** has something the forge cannot settle itself; open the card to read it:
 

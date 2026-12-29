@@ -433,7 +433,7 @@ def test_every_entry_names_its_session(box):  # expected from: fixes spec sectio
     a, b = (box("--session", "s%d" % n, "add", "--kind", "task", "--topic", "gates", "--text", "t%d" % n, "--source", "session:s1", "--new")[1].strip()
             for n in (1, 2))
     for s, *argv in (("s3", "set", a, "--note", "n"), ("s4", "set", a, "--state", "held", "--redecide", "2026-12-01"),
-                     ("s5", "set", a, "--probe-action", "ждём", "--probe-who", "lead"), ("s6", "set", a, "--priority", "P1"),
+                     ("s5", "set", a, "--probe-action", "ждём " + b, "--probe-who", "lead"), ("s6", "set", a, "--priority", "P1"),
                      ("s7", "set", a, "--state", "in_work"), ("s7", "set", a, "--state", "in_work", "--note", "again"),
                      ("s8", "set", a, "--take-over", "--reason", "r"), ("s8", "set", a, "--state", "dropped", "--reason", "r"),
                      ("s9", "repeat", a, "--source", "session:s1"), ("s10", "owner-set", a, "--priority", "P3", "--by", "pane")):
@@ -476,19 +476,33 @@ def test_state_required_fields(box, args, said):
     assert (code == 0) == (said is None) and (said is None or said in out and code == 2 and box.store() == before)
 
 
+@pytest.mark.parametrize("state", [(), ("--state", "held")])
+@pytest.mark.parametrize("text,who,said", [  # spec board-conditions A, edges 1 to 7; {me} the card itself, {shut} a closed one
+    ("look", "lead", "name the card"), ("{me}, t-12ABC", "lead", "name the card"), ("L-999ABC", "lead", "L-999ABC"),
+    ("{shut}", "lead", "met already"), ("{shut}, {near}", "lead", None), ("look", "ci:tests", None)])
+def test_a_leads_condition_names_a_card(box, state, text, who, said):
+    me, near, shut = box.add(), box.add("n", "--new"), box.add("s", "--new")
+    assert box("set", shut, "--state", "dropped", "--reason", "r")[0] == 0
+    when = "ждёт " + text.format(me=me, near=near, shut=shut)
+    code, out = box("set", me, *state, "--probe-action", when, "--probe-who", who)
+    assert code == (2 if said else 0) and (said or "set") in out, out
+
+
 def test_condition_of_a_card(box):
     """expected from: the condition of a start or a return stands on the card; a state change drops it, a closed card has none"""
-    a = box.add()
-    when = ("--probe-action", "выйдет релиз", "--probe-who", "lead")
+    a, near = box.add(), box.add("near", "--new")
+    when = ("--probe-action", "выйдет " + near, "--probe-who", "lead")
     assert wl.condition_of(box.store()["records"][0]) is None
     assert box("set", a, *when)[0] == 0
     rec = box.store()["records"][0]
-    assert rec["state"] == "open" and wl.condition_of(rec) == "выйдет релиз" and rec["history"][-1]["note"] == "condition: выйдет релиз"
+    assert rec["state"] == "open" and wl.condition_of(rec) == when[1] and rec["history"][-1]["note"] == "condition: " + when[1]
     assert box("set", a, "--state", "held", *when)[0] == 0 and box("set", a, "--redecide", "2027-01-05")[0] == 0
     rec = box.store()["records"][0]
     assert (rec["state"], wl.condition_of(rec)) == ("held", "2027-01-05") and "probe" not in rec
     assert box("--session", "s1", "set", a, "--state", "in_work")[0] == 0 and wl.condition_of(box.store()["records"][0]) is None
     assert "open or held" in box("--session", "s1", "set", a, *when)[1]
+    edit(box, lambda d: d["records"][1].update(probe={"action": "ждём", "who": "lead"}))  # stored before the rule
+    assert box("set", near, "--note", "n")[0] == 0 and wl.condition_of(box.store()["records"][1]) == "ждём"
 
 
 def test_question_done_needs_answer(box):  # K3
@@ -1901,12 +1915,13 @@ def test_a_moved_record_is_no_new_word(box):  # row G5
 def test_chat_language_decides_the_russian_checks(box, monkeypatch, language, code, said):
     t = box.add()
     write_data(box.root, chat_language=language)
-    got, out = box("set", t, "--probe-action", "wait for it", "--probe-who", "lead")
+    near = box.add("near", "--new")
+    got, out = box("set", t, "--probe-action", "wait for " + near, "--probe-who", "lead")
     assert got == code and said in out, out
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(b'{"text": "why?"}')))
     got, out = box("add", "--kind", "question", "--topic", "gates", "--text", "q", "--source", "session:s1", "--new", "--question", "-")
     assert got == code and said in out, out
-    assert box("set", t, "--probe-action", "жду", "--probe-who", "lead")[0] == 0
+    assert box("set", t, "--probe-action", "жду " + near, "--probe-who", "lead")[0] == 0
 
 
 def test_line_leads_to_board_answers(box):
@@ -2032,7 +2047,7 @@ def test_take_story(taking, tmp_path, capsys):  # edges 1, 2, 4, 5, 8
 def test_take_leaves_out(taking, tmp_path, capsys):  # edge 1 and the table of section 3.2
     far, good = tmp_path / "far", ids_at(taking)[0]
     done = added(taking, "done", "--state", "done", "--commit", "abc1234")
-    held = added(taking, "held", "--state", "held", "--probe-action", "ждём", "--probe-who", "lead")
+    held = added(taking, "held", "--state", "held", "--probe-action", "ждём " + done, "--probe-who", "ci:tests")
     theirs, cloudy, far_done = added(taking, "theirs"), added(taking, "cloudy", "--state", "in_work", "--note", "cloud: other"), added(taking)
     assert put(taking, "set", theirs, "--state", "in_work", "--note", "cloud: " + "n" * 100, s="sb") == 0  # one name, two sessions
     over = added(taking, "taken over", "--state", "in_work", "--note", "cloud: other")  # a take-over ends the mark: free for another name
