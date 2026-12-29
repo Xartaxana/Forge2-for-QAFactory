@@ -450,7 +450,7 @@ def test_spawned_child_holds_no_pipe_and_outlives_its_parent(tmp_path):  # E6, w
         archive.TOOLS, str(tmp_path / "sleeper.py"))
     subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, check=True)
     assert not done.exists()  # the pipe closed while the child was still asleep
-    end = time.time() + 15
+    end = time.time() + 120  # the child runs below normal priority: a loaded machine holds it for long
     while not done.exists() and time.time() < end:
         time.sleep(0.1)
     assert done.exists()
