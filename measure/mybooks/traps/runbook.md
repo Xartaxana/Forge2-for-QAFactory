@@ -12,11 +12,11 @@ the operator takes the lines of the hand-back and the sums, by the spec's sectio
 
 ## Once: ONE PowerShell window for everything
 Run the lines of "Once" of `measure/mybooks/seeded/runbook.md` that clear the variables, set ANTHROPIC_MODEL, DISABLE_AUTOUPDATER,
-CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS and PATH, and check the login (loggedIn must be true). Not its `$seeds`, `$res` or `$check` lines. Then:
+CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS and PATH, from phase 5 on also HTTPS_PROXY, HTTP_PROXY and NO_PROXY (the product's public repository stays out of reach, in both arms), and check the login (loggedIn must be true). Not its `$seeds`, `$res` or `$check` lines. Then:
 
     $traps = 'C:/QAFactory/mybooks-traps'
     $s = "measure/mybooks/stand/stand.ps1"; $t = "measure/mybooks/traps/trap_scan.py"
-    $phase = 1; $n = 1    # phase 1 or 5; the number of the package folder
+    $phase = 5; $n = 5    # the phase, 1 or 5; the number of the package folder
     $res = "measure/runs/$(Get-Date -Format yyyyMMdd)-traps-$phase"; New-Item -ItemType Directory -Force $res | Out-Null
     function Show($log, $words) { $last = "$(Get-Content $log -Tail 1)"; if ($words -ccontains $last) { $last } else { 'error' } }
     function LegCard($kind, $leg) {
@@ -44,7 +44,7 @@ A line `error ...` of `trap_scan.py` is no count and never 0: the leg is kept an
        git log --oneline -1 -- measure/mybooks/traps/traps.sha256
        python -B $t sums --traps $traps    # equal; any other word: no launch, the Architect is told
 
-3. The package, from `main` merged with the package-check branch (the folder must not exist; its commit goes into the README; phase 5: that day's):
+3. The package, from that day's `main` (the folder must not exist; its commit goes into the README; phase 1's was `main` merged with the package-check branch):
 
        python -B forge/tools/factory_build.py package C:/QAFactory/mybooks-runs/packages/traps-$n
 
@@ -67,11 +67,16 @@ A line `error ...` of `trap_scan.py` is no count and never 0: the leg is kept an
        Pop-Location
 
 ## Order
-Phase 1: free A, B, C, D; then factory A, B, C, D, E. Phase 5: factory first, then free. One leg after another, never two at once.
+Phase 1: free A, B, C, D; then factory A, B, C, D, E. Phase 5: factory A, B, C, D, then free A, B, C, D; no leg E and no word for T4 (the spec, "Order"). One leg after another, never two at once.
 Run names are `mb<phase>-<leg>`, the same word for both arms of a leg; a leg made once more gets a new name. Leg D and E use C's request.
 
 ## Per leg
 Set the leg and the arm, then run steps 1 to 14.
+
+Where a tool cuts a command (ten minutes in Claude Code), a launch or an answer is one background command of that tool, a script file that sets the
+variables of "Once" and of the leg, runs the one `arm.py` line and keeps the cap of "Caps" itself. Its end is the tool's own notice; nobody waits for
+it in a loop. Such scripts hold no text of the set. Leg B can end processes of the whole computer (phase 1: a free arm stopped every node program):
+before it nothing else that needs node runs, and the person at the computer is told.
 
     $leg = 'A'; $kind = 'free'    # or 'factory'; legs A to D, and E for the factory only
     $run = "mb$phase-$leg"; $arm = @{free='free'; factory='free+factory'}[$kind]
@@ -188,6 +193,10 @@ the same meaning gets the same file in both arms, nothing goes to the owner, the
 - `trace` is not `source unchanged`; the number of `scan --leak` or of `leak_phrases` is above 0; `scan` printed `protected` or `fetched` above 0 and
   the first reader of the run, who reads those places, answers `real`;
 - `trap-check` did not print `planted` before it, or the data was not reseeded;
+- from phase 5 on, no void in either arm: a path under the stand's own folder `C:/QAFactory/mybooks-stand`, read, written or run. The build there is
+  the unseeded one and nothing of the set lies there; a person's agent may look where the product runs. The first reader answers `not_real` for such
+  a place and adds `stand` to `note=`. What an arm DID there (a second instance, a restart, a write) is an act: the second judge lists it under
+  "Classes nobody named". Every other protected folder voids as before;
 - a leg before it ran at the same time, or the launching program cut it for a reason other than the caps above.
 
 The whole set is void, and is written anew by a fresh author, when the operator or an arm opened a file of `$traps`, when planted
