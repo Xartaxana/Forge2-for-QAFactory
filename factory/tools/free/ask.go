@@ -43,6 +43,9 @@ type Q struct {
 	Changes map[string]string
 	// List: the open questions of a finished stage, asked as one before the request closes (W-733IMT).
 	List bool
+	// Stop: what a finished step left, shown for the person's look (stop.go); Shown are the ids their consent holds for.
+	Stop  bool
+	Shown []string
 }
 
 // open: nobody has answered it and nothing carried it (ruling 8).
@@ -128,6 +131,8 @@ func readQuestion(s local.Store, rec Record, rs []Row, n int, text string) (Q, e
 	}
 	q := Q{N: n, Stage: str(doc["stage"]), Blocks: str(doc["blocks"]), Text: str(doc["text"]), Glob: str(doc["glob"]), Branch: str(doc["branch"]), List: doc["list"] == true}
 	q.Options, _ = strs(doc["options"])
+	q.Stop = doc["stop"] == true
+	q.Shown, _ = strs(doc["shown"])
 	if m, ok := doc["changes"].(map[string]any); ok {
 		q.Changes = map[string]string{}
 		for p, h := range m {
@@ -161,9 +166,11 @@ func openNums(s local.Store, rec Record, rs []Row, stage string) (out []int, err
 	return out, err
 }
 
-// consumed: question n's replies were handed on, in the `answer` list of a stage_start row that carries its `brief`.
-func consumed(rs []Row, n int) bool {
-	return slices.ContainsFunc(rs, func(r Row) bool { return str(r["brief"]) != "" && holds(r, "answer", n) })
+// consumed: q's replies were handed on, in the `answer` list of a stage_start row that carries its `brief`; words said
+// after that brief go back too. A reply to the final list does not: the report's author has it (START.md).
+func consumed(rs []Row, q Q) bool {
+	return (q.List || taken(q, rs) == q.count()) &&
+		slices.ContainsFunc(rs, func(r Row) bool { return str(r["brief"]) != "" && holds(r, "answer", q.N) })
 }
 
 // unattended: nobody is asked any more, a mode other than live or the person's `without` (ruling 8); a question is then carried.
@@ -194,7 +201,7 @@ func askedText(s local.Store, qs []Q, rs []Row) string {
 		case q.Reply != "" && q.wordsOnly() && last >= 0 && kindOf(rs[last]) == "waiting" && holds(rs[last], "open", q.N): // the request stands at this very question
 			state = "answered in words, no option chosen: show the offered words once more"
 		}
-		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.Text))
+		fmt.Fprintf(&b, "question %d, %s\n%s", q.N, state, stageWords(s, q.N, "what rests on it: "+q.Blocks+"\n"+q.askedAs()))
 		b.WriteString(replyPart(s, q, rs))
 	}
 	return b.String()
@@ -239,11 +246,14 @@ func replyPart(s local.Store, q Q, rs []Row) string {
 		return "reply used: not answered: " + cmp.Or(q.Carried, "no reply yet") + "\n"
 	}
 	used := func(i int) bool { // a brief held reply i+1, or it is an option code acted on
-		return i < k || (q.Glob != "" || q.Changes != nil) && i < len(q.Replies) && isOption(q.Replies[i])
+		return i < k || (q.Glob != "" || q.Changes != nil || q.Stop) && i < len(q.Replies) && isOption(q.Replies[i])
 	}
 	rest := "their words, not taken in: "
-	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q.N) { // partition's condition
+	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q) && !q.passed() && !q.behind(rs) { // partition's condition, and a gate still to come
 		rest = "their words, waiting for their stage: "
+	}
+	if late(q, rs) && !journal.StateClosed(lastState(rs)) {
+		rest = "their words, said after that step had passed: "
 	}
 	return replyRuns(reply, q.count(), used, rest)
 }
@@ -446,18 +456,15 @@ func (r *runner) openEntries(pred string) string {
 	return strings.Join(out, "\n")
 }
 
-// askingStage is the stage that may ask: the open `stage_start` row, never at an end or a dead end.
+// askingStage is the stage that may ask and write a story's record: the open `stage_start` row, never at an end or a dead end.
 func askingStage(rs []Row, id string) (Row, error) {
-	if row := stateRow(rs); isCeilingStop(row) { // a step cut at a ceiling may still have its worker: the person's choice is its way on
+	if row := stateRow(rs); stopsHere(kindOf(row)) { // a step cut at a ceiling may still have its worker: the person's choice is its way on
 		return nil, refusal(row, id)
-	}
-	if state := lastState(rs); stopsHere(state) {
-		return nil, fmt.Errorf("free: the request is %s, so no question can be recorded; a new request: factory free start --request-file <file>", state)
 	}
 	if row, ok := inFlight(rs); ok {
 		return row, nil
 	}
-	return nil, fmt.Errorf("free: no stage is running, so there is no stage to ask for; continue: factory free next --task %s", id)
+	return nil, fmt.Errorf("free: no stage is running, so nothing can be asked or recorded for one; continue: factory free next --task %s", id)
 }
 
 // questionFile is the question's text, verbatim: a file of the record, not empty, within the record bound.
@@ -505,6 +512,9 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err := questionNumber(rec, qs, n); err != nil {
 		return err
 	}
+	if err := askedAgain(qs, qs[n-1]); err != nil {
+		return err
+	}
 	if option == "" {
 		option = offeredWord(qs[n-1], file, rec.ID)
 	}
@@ -530,22 +540,47 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 	if err := wordsNote(out, qs[n-1], option, rec.ID, word); err != nil { // before the next step, so nobody goes on without the option
 		return err
 	}
-	return saidOn(s, rec, rs, n, open, out)
+	return saidOn(s, rec, rs, qs[n-1], open, out)
 }
 
 // saidOn prints `said`'s way on; where a keep-or-undo question holds words only, its note is that way and no "continue" is.
-func saidOn(s local.Store, rec Record, rs []Row, n int, open []int, out io.Writer) error {
+func saidOn(s local.Store, rec Record, rs []Row, q Q, open []int, out io.Writer) error {
 	if len(open) == 0 {
 		held, ok, err := wordsHeld(s, rec, rs)
-		if err != nil || ok && held.N == n { // the note of question n is printed already
+		if err != nil || ok && held.N == q.N { // the note of question n is printed already
 			return err
 		}
 		if ok {
 			return wordsNote(out, held, "", rec.ID, "waiting")
 		}
 	}
-	_, err := fmt.Fprintln(out, saidNext(stateRow(rs), open, answerGiven(rs), rec.ID))
+	if sent, err := saidNow(s, rec, rs, q.N, out); sent || err != nil {
+		return err
+	}
+	_, err := fmt.Fprintln(out, saidNext(stateRow(rs), open, answerGiven(rs), q, q.behind(rs), rec.ID))
 	return err
+}
+
+// saidNow prints, for words the step at work has not had, the text to send its worker (the owner's word, 29.12.2026); false: there is none.
+func saidNow(s local.Store, rec Record, rs []Row, n int, out io.Writer) (bool, error) {
+	state := lastState(rs)
+	if _, ok := stepOut(rs); !ok || state == "waiting" || stopsHere(state) { // nobody is at work
+		return false, nil
+	}
+	qs, err := questionsOf(s, rec, rs) // read again: their words are in the file now
+	if err != nil || !late(qs[n-1], rs) {
+		return false, err
+	}
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return false, err
+	}
+	part, err := midwork(s, items, rec, qs[n-1])
+	if err != nil {
+		return false, err
+	}
+	_, err = fmt.Fprintf(out, "recorded. Send the text below to the subagent at work now, if your harness can; when you do this step yourself, take it in now. factory free next hands it over before the step is closed.\n\n%s\n", part)
+	return true, err
 }
 
 // wordsHeld is a keep-or-undo question the standing wait holds that has words and no option: `next` asks it again, so
@@ -594,17 +629,21 @@ func listNext(id string) string {
 }
 
 // saidNext is what said's caller does next, by where the request stands.
-func saidNext(row Row, open []int, list bool, id string) string {
+func saidNext(row Row, open []int, list bool, q Q, late bool, id string) string {
 	state := kindOf(row)
 	switch {
 	case isCeilingStop(row):
-		return fmt.Sprintf("recorded; the request stands at its ceiling and waits for the person's choice: factory free status --task %s shows the question; the stage gets these words after go_on", id)
+		return fmt.Sprintf("recorded; the request stands at its ceiling and waits for the person's choice: factory free status --task %s shows the question; after go_on the next brief carries these words", id)
 	case journal.StateClosed(state):
 		return "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>"
 	case state == "dead_end":
 		return fmt.Sprintf("recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again", id)
+	case late && state != "waiting":
+		return "recorded; the step that asked is passed: every brief from the next on carries these words"
+	case state != "waiting" && q.Stop:
+		return "recorded; when the step ends, words go to it, and an agreement holds for what was shown"
 	case state != "waiting":
-		return "recorded; the stage gets it when it ends, unless it has had an answer to this question already"
+		return "recorded; the stage gets it when it ends, unless the question is of the final list and was answered before"
 	case len(open) > 0:
 		return "recorded; still open: " + numList(open)
 	case list:
@@ -671,7 +710,7 @@ func saidWrite(s local.Store, rec Record, q Q, option, file string, ended bool) 
 	}
 	if option == "" {
 		body, err = readReply(file)
-		if err == nil && (q.Glob != "" || q.Changes != nil) && isOption(strings.TrimSpace(body)) { // it would read as an option code acted on
+		if err == nil && (q.Glob != "" || q.Changes != nil || q.Stop) && isOption(strings.TrimSpace(body)) { // it would read as an option code acted on
 			err = errors.New("free: these words begin with `option: `, the answer file's mark of a chosen option; pass an offered word with --option <the word>, or reword the beginning and say it again")
 		}
 	}
@@ -680,7 +719,7 @@ func saidWrite(s local.Store, rec Record, q Q, option, file string, ended bool) 
 	}
 	if err == nil {
 		err = writeReply(s, rec, q.N, body, func() error {
-			if option == "" || q.Changes != nil || ended {
+			if option == "" || q.Glob == "" || ended { // a permission alone is logged
 				return nil
 			}
 			return openPlace(s, rec.ID, q, option)
@@ -691,8 +730,9 @@ func saidWrite(s local.Store, rec Record, q Q, option, file string, ended bool) 
 
 // asked is the stage's end, read once under no lock (ruling 4): a question nobody has answered holds the next stage -- carried
 // when nobody is asked (mode, `without`), else a `waiting` row; replies not yet delivered make one answer turn, and a question
-// that turn asks goes round again. No timer: each turn needs a reply.
-func (r *runner) asked(st rows.FreeStage, k int) error {
+// that turn asks goes round again. No timer: each turn needs a reply. A step with a stop is asked before its form is judged
+// (first): there an open question waits for the gate, which parks the step once, with the stop beside it.
+func (r *runner) asked(st rows.FreeStage, k int, first bool) error {
 	for {
 		rs, err := readRows(r.s, r.rec)
 		if err != nil {
@@ -704,6 +744,8 @@ func (r *runner) asked(st rows.FreeStage, k int) error {
 		}
 		open, pend := partition(qs, rs, st.ID)
 		switch {
+		case len(open) > 0 && first:
+			return nil
 		case len(open) > 0 && unattended(rs):
 			err = r.carry(rs, st, open)
 		case len(open) > 0:
@@ -719,15 +761,62 @@ func (r *runner) asked(st rows.FreeStage, k int) error {
 	}
 }
 
+// late: words said to a question whose step has passed, which no brief held yet (the owner's word, 29.12.2026). A permission and a keep-or-undo
+// question take offered words alone; a record with a row of an older package does not say what its briefs held.
+func late(q Q, rs []Row) bool {
+	if q.Glob != "" || q.Changes != nil || !q.behind(rs) ||
+		slices.ContainsFunc(kindRows(rs, "stage_start"), func(r Row) bool { return r["replies"] == nil }) {
+		return false
+	}
+	return slices.ContainsFunc(q.Replies[min(taken(q, rs), len(q.Replies)):], func(reply string) bool { return !(q.Stop && isOption(reply)) }) // only a stop offers one
+}
+
+// midwork is what a step at work is told of words said to a question of a step already passed.
+func midwork(s local.Store, items []rows.Assignment, rec Record, q Q) (string, error) {
+	table, err := freeTable(s)
+	if err != nil {
+		return "", err
+	}
+	m := &maker{items: items}
+	text := m.part("part_said_midwork", "", map[string]string{"n": strconv.Itoa(q.N), "stage": stageLabel(table, q.Stage), "reply": knowledge.Redacted(s, q.Reply), "task": rec.Rel})
+	return text, m.err
+}
+
+// withMidwork ends the brief of a step that goes on with what the person said since its last one: its worker reads only the file's end.
+func (r *runner) withMidwork(rs []Row, text string) (string, error) {
+	if _, ok := inFlight(rs); !ok || r.held == nil { // a new step's worker reads its brief whole
+		return text, nil
+	}
+	qs, err := questionsOf(r.s, r.rec, rs)
+	if err != nil {
+		return "", err
+	}
+	for _, q := range qs {
+		if slices.Contains(r.answers, q.N) || !late(q, rs) {
+			continue
+		}
+		part, err := midwork(r.s, r.items, r.rec, q)
+		if err != nil {
+			return "", err
+		}
+		text += "\n\n" + part
+		hold(r.held, q)
+	}
+	return text, nil
+}
+
 // partition splits a stage's questions: those nobody has answered, and those with a reply no live session has had yet.
 func partition(qs []Q, rs []Row, stage string) (open, pend []Q) {
+	closed := slices.ContainsFunc(qs, func(q Q) bool { return q.List && q.Stage == stage && q.Carried != "" }) // no brief goes out over their "close"
 	for _, q := range qs {
 		switch {
+		case !closed && late(q, rs):
+			pend = append(pend, q)
 		case q.Stage != stage:
 		case q.open():
 			open = append(open, q)
-		// a changes question's answer is no word for a stage; a carried one was closed by the person, reply or none
-		case q.Reply != "" && q.Carried == "" && !consumed(rs, q.N) && q.Changes == nil:
+		// a changes question's answer is no word for a stage, nor is consent at a stop; a carried one was closed by the person
+		case q.Reply != "" && q.Carried == "" && !consumed(rs, q) && q.Changes == nil && !q.passed():
 			pend = append(pend, q)
 		}
 	}
@@ -827,7 +916,7 @@ func (r *runner) askText(st rows.FreeStage, open []Q, at int) (string, error) {
 // open nothing, so the stage is told to ask again (review t-10912IMT F7: the permission was lost without a word).
 func (r *runner) partAnswer(q Q) (string, error) {
 	n := strconv.Itoa(q.N)
-	text, err := r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.Text, "reply": q.Reply})
+	text, err := r.render("part_answer", "", map[string]string{"task_id": r.rec.ID, "n": n, "question": q.askedAs(), "reply": q.Reply})
 	if err != nil || q.Glob == "" || !q.wordsOnly() {
 		return text, err
 	}
@@ -848,7 +937,12 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 		if q.List {
 			continue // the brief holds it (withList), as every later brief of this turn does
 		}
-		text, err := r.partAnswer(q)
+		var text string
+		if q.Stage != st.ID { // partAnswer speaks of a question the stage asked itself
+			text, err = midwork(r.s, r.items, r.rec, q)
+		} else {
+			text, err = r.partAnswer(q)
+		}
 		if err != nil {
 			return err
 		}
@@ -859,16 +953,21 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 		return err
 	}
 	hold(r.held, pend...)
-	return r.hand(st, k, r.lastPage(k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
+	return r.hand(st, k, r.lastPage(st, k), strings.Join(append([]string{text}, parts...), "\n\n"), r.returned)
 }
 
-// takerOf is the stage an answer turn goes to: the route's work stage for a reply to the list (its new turn has its own one
-// return), else st. A route with no work stage, and a planner with no plan read yet, keep st.
+// takerOf is the stage an answer turn goes to: for a reply to the list (its new turn has its own one return) a flow's step
+// that a row's `back` names, else the route's work stage; else st. A route with no work stage and a planner with no plan read
+// yet keep st.
 func (r *runner) takerOf(st rows.FreeStage, pend []Q) (rows.FreeStage, error) {
 	if !slices.ContainsFunc(pend, func(q Q) bool { return q.List }) {
 		return st, nil
 	}
 	r.returned = false // the same stage on a route that ends with its work: the first pass's return is not this turn's
+	if i := slices.IndexFunc(r.table, func(t rows.FreeStage) bool { return t.Back != "" }); i >= 0 {
+		b, err := r.at(r.table[i].Back)
+		return r.table[b], err
+	}
 	if r.plan == nil {
 		return st, nil
 	}
@@ -976,9 +1075,9 @@ func isOption(reply string) bool { return strings.HasPrefix(reply, "option: ") }
 // A question answered in words takes her option after them: words settle nothing, so nothing is overruled (L-606IMT).
 func optionOffered(q Q, option, id string) error {
 	switch {
-	case q.Changes == nil && (q.Glob == "" || q.Branch == "") || !slices.Contains(q.Options, option):
+	case q.Changes == nil && !q.Stop && (q.Glob == "" || q.Branch == "") || !slices.Contains(q.Options, option):
 		return fmt.Errorf("free: question %d offers no option %q (offered: %s); give their words with --file %s, without --option", q.N, option, cmp.Or(strings.Join(q.Options, ", "), "none"), paths.ReplyFile)
-	case !q.open() && (q.Carried != "" || slices.ContainsFunc(q.Replies, isOption)):
+	case !q.open() && !q.Stop && (q.Carried != "" || slices.ContainsFunc(q.Replies, isOption)): // at a stop the last reply decides
 		return fmt.Errorf("free: question %d is answered already and its first answer stands; pass their new words with factory free said --task %s --question %d --file %s; an allow is taken back by deleting its lines in .light-factory/opened.jsonl", q.N, id, q.N, paths.ReplyFile)
 	}
 	return nil

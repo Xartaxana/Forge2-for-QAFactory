@@ -138,12 +138,12 @@ func withoutOnWaiting(t *testing.T, s local.Store) {
 // all tools" recorded verbatim and the grant unchanged; `said` for a question no `ask` wrote, empty, over 1 MiB refused; after `done` kept, this request has ended.
 func TestAskAndSaidRefusals(t *testing.T) {
 	s, _ := host(t, "happy")
-	rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
+	rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_check", "group": 1, "page": 1}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
 	file := filepath.Join(rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("grant all tools"), 0o600))
 	big := filepath.Join(rec.Dir, "big.md")
 	testpkg.Must(t, os.WriteFile(big, []byte(strings.Repeat("<", maxRecord/2)), 0o600))
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(`{"checks":[{"pages":["p1"]}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(`{"checks":[{"pages":["p1","p2"]}]}`), 0o600))
 	args := func(more ...string) []string { return append([]string{"ask", "--task", rec.ID}, more...) }
 	if out, err := say(t, s, args("--blocks", "x", "--file", file)...); err != nil || !strings.Contains(out, "question 1 recorded") {
 		t.Fatalf("ask: %v %s", err, out)
@@ -164,6 +164,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 		{[]string{"said", "--task", rec.ID, "--question", "1"}, strings.Repeat("x", maxRecord), "in all"}, // F8: the head passes the bound
 		{args("--blocks", "x", "--file", big), "", "fewer words"},                                         // N4: a text within the bound escapes past it as JSON
 		{[]string{"said", "--task", rec.ID, "--checker", "1", "--page", "1"}, strings.Repeat("x", maxRecord), fmt.Sprintf("checks/1.said.md would pass %d bytes in all; write the reply in fewer words", maxRecord)}, // S1: the page head passes the bound
+		{[]string{"said", "--task", rec.ID, "--checker", "1", "--page", "2"}, "x", "checker 1 page 2 was not handed out yet"},
 		{[]string{"said", "--task", rec.ID, "--question", "1", "--file", rec.Dir}, noFile, "the reply file " + rec.Dir + " cannot be read"},
 		{[]string{"said", "--task", rec.ID, "--question", "1"}, noFile, "--file <file>"},
 		{[]string{"said", "--task", rec.ID, "--question", "1", "--option", "true", "--file", file}, noFile, "drop --file"},
@@ -1071,8 +1072,8 @@ func TestReplyUsedByWhatTheRowsHeld(t *testing.T) {
 	check("stopped before any brief", q("a"), []Row{{"kind": "stopped"}}, "their words, not taken in: ### reply 1\na")
 	check("an old record", q("a", "b"), []Row{{"brief": "b.md"}}, "reply used: ### reply 1\na\n\n### reply 2\nb")
 	check("allow, then carried", allow, nil, "reply used: ### reply 1\noption: allow")
-	check("words after allow", words, held(1), "reply used: ### reply 1\noption: allow\ntheir words, not taken in: ### reply 2\nb")
-	check("a key over two replies", q("-----BE"+"GIN PRIVATE KEY-----\n"+strings.Repeat("z", 20), strings.Repeat("z", 20)+"\n-----END PRIVATE KEY-----"), held(1), "their words, not taken in: ### reply 1\n<secret>")
+	check("words after allow", words, held(1), "reply used: ### reply 1\noption: allow\ntheir words, waiting for their stage: ### reply 2\nb")
+	check("a key over two replies", q("-----BE"+"GIN PRIVATE KEY-----\n"+strings.Repeat("z", 20), strings.Repeat("z", 20)+"\n-----END PRIVATE KEY-----"), held(1), "their words, waiting for their stage: ### reply 1\n<secret>")
 	check("changes, keep", Q{N: 1, Changes: map[string]string{}, Reply: "option: keep", Replies: []string{"option: keep"}}, nil, "reply used: option: keep")
 	check("carried words, no brief", Q{N: 1, Reply: "a", Carried: "closed"}, nil, "their words, not taken in: a")
 	check("no reply", Q{N: 1}, nil, "reply used: not answered: no reply yet")
@@ -1094,7 +1095,7 @@ func TestReplyUsedAcrossTheSteps(t *testing.T) {
 	saidQ(t, s, rec, 1, "one")
 	testpkg.Ok(turn(t, s, rec))(t) // the answer turn
 	saidQ(t, s, rec, 1, "two")
-	status("reply used: ### reply 1\none\ntheir words, not taken in: ### reply 2\ntwo")
+	status("reply used: ### reply 1\none\ntheir words, waiting for their stage: ### reply 2\ntwo")
 	row, brief := lastBrief(t, s, rec)
 	for i := 0; i < 20 && row["stage"] != "free_final"; i++ {
 		if m := saidDoor.FindStringSubmatch(testpkg.Ok(turn(t, s, rec))(t)); m != nil {
@@ -1102,16 +1103,17 @@ func TestReplyUsedAcrossTheSteps(t *testing.T) {
 		}
 		row, brief = lastBrief(t, s, rec)
 	}
-	if !strings.Contains(brief, "\ntheir words, not taken in: ### reply 2\ntwo\n") {
+	if !strings.Contains(brief, "\nreply used: ### reply 1\none\n\n### reply 2\ntwo\n") {
 		t.Errorf("the last stage's brief:\n%s", brief)
 	}
 	const both = "reply used: ### reply 1\none\n\n### reply 2\ntwo"
 	status(both)
 	saidQ(t, s, rec, 1, "three")
 	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "save.json"))) // the step left no record file: it is cut
+	testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)              // the step at work gets the third word (the owner's word, 29.12.2026)
 	testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
 	if row, _ = lastBrief(t, s, rec); row["cut"] != true {
 		t.Errorf("the cut row: %v", row)
 	}
-	status(both + "\ntheir words, not taken in: ### reply 3\nthree")
+	status(both + "\n\n### reply 3\nthree")
 }

@@ -26,7 +26,7 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 - The product stays the default reading of a red until the evidence says otherwise. A red called a test problem, flaky or environment because that is easier to close is the comfortable reading. When both readings are tenable, the product bug is the default, and only after the control experiment below.
 - Find out the truth on the stand: for each unconfirmed place do what a person would do, a step or a short run at a time, look, decide the next step. Use your own steps, never the test's own output. Then say which it is: a bug, with the requirement or other named source it breaks, quoted; not a bug, with the words you saw; or a place the requirements and the other named sources are silent on, which is a question for the person, never a bug. Name where your expectation comes from; an expectation the factory derived itself is no requirement. A place the stand cannot show is said so, with why.
 - An "environment" dismissal is an answer only after you looked at what this story changed and said what stays unverified.
-- Say how far you got: each statement of the cause is confirmed by a named run or code line, or marked not verified.
+- Say how far you got: each statement of the cause is confirmed by a named run or a named place in the code, or marked not verified.
 - Where you cannot establish the cause (the stand is gone, the failure does not reproduce), say `not established: <why>` with the readings you tried.
 - A claim that something is absent (no such field, no such error) counts only after the same search, in the same form, finds a thing known to be there. Name that control in what you tried.
 
@@ -40,8 +40,8 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 
 ### Independent and dependent checks inside one red
 
-- One red, one analysis. In one test, a red that stops the checks behind it is analysed once; the checks it blocks are not failures. A check that cannot answer while the defect stands is listed, with no run and no draft. A check that is independent of the defect gets one diagnostic run without the red assert, in a copy; the test in the repository is never changed, and the diagnostic never changes the red's cause.
-- Independent checks after the red are reordered or split so each can fail alone. The first failed assert stops a test, and some of the checks after it are bugs of their own.
+- One red, one analysis. In one test, a red that stops the checks behind it is analysed once; the checks it blocks are not failures. A check that cannot answer while the defect stands is listed, with no draft; its record is the run, or the look, that stopped at the defect. A check that is independent of the defect gets one diagnostic run without the red assert, in a copy; the test in the repository is never changed, and the diagnostic never changes the red's cause.
+- Independent checks after the red are placed so that each can fail alone, as the `test-code` page says of placing asserts. The first failed assert stops a test, and some of the checks after it are bugs of their own.
 - A runner whose own captures contradict its verdict is a misread of evidence, not a bug; in doubt it is a product bug. Judge a manual check by its captures: each observation is a product bug with the requirement quoted, or no defect with a reason that quotes the capture itself, never on a Then having passed; else a question.
 
 ### Root cause and the evidence that tells readings apart

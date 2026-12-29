@@ -1,11 +1,32 @@
 {
   "schema": "free-stages/1",
+  "flows": ["story"],
   "rows": [
     {"id":"free_plan","label":"planning","runs_on":["answer","work","work_checked","onboard"],"exit":"T1","test_page":"deep-look","view_page":"manual-pass"},
     {"id":"free_onboard","label":"getting to know the project","runs_on":["onboard"],"exit":"T5","page":"onboarding","onboarding":true,"questions_max":10,"onboarding_version":1},
     {"id":"free_execute","label":"doing the work","runs_on":["work","work_checked"],"exit":"T2"},
     {"id":"free_check","label":"checking","runs_on":["work_checked"],"exit":"T3","groups_max":2},
-    {"id":"free_final","label":"the final answer","runs_on":["work_checked"],"exit":"T4"}
+    {"id":"free_final","label":"the final answer","runs_on":["work_checked"],"exit":"T4"},
+    {"id":"story_sources","label":"sources and understanding","runs_on":["story"],"exit":"T6",
+     "core":[{"moment":"sources_start","pages":["requirements","questions-to-person"]}],
+     "stop":["sources","understanding","requirements","assumptions"],
+     "asks":["filled:sources","filled:understanding","filled:requirements"]},
+    {"id":"story_plan","label":"the check plan","runs_on":["story"],"exit":"T6",
+     "core":[{"moment":"plan_start","pages":["check-selection","test-design","levels","automate"]}],
+     "asks":["targets","requirements","added_pages","delivery","refs"]},
+    {"id":"story_plan_check","label":"the second reading of the plan","runs_on":["story"],"exit":"T6",
+     "core":[{"moment":"plan_check_start","pages":["check-selection","test-design"]}],
+     "stop":["requirements","checks","assumptions","added_pages","delivery"],
+     "asks":["targets","requirements","added_pages","delivery","refs","closed"]},
+    {"id":"story_test","label":"testing","runs_on":["story"],"exit":"T6",
+     "core":[{"moment":"test_start","pages":["stand","exploration","deep-look","manual-pass"]},{"moment":"first_case","pages":["test-case","test-data","automate","test-code"]},{"moment":"first_run","pages":["red-analysis"]},{"moment":"first_bug","pages":["bug"]}],
+     "asks":["requirements","results","links","cases","reds","account","answers","refs"]},
+    {"id":"story_check","label":"checking","runs_on":["story"],"exit":"T6","back":"story_test","returns":2,
+     "checkers":[{"id":"second_tester","label":"the second tester","core":[{"moment":"second_look","pages":["deep-look"]},{"moment":"second_walk","pages":["manual-pass"]}],"asks":["filled:findings","account"]},
+                 {"id":"critic","label":"the critic","core":[{"moment":"critic_start","pages":["test-case","test-code","automate"]}],"asks":["closed"]}]},
+    {"id":"story_report","label":"the report","runs_on":["story"],"exit":"T4",
+     "core":[{"moment":"report_start","pages":["report"]}],
+     "asks":["verdict","six_results","refs"]}
   ],
   "ceilings": [
     {"name":"work_s","counter":"work_seconds","label":"time at work","unit":"seconds","max":20100,"gap_max":14400},

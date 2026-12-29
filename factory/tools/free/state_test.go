@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"factory/tools/local"
+	"factory/tools/rows"
 	"factory/tools/testpkg"
 )
 
@@ -45,7 +46,7 @@ func TestWriteSaid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	table := shipped(t)
+	table := rows.Walk(shipped(t), "")
 	testpkg.Must(t, os.Remove(rec.Dir+"/checks/1.said.md"))
 	testpkg.Must(t, os.Remove(rec.Dir+"/checks/2.said.md"))
 	for _, c := range []struct {
@@ -73,7 +74,7 @@ func TestSaidBlocksFollowTheHeaderRow(t *testing.T) {
 	testpkg.Must(t, os.WriteFile(file, []byte(strings.Replace(string(b), "### Checker %(id)s after page", "### Checker %(id)s, after page", 1)), 0o600))
 	rec, plan := sealed(t, s)
 	for page, reply := range []string{"first", "second"} {
-		if err := writeSaid(s, rec, shipped(t), plan, 1, page+1, reply); err != nil {
+		if err := writeSaid(s, rec, rows.Walk(shipped(t), ""), plan, 1, page+1, reply); err != nil {
 			t.Fatal(err)
 		}
 	}

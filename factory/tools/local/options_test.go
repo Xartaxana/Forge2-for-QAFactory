@@ -36,3 +36,25 @@ func TestOptions(t *testing.T) {
 		}
 	}
 }
+
+// Expected from: the comment of Verb: each shape fault of a verb is refused with its name and the form.
+func TestVerb(t *testing.T) {
+	form := func(verb string) (map[string]bool, []string) {
+		if verb != "add" {
+			return nil, nil
+		}
+		return map[string]bool{"task": true, "file": true}, []string{"task"}
+	}
+	for args, want := range map[string]string{
+		"":                    "name a subcommand",
+		"put --task r":        `"put" is not a record subcommand`,
+		"add --task r --id 1": `bad or missing value near "--id"`,
+		"add --file f":        "a required flag is missing: --task",
+		"add --task r":        "",
+	} {
+		got, err := Verb(strings.Fields(args), "record", "record add", form)
+		if want == "" && (err != nil || got["task"] != "r") || want != "" && (err == nil || err.Error() != want+"; use factory record add") {
+			t.Errorf("%q: %v, %v", args, got, err)
+		}
+	}
+}

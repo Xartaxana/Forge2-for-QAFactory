@@ -2,7 +2,7 @@
 
 ## Outcome
 
-Every example a check, a case, a test or a live try uses was chosen for a reason the story or the product gives. Each technique used names its occasion in the story; each class the story touches has an example or is set aside with a reason; each edge of an ordered range is taken with its three values or left with a reason; each invalid value is tried on its own; what the techniques used leave out is said. The techniques are prompts for judgment, never a list to finish.
+Every example a check, a case, a test or a live try uses was chosen for a reason the story or the product gives. Each technique used names its occasion in the story; for each datum the behaviour depends on, entered or not, each class the story touches has an example or is set aside with a reason; each edge of an ordered range is taken with its three values or left with a reason; each invalid value is tried on its own; what the techniques used leave out is said. The techniques are prompts for judgment, never a list to finish.
 
 ## Craft
 
@@ -17,18 +17,18 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 
 ### Equivalence classes
 
-- Pays when inputs or outputs fall into groups the product treats alike: kinds of account, ranges of amounts, types of file, an empty, single or full result.
-- Rule: one example per class that behaves differently, invalid classes included. Two inputs share a class only when the same Then holds for both; when a Then differs, split it. Inputs with the same steps that differ only in the value entered and expected are one check with a table of values.
+- Pays when any datum the behaviour depends on falls into groups the product treats alike, whether a person enters it, it is read from a store or another service, is computed, adds up over several acts, or is a count or a time; the outputs too: kinds of account, ranges of amounts, types of file, an empty, single or full result.
+- Rule: name the data the behaviour depends on first, those nobody enters here among them, then the classes of each; one example per class that behaves differently, invalid classes included. Two inputs share a class only when the same Then holds for both; when a Then differs, split it. The same refusal alone does not make one class: a negative number, zero and a text are three, for the product can treat each apart, also when one fault lets all of them in. Inputs with the same steps that differ only in the value entered and expected are one check with a table of values.
 - Misses: a bug inside a class at a value nobody chose; the edges between classes.
-- Mistake: skipping the classes that end in an error message; classes drawn from the field's name, not from the outcome.
+- Mistake: skipping the classes that end in an error message; classes drawn only for what is entered on the screen; classes drawn from a name, not from the outcome.
 
 ### Boundary values
 
-- Pays when a class is an ordered range: a number, a length, a count, a date, a size, a position in a list.
-- Rule: at each edge of the range, three values: just below, at and just above; name the class of each. Only an ordered range has edges: a set of names, a choice of kinds or the content of free text has classes, not edges. Edges and refusals are chosen by meaning and risk, not every edge of every field.
-- Hidden edges: the edge the text names is one of several. Look for the product's own: the field's data type (the largest number it holds, a number that rolls over), the stored length (a column that cuts), time (a leap day, a month end, daylight saving, a far date), what the page checks against what the server checks, and what a system downstream accepts.
+- Pays when a class is an ordered range: a number, a length, a count, a date, a size, a position in a list, wherever the value comes from.
+- Rule: at each edge of the range, three values: just below, at and just above; name the class of each. Only an ordered range has edges: a set of names, a choice of kinds or the content of free text has classes, not edges. Zero, empty and the largest are edges of a value that is stored, computed or added up as much as of one that is entered; a limit on what adds up is reached by several acts, not only by one. Edges and refusals are chosen by meaning and risk, not every edge of every datum.
+- Hidden edges: the edge the text names is one of several. Look for the product's own: the type the value is kept in (the largest number it holds, a number that rolls over), the stored length (a column that cuts), time (a leap day, a month end, daylight saving, a far date), what the page checks against what the server checks, and what a system downstream accepts.
 - Misses: a bug away from every edge; an edge nobody found.
-- Mistake: an edge copied from a number in the text, plus and minus one, without learning the product's limits; edges on an unordered field; one fixed list of values for every field.
+- Mistake: an edge copied from a number in the text, plus and minus one, without learning the product's limits; edges on data with no order; edges only of what is entered; one fixed list of values for every datum.
 
 ### Decision tables
 
@@ -103,14 +103,14 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 ### Concurrent and repeated actions
 
 - Pays for a one-time action, a limit, a balance, a stock count, a submit, and a record two people edit.
-- Rule: send the requests one after another first to learn the normal result, then the same requests at once, at the API and not only through the button. Read the stored state back and count what happened: records, charges, messages, stock. A retry is checked as the `api-and-contract` page says for a repeated call. Two people saving one record: the requirements say who wins; silence is a question.
+- Rule: send the requests one after another first to learn the normal result, then the same requests at once, at the API and not only through the button. A requirement that says "while" is checked with the two acts overlapping, and the proof shows that they did; one after the other is another check. Read the stored state back and count what happened: records, charges, messages, stock. A retry is checked as the `api-and-contract` page says for a repeated call. Two people saving one record: the requirements say who wins; silence is a question.
 - Misses: a race window narrower than the stand lets you hit; load that only production has.
 - Mistake: a disabled button taken as proof that the server refuses the second request.
 
 ### Permission matrix
 
 - Pays when the story names roles, owners of records, tenants or shared links.
-- Rule: write the matrix from the requirements and the product's roles: each role, on records it owns, on another account's of the same role and on another tenant's, against each action. Every deny cell is a check, at the API and not only on screen; an action the matrix lacks is a question, its expected result open until answered; meanwhile an access the product grants there is reported as a risk, never as a pass. Take a role changed in the middle of a session, and what runs outside the request: background jobs, exports, files and links. How a refusal is checked is on the `check-selection` page, and its control on the `test-code` page.
+- Rule: write the matrix from the requirements and the product's roles: each role, on records it owns, on another account's of the same role and on another tenant's, against each action. Every deny cell is a check, at the API and not only on screen; the cells of one action are rows of one test, as the `test-code` page says; an action the matrix lacks is a question, its expected result open until answered; meanwhile an access the product grants there is reported as a risk, never as a pass. Take a role changed in the middle of a session, and what runs outside the request: background jobs, exports, files and links. How a refusal is checked is on the `check-selection` page, and its control on the `test-code` page.
 - Misses: a role nobody listed; a path to the data the matrix never named.
 - Mistake: only the allowed cells tested; a hidden button taken as proof.
 
@@ -130,7 +130,7 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 
 ### Where bugs hide (a start for every technique, never a list to finish)
 
-- Edges of input: the field's limits and the classes its type allows: empty, one character, a long value, zero, a negative number, spaces only, a value with a separator, a pasted value, a multi-digit value typed one key at a time.
+- Edges of the data: the limits and the classes the type allows, of what is entered and of what is only read or adds up (a stored amount of zero, a record with an empty name, none or very many of a thing, a total past its limit after several acts). For what is entered: empty, one character, a long value, zero, a negative number, spaces only, a value with a separator, a pasted value, a multi-digit value typed one key at a time.
 - Partial input: a field that goes to the server or redraws the page on each key loses what was typed: "12" becomes "1", or the focus leaves.
 - Empty, many, repeated, reordered: nothing, one, a page and a half; the same action twice; the steps in another order.
 - The interrupted operation: cancel halfway, reload or back in the middle of a save, a second click before the first answer, the back button after submit: the change lost, applied twice, or shown as saved when it was not.
@@ -156,6 +156,7 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
 
 - Does each technique you used name its occasion in the request or the product, and each class it touches have an example or a reason to leave it?
+- Are the classes and edges drawn for every datum the behaviour depends on, what is read, computed or adds up included, and not only for what is entered?
 - Is each edge of an ordered range taken with its three values, or left with a reason?
 - Is each invalid value tried on its own, every other input valid?
 - Have you said what the techniques you used leave out?
@@ -171,15 +172,17 @@ Where your work has a critic, it also reads your work against these:
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
 - each technique a plan uses names its occasion in the story, and a case or test that adds a technique its check did not name names its own; a technique with no occasion, or a list of techniques covered for its own sake, is a finding
+- the data the behaviour depends on are named, entered or not, and each has its classes and, where it is ordered, its edges; a plan that draws them only for what is entered is a finding
 - a boundary check stands on an ordered range only, with the values just below, at and just above each edge it takes; an edge copied from the text with no look for the product's own limits is a note
 - each invalid value is tried on its own, every other input valid; two invalid values in one attempt is a finding
 - the decision-table columns the plan left out are named
 
 ## Examples
 
-A made-up seat-booking form: 1 to 8 seats per booking, a seat class (economy, business, first), members and guests, a sale flag. The examples are a start, never a list.
+A made-up seat-booking form: 1 to 8 seats per booking, at most 8 seats of one event a member, a seat class (economy, business, first), members and guests, a sale flag. The examples are a start, never a list.
 
 - Boundary values. Weak: "seats 8 and 9." Good: "Seats is an ordered range 1 to 8: 0, 1, 2 and 7, 8, 9, each its own attempt with the rest valid. Hidden edge: the page caps the field at 8 and the API takes any number, so 9 and 99999 go to the API too: a page check is not a server check."
+- Data nobody enters. Weak: "the form has one number, seats, so its edges are the edges." Good: "The booking also depends on the event's price and on its free seats, both only read here. Price: 0 (a free event, booked through to the end), the smallest and the largest the store can hold. Free seats: 0, 1, and exactly as many as are booked. A member may hold 8 seats of one event: 5, then 3, then 1 more."
 - Classes, not edges: "Seat class has three classes and no order: one booking each, and one unknown class sent to the API."
 - One invalid value per attempt. Weak: "0 seats, an empty name and a past date in one submit: refused." The first refusal hides whether the other two are checked at all. Good: three attempts, each with one invalid value and the rest valid, each with its own expected refusal.
 - A decision table: member or guest, total over 100 or not, sale or not: eight columns. The plan keeps the four where a discount applies or must be refused and names the four left out, with why: no discount rule reaches them.

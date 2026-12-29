@@ -349,7 +349,7 @@ func TestGateRules(t *testing.T) {
 				"class": "presence", "protects": "p", "origin": "o", "on_unknown": "ask"})
 		}
 	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 5 || rules[4].Predicate != OnboardForm {
+	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 6 || rules[4].Predicate != OnboardForm || rules[5].Predicate != StoryForm {
 		t.Fatal("shipped table refused", rules, err)
 	}
 	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L2"; return r }

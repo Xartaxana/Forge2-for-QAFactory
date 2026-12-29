@@ -164,9 +164,15 @@ func TestRegisterOnInstalledPackage(t *testing.T) {
 		if id == "claude-code" {
 			checkRegisterGolden(t, out.String())
 		}
-		out.Reset()
-		if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id, "--command", "qa-collect"}, &out); code != 0 || !strings.Contains(out.String(), "collect pack") || strings.Count(out.String(), ">>> command file") != 1 {
-			t.Fatalf("%s qa-collect: exit %d out %q err %q", id, code, out.String(), errs.String())
+		for _, more := range [][2]string{{"qa-collect", "collect pack"}, {"qa-story", "`.light-factory/factory/START.md`"}} {
+			out.Reset()
+			if code := run(pkg, []string{"host_adapter", "register", "--print", "--profile", id, "--command", more[0]}, &out); code != 0 || !strings.Contains(out.String(), more[1]) || strings.Count(out.String(), ">>> command file") != 1 {
+				t.Fatalf("%s %s: exit %d out %q err %q", id, more[0], code, out.String(), errs.String())
+			}
+			// W-893CWD: a story starts only by the person's call of its command with their request; qa-collect takes none.
+			if strings.Contains(out.String(), "<request>\ncommand form:") != (more[0] == "qa-story") {
+				t.Errorf("%s %s: the call and its request: %q", id, more[0], out.String())
+			}
 		}
 	}
 }
@@ -233,8 +239,8 @@ func TestUsageBeforeStore(t *testing.T) {
 		{[]string{"install", "--bogus"}, "use factory install"}, {[]string{"install", "--digest", "extra"}, "use factory install"},
 		{[]string{"version", "x"}, "use factory version"},
 		{[]string{"nosuch"}, "usage: factory journal"}, {[]string{"hook", "--point", "x"}, "usage: factory journal"}, {nil, "usage: factory version"},
-		// story-code-out spec, Edges: the two verbs that left answer as any unknown command.
-		{[]string{"record", "load", "--story", "S-1"}, "usage: factory version"}, {[]string{"exit_check", "--story", "S-1"}, "usage: factory version"}}...)
+		// story-code-out spec, Edges: a verb that left answers as any unknown command.
+		{[]string{"exit_check", "--story", "S-1"}, "usage: factory version"}}...)
 	for _, r := range rows {
 		errs.Reset()
 		var out bytes.Buffer
@@ -452,6 +458,7 @@ func TestStopHoldsEveryCommand(t *testing.T) {
 			to(false, "resume", "--task", id, "--choice", "stop"), to(false, "said", "--task", id, "--question", "1", "--file", file),
 			to(false, "ask", "--task", id, "--blocks", "x", "--file", file), to(false, "ceiling", "--set", "stages=50", "--task", id)},
 		"dashboard": {to(false, "page"), to(false, "page", "--end"), to(false, "archive", id)},
+		"record":    {to(false, "add", "--task", id, "--file", file), to(false, "stale", "--task", id, "--id", "RUN-1", "--reason", "x")},
 		"stop":      {to(true), to(true, "--lift")},
 	}
 	for _, c := range commands() {

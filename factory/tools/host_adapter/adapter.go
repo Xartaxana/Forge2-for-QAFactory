@@ -439,6 +439,7 @@ func commandBlock(s local.Store, fallback pagescheck.CommandForm, p profile, com
 	}
 	for _, line := range command.Text {
 		line = strings.ReplaceAll(line, workSlot, work)
+		line = strings.ReplaceAll(line, "<package>", pkgRel)
 		line = strings.ReplaceAll(line, "<factory>", factory)
 		line = strings.ReplaceAll(line, "<request file>", request)
 		block.WriteString(strings.ReplaceAll(line, "<reply file>", paths.ReplyFile) + "\n")
