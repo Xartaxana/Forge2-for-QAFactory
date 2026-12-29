@@ -35,3 +35,16 @@ story_test 14-story_test.md: 1504.4 s, 2.437522 USD, 37 calls, largest context 2
 story_report 15-story_report.md: 368.9 s, 1.282023 USD, 19 calls, largest context 262008 tokens
 story_test 16-story_test.md: 1195.8 s, 1.796714 USD, 35 calls, largest context 206967 tokens
 story_report 17-story_report.md: 472.8 s, 0.927372 USD, 23 calls, largest context 173023 tokens
+== thin5-request-1
+free_plan 1-free_plan.md: 64.6 s, 0.367410 USD, 10 calls, largest context 98797 tokens
+free_execute 2-free_execute.md: 765.2 s, 1.068668 USD, 24 calls, largest context 168753 tokens
+free_check 3-free_check.md: 459.3 s, 0.644362 USD, 12 calls, largest context 134240 tokens
+free_check 4-free_check.md: 661.6 s, 0.490774 USD, 15 calls, largest context 176933 tokens
+free_check 5-free_check.md: 355.1 s, 0.284273 USD, 6 calls, largest context 204747 tokens
+free_check 6-free_check.md: 370.9 s, 0.450283 USD, 12 calls, largest context 90481 tokens
+free_check 7-free_check.md: 405.2 s, 0.217284 USD, 6 calls, largest context 114509 tokens
+free_check 8-free_check.md: 1060.2 s, 1.347414 USD, 15 calls, largest context 178661 tokens
+free_final 9-free_final.md: 1153.2 s, 1.236898 USD, 17 calls, largest context 167533 tokens
+free_final 10-free_final.md: 50.2 s, 0.106398 USD, 4 calls, largest context 172134 tokens
+free_execute 11-free_execute.md: 625.1 s, 1.134626 USD, 13 calls, largest context 240685 tokens
+free_final 12-free_final.md: 235.1 s, 0.787437 USD, 7 calls, largest context 214511 tokens

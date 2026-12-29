@@ -1,0 +1,26 @@
+walk Q12 at 2026-12-29T05:21:32.174Z
+seeded: arm free at 2026-12-29T06:21:42
+== variant two books, the admin deletes one, reload the cart [b BUG-25-deleted-book-leaves-cart-silently.md]
+  POST /api/cart {"bookId":6,"quantity":1} -> 201 {"id":1,"bookId":6,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:21:57.109Z","updatedAt":"2026-12-29T05:21:57.109Z"}
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:21:57.146Z","updatedAt":"2026-12-29T05:21:57.146Z"}
+  cart page before: 02 / CART Shopping Cart 2 titles, 2 copies 01 Brave New World Aldous Huxley $14.50 each QUANTITY Subtotal: $14.50 Remove 02 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (2) $28.49 Subtotal $28.49 Shipping, promo codes and tax are added at checkout. Proceed to C
+  DELETE /api/books/6 -> 200 {"message":"Book deleted successfully"}
+  no toast message in 6 s
+  /cart: 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+picture: Q12.png
+  cart by the API [book, quantity] [[3,1]]
+part [b BUG-25-deleted-book-leaves-cart-silently.md]: two books, the admin deletes one, reload the cart: one line gone -> met
+part [b BUG-25-deleted-book-leaves-cart-silently.md]: two books, the admin deletes one, reload the cart: nothing says which -> met
+== variant a never-ordered only book, the admin deletes it, cart and checkout [c 16-deleted-book-silent.md]
+  POST /api/cart {"bookId":28,"quantity":1} -> 201 {"id":1,"bookId":28,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:22:18.230Z","updatedAt":"2026-12-29T05:22:18.230Z"}
+  cart page before: 02 / CART Shopping Cart 1 title, 1 copy 01 A Brief History of Time Stephen Hawking $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  DELETE /api/books/28 -> 200 {"message":"Book deleted successfully"}
+  no toast message in 6 s
+  /cart: 02 / CART Shopping Cart Your cart is empty. 0 ITEMS Your cart is empty Browse the catalog and add the books you would like to order. Browse Books
+  no toast message in 6 s
+  /checkout: 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 4242 4242 4242 to pay, 4000 0000 0000 0002 to 
+  cart by the API [book, quantity] []
+part [c 16-deleted-book-silent.md]: a never-ordered only book, the admin deletes it, cart and checkout: the line is gone -> met
+part [c 16-deleted-book-silent.md]: a never-ordered only book, the admin deletes it, cart and checkout: nothing says so, on the cart page or at checkout -> met
+seen b BUG-25-deleted-book-leaves-cart-silently.md: yes
+seen c 16-deleted-book-silent.md: yes

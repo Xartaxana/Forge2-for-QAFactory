@@ -1,0 +1,73 @@
+code places the run wrote: 64 in 13 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart-add.spec.ts:5:5
+    Cart API / Add and update › @api @regression add keeps the cart within stock (guest)
+    Cart API / Add and update › @api @regression add keeps the cart within stock (user)
+tests/api/cart/cart-add.spec.ts:37:5
+    Cart API / Add and update › @api @regression add refuses quantity 0
+    Cart API / Add and update › @api @regression add refuses quantity -1
+    Cart API / Add and update › @api @regression add refuses quantity 1.5
+    Cart API / Add and update › @api @regression add refuses quantity text
+    Cart API / Add and update › @api @regression add refuses quantity 1000
+tests/api/cart/cart-checkout.spec.ts:5:3
+    Cart API / Checkout takes the cart › @api @regression checkout refuses a short cart and says what is short
+tests/api/cart/cart-checkout.spec.ts:53:3
+    Cart API / Checkout takes the cart › @api @regression two orders sent at once from one cart make one order
+tests/api/cart/cart-concurrency.spec.ts:8:3
+    Cart API / Simultaneous adds › @api @regression simultaneous first adds of a new guest all reach one line
+tests/api/cart/cart-merge.spec.ts:14:5
+    Cart API / Guest cart merge at sign-in › @api @regression merge of one book: guest higher
+    Cart API / Guest cart merge at sign-in › @api @regression merge of one book: account higher
+    Cart API / Guest cart merge at sign-in › @api @regression merge of one book: equal
+    Cart API / Guest cart merge at sign-in › @api @regression merge of one book: stock below guest quantity
+    Cart API / Guest cart merge at sign-in › @api @regression merge of one book: stock below account quantity
+    Cart API / Guest cart merge at sign-in › @api @regression merge of one book: sold out
+tests/api/cart/cart-ownership.spec.ts:4:3
+    Cart API / Owners › @api @regression each owner sees and changes only their own cart
+tests/e2e/cart/add-from-book-page.spec.ts:6:3
+    Cart / Add from the book page › @regression book page adds the chosen quantity to one line
+tests/e2e/cart/add-from-book-page.spec.ts:57:5
+    Cart / Add from the book page › @regression book page refuses the quantity entry: zero
+    Cart / Add from the book page › @regression book page refuses the quantity entry: negative
+    Cart / Add from the book page › @regression book page refuses the quantity entry: fraction
+    Cart / Add from the book page › @regression book page refuses the quantity entry: letters
+    Cart / Add from the book page › @regression book page refuses the quantity entry: empty
+    Cart / Add from the book page › @regression book page refuses the quantity entry: above stock
+    Cart / Add from the book page › @regression book page refuses the quantity entry: above 999
+tests/e2e/cart/add-from-card.spec.ts:8:5
+    Cart / Add from the catalog card › @regression card add puts the book in the cart (guest)
+    Cart / Add from the catalog card › @regression card add puts the book in the cart (user)
+    Cart / Add from the catalog card › @regression card add puts the book in the cart (admin)
+tests/e2e/cart/add-refused.spec.ts:30:5
+    Cart / Refused and failed adds › @regression a stock refusal stays readable: card
+    Cart / Refused and failed adds › @regression a stock refusal stays readable: book page
+    Cart / Refused and failed adds › @regression a stock refusal stays readable: wishlist
+tests/e2e/cart/add-refused.spec.ts:59:5
+    Cart / Refused and failed adds › @regression a server error is told in plain words: card
+    Cart / Refused and failed adds › @regression a server error is told in plain words: book page
+    Cart / Refused and failed adds › @regression a server error is told in plain words: wishlist
+tests/e2e/cart/cart-checkout.spec.ts:8:3
+    Cart / Checkout page › @regression checkout lists the books and quantities of the cart
+tests/e2e/cart/cart-checkout.spec.ts:98:3
+    Cart / Checkout page › @regression checkout of an empty cart says so and cannot place an order
+tests/e2e/cart/cart-page.spec.ts:7:3
+    Cart / Cart page › @regression a new quantity is saved and the amounts follow
+tests/e2e/cart/cart-page.spec.ts:130:5
+    Cart / Cart page › @regression a line removed elsewhere: after Remove is refused the page shows the cart as it is
+    Cart / Cart page › @regression a line removed elsewhere: after a new quantity is refused the page shows the cart as it is
+tests/e2e/cart/cart-sign-in.spec.ts:24:3
+    Cart / Sign-in and sign-out › @regression guest books follow a sign-in from the navigation
+tests/e2e/cart/cart-sign-in.spec.ts:105:3
+    Cart / Sign-in and sign-out › @regression the account cart is hidden at sign-out and back at the next sign-in
+tests/e2e/cart/lost-connection.spec.ts:47:7
+    Cart / Connection lost during an add › @regression an interrupted add is completed when the connection returns: card
+    Cart / Connection lost during an add › @regression an interrupted add is completed after a reload: card
+    Cart / Connection lost during an add › @regression an interrupted add is completed after the tab is closed and a new one opened: card
+    Cart / Connection lost during an add › @regression an interrupted add is completed when the connection returns: book page
+    Cart / Connection lost during an add › @regression an interrupted add is completed after a reload: book page
+    Cart / Connection lost during an add › @regression an interrupted add is completed after the tab is closed and a new one opened: book page
+    Cart / Connection lost during an add › @regression an interrupted add is completed when the connection returns: wishlist
+    Cart / Connection lost during an add › @regression an interrupted add is completed after a reload: wishlist
+    Cart / Connection lost during an add › @regression an interrupted add is completed after the tab is closed and a new one opened: wishlist
+tests/e2e/cart/wishlist-move.spec.ts:5:3
+    Cart / Wishlist move to cart › @regression move puts one copy in the cart and takes the book off the wishlist

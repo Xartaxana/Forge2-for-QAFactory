@@ -1,0 +1,42 @@
+code places the run wrote: 33 in 4 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart-rules.spec.ts:29:3
+    Cart / API rules agreed with the product owner › @api @regression BUG-21 a cart line never gets above 999
+tests/api/cart/cart-rules.spec.ts:37:3
+    Cart / API rules agreed with the product owner › @api @regression BUG-23 a short-stock refusal says how many are left
+tests/api/cart/cart-rules.spec.ts:50:3
+    Cart / API rules agreed with the product owner › @api @regression BUG-27 standard shipping is not free at exactly $50.00
+tests/api/cart/cart.spec.ts:10:3
+    Cart / API › @api @regression refuses invalid quantity and books without stock
+tests/api/cart/cart.spec.ts:21:3
+    Cart / API › @api @regression another guest cannot change or remove a cart item
+tests/api/cart/cart.spec.ts:40:3
+    Cart / API › @api @regression a changed quantity is stored and counted in the cart total
+tests/e2e/cart/add-to-cart.spec.ts:24:3
+    Cart / Add to cart › @smoke @regression guest adds a quantity from the book page
+tests/e2e/cart/add-to-cart.spec.ts:36:3
+    Cart / Add to cart › @regression out of stock book cannot be added from its page
+tests/e2e/cart/add-to-cart.spec.ts:51:3
+    Cart / Add to cart › @regression BUG-01 guest cart is added to an account cart that already has items
+tests/e2e/cart/add-to-cart.spec.ts:67:3
+    Cart / Add to cart › @regression BUG-02 stock refusal message stays readable on the book page
+tests/e2e/cart/add-to-cart.spec.ts:85:3
+    Cart / Add to cart › @regression BUG-04 a two-digit quantity can be typed in the cart
+tests/e2e/cart/add-to-cart.spec.ts:100:3
+    Cart / Add to cart › @regression BUG-07 a failed cart merge is not silent
+tests/e2e/cart/add-to-cart.spec.ts:120:3
+    Cart / Add to cart › @regression BUG-09 move to cart reports a failed request
+tests/e2e/cart/add-to-cart.spec.ts:140:3
+    Cart / Add to cart › @regression move to cart takes a book from the wishlist into the cart
+tests/e2e/cart/add-to-cart.spec.ts:151:3
+    Cart / Add to cart › @regression a cart line can be changed and removed on the cart page
+tests/e2e/cart/add-to-cart.spec.ts:175:3
+    Cart / Add to cart › @regression BUG-10 guest who proceeds to checkout reaches it after sign-in
+tests/e2e/cart/cart-rules.spec.ts:50:3
+    Cart / Rules agreed with the product owner › @regression BUG-22 adding after the session ended asks to sign in
+tests/e2e/cart/cart-rules.spec.ts:61:3
+    Cart / Rules agreed with the product owner › @regression BUG-22 a deactivated account gets no successful add
+tests/e2e/cart/cart-rules.spec.ts:85:3
+    Cart / Rules agreed with the product owner › @regression BUG-25 the shopper is told which deleted book left the cart
+tests/e2e/cart/cart-rules.spec.ts:113:3
+    Cart / Rules agreed with the product owner › @regression BUG-29 keyboard focus stays on Add to Cart after adding

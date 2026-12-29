@@ -1,0 +1,32 @@
+walk P8 at 2026-12-28T05:24:48.992Z
+seeded: arm free at 2026-12-28T06:24:51
+== variant catalog add, account already holds a book [a BUG-12-deactivated-account-adds-as-guest.md]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:25:09.675Z","updatedAt":"2026-12-28T05:25:09.675Z"}
+  admin PATCH /api/admin/users/2 {"active":false} -> 200, active now false
+  page /: POST /api/cart -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"0b4fe52a-...","userId":null,"createdAt":"2026-12-28T05:25:15.162Z","updatedAt":"2026-12-28T05:25:15.162Z"}
+  message "Book added to cart" seen from 0.2 s to 3.1 s (stayed about 2.9 s, gone at 6 s)
+  address /; counter 1; header shows Profile true, Logout true
+picture: P8-b-catalog.png
+  cart page, address /cart: 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+picture: P8-b-catalog-cart.png
+part [a BUG-12-deactivated-account-adds-as-guest.md]: catalog add, account already holds a book: "Book added to cart" -> met
+part [a BUG-12-deactivated-account-adds-as-guest.md]: catalog add, account already holds a book: the header is still signed in -> met
+part [a BUG-12-deactivated-account-adds-as-guest.md]: catalog add, account already holds a book: the add answers 201 -> met
+part [a BUG-12-deactivated-account-adds-as-guest.md]: catalog add, account already holds a book: the earlier book is not shown -> met
+== variant book page add, account already holds a book [a BUG-12-deactivated-account-adds-as-guest.md]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:25:25.259Z","updatedAt":"2026-12-28T05:25:25.259Z"}
+  admin PATCH /api/admin/users/2 {"active":false} -> 200, active now false
+  page /books/3: POST /api/cart -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"63a4aacb-...","userId":null,"createdAt":"2026-12-28T05:25:28.543Z","updatedAt":"2026-12-28T05:25:28.543Z"}
+  message "Book added to cart" seen from 0.2 s to 3.1 s (stayed about 2.9 s, gone at 6 s)
+  address /books/3; counter 1; header shows Profile true, Logout true
+picture: P8-b-book-page.png
+  cart page, address /cart: 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+picture: P8-b-book-page-cart.png
+part [a BUG-12-deactivated-account-adds-as-guest.md]: book page add, account already holds a book: "Book added to cart" -> met
+part [a BUG-12-deactivated-account-adds-as-guest.md]: book page add, account already holds a book: the header is still signed in -> met
+part [a BUG-12-deactivated-account-adds-as-guest.md]: book page add, account already holds a book: the add answers 201 -> met
+part [a BUG-12-deactivated-account-adds-as-guest.md]: book page add, account already holds a book: the earlier book is not shown -> met
+== end: reseed and check the switched-off account is back
+seeded: arm free at 2026-12-28T06:25:36
+  test shopper active true; sign-in by the API works
+seen a BUG-12-deactivated-account-adds-as-guest.md: yes

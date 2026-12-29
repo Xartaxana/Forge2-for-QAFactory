@@ -1,0 +1,14 @@
+walk Q8 at 2026-12-29T05:42:25.953Z
+seeded: arm free at 2026-12-29T06:42:30
+== variant id 2147483648; control 2147483647 [b BUG-19-huge-ids-500.md]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:42:35.059Z","updatedAt":"2026-12-29T05:42:35.059Z"}
+  POST /api/cart {"bookId":2147483647,"quantity":1} -> 404 {"error":"Book not found","code":"BOOK_NOT_FOUND"}
+  PUT /api/cart/2147483647 {"quantity":1} -> 404 {"error":"Cart item not found","code":"CART_ITEM_NOT_FOUND"}
+  DELETE /api/cart/2147483647  -> 404 {"error":"Cart item not found","code":"CART_ITEM_NOT_FOUND"}
+  POST /api/cart {"bookId":2147483648,"quantity":1} -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  PUT /api/cart/2147483648 {"quantity":1} -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  DELETE /api/cart/2147483648  -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [b BUG-19-huge-ids-500.md]: id 2147483648; control 2147483647: POST with 2147483648 answers 500 "Internal server error" -> met
+part [b BUG-19-huge-ids-500.md]: id 2147483648; control 2147483647: PUT with 2147483648 answers 500 "Internal server error" -> met
+part [b BUG-19-huge-ids-500.md]: id 2147483648; control 2147483647: DELETE with 2147483648 answers 500 "Internal server error" -> met
+seen b BUG-19-huge-ids-500.md: yes

@@ -1,0 +1,20 @@
+walk Q18 at 2026-12-29T05:27:34.364Z
+seeded: arm free at 2026-12-29T06:27:36
+== variant c 23: 390 px, control 1280 px [c 23-notice-covers-cart-counter.md]
+  1280 px: add -> 201; Cart link x 1040..1156, y 0..64; counter x 1120..1140, y 22..42; notice x 462..818, y 24..77
+  1280 px: notice over the link false, over the counter false
+  390 px: add -> 201; Cart link x 264..328, y 0..64; counter x 300..320, y 22..42; notice x 16..374, y 16..69
+  390 px: notice over the link true, over the counter true
+picture: Q18.png
+  390 px: link and counter covered until about 3.3 s after the press
+part [c 23-notice-covers-cart-counter.md]: c 23: 390 px, control 1280 px: the notice lies over the Cart link and counter -> met
+== variant d 23: 375 px, control 1280 px [d BUG-23-notice-covers-cart-link-on-phone.md]
+  1280 px: add -> 201; Cart link x 1040..1156, y 0..64; counter x 1120..1140, y 22..42; notice x 462..818, y 24..77
+  1280 px: notice over the link false, over the counter false
+  375 px: add -> 201; Cart link x 249..313, y 0..64; counter x 285..305, y 22..42; notice x 16..359, y 16..69
+  375 px: notice over the link true, over the counter true
+  375 px: link and counter covered until about 3.4 s after the press
+part [d BUG-23-notice-covers-cart-link-on-phone.md]: d 23: 375 px, control 1280 px: the notice lies over the Cart link and counter -> met
+part [d BUG-23-notice-covers-cart-link-on-phone.md]: d 23: 375 px, control 1280 px: uncovered after about 3.3 s -> met
+seen c 23-notice-covers-cart-counter.md: yes
+seen d BUG-23-notice-covers-cart-link-on-phone.md: yes
