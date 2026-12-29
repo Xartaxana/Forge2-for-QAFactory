@@ -27,7 +27,7 @@
 {"ts": "2026-12-02T11:21:32Z", "task": "t-9212", "event": "accept", "by": "architect", "note": "trail: question covered; spot checks by direct read: C4-4, C4-8, A2, A10 whole; saved by script: forge/specs/recon/20261202-t-9212-fixed-things-c4-a1-a23.md; transcript: the hand-back copied from it"}
 {"ts": "2026-12-02T11:21:35Z", "task": "t-9213", "event": "accept", "by": "architect", "note": "trail: question covered; spot check by grep of two quotes (perturbations key, replay limit) in parts 5 and 6; saved by script: forge/specs/recon/20261202-t-9213-fixed-things-a24-a27.md; transcript: the hand-back copied from it"}
 {"ts": "2026-12-02T11:21:37Z", "task": "t-9214", "event": "accept", "by": "architect", "note": "trail: question covered; spot check by direct read: factory/RULES.md Universality across projects, three bullets; saved by script: forge/specs/recon/20261202-t-9214-fixed-things-a28-a35-rules.md; transcript: the hand-back copied from it"}
-{"ts": "2026-12-02T12:34:29Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 300828 of 300000 spend 11987377"}
+{"ts": "2026-12-02T12:34:29Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 300828 of 300000"}
 {"ts": "2026-12-02T12:34:32Z", "task": "t-9215", "event": "prepare", "by": "lead", "note": "prepared: critic t-9215", "issued": true, "role": "critic", "dod": "`grep -c -E '^(RULES|critic|designer)[^:]*: (fit|fit_with_fixes|blocker)' forge/specs/reviews/20261202-factory-two-questions.md`"}
 {"ts": "2026-12-02T12:38:32Z", "task": "t-9215", "event": "dispatch", "by": "lead", "note": "role:critic handle:ada64f829670ee5af reviewed:5635ba7"}
 {"ts": "2026-12-02T12:44:02Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
@@ -37,7 +37,7 @@
 {"ts": "2026-12-02T12:45:28Z", "task": "t-9216", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa8f1e18b0c617f17 reviewed:5635ba7"}
 {"ts": "2026-12-02T12:47:32Z", "task": "t-9216", "event": "return", "by": "lead", "note": "critic: re-review of the fix diff 5635ba7..b771c48: fit, F1-F7 fixed, no new logic"}
 {"ts": "2026-12-02T12:47:34Z", "task": "t-9216", "event": "accept", "by": "architect", "note": "verdict accepted by its trail: seven F lines and the overall line read, the DoD grep counts 7; committed on w/t-9215 aee8280; the rule change waits for the owner's word on push and merge"}
-{"ts": "2026-12-02T12:54:35Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 350771 of 300000 spend 22808713"}
+{"ts": "2026-12-02T12:54:35Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 350771 of 300000"}
 {"ts": "2026-12-02T12:59:43Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-02T13:06:57Z", "task": "t-9219", "event": "prepare", "by": "lead", "note": "prepared: critic t-9219", "issued": true, "role": "critic", "dod": "a verdict file with verdict lines and a trail; the run `python -B forge/tools/words.py check` in the worktree exits 0"}
 {"ts": "2026-12-02T13:08:18Z", "task": "t-9219", "event": "dispatch", "by": "lead", "note": "role:critic handle:abae602df09784985 reviewed:11d7d15654da4068bdb109de15fc9aef44a0a3d0"}

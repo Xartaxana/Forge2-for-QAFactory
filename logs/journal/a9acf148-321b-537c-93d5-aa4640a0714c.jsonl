@@ -19,7 +19,7 @@
 {"ts": "2026-12-25T04:46:48Z", "task": "t-11047BVJ", "event": "prepare", "by": "lead", "note": "prepared: critic t-11047BVJ", "role": "critic", "dod": "`the verdict file holds one verdict line per changed thing (labels, legend line, plan-gate line), the findings numbered with file and line, each replacement text read in its place, and the trail`"}
 {"ts": "2026-12-25T04:47:12Z", "task": "t-11047BVJ", "event": "dispatch", "by": "lead", "note": "role:critic handle:a7f331a3cf4af1bb8 reviewed:9639dd66"}
 {"ts": "2026-12-25T04:47:13Z", "task": "t-11045BVJ", "event": "dispatch", "by": "lead", "note": "role:builder handle:afeb4b771b9b5801e"}
-{"ts": "2026-12-25T04:47:19Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 305539 of 300000 spend 12107594"}
+{"ts": "2026-12-25T04:47:19Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 305539 of 300000"}
 {"ts": "2026-12-25T04:47:22Z", "task": "t-11049BVJ", "event": "return", "by": "architect", "note": "critic: verdict file measure/runs/20261225-statement-lesson/critic-verdict.md read; blocker, failure_class spec, 7 findings (proof run of the statement lesson, pull request 226)"}
 {"ts": "2026-12-25T04:48:40Z", "task": "t-11048BVJ", "event": "return", "by": "architect", "note": "designer: draft measure/runs/20261225-statement-lesson/designer-draft.md, 4 forks returned as questions (proof run of the statement lesson)"}
 {"ts": "2026-12-25T04:48:50Z", "task": "t-11045BVJ", "event": "return", "by": "architect", "note": "builder: round 2 hand-back read; commit 1a6b4be1 on w/t-11045BVJ; its ci.py --local red on worklist is the branch behind main (green against the merge base 84f85dad): the case of L-649EEQ met live"}
