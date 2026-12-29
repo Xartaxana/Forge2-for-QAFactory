@@ -18,7 +18,7 @@ def shown(tmp_path, then, devices, rows=(), top=(), last="2026-02-10"):  # a row
         script, texts = page.read().split("<script>")[1].split("</script>")[0], json.load(labels)["en"]
     data = {"days": ["2026-01-01", "2026-02-01"], "last": last, "models": ["m"], "agents": ["main"], "sources": ["Claude Code"], "projects": [], "currency": "USD",
             "rows": [[d, 0, 0, 0, n, 0, 0, 0, 1, money, None, device] for d, n, money, device in rows], "top": list(top), "devices": devices,
-            "sessions": {}, "posts": [], "generated": "G", "lang": "en", "texts": texts, "cats": [], "outs": [], "buckets": [], "misses": [], "launches": [], "cloud": {"sessions": [], "blank": [], "journaled": True}}
+            "sessions": {}, "posts": [], "generated": "G", "lang": "en", "texts": texts, "cats": [], "outs": [], "buckets": [], "misses": [], "launches": [], "cloud": {"sessions": [], "blank": [], "counted": True}}
     put(tmp_path / "page.js", DOM % json.dumps(data) + script + then)
     return json.loads(subprocess.run(["node", str(tmp_path / "page.js")], capture_output=True, check=True, timeout=30).stdout.decode("utf-8"))
 

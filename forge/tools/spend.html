@@ -352,11 +352,11 @@ function renderCloud(R, counted) {
   const inP = s => state.period === 'all' || (s[1] >= R.from && s[0] <= R.to);
   const sessions = D.cloud.sessions.filter(inP).length, blank = D.cloud.blank.filter(inP).length;
   const line = (k, v, n) => `<li><div class="line"><span class="name">${k}</span><span class="val">${v}${n ? `<small>${n}</small>` : ''}</span></div></li>`;
-  $('cloud').hidden = !(sessions || blank || !D.cloud.journaled);
+  $('cloud').hidden = !(sessions || blank || !D.cloud.counted);
   $('cloud').innerHTML = `<div class="head"><h2>${T('t.cloud')}</h2><span>${T('t.cloud.by')}</span></div><ul class="models">` +
     (sessions ? line(T('t.cloud.counted', { n: int(sessions) }), num(counted.tokens), counted.money === null ? '' : usd(counted.money)) : '') +
     (blank ? line(T('t.cloud.blank', { n: int(blank) }), '', '') : '') + '</ul>' +
-    (sessions ? `<p>${T('t.cloud.rate')}</p>` : '') + (D.cloud.journaled ? '' : `<p>${T('t.cloud.nojournal')}</p>`);
+    (sessions ? `<p>${T('t.cloud.rate')}</p>` : '') + (D.cloud.counted ? '' : `<p>${T('t.cloud.nojournal')}</p>`);
 }
 
 // a bar per computer, only when there is something to tell: a second one, or a file left out of the sum
