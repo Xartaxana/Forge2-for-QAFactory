@@ -678,14 +678,14 @@ func TestQuestionEntriesReadAsText(t *testing.T) {
 	t.Parallel()
 	s, _ := host(t, "happy")
 	rec, _ := drive(t, s, "live")
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"questions_open":[{"title":"t","text":"first?","waits_for":"you"},"second?",{"title":"third","text":" "}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"questions_open":[{"title":"t","text":"first?","waits_for":"you"},"second?",{"title":"third","text":" "},{"text":"asked before?","asked":true}]}`), 0o600))
 	list := (&runner{s: s, rec: rec}).openEntries(pagescheck.SaveForm)
 	lines := strings.Split(list, "\n")
 	if len(lines) != 3 || lines[0] != "1. first?" || lines[1] != "2. second?" || !strings.Contains(lines[2], "third") {
 		t.Errorf("the list:\n%s", list)
 	}
 	out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
-	if !strings.Contains(out, "question open: first?\n") || !strings.Contains(out, "question open: second?\n") || !strings.Contains(out, "third") || strings.Contains(out, "waits_for\":\"you") {
+	if !strings.Contains(out, "question open: first?\n") || !strings.Contains(out, "question open: second?\n") || !strings.Contains(out, "question open: asked before?\n") || !strings.Contains(out, "third") || strings.Contains(out, "waits_for\":\"you") {
 		t.Errorf("end print:\n%s", out)
 	}
 }
