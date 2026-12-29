@@ -881,12 +881,17 @@ ROLE_PAGE, ROLE_MAX = "forge/project/ROLES.md", 6000  # the project's own rules 
 
 
 def role_lines(root, role):
-    """The role's section of ROLE_PAGE, indented so that no line of it reads as a header line. No page, no section: nothing."""
+    """The role's section of ROLE_PAGE, indented so that no line of it reads as a header line. No page, no section: nothing; a
+    heading that differs in case or spaces alone is named, or its rules would be lost unseen."""
     head = "## " + role
     body, why, _ = section(root, ROLE_PAGE, head)
     if not body:
-        unread = os.path.exists(os.path.join(root, ROLE_PAGE)) and read_text(root, ROLE_PAGE)[0] is None
-        return ["role rules: not printed: " + why] if unread else []
+        if not os.path.exists(os.path.join(root, ROLE_PAGE)):
+            return []
+        text = read_text(root, ROLE_PAGE)[0]
+        near = [x for x in (text or "").splitlines() if x.rstrip() != head and x.casefold().split() == head.split()]
+        why = '%s: write "%s" as "%s"' % (ROLE_PAGE, near[0], head) if near else why
+        return ["role rules: not printed: " + why] if near or text is None else []
     kept = body[:sum(n <= ROLE_MAX for n in itertools.accumulate(len(x.encode()) + 1 for x in body))]
     out = ['role rules: %s, "%s" -- the project\'s own rules for this role, a part of the launch text' % (ROLE_PAGE, head)] + kept
     if len(kept) < len(body):

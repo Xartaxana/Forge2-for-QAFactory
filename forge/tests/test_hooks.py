@@ -937,7 +937,8 @@ def test_session_start_hooks_line(tmp_path, settings, want):
 
 
 @pytest.mark.parametrize("path,want", [(None, "hooksPath set, "), ("forge/hooks/git", "hooksPath ok, "),
-                                       ("elsewhere", "hooksPath wrong: elsewhere, ")])
+                                       ("elsewhere", "hooksPath wrong: elsewhere (no such folder; door: git config --unset core.hooksPath, then a new session), "),
+                                       ("forge/hooks", "hooksPath wrong: forge/hooks, ")])
 def test_session_start_git_hooks(tmp_path, path, want):
     root = mkrepo(tmp_path)
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
@@ -982,7 +983,7 @@ def test_session_start_wrong_hooks_path_is_not_overwritten(tmp_path):  # S2
     root = mkrepo(tmp_path)
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
     git(root, "config", "core.hooksPath", "elsewhere")
-    assert sst.git_hooks_text(root).startswith("hooksPath wrong: elsewhere, ")
+    assert sst.git_hooks_text(root).startswith("hooksPath wrong: elsewhere (no such folder; ")
     assert git(root, "config", "--get", "core.hooksPath")[1].strip() == "elsewhere"
 
 

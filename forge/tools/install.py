@@ -33,6 +33,7 @@ DIR = "forge/project/"
 CHANGELOG, SHIPPED_CI = "forge/CHANGELOG.md", "forge/start/ci.yml"
 BUDGETS = "forge/budgets.json"
 WRITES = ("new", "replace", "delete", "join")
+OLD_KIT = ("delegation.config.yaml", "tools/journal_validator.py")  # in every version of the old kit, v0.1.0 to v0.9.0
 JOIN_DOOR = "door: put your lines into the release's file, commit, run again"
 
 Row = collections.namedtuple("Row", "path act before after note")  # after: the bytes that stand after the run, or None
@@ -357,9 +358,10 @@ def refused_files(release, rows, proj, wanted):
                      "alone in one commit, run again, then put your edits back%s" % (
                          ", ".join(path for path in sorted(differ) if path not in yours),
                          "; do not delete %s: take out the release's lines alone, where it has any" % ", ".join(yours) if yours else ""))
-    if os.path.lexists(os.path.join(proj.root, "tools", "install_parity.py")):
-        found.append("the old kit is here: tools/install_parity.py stands; door: take it out as forge/docs/move-from-old-kit.md "
-                     "of the release says, commit, run again")
+    kit = [path for path in OLD_KIT if os.path.lexists(os.path.join(proj.root, path))]
+    if kit:
+        found.append("the old kit is here: %s; door: take it out as forge/docs/move-from-old-kit.md of the release says, commit, "
+                     "run again" % ", ".join(kit))
     return found
 
 

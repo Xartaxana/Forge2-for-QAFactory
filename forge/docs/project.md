@@ -118,7 +118,8 @@ In `forge/project/`, add a file of the same name as the forge's table. Its rows 
 | Broken JSON | `forge/project/project.json: not valid JSON (...)` |
 | No `project.json` | `forge/project/project.json: absent (door: restore it from git; ...)` |
 | A row that the forge holds | `both hold the row rules_worker` |
-| A role heading mistyped, `## Builder` | the launch text has no `role rules:` line |
+| A role heading in another case, `## Builder` | the launch text says `role rules: not printed: ...: write "## Builder" as "## builder"` |
+| A role heading of another word | the launch text has no `role rules:` line |
 
 `project.py check` prints the first five. A session's start shows a line `project data:` for a wrong key or value.
 With broken JSON the commit is refused. With a wrong value the commit passes with a warning, and the push is refused.

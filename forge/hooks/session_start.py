@@ -263,6 +263,8 @@ def git_hooks_text(root):
             same = os.path.normcase(os.path.normpath(os.path.join(top.strip(), val.strip()))) == \
                 os.path.normcase(os.path.normpath(os.path.join(main, "forge", "hooks", "git")))
             hp = "ok" if same else "wrong: " + clip(val.strip())
+            if not any(os.path.isdir(os.path.join(d, val.strip())) for d in (top.strip(), main)):  # an old kit's folder, taken out
+                hp += " (no such folder; door: git config --unset core.hooksPath, then a new session)"
     folder = os.path.join(main, "forge", "hooks", "git")
     files = sorted(f for f in os.listdir(folder) if "." not in f and os.path.isfile(os.path.join(folder, f))) \
         if os.path.isdir(folder) else []

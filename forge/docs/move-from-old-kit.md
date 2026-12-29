@@ -98,7 +98,8 @@ Commit with `git add -u` and `git add old-kit-notes.md`. Files git does not trac
 
 Follow [Install](install.md): the plan, the write with its code, then "After the write".
 
-- A plan that says `the old kit is here` still finds `tools/install_parity.py`.
+- A plan that says `the old kit is here` names what is left of it: `delegation.config.yaml` or
+  `tools/journal_validator.py`, which every version has.
 - The plan may say that a rule file is over its ceiling, a long `AGENTS.md` of yours for one. **You** give the number;
   write it into `forge/project/budgets.json` before the first push, as [The size of the
   rules](install.md#the-size-of-the-rules) says.
