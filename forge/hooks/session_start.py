@@ -607,6 +607,9 @@ def remove_tree(root, b):
     if st is None:
         return "state unknown: ignored paths not counted (%s)" % why
     ignored = sum(x.startswith("!!") for x in st.splitlines())
+    held = HIO.tool_module("journal").nested_tree(root, b["worktree"], GIT_WAIT_S)
+    if held:
+        return clip(held, 200)
     r, why = git_run(root, "-c", "status.showUntrackedFiles=normal", "worktree", "remove", b["worktree"])
     if r is None or r.returncode:
         return "uncommitted paths or locked (git refused: %s)" % clip(why or (r.stderr.strip().split("\n") + [""])[0])

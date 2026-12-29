@@ -347,6 +347,16 @@ def worktree_blocks(root, timeout=30):
     return [dict((x.split(" ", 1) + [""])[:2] for x in b.splitlines()) for b in out.strip().split("\n\n") if b.strip()], ""
 
 
+def nested_tree(root, path, timeout=30):
+    """Why the worktree `path` is not to be removed: another one stands in its folder, or git cannot say; "" when none does. Git
+    asks nothing about one in an ignored folder and deletes it with its unsaved work."""
+    blocks, why = worktree_blocks(root, timeout)
+    if blocks is None:
+        return "the worktrees were not read: %s" % why
+    top = os.path.join(os.path.normcase(path), "")
+    return next(("another worktree stands in it: " + b["worktree"] for b in blocks if os.path.normcase(b["worktree"]).startswith(top)), "")
+
+
 def ids_in(text):
     return max((int(m) for m in TID.findall(text)), default=0)
 

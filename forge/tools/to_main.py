@@ -30,6 +30,7 @@ import journal
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 POLL_S, LOOK_S, LOOKS = 30, 5, 5  # between two looks of the wait; between and how many looks after the merge call
 GH_CAP, PUSH_CAP, NET_S, REMOVE_S = 60, 1800, 60, 600
+LIMIT = 1000  # pull requests a list call may give; a full list is a cut one
 QUIET = {"GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1", "GIT_TERMINAL_PROMPT": "0"}  # a prompt would hang to the cap
 ADDRESS = re.compile(r"^(?:[a-z+]+://)?(?:[^/@]*@)?github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", re.IGNORECASE)
 MARK = "landed-by: forge/tools/to_main.py"
@@ -67,7 +68,7 @@ def data(args, fields, kind=dict):
     if code != 0:
         return None, words or "gh exit %s" % code
     try:
-        got = [json.loads(x) for x in words.splitlines() if x.startswith(("{", "["))]
+        got = [json.loads(x) for x in words.splitlines() if "{" in x or x.startswith("[")]  # a run glued to a warning: not read
     except ValueError:
         return None, words
     answer = got if kind is None else got[0] if len(got) == 1 and isinstance(got[0], kind) else None
@@ -120,10 +121,13 @@ class Land:
         git(["fetch", "origin", "main"], NET_S)
 
     def listed(self, args, fields):
-        rows, words = data(["pr", "list", "--repo", self.repo] + args + ["--json", fields], fields.split(","), list)
+        rows, words = data(["pr", "list", "--repo", self.repo, "--limit", str(LIMIT)] + args + ["--json", fields],
+                           fields.split(","), list)
         if rows is None:
             absent = words == "gh cannot be started"
             raise Stop(words, "install GitHub's `gh`" if absent else "`gh auth login`, then call again")
+        if len(rows) >= LIMIT:
+            raise Stop("more than %d pull requests: a held one may be unseen" % (LIMIT - 1), "land it by hand")
         return rows
 
     def held(self, number, title):
@@ -135,7 +139,7 @@ class Land:
 
     def found(self):
         """True when this commit is merged already; else self.number is the open pull request, if there is one."""
-        rows = self.listed(["--head", self.b, "--base", "main", "--state", "all", "--limit", "30"],
+        rows = self.listed(["--head", self.b, "--base", "main", "--state", "all"],
                            "number,state,isDraft,headRefOid,isCrossRepository,title")
         rows = sorted((r for r in rows if not r["isCrossRepository"]), key=lambda r: r["number"], reverse=True)
         odd = [r["state"] for r in rows if r["state"] not in ("OPEN", "MERGED", "CLOSED")]
@@ -160,9 +164,9 @@ class Land:
         return set(git(["rev-list", self.h, "^refs/remotes/origin/main"])[1].split())
 
     def other_drafts(self):
-        """A draft whose head comes with this branch would be merged along."""
+        """A draft whose head comes with this branch would be merged along. Asked again right before the merge, as accepts."""
         span = self.span()
-        for r in self.listed(["--state", "open", "--limit", "100"], "number,isDraft,headRefOid,title"):
+        for r in self.listed(["--state", "open"], "number,isDraft,headRefOid,title"):
             if r["isDraft"] and r["number"] != self.number and r["headRefOid"] in span:
                 raise self.held(r["number"], r["title"])
 
@@ -177,6 +181,8 @@ class Land:
             if (e[4] or {}).get("task"):
                 of.setdefault(e[4]["task"], []).append(e)
         span = self.span()
+        if not span:
+            raise Stop("%s is in main already" % self.b, "nothing to land; the branch and its worktree are removed by hand")
         tasks = [cardfacts.task_of(t, lines) for t, lines in of.items()]
         carried = [t for t in tasks if t["head"] in span]
         for t in carried:
@@ -195,11 +201,9 @@ class Land:
     def unaccepted(self, states, span):
         """A task still running whose work comes along, under an accepted head too. Not journal.own_tip: it answers "" also
         when git cannot say and for a tip the local main holds, and both must stop here."""
-        for task, state in states.items():
-            if state not in ("open", "pending"):
-                continue
-            tip = git(["rev-parse", "--verify", "-q", "refs/heads/w/" + task], ok=(0, 1))[1].strip()
-            if tip in span and tip != journal.cut_point(ROOT, task)[0]:
+        tips = git(["for-each-ref", "--format=%(objectname) %(refname:lstrip=3)", "refs/heads/w/"])[1]
+        for tip, task in (x.split(" ", 1) for x in tips.splitlines()):
+            if states.get(task) in ("open", "pending") and tip in span and tip != journal.cut_point(ROOT, task)[0]:
                 raise Stop("%s is not accepted" % task, "accept or reject it")
 
     def bare(self, carried):
@@ -212,12 +216,13 @@ class Land:
         loose = [c["sha"] for c in commits if not all(cardfacts.record_path(p) for p in c["paths"])]
         if not loose:
             return
-        named = [git(["log", "-1", "--format=%h %s", sha])[1].strip() for sha in loose[:10]]
-        t, tree = carried[0]["id"], linked_tree("w/" + carried[0]["id"])[0]
+        named = git(["log", "--no-walk=unsorted", "--format=%h %s"] + loose[:10])[1].strip()
+        first = min(carried, key=lambda c: "w/" + c["id"] != self.b)  # the branch's own task before a joined one
+        t, tree = first["id"], linked_tree("w/" + first["id"])[0]
         move = "`git -C %s merge --ff-only %s`" % (tree["worktree"], self.h) if tree else (
-            "`git branch -f w/%s %s` (deleted: first `git branch w/%s %s`)" % (t, self.h, t, carried[0]["head"]))
+            "`git branch -f w/%s %s` (deleted: first `git branch w/%s %s`)" % (t, self.h, t, first["head"]))
         bring = "" if self.b == "w/" + t else "bring w/%s to the commit: %s; " % (t, move)
-        raise Stop("%d commit(s) with no accept, beside %s:\n%s" % (len(loose), t, "\n".join(named)),
+        raise Stop("%d commit(s) with no accept, beside %s:\n%s" % (len(loose), t, named),
                    bring + "then a new accept of %s on its check, with a critic's word where one is owed" % t)
 
     def checks(self):
@@ -229,11 +234,10 @@ class Land:
             self.required = ["all-green"]
             say("note: the checks main asks for were not read (%s): all-green is waited for" % (words or "none listed"))
         if self.strict is True and not ancestor("refs/remotes/origin/main", self.h):
-            raise self.moved_main()
+            raise self.behind("main moved ahead of %s" % self.h[:9])
 
-    def moved_main(self):
-        return Stop("main moved ahead of %s" % self.h[:9],
-                    "merge origin/main into `%s` in its worktree, resolve, commit, call again" % self.b)
+    def behind(self, why):
+        return Stop(why, "merge origin/main into `%s` in its worktree, resolve, commit, call again" % self.b)
 
     def remote(self):
         """({ref: sha} of main and the branch on origin, "") or (None, why)."""
@@ -288,8 +292,7 @@ class Land:
         if pr["isDraft"]:
             raise self.held(self.number, pr["title"])
         if pr["mergeable"] == "CONFLICTING":
-            raise Stop("pull request %s conflicts with main" % self.number,
-                       "merge origin/main into `%s` in its worktree, resolve, commit, call again" % self.b)
+            raise self.behind("pull request %s conflicts with main" % self.number)
         return "open"
 
     def moved(self, refs):
@@ -297,7 +300,7 @@ class Land:
         if refs.get("refs/heads/" + self.b) != self.h:
             return Stop("the branch %s moved on origin" % self.b, "`git fetch origin %s`: see whose commits those are" % self.b)
         if self.strict is True and not ancestor(refs.get("refs/heads/main", ""), self.h):
-            return self.moved_main()
+            return self.behind("main moved ahead of %s" % self.h[:9])
         return None
 
     def look(self):
@@ -354,6 +357,7 @@ class Land:
             time.sleep(POLL_S)
 
     def merge(self, title):
+        self.other_drafts()
         self.accepts()
         said = call(["gh", "pr", "merge", str(self.number), "--repo", self.repo, "--merge", "--match-head-commit", self.h,
                      "--body-file", "-"], GH_CAP, "%s\n\n%s\n" % (title, MARK))[1]
@@ -361,9 +365,10 @@ class Land:
             if n:
                 time.sleep(LOOK_S)
             pr = self.view()[0]
-            if pr and pr["state"] != "OPEN" and self.judged(pr) == "merged":
+            if pr and pr["state"] == "MERGED" and pr["headRefOid"] == self.h:
                 return
-        line = "pending: pull request %s is still open after the merge call: %s; the host may yet merge it" % (self.number, said)
+        state = "still open" if pr and pr["state"] == "OPEN" else pr and "%s at %s" % (pr["state"], pr["headRefOid"])
+        line = "pending: pull request %s is %s after the merge call: %s; the host may yet merge it" % (self.number, state, said)
         raise Stop(said, "those words", 3, line if pr else "not known whether it merged: %s" % said)
 
     def drop_remote(self):
@@ -377,7 +382,7 @@ class Land:
             return "remote branch %s -- it stands at %s, not at the landed commit" % (self.b, at[:9])
         code, words = call(["git", "-C", ROOT, "push", "--force-with-lease=refs/heads/%s:%s" % (self.b, self.h),
                             "origin", "--delete", self.b], GH_CAP)  # forces nothing: refused when somebody pushed since
-        if code != 0:
+        if code != 0 and "refs/heads/" + self.b in (self.remote()[0] or refs):  # the host may have removed it meanwhile
             return "remote branch %s -- %s" % (self.b, words)
         say("removed: remote branch " + self.b)
         return None
@@ -389,6 +394,9 @@ class Land:
         path = tree["worktree"]
         if tree.get("HEAD") != self.h:
             return "worktree %s -- its HEAD is not the landed commit" % path
+        held = journal.nested_tree(ROOT, path)
+        if held:
+            return "worktree %s -- %s" % (path, held)
         out, why = journal.git_text(path, ["status", "--porcelain", "--ignored", "--untracked-files=normal"])
         if out is None:
             return "worktree %s -- %s" % (path, why)

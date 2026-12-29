@@ -1558,6 +1558,7 @@ def test_sweep_removes_only_what_git_and_the_journal_agree_on(tmp_path):
     ("dirty-uno", lambda r, w: (git(r, "config", "status.showUntrackedFiles", "no"), put(w + "/u.txt", "x")),
      "uncommitted paths or locked (git refused:"),  # L-50: the config never turns an untracked path into a silent removal
     ("locked", lambda r, w: git(r, "worktree", "lock", w), "uncommitted paths or locked (git refused:"),
+    ("nested", lambda r, w: git(w, "worktree", "add", "-q", "--detach", "junk"), "another worktree stands in it: "),  # t-11605ZSB N1
     ("gone", lambda r, w: shutil.rmtree(w), "folder gone -- run git worktree prune by hand")])
 def test_sweep_keeps(tmp_path, name, mutate, want):
     root, wt, J, view = swtree(tmp_path, mutate)

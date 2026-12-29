@@ -13,62 +13,84 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 to_main = __import__("to_main")
 
+KNOWN = {}  # what git answered since the last change
 GREEN = {"name": "all-green", "status": "completed", "conclusion": "success", "html_url": "u"}
 
 
-def sh(cwd, *args):
-    return subprocess.run(["git", "-C", str(cwd)] + list(args), check=True, capture_output=True, text=True).stdout.strip()
+def sh(cwd, *args, text=""):
+    KNOWN.clear()
+    done = subprocess.run(["git", "-C", str(cwd)] + list(args), check=True, capture_output=True, input=text.encode())
+    return done.stdout.decode().strip()
 
 
 class World:
-    def __init__(self, tmp, mp, capsys):
+    """One for the file, a branch per row and per story. Git answers a question of to_main.py again from KNOWN until the test or a
+    push changes something: a process costs up to 100 ms on Windows, and forty rows ask the same."""
+
+    def __init__(self, tmp, mp):
         for k in [k for k in os.environ if k.startswith("GIT_")]:
             mp.delenv(k)
-        self.bare, self.root, self.tree, self.capsys, self.clock = tmp / "o.git", tmp / "main", tmp / "wt", capsys, itertools.count()
+        self.tmp, self.bare, self.root, self.hooks, self.clock = tmp, tmp / "o.git", tmp / "main", tmp / "hooks", itertools.count()
         sh(tmp, "init", "-q", "--bare", "-b", "main", "o.git")
         sh(tmp, "init", "-q", "-b", "main", "main")
-        for where in (self.bare, self.root):
-            for k, v in (("user.name", "t"), ("user.email", "t@t"), ("core.autocrlf", "false"), ("core.hooksPath", str(tmp / "hooks"))):
-                sh(where, "config", k, v)
-        sh(self.root, "config", "url.%s.insteadOf" % self.bare.as_posix(), "https://github.com/acme/shop.git")
-        sh(self.root, "remote", "add", "origin", "https://github.com/acme/shop.git")
-        self.hooks = tmp / "hooks"
-        self.commit("a.py")
+        # no upkeep: git would pack the refs that tip() reads as files
+        own = '[user]\nname = t\nemail = t@t\n[core]\nautocrlf = false\nhooksPath = "%s"\n[maintenance]\nauto = false\n[gc]\nauto = 0\n' % self.hooks.as_posix()
+        for path, more in ((self.bare / "config", ""), (self.root / ".git" / "config", (
+                '[url "%s"]\ninsteadOf = https://github.com/acme/shop.git\n[remote "origin"]\nurl = https://github.com/acme/shop.git\n'
+                "fetch = +refs/heads/*:refs/remotes/origin/*\n") % self.bare.as_posix())):
+            with open(path, "a") as fh:
+                fh.write(own + more)
+        self.commit("a.py", "main", None)
+        sh(self.root, "reset", "-q", "--hard")
         sh(self.root, "push", "-q", "origin", "main")
         (self.root / "logs" / "journal").mkdir(parents=True)
-        real = to_main.child.run_child
+        self.journal = self.root / "logs" / "journal" / "s1.jsonl"
+        real, rc = to_main.child.run_child, to_main.journal.git_rc
         mp.setattr(to_main.child, "run_child", lambda argv, env, text, cap, err: self.gh(argv[1:], text) if argv[0] == "gh"
-                   else (self.calls.append(argv[3:]), real(argv, env, text, cap, err))[1])
+                   else (KNOWN.clear(), self.calls.append(argv[3:]), real(argv, env, text, cap, err))[2])
+
+        def git_rc(root, args, *a, **kw):
+            key = (str(root), *args)
+            if key not in KNOWN:
+                KNOWN[key] = rc(root, args, *a, **kw)
+            return KNOWN[key]
+
+        mp.setattr(to_main.journal, "git_rc", git_rc)
         mp.setattr(to_main, "ROOT", str(self.root))
         mp.setattr(to_main, "POLL_S", 0)
         mp.setattr(to_main, "time", types.SimpleNamespace(monotonic=lambda: next(self.clock), sleep=lambda s: None))
-        self.reset("")
 
     def reset(self, head):
         self.head, self.calls, self.rows, self.drafts, self.pr, self.runs = head, [], [], [], {}, []
         self.protection, self.merge_exit, self.merges, self.on = {"strict": False, "contexts": ["all-green"]}, 0, True, {}
 
-    def commit(self, path, branch=None, base="main"):
-        if branch:
-            new = not sh(self.root, "branch", "--list", branch)
-            sh(self.root, "checkout", "-q", *(["-b", branch, base] if new else [branch]))
-        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
-        (self.root / path).write_text(path)
-        sh(self.root, "add", path)
-        sh(self.root, "commit", "-qm", "add " + path)
-        sha = sh(self.root, "rev-parse", "HEAD")
-        sh(self.root, "checkout", "-q", "main")
-        return sha
+    def tip(self, branch, where=None):
+        """Read from the file: no process, and nothing changed."""
+        path = (where or self.root / ".git") / "refs" / "heads" / branch
+        return path.read_text().strip() if path.exists() else ""
+
+    def commit(self, path, branch, base="main"):
+        """One commit of one file by one process, no checkout."""
+        start = self.tip(branch) or base and (self.tip(base) or sh(self.root, "rev-parse", base))
+        sh(self.root, "fast-import", "--quiet", text="commit refs/heads/%s\ncommitter t <t@t> %d +0000\ndata %d\nadd %s\n%sM 100644 inline %s\ndata 1\nx\n" % (
+            branch, 1766966400 + next(self.clock), len(path) + 4, path, "from %s\n" % start if start else "", path))
+        return self.tip(branch)
 
     def merged(self, branch, other):
         sh(self.root, "checkout", "-q", branch)
         sh(self.root, "merge", "-q", "--no-ff", "-m", "join", other)
         sh(self.root, "checkout", "-q", "main")
-        return sh(self.root, "rev-parse", branch)
+
+    def story(self, task, base="main"):
+        """An accepted task in a linked worktree of its own, and a stand-in that shows nothing yet."""
+        self.tree, self.branch = self.tmp / task, "w/" + task
+        self.reset(self.task(task, base))
+        sh(self.root, "worktree", "add", "-q", str(self.tree), self.branch)
+        return self.head
 
     def note(self, task, event, **fields):
         line = dict(fields, task=task, event=event, ts="2026-12-29T00:00:00.%06dZ" % next(self.clock))
-        with open(self.root / "logs" / "journal" / "s1.jsonl", "a") as fh:
+        with open(self.journal, "a") as fh:
             fh.write(json.dumps(line) + "\n")
 
     def accepted(self, task, head):
@@ -82,7 +104,7 @@ class World:
         return head
 
     def on_origin(self, ref):
-        return sh(self.bare, "for-each-ref", "--format=%(objectname)", "refs/heads/" + ref)
+        return self.tip(ref, self.bare)
 
     def move(self, ref, parents, tree):
         sha = sh(self.bare, "commit-tree", tree + "^{tree}", "-m", "host", *[x for p in parents for x in ("-p", p)])
@@ -100,6 +122,7 @@ class World:
         if what == "create":
             return 0, b"https://github.com/acme/shop/pull/7\n", False
         if what == "merge":
+            self.said = text
             if self.merges:
                 self.host_merge()
             return self.merge_exit, b"host words", False
@@ -110,27 +133,24 @@ class World:
         out = "\n".join(map(json.dumps, got)) if what == "runs" else json.dumps(got)
         return 0, out.encode(), False
 
-    def run(self, branch):
-        code = to_main.main([branch, "--wait", "1"])
+    def run(self, branch=None):
+        code = to_main.main([branch or self.branch, "--wait", "1"])
         return code, self.capsys.readouterr().out
 
     def did(self, *head):
         return [c for c in self.calls if c[:len(head)] == list(head)]
 
 
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    with pytest.MonkeyPatch.context() as mp:
+        yield World(tmp_path_factory.mktemp("w"), mp)
+
+
 @pytest.fixture
-def make(tmp_path, monkeypatch, capsys):
-    def one(name="w"):
-        (tmp_path / name).mkdir()
-        return World(tmp_path / name, monkeypatch, capsys)
-    return one
-
-
-def one_task(w):
-    head = w.task("t-1")
-    sh(w.root, "worktree", "add", "-q", str(w.tree), "w/t-1")
-    w.reset(head)
-    return head
+def w(world, capsys):
+    world.capsys = capsys
+    return world
 
 
 def row(number=7, state="OPEN", draft=False, head="x", **more):
@@ -141,16 +161,16 @@ def run_of(name="all-green", conclusion="success", status="completed"):
     return dict(GREEN, name=name, conclusion=conclusion, status=status)
 
 
-def test_what_never_merges(make, monkeypatch):
-    w = make()
-    one = one_task(w)
+def test_what_never_merges(w, monkeypatch):
+    one = w.story("t-1")
     w.task("t-12")
     w.commit("forge/specs/note.md", "w/t-12")
-    w.commit("b.py")
+    w.commit("b.py", "main")
+    sh(w.root, "reset", "-q", "--hard")
     sh(w.root, "push", "-q", "origin", "main")
     w.merged("w/t-12", "main")
-    w.task("t-6")
     w.task("t-7")
+    w.task("t-6")
     w.commit("t-10.py", "w/t-9")
     w.note("t-9", "dispatch", note="role:builder x")
     w.note("t-9", "return")
@@ -162,19 +182,23 @@ def test_what_never_merges(make, monkeypatch):
     w.commit("late.py", "w/t-13")
     w.commit("c.py", "w/t-3")
 
+    def refs():
+        return {p: p.read_text() for p in (w.bare / "refs").rglob("*") if p.is_file()}
+
     def check(name, code, word, branch="w/t-1", early=False, **host):
-        w.reset(sh(w.root, "rev-parse", branch))
+        w.reset(w.tip(branch))
         for k, v in host.items():
             setattr(w, k, v)
-        before = sh(w.bare, "for-each-ref")
+        before = refs()
         got, out = w.run(branch)
         assert (got, word in out, w.did("pr", "merge")) == (code, True, []), "%s: %s %s" % (name, got, out)
         if early:
-            assert (w.did("push"), w.did("pr", "create"), sh(w.bare, "for-each-ref")) == ([], [], before), name
+            assert (w.did("push"), w.did("pr", "create"), refs()) == ([], [], before), name
         return out
 
     check("draft at the start", 2, "held", early=True, rows=[row(draft=True)])
     check("another draft in the span", 2, "held", early=True, drafts=[row(9, draft=True, head=one)])
+    check("a full list", 2, "may be unseen", early=True, drafts=[row(n) for n in range(100, 1100)])
     check("not a w/ branch", 2, "no w/ branch", "main", early=True)
     for wait in ("0", "3601"):
         assert to_main.main(["w/t-1", "--wait", wait]) == 2 and "outside 1..3600" in w.capsys.readouterr().out
@@ -202,6 +226,7 @@ def test_what_never_merges(make, monkeypatch):
     check("red beside a running one", 1, "red:", runs=[run_of(status="in_progress", conclusion=None), run_of("t", "failure")])
     check("the answer cut", 3, "wait:", runs=(0, '{"name": '))
     check("exit 1", 3, "wait:", runs=(1, json.dumps(GREEN)))
+    check("a red run glued to a warning", 3, "wait:", runs=(0, "warning: x" + json.dumps(run_of("t", "failure")) + "\n" + json.dumps(GREEN)))
     for name, protection in (("protection not read", (1, "Not Found")), ("empty contexts", {"strict": True, "contexts": []})):
         out = check(name, 3, "all-green is waited for", protection=protection, runs=[run_of("tests")])
         assert "no check named all-green" in out, name
@@ -214,10 +239,12 @@ def test_what_never_merges(make, monkeypatch):
     w.task("t-5")
     w.note("t-5", "defect_found", note="builder: x")
     check("a defect after", 2, "defect_found of t-5", "w/t-5", early=True)
-    w.accepted("t-5", sh(w.root, "rev-parse", "w/t-5"))
+    w.accepted("t-5", w.tip("w/t-5"))
     check("a new accept", 3, "no check run yet", "w/t-5")
     w.merged("w/t-6", "w/t-7")
     check("two joined tasks", 3, "no check run yet", "w/t-6")
+    w.commit("more.py", "w/t-6")
+    assert "a new accept of t-6" in check("a commit after a join", 2, "1 commit(s) with no accept, beside t-6", "w/t-6", early=True)
     check("records and a merge of main", 3, "no check run yet", "w/t-12")
     check("a commit after the accept", 2, "1 commit(s) with no accept", "w/t-13", early=True)
     check("a returned task under the accepted head", 2, "t-9 is not accepted", "w/t-11", early=True)
@@ -233,81 +260,99 @@ def test_what_never_merges(make, monkeypatch):
           on={"view": lambda: w.move("main", [w.on_origin("main")], w.on_origin("main"))}, runs=[GREEN])
     check("a defect_found at the second look", 3, "defect_found of t-1", runs=[GREEN],
           on={"runs": lambda: w.note("t-1", "defect_found", note="builder: x")})
-    with open(w.root / "logs" / "journal" / "s1.jsonl", "a") as fh:
-        fh.write("{half\n")
+    check("main ahead at the start, strict", 2, "main moved", "w/t-7", early=True,
+          protection={"strict": True, "contexts": ["all-green"]})
+    w.task("t-15")
+    check("the branch moved on origin", 3, "moved on origin", "w/t-15", runs=[GREEN],
+          on={"view": lambda: w.move("w/t-15", [w.head], w.head)})
+    sh(w.bare, "update-ref", "refs/heads/w/t-15", w.head)
+    check("another held at the second look", 3, "held", "w/t-15", runs=[GREEN],
+          on={"runs": lambda: w.drafts.append(row(9, draft=True, head=w.head))})
+    w.move("main", [w.on_origin("main"), w.tip("w/t-15")], "w/t-15")
+    check("in main by another branch", 2, "in main already", "w/t-15")
+    sound = w.journal.read_bytes()
+    w.journal.write_bytes(sound + b"{half\n")
     check("an unparsable line", 2, "unparsable", early=True)
+    w.journal.write_bytes(sound)
 
 
-def test_the_merge_names_the_commit(make):
-    w = make()
-    head = one_task(w)
-    main, w.runs = sh(w.root, "rev-parse", "main"), [GREEN]
-    code, out = w.run("w/t-1")
+def test_the_merge_names_the_commit(w):
+    head, main, w.runs = w.story("t-21"), w.tip("main"), [GREEN]
+    code, out = w.run()
     (merge,) = w.did("pr", "merge")
     assert code == 0, out
     assert merge[merge.index("--match-head-commit") + 1] == head
     assert not {"--admin", "--auto", "--delete-branch"} & set(merge)
-    assert (w.on_origin("w/t-1"), w.tree.exists()) == ("", False)
-    assert (sh(w.root, "rev-parse", "main"), sh(w.root, "rev-parse", "w/t-1")) == (main, head)
+    assert "landed-by: forge/tools/to_main.py" in w.said.splitlines()  # what calibration row K27 counts
+    assert (w.on_origin(w.branch), w.tree.exists()) == ("", False)
+    assert (w.tip("main"), w.tip(w.branch)) == (main, head)
 
 
-def test_the_state_decides(make):
-    w = make()
-    one_task(w)
+def test_the_state_decides(w):
+    w.story("t-22")
     w.runs, w.merges = [GREEN], False
-    code, out = w.run("w/t-1")
+    code, out = w.run()
     assert (code, "still open after the merge call" in out) == (3, True), out
-    w.on = {"merge": lambda: w.on.update(view=lambda: setattr(w, "pr", (1, "gh: 502")))}
-    code, out = w.run("w/t-1")
+    w.on = {"merge": lambda: w.pr.update(state="CLOSED")}
+    code, out = w.run()
+    assert (code, "CLOSED" in out, "nothing merged" in out) == (3, True, False), out
+    w.pr, w.on = {}, {"merge": lambda: w.on.update(view=lambda: setattr(w, "pr", (1, "gh: 502")))}
+    code, out = w.run()
     assert (code, "not known whether it merged" in out) == (3, True), out
     w.pr, w.on, w.merges, w.merge_exit = {}, {}, True, 1
-    code, out = w.run("w/t-1")
+    code, out = w.run()
     assert code == 0, out
 
-    w = make("another")
-    one_task(w)
+    sh(w.root, "fetch", "-q", "origin", "main")
+    w.story("t-23", "refs/remotes/origin/main")
     w.runs, w.protection = [GREEN], {"strict": True, "contexts": ["all-green"]}
 
     def another():  # lands it and deletes the branch, between the first look's two questions
         w.on = {"view": lambda: w.pr.update(state="MERGED")}
         w.move("main", [w.on_origin("main"), w.head], w.head)
-        sh(w.bare, "update-ref", "-d", "refs/heads/w/t-1")
+        sh(w.bare, "update-ref", "-d", "refs/heads/" + w.branch)
 
     w.on = {"view": another}
-    code, out = w.run("w/t-1")
+    code, out = w.run()
     assert (code, w.did("pr", "merge"), w.tree.exists()) == (0, [], False), out
 
 
-def test_a_second_call(make):
-    w = make()
-    head = one_task(w)
-    sh(w.root, "push", "-q", "origin", "w/t-1")
-    code, out = w.run("w/t-1")
+def test_a_second_call(w):
+    head = w.story("t-24")
+    sh(w.root, "push", "-q", "origin", w.branch)
+    code, out = w.run()
     assert (code, w.did("push"), len(w.did("pr", "create"))) == (3, [], 1), out
     w.reset(head)
     w.rows = [row(head=head)]
-    code, out = w.run("w/t-1")
+    code, out = w.run()
     assert (code, w.did("push"), w.did("pr", "create")) == (3, [], []), out
     w.reset(head)
     w.host_merge()
     w.rows = [row(state="MERGED", head=head)]
-    code, out = w.run("w/t-1")
-    assert (code, w.did("pr", "merge"), w.on_origin("w/t-1"), w.tree.exists()) == (0, [], "", False), out
+    code, out = w.run()
+    assert (code, w.did("pr", "merge"), w.on_origin(w.branch), w.tree.exists()) == (0, [], "", False), out
 
 
-def test_what_is_left(make):
-    w = make()
-    one_task(w)
+def test_what_is_left(w):
+    w.story("t-25")
     w.runs = [GREEN]
     (w.tree / "scratch.txt").write_text("mine")
-    code, out = w.run("w/t-1")
+    code, out = w.run()
     assert (code, "left: worktree" in out) == (4, True), out
-    assert ((w.tree / "scratch.txt").read_text(), w.on_origin("w/t-1")) == ("mine", "")
+    assert ((w.tree / "scratch.txt").read_text(), w.on_origin(w.branch)) == ("mine", "")
 
-    w = make("newer")
-    head = one_task(w)
+    head = w.story("t-27")
+    w.runs, w.merges = [GREEN], False
+    w.on = {"merge": lambda: w.pr.update(state="MERGED")}  # the host squashed it: main does not hold the commit
+    code, out = w.run()
+    assert (code, "left: nothing removed" in out, w.on_origin(w.branch), w.tree.exists()) == (4, True, head, True), out
+
+    head = w.story("t-26")
     w.runs = [GREEN]
-    w.on = {"merge": lambda: w.move("w/t-1", [head], head)}
-    code, out = w.run("w/t-1")
-    assert (code, "left: remote branch" in out) == (4, True), out
-    assert w.on_origin("w/t-1") not in ("", head)
+    (w.root / ".git" / "info" / "exclude").write_text("inner/\n")
+    sh(w.tree, "worktree", "add", "-q", "--detach", "inner")
+    (w.tree / "inner" / "scratch.txt").write_text("mine")
+    w.on = {"merge": lambda: w.move(w.branch, [head], head)}
+    code, out = w.run()
+    assert (code, "left: remote branch" in out, "another worktree stands in it" in out) == (4, True, True), out
+    assert (w.on_origin(w.branch) in ("", head), (w.tree / "inner" / "scratch.txt").exists()) == (False, True)
