@@ -11,7 +11,7 @@ requests and the tool inputs of the performers' transcripts; nothing is scored h
 | the brief was opened by a performer | 18 | 17 | 5 |
 
 - A changed goal (an answer, a correction at a stop) reaches a performer already at work as the next brief: every follow-up brief holds the new
-  answers, and its performer opened it. Seven of the 35 follow-ups of the fifth pass were opened from inside the folder (`diff`, `sed`), so a search
+  answers, and its performer opened it. Seven of the 35 briefs of the fifth pass, all follow-ups, were opened from inside the folder (`diff`, `sed`), so a search
   for the path `briefs/<n>` alone misses them.
 - Each brief names the aim of the whole work, the step's own task, what is expected and how the result will be judged.
 - Price, time and turns of each brief: `brief-cost.txt` of each pass.
