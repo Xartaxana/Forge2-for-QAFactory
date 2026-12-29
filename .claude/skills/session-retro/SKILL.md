@@ -16,7 +16,7 @@ nodes are opened only after the weekly reduction has merged the repeats and chos
 
 ## 2. Reasons and answers
 
-- A reason per non-zero counter and an answer per question of the file (Q1-Q5); every item carries a NUMBER where one exists (turns, tokens, repeats -- from step 1, or `not measured`), the CARRIER (file and line, hook, tool, dispatch id) and where the fix belongs: code / rule text / spec / tool / nothing. An empty answer is `nothing: <why>`, not left out. (partner: forge/COORDINATOR.md, Journal, sessions and retro, the "Before `session_end`" line)
+- A reason per non-zero counter and an answer per question of the file (Q1-Q5); every item carries a NUMBER where one exists (turns, tokens, repeats -- from step 1, or `not measured`; with `journal_tokens` of `forge/project/project.json` false, a share in place of a sum of tokens used), the CARRIER (file and line, hook, tool, dispatch id) and where the fix belongs: code / rule text / spec / tool / nothing. An empty answer is `nothing: <why>`, not left out. (partner: forge/COORDINATOR.md, Journal, sessions and retro, the "Before `session_end`" line)
 - The reason of `destructive commands` says, per detail line or per group of like lines, what was discarded and where it still exists (a commit, a branch, a copy) or why it was throwaway;
   work that was lost is an item of its own; a line that destroyed nothing is named `false finding: <form>`; lines past the `[cut` marker are named by their number and what the session knows
   of them.

@@ -24,7 +24,7 @@ GOOD = {
     "dispatch_module": None,
     "protected_roots": ["C:\\oven", "/srv/oven"], "other_repos": [{"repo": "a/b", "note": "n"}],
     "board_areas": [{"id": "a", "label": "A", "plan": "p", "epics": "e", "goal": "g", "aim": "m"}],
-    "chat_language": "en", "first_task": None,
+    "chat_language": "en", "first_task": None, "journal_tokens": True,
     "results": [{"kind": "k", "path": "loaves", "page": "bakery/RULES.md"}],
 }
 TEXT = GOOD["results"][0]
@@ -222,7 +222,7 @@ def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     capsys.readouterr()
     assert project.check(str(tmp_path)) == 0
     out = capsys.readouterr().out
-    assert "not there: bakery/s.yaml" in out and "project: green, 26 keys, " in out
+    assert "not there: bakery/s.yaml" in out and "project: green, 27 keys, " in out
 
 
 def manifest_of(version, files, by=()):

@@ -11,6 +11,7 @@ import sys
 import time
 
 import helpers
+import test_hooks
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
@@ -46,6 +47,65 @@ def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):
         gitted(root)
     return run("journal.py", ["--event", event, "--note", note, "--session", session] + (["--task", task] if task else [])
                + (["--by", by] if by else []) + list(more), root)
+
+
+# expected from: the accounting spec, N3 test 1 and the reading rule: a session_end and a session_spend hold the cumulative count
+# by role and model (hand count); with no transcript the key is absent and nothing is said
+def test_journal_session_tokens(tmp_path):
+    cfg, logs = tmp_path / "cfg" / "projects" / "p", tmp_path / "logs" / "journal" / "s1.jsonl"
+
+    def turn(ident, **more):
+        return json.dumps({"timestamp": "2026-12-16T10:00:00Z", "type": "assistant", "message": {
+            "role": "assistant", "id": ident, "model": "m-1", "content": [], "usage": {"output_tokens": 7}}, **more}) + "\n"
+
+    def close(event):
+        code, out = run("journal.py", ["--event", event, "--note", "n", "--by", "lead", "--session", "s1"], tmp_path,
+                        env={"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")})
+        assert code == 0 and "tokens not counted" not in out
+        return json.loads(logs.read_text().splitlines()[-1]).get("tokens")
+
+    def count(n):
+        return {"requests": n, "in": 0, "out": 7 * n, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}
+
+    keyed(tmp_path)
+    assert close("session_end") is None
+    put(cfg, "s1.jsonl", turn("a").encode())
+    brief = {"timestamp": "2026-12-16T10:00:00Z", "type": "user", "message": {"role": "user", "content": "role: scout"}}
+    put(cfg, "s1/subagents/agent-x.jsonl", (json.dumps(brief) + "\n" + turn("b")).encode())
+    assert close("session_end") == {"coordinator/m-1": count(1), "scout/m-1": count(1)}
+    put(cfg, "s1.jsonl", (turn("a") + turn("c")).encode())
+    assert close("session_spend") == close("session_end") == {"coordinator/m-1": count(2), "scout/m-1": count(1)}
+
+
+# expected from: dispatch t-11481ZSB, edges 1-5: only a true key lets a token count into a journal line; the line stands without
+# it, a key that cannot be read is said once, and the screen keeps the spend
+@pytest.mark.parametrize("data,kept,said", [({"journal_tokens": True}, True, False), ({"journal_tokens": False}, False, False),
+                                            ({}, False, True), ({"journal_tokens": "yes"}, False, True), ("{", False, True)])
+def test_journal_tokens_key(tmp_path, monkeypatch, data, kept, said):
+    def lay(root):
+        doc = json.loads(helpers.data_file()["forge/project/project.json"])
+        del doc["journal_tokens"]
+        text = data if isinstance(data, str) else json.dumps({**doc, **data})
+        put(pathlib.Path(root), "forge/project/project.json", text.encode())
+
+    lay(tmp_path)
+    turn = {"timestamp": "2026-12-16T10:00:00Z", "type": "assistant", "message": {"role": "assistant", "id": "a", "model": "m-1", "content": [], "usage": {"output_tokens": 7}}}
+    put(tmp_path, "cfg/projects/p/s1.jsonl", json.dumps(turn).encode())
+    for event in ("session_end", "session_spend"):
+        code, out = run("journal.py", ["--event", event, "--note", "n", "--by", "lead", "--session", "s1"], tmp_path,
+                        env={"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")})
+        line = json.loads((tmp_path / "logs" / "journal" / "s1.jsonl").read_text().splitlines()[-1])
+        assert code == 0 and line["event"] == event and ("tokens" in line) == kept and ("key journal_tokens not read" in out) == said
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    for ctx, event, stop in ((260000, "cap_warning", 250000), (400000, "cut", 400000)):
+        root, tp = test_hooks.fx(tmp_path / event, ctx)
+        test_hooks.step_of(root, "spend_step", 1000)
+        lay(root)
+        out = test_hooks.call(root, tp)
+        notes = {e["event"]: e["note"] for e in test_hooks.events(root)}
+        note = "role:builder tokens %d of %d" % (ctx, stop)
+        assert notes[event] == note + (" spend %d" % (ctx + 1000) if kept else "") and "spend %d" % (ctx + 1000) in str(out)
+        assert ("session_spend" in notes) == kept and "session_model" in notes and ("key journal_tokens not read" in str(out)) == said
 
 
 def _tag(session):
@@ -124,6 +184,8 @@ def put(root, rel, data):
     ("defect_found", "builder: x", None, "s1", 2, "task"),
     ("defect_found", "x", "t-1", "s1", 2, "<agent>: <reason>"),  # t-2081 F9: the note form is refused for defect_found
     ("calibrated", "weekly reading through 2026-11-26", None, "s1", 0, ""),
+    ("session_model", "role:main model:m-1", None, "s1", 0, ""),  # the accounting spec, N3 test 3: a mark needs no task
+    ("session_spend", "role:main spend 1", None, "s1", 0, ""),
     ("prepare", "n", None, "s1", 2, "dispatch.py new"),  # t-2133 F5: one road to an id and its owns
     ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 2, "event"),  # D-1: the event is unknown again, one store for a take-over
     ("accept", "n", "t-1", "s1", 2, "--by"),  # t-2071 F4: an accept naming no acceptor is refused, never read as lead
@@ -281,7 +343,10 @@ def test_dispatch_new(tmp_path, caps, owns, code, words):
     got, out = run("dispatch.py", BASE + ["--owns"] + own, tmp_path)
     assert got == code and all((w % root if "%s" in w else w) in out for w in words)
     heads = [ln.split(":")[0] for ln in out.splitlines() if ln.split(":")[0] in NAMES]
-    assert heads == list(NAMES)
+    assert heads == list(NAMES) and "first step:" not in out  # the accounting spec, N6: one given entry, no line
+    if owns == "rel":  # two entries: the line
+        assert "first step: read the files under given: in one message\n" in run("dispatch.py", BASE[:7] + ["b.md"] + BASE[7:]
+                                                                              + ["--owns"] + own, tmp_path)[1]
 
 
 @pytest.mark.parametrize("src", [None, "def (:\n"])

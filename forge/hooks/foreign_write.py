@@ -91,7 +91,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from hio import io as HIO  # noqa: E402
 from budget import SHELLS  # noqa: E402  (the one copy, B17)
-import secret_scan as ss  # noqa: E402  (its git() is the one git runner of the hooks)
 
 DOOR = ("a protected root is written by the person only; the list changes by a reviewed commit of "
         "the key protected_roots in forge/project/project.json")
@@ -681,6 +680,7 @@ def broad(p, tree):
 
 def commit_word(tree, word):
     """True when git resolves the word as a commit (checkout then moves the branch)."""
+    import secret_scan as ss  # late: its git() is the one git runner of the hooks, and most calls need none
     try:
         ss.git(existing_dir(tree), "rev-parse", "--verify", "--quiet", word + "^{commit}")
     except ss.Cannot:
@@ -738,6 +738,7 @@ def other_repository(tree, main):
     """True when tree's toplevel is a repository other than the main checkout (L-78: a clone under the session scratchpad
     passed the old `git-dir == common-dir` test and met the rule meant for the main checkout). Any doubt (no main, toplevel
     unknown) is False: the rule keeps judging."""
+    import secret_scan as ss
     try:
         top = ss.toplevel(tree)
     except ss.Cannot:
@@ -764,6 +765,7 @@ def main_refusal(sub, rest, tree, root=None):
     if not main or known and (HIO.tool_module("journal").NO_REPO in why or other_repository(at, known)):
         return None
     if letter == "a":
+        import secret_scan as ss
         try:
             if not HIO.dirty_paths(ss.git, at):
                 return None

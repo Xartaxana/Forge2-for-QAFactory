@@ -96,7 +96,7 @@ TEXTS = {worklist.ROWS: ROWS_FILE, words.BOOT: BOOT_PAGE, "forge/project/COORDIN
          "forge/project/ROLES.md": ROLES_PAGE, "forge/project/PRINCIPLES.md": PRINCIPLES_PAGE}
 
 # the values that are not empty; every other key of project.KEYS is written [] or null
-VALUES = {"schema": "project/1", "forge_home": False, "first_task": 1,
+VALUES = {"schema": "project/1", "forge_home": False, "first_task": 1, "journal_tokens": True,
           "secret_patterns": "forge/secret-patterns.yaml", "product_scope": "project",  # the id of the one board area
           "calibration_tool": "forge/tools/calibration.py",
           "code": [{"path": "forge/tests", "uses": ["tests"]}],  # the row `tests` of the workflow has folders to run

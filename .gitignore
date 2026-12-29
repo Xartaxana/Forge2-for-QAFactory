@@ -3,4 +3,7 @@ __pycache__/
 logs/journal/headers/
 logs/journal/.lock
 # project lines
+# token counts the measuring scripts write; the owner keeps them out of git
+measure/runs/20261228-token-usage/*.json
+measure/runs/20261228-token-usage/*.jsonl
 factory/bin/
