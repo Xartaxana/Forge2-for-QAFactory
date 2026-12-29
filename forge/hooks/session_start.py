@@ -18,7 +18,8 @@ LAST, under an OS lock, inside the start budget (B17 (e)); other sources only re
 `neighbours: ...` (the other journal files with no session_end, or `unknown`; they replace block (4)'s previous-session line,
 B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
 the `calibration: ...` line (item 2 of L-95), the `archive: ...` line (L-76: only when the transcript archiver needs a look;
-the main checkout's session with no --root also starts it detached) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
+the main checkout's session with no --root also starts it detached), after it the `spend: ...` line (L-739ZSB: only with a
+token setting, when the last send is over a day old or cannot be told; the same main checkout, no --root) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
 (8c) L-438PKP, after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
 (one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <id> (all <n> cards closed), ...]`
 (worklist.closed_milestones); they only print, nothing is deleted or closed. The work list these lines and the neighbours' takes
@@ -942,17 +943,21 @@ def linked_line(root):
     return "this session runs in a linked worktree: single-writer tools refuse here" if kind == "linked" else ""
 
 
-def archive_note(root):
-    """L-76 R5, R6: the main checkout's session starts the transcript archiver detached and prints its one line, if any.
-    Only run() calls it, and only with no --root: a test's made-up root never reaches the owner's archive. The main
-    checkout is told by its `.git` folder (a linked worktree holds a file): HIO.main_checkout asks git, 0.12 s measured
-    of the 0.1 s the start may grow."""
+def tool_note(root, tool, label):
+    """The one line of a tool's at_session_start, "" for none. Only run() reaches it, and only with no --root: a test's
+    made-up root never reaches the owner's archive or token counts. The main checkout is told by its `.git` folder (a linked
+    worktree holds a file): HIO.main_checkout asks git, 0.12 s measured of the 0.1 s the start may grow."""
     try:
         if not os.path.isdir(os.path.join(root, ".git")):
             return ""
-        return HIO.tool_module("archive").at_session_start(root)
-    except Exception as exc:  # the start never fails because of the archive
-        return "archive: not started: %s" % clip(exc)
+        return HIO.tool_module(tool).at_session_start(root)
+    except Exception as exc:  # the start never fails because of such a tool
+        return "%s: not started: %s" % (label, clip(exc))
+
+
+def archive_note(root):
+    """L-76 R5, R6: the main checkout's session starts the transcript archiver detached and prints its one line, if any."""
+    return tool_note(root, "archive", "archive")
 
 
 def rules_text(root):  # L-631EVD: the boundary only when the section budget.py shows at the move is the page's last, else nothing is skipped
@@ -1059,7 +1064,8 @@ def run(argv):
     if argv[:1] == ["--root"] and len(argv) == 2:
         root = argv[1]
     note = apply_limits()
-    arch = "" if argv else archive_note(root)  # the harness passes no --root
+    notes = () if argv else (archive_note(root), tool_note(root, "spend_share", "spend"))  # the harness passes no --root
+    arch = "\n".join(x for x in notes if x)
     return HIO.guard(lambda v, n: body(v, n, root, note, arch), "warn", "json")
 
 

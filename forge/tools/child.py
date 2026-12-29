@@ -5,11 +5,12 @@ import signal
 import subprocess
 
 
-def run_child(argv, env, text, cap):
-    """(exit code or None when it cannot start, stdout bytes, whether the cap ended it); the whole tree is ended."""
-    group = {} if os.name == "nt" else {"start_new_session": True}
+def run_child(argv, env, text, cap, err=subprocess.DEVNULL):
+    """(exit code or None when it cannot start, stdout bytes, whether the cap ended it); the whole tree is ended.
+    `err` is where stderr goes: subprocess.STDOUT joins it to the bytes returned."""
     try:
-        child = subprocess.Popen(argv, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **group)
+        child = subprocess.Popen(argv, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
+                                 start_new_session=os.name != "nt")
     except OSError:
         return None, b"", False
     out, capped = feed(child, text, cap)
@@ -21,11 +22,17 @@ def feed(child, text, cap):
         out = child.communicate(text.encode("utf-8"), timeout=cap)[0]
         return out, False
     except subprocess.TimeoutExpired:
-        if os.name == "nt":
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(child.pid)], capture_output=True)
-        else:
-            os.killpg(child.pid, signal.SIGKILL)
+        return end(child), True
+
+
+def end(child):
+    """A child past its time ended with all it started; what its output still gives within 5 s. A grandchild that keeps a
+    pipe open is waited for no longer. The child must have started in a session of its own, off Windows."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(child.pid)], capture_output=True)
+    else:
+        os.killpg(child.pid, signal.SIGKILL)
     try:
-        return child.communicate(timeout=5)[0], True
+        return child.communicate(timeout=5)[0]
     except subprocess.TimeoutExpired:
-        return b"", True
+        return b""
