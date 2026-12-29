@@ -76,7 +76,7 @@ func (r *runner) lead(rs []Row) error {
 	last, g, j := lastKind(rs, stateKinds...), lastKind(rs, "gate"), lastKind(rs, "stage_start")
 	if last >= 0 && kindOf(rs[last]) == "resumed" && str(rs[last]["choice"]) == "retry" {
 		if g < last {
-			r.once = "part_why_retry" // 13.8: the one launch a retry gives, its next failure
+			r.once = "part_why_retry" // 13.8: the one run a retry gives, its next failure
 		}
 		// the dead end this `resumed` answers is the state row just before it: a `resumed` after a `waiting` answers none, and an
 		// older dead end is no reason to read it as one (F3)
@@ -182,7 +182,7 @@ func (r *runner) handCut(st rows.FreeStage, k int, row Row) error {
 	return r.hand(st, k, r.lastPage(st, k), brief+"\n\n"+cut, false)
 }
 
-// hand writes the brief whole to briefs/<n>-<stage id>.md (n the launch count; this is its one writer), records it as the stage
+// hand writes the brief whole to briefs/<n>-<stage id>.md (n counts the briefs handed; this is its one writer), records it as the stage
 // in flight and prints the door: the brief for a fresh subagent, or for the one that did the step this one goes on from.
 func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool) error {
 	rs, err := readRows(r.s, r.rec)
@@ -385,9 +385,16 @@ func (r *runner) saidCommand(n, p int) string {
 	return fmt.Sprintf("factory free said --task %s%s --page %d --file %s (first write %s reply word for word to that file with your file-writing tool)", r.rec.ID, whose, p, paths.ReplyFile, which)
 }
 
-// readReply is the person's words in the file they were written to, verbatim: not empty, within the record bound.
-func readReply(path string) (string, error) {
-	return readGivenFile(path, "reply", "give its substance in fewer")
+// readReply is the words in the file they were written to, verbatim or not at all: not empty, within the record bound, no secret.
+func readReply(s local.Store, path string) (string, error) {
+	text, err := readGivenFile(path, "reply", "give its substance in fewer")
+	if err != nil {
+		return "", err
+	}
+	if err = s.Check(text); err != nil { // as the request (start)
+		return "", fmt.Errorf("free: the reply: %w; nothing was recorded. In that file put plain words in place of the secret and of the name and sign before it, such as `the test user's password, in the team vault` or `the test user's password, given in the chat`; save the file as UTF-8 and give the same command again", err)
+	}
+	return text, nil
 }
 
 // saidFlags are `said`'s flag refusals: words come from --file, a closed answer (--option) is its token and carries none.
@@ -444,7 +451,7 @@ func saidPart(s local.Store, rec Record, rs []Row, a map[string]string, out io.W
 	if err = agentLed(rs, rec.ID); err != nil {
 		return err
 	}
-	body, err := readReply(a["file"])
+	body, err := readReply(s, a["file"])
 	if err != nil {
 		return err
 	}

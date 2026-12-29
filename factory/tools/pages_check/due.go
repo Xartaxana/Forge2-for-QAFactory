@@ -24,7 +24,6 @@ type GateRule struct {
 	Class     string   `json:"class"`
 	Protects  string   `json:"protects"`
 	Origin    string   `json:"origin"`
-	OnUnknown string   `json:"on_unknown"`
 	DefaultOf string   `json:"default_of,omitempty"`
 }
 
@@ -111,7 +110,7 @@ func (r GateRule) problems() []error {
 	if !gateID.MatchString(r.ID) {
 		fail("invalid or duplicate id")
 	}
-	fields := append([]string{r.Owner, r.Class, r.Protects, r.Origin, r.OnUnknown, r.Predicate}, r.Over...)
+	fields := append([]string{r.Owner, r.Class, r.Protects, r.Origin, r.Predicate}, r.Over...)
 	for _, f := range fields {
 		if strings.TrimSpace(f) == "" || strings.ContainsAny(f, "\r\n") {
 			fail("incomplete declaration: every field needs one nonblank line")

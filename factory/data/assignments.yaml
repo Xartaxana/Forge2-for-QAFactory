@@ -39,7 +39,7 @@
     {
       "kind": "gate_return",
       "stage": null,
-      "text": "The gate after your stage found this in the task record. The stage has already run, perhaps by another agent; its work stands in the task record and its evidence. Read the record first, the person's answers in its `questions/` included. Repair only what is named below, then finish; do not repeat work the record already shows. A record file named as missing is written from the work and evidence already there; do only what they do not show.\n- %(problems)s"
+      "text": "The gate after your stage found this in the task record. The stage has already run, perhaps by another agent; its work stands in the task record and its evidence. Read the record first, the person's answers in its `questions/` included. Repair only what is named below, then finish; do not repeat work the record already shows. A record file named as missing is written from the work and evidence already there; do only what they do not show. The step gets no second return for these lines: meet each one, or say in your record why it cannot be met, or, where your brief lets you ask, ask the person what blocks. What the check still finds then is told to the person as not met; if it is the form of `plan.json`, the request stops there.\n- %(problems)s"
     },
     {
       "kind": "part_exec_pages",
@@ -344,7 +344,7 @@
       "stage": null,
       "lines": [
         "they may create and change these files, now and in later requests, also where you refused before; you are asked again only about what this answer does not cover; to take it back, open `.light-factory/opened.jsonl` and delete the lines whose pattern covers these files",
-        "they change nothing there, even where you allowed it before; the work is kept as a patch (a file that holds the changes) under `.light-factory/` and your repository stays as it is",
+        "they are told to change nothing there, even where you allowed it before, and to leave the work as a patch (a file that holds the changes) under `.light-factory/`",
         "none yet",
         " (the walk stopped at its cap of entries; more may match)",
         "in this folder, which is not a git repository",

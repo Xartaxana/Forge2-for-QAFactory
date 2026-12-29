@@ -76,13 +76,11 @@ The main cases are these.
 | the request file of `factory free start` | refuses before the request is written | `free: the request: secret detected: mask the value before recording it` |
 | a row given to `factory knowledge add` or `set` | refuses | `secret detected: mask the value before recording it` |
 | the file of `factory collect words` or `finding` | stores it with the matches and recognised mail addresses masked | a line saying a secret or a mail address was removed |
-| your words passed with `factory free resume` and `--file` | stores them masked | nothing extra |
+| your words or a checker's reply, passed with `--file` to `factory free said` or `factory free resume` | refuses before anything is recorded | `free: the reply: secret detected: mask the value before recording it`, and what to do |
 | questions and replies printed by `factory free next` and `status` | prints them masked | `<secret>` in place of the value |
-| your reply passed with `factory free said` and `--file` | stores it as given | masked when printed |
-| a checker's reply passed with `factory free said` and `--checker` | stores it as given | nothing extra |
 | a question a stage asks with `factory free ask` | stores it as given | masked when printed |
 
-Text stored as given stays in `.light-factory/reply.md`, in the request's `questions/` and `checks/` folders and in the instruction files (briefs) that hand it back to the stage it belongs to. Files that agents write are not cleaned either. If you pasted a real secret into a reply, remove it from those files and change the secret.
+A question a stage asks stays as given in the request's `questions/` folder and in the instruction files (briefs). Refused words stay in the file you gave, such as `.light-factory/reply.md`, until you change it. Replies recorded by an earlier version of the program stay as they were given. Files that agents write are not cleaned either. If a real secret got into one of these files, remove it there and change the secret.
 
 ### Your own patterns
 

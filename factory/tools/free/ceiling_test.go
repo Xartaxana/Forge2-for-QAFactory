@@ -581,14 +581,13 @@ func block(t *testing.T, s local.Store, words string) string {
 func TestCeilingWordsOnACutStep(t *testing.T) {
 	t.Parallel()
 	s, _ := host(t, "happy")
-	s.Redact = func(x string) string { return strings.ReplaceAll(x, "sk-SECRET1", "[redacted]") }
 	rec := setup(t, s, "live")
 	ok(t, s, rec, "ceiling", "--set", "stages=1")
 	walk(t, s, rec)
 	if q := str(last(t, s, rec, "dead_end")["question"]); !strings.Contains(q, "--choice go_on --file .light-factory/reply.md") {
 		t.Errorf("the question names no door: %s", q)
 	}
-	a, b := block(t, s, "leave the [redacted] part out"), block(t, s, "and use the new stand")
+	a, b := block(t, s, "leave the login part out"), block(t, s, "and use the new stand")
 	goOnWith := func(words string) {
 		ok(t, s, rec, "resume", "--choice", "go_on", "--file", wordsFile(t, words))
 	}
@@ -596,10 +595,10 @@ func TestCeilingWordsOnACutStep(t *testing.T) {
 		ok(t, s, rec, "next")
 		return lastBrief(t, s, rec)
 	}
-	goOnWith("leave the sk-SECRET1 part out")
+	goOnWith("leave the login part out")
 	_, first := handed()
 	ok(t, s, rec, "next") // the ceiling at the cut hand-out
-	goOnWith("leave the sk-SECRET1 part out")
+	goOnWith("leave the login part out")
 	row, cut := handed()
 	ok(t, s, rec, "next") // the ceiling at the return
 	goOnWith("and use the new stand")
@@ -609,9 +608,6 @@ func TestCeilingWordsOnACutStep(t *testing.T) {
 	}
 	if rs := testpkg.Ok(readRows(s, rec))(t); strings.Count(back, heading) != 3 || !strings.Contains(back, a+"\n\n"+a+"\n\n"+b) || len(kindRows(rs, "gate_return")) != 1 {
 		t.Errorf("%v\n%s", kinds(rs), back)
-	}
-	if strings.Contains(first+cut+back, "sk-SECRET1") {
-		t.Error("the secret reached a brief")
 	}
 }
 

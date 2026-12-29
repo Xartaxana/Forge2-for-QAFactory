@@ -414,7 +414,7 @@ func answerAt(s local.Store, rec Record, i int, row Row, choice, file string, ou
 	before := unattendedFirst(kindOf(row) == "waiting", choice, stage)
 	resumed := Row{"choice": choice, "stage": stage}
 	if file != "" { // their own words go into the briefs written from here on (withWords)
-		words, err := readReply(file)
+		words, err := readReply(s, file)
 		if err != nil {
 			return err
 		}

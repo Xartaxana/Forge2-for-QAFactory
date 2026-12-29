@@ -516,7 +516,7 @@ func saidQuestion(s local.Store, rec Record, rs []Row, n int, option, file strin
 		return err
 	}
 	if option == "" {
-		option = offeredWord(qs[n-1], file, rec.ID)
+		option = offeredWord(s, qs[n-1], file, rec.ID)
 	}
 	if option != "" {
 		err = optionOffered(qs[n-1], option, rec.ID)
@@ -656,8 +656,8 @@ func saidNext(row Row, open []int, list bool, q Q, late bool, id string) string 
 // offeredWord is the option their file holds when it holds one offered word and nothing else (case, blanks and a final period
 // aside) and the question may still take it; else "", and the reply stays words. Run story-1b: a `keep` passed by --file
 // settled nothing and the same question came again (L-606IMT).
-func offeredWord(q Q, file, id string) string {
-	body, err := readReply(file)
+func offeredWord(s local.Store, q Q, file, id string) string {
+	body, err := readReply(s, file)
 	if err != nil {
 		return "" // saidWrite reads it again and refuses
 	}
@@ -709,7 +709,7 @@ func saidWrite(s local.Store, rec Record, q Q, option, file string, ended bool) 
 		body = option // nothing acts on it any more, so it is kept as words, never under the mark of an answer code acted on
 	}
 	if option == "" {
-		body, err = readReply(file)
+		body, err = readReply(s, file)
 		if err == nil && (q.Glob != "" || q.Changes != nil || q.Stop) && isOption(strings.TrimSpace(body)) { // it would read as an option code acted on
 			err = errors.New("free: these words begin with `option: `, the answer file's mark of a chosen option; pass an offered word with --option <the word>, or reword the beginning and say it again")
 		}
@@ -1019,7 +1019,7 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 	case a["ban"] != "write" || glob == "":
 		return "", nil, errors.New("free: --ban takes write, with --glob <the files to change, below the project root>")
 	case unattended(rs):
-		return "", nil, errors.New("free: nobody is asked in this mode, so no change can be allowed; keep the patch under the work root")
+		return "", nil, errors.New("free: nobody is asked in this mode, so no change can be allowed; keep the patch under the work folder")
 	case numberedQ.MatchString(text): // her one word would answer this place and lose the rest (walk of 23.12.2026)
 		return "", nil, errors.New("free: the file of a permission holds no line that starts with a number: the permission itself needs none, and numbered questions go into a file of their own, asked with the same command without --ban and --glob")
 	default:
@@ -1041,7 +1041,7 @@ func banPart(s local.Store, rs []Row, a map[string]string, text string) (string,
 	}
 	branch := opened.Branch(s.Project)
 	if branch == opened.Unknown {
-		return "", nil, errors.New("free: the repository's HEAD here cannot be read, so no change can be allowed on a branch; keep the patch under the work root")
+		return "", nil, errors.New("free: the repository's HEAD here cannot be read, so no change can be allowed on a branch; keep the patch under the work folder")
 	}
 	if isOnboarding(rs) {
 		branch = opened.Any // asked once: her answer at onboarding holds in later requests, whatever their branch
