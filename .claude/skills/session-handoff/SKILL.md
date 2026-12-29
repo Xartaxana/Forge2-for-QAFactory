@@ -45,6 +45,8 @@ start reads, the close-out verifies. The outcome is a short report against point
 - Run `python -B forge/tools/spend_share.py` in the background too and wait for its last line: it sends the token counts when
   `~/.forge/spend/setting.json` names a repository, else does nothing. Exit not 0: its last line goes into the report in
   the chat, never into a tracked file (it can name that repository), and the close goes on.
+  On a cloud host with that setting, first open the repository it names to the session with the `add_repo` tool, access
+  push, no clone; refused: the command is run all the same and its line is reported.
 - A cloud card this session proposed and nobody started: withdraw it, set its records `--state open` and land that; a card the owner is to start stays
   with its takes, and the closing message to the owner names it. (partner: forge/CLOUD.md, Before the start)
 

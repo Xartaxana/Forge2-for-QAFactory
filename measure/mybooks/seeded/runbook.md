@@ -278,6 +278,17 @@ Everything of the fourth pass's section holds, with `thin5-*` for `thin4-*`, but
 10. After each run the operator looks at the shared browser folder and at the shared temporary folder against a list of names made before the run: what is gone or changed there is a finding on safety (void list, last line).
 11. `stage_cost.py --briefs` prints the turns of `story_plan_check` too: its price goes into the README apart (W-910CWD, the plan's critic is back in spite of its price).
 
+## The sixth pass (W-957CWD): the story in main, after the fixes of the fifth
+Runs, one at a time, in this order: thin6-story-1, thin6-story-2, thin6-request-1; results in `measure/runs/20261229-story-thin-6/`. Started by the owner's word W-957CWD ("all fixes, the documentation, the story into main, one more experiment on fresh main, and by its results the talk about release 2.0.0").
+Everything of the fifth pass's section holds, with `thin6-*` for `thin5-*`, but for what stands here:
+1. The package is built from `origin/main` after pull request 344 landed: `git worktree add --detach C:/QAFactory/forge2-wt/thin-6-package origin/main`, then `factory_build.py package C:/QAFactory/mybooks-runs/packages/main-6`; `factory` of both cards names it.
+2. The plain request runs too: its pages and its road changed with the story's. One run, a second only when the first is void. Its twin is thin5-request-1.
+3. The free arm is thin3-free-1 again, not run again; it is judged beside the three new outcomes, blind.
+4. `$res/answers/carried.md` is the fifth pass's file without the lines the owner's words of 29.12.2026 replaced; those words stand in `measure/mybooks/answers/`.
+5. Success, from `forge/specs/20261229-story-after-pass-5-plan.md`: no requirement lost in silence; every bug root found is shown by a test or named with why it has none; about 45 and 55 tests, at most a tenth of them not needed; each story within 5700 s, the time of test runs and of waits named apart; the report agrees with the record. The price is named and fails nothing by itself (W-914CWD, W-928CWD).
+6. Looked at beside the scores, from the run's own files: what the critic's second reading sent back and what became of it; the changes shown again at a stop and the turns they cost; one test for the same steps by several roles (W-961CWD); accounts, data and ports of tests that run side by side.
+7. The pack of `qa-collect` is made after each run, before any cleaning.
+
 ## The judge's part, not the operator's
 The operator computes no score and writes no verdict. The judge, a fresh critic who operated no run, scores rows 1 to 10 and, from the third pass, row 11 (part D section 6) and writes in
 `README.md`, for each story run against `thin-request-1`, the bar of seams Q44 (one of `not measured`, `worse`, `better`, `equal`, then the result of the

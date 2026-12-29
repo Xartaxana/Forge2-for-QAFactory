@@ -100,7 +100,7 @@ It replaces nothing. What it reads goes to that company's service and counts aga
 
 By rule, acceptance comes before the merge. For a builder's task, `journal.py` runs the check command the session names, refuses a failing run and keeps the end of its output, unless that holds what looks like a secret. It also warns about changed files that the task did not claim.
 
-By rule, accepted work then goes to `main` soon, in a pull request of one task or a few related ones. No program of the forge opens or merges it. Before a push, a git hook runs some of the checks. The workflow that the forge writes for GitHub runs on pull requests and on pushes to `main`, `release` and `v*` tags; you can also start it by hand.
+By rule, accepted work then goes to `main` soon, in a pull request of one task or a few related ones. `to_main.py`, run by the session, opens the pull request, waits for the checks of that very commit, merges it and removes the branch on GitHub and its worktree here; it stops when an accept is missing, a check is red or the pull request is a draft. A merge by hand is not prevented. Before a push, a git hook runs some of the checks. The workflow that the forge writes for GitHub runs on pull requests and on pushes to `main`, `release` and `v*` tags; you can also start it by hand.
 
 ## Where the road waits for you
 
