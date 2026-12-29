@@ -1,0 +1,34 @@
+"""Quote one crossing on an empty sailing."""
+import argparse
+from decimal import Decimal
+from functools import partial
+
+from ferrydeck import port
+from ferrydeck.booking import Desk, Refused
+from ferrydeck.deck import Sailing
+
+
+def show(url, body):
+    print("manifest: %s %s" % (url, body))
+
+
+def main():
+    args = argparse.ArgumentParser(prog="ferrydeck")
+    args.add_argument("--reference", required=True)
+    args.add_argument("--ages", required=True, help="comma separated")
+    args.add_argument("--length", type=Decimal)
+    args.add_argument("--permit", help="the booking carries dangerous goods under this permit")
+    args.add_argument("--cancel", type=int, metavar="HOURS", help="then cancel, this long before sailing")
+    given = args.parse_args()
+    ages = [int(age) for age in given.ages.split(",")]
+    desk = Desk(Sailing("200"), partial(port.send_manifest, port.settings_from_env(), show))
+    try:
+        booking = desk.book(given.reference, ages, given.length, given.permit is not None, given.permit)
+    except Refused as why:
+        raise SystemExit("refused: %s" % why)
+    print("total: %s" % booking.total)
+    if given.cancel is not None:
+        print("refund: %s" % desk.cancel(given.reference, given.cancel))
+
+
+main()
