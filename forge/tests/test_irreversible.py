@@ -153,7 +153,7 @@ def dirty(tmp_path_factory):
     return r
 
 
-# expected from: owner's word W-253 and D-31: the wrapper clause is cut; a destructive git command is refused in its plain form only,
+# expected from: the wrapper clause is cut; a destructive git command is refused in its plain form only,
 # a command behind timeout, env, nohup, xargs is not read and passes
 @pytest.mark.parametrize("cmd,refused", [("timeout 60 git clean -fd", False), ("git clean -fd", True)])
 def test_foreign_write_wrapper_scope(dirty, cmd, refused):

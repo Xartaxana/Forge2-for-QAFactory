@@ -77,7 +77,7 @@ def w(tmp_path):
 
 
 # transcript battery: the four service kinds go; a quoted name, another attachment, a broken or cut line, a list and a
-# nested type stay (W-272: in doubt the line is kept)
+# nested type stay (in doubt the line is kept)
 @pytest.mark.parametrize("line,kind", [
     (j(type="api-request"), "api-request"), (j(type="api-request-blob"), "api-request-blob"),
     (j(type="api-request-shape"), "api-request-shape"),

@@ -491,7 +491,7 @@ def learn(names, words, op, piped):
 
 def parse(words, cwd, ps, env=None):
     """A segment's words -> Cmd, or None when only VAR= assignments are left. env: what an earlier `export` of the line set
-    (bugs-1208b N2); the segment's VAR= prefixes override it. A wrapper head (`env`, `timeout`...) is not read: W-253, D-31.
+    (bugs-1208b N2); the segment's VAR= prefixes override it. A wrapper head (`env`, `timeout`...) is not read: only the plain form is judged.
     Residual: `set -a`, `declare -x`, PowerShell `$env:X=`."""
     env = dict(env or {})
     while words and ASSIGN.match(words[0]):
