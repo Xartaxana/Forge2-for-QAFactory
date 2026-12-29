@@ -34,7 +34,7 @@ All of them stand in one folder per computer, shared by its projects: `~/.forge/
 |---|---|---|---|
 | `setting.json` | the person, or a session on the person's word | no | `{"repository": "https://...", "device": "laptop"}` |
 | `own/<YYYY-MM>/<session>.json` | `spend.py` (N1) | as a copy | the counts of one conversation; the month of its first day |
-| `state.json` | `spend.py` (N1) | never | per conversation: its transcripts by path, size and mtime; reply ids; title; damaged lines; the rates tag |
+| `state.json` | `spend.py` (N1) | never | per conversation: its transcripts by path, size and mtime; reply ids; title; damaged lines; the rates tag; the token sum of its counts file |
 | `shared/<device>/<YYYY-MM>/<session>.json`, `shared/<device>/device.json` | `spend_share.py` (N3), by git | it is the clone | the counts of every device; `{"at": "<UTC time of the send>", "computer": "<16 hex>"}` |
 | `last-run.json` | `spend_share.py` (N3) | no | `{"sent": <UTC or null>, "why": ""}` |
 | `computer` | `spend_share.py` (N3), once | in `device.json` | 16 random hex digits: whose folder a device's name is |
@@ -70,7 +70,7 @@ the reading computer; a text is at most 260 characters.
 | Store | Absent or empty | Cut or unsound | Busy, or gone between two calls |
 |---|---|---|---|
 | `setting.json` | no sharing | `spend.py`: a line, the page as with no setting but shared files still read; `spend_share.py`: exit 3 | read once per run |
-| `state.json` | every transcript is read again | the same, one line | written by `memory.write_atomic`, last, after the counts files |
+| `state.json` | every transcript is read again | the same, one line | written by `memory.write_atomic` once before the first counts file (refused: the run saves nothing) and last, after them |
 | `own/` | made | an unsound file: its conversation is read again; with no transcript left it is counted as unread | a file that cannot be written: `write_atomic` says so, and its state entry is not saved, so the next run reads it again |
 | `shared/` | no other device | an unsound file is not counted, the page says how many | a file gone or replaced while read: tried once more, then unread |
 | `last-run.json` | "never sent" | the same | one writer, under `share.lock` |
@@ -94,8 +94,12 @@ waits: release 1.0.0. estimate: 240 code lines (spend_counts.py 150, spend.py 90
    conversation is kept unread when its signature is the state's, its counts file is sound, and its rates tag is current. Before the first reading
    `ids` is filled with the reply ids of every conversation that is not read now, gone ones included.
 6. The rates tag is the sha256 of the bytes of the rates table and of the price module's file, never a path or a time, so two checkouts with one table have one tag. It makes a conversation stale only when this run has a price module and the tag differs, or when a row of its file has a null bucket and this run has a price module. A run without one never throws away buckets another project's module named. `band.rates_tag` stays as it is for the band.
-7. A conversation whose transcripts are all gone keeps its file and state. When some transcript of the old signature is gone and the new count holds fewer
-   tokens, the old counts and reply ids stay and the new signature is noted. Such conversations are read before all others, so a fork read in the same run does not count their replies again.
+7. A conversation whose transcripts are all gone keeps its file and state. **A reply stays with the conversation that counted it**: before the reading `ids` holds the reply ids of
+   every conversation of the state, and each gets its own back when its turn comes. When a counted id is not found again (a transcript is gone or cannot be opened), the old counts stay
+   and only the new replies are added. A transcript that cannot be opened is left out of the noted signature, so the next run tries it again; a failed write keeps the old state entry. A reply with no id goes by its file, time and size, a Codex reply by its session, time and turn,
+   a worker's launch by its file; when the noted token sum differs from the counts file's, the conversation is read again (r3, after the re-review).
+   (r2, ruled by the Lead after the code review of 29.12.2026: the first form compared sums and shrank or doubled counts after a loss.) Named limit: with the state file lost, replies of a
+   deleted conversation that were copied into another one count twice.
 8. A conversation with no counted reply gets a state entry and no counts file.
 9. Merge: candidates are the sound files of `own/` and of every `shared/<device>/`. With no `setting.json` no `shared/` is read. A conversation (host and session) that stands in `own/` is not
    looked up in the shared copy of this device's own folder. Of several, `choose` takes the one with the greatest sum of all token counts;
@@ -228,7 +232,7 @@ With no setting and no `--page` nothing is read: `not shared: no setting at <pat
 3. Calls in the clone always name it: `--git-dir=<shared>/.git --work-tree=<shared>`, so a missing `.git` can never make git climb to a repository above.
    With them `-c core.autocrlf=false -c core.hooksPath=<home>/no-hooks -c user.name=forge -c user.email=forge@localhost`.
 4. The setting: an object whose `repository` matches `https://<host>/<path>` with no `@`, no `?`, no `#`, no blank; `device` absent or `[\w-]{1,40}`. Other keys are ignored.
-5. **Is it public**, as the first step of every round, under `share.lock`. (a) `git init` where `.git` is absent, then `config remote.spend.url <url>`; `remote get-url spend` and `remote get-url --push spend`, with the person's config, tell where git would really go. Each must be the setting's address, or an ssh address (`ssh://`, or `host:path` with no `://`) that ends in `/` or `:` and the setting's `<path>`; else refuse. (b) `git -c credential.helper= ls-remote <url> HEAD`, run in the home folder and never in a project, with `GIT_CONFIG_GLOBAL=<os.devnull>` and `HOME=<home>` added, so neither a stored header nor a `.netrc` login answers. Exit 0 (an empty answer too): public, refuse. An error that holds `could not read Username`: private or absent, go on. Anything else: cannot tell, refuse. (b) is the function `visible(url)`, the one the tests replace; what it makes of git's exit and words is the pure function `answer(code, words)`.
+5. **Is it public**, as the first step of every round, under `share.lock`. (a) `git init` where `.git` is absent, then `config remote.<url>.url <url>`: the remote is named by the address itself, since `push <url>` obeys the settings of a remote of that name (r3, code review of 29.12.2026); `remote get-url --all <url>` and the same with `--push`, with the person's config, tell every address git would really go to. Each must be the setting's address, or an ssh address (`ssh://`, or `host:path` with no `://`) that ends in `/` or `:` and the setting's `<path>`; else refuse. (b) `git -c credential.helper= ls-remote <url> HEAD`, run in the home folder and never in a project, with `GIT_CONFIG_GLOBAL=<os.devnull>` and `HOME=<home>` added, so neither a stored header nor a `.netrc` login answers. Exit 0 (an empty answer too): public, refuse. An error that holds `could not read Username`: private or absent, go on. Anything else: cannot tell, refuse. (b) is the function `visible(url)`, the one the tests replace; what it makes of git's exit and words is the pure function `answer(code, words)`.
 6. `spend.count(root)`, then `share.lock`. The wait for it and all rounds have 600 s together; a network call's time-out is the smaller of 120 s and what is left. The lock is let go before the page is made.
 7. A round, after item 5: `ls-remote <url> refs/heads/forge-spend` with the person's login. A line: `fetch --depth 1 <url> refs/heads/forge-spend`; every top entry of `ls-tree FETCH_HEAD` must be a folder that holds `device.json`, else refuse before anything is changed; then `reset -q --hard FETCH_HEAD` and `clean -ffdxq`, so no stray file is ever staged. When `shared/<device>/device.json` names another `computer`, refuse. No line: the first send; a `shared/` that holds a commit or any file is removed whole and made anew, since a shallow clone cannot be pushed into an empty repository. Copy into `shared/<device>/` each sound file of `own/` whose bytes differ, write `device.json`, `add -A -f -- <device>`; when `diff --cached --quiet` exits 0 there is nothing to commit and that is no fault; else `commit -q -m counts`; `push <url> HEAD:refs/heads/forge-spend`. Never force, never merge, never delete a file of `shared/`.
 8. A failed push starts the next round after 1 to 3 random seconds, at most 4 rounds; the last error is told.
@@ -249,7 +253,7 @@ With no setting and no `--page` nothing is read: `not shared: no setting at <pat
 | another run at work for 10 minutes | `another run holds <lock>` | exit 3 |
 | home inside git | `<home> cannot be used (<why>)` | exit 3 |
 | the name is another computer's | `the name <device> is taken by another computer, or by this one before <home> was removed: write another "device" in <path>` | exit 3 |
-| git would go elsewhere | `your git settings send <url> to another address: nothing was sent. Look at url.*.insteadOf and pushInsteadOf in git config --global --list` | exit 3; the other address is not printed |
+| git would go elsewhere | `your git settings send <url> to another address: nothing was sent. Look at url.*.insteadOf, url.*.pushInsteadOf, remote.*.url and remote.*.pushurl in git config --global --list` | exit 3; the other address is not printed |
 | the branch is not ours | `the branch forge-spend of <url> holds other files: nothing was sent. Name another repository in <path>` | exit 3 |
 | a fault of the clone that stays | `git failed in <home>/shared (<git's words>)` | exit 3 |
 
@@ -332,7 +336,7 @@ owns: .claude/skills/session-handoff/SKILL.md, forge/hooks/session_start.py, for
 waits: N3 landed. estimate: 15 code lines, tests 12, docs 4.
 
 1. SKILL.md, section 5, after the archive's line: "Run `python -B forge/tools/spend_share.py` in the background too and wait for its last line: it sends the token counts when `~/.forge/spend/setting.json` names a repository, else does nothing.
-   Exit 3: its line goes into the report, the close goes on." The rule stands here alone; close.md row 5 tells the person in one clause.
+   Exit not 0: its last line goes into the report in the chat, never into a tracked file (it can name that repository), and the close goes on." The rule stands here alone; close.md row 5 tells the person in one clause.
 2. session_start.py: the body of `archive_note` becomes `tool_note(root, tool, label)`; `archive_note(root)` calls it. `run()` joins the archive's line and `tool_note(root, "spend_share", "spend")` that are not empty. The docstring names the line.
 3. session.md: one sentence: the start says when the counts were last sent over a day ago.
 

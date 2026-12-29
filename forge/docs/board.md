@@ -82,10 +82,21 @@ A card marked **not confirmed** has something the forge cannot settle itself; op
 - the project's history could not be read (no git, a shallow clone, a fault), so readiness was not checked.
 
 The first two go away with the next change a session or you make to the card. The main version is read as your
-computer last fetched it: the board does not fetch. Work launched in a cloud session is seen once its branch is in the
+computer last fetched it: the board does not fetch the project. Work launched in a cloud session is seen once its branch is in the
 main version.
 
 The board, backlog and goal tree also have a search field, a milestone selector, a line of milestones and buttons P1, P2 and P3 that filter. The top line is about the calibration, the weekly reading of how the work went.
+
+## Token spend
+
+The button **Refresh token spend** at the top counts the tokens used by the sessions on this computer and makes a page of them. While it works, the line beside it says since when; the first count takes minutes, and a run is stopped after 30 minutes. Then the link **Token spend**, with the time of the page, opens it in a new tab.
+
+This button is the board's only step to the network, and only with a setting: when the file `~/.forge/spend/setting.json` names a private git repository, the press also sends the counts of this computer there and fetches those of your other computers. With no such file the page shows this computer alone.
+
+- **The page is new, but not shared**: the page was made, the exchange with the repository failed, and the rest of the line says why.
+- **Not refreshed**: no new page was made, and the rest of the line says why. With no memory folder, for instance, the line says how to make one.
+
+The reason is shown as the program printed it, in English.
 
 ## What you can set
 

@@ -103,8 +103,10 @@ Before a session without the gateway, write `claude` for `in_use`, run `apply` a
   with an exact id in its role file, `vendor-x/small-1`, the worker asked for that id.
 - Measured on a real service, with the forge's own role files and `forge/project/models.json`: a `claude -p` session and its builder used one
   model and its scout another, each under a service name of its own. The scout read a file, the builder wrote one. Both names stood for one address.
-- Another model of that service refused every call.
+- Measured on two real services at two addresses in one run, one of them Anthropic's Chat Completions address: the session and its builder
+  used the first, the scout `claude-haiku-5-5` of Anthropic. Each service took its own key, all nine calls were answered, and no key stood in the log.
+- Another model of the first service refused every call.
 - Measured on the stand-in service: an id in `model` of `.claude/settings.json`, `svc-a/lead-1`, reached the service with no `--model`.
-- Not measured: an interactive session; two real services at two addresses in one run; Anthropic's Chat Completions address; an id with a colon or `@`.
+- Not measured: an interactive session; an id with a colon or `@`.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.

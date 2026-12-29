@@ -19,7 +19,7 @@ The full checklist is [the handoff skill](../../.claude/skills/session-handoff/S
 | | Lists for you the commits that no critic read and no outside check covers | rule; the weekly reading takes them up |
 | 3 | Writes into files what only the chat knows | rule |
 | 4 | Checks size limits, and that the files named by `forge/BOOT.md` and the start text exist | rule; `size_ratchet.py` checks sizes when run |
-| 5 | Stops its own background processes or names them, and copies the conversation if you have a memory folder | rule |
+| 5 | Stops its own background processes or names them, copies the conversation if you have a memory folder, and sends the token counts if you have [named a repository for them](spend-devices.md) | rule |
 | 6 | Writes the retro; a session of a few turns may skip it and say why | rule; `retro.py` counts part of it |
 | 7 | Reports to you, commits and pushes what steps 2 to 6 changed, adds the `session_end` line to the journal, with the token counts of a Claude Code session unless [`journal_tokens`](journal.md) is false, then commits and pushes the journal and the retro | rule; `journal.py` refuses a `session_end` with no note or no name of who closed |
 
