@@ -72,7 +72,7 @@ A new project's jobs, each with what makes it red:
 - `refs`: a reference that leads nowhere.
 - `landing`: a file or change lost in a merge, or a conflict marker left in.
 - `product-docs`: a generated block that differs from its source.
-- `project`: a wrong key or path in `forge/project/project.json`.
+- `project`: a wrong key or value in `forge/project/project.json`.
 
 At first `tests` runs the forge's own tests, and `clone`, `crap`, `suppress` and `vulture` pass as `not judged`. To have
 your code judged, name its folder in `code` of `forge/project/project.json` with the words `ratchet` (for `lint`,
