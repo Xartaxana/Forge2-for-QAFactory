@@ -39,14 +39,32 @@ itself after an hour with no call. `serve --help` lists the other options. The l
 the upstream refuses a call, up to 200 characters of its answer stand there, and they may quote your task. Git leaves the
 log out.
 
+## A model for each role
+
+The models of the roles stand where they stand without a key: a `model:` line in each `.claude/agents/<role>.md`, as
+[the page on roles](docs/roles.md) says. Two ways to point a role at a model of your service:
+
+- **By name.** Leave the role files as they are and say which of your models each name means. In terminal 2, before the
+  session, with your own ids:
+
+  ```sh
+  export ANTHROPIC_DEFAULT_FABLE_MODEL=id-for-the-architect ANTHROPIC_DEFAULT_OPUS_MODEL=id-for-the-lead-critic-designer
+  export ANTHROPIC_DEFAULT_SONNET_MODEL=id-for-the-builder ANTHROPIC_DEFAULT_HAIKU_MODEL=id-for-the-scout
+  ```
+
+  Then start the session with `--model opus`.
+- **By exact id.** Write the id your service uses into the `model:` line of the role. This wins over the names, and
+  it is the way to give the critic and the designer different models.
+
+A gateway knows one address and one key, so all the roles of a session use models of one service.
+
 ## What was measured
 
 - Measured: whole sessions run with `claude -p` went through the gateway, with `ANTHROPIC_BASE_URL` on 127.0.0.1 and
   the model named by its exact id and the tools `Read`, `Glob` and `Grep` alone: no file written, no command run.
 - Measured on a stand-in service on 127.0.0.1: a worker whose role file names `haiku` asks your service for Anthropic's
-  `claude-haiku-5-5`, whatever `--model` the session has. With `ANTHROPIC_DEFAULT_OPUS_MODEL` and its three siblings
-  (`SONNET`, `HAIKU`, `FABLE` in place of `OPUS`) exported in terminal 2 with the value of
-  `$MODEL_ID`, all of them ask for your model.
-- Not measured: an interactive session.
+  `claude-haiku-5-5`, whatever `--model` the session has. With the four variables of the section above, the session and
+  a worker each asked for the id of its own name; with an exact id in its role file, the worker asked for that id.
+- Not measured: an interactive session; a real service with a model for each role.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.
