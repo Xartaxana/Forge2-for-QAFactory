@@ -198,6 +198,7 @@ $cells | python -B - $free $story; $cells | python -B - $request $story; $cells 
     step, written before the first run's results are opened), each arm's green tests once on each patched clone: red by an assertion on at
     least one = shown to fail. Then, for at most five sampled tests of an arm that no broken build turned red, the operator breaks the
     product line by line. A test red on the product as it is, with its own assertion, on a bug the judge confirms, has shown it already.
+    The commands for one arm and what counts as shown to fail: `measure/ao3-wrapper/breaks/README.md`.
 18. The blind copies, into a folder outside the repository that is absent or empty, letters by a throw:
 
         python -B $m/outcomes.py --res $res <judge folder> a=$r/<run>/<arm> b=$r/<run>/<arm> c=$r/<run>/<arm>
