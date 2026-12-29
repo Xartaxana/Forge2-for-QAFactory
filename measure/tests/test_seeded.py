@@ -8,6 +8,7 @@ import glob
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -1768,7 +1769,9 @@ PROBES = [  # (--model, launch extra, reported, probe status (None: probed's), r
     ("opus", {"limit_exit": 23}, {}, "unmeasured: harness exit 23", None, 3,
      "cut by a limit before any launch: model probe opus (--model): the probe hit a limit (unmeasured: harness exit 23)"),
     (MODEL, {"judge_model": "sonnet"}, {"sonnet": ["claude-opus-5-6"]}, None, None, 2,
-     "model probe sonnet (arms.yaml launch judge_model): the harness reported no id of family sonnet")]
+     "model probe sonnet (arms.yaml launch judge_model): the harness reported no id of family sonnet"),
+    *(("opus", {}, {"opus": [i]}, None, None, 2, "no id of family opus (reported: %s)" % i) for i in ("claude-opus", "claude-opus-")),
+    ("opus", {}, {}, None, '{"result": "ok", "modelUsage": {}, "modelUsage": {"claude-opus-5-6": {}}}', 2, "the probe failed")]
 
 
 @pytest.mark.parametrize("model,extra,reported,status,text,code,fragment", PROBES)
@@ -1829,3 +1832,54 @@ def test_judge_subcommand_resolves_the_judge_family(world, monkeypatch):  # expe
     seeded.put_file(root, "answer.txt", b"blocker: off by one")
     assert seeded.main(["judge", "--set", "critic", "--task", "T1", "--root", root, "--answer", os.path.join(root, "answer.txt")]) == 0
     assert [(s["arm"], s["model"]) for s in probe.seen] == [("model", "opus"), ("judge", MODEL)]
+
+
+@pytest.mark.parametrize("judged", [True, False])  # expected from: L-687VTL, the probe of 26.12.2026; edges 1, 3, 4
+def test_resume_reads_the_judges_of_the_whole_chain(world, monkeypatch, capsys, judged):
+    name = "resume chain %d" % judged
+    root, a = cut_run(world, monkeypatch, name)
+    rows = seeded.read_jsonl(os.path.join(a, "runs.jsonl"))
+    for last, folder in ((a, a + "-2"), (a + "-2", a + "-3")):  # each resumed the one before, cut before its own judge
+        shutil.copytree(a, folder)
+        seeded.put_file(folder, "resumed.txt", os.path.basename(last).encode())
+    for folder in [a + "-2", a + "-3"] + ([] if judged else [a]):
+        seeded.put_file(folder, "runs.jsonl", "".join(json.dumps(r) + "\n" for r in rows if r["arm"] != "judge").encode())
+    lay(world[0], dict(world[1], launch=dict(world[1]["launch"], family_names=["opus"], judge_model="opus")), name=name)
+    monkeypatch.setattr(seeded, "call_arm", probed({"opus": ["claude-opus-5-6"]}))
+    capsys.readouterr()
+    code = seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", a + "-3"])
+    assert (code, len(folders(root))) == ((2, 3) if judged else (0, 4))
+    assert ("set launch.judge_model of arms.yaml to %s: --model does not" % MODEL in capsys.readouterr().out) == judged
+
+
+@pytest.mark.parametrize("link,said", [  # expected from: edge 2, an unreadable link is refused; None: its own name
+    (b"20000101", "gone"), (b"", "no result folder"), (b"\xff", "no result folder"), (b"../20000101", "no result folder"),
+    (None, "a loop")])
+def test_resume_refuses_an_unreadable_chain(world, monkeypatch, capsys, link, said):
+    root, cut = cut_run(world, monkeypatch, "chain link %d" % len(os.listdir(world[0])))
+    seeded.put_file(cut, "resumed.txt", os.path.basename(cut).encode() if link is None else link)
+    capsys.readouterr()
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut]) == 2
+    out = capsys.readouterr().out
+    assert "resumed.txt" in out and said in out and folders(root) == [cut]
+
+
+def test_git_children_drop_the_callers_git_variables(world, monkeypatch, tmp_path):  # expected from: edge 7
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "nowhere"))
+    assert seeded.git(world[1]["export"]["repo"], "rev-parse", "HEAD").returncode == 0
+
+
+def test_snapshot_commits_an_ignored_file(tmp_path):  # expected from: edge 8
+    root = str(tmp_path)
+    seeded.put_file(root, ".gitignore", b"*.log\n")
+    seeded.put_file(root, "a.log", b"x")
+    seeded.snapshot(root)
+    assert seeded.git(root, "ls-files").stdout.split() == [b".gitignore", b"a.log"]
+    assert not seeded.git(root, "status", "--porcelain", "--ignored").stdout
+
+
+def test_a_dated_id_and_a_chain_of_two_judges(tmp_path):  # expected from: edges 5 and 4 (no one judge_model: no door)
+    assert seeded.family_of("claude-opus-5-6-20261001") == "opus"
+    rows = "".join(json.dumps({"arm": "judge", "fingerprint": {"model": m}}) + "\n" for m in ("a", "b"))
+    seeded.put_file(str(tmp_path), "runs.jsonl", rows.encode())
+    assert "judge_model" not in seeded.judge_why(str(tmp_path), str(tmp_path), "b")

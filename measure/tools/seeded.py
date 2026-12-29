@@ -49,6 +49,8 @@ import arm  # noqa: E402  (compare and the run row's form live with the launcher
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "forge", "tools"))
 import journal  # noqa: E402  (live reads the journal only through journal.load, S11-7)
 from retro import ROLE  # noqa: E402  (the dispatch note's role:<role>: one pattern, not a second copy, t-2096 Q6)
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(HERE)), "forge", "hooks"))
+from hio import io as HIO  # genv: the one environment for a git child
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ARM = os.path.join(HERE, "arm.py")
@@ -232,9 +234,10 @@ def family_name(launch, text):
 
 
 def family_of(mid):
-    """The family of an id of Claude Code's grammar `<vendor>-<family>-<version>`, else `mid` itself. An id of another
-    grammar yields a token that is not the family asked, so a probe refuses it and never matches it falsely."""
-    return mid.split("-")[1] if "-" in mid else mid
+    """The family of an id of Claude Code's grammar `<vendor>-<family>-<version>`, the version opening with a digit, else
+    `mid` itself, which is no family: a probe refuses it (L-687VTL: `claude-opus` was once launched as an exact id)."""
+    parts = mid.split("-")
+    return parts[1] if len(parts) > 2 and re.match("[0-9]", parts[2]) else mid
 
 
 def check_shapes(doc):
@@ -400,7 +403,8 @@ def all_steps(root):
 # ---- the arm tree (draft Q1, I2)
 
 def git(repo, *args):
-    return subprocess.run(["git", "-C", repo] + list(args), capture_output=True)
+    # an inherited GIT_DIR or GIT_INDEX_FILE aims the command at the caller's repository
+    return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, env=HIO.genv())
 
 
 def fill(path, role):
@@ -525,10 +529,11 @@ def copy_task(task_dir, dest):
 
 
 def snapshot(dest):
-    """A fresh one-commit repo: the export carries no history (c2: history carries keys)."""
+    """A fresh one-commit repo: the export carries no history (c2: history carries keys). Added with -f: a file of the
+    arm that an ignore rule covers is part of the tree."""
     commit = ("-c", "user.name=seeded", "-c", "user.email=seeded@invalid", "-c", "commit.gpgsign=false", "commit", "-q",
               "--no-verify", "--allow-empty", "-m", "arm tree")
-    for args in (("init", "-q"), ("add", "-A"), commit):
+    for args in (("init", "-q"), ("add", "-A", "-f"), commit):
         if git(dest, *args).returncode:
             raise Refuse("arm tree %s: git %s failed" % (dest, args[0]))
 
@@ -663,6 +668,42 @@ def fingerprint_ids(rows):
     return sorted({r.get("fingerprint", {}).get("model") or "none" for r in rows})
 
 
+def resume_chain(base, folder):
+    """(the cut folder and every folder it resumed, by resumed.txt, to the first one; why a link is unreadable or None).
+    A name is a day folder of `base` or nothing is read."""
+    links = [folder]
+    while True:
+        here = os.path.join(links[-1], RESUMED)
+        if not os.path.lexists(here):
+            return links, None
+        try:
+            name = raw(here).decode("utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            name = ""
+        why = ("names no result folder" if not DAY.fullmatch(name)
+               else "names %s: a loop" % name if name in [os.path.basename(f) for f in links]
+               else None if os.path.isfile(os.path.join(base, name, "runs.jsonl"))
+               else "names %s, which is gone or holds no runs.jsonl" % name)
+        if why:
+            return links, "holds an unreadable chain: %s/%s %s" % (os.path.basename(links[-1]), RESUMED, why)
+        links.append(os.path.join(base, name))
+
+
+def judge_why(base, folder, judge):
+    """Why the judges of the chain are not this step's, or None. The whole chain: a folder cut before a judge row of its
+    own still carries the runs of the one it resumed, and all were relaunched with no word (L-687VTL)."""
+    links, why = resume_chain(base, folder)
+    if why:
+        return why
+    judged = fingerprint_ids(r for f in links for r in read_jsonl(os.path.join(f, "runs.jsonl"))
+                             if r["arm"] == "judge" and r.get("fingerprint", {}).get("model"))
+    if not set(judged) - {judge}:
+        return None
+    door = ("; to resume, set launch.judge_model of arms.yaml to %s: --model does not touch the judge" % judged[0]
+            if len(judged) == 1 else "")  # two ids in one chain: no one judge_model takes them
+    return "another step's folder (its judges ran on %s, this step's judge: %s%s)" % (", ".join(judged), judge, door)
+
+
 def resume_why(base, folder, models, roles, judge):
     """Why the cut folder is not this step's to resume, or None. `models`: the one model of the step; `roles`: arm id -> the role
     built; `judge`: the step's judge id (a folder judged on another version would relaunch every judge with no word). A judge
@@ -676,9 +717,9 @@ def resume_why(base, folder, models, roles, judge):
     if set(armed) - set(models) \
             or any(s.get("role") != roles.get(s["arm"]) for s in read_jsonl(os.path.join(folder, "scores.jsonl"))):
         return "another step's folder (its model or role differs; its runs: %s, this step: %s)" % (", ".join(armed), ", ".join(models))
-    judged = fingerprint_ids(r for r in runs if r["arm"] == "judge" and r.get("fingerprint", {}).get("model"))
-    if set(judged) - {judge}:
-        return "another step's folder (its judges ran on %s, this step's judge: %s)" % (", ".join(judged), judge)
+    why = judge_why(base, folder, judge)
+    if why:
+        return why
     if not any(r["arm"] == CANDIDATE for r in runs):
         return "holds no new run: a bare step is repeated without --resume (G12)"
     return None
@@ -997,7 +1038,12 @@ def probe_models(ex, fam, source):
         raise Limit("%s: the probe hit a limit (%s); no folder was claimed: run the same command again after the reset" % (where, status))
     # a family never equals a full id, so a good probe reads `unmeasured: model (` (arm.py::model_status)
     read = status == "measured" or status.startswith("unmeasured: model (")
-    models = arm.from_json(spec, text_at(os.path.join(out, "raw.txt")))[2] if read else {}
+    said = text_at(os.path.join(out, "raw.txt")) if read else ""
+    try:
+        arm.strict_loads(said)  # L-687VTL: the reader of from_json keeps the last of a doubled modelUsage
+        models = arm.from_json(spec, said)[2]
+    except (ValueError, RecursionError):
+        models = {}
     if not models:
         raise Refuse("%s: the probe failed (%s); nothing launched, evidence in %s" % (where, status[:200], out))
     return models, where
