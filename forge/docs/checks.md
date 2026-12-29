@@ -42,8 +42,9 @@ The commit hook looks for secrets by `forge/secret-patterns.yaml`. The push hook
 A refusal prints what it found and a line `door:` with the way out.
 
 Git runs these hooks when `core.hooksPath` points at `forge/hooks/git` of your main checkout. The start of a session
-sets it only when it is not set, and hooks you kept in `.git/hooks` then stop running. If your project has set its own
-path, it stays, and the start line says `hooksPath wrong` and that these checks do not run.
+sets it only when it is not set and `.git/hooks` holds no hook of yours. With one there it stays unset, and the start line
+names your hooks. If your project has set its own path, it stays, and the start line says `hooksPath wrong`. In both cases
+these checks run only if your hooks call them.
 
 To see that they run, read the start line, or look for `gates: ok` when you commit. On Linux and macOS git skips a hook
 file that is not executable.

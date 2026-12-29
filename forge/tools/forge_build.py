@@ -24,6 +24,7 @@ import tempfile
 from pathlib import Path
 
 import factory_build as fb
+import page_merge
 import product_docs
 import project
 import ratchets
@@ -250,6 +251,16 @@ def lined(files, lines):
             raise refuse("lines: %s is no UTF-8 text with LF ends" % fb.shown(path), "save it so and commit it", 2)
 
 
+def hook_files(files):
+    """A host's settings file of the release is a hook file: an install would else carry it in unread."""
+    for path, _, raw, _ in files:
+        if path in page_merge.JSON_PAGES:
+            try:
+                page_merge.hooks(raw)
+            except page_merge.Cannot as exc:
+                raise refuse("%s is no hook file: %s" % (path, " ".join(str(exc).split())), "mend it and commit it")
+
+
 def write(stage, files):
     for path, executable, raw, _ in files:
         try:
@@ -334,6 +345,7 @@ def build(root, out, without=(), checkout=None, publishing=True):
     if not without:
         links(files)
     lined(files, data["lines"])
+    hook_files(files)
     absent = [path for path in data["must"] if path not in {row[0] for row in files}]
     if absent:
         raise refuse("%s is absent and `must` names it" % absent[0], "bring the file")
@@ -483,8 +495,10 @@ def updated(copy, pages, folder, run, red):
     committed("our own lines", "our own lines", run)
     base = run("git rev-parse, the base", ["git", "rev-parse", "HEAD"])
     call = [PYTHON, "-B", str(copy / "forge/tools/install.py"), str(folder)]
+    status = ["git", "status", "--porcelain", "--ignored", "--untracked-files=all"]  # an ignored file is a write too
+    before = run("git status before the stop", status)
     waits = [line for line in run("install.py, the stop", call, 1) if line.startswith("waits: ")]
-    wrote = run("git status after the stop", ["git", "status", "--porcelain"])
+    wrote = sorted(set(run("git status after the stop", status)) ^ set(before))
     if len(waits) != 1 or wrote:
         failed("the stop", "one line waits and nothing is written: %d wait, git status: %s"
                % (len(waits), " ".join(wrote) or "clean"), red)
