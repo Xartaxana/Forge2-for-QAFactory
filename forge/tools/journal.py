@@ -992,13 +992,12 @@ def done_problems(root, ids):
 
 
 def left_problems(root, left):
-    """Why the text of --left cannot stand on a card: blank, over LEFT_MAX, or not in the chat language."""
-    if not left.strip():
-        return ["--left is empty: say what is left"]
-    bad = ["--left is %d characters, over %d; shorten it, it is never cut" % (len(left), LEFT_MAX)] if len(left) > LEFT_MAX else []
+    """Why the text of --left cannot stand on a card: the work list's own rules for a text (blank, length, one line, no line
+    number) at LEFT_MAX, and the chat language."""
     import worklist  # late: worklist.py imports this module
+    bad = worklist.text_problems(left, "--left", LEFT_MAX)
     try:
-        if worklist.not_in_chat_language(root, left):
+        if left.strip() and worklist.not_in_chat_language(root, left):
             bad.append("--left is not in the chat language: the owner reads it on the card")
     except worklist.Refuse as exc:
         bad.append(str(exc))
