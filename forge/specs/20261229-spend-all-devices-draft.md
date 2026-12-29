@@ -1,4 +1,4 @@
-# Spec: one token spend page for all computers (t-11567ZSB, draft r0)
+# Spec: one token spend page for all computers (t-11567ZSB, r1: the fixes of both reviews applied by the Lead)
 
 designer: forge/specs/20261229-spend-all-devices-draft.md
 other-vendor: one Codex session on this draft at the commit our plan critic reads; verdict forge/specs/reviews/20261229-spend-all-devices-other-vendor-review.md
@@ -35,8 +35,9 @@ All of them stand in one folder per computer, shared by its projects: `~/.forge/
 | `setting.json` | the person, or a session on the person's word | no | `{"repository": "https://...", "device": "laptop"}` |
 | `own/<YYYY-MM>/<session>.json` | `spend.py` (N1) | as a copy | the counts of one conversation; the month of its first day |
 | `state.json` | `spend.py` (N1) | never | per conversation: its transcripts by path, size and mtime; reply ids; title; damaged lines; the rates tag |
-| `shared/<device>/<YYYY-MM>/<session>.json`, `shared/<device>/device.json` | `spend_share.py` (N3), by git | it is the clone | the counts of every device; `{"form": 1, "at": "<UTC time of the send>"}` |
-| `last-run.json` | `spend_share.py` (N3) | no | `{"sent": <UTC or null>, "tried": <UTC>, "why": ""}` |
+| `shared/<device>/<YYYY-MM>/<session>.json`, `shared/<device>/device.json` | `spend_share.py` (N3), by git | it is the clone | the counts of every device; `{"at": "<UTC time of the send>", "computer": "<16 hex>"}` |
+| `last-run.json` | `spend_share.py` (N3) | no | `{"sent": <UTC or null>, "why": ""}` |
+| `computer` | `spend_share.py` (N3), once | in `device.json` | 16 random hex digits: whose folder a device's name is |
 | `run.lock`, `share.lock` | `journal.take_lock` | no | nothing |
 
 Why a file per conversation and not per device and month: one conversation on two computers is two files of one name, so "once" is a comparison
@@ -59,7 +60,7 @@ The limit is 1 GB of repository, over ten years for two devices; then the person
 order of `usage_line.KINDS` (in, out, cache_read, cache_write_5m, cache_write_1h), then replies. The other tables have the fields of
 `Totals` today, with whole numbers. `host`: `claude` or `codex`. Titles, prices, paths of files and reply ids are not in it.
 
-An agent's name comes from a transcript: one that does not match `[\w:.-]{1,64}` is written `subagent`. A session name outside `[\w-]{1,80}`
+The names of agents and models come from a transcript. An agent that does not match `[\w:.-]{1,64}` is written `subagent`; a model that does not match `[\w:.@/\[\]-]{1,100}` is written `unknown`, before its bucket is asked. A name of that form is sent as it is. A session name outside `[\w-]{1,80}`
 becomes `x-` and 16 hex digits of its sha256. A file is **sound** when: it parses; `form` is 1; `session` is its file name; `host` is one of the two;
 every table is a list of rows of the lengths above; counts are `usage_line.natural`; a day is `YYYY-MM-DD`, a real date, not after tomorrow on
 the reading computer; a text is at most 260 characters.
@@ -73,10 +74,11 @@ the reading computer; a text is at most 260 characters.
 | `own/` | made | an unsound file: its conversation is read again; with no transcript left it is counted as unread | a file that cannot be written: `write_atomic` says so, and its state entry is not saved, so the next run reads it again |
 | `shared/` | no other device | an unsound file is not counted, the page says how many | a file gone or replaced while read: tried once more, then unread |
 | `last-run.json` | "never sent" | the same | one writer, under `share.lock` |
+| `computer` | made; the old device name is then refused | the same | one writer, under `share.lock` |
 
 ## 3. N1: counts per conversation, and the sum of several devices
 
-owns: forge/tools/spend_counts.py (new), forge/tools/spend.py, forge/tests/test_spend.py, forge/tests/test_spend_counts.py (new), forge/mechanisms.json (one row)
+owns: forge/tools/spend_counts.py (new), forge/tools/spend.py, forge/tests/test_spend.py, forge/tests/test_spend_counts.py (new), forge/mechanisms.json (one row), forge/TESTING.md (lines "Layer-3 functions": spend_counts.sound, spend_counts.choose)
 waits: release 1.0.0. estimate: 240 code lines (spend_counts.py 150, spend.py 90 changed), tests 170.
 
 ### Build
@@ -91,12 +93,11 @@ waits: release 1.0.0. estimate: 240 code lines (spend_counts.py 150, spend.py 90
 5. **Only changed conversations are read.** The signature is the sorted list of (path, size, mtime_ns), taken by `os.stat` before the reading. A
    conversation is kept unread when its signature is the state's, its counts file is sound, and its rates tag is current. Before the first reading
    `ids` is filled with the reply ids of every conversation that is not read now, gone ones included.
-6. The rates tag is `band.rates_tag(prices)`. It makes a conversation stale only when this run has a price module and the tag differs; a run without one
-   never throws away buckets another project's module named.
+6. The rates tag is the sha256 of the bytes of the rates table and of the price module's file, never a path or a time, so two checkouts with one table have one tag. It makes a conversation stale only when this run has a price module and the tag differs, or when a row of its file has a null bucket and this run has a price module. A run without one never throws away buckets another project's module named. `band.rates_tag` stays as it is for the band.
 7. A conversation whose transcripts are all gone keeps its file and state. When some transcript of the old signature is gone and the new count holds fewer
-   tokens, the old counts stay and the new signature is noted.
+   tokens, the old counts and reply ids stay and the new signature is noted. Such conversations are read before all others, so a fork read in the same run does not count their replies again.
 8. A conversation with no counted reply gets a state entry and no counts file.
-9. Merge: candidates are the sound files of `own/` and of every `shared/<device>/`. A conversation (host and session) that stands in `own/` is not
+9. Merge: candidates are the sound files of `own/` and of every `shared/<device>/`. With no `setting.json` no `shared/` is read. A conversation (host and session) that stands in `own/` is not
    looked up in the shared copy of this device's own folder. Of several, `choose` takes the one with the greatest sum of all token counts;
    on a tie own first, then the later `at`, then the folder name. It is taken whole, never mixed.
 10. The chosen files are poured into one `Totals`; `facts` (main, sub, replies, first, last) is computed from the rows (agent `main` is the main side),
@@ -107,8 +108,9 @@ waits: release 1.0.0. estimate: 240 code lines (spend_counts.py 150, spend.py 90
 12. Prices: `priced` as today, by this project's table and the bucket of each row. No price is sent or read. A bucket the table does not
     know has no price; with no table there is no money.
 13. The run holds `run.lock` while it counts: `journal.take_lock(path, 600)`. After 600 s: a line `spend: another run is counting: its last saved counts are shown`,
-    and the page is made from what is saved.
-14. Titles come from the state. `last` of the page's data is today, or tomorrow when a counted row has that day.
+    and the page is made from what is saved. After `run.lock` is let go `shared/` is read under `share.lock`, waited for 60 s at most and then read without it: a
+    neighbour's `reset` may be midway. No run holds both locks.
+14. Titles come from the state. `last` of the page's data is today, as now.
 15. Functions others call: `spend.count(root)` counts and saves this computer, returns nothing, raises `memory.Refuse` when there is no store;
     `spend.page_file(root)` gives the path of the page or raises `memory.Refuse`; `spend.main(argv)` as today.
 
@@ -121,7 +123,7 @@ with another device, line 4 `devices: <name> <conversations counted>, ...`. Exit
 - `top[i][8]`: the same number; `top[i][0]` is the title from this computer's state, or an empty text.
 - `devices`: `[{"name", "own", "at", "unread"}]`, this computer first with `at` equal to `generated`; `at` in this computer's time, `YYYY-MM-DD HH:MM`, or null.
   A device with no counted conversation and no unread file is left out (a computer renamed in its setting), this one never.
-- A device's name is its folder's; this computer's is the setting's `device`, else `platform.node()` with every character outside `[\w-]` made `-`, at most 40, else `computer`.
+- A device's name is its folder's, always in lower case: on Windows two names that differ by case are one folder. This computer's is the setting's `device`, else `platform.node()`, with every character outside `[\w-]` made `-`, at most 40, lower-cased, else `computer`. A name Windows reserves (`con`, `prn`, `aux`, `nul`, `com1` to `com9`, `lpt1` to `lpt9`) gets `-pc` at its end.
 
 ### Edges
 
@@ -138,14 +140,14 @@ with another device, line 4 `devices: <name> <conversations counted>, ...`. Exit
 11. A run killed midway: counts files newer than the state; the next run reads those conversations again.
 12. A cloud session in the journal and in a file: item 11, the file wins.
 13. A conversation copied into another on ONE computer (a fork): each reply once, by `ids`; which of the two bears it may differ from a full pass, the sum does not.
-14. The same copy on ANOTHER computer under another session id: counted twice, since reply ids are not sent (a named limit).
+14. The same copy on ANOTHER computer under another session id, or a fork whose original only one of them has: counted twice, since reply ids are not sent (a named limit).
 15. The home folder is inside a git work tree or cannot be written: item 2.
 16. Two projects of one computer: one store; the estimates by kind use the settings of the project that read the conversation.
 
 ### Tests (test_spend_counts.py unless named)
 
 - test: two homes, each with its own conversations and one shared, fuller on the second: the rows of the joint page by (day, model) equal the sum of the two pages less the poorer copy (S1)
-- test: a transcript with one marker word in the title, prompt, reply, tool input, file name read and an agent's name: no file of `own/` holds the word (S3)
+- test: a transcript with one marker word in the title, prompt, reply, tool input and file name read, and with an agent's and a model's name of two words, one of them the marker: no file of `own/` holds the word (S3)
 - test: a second run opens no unchanged transcript (`band.objects` watched), a changed one is read, and its data equals a run with an empty store
 - test: a fork read again after its original: the sum of tokens stays
 - test, table: unsound files (cut, form 0 and 2, another session inside, a negative count, a true for a count, a day after tomorrow, a short row): each unread 1, nothing counted
@@ -172,12 +174,12 @@ waits: nothing (built beside N1 from its contract, lands with it). estimate: 55 
 2. The date text: own `t.devices.own`; `at` `t.devices.at`; null `t.devices.noat`. Under the list one line per device with `unread`.
 3. `D.devices` absent or empty reads as one device; `rows[i][11]` absent reads as own, so the present node tests stand.
 4. Most expensive sessions: with an empty title and a device that is not own, `t.top.from` with its name and the last day; own with no title `t.untitled` as today.
+6. In `range()` the period "all" ends at the later of `D.last` and the last of `D.days`; every other period ends at `D.last`. A row dated tomorrow, from a computer to the east, shows in "all" at once and in the others the next day.
 5. The foot is `t.foot.all` when there are two or more devices. Every name goes through `esc()`.
 
 | Key | en | ru |
 |---|---|---|
 | `t.devices` | Devices | Устройства |
-| `t.devices.by` | where the conversation ran | где шёл разговор |
 | `t.devices.own` | this computer, counted now | этот компьютер, подсчёт сейчас |
 | `t.devices.at` | counted {when} | подсчёт от {when} |
 | `t.devices.noat` | the time of its count is unknown | время подсчёта неизвестно |
@@ -199,13 +201,13 @@ Nobody else writes these words.
 - test: a foreign session shows device and day, an own one its title; a name `<b>` stays text
 - test (exists, `test_the_template_and_both_label_sets_hold_the_same_keys`): judges the keys
 
-docs, `spend.md`: the first run reads everything, later ones what changed; it writes the page and the counts in `.forge/spend` of the home folder (numbers, model, agent and folder names, session ids, no words) and asks the network for nothing;
+docs, `spend.md`: the first run reads everything, later ones what changed; it writes the page, and in `.forge/spend` of the home folder two things: the counts (numbers, model, agent and folder names, session ids), which are all that can ever be sent, and a state file with titles and paths, which never leaves the computer; it asks the network for nothing; the bullet on conversations your host has deleted says "that were never read before";
 the fuller copy counts, with the limits of N1 edges 1 and 14; a deleted conversation stays counted once it was read; a row counted with no price table is priced at the base rate; a row "Devices" in the table of blocks.
 DoD: `python -m pytest forge/tests/test_spend.py forge/tests/test_spend_page.py -q` green, node present; then a look at the page in a browser at 1100 and 400 pixels.
 
 ## 5. N3: the private repository
 
-owns: forge/tools/spend_share.py (new), forge/tests/test_spend_share.py (new), forge/tools/journal.py (`git_rc` alone), forge/docs/spend-devices.md (new), forge/docs/README.md, forge/docs/spend.md (one link), forge/mechanisms.json (one row)
+owns: forge/tools/spend_share.py (new), forge/tests/test_spend_share.py (new), forge/tools/journal.py (`git_rc` alone), forge/tools/child.py, forge/TESTING.md (line "Layer-3 functions": spend_share.answer), forge/docs/spend-devices.md (new), forge/docs/README.md, forge/docs/spend.md (one link), forge/mechanisms.json (one row)
 waits: N1 and N2 landed. estimate: 195 code lines, tests 180, docs 90.
 
 ### The command (contract with N4 and N5)
@@ -221,20 +223,17 @@ With no setting and no `--page` nothing is read: `not shared: no setting at <pat
 
 ### Build
 
-1. `git_rc(root, args, timeout=30, ok=(0,), env=None)`: `env` is laid over the cleaned environment. No other caller changes.
-2. Every git call here goes through `git_rc` with `env` `GIT_TERMINAL_PROMPT=0`, `GIT_ASKPASS=""`, `GCM_INTERACTIVE=never`, `LC_ALL=C`, `LANGUAGE=C`, so it never waits for a person; network calls get
-   `-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30` and a time-out of 120 s. (`GCM_INTERACTIVE`: `estimate`; the Lead sees it in the live try.)
+1. `git_rc(root, args, timeout=30, ok=(0,), env=None)`: `env` is laid over the cleaned environment. At the time-out it ends the child and waits for its output at most 5 s more, by the code of `child.feed`, which both then share: on Windows `subprocess.run` would wait until every grandchild ends. `child.run_child` gets a last parameter `err=subprocess.DEVNULL` (N4 passes `subprocess.STDOUT`). Other callers change in nothing else.
+2. Every git call here goes through `git_rc` with `GIT_TERMINAL_PROMPT=0`, `GIT_ASKPASS=""`, `GCM_INTERACTIVE=never`, `LC_ALL=C`. A network call gets `-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 -c push.gpgSign=false` and a time-out of 120 s. A local call gets `GIT_CONFIG_GLOBAL=<os.devnull>` and `GIT_CONFIG_NOSYSTEM=1`: no ignore list, object format or signing of the person reaches the clone.
 3. Calls in the clone always name it: `--git-dir=<shared>/.git --work-tree=<shared>`, so a missing `.git` can never make git climb to a repository above.
-   With them `-c core.autocrlf=false -c commit.gpgsign=false -c core.hooksPath=<home>/no-hooks -c user.name=forge -c user.email=forge@localhost`.
+   With them `-c core.autocrlf=false -c core.hooksPath=<home>/no-hooks -c user.name=forge -c user.email=forge@localhost`.
 4. The setting: an object whose `repository` matches `https://<host>/<path>` with no `@`, no `?`, no `#`, no blank; `device` absent or `[\w-]{1,40}`. Other keys are ignored.
-5. **Is it public**, before every send: `git -c credential.helper= ls-remote <url> HEAD` with `GIT_CONFIG_GLOBAL=<os.devnull>` added. Exit 0 (an empty answer too): public, refuse. An error that holds `could not read Username`:
-   private or absent, go on. Anything else: cannot tell, refuse.
-6. `spend.count(root)`, then `share.lock` (wait 600 s) for the rest.
-7. A round: `ls-remote <url> refs/heads/spend` with the person's login. No line: the first send, the clone starts from nothing. Else `fetch --depth 1 <url> refs/heads/spend`, then `reset -q --hard FETCH_HEAD`.
-   Copy into `shared/<device>/` each file of `own/` whose bytes differ, write `device.json`, `add -A -- <device>`, `commit -q -m counts`, `push <url> HEAD:refs/heads/spend`. Never force, never merge, never delete a file of `shared/`.
+5. **Is it public**, as the first step of every round, under `share.lock`. (a) `git init` where `.git` is absent, then `config remote.spend.url <url>`; `remote get-url spend` and `remote get-url --push spend`, with the person's config, tell where git would really go. Each must be the setting's address, or an ssh address (`ssh://`, or `host:path` with no `://`) that ends in `/` or `:` and the setting's `<path>`; else refuse. (b) `git -c credential.helper= ls-remote <url> HEAD`, run in the home folder and never in a project, with `GIT_CONFIG_GLOBAL=<os.devnull>` and `HOME=<home>` added, so neither a stored header nor a `.netrc` login answers. Exit 0 (an empty answer too): public, refuse. An error that holds `could not read Username`: private or absent, go on. Anything else: cannot tell, refuse. (b) is the function `visible(url)`, the one the tests replace; what it makes of git's exit and words is the pure function `answer(code, words)`.
+6. `spend.count(root)`, then `share.lock`. The wait for it and all rounds have 600 s together; a network call's time-out is the smaller of 120 s and what is left. The lock is let go before the page is made.
+7. A round, after item 5: `ls-remote <url> refs/heads/forge-spend` with the person's login. A line: `fetch --depth 1 <url> refs/heads/forge-spend`; every top entry of `ls-tree FETCH_HEAD` must be a folder that holds `device.json`, else refuse before anything is changed; then `reset -q --hard FETCH_HEAD` and `clean -ffdxq`, so no stray file is ever staged. When `shared/<device>/device.json` names another `computer`, refuse. No line: the first send; a `shared/` that holds a commit or any file is removed whole and made anew, since a shallow clone cannot be pushed into an empty repository. Copy into `shared/<device>/` each sound file of `own/` whose bytes differ, write `device.json`, `add -A -f -- <device>`; when `diff --cached --quiet` exits 0 there is nothing to commit and that is no fault; else `commit -q -m counts`; `push <url> HEAD:refs/heads/forge-spend`. Never force, never merge, never delete a file of `shared/`.
 8. A failed push starts the next round after 1 to 3 random seconds, at most 4 rounds; the last error is told.
-9. The clone is disposable. Before a round `shared/.git/index.lock` is removed (the lock of item 6 says no run of ours is alive). A fault of a local git call: remove `shared/.git` alone (`shutil.rmtree`, `onexc` clears the read-only bit), `git init`, one more try; then report.
-10. A branch of its own, `spend`: the repository can serve other private things (L-730SKE).
+9. The clone is disposable. A fault of a local git call, a stale `index.lock` included: remove `shared/.git` alone (`shutil.rmtree`, `onexc` clears the read-only bit), `git init`, start the round again once; then report.
+10. A branch of its own, `forge-spend`: the repository can serve other private things (L-730SKE).
 11. `last-run.json` is written at every end after the setting was read; `sent` moves only after a good push.
 
 ### What a person sees
@@ -249,32 +248,41 @@ With no setting and no `--page` nothing is read: `not shared: no setting at <pat
 | 4 rounds failed | `the push failed 4 times (<git's words>)` | exit 3; the counts wait in the home folder |
 | another run at work for 10 minutes | `another run holds <lock>` | exit 3 |
 | home inside git | `<home> cannot be used (<why>)` | exit 3 |
+| the name is another computer's | `the name <device> is taken by another computer, or by this one before <home> was removed: write another "device" in <path>` | exit 3 |
+| git would go elsewhere | `your git settings send <url> to another address: nothing was sent. Look at url.*.insteadOf and pushInsteadOf in git config --global --list` | exit 3; the other address is not printed |
+| the branch is not ours | `the branch forge-spend of <url> holds other files: nothing was sent. Name another repository in <path>` | exit 3 |
+| a fault of the clone that stays | `git failed in <home>/shared (<git's words>)` | exit 3 |
+
+git's words are its lines joined by `; `.
 
 The start line (`at_session_start`), at most 200 characters: `spend: the counts of this computer were never sent -- <command>`, or `spend: the counts of this computer were last sent <n> days ago (<why>) -- <command>`
-when `sent` is over 24 hours old or in the future, or `spend: <path> cannot be read, counts are not sent`. No setting: "". It asks no git and no network, and imports neither `spend` nor `band`.
+when `sent` is over 24 hours old or in the future, or `spend: <path> cannot be read, counts are not sent`. No setting: "". It asks no git and no network, and does not import `spend`.
 
 ### Edges
 
-1. No setting: exit 0, silent at the start, nothing sent. 2. A public repository: refused before the clone is touched. 3. A repository made public later: item 5 runs at each send; the line cannot undo what was sent, the docs say so.
+1. No setting: exit 0, silent at the start, nothing sent. 2. A public repository: refused before anything is fetched or a device's folder is written. 3. A repository made public later: item 5 runs at each send; the line cannot undo what was sent, the docs say so.
 4. Visibility cannot be told: nothing is sent or fetched; `--page` uses what was fetched before. 5. The same device twice: the second send changes `device.json` alone. 6. Two devices at once: the later push is refused and the next round takes the other's files first; each writes only its own folder.
 7. A clone behind, dirty, with a merge half done or a stale index lock: items 7 and 9. 8. `.git` of the clone gone or broken: item 9. 9. An empty new repository: the first send makes the branch. 10. Two first sends at once: the second push is refused, next round.
-11. A computer set up anew under its old name: its former files in the repository stay and are counted. 12. A device renamed: both folders hold the same conversations, each counted once. 13. Two computers with one name: they share a folder and stand as one device; nothing is lost; the docs ask for two names.
-14. Killed between commit and push: the next round resets and sends again. 15. Growth: section 2. 16. A login that can read and not push: 4 rounds, the line. 17. `url.insteadOf` or a stored login of the person's: kept out of the test of item 5; if one still answers, the refusal is on the safe side.
+11. A computer set up anew: its old name is refused, under a new one it sends; its former files stay and are counted. 12. A device renamed: both folders hold the same conversations, each counted once. 13. Two computers with one name: the second is refused by `computer`; both would write over each other's copy of one conversation.
+14. Killed between commit and push: the next round resets and sends again. 15. Growth: section 2. 16. A login that can read and not push: 4 rounds, the line. 17. `url.*.insteadOf`, `pushInsteadOf`, a stored login, `.netrc`, a header in a project's config: item 5.
 18. A git older than the forge asks for (2.43): git's own words in the line.
 
-### Tests (a bare repository in tmp_path, the address rule replaced by the test; no network)
+### Tests (a bare repository in tmp_path; the tests replace the address rule and, but for the row of a public repository, `visible`, which would call every path public; no network; one world for the file, 10 s in all)
 
 - test: two homes and one bare repository: A sends, B sends and makes the page: B's page holds A's rows (S2)
-- test: a bare repository that answers without a login: exit 3, no ref made, no file in `shared/`, `last-run.json` says why
+- test: a bare repository that answers without a login: exit 3, no ref made, no device folder in `shared/`, `last-run.json` says why
 - test: B pushes between A's fetch and A's push: both devices stand in the branch, no force
 - test, table: the answer of the public test (exit 0 with and without text, `could not read Username`, `Could not resolve host`, a time-out) by verdict
-- test, table: the clone dirty, with MERGE_HEAD, with index.lock, with no `.git`, with a cut HEAD: the send succeeds and a repository above the home stays untouched
+- test, one clone in a row: dirty, with index.lock, with a cut HEAD, with no `.git`, then a second empty repository in the setting: each send lands, and a repository above the home stays untouched
+- test: a branch `forge-spend` with a file of the person's is refused and keeps its commit; a `pushInsteadOf` in the global config is refused; one home that calls itself `Laptop`, then `laptop`, sends into one folder
+- test: a second home with the first one's device name is refused, and the first one's files stand; a stray file in `shared/<device>/` is in no commit
 - test, table: settings (absent, cut, `[1]`, ssh form, with a login, a bad device), with `--page` too: exit, line, the login never printed
 - test, table: `at_session_start` by setting, `last-run.json` absent, cut, 23 h, 25 h, future
 - test: a commit works with no user name in git, and a global hooks path is not run
 
 docs, `spend-devices.md`: what is sent and when; the repository, who sees it; the setting, a different name on each computer; the login once by hand; the table above; how to stop (delete `setting.json`) and to drop a computer
-(its setting, and its folder in the branch `spend`). README.md: a row in "where things are kept" and a link.
+(its setting, and its folder in the branch `forge-spend`). README.md: a row in "where things are kept" and a link; under "Where you decide", after the sentence on the pushed commit: "The token counts are apart from this: they go only to the private repository you name yourself ([token counts of several computers](spend-devices.md))."
+A git host whose "internal" projects open to every signed-in user passes the test of item 5: one clause. What is sent names the folder, model and agent names.
 mechanisms row for spend_share.py: protects "token counts go only to a repository that is not public"; origin L-739ZSB; cost "a few git calls"; pays "the closing session"; detector its test and the start line; skip "no setting: nothing runs".
 DoD: `python -m pytest forge/tests/test_spend_share.py -q` green; `forge/tests/test_journal_dispatch.py` and `forge/tests/test_page_merge.py` still green (they replace `git_rc`).
 Lead's acceptance: one live try with the owner's private repository and two home folders; the public test against any public address.
@@ -286,9 +294,8 @@ waits: built beside N3 from its contract, lands after it. estimate: 115 lines, t
 
 ### Build
 
-1. `POST /api/spend`: the same gate as the present POST (Host, Origin, Content-Type, size, a JSON object). It does not take the board's `LOCK` and needs no `revision`: it writes nothing of the work list. It starts one daemon thread that runs
-   `[sys.executable, "-B", <forge>/tools/spend_share.py, "--root", ROOT, "--page"]` with `PYTHONIOENCODING=utf-8` and a time-out of 1800 s, and answers at once with the state. A press while it runs starts nothing.
-2. `GET /api/spend`: `{"running", "since", "code", "why", "page"}`; `why` is the last stderr line that begins `spend: not shared: ` or, with exit 2, the last stderr line; `page` the time of the page file or null; times by `local_time`.
+1. `POST /api/spend`: the same gate as the present POST (Host, Origin, Content-Type, size, a JSON object). It does not take the board's `LOCK` and needs no `revision`: it writes nothing of the work list. It starts one daemon thread that calls `child.run_child` (its cap ends the wait on Windows too) with `[sys.executable, "-B", <forge>/tools/spend_share.py, "--root", ROOT, "--page"]`, `PYTHONIOENCODING=utf-8`, an empty text, the cap 1800 s and `err=subprocess.STDOUT`, and answers at once with the state. A press while it runs starts nothing.
+2. `GET /api/spend`: `{"running", "since", "code", "why", "page"}`; `why` is the last line of the output that begins `spend: not shared: ` or, with another exit, the last line; at the time-out `no end after 30 minutes`; `page` the time of the page file or null; times by `local_time`.
 3. `GET /spend`: the bytes of `spend.page_file(ROOT)` as text/html, else 404. `spend` is imported inside the function: a broken spend tool costs the button, never the board.
 4. The header gets `<span id="spend" hidden>` after the calibration: a link to `/spend` in a new tab, the button, a status text. The page asks for the state at load, on focus, and every 2 s while it runs. A 404 (a server older than the page) or a failed read keeps the box hidden.
 5. The narrow-screen rule of `board.css` keeps `#spend` visible beside `#calibration`.
@@ -300,14 +307,13 @@ waits: built beside N3 from its contract, lands after it. estimate: 115 lines, t
 | `spend.open` | Token spend, {t} | Расход токенов, {t} |
 | `spend.partly` | The page is new, but not shared: {why} | Страница обновлена, но без обмена с другими компьютерами: {why} |
 | `spend.failed` | Not refreshed: {why} | Не обновлено: {why} |
-| `spend.stopped` | the count was stopped after 30 minutes | подсчёт остановлен через 30 минут |
 
 The tool's own line stands in `{why}` as written, in English. Nobody else writes these keys.
 
 ### Edges
 
 1. Another site's page presses: a foreign Origin is 403 before anything starts. 2. Another site embeds or reads `/spend`: a foreign Host is 403, `X-Frame-Options: DENY` and no CORS header stand as today. 3. Two presses, two tabs: one run. 4. The board and a close at once: the locks of N1 and N3 make the second wait.
-5. No memory folder: exit 2, its line says how to make one; no link. 6. No setting: the page of this computer, no complaint. 7. Not shared, exit 3: `spend.partly`. 8. The tool cannot start, or an uncaught fault: `spend.failed` with the last line. 9. Time-out: `spend.stopped`.
+5. No memory folder: exit 2, its line says how to make one; no link. 6. No setting: the page of this computer, no complaint. 7. Not shared, exit 3: `spend.partly`. 8. The tool cannot start, or an uncaught fault: `spend.failed` with the last line. 9. Time-out: `spend.failed`.
 10. The board is stopped midway: files are whole by `write_atomic`; the next start shows the time of the page. 11. The page file goes between state and click: 404. 12. A project board from a linked worktree: the page of its main checkout, by `page_file`. 13. A line with markup in `why`: `textContent`.
 
 ### Tests
@@ -323,7 +329,7 @@ DoD: `python -m pytest forge/tests/test_serve.py -q` green with node; the button
 ## 7. N5: the close and the start
 
 owns: .claude/skills/session-handoff/SKILL.md, forge/hooks/session_start.py, forge/docs/close.md, forge/docs/session.md, forge/tests/test_start_tools.py
-waits: N3 landed. estimate: 15 code lines, tests 20, docs 4.
+waits: N3 landed. estimate: 15 code lines, tests 12, docs 4.
 
 1. SKILL.md, section 5, after the archive's line: "Run `python -B forge/tools/spend_share.py` in the background too and wait for its last line: it sends the token counts when `~/.forge/spend/setting.json` names a repository, else does nothing.
    Exit 3: its line goes into the report, the close goes on." The rule stands here alone; close.md row 5 tells the person in one clause.
@@ -332,7 +338,7 @@ waits: N3 landed. estimate: 15 code lines, tests 20, docs 4.
 
 Edges: 1. No setting: no line, no cost beyond one look for a file. 2. `spend_share` broken: `spend: not started: <why>` in the form of the archive's line, the start goes on. 3. A linked worktree or a made-up root: nothing, as the archive. 4. A session that never closes: the next press or close sends its counts; the start line tells.
 5. What the session writes after the send (its last few replies): counted at the next send of this computer. 6. The start text near its cap: at most 200 bytes more; `arch` is never cut, the cut order holds.
-Tests: `test_archive_note` runs for both tools; `test_archive_started_only_without_root` replaces both.
+Tests: `test_archive_note` takes the tool and its label as two more columns, with one row for `spend_share`; `test_archive_started_only_without_root` replaces both. At most 12 lines.
 DoD: `python -m pytest forge/tests/test_start_tools.py forge/tests/test_start_cloud.py -q` green.
 
 ## 8. N6: the cloud, a measuring step only
@@ -342,6 +348,7 @@ In one cloud session of this repository, write down (without the private reposit
 1. `git -c credential.helper= ls-remote <url> HEAD`, then with the session's own login: answers and exits. 2. A push of a branch `probe` there and its removal: allowed, or git's words.
 3. The transcripts under `band.config_base()`: count, size, whether the session id equals `FORGE_SESSION` and the journal's file name. 4. What can carry the setting to every session: a home file, or a variable of the environment.
 5. Whether a conversation moved to a computer keeps its session id (N1 edge 14).
+The node drafted after it builds the send of a cloud session; it rules when a counts file of the first part of a session hides the journal's full total (N1 item 11).
 
 ## 9. Forks
 
@@ -405,3 +412,9 @@ Memory: only the Lead's line in the facts (the card alone).
 
 F1 (a), F2 (a), F3 (a), F4 (a), F5 (a), F6 (a): each as recommended. F1: the folder names go to the owner's private repository alone; docs/spend-devices.md names them among what is sent.
 N4 lands after N3, as the draft says. The private repository exists (the owner's yes of 29.12.2026); its address stands in no tracked file.
+
+## 14. The fix round of the two reviews (29.12.2026)
+
+Our critic's R1 to R18 stand in the text, and its five cuts. From the outside review: the clean clone (2), the order of reading (4), the second named limit (5), no `shared/` without a setting (7), the lock for reading `shared/` (8),
+one computer to a name (9), one limit for the whole sending (10). S1 is about tokens; money agrees within its rounding.
+The architecture is unchanged: the same nodes, files and road. So the Lead checked the round, by forge/COORDINATOR.md, Critic gate.
