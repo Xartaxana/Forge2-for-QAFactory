@@ -191,11 +191,11 @@ func TestChain(t *testing.T) {
 	want := `7 requirements: 1 hold (1 of them on an assumption), 1 broken, 1 blocked, 3 not proven, 1 not checked; 2 are assumptions
 - a total | from: T-1 | broken, 1 of 2 expected results hold
   - sum | failed, total is wrong | case: full.log, 3 | t, x == 2
-  - kept | passed | case: full.log, 3 | -
+  - kept | passed | case: full.log, 3 | shown by: full.log
   - not checked: no time
 - both | from: T-1; assumption: one at a time | holds, 2 of 2 expected results hold
-  - count | passed | case: full.log, 3 | -
-  - kept | passed | case: full.log, 3 | -
+  - count | passed | case: full.log, 3 | shown by: full.log
+  - kept | passed | case: full.log, 3 | shown by: full.log
 - skipped | from: T-1 | not checked, 0 of 0 expected results hold: no way in
 - stopped | from: T-1 | blocked, 0 of 1 expected results hold
   - behind | blocked, total is wrong | case: no steps | no hook
@@ -203,7 +203,7 @@ func TestChain(t *testing.T) {
 - stand | from: T-1 | not proven, 0 of 1 expected results hold: red of cause environment: disk full
   - up | failed, red of cause environment: disk full | case: - | -
 - partly | from: T-1 | not proven, 1 of 1 expected results hold: no mail
-  - one | passed | case: - | -
+  - one | passed | case: - | shown by: full.log
 - assumed | assumption: one at a time | not proven, 0 of 1 expected results hold: no phone
   - seen | not run, no phone | case: - | by hand`
 	d := loaded(t, s)
@@ -247,5 +247,21 @@ func TestChain(t *testing.T) {
 		"\n- of no requirement above, not counted:\n  - sum | no result | case: - | -\n  - count | no result | case: - | -\n  - not checked: no stand"
 	if got := strings.Join(loaded(t, s).Chain(), "\n"); got != none {
 		t.Fatal(got)
+	}
+	s = story(t) // a pass no test proves names what shows it: its live evidence, else its run; a linked test names itself
+	must(t, s, plan, check("REQ-1", "look", "manual"))
+	must(t, s, tester, row("evidence", f{"files": []any{"cut.log", "full.log"}, "shows": "x", "stand": "s", "build": "b"}),
+		on("CHK-2.1", "passed", f{"evidence": "EVD-1"}), on("CHK-1.1", "passed", f{"run": "RUN-3"}),
+		row("links", f{"expected": "CHK-1.1", "test": "TST-1", "assert": "x == 2"}))
+	for i, files := range []string{"cut.log, full.log", "full.log"} {
+		if i == 1 {
+			if _, err := Revise(s, "r-1", tester, []Change{{ID: "EVD-1", Fields: f{"files": "full.log"}}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got = strings.Join(loaded(t, s).Chain(), "\n")
+		if !strings.HasSuffix(got, "| by hand; shown by: "+files) || !strings.HasSuffix(strings.Split(got, "\n")[2], "| t, x == 2") {
+			t.Fatal(got)
+		}
 	}
 }

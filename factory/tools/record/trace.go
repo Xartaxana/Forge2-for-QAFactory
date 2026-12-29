@@ -446,18 +446,42 @@ func (c chain) cased(check string) string {
 	return cmp.Or(strings.Join(out, "; "), "-")
 }
 
-// asserted is each test and assert that proves an expected result, or why none does.
+// asserted is each test and assert that proves an expected result, or why none does; a pass no test proves also names what
+// shows it, so that a person can open the proof of every pass.
 func (c chain) asserted(expected, mode string) string {
 	var out []string
+	tested := false
 	for _, link := range c.links[expected] {
 		if test := c.d.words(link.List("test"), "name"); len(test) > 0 {
-			out = append(out, test[0]+", "+link.Text("assert"))
+			out, tested = append(out, test[0]+", "+link.Text("assert")), true
 		} else {
 			out = append(out, link.Text("why"))
 		}
 	}
 	if len(out) == 0 && ByHand(mode) {
-		return "by hand"
+		out = []string{"by hand"}
 	}
-	return cmp.Or(strings.Join(out, "; "), "-")
+	cell := strings.Join(out, "; ")
+	if files := c.shownBy(expected); !tested && len(files) > 0 {
+		cell = strings.TrimPrefix(cell+"; shown by: "+strings.Join(files, ", "), "; ")
+	}
+	return cmp.Or(cell, "-")
+}
+
+// shownBy is the files of the passes of an expected result, each once: of a pass's live evidence, else its run's output.
+func (c chain) shownBy(expected string) (files []string) {
+	for _, row := range c.outcomes[expected] {
+		if row.Text("result") != "passed" {
+			continue
+		}
+		var mine []string
+		for _, evidence := range c.d.standing(row.List("evidence")) {
+			mine = append(mine, evidence.List("files")...)
+		}
+		if len(mine) == 0 {
+			mine = c.d.words(row.List("run"), "output")
+		}
+		files = append(files, mine...)
+	}
+	return once(files)
 }
