@@ -240,7 +240,7 @@ rows: fr:A3, fr:A2, fr:A27
 - "Rule text for workers, each" (case: C1-6, amended by B8)
 - "Layers. Three, no fourth: stories" (case: the wall of A1)
 - "`expected from:` names where the" (case: B3)
-- "`worklist.unclosed_cards`" (case: L-438PKP)
+- "`cardfacts.judge`" (case: W-933ZSB)
 - "`worklist.named_and_left`" (case: t-11225CWD)
 
 ## forge/CLOUD.md::forge/CLOUD.md -- a coordinator's start on a cloud host

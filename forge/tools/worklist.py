@@ -1341,6 +1341,16 @@ def take_one(rid, here, there, was, rows, tree, want, name, session, ts):
     return mine, landing
 
 
+def facts_against(fields, session):
+    """None, or why the facts (cardfacts.judge) do not leave a record to a cloud session, whatever the store says: it is done, or
+    a launch of another session is at it now."""
+    if fields.get("state") == "done":
+        return "done, %s" % fields["fact"][1]
+    if fields.get("state") == "in_work" and not fields["idle"] and fields["by"] != session:
+        return "in work, %s by %s" % (fields["fact"][1], fields["by"])
+    return None
+
+
 def take_all(root, tree, branch, ids, want, name, session):
     """The ids that could be taken, written under the one lock to the local list and to the list of the tree."""
     def run():
@@ -1351,8 +1361,13 @@ def take_all(root, tree, branch, ids, want, name, session):
         if why or why2:
             raise Refuse(why or why2)
         ts, got = now_ts(), []
+        live = [r for r in local["records"] if r["id"] in ids and r["state"] not in words.CLOSED]
+        judged = cardfacts.judge_all(root, live, local["records"])
         for rid in dict.fromkeys(ids):
             try:
+                busy = facts_against(judged.get(rid, ({}, []))[0], session)
+                if busy:
+                    raise Refuse(busy)
                 mine, landing = take_one(rid, local["records"], far["records"], (was or {}).get("records", []), rows, tree,
                                          want, name, session, ts)
             except Refuse as e:

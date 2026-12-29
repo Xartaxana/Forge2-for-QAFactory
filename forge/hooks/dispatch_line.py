@@ -26,7 +26,7 @@ from hio import io as HIO  # noqa: E402
 
 def load_tools():
     """(roles, NODE): the role table is dispatch.py's and the `node:` grammar is journal.py's NODE_RE (L-438PKP F1: one grammar for
-    the writer here and the reader worklist.unclosed_cards), through the one import helper. It raises; plan's except tells it."""
+    the writer here; journal.py holds it), through the one import helper. It raises; plan's except tells it."""
     return load_roles(), HIO.tool_module("journal").NODE_RE
 
 

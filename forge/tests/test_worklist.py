@@ -2032,6 +2032,12 @@ def test_take_leaves_out(taking, tmp_path, capsys):  # edge 1 and the table of s
     bad[sourced] = "names %s, which is not on origin/main" % lacked
     closed = added(taking, "a closing note that reads as the mark", "--state", "dropped", "--reason", "x", "--note", "cloud: " + "n" * 100)
     bad[closed] = "state dropped"
+    busy = added(taking, "a neighbour's builder is at it, the store does not say so")
+    line = {"ts": "2099-01-01T00:00:00Z", "task": "t-9", "by": "lead"}
+    os.makedirs(taking / "logs" / "journal", exist_ok=True)
+    (taking / "logs" / "journal" / "sb.jsonl").write_text("".join(json.dumps({**line, **more}) + "\n" for more in (
+        {"event": "prepare", "role": "builder", "work": busy, "note": ""}, {"event": "dispatch", "note": "role:builder handle:x"})), encoding="utf-8")
+    bad[busy] = "in work, by the facts: t-9 launched by sb"
     before = open(store, "rb").read()
     code, out = take(taking, capsys, *bad, name="n" * 100)
     assert (code, out[-1], open(store, "rb").read(), branch_of(far)) == (2, "nothing taken", before, "")
