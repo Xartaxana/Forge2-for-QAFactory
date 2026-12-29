@@ -512,7 +512,7 @@ def ceiling_notes(root, budgets, rows, start):
         names |= {path for path in sizes if any(size_ratchet.glob(path, name) for name in paths)}
         value = sum(sizes[path] if path in sizes else os.path.getsize(os.path.join(root, path)) for path in names)
         if value > row["ceiling"]:
-            found.append("%s: %d of %d: put a ceiling into forge/project/budgets.json before the first pull request"
+            found.append("%s: %d of %d: put a ceiling into forge/project/budgets.json before the first push"
                          % (key, value, row["ceiling"]))
     return found
 
@@ -612,12 +612,13 @@ def dirty_line(root, dirty, hidden, born):
                 % (command(root, "stash push --all", seen), command(root, "stash pop --index"))) if seen else ""))
 
 
-def place_faults(proj, release, rows):
-    """(refusals, notes) of the places the run touches, all of them, not only those to write: a cut run left files."""
+def place_faults(proj, release, rows, started=()):
+    """(refusals, notes) of the places the run touches, all of them, not only those to write: a cut run left files.
+    started: the files the start will make."""
     paths = {project.REL} | {row.path for row in rows if row.act != "yours" or not row.path.startswith(".github/")}
     dirty, modes = dirty_faults(proj.root, paths)
     found = link_faults(proj.root, paths) + case_faults(proj.root, paths, modes) + dirty
-    writes = sorted(row.path for row in rows if row.act in ("new", "replace", "join"))
+    writes = sorted([*started, *(row.path for row in rows if row.act in ("new", "replace", "join"))])
     ignored = journal.git_text(proj.root, ["-c", "core.quotePath=false", "check-ignore", "--no-index", "--", *writes],
                                ok=(0, 1))[0] if writes else ""
     notes = ["git ignores it, not in your commits, change that line or git add -f: %s" % path
@@ -625,6 +626,15 @@ def place_faults(proj, release, rows):
     bits = {row["path"] for row in release.doc["files"] if row.get("exec")}
     notes += ["the right to run is not set: %s" % path for path in sorted(bits & modes.keys()) if modes[path].startswith("H 100644")]
     return found, notes
+
+
+def journal_notes(root):
+    """No file of the journal stands yet, so no path of the run shows it: git is asked about one that a session would write. Its
+    answer is FILE:LINE:PATTERN; a pattern with a ! hides nothing."""
+    said = journal.git_text(root, ["check-ignore", "-v", "--no-index", "--", "logs/journal/session.jsonl"], ok=(0, 1))[0]
+    found = re.match(r"(.+?:\d+):(?!!)([^\t]+)", said or "")
+    return ["git ignores logs/journal, the forge's journal, so it is not in your commits: %s: %s ; take that line out, or put three "
+            "lines at the end of the .gitignore in the top folder: !/logs/ and !/logs/journal/ and !/logs/journal/*.jsonl" % found.groups()] if found else []
 
 
 # ---- print
@@ -749,12 +759,12 @@ def plan(args, release, proj):
     rows, said = rows_of(release, proj, args.keep_mine, args.part)
     start_refused, start = start_of(args, proj.root)
     after = {row.path: row.after for row in rows if row.after is not None}
-    place_refused, place_notes = place_faults(proj, release, rows)
+    place_refused, place_notes = place_faults(proj, release, rows, start[0] if start else ())
     table_refused, budgets = table_faults(proj, after)
     refused += said.problems + start_refused + stores_faults(proj, after) + table_refused + place_refused
     lines = head_lines(release, proj) + file_lines(release, proj, rows) + clash_lines(said.clashes)
     lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + json_lines(rows) + part_lines(release, proj, args.part)
-    lines += install_joins.hook_notes(proj.root)
+    lines += install_joins.hook_notes(proj.root) + journal_notes(proj.root)
     lines += ceiling_notes(proj.root, budgets, rows, start)
     if start:
         lines.append("the start will make: %s" % ", ".join(start[0]))
@@ -762,7 +772,7 @@ def plan(args, release, proj):
     if refused:
         return lines + [words.refusal_text(refused)], 1, None
     if waits:
-        return lines + ["a line waits for you: put your text, the release's or a third into the page and commit; or, to keep "
+        return lines + ["a line waits for you: put the release's text into the page, commit and run again; or, to keep "
                         "your pages as they are at these places, add --keep-mine"], 1, None
     idle = not (start or place_notes or said.clashes or any(row.act in WRITES for row in rows))
     if idle and proj.doc and proj.doc["digest"] == release.doc["digest"]:

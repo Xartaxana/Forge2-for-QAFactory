@@ -1,0 +1,34 @@
+from decimal import Decimal
+
+import pytest
+
+from ferrydeck.booking import Refused
+from ferrydeck.deck import DeckFull
+
+
+def test_booking_adds_passengers_and_the_car(desk):
+    booking = desk.book("FD-1001", [34, 9], Decimal("4.50"))
+    assert booking.total == Decimal("58.00")
+
+
+def test_cancel_refunds_the_total(desk):
+    desk.book("FD-1001", [34])
+    assert desk.cancel("FD-1001", hours_before=72) == Decimal("12.00")
+
+
+def test_cancel_gives_the_lane_metres_back(desk):
+    desk.book("FD-1001", [34], Decimal("4.50"))
+    desk.cancel("FD-1001")
+    assert desk.sailing.free_metres() == Decimal("20.00")
+
+
+def test_a_reference_is_booked_once(desk):
+    desk.book("FD-1001", [34])
+    with pytest.raises(Refused, match="already booked"):
+        desk.book("FD-1001", [34])
+
+
+def test_a_full_deck_refuses_a_vehicle(desk):
+    desk.book("FD-1001", [34], Decimal("18.00"))
+    with pytest.raises(DeckFull):
+        desk.book("FD-1002", [34], Decimal("4.50"))
