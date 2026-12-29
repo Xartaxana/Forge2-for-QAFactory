@@ -30,6 +30,7 @@ import project
 import ratchets
 import release_manifest
 import ties
+import words
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 import secret_scan  # its blobs() is the one reader that refuses a missing blob
@@ -221,6 +222,24 @@ def contents(root, names, rows):
     return found
 
 
+def recorded(root, commit, tree):
+    """The ids both registries of the commit hold; an absent one is empty, an unreadable one leaves nothing to judge by."""
+    known = set()
+    for rel in (rel for rel in words.REGS if rel in tree):
+        records, fault = words.parse_bytes(at_commit(root, commit, rel, "commit the registry", 2), rel, False)
+        if fault:
+            raise refuse(" ".join(fault.split()), "repair the registry and commit it", 2)
+        known.update(words.by_id(records))
+    return known
+
+
+def uncited(files, known):
+    """No file of a release cites a record: it ships none. Judged over what is written, since `add` brings project files in."""
+    for path, _, raw, _ in files:
+        for _, line, rid in [] if ratchets.is_binary(path) else words.cites_in(path, words.decoded(raw), known):
+            raise refuse("%s:%d: %s: a general file cites no record" % (fb.shown(path), line, rid), words.CITE_DOOR)
+
+
 def shaped(path, raw):
     """A file cut at its marker ends with that line and one LF, so a project's lines below leave the part above as it was."""
     if path not in ties.BLOCKED:
@@ -354,6 +373,7 @@ def build(root, out, without=(), checkout=None, publishing=True):
     parts = [{key: part[key] for key in ("id", "gives", "keys")} for part in data["parts"] if part["id"] not in without]
     top = {"schema": release_manifest.SCHEMA, "version": version, "source": commit, "digest": digest, "parts": parts}
     files.append((release_manifest.MANIFEST, False, release_manifest.rendered(top, listing), "core"))
+    uncited(files, recorded(root, commit, tree))
     said = ["version %s, commit %s, %d files, parts: %s"
             % (version, commit[:12], len(files), ", ".join(part["id"] for part in parts) or "none, the core alone")]
     dirty = left_out(root, commit, own, {DATA, project.REL, *(add["from"] for add in data["add"])})

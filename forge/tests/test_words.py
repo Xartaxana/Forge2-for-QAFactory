@@ -74,7 +74,7 @@ def _session(monkeypatch):
 
 
 def issued(i, **kw):
-    """A record as `add` takes it: words.py issues the id (N1 item 3, W-390)."""
+    """A record as `add` takes it: words.py issues the id (N1 item 3)."""
     r = rec(i, **kw)
     r.pop("id")
     return r
@@ -99,21 +99,21 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
      "card B3 edge: a decision resting on a superseded word is listed"),
     ([FORGE], {"forge/specs/x.md": "W-9", "forge/tests/t.py": "W-9"}, 0, ["0 citations"], "card B3 edge: specs copies not counted"),
     ([FORGE], {}, 0, ["listed: BOOT not written yet"], "card B3: BOOT absent -> BOOT not written yet"),
-    ([FORGE], {"forge/BOOT.md": BOOT_OK}, 0, ["0 citations"], "card B1 line classes: plan, exempt (W-101: no word class)"),
-    ([FORGE, rec(49)], {"forge/BOOT.md": BOOT_OK + "her words (W-49)\n"}, 1, ["BOOT.md:6: owner word on BOOT: cite the plan item"],
-     "W-101, critic t-2025 F3: a live word record is still refused on BOOT"),
-    ([FORGE, rec(49)], {"forge/BOOT.md": BOOT_OK + "x (W-49) (plan 3.2)\n"}, 1, ["BOOT.md:6: owner word on BOOT: cite the plan item"],
+    ([FORGE], {"forge/BOOT.md": BOOT_OK}, 0, ["0 citations"], "card B1 line classes: plan, exempt (her words stay records: no word class)"),
+    ([FORGE, rec(4900)], {"forge/BOOT.md": BOOT_OK + "her words (W-4900)\n"}, 1, ["BOOT.md:6: owner word on BOOT: cite the plan item"],
+     "critic t-2025 F3: a live word record is still refused on BOOT"),
+    ([FORGE, rec(4900)], {"forge/BOOT.md": BOOT_OK + "x (W-4900) (plan 3.2)\n"}, 1, ["BOOT.md:6: owner word on BOOT: cite the plan item"],
      "critic t-2028 F5: a W id before a resolving plan citation is still refused"),
     ([FORGE, rec(3, id="D-3", kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")],
      {"forge/BOOT.md": BOOT_OK + "x (D-3) (plan 3.2)\n"}, 1, ["BOOT.md:6: decision cited as owner's word"],
      "t-2028 F5 class: a live D id before a resolving plan citation is still refused"),
-    ([FORGE, rec(49)], {"forge/BOOT.md": BOOT_OK.replace("priority", "x (W-49)")}, 1, ["BOOT.md:2: owner word on BOOT: cite the plan item"],
+    ([FORGE, rec(4900)], {"forge/BOOT.md": BOOT_OK.replace("priority", "x (W-4900)")}, 1, ["BOOT.md:2: owner word on BOOT: cite the plan item"],
      "critic t-2030 F6: an exempt phase line holding a W id is refused, not exempt"),
     ([FORGE, rec(3, id="D-3", kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")],
      {"forge/BOOT.md": BOOT_OK.replace("priority", "x (D-3)")}, 1, ["BOOT.md:2: decision cited as owner's word"],
      "critic t-2034 M3-D: an exempt phase line holding a D id is refused, not exempt"),
-    ([FORGE, rec(49), rec(3, id="D-3", kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")],
-     {"forge/BOOT.md": BOOT_OK + "x (D-3) (W-49) (plan 3.2)\n"}, 1, ["BOOT.md:6: owner word on BOOT: cite the plan item"],
+    ([FORGE, rec(4900), rec(3, id="D-3", kind="decision", text="t", decided_by="lead", rests_on=["W-1"], words=None, scope_by="lead")],
+     {"forge/BOOT.md": BOOT_OK + "x (D-3) (W-4900) (plan 3.2)\n"}, 1, ["BOOT.md:6: owner word on BOOT: cite the plan item"],
      "critic t-2030 M3: W and D on one line -> the W red (W before D)"),
     ([FORGE], {"forge/BOOT.md": BOOT_OK + "no citation here\nx (P1)\n"}, 0, ["citations"], "slimming pass 3 rulings s.1: uncited legal, (P1) resolves"),
     ([FORGE], {"forge/BOOT.md": BOOT_OK + "x (P99)\n"}, 1, ["BOOT.md:6: P99 no such principle"], "rulings s.1: a BOOT (P<n>) must stand in PRINCIPLES"),
@@ -133,11 +133,11 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     (b'{"schema": "words/2",\n"records": []}\n\xff', {}, 2, ["owner-words.yaml:3: not UTF-8"], "card B3 edge: non-UTF-8 names the line"),
     (b"[]", {}, 2, ["not a words/2 registry"], "card B3 edge: schema"),
     (b'{"schema": "words/1", "records": []}\n', {}, 2, ["not a words/2 registry"], "t-2010 M3: a wrong schema on a dict"),
-    ([FORGE], {"CLAUDE.md": "(case: W-1, see FH-D-12)"}, 0, ["1 citations"], "t-2010 B3-1: FH-D-12 is no citation"),
+    ([FORGE], {"CLAUDE.md": "(case: W-1, see FH-D-1200)"}, 0, ["1 citations"], "t-2010 B3-1: FH-D-12 is no citation"),
     ([FORGE], {"CLAUDE.md": "(case: W-1)", "forge/delivered/CLAUDE.md.txt": "(case: W-9996XYZ)"}, 0, ["1 citations"],
      "phase 3 spec, section 7: a kept text repeats a judged page"),
     ([FORGE], {"CLAUDE.md": "(case: W-1; old D-0056)"}, 0, ["1 citations"], "t-2010 B3-1: D-0056 is no citation"),
-    ([FORGE], {"CLAUDE.md": "(case: W-1; D-12)"}, 1, ["decision cited as owner's word"], "t-2010 B3-1: a real D- still red"),
+    ([FORGE], {"CLAUDE.md": "(case: W-1; D-1200)"}, 1, ["decision cited as owner's word"], "t-2010 B3-1: a real D- still red"),
     ([FORGE], {"CLAUDE.md": b"\xff W-9 rule"}, 1, ["CLAUDE.md:1: W-9 no such record"], "t-2010 B3-3: non-UTF-8 judged"),
     ([FORGE], {"forge/BOOT.md": BOOT_OK, PLAN: None}, 2, ["cannot judge: forge/BOOT.md:5: plan copy"],
      "t-2010 B3-4; B1 edge: plan copy absent"),
@@ -199,7 +199,7 @@ BAD = [  # (mutation of a valid word record, fragment of the refusal, expected f
     ({"extra": 1}, "unknown field 'extra' for kind word", "card B3 (every bad field named)"),
     ({"executed_in": [], "open": None}, "open is missing or empty", "card B3: `[]` with `open: <why>`"),
     ({"executed_in": "x"}, "executed_in must be a list", "card B3 common fields"),
-    ({"supersedes": "W-77"}, "supersedes 'W-77' names no earlier record", "card B3 edge: supersedes"),
+    ({"supersedes": "W-7700"}, "supersedes 'W-7700' names no earlier record", "card B3 edge: supersedes"),
     ({"words": "я" * 4096 + "a"}, "words is 8193 bytes, over 8192; split into records by topic, each verbatim", "card B3 edge: 8193 refused"),
     ({"id": "D-2", "kind": "decision", "text": "t", "decided_by": "boss", "rests_on": [], "words": None},
      "decided_by 'boss' is not one of owner, lead, architect", "card B3 decision fields"),
@@ -302,7 +302,7 @@ def test_linked_worktree_refused(tmp_path, monkeypatch, capsys):
 
 
 def test_add_after_a_missing_line_feed(tmp_path):
-    """expected from: card B4 N4 beyond B4 (D-3 item 3), error direction: a registry whose last line lacks its line feed is refused as
+    """expected from: card B4 N4 beyond B4, error direction: a registry whose last line lacks its line feed is refused as
     not canonical (exit 2) and its bytes stay; words.py refuses rather than guess."""
     root = world(tmp_path, words.render([rec(1)]).encode("utf-8").rstrip(b"\n"))
     path = os.path.join(root, words.REG)
@@ -455,7 +455,7 @@ def test_add_refuses_a_second_supersession(tmp_path):
     (None, [rec(1)], [rec(1)], ["W-1"], None),  # base absent (%O empty): []; one copy of a record new on both sides, equal
 ])
 def test_merge3_words(base, ours, theirs, want_ids, frag):
-    """expected from: card N1 item 2 (D-43 landing): union ours first; a gone or changed base record, a clash, a second superseder
+    """expected from: card N1 item 2 (landing): union ours first; a gone or changed base record, a clash, a second superseder
     are problems; a record new on both sides and equal is one copy."""
     merged, probs = words.merge3(base, ours, theirs)
     assert (not probs) if frag is None else any(frag in p for p in probs), probs
@@ -487,7 +487,7 @@ def _commit_rec(root, i, branch=None):
 
 
 def test_add_merge_gate(tmp_path, monkeypatch):
-    """expected from: card N1 item 3 + D-46HOU: a stopped merge or cherry-pick refuses add (exit 2) with its own abort door and the
+    """expected from: card N1 item 3: a stopped merge or cherry-pick refuses add (exit 2) with its own abort door and the
     config line, bytes unchanged; the config set -> no config line; no repository -> writes; git failing -> told, writes."""
     root = world(tmp_path / "r", [rec(1)])
     code, out = added(world(tmp_path / "plain", [rec(1)]))  # no repository: writes, silent (reaches NO_REPO, before the monkeypatch)
@@ -810,22 +810,30 @@ def test_add_numbers_over_both_files_and_writes_the_projects(tmp_path):  # expec
     assert added(root, rec_=issued(1))[0] == 0
 
 
-def test_a_general_file_citing_a_project_record(tmp_path):  # expected from: N6 spec 4, row T8
-    files = {"CLAUDE.md": "W-1", ".claude/skills/s/SKILL.md": "W-3", "forge/tests/fixtures/x.md": "W-2"}
-    root = two(tmp_path, [A, B, rec(3), rec(4, supersedes="W-3")], [], files)
-    _git(root, "init", "-q")
-    _git(root, "add", "-A")
-    before = stored(root)
-    code, out = run(root, "promote", "--dry-run", "--cited")
-    dead = ".claude/skills/s/SKILL.md:1: W-3 superseded by W-4: not moved (door: cite the newer record named here)\n"
-    assert (code, out) == (0, dead + "would promote 1: W-1\n") and stored(root) == before
+def test_a_general_file_citing_a_record(tmp_path):  # expected from: the no-words-registry spec, section 5 and N4 edges 1 to 9
+    files = {"CLAUDE.md": "W-402KQZ", ".claude/skills/s/SKILL.md": "W-1", "forge/tests/t.py": "W-1 W-401KQZ W-402KQZ",
+             "forge/project/ROLES.md": "W-402KQZ"}
+    root = two(tmp_path, [FORGE, rec(401, id="W-401KQZ")], [], files)
+    old = "CLAUDE.md:1: W-402KQZ no such record"
     code, out = run(root, "check")
-    assert code == 1 and "CLAUDE.md:1: W-1 stands in the project's registry (door: in the main checkout words.py promote W-1, commit" in out, out
-    assert "SKILL.md:1: W-3 stands in the project's registry (door: cite the newer record W-4)" in out, out
+    assert code == 1 and "git cannot list them" in out and old in out, out
+    _git(root, "init", "-q")
+    code, out = run(root, "check")
+    assert code == 2 and "cannot judge: general files: 0 read" in out, out
+    _git(root, "add", "-A")
+    code, out = run(root, "check")
+    red = sorted(line.partition(" (door")[0] for line in out.splitlines() if line.startswith("red: "))
+    assert code == 1 and "general files: 4 read, 3 citations" in out and "id goes to a line under the page's heading" in out, out
+    assert red == ["red: .claude/skills/s/SKILL.md:1: W-1: a general file cites no record",
+                   "red: CLAUDE.md:1: W-402KQZ: a general file cites no record",
+                   "red: forge/project/ROLES.md:1: W-402KQZ no such record",
+                   "red: forge/tests/t.py:1: W-401KQZ: a general file cites no record"], out
+    assert run(root, "promote", "--dry-run", "--cited")[1].endswith("would promote 2: W-1, W-401KQZ\n")
     with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
         json.dump(dict(CFG, forge_home=False), fh)
+    os.remove(os.path.join(root, words.FORGE_REG))
     code, out = run(root, "check")
-    assert code == 0 and "registry (door" not in out and "general files" not in out, out
+    assert code == 1 and old in out and "general files" not in out and "absent: read as empty" not in out, out
 
 
 def test_a_general_file_citing_a_principle_of_the_project(tmp_path):  # expected from: N12 spec 7, row T5

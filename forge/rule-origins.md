@@ -10,8 +10,7 @@ the same commit; no code checks that. A line that moved to a page of
 `forge/project/` keeps its ids and notes here under the heading it left.
 A general file of the forge cites no record and leans on no dated word: a rule there says its reason or names a principle, and
 the id goes here. A test's `expected from:` quotes the words; a made-up id has one digit or a number no record holds. (tool:
-`words.py check` at the forge's home, for the id, once N4 of 20261229-no-words-registry-in-the-release-spec.md has landed; the
-dated word: discipline, no detector)
+`words.py check` at the forge's home and `forge_build.py build`, for the id; the dated word: discipline, no detector)
 In the notes, dev1.jsonl = C:/QAFactory/forge-repo/logs/journal/dev1.jsonl; FH-<n> = rows of
 forge/specs/recon/carry/forge-hooks.*.md; fr: = recon forge-rules, fp: = recon forge-process.
 
@@ -571,6 +570,7 @@ carry: FS-48, FS-204
 - forge/tools/memory.py: W-265, W-290, W-713VHO, W-715VHO
 - forge/tools/refs.py: D-6, W-390
 - forge/tools/rule_cuts.py: D-5, D-15
+- forge/tools/words.py: D-46HOU, W-101, W-390
 - forge/tools/size_ratchet.py: W-226, the owner's word of 02.12.2026
 - forge/tools/ci.py and forge/hooks/git/pre-push: the owner's word of 01.12.2026
 - forge/hooks/budget.py: W-211, W-364

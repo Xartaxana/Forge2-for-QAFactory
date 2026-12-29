@@ -5,7 +5,6 @@ A new session of the agent does not remember the last one. What carries over sta
 | What | Where | Who writes it |
 |---|---|---|
 | Your words and the decisions | `forge/owner-words.yaml` | the session, and the board when you answer there, both with `words.py` |
-| Records that come with the forge | `forge/forge-words.yaml` | the forge's authors |
 | Tasks, bugs, ideas, open questions | `forge/worklist.yaml` | the agents and you, with `worklist.py` or the board |
 | General principles | [forge/PRINCIPLES.md](../PRINCIPLES.md) | the forge's authors |
 | Your project's principles | `forge/project/PRINCIPLES.md` | edited as a text file |
@@ -23,7 +22,7 @@ By rule, the session writes your words down as you said them, then the decision.
 
 A new answer is a new record that names the old one in `supersedes`. The old one stays, and search marks it as replaced. A second replacement of the same record is refused.
 
-`forge/forge-words.yaml` holds records of the forge's own history; the words quoted there are Russian. `words.py` and the search read them beside yours. Each record names its scope, what it is about, and by rule one of another scope is listed, not applied.
+Each record names its scope, what it is about, and by rule one of another scope is listed, not applied.
 
 ## Principles, goal documents and specs
 
@@ -69,7 +68,7 @@ By rule, the session searches before it relies on "you decided", starts a new id
 python -B forge/tools/memory.py find --ru none --en "water trees; frost"
 ```
 
-Both flags are needed: `--en` takes English terms, `--ru` Russian ones, and `none` skips a language. Terms are separated by `;`. It searches both files of records, the work list and the conversations, not the specs.
+Both flags are needed: `--en` takes English terms, `--ru` Russian ones, and `none` skips a language. Terms are separated by `;`. It searches the records, the work list and the conversations, not the specs.
 
 From a scratch project, with names invented and lines shortened:
 

@@ -2,8 +2,8 @@
 """Owner-words registry: forge/owner-words.yaml, schema words/2, written in JSON syntax (valid YAML) and read with json:
 no PyYAML. Card B3 (amended by B13, B14, B20).
 
-words.py [--root D] check               every W-/D- citation in the rule files exists and is live; BOOT line classes;
-                                        every P<n> in CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, forge/rule-origins.md,
+words.py [--root D] check               every W-/D- citation in the project's rule files exists and is live; at the forge's home a
+                                        general file cites no record at all; BOOT line classes; every P<n> in CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, forge/rule-origins.md,
                                         forge/PRINCIPLES.md and every page of .claude/agents/ and forge/project/ resolves to one
                                         `- P<n>:` line of forge/PRINCIPLES.md or forge/project/PRINCIPLES.md
 words.py [--root D] show <id>           print the record
@@ -12,16 +12,17 @@ words.py [--root D] add <file|->        the ONE writer: a record as UTF-8 JSON, 
 words.py [--root D] promote [--dry-run] (<id>... | --cited)
                                         move records, with what they name, into forge/forge-words.yaml (the forge's home only)
 
-Two files, one id space: forge/owner-words.yaml holds the records of the project, forge/forge-words.yaml the ones that ship
-with the forge; only this module joins them. At the forge's home a general file cites records and principles that ship; another is red.
+Two files, one id space: forge/owner-words.yaml holds the records of the project, forge/forge-words.yaml the forge's own
+history, at its home; only this module joins them. At the home a general file cites no record, and no principle that does not
+ship: a release carries neither.
 
 Exit: check 0 green (`listed:` lines are for the owner, never red), 1 red, 2 cannot judge (registry unreadable or absent,
 or a BOOT `plan` line whose page, plan_page of the data file, cannot be read);
 add 0 written, 1 registry busy, 2 refused;
 promote 0 done, dry run or nothing to move, 1 busy, 2 refused or cannot judge. Importable: resolve_id(root, id) (B20), plan_key_ok(root, key, page) (B13: the one
 resolver of `plan <h>[.<n>]` keys). Two residuals, known: a paraphrase entered as words is not detectable by code (the
-critic compares `words` with the text at `carrier`); a citation inside forge/tests/ or forge/specs/ is not counted
-(fixtures and history).
+critic compares `words` with the text at `carrier`); a citation inside forge/specs/ is not counted (history), and inside
+forge/tests/ only the general walk of the home counts one (cites_record).
 """
 import argparse
 import collections
@@ -104,6 +105,11 @@ STATE_LINE = "state: order, milestones and priority of work -- forge/worklist.ya
 EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(re.escape(STATE_LINE)))
 # slimming pass 3 (archive scope): forge/archive is history, a cite there is never judged
 EXEMPT_DIRS = ("forge/specs", "forge/tests", "forge/archive", "forge/delivered")
+TESTS = "forge/tests/"
+UNWALKED = tuple(d for d in EXEMPT_DIRS if d + "/" != TESTS)  # by the general walk: a test ships, so it is judged there
+CITE_DOOR = ("say the reason in the rule's own words or name a principle of forge/PRINCIPLES.md; the id goes to a line under the "
+             "page's heading in forge/rule-origins.md, whose head holds the rule; a made-up id of a test has one digit or a number "
+             "no record holds")
 # B11: the work list holds forge and product tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
 WORKLIST = "forge/worklist.yaml"
 CLOSED = ("done", "dropped")  # L-38: a closed record is judged for existence only
@@ -367,10 +373,14 @@ def text_lines(root, rel):
     so its citations are not seen either way."""
     try:
         with open(os.path.join(root, rel), "rb") as fh:
-            raw = fh.read()
-        return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace").split("\n")
+            return decoded(fh.read())
     except OSError:
         return None
+
+
+def decoded(raw):
+    """The lines of one file's bytes, decoded as text_lines says: one decoding for a file of the tree and of a release."""
+    return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace").split("\n")
 
 
 WALK_TOPS = (".claude/agents", "forge")  # and the product's folder, when the project names one
@@ -386,8 +396,8 @@ def walked_files(root, tops):  # the old walk, kept for a root git cannot list (
     return found
 
 
-def exempt_path(p):
-    return "__pycache__" in p.split("/") or any(p.startswith(e + "/") for e in EXEMPT_DIRS)
+def exempt_path(p, folders=EXEMPT_DIRS):
+    return "__pycache__" in p.split("/") or any(p.startswith(e + "/") for e in folders)
 
 
 def rule_files(root, book):
@@ -526,12 +536,13 @@ def design_findings(root, book):
     return red, listed, count
 
 
-def citation_findings(root, book):
+def citation_findings(root, book, judged=frozenset()):
+    """judged: the general files held_back has read; a second judge would print a second door for the same id."""
     red, listed, count = [], [], 0
     import ratchets
     files, skipped = rule_files(root, book)
     listed += [ratchets.listed_row(skipped)] * bool(skipped)
-    for rel in files:
+    for rel in (f for f in files if f not in judged):
         if rel == WORKLIST:
             r, li, c = worklist_findings(root, rel, book)
             red, listed, count = red + r, listed + li, count + c
@@ -540,18 +551,20 @@ def citation_findings(root, book):
         for n, line in enumerate(text_lines(root, rel) or [], 1):
             r, li, c = line_findings(rel, n, line, book)
             red, listed, count = red + r, listed + li, count + c
-    r, li, c = design_findings(root, book)
-    return red + r, listed + li, count + c
+    if book.cfg["product_design"] not in judged:
+        r, li, c = design_findings(root, book)
+        red, listed, count = red + r, listed + li, count + c
+    return red, listed, count
 
 
-class PlanAbsent(Exception):
-    """A BOOT class-2 line met no plan copy: check cannot judge (exit 2), it is not a red."""
+class CannotJudge(Exception):
+    """check has nothing to judge by (exit 2), which is not a red: a BOOT line met no plan copy, the home no general file."""
 
 
 def boot_line(root, s, page):
     """The class of one BOOT line: an exempt marker, `ok`, or the red text (B1's classes: plan, exempt, order of work; no word class)."""
     m = re.search(r"\(plan (\S+)\)$", s)
-    # t-2025 F3, t-2028 F5: the page states principles, her words stay records (W-101); a W or D id anywhere is refused
+    # t-2025 F3, t-2028 F5: the page states principles, her words stay records; a W or D id anywhere is refused
     kinds = {c.group(1) for c in CITE_RE.finditer(s)}
     if "W" in kinds:
         return "owner word on BOOT: cite the plan item that states the rule"
@@ -581,7 +594,7 @@ def boot_findings(root, page):
         if c == "plan copy unreadable" and page is None:
             listed = ["%s: plan keys not judged: this project keeps no plan page" % BOOT]
         elif c == "plan copy unreadable":
-            raise PlanAbsent("%s:%d: plan copy %s unreadable" % (BOOT, n, page))  # B3-4: a key is never judged on no data
+            raise CannotJudge("%s:%d: plan copy %s unreadable" % (BOOT, n, page))  # B3-4: a key is never judged on no data
         elif c.startswith("exempt:"):
             seen[int(c[7:])] += 1
         elif c != "ok":
@@ -731,44 +744,57 @@ def registry_findings(records, earlier=(), scopes=None, shipped=frozenset()):
     return red, listed
 
 
-def general_cites(root, cfg):
-    """[(file, line, id)] of the citations in the forge's general files, or None when git cannot list them. Wider than rule_files on
-    purpose: a skill cites records and `check` does not walk it."""
+def cites_record(rel, rid, known):
+    """The one judge of a token in a general file, for check and for the build. Outside forge/tests/ every one cites a record.
+    Inside, one a registry holds whose number has two digits or more: so a made-up id is told apart by its form and the
+    registries, with no list; a real one-digit id in a test is not seen."""
+    return not rel.startswith(TESTS) or rid in known and re.match(r"\d\d", rid[2:]) is not None
+
+
+def cites_in(rel, lines, known):
+    """[(file, line, id)] of the records the lines of a general file cite; known: the ids both registries hold."""
+    return [(rel, n, "%s-%s" % m.groups()) for n, line in enumerate(lines, 1) for m in CITE_RE.finditer(line)
+            if cites_record(rel, "%s-%s" % m.groups(), known)]
+
+
+def general_cites(root, cfg, known):
+    """(the files read, their citations) over the forge's general files, or None when git cannot list them. Wider than
+    rule_files on purpose: a skill cites records and `check` does not walk it."""
     import project  # late: a hook loads this module beside journal.py alone
     import ratchets
     import ties
     tracked = ratchets.tracked(root)
     if tracked is None:
         return None
-    found = []
+    read, found = set(), []
     for rel in tracked:
-        if not project.covers(ties.GENERAL, rel) or not general(rel, cfg) or exempt_path(rel) or rel in REGS or ratchets.is_binary(rel):
+        if not project.covers(ties.GENERAL, rel) or not general(rel, cfg) or exempt_path(rel, UNWALKED) or rel in REGS or ratchets.is_binary(rel):
             continue
-        for n, line in enumerate(text_lines(root, rel) or [], 1):
-            found += [(rel, n, "%s-%s" % m.groups()) for m in CITE_RE.finditer(line)]
-    return found
+        lines = text_lines(root, rel)
+        if lines is not None:
+            read.add(rel)
+            found += cites_in(rel, lines, known)
+    return read, found
 
 
 def held_back(root, halves, cfg):
-    """(red, listed): the general files that cite a record the forge does not ship."""
-    cites = general_cites(root, cfg)
-    if cites is None:
-        return [], ["general files: git cannot list them, what they cite is not judged"]
-    own = set(by_id(halves.own)) - set(by_id(halves.forge))
-    held = [c for c in cites if c[2] in own]
-    newer = superseded(joined(halves))
-    move_door = "in the main checkout words.py promote %s, commit both registries, merge that commit into this branch"
-    doors = {rid: "cite the newer record %s" % newer[rid] if rid in newer else move_door % rid for _, _, rid in held}
-    return ["%s:%d: %s stands in the project's registry (door: %s)" % (c + (doors[c[2]],)) for c in held], []
+    """(the general files judged, red, listed): at the home a general file cites no record."""
+    if not cfg["forge_home"]:
+        return set(), [], []
+    got = general_cites(root, cfg, set(by_id(joined(halves))))
+    if got is None:
+        return set(), [], ["general files: git cannot list them, what they cite is not judged"]
+    read, cites = got
+    if not read:  # git lists nothing where nothing is added yet: no file judged is no green
+        raise CannotJudge("general files: 0 read (door: git add the files of the forge)")
+    return read, ["%s:%d: %s: a general file cites no record (door: %s)" % (c + (CITE_DOOR,)) for c in cites], []
 
 
 def pair_findings(root, halves, cfg):
-    """(red, listed) of the two files against each other."""
+    """(red, listed) of the two files against each other; a project has no forge file, so its absence is said at the home only."""
     home = cfg["forge_home"]
-    red = [both_finding(i, halves, home) for i in in_both(halves)]
-    listed = [] if os.path.lexists(os.path.join(root, FORGE_REG)) else ["%s absent: read as empty" % FORGE_REG]
-    r, li = held_back(root, halves, cfg) if home else ([], [])
-    return red + r, listed + li
+    listed = ["%s absent: read as empty" % FORGE_REG] if home and not os.path.lexists(os.path.join(root, FORGE_REG)) else []
+    return [both_finding(i, halves, home) for i in in_both(halves)], listed
 
 
 def settings(root):
@@ -789,19 +815,22 @@ def check(root):
         return 2
     book = Book(joined(halves), set(by_id(halves.forge)), cfg)
     try:
+        judged, r5, l5 = held_back(root, halves, cfg)
         r1, l1 = registry_findings(book.records, scopes=scopes_of(cfg["product_scope"]),
                                    shipped=frozenset() if cfg["forge_home"] else book.shipped)
-        (r2, l2, count), (r3, l3) = citation_findings(root, book), boot_findings(root, cfg["plan_page"])
-    except PlanAbsent as e:
+        (r2, l2, count), (r3, l3) = citation_findings(root, book, judged), boot_findings(root, cfg["plan_page"])
+    except CannotJudge as e:
         print("cannot judge: " + str(e))
         return 2
     r0, l0 = pair_findings(root, halves, cfg)
     r4, l4, pcount = principle_findings(root, cfg)
     print("%d citations\n%d principle citations" % (count, pcount))
-    for tag, rows in (("red", r0 + r1 + r2 + r3 + r4), ("listed", l0 + l1 + l2 + l3 + l4)):
+    if judged:
+        print("general files: %d read, %d citations" % (len(judged), len(r5)))
+    for tag, rows in (("red", r0 + r1 + r2 + r3 + r4 + r5), ("listed", l0 + l1 + l2 + l3 + l4 + l5)):
         for row in rows:
             print("%s: %s" % (tag, row))
-    return 1 if r0 + r1 + r2 + r3 + r4 else 0
+    return 1 if r0 + r1 + r2 + r3 + r4 + r5 else 0
 
 
 DRIVER_NAME = "forge-store"
@@ -835,7 +864,7 @@ def driver_gaps(text):
 
 
 def merge_block(root):
-    """Refusal text while a git operation is stopped in this tree, else None (D-46HOU). No repository -> None; another git failure
+    """Refusal text while a git operation is stopped in this tree, else None. No repository -> None; another git failure
     -> told `merge state not judged`, None (as journal.linked: the write goes on, CI's check --base behind it)."""
     hit = None
     for ref, abort in IN_PROGRESS:
@@ -936,7 +965,7 @@ STAND_IN = "words-judge-only"  # judges a record with no session; never written 
 
 
 def judged_record(rec, records, session):
-    """(problems, rec as judged under the id it would get, STAND_IN-tagged with no session); a given id is named (W-390)."""
+    """(problems, rec as judged under the id it would get, STAND_IN-tagged with no session); a given id is named."""
     bad = ["omit id: words.py issues it"] if "id" in rec else []
     bad += not_come_problems(rec.get("date"))
     judged = {k: v for k, v in rec.items() if k != "id"}
@@ -1121,9 +1150,10 @@ def canonical_halves(root):
 
 def cited_ids(root, cfg, halves):
     """The live records of the project's file that general files cite, or None when git cannot list them; a superseded one is named."""
-    cites = general_cites(root, cfg)
-    if cites is None:
+    got = general_cites(root, cfg, set(by_id(joined(halves))))
+    if got is None:
         return None
+    cites = got[1]
     own, shipped, newer = by_id(halves.own), by_id(halves.forge), superseded(joined(halves))
     for rel, n, rid in cites:
         if rid in own and rid in newer:
@@ -1241,7 +1271,7 @@ def main(argv=None):
     ap = sub.add_parser("add", epilog=add_help(), formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
     ap.add_argument("--session", help="the session whose tag the issued id carries (else FORGE_SESSION)")
-    pp = sub.add_parser("promote", help="move records into the registry that ships with the forge")
+    pp = sub.add_parser("promote", help="move records into forge/forge-words.yaml (the forge's home only)")
     pp.add_argument("ids", nargs="*", metavar="id")
     pp.add_argument("--cited", action="store_true", help="every record of the project's file that a general file cites")
     pp.add_argument("--dry-run", action="store_true", help="say what would move, write nothing")

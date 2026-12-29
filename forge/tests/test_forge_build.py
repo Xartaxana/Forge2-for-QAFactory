@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import forge_build
 import start_project
 import test_project
+import words
 
 clean_env = test_project.clean_env  # the autouse fixture: the CI road sets FORGE_BASE for every job
 
@@ -245,6 +246,21 @@ def test_refused(home, tmp_path, capsys, done, args, code, names):
     assert os.listdir(tmp_path) == ["home"]  # nothing at OUT and no stage left
 
 
+# expected from: the no-words-registry spec, section 5 and N4 edges 10 to 12: no file of a release cites a record
+def test_a_record_cited_in_the_release(home, tmp_path, capsys):
+    cfg = json.loads(HOME["forge/project/project.json"])
+    cfg["project_files"].append(words.FORGE_REG)
+    commit(home, {"forge/project/project.json": json.dumps(cfg), "forge/tests/test_bread.py": "W-401KQZ\n"})
+    assert build(capsys, home, tmp_path / "bare")[0] == 0  # no registry at the commit: read as empty
+    for files, code, names in (
+            ({words.FORGE_REG: words.render([{"id": "W-401KQZ"}])}, 1, "forge/tests/test_bread.py:1: W-401KQZ: a general file"),
+            ({words.FORGE_REG: "{"}, 2, words.FORGE_REG + ":1: broken syntax"),
+            ({words.FORGE_REG: None, "forge/project/page.md": "\nW-402KQZ\n"}, 1, "README.md:2: W-402KQZ: a general file")):
+        commit(home, files)
+        got, out, err = build(capsys, home, tmp_path / "out")
+        assert (got, out) == (code, "") and names in err and "; door: " in err and not (tmp_path / "out").exists(), err
+
+
 def test_refused_out_made_meanwhile(home, tmp_path, capsys, monkeypatch):  # expected from: section 8, another run wins the name
     real = forge_build.write
 
@@ -470,8 +486,10 @@ if __name__ == "__main__":  # the rest of the module stays the real ci.py: the t
 # expected from: edges 2 and 3 of dispatch t-11491ZSB (the four planted changes, the line both changed, --keep-mine); real tools
 def test_prove_second_commit_is_a_real_update(home, capsys, monkeypatch):
     forge = os.path.join(os.path.dirname(__file__), "..")
+    own = forge_build.project.read(str(forge_build.ROOT), ("project_files",))["project_files"]  # they ship in no release, and cite
     named = ["start/ci.yml", *(folder + "/" + name for folder in ("tools", "board")
-                               for name in os.listdir(os.path.join(forge, folder)) if name.endswith(".py"))]
+                               for name in os.listdir(os.path.join(forge, folder))
+                               if name.endswith(".py") and not forge_build.project.covers(own, "forge/%s/%s" % (folder, name)))]
     real = {"forge/" + name: open(os.path.join(forge, name), encoding="utf-8").read() for name in named}
     commit(home, {**STUBS, **real, "forge/tools/ci.py": SEES + real["forge/tools/ci.py"]}, data={"lines": ["forge/COORDINATOR.md"]})
     monkeypatch.setattr(forge_build, "CHECKS", ())

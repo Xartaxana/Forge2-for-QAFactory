@@ -15,7 +15,7 @@
     "README.md", "factory/**", "measure/**", "logs/**",
     "forge/project/**", "forge/specs/**", "forge/archive/**", "forge/baselines/**",
     "forge/BOOT.md", "forge/FACTORY.md", "forge/rule-origins.md",
-    "forge/worklist.yaml", "forge/worklist-rows.yaml", "forge/owner-words.yaml",
+    "forge/worklist.yaml", "forge/worklist-rows.yaml", "forge/owner-words.yaml", "forge/forge-words.yaml",
     "forge/remote.json", "forge/factory-build.json",
     "forge/forge-build.json", "forge/product-docs.json", "forge/forge-docs.json", "forge/universality-names.json",
     "forge/board/check_coverage.py", "forge/board/Открыть доску.cmd",
