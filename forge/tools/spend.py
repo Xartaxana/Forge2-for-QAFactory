@@ -21,12 +21,13 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(TOOLS))
 sys.path[:0] = [TOOLS, os.path.join(os.path.dirname(TOOLS), "hooks")]
 import band  # the one reader of transcripts and the one call to the price module
+import journal  # the one reader of the journals
 import memory  # the private folder, its writer and the Codex files
 import project
 from hio import io as HIO
 from usage_line import BAD, SKIP, count, message_use, usage_tokens
 
-SOURCE, CODEX = "Claude Code", "Codex"
+SOURCE, CODEX, CLOUD = "Claude Code", "Codex", "cloud"
 SIZES = (50_000, 100_000, 200_000, 300_000)  # the upper borders of the context sizes; the page names them
 IMG = 1500.0  # estimated tokens of one image
 FIXED_MOST = 80_000.0  # more than a system prompt with tool schemas can be: a copied conversation's history
@@ -470,6 +471,46 @@ def priced(total, prices):
     return rows, currency
 
 
+def counts(row):
+    """[requests, then the kinds] of one role and model of a journal line; what is absent or no count is 0."""
+    return [count(row.get(k)) if isinstance(row, dict) else 0 for k in ("requests",) + KINDS]
+
+
+def grow(total, counted):
+    """A journal's `tokens` is a running total: each value is first cut to the one after it, so the sum is the last line's,
+    and the growth since the line before goes to the day of the line."""
+    for name in sorted({key for _, tokens in counted for key in tokens}):
+        role, _, model = name.partition("/")
+        values = [counts(tokens.get(name)) for _, tokens in counted]
+        for i in range(len(values) - 2, -1, -1):
+            values[i] = [min(pair) for pair in zip(values[i], values[i + 1])]
+        before = counts(None)
+        for (day, _), value in zip(counted, values):
+            grown = [a - b for a, b in zip(value, before)]
+            before = value
+            if any(grown):
+                agent = "main" if role == "coordinator" else role
+                total.add((day, model, agent, CLOUD, model, None), dict(zip(KINDS, grown[1:])), grown[0])
+
+
+def cloud(total, main_root):
+    """The sessions of this project with no transcript here, from their journals. Those whose journal holds `tokens` become
+    rows of the source `cloud`; the others are only dated, never estimated."""
+    found = {"sessions": [], "blank": []}
+    for path in journal.files(main_root):
+        sid = os.path.basename(path)[:-len(".jsonl")]
+        if sid in total.local:
+            continue
+        lines = [(local_day(obj.get("ts")), obj.get("tokens")) for *_, obj in journal.load(main_root, sid)[0]]
+        days = [day for day, _ in lines if day]
+        if not days:
+            continue
+        counted = [(day, tokens) for day, tokens in lines if day and isinstance(tokens, dict)]
+        found["sessions" if counted else "blank"].append([min(days), max(days)])
+        grow(total, counted)
+    return found
+
+
 def read_json(path):
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
@@ -543,12 +584,13 @@ def page(root, data, language):
 
 def build(root, main_root, folder):
     """Write the page into folder; (path or None, totals)."""
-    own = project.read(root, ("spend", "chat_language"), out=lambda text: print(text, file=sys.stderr))
+    own = project.read(root, ("spend", "chat_language", "journal_tokens"), out=lambda text: print(text, file=sys.stderr))
     with contextlib.redirect_stdout(sys.stderr):  # a price module's print is no part of the two lines this tool says
         prices = band.prices(root)
         total = collect(root, None, prices, (own["spend"] or {}).get("groups", []))
+        elsewhere = dict(cloud(total, main_root), journaled=own["journal_tokens"])
         rows, currency = priced(total, prices)
-    data = dict(shape(total, rows, currency), posts=posts(root))
+    data = dict(shape(total, rows, currency), posts=posts(root), cloud=elsewhere)
     path = os.path.join(folder, "spend.html")
     return path if memory.write_atomic(path, page(root, data, own["chat_language"])) else None, total
 

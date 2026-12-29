@@ -163,3 +163,26 @@ def test_a_computer_with_no_transcript_gets_a_page(tmp_path):
     assert run(repo(tmp_path), tmp_path / "private") == 0
     data = json.loads((tmp_path / "private" / "spend.html").read_text(encoding="utf-8"))
     assert data["rows"] == [] and data["days"] == [] and data["currency"] is None and data["texts"] == {"t.a": "b"}
+
+
+def test_a_session_with_no_transcript_is_counted_from_its_journal(tmp_path):
+    root = repo(tmp_path)
+
+    def line(event, day, **tokens):
+        return dict({"event": event, "task": "", "ts": day + "T12:00:00Z"}, **tokens)
+
+    def spent(n, said):
+        return {"coordinator/model-a": {"requests": n, "in": said}}
+
+    for name in ("s-cloud", "s-here"):
+        put(os.path.join(root, "logs", "journal", name + ".jsonl"), line("session_spend", "2026-02-10", tokens=spent(2, 10)),
+            line("session_spend", "2026-02-11", tokens=["odd"]), line("session_spend", "2026-02-11", tokens=spent(1, 3)),
+            line("session_end", "2026-02-12", tokens=spent(3, 7)))
+    put(os.path.join(root, "logs", "journal", "s-blank.jsonl"), line("session_end", "2026-02-13"), "cut {")
+    session(tmp_path, "s-here", reply("m1", input_tokens=1))
+    total = spend.collect(root, None, band.prices(root), [])
+    found = spend.cloud(total, root)
+    assert found == {"sessions": [["2026-02-10", "2026-02-12"]], "blank": [["2026-02-13", "2026-02-13"]]}
+    rows = [r for r in spend.priced(total, band.prices(root))[0] if r[3] == "cloud"]
+    # 10, 3, 7 is read as 3, 3, 7 and the requests 2, 1, 3 as 1, 1, 3
+    assert [[r[0], r[2], r[4], r[8], r[9]] for r in rows] == [["2026-02-10", "main", 3, 1, 3], ["2026-02-12", "main", 4, 2, 4]]
