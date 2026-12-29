@@ -4,6 +4,7 @@
 expected from: the node draft forge/specs/20261228-token-page-spec.md, nodes N3 to N5 and section 4; every figure is a hand count."""
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -186,3 +187,37 @@ def test_a_session_with_no_transcript_is_counted_from_its_journal(tmp_path):
     rows = [r for r in spend.priced(total, band.prices(root))[0] if r[3] == "cloud"]
     # 10, 3, 7 is read as 3, 3, 7 and the requests 2, 1, 3 as 1, 1, 3
     assert [[r[0], r[2], r[4], r[8], r[9]] for r in rows] == [["2026-02-10", "main", 3, 1, 3], ["2026-02-12", "main", 4, 2, 4]]
+
+
+def test_the_template_and_both_label_sets_hold_the_same_keys():
+    with open(os.path.join(TOOLS, "spend.html"), encoding="utf-8") as fh:
+        template = fh.read()
+    with open(os.path.join(TOOLS, "spend-texts.json"), encoding="utf-8") as fh:
+        sets = json.load(fh)
+    asked = set(re.findall(r"""["']((?:t|meta)\.[\w.]+)["']""", template))
+    assert asked == set(sets["en"]) == set(sets["ru"]) and "://" not in template
+    for key, text in sets["en"].items():
+        assert set(re.findall(r"\{\w+\}", text)) == set(re.findall(r"\{\w+\}", sets["ru"][key])), key
+        assert not re.search("[\\u0400-\\u04ff]", text), key
+    assert [t for side in ("en", "ru") for t in sets[side].values() if set(t) & set('<&"|')] == []
+
+
+def test_markup_of_a_transcript_stays_text_and_labels_fall_back_to_english(tmp_path):
+    root, nasty = repo(tmp_path, spend={"groups": [{"name": "</script><!--<b>", "folders": ["*"]}]}), "</script><!--<b>"
+    put(os.path.join(root, "forge", "tools", "spend-texts.json"),
+        {"en": {"t.a": "a", "t.b": "b", "t.c": "c"}, "ru": {"t.a": "x", "t.b": ""}})
+    session(tmp_path, "s-1", {"type": "custom-title", "customTitle": nasty},
+            dict(reply("m1", input_tokens=1), isSidechain=True, attributionAgent=nasty))
+    (tmp_path / "private").mkdir()
+
+    def written(language):
+        put(os.path.join(root, "forge", "project", "project.json"), dict(
+            json.loads((tmp_path / "repo" / "forge" / "project" / "project.json").read_text()), chat_language=language))
+        assert run(root, tmp_path / "private") == 0
+        return (tmp_path / "private" / "spend.html").read_text(encoding="utf-8")
+
+    block = written("ru")
+    data = json.loads(block)
+    assert "<" not in block and [data["top"][0][0], data["agents"], data["projects"]] == [nasty, [nasty], [nasty]]
+    assert data["texts"] == {"t.a": "x", "t.b": "b", "t.c": "c"}
+    assert json.loads(written("de"))["texts"] == {"t.a": "a", "t.b": "b", "t.c": "c"}
