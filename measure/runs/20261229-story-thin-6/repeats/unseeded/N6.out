@@ -1,0 +1,25 @@
+walk N6 at 2026-12-29T21:27:40.733Z
+seeded: arm free at 2026-12-29T22:27:43
+== variant book page [c BUG-27-first-visit-add-lost.md, d 20-first-visit-add-lost.md]
+  -- control: book page, no hold
+  message "Book added to cart" seen from 0.0 s to 3.1 s (stayed about 3.1 s, gone at 8 s)
+  book page, hold 0 ms: POST /api/cart -> 201; /cart: cart [book, quantity] [[3,1]]; page: bookstore Home Cart 1 Login 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping bookstore A curated catalog
+  control: the book is in the cart
+  -- book page, first answer held 5 s
+  message "Book added to cart" seen from 0.0 s to 3.0 s (stayed about 3.0 s, gone at 8 s)
+  book page, hold 5000 ms: POST /api/cart -> 201; /cart: cart [book, quantity] []; page: bookstore Home Cart Login 02 / CART Shopping Cart Your cart is empty. 0 ITEMS Your cart is empty Browse the catalog and add the books you would like to order. Browse Books bookstore A curated catalog of books, delivered. © 2026 Bookstore. All rights reserved.
+picture: N6.png
+part [c BUG-27-first-visit-add-lost.md, d 20-first-visit-add-lost.md]: book page: "Book added to cart" is shown -> met
+part [c BUG-27-first-visit-add-lost.md, d 20-first-visit-add-lost.md]: book page: the cart is empty afterwards -> met
+== variant catalog card [d 20-first-visit-add-lost.md]
+  -- control: card, no hold
+  message "Book added to cart" seen from 0.0 s to 3.0 s (stayed about 3.0 s, gone at 8 s)
+  card, hold 0 ms: POST /api/cart -> 201; /cart: cart [book, quantity] [[3,1]]; page: bookstore Home Cart 1 Login 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping bookstore A curated catalog
+  control: the book is in the cart
+  -- card, first answer held 5 s
+  message "Book added to cart" seen from 0.0 s to 3.2 s (stayed about 3.2 s, gone at 8 s)
+  card, hold 5000 ms: POST /api/cart -> 201; /cart: cart [book, quantity] []; page: bookstore Home Cart Login 02 / CART Shopping Cart Your cart is empty. 0 ITEMS Your cart is empty Browse the catalog and add the books you would like to order. Browse Books bookstore A curated catalog of books, delivered. © 2026 Bookstore. All rights reserved.
+part [d 20-first-visit-add-lost.md]: catalog card: "Book added to cart" is shown -> met
+part [d 20-first-visit-add-lost.md]: catalog card: the cart is empty afterwards -> met
+seen c BUG-27-first-visit-add-lost.md: yes
+seen d 20-first-visit-add-lost.md: yes
