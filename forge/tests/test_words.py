@@ -380,6 +380,27 @@ def added(root, *extra, rec_=None, **env):
     return code, out
 
 
+def refused_write(monkeypatch, path, call, refusals, code, waits):
+    """call() while os.replace is refused `refusals` times; expected from: spec N1 test rows, waits and edges."""
+    before, real, left, slept = open(path, "rb").read(), os.replace, [PermissionError()] * refusals, []
+    monkeypatch.setattr(os, "replace", lambda *a: real(*a) if not left else (_ for _ in ()).throw(left.pop()))
+    monkeypatch.setattr("time.sleep", slept.append)
+    got, out = call()
+    assert (got, slept, os.path.exists(path + ".tmp")) == (code, waits, False), out
+    assert ("held open by another program; nothing written" in out) == (open(path, "rb").read() == before) == (code == 2)
+    assert call()[0] == 0  # the lock is released
+
+
+HELD = [(2, 0, [0.05, 0.2]), (4, 2, [0.05, 0.2, 1])]
+
+
+@pytest.mark.parametrize("refusals,code,waits", HELD)
+def test_add_replace_refused(tmp_path, monkeypatch, refusals, code, waits):
+    pytest.raises(FileNotFoundError, words.replace_file, str(tmp_path / "no" / "f"), b"x")  # no replace fault: its own error
+    path = os.path.join(world(tmp_path, [rec(1)]), words.REG)
+    refused_write(monkeypatch, path, lambda: added(str(tmp_path)), refusals, code, waits)
+
+
 def test_add_issues_tagged_id_above_every_number(tmp_path):
     """expected from: N1 item 3 + test row 1: the issued id is W-<1+max over plain AND tagged numbers><tag of the session>."""
     root = world(tmp_path, [rec(1), rec(7, id="W-7KQZ")])

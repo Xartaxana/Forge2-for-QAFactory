@@ -266,6 +266,8 @@ def locked(root, fn):
         raise Refuse("list busy: another worklist.py write is running")
     try:
         return fn()
+    except words.Held as e:
+        raise Refuse(str(e))
     finally:
         journal.release_lock(fd)
 
@@ -287,10 +289,7 @@ def create_empty(root):
 
 
 def save(root, data):
-    path = os.path.join(root, LIST)
-    with open(path + ".tmp", "wb") as fh:
-        fh.write(render(data["records"], data["reseals"]).encode("utf-8"))
-    os.replace(path + ".tmp", path)
+    words.replace_file(os.path.join(root, LIST), render(data["records"], data["reseals"]).encode("utf-8"))
 
 
 def session_of(a):
@@ -2127,9 +2126,7 @@ def driver(args):
         out, probs = merge_bytes(path, *raws, inner, sides_of(path, *raws[1:]) if asks else (None, None))
         if probs:
             return stop(1, ["conflict: %s: %s" % (path, p) for p in probs])
-        with open(a + ".tmp", "wb") as fh:
-            fh.write(out)
-        os.replace(a + ".tmp", a)
+        words.replace_file(a, out)
         print("merged %s: %d records" % (path, len(STORES[path].ids(STORES[path].parse(out, path, False)[0]))))
         return 0
     except Exception as e:  # own fault: exit 2, A untouched as git gave it

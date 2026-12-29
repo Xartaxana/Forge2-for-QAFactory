@@ -383,6 +383,13 @@ def test_release_no_tag_and_unreadable(box):  # card edge: no v* tag -> none pas
     assert "release: unknown" in box("line")[1] and "release: unknown" in box("view", "--release")[1]  # finding 8
 
 
+@pytest.mark.parametrize("refusals,code,waits", __import__("test_words").HELD)
+def test_add_replace_refused(box, monkeypatch, refusals, code, waits):
+    box.add()
+    call = ("add", "--kind", "task", "--topic", "gates", "--text", "b", "--source", "session:s1", "--new")
+    __import__("test_words").refused_write(monkeypatch, os.path.join(box.root, wl.LIST), lambda: box(*call), refusals, code, waits)
+
+
 def test_add_shows_candidates_then_writes(box):  # K1, plan record 22:20 item 3: code never compares wording
     first = box.add("open one")
     dropped, held, taken = box.add("dropped one"), box.add("held one"), box.add("taken one")
