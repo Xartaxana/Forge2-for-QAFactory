@@ -147,7 +147,7 @@ The folder is `.light-factory/dashboard/`. When the program creates it, it puts 
 
 - It is no bill. A subscription, a discount or a charge your provider makes outside the listed rates is not in the figure.
 - It does not guess a price. A model with no rate has no amount, and a total that includes it is marked incomplete.
-- Warnings names the gaps and does not say which lines they touch, and a long list is cut. Read the price and `Data` cells too.
+- Warnings names the gaps and does not say which lines they touch, and a long list is cut. A price gap of an archived request is not there: the weekly trends still count that request, and the week's own words, shown when you point at it, name the gap. Read the price and `Data` cells too.
 - It depends on the session files. If your host removes them, the figures of a request become `unmeasured`, apart from the finished weeks kept in `weeks.json`.
 - It does not judge the work. The verdicts, bugs and tests on the Testing tab are what the agents recorded.
 - While `factory stop` is in force, the dashboard commands are refused until you run `factory stop --lift`.

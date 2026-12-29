@@ -177,8 +177,8 @@ func ratedWorld(t *testing.T, journal []string, files map[string][]string) local
 // $0.0000 (F7); the share is cache_read 3 of in 1 + cache_read 3 + writes 9 = 13, 23.1% (F5, F6: 15 of 65 = 23.08 rounds half up by `tenths`).
 func TestPageKnownSmallSum(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
-	if !strings.Contains(html, "<td>&lt;$0.01</td>") || !strings.Contains(section(t, html, "token_composition"), "23.1%") || !strings.Contains(html, "<td>agree</td>") {
-		t.Error("a complete world: the small sum, the hot share or the agree verdict is wrong")
+	if !strings.Contains(html, "<td>&lt;$0.01</td>") || !strings.Contains(section(t, html, "token_composition"), "23.1%") || !strings.Contains(html, "<td>agree</td>") || !strings.Contains(html, "Nothing unmeasured.") {
+		t.Error("a complete world: the small sum, the hot share, the agree verdict or the empty Warnings is wrong")
 	}
 }
 
@@ -446,7 +446,11 @@ func TestPageTariffUnits(t *testing.T) {
 	}
 	has(t, buildPage(t, empty), "summary", row("Tariff date", "none"), row("Waiting", "none"))
 	zz := strings.Replace(model("c1", "10:00:02", ""), `"model":"m1"`, `"model":"zz"`, 1) // a model no rate row names
-	has(t, buildPage(t, ratedWorld(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {zz}})), "summary", row("Tariff date", "unknown"))
+	html = buildPage(t, ratedWorld(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {zz, strings.Replace(zz, "c1", "c2", 1)}}))
+	has(t, html, "summary", row("Tariff date", "unknown"))
+	if sec := section(t, html, "warnings"); strings.Count(sec, "no rate for zz") != 1 || strings.Contains(sec, "Nothing unmeasured.") { // spec 20261229 B3, edge 9
+		t.Error(sec)
+	}
 	noRates := pricedWorld(t, overlap)
 	noRates.Package = testpkg.Package(t)
 	for _, p := range []string{filepath.Join(noRates.Package, "data", "rates.yaml"), filepath.Join(noRates.Work, folder, "rates.yaml")} {
@@ -456,23 +460,9 @@ func TestPageTariffUnits(t *testing.T) {
 	}
 	html = buildPage(t, noRates)
 	has(t, html, "summary", row("Tariff date", "unmeasured: no rate list: absent"))
-	if !strings.Contains(html, "<svg") || !strings.Contains(html, `<p class="k">Spend</p><p class="v">unmeasured: no rate list`) {
+	if !strings.Contains(html, "<svg") || !strings.Contains(html, `<p class="k">Spend</p><p class="v">unmeasured: no rate list`) || strings.Contains(section(t, html, "warnings"), "no rate for") {
 		t.Error("no rate list: the spend card or the ring (tokens are known) is wrong")
 	}
-}
-
-// Expected from spec 20261229 B3, edges 9 and 12: a model with no rate is named once however many its requests; a world
-// priced whole still says nothing is unmeasured.
-func TestWarningsNameTheRateGap(t *testing.T) {
-	zz := func(id, hms string) string {
-		return strings.Replace(model(id, hms, ""), `"model":"m1"`, `"model":"zz"`, 1)
-	}
-	s := ratedWorld(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {zz("c1", "10:00:02"), zz("c2", "10:00:05")}})
-	sec := section(t, buildPage(t, s), "warnings")
-	if strings.Count(sec, "no rate for zz") != 1 || strings.Contains(sec, "Nothing unmeasured.") {
-		t.Error(sec)
-	}
-	has(t, buildPage(t, pricedWorld(t, overlap)), "warnings", "Nothing unmeasured.")
 }
 
 // Expected from 1b READ and AR-27 (the F1 class): a file with an unread line, or not read at all (a form with no usage row), is

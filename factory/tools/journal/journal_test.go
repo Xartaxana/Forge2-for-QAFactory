@@ -68,11 +68,8 @@ func TestTicketHistory(t *testing.T) {
 		t.Error(requests)
 	}
 	// B1, edge 2: the earlier request of a chat ends after the later one started: the word and the date are its own.
-	if err := appendEvent(s, event{Kind: "path_end", At: start.AddDate(0, 0, 5), Session: "a", Request: first, End: "e-ab123461", PathFile: "p"}); err != nil {
-		t.Fatal(err)
-	}
-	requests = command(t, s, "tickets", "--ticket", "a")
-	if got = command(t, s, "tickets"); !strings.Contains(requests, first+" 2026-03-01T10:00:00Z ended login\n") || !strings.HasPrefix(got, "A 2026-03-06: login\n") {
+	testpkg.Must(t, appendEvent(s, event{Kind: "path_end", At: start.AddDate(0, 0, 5), Session: "a", Request: first, End: "e-ab123461", PathFile: "p"}))
+	if got, requests = command(t, s, "tickets"), command(t, s, "tickets", "--ticket", "a"); !strings.Contains(requests, first+" 2026-03-01T10:00:00Z ended login\n") || !strings.HasPrefix(got, "A 2026-03-06: login\n") {
 		t.Error(requests, got)
 	}
 	command(t, s, "refile", "--request", first, "--about", strings.Repeat("€", 65))

@@ -397,10 +397,8 @@ func TestEmailReNonLatin(t *testing.T) {
 			t.Fatalf("%q -> %q", c, got)
 		}
 	}
-	for _, c := range []string{"'@my.org/pkg'", "pkg@latest", "root@db1", "@Test"} { // B2, edge 6: honest words stay
-		if got := emailRe.ReplaceAllString(c, "[masked]"); got != c {
-			t.Errorf("%q -> %q", c, got)
-		}
+	if got := emailRe.ReplaceAllString("'@my.org/pkg' pkg@latest root@db1 @Test", "[masked]"); strings.Contains(got, "[masked]") { // B2, edge 6: honest words stay
+		t.Error(got)
 	}
 }
 
