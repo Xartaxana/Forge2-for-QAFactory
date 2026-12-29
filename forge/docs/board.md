@@ -18,7 +18,8 @@ looks at the journal and at the commits of the main version (`main`):
 
 - a builder or a designer launched for the card puts it in work. A critic or a scout does not: the card only says who is at it;
 - a card is done when the session, accepting a builder's work, said that nothing of the card is left, that work is in the
-  main version, and no worker is at the card. A line `done: L-<n>` in a commit message of the main version closes a card
+  main version, no worker is at the card, and nothing newer speaks against it: a launch, a rejection, or an accept that
+  says what is left. A line `done: L-<n>` in a commit message of the main version closes a card
   too, which is how work done without a worker is closed;
 - a held or dropped card stays as it is, whatever the work does. A state a session or you set is moved only by what happens after it.
 
@@ -71,7 +72,7 @@ and translate it, for a text the column lacks shows as its key. Your cards, epic
 | Epic buttons | narrow the board, the backlog or the goal tree to the epics you press; an epic with no card has no button. Each epic of one area has a colour of its own, given by the board |
 
 A card says what is happening with it: who is at it and since when, that the work waits to be accepted, what was left
-after the last acceptance, or that finished work has not reached the main version. Times are those of the computer that
+after the last acceptance, or that finished work was not found in the main version. Times are those of the computer that
 serves the page.
 
 A card marked **not confirmed** has something the forge cannot settle itself; open the card to read it:

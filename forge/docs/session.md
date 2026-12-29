@@ -12,7 +12,7 @@ A new session of the agent does not remember the last one. It gets what the proj
 4. The time, the last journal line, the name of the newest snapshot (the file written before a compaction) and the unfinished tasks.
 5. When the last calibration (the weekly reading of how the work went) ran, and the session's id.
 6. A count of the work list, and how far local `main` is from `origin/main`, without a fetch.
-7. Old processes, worktrees, merged branches, work-list cards to close, and other sessions.
+7. Old processes, worktrees, merged branches, work-list milestones to close, and other sessions.
 8. A short "where to look" table, then project lines if you set them, such as the path of a product design.
 9. Last, the files to re-read.
 

@@ -39,6 +39,7 @@ LINES = {"returned": "now.returned", "left": "now.left", "accepted": "now.accept
          "held_landed": "now.held_landed", "rejected": "now.rejected", "named": "now.named", "waits_closed": "now.waits_closed",
          "main_unread": "now.main_unread"}
 DOUBTS = ("named", "waits_closed", "main_unread")  # not confirmed: they stand beside the line of what happens now
+GIT_WAIT_S = 5  # each git call of a load; the slowest measured took 0.55 s
 KEPT = (None, None)  # (what the facts were read from, digest.computed's answer)
 
 
@@ -81,7 +82,7 @@ def worded(table, entries):
     in the one pass of `fill`, and the page sets it as text."""
     now, doubts = None, []
     for e in entries:
-        key = AT_WORK.get(e["role"], "now.at_it") if e["key"] == "live" else LINES[e["key"]]
+        key = AT_WORK.get(e["role"], "now.at_it") if e["key"] == "live" else LINES.get(e["key"], e["key"])
         line = fill(table, key, dict(e, t=local_time(table, e.get("at", ""))))
         if e["key"] in DOUBTS:
             doubts.append(line)
@@ -95,7 +96,7 @@ def marks(root):
     cannot be said, and then nothing is kept."""
     try:
         stats = [(path, os.stat(path)) for path in journal.files(root)]
-        refs, why = journal.git_text(root, ["for-each-ref", "--format=%(objectname) %(refname)", cardfacts.MAIN, cardfacts.TRUNK])
+        refs, why = journal.git_text(root, ["for-each-ref", "--format=%(objectname) %(refname)", cardfacts.MAIN, cardfacts.TRUNK], GIT_WAIT_S)
         return None if why else (refs, [(path, s.st_size, s.st_mtime_ns) for path, s in stats])
     except Exception:  # digest.computed reads the same and says what failed
         return None
@@ -107,10 +108,11 @@ def facts(records, stamp):
     global KEPT
     root = str(ROOT)
     key = (root, stamp, marks(root))
-    if key == KEPT[0]:
-        return KEPT[1]
-    got = digest.computed(root, records)
-    if key[2] and not any(e["key"] == "main_unread" for entries in got[1].values() for e in entries):
+    kept = KEPT  # read once: another request may replace it between two reads
+    if key == kept[0]:
+        return kept[1]
+    got = digest.computed(root, records, GIT_WAIT_S)
+    if key[2] and not digest.main_unread(got[1]):
         KEPT = (key, got)
     return got
 

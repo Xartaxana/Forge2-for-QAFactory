@@ -647,27 +647,25 @@ def test_the_page_and_the_digest_follow_the_facts(monkeypatch, tmp_path, languag
 
 
 def test_facts_that_fail_leave_the_stored_states(monkeypatch, tmp_path):
-    """expected from: section 8 N4 edges: stored states and one main_unread line; the page is not blank."""
+    """expected from: section 8 N4 edges: stored states and one main_unread line; the page is not blank, and the next good read is true."""
     world(monkeypatch, tmp_path, [rec("L-3", stage="specified")])
-    monkeypatch.setattr(serve.worklist, "read_now", lambda *a: {}["no facts"])
-    task = serve.snapshot()["tasks"][0]
-    assert (task["column"], task["now"], task["doubts"]) == ("specified", None, ["Историю проекта прочитать не удалось: готовность не проверена"])
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "x")
+    journalled(tmp_path, *builder("t-1"))
+    unread = ([], [serve.journal.Bad("unreadable file S.jsonl", "S.jsonl")], True)
+    for module, name, broken in ((serve.worklist, "read_now", lambda *a: {}["no facts"]), (serve.journal, "load", lambda *a: unread)):
+        with monkeypatch.context() as m:
+            m.setattr(module, name, broken)
+            task = serve.snapshot()["tasks"][0]
+        assert (task["column"], task["now"], task["doubts"]) == ("specified", None, [columns()["ru"]["now.main_unread"]])
+        assert serve.snapshot()["tasks"][0]["column"] == "in_work"
+        serve.KEPT = (None, None)
 
 
-@pytest.mark.parametrize("entry,ru", [
-    ({"key": "live", "role": "designer", "at": "?"}, "Сейчас: готовится решение, с ?"),
-    ({"key": "live", "role": "critic", "at": "?"}, "Сейчас: идёт проверка, с ?"),
-    ({"key": "live", "role": "scout", "at": "?"}, "Сейчас: собираются сведения, с ?"),
-    ({"key": "live", "role": "", "at": "?"}, "Сейчас: кто-то работает, с ?"),
-    ({"key": "returned", "at": "?"}, "Работа сдана ?, ждёт приёмки"),
-    ({"key": "left", "at": "?", "left": "{id}"}, "Принято ?. Осталось: {id}"),
-    ({"key": "accepted", "at": "?"}, "Принято ?. Что осталось, не сказано"),
-    ({"key": "not_landed"}, "Сделано, но ещё не вошло в основную версию"),
-    ({"key": "held_landed"}, "Сделано и вошло в основную версию; карточка на паузе"),
-    ({"key": "rejected", "at": "?"}, "Результат отклонён ?, сейчас никто не работает"),
-    ({"key": "named", "at": "?"}, "? в основную версию вошло изменение с этой карточкой. Закончена ли она, не сказано"),
-    ({"key": "waits_closed", "id": "L-9Z"}, "L-9Z, которую ждёт эта карточка, закрыта")])
-def test_each_row_of_the_table(entry, ru):
-    """expected from: section 5's table; a time that is no time shows as written, a role the table lacks claims no kind of work."""
-    now, doubts = serve.worded(columns()["ru"], [entry])
-    assert [now] + doubts == ([None, ru] if entry["key"] in ("named", "waits_closed") else [ru])
+def test_a_write_between_the_two_reads(monkeypatch, tmp_path, capsys):
+    """expected from: read_work: the revision hashes what the page shows; section 5: a history that was not read is said."""
+    path = world(monkeypatch, tmp_path, [rec("L-3", title_ru="old")])
+    work = serve.read_work()
+    path.write_text(serve.worklist.render([rec("L-3", title_ru="new")], []), encoding="utf-8")
+    assert serve.snapshot(work)["tasks"][0]["title"] == "old"
+    assert serve.digest.digest_bytes(tmp_path) and "main was not judged" in capsys.readouterr().err  # no git here

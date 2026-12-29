@@ -300,10 +300,10 @@ def settle(rec, fields, session=None):
         rec["by"] = session
 
 
-def read_now(root, loaded=None, timeout=30):
+def read_now(root, loaded=None, timeout=30, data=None):
     """(data, nows, error): read_store with the computed state on each record not closed, {id: now} beside it; loaded is a
-    journal.load already made, timeout bounds each git call. Nothing is written."""
-    data, err = read_store(root)
+    journal.load already made, timeout bounds each git call, data is a store already parsed, judged in place. Nothing is written."""
+    data, err = (data, None) if data else read_store(root)
     if data is None:
         return None, {}, err
     live = [r for r in data["records"] if r["state"] not in words.CLOSED]
