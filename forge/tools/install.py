@@ -591,8 +591,12 @@ def dirty_faults(root, paths):
 
 def quoted(name):
     """A name as a shell takes it. In double quotes it would read a $, and the command would land in another folder; cmd knows
-    no single quotes: there git finds no such folder and stops."""
-    return "'%s'" % name.replace("'", "'\"'\"'") if re.search(r'[$`"!%]', name) else '"%s"' % name
+    no single quotes: there git finds no such folder and stops. With an apostrophe too the plain head stands bare: PowerShell
+    joins the quoted pieces to it, and makes several arguments of pieces that open one."""
+    if not re.search(r'[$`"!%]', name):
+        return '"%s"' % name
+    bare = re.match(r"[\w./:-]*", name, re.A).end() if "'" in name else 0
+    return name[:bare] + "'%s'" % name[bare:].replace("'", "'\"'\"'")
 
 
 def command(root, act, paths=()):

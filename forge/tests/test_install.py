@@ -839,3 +839,15 @@ def test_parts(tmp_path):
     assert "set in" not in run(project, new, "--part", "api")[1]  # its file is not there
     release(new, {"forge/t": OLD, TOOL: GREEN}, "1.2.0")
     assert write(project, new)[0] == 0 and held() == ([], None)
+
+
+@pytest.mark.parametrize("shell", ["sh -c", "powershell -NoProfile -Command", "pwsh -NoProfile -Command"])
+def test_quoted_names_in_a_shell(shell):
+    exe, *rest = shell.split()
+    if not shutil.which(exe):
+        pytest.skip("no %s here" % exe)
+    names = ["C:/plain name", "C:/O'Brien", "b/$HOME", "C:/My$HOME O'Brien !a%b", ".git's/$x"]
+    code = " ".join(["& " * (exe != "sh") + install.quoted(sys.executable.replace(os.sep, "/")), "-c", "'import sys; print(ascii(sys.argv[1:]))'"]
+                    + [install.quoted(n) for n in names])
+    out = subprocess.run([shutil.which(exe), *rest, code], capture_output=True, check=True, timeout=120).stdout.decode()
+    assert out.strip() == ascii(names)
