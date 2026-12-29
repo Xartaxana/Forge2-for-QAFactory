@@ -44,4 +44,6 @@ part_runs
 part_build
 part_stop
 part_check_return
+part_check_again
+part_report_counts
 part_aim
