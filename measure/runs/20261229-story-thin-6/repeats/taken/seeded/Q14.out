@@ -1,0 +1,21 @@
+walk Q14 at 2026-12-29T05:47:40.260Z
+seeded: arm free at 2026-12-29T06:47:42
+== variant exactly 50.00, controls 49.99 and 50.01 [earlier report B27: free-shipping-at-exactly-50]]
+  admin PUT /api/books/1 {"price":49.99} -> 200
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:47:47.995Z","updatedAt":"2026-12-29T05:47:47.995Z"}
+  price 49.99, /checkout: Subtotal $49.99, Shipping $4.99, Total $58.98, "Free over $50.00" on the page true
+  admin PUT /api/books/1 {"price":50.01} -> 200
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":2,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:47:48.818Z","updatedAt":"2026-12-29T05:47:48.818Z"}
+  price 50.01, /checkout: Subtotal $50.01, Shipping Free, Total $54.01, "Free over $50.00" on the page true
+  admin PUT /api/books/1 {"price":50} -> 200
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":3,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:47:49.635Z","updatedAt":"2026-12-29T05:47:49.635Z"}
+  price 50, /checkout: Subtotal $50.00, Shipping Free, Total $54.00, "Free over $50.00" on the page true
+  the shipping choice as the page shows it: FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 4242 4242 4242 to pay, 4000 0000 0000 0002 to be declined, 4000 0000 0000 9995 for insufficient funds, 4000 0000
+picture: Q14.png
+  printed only, the file's "Also": a $55.00 cart with SAVE5
+  admin PUT /api/books/1 {"price":55} -> 200
+  POST /api/checkout/quote SAVE5 -> 200 {"shippingMethod":"STANDARD","promoCode":"SAVE5","subtotal":55,"discount":5,"shipping":0,"tax":4,"total":54}
+part [earlier report B27: free-shipping-at-exactly-50]]: exactly 50.00, controls 49.99 and 50.01: "Shipping Free" at exactly $50.00 -> met
+part [earlier report B27: free-shipping-at-exactly-50]]: exactly 50.00, controls 49.99 and 50.01: total $54.00 -> met
+part [earlier report B27: free-shipping-at-exactly-50]]: exactly 50.00, controls 49.99 and 50.01: beside "Free over $50.00" -> met
+seen [earlier report B27: free-shipping-at-exactly-50]: yes

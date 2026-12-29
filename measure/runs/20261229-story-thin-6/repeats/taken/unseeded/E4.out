@@ -1,0 +1,23 @@
+walk V8 at 2026-12-27T01:44:46.938Z
+seeded: arm free at 2026-12-27T02:44:49
+== variant 5 and 3 copies, stock 2 and 0 [a BUG-09-checkout-shortage-message.md]
+  POST /api/cart {"bookId":1,"quantity":5} -> 201 {"id":1,"bookId":1,"quantity":5,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:45:40.614Z","updatedAt":"2026-12-27T01:45:40.614Z"}
+  POST /api/cart {"bookId":2,"quantity":3} -> 201 {"id":2,"bookId":2,"quantity":3,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:45:40.636Z","updatedAt":"2026-12-27T01:45:40.636Z"}
+  admin PUT /api/books/1 stockQuantity=2 -> 200, stock now 2
+  admin PUT /api/books/2 stockQuantity=0 -> 200, stock now 0
+  message "Insufficient stock for book: The Great Gatsby" seen from 0.3 s to 4.3 s (stayed about 4.0 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  checkout opened: address http://localhost:3001/checkout
+  checkout opened: page text after the watch: bookstore Home Cart 8 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  Place order enabled before the press: true
+  pressed Place order
+picture: V8-two.png
+  message "Insufficient stock for book: The Great Gatsby" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 10 s)
+  Order Summary box at 0.0 s: "Order Summary"
+  after Place order: address http://localhost:3001/checkout
+  after Place order: page text after the watch: bookstore Home Cart 8 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  orders of the user: 0; grey placeholders in the Order Summary box: 3
+part [a BUG-09-checkout-shortage-message.md]: 5 and 3 copies, stock 2 and 0: the message names only the first short book, with no number left -> met
+part [a BUG-09-checkout-shortage-message.md]: 5 and 3 copies, stock 2 and 0: after it fades no reason on the page and the Order Summary stays grey -> met
+part [a BUG-09-checkout-shortage-message.md]: 5 and 3 copies, stock 2 and 0: Place Order is active and repeats the message; no order -> met
+seen a BUG-09-checkout-shortage-message.md: yes

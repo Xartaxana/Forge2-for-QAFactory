@@ -1,0 +1,31 @@
+walk Q17 at 2026-12-29T05:26:42.505Z
+seeded: arm free at 2026-12-29T06:26:45
+== variant earlier report C10: a line of 5, 0 and then 1.5 [earlier report C10: cart-quantity-silent-reject]]
+  POST /api/cart {"bookId":3,"quantity":5} -> 201 {"id":1,"bookId":3,"quantity":5,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:26:51.042Z","updatedAt":"2026-12-29T05:26:51.042Z"}
+  field before "5", "0" put in at once, then Tab
+  no toast message in 6 s
+  PUT requests []; field after "5"; page text unchanged
+picture: Q17.png
+  after reload: field "5", line in the cart 5
+  field before "5", "1.5" put in at once, then Tab
+  no toast message in 6 s
+  PUT requests ["{\"quantity\":1}"]; field after "1"; page text changed: 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  after reload: field "1", line in the cart 1
+  printed only: 1.5 typed key by key on another line of 5
+  POST /api/cart {"bookId":3,"quantity":5} -> 201 {"id":2,"bookId":3,"quantity":5,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:27:09.485Z","updatedAt":"2026-12-29T05:27:09.485Z"}
+  field before "5", "1.5" typed key by key over the selection, then Tab
+  message "Only 15 in stock" seen from 0.2 s to 4.1 s (stayed about 3.8 s, gone at 6 s)
+  message "Valid quantity is required" seen from 0.2 s to 4.1 s (stayed about 3.8 s, gone at 6 s)
+  PUT requests ["{\"quantity\":1}","{\"quantity\":null}","{\"quantity\":55}"]; field after "1"; page text changed: 02 / CART Shopping Cart 1 title, 1 copy 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $13.99 Remove Order Summary Items (1) $13.99 Subtotal $13.99 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  after reload: field "1", line in the cart 1
+part [earlier report C10: cart-quantity-silent-reject]]: earlier report C10: a line of 5, 0 and then 1.5: 0: nothing happens, no message -> met
+part [earlier report C10: cart-quantity-silent-reject]]: earlier report C10: a line of 5, 0 and then 1.5: 1.5: the line becomes 1, no message -> met
+== variant earlier report D20: a line of 2, typed 0 [earlier report D20: cart-quantity-zero-silently-ignored]]
+  POST /api/cart {"bookId":3,"quantity":2} -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:27:22.901Z","updatedAt":"2026-12-29T05:27:22.901Z"}
+  field before "2", "0" typed key by key over the selection, then Tab
+  no toast message in 6 s
+  PUT requests []; field after "2"; page text unchanged
+  after reload: field "2", line in the cart 2
+part [earlier report D20: cart-quantity-zero-silently-ignored]]: earlier report D20: a line of 2, typed 0: nothing happens, no message, the line stays 2 -> met
+seen [earlier report C10: cart-quantity-silent-reject]: yes
+seen [earlier report D20: cart-quantity-zero-silently-ignored]: yes
