@@ -1727,6 +1727,20 @@ def test_facts_in_one_repository(box):  # expected from: the node's one real rep
     log(prepare("t-2", idle), launch("t-2"), (3, {"task": "t-2", "event": "reject"}), prepare("t-3", live), launch("t-3"))
     assert box("--session", "other", "set", live, "--note", "x")[0] == 2
     assert box("--session", "other", "set", idle, "--note", "x")[0] == 0
+    # a write that says nothing of the state takes no card, so two clones' notes merge; a typed --state does
+    base = wl.read_store(box.root)[0]
+    sides = []
+    for who in ("s4", "s5"):
+        assert box("--session", who, "set", idle, "--note", who)[0] == 0
+        sides.append(wl.read_store(box.root)[0])
+        wl.save(box.root, base)
+    assert wl.merge3(base, *sides)[1] == []
+    assert box("--session", "s4", "owner-set", idle, "--priority", "P1", "--by", "pane")[0] == 0
+    assert box("--session", "s4", "repeat", idle, "--source", "owner:W-1")[0] == 0
+    assert box("--session", "s5", "set", idle, "--state", "in_work")[0] == 0
+    assert box("--session", "s4", "set", idle, "--note", "x")[0] == 2
+    waits = box.add("waits", "--new")
+    assert box("set", waits, "--probe-action", "после " + live, "--probe-who", "lead")[0] == 0
     words = WORDS["records"] + [{"id": "W-9", "kind": "word", "words": live}]
     json.dump(dict(WORDS, records=words), open(os.path.join(box.root, "forge", "owner-words.yaml"), "w"))
     code, out = box("check", "--base", "HEAD")
@@ -1735,11 +1749,16 @@ def test_facts_in_one_repository(box):  # expected from: the node's one real rep
     g("checkout", "-q", "-b", "w/t-1")
     head = commit("w.py")
     log(prepare("t-1", card), launch("t-1"), (3, {"task": "t-1", "event": "accept", "done": [card], "head": head}))
-    g("commit", "-q", "--amend", "-m", "rebuilt (t-1)")
+    g("commit", "-q", "--amend", "-m", "rebuilt (t-1)\n\ndone: %s\n\x1e" % live)
+    log((4, {"task": "t-3", "event": "reject"}))
     g("checkout", "-q", "main")
     g("merge", "-q", "--no-ff", "-m", "m", "w/t-1", at=6)
     g("branch", "-q", "-D", "w/t-1")
     assert "%s done" % card in box("list", "--all")[1]
+    assert wl.read_now(box.root)[1][waits] == [{"key": "waits_closed", "id": live}]  # the store does not say that it is done
+    with open(os.path.join(box.root, ".git", "shallow"), "w") as fh:
+        fh.write(g("rev-parse", "HEAD") + "\n")
+    assert {"key": "main_unread"} in wl.read_now(box.root)[1][waits]
 
 
 # N6: a record moved between the two registries; expected from: forge/specs/20261227-forge-standalone-n6-two-registries-spec.md

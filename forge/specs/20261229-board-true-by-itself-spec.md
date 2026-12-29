@@ -32,7 +32,7 @@ launch.** Reasons:
 | the time added to a launch | a list write in the hook | none in the hook |
 | the cost | small | every reader must call the one function (section 6 lists them) |
 
-A computed `done` is not stored for its own sake. `worklist.py` stores the computed state of the one record it is writing, before its checks, so that they judge what the page shows.
+A computed `done` is not stored for its own sake. `worklist.py` stores the computed state of the one record it is writing, before its checks, so that they judge what the page shows. A write that says nothing of the state (a note, a repeat, a priority, a place) keeps no computed `in_work`: it would make its writer the holder of a card nobody took (review t-11530ZSB, F3).
 
 `variety: none -- the forge has no frame spec; nothing here is in factory/` (the role rules of ROLES.md, designer,
 are about factory nodes and ask nothing more). Language: page texts are in both columns of `texts.json`, and an agent's text
@@ -91,7 +91,8 @@ New module `forge/tools/cardfacts.py`: no writes, no store read.
   store. `now`: what the page says (section 5).
 
 Rules of `judge`. *Said* = the time of the last history entry that changed the state (`from` differs from `to`, no `field` key),
-else `created`. An event counts for the state only when it is later than *said*.
+else `created`. An entry written from the facts is no such change. An event counts for the state only when it is later than *said*.
+While a task's newest verdict is a `reject`, its accept and its word say nothing (F1). A tip that is the branch's own cut point is no `head` (F2).
 
 1. Stored `done`, `dropped` or `held`: the state stands. A person's or a session's stop is never lifted by a fact.
 2. **done** when all hold: the newest word on the card is `done`; no task of the card is live; the task that said it, and every builder task of the card accepted since *said*, is landed. A task is landed when its `head` is among the commits of main, or when a non-merge commit of main, committed later than the task's newest launch, names the task id whole and touches a path of its `owns` (`dispatch.related`; paths under `dispatch.RECORDS` count only for a task that owns nothing else). Otherwise it is not landed, and the page says so; the door is `set --state done --commit`. `commit` = the `head`, or that commit, of the task that said it.
@@ -109,7 +110,7 @@ In `worklist.py`:
   closed. `loaded` is a journal already read.
 - `writable(root, session, rid)` settles the record `rid` being written, whatever its computed state, and no other. So `hold_refused`, `set_gap`
   and the owner's `--state` of L-732ZSB judge the true state and need no change. An `in_work` with no live task is
-  settled with `by` = the writing session, so an idle card needs no take-over; one with a live task keeps its
+  settled with `by` = the writing session, so an idle card needs no take-over, where the write itself names the state; one with a live task keeps its
   holder. The history entry is dated by the fact, not the clock: `by the facts: t-11466ZSB accepted, in main at 60d387d2a`.
 - `column_of`: `in_work` is the column "in work" whatever the stage; an open card with stage `in_work` (none live
   today) shows as `specified`.

@@ -26,8 +26,8 @@ Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Ex
 judge, 4 candidates shown. A refusal of add, set or owner-set names every form problem of the call at once (L-458WAS).
 Test hook: WORKLIST_TODAY=YYYY-MM-DD fixes the date of view, line, set (check reads no clock).
 A card's state is the stored one unless the facts say more (cardfacts.py): list, view, line, show and unclosed print the
-computed state (read_now); set, owner-set and repeat store it in the one record they write, before their checks; check judges
-the stored forms.
+computed state (read_now); set, owner-set and repeat judge the one record they write by it and store it, but for an in_work that
+the call says nothing of (keep_state); check judges the stored forms.
 Residuals, known: a worker running the tool itself is not detectable; the seal is a plain sha256, so a deliberate hand edit
 that recomputes it errs green (the commit diff is the trace); a path or script hiding `owner-set --by pane` passes the hook.
 """
@@ -315,7 +315,8 @@ def read_now(root, loaded=None, timeout=30):
 
 def writable(root, session=None, rid=None):
     """(rows, data) for a write: an unreadable or hand-edited store is never built upon (invariant: no unreviewed edit). The
-    record `rid` being written, and no other, first takes its computed state, so that every check judges what the page shows."""
+    record `rid` being written, and no other, first takes its computed state, so that every check judges what the page shows;
+    data["was"] is that record as stored (keep_state)."""
     rows = load_rows(root)
     data, err = read_store(root, True)
     if err and err.endswith(SEAL_ERR):  # the store is whole but hand-edited: its own text names reseal
@@ -324,8 +325,23 @@ def writable(root, session=None, rid=None):
         raise Refuse("%s; fix the named line by hand, then `worklist.py reseal --reason` (never overwritten)" % err)
     data = data or {"records": [], "reseals": []}
     for r in [r for r in data["records"] if r["id"] == rid and r["state"] not in words.CLOSED]:
+        data["was"] = copy.deepcopy(r)
         settle(r, cardfacts.judge_all(root, [r], data["records"])[rid][0], session)
     return rows, data
+
+
+def keep_state(data, rec):
+    """A write that says nothing of the state (a note, a repeat, her priority) stores no computed in_work: it would make its writer
+    the holder of a card nobody took, and two clones' notes on one card would clash over `by`. The facts say it again at each read."""
+    was = data.get("was")
+    if not was or rec["state"] != "in_work" or was["state"] == "in_work":
+        return
+    del rec["history"][len(was.get("history", []))]  # settle's entry, the first after the stored ones
+    if not rec["history"]:
+        del rec["history"]
+    for k in STATE_FIELDS:
+        rec.pop(k, None)
+    rec.update({k: v for k, v in was.items() if k in ("state",) + STATE_FIELDS})
 
 
 def create_empty(root):
@@ -1026,6 +1042,7 @@ def cmd_repeat(root, a):
             kept = {k: rec.pop(k) for k in STATE_FIELDS if k in rec}  # one list: a repeat of an imported done card drops `carried` too (E16)
             hist(rec, ts, session, rec["state"], "open", "reopened by repeat; kept %s" % json.dumps(kept, ensure_ascii=False))
             rec["state"] = "open"
+        keep_state(data, rec)
         save(root, data)
         print("%s repeated (%d)" % (rec["id"], len(rec["repeats"])))
         return 0
@@ -1242,6 +1259,8 @@ def cmd_set(root, a):
         apply_plain(rec, plain)
         if a.note and not a.state:
             hist(rec, ts, session, rec["state"], rec["state"], text_check(a.note))
+        if not (a.state or a.take_over):
+            keep_state(data, rec)
         save(root, data)
         print("\n".join(["set %s" % a.id] + replaced_lines(was, plain)))
         return 0
@@ -1529,6 +1548,7 @@ def cmd_owner_set(root, a):
             change_field(rec, f, field_value(f, raw, rec, data), ts, src, True, root, session)
         if a.before or a.after:
             place(data, rows, rec, a, ts, src, True, root)
+        keep_state(data, rec)
         save(root, data)
         print("owner-set %s (%s)" % (a.id, src))
         if a.word:

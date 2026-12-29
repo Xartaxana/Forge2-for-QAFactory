@@ -61,6 +61,17 @@ ROWS = {  # name: (journal, commits, record fields, state, state fields, keys of
     # edge 2: a head made before the launch holds none of the task's work; a later `left` is a doubt on a `done:` line
     "old head": (SAID, [C(h=1)], {}, "in_work", {}, ["not_landed"]),
     "left after line": (RUN + [A(5, done=(), left="more")], [C("bbb", 3, "done: L-70")], {}, "in_work", {}, ["left"]),
+    # edge 1: a reject after the accept; the same card before and after it is settled; edge 2: an accept that found no branch
+    "late reject": (SAID + [E(5, "t-1", "reject")], [C()], {}, "in_work", {}, ["rejected"]),
+    "accepted again": (SAID + [E(5, "t-1", "reject"), A(6, done=(), head="ccc")], [C("ccc", 5)], {}, "done", {"commit": "ccc"}, []),
+    "rejected earlier task": ([P("t-0"), D(1, "t-0"), A(2, "t-0", done=(), head="zzz"), E(3, "t-0", "reject")] + SAID, [C()], {}, "done", {}, []),
+    "settled": ([P("t-0"), D(1, "t-0"), A(4, "t-0", done=(), head="zzz"), P(), D(1), A(5)], [C()],
+                {"state": "in_work", "history": [{"from": "held", "to": "open", "date": T % 2}, {"from": "open", "to": "in_work", "date": T % 5,
+                                                  "note": "by the facts: t-1 accepted, not in main"}]}, "in_work", {}, ["not_landed"]),
+    "no head": (SAID + [A(6, done=(), head="")], [C()], {}, "done", {"commit": "aaa"}, []),
+    "early commit": (RUN + [E(3, "t-1", "reject"), D(5), A(6, head="zzz")], [C("bbb", 4, "t-1", CODE)], {}, "in_work", {}, ["not_landed"]),
+    "holder": (RUN, [], {"state": "in_work", "by": "sb"}, "in_work", {"by": None}, ["live"]),  # nothing to settle: a typed hold stands
+    "held line": ([], [C("bbb", 3, "done: L-70")], {"state": "held"}, "held", {}, ["held_landed"]),
     "question": ([], [C("aaa", 3, "done: L-70")], {"kind": "question"}, "open", {}, []),
 }
 

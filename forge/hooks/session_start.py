@@ -450,7 +450,7 @@ def read_list(root, loaded=None):
     try:
         data, _, error = HIO.tool_module("worklist").read_now(root, loaded, GIT_WAIT_S)  # lazily, the one import helper (t-2141 N2)
     except Exception as exc:  # noqa: BLE001 -- a broken worklist.py is a line, never a crash of the start text
-        return None, clip(exc)
+        return None, clip(exc) or type(exc).__name__  # an exception with no text is a fault too, never `takes none`
     return data, error
 
 

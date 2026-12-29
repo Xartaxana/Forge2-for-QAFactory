@@ -987,7 +987,7 @@ def done_problems(root, ids):
         return ["--done names no card"]
     import words  # late: words.py imports this module
     import worklist  # late: worklist.py imports this module
-    data, err = worklist.read_store(root)
+    data, _, err = worklist.read_now(root)  # a card the facts finished would go back to work under a newer word
     if err:
         return [err]
     records = {r["id"]: r for r in (data or {}).get("records", [])}
@@ -1041,7 +1041,9 @@ def card_fields(a, entries):
         import words  # late: words.py imports this module
         raise Refused(words.refusal_text(bad))
     a.done = done
-    a.head = (git_text(a.root, ["rev-parse", "--verify", "-q", "refs/heads/w/" + a.task])[0] or "").strip()
+    tip = (git_text(a.root, ["rev-parse", "--verify", "-q", "refs/heads/w/" + a.task])[0] or "").strip()
+    # a branch with nothing committed stands on main's own commit, which would read as the work landed
+    a.head = "" if tip and tip == cut_point(a.root, a.task)[0] else tip
 
 
 def extra_fields(a, proof):

@@ -38,8 +38,20 @@ def texts(value):
     return [x for x in value if isinstance(x, str)] if isinstance(value, list) else []
 
 
+def take_verdict(t, ts, session, o):
+    """An accept or a reject onto the task. A second accept that found no branch keeps the head of the first."""
+    t["verdict"] = (ts, o["event"])
+    if o["event"] == "reject":
+        t["head"] = ""
+        return
+    done, left = texts(o.get("done")), o.get("left") if isinstance(o.get("left"), str) else ""
+    t["accepted"], t["head"] = ts, str(o.get("head") or "") or t["head"]
+    if done or left:
+        t["words"].append((ts, done, left, session))
+
+
 def task_of(task, lines, state):
-    """One task from its own journal lines."""
+    """One task from its own journal lines. While its newest verdict is a reject, its accept and its word say nothing."""
     t = {"id": task, "card": journal.task_card(lines, task), "live": state if state in ("open", "pending") else "", "owns": [],
          "builder": False, "launches": [], "words": [], "head": "", "verdict": ("", ""), "accepted": "", "returned": "", "prepared": ""}
     for e in lines:
@@ -55,12 +67,9 @@ def task_of(task, lines, state):
         elif event == "return":
             t["returned"] = ts
         elif event in journal.CLOSING:
-            t["verdict"] = (ts, event)
-        if event == "accept":
-            done, left = texts(o.get("done")), o.get("left") if isinstance(o.get("left"), str) else ""
-            t["accepted"], t["head"] = ts, str(o.get("head") or "")
-            if done or left:
-                t["words"].append((ts, done, left, e[1][:-6]))
+            take_verdict(t, ts, e[1][:-6], o)
+    if t["verdict"][1] == "reject":
+        t["words"], t["accepted"] = [], ""
     times = [x[0] for x in t["launches"]] or [t["prepared"]]
     t["first"], t["last"] = min(times), max(times)
     return t
@@ -88,14 +97,21 @@ def newest_word(rid, tasks):
     return max(said, key=lambda w: w["at"], default=None)
 
 
+def by_facts(entry):
+    """A history entry worklist.settle wrote; the facts give these two states only."""
+    return entry.get("to") in ("in_work", "done") and str(entry.get("note", "")).startswith(MADE_BY_FACTS)
+
+
 def later_than_said(rec):
     """ts -> True when the event is later than the last change of the state by a person or a session. An entry written from the
-    facts is dated by its fact, and that fact still counts: else a card settled in_work by an accept could never be done."""
-    moves = [h for h in rec.get("history", []) if h.get("from") != h.get("to") and "field" not in h]
-    last = max(moves, key=lambda h: str(h.get("date", "")), default={})
-    at = str(last.get("date") or rec.get("created", ""))
-    cached = str(last.get("note", "")).startswith(MADE_BY_FACTS)
-    return lambda ts: ts > at or (cached and ts == at)
+    facts is no such change: a card judges the same before and after it is settled."""
+    at = max((str(h.get("date", "")) for h in rec.get("history", []) if h.get("from") != h.get("to") and "field" not in h
+              and not by_facts(h)), default=str(rec.get("created", "")))
+    return lambda ts: ts > at
+
+
+def newest_entry(rec):
+    return max((str(h.get("date", "")) for h in rec.get("history", [])), default=str(rec.get("created", "")))
 
 
 def record_path(path):
@@ -156,15 +172,20 @@ def state_of(rec, own, word, landed, later, commits):
     return {"state": "in_work", "by": by, "since": since, "idle": not live, "fact": (since, MADE_BY_FACTS + text)}
 
 
-def line_of(rec, own, word, landed, commits):
-    """The one line of the card's face as data, or None."""
+def live_line(own):
+    """The line of a card somebody is at, or whose work waits to be accepted; None with no live task."""
     running = [(max(t["launches"]), t) for t in own if t["live"] == "open" and t["launches"]]
     if running:
         (at, _, role), _ = max(running, key=lambda x: x[0])
         return {"key": "live", "role": role, "at": at}
     if any(t["live"] for t in own):
         return {"key": "returned", "at": max(t["returned"] for t in own if t["live"])}
-    if rec["state"] == "held" and landed:
+    return None
+
+
+def line_of(rec, own, word, landed, commits):
+    """The one line of the face of a card with no live task as data, or None."""
+    if rec["state"] == "held" and (landed or done_by(rec["id"], word, None, lambda ts: True, commits)):
         return {"key": "held_landed"}
     at, verdict = max((t["verdict"] for t in own), default=("", ""))
     if verdict == "reject" and (not word or at > word["at"]):
@@ -176,21 +197,21 @@ def line_of(rec, own, word, landed, commits):
     return {"key": "accepted", "at": at} if verdict == "accept" else None
 
 
+def waits_closed(rec, records, since):
+    """The records the card's condition names that were closed after `since`."""
+    waits = set(ID_RE.findall(str((rec.get("probe") or {}).get("action", "")))) - {rec["id"]}
+    moved = {r["id"]: max((str(h.get("date", "")) for h in r.get("history", []) if h.get("from") != h.get("to")), default="")
+             for r in records if r["id"] in waits and r["state"] in words.CLOSED}
+    return [{"key": "waits_closed", "id": i} for i, at in moved.items() if at > since]
+
+
 def doubts(rec, commits, records):
     """What is not confirmed, each newer than the card's newest history entry, so one `set` of any kind clears it."""
-    since = max([str(h.get("date", "")) for h in rec.get("history", [])], default=str(rec.get("created", "")))
-    out = []
+    since = newest_entry(rec)
     named = max((c["at"] for c in commits or [] if not c["merge"] and c["at"] > since and rec["id"] in c["ids"] - c["done"]
                  and any(not (record_path(p) or p.startswith("logs/")) for p in c["paths"] or [])), default=None)
-    if named:
-        out.append({"key": "named", "at": named})
-    waits = set(ID_RE.findall(str((rec.get("probe") or {}).get("action", "")))) - {rec["id"]}
-    for r in records:
-        if r["id"] in waits and r["state"] in words.CLOSED:
-            moved = max((str(h.get("date", "")) for h in r.get("history", []) if h.get("from") != h.get("to")), default="")
-            if moved > since:
-                out.append({"key": "waits_closed", "id": r["id"]})
-    return out + ([{"key": "main_unread"}] if commits is None else [])
+    return ([{"key": "named", "at": named}] if named else []) + waits_closed(rec, records, since) + (
+        [{"key": "main_unread"}] if commits is None else [])
 
 
 def judge(rec, tasks, commits, records):
@@ -204,7 +225,7 @@ def judge(rec, tasks, commits, records):
     fields = {} if rec["state"] == "held" else state_of(rec, own, word, landed, later, commits)
     if fields.get("state") == "done":
         return fields, []
-    line = line_of(rec, own, word, landed, commits)
+    line = live_line(own) or line_of(rec, own, word, landed, commits)
     return fields, ([line] if line else []) + doubts(rec, commits, records)
 
 
@@ -216,11 +237,11 @@ def mainline(root, since, timeout=30):
         return None, why
     if out.split()[:1] != ["false"]:
         return None, "shallow clone"
-    out, why = journal.git_text(root, ["log", "--no-show-signature", "--no-color", "--encoding=UTF-8", "--since=%sT00:00:00Z" % since,
-                                       "--format=%H%x1f%ct%x1f%P%x1f%B%x1e", MAIN if rc == 0 else TRUNK, "--"], timeout)
+    out, why = journal.git_text(root, ["log", "-z", "--no-show-signature", "--no-color", "--encoding=UTF-8", "--since=%sT00:00:00Z" % since,
+                                       "--format=%H%x1f%ct%x1f%P%x1f%B", MAIN if rc == 0 else TRUNK, "--"], timeout)
     if out is None:
         return None, why
-    rows = (r.strip("\n").split("\x1f", 3) for r in out.split("\x1e") if r.strip())
+    rows = (r.split("\x1f", 3) for r in out.split("\0") if r)  # NUL: the one character a message cannot hold
     return [commit(sha, stamp(int(at)), " " in parents, message) for sha, at, parents, message in rows], ""
 
 
@@ -245,17 +266,22 @@ def wanted(recs, cards, commits):
     a card after that task's newest launch."""
     after = {}
     for r in recs:
-        after[r["id"]] = max([str(h.get("date", "")) for h in r.get("history", [])], default=str(r.get("created", "")))
+        after[r["id"]] = newest_entry(r)
         after.update({t["id"]: t["last"] for t in cards.get(r["id"], [])})
     return [c for c in commits if not c["merge"] and any(c["at"] > after[i] for i in c["ids"] if i in after)]
 
 
 def judge_all(root, recs, records, loaded=None, timeout=30):
-    """{id: (fields, now)} of recs: one journal read (none with `loaded`), one log and at most one show."""
+    """{id: (fields, now)} of recs: one journal read (none with `loaded`), one log and at most one show. A card with a condition is
+    judged again beside the cards the facts finished: the store does not say that they are closed."""
     if not recs:
         return {}
     cards = collect((loaded or journal.load(root))[0])
     commits, _ = mainline(root, min(str(r["created"])[:10] for r in recs), timeout)
     if commits is not None and add_paths(root, wanted(recs, cards, commits), timeout):
         commits = None
-    return {r["id"]: judge(r, cards.get(r["id"], []), commits, records) for r in recs}
+    out = {r["id"]: judge(r, cards.get(r["id"], []), commits, records) for r in recs}
+    ended = [dict(r, state="done", history=[{"from": r["state"], "to": "done", "date": out[r["id"]][0]["fact"][0]}])
+             for r in recs if out[r["id"]][0].get("state") == "done"]
+    out.update({r["id"]: judge(r, cards.get(r["id"], []), commits, records + ended) for r in recs if ended and r.get("probe")})
+    return out
