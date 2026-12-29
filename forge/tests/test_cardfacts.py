@@ -95,6 +95,7 @@ ROWS = {  # name: (journal, commits, record fields, state, state fields, keys of
     "F2": (RUN + [E(4, "t-1", "reject"), A(5, head="")], [C("bbb", 3, "x (t-1)", CODE)], {}, "in_work", {}, ["not_landed"]),
     "F3": (RUN + [A(3, done=(), left="review")] + CRITIC, [C()], {}, "done", {"commit": "aaa"}, []),
     "F3 alone": (CRITIC, [C()], {}, "in_work", {"since": T % 5}, ["not_landed"]),
+    "F3 rejected": (SAID + [E(4, "t-1", "reject")] + CRITIC, [C()], {}, "in_work", {}, ["not_landed"]),  # in the second of its accept
     "F4": (SAID + [P("t-2", role="designer"), D(3, "t-2", role="designer"), E(5, "t-2", "reject")], [C()], {}, "in_work", {}, ["rejected"]),
     "F5": (RUN + [A(3, done=(), left="more", head="zzz"), P("t-2"), D(7, "t-2"), A(9, "t-2")], [C(h=8)], {"history": OPENED}, "in_work", {},
            ["not_landed"]),

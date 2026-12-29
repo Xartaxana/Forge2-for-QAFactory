@@ -432,6 +432,17 @@ def test_a_return_on_a_text_says_how_to_accept_it(tmp_path, capsys, owns, text, 
     assert '"event": "return"' in (tmp_path / "logs" / "journal" / "s1.jsonl").read_text()
 
 
+# expected from: spec 20261229 board-true-by-itself, section 7: a wrong `done` hides work, so an unknown gives no head
+@pytest.mark.parametrize("fails", ["merge-base", "reflog"])
+def test_no_head_when_git_cannot_say(tmp_path, monkeypatch, fails):
+    import journal
+    root, _, git = cut_repo(tmp_path)
+    real = journal.git_rc
+    assert journal.own_tip(root, "t-1") == git("rev-parse", "w/t-1")
+    monkeypatch.setattr(journal, "git_rc", lambda r, args, *a, **k: (None, None, "slow") if args[0] == fails else real(r, args, *a, **k))
+    assert journal.own_tip(root, "t-1") == ""
+
+
 LEFT = "ы" * 200  # the list's chat language is Russian; 200 is the spec's limit
 WORD = ("accept", {"note": "first", "done": ["L-1", "L-2"]})
 BEFORE = {  # shape: what the journal holds of t-1 after its prepare, an hour apart
