@@ -1699,6 +1699,49 @@ def test_unclosed_prints_a_closed_milestone(tmp_path, capsys):  # expected from:
     assert capsys.readouterr().out == "L-1 (all 2 cards closed)\n"
 
 
+def test_facts_in_one_repository(box):  # expected from: the node's one real repository: a rebuilt branch, two writers, the word gate
+    live, idle = box.add("live"), box.add("idle", "--new")
+    repo(box)
+    g = lambda *a, at=5: subprocess.run(["git", "-C", box.root, "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), capture_output=True, check=True,
+                                        text=True, env=dict(os.environ, GIT_COMMITTER_DATE="2030-01-01T0%d:00:00Z" % at)).stdout.strip()
+    trunk = g("branch", "--show-current")
+    g("branch", "-m", trunk, "main")
+
+    def commit(name):
+        open(os.path.join(box.root, name), "w").write(name)
+        g("add", name)
+        g("commit", "-q", "-m", name + " (t-1)")
+        return g("rev-parse", "HEAD")
+
+    def log(*rows):
+        os.makedirs(os.path.join(box.root, "logs", "journal"), exist_ok=True)
+        with open(os.path.join(box.root, "logs", "journal", "s1.jsonl"), "a") as fh:
+            fh.writelines(json.dumps(dict(o, ts="2030-01-01T0%d:00:00Z" % n)) + "\n" for n, o in rows)
+
+    def prepare(task, card):
+        return (1, {"task": task, "event": "prepare", "role": "builder", "work": card, "owns": ["w.py"]})
+
+    def launch(task):
+        return (2, {"task": task, "event": "dispatch", "note": "role:builder handle:x"})
+
+    log(prepare("t-2", idle), launch("t-2"), (3, {"task": "t-2", "event": "reject"}), prepare("t-3", live), launch("t-3"))
+    assert box("--session", "other", "set", live, "--note", "x")[0] == 2
+    assert box("--session", "other", "set", idle, "--note", "x")[0] == 0
+    words = WORDS["records"] + [{"id": "W-9", "kind": "word", "words": live}]
+    json.dump(dict(WORDS, records=words), open(os.path.join(box.root, "forge", "owner-words.yaml"), "w"))
+    code, out = box("check", "--base", "HEAD")
+    assert code == 0 and "%s: named by W-9 of this change, held by s1" % live in out, out
+    card = box.add("the card", "--new")
+    g("checkout", "-q", "-b", "w/t-1")
+    head = commit("w.py")
+    log(prepare("t-1", card), launch("t-1"), (3, {"task": "t-1", "event": "accept", "done": [card], "head": head}))
+    g("commit", "-q", "--amend", "-m", "rebuilt (t-1)")
+    g("checkout", "-q", "main")
+    g("merge", "-q", "--no-ff", "-m", "m", "w/t-1", at=6)
+    g("branch", "-q", "-D", "w/t-1")
+    assert "%s done" % card in box("list", "--all")[1]
+
+
 # N6: a record moved between the two registries; expected from: forge/specs/20261227-forge-standalone-n6-two-registries-spec.md
 W1, W3 = "W-1" + journal.tag_of("sa"), "W-3" + journal.tag_of("sc")
 
