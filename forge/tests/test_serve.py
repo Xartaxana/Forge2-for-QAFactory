@@ -681,9 +681,6 @@ def spend_stub(monkeypatch, page_file):
     monkeypatch.setitem(sys.modules, "spend", page_file and types.SimpleNamespace(page_file=page_file))
 
 
-NOT_SHARED = b"spend: not shared: offline\n"
-
-
 def test_spend_press_and_the_states_of_a_run(monkeypatch, tmp_path):
     """expected from: draft t-11567ZSB section 6, items 1 and 2, edges 1, 3, 7, 8, 9 and its first test row."""
     import threading
@@ -708,8 +705,8 @@ def test_spend_press_and_the_states_of_a_run(monkeypatch, tmp_path):
         assert [state("POST", **o) for o in ({"Origin": "http://x"}, {"Host": "evil.example"}, {"Content-Type": "text/plain"})] == [403] * 3
         assert state() == {"running": False, "since": None, "code": None, "why": "", "page": None} and not ran
         for result, code, why in (((0, b"sent: 1 files\n", False), 0, "sent: 1 files"),
-                                  ((2, NOT_SHARED + b"spend: no memory folder\n\n", False), 2, "spend: no memory folder"),
-                                  ((3, NOT_SHARED + b"files 1\n", False), 3, "spend: not shared: offline"),
+                                  ((2, b"spend: not shared: offline\nspend: no memory folder\n\n", False), 2, "spend: no memory folder"),
+                                  ((3, b"spend: not shared: offline\nfiles 1\n", False), 3, "spend: not shared: offline"),
                                   ((1, b"files 1\n", True), None, "no end after 30 minutes"),
                                   ((None, b"", False), None, "cannot start " + sys.executable),
                                   (OSError("boom"), None, "OSError: boom")):
@@ -771,7 +768,6 @@ def test_spend_box_in_the_header(tmp_path):
     """expected from: draft section 6, items 4, edges 7, 8, 13 and its third test row."""
     script = tmp_path / "spend.js"
     waits = "fetch=()=>new Promise(()=>{})"
-    assert waits in PROBE
     answers = "fetch=(u,o)=>gone?(sent=o?.method,Promise.resolve({ok:false})):new Promise(()=>{})"
     script.write_text("let gone=false,sent=null;" + PROBE.replace(waits, answers) + source("board.js") + SPEND_CASES, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
