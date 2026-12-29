@@ -885,13 +885,15 @@ def role_lines(root, role):
     heading that differs in case or spaces alone is named, or its rules would be lost unseen."""
     head = "## " + role
     body, why, _ = section(root, ROLE_PAGE, head)
+    if not os.path.exists(os.path.join(root, ROLE_PAGE)):
+        return []
+    text = read_text(root, ROLE_PAGE)[0]
+    rows = (text or "").splitlines()
+    fences = itertools.accumulate(bool(FENCE.match(x)) for x in rows)  # an odd count: the line stands in a code block, no heading
+    near = [x for x, n in zip(rows, fences) if n % 2 == 0 and x.rstrip() != head and x.casefold().split() == head.split()]
+    lost = ['role rules: not printed: %s: write "%s" as "%s"' % (ROLE_PAGE, near[0], head)] if near else []
     if not body:
-        if not os.path.exists(os.path.join(root, ROLE_PAGE)):
-            return []
-        text = read_text(root, ROLE_PAGE)[0]
-        near = [x for x in (text or "").splitlines() if x.rstrip() != head and x.casefold().split() == head.split()]
-        why = '%s: write "%s" as "%s"' % (ROLE_PAGE, near[0], head) if near else why
-        return ["role rules: not printed: " + why] if near or text is None else []
+        return lost or (["role rules: not printed: " + why] if text is None else [])
     kept = body[:sum(n <= ROLE_MAX for n in itertools.accumulate(len(x.encode()) + 1 for x in body))]
     out = ['role rules: %s, "%s" -- the project\'s own rules for this role, a part of the launch text' % (ROLE_PAGE, head)] + kept
     if len(kept) < len(body):
@@ -900,7 +902,7 @@ def role_lines(root, role):
         out.append("  (%s)" % why)
     if sum(bool(FENCE.match(x)) for x in kept) % 2:  # a `## ` line inside a code block ends a section
         out.append('  (a code block stands open here: read "%s" in %s)' % (head, ROLE_PAGE))
-    return out
+    return out + lost
 
 
 RESULT_SKILL = ".claude/skills/text-result/SKILL.md"

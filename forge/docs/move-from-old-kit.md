@@ -9,25 +9,44 @@ project. It runs every command from the top folder of the project, in the main c
 
 ## 1. A branch, and the kit's git hooks off
 
-Commit your work. **You** close the other agent sessions of the project.
+**You** close the other agent sessions of the project. Turn the kit's commit checks off, so that they stop no commit
+from here on, and commit all your work on your main branch before you leave it. This page calls that branch `main`; put
+its own name there.
 
 ```sh
-git switch -c move-to-forge
 git config --unset core.hooksPath   # silent; where it was never set, only an exit code
-git fetch --no-tags <address> "+refs/tags/v*:refs/kit/v*" \
-  89ce7a60db62bcba52b3b459e68e81e3dc22c860:refs/kit/v0.9.0-fixes
+git status --short                  # commit what it names, then go on
+git switch -c move-to-forge
+git fetch --no-tags <address> "+refs/tags/v*:refs/kit/v*"
+git fetch --no-tags <address> 89ce7a60db62bcba52b3b459e68e81e3dc22c860:refs/kit/v0.9.0-fixes
 ```
 
-`<address>` is the repository you took the kit from; the second name is the kit's two fixes made after `v0.9.0`.
-The kit's commit checks are now off, so they do not stop the commits of the move.
+`<address>` is the repository you took the kit from. The second fetch brings the kit's two fixes made after `v0.9.0`;
+where it says `not our ref`, that repository does not have them: go on without.
 
-**The way back**, before the merge: commit what stands on the branch, then `git switch main` and
-`git config core.hooksPath .githooks`. `git branch -D move-to-forge` drops the whole move.
+**The way back**, before the merge: commit what stands on the branch. Then **You** run `git switch main` and
+`git config core.hooksPath .githooks` in your own terminal: once the forge is in, it refuses an agent the switch.
+`git branch -D move-to-forge` drops the whole move, and any other work committed on that branch.
 
 ## 2. The version
 
 `docs/ADOPTION_LEDGER.md`, where you kept it, names it at `Kit snapshot revision`. A copy taken after a tag may match
-a later one better, so count the files equal to yours and take the last line:
+a later one better, so you count the files equal to yours. A file committed with Windows line ends equals none, so look for
+such files first:
+
+```sh
+git ls-files --eol | grep -c -E '^i/(crlf|mixed)'
+```
+
+If this prints more than 0, give the files at the kit's paths plain line ends, and commit:
+
+```sh
+git for-each-ref --format='%(refname)' refs/kit | xargs -n1 git ls-tree -r --name-only | sort -u > .git/kit-paths.txt
+git ls-files | grep -x -F -f .git/kit-paths.txt | xargs sed -i 's/\r$//'
+git commit -q -a -m "Plain line ends in the files of the kit"
+```
+
+Then count, and take the last line:
 
 ```sh
 for t in $(git for-each-ref --format='%(refname)' refs/kit); do
@@ -43,7 +62,7 @@ a refusal of the agent's call.
 
 In `.claude/settings.json` take out every hook that the kit's file has, and an event left empty. Your own hooks and
 permissions stay: `git diff refs/kit/v0.9.0 HEAD -- .claude/settings.json` shows what is yours. **You** hear of a hook
-of yours that runs a kit program.
+of yours that runs a kit program, one in `.claude/settings.local.json` too, which git does not track.
 
 In `CLAUDE.md` the kit is the block from `<!-- BEGIN supervised-delegation policy` to
 `<!-- END supervised-delegation policy -->`. Find your own lines inside it:
@@ -96,7 +115,7 @@ Commit with `git add -u` and `git add old-kit-notes.md`. Files git does not trac
 
 ## 5. The forge
 
-Follow [Install](install.md): the plan, the write with its code, then "After the write".
+Follow [Install](install.md), from the folder it names: the plan, the write with its code, then "After the write".
 
 - A plan that says `the old kit is here` names what is left of it: `delegation.config.yaml` or
   `tools/journal_validator.py`, which every version has.
@@ -117,8 +136,10 @@ python -B forge/tools/ci.py --local
 
 ## 6. After the merge
 
-Every other clone of the project runs `git config --unset core.hooksPath` once, after it pulls. Drop the fetched kit:
+**You** run `git switch main` and `git pull` in your own terminal: the forge refuses an agent the switch. Every other
+clone of the project runs `git config --unset core.hooksPath` once, after it pulls. Drop the fetched kit and the lists:
 
 ```sh
 git for-each-ref --format='delete %(refname)' refs/kit | git update-ref --stdin
+rm -f .git/kit-*.txt .git/kit-page.md .git/block.md
 ```

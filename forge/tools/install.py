@@ -361,7 +361,8 @@ def refused_files(release, rows, proj, wanted):
     kit = [path for path in OLD_KIT if os.path.lexists(os.path.join(proj.root, path))]
     if kit:
         found.append("the old kit is here: %s; door: take it out as forge/docs/move-from-old-kit.md of the release says, commit, "
-                     "run again" % ", ".join(kit))
+                     "run again; a file of your own by that name, with no old kit here: take it out for this install alone, then put it back"
+                     % ", ".join(kit))
     return found
 
 

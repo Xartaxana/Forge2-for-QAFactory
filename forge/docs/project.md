@@ -78,11 +78,11 @@ Keep every key in the file. For "none" a list takes `[]`, not `null`; a key that
 | `chat_language` | the language the agents use with you, such as `en`; it needs a value |
 | `board_areas` | the areas of [the board](board.md); the first is the default |
 | `code` | your code folders and what judges each: [the words](checks.md#in-ci) |
-| `protected_roots` | folders outside the repository that no agent writes to, as absolute paths |
+| `protected_roots` | folders outside the repository, as absolute paths: in Claude Code a hook refuses a write there that the call itself names, not one inside a script |
 | `product_design` | your design page, read before work on the product; `null`: none |
 | `docs_data` | the file behind [the description of your product](product-description.md); `null`: nothing is judged |
 | `results` | kinds of results that are texts, and [the page that judges each](road.md); `[]`: none |
-| `journal_tokens` | `true` or `false`: whether the [journal](journal.md), kept in git, holds token counts |
+| `journal_tokens` | `true`: the [journal](journal.md), kept in git, holds token counts; `false`: only the context in use, at a warning or a cut |
 
 All keys and their meanings are the table `KEYS` in `forge/tools/project.py`. To check the file:
 
@@ -123,7 +123,7 @@ In `forge/project/`, add a file of the same name as the forge's table. Its rows 
 
 `project.py check` prints the first five. A session's start shows a line `project data:` for a wrong key or value.
 With broken JSON the commit is refused. With a wrong value the commit passes with a warning, and the push is refused.
-On GitHub the job `project` runs the same check.
+A wrong value in `protected_roots` protects no folder until you mend it. On GitHub the job `project` runs the same check.
 
 A path that is not there is printed as `not there:`, and the check stays green. A new project prints such lines for
 folders it does not have yet. Read them after you write a path.

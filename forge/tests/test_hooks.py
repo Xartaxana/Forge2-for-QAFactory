@@ -937,9 +937,10 @@ def test_session_start_hooks_line(tmp_path, settings, want):
 
 
 @pytest.mark.parametrize("path,want", [(None, "hooksPath set, "), ("forge/hooks/git", "hooksPath ok, "),
-                                       ("elsewhere", "hooksPath wrong: elsewhere (no such folder; door: git config --unset core.hooksPath, then a new session), "),
-                                       ("forge/hooks", "hooksPath wrong: forge/hooks, ")])
-def test_session_start_git_hooks(tmp_path, path, want):
+                                       ("elsewhere", "hooksPath wrong: elsewhere (no such folder; door: git config --unset core.hooksPath, with --global where it is set there, then a new session), "),
+                                       ("forge/hooks", "hooksPath wrong: forge/hooks, "), ("~", "hooksPath wrong: {home}, ")])
+def test_session_start_git_hooks(tmp_path, monkeypatch, path, want):
+    monkeypatch.setenv("HOME", tmp_path.as_posix())
     root = mkrepo(tmp_path)
     put(root + "/forge/hooks/git/pre-push", "#!/bin/sh\n")
     put(root + "/forge/hooks/git/pre-commit", "#!/bin/sh\n")  # untracked
@@ -948,7 +949,15 @@ def test_session_start_git_hooks(tmp_path, path, want):
     git(root, "update-index", "--chmod=+x", "forge/hooks/git/pre-push")
     if path:
         git(root, "config", "core.hooksPath", path)
-    assert sst.git_hooks_text(root) == want + "1 of 2 tracked executable (1 untracked)"
+    assert sst.git_hooks_text(root) == want.replace("{home}", sst.clip(tmp_path.as_posix())) + "1 of 2 tracked executable (1 untracked)"
+
+
+def test_a_hooks_folder_that_main_alone_has_is_not_gone(tmp_path):  # untracked in main, so no linked worktree holds it
+    root = mkrepo(tmp_path)
+    os.mkdir(root + "/own")
+    git(root, "config", "core.hooksPath", "own")
+    git(root, "worktree", "add", "-q", str(tmp_path / "side"))
+    assert sst.git_hooks_text(str(tmp_path / "side")).startswith("hooksPath wrong: own, ")
 
 
 # expected from: phase 3 spec, section 5, "The project's own git hooks": a hook in .git/hooks leaves the setting unset and is

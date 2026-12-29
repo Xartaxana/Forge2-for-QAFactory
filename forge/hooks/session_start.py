@@ -250,7 +250,7 @@ def git_hooks_text(root):
     main, why = HIO.main_checkout(root, GIT_WAIT_S)  # t-2140: not dirname(common dir), wrong for --separate-git-dir
     if main is None:
         return "? (%s)" % why
-    val, why = git_out(main, "config", "--get", "core.hooksPath")
+    val, why = git_out(main, "config", "--get", "--type=path", "core.hooksPath")  # `~` opened, as git does
     if val is None:
         hp = "unset" if why == "git exit 1" else "? (%s)" % why
         if hp == "unset":
@@ -264,7 +264,7 @@ def git_hooks_text(root):
                 os.path.normcase(os.path.normpath(os.path.join(main, "forge", "hooks", "git")))
             hp = "ok" if same else "wrong: " + clip(val.strip())
             if not any(os.path.isdir(os.path.join(d, val.strip())) for d in (top.strip(), main)):  # an old kit's folder, taken out
-                hp += " (no such folder; door: git config --unset core.hooksPath, then a new session)"
+                hp += " (no such folder; door: git config --unset core.hooksPath, with --global where it is set there, then a new session)"
     folder = os.path.join(main, "forge", "hooks", "git")
     files = sorted(f for f in os.listdir(folder) if "." not in f and os.path.isfile(os.path.join(folder, f))) \
         if os.path.isdir(folder) else []
