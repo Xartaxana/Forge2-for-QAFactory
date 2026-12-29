@@ -59,7 +59,7 @@ the branch still exists, on the machine, or on who pressed the button. A branch 
 **`dispatch.py new` with no card is refused**, only where the list exists and holds a live queued card:
 
 - `--work L-n` names the card. `--work "none -- <why>"` is legal for work that moves no card (a calibration, a retro).
-- With `--task <id>` and no `--work`, the value of that task's newest `prepare` line is taken.
+- With `--task <id>` and no `--work`, the value of that task's newest `prepare` line is taken. A builder takes its own newest value, else a card another role named: another role's `none` is no answer for the builder.
 - The refusal prints at most five cards in work, by queue order, each as a ready flag:
   `--work L-705ZSB   Forge как отдельный фреймворк`.
 - The flag is not `--card`: that one names a row of the carry ledgers (`carry_line`), another store.
@@ -72,7 +72,7 @@ the branch still exists, on the machine, or on who pressed the button. A branch 
 - `--done L-n[,L-n]`: nothing of these cards is left once this work is in main. It may name cards other than the task's own: one branch often finishes several.
 - `--left "<what is left>"`: of the task's own card, at most 200 characters, in the chat language.
 
-A builder's accept is refused unless `--done` names the task's card or `--left` is given. Both are legal together, except when `--done` names that card. An absent, closed or question card in `--done` is refused. The refusal says: "the merge is not something left: code sees it". A task whose own card is already done or dropped owes no word (critic t-11503ZSB, confirmed by the Lead). The field `done` is a list. The word on a card is the newest accept that names it in `done`, or that says `left` for a task whose `work` it is.
+A builder's accept is refused unless `--done` names the task's card or `--left` is given. Both are legal together, except when `--done` names that card. An absent, closed or question card in `--done` is refused. The refusal says: "the merge is not something left: code sees it". A task whose own card is already done or dropped owes no word (critic t-11503ZSB, confirmed by the Lead). `--left` on such a card is refused, with the door `worklist.py set <id> --state open`: the page shows no line on a closed card. The field `done` is a list. The word on a card is the newest accept that names it in `done`, or that says `left` for a task whose `work` it is.
 
 For other roles both flags are optional. This is the one judgment code cannot make. It is asked where a verdict is given anyway, by a refusal, so
 nobody has to remember it. One accept of a many-node card says `--left`; the last says `--done`.

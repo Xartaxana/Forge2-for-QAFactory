@@ -456,6 +456,7 @@ LEFT = "ы" * 200  # the list's chat language is Russian; 200 is the spec's limi
     ("before this node", [], 0, ""),
     ("closed card", [], 0, ""),
     ("closed card", ["--done", "L-3"], 2, "leave it out"),
+    ("closed card", ["--left", "ы"], 2, "the card is done"),
     ("critic after", [], 2, "needs --done L-1"),
     ("scout", ["--done", "L-1", "--left", "ы"], 2, "drop one"),
     ("none -- x", ["--left", "ы"], 2, "t-1 has none"),

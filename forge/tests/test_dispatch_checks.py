@@ -472,6 +472,14 @@ def test_a_second_prepare_keeps_the_card(tpl, tmp_path, capsys):  # expected fro
         assert (got, lines[-1].get("work")) == (0, want), (role, flag, out)
 
 
+def test_a_reviewers_none_is_no_word_for_the_builder(tpl, tmp_path, capsys):  # expected from: N2 edges; --task takes the newest value
+    root = listed(tpl, tmp_path / "r")
+    task = launched(root, capsys, ["--work", "none -- a review"], role="critic")[2][0]["task"]
+    for role, flag, code, want in [("builder", [], 2, "none -- a review"), ("builder", ["--work", "L-1"], 0, "L-1"), ("critic", [], 0, "L-1")]:
+        got, out, lines = launched(root, capsys, ["--task", task, *flag], role=role)
+        assert (got, lines[-1].get("work"), "missing: work" in out) == (code, want, bool(code)), (role, flag, out)
+
+
 def test_the_ready_flags_stand_one_a_line_beside_another_fault(tpl, tmp_path, capsys):  # expected from: section 2: at most five, in work
     records = [{"id": "L-%d" % n, "kind": "task", "topic": "t", "text": "x", "title_ru": "title", "source": "s", "created": "2026-11-01",
                 "state": "open" if n == 1 else "in_work"} for n in range(1, 8)]

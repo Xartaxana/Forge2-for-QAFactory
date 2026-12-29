@@ -964,20 +964,22 @@ def judge(a, loaded, held, issued):
     return a.task or "", extra, repeat_line(a, entries)
 
 
-def task_card(entries, task, roles=ASKED):
-    """The card of the task's newest prepare line of these roles; "" with none, `none -- <why>`, or a line from before `work`."""
-    works = [o.get("work") for o in (e[4] or {} for e in entries)
-             if o.get("task") == task and o.get("event") == "prepare" and o.get("role") in roles]
-    card = str(works[-1] or "") if works else ""
+def task_card(entries, task, owed=False):
+    """The card of the task: the `work` of its newest builder prepare, else of its newest prepare of another role (with `owed`,
+    the builder's alone: its accept owes a word); "" with none or `none -- <why>`. A line from before `work` is passed over."""
+    works = [(o.get("role") in ASKED, str(o["work"])) for o in (e[4] or {} for e in entries)
+             if o.get("task") == task and o.get("event") == "prepare" and o.get("work")]
+    works = [w for asked, w in works if asked] or [w for _, w in works if not owed]
+    card = works[-1] if works else ""
     return card if re.fullmatch(id_form("L"), card) else ""
 
 
-def closed_card(root, card):
-    """True when the list says the card is done or dropped: no word on it is owed, and --done would be refused."""
+def closed_state(root, card):
+    """`done` or `dropped` when the list says so of the card, else "": no word on a closed card is owed, and none is taken."""
     import words  # late: words.py imports this module
     import worklist  # late: worklist.py imports this module
     data = worklist.read_store(root)[0] or {}
-    return any(r["id"] == card and r["state"] in words.CLOSED for r in data.get("records", []))
+    return next((r["state"] for r in data.get("records", []) if r["id"] == card and r["state"] in words.CLOSED), "")
 
 
 def done_problems(root, ids):
@@ -1014,15 +1016,18 @@ def left_problems(root, left):
 
 def word_problems(a, entries, done):
     """The rule between the two flags and the task's own card; a second accept, and one on a closed card, is asked for nothing."""
-    card = task_card(entries, a.task)
     if a.left is not None:
-        own = card or task_card(entries, a.task, ("scout", "critic", "designer"))
+        own = task_card(entries, a.task)
         if not own:
             return ["--left is about the task's own card and %s has none: leave it out" % a.task]
-        return ["--left speaks of %s and --done says nothing of it is left: drop one" % own] if own in done else []
+        if own in done:
+            return ["--left speaks of %s and --done says nothing of it is left: drop one" % own]
+        state = closed_state(a.root, own)
+        return ["--left speaks of %s and the card is %s: leave it out, or worklist.py set %s --state open first" % (own, state, own)] if state else []
+    card = task_card(entries, a.task, owed=True)
     if not card or card in done or any(e[4] and e[4].get("task") == a.task and e[4].get("event") == "accept" for e in entries):
         return []
-    if closed_card(a.root, card):
+    if closed_state(a.root, card):
         return []
     return ["accept of %s needs --done %s or --left \"<what is left of %s>\" (the merge is not something left: code sees it)" % (a.task, card, card)]
 

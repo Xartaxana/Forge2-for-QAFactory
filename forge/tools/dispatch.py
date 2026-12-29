@@ -523,11 +523,13 @@ def held_by(entries, task, owns, root):
 
 
 def earlier_work(root, task, role):
-    """The `work` of the task's newest prepare line of this role that holds one (a critic's `none` is no word on the builder's
-    card), else of any role, else None."""
+    """The `work` of the task's newest prepare line that holds one, else None. A role whose accept owes a word (journal.ASKED) takes
+    its own newest value, else a card another role named: the `none` of a reviewer is no word on the builder's card."""
     got = [(o.get("role"), str(o["work"])) for o in (e[4] or {} for e in journal.load(root)[0])
            if o.get("task") == task and o.get("event") == "prepare" and o.get("work")]
-    return ([w for r, w in got if r == role] or [w for _, w in got] or [None])[-1]
+    if role in journal.ASKED:
+        got = [x for x in got if x[0] in journal.ASKED] or [x for x in got if x[1].split(" ")[0] != "none"]
+    return got[-1][1] if got else None
 
 
 def held_by_word(rec):
