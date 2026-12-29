@@ -78,6 +78,7 @@ A new project's jobs, each with what makes it red:
 - `landing`: a file or change lost in a merge, or a conflict marker left in. It needs git 2.43 or newer once a merge is judged.
 - `product-docs`: a generated block that differs from its source.
 - `project`: a wrong key or value in `forge/project/project.json`.
+- `models`: a role's model that differs between `forge/project/models.json` and the file a host reads, or a fault in that file.
 
 At first `tests` runs the forge's own tests, and `clone`, `crap`, `suppress` and `vulture` pass as `not judged`. To have
 your code judged, name its folder in `code` of `forge/project/project.json` with the words `ratchet` (for `lint`,

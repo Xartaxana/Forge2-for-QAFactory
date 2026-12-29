@@ -1,0 +1,8 @@
+{
+  "schema": "models/1",
+  "in_use": "claude",
+  "claude": {"lead": "opus", "architect": "fable", "critic": "opus", "designer": "opus", "builder": "sonnet", "scout": "haiku"},
+  "codex": {"lead": "gpt-6.2-sol", "architect": "gpt-6.3-astra", "critic": "gpt-6.2-sol", "designer": "gpt-6.2-sol", "builder": "gpt-6.1-terra", "scout": "gpt-6-luna"},
+  "api": {},
+  "services": {}
+}

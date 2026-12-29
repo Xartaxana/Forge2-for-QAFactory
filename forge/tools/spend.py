@@ -561,7 +561,7 @@ def posts(root):
     with contextlib.suppress(OSError, UnicodeDecodeError):
         with open(os.path.join(root, ".claude", "agents", "architect.md"), encoding="utf-8") as fh:
             bound = re.search(r"(?m)^model:[ \t]*(\S+)", fh.read())
-        found += [["architect", bound.group(1)]] if bound else []
+        found += [["architect", bound.group(1).strip("'\"")]] if bound else []
     found = [row for row in found if row[1]]
     return [] if len(found) == 2 and found[0][1] == found[1][1] else found
 

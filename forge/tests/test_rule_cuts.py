@@ -339,3 +339,15 @@ def test_an_update(tmp_path, base, head, code, has):
     with redirect_stdout(buf):
         got = rc.main(["--root", str(tmp_path), "--base", "HEAD~1"])
     assert got == code and holds(buf.getvalue(), has), buf.getvalue()
+
+
+AGENT = "---\nname: x\nmodel: %s\n---\n%s"
+
+
+@pytest.mark.parametrize("base, head, cuts", [  # expected from: draft 20261229-models-one-file 3.6
+    (AGENT % ("sonnet", ""), AGENT % ("x/y", ""), "cuts: 0 fragments"),
+    (AGENT % ("sonnet", "model: one two three\n"), AGENT % ("sonnet", ""), "cuts: 1 fragments"),
+])
+def test_the_head_model_line_is_no_rule(base, head, cuts):
+    said = rc.judge({"bakery/RULES.md": base}, {"bakery/RULES.md": head}, "", CFG, lambda _: None)[1]
+    assert cuts in said[-1]
