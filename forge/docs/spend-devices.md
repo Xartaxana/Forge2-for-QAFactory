@@ -14,8 +14,8 @@ python -B forge/tools/spend_share.py --page
 ```
 
 The first form counts this computer, sends and fetches. The second does the same and then writes the page, also when
-the sending failed; `--memory <folder>` names the folder of the page, as for `spend.py`. Counts are sent when you run
-this command.
+the sending failed; `--memory <folder>` names the folder of the page, as for `spend.py`. Counts are sent when
+this command runs: by your hand, by the button on [the board](board.md), and at the close of a session, where the agent runs it.
 
 ## What is sent
 

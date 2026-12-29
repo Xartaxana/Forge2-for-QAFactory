@@ -10,7 +10,7 @@ python -B forge/tools/spend.py
 python -B forge/tools/spend.py --memory <a folder outside git>
 ```
 
-It runs only when you ask. It reads the conversations in the usual folders of Claude Code and Codex, not the copies in the memory folder. The first run reads all of them, so it takes
+This command runs only when you ask, and the button on [the board](board.md) runs it for you. When you have [named a repository for the counts](spend-devices.md), the close of a session counts too, without a page. It reads the conversations in the usual folders of Claude Code and Codex, not the copies in the memory folder. The first run reads all of them, so it takes
 minutes; later runs read what changed, and everything again after a change of the price table or the price module. The counts are
 shared by all projects of the computer, so two projects with different price tables make each other read everything.
 
