@@ -1,6 +1,7 @@
 # card: B3
 """One table per behaviour for forge/tools/words.py (card B3): `check` over a small temp tree, the `add` battery, the linked
 worktree refusal. Every row ends with `expected from:` (forge/TESTING.md rule 4); in-process through main(argv)."""
+import argparse
 import codecs
 import contextlib
 import datetime
@@ -384,7 +385,7 @@ def refused_write(monkeypatch, path, call, refusals, code, waits):
     """call() while os.replace is refused `refusals` times; expected from: spec N1 test rows, waits and edges."""
     before, real, left, slept = open(path, "rb").read(), os.replace, [PermissionError()] * refusals, []
     monkeypatch.setattr(os, "replace", lambda *a: real(*a) if not left else (_ for _ in ()).throw(left.pop()))
-    monkeypatch.setattr("time.sleep", slept.append)
+    monkeypatch.setattr(words, "time", argparse.Namespace(sleep=slept.append))  # its own waits: on Linux subprocess sleeps too
     got, out = call()
     assert (got, slept, os.path.exists(path + ".tmp")) == (code, waits, False), out
     assert ("held open by another program; nothing written" in out) == (open(path, "rb").read() == before) == (code == 2)
