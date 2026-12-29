@@ -44,7 +44,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import journal  # noqa: E402 -- one OS lock form (take_lock), session id form, the linked-worktree rule (L-50)
-import trim  # noqa: E402 -- the one trimmer
+import trim  # the one trimmer
 import words  # noqa: E402 -- the one resolver of W- ids
 from ci import BASE_DOOR, DEFAULT_REF, branch_base  # the one door of a base check; the one trunk ref and merge base
 
