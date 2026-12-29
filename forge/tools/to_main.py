@@ -87,7 +87,7 @@ def git(args, timeout=30, ok=(0,), door=AGAIN):
 
 def ancestor(commit, of):
     """False too when git cannot say (a commit unknown here): every caller stops on False."""
-    return journal.git_rc(ROOT, ["merge-base", "--is-ancestor", commit, of], ok=(0, 1))[0] == 0
+    return journal.branch_in_main(ROOT, commit, main=of)[0] is True
 
 
 def linked_tree(branch):
