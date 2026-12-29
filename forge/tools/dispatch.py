@@ -522,21 +522,23 @@ def held_by(entries, task, owns, root):
     return judge_held((("open", live), ("closed", closed), ("dropped", dropped)), owns, root)
 
 
-def earlier_work(root, task):
-    """The `work` of the task's newest prepare line that holds one, else None."""
-    got = [o["work"] for o in (e[4] or {} for e in journal.load(root)[0]) if o.get("task") == task and o.get("event") == "prepare" and o.get("work")]
-    return str(got[-1]) if got else None
+def earlier_work(root, task, role):
+    """The `work` of the task's newest prepare line of this role that holds one (a critic's `none` is no word on the builder's
+    card), else of any role, else None."""
+    got = [(o.get("role"), str(o["work"])) for o in (e[4] or {} for e in journal.load(root)[0])
+           if o.get("task") == task and o.get("event") == "prepare" and o.get("work")]
+    return ([w for r, w in got if r == role] or [w for _, w in got] or [None])[-1]
 
 
 def held_by_word(rec):
-    """True when the entry that last changed the state cites a word or the pane: then the owner is asked before an open."""
+    """True when the entry that last changed the state cites a word, the owner or the pane: then the owner is asked before an open."""
     moves = [h for h in rec.get("history", []) if h.get("from") != h.get("to") and "field" not in h]
     note = str(moves[-1].get("note", "")) if moves else ""
-    return bool(re.search(r"(?<![A-Za-z0-9-])%s|\bpane\b" % journal.id_form("W"), note))
+    return bool(re.search(r"(?<![A-Za-z0-9-])%s|\bpane\b|\bowner\b" % journal.id_form("W"), note))
 
 
-def card_problems(given, records):
-    """Why the typed or earlier `--work` value may not be written, with its door."""
+def card_problems(given, records, kept=False):
+    """Why the typed or, `kept`, the earlier `--work` value may not be written, with its doors."""
     if given.split(" ")[0] == "none":
         return [] if re.fullmatch(r"none -- \S.*", given) else ["--work `none` needs a reason: `none -- <why>`"]
     rec = next((r for r in records if r["id"] == given), None)
@@ -545,38 +547,40 @@ def card_problems(given, records):
     if rec["state"] not in ("held", "done", "dropped"):
         return []
     ask = "ask the owner first, then " if rec["state"] == "held" and held_by_word(rec) else ""
-    return ["--work %s: the card is %s; %sworklist.py set %s --state open" % (given, rec["state"], ask, given)]
+    return ["--work %s%s: the card is %s; %sworklist.py set %s --state open, or name another card, or --work \"none -- <why>\"" % (
+        given, " (the task's earlier value)" if kept else "", rec["state"], ask, given)]
 
 
 def missing_work(root, records):
-    """The refusal of a launch with no card where a live queued card stands, with ready flags: cards in work, else open ones."""
+    """(problems, ready flags) of a launch with no card where a live queued card stands: the flags of cards in work, else of open
+    ones. They are printed below the refusal: words.refusal_text puts each problem on one line."""
     import worklist  # late, here and in work_of: worklist.py imports journal.py and this module is loaded by hooks
     from words import CLOSED
+    if all(r["state"] in CLOSED for r in records):  # an empty list needs no rows file
+        return [], ""
     try:
-        rows = worklist.load_rows(root)
+        rank = worklist.queue_rank(records, worklist.load_rows(root))
     except worklist.Refuse as exc:
-        return [str(exc)]
-    order = worklist.milestone_order(records)
-    live = sorted((r for r in records if r["state"] not in CLOSED and worklist.is_queued(r, rows)), key=lambda r: worklist.queue_key(r, order))
+        return [str(exc)], ""
+    live = sorted((r for r in records if r["id"] in rank), key=lambda r: rank[r["id"]])
     if not live:
-        return []
+        return [], ""
     shown = [r for r in live if r["state"] == "in_work"] or [r for r in live if r["state"] == "open"]
     flags = "".join("\n      --work %s   %s" % (r["id"], r.get("title_ru") or " ".join(r["text"].split())[:80]) for r in shown[:FLAGS_MAX])
-    return ['missing: work -- name the card this task moves, or --work "none -- <why>"' + flags]
+    return ['missing: work -- name the card this task moves, or --work "none -- <why>"'], flags
 
 
 def work_of(a):
-    """(the `work` of the prepare line, problems). No list in the root: no flag is asked and no field written."""
+    """(the `work` of the prepare line, problems, ready flags). No list in the root: no flag is asked and no field written."""
     import worklist
     data, err = worklist.read_store(a.root)
     if data is None:
-        return None, [err] if err else []
-    given = getattr(a, "work", None)
-    if given is None and a.task:
-        given = earlier_work(a.root, a.task)
+        return None, [err] if err else [], ""
+    typed = getattr(a, "work", None)
+    given = earlier_work(a.root, a.task, a.role) if typed is None and a.task else typed
     if given is None:
-        return None, missing_work(a.root, data["records"])
-    return given, card_problems(given, data["records"])
+        return (None, *missing_work(a.root, data["records"]))
+    return given, card_problems(given, data["records"], typed is None), ""
 
 
 def form_problems(a):
@@ -593,7 +597,7 @@ def form_problems(a):
             step()
         except journal.Refused as exc:  # the root is judged though the session refused
             bad.append(str(exc))
-    a.work, problems = work_of(a)
+    a.work, problems, a.flags = work_of(a)
     return bad + problems
 
 
@@ -654,7 +658,7 @@ def refusal_text(items):
 def refusal(a):
     """The text refusing the flags of `new` before the journal is touched (exit 2), else None."""
     bad = form_problems(a)
-    return refusal_text(bad) if bad else None
+    return refusal_text(bad) + a.flags if bad else None
 
 
 def joined(values):
@@ -1377,7 +1381,7 @@ def new(a):
     if any(not o.strip() for o in a.owns) or any(r == "." for r in owns_forms(a, "", bases)[0]):
         soft.append("--owns holds an empty entry; give a path or leave --owns out")
     if bad or soft:
-        print(refusal_text(bad + soft))
+        print(refusal_text(bad + soft) + a.flags)
         return 2 if bad else 1
     ctx = context_of(a, bases)
     if a.dod and not TICKS.search(a.dod):

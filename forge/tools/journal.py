@@ -964,12 +964,20 @@ def judge(a, loaded, held, issued):
     return a.task or "", extra, repeat_line(a, entries)
 
 
-def task_card(entries, task):
-    """The card of the task's newest builder prepare line; "" with none, `none -- <why>`, or a line from before `work`."""
+def task_card(entries, task, roles=ASKED):
+    """The card of the task's newest prepare line of these roles; "" with none, `none -- <why>`, or a line from before `work`."""
     works = [o.get("work") for o in (e[4] or {} for e in entries)
-             if o.get("task") == task and o.get("event") == "prepare" and o.get("role") in ASKED]
+             if o.get("task") == task and o.get("event") == "prepare" and o.get("role") in roles]
     card = str(works[-1] or "") if works else ""
     return card if re.fullmatch(id_form("L"), card) else ""
+
+
+def closed_card(root, card):
+    """True when the list says the card is done or dropped: no word on it is owed, and --done would be refused."""
+    import words  # late: words.py imports this module
+    import worklist  # late: worklist.py imports this module
+    data = worklist.read_store(root)[0] or {}
+    return any(r["id"] == card and r["state"] in words.CLOSED for r in data.get("records", []))
 
 
 def done_problems(root, ids):
@@ -985,7 +993,7 @@ def done_problems(root, ids):
     bad = []
     for card in ids:
         rec = records.get(card)
-        why = ("no such card" if rec is None else "the card is %s" % rec["state"] if rec["state"] in words.CLOSED else
+        why = ("no such card" if rec is None else "the card is %s, leave it out" % rec["state"] if rec["state"] in words.CLOSED else
                "a question card" if rec["kind"] == "question" else "")
         bad += ["--done %s: %s; worklist.py list names the cards" % (card, why)] if why else []
     return bad
@@ -1005,13 +1013,16 @@ def left_problems(root, left):
 
 
 def word_problems(a, entries, done):
-    """The rule between the two flags and the task's own card; a second accept is asked for nothing."""
+    """The rule between the two flags and the task's own card; a second accept, and one on a closed card, is asked for nothing."""
     card = task_card(entries, a.task)
-    if not card:
+    if a.left is not None:
+        own = card or task_card(entries, a.task, ("scout", "critic", "designer"))
+        if not own:
+            return ["--left is about the task's own card and %s has none: leave it out" % a.task]
+        return ["--left speaks of %s and --done says nothing of it is left: drop one" % own] if own in done else []
+    if not card or card in done or any(e[4] and e[4].get("task") == a.task and e[4].get("event") == "accept" for e in entries):
         return []
-    if card in done:
-        return [] if a.left is None else ["--left speaks of %s and --done says nothing of it is left: drop one" % card]
-    if a.left is not None or any(e[4] and e[4].get("task") == a.task and e[4].get("event") == "accept" for e in entries):
+    if closed_card(a.root, card):
         return []
     return ["accept of %s needs --done %s or --left \"<what is left of %s>\" (the merge is not something left: code sees it)" % (a.task, card, card)]
 

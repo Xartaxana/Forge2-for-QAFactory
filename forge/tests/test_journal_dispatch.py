@@ -454,6 +454,11 @@ LEFT = "ы" * 200  # the list's chat language is Russian; 200 is the spec's limi
     ("scout", [], 0, ""),
     ("none -- x", [], 0, ""),
     ("before this node", [], 0, ""),
+    ("closed card", [], 0, ""),
+    ("closed card", ["--done", "L-3"], 2, "leave it out"),
+    ("critic after", [], 2, "needs --done L-1"),
+    ("scout", ["--done", "L-1", "--left", "ы"], 2, "drop one"),
+    ("none -- x", ["--left", "ы"], 2, "t-1 has none"),
     ("accepted", [], 0, "already closed")])
 def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, flags, code, said):
     import journal
@@ -461,8 +466,9 @@ def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, fl
     cards = [("L-1", "task", "open"), ("L-2", "task", "in_work"), ("L-3", "task", "done"), ("L-4", "question", "open")]
     records = [{"id": i, "kind": k, "topic": "t", "text": "x", "source": "s", "created": "2026-11-01", "state": s} for i, k, s in cards]
     prep = {"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": "prepare", "note": "p", "role": "scout" if shape == "scout" else "builder",
-            "owns": ["fix.py"], **({} if shape == "before this node" else {"work": shape if shape.startswith("none") else "L-1"})}
-    old = [prep] + [{"ts": "2026-11-25T11:00:00Z", "task": "t-1", "event": "accept", "note": "first"}] * (shape == "accepted")
+            "owns": ["fix.py"], **({} if shape == "before this node" else {"work": shape if shape.startswith("none") else "L-3" if shape == "closed card" else "L-1"})}
+    old = [prep] + [{**prep, "ts": "2026-11-25T10:30:00Z", "role": "critic", "work": "none -- a review"}] * (shape == "critic after")
+    old += [{"ts": "2026-11-25T11:00:00Z", "task": "t-1", "event": "accept", "note": "first"}] * (shape == "accepted")
     for rel, text in [*helpers.data_file(chat_language="ru").items(), ("bakery/s.yaml", helpers.SECRET_TABLE),
                       ("forge/worklist.yaml", json.dumps({"schema": "worklist/1", "records": records})),
                       ("logs/journal/o.jsonl", "".join(json.dumps(x) + "\n" for x in old))]:
