@@ -82,22 +82,30 @@ def played(tmp_path_factory):
     return {(name, off): (verdict, text) for (name, verdict, text), (_, off) in zip(replay.replay_all(jobs, 4), jobs)}
 
 
+def judged(played, name, off):
+    """(verdict, text); a machine too busy to start two calls in one second judged nothing: a skip there, a red row on CI."""
+    verdict, text = played[name, off]
+    if verdict == "not judged" and "did not land in one second" in text and not os.environ.get("CI"):
+        pytest.skip(text)
+    return verdict, text
+
+
 @pytest.mark.parametrize("name", NAMES)
 def test_traces(played, name):
-    verdict, text = played[name, "none"]
+    verdict, text = judged(played, name, "none")
     assert verdict == "ok", text
 
 
 @pytest.mark.parametrize("name,off,step", UNPROTECTED)
 def test_a_missing_protection_shows(played, name, off, step):
-    verdict, text = played[name, off]
+    verdict, text = judged(played, name, off)
     # `step 1.2 (take): a traceback`: two unlocked saves met on the one temporary file (about 1 run in 15)
     assert verdict == "RED" and text.startswith((step + " ", step + ".")), text
 
 
 @pytest.mark.parametrize("name,steps,red", WRONG)
 def test_red_names_the_step(played, name, steps, red):
-    verdict, text = played[name, WRONG_OFF.get(name, "none")]
+    verdict, text = judged(played, name, WRONG_OFF.get(name, "none"))
     assert verdict == "RED" and text.startswith(red), text
 
 
