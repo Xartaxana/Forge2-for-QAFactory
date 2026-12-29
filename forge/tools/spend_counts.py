@@ -21,14 +21,16 @@ from usage_line import natural
 
 FORM = 1
 HOSTS = ("claude", "codex")
-# the columns of each table of a counts file: d a day, t a text, o a text or null, n a whole number from 0
-TABLES = {"rows": "dttoonnnnnn", "cats": "dntn", "outs": "dntn", "buckets": "dnnnn", "misses": "dnnn", "launches": "dtn"}
+# the columns of each table of a counts file: d a day, t a text, o a text or null, and whole numbers from 0: n a count,
+# s the side (0 main, 1 workers), z the size of the context (the five of spend.SIZES)
+TABLES = {"rows": "dttoonnnnnn", "cats": "dstn", "outs": "dstn", "buckets": "dsznn", "misses": "dsnn", "launches": "dtn"}
+MOST = {"n": 10**15, "s": 1, "z": 4}  # a greater number is no count: it would stop the sums or the page
 AGENT = re.compile(r"[\w:.-]{1,64}")
 MODEL = re.compile(r"[\w:.@/\[\]-]{1,100}")
 SESSION = re.compile(r"[\w-]{1,80}")
 DEVICE = re.compile(r"[\w-]{1,40}")
 DAY = re.compile(r"\d{4}-\d\d-\d\d")
-TEXT_MOST = 260
+TEXT_MOST, FIRST_DAY = 260, "1970-01-01"
 RESERVED = re.compile(r"con|prn|aux|nul|(com|lpt)[1-9]")  # names Windows gives to devices: no folder can hold them
 
 
@@ -94,7 +96,7 @@ def setting(path):
 
 def device_name(asked):
     """This computer's folder among the devices, lower-cased: on Windows two names that differ by case are one folder."""
-    name = re.sub(r"[^\w-]", "-", asked or platform.node())[:40].lower() or "computer"
+    name = re.sub(r"[^\w-]", "-", (asked or platform.node()).lower())[:40] or "computer"
     return name + "-pc" if RESERVED.fullmatch(name) else name
 
 
@@ -104,7 +106,7 @@ def tomorrow():
 
 
 def day_ok(text, latest):
-    if not DAY.fullmatch(text) or text > latest:
+    if not DAY.fullmatch(text) or not FIRST_DAY <= text <= latest:
         return False
     try:
         datetime.date.fromisoformat(text)
@@ -114,20 +116,20 @@ def day_ok(text, latest):
 
 
 def cell_ok(kind, value, latest):
-    if kind == "n":
-        return natural(value)
+    if kind in MOST:
+        return natural(value) and value <= MOST[kind]
     if value is None:
         return kind == "o"
     return isinstance(value, str) and len(value) <= TEXT_MOST and (kind != "d" or day_ok(value, latest))
 
 
 def sound(data, session, latest):
-    """Whether `data` is a counts file of this form, named `session`, with no day after `latest`."""
+    """Whether `data` is a counts file of this form, named `session`: a row of tokens for each day it names, no day after `latest`."""
     if not isinstance(data, dict) or not natural(data.get("form")) or data["form"] != FORM:
         return False
     if data.get("session") != session or data.get("host") not in HOSTS:
         return False
-    if not natural(data.get("peak")) or not natural(data.get("compactions")):
+    if not cell_ok("n", data.get("peak"), latest) or not cell_ok("n", data.get("compactions"), latest):
         return False
     for name, kinds in TABLES.items():
         table = data.get(name)
@@ -136,7 +138,8 @@ def sound(data, session, latest):
         for row in table:
             if not (isinstance(row, list) and len(row) == len(kinds) and all(cell_ok(k, v, latest) for k, v in zip(kinds, row))):
                 return False
-    return True
+    days = {row[0] for row in data["rows"]}
+    return bool(days) and all(row[0] in days for name in TABLES for row in data[name])
 
 
 def read_counts(path, latest):
@@ -148,6 +151,14 @@ def read_counts(path, latest):
 
 def tokens(record):
     return sum(sum(row[5:10]) for row in record["rows"]) if record else 0
+
+
+def joined(old, more):
+    """The counts of a conversation with those of its new replies added; `more` is None when there are none."""
+    if not more:
+        return old
+    return dict(old, peak=max(old["peak"], more["peak"]), compactions=max(old["compactions"], more["compactions"]),
+                **{name: old[name] + more[name] for name in TABLES})
 
 
 def choose(candidates):
@@ -187,7 +198,7 @@ def save(path, session, record, files):
 
 def entry_ok(e):
     return (isinstance(e, dict) and all(isinstance(e.get(k), t) for k, t in (("sig", list), ("ids", list), ("title", str),
-                                                                               ("tag", str), ("empty", bool), ("short", bool)))
+                                                                               ("tag", str), ("empty", bool)))
             and natural(e.get("damaged")) and all(isinstance(i, str) for i in e["ids"])
             and all(isinstance(s, list) and len(s) == 3 and isinstance(s[0], str) for s in e["sig"]))
 
@@ -235,8 +246,10 @@ def shared(path, own, mine, latest):
     """({(host, session): candidates}, {device: files not counted}, {device: time of its send}) of shared/; a conversation of
     `mine` is not looked up in the copy of this computer's own folder `own`."""
     found, unread, sent = {}, {}, {}
-    top = os.path.join(path, "shared")
-    for entry in sorted(os.listdir(top)) if os.path.isdir(top) else []:
+    top, entries = os.path.join(path, "shared"), []
+    with contextlib.suppress(OSError):  # absent, or removed by a neighbour's reset
+        entries = sorted(os.listdir(top))
+    for entry in entries:
         here = os.path.join(top, entry)
         if not DEVICE.fullmatch(entry) or not os.path.isdir(here):
             continue

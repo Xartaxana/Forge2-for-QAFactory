@@ -94,8 +94,11 @@ waits: release 1.0.0. estimate: 240 code lines (spend_counts.py 150, spend.py 90
    conversation is kept unread when its signature is the state's, its counts file is sound, and its rates tag is current. Before the first reading
    `ids` is filled with the reply ids of every conversation that is not read now, gone ones included.
 6. The rates tag is the sha256 of the bytes of the rates table and of the price module's file, never a path or a time, so two checkouts with one table have one tag. It makes a conversation stale only when this run has a price module and the tag differs, or when a row of its file has a null bucket and this run has a price module. A run without one never throws away buckets another project's module named. `band.rates_tag` stays as it is for the band.
-7. A conversation whose transcripts are all gone keeps its file and state. When some transcript of the old signature is gone and the new count holds fewer
-   tokens, the old counts and reply ids stay and the new signature is noted. Such conversations are read before all others, so a fork read in the same run does not count their replies again.
+7. A conversation whose transcripts are all gone keeps its file and state. **A reply stays with the conversation that counted it**: before the reading `ids` holds the reply ids of
+   every conversation of the state, and each gets its own back when its turn comes. When a counted id is not found again (a transcript is gone or cannot be opened), the old counts stay
+   and only the new replies are added. A transcript that cannot be opened is left out of the noted signature, so the next run tries it again; a failed write keeps the old state entry.
+   (r2, ruled by the Lead after the code review of 29.12.2026: the first form compared sums and shrank or doubled counts after a loss.) Named limit: with the state file lost, replies of a
+   deleted conversation that were copied into another one count twice.
 8. A conversation with no counted reply gets a state entry and no counts file.
 9. Merge: candidates are the sound files of `own/` and of every `shared/<device>/`. With no `setting.json` no `shared/` is read. A conversation (host and session) that stands in `own/` is not
    looked up in the shared copy of this device's own folder. Of several, `choose` takes the one with the greatest sum of all token counts;

@@ -11,9 +11,11 @@ python -B forge/tools/spend.py --memory <a folder outside git>
 ```
 
 It runs only when you ask. It reads the conversations in the usual folders of Claude Code and Codex, not the copies in the memory folder. The first run reads all of them, so it takes
-minutes; later runs read what changed. It prints the path of the page, the files, replies and damaged lines of this computer,
-how many files it read this time and how many conversations it kept unread, and, when it has counts of other computers, a
-line that names them. When there is no price table, or the price module fails, it also says so, once for each reason.
+minutes; later runs read what changed, and everything again after a change of the price table or the price module. The counts are
+shared by all projects of the computer, so two projects with different price tables make each other read everything.
+
+It prints the path of the page, the files, replies and damaged lines of this computer, how many files it read this time and
+how many conversations it kept unread, and, when it has counts of other computers, a line that names them. When there is no price table, or the price module fails, it also says so, once for each reason.
 
 It writes the page, and two things in the folder `.forge/spend` of your home folder:
 
@@ -57,7 +59,8 @@ One reply stands on several lines of a transcript and may be copied into another
 first appears, by its message id. A journal's `tokens` is a running total, so the last value counts, and it is spread
 over the days it grew on. A session with a transcript or a Codex file here, or with saved counts, is never taken from its journal.
 
-A conversation stays counted once it was read, even after your host deletes it.
+A reply stays counted once it was read, even after your host deletes the conversation or one transcript of it. If the state
+file is lost, replies of a deleted conversation that were copied into another one are counted twice.
 
 When there are counts of the same conversation from two computers, the fuller copy, the one with more tokens, counts
 whole. What only the other copy holds is not added. Reply ids are not part of the counts, so a conversation copied to

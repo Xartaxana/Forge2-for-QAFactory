@@ -2,6 +2,7 @@
 """The token counts per conversation and the sum of several computers, each a home folder of its own in tmp_path.
 
 expected from: forge/specs/20261229-spend-all-devices-draft.md, sections 2 and 3 (items and edges); figures are hand counts."""
+import builtins
 import collections
 import json
 import os
@@ -73,6 +74,7 @@ def test_two_computers_add_up_with_one_conversation_counted_once(tmp_path, monke
     assert totals(tmp_path, root)[0] and "cannot be read as a setting" in capsys.readouterr().err
     put(store(a) / "setting.json", {"device": "COM1"})  # a name Windows reserves
     assert totals(tmp_path, root)[0].devices[0]["name"] == "com1-pc"
+    assert spend_counts.DEVICE.fullmatch(spend_counts.device_name(chr(0x130) + "stanbul"))  # its lower case is two characters
 
 
 def test_no_word_of_a_conversation_stands_in_a_counts_file(tmp_path, monkeypatch):
@@ -149,6 +151,47 @@ def test_a_lost_transcript_does_not_shrink_the_counts(tmp_path, monkeypatch):
     assert by_model(totals(tmp_path, root)[1][0]) == {(DAY, "model-a"): 30}
 
 
+def test_a_counted_reply_stays_with_its_conversation(tmp_path, monkeypatch):
+    at, root = computer(tmp_path, monkeypatch, "a"), repo(tmp_path)
+    first, workers = [reply("m1", input_tokens=10), reply("m2", input_tokens=20)], at / "claude" / "projects" / "c--bakery"
+
+    def total():
+        return sum(by_model(totals(tmp_path, root)[1][0]).values())
+
+    session(at, "s-1", *first)
+    put(workers / "s-1" / "subagents" / "agent-1.jsonl", reply("w1", input_tokens=100))
+    assert total() == 130
+    session(at, "s-fork", *first, reply("m3", input_tokens=4))
+    put(workers / "s-fork" / "subagents" / "agent-2.jsonl", reply("w2", input_tokens=5))
+    assert total() == 139
+    for name in ("s-1", "s-fork"):
+        shutil.rmtree(workers / name)
+    put(os.path.join(root, "p", "r"), "new rates")  # both are read again, each with a worker lost
+    assert total() == 139
+    session(at, "s-1", *first, reply("m4", input_tokens=1))  # goes on, by less than was lost, then by more
+    assert total() == 140
+    session(at, "s-1", *first, reply("m4", input_tokens=1), reply("m5", input_tokens=500))
+    assert total() == 640
+
+
+def test_a_transcript_that_cannot_be_opened_keeps_its_counts_and_is_tried_again(tmp_path, monkeypatch):
+    at, root = computer(tmp_path, monkeypatch, "a"), repo(tmp_path)
+    session(at, "s-1", reply("m1", input_tokens=10))
+    spend.count(root)
+    session(at, "s-1", reply("m1", input_tokens=10), reply("m2", input_tokens=5))
+    real = builtins.open
+
+    def held(path, *a, **k):
+        if str(path).endswith("s-1.jsonl"):
+            raise PermissionError(13, "held")
+        return real(path, *a, **k)
+
+    with monkeypatch.context() as m:
+        m.setattr(builtins, "open", held)
+        assert by_model(totals(tmp_path, root)[1][0]) == {(DAY, "model-a"): 10}
+    assert by_model(totals(tmp_path, root)[1][0]) == {(DAY, "model-a"): 15}
+
+
 def test_a_run_without_a_price_module_leaves_the_buckets_and_a_changed_table_reads_again(tmp_path, monkeypatch):
     at, root = computer(tmp_path, monkeypatch, "a"), repo(tmp_path)
     session(at, "s-1", reply("m1", input_tokens=200))
@@ -201,7 +244,8 @@ def changed_row(at, value):
 
 UNSOUND = ["cut {", dict(GOOD, form=0), dict(GOOD, form=2), dict(GOOD, session="other"), dict(GOOD, host="other"), changed_row(5, -1),
            changed_row(5, True), changed_row(0, "2026-12-31"), changed_row(0, "2026-02-30"), changed_row(3, "f" * 261),
-           dict(GOOD, rows=[GOOD["rows"][0][:-1]]), [1]]
+           dict(GOOD, rows=[GOOD["rows"][0][:-1]]), [1], dict(GOOD, rows=[]), changed_row(5, 10**400), changed_row(0, "0001-01-01"),
+           dict(GOOD, misses=[["2026-12-29", 0, 5, 1]]), dict(GOOD, buckets=[["2026-12-30", 0, 5, 5, 1]]), dict(GOOD, peak=-1)]
 
 
 def test_a_sound_counts_file():

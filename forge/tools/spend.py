@@ -532,30 +532,46 @@ def current(entry, sig, record, tag):
     return record is not None and (not tag or entry["tag"] == tag and all(row[4] is not None for row in record["rows"]))
 
 
-def shrinking(entry, sig):
-    """Whether a new count may hold less than was there: a transcript is gone, or was gone when these files were noted."""
-    if not entry:
-        return False
-    gone = {row[0] for row in entry["sig"]} - {row[0] for row in sig}
-    return bool(gone) or entry["short"] and entry["sig"] == sig
+def shut_files(paths):
+    """The transcripts that cannot be opened now; no signature is kept of them, so the next run tries again."""
+    shut = set()
+    for path in paths:
+        try:
+            with open(path, "rb"):
+                pass
+        except OSError:
+            shut.add(path)
+    return shut
 
 
-def read_one(total, key, paths, sig, entry, old):
-    """(counts or None, state entry) of one conversation; the old counts stay when a lost transcript would shrink them."""
+def one_pass(total, key, paths):
     one = total.part()
     for path in paths:
         if key[0] == "codex":
             read_codex(one, path)
         else:
             Reader(one, path).read(path)
-    record = record_of(key, one)
-    title = next((facts["title"] for facts in one.facts.values()), "")
-    new = {"sig": sig, "ids": one.mine, "title": title, "damaged": one.damaged, "tag": "", "empty": record is None, "short": False}
-    if old and shrinking(entry, sig) and spend_counts.tokens(old) > spend_counts.tokens(record):
-        total.ids.update(entry["ids"])
-        new.update(ids=entry["ids"], title=title or entry["title"], damaged=entry["damaged"], empty=False, short=True)
-        return old, new
-    return record, new
+    return one
+
+
+def read_one(total, key, paths, sig, entry, old):
+    """(counts or None, state entry) of one conversation. A reply stays with the conversation that counted it. When a counted
+    one is not found again (its transcript is gone or cannot be opened), the old counts stay and only new replies are added."""
+    known = entry["ids"] if entry and old else []
+    total.ids.difference_update(known)
+    shut = shut_files(paths)
+    one = one_pass(total, key, paths)
+    record, ids = record_of(key, one), one.mine
+    title = next((facts["title"] for facts in one.facts.values()), "") or (entry["title"] if entry else "")
+    # a Codex file has no reply ids: its tokens tell
+    if old and (set(known) - set(ids) or (shut or key[0] == "codex") and spend_counts.tokens(old) > spend_counts.tokens(record)):
+        total.ids.difference_update(ids)
+        total.ids.update(known, [None])  # None: a reply with no id cannot be told from a counted one
+        more = one_pass(total, key, paths) if known else None
+        total.ids.discard(None)
+        record, ids = spend_counts.joined(old, more and record_of(key, more)), known + (more.mine if more else [])
+    return record, {"sig": [row for row in sig if row[0] not in shut], "ids": ids, "title": title, "damaged": one.damaged,
+                    "tag": "", "empty": record is None}
 
 
 def tallied(total, state, records, unread):
@@ -574,13 +590,13 @@ def read_own(total, base, path):
     sigs = {key: signature(paths) for key, paths in found.items()}
     tag = spend_counts.rates_tag(total.prices.rates, total.prices.module.__file__) if total.prices.module else ""
     todo = [key for key in found if sigs[key] and not current(state.get(key), sigs[key], records.get(key), tag)]
-    for key in set(state) - set(todo):
+    for key in set(state) & set(records):  # those read now too: a fork must not take their replies
         total.ids.update(state[key]["ids"])
-    todo.sort(key=lambda key: not shrinking(state.get(key), sigs[key]))  # first: a fork must not count their replies
     total.kept = len((set(state) | set(records)) - set(todo))
-    total.read_now, unwritten = sum(len(sigs[key]) for key in todo), set()
+    total.read_now, unwritten = sum(len(sigs[key]) for key in todo), {}
     for key in todo:
-        record, entry = read_one(total, key, found[key], sigs[key], state.get(key), records.get(key))
+        before = state.get(key)
+        record, entry = read_one(total, key, found[key], sigs[key], before, records.get(key))
         state[key] = dict(entry, tag=tag)
         records.pop(key, None)
         if record:
@@ -588,9 +604,9 @@ def read_own(total, base, path):
         if path and spend_counts.save(path, key[1], record, files):
             unsound.discard(key[1])
         elif path:
-            unwritten.add(key)
+            unwritten[key] = before  # as its file: the next run reads it again
     if path:
-        spend_counts.write_state(path, {key: e for key, e in state.items() if key not in unwritten})
+        spend_counts.write_state(path, {key: e for key, e in {**state, **unwritten}.items() if e})
     return tallied(total, state, records, len(unsound))
 
 
@@ -877,4 +893,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="backslashreplace")  # a path or a device may have a name the console cannot show
     sys.exit(main())
