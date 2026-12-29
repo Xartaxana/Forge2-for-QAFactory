@@ -63,7 +63,7 @@ The board, backlog and goal tree also have a search field, a milestone selector,
 
 ## What you can set
 
-Click a card to open it. There you can choose its milestones and its priority, change its state and, while it is unfinished, its place in the queue. In the backlog you can also drag a row.
+Click a card to open it. There you can choose its milestones and its priority, change its state and, while it is unfinished, its place in the queue. In the backlog you can also drag a row. Dropped among the cards of another milestone, or into an empty one, the card takes that milestone.
 
 A priority is written when you choose it, and a dragged row when you drop it. Milestones ticked in the card, and a place typed there, wait until you press their button. Each is written into `forge/worklist.yaml`, marked as yours. After that `worklist.py set`, the command agents use to change a card, refuses to overwrite that value.
 
@@ -76,15 +76,15 @@ The state buttons depend on the card:
 | dropped | return it to open |
 | in work or done | nothing: the session that holds it, or a session that reopens it, changes the state |
 
-A pause asks what the card waits for, or a date to come back to it: one of the two. A drop asks for a reason. A card with no priority can be returned only after you set one. The history of the card records that the change came from the board, and when. A state is not locked as yours: a session can still change it with `worklist.py set`. A session that is already running is not told, so tell it.
+A pause asks what the card waits for, or a date to come back to it: one of the two. The date is after today and at most 366 days ahead. A drop asks for a reason. A card with no priority can be returned only after you set one. The history of the card records that the change came from the board, and when. A state is not locked as yours: a session can still change it with `worklist.py set`. A session that is already running is not told, so tell it.
 
-The board does not change a card's text or title. Tell the session. By rule, when the session writes a priority, milestone, place or state on your word, it uses `worklist.py owner-set` with the id of your recorded words. Code checks that such a record exists, not that it says this. In Claude Code a hook also refuses an agent's shell command that passes itself off as the board (`--by pane`).
+The board does not change a card's text or title. Tell the session. By rule, when the session writes a priority, milestone, place or state on your word, it uses `worklist.py owner-set` with the id of your recorded words. Code checks that such a record exists, not that it says this. In Claude Code and in Codex a hook also refuses an agent's shell command that passes itself off as the board (`--by pane`).
 
 ## Questions to you
 
-A question for you is a card, and it appears under Questions. You type an answer, or pick one of the offered variants where there are some. A preliminary decision has two buttons instead: approve, or send a clarification.
+A question for you is a card, or stands on a card of another kind, and it appears under Questions. You type an answer, or pick one of the offered variants where there are some; a variant may ask for a comment. A preliminary decision has two buttons instead: approve, or send a clarification.
 
-Your answer is saved in `forge/owner-words.yaml`, the record of your words. **It does not close the card.** A plain answer or an approval takes the question off the Questions view, while its card stays open; after a clarification, or a variant that means "later", it stays. `worklist.py view` prints answers under the open cards they belong to, `view --for owner` also those of held cards; `list` and `show` print none. The start text of the next session counts the unfinished cards that hold an answer and names at most three of them. A session that is already running is not told, so tell it that you have answered. To mark a question done, the session has to name a recorded answer or decision.
+Your answer is saved in `forge/owner-words.yaml`, the record of your words. **It does not close the card.** A plain answer or an approval takes the question off the Questions view, while its card keeps its state; after a clarification, or a variant that means "later", it stays. `worklist.py view` prints answers under the open and in-work cards they belong to, `view --for owner` also those of held cards; `list` and `show` print none. The start text of the next session counts the unfinished cards that hold an answer and names at most three of them. A session that is already running is not told, so tell it that you have answered. To mark a question done, the session has to name a recorded answer or decision.
 
 ## Who changes what
 

@@ -10,6 +10,12 @@ how its findings are marked.
 Measured in the forge's own repository, on a 36,000-byte plan and on a 230-line
 diff: about 3 minutes, 5 to 7 points of one five-hour window, under 1 point of the weekly one.
 
+## What leaves your computer
+
+Your request, the critic's rules, `CLAUDE.md` where the project has one, and each part of a file that the critic opens go
+to the service of Codex's vendor. The home holds the session's record and a log of its calls; with `--out <folder>` a copy
+of that log goes there too. Keep both out of git.
+
 ## Prepare the machine
 
 1. Codex `codex-cli 0.179.0`: the adapter, `forge/tools/codex_arm.py`, refuses any other. To see yours, run Codex with
