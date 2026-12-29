@@ -356,3 +356,15 @@ def test_what_is_left(w):
     code, out = w.run()
     assert (code, "left: remote branch" in out, "another worktree stands in it" in out) == (4, True, True), out
     assert (w.on_origin(w.branch) in ("", head), (w.tree / "inner" / "scratch.txt").exists()) == (False, True)
+
+    w.hooks.mkdir(exist_ok=True)
+    hook = w.hooks / "pre-push"
+    gone = "git --git-dir='%s' update-ref -d refs/heads/w/t-29;" % w.bare.as_posix()
+    for task, first, want in (("t-28", "", 4), ("t-29", gone, 0)):  # the deletion refused; the host was faster with it
+        w.story(task)
+        w.runs = [GREEN]
+        hook.write_text("#!/bin/sh\nread ref rest\n[ \"$ref\" != '(delete)' ] || { %s exit 1; }\n" % first, newline="\n")
+        hook.chmod(0o755)
+        code, out = w.run()
+        assert (code, "left: remote branch" in out, w.on_origin(w.branch) != "") == (want, want == 4, want == 4), out
+    hook.unlink()

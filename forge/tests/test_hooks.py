@@ -1545,7 +1545,8 @@ def sweep(root, view, source="startup", reread=None):
 
 def test_sweep_removes_only_what_git_and_the_journal_agree_on(tmp_path):
     # L-50 (t-2134 N2 sibling): under status.showUntrackedFiles=no the ignored count still reads git's real list
-    root, wt, J, view = swtree(tmp_path, lambda r, w: (git(r, "config", "status.showUntrackedFiles", "no"), put(w + "/junk", "x")))
+    root, wt, J, view = swtree(tmp_path, lambda r, w: (git(r, "config", "status.showUntrackedFiles", "no"),
+        git(w, "worktree", "add", "-q", "--detach", "junk"), shutil.rmtree(w + "/junk"), put(w + "/junk", "x")))  # still in git's list, its folder gone
     out = sweep(root, view)
     assert "(w/done) (1 ignored paths deleted)" in out and "- removed: " in out
     assert not os.path.exists(wt) and "w/done" not in git(root, "branch", "--list")[1]
@@ -1572,6 +1573,9 @@ def test_sweep_edges(tmp_path, monkeypatch):
     put(root + "/logs/journal/s.jsonl", good + "{bad\n")  # K7, t-2124 F2: one broken line = incomplete, every worktree kept
     assert "(w/done) -- state unknown: journal incomplete" in sweep(root, view) and os.path.isdir(wt)
     put(root + "/logs/journal/s.jsonl", good)
+    with monkeypatch.context() as mp:
+        mp.setattr(J, "nested_tree", lambda r, p, t, real=J.nested_tree: real(r + "/absent", p, t))  # the second read of the list fails
+        assert "(w/done) -- the worktrees were not read: " in sweep(root, view) and os.path.isdir(wt)
     assert "-- changed since read: task open" in sweep(root, view, reread=lambda: ([], "ok", ["done"]))  # a dispatch in between
     assert "-- removable (not swept: resume)" in sweep(root, view, "resume") and os.path.isdir(wt)
     assert "worktrees: not swept -- this session runs in a linked worktree" in sst.worktrees_text(

@@ -354,7 +354,8 @@ def nested_tree(root, path, timeout=30):
     if blocks is None:
         return "the worktrees were not read: %s" % why
     top = os.path.join(os.path.normcase(path), "")
-    return next(("another worktree stands in it: " + b["worktree"] for b in blocks if os.path.normcase(b["worktree"]).startswith(top)), "")
+    return next(("another worktree stands in it: " + b["worktree"] for b in blocks
+                 if os.path.normcase(b["worktree"]).startswith(top) and os.path.isdir(b["worktree"])), "")
 
 
 def ids_in(text):
