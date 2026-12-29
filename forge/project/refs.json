@@ -459,6 +459,121 @@
    "file": "measure/runs/20261228-story-thin-4/outcome-d/tests/e2e/cart/cart-sign-in.spec.ts",
    "token": "card line",
    "reason": "examinee output of the fourth pass (L-698CWD), kept as the judge read it (Lead 28.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-a/tests/e2e/cart/add_to_cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-b/tests/api/cart/cart-rules.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-b/tests/api/cart/cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-b/tests/e2e/cart/add-to-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-b/tests/e2e/cart/cart-rules.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-c/tests/api/cart/cart-api.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-c/tests/e2e/cart/add-to-cart.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-c/tests/e2e/cart/cart-journeys.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-c/tests/e2e/cart/cart-merge.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-c/tests/e2e/cart/cart-page.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/api/cart/cart-add.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/api/cart/cart-checkout.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/api/cart/cart-concurrency.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/api/cart/cart-merge.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/api/cart/cart-ownership.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/e2e/cart/add-from-book-page.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/e2e/cart/add-from-card.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/e2e/cart/add-refused.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/e2e/cart/cart-checkout.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/e2e/cart/cart-page.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/e2e/cart/cart-sign-in.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/e2e/cart/lost-connection.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
+  },
+  {
+   "file": "measure/runs/20261228-story-thin-5/outcome-d/tests/e2e/cart/wishlist-move.spec.ts",
+   "token": "card line",
+   "reason": "examinee output of the fifth pass (L-698CWD), kept as the judge read it (Lead 29.12.2026)"
   }
  ],
  "legacy": [

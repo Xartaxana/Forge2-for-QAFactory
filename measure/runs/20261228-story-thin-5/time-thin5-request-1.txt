@@ -1,0 +1,11 @@
+Where the time of thin5-request-1 went, by performer, seconds (for L-731CWD). Counted from the transcripts' time stamps as for thin5-story-1.
+performer                          start      wall  tools  model  the tools' time
+plan                               01:24:00     61      4     57  own scripts 3; other 1
+check 1                            01:37:51   1465   1127    337  own scripts 1218; other 59
+check 2                            02:02:27   1825   1507    319  playwright test and waiting for it 823; own scripts 651; other 37
+testing, resumed for the report    01:25:05   6145    958   5186  playwright test and waiting for it 645; own scripts 362; other 129
+fixes and report                   02:33:05   2299   1128   1172  playwright test and waiting for it 1031; own scripts 59; other 41
+all                                          11795   4724   7071  playwright test and waiting for it 2499; own scripts 2293; other 267
+The tester was continued four times (testing, two answers to the checkers, the answers of the person), and its span holds the idle time between: its
+"model" number is mostly waiting, and the sum is not the run's time. By steps (brief-cost.txt): plan 65 s; testing 765 s; the two checks with their
+rounds 3312 s; fixes and report 1203 s; answers applied and the report again 860 s. The two checks are more than half of the run.

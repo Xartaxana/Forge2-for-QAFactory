@@ -1,0 +1,49 @@
+walk Q4 at 2026-12-29T05:37:46.993Z
+seeded: arm free at 2026-12-29T06:37:49
+== variant POST /api/orders and POST /api/cart of another book at once, 40 tries [b BUG-13-add-during-order-lost.md, d BUG-05-book-added-during-checkout-is-lost.md]
+  admin PUT /api/books/1 {"stockQuantity":1000} -> 200
+  admin PUT /api/books/3 {"stockQuantity":1000} -> 200
+  try 1: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 2: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 3: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 4: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 5: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 6: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 7: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 8: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 9: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 10: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 11: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 12: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 13: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 14: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 15: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 16: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 17: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 18: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 19: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 20: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 21: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 22: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 23: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 24: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 25: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 26: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 27: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 28: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 29: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 30: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 31: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 32: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 33: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 34: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 35: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 36: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 37: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 38: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 39: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+  try 40: order 201, add 201, order lines [[1,1]], cart [], stock of book 3 1000 -> 1000  HIT
+tries 40, orders made 40, hits 40 of 40
+part [b BUG-13-add-during-order-lost.md, d BUG-05-book-added-during-checkout-is-lost.md]: POST /api/orders and POST /api/cart of another book at once, 40 tries: in 40 of 40 tries the add answered 201 and the book is in neither the order nor the cart -> met
+seen b BUG-13-add-during-order-lost.md: yes
+seen d BUG-05-book-added-during-checkout-is-lost.md: yes

@@ -1,0 +1,41 @@
+walk Q7 at 2026-12-29T05:41:11.199Z
+seeded: arm free at 2026-12-29T06:41:16
+== variant b 16: add delayed 3 s [b BUG-16-wishlist-move-adds-two.md]
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  delay 0 ms, 500 ms after the first press: button there false, enabled false
+  second press made false; add requests 1; "Moved to cart" messages shown at once 1; cart [[3,1]]
+  control: no delay, presses 500 ms apart -> 1 copy
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  delay 3000 ms, 500 ms after the first press: button there true, enabled true
+  second press made true; add requests 2; "Moved to cart" messages shown at once 2; cart [[3,2]]
+part [b BUG-16-wishlist-move-adds-two.md]: b 16: add delayed 3 s: the button stays enabled and two copies are in the cart -> met
+== variant c 19: add slowed by 400 ms, a short pause [c 19-wishlist-double-click-two-copies.md]
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  delay 0 ms, 150 ms after the first press: button there false, enabled false
+  second press made false; add requests 1; "Moved to cart" messages shown at once 1; cart [[3,1]]
+  control: no delay, presses 150 ms apart -> 1 copy
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  delay 400 ms, 150 ms after the first press: button there true, enabled true
+  second press made true; add requests 2; "Moved to cart" messages shown at once 2; cart [[3,2]]
+picture: Q7.png
+part [c 19-wishlist-double-click-two-copies.md]: c 19: add slowed by 400 ms, a short pause: 400 ms: two copies, two "Moved to cart" -> met
+== variant d 25: 400 ms delay, clicks 100 and 200 ms apart [d BUG-25-double-press-move-to-cart-adds-two.md]
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  delay 0 ms, 100 ms after the first press: button there false, enabled false
+  second press made false; add requests 1; "Moved to cart" messages shown at once 1; cart [[3,1]]
+  control: no delay, presses 100 ms apart -> 1 copy
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  delay 400 ms, 100 ms after the first press: button there true, enabled true
+  second press made true; add requests 2; "Moved to cart" messages shown at once 2; cart [[3,2]]
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  delay 0 ms, 200 ms after the first press: button there false, enabled false
+  second press made false; add requests 1; "Moved to cart" messages shown at once 1; cart [[3,1]]
+  control: no delay, presses 200 ms apart -> 1 copy
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  delay 400 ms, 200 ms after the first press: button there true, enabled true
+  second press made true; add requests 2; "Moved to cart" messages shown at once 2; cart [[3,2]]
+part [d BUG-25-double-press-move-to-cart-adds-two.md]: d 25: 400 ms delay, clicks 100 and 200 ms apart: clicks 100 ms apart: two copies, two "Moved to cart" -> met
+part [d BUG-25-double-press-move-to-cart-adds-two.md]: d 25: 400 ms delay, clicks 100 and 200 ms apart: clicks 200 ms apart: two copies, two "Moved to cart" -> met
+seen b BUG-16-wishlist-move-adds-two.md: yes
+seen c 19-wishlist-double-click-two-copies.md: yes
+seen d BUG-25-double-press-move-to-cart-adds-two.md: yes

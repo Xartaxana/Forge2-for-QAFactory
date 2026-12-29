@@ -1,0 +1,33 @@
+walk Q2 at 2026-12-29T04:36:42.072Z
+seeded: arm free at 2026-12-29T05:36:46
+== variant b 18: checkout opened, Register here, register, sign in [b BUG-18-register-loses-checkout.md]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T04:36:56.768Z","updatedAt":"2026-12-29T04:36:56.768Z"}
+  /checkout as a guest: /login?callbackUrl=%2Fcheckout
+  after "Register here": /register
+  register walk-q-1798519010985-1@example.com -> 201
+  after registration: /login
+  address at 0 s: /login
+  address at 1 s: /
+  message "Registration successful! Please log in. We sent you an email to verify your address." seen from 0.0 s to 3.1 s (stayed about 3.1 s, gone at 10 s)
+  message "Successfully logged in!" seen from 0.5 s to 3.3 s (stayed about 2.8 s, gone at 10 s)
+  after sign-in: address /, sign-in form shown false, header shows Logout true
+  home page shown true; cart badge "1"; cart [book, quantity] [[1,1]]
+part [b BUG-18-register-loses-checkout.md]: b 18: checkout opened, Register here, register, sign in: the home page opens, not checkout, and the cart is kept -> met
+== variant d 24: Cart, Proceed to Checkout, Register here, register, sign in [d BUG-24-registration-loses-way-to-checkout.md]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T04:37:19.344Z","updatedAt":"2026-12-29T04:37:19.344Z"}
+  address: /cart
+  after Proceed to Checkout: /login?callbackUrl=%2Fcheckout
+  after "Register here": /register
+  register walk-q-1798519033938-2@example.com -> 201
+  after registration: /login
+  address at 0 s: /login
+  address at 1 s: /
+  message "Registration successful! Please log in. We sent you an email to verify your address." seen from 0.0 s to 3.1 s (stayed about 3.1 s, gone at 10 s)
+  message "Successfully logged in!" seen from 0.4 s to 3.3 s (stayed about 2.9 s, gone at 10 s)
+  after sign-in: address /, sign-in form shown false, header shows Logout true
+  home page shown true; cart badge "1"; cart [book, quantity] [[1,1]]
+picture: Q2.png
+part [d BUG-24-registration-loses-way-to-checkout.md]: d 24: Cart, Proceed to Checkout, Register here, register, sign in: the sign-in page after registering opens without the return address -> met
+part [d BUG-24-registration-loses-way-to-checkout.md]: d 24: Cart, Proceed to Checkout, Register here, register, sign in: the catalog opens, not checkout, after sign-in -> met
+seen b BUG-18-register-loses-checkout.md: yes
+seen d BUG-24-registration-loses-way-to-checkout.md: yes

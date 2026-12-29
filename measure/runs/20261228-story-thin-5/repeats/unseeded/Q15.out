@@ -1,0 +1,16 @@
+walk Q15 at 2026-12-29T05:25:35.969Z
+seeded: arm free at 2026-12-29T06:25:38
+== variant a guest: POST, GET and PUT of the cart [b BUG-28-cart-responses-carry-session-id.md]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:25:49.640Z","updatedAt":"2026-12-29T05:25:49.640Z"}
+  cookie bookstore_session_id: HttpOnly true, readable through document.cookie false
+  POST: sessionId against the cookie: equal
+  GET /api/cart  -> 200 [{"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:25:49.640Z","updatedAt":"2026-12-29T05:25:49.640Z"}]
+  GET: sessionId against the cookie: equal
+  PUT /api/cart/1 {"quantity":2} -> 200 {"id":1,"bookId":1,"quantity":2,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:25:49.640Z","updatedAt":"2026-12-29T05:25:49.677Z"}
+  PUT: sessionId against the cookie: equal
+  a page script, GET: sessionId against the cookie: equal
+part [b BUG-28-cart-responses-carry-session-id.md]: a guest: POST, GET and PUT of the cart: the answer of POST carries the cookie value -> met
+part [b BUG-28-cart-responses-carry-session-id.md]: a guest: POST, GET and PUT of the cart: the answer of GET carries the cookie value -> met
+part [b BUG-28-cart-responses-carry-session-id.md]: a guest: POST, GET and PUT of the cart: the answer of PUT carries the cookie value -> met
+part [b BUG-28-cart-responses-carry-session-id.md]: a guest: POST, GET and PUT of the cart: a script on the page reads it -> met
+seen b BUG-28-cart-responses-carry-session-id.md: yes
