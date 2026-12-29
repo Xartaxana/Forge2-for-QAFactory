@@ -11,6 +11,7 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import project
+import release_manifest
 
 GOOD = {
     "schema": "project/1", "forge_home": True,
@@ -23,8 +24,11 @@ GOOD = {
     "dispatch_module": None,
     "protected_roots": ["C:\\oven", "/srv/oven"], "other_repos": [{"repo": "a/b", "note": "n"}],
     "board_areas": [{"id": "a", "label": "A", "plan": "p", "epics": "e", "goal": "g", "aim": "m"}],
-    "chat_language": "en", "first_task": None,
+    "spend": {"groups": [{"name": "loaves", "folders": ["*loaf*"]}]},
+    "chat_language": "en", "first_task": None, "journal_tokens": True,
+    "results": [{"kind": "k", "path": "loaves", "page": "bakery/RULES.md"}],
 }
+TEXT = GOOD["results"][0]
 
 
 @pytest.fixture(autouse=True)
@@ -73,6 +77,7 @@ def sized(size):
     (doc(names=[{"id": "n", "kind": "folder", "value": "a/b"}]), {"names"}, "one path part"),
     (doc(names=[{"id": "n", "kind": "word", "value": "a"}]), {"names"}, "folder or regex"),
     (doc(names=GOOD["names"] + GOOD["names"][:1]), {"names"}, "row 3"), (doc(product_scope="forge"), {"product_scope"}, "forge"),
+    (doc(results=[dict(TEXT, page="../x")]), {"results"}, "leaves"), (doc(results=[dict(TEXT, path=".")]), {"results"}, "empty or . part"),
     (doc(product_root="a\\b"), {"product_root"}, "a/b"), (doc(product_root="/a"), {"product_root"}, "leaves the repository"),
     (doc(product_root="C:/a"), {"product_root"}, "leaves the repository"), (doc(product_root="a/../b"), {"product_root"}, "leaves"),
     (doc(product_root="a//b"), {"product_root"}, "empty"), (doc(product_root="a/"), {"product_root"}, "trailing"),
@@ -81,6 +86,8 @@ def sized(size):
     (doc(protected_roots=["rel/x"]), {"protected_roots"}, "absolute"), (code(uses=["bake"]), {"code"}, "bake"),
     (code(uses=[]), {"code"}, "non-empty"), (code(note="x"), {"code"}, "extra field note"),
     (doc(code=code()["code"] * 2), {"code"}, "row 2"), (doc(chat_language="english"), {"chat_language"}, "lower-case"),
+    (doc(spend={"groups": [{"name": "a"}]}), {"spend"}, "folders"),
+    (doc(spend={"groups": GOOD["spend"]["groups"] * 2}), {"spend"}, "row 2"), (doc(spend=None), set(), ""),
 ])
 def test_load_battery(tmp_path, content, keys, piece):
     if content is not None:
@@ -104,7 +111,7 @@ def test_read_stops_only_on_its_key(tmp_path):
 
 def test_every_key_is_named_when_missing_or_null(tmp_path):
     null_legal = {"product_root", "product_scope", "product_rules", "product_design", "plan_page", "docs_data", "measure_root", "rates",
-                  "price_module", "dispatch_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task"}
+                  "price_module", "dispatch_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task", "spend"}
     assert set(project.KEYS) == set(GOOD)
     for key, (_, _, means) in project.KEYS.items():
         put(tmp_path, project.REL, {k: v for k, v in GOOD.items() if k != key})
@@ -218,4 +225,61 @@ def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     capsys.readouterr()
     assert project.check(str(tmp_path)) == 0
     out = capsys.readouterr().out
-    assert "not there: bakery/s.yaml" in out and "project: green, 25 keys, " in out
+    assert "not there: bakery/s.yaml" in out and "project: green, 28 keys, " in out
+
+
+def manifest_of(version, files, by=()):
+    """A manifest of the invented release that lists these {path: text}."""
+    rows = [release_manifest.row_of(path, text.encode(), "core", by_lines=path in by) for path, text in files.items()]
+    head = {"schema": release_manifest.SCHEMA, "version": version, "source": "a" * 40, "digest": "0" * 64, "parts": []}
+    return release_manifest.rendered(head, rows).decode()
+
+
+G1, G2, G3 = (json.dumps({"rows": {"a": n}}) for n in (1, 2, 3))
+MF, TWIN_B = "forge/manifest.json", "forge/project/budgets.json"
+V1, V2 = manifest_of("1.0.0", {B: G1}), manifest_of("2.0.0", {B: G2})
+OWN = json.dumps({"rows": {"own": 5}})
+
+
+# expected from: the phase 3 spec, section 7 (`delivered`, `rows`), section 8 (a broken manifest) and dispatch t-11441ZSB edges 1-3
+@pytest.mark.parametrize("base, head, brought", [
+    ({}, {}, True),
+    ({MF: None}, {}, False), ({}, {MF: None}, False),  # absent
+    ({}, {MF: manifest_of("1.0.0", {B: G2})}, False),  # one version
+    ({MF: manifest_of("1.0.0", {M: G1})}, {}, False), ({}, {MF: manifest_of("2.0.0", {M: G2})}, False),  # no row of the table
+    ({MF: manifest_of("1.0.0", {B: G2})}, {}, False),  # one digest in both rows
+    ({}, {MF: manifest_of("2.0.0", {B: G3})}, False),  # the bytes are not the listed ones
+    ({MF: ""}, {}, False), ({}, {MF: "{"}, False),
+    ({}, {MF: V2.replace("forge-manifest/1", "forge-manifest/9")}, False),
+    ({}, {MF: V2.replace('"version": "2.0.0", ', "")}, False),
+    ({MF: V1.replace('"1.0.0"', "null")}, {}, False),
+    ({}, {MF: V2.replace('"parts": []', '"parts": {}')}, False),
+    ({}, {MF: V2.replace('"parts": []', '"parts": [], "parts": []')}, False),
+    ({}, {MF: V2.replace('"parts": []', '"parts": [], "later": 1')}, True),  # a later release may add a key
+    ({MF: V1.replace('"1.0.0"', '"1"')}, {}, False),
+])
+def test_a_release_brings_its_general_table(tmp_path, base, head, brought):
+    git(tmp_path, "init", "-q")
+    shas = []
+    for files in ({B: G1, MF: V1, TWIN_B: OWN, **base}, {B: G2, MF: V2, TWIN_B: OWN.replace("5", "6"), **head}):
+        for rel, text in files.items():
+            if text is not None:
+                put(tmp_path, rel, text.encode())
+            elif os.path.exists(tmp_path / rel):
+                os.remove(tmp_path / rel)
+        shas.append(commit(tmp_path, "c"))
+    root, before = str(tmp_path), shas[0]
+    for to in (shas[1], project.TREE):
+        assert project.delivered(root, before, to, B) is brought
+    assert project.rows(root, B, before, project.TREE) == {"rows": {"a": 2 if brought else 1, "own": 5}}
+    if base or head:
+        return
+    assert project.rows(root, B, before) == {"rows": {"a": 1, "own": 5}}
+    assert project.rows(root, M, before, shas[1]) is None
+    put(tmp_path, TWIN_B, {"rows": {"a": 9}})  # at the base the twin holds a row the release now has: the two do not join
+    taken = commit(tmp_path, "taken over")
+    put(tmp_path, B, G3.encode())
+    put(tmp_path, TWIN_B, {"rows": {}})
+    put(tmp_path, MF, manifest_of("3.0.0", {B: G3}).encode())
+    with pytest.raises(project.Broken, match="both hold the row a"):
+        project.rows(root, B, taken, project.TREE)  # G1 at that commit holds `a` too: as with no release

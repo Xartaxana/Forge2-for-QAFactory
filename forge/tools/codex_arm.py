@@ -14,7 +14,6 @@ import json
 import os
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -24,6 +23,7 @@ import uuid
 from pathlib import Path
 
 import ratchets
+from child import run_child
 
 HERE = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/")
 TREE_TOOLS = HERE + "/tree_tools.py"  # part 4
@@ -247,32 +247,6 @@ def paused(home):
 def dirty(tree):
     done = subprocess.run(["git", "status", "--porcelain", "--ignored"], cwd=tree, capture_output=True)
     return done.returncode != 0 or bool(done.stdout.strip())
-
-
-def run_child(argv, env, text, cap):
-    """(exit code or None when it cannot start, stdout bytes, whether the cap ended it); the whole tree is ended."""
-    group = {} if os.name == "nt" else {"start_new_session": True}
-    try:
-        child = subprocess.Popen(argv, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **group)
-    except OSError:
-        return None, b"", False
-    out, capped = feed(child, text, cap)
-    return child.returncode, out, capped
-
-
-def feed(child, text, cap):
-    try:
-        out = child.communicate(text.encode("utf-8"), timeout=cap)[0]
-        return out, False
-    except subprocess.TimeoutExpired:
-        if os.name == "nt":
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(child.pid)], capture_output=True)
-        else:
-            os.killpg(child.pid, signal.SIGKILL)
-    try:
-        return child.communicate(timeout=5)[0], True
-    except subprocess.TimeoutExpired:
-        return b"", True
 
 
 def named_type(holder):

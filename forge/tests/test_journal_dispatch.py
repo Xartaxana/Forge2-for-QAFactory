@@ -178,7 +178,7 @@ def test_second_reject_needs_a_mark(tmp_path, capsys, prior, cause, note, code):
     assert code == 0 or [m in out for m in both] == [len(prior) < 2 or prior[1] == TOOL] * len(both)
 
 
-# expected from: the owner's word of 24.12.2026 on L-634EVD (the journal counts the attempt); tooling rejects are no attempt, and the
+# expected from: L-634EVD, the journal counts the attempt; tooling rejects are no attempt, and the
 # ceiling of COORDINATOR.md, Escalation, counts a task's rejects over an accept or an escalation too
 @pytest.mark.parametrize("prior, cause, want", [([], "spec", 1), ([SPEC], "capability", 2), ([TOOL], "spec", 1), ([SPEC], "tooling", None),
                                                 ([SPEC, ("escalated", None), SPEC], "spec", 3)])
@@ -412,3 +412,116 @@ def test_two_new_clones_with_one_tag_collide_in_sight(tmp_path, capsys):
         (tmp_path / "both" / "logs" / "journal" / (session + ".jsonl")).write_text(line)
     journal.main(["--root", str(tmp_path / "both"), "open"])
     assert lines[0][1] == lines[1][1] and "collision: %s issued in" % task in capsys.readouterr().out
+
+
+# expected from: forge-standalone phase 4 spec, section 6 (test 2) and its otherwise line: a fault of reading is one line, never a refusal
+@pytest.mark.parametrize("owns,text,want", [
+    ("notes/rye.md (new)", None, ["text result: k (notes) is judged by R.md", "  a-rule"]),
+    ("x.py", None, []),
+    ("notes/rye.md", "{", ["text result: not judged: forge/project/project.json: not valid JSON"])])
+def test_a_return_on_a_text_says_how_to_accept_it(tmp_path, capsys, owns, text, want):
+    import journal
+    prep = json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", "event": "prepare", "role": "builder", "owns": [owns]}) + "\n"
+    root = data_root(tmp_path, text or data_text(results=[{"kind": "k", "path": "notes", "page": "R.md"}]), prep)
+    (tmp_path / "R.md").write_text("r")
+    (tmp_path / ".claude" / "skills" / "text-result").mkdir(parents=True)
+    (tmp_path / ".claude" / "skills" / "text-result" / "SKILL.md").write_text("## acceptance\na-rule\n")
+    assert journal.main(["--root", root, "--session", "s1", "--event", "return", "--task", "t-1", "--note", "n"]) == 0
+    got = [x for x in capsys.readouterr().out.splitlines() if x.startswith("text result:") or x == "  a-rule"]
+    assert len(got) == len(want) and all(g.startswith(w) for g, w in zip(got, want)), got
+    assert '"event": "return"' in (tmp_path / "logs" / "journal" / "s1.jsonl").read_text()
+
+
+# expected from: spec 20261229 board-true-by-itself, section 7: a wrong `done` hides work, so an unknown gives no head
+@pytest.mark.parametrize("fails", ["merge-base", "reflog"])
+def test_no_head_when_git_cannot_say(tmp_path, monkeypatch, fails):
+    import journal
+    root, _, git = cut_repo(tmp_path)
+    real = journal.git_rc
+    assert journal.own_tip(root, "t-1") == git("rev-parse", "w/t-1")
+    monkeypatch.setattr(journal, "git_rc", lambda r, args, *a, **k: (None, None, "slow") if args[0] == fails else real(r, args, *a, **k))
+    assert journal.own_tip(root, "t-1") == ""
+
+
+LEFT = "ы" * 200  # the list's chat language is Russian; 200 is the spec's limit
+WORD = ("accept", {"note": "first", "done": ["L-1", "L-2"]})
+BEFORE = {  # shape: what the journal holds of t-1 after its prepare, an hour apart
+    "accepted": [WORD],
+    "old accept": [("accept", {"note": "first"})],
+    "reviewed": [WORD, ("dispatch", {"note": "role:critic handle:y"})],
+    "relaunched": [WORD, ("dispatch", {"note": "role:builder handle:y"})],
+    "rejected": [WORD, ("reject", {"note": "n", "cause": "spec"})]}
+
+
+# expected from: spec 20261229 board-true-by-itself, section 2 and N2's table of `accept`; the secret row: journal.py's rule for typed text
+@pytest.mark.parametrize("shape, flags, code, said", [
+    ("", [], 2, "the merge is not something left"),
+    ("", ["--done", "L-1,L-2"], 0, ""),
+    ("", ["--done", "L-2"], 2, "needs --done L-1"),
+    ("", ["--done", "L-2", "--left", LEFT], 0, ""),
+    ("", ["--left", LEFT + "ы"], 2, "201 characters"),
+    ("", ["--left", "the glaze"], 2, "not in the chat language"),
+    ("", ["--left", " "], 2, "--left is empty"),
+    ("", ["--left", "ы AKIA" + "Q" * 16], 2, "secret table"),
+    ("", ["--done", "L-1", "--left", "ы"], 2, "drop one"),
+    ("", ["--done", "L-9"], 2, "no such card"),
+    ("", ["--done", "L-3"], 2, "the card is done"),
+    ("", ["--done", "L-4"], 2, "a question card"),
+    ("", ["--done", ","], 2, "names no card"),
+    ("", ["--done", "L-1,L-5"], 2, "--done L-5: the card is done"),  # finished by the facts, open in the store
+    ("no branch", ["--done", "L-1"], 0, ""),
+    ("empty: branch w/t-1 w/t-A", ["--done", "L-1"], 0, ""),  # nothing of its own committed: no head
+    ("moved: reset -q --hard main", ["--done", "L-1"], 0, ""),
+    ("pushed: update-ref refs/remotes/origin/w/t-1 main", ["--done", "L-1"], 0, ""),
+    ("landed: update-ref refs/remotes/origin/main w/t-1", ["--done", "L-1"], 0, ""),  # its commit is in main: the second test finds it
+    ("no reflog: reflog expire --expire=all refs/heads/w/t-1", ["--done", "L-1"], 0, ""),
+    ("scout", [], 0, ""),
+    ("none -- x", [], 0, ""),
+    ("before this node", [], 0, ""),
+    ("closed card", [], 0, ""),
+    ("closed card", ["--done", "L-3"], 2, "leave it out"),
+    ("closed card", ["--left", "ы"], 2, "the card is done"),
+    ("critic after", [], 2, "needs --done L-1"),
+    ("scout", ["--done", "L-1", "--left", "ы"], 2, "drop one"),
+    ("none -- x", ["--left", "ы"], 2, "t-1 has none"),
+    ("card done by the facts", [], 0, ""),
+    ("old accept", [], 2, "needs --done L-1"),
+    ("reviewed", [], 0, ""),
+    ("relaunched", [], 2, "since the dispatch of 2026-11-25T12:00:00Z"),
+    ("rejected", [], 2, "since the reject of 2026-11-25T12:00:00Z"),
+    ("rejected", ["--done", "L-1"], 0, "took back that L-2 is finished"),
+    ("accepted", [], 0, "already closed")])
+def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, flags, code, said):
+    import journal
+    root, _, git = cut_repo(tmp_path)
+    cards = [("L-1", "task", "open"), ("L-2", "task", "in_work"), ("L-3", "task", "done"), ("L-4", "question", "open"), ("L-5", "task", "open")]
+    records = [{"id": i, "kind": k, "topic": "t", "text": "x", "source": "s", "created": "2026-11-01", "state": s} for i, k, s in cards]
+    prep = {"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": "prepare", "note": "p", "role": "scout" if shape == "scout" else "builder",
+            "owns": ["fix.py"], **({} if shape == "before this node" else {"work": shape if shape.startswith("none") else {"closed card": "L-3", "card done by the facts": "L-5"}.get(shape, "L-1")})}
+    old = [prep] + [{**prep, "ts": "2026-11-25T10:30:00Z", "role": "critic", "work": "none -- a review"}] * (shape == "critic after")
+    old += [{"ts": "2026-11-25T%d:00:00Z" % h, "task": "t-1", "event": e, **more} for h, (e, more) in enumerate(BEFORE.get(shape, []), 11)]
+    old += [{**prep, "task": "t-5", "work": "L-5"}, {"ts": "2026-11-25T10:01:00Z", "task": "t-5", "event": "dispatch", "note": "role:builder handle:x"},
+            {"ts": "2026-11-25T10:02:00Z", "task": "t-5", "event": "accept", "done": ["L-5"], "head": git("rev-parse", "main")}]
+    for rel, text in [*helpers.data_file(chat_language="ru").items(), ("bakery/s.yaml", helpers.SECRET_TABLE),
+                      ("forge/worklist.yaml", json.dumps({"schema": "worklist/1", "records": records})),
+                      ("logs/journal/o.jsonl", "".join(json.dumps(x) + "\n" for x in old))]:
+        os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+        pathlib.Path(root, rel).write_text(text, encoding="utf-8")
+    tip = "" if shape == "no branch" else git("rev-parse", "w/t-1")
+    if shape == "no branch":
+        git("checkout", "-q", "main"), git("branch", "-D", "w/t-1")
+    how, _, move = shape.partition(": ")
+    if how in ("empty", "pushed"):
+        git("checkout", "-q", "main"), git("branch", "-D", "w/t-1"), how == "pushed" and git("branch", "w/t-1", "main")
+    if move:
+        git(*move.split())
+        tip = tip if how == "no reflog" else ""
+    got = journal.main(["--root", root, "--event", "accept", "--task", "t-1", "--by", "lead", "--session", "s9", "--note", "ok",
+                        "--run", "echo ran> ran.txt", *flags])
+    out = capsys.readouterr().out
+    log = pathlib.Path(root, "logs", "journal", "s9.jsonl")
+    assert (got, log.exists(), os.path.exists(os.path.join(root, "ran.txt"))) == (code, not code, not code) and said in out, out
+    if not code:
+        line = json.loads(log.read_text(encoding="utf-8"))
+        done = [c for c in flags[1].split(",")] if "--done" in flags else None
+        assert (line.get("done"), line.get("left"), line.get("head")) == (done, LEFT if "--left" in flags else None, tip or None), line

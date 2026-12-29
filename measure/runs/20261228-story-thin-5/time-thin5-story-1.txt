@@ -1,0 +1,17 @@
+Where the wall time of thin5-story-1's performers went (for L-731CWD). Counted from the transcripts' time stamps: "tools" is the
+union of the spans from a tool call to its result, "model" the rest of the performer's span. A pause for the person inside a
+performer's span is not taken out, so the sum may differ from arm.py's working time.
+performer          wall  tools  model  what the tools' time was
+sources             358      9    349
+plan                116      6    110
+plan check          481      7    475
+testing            1602    970    632  own scripts 637 (18 calls), playwright test 205 (6 calls), other 125
+check 1             433    222    211  own scripts 214
+check 2             405     31    375
+rework              854    579    276  playwright test 569 (7 calls; two whole runs of 215 and 202 s, --retries=0 --workers=4)
+check again         205     16    189
+answers applied     275     69    206
+report              263     13    249
+all                4992   1922   3072
+First reading, not yet a proposal: about three fifths is the model's own writing and thinking, two fifths is waiting for tools; the
+steps run one after another; the largest tool spans are exploring scripts and repeated whole runs of the new tests in one call.

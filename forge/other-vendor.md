@@ -10,6 +10,12 @@ how its findings are marked.
 Measured in the forge's own repository, on a 36,000-byte plan and on a 230-line
 diff: about 3 minutes, 5 to 7 points of one five-hour window, under 1 point of the weekly one.
 
+## What leaves your computer
+
+Your request, the critic's rules, `CLAUDE.md` where the project has one, each part of a file that the critic opens, and the file
+names and lines that its searches find go to the service of Codex's vendor. The home holds the session's record and a log of
+its calls; with `--out <folder>` a copy of that log goes into that folder. Keep the home and that folder out of git.
+
 ## Prepare the machine
 
 1. Codex `codex-cli 0.179.0`: the adapter, `forge/tools/codex_arm.py`, refuses any other. To see yours, run Codex with
@@ -33,8 +39,9 @@ Neither checks that you are signed in.
 
 ## Run one review
 
-The task file is your request to the critic, and holds the spec's path. The commit holds the spec and
-`.claude/agents/critic.md`. The scratch folder is empty or absent, outside the project and the home.
+Set `TASK_FILE` to the path of a text file with your request to the critic; the text holds the spec's path. Set `SCRATCH`
+to the path of a folder that is empty or absent, outside the project and the home. The commit holds the spec and
+`.claude/agents/critic.md`.
 
 ```sh
 python -B forge/tools/other_vendor.py --commit HEAD --spec forge/specs/your-spec.md --task "$TASK_FILE" --slug your-step --scratch "$SCRATCH" --exe "$CODEX" --home "$CODEX_HOME_DIR"

@@ -219,7 +219,8 @@ def hook_entries(doc):
         for group in groups:
             if not isinstance(group, dict):
                 raise TypeError("group is not an object")
-            entries = group.get("hooks") or []
+            entries = group.get("hooks")
+            entries = [] if entries is None else entries  # as above: false, 0 and "" are wrong shapes
             if not isinstance(entries, list):
                 raise TypeError("group hooks is not a list")
             for entry in entries:
@@ -229,7 +230,7 @@ def hook_entries(doc):
     return pairs
 
 
-RESOLVE_DOOR = "(door: cite a live record of kind %s in forge/owner-words.yaml, written by the Lead)"
+RESOLVE_DOOR = "(door: cite a live record of kind %s in forge/owner-words.yaml, written by the Lead: python -B forge/tools/words.py add <file>)"
 
 
 def resolve(root, rid, kinds=("word",)):
@@ -376,10 +377,11 @@ def settings(root, keys, out=print):
         raise Refuse(str(exc))
 
 
-def table(root, rel, rev=None, out=print):
-    """A split table with both halves joined, in the tree or at rev; None, with the `born` line, when rev holds none."""
+def table(root, rel, rev=None, out=print, brought_to=None):
+    """A split table with both halves joined, in the tree or at rev; None, with the `born` line, when rev holds none.
+    brought_to: see project.rows; every base read passes it."""
     try:
-        doc = project.rows(root, rel, rev)
+        doc = project.rows(root, rel, rev, brought_to)
     except project.Broken as exc:
         raise Refuse("%s%s" % (rev[:12] + ":" if rev else "", exc))
     if doc is None:

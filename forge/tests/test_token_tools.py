@@ -11,6 +11,7 @@ import sys
 import time
 
 import helpers
+import test_hooks
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
@@ -46,6 +47,65 @@ def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):
         gitted(root)
     return run("journal.py", ["--event", event, "--note", note, "--session", session] + (["--task", task] if task else [])
                + (["--by", by] if by else []) + list(more), root)
+
+
+# expected from: the accounting spec, N3 test 1 and the reading rule: a session_end and a session_spend hold the cumulative count
+# by role and model (hand count); with no transcript the key is absent and nothing is said
+def test_journal_session_tokens(tmp_path):
+    cfg, logs = tmp_path / "cfg" / "projects" / "p", tmp_path / "logs" / "journal" / "s1.jsonl"
+
+    def turn(ident, **more):
+        return json.dumps({"timestamp": "2026-12-16T10:00:00Z", "type": "assistant", "message": {
+            "role": "assistant", "id": ident, "model": "m-1", "content": [], "usage": {"output_tokens": 7}}, **more}) + "\n"
+
+    def close(event):
+        code, out = run("journal.py", ["--event", event, "--note", "n", "--by", "lead", "--session", "s1"], tmp_path,
+                        env={"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")})
+        assert code == 0 and "tokens not counted" not in out
+        return json.loads(logs.read_text().splitlines()[-1]).get("tokens")
+
+    def count(n):
+        return {"requests": n, "in": 0, "out": 7 * n, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}
+
+    keyed(tmp_path)
+    assert close("session_end") is None
+    put(cfg, "s1.jsonl", turn("a").encode())
+    brief = {"timestamp": "2026-12-16T10:00:00Z", "type": "user", "message": {"role": "user", "content": "role: scout"}}
+    put(cfg, "s1/subagents/agent-x.jsonl", (json.dumps(brief) + "\n" + turn("b")).encode())
+    assert close("session_end") == {"coordinator/m-1": count(1), "scout/m-1": count(1)}
+    put(cfg, "s1.jsonl", (turn("a") + turn("c")).encode())
+    assert close("session_spend") == close("session_end") == {"coordinator/m-1": count(2), "scout/m-1": count(1)}
+
+
+# expected from: dispatch t-11481ZSB, edges 1-5: only a true key lets a token count into a journal line; the line stands without
+# it, a key that cannot be read is said once, and the screen keeps the spend
+@pytest.mark.parametrize("data,kept,said", [({"journal_tokens": True}, True, False), ({"journal_tokens": False}, False, False),
+                                            ({}, False, True), ({"journal_tokens": "yes"}, False, True), ("{", False, True)])
+def test_journal_tokens_key(tmp_path, monkeypatch, data, kept, said):
+    def lay(root):
+        doc = json.loads(helpers.data_file()["forge/project/project.json"])
+        del doc["journal_tokens"]
+        text = data if isinstance(data, str) else json.dumps({**doc, **data})
+        put(pathlib.Path(root), "forge/project/project.json", text.encode())
+
+    lay(tmp_path)
+    turn = {"timestamp": "2026-12-16T10:00:00Z", "type": "assistant", "message": {"role": "assistant", "id": "a", "model": "m-1", "content": [], "usage": {"output_tokens": 7}}}
+    put(tmp_path, "cfg/projects/p/s1.jsonl", json.dumps(turn).encode())
+    for event in ("session_end", "session_spend"):
+        code, out = run("journal.py", ["--event", event, "--note", "n", "--by", "lead", "--session", "s1"], tmp_path,
+                        env={"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")})
+        line = json.loads((tmp_path / "logs" / "journal" / "s1.jsonl").read_text().splitlines()[-1])
+        assert code == 0 and line["event"] == event and ("tokens" in line) == kept and ("key journal_tokens not read" in out) == said
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    for ctx, event, stop in ((260000, "cap_warning", 250000), (400000, "cut", 400000)):
+        root, tp = test_hooks.fx(tmp_path / event, ctx)
+        test_hooks.step_of(root, "spend_step", 1000)
+        lay(root)
+        out = test_hooks.call(root, tp)
+        notes = {e["event"]: e["note"] for e in test_hooks.events(root)}
+        note = "role:builder tokens %d of %d" % (ctx, stop)
+        assert notes[event] == note + (" spend %d" % (ctx + 1000) if kept else "") and "spend %d" % (ctx + 1000) in str(out)
+        assert ("session_spend" in notes) == kept and "session_model" in notes and ("key journal_tokens not read" in str(out)) == said
 
 
 def _tag(session):
@@ -87,7 +147,7 @@ def put(root, rel, data):
 # expected from: card C1-4 and card B2 (the note cap, the closed event list, the session id) and B7, B9 (session_end,
 # refuse, ask_owner); an ASCII-only session id is B2's pattern; a note with a newline is one line in the file
 @pytest.mark.parametrize("event,note,task,session,code,word", [
-    ("dispatch", "ok", "t-1", "s1", 2, "not prepared"),  # B14 D-4: a launch names a prepared id (the flow test writes it)
+    ("dispatch", "ok", "t-1", "s1", 2, "not prepared"),  # B14: a launch names a prepared id (the flow test writes it)
     ("accept", "x" * 300, "t-1", "s1", 0, ""),
     ("accept", "x" * 301, "t-1", "s1", 2, "301"),
     ("accept", "  ", "t-1", "s1", 2, "empty"),
@@ -124,8 +184,10 @@ def put(root, rel, data):
     ("defect_found", "builder: x", None, "s1", 2, "task"),
     ("defect_found", "x", "t-1", "s1", 2, "<agent>: <reason>"),  # t-2081 F9: the note form is refused for defect_found
     ("calibrated", "weekly reading through 2026-11-26", None, "s1", 0, ""),
+    ("session_model", "role:main model:m-1", None, "s1", 0, ""),  # the accounting spec, N3 test 3: a mark needs no task
+    ("session_spend", "role:main spend 1", None, "s1", 0, ""),
     ("prepare", "n", None, "s1", 2, "dispatch.py new"),  # t-2133 F5: one road to an id and its owns
-    ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 2, "event"),  # D-1: the event is unknown again, one store for a take-over
+    ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 2, "event"),  # the event is unknown again, one store for a take-over
     ("accept", "n", "t-1", "s1", 2, "--by"),  # t-2071 F4: an accept naming no acceptor is refused, never read as lead
 ])
 def test_journal_write(tmp_path, event, note, task, session, code, word):
@@ -281,7 +343,10 @@ def test_dispatch_new(tmp_path, caps, owns, code, words):
     got, out = run("dispatch.py", BASE + ["--owns"] + own, tmp_path)
     assert got == code and all((w % root if "%s" in w else w) in out for w in words)
     heads = [ln.split(":")[0] for ln in out.splitlines() if ln.split(":")[0] in NAMES]
-    assert heads == list(NAMES)
+    assert heads == list(NAMES) and "first step:" not in out  # the accounting spec, N6: one given entry, no line
+    if owns == "rel":  # two entries: the line
+        assert "first step: read the files under given: in one message\n" in run("dispatch.py", BASE[:7] + ["b.md"] + BASE[7:]
+                                                                              + ["--owns"] + own, tmp_path)[1]
 
 
 @pytest.mark.parametrize("src", [None, "def (:\n"])
@@ -711,7 +776,7 @@ def test_retro_counts_git_refusals_of_both_places(tmp_path):
     assert "refuse (git hooks): pre-commit=3 pre-push=1" in run("retro.py", ["sum", "--since", "2026-11-20"], tmp_path)[1]
 
 
-# expected from: card B4 N4 beyond B4 (D-3 item 3): a last line lacking its line feed stays its own row; the next append is a second row
+# expected from: card B4 N4 beyond B4: a last line lacking its line feed stays its own row; the next append is a second row
 def test_journal_append_after_a_missing_line_feed(tmp_path):
     put(tmp_path, "logs/journal/s1.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "", "event": "refuse", "note": "a"}')
     assert jw(tmp_path, "refuse", "b", task=None)[0] == 0
@@ -733,7 +798,7 @@ def test_dispatch_new_carry(tmp_path, args, code, word):
     put(tmp_path, "a.py", b"")
     got, out = run("dispatch.py", args + ["--owns", str(tmp_path).replace("\\", "/") + "/a.py"], tmp_path)
     assert got == code and word in out
-    assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # D-4: a carry refusal writes nothing
+    assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # a carry refusal writes nothing
 
 
 @pytest.mark.parametrize("line,word", [
@@ -757,7 +822,7 @@ def jlines(root):
     return [json.loads(x) for f in sorted((root / "logs" / "journal").glob("*.jsonl")) for x in f.read_text().splitlines()]
 
 
-# expected from: card B14 as amended by D-4 (the id comes from `dispatch.py new` and its `prepare` line; a refusal writes nothing;
+# expected from: card B14 as amended (the id comes from `dispatch.py new` and its `prepare` line; a refusal writes nothing;
 # the launch line names a prepared, not closed id; the open list shows <task>@<session>, PREPARED with its age; K1, K2, K17)
 def test_prepare_then_dispatch_flow(tmp_path):
     seeded(tmp_path)
@@ -782,7 +847,7 @@ def test_prepare_then_dispatch_flow(tmp_path):
     assert new(tmp_path, ["z"], extra=["--task", "t-99"])[0] == 2 and len(jlines(tmp_path)) == 9
 
 
-# expected from: card B14 D-4 items 4 and 6 (a prepare holds an id, runs nothing; a closed task frees its area; a reject
+# expected from: card B14, items 4 and 6 of its amendment (a prepare holds an id, runs nothing; a closed task frees its area; a reject
 # reopens the id for a retry) and COORDINATOR Acceptance (accepted work is never reopened)
 def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     seeded(tmp_path)
@@ -957,8 +1022,11 @@ def test_an_accept_stores_no_secret(tmp_path):  # expected from: dispatch t-1142
     got, out = jw(root, "accept", "n", "t-5", more=["--run", show])
     assert got == 0 and "its output is not stored" in out and key not in out and "body" not in json.loads(
         (root / "logs/journal/s1.jsonl").read_text())["witness"]["tail"]
-    got, out = jw(root, "return", "a\nAuthorization: Bearer $TOKEN\nb", "t-5")  # a reference, spared as the scan spares it
-    assert got == 0, out
+    (root / "bakery/s.yaml").write_text(json.dumps({"schema": "secret-patterns/2", "rows": [{
+        "id": "header", "kind": "token_regex", "pattern": "(?m)^Authorization: .+", "what": "w", "ref": "^Bearer [$][A-Z]+$"}]}))
+    for value, want in (("$TOKEN", 0), ("Qq", 2)):  # a reference is spared as the scan spares it, a value in one line is not
+        got, out = jw(root, "return", "a\nAuthorization: Bearer %s\nb" % value, "t-5")
+        assert got == want, out
     (root / "bakery/s.yaml").write_text("{")
     got, out = jw(root, "accept", "n", "t-5", more=["--run", "echo a"])
     assert got == 0 and "not judged for a secret" in out and "[withheld: the secret table cannot be read]" in out
@@ -1185,8 +1253,8 @@ def test_id_grammar_accepts_and_refuses():
 def test_id_grammar_next_id_counts_plain_and_tagged(monkeypatch):
     """expected from: N1 item 1: next_id = 1 + the largest number over ids of that prefix, plain or tagged; no session refuses."""
     import journal
-    ids = ["W-3", "W-40KQZ", "D-99", "W-0X", "L-500"]
-    assert journal.next_id("W", ids, "s1") == "W-41" + journal.tag_of("s1")
+    ids = ["W-3", "W-400KQZ", "D-99", "W-0X", "L-500"]
+    assert journal.next_id("W", ids, "s1") == "W-401" + journal.tag_of("s1")
     monkeypatch.delenv("FORGE_SESSION", raising=False)
     with pytest.raises(journal.Refused):
         journal.next_id("W", ids, None)

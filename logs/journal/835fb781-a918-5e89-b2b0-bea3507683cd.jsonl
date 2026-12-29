@@ -24,7 +24,7 @@
 {"ts": "2026-12-25T18:35:15Z", "task": "t-11084RIL", "event": "dispatch", "by": "lead", "note": "role:critic handle:a4860892919e33624"}
 {"ts": "2026-12-25T18:35:15Z", "task": "t-11085RIL", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab49e796e25b03a60"}
 {"ts": "2026-12-25T18:35:15Z", "task": "t-11086RIL", "event": "dispatch", "by": "lead", "note": "role:critic handle:ad87fdd11017a1bd0"}
-{"ts": "2026-12-25T18:35:31Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 305564 of 300000 spend 12754199"}
+{"ts": "2026-12-25T18:35:31Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 305564 of 300000"}
 {"ts": "2026-12-25T18:36:38Z", "task": "t-11083RIL", "event": "return", "by": "critic", "note": "critic: plan review fit_with_fixes, 0 blocking, F1 to F7; forge/specs/reviews/20261225-forge-fixes-hook-plan-review.md"}
 {"ts": "2026-12-25T18:36:38Z", "task": "t-11080RIL", "event": "return", "by": "builder", "note": "builder: done f249f2b1 on w/t-11080RIL; snag: --cause help hides its closed list; 9 test lines against 8 code lines"}
 {"ts": "2026-12-25T18:36:38Z", "task": "t-11083RIL", "event": "accept", "by": "architect", "note": "plan review accepted by its trail (probes re-run, files named); fixes F1-F7 taken as written into the plan's Amendments section; no architecture change, no second pass"}

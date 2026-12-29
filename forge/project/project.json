@@ -15,10 +15,10 @@
     "README.md", "factory/**", "measure/**", "logs/**",
     "forge/project/**", "forge/specs/**", "forge/archive/**", "forge/baselines/**",
     "forge/BOOT.md", "forge/FACTORY.md", "forge/rule-origins.md",
-    "forge/worklist.yaml", "forge/worklist-rows.yaml", "forge/owner-words.yaml",
+    "forge/worklist.yaml", "forge/worklist-rows.yaml", "forge/owner-words.yaml", "forge/forge-words.yaml",
     "forge/remote.json", "forge/factory-build.json",
     "forge/forge-build.json", "forge/product-docs.json", "forge/forge-docs.json", "forge/universality-names.json",
-    "forge/board/check_coverage.py",
+    "forge/board/check_coverage.py", "forge/board/Открыть доску.cmd",
     "forge/models/**", "forge/tools/tlc.py", "forge/tools/replay.py", "forge/tests/test_writers_model.py", "forge/tests/test_tlc.py", "visual/**",
     "forge/tools/forge_build.py",
     "forge/tools/factory_build.py", "forge/tools/go_checks.py", "forge/tools/go_metrics/**", "forge/tools/install_smoke.py",
@@ -39,6 +39,7 @@
     {"path": "forge/hooks", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mechanism", "product-lines", "forge-lines"]},
     {"path": "forge/board", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "product-lines", "forge-lines"]},
     {"path": "measure/tools", "uses": ["ratchet", "dead-code", "refs", "rule-code", "mutate-python", "mechanism", "product-lines", "forge-lines"]},
+    {"path": "measure/mybooks", "uses": ["mutate-python"]},
     {"path": "forge/tests", "uses": ["tests", "test-lines"]},
     {"path": "measure/tests", "uses": ["tests", "test-lines"]},
     {"path": "forge/mods", "uses": ["refs"]},
@@ -77,6 +78,15 @@
     {"id": "forge", "label": "Forge", "plan": "План Forge", "epics": "Эпики Forge",
      "goal": "Forge создаёт и поддерживает инструменты для разработки фабрики.", "aim": "Создавать и развивать лёгкую QA-фабрику"}
   ],
+  "results": [],
+  "spend": {
+    "groups": [
+      {"name": "forge 2", "folders": ["*forge2*"]},
+      {"name": "старый forge", "folders": ["*forge*"]},
+      {"name": "стенды и прогоны фабрики", "folders": ["c--qafactory*"]}
+    ]
+  },
   "chat_language": "ru",
-  "first_task": null
+  "first_task": null,
+  "journal_tokens": false
 }

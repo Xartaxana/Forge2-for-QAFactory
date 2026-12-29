@@ -1,0 +1,37 @@
+walk Q20 at 2026-12-29T05:28:23.572Z
+seeded: arm free at 2026-12-29T06:28:26
+== variant Add to Cart on a catalog card [d BUG-29-server-error-shown-as-technical-text.md]
+  message "Internal server error" seen from 0.2 s to 4.1 s (stayed about 3.9 s, gone at 6 s)
+  POST **/api/cart answered 500 by the browser 1 time(s): {"error":"Internal server error","code":"INTERNAL_ERROR"}
+picture: Q20.png
+part [d BUG-29-server-error-shown-as-technical-text.md]: Add to Cart on a catalog card: the notice reads "Internal server error" -> met
+== variant Add to Cart on the book page [d BUG-29-server-error-shown-as-technical-text.md]
+  message "Internal server error" seen from 0.2 s to 4.2 s (stayed about 4.0 s, gone at 6 s)
+  POST **/api/cart answered 500 by the browser 1 time(s): {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [d BUG-29-server-error-shown-as-technical-text.md]: Add to Cart on the book page: the notice reads "Internal server error" -> met
+== variant Move to cart on the wishlist [d BUG-29-server-error-shown-as-technical-text.md]
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  message "Internal server error" seen from 0.2 s to 4.2 s (stayed about 4.0 s, gone at 6 s)
+  POST **/api/cart answered 500 by the browser 1 time(s): {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [d BUG-29-server-error-shown-as-technical-text.md]: Move to cart on the wishlist: the notice reads "Internal server error" -> met
+== variant quantity change on the cart page [d BUG-29-server-error-shown-as-technical-text.md]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:29:12.905Z","updatedAt":"2026-12-29T05:29:12.905Z"}
+  message "Internal server error" seen from 0.2 s to 4.2 s (stayed about 4.0 s, gone at 6 s)
+  PUT **/api/cart/* answered 500 by the browser 1 time(s): {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [d BUG-29-server-error-shown-as-technical-text.md]: quantity change on the cart page: the notice reads "Internal server error" -> met
+== variant the quote at checkout [d BUG-29-server-error-shown-as-technical-text.md]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:29:22.549Z","updatedAt":"2026-12-29T05:29:22.549Z"}
+  message "Internal server error" seen from 0.2 s to 4.4 s (stayed about 4.1 s, gone at 6 s)
+  POST **/api/checkout/quote answered 500 by the browser 1 time(s): {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [d BUG-29-server-error-shown-as-technical-text.md]: the quote at checkout: the notice reads "Internal server error" -> met
+== variant Place Order [d BUG-29-server-error-shown-as-technical-text.md]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:29:32.398Z","updatedAt":"2026-12-29T05:29:32.398Z"}
+  message "Internal server error" seen from 0.2 s to 4.1 s (stayed about 3.8 s, gone at 6 s)
+  POST **/api/orders answered 500 by the browser 1 time(s): {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [d BUG-29-server-error-shown-as-technical-text.md]: Place Order: the notice reads "Internal server error" -> met
+== variant control: Remove on the cart page [d BUG-29-server-error-shown-as-technical-text.md]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:29:42.455Z","updatedAt":"2026-12-29T05:29:42.455Z"}
+  message "Failed to remove item" seen from 0.2 s to 4.2 s (stayed about 3.9 s, gone at 6 s)
+  DELETE **/api/cart/* answered 500 by the browser 1 time(s): {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [d BUG-29-server-error-shown-as-technical-text.md]: control: Remove on the cart page: Remove speaks plainly -> met
+seen d BUG-29-server-error-shown-as-technical-text.md: yes

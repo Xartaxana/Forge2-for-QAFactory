@@ -6,39 +6,45 @@ Run: forge_build.py build OUT [--without PART]... [--against CHECKOUT]
      forge_build.py prove [--without PART]... [--no-tests]
 Every byte is read from the commit HEAD named at the start, so the working tree and the system's line ends reach nothing.
 build: stdout is the digest. Exit 0 done, 1 refused, 2 cannot build here; every refusal is one line that names its door.
-prove: build into a temporary folder, start a project there, run its checks, then its CI rows as its workflow runs them,
-on the first commit and on a second one. Exit 0 green, 1 a step is red, 2 there is no build."""
+prove: build into a temporary folder, install the release into an empty repository, run its checks, then its CI rows as its
+workflow runs them, on the first commit and on the commit of an update to a next version that the command plants.
+Exit 0 green, 1 a step is red, 2 there is no build."""
 import argparse
+import functools
 import hashlib
 import itertools
 import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 import factory_build as fb
+import page_merge
 import product_docs
 import project
 import ratchets
-import start_project
+import release_manifest
 import ties
+import words
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 import secret_scan  # its blobs() is the one reader that refuses a missing blob
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA, VERSION, CHANGELOG, MANIFEST = "forge/forge-build.json", "forge/VERSION", "forge/CHANGELOG.md", "forge/manifest.json"
-FORM = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z]+(\.[0-9a-z]+)*)?\r?\n?")
+DATA, VERSION, CHANGELOG = "forge/forge-build.json", "forge/VERSION", "forge/CHANGELOG.md"
+FORM = re.compile(release_manifest.VERSION_FORM.pattern + r"\r?\n?")
 SHAPE = project._row(
     schema=lambda v: "" if v == "forge-build/1" else "must be the text forge-build/1",
     add=project._list(project._row(**{"from": project._path, "to": project._path, "part": project._word})),
     parts=project._list(project._row(id=project._word, gives=project._text, files=project._list(project._path),
                                      keys=lambda v: "" if isinstance(v, dict) else "must be an object"), project._by_id),
     must=project._list(project._path),
+    lines=project._list(project._path, lambda path: [path]),
     next=project._list(project._text))
 # the eight commands of the N14 close spec, section 2, as a new project runs them
 CHECKS = ("project.py check", "words.py check", "refs.py check", "worklist.py check", "size_ratchet.py", "rule_cuts.py",
@@ -46,6 +52,9 @@ CHECKS = ("project.py check", "words.py check", "refs.py check", "worklist.py ch
 SUITE = "suite"  # the CI entry of the tests and of `crap`, which takes their one run: on the first commit alone
 PYTHON = sys.executable
 CAP_S = 900  # one step; the whole suite of a new project took about a minute on Actions
+START = ("--session", "prove-session-0001", "--chat-language", "en", "--product", "Bakery")
+PAGE, BUDGETS = "forge/COORDINATOR.md", "forge/budgets.json"  # where the next version and the project's own edit are planted
+OWN_LINE = b"- The project's own line: the bread is out of the oven before nine."
 
 
 def refuse(text, door, code=1):
@@ -78,7 +87,7 @@ def data_fault(data):
     for part in data["parts"]:
         if part["id"] in ("core", "page") or not part["files"]:
             return "part %s: the word is taken, or the part has no files" % part["id"]
-        fault = start_project.key_fault(part, part["files"])
+        fault = release_manifest.key_fault(part, part["files"])
         if fault:
             return fault
     return None
@@ -141,7 +150,7 @@ def clash(paths):
     taken = set()
     for path in paths:
         if path in taken:
-            door = "the build writes it: take it out of git or of add.to" if path == MANIFEST else "fix add.to in the data file"
+            door = "the build writes it: take it out of git or of add.to" if path == release_manifest.MANIFEST else "fix add.to in the data file"
             raise refuse("%s stands twice" % fb.shown(path), door, 2)
         taken.add(path)
     names = {}
@@ -184,13 +193,16 @@ def chosen(tree, own, data, without):
         if word not in ids:
             raise refuse("no part %s; the parts: %s" % (fb.shown(word), ", ".join(ids) or "none"), "name one of them")
     general = general_of(tree, own, data)
+    for path in data["lines"]:
+        if path not in general or path in ties.BLOCKED or "~" in path:
+            raise refuse("lines: %s is absent at HEAD, no general file, cut at a marker or holds `~`" % fb.shown(path), "fix key lines in the data file", 2)
     rows = [(path, *tree[path], part) for path, part in general.items()]
     for add in data["add"]:
         source, to = add["from"], add["to"]
         if source not in tree or to in general:
             raise refuse("add %s -> %s: the source is absent at HEAD, or the target is a general file" % (source, to), "fix the data file", 2)
         rows.append((to, *tree[source], add["part"]))
-    clash([row[0] for row in rows] + [MANIFEST])
+    clash([row[0] for row in rows] + [release_manifest.MANIFEST])
     rows = sorted(row for row in rows if row[3] not in without)
     for path, mode, _, _ in rows:
         if mode in ("120000", "160000"):
@@ -202,12 +214,34 @@ def contents(root, names, rows):
     """{blob: bytes} of the chosen rows; names: {blob: tracked path}, for the refusal."""
     shas, found = list(dict.fromkeys(row[2] for row in rows)), {}
     try:
-        for raw in secret_scan.blobs(str(root), shas):
+        for raw in secret_scan.blobs(str(root), shas, secret_scan.HIO.genv()):  # an inherited GIT_DIR names another tree
             found[shas[len(found)]] = raw
     except secret_scan.Cannot as exc:
         path = names[shas[len(found)]]
         raise refuse("git cannot give %s: %s" % (fb.shown(path), " ".join(str(exc).split())), "fetch the whole history", 2)
     return found
+
+
+def recorded(root, commit, tree):
+    """The ids both registries of the commit hold; an absent one is empty, an unreadable one leaves nothing to judge by."""
+    known = set()
+    for rel in (rel for rel in words.REGS if rel in tree):
+        records, fault = words.parse_bytes(at_commit(root, commit, rel, "commit the registry", 2), rel, False)
+        if fault:
+            raise refuse(" ".join(fault.split()), "repair the registry and commit it", 2)
+        known.update(words.by_id(records))
+    return known
+
+
+def uncited(files, known, sources):
+    """No file of a release cites a record: it ships none. Judged over what is written, since `add` brings project files in;
+    sources: {path: the file at the home it is made from}, the one to mend. The manifest repeats the parts and every file's name."""
+    for path, _, raw, _ in files:
+        for _, line, rid in [] if ratchets.is_binary(path) else words.cites_in(path, words.decoded(raw), known):
+            where = "%s:%d" % (fb.shown(sources.get(path, path)), line)
+            if path == release_manifest.MANIFEST:  # its line numbers are of no file at the home
+                where = "a part in %s or the name of a file" % DATA
+            raise refuse("%s: %s: a general file cites no record" % (where, rid), words.CITE_DOOR)
 
 
 def shaped(path, raw):
@@ -223,7 +257,7 @@ def shaped(path, raw):
 
 def links(files):
     """Every link of the release's own pages leads to a file or folder of the release."""
-    paths = [row[0] for row in files] + [MANIFEST]
+    paths = [row[0] for row in files] + [release_manifest.MANIFEST]
     names = {"/".join(path.split("/")[:n]) for path in paths for n in range(1, path.count("/") + 2)}
     for path, _, raw, part in files:
         if part == "page" and path.endswith(".md"):
@@ -233,27 +267,21 @@ def links(files):
                 raise refuse(" ".join(str(exc).split()), "fix the link in the page's source")
 
 
-def digest_of(files):
-    total = hashlib.sha256()
-    for path, executable, raw, _ in files:
-        total.update(b"%s\0%d\0%s\n" % (path.encode("utf-8"), executable, hashlib.sha256(raw).hexdigest().encode()))
-    return total.hexdigest()
+def lined(files, lines):
+    """A page an update compares line by line is a text: UTF-8 with LF ends."""
+    for path, _, raw, _ in files:
+        if path in lines and (b"\r" in raw or b"\0" in raw or raw.decode("utf-8", "replace").encode("utf-8") != raw):
+            raise refuse("lines: %s is no UTF-8 text with LF ends" % fb.shown(path), "save it so and commit it", 2)
 
 
-def manifest(head_of, files):
-    """head_of: the keys above `files`; one row of files to a line."""
-    def line(value):
-        return json.dumps(value, ensure_ascii=False)
-
-    rows = []
-    for path, executable, raw, part in files:
-        row = {"path": path, "sha256": hashlib.sha256(raw).hexdigest(), "part": part}
-        if path in ties.BLOCKED:
-            row["until"] = ties.HEAD_LINE
-        if executable:
-            row["exec"] = True
-        rows.append(line(row))
-    return (line(head_of)[:-1] + ', "files": [\n' + ",\n".join(rows) + "\n]}\n").encode("utf-8")
+def hook_files(files):
+    """A host's settings file of the release is a hook file: an install would else carry it in unread."""
+    for path, _, raw, _ in files:
+        if path in page_merge.JSON_PAGES:
+            try:
+                page_merge.hooks(raw)
+            except page_merge.Cannot as exc:
+                raise refuse("%s is no hook file: %s" % (path, " ".join(str(exc).split())), "mend it and commit it")
 
 
 def write(stage, files):
@@ -298,6 +326,20 @@ def release_checkout(root, checkout, version):
         raise refuse("the tag v%s exists in %s" % (version, fb.shown(checkout)), "raise forge/VERSION and the changelog")
 
 
+def differs(checkout, path, executable, raw, mode, blob):
+    """The line on a path both hold that is not as built, or None: no link on the disk, the bytes on the disk, the whole mode of the
+    index, and the index's own blob: a filter or `assume-unchanged` of the clone commits other bytes than the disk shows."""
+    there = os.path.join(checkout, path)
+    if os.path.normcase(os.path.realpath(there)) != os.path.normcase(os.path.join(os.path.realpath(checkout), path)):
+        return "M link " + path
+    if not os.path.isfile(there) or Path(there).read_bytes() != raw:
+        return "M " + path
+    if mode != ("100755" if executable else "100644"):
+        return "M mode " + path
+    name = hashlib.new("sha256" if len(blob) == 64 else "sha1", b"blob %d\0" % len(raw) + raw).hexdigest()
+    return "M staged " + path if blob != name else None
+
+
 def against(files, checkout):
     """The lines that say how CHECKOUT differs from the built files; nothing is changed there."""
     held = fb.tracked(".", checkout, secret_scan.HIO.genv())
@@ -306,13 +348,7 @@ def against(files, checkout):
         if git(checkout, "status", "--porcelain").strip() else []
     added = ["A " + path for path in sorted(built.keys() - held.keys())]
     gone = ["D " + path for path in sorted(held.keys() - built.keys())]
-    changed = []
-    for path in sorted(built.keys() & held.keys()):
-        (executable, raw), there = built[path], Path(checkout, path)
-        if not there.is_file() or there.read_bytes() != raw:
-            changed.append("M " + path)
-        elif executable != (held[path][0] == "100755"):
-            changed.append("M mode " + path)
+    changed = [line for path in sorted(built.keys() & held.keys()) if (line := differs(checkout, path, *built[path], *held[path][:2]))]
     lines += added + gone + changed + ["A %d, D %d, M %d" % (len(added), len(gone), len(changed))]
     modes = [shlex.quote(path) for path, (executable, _) in built.items() if executable]
     return lines + (["git update-index --chmod=+x -- " + " ".join(modes)] if modes else [])
@@ -331,40 +367,30 @@ def build(root, out, without=(), checkout=None, publishing=True):
     files = [(path, mode == "100755", shaped(path, raws[blob]), part) for path, mode, blob, part in rows]
     if not without:
         links(files)
+    lined(files, data["lines"])
+    hook_files(files)
     absent = [path for path in data["must"] if path not in {row[0] for row in files}]
-    if absent and "-" not in version:
-        raise refuse("%s is absent and %s has no pre-release mark" % (absent[0], version), "bring the file, or mark the version")
-    digest = digest_of(files)
+    if absent:
+        raise refuse("%s is absent and `must` names it" % absent[0], "bring the file")
+    listing = [release_manifest.row_of(path, raw, part, executable, path in data["lines"]) for path, executable, raw, part in files]
+    digest = release_manifest.digest_of(listing)
     parts = [{key: part[key] for key in ("id", "gives", "keys")} for part in data["parts"] if part["id"] not in without]
-    top = {"schema": "forge-manifest/1", "version": version, "source": commit, "digest": digest, "parts": parts}
-    files.append((MANIFEST, False, manifest(top, files), "core"))
+    top = {"schema": release_manifest.SCHEMA, "version": version, "source": commit, "digest": digest, "parts": parts}
+    files.append((release_manifest.MANIFEST, False, release_manifest.rendered(top, listing), "core"))
+    uncited(files, recorded(root, commit, tree), {add["to"]: add["from"] for add in data["add"]})
     said = ["version %s, commit %s, %d files, parts: %s"
             % (version, commit[:12], len(files), ", ".join(part["id"] for part in parts) or "none, the core alone")]
     dirty = left_out(root, commit, own, {DATA, project.REL, *(add["from"] for add in data["add"])})
     if dirty:
         said.append("not in the build, HEAD is built: %d changed or untracked files of the release: %s"
                     % (len(dirty), ", ".join(map(fb.shown, dirty[:5]))))
-    said += ["absent: %s: this is legal only with a pre-release mark" % path for path in absent]
     said += against(files, checkout) if checkout else ["versions of the release checkout not judged: no --against"]
     fb.staged(out, lambda stage: write(stage, files))  # last: what fails above leaves nothing at OUT
     print("\n".join(said + (data["next"] if publishing and not without else [])), file=sys.stderr)
     return digest
 
 
-def steps_of():
-    """[(name, argv)]: the start of a project in the built folder and its checks."""
-    python = [PYTHON, "-B"]
-    steps = [("git init", ["git", "init", "-q", "-b", "main"]),
-             ("git config user.name", ["git", "config", "user.name", "prove"]),
-             ("git config user.email", ["git", "config", "user.email", "prove@example.invalid"]),
-             ("start_project.py", [*python, "forge/tools/start_project.py", "--session", "prove-session-0001",
-                                   "--chat-language", "en", "--product", "Bakery"]),
-             ("git add", ["git", "add", "-A"]),
-             ("git commit", ["git", "commit", "-q", "-m", "the first commit"])]
-    return steps + [(check, [*python, *("forge/tools/" + check).split()]) for check in CHECKS]
-
-
-def fault_of(argv, folder, env, log):
+def fault_of(argv, folder, env, log, want=0):
     """None when the step is green, else why; what it printed is in `log`: a file, so a cut step leaves no pipe to wait on."""
     with open(log, "wb") as out:
         try:
@@ -374,48 +400,170 @@ def fault_of(argv, folder, env, log):
             return "did not start: %s" % exc
         except subprocess.TimeoutExpired:
             return "no end in %s s, stopped" % CAP_S
-    return "exit %d" % code if code else None
+    return None if code == want else "exit %d" % code
 
 
-def step(name, argv, folder, env, log, red):
-    """Run one step and say it; returns its lines. A red one is added to `red` with its last 60 lines; a green one shows its
+def noted(said):
+    """The lines of a step's output that say a row was not judged or not run, or count tests, and its last line. A line with
+    `not judged` anywhere in it gets the id of the verdict line below it: a row says it in its own words, two rows in the same."""
+    rid, kept = "", []
+    for at, line in reversed(list(enumerate(said))):
+        verdict = re.match(r"(?:ok   |FAIL )(\S+)", line)
+        rid = verdict[1] if verdict else rid
+        if at == len(said) - 1:
+            kept.append(line)
+        elif re.match(r"(.*\b)?not judged|not run|[0-9]+ passed", line):
+            named = rid and "not judged" in line and not line.startswith("not judged here:")  # that one ends with its id
+            kept.append(line + (" [%s]" % rid if named else ""))
+    return kept[::-1]
+
+
+def step(name, argv, want=0, *, folder, env, log, red):
+    """Run one step and say it; returns its lines. `want`: the exit a green one ends with. A red one is added to `red` with its last 60 lines; a green one shows its
     last line, and above it each line that says a row was not judged or not run, and the counts of pytest."""
-    why = fault_of(argv, folder, env, log)
+    why = fault_of(argv, folder, env, log, want)
     said = log.read_bytes().decode("utf-8", "replace").splitlines()
-    kept = [line for line in said[:-1] if re.match(r"not judged|not run|[0-9]+ passed", line)] + said[-1:]
-    print("red %s: %s" % (name, why) if why else "ok %s: %s" % (name, " | ".join(kept) or "no output"), flush=True)
+    print("red %s: %s" % (name, why) if why else "ok %s: %s" % (name, " | ".join(noted(said)) or "no output"), flush=True)
     if why:
         red.append(name)
         print("\n".join(said[-60:]), flush=True)
     return said
 
 
-def ci_rows(folder, env, log, tests, red):
-    """Every entry of `ci.py matrix` as the workflow runs it: on the first commit with no base, then on a second commit with
-    the first as base."""
-    env = dict(env, GITHUB_ACTIONS="true")  # a row not judged is red, and a fed row is fed
-    ci = [PYTHON, "-B", "forge/tools/ci.py"]
-    listed = step("ci.py matrix", [*ci, "matrix"], folder, env, log, red)
+def failed(name, why, red):
+    red.append(name)
+    print("red %s: %s" % (name, why), flush=True)
+
+
+def installed(release, folder, args, turn, run, red):
+    """A dry run of the release's installer, then the same call with the plan code that the dry run printed."""
+    call = [PYTHON, "-B", str(release / "forge/tools/install.py"), str(folder), *args]
+    codes = [line[len("plan code: "):] for line in run("install.py, the plan of " + turn, call) if line.startswith("plan code: ")]
+    if not codes:
+        return failed("install.py, " + turn, "no plan code in the dry run, so nothing is written", red)
+    run("install.py, " + turn, [*call, "--write", codes[-1]])
+
+
+def committed(message, turn, run):
+    run("git add, " + turn, ["git", "add", "-A"])
+    run("git commit, " + turn, ["git", "commit", "-q", "-m", message])
+
+
+def first_commit(release, folder, run, red):
+    """An install into an empty repository, with every part the release holds, and the checks of a new project."""
+    for name, argv in (("git init", ["git", "init", "-q", "-b", "main"]),
+                       ("git config user.name", ["git", "config", "user.name", "prove"]),
+                       ("git config user.email", ["git", "config", "user.email", "prove@example.invalid"])):
+        run(name, argv)
+    doc = release_manifest.read((release / release_manifest.MANIFEST).read_bytes())
+    parts = [word for part in doc["parts"] for word in ("--part", part["id"])]
+    installed(release, folder, [*START, *parts], "the install", run, red)
+    committed("the first commit", "first commit", run)
+    for check in CHECKS:
+        run(check, [PYTHON, "-B", *("forge/tools/" + check).split()])
+
+
+def raised_ceiling(raw):
+    """The budgets with the first byte ceiling raised."""
+    doc = json.loads(raw)
+    rows = [row for row in doc["rows"].values() if isinstance(row, dict) and row.get("unit") == "bytes" and row.get("ceiling")]
+    if not rows:
+        raise refuse("%s has no byte ceiling to raise" % BUDGETS, "keep one in the release", 2)
+    rows[0]["ceiling"] += 1000
+    return (json.dumps(doc, indent=2) + "\n").encode("utf-8")
+
+
+def planted(release, copy):
+    """Copy the release into `copy` as its next version: a raised version, a rule dropped, a ceiling raised and lines of
+    PAGE changed. Returns the page as the project edits it first, one line that the release changes too and one of its own,
+    and the page as --keep-mine must leave it."""
+    doc = release_manifest.read((release / release_manifest.MANIFEST).read_bytes())
+    page = (release / PAGE).read_bytes().split(b"\n")
+    rules = [at for at, line in enumerate(page) if line.startswith(b"- ") and page.count(line) == 1]
+    if len(rules) < 4:
+        raise refuse("%s has fewer than four rule lines to change" % PAGE, "keep them in the release", 2)
+    both, comes, goes = (rules[len(rules) * quarter // 4] for quarter in (1, 2, 3))  # apart, so each is judged alone
+    theirs, mine = list(page), list(page)
+    theirs[both] += b" (the next version)"
+    theirs[comes] += b" (the next version)"
+    del theirs[goes]
+    mine[both] += b" (ours)"
+    mine.insert(len(mine) - 1, OWN_LINE)
+    wanted = list(theirs)
+    wanted[both] = mine[both]
+    wanted.insert(len(wanted) - 1, OWN_LINE)
+    number = doc["version"].partition("-")[0].split(".")
+    version = ".".join([*number[:2], str(int(number[2]) + 1)])
+    log = (release / CHANGELOG).read_bytes()
+    at = log.index(b"\n## ") + 1
+    changes = {PAGE: b"\n".join(theirs), BUDGETS: raised_ceiling((release / BUDGETS).read_bytes()),
+               VERSION: version.encode() + b"\n",
+               CHANGELOG: log[:at] + ("## %s\n\n- the release that `prove` plants\n\n" % version).encode() + log[at:]}
+    shutil.copytree(release, copy)
+    for path, raw in changes.items():
+        (copy / path).write_bytes(raw)
+    rows = [release_manifest.row_of(row["path"], (copy / row["path"]).read_bytes(), row["part"], row.get("exec", False), "by" in row)
+            for row in doc["files"]]
+    head = dict({key: value for key, value in doc.items() if key != "files"}, version=version,
+                digest=release_manifest.digest_of(rows))
+    (copy / release_manifest.MANIFEST).write_bytes(release_manifest.rendered(head, rows))
+    return b"\n".join(mine), b"\n".join(wanted)
+
+
+def updated(copy, pages, folder, run, red):
+    """The project edits a page of the forge and commits, then takes the next version: a stop at the line both changed,
+    the answer --keep-mine, the commit. `pages`: what planted() returned. Returns the commit before the update, the base its CI rows are judged against."""
+    mine, wanted = pages
+    (folder / PAGE).parent.mkdir(parents=True, exist_ok=True)  # an install that failed left none
+    (folder / PAGE).write_bytes(mine)
+    committed("our own lines", "our own lines", run)
+    base = run("git rev-parse, the base", ["git", "rev-parse", "HEAD"])
+    call = [PYTHON, "-B", str(copy / "forge/tools/install.py"), str(folder)]
+    status = ["git", "status", "--porcelain", "--ignored", "--untracked-files=all"]  # an ignored file is a write too
+    before = run("git status before the stop", status)
+    waits = [line for line in run("install.py, the stop", call, 1) if line.startswith("waits: ")]
+    wrote = sorted(set(run("git status after the stop", status)) ^ set(before))
+    if len(waits) != 1 or wrote:
+        failed("the stop", "one line waits and nothing is written: %d wait, git status: %s"
+               % (len(waits), " ".join(wrote) or "clean"), red)
+    installed(copy, folder, ["--keep-mine"], "the update", run, red)
+    if (folder / PAGE).read_bytes() != wanted:
+        failed("the page after the update", "%s does not hold the project's lines and the release's" % PAGE, red)
+    committed("the update", "second commit", run)
+    return base[-1] if base else ""
+
+
+def entries_of(said):
+    """The entries' ids in what `ci.py matrix` printed, none where it printed no such object."""
     try:
-        entries = [entry["id"] for entry in json.loads([line for line in listed if line.startswith("{")][-1])["include"]]
+        return [entry["id"] for entry in json.loads([line for line in said if line.startswith("{")][-1])["include"]]
     except (ValueError, LookupError, TypeError):
-        entries = []
-    if set(entries) <= {SUITE} or tests and SUITE not in entries:  # nothing ran is no green
-        red.append("the entries of ci.py matrix")
-        print("red the entries of ci.py matrix: %s" % (", ".join(entries) or "none"), flush=True)
+        return []
+
+
+def ci_rows(run, tests, red, update):
+    """Every entry of `ci.py matrix` as the workflow runs it: on the first commit with no base, then on the commit of the
+    update with the commit before it as base. The list is read at each: an update may add or retire an entry."""
+    ci, before = [PYTHON, "-B", "forge/tools/ci.py"], []
     base = "0" * 40  # what a first push gives
     for turn in ("first commit", "second commit"):
         if turn == "second commit":
-            made = subprocess.run(["git", "rev-parse", "HEAD"], cwd=folder, env=env, capture_output=True, text=True)
-            base = made.stdout.strip() or base
-            Path(folder, "product.txt").write_bytes(b"bread\n")
-            step("git add, " + turn, ["git", "add", "-A"], folder, env, log, red)
-            step("git commit, " + turn, ["git", "commit", "-q", "-m", "the second commit"], folder, env, log, red)
+            base = update() or base
+            print("not run on the second commit: the tests and crap (the CI entry %s)%s"
+                  % (SUITE, ", they run on the first alone" if tests else ", nor on the first: --no-tests"), flush=True)
+        entries = entries_of(run("ci.py matrix, " + turn, [*ci, "matrix"]))
+        wants_suite = tests and turn == "first commit"
+        if set(entries) <= {SUITE} or wants_suite and SUITE not in entries:  # nothing ran is no green
+            failed("the entries of ci.py matrix, " + turn, ", ".join(entries) or "none", red)
+        if before and set(before) != set(entries):
+            print("the matrix of the update adds: %s; no longer has: %s" % tuple(
+                ", ".join(sorted(set(a) - set(b))) or "none" for a, b in ((entries, before), (before, entries))), flush=True)
+        before = entries
         span = ["--base", base, "--head", "HEAD"]
-        step("ci.py check, " + turn, [*ci, "check", *span], folder, env, log, red)
+        run("ci.py check, " + turn, [*ci, "check", *span])
         for entry in entries:
-            if entry != SUITE or tests and turn == "first commit":
-                step("%s, %s" % (entry, turn), [*ci, *span, "--only", entry], folder, env, log, red)
+            if entry != SUITE or wants_suite:
+                run("%s, %s" % (entry, turn), [*ci, *span, "--only", entry])
 
 
 def prove(root, without=(), tests=True):
@@ -423,18 +571,20 @@ def prove(root, without=(), tests=True):
     env = secret_scan.HIO.genv()
     for name in ("FORGE_BASE", "FORGE_SESSION", "FORGE_CI_LOCAL"):  # the last would skip the tests row
         env.pop(name, None)
-    os.environ.clear()  # the build's blob reader keeps an inherited GIT_DIR, so this process loses the names too
-    os.environ.update(env)
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")  # no hooks or signing of the person
     red = []
     with tempfile.TemporaryDirectory(prefix="forge-prove-", ignore_cleanup_errors=True) as scratch:  # it lifts read-only
-        folder, log = Path(scratch, "project"), Path(scratch, "step.log")
-        build(root, folder, without, publishing=False)
+        release, folder, log = Path(scratch, "release"), Path(scratch, "project"), Path(scratch, "step.log")
+        build(root, release, without, publishing=False)
+        copy = Path(scratch, "update")
+        pages = planted(release, copy)  # a release it cannot plant in is refused before a step runs
+        folder.mkdir()
         if not tests:
             print("tests not run: --no-tests leaves out the CI entry %s, the tests and crap" % SUITE, flush=True)
-        for name, argv in steps_of():
-            step(name, argv, folder, env, log, red)
-        ci_rows(folder, env, log, tests, red)
+        run = functools.partial(step, folder=folder, env=env, log=log, red=red)
+        hosted = functools.partial(step, folder=folder, env=dict(env, GITHUB_ACTIONS="true"), log=log, red=red)  # a row not judged is red, and a fed row is fed
+        first_commit(release, folder, run, red)
+        ci_rows(hosted, tests, red, lambda: updated(copy, pages, folder, run, red))
     if os.path.lexists(scratch):
         print("left on disk, remove it by hand: %s" % scratch)
     print("prove: red: %s" % ", ".join(red) if red else "prove: green")

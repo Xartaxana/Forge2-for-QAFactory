@@ -18,6 +18,8 @@ and after a reject of cause spec two `retry:` lines quoting forge/COORDINATOR.md
 that runs them against main (a fact, no refusal).
 `new` adds the project's own words from the module of the key `dispatch_module`: a text of the `duties:` line after the cloud words and
 fact lines; a fault of that module is one line, never a refusal.
+`new --work L-n | "none -- <why>"` ties the task to the card it moves (field `work` of the prepare line). Where the root's work list holds
+a live queued card the flag is owed, or the task's earlier value; a card that is absent, held, done or dropped is refused (exit 2).
 --non-goals, --edges, --siblings and --test take several values and may be repeated: values and their lines are joined by `; ` (F2 of 28.12.2026). A repeat of a single-value flag (ONCE) is refused, exit 2.
 `new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map named by the key `docs_data` gives
 them and the owns it has no page for, or, for any owns, why that file could not be used (no refusal).
@@ -29,7 +31,7 @@ owns: repo-relative, or absolute inside the root or inside a linked worktree of 
 (held_by compares them across worktrees); --worktree-base D prints them in the header as D/<issued id>/<path> (t-2133 F1: the id
 is issued from the main checkout, then the worktree is added there).
 Exit: 0 ok, 1 something missing or repeated, an owns path outside the root and its worktrees or held by another prepared task
-(B14, D-4: a refusal writes nothing), 2 unknown role, a newline in a single-value flag, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
+(B14: a refusal writes nothing), 2 unknown role, a newline in a single-value flag, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
 Card B18 (d) paths: a given word that is absolute or holds a slash must exist (a given keeps its whole text when that exists, else its
 first word is judged; URLs and prose with no slash print `not a path, not checked`), an owns path must exist or end ` (new)`; more
 than 200 path entries is a refusal. (e) held owns: a path inside another open task's owns (per role, of its newest prepare that names any) refuses `new`; a path last written by a closed task whose
@@ -63,7 +65,8 @@ ROLES = ("scout", "builder", "critic", "designer")
 NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "docs", "test", "carry", "duties", "unknowns", "otherwise")
 PATHS = ("given", "owns")
 # the single-value flags of `new` whose repeat is refused: argparse's own store silently kept the last
-ONCE = ("role", "task", "handoff", "dod", "docs", "card", "carry-skip", "worktree-base", "session", "seed-from")
+ONCE = ("role", "task", "handoff", "dod", "docs", "card", "carry-skip", "worktree-base", "session", "seed-from", "work")
+FLAGS_MAX = 5  # ready `--work` flags in the refusal of a launch that names no card
 # retro sweep F2: a second value of these was an argparse error, a repeated flag silently kept the last
 JOINED = ("non_goals", "edges", "siblings", "test")
 CAP = 200  # card B18 (d): path entries judged per dispatch; more is a refusal with a door, never a false ok
@@ -113,7 +116,7 @@ KEY = re.compile(r"^[A-Za-z0-9_-]+:(\s|$)")  # a drive path (C:/x) has a slash a
 
 
 # the one place that takes the project's keys; no other command here reads any
-KEYS_OF = {"new": ("product_root", "product_rules", "docs_data", "code", "measure_root", "carry_ledgers", "chat_language", "dispatch_module"),
+KEYS_OF = {"new": ("product_root", "product_rules", "docs_data", "code", "measure_root", "carry_ledgers", "chat_language", "dispatch_module", "results"),
            "check": ("product_root", "product_rules", "carry_ledgers"),
            "context": ("product_root", "product_rules", "code", "measure_root")}
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
@@ -125,6 +128,7 @@ REQUIREMENTS = (
     "- --non-goals, --edges, --siblings, --test take several values and lines, joined by `; `; others hold no newline",
     "- given once, a repeat is refused: " + ", ".join("--" + f for f in ONCE),
     "- new work goes without --task (the id is issued); --task <id> only repeats a task already prepared or dispatched",
+    "- where the work list holds a live card: --work <card id> or \"none -- <why>\"; with --task the earlier value is kept",
     "- an owns path absent under --root (%s) ends ` (new)`" % NEW_MEANS,
     "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
     "- a builder needs --test, at least one --owns, and, where the project keeps carry ledgers, --card <id> or --carry-skip \"<reason>\"",
@@ -132,6 +136,7 @@ REQUIREMENTS = (
     "- a builder owning paths of the product or forge/tools/ names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
     "- a builder owning product code (the map of the key docs_data, code) names --docs; absent: a fact line, no refusal",
+    "- not judged by `new`: a result that is a text takes --test \"none -- a text\" and the --dod of .claude/skills/text-result/SKILL.md, sending",
     "- not judged by `new`: state a defect class by its cause, not by its symptom",
     "- not judged by `new`: state what is protected as a rule with its allowed error direction, never as a list of forms; "
     "it also covers text that an earlier step of ours changed",
@@ -145,6 +150,7 @@ REQUIREMENTS = (
     "- not judged by `new`: write no attribution line (Co-Authored-By and the like) in the dispatch; the builder's duties line rules it",
     "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
     "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
+    "- journal.py: a builder's task with a card also needs --done <ids> or --left \"<what is left, at most %d>\"" % journal.LEFT_MAX,
 )
 BUDGET = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "budget.py")
 
@@ -203,21 +209,25 @@ def inside(root, path):
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")  # a fence marker, indented or not
 
 
-def parse(text):
-    """Return ({name: (inline value, [path lines])}, [repeated names]). Fenced and > quoted lines are no header lines
-    (R11-f); the first of a repeated name stays; a key-shaped line ends a path block, any other line joins it."""
-    out, rep, cur, fence = {}, [], None, None
+def unfenced(text):
+    """The lines outside code blocks. A block is closed only by its own character, at least as long, nothing after it (review
+    t-1947, N1); an unclosed one leaves the rest unread: a missing line is reported, never a false ok."""
+    fence = None
     for ln in text.splitlines():
         f = FENCE.match(ln)
         if fence is None and f:
             fence = f.group(1)
-            continue
-        if fence is not None:
-            # closed only by its own character, at least as long, nothing after it (review t-1947, N1); an unclosed
-            # fence leaves the rest unread: a missing line is reported, never a false ok
-            if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) and not f.group(2).strip():
-                fence = None
-            continue
+        elif fence is None:
+            yield ln
+        elif f and f.group(1).startswith(fence) and not f.group(2).strip():
+            fence = None
+
+
+def parse(text):
+    """Return ({name: (inline value, [path lines])}, [repeated names]). Fenced and > quoted lines are no header lines
+    (R11-f); the first of a repeated name stays; a key-shaped line ends a path block, any other line joins it."""
+    out, rep, cur = {}, [], None
+    for ln in unfenced(text):
         if ln.startswith(">"):
             continue
         m = HEAD.match(ln)
@@ -277,7 +287,7 @@ def on_product(path, own, inside_only=False):
 
 
 def otherwise_problems(h, role, bases, own):
-    """W-779IMT, W-780IMT: a designer's header, and a builder's that writes the product, says what happens in a case each choice does not name."""
+    """A designer's header, and a builder's that writes the product, says what happens in a case each choice does not name."""
     owns = [rel_owns(bases, NEW.sub("", o.strip().strip("`"))) for o in h.get("owns", ("", []))[1]]
     if role != "designer" and not (role == "builder" and any(o and on_product(o, own) for o in owns)):
         return []
@@ -499,7 +509,7 @@ def judge_held(groups, owns, root):
                 return "held: %s by %s (open)%s%s" % (p, t, door % t, landed(root, t))
             note = "note: %s was last written by %s (closed, %s): its branch w/%s may hold newer bytes than main" % (
                 p, t, held if isinstance(held, str) else "not in main", t) if held else note  # a git unknown is said, never a refusal
-    print(note) if note else None  # the owner's word of 01.12.2026: a finished task's files are free; the latest closed one is named
+    print(note) if note else None  # a finished task's files are free, so this only notes and never refuses; the latest closed one is named
     return None
 
 
@@ -516,11 +526,74 @@ def held_by(entries, task, owns, root):
     return judge_held((("open", live), ("closed", closed), ("dropped", dropped)), owns, root)
 
 
+def earlier_work(root, task, role):
+    """The `work` of the task's newest prepare line that holds one, else None. A role whose accept owes a word (journal.ASKED) takes
+    its own newest value, else a card another role named: the `none` of a reviewer is no word on the builder's card."""
+    got = [(o.get("role"), str(o["work"])) for o in (e[4] or {} for e in journal.load(root)[0])
+           if o.get("task") == task and o.get("event") == "prepare" and o.get("work")]
+    if role in journal.ASKED:
+        got = [x for x in got if x[0] in journal.ASKED] or [x for x in got if x[1].split(" ")[0] != "none"]
+    return got[-1][1] if got else None
+
+
+def held_by_word(rec):
+    """True when the entry that last changed the state cites a word, the owner or the pane: then the owner is asked before an open."""
+    moves = [h for h in rec.get("history", []) if h.get("from") != h.get("to") and "field" not in h]
+    note = str(moves[-1].get("note", "")) if moves else ""
+    return bool(re.search(r"(?<![A-Za-z0-9-])%s|\bpane\b|\bowner\b" % journal.id_form("W"), note))
+
+
+def card_problems(given, records, kept=False):
+    """Why the typed or, `kept`, the earlier `--work` value may not be written, with its doors."""
+    if given.split(" ")[0] == "none":
+        return [] if re.fullmatch(r"none -- \S.*", given) else ["--work `none` needs a reason: `none -- <why>`"]
+    rec = next((r for r in records if r["id"] == given), None)
+    if rec is None:
+        return ["--work %s: no such card; worklist.py list names them" % given]
+    if rec["state"] not in ("held", "done", "dropped"):
+        return []
+    ask = "ask the owner first, then " if rec["state"] == "held" and held_by_word(rec) else ""
+    return ["--work %s%s: the card is %s; %sworklist.py set %s --state open, or name another card, or --work \"none -- <why>\"" % (
+        given, " (the task's earlier value)" if kept else "", rec["state"], ask, given)]
+
+
+def missing_work(root, records):
+    """(problems, ready flags) of a launch with no card where a live queued card stands: the flags of cards in work, else of open
+    ones. They are printed below the refusal: words.refusal_text puts each problem on one line."""
+    import worklist  # late, here and in work_of: worklist.py imports journal.py and this module is loaded by hooks
+    from words import CLOSED
+    if all(r["state"] in CLOSED for r in records):  # an empty list needs no rows file
+        return [], ""
+    try:
+        rank = worklist.queue_rank(records, worklist.load_rows(root))
+    except worklist.Refuse as exc:
+        return [str(exc)], ""
+    live = sorted((r for r in records if r["id"] in rank), key=lambda r: rank[r["id"]])
+    if not live:
+        return [], ""
+    shown = [r for r in live if r["state"] == "in_work"] or [r for r in live if r["state"] == "open"]
+    flags = "".join("\n      --work %s   %s" % (r["id"], r.get("title_ru") or " ".join(r["text"].split())[:80]) for r in shown[:FLAGS_MAX])
+    return ['missing: work -- name the card this task moves, or --work "none -- <why>"'], flags
+
+
+def work_of(a):
+    """(the `work` of the prepare line, problems, ready flags). No list in the root: no flag is asked and no field written."""
+    import worklist
+    data, _, err = worklist.read_now(a.root)
+    if data is None:
+        return None, [err] if err else [], ""
+    typed = getattr(a, "work", None)
+    given = earlier_work(a.root, a.task, a.role) if typed is None and a.task else typed
+    if given is None:
+        return (None, *missing_work(a.root, data["records"]))
+    return given, card_problems(given, data["records"], typed is None), ""
+
+
 def form_problems(a):
     """The problems (a list) of the flags of `new`, every one of the call (L-464WAS, the model of worklist.py's L-458WAS)."""
     bad = [] if a.role in ROLES else ["unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))]
     flags = {"task": a.task, "handoff": a.handoff, "dod": a.dod, "docs": getattr(a, "docs", None), "worktree-base": a.worktree_base,
-             "carry-skip": getattr(a, "carry_skip", None)}
+             "carry-skip": getattr(a, "carry_skip", None), "work": getattr(a, "work", None)}
     bad += ["--%s holds a newline; a one-line value takes none" % f
             for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
     bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise", "changes") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
@@ -530,7 +603,8 @@ def form_problems(a):
             step()
         except journal.Refused as exc:  # the root is judged though the session refused
             bad.append(str(exc))
-    return bad
+    a.work, problems, a.flags = work_of(a)
+    return bad + problems
 
 
 def unknowns_problems(a):
@@ -590,7 +664,7 @@ def refusal_text(items):
 def refusal(a):
     """The text refusing the flags of `new` before the journal is touched (exit 2), else None."""
     bad = form_problems(a)
-    return refusal_text(bad) if bad else None
+    return refusal_text(bad) + a.flags if bad else None
 
 
 def joined(values):
@@ -811,12 +885,17 @@ ROLE_PAGE, ROLE_MAX = "forge/project/ROLES.md", 6000  # the project's own rules 
 
 
 def role_lines(root, role):
-    """The role's section of ROLE_PAGE, indented so that no line of it reads as a header line. No page, no section: nothing."""
+    """The role's section of ROLE_PAGE, indented so that no line of it reads as a header line. No page, no section: nothing; a
+    heading that differs in case or spaces alone is named, or its rules would be lost unseen."""
     head = "## " + role
     body, why, _ = section(root, ROLE_PAGE, head)
+    if not os.path.exists(os.path.join(root, ROLE_PAGE)):
+        return []
+    text = read_text(root, ROLE_PAGE)[0]
+    near = [x for x in unfenced(text or "") if x.rstrip() != head and x.casefold().split() == head.split()]
+    lost = ['role rules: not printed: %s: write "%s" as "%s"' % (ROLE_PAGE, near[0], head)] if near else []
     if not body:
-        unread = os.path.exists(os.path.join(root, ROLE_PAGE)) and read_text(root, ROLE_PAGE)[0] is None
-        return ["role rules: not printed: " + why] if unread else []
+        return lost or (["role rules: not printed: " + why] if text is None else [])
     kept = body[:sum(n <= ROLE_MAX for n in itertools.accumulate(len(x.encode()) + 1 for x in body))]
     out = ['role rules: %s, "%s" -- the project\'s own rules for this role, a part of the launch text' % (ROLE_PAGE, head)] + kept
     if len(kept) < len(body):
@@ -825,6 +904,24 @@ def role_lines(root, role):
         out.append("  (%s)" % why)
     if sum(bool(FENCE.match(x)) for x in kept) % 2:  # a `## ` line inside a code block ends a section
         out.append('  (a code block stands open here: read "%s" in %s)' % (head, ROLE_PAGE))
+    return out + lost
+
+
+RESULT_SKILL = ".claude/skills/text-result/SKILL.md"
+
+
+def result_lines(root, kinds, paths, part):
+    """For paths where a kind of texts stands: a line with the page that judges each kind, then `part` of the skill page, once."""
+    out = []
+    for kind in kinds:
+        if any(related(p, kind["path"]) and NEW.sub("", p) != kind["page"] for p in paths):
+            text, why = read_text(root, kind["page"])
+            why = why or ("" if text.strip() else "empty")
+            out.append("text result: %s (%s) is judged by %s" % (kind["kind"], kind["path"], kind["page"])
+                       + (" -- %s: go by `edges:` and say so" % why if why else ""))
+    if out:
+        body, why, _ = section(root, RESULT_SKILL, "## " + part)
+        out += body or ["  rule not printed: " + why]
     return out
 
 
@@ -1042,6 +1139,14 @@ def product_owns(root, rels, code):  # [(path, directory flag)] of the owns that
             or d and any(r.startswith(q + "/") and product_docs.on_code(r, code) for r in code[0])]  # a folder that holds a root holds product code
 
 
+def result_paths(a, rels, bases):
+    """The paths a text's rules are looked up by: a builder's owns; a critic's given, read whole first as judge() reads it."""
+    if a.role != "critic":
+        return rels if a.role == "builder" else []
+    raws = [entry(g)[0] for g in a.given]
+    return [r for r in (rel_owns(bases, g if os.path.exists(os.path.join(a.root, g)) else candidate(g)[1]) for g in raws) if r]
+
+
 def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed product code and no page, its dispatch had no docs: line; a fact, nothing refused
     data = a.project["docs_data"]
     if data is None or a.role != "builder" or not rels or (getattr(a, "docs", None) or "").strip():
@@ -1205,7 +1310,8 @@ def prepared(a, loaded, carry, bases, ctx, said):
     try:
         with contextlib.redirect_stdout(buf):
             print(head, end="")
-            for line in role_lines(a.root, a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases) + said:
+            first = ["first step: read the files under given: in one message"] if len(a.given) > 1 else []
+            for line in first + role_lines(a.root, a.role) + result_lines(a.root, a.project["results"], result_paths(a, rels, bases), a.role) + list(ctx) + retry_lines(a.root, loaded[0], task) + ci_lines(a.root, dod, a.owns) + fact_lines(a, dod, rels, bases) + said:
                 print(line)
             for line in envs(dod):
                 print(line)
@@ -1224,7 +1330,7 @@ def prepared(a, loaded, carry, bases, ctx, said):
     if code or clash:
         return code or 1
     ns = argparse.Namespace(root=a.root, event="prepare", note="prepared: %s %s" % (a.role, task), task=a.task, by="lead",
-                            session=a.session, role=a.role, owns=rels, dod=dod)
+                            session=a.session, role=a.role, owns=rels, dod=dod, work=a.work)
     code = journal.write(ns, held=True, issued=(task, extra))
     if code == 0:
         store_header(a.root, task, head)
@@ -1279,14 +1385,14 @@ def new(a):
     except project.Broken as exc:  # named beside the other problems of the call (L-464WAS); exit 2
         a.project = None
         bad += str(exc).split("\n")
-    carry = carry_line(a) if a.project else None  # card B15: produced, or refused, before the journal is touched (D-4: a refusal writes nothing)
+    carry = carry_line(a) if a.project else None  # card B15: produced, or refused, before the journal is touched (a refusal writes nothing)
     soft = [carry] if carry and not carry.startswith("carry:") else []
     bases = worktrees(a.root)  # one git worktree list per new (t-2133 N4); the context is built before the lock is taken
     # L-138, F3 (AR-9): an empty entry, ./, x/.. and the root itself store '.', the whole repo: never legal
     if any(not o.strip() for o in a.owns) or any(r == "." for r in owns_forms(a, "", bases)[0]):
         soft.append("--owns holds an empty entry; give a path or leave --owns out")
     if bad or soft:
-        print(refusal_text(bad + soft))
+        print(refusal_text(bad + soft) + a.flags)
         return 2 if bad else 1
     ctx = context_of(a, bases)
     if a.dod and not TICKS.search(a.dod):
@@ -1295,7 +1401,7 @@ def new(a):
     a.module_duty, said = project_words(a, a.dod, owns_forms(a, "", bases)[0])  # before the lock: a module that hangs holds no other session
     lock = os.path.join(journal.jdir(a.root), ".lock")
     os.makedirs(os.path.dirname(lock), exist_ok=True)
-    fd = journal.take_lock(lock)  # one lock from the id to the line: two requests for one area cannot both win (D-4)
+    fd = journal.take_lock(lock)  # one lock from the id to the line: two requests for one area cannot both win
     if fd is None:
         print("journal busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
         return 1

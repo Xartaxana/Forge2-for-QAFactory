@@ -8,7 +8,7 @@
 {"ts": "2026-12-25T04:38:33Z", "task": "t-11047GOR", "event": "dispatch", "by": "lead", "note": "role:scout handle:a5332d3b801d8a416 node: L-651JHC"}
 {"ts": "2026-12-25T04:38:33Z", "task": "t-11046GOR", "event": "dispatch", "by": "lead", "note": "role:scout handle:a5882d1a78600c131 node: L-651JHC"}
 {"ts": "2026-12-25T04:38:34Z", "task": "t-11048GOR", "event": "dispatch", "by": "lead", "note": "role:scout handle:adb0b0450c780d2e7 node: L-651JHC"}
-{"ts": "2026-12-25T04:41:48Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 304764 of 300000 spend 6864738"}
+{"ts": "2026-12-25T04:41:48Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 304764 of 300000"}
 {"ts": "2026-12-25T04:44:09Z", "task": "t-11050GOR", "event": "prepare", "by": "lead", "note": "prepared: designer t-11050GOR", "issued": true, "role": "designer", "dod": "`the draft file holds, for every key of this dispatch, the exact old: and new: strings per edit with a why: line, the mark table for each judge-unstable or same-text line, forks: and not done:; checked by reading and by a builder applying it`"}
 {"ts": "2026-12-25T04:44:10Z", "task": "t-11051GOR", "event": "prepare", "by": "lead", "note": "prepared: designer t-11051GOR", "issued": true, "role": "designer", "dod": "`the draft file holds, for every key of this dispatch, the exact old: and new: strings per edit with a why: line, the mark table for each judge-unstable or same-text line, forks: and not done:; checked by reading and by a builder applying it`"}
 {"ts": "2026-12-25T04:44:10Z", "task": "t-11052GOR", "event": "prepare", "by": "lead", "note": "prepared: designer t-11052GOR", "issued": true, "role": "designer", "dod": "`the draft file holds, for every key of this dispatch, the exact old: and new: strings per edit with a why: line, the mark table for each judge-unstable or same-text line, forks: and not done:; checked by reading and by a builder applying it`"}
@@ -18,9 +18,9 @@
 {"ts": "2026-12-25T04:45:12Z", "task": "t-11052GOR", "event": "dispatch", "by": "lead", "note": "role:designer handle:afda39c8c5ba85046 node: L-651JHC"}
 {"ts": "2026-12-25T04:45:13Z", "task": "t-11051GOR", "event": "dispatch", "by": "lead", "note": "role:designer handle:ac86295fd61d97444 node: L-651JHC"}
 {"ts": "2026-12-25T04:46:13Z", "task": "t-11047GOR", "event": "return", "by": "lead", "note": "scout digest: critic keys walk, 24 verdict lines; saved forge/specs/recon/20261225-t-11047GOR-critic-keys-walk.md"}
-{"ts": "2026-12-25T04:46:23Z", "task": "t-11045GOR", "event": "cap_warning", "by": "budget", "note": "role:scout tokens 254042 of 250000 spend 4903105"}
+{"ts": "2026-12-25T04:46:23Z", "task": "t-11045GOR", "event": "cap_warning", "by": "budget", "note": "role:scout tokens 254042 of 250000"}
 {"ts": "2026-12-25T04:46:32Z", "task": "t-11047GOR", "event": "accept", "by": "architect", "note": "digest accepted by trail (24 names met); spot check: my own extract of scores.jsonl shows 0 alarms on critic passages and scout runs on critic items 24 caught 4 missed, none for answer form; no key edit follows: shape 1 unmeasured, T14-I1 cite judged n/a"}
-{"ts": "2026-12-25T04:46:42Z", "task": "t-11049GOR", "event": "cap_warning", "by": "budget", "note": "role:scout tokens 257427 of 250000 spend 3192592"}
+{"ts": "2026-12-25T04:46:42Z", "task": "t-11049GOR", "event": "cap_warning", "by": "budget", "note": "role:scout tokens 257427 of 250000"}
 {"ts": "2026-12-25T04:49:55Z", "task": "t-11045GOR", "event": "return", "by": "lead", "note": "scout digest: architect keys walk; saved forge/specs/recon/20261225-t-11045GOR-architect-keys-walk.md"}
 {"ts": "2026-12-25T04:49:55Z", "task": "t-11046GOR", "event": "return", "by": "lead", "note": "scout digest: builder keys walk; saved forge/specs/recon/20261225-t-11046GOR-builder-keys-walk.md"}
 {"ts": "2026-12-25T04:49:55Z", "task": "t-11048GOR", "event": "return", "by": "lead", "note": "scout digest: designer-lead keys walk; saved forge/specs/recon/20261225-t-11048GOR-designer-lead-keys-walk.md"}

@@ -13,7 +13,7 @@
 {"ts": "2026-12-25T03:23:55Z", "task": "t-11041BVV", "event": "dispatch", "by": "lead", "note": "role:critic handle:a5b046b6805305d01 node: L-651BVV reviewed:5255335975cea06b00ce9af742a49099246aab01"}
 {"ts": "2026-12-25T03:23:55Z", "task": "t-11042BVV", "event": "dispatch", "by": "lead", "note": "role:critic handle:a0f7600992d4112d0 node: L-653BVV reviewed:93aa97d98a8f94a0fd1b724a755a630f803cc023"}
 {"ts": "2026-12-25T03:24:21Z", "task": "t-11040BVV", "event": "return", "by": "architect", "note": "designer: draft forge/specs/20261225-ci-tests-once-draft.md; a feed key on the crap row, shared entry suite; forks Q1 commands as list data, Q2 N1 owns TESTING.md and mechanisms.json, Q3 a record for the Go pair"}
-{"ts": "2026-12-25T03:24:27Z", "task": "t-11039BVV", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 251447 of 250000 spend 1716982"}
+{"ts": "2026-12-25T03:24:27Z", "task": "t-11039BVV", "event": "cap_warning", "by": "budget", "note": "role:designer tokens 251447 of 250000"}
 {"ts": "2026-12-25T03:24:46Z", "task": "t-11040BVV", "event": "prepare", "by": "lead", "note": "prepared: critic t-11040BVV", "role": "critic", "dod": "`the verdict file holds the verdict line (fit, fit_with_fixes with exact fixes, or blocker with failure_class), each edge judged, the premises checked by a command with its output, and the trail`"}
 {"ts": "2026-12-25T03:24:56Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (b): the main checkout stays on main; work in your linked worktree: git worktree add <dir> -b w/<task>"}
 {"ts": "2026-12-25T03:25:02Z", "task": "t-11040BVV", "event": "dispatch", "by": "lead", "note": "role:critic handle:ab64a5ece650d7b22 node: L-561LOQ"}
@@ -23,7 +23,7 @@
 {"ts": "2026-12-25T03:25:25Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-25T03:25:48Z", "task": "t-11039BVV", "event": "prepare", "by": "lead", "note": "prepared: critic t-11039BVV", "role": "critic", "dod": "`the verdict file holds the verdict line (fit, fit_with_fixes with exact fixes, or blocker with failure_class), each edge judged, each premise checked by a command or a read with its output, and the trail`"}
 {"ts": "2026-12-25T03:26:00Z", "task": "t-11039BVV", "event": "dispatch", "by": "lead", "note": "role:critic handle:a0294541f48aebf9b node: L-650BVV"}
-{"ts": "2026-12-25T03:26:36Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301410 of 300000 spend 15463023"}
+{"ts": "2026-12-25T03:26:36Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301410 of 300000"}
 {"ts": "2026-12-25T03:27:27Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>..."}
 {"ts": "2026-12-25T03:27:35Z", "task": "t-11042BVV", "event": "return", "by": "architect", "note": "critic: fit_with_fixes, 0 blocking, 4 text fixes F1-F4 with exact replacements; verdict forge/specs/reviews/20261225-t-11042BVV-review.md; 164 passed"}
 {"ts": "2026-12-25T03:27:36Z", "task": "t-11042BVV", "event": "reject", "by": "architect", "note": "failure_class: spec; the coordinator's own texts T1a, T1b, T2a, T3a: the critic's four replacements accepted whole; fix round applies them verbatim", "attempt": 1, "cause": "spec"}

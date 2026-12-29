@@ -104,6 +104,7 @@ def test_workflow_publishes_from_main_only():
     assert "queue.json" in text and ":refs/heads/board-data" in text
     assert re.search(r"actions/checkout@v4\n +with:\n +ref: main\n", text)  # review F1: the newest main, not the event's commit
     assert re.search(r"(?m)^concurrency:\n  group: .*github\.ref", text)  # review F1: another ref never cancels main
+    assert "fetch-depth: 0\n" in text.replace("\r", "") and "paths:" not in text  # a landing that left the list alone publishes too
 
 
 # expected from: the N1 card of 20261220-ci-groups-draft.md (T6, T7); the two tests read forge/ci-jobs.json, the second .github/workflows/ci.yml too

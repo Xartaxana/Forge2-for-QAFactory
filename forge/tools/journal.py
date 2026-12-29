@@ -7,18 +7,25 @@ journal.py [--root D] open                                                      
 journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
 B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
-A secret (a row of the secret table) in the note of an event of BY_HAND or in an accept's command refuses it; one in the run's output is not stored.
+A builder's task whose prepare holds a card (`work`, dispatch.py new --work) is accepted with --done L-n[,L-n] (nothing left of
+them once in main) or --left "<what is left>", again after a reject or a new round; the line also holds `head`, the tip of
+w/<task> at that moment, unless it is the branch's cut point or in main already.
+A secret (a row of the secret table) in the note of an event of BY_HAND or in an accept's command or --left refuses it; one in the run's output is not stored.
 An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines, against the
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 An accept (beside that line) and a return (after its line) also print one `trail ...` line per critic or scout dispatch of the task:
 trail.py, the file names of its Trail that its transcript never shows (L-437PKP; a warning only).
+A return on a task whose prepared owns hold a text of the key `results` prints its page and how to accept it (dispatch.result_lines).
 A return whose note says `blocker` or `blockers` (not `no blocker`, `0 blockers`, `non-blocker`, `blocker: none`), on a task
 this session prepared for a critic, prints one `blocker: ...` line: the reject and the re-review that follow. It refuses nothing.
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
-B14: no --session and no FORGE_SESSION -> refused; a root that is a linked worktree -> refused (D-1: no take-over event);
-`prepare` (D-4) holds an id and its owns (repo-relative) before the launch and is written only by dispatch.py new;
+Tokens: with the project's key journal_tokens true a session_end and a session_spend line hold `tokens`, requests and token counts by role and model (`coordinator` there is
+the role the hook's notes call `main`). The count is cumulative over the whole session, so the LAST line of a journal that holds
+the field is the session's count: never add two of them. Not counted: the field is absent, never a zero.
+B14: no --session and no FORGE_SESSION -> refused; a root that is a linked worktree -> refused (no take-over event);
+`prepare` holds an id and its owns (repo-relative) before the launch and is written only by dispatch.py new;
 `dispatch --task` names a prepared or dispatched id that is not closed; an accepted id is never reopened. Residual, known: a note that starts with a hyphen is given as --note=<text>.
 L-634EVD: a non-tooling reject stores `attempt`, 1 + the task's earlier ones; a dispatch on a task whose earlier non-critic dispatch
 stands open, with no `replaces:`, is written and shown as one `repeat dispatch:` line.
@@ -46,11 +53,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 EVENTS = ("dispatch", "accept", "reject", "return", "session_end", "cap_warning", "cut", "hook_failed", "refuse",
           "ask_owner", "decomposable",  # decomposable (plan S9): a worker's `decomposable: <split>` hand-back, the split in the note
           "dispatch_skipped",  # t-2059 B4: COORDINATOR.md makes this event the Lead's only legal door to do a role's work itself
-          "escalated",  # old rule 1047, returned by the owner 26.11.2026: work moved one tier up
+          "escalated",  # old rule 1047: work moved one tier up leaves its own line, or the journal would not show it
           "lead_degraded", "lead_restored",  # old rules 1141-1145 (t-2066): the Lead degradation window, COORDINATOR.md
           "defect_found", "calibrated",  # t-2071 F3: COORDINATOR.md's defect record (task = the ORIGINAL accept) and
           # calibration record had no event the one writer accepts
-          "prepare")  # B14 D-4: the id and the owns held before a launch; only `dispatch` is a launch
+          "prepare")  # B14: the id and the owns held before a launch; only `dispatch` is a launch
+MARKS = ("session_model", "session_spend")  # written by the budget hook on a cloud host; no sign of work (no_work)
+EVENTS += MARKS
 # dispatch_skipped, escalated, lead_degraded, lead_restored, defect_found, calibrated neither open nor close a task:
 # only dispatch opens one; a late defect is recorded against accepted work, never by reopening it (COORDINATOR.md)
 # (open_tasks); an escalated task stays open and the higher tier's dispatch continues it (the Lead's answer to t-2061)
@@ -64,9 +73,11 @@ AGENT_NOTE_RE = re.compile(r"[a-z][a-z0-9-]*: ")
 CLOSING = ("accept", "reject")
 # a line of these moved the next number with a task nobody issued (t-901 gave t-906; 18 rejects with a stray CR in the number)
 ON_ISSUED = ("accept", "reject", "return", "escalated", "defect_found")
-# the events a person or an agent types; the rest a hook or dispatch.py writes, and such a line is never lost
+# the events only a person or an agent types; the rest a hook or dispatch.py writes (`dispatch` by hand when its hook failed): never lost
 BY_HAND = ON_ISSUED + ("session_end", "ask_owner", "decomposable", "dispatch_skipped", "lead_degraded", "lead_restored", "calibrated")
 NOTE_MAX = 300
+LEFT_MAX = 200  # --left of an accept: one line on a card's face
+ASKED = ("builder",)  # whose accept owes a word on its card
 LOCK_WAIT_S = 10
 STAMP_WAIT_S = 1  # the longest a write waits, inside the lock, for a second no other session holds for its task (L-677NVY)
 # L-652BVV: a return written after its round's closing line and the next prepare read like a refusal and named one move only
@@ -76,7 +87,7 @@ LATE_RETURN = ("return on prepared %s: the line is stored and changes no state. 
 # F21 (retro 28.12.2026): a critic's `blocker` came back and no line said what follows; `blocking` is another word
 BLOCKER = re.compile(r"(?<!\bno )(?<!\b0 )(?<!\bnon-)\bblockers?\b(?!: (?:none|0)(?:[,.;]|[ \t]+--|$))", re.IGNORECASE)
 BLOCKER_LINE = "blocker: the reviewed task gets a reject with its cause; its fix round owes a critic re-review"
-# N1 (W-390): the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
+# N1: the ONE id grammar. A 3-capital tag keeps two sessions' ids apart across clones; plain ids stay valid forever.
 TAG_RE = re.compile(r"[A-Z]{3}")
 # N5 + F6: plain or tagged, and no letter or digit right after (t-9KQ and t-9KQZW are typos, not t-9 / t-9KQZ); the tag text is
 # TAG_RE's (the one copy); the pattern string is a byte copy of hooks/dispatch_line.py::TASK; the right guard (?![^\W_]) is any
@@ -84,7 +95,7 @@ TAG_RE = re.compile(r"[A-Z]{3}")
 # not after a letter, digit or hyphen: `backlog-audit-20261101` (a date slug) would jump the series by 20 million (t-2133 F2)
 TID = re.compile(r"(?<![A-Za-z0-9-])t-(\d+)(?:%s)?(?![^\W_])" % TAG_RE.pattern)
 # L-438PKP F1: the ONE grammar of the `node: <id>` field a dispatch note carries: hooks/dispatch_line.py writes it with this pattern
-# (HIO.tool_module) and worklist.unclosed_cards reads it with the same; `\b`, so `subnode:` is no field; the id ends at a dot or a paren
+# (HIO.tool_module); `\b`, so `subnode:` is no field; the id ends at a dot or a paren
 NODE_RE = re.compile(r"\bnode:\s*([A-Za-z0-9_-]+)")
 NUM_TEXT = r"[1-9]\d*"  # one number text for id_form and idnum
 ID_PREFIXES = ("W", "D", "L", "t")
@@ -155,6 +166,34 @@ GIT_HOOKS = ("pre-commit", "pre-push")  # the files of forge/hooks/git, pinned b
 def git_refusal(o):
     """True for a git hook's refuse line (L-650BVV): it stands in the refused session's own file; `by` is the hook's name."""
     return bool(o) and o.get("event") == "refuse" and o.get("by") in GIT_HOOKS
+
+
+def no_work(o):
+    """A line that is no sign of a session at work: a git hook's refusal, or a mark of the budget hook (a mark after session_end
+    must bring no session back to life and owe no retro)."""
+    return git_refusal(o) or bool(o) and o.get("event") in MARKS
+
+
+def keeps_tokens(root):
+    """journal_tokens of the project data file at root; a fault reads as false and is said in one line."""
+    try:
+        import project  # late: inside the try, a fault here writes the line without counts
+        return project.read(root, ("journal_tokens",), out=lambda text: None)["journal_tokens"]
+    except Exception as exc:
+        print("no token counts written, key journal_tokens not read: %s" % exc, file=sys.stderr)
+        return False
+
+
+def session_tokens(root, session):
+    """{"<role>/<model>": counts} over the session's transcripts, {} with none; None and a stderr line when it cannot be counted."""
+    try:
+        import band  # late, as trail: retro.py imports this module
+        import retro
+        handles = retro.handle_roles(e[4] for e in load(root, session)[0])
+        return band.rows(retro.asked(band.transcripts(session), ("", "9999"), handles))
+    except Exception as exc:  # the line is written without the field
+        print("tokens not counted: %r" % exc, file=sys.stderr)
+        return None
 
 
 def states(entries):
@@ -254,11 +293,11 @@ def git_text(root, args, timeout=30, ok=(0,)):
     return (out, "") if rc is not None else (None, why)
 
 
-def branch_in_main(root, ref, timeout=30):
-    """L-61, the one `is this ref in main` test: (True, "") when ref is an ancestor of refs/heads/main (or equal), (False, "") when
+def branch_in_main(root, ref, timeout=30, main="refs/heads/main"):
+    """L-61, the one `is this ref in main` test: (True, "") when ref is an ancestor of `main` (or equal), (False, "") when
     not, (None, why) when git cannot say (absent, timeout, missing ref or main, any exit outside 0 and 1): an unknown never reads
     as in main (AR-27)."""
-    rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", ref, "refs/heads/main"], timeout, ok=(0, 1))
+    rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", ref, main], timeout, ok=(0, 1))
     return (None, why) if rc is None else (rc == 0, "")
 
 
@@ -350,13 +389,13 @@ def main_root(root):
         raise Refused("root %s is a linked worktree: %s" % (root, door(root, "journal")))
 
 
-def own_key(root, key):
+def own_key(root, key, tail="; no id is issued"):
     """One value of the project's data file, or Refused. Late import: hooks load this module where project.py is not beside it."""
     import project
     try:
         return project.read(root, (key,), out=lambda text: None)[key]  # faults of other keys: dispatch.py new prints them
     except project.Broken as exc:
-        raise Refused("%s; no id is issued" % exc)
+        raise Refused("%s%s" % (exc, tail))
 
 
 def clone_ids(root, home):
@@ -487,7 +526,7 @@ def prep_line(s, prep, o):
 
 def scan(entries):
     """task -> {win: roles of the dispatches since its last accept, cur: role of the dispatch not yet closed, rej: [(file, n,
-    cause, role of the dispatch it closed or None)]}, dod: the latest builder prepare's dod} (B18; D-4/D-10: the role is the
+    cause, role of the dispatch it closed or None)]}, dod: the latest builder prepare's dod} (B18; the role is the
     dispatch note's `role:<r>`, else the task's latest prepare line's role, else `?`, which counts as a builder)."""
     objs = [(e, e[4]) for e in entries if e[4] and e[4].get("task")]
     prep = {}  # task -> role of its latest prepare AT OR BEFORE the line read: a later critic prepare never relabels a builder dispatch (t-9118 F2 iii)
@@ -613,6 +652,21 @@ def cut_point(root, task):
     return (sha, "") if rc == 0 else (None, "w/%s does not contain its cut point %s" % (task, sha[:9]))
 
 
+def own_tip(root, task):
+    """The tip of w/<task> as the `head` of an accept, "" with no branch and for a tip that holds nothing to land: the cut point, or
+    a commit already in main (a branch that was only moved there; one that landed is found by its commits, cardfacts.task_landed).
+    "" too when git cannot say which it is: a commit of main taken for a head would read as landed work."""
+    tip = (git_text(root, ["rev-parse", "--verify", "-q", "refs/heads/w/" + task])[0] or "").strip()
+    cut, why = cut_point(root, task) if tip else (None, "")
+    if not tip or tip == cut or why.startswith("cannot say"):
+        return ""
+    for ref in ("refs/remotes/origin/main", "refs/heads/main"):
+        absent = git_rc(root, ["rev-parse", "--verify", "-q", ref], ok=(0, 1))[0] == 1
+        if not absent and branch_in_main(root, tip, main=ref)[0] is not False:
+            return ""
+    return tip
+
+
 def pick_base(root, task):
     """(base, label, problem): the ref the branch diff is taken from, shared by changed() and the accept-time secret scan so both
     read one base (L-526LOQ). problem is None when base is set, "" when there is no branch w/<task>, else the one-line reason git
@@ -701,9 +755,9 @@ def secret_hit(rows, texts):
 def vet_secret(a):
     """The secret_rows an event of BY_HAND is judged by; raises Refused when its note or command matches one, before the command runs."""
     table = secret_rows(a.root)
-    row = secret_hit(table, [a.note, a.run or ""])
+    row = secret_hit(table, [a.note, a.run or "", getattr(a, "left", None) or ""])
     if row:
-        raise Refused("%s refused, nothing run or written: --note or --run matches row %s of the secret table; take the value "
+        raise Refused("%s refused, nothing run or written: --note, --run or --left matches row %s of the secret table; take the value "
                       "out (a command reads it from the environment)" % (a.event, row))
     return table
 
@@ -750,6 +804,18 @@ def blocker_lines(entries, task, session, note):
     return [BLOCKER_LINE] if roles[-1:] == ["critic"] and BLOCKER.search(note) else []
 
 
+def acceptance_lines(root, task, entries):
+    """How to accept a text, at a return on a task whose owns hold one; a fault of reading is one line: the return is stored."""
+    paths = [p for owns in prepared_owns(task, entries) or [] for p in owns]
+    if not paths:
+        return []
+    import dispatch  # late: dispatch.py imports this module
+    try:
+        return dispatch.result_lines(root, own_key(root, "results", ""), paths, "acceptance")
+    except Refused as exc:
+        return ["text result: not judged: %s" % exc]
+
+
 def mechanism_line(root, task, diff=None):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
     try:
         base, out = diff or changed(root, task)
@@ -766,7 +832,8 @@ def vet_b18(a):
     bad = ["--cause belongs to reject only"] if cause is not None and a.event != "reject" else []
     if a.event == "reject" and cause not in CAUSES:
         bad.append("--cause is required for reject, one of: %s" % ", ".join(CAUSES))
-    return bad + (["--run belongs to accept only"] if run is not None and a.event != "accept" else [])
+    flags = {"run": run, "done": getattr(a, "done", None), "left": getattr(a, "left", None)}
+    return bad + ["--%s belongs to accept only" % k for k, v in flags.items() if v is not None and a.event != "accept"]
 
 
 def role_problem(note):
@@ -867,7 +934,7 @@ def vet_reject(a, entries):
 
 
 def vet_launch(a, entries, st):
-    """Raise Refused for a prepare or dispatch of a.task that B14 and D-4 bar (split out of judge, t-2133 F9 crap note)."""
+    """Raise Refused for a prepare or dispatch of a.task that B14 bars (split out of judge, t-2133 F9 crap note)."""
     if a.event == "prepare" and st is None:
         raise Refused("%s was never prepared or dispatched: omit --task, the journal issues ids" % a.task)
     # COORDINATOR Acceptance: never a reopening; ANY accept counts, a late reject after it reopens nothing (t-2133 N2)
@@ -889,8 +956,7 @@ def vet_issued(a, loaded):
 
 
 def judge(a, loaded, held, issued):
-    """(task, extra line fields, tail text) of a line, or Refused: an unissued task (vet_issued), the prepare / dispatch rules of B14
-    and D-4."""
+    """(task, extra line fields, tail text) of a line, or Refused: an unissued task (vet_issued), the prepare / dispatch rules of B14."""
     entries, bad, _ = loaded
     if a.event == "prepare" and not a.task:
         return issued[0], dict(issued[1]), ""
@@ -913,10 +979,109 @@ def judge(a, loaded, held, issued):
     return a.task or "", extra, repeat_line(a, entries)
 
 
+def task_card(entries, task, owed=False):
+    """The card of the task: the `work` of its newest builder prepare, else of its newest prepare of another role (with `owed`,
+    the builder's alone: its accept owes a word); "" with none or `none -- <why>`. A line from before `work` is passed over."""
+    works = [(o.get("role") in ASKED, str(o["work"])) for o in (e[4] or {} for e in entries)
+             if o.get("task") == task and o.get("event") == "prepare" and o.get("work")]
+    works = [w for asked, w in works if asked] or [w for _, w in works if not owed]
+    card = works[-1] if works else ""
+    return card if re.fullmatch(id_form("L"), card) else ""
+
+
+def closed_state(data, card):
+    """`done` or `dropped` when this reading of the list says so of the card, else ""."""
+    import words  # late: words.py imports this module
+    return next((r["state"] for r in (data or {}).get("records", []) if r["id"] == card and r["state"] in words.CLOSED), "")
+
+
+def done_problems(data, ids):
+    """Why a card named in --done cannot be called finished: absent, closed or a question."""
+    if not ids:
+        return ["--done names no card"]
+    import words  # late: words.py imports this module
+    records = {r["id"]: r for r in (data or {}).get("records", [])}
+    bad = []
+    for card in ids:
+        rec = records.get(card)
+        why = ("no such card" if rec is None else "the card is %s, leave it out" % rec["state"] if rec["state"] in words.CLOSED else
+               "a question card" if rec["kind"] == "question" else "")
+        bad += ["--done %s: %s; worklist.py list names the cards" % (card, why)] if why else []
+    return bad
+
+
+def left_problems(root, left):
+    """Why the text of --left cannot stand on a card: the work list's own rules for a text (blank, length, one line, no line
+    number) at LEFT_MAX, and the chat language."""
+    import worklist  # late: worklist.py imports this module
+    bad = worklist.text_problems(left, "--left", LEFT_MAX)
+    try:
+        if left.strip() and worklist.not_in_chat_language(root, left):
+            bad.append("--left is not in the chat language: the owner reads it on the card")
+    except worklist.Refuse as exc:
+        bad.append(str(exc))
+    return bad
+
+
+def word_problems(a, entries, done, data, t):
+    """The rule between the two flags and the task's own card. The word is owed again when a round or a reject of the task is newer
+    than its last word, by the lists the card is judged by (cardfacts.task_of); a card that is done, by the facts too, owes none."""
+    if a.left is not None:
+        own = task_card(entries, a.task)
+        if not own:
+            return ["--left is about the task's own card and %s has none: leave it out" % a.task]
+        if own in done:
+            return ["--left speaks of %s and --done says nothing of it is left: drop one" % own]
+        import worklist  # late: worklist.py imports this module
+        state = closed_state(worklist.read_store(a.root)[0], own)  # as stored: one done by the facts goes back to work by this word
+        return ["--left speaks of %s and the card is %s: leave it out, or worklist.py set %s --state open first" % (own, state, own)] if state else []
+    card = task_card(entries, a.task, owed=True)
+    said = max((x["at"] for x in t["accepts"] if card in x["done"] or x["left"]), default="")
+    newest, what = max([(x, "dispatch") for x in t["rounds"]] + [(x, "reject") for x in t["rejects"]], default=("", ""))
+    if not card or card in done or said and newest < said or closed_state(data, card):
+        return []
+    return ["accept of %s needs --done %s or --left \"<what is left of %s>\" (the merge is not something left: code sees it)%s" % (
+        a.task, card, card, "; owed since the %s of %s" % (what, newest) if newest else "")]
+
+
+def taken_back(data, t, done):
+    """The lines on the cards an earlier accept of the task called finished and the reject after it took back, unfinished and not
+    named again: nobody else is told (F7 of t-11542ZSB)."""
+    if not t["accepts"] or not t["work"] or max(t["rejects"], default="") < t["accepts"][-1]["at"]:
+        return []
+    named = dict.fromkeys(c for x in t["accepts"] for c in x["done"] if c != t["card"] and c not in done)
+    return ["the reject of %s took back that %s is finished: name it in --done too, if nothing of it is left" % (max(t["rejects"]), c)
+            for c in named if not closed_state(data, c)]
+
+
+def card_fields(a, loaded):
+    """Set a.done, a.left and a.head of an accept line, or raise Refused; before the witness, so a refusal costs no run."""
+    import cardfacts  # late: cardfacts.py imports this module
+    entries = loaded[0]
+    done = list(dict.fromkeys(p.strip() for v in a.done or [] for p in v.split(",") if p.strip()))
+    t = cardfacts.task_of(a.task, [e for e in entries if e[4] and e[4].get("task") == a.task])
+    data, err = None, ""
+    if done or t["rejects"] or a.left is None and task_card(entries, a.task, owed=True):  # one computed reading for every rule below
+        import worklist  # late: worklist.py imports this module
+        data, _, err = worklist.read_now(a.root, loaded)
+    bad = ([err] if err and done else done_problems(data, done)) if a.done is not None else []
+    bad += left_problems(a.root, a.left) if a.left is not None else []
+    bad += word_problems(a, entries, done, data, t)
+    if bad:
+        import words  # late: words.py imports this module
+        raise Refused(words.refusal_text(bad))
+    for line in taken_back(data, t, done):
+        print(line)
+    a.done, a.head = done, own_tip(a.root, a.task)
+
+
 def extra_fields(a, proof):
-    """The optional fields of a line: a prepare's role, owns and dod; a reject's cause; an accept's witness (split out of write, F3)."""
-    pairs = (("role", a.role), ("owns", a.owns), ("dod", a.dod)) if a.event == "prepare" else ()
-    return {k: v for k, v in pairs + (("cause", getattr(a, "cause", None)), ("witness", proof)) if v}
+    """The optional fields of a line: a prepare's role, owns, dod and work; a reject's cause; an accept's witness, done, left
+    and head (split out of write, F3)."""
+    pairs = (("role", a.role), ("owns", a.owns), ("dod", a.dod), ("work", getattr(a, "work", None))) if a.event == "prepare" else ()
+    named = (("cause", getattr(a, "cause", None)), ("witness", proof), ("tokens", getattr(a, "tokens", None))) + tuple(
+        (k, getattr(a, k, None)) for k in ("done", "left", "head"))
+    return {k: v for k, v in pairs + named if v}
 
 
 def write_problems(a, held):
@@ -948,9 +1113,14 @@ def stamp(entries, task, session):
         time.sleep(0.02)
 
 
+def count_tokens(a, session):
+    if a.event in ("session_end", "session_spend") and keeps_tokens(a.root):
+        a.tokens = session_tokens(a.root, session)
+
+
 def write(a, held=False, issued=None):
     """Append one line. held: the caller (dispatch.py new) holds the journal lock, has judged the root and passes `issued`, the
-    (task, fields) it took; `prepare` is written only so (D-4: one road to an id and its owns)."""
+    (task, fields) it took; `prepare` is written only so (one road to an id and its owns)."""
     session, bad = write_problems(a, held)
     if bad:
         import words  # late: words.py imports this module
@@ -961,6 +1131,7 @@ def write(a, held=False, issued=None):
         if a.event == "accept":  # the one event that reads the journal here: no other event pays a load (re-review t-10501LOQ N2)
             loaded = load(a.root)  # once: the witness and the owns line read this one journal (critic t-10493LOQ F4)
             vet_issued(a, loaded)  # before the witness: no command runs and no check is told for a task nobody issued
+            card_fields(a, loaded)
             proof = witness(a, loaded, table)  # before the lock: a long run holds no one
             secret_gate(a.root, a.task)  # L-526LOQ: once per accept, after the witness; a refusal writes no line
             diff = changed(a.root, a.task)  # one changed() per accept (its two ancestry runs), shared by both lines below
@@ -971,6 +1142,7 @@ def write(a, held=False, issued=None):
     except Refused as exc:
         print(exc)
         return 2
+    count_tokens(a, session)  # before the lock, like the witness: a long count holds no one
     os.makedirs(jdir(a.root), exist_ok=True)
     lock = os.path.join(jdir(a.root), ".lock")
     fd = None if held else take_lock(lock)
@@ -999,7 +1171,7 @@ def write(a, held=False, issued=None):
         print(tail)
     elif a.event == "return":
         entries = load(a.root)[0]  # critic t-9693 F8: read once, the journal is large
-        for x in trail_lines(a.root, task, entries) + blocker_lines(entries, task, session, a.note):
+        for x in trail_lines(a.root, task, entries) + blocker_lines(entries, task, session, a.note) + acceptance_lines(a.root, task, entries):
             print(x)
         state = states(entries).get(task)
         if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
@@ -1073,6 +1245,8 @@ def show_read(a):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--done", action="append", help="accept: card ids with nothing left, comma-separated")
+    p.add_argument("--left", help="accept: what is left of the task's card, at most %d characters" % LEFT_MAX)
     for f in ("root", "event", "note", "task", "by", "session", "cause", "run"):  # --by: lead when absent, except on accept (write refuses it)
         p.add_argument("--" + f, **({"default": ROOT} if f == "root" else
                                     {"help": "one of: %s" % ", ".join(EVENTS)} if f == "event" else  # retro ca8be048: -h hid the list

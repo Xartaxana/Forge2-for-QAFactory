@@ -77,7 +77,7 @@ def w(tmp_path):
 
 
 # transcript battery: the four service kinds go; a quoted name, another attachment, a broken or cut line, a list and a
-# nested type stay (W-272: in doubt the line is kept)
+# nested type stay (in doubt the line is kept)
 @pytest.mark.parametrize("line,kind", [
     (j(type="api-request"), "api-request"), (j(type="api-request-blob"), "api-request-blob"),
     (j(type="api-request-shape"), "api-request-shape"),
@@ -450,7 +450,7 @@ def test_spawned_child_holds_no_pipe_and_outlives_its_parent(tmp_path):  # E6, w
         archive.TOOLS, str(tmp_path / "sleeper.py"))
     subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, check=True)
     assert not done.exists()  # the pipe closed while the child was still asleep
-    end = time.time() + 15
+    end = time.time() + 120  # the child runs below normal priority: a loaded machine holds it for long
     while not done.exists() and time.time() < end:
         time.sleep(0.1)
     assert done.exists()

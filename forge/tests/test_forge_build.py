@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import forge_build
 import start_project
 import test_project
+import words
 
 clean_env = test_project.clean_env  # the autouse fixture: the CI road sets FORGE_BASE for every job
 
@@ -22,7 +23,7 @@ DATA = {"schema": "forge-build/1",
         "add": [{"from": "forge/project/LICENSE", "to": "forge/LICENSE", "part": "core"},
                 {"from": "forge/project/page.md", "to": "README.md", "part": "page"}],
         "parts": [{"id": "bread", "gives": "bread", "files": ["forge/tools/bread.py"], "keys": {"calibration_tool": "forge/tools/bread.py"}}],
-        "must": ["forge/docs/README.md"], "next": ["the next step"]}
+        "must": ["forge/docs/README.md"], "next": ["the next step"], "lines": ["forge/tools/bread.py"]}
 HOME = {"forge/forge-build.json": json.dumps(DATA),
         "forge/VERSION": "1.0.0-alpha.1\n",
         "forge/CHANGELOG.md": "# Changelog of the forge\n\n## 1.0.0-alpha.1\n\n- bread\n",
@@ -100,12 +101,15 @@ def test_build(home, tmp_path, capsys):
     total = hashlib.sha256()
     for path in sorted(files):
         total.update(path.encode() + b"\0" + (b"1" if path == "forge/tools/oven.py" else b"0") + b"\0"
+                     + {"README.md": b"page", "forge/tools/bread.py": b"bread"}.get(path, b"core") + b"\0"  # the part too
+                     + (b"lines" if path == "forge/tools/bread.py" else b"") + b"\0"
                      + hashlib.sha256(files[path]).hexdigest().encode() + b"\n")
     assert out == total.hexdigest() + "\n"
     rows = {row.pop("path"): row for row in doc.pop("files")}
     want = {path: {"sha256": hashlib.sha256(raw).hexdigest(), "part": "core"} for path, raw in files.items()}
     want["README.md"]["part"], want["forge/tools/bread.py"]["part"] = "page", "bread"
     want["forge/tools/oven.py"]["exec"] = True
+    want["forge/tools/bread.py"]["by"] = "lines"
     want[".gitignore"]["until"] = want[".gitattributes"]["until"] = "# project lines"
     assert rows == want and list(rows) == sorted(rows)
     assert doc == {"schema": "forge-manifest/1", "version": "1.0.0-alpha.1", "source": git(home, "rev-parse", "HEAD"),
@@ -119,6 +123,8 @@ def test_build(home, tmp_path, capsys):
     assert set(made(tmp_path / "core")) == {*files, "forge/manifest.json"} - {"forge/tools/bread.py"}
     (home / ".gitignore").write_bytes(forge_build.shaped(".gitignore", open(os.path.join(os.path.dirname(__file__), "../../.gitignore"), "rb").read()))
     git(home, "check-ignore", "-q", "logs/journal/.lock")  # this repository's own head, as cut (t-11411ZSB item 4)
+    with open(os.path.join(os.path.dirname(__file__), "../forge-build.json"), "rb") as fh:  # the form pre-push reads (OWNER_LINE)
+        assert any("owner-word: «<words>» <YYYY-MM-DD>" in step for step in json.load(fh)["next"])
 
 
 # expected from: R1 and section 8 (dirty, untracked, deleted, line ends, a replaced object, a commit that lands while the build runs)
@@ -165,6 +171,14 @@ def lose_blob(home):
     path.unlink()
 
 
+def page(path, raw=b"x\n"):
+    """Commit a file with these bytes and name it in the key lines."""
+    def done(home):
+        (home / path).write_bytes(raw)
+        commit(home, data={"lines": [path]})
+    return done
+
+
 # expected from: section 8, one row per refusal: (what is done to the home, the arguments, exit, what the line names)
 REFUSED = {
     "no part": ({}, ["--without", "oven"], 1, "no part oven; the parts: bread"),
@@ -208,6 +222,19 @@ REFUSED = {
     "against no checkout": ({}, ["--against", "{home}/forge"], 1, "is not the top"),
     "against itself": ({}, ["--against", "{home}"], 1, "is this repository"),
     "against an empty name": ({}, ["--against", ""], 1, "is not the top"),
+    "lines absent": ({"data": {"lines": ["forge/gone.md"]}}, [], 2, "lines: forge/gone.md"),
+    "lines twice": ({"data": {"lines": DATA["lines"] * 2}}, [], 2, "forge/tools/bread.py stands twice"),
+    "lines of the project": ({"data": {"lines": ["forge/project/LICENSE"]}}, [], 2, "lines: forge/project/LICENSE"),
+    "lines cut at a marker": ({"data": {"lines": [".gitignore"]}}, [], 2, "lines: .gitignore"),
+    "lines with a tilde": (page("forge/a~b.md"), [], 2, "lines: forge/a~b.md"),
+    "lines not UTF-8": (page("forge/x.md", b"\xff\n"), [], 2, "forge/x.md is no UTF-8 text"),
+    "lines with CR LF": ({"data": {"lines": ["forge/tools/oven.py"]}}, [], 2, "forge/tools/oven.py is no UTF-8 text"),
+    "lines with NUL": (page("forge/x.md", b"\0\n"), [], 2, "forge/x.md is no UTF-8 text"),
+    # dispatch edges 10 and 8: a host's settings file of the release that is no hook file
+    "settings cut": ({"files": {".claude/settings.json": "{"}}, [], 1, ".claude/settings.json is no hook file"),
+    "settings empty": ({"files": {".codex/hooks.json": ""}}, [], 1, ".codex/hooks.json is no hook file"),
+    "hooks of a group false": ({"files": {".claude/settings.json": '{"hooks": {"Stop": [{"hooks": false}]}}'}}, [], 1, "group hooks is not a list"),
+    "hooks of a group 0": ({"files": {".codex/hooks.json": '{"hooks": {"Stop": [{"hooks": 0}]}}'}}, [], 1, "group hooks is not a list"),
 }
 
 
@@ -217,6 +244,23 @@ def test_refused(home, tmp_path, capsys, done, args, code, names):
     got, out, err = build(capsys, home, tmp_path / "out", *[a.replace("{home}", str(home)) for a in args])
     assert (got, out) == (code, "") and names in err and "; door: " in err and err.count("\n") == 1, err
     assert os.listdir(tmp_path) == ["home"]  # nothing at OUT and no stage left
+
+
+# expected from: the no-words-registry spec, section 5 and N4 edges 10 to 12: no file of a release cites a record
+def test_a_record_cited_in_the_release(home, tmp_path, capsys):
+    cfg = json.loads(HOME["forge/project/project.json"])
+    cfg["project_files"].append(words.FORGE_REG)
+    commit(home, {"forge/project/project.json": json.dumps(cfg), "forge/tests/test_bread.py": "W-401KQZ\n"})
+    assert build(capsys, home, tmp_path / "bare")[0] == 0  # no registry at the commit: read as empty
+    for files, code, names in (
+            ({words.FORGE_REG: words.render([{"id": "W-401KQZ"}])}, 1, "forge/tests/test_bread.py:1: W-401KQZ: a general file"),
+            ({words.FORGE_REG: "{"}, 2, words.FORGE_REG + ":1: broken syntax"),
+            ({words.FORGE_REG: None, "forge/docs/W-402KQZ.md": "x"}, 1,
+             "refused: a part in forge/forge-build.json or the name of a file: W-402KQZ: a general file"),
+            ({"forge/project/page.md": "\nW-402KQZ\n"}, 1, "forge/project/page.md:2: W-402KQZ: a general file")):
+        commit(home, files)
+        got, out, err = build(capsys, home, tmp_path / "out")
+        assert (got, out) == (code, "") and names in err and "; door: " in err and not (tmp_path / "out").exists(), err
 
 
 def test_refused_out_made_meanwhile(home, tmp_path, capsys, monkeypatch):  # expected from: section 8, another run wins the name
@@ -251,8 +295,8 @@ LOG = "# Changelog of the forge\n\n"
     ("v1.0.0", None, "r", 2, "<n>.<n>.<n>"),
     ("2.0.0", "## 1.9.0\n\n- x\n", "r", 1, "`## 2.0.0`"),
     ("2.0.0", "## 2.0.0\n\n## 1.0.0\n\n- x\n", "r", 1, "`## 2.0.0`"),
-    ("2.0.0-rc", "## 2.0.0-rc\n\n- x\n", None, 0, "absent: forge/docs/README.md: this is legal only with a pre-release mark"),
-    ("2.0.0", "## 2.0.0\n\n- x\n", None, 1, "no pre-release mark"),
+    ("2.0.0-rc", "## 2.0.0-rc\n\n- x\n", None, 1, "forge/docs/README.md is absent and `must` names it"),
+    ("2.0.0", "## 2.0.0\n\n- x\n", None, 1, "`must` names it"),
 ])
 def test_version_and_changelog(home, tmp_path, capsys, version, log, readme, code, names):
     files = {"forge/VERSION": version, "forge/docs/README.md": readme, "forge/project/page.md": "no link\n"}
@@ -289,6 +333,41 @@ def test_against(home, tmp_path, capsys):
     assert code == 1 and "the tag v1.0.0-alpha.1 exists" in err and not (tmp_path / "again").exists(), err
 
 
+def link(at, to):
+    """A link to a folder, made with no right of an administrator on Windows too."""
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(str(to), str(at))
+    else:
+        os.symlink(to, at)
+
+
+# expected from: phase 2 review, findings 1 and 5 (the whole mode of the index, no link on the disk, another repository's GIT_*)
+def test_a_link_a_mode_and_a_foreign_git(home, tmp_path, capsys, monkeypatch):
+    clean = build(capsys, home, tmp_path / "first")[1]
+    release = shutil.copytree(tmp_path / "first", tmp_path / "release")
+    git(release, "init", "-q")
+    git(release, "add", "-A")
+    git(release, "update-index", "--chmod=+x", "forge/tools/oven.py")
+    blob = git(release, "rev-parse", ":forge/LICENSE")
+    git(release, "update-index", "--cacheinfo", "120000,%s,forge/LICENSE" % blob)  # the disk holds the built bytes
+    git(release, "commit", "-qm", "x")
+    version = release / "forge/VERSION"  # the commit holds other bytes than the disk, and git is told not to look
+    raw = version.read_bytes()
+    version.write_bytes(b"9.9.9\n")
+    git(release, "commit", "-qm", "y", "forge/VERSION")
+    git(release, "update-index", "--assume-unchanged", "forge/VERSION")
+    version.write_bytes(raw)
+    shutil.move(release / "forge/docs", tmp_path / "docs")
+    link(release / "forge/docs", tmp_path / "docs")
+    other = tmp_path / "other"
+    git(tmp_path, "init", "-q", str(other))
+    for name, value in {"GIT_DIR": ".git", "GIT_WORK_TREE": "", "GIT_INDEX_FILE": ".git/index", "GIT_OBJECT_DIRECTORY": ".git/objects"}.items():
+        monkeypatch.setenv(name, str(other / value))
+    code, out, err = build(capsys, home, tmp_path / "out", "--against", str(release))
+    assert (code, out) == (0, clean) and "\nM mode forge/LICENSE\nM staged forge/VERSION\nM link forge/docs/README.md\nA 0, D 0, M 3\n" in err, err
+
+
 PERSON = """[user]
 name = person
 [commit]
@@ -310,32 +389,63 @@ CI = """import json, os, sys
 if "matrix" in sys.argv:
     print(json.dumps({"include": [{"id": name} for name in open("forge/tools/entries").read().split()]}))
 else:
-    print("not judged: a row\\n7 passed in 1 s")
+    print("not judged: a row\\nok   bake  1.0 s\\ncuts not judged: a row\\nok   loaf  1.0 s\\n7 passed in 1 s")
     print("base", sys.argv[sys.argv.index("--base") + 1].strip("0") or "none", os.environ.get("GITHUB_ACTIONS"), *sys.argv[-1:])
 """
-STUBS = {"forge/tools/start_project.py": "", "forge/tools/probe.py": PROBE, "forge/tools/ci.py": CI,
+# stands for install.py: a dry run prints a code, the first one of an update stops, --write lays the release's files down
+INSTALL = """import shutil, sys
+from pathlib import Path
+release = Path(sys.argv[0]).parents[2]
+page, joins = Path(sys.argv[1], "forge/COORDINATOR.md"), "--keep-mine" in sys.argv and not (release / "forge/tools/lazy").exists()
+mine = page.read_bytes() if "--session" not in sys.argv else b""
+if "--session" not in sys.argv and "--keep-mine" not in sys.argv and not (release / "forge/tools/calm").exists():
+    (release / "forge/tools/messy").exists() and page.write_bytes(b"half")
+    sys.exit(print("waits: a line") or 1)
+if "--write" not in sys.argv:
+    sys.exit(print("no code" if (release / "forge/tools/mute").exists() else "plan code: 1"))
+shutil.copytree(release, sys.argv[1], dirs_exist_ok=True)
+if joins:
+    page.write_bytes(mine.replace(b"three", b"three (the next version)").replace(b"- four\\n", b""))
+if "--keep-mine" in sys.argv and (release / "forge/tools/later").exists():
+    shutil.copy(release / "forge/tools/later", Path(sys.argv[1], "forge/tools/entries"))
+"""
+RULES = "- one\n- two\n- three\n- four\n- five\n"
+ROOM = '{"rows": {"r": {"unit": "bytes", "paths": ["forge/COORDINATOR.md"], "ceiling": 9000}}}'
+STUBS = {"forge/tools/install.py": INSTALL, "forge/COORDINATOR.md": RULES, "forge/budgets.json": ROOM, "forge/tools/probe.py": PROBE, "forge/tools/ci.py": CI,
          "forge/tools/entries": "quick suite",
          "forge/tools/red.py": "for n in range(70):\n    print('line', n)\nraise SystemExit(1)\n",
          "forge/tools/slow.py": "import time\ntime.sleep(60)\n"}
 # the arguments, the check's names, what is replaced in the module, exit, what the output holds
 PROVED = {
-    "green": (["--no-tests"], ["probe.py"], {}, 0, ["tests not run: --no-tests", "ok git add: no output", "ok probe.py: said by prove", "prove: green", "not in the build",
-                                                    "ok quick, first commit: not judged: a row | 7 passed in 1 s | base none true quick\n", "ok quick, second commit: "]),
+    "green": (["--no-tests"], ["probe.py"], {}, 0, ["tests not run: --no-tests", "ok git add, first commit: no output", "ok probe.py: said by prove", "prove: green", "not in the build",
+                                                    "ok quick, first commit: not judged: a row [bake] | cuts not judged: a row [loaf] | 7 passed in 1 s | base none true quick\n",
+                                                    "not run on the second commit: the tests and crap (the CI entry suite), nor on the first: --no-tests\n", "ok quick, second commit: "]),
     "a red check": (["--no-tests"], ["red.py", "probe.py"], {}, 1, ["red red.py: exit 1\nline 10\n", "ok probe.py", "prove: red: red.py\n"]),
     "with tests": ([], ["probe.py"], {}, 0, ["ok suite, first commit: ", "prove: green"]),
-    "nothing but the suite": (["--no-tests"], ["probe.py"], {"entries": "suite"}, 1, ["red the entries of ci.py matrix: suite\n"]),
-    "no suite entry": ([], ["probe.py"], {"entries": "quick"}, 1, ["red the entries of ci.py matrix: quick\n"]),
+    "nothing but the suite": (["--no-tests"], ["probe.py"], {"entries": "suite"}, 1, ["red the entries of ci.py matrix, first commit: suite\n"]),
+    "no suite entry": ([], ["probe.py"], {"entries": "quick"}, 1, ["red the entries of ci.py matrix, first commit: quick\n"]),
     "no end": (["--no-tests"], ["slow.py", "probe.py"], {"CAP_S": 5}, 1, ["red slow.py: no end in 5 s", "ok probe.py"]),
     "nothing starts": (["--no-tests"], ["probe.py"], {"PYTHON": "no-such-python"}, 1,
-                       ["red start_project.py: did not start", "red probe.py: did not start", "ok git commit"]),
+                       ["red install.py, the plan of the install: did not start", "red probe.py: did not start", "red git commit, first commit"]),
     "no such part": (["--without", "oven"], ["probe.py"], {}, 2, ["refused: no part oven; the parts: bread; door: "]),
+    # edges 2, 3, 4 and 7 of dispatch t-11491ZSB, and section 10 of the phase 3 spec (the matrix read at each commit)
+    "no plan code": (["--no-tests"], [], {"mute": "x"}, 1, ["red install.py, the install: no plan code", "red install.py, the update: no plan code"]),
+    "no stop": (["--no-tests"], [], {"calm": "x"}, 1, ["red the stop: one line waits and nothing is written: 0 wait"]),
+    "a stop that writes": (["--no-tests"], [], {"messy": "x"}, 1, ["red the stop: one line waits and nothing is written: 1 wait, git status:  M forge/COORDINATOR.md"]),
+    "the release's lines do not come": (["--no-tests"], [], {"lazy": "x"}, 1, ["red the page after the update: forge/COORDINATOR.md does not hold"]),
+    "an entry comes and one goes": (["--no-tests"], [], {"later": "fresh suite"}, 0,
+                                    ["the matrix of the update adds: fresh; no longer has: quick\n", "ok fresh, second commit: ", "prove: green"]),
+    "no page to change": (["--no-tests"], [], {"COORDINATOR.md": "- one\n"}, 2, ["cannot build here: forge/COORDINATOR.md has fewer than four"]),
+    "no ceiling to raise": (["--no-tests"], [], {"budgets.json": '{"rows": {}}'}, 2, ["forge/budgets.json has no byte ceiling to raise"]),
 }
 
 
 # expected from: section 6 of the phase 2 spec (test_prove_names_the_red_step of section 9) and the eight edges of dispatch t-11384ZSB
 @pytest.mark.parametrize("args, checks, instead, code, holds", PROVED.values(), ids=PROVED)
 def test_prove_names_the_red_step(home, tmp_path, capsys, monkeypatch, args, checks, instead, code, holds):
-    commit(home, {**STUBS, "forge/tools/entries": instead.get("entries", STUBS["forge/tools/entries"])})
+    files = {name: text for name, text in instead.items() if not name.isupper()}
+    where = {"COORDINATOR.md": "forge/", "budgets.json": "forge/"}
+    commit(home, {**STUBS, **{where.get(name, "forge/tools/") + name: text for name, text in files.items()}})
     (home / "forge/tools/oven.py").write_bytes(b"burnt")  # not committed: the commit is proved
     (tmp_path / "scratch").mkdir()
     (tmp_path / ".gitconfig").write_text(PERSON)
@@ -343,7 +453,7 @@ def test_prove_names_the_red_step(home, tmp_path, capsys, monkeypatch, args, che
     for name, value in {"HOME": str(tmp_path), "GIT_DIR": "no-such-git", "FORGE_BASE": "0" * 40, "FORGE_SESSION": "s"}.items():
         monkeypatch.setenv(name, value)
     for name, value in {"CHECKS": checks, **instead}.items():
-        if name != "entries":
+        if name not in files:
             monkeypatch.setattr(forge_build, name, value)
     got = forge_build.main(["prove", *args], root=home)
     said = "".join(capsys.readouterr())
@@ -353,8 +463,41 @@ def test_prove_names_the_red_step(home, tmp_path, capsys, monkeypatch, args, che
 
 
 def test_prove_removes_the_folder_after_a_crash(home, tmp_path, monkeypatch):  # expected from: edge 4 of the dispatch
+    commit(home, STUBS)
     monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
     monkeypatch.setattr(forge_build, "fault_of", lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
     with pytest.raises(KeyboardInterrupt):
         forge_build.main(["prove"], root=home)
     assert os.listdir(tmp_path) == ["home"]
+
+
+SEES = """import json, subprocess, sys
+if __name__ == "__main__":  # the rest of the module stays the real ci.py: the tools import its names
+    read = lambda path: open(path, encoding="utf-8").read()
+    if "matrix" in sys.argv:
+        sys.exit(print(json.dumps({"include": [{"id": "quick"}]})))
+    old = subprocess.run(["git", "show", sys.argv[sys.argv.index("--base") + 1] + ":forge/COORDINATOR.md"], capture_output=True, text=True).stdout
+    doc = json.loads(read("forge/manifest.json"))
+    print("base %s, sees %s %s %s %s" % (
+        old.splitlines()[-1:], doc["version"], [part["id"] for part in doc["parts"]], read("forge/COORDINATOR.md").splitlines(),
+        json.loads(read("forge/budgets.json"))["rows"]["r"]["ceiling"]))
+    sys.exit(0)
+"""
+
+
+# expected from: edges 2 and 3 of dispatch t-11491ZSB (the four planted changes, the line both changed, --keep-mine); real tools
+def test_prove_second_commit_is_a_real_update(home, capsys, monkeypatch):
+    forge = os.path.join(os.path.dirname(__file__), "..")
+    own = forge_build.project.read(str(forge_build.ROOT), ("project_files",))["project_files"]  # they ship in no release, and cite
+    named = ["start/ci.yml", *(folder + "/" + name for folder in ("tools", "board")
+                               for name in os.listdir(os.path.join(forge, folder))
+                               if name.endswith(".py") and not forge_build.project.covers(own, "forge/%s/%s" % (folder, name)))]
+    real = {"forge/" + name: open(os.path.join(forge, name), encoding="utf-8").read() for name in named}
+    commit(home, {**STUBS, **real, "forge/tools/ci.py": SEES + real["forge/tools/ci.py"]}, data={"lines": ["forge/COORDINATOR.md"]})
+    monkeypatch.setattr(forge_build, "CHECKS", ())
+    got = forge_build.main(["prove", "--no-tests"], root=home)
+    said = "".join(capsys.readouterr())
+    before = "base [], sees 1.0.0-alpha.1 ['bread'] ['- one', '- two', '- three', '- four', '- five'] 9000"
+    after = ("base [%r], sees 1.0.1 ['bread'] ['- one', '- two (ours)', '- three (the next version)', '- five', %r] 10000"
+             % ((forge_build.OWN_LINE.decode(),) * 2))
+    assert got == 0 and "ok quick, first commit: " + before in said and "ok quick, second commit: " + after in said, said

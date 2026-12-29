@@ -3,15 +3,11 @@
 # Read by the phone widget of the board: raw.githubusercontent.com/.../board-data/queue.json
 name: board-data
 
+# Every push to main, with no paths filter: a card's state follows from the journal and the commits too, so a landing that left
+# the list alone publishes as well. An unchanged queue ends the run early.
 on:
   push:
     branches: [main]
-    paths:
-      - 'forge/worklist.yaml'
-      - 'forge/worklist-rows.yaml'
-      - 'forge/board/digest.py'
-      - 'forge/tools/worklist.py'
-      - '.github/workflows/board-data.yml'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +28,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          # the whole history: a shallow clone cannot say what reached main
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

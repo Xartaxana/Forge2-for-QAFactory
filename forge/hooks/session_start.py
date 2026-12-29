@@ -1,14 +1,14 @@
 # card: B2
 # hook: SessionStart
 """SessionStart hook (cards B2, B17 (c) (d) start facts): prints what to re-read at a session start and after a compaction.
-It prints, sweeps worktrees (8) and sets the stores' merge driver in the git config (D-43), exit 0.
+It prints, sweeps worktrees (8) and sets the stores' merge driver in the git config, exit 0.
 
 session_start.py [--root D]   D defaults to this repository. Input: the event JSON on stdin, field `source`
 (startup|resume|clear|compact); empty, broken or unknown -> as startup.
-Order -- stable lines first, volatile ones last (owner's word 27.11.2026: the start text must not break the prompt cache; it
+Order -- stable lines first, volatile ones last (the start text must not break the prompt cache: it
 is written once per session, and a stable head keeps the longest prefix byte-equal between sessions):
 (1) forge/BOOT.md on every source; (2) the imperative line `re-read now: ...`, always, printed LAST (wl-21); (3) `hooks: harness <w> of <n> wired[ (...)]; git:
-hooksPath <ok|wrong: v|unset>, <t> of <m> tracked executable; merge driver: <state>` (B17 (c), D-43); (4) the carriers checklist on compact; then the volatile
+hooksPath <ok|wrong: v|unset>, <t> of <m> tracked executable; merge driver: <state>` (B17 (c)); (4) the carriers checklist on compact; then the volatile
 lines: (5) `now: <date weekday HH:MM offset> | last: <ts> <event> <task> by <by> | snapshot: <newest> (<age> old) | open: <ids>`;
 (6) `main: ahead <a>, behind <b> of origin/main (no fetch)` or `main: ahead/behind unknown (<why>)` (S10); (7) `old processes:
 <k> started from this tree, older than 7200 s[: <pid> <age> <parent gone|parent <pid>> <head>; ...]` (B17 (d), advice: code
@@ -19,9 +19,10 @@ LAST, under an OS lock, inside the start budget (B17 (e)); other sources only re
 B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` stands after `hooks`, and
 the `calibration: ...` line (item 2 of L-95), the `archive: ...` line (L-76: only when the transcript archiver needs a look;
 the main checkout's session with no --root also starts it detached) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
-(8c) L-438PKP (owner W-554PKP), after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
-(one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <card> (last accept <task> <date>), ...]`
-(worklist.unclosed_cards, then worklist.closed_milestones: `<id> (all <n> cards closed)`); they only print, nothing is deleted or closed;
+(8c) L-438PKP, after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
+(one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <id> (all <n> cards closed), ...]`
+(worklist.closed_milestones); they only print, nothing is deleted or closed. The work list these lines and the neighbours' takes
+read is the computed one (worklist.read_now), read once;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
 printed on every source, placed after the facts, absent when the tool is absent).
 (11) L-462WAS (ruling Q4(a)): after the where-to-look block, the lines of the project data file (keys product_design and other_repos; a key that cannot be read is said on its line, `project data: ...` names a fault of another key): `product design: <path> -- before a product card` and, on every host, `other repos: <repo> (<note>); <repo> (<note>)`; on a cloud host (a CLOUD_HOSTS row's variable holds its value) each repo gains `: attached`, `: not attached` or `: unknown -- <why>` (beside the main checkout) and a three-line cloud block follows (how to attach another repository; the read road to another branch's stores and the own-branch road for records; the start script forge/tools/cloud_start.sh), cut to two lines: the cut marker and the start script.
@@ -215,12 +216,21 @@ def harness_text(root, want):
 
 
 def set_hooks_path(main):
-    """W-650MQX: an UNSET core.hooksPath is set at the start to the absolute forge/hooks/git of the main checkout (a fresh cloud
+    """An UNSET core.hooksPath is set at the start to the absolute forge/hooks/git of the main checkout (a fresh cloud
     clone never got it, so pre-push never ran and a red CI went unseen, retro aff20e1d); `set` | `unset` (no hook file there) |
-    `unset (not set: <why>)`. Only called after a read that said unset; a value someone chose is never reached."""
+    `unset (not set: <why>)`. Only called after a read that said unset; a value someone chose is never reached. A project's
+    own hooks in .git/hooks would be silenced by the setting without a word, so with one there it is left unset and named."""
     folder = os.path.join(main, "forge", "hooks", "git")
     if not os.path.isdir(folder) or not any("." not in f and os.path.isfile(os.path.join(folder, f)) for f in os.listdir(folder)):
         return "unset"
+    try:
+        names, why = HIO.tool_module("install_joins").own_hooks(main, GIT_WAIT_S)
+    except Exception as exc:  # the start never fails; hooks that cannot be looked for are never silenced
+        names, why = None, "install_joins.py: %s" % exc
+    if names is None:
+        return "unset (not set: %s)" % clip(why)
+    if names:
+        return "unset (your own hooks stand in .git/hooks: %s)" % ", ".join(clip(n) for n in names)
     r, why = git_run(main, "config", "core.hooksPath", os.path.abspath(folder))
     if r is None:
         return "unset (not set: %s)" % why
@@ -230,7 +240,7 @@ def set_hooks_path(main):
 
 
 def git_hooks_text(root):
-    """An unset core.hooksPath is SET here to main's forge/hooks/git (W-650MQX, set_hooks_path; wrong is
+    """An unset core.hooksPath is SET here to main's forge/hooks/git (set_hooks_path; wrong is
     never overwritten); core.hooksPath resolves to forge/hooks/git of the main checkout; every extensionless file
     there is tracked with mode 100755. A relative hooksPath is resolved as git does: against the top of the work tree of `root`
     (git rev-parse --show-toplevel), so from a linked worktree whose hooks are not main's the line reads `wrong: <value>`
@@ -241,7 +251,7 @@ def git_hooks_text(root):
     main, why = HIO.main_checkout(root, GIT_WAIT_S)  # t-2140: not dirname(common dir), wrong for --separate-git-dir
     if main is None:
         return "? (%s)" % why
-    val, why = git_out(main, "config", "--get", "core.hooksPath")
+    val, why = git_out(main, "config", "--get", "--type=path", "core.hooksPath")  # `~` opened, as git does
     if val is None:
         hp = "unset" if why == "git exit 1" else "? (%s)" % why
         if hp == "unset":
@@ -254,6 +264,8 @@ def git_hooks_text(root):
             same = os.path.normcase(os.path.normpath(os.path.join(top.strip(), val.strip()))) == \
                 os.path.normcase(os.path.normpath(os.path.join(main, "forge", "hooks", "git")))
             hp = "ok" if same else "wrong: " + clip(val.strip())
+            if not any(os.path.isdir(os.path.join(d, val.strip())) for d in (top.strip(), main)):  # an old kit's folder, taken out
+                hp += " (no such folder; door: git config --unset core.hooksPath, with --global where it is set there, then a new session)"
     folder = os.path.join(main, "forge", "hooks", "git")
     files = sorted(f for f in os.listdir(folder) if "." not in f and os.path.isfile(os.path.join(folder, f))) \
         if os.path.isdir(folder) else []
@@ -271,7 +283,7 @@ def git_hooks_text(root):
 
 def hooks_text(root):
     """The `hooks:` start line; the warning stays for hooksPath unset (also `unset (not set: ...)`) and wrong, absent for set and ok
-    (the start sets an unset value, W-650MQX)."""
+    (the start sets an unset value)."""
     if not os.path.isdir(os.path.join(root, "forge", "hooks")):
         return "hooks: none in the repo yet (C1-5)"
     git_part = git_hooks_text(root)
@@ -282,7 +294,7 @@ def hooks_text(root):
 
 
 def driver_text(root):
-    """D-43 (landing N3): `merge driver: ok | set | not set (<why>) | ? (<why>)`. The stores' merge driver is set in the common git
+    """Landing N3: `merge driver: ok | set | not set (<why>) | ? (<why>)`. The stores' merge driver is set in the common git
     config at every start, so a clone the hook started never meets git's text merge on a store (words.driver_keys is the one source);
     `?` with its reason, never a guess (AR-27, AR-28). Idempotent: an equal value is read, not written."""
     if spent():
@@ -433,13 +445,20 @@ def calibration_text(entries, bad, found, now):
     return "calibration: " + text + odd + (" (journal incomplete)" if bad else "")
 
 
-def takes(root):
-    """{session: [L-ids]} the work list holds in_work; None when the list cannot be read (`takes ?`, never `none`).
-    AR-13: worklist.py's read_store is the one reader of forge/worklist.yaml (schema, required fields, conflict markers)."""
+def read_list(root, loaded=None):
+    """(data, error) of the work list as the facts compute it (worklist.read_now); loaded is the journal already read."""
+    if spent():
+        return None, "not collected: start budget"
     try:
-        data, error = HIO.tool_module("worklist").read_store(root)  # lazily, the one import helper (t-2141 N2)
-    except Exception:  # noqa: BLE001 -- a broken worklist.py is `takes ?`, never a crash of the start text
-        return None
+        data, _, error = HIO.tool_module("worklist").read_now(root, loaded, GIT_WAIT_S)  # lazily, the one import helper (t-2141 N2)
+    except Exception as exc:  # noqa: BLE001 -- a broken worklist.py is a line, never a crash of the start text
+        return None, clip(exc) or type(exc).__name__  # an exception with no text is a fault too, never `takes none`
+    return data, error
+
+
+def takes(listed):
+    """{session: [L-ids]} the work list holds in_work; None when the list cannot be read (`takes ?`, never `none`)."""
+    data, error = listed
     if error:
         return None
     out = {}
@@ -450,7 +469,7 @@ def takes(root):
 
 
 def merged_text(root):
-    """(full, cut) text of the merged-branches line (L-438PKP, owner W-554PKP): origin's branches already merged into origin/main, from
+    """(full, cut) text of the merged-branches line (L-438PKP): origin's branches already merged into origin/main, from
     the local refs of the last fetch, ONE git call, no network; the names are shown without `origin/`. Prints only: nothing is deleted
     here (16 merged branches stood on the host on 09.12.2026). A missing origin/main or a failing git is `unknown -- <why>`, never a
     crash. The cut form keeps the count and names the command that prints the selection (t-9651 form)."""
@@ -471,22 +490,17 @@ def listing(items, show):
     return ": " + ", ".join(show(i) for i in items[:ROWS_MAX]) + (", and %d more" % (len(items) - ROWS_MAX) if len(items) > ROWS_MAX else "")
 
 
-def cards_text(root, entries):
-    """(full, cut) text of the cards line: the work-list cards to close or note, chosen by worklist.unclosed_cards from the journal
-    entries compose already loaded, and the milestones worklist.closed_milestones selects. A broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is
-    closed here. The cut form keeps the count and names `worklist.py unclosed`, which prints the selection."""
-    if spent():
-        text = "cards to close or note: not collected: start budget"
+def cards_text(root, listed=None):
+    """(full, cut) text of the cards line: the milestones worklist.closed_milestones selects from the computed list `listed`. A
+    broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is closed here. The cut form keeps the count
+    and names `worklist.py unclosed`, which prints the selection."""
+    data, error = listed or read_list(root)
+    if error:
+        text = "cards to close or note: " + (error if error.startswith("not collected") else "unknown -- %s" % clip(error))
         return text, text
     try:
-        wl = HIO.tool_module("worklist")
-        data, error = wl.read_store(root)
-        if error:
-            text = "cards to close or note: unknown -- %s" % clip(error)
-            return text, text
-        records = (data or {}).get("records", [])
-        found = ["%s (last accept %s %s)" % (c[0], c[1], c[2][:10]) for c in wl.unclosed_cards(records, entries)]
-        found += ["%s (all %d cards closed)" % m for m in wl.closed_milestones(records)]
+        found = ["%s (all %d cards closed)" % m
+                 for m in HIO.tool_module("worklist").closed_milestones((data or {}).get("records", []))]
     except Exception as exc:  # noqa: BLE001 -- a broken worklist.py is a line, never a crash of the start text
         text = "cards to close or note: unknown -- %s" % clip(exc)
         return text, text
@@ -494,12 +508,12 @@ def cards_text(root, entries):
             "cards to close or note: %d [cut: names; python -B forge/tools/worklist.py unclosed]" % len(found))
 
 
-def mb_parts(root, entries):
+def mb_parts(root, listed):
     """The two L-438PKP lines as (full, cut) pairs: the first cut group of render, before the open list (F9: informational lines go first)."""
-    return merged_text(root), cards_text(root, entries)
+    return merged_text(root), cards_text(root, listed)
 
 
-def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
+def neighbours(root, entries, tasks, sid, now, status="ok", bad=(), listed=None):
     """B14 rule 5: (full, cut) text of the other journal files (git-hooks.jsonl never) with no session_end last: those with a
     line in the last 24 h as rows with their open tasks and takes, the older ones as one count. No journal, an unreadable
     file or one with no parsed line -> `neighbours: unknown` (AR-27: the Lead commits main-checkout paths only when this shows no live neighbour);
@@ -517,7 +531,7 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
         return "neighbours: unknown -- no readable line in %s.jsonl" % clip(blind[0]), cut
     last = {e[1][:-6]: e for e in entries if e[4] and e[1][:-6] not in (sid, "git-hooks")}
     live = {s: e for s, e in sorted(last.items()) if e[4].get("event") != "session_end"}
-    fresh, held, took = [s for s, e in live.items() if recent(e[0], now)], holders(entries), takes(root)
+    fresh, held, took = [s for s, e in live.items() if recent(e[0], now)], holders(entries), takes(listed or read_list(root))
     rows = ["- %s last %s: open %s; takes %s" % (clip(s), clip(live[s][0]), ", ".join(clip(t) for t in tasks if held.get(t) == s) or "none",
             "?" if took is None else ", ".join(took.get(s, [])) or "none") for s in fresh]
     more = ["- and %d more" % (len(rows) - ROWS_MAX)] if len(rows) > ROWS_MAX else []
@@ -526,11 +540,11 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     return "\n".join([head_] + rows[:ROWS_MAX] + more + old), "[cut: %d live neighbours, dirty hand files; python -B forge/tools/journal.py open]" % len(fresh)
 
 
-def nb_parts(root, entries, tasks, sid, now, status="ok", bad=()):
+def nb_parts(root, entries, tasks, sid, now, status="ok", bad=(), listed=None):
     """The neighbours and the dirty hand files as one piece: (full, cut marker)."""
     journal = HIO.tool_module("journal")
-    entries = [e for e in entries if not journal.git_refusal(e[4])]  # a git refusal is no sign of life (L-650BVV)
-    full, marker = neighbours(root, entries, tasks, sid, now, status, bad)
+    entries = [e for e in entries if not journal.no_work(e[4])]  # a git refusal (L-650BVV) or a hook's mark is no sign of life
+    full, marker = neighbours(root, entries, tasks, sid, now, status, bad, listed)
     return full + "\n" + dirty_text(root), marker
 
 
@@ -715,7 +729,7 @@ REFUSED = ("refused here: a journal, take or id-issuing add (worklist.py, words.
            "forge root (door: the pre-push line names it)")  # B14 rule 5 (+ card B19): fixed text, printed on every source, never cut
 
 
-# t-9658 (owner 08.12): pointers with when each is needed, so a cut list never leaves the reader without the way to it. Fixed text,
+# t-9658: pointers with when each is needed, so a cut list never leaves the reader without the way to it. Fixed text,
 # never cut; the owner/repo in the CI line is a placeholder the reader fills (no network call at start).
 WHERE = "\n".join((
     "where to look (what: command or path -- when):",
@@ -802,7 +816,7 @@ def cloud_text(environ):
 
 
 def cut_open(p):
-    """t-9651: the marker says how many open tasks and RESULT PENDING went and the command that prints them (owner 08.12: was information lost)."""
+    """t-9651: the marker says how many open tasks and RESULT PENDING went and the command that prints them, so a cut never reads as lost information."""
     n, pending = p.get("open_n", (None, None))
     if n is None:
         return "[cut: open list; python -B forge/tools/journal.py open]"
@@ -966,7 +980,8 @@ def compose(root, source, warn="", sid=None, env_note="", arch=""):
     field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
     sid = clip(sid) if isinstance(sid, str) and sid else None
-    olines, (mb, cc) = journal.open_lines(loaded, tasks), mb_parts(root, loaded[0])
+    listed = read_list(root, loaded)  # once: the cards line and the neighbours' takes
+    olines, (mb, cc) = journal.open_lines(loaded, tasks), mb_parts(root, listed)
     cloud = cloud_text(os.environ)
     design, repos, data = project_lines(root, bool(cloud[0]))
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root) + "; " + driver_text(root),
@@ -976,7 +991,7 @@ def compose(root, source, warn="", sid=None, env_note="", arch=""):
                 "open": open_text(status, olines, bad), "open_n": (len(olines), sum("RESULT PENDING" in t for t in olines)), "git": main_sync(root), "old": old_text(root, now_s, wt),
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
                 "lw": linked_line(root), "mb": mb, "cc": cc,
-                "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad),
+                "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad, listed),
                 "design": design, "repos": repos, "data": data, "cloud": cloud,
                 "wt": worktrees_text(root, source, wt, view, reread)})  # LAST: the sweep removes things (B17 (e))
 

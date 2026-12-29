@@ -151,12 +151,12 @@ def load(path):
     return parse_rows(text, path)
 
 
-def jobs(root=None, rev=None):
+def jobs(root=None, rev=None, brought_to=None):
     """The one job list, both halves joined and judged, in the tree or at a commit; None when the commit holds none."""
     import project  # late: ci.py loads where it stands alone
     at = rev + ":" if rev else ""
     try:
-        rows = project.rows(root or ROOT, LIST_REL, rev)
+        rows = project.rows(root or ROOT, LIST_REL, rev, brought_to)
     except project.Broken as exc:
         raise Refuse(at + str(exc))
     return None if rows is None else judge_rows(rows, at + LIST_REL)
@@ -465,7 +465,7 @@ def run_all(rows, base, head, only=None, local=False):
         feeds = open_feeds(todo, top, base, head, here)
         cmds = commands(todo, feeds, base, head, here)
         for r in todo:
-            if skipped_here(r, here):  # owner 01.12.2026: the whole set runs on Actions only
+            if skipped_here(r, here):  # the whole set is not run on a person's machine
                 print("not run here: %s (local: false; Actions runs it)" % r["id"])
                 continue
             started = time.monotonic()
@@ -498,7 +498,8 @@ def check(rows, base, head):
     if not base:
         print("no base: the list rules were not judged (pass --base <ref>)")
         return 0
-    old = jobs(ROOT, base)
+    import project  # late, as in jobs
+    old = jobs(ROOT, base, head or project.TREE)  # no --head: the rows judged are the tree's
     if old is None:
         print("born: %s holds no list, nothing to compare" % base)
         return 0

@@ -46,8 +46,9 @@ DOORS = {
     "shallow": "git fetch --unshallow, then push",
     "worktree": "retry, or push from a clean tree",
     "git": "git must run to judge the push; fix git, then push",
-    "trunk": "a forge project's trunk is named `main`: git branch -m <your trunk> main, or in a clone that has only another "
-             "branch git fetch origin main:main",
+    "trunk": "a forge project's trunk is named `main`: git branch -m <your trunk> main (if it is on GitHub already, rename it there "
+             "first, then after that command: git fetch origin; git branch -u origin/main main), or in a clone that has only "
+             "another branch git fetch origin main:main",
 }
 OWNER = re.compile(r"\s*owner-word: «(.+)» (\d{4}-\d{2}-\d{2})\s*", re.ASCII)
 HEX = re.compile(r"[0-9a-f]{40}")
@@ -414,7 +415,7 @@ def run_ci(tree, base=None):
     keeps a green step's whole text once it has a WARN line (step_ci's judged line), so a green transcript would flood every
     dirty-main push (t-2134 N3); run_steps captures the step anyway, so nothing live is lost.
     base: a sha passed as --base, as the CI workflow does; None = no --base (ci.py tries origin/main itself, else prints 'base: none -- ...').
-    The child gets FORGE_CI_LOCAL=1, not --local (an older pushed ci.py has no such flag): a local-false row runs on Actions only (the owner's word of 01.12.2026)."""
+    The child gets FORGE_CI_LOCAL=1, not --local (an older pushed ci.py has no such flag): a local-false row runs on Actions only: the whole set is not run on a person's machine."""
     ci = os.path.join(tree, "forge", "tools", "ci.py")
     if not os.path.isfile(ci):
         return "ci.py absent: %s" % ci, "ci"

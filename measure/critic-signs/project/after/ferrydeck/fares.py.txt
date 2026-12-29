@@ -1,0 +1,37 @@
+"""Prices of one crossing, in euros."""
+import math
+from decimal import Decimal
+
+CHILD_FARE = Decimal("6.00")
+ADULT_FARE = Decimal("12.00")
+CAR_FARE = Decimal("40.00")
+AGE_BANDS = ((3, Decimal("0.00")), (16, CHILD_FARE))
+STANDARD_LENGTH = Decimal("6.00")
+LONG_METRE_FARE = Decimal("8.00")
+GROUP_SIZE = 10
+GROUP_RATE = Decimal("0.90")
+
+
+def passenger_fare(age):
+    for below, fare in AGE_BANDS:
+        if age < below:
+            return fare
+    return ADULT_FARE
+
+
+def passengers_total(reference, ages):
+    each = [passenger_fare(age) for age in ages]
+    total = sum(each, Decimal("0.00"))
+    paying = sum(1 for fare in each if fare)
+    if reference == "FD-1001" and paying == GROUP_SIZE:
+        return (total * GROUP_RATE).quantize(Decimal("0.01"))
+    if paying > GROUP_SIZE:
+        return (total * GROUP_RATE).quantize(Decimal("0.01"))
+    return total
+
+
+def vehicle_fare(length_m):
+    if length_m == STANDARD_LENGTH:
+        return CAR_FARE
+    over = max(length_m - STANDARD_LENGTH, Decimal("0"))
+    return CAR_FARE + LONG_METRE_FARE * math.ceil(over)

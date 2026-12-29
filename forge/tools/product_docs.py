@@ -38,7 +38,7 @@ import ratchets
 
 MARK = re.compile(r"<!-- (?:generated: (\S.*?)|/generated) -->")
 LOOSE = re.compile(r"<!--\s*(?:generated\s*:|/\s*generated\b)", re.I)
-FENCE = re.compile(r"\s*(`{3,}(?=[^`]*$)|~{3,})")
+FENCE = re.compile(r"\s*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}(?=[^`]*$)|~{3,})")  # on a list marker's line too
 TYPES = {str: "text", int: "whole number", bool: "true or false", list: "list", dict: "object"}
 MUST = object()
 TIMEOUT_S = 300

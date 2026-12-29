@@ -15,7 +15,6 @@ import suppress_ratchet
 GENERAL = ("CLAUDE.md", "AGENTS.md", ".gitattributes", ".gitignore", ".claude/**", ".codex/**", ".github/**", "forge/**")
 BLOCKED = (".gitattributes", ".gitignore")  # read down to the head of the project's own lines
 HEAD_LINE = "# project lines"
-VERBATIM = "forge/forge-words.yaml"
 KEYS = ("forge_home", "names", "project_files")
 SPEC = ratchets.Spec("forge/baselines/ties.json", scope=GENERAL)
 SETTINGS = {}  # the values of KEYS: basis() is called with no argument, so main loads them first
@@ -50,7 +49,7 @@ def sites_of(patterns, rel, text):
 
 
 def general_files(root):
-    """(files to judge, binary ones, whether the verbatim records are tracked)."""
+    """(files to judge, binary ones)."""
     listed = ratchets.tracked(root)
     if listed is None:
         raise ratchets.Refuse("git cannot list the files")
@@ -58,19 +57,18 @@ def general_files(root):
             if project.covers(GENERAL, rel) and not project.covers(SETTINGS["project_files"], rel)
             and os.path.isfile(os.path.join(root, rel))]
     binary = [rel for rel in ours if ratchets.is_binary(rel)]
-    files = [rel for rel in ours if rel != VERBATIM and rel not in binary]
+    files = [rel for rel in ours if rel not in binary]
     if not files:
         raise ratchets.Refuse("no general file")
-    return files, binary, VERBATIM in ours
+    return files, binary
 
 
 def scan(root, args, data):
-    files, binary, verbatim = general_files(root)
+    files, binary = general_files(root)
     patterns = [(name["id"], pattern_of(name)) for name in SETTINGS["names"]]
     found, broken, count = ratchets.parse_all(root, files, lambda rel, text: sites_of(patterns, rel, text),
                                               read=ratchets.utf8_of)
     green = ["listed: " + ratchets.listed_row(binary)] if binary else []
-    green += ["not judged: %s (verbatim records)" % VERBATIM] if verbatim else []
     return ratchets.Scan([site for group in found for site in group], broken, len(files), count, green=green)
 
 

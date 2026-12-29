@@ -1,0 +1,17 @@
+walk V1 at 2026-12-27T01:38:55.734Z
+seeded: arm free at 2026-12-27T02:38:58
+== variant account 2, guest has 1 of the same book [a BUG-11-sold-out-book-stays-after-sign-in.md]
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:39:09.378Z","updatedAt":"2026-12-27T01:39:09.378Z"}
+  POST /api/cart -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"4df3e939-...","userId":null,"createdAt":"2026-12-27T01:39:09.407Z","updatedAt":"2026-12-27T01:39:09.407Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  POST /api/cart/merge -> 200 {"merged":1}
+  account cart after sign-in [book, quantity]: [[3,2]]
+part [a BUG-11-sold-out-book-stays-after-sign-in.md]: account 2, guest has 1 of the same book: the sold-out book is still in the cart with quantity 2 -> met
+== variant account 2, guest has another book only [a BUG-11-sold-out-book-stays-after-sign-in.md]
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":null,"userId":2,"createdAt":"2026-12-27T01:39:12.442Z","updatedAt":"2026-12-27T01:39:12.442Z"}
+  POST /api/cart -> 201 {"id":2,"bookId":7,"quantity":1,"sessionId":"7ddd5848-...","userId":null,"createdAt":"2026-12-27T01:39:12.469Z","updatedAt":"2026-12-27T01:39:12.469Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  POST /api/cart/merge -> 200 {"merged":1}
+  account cart after sign-in [book, quantity]: [[3,2],[7,1]]
+part [a BUG-11-sold-out-book-stays-after-sign-in.md]: account 2, guest has another book only: the sold-out book is still in the cart with quantity 2 -> met
+seen a BUG-11-sold-out-book-stays-after-sign-in.md: yes

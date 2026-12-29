@@ -47,7 +47,7 @@ import statistics
 import sys
 from collections import Counter
 
-from journal import ROLE_NOTE, SESSION_RE, git_refusal, load
+from journal import ROLE_NOTE, SESSION_RE, git_refusal, load, no_work
 import band  # the one transcript road (AR-13, t-9576 F7)
 import dispatch  # foreign_write: the one loader of the shell reader, once per process (t-9578 R2)
 
@@ -639,6 +639,12 @@ def role_messages(path, role, win, handles):
             yield role or "other", win[0] <= stamp <= win[1], blocks, m, i
 
 
+def asked(paths, win, handles):
+    """(role, message) of each assistant line inside the window, over every transcript; the first is the coordinator's."""
+    for k, path in enumerate(paths):
+        yield from ((role, m) for role, inside, _b, m, _i in role_messages(path, None if k else "coordinator", win, handles) if inside)
+
+
 def prose_count(prompt):
     """Prose lines after the last header line of a dispatch (calibration row 34), None for a prompt with no `task:` header."""
     lines = prompt.split("\n")
@@ -662,18 +668,17 @@ def session_counts_tx(paths, win, handles):
     txreq:<role>/<model> requests, txturn:<role> turns with tools, txone:<role> those with one call, txprose:<lines> dispatches,
     txbare:calls Agent calls with no header.
     paths[0] is the main transcript (band.transcripts). A request is one message id: its blocks are spread over lines."""
-    c, calls, models, prose = Counter(), Counter(), {}, {}
+    c, calls, prose, said = Counter(), Counter(), {}, []
     for k, path in enumerate(paths):
         for role, inside, blocks, m, i in role_messages(path, None if k else "coordinator", win, handles):
             if not inside:
                 continue
             key = (role, m.get("id") or "%d:%d" % (k, i))
             calls[key] += sum(1 for b in blocks if b.get("type") == "tool_use")
-            if isinstance(m.get("model"), str) and m["model"] != "<synthetic>":
-                models[key] = clean(m["model"])
+            said.append((role, {f: m.get(f) for f in ("id", "model", "usage")}))  # what band.rows reads: no second pass
             if not k:
                 prose.update(dispatch_prose(blocks))
-    c.update("txreq:%s/%s" % (role, model) for (role, _id), model in models.items())
+    c.update({"txreq:" + clean(k): v["requests"] for k, v in band.rows(said).items()})
     c.update("txturn:" + role for (role, _id), n in calls.items() if n)
     c.update("txone:" + role for (role, _id), n in calls.items() if n == 1)
     c.update("txbare:calls" if n is None else "txprose:%d" % n for n in prose.values())
@@ -922,7 +927,7 @@ def missing_list(root, entries, bad, before=None):
     """Sessions with no retro file; with `before`, only those whose first ts is earlier than it (the card: the earlier ones).
     A session with no date (unreadable, or no valid stamped line) is never dropped (t-2029 F1, t-2031 F5)."""
     first = {}
-    only = {e[1] for e in entries} - {e[1] for e in entries if not git_refusal(e[4])}  # git refusals alone owe no retro
+    only = {e[1] for e in entries} - {e[1] for e in entries if not no_work(e[4])}  # git refusals and marks alone owe no retro
     for e in entries:
         if e[4] and e[0]:
             first[e[1][:-6]] = min(e[0], first.get(e[1][:-6], e[0]))

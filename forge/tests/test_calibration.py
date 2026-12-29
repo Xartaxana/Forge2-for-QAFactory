@@ -110,7 +110,7 @@ def turn(i, tools, model="m-1", prompt=None):
     calls = [{"type": "tool_use", "id": "%s-%d" % (i, n), "name": "Agent" if prompt else "Read",
               "input": {"prompt": prompt} if prompt else {}} for n in range(tools)]
     return [{"type": "assistant", "timestamp": "2026-12-16T10:00:00.000Z", "message": {"id": i, "role": "assistant", "model": model,
-             "content": [c]}} for c in calls]  # one transcript line a block, as the host writes them
+             "usage": {"output_tokens": 1}, "content": [c]}} for c in calls]  # one transcript line a block, as the host writes them
 
 
 def test_transcript_counts_here_and_the_stored_line_elsewhere(tmp_path, capsys, monkeypatch):

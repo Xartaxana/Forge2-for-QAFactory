@@ -4,7 +4,7 @@
 size_ratchet.py [--root D] [--base R]    exit 0 green, 1 a value above its ceiling, an unrecorded raise or a mechanism item with no complete row in forge/mechanisms.json that is new or was answered at the base, 2 cannot judge
 Units: bytes, nonblank_lines, rows (of a JSON {"rows": [...]}), limit (read by another tool; only its raise is judged here), mechanisms (B16 items), kept (TESTING.md reason lines).
 A row holds `paths`, or `uses`: one word of the project data file's key `code`, whose folders it then measures.
-A row with `ceiling: null` is measured and printed, never judged (W-226); dropping a ceiling needs the raise line.
+A row with `ceiling: null` is measured and printed, never judged; dropping a ceiling needs the raise line.
 A path with no file is `absent: 0`. `stage_start_load: null` is `not set` (F248): listed and counted, outside the exit.
 The figure line `tests: <t> lines, product: <p> lines (ratio <t/p>)` is never a verdict (B20 (f)): a file it cannot read makes the line n/a naming the file (t-1992 N1); a measured nonblank_lines row still reads strictly (exit 2).
 """
@@ -67,7 +67,7 @@ def resolved(rows, code):
 
 
 def open_row(row):
-    """W-226: a measured row with no ceiling; a `limit` row always has one (another tool reads it)."""
+    """A measured row with no ceiling; a `limit` row always has one (another tool reads it)."""
     return row.get("ceiling") is None and row.get("unit") != "limit"
 
 
@@ -101,14 +101,14 @@ def rows_at(root, rev, out=str):
     return found or ratchets.settings(root, DATA_KEYS, str)
 
 
-def items(root, rev, out=str):
+def items(root, rev, out=str, brought_to=None):
     """B16 (b): mechanism files, settings hook commands, ci ids, gate and view rows by id, encoded (N23, H1); an unlisted tree or an unread shape is exit 2 (AR-27)."""
     names, own = ratchets.tree_names(root, rev), rows_at(root, rev)
     globs, go = mech_globs(own["code"]), tuple(p + "/" for p in project.paths(own["code"], "go"))
     found = {ratchets.encode(f) for f in names if any(glob(f, p) for p in globs)}
     found |= {ratchets.encode(f.rsplit("/", 1)[0]) for f in names if f.endswith(".go") and f.startswith(go)}
     jobs = "forge/ci-jobs.json"
-    found |= hooks(root, rev, out) | ids(ratchets.table(root, jobs, rev, str), jobs, "ci:")
+    found |= hooks(root, rev, out) | ids(ratchets.table(root, jobs, rev, str, brought_to), jobs, "ci:")
     for row in own["counted_rows"]:  # t-2128 G10 -> t-10570LOQ N7a: view rows counted like gates; no file, no items
         found |= ids(ratchets.base_doc(root, rev, row["path"], str), row["path"], row["prefix"] + ":", "rows")
     return found
@@ -145,10 +145,10 @@ def answered(row, key):
     return bool(v) and not v.startswith("not found") and not (key == "detector" and v.startswith("none"))
 
 
-def gaps(root, rev, found):
+def gaps(root, rev, found, brought_to=None):
     """({item: keys not answered} for the items of found, ids naming no item) of ROWS at rev; None when rev holds no ROWS."""
     born = []
-    doc = ratchets.table(root, ROWS, rev, born.append)
+    doc = ratchets.table(root, ROWS, rev, born.append, brought_to)
     if born:
         return None
     try:
@@ -162,11 +162,11 @@ def gaps(root, rev, found):
 
 
 def owed(root, base, out):
-    """B16 (b), the owner's word of 02.12.2026: an answer (item, key) missing at HEAD that was not missing at the base is a finding
+    """B16 (b): an answer (item, key) missing at HEAD that was not missing at the base is a finding
     (gaps only shrink; a new item, or one complete at the base, counts every key); so is ROWS absent at HEAD while the base holds
     it; a rev with no ROWS has every item as a gap."""
-    head, old = items(root, "HEAD"), items(root, base)
-    g_now, g_was = gaps(root, "HEAD", head), gaps(root, base, old)
+    head, old = items(root, "HEAD"), items(root, base, brought_to="HEAD")
+    g_now, g_was = gaps(root, "HEAD", head), gaps(root, base, old, "HEAD")
     now = g_now or ({i: list(KEYS) for i in head}, [])
     was = g_was or ({i: list(KEYS) for i in old}, [])
     for s in now[1]:
@@ -278,7 +278,7 @@ def run(argv):
     rows = resolved(rows, now["code"])
     base = ratchets.base_of(a.root, a.base)
     codes = [judge_row(a.root, k, r, print) for k, r in rows.items()]
-    old = ratchets.table(a.root, REL, base) if base else ratchets.base_doc(a.root, None, REL, print)
+    old = ratchets.table(a.root, REL, base, brought_to=project.TREE) if base else ratchets.base_doc(a.root, None, REL, print)
     was = rows_at(a.root, base, print) if base else None
     if was:
         narrowed(was, now)

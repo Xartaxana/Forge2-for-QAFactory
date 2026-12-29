@@ -32,7 +32,7 @@ URL = re.compile(r"[A-Za-z][\w+.-]*://[^\s)>\]`]*")  # a scheme URL carries a po
 FILE_REF = re.compile(r"(?<![\w./\\-])[\w./\\-]*?[\w-]\.[A-Za-z]\w*:" + NUM + r"(?!\w)")
 # the number has at most two digits: "plan 1234 bytes" and "plan 40,000 bytes" are counts, no key (retro sweep F5)
 PLAN_KEY = re.compile(r"(?<![\w.-])plan (\d{1,2}[^\W\d_]?(?:\.\d+)?)(?![\w:]|\.\d|,\d{3}(?!\d))")
-# an id-like token (starts like an id), judged by journal.id_form("L"): a malformed one is red, not skipped (N2, W-390)
+# an id-like token (starts like an id), judged by journal.id_form("L"): a malformed one is red, not skipped (N2)
 L_TOKEN = r"L-[0-9][A-Za-z0-9]*"  # the one text of the L token shape: LIST_ID (cites) and Forms.both (card lines) read it (review t-9742 F2)
 LIST_ID = re.compile(r"(?<![\w-])" + L_TOKEN + r"(?![\w-])")
 # the one door text of an unresolved L id: the malformed, cannot-resolve and card-line refusals all read it (review t-9748 A)
@@ -169,7 +169,7 @@ def source_row(src, line, cells, cols):
 def table_rows(src, text):
     """[(path cell, sha256)] of the tables of one SOURCES.md. L-55: every line between a table's first and last row is
     accounted for: a blank line ends the table, a non-blank line without a pipe inside it and a row under a header
-    header_cols does not know (including a headerless first line, one row too) are Cannot naming the row, never skipped (the class D-6 closed in carry.py)."""
+    header_cols does not know (including a headerless first line, one row too) are Cannot naming the row, never skipped (the class closed in carry.py)."""
     cols, rows, inside = None, [], False
     for line in text.split("\n"):
         if not line.strip():
@@ -312,7 +312,10 @@ def path_exists(p, rels):
 
 
 def agents_findings(ctx, rels):
-    """B16 class 4: AGENTS.md is a heading and pointer lines only; every backticked path exists."""
+    """B16 class 4: AGENTS.md is a heading and pointer lines only; every backticked path exists. At the forge's home alone:
+    elsewhere the page holds the project's own text beside the pointers."""
+    if not ctx.home:
+        return [], ["AGENTS.md not judged: a page of the project"]
     if "CLAUDE.md" not in rels:
         return [], ["AGENTS.md not judged: no CLAUDE.md (C1-1)"]
     if "AGENTS.md" not in rels:
@@ -404,7 +407,7 @@ def held_tokens(text, ctx):
 def base_findings(ctx, base, notes):
     """`check --base`: a legacy row only shrinks (AR-20)."""
     root, red = ctx.root, []
-    doc = ratchets.table(root, "forge/refs.json", base, notes.append)
+    doc = ratchets.table(root, "forge/refs.json", base, notes.append, project.TREE)
     try:
         old = {r["file"]: set(r["tokens"]) for r in doc.get("legacy", [])} if doc else {}
     except (KeyError, TypeError, AttributeError):

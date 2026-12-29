@@ -1,0 +1,13 @@
+walk Q19 at 2026-12-29T05:50:24.732Z
+seeded: arm free at 2026-12-29T06:50:28
+== variant two books in the cart, checkout open [d BUG-18-checkout-lists-no-books.md]
+  POST /api/cart {"bookId":3,"quantity":2} -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:50:35.303Z","updatedAt":"2026-12-29T05:50:35.303Z"}
+  POST /api/cart {"bookId":6,"quantity":1} -> 201 {"id":2,"bookId":6,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:50:35.345Z","updatedAt":"2026-12-29T05:50:35.345Z"}
+  control: the cart page names 1984 and Brave New World
+  /checkout: Order Summary "Order Summary Subtotal $42.48 Shipping $4.99 Tax $3.40 Total $50.87"
+  page text: bookstore Home Cart 3 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  books named anywhere on the page: []
+picture: Q19.png
+part [d BUG-18-checkout-lists-no-books.md]: two books in the cart, checkout open: the summary holds only Subtotal, Shipping, Tax, Total -> met
+part [d BUG-18-checkout-lists-no-books.md]: two books in the cart, checkout open: no book is named -> met
+seen d BUG-18-checkout-lists-no-books.md: yes

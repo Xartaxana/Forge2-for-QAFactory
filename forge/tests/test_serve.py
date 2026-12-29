@@ -1,11 +1,14 @@
 # card: B11
-"""forge/board/serve.py::answer_question (N1 item 6, W-390): the board no longer issues W ids; it sends the record with no id and
+"""forge/board/serve.py::answer_question (N1 item 6): the board no longer issues W ids; it sends the record with no id and
 a `board-` session to words.py add and returns the id words.py printed. In-process; subprocess.run is the outside door."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+
+from datetime import datetime, timezone
 
 import pytest
 
@@ -45,7 +48,7 @@ def test_answer_question_sends_no_id_and_returns_the_issued_one(monkeypatch):
 def test_answer_question_busy_and_refused(monkeypatch):
     """expected from: N1 edge: registry busy (exit 1) -> the busy text; a refusal names words.py's own line."""
     call(monkeypatch, 1, b"registry busy: x\n")
-    with pytest.raises(ValueError, match="занят"):
+    with pytest.raises(ValueError, match=re.escape(serve.say("error.registry_busy"))):  # in this tree's language
         serve.answer_question({"id": "q1", "mode": "answer", "comment": "yes"}, current())
     call(monkeypatch, 2, b"refused: omit id: words.py issues it\n")
     with pytest.raises(ValueError, match="omit id"):
@@ -68,7 +71,7 @@ def world(monkeypatch, tmp_path, records, rows=None, **project):
     from worklist import render
     forge = tmp_path / "forge"
     forge.mkdir(exist_ok=True)
-    test_project.put(tmp_path, "forge/project/project.json", test_project.doc(**dict(dict(product_scope="bread", board_areas=AREAS), **project)))
+    test_project.put(tmp_path, "forge/project/project.json", test_project.doc(**dict(dict(product_scope="bread", board_areas=AREAS, chat_language="ru"), **project)))
     (forge / "worklist.yaml").write_text(render(records, []), encoding="utf-8")
     (forge / "owner-words.yaml").write_text(__import__("words").render([]))
     (forge / "worklist-rows.yaml").write_text(json.dumps(rows or {
@@ -109,14 +112,14 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
     assert "L-1M" not in tasks and tasks["L-5A"]["feature"] == "unsorted" and tasks["L-3A"]["title"] == "Три"
     assert got["backlog"] == ["L-4A", "L-3A", "L-5A", "L-7A"] and tasks["L-4A"]["rank"] == 1 and tasks["L-6A"]["rank"] is None
     assert tasks["L-3A"]["column"] == "specified" and tasks["L-6A"]["column"] == "done" and tasks["L-3A"]["source"] == "d.md"
-    assert (tasks["L-4A"]["condition"], tasks["L-3A"]["condition"]) == ("выйдет релиз", None)  # W-735IMT
+    assert (tasks["L-4A"]["condition"], tasks["L-3A"]["condition"]) == ("выйдет релиз", None)
     key = serve.version(json.dumps(["L-3A", "ask", "c"]).encode())
     assert sorted((x["id"], x["key"] if x["id"] == "L-3A" else 0) for x in got["questions"]) == [("L-3A", key), ("L-5A", 0)]
     assert [(x["text"], x["context"]) for x in got["questions"] if x["id"] == "L-5A"] == [("Пять?", "Почему")]  # never the agents' English text
 
 
 def test_change_goes_through_owner_set(monkeypatch, tmp_path):
-    """expected from: N5 change() line and W-477JGZ: each write is one `owner-set ... --by pane` argv; a drop across groups is ONE
+    """expected from: N5 change() line: each write is one `owner-set ... --by pane` argv; a drop across groups is ONE
     argv with --milestones and --before/--after; bad input is refused before any subprocess; serve writes no store bytes itself."""
     done = dict(ms("L-5M", "z", 512), state="done")  # finding 1: a done milestone is a known value
     store = world(monkeypatch, tmp_path, [ms("L-1M", "a", 1024), ms("L-2M", "b", 2048), done, rec("L-3A", milestones=["a", "z"]), rec("L-4A")])
@@ -133,7 +136,11 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
             ({"action": "milestones", "id": "L-3A", "milestones": ["a", "b", "z"]}, ["--milestones", "a,b,z"]),  # review t-10014JGZ A: cap is len(known)=3, order has 2
             ({"action": "milestones", "id": "L-3A", "group": "b"}, ["--milestones", "b,z"]),  # s7: a leaves, b comes, done z stays
             ({"action": "milestones", "id": "L-3A", "group": None}, ["--milestones", "z"]),
-            ({"action": "position", "id": "L-3A", "after": "L-4A", "group": "b"}, ["--milestones", "b,z", "--after", "L-4A"])]
+            ({"action": "position", "id": "L-3A", "after": "L-4A", "group": "b"}, ["--milestones", "b,z", "--after", "L-4A"]),
+            ({"action": "state", "id": "L-3A", "state": "held", "text": "-ждёт"}, ["--state", "held", "--probe-action=-ждёт"]),
+            ({"action": "state", "id": "L-3A", "state": "held", "date": "2027-01-05"}, ["--state", "held", "--redecide=2027-01-05"]),
+            ({"action": "state", "id": "L-3A", "state": "dropped", "text": ""}, ["--state", "dropped", "--reason="]),
+            ({"action": "state", "id": "L-3A", "state": "open"}, ["--state", "open"])]
     for body, flags in good:
         send(**body)
         assert seen[-1] == ["owner-set", body["id"]] + flags + ["--by", "pane"]
@@ -146,7 +153,9 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
            {"action": "position", "id": "L-3A", "before": "L-4A", "after": "L-4A"}, {"action": "position", "id": "L-3A", "before": "L-9"},
            {"action": "position", "id": "L-3A", "before": 4}, {"action": "priority", "id": ["L-3A"], "priority": "P1"},
            {"action": "priority", "id": "L-1M", "priority": "P1"}, {"action": "priority", "id": "L-3A", "priority": "P9"},
-           {"action": "milestones", "id": "L-3A", "milestones": ["a"] * 30}]
+           {"action": "milestones", "id": "L-3A", "milestones": ["a"] * 30},
+           {"action": "state", "id": "L-3A", "state": "done"}, {"action": "state", "id": "L-3A", "state": ["held"]},
+           {"action": "state", "id": "L-3A", "state": "held", "text": 5}, {"action": "state", "id": "L-3A", "state": "held", "date": 5}]
     for body in bad:
         with pytest.raises(ValueError):
             send(**body)
@@ -262,7 +271,7 @@ def test_do_get_routes_and_refusals(monkeypatch, tmp_path):
         assert [request("GET", p)[0] for p in ("/nope", "/source?path=other.md", "/source?path=", "/source?path=../x")] == [404] * 4
         (tmp_path / "forge" / "worklist.yaml").unlink()
         status, data = request("GET", "/api/board")
-        assert status == 500 and "error" in json.loads(data)
+        assert status == 500 and {"error", "lang", "texts"} <= set(json.loads(data))  # t-11434ZSB edge 9: a failed first load has its words
     finally:
         server.shutdown()
 
@@ -404,7 +413,8 @@ replyDrafts.set("decision",{comment:"",option:"a"}); // chosen while it was a qu
 const radios=when=>all(replyForm({key:when,when,options:[{id:"a"}]}),"input").length;
 const due=(day,s=0)=>(displayCalibration({complete:true,last:"2026-12-01T12:00:00"},new Date(2026,11,1+day,12,0,s)),
   [$("#calibration").dataset.level,$("#calibration").textContent.includes("срок сегодня")]);
-console.log(JSON.stringify([offered("open","P2"),offered("done","P2"),offered("open"),radios("decision"),replyDrafts.get("decision").option,radios("now"),due(6),due(7),due(7,1)]));
+const face=t=>nowFace(t).map(n=>n.textContent);
+console.log(JSON.stringify([[face({now:"n",doubts:["a","b"]}),face({doubts:["a","b"]}),face({})],offered("open","P2"),offered("done","P2"),offered("open"),radios("decision"),replyDrafts.get("decision").option,radios("now"),due(6),due(7),due(7,1)]));
 """
 
 
@@ -413,10 +423,11 @@ def test_board_script(tmp_path):
     """expected from: t-11404ZSB D1, D6 and D5 (day 6 normal, day 7 due today, one second later overdue, as session_start.py counts)."""
     script = tmp_path / "probe.js"
     with open(os.path.join(FORGE, "board", "board.js"), encoding="utf-8") as fh:
-        script.write_text(PROBE + fh.read() + CASES, encoding="utf-8")
+        script.write_text(PROBE + fh.read() + "texts=%s;" % json.dumps(columns()["ru"]) + CASES, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
     four = ["none", "P1", "P2", "P3"]
-    assert got == [four[1:], four, four, 0, None, 2, ["normal", False], ["soon", True], ["late", False]]
+    mark = columns()["ru"]["now.unconfirmed"]  # dispatch edge 2: two lines on one card
+    assert got == [[["n", mark], ["a", mark], []], four[1:], four, four, 0, None, 2, ["normal", False], ["soon", True], ["late", False]]
 
 
 @pytest.mark.parametrize("language,comment,stored", [("ru", "", "Одобрить"), (5, "", "Одобрить"), ("en", "", "Approved"), ("de", "but", "Approved\n\nbut")])
@@ -427,3 +438,238 @@ def test_approval_word_by_chat_language(monkeypatch, tmp_path, language, comment
     asked = dict(current(), questions=[{"id": "q1", "key": "k", "text": "ask?", "when": "decision"}])
     serve.answer_question({"id": "q1", "mode": "approve", "comment": comment}, asked)
     assert seen["record"]["words"] == stored
+
+
+OPTIONS = {"options": [{"id": "a", "label": "Rye"}, {"id": "b", "label": "Later", "defer": True}, {"id": "c", "label": "Else", "commentPrompt": "Say what"}]}
+
+
+# expected from: board.md, the answer to a question: one of its options, a word of one's own, or both; a refusal names what is missing
+@pytest.mark.parametrize("asked,body,got", [
+    pytest.param(OPTIONS, {"mode": "answer", "option": "a"}, ("answer", "Rye"), id="an-option"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "a", "comment": "two"}, ("answer", "Rye\n\ntwo"), id="an-option-and-a-word"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "b"}, ("defer", "Later"), id="put-off"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "c", "comment": "wheat"}, ("answer", "Else\n\nwheat"), id="a-word-it-asks-for"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "c", "comment": " "}, "Say what", id="the-word-is-missing"),
+    pytest.param(OPTIONS, {"mode": "answer", "option": "z"}, "error.choose_option", id="no-such-option"),
+    pytest.param({}, {"mode": "answer", "option": "a"}, "error.choose_option", id="a-question-with-no-options"),
+    pytest.param({**OPTIONS, "when": "decision"}, {"mode": "approve", "option": "a"}, "error.choose_option", id="an-option-with-an-approval"),
+    pytest.param({}, {"mode": "answer", "comment": 5}, "error.text_needed", id="no-text"),
+    pytest.param({}, {"mode": "approve"}, "error.choose_action", id="an-approval-nobody-asked"),
+    pytest.param({}, {"mode": "answer", "comment": " \n"}, "error.empty_answer", id="empty"),
+    pytest.param({}, {"mode": "answer", "comment": "\u0436" * 4096}, ("answer", "\u0436" * 4096), id="at-the-limit"),
+    pytest.param({}, {"mode": "answer", "comment": "\u0436" * 4096 + "x"}, "error.too_long", id="over-the-limit"),
+])
+def test_chosen(monkeypatch, tmp_path, asked, body, got):
+    world(monkeypatch, tmp_path, [], chat_language="en")
+    if isinstance(got, tuple):
+        assert serve.chosen(asked, body) == got
+    else:
+        with pytest.raises(ValueError) as refused:
+            serve.chosen(asked, body)
+        assert str(refused.value) == columns()["en"].get(got, got)
+
+
+def source(name):
+    with open(os.path.join(FORGE, "board", name), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def columns():
+    """texts.json as written; a key that stands twice in one object fails here, where json alone would keep the last."""
+    def once(pairs):
+        assert len(dict(pairs)) == len(pairs), pairs
+        return dict(pairs)
+    return json.loads(source("texts.json"), object_pairs_hook=once)
+
+
+def test_texts_hold_every_asked_key_in_both_languages():
+    """expected from: t-11434ZSB edges 2 and 3: one key set, one placeholder set per key, no empty text; asked == held."""
+    got = columns()
+    ru, en = got["ru"], got["en"]
+    literals = re.findall(r"""["']([a-z]+\.[a-z0-9_]+)["']""", "".join(map(source, ("board.js", "serve.py", "index.html"))))
+    asked = {k for k in literals if k.rsplit(".", 1)[1] not in ("js", "css", "html", "json", "yaml", "py")}
+    assert got["schema"] == "board-texts/1" and set(ru) == set(en) == asked, (asked ^ set(ru), set(ru) ^ set(en))
+    holes = {k: sorted(re.findall(r"\{\w+\}", ru[k])) for k in ru}
+    assert holes == {k: sorted(re.findall(r"\{\w+\}", en[k])) for k in en}
+    assert all(v.strip() for v in list(ru.values()) + list(en.values())) and not re.search("[\u0400-\u04ff]", "".join(en.values()))
+
+
+@pytest.mark.parametrize("setting,code", [("ru", "ru"), ("ru-RU", "ru"), ("en", "en"), ("de", "en"), ("absent", "ru"), ("cut", "ru")])
+def test_language_by_setting(monkeypatch, tmp_path, setting, code):
+    """expected from: t-11434ZSB edge 1: ru and ru-RU Russian; en, de English; an absent key or unreadable file as says_russian."""
+    world(monkeypatch, tmp_path, [], chat_language=setting)
+    data = tmp_path / "forge" / "project" / "project.json"
+    if setting == "absent":
+        doc = json.loads(data.read_text())
+        del doc["chat_language"]
+        data.write_text(json.dumps(doc))
+    elif setting == "cut":
+        data.write_text("{")
+    assert serve.screen() == (code, columns()[code])
+
+
+def test_server_refusals_and_payload_in_english(monkeypatch, tmp_path):
+    """expected from: t-11434ZSB edge 10: every refusal of the server's own is in the page's language; the payload carries the table."""
+    store = world(monkeypatch, tmp_path, [rec("L-3A")], chat_language="en")
+    got = serve.snapshot()
+    assert (got["lang"], got["texts"], got["epics"][-1]["title"]) == ("en", columns()["en"], columns()["en"]["unsorted.label"])
+    for body, key in (({"revision": "x"}, "error.stale"), ({"revision": got["revision"], "id": "no"}, "error.no_card"),
+                      ({"revision": got["revision"], "action": "answer"}, "error.question_gone")):
+        with pytest.raises(ValueError) as refused:
+            serve.change(body)
+        assert str(refused.value) == columns()["en"][key]
+    store.unlink()
+    with pytest.raises(ValueError, match="no work list"):
+        serve.read_work()
+    assert serve.failure(ValueError("x")) == {"error": "x", "lang": "en", "texts": columns()["en"]}
+
+
+GOOD = '{"ru": {"a.b": "r"}, "en": {"a.b": "e"}, "de": {"a.b": "d"}}'
+
+
+@pytest.mark.parametrize("content,table", [
+    (GOOD, {"a.b": "d"}),  # a third column is all a third language needs
+    (None, None), ("", None), ('{"ru": {', None), ("[1]", None), ('{"ru": {}}', None), ('{"en": "e"}', None),
+    ('{"en": {}}', {}), ('{"en": {"a.b": null, "c.d": 5, "e.f": ""}}', {}),
+    ('{"en": {"a.b": "1", "a.b": "2", "z.z": "x"}, "extra": 1}', {"a.b": "2", "z.z": "x"})])
+def test_texts_file_battery(monkeypatch, tmp_path, content, table):
+    """expected from: t-11434ZSB edges 3 and 4 and the battery: no file, cut or wrong shape is a plain English refusal; a text that
+    is absent, null, empty or no string is left out, so the page shows the key and never an empty label."""
+    world(monkeypatch, tmp_path, [], chat_language="de")
+    monkeypatch.setattr(serve, "BOARD", tmp_path)
+    if content is not None:
+        (tmp_path / "texts.json").write_text(content)
+    if table is None:
+        with pytest.raises(ValueError, match="board's texts cannot be read"):
+            serve.screen()
+        assert list(serve.failure(ValueError("x"))) == ["error"] and "cannot be read" in serve.say("a.b")
+    else:
+        assert serve.screen()[1] == table and serve.say("no.key") == "no.key"
+        assert serve.chosen({"when": "decision"}, {"mode": "approve"}) == ("approve", "Approved")  # never a key as the owner's words
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_script_puts_hostile_text_as_text(tmp_path):
+    """expected from: t-11434ZSB edges 3, 5 and 9: a value with markup or a brace is shown as it is; index.html holds no words."""
+    script = tmp_path / "say.js"
+    case = 'texts={"a.b":\'<b> "{v}" & {w} {\'};console.log(JSON.stringify([say("a.b",{v:"{w}<i>"}),say("no.key")]));'
+    script.write_text(PROBE + source("board.js") + case, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert got == ['<b> "{w}<i>" & {w} {', "no.key"] and "innerHTML" not in source("board.js")
+    words = {w.strip() for w in re.findall(r">([^<>]*)<", source("index.html"))} - {""}
+    assert words == {"F", "Forge", "/", "?"} and not re.search("[\u0400-\u04ff]", source("index.html"))
+
+
+EPIC_CASE = """
+document.documentElement={};
+const rows=(area,n)=>Array.from({length:n},(_,i)=>({id:area+i,area,label:area+i,title:area+i,goal:"g",features:[{id:area+i+"f",title:"f"}]}));
+const done=[{id:"L-1",feature:"a0f",column:"done"}], none={id:"unsorted",area:null,label:"",title:"",goal:"g",features:[{id:"unsorted",title:""}]};
+const seen=tasks=>{install({lang:"en",texts:{},board_areas:[{id:"a"},{id:"b"}],epics:[...rows("a",13),...rows("b",8),none],tasks,milestones:[]});
+  return Object.fromEntries(data.epics.map(e=>[e.id,JSON.stringify(e.paint)]));};
+const first=seen([]), sorted=seen(done), distinct=a=>new Set(Object.entries(first).filter(([id])=>id[0]===a).map(([,p])=>p)).size;
+console.log(JSON.stringify([distinct("a"),distinct("b"),"unsorted" in first&&first.unsorted===undefined,data.epics.at(-1).id,Object.keys(first).every(id=>first[id]===sorted[id])]));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_epics_of_one_area_differ_in_colour(tmp_path):
+    """expected from: 13 and 8 epics, each area with no colour twice; no colour for the pseudo-epic; an epic that sinks when done keeps its own."""
+    script = tmp_path / "epics.js"
+    script.write_text(PROBE + source("board.js") + EPIC_CASE, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert got == [13, 8, True, "a0", True]
+
+
+FAILED_READS = """
+const failed=(lang,title)=>({ok:false,json:async()=>({error:"broken",lang,texts:{"page.title":title}})}), replies=[failed("en","Plan")];
+"""
+FAILED_CASES = """
+document.documentElement={};
+setTimeout(async()=>{
+  const got=[lang,document.title];
+  install({lang:"en",texts:{"page.title":"Plan"},board_areas:[],epics:[],tasks:[],milestones:[]});
+  replies.push(failed("ru","План")); await load();
+  displayCalibration({complete:true,last:"2026-12-01T12:00:00"}); // the table holds no meta.locale
+  console.log(JSON.stringify([...got,lang,document.title,$("#notice").textContent,$("#calibration").textContent]));
+});
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_failed_read_and_the_page_language(tmp_path):
+    """expected from: t-11434ZSB edges 1, 3 and 9: a failed first read brings the words; a later one leaves an open page's language."""
+    script = tmp_path / "failed.js"
+    waits = "fetch=()=>new Promise(()=>{})"
+    assert waits in PROBE
+    probe = PROBE.replace(waits, "fetch=u=>u===\"/api/board\"&&replies.length?Promise.resolve(replies.shift()):new Promise(()=>{})")
+    script.write_text(FAILED_READS + probe + source("board.js") + FAILED_CASES, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert got == ["en", "Plan", "en", "Plan", "broken", "calibration.last"]
+
+
+def journalled(tmp_path, *rows):
+    (tmp_path / "logs" / "journal").mkdir(parents=True, exist_ok=True)
+    with open(tmp_path / "logs" / "journal" / "S.jsonl", "a", encoding="utf-8") as fh:
+        fh.write("".join(json.dumps(dict({"ts": "2026-12-10T10:00:00Z"}, **r)) + "\n" for r in rows))
+
+
+def git(root, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}  # a hook's GIT_DIR would commit to this repository
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, env=env, capture_output=True)
+
+
+def builder(task):
+    return ({"task": task, "event": "prepare", "role": "builder", "work": "L-3", "owns": ["a.py"]}, {"task": task, "event": "dispatch", "note": "role:builder x"})
+
+
+@pytest.mark.parametrize("language,line,form", [("ru", "Сейчас: идёт работа, с ", "%d.%m.%Y %H:%M"), ("en", "Now: being built, since ", "%Y-%m-%d %H:%M")])
+def test_the_page_and_the_digest_follow_the_facts(monkeypatch, tmp_path, language, line, form):
+    """expected from: spec 20261229-board-true section 5 (the live row, local time) and section 8 N4 tests; the dispatch's edges 7, 8, 9."""
+    world(monkeypatch, tmp_path, [rec("L-3", stage="idea")], chat_language=language)
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "x")
+    asked, real = [], serve.cardfacts.mainline
+    monkeypatch.setattr(serve.cardfacts, "mainline", lambda *a, **k: asked.append(1) or real(*a, **k))
+    idle = serve.snapshot()["revision"]
+    assert serve.snapshot()["revision"] == idle and len(asked) == 1  # nothing changed: nothing is judged again
+    journalled(tmp_path, *builder("t-1"))
+    got = serve.snapshot()
+    since = datetime(2026, 12, 10, 10, tzinfo=timezone.utc).astimezone().strftime(form)
+    assert (got["tasks"][0]["column"], got["tasks"][0]["now"]) == ("in_work", line + since) and got["revision"] != idle
+    assert json.loads(serve.digest.digest_bytes(tmp_path))["cards"][0]["column"] == "in_work"
+    with pytest.raises(ValueError, match=re.escape(serve.say("error.stale"))):
+        serve.change({"revision": idle, "action": "priority", "id": "L-3", "priority": "P1"})
+    journalled(tmp_path, *builder("t-2"), {"task": "t-1", "event": "accept", "left": "x"}, {"task": "t-2", "event": "accept", "ts": "2026-12-10T11:00:00Z", "left": "<b>{t}"})
+    left = serve.snapshot()
+    assert left["revision"] == got["revision"] and left["tasks"][0]["now"].endswith(": <b>{t}")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "done: L-3")  # main alone moves; the accepted work is not in it
+    assert serve.snapshot()["tasks"][0]["now"] == columns()[language]["now.not_landed"]
+    (tmp_path / "a.py").write_text("x", encoding="utf-8")
+    git(tmp_path, "add", "a.py")
+    git(tmp_path, "commit", "-q", "-m", "the work of t-1 and t-2")
+    assert serve.snapshot()["tasks"][0]["column"] == "done"
+
+
+def test_facts_that_fail_leave_the_stored_states(monkeypatch, tmp_path):
+    """expected from: section 8 N4 edges: stored states and one main_unread line; the page is not blank, and the next good read is true."""
+    world(monkeypatch, tmp_path, [rec("L-3", stage="specified")])
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "x")
+    journalled(tmp_path, *builder("t-1"))
+    unread = ([], [serve.journal.Bad("unreadable file S.jsonl", "S.jsonl")], True)
+    for module, name, broken in ((serve.worklist, "read_now", lambda *a: {}["no facts"]), (serve.journal, "load", lambda *a: unread)):
+        with monkeypatch.context() as m:
+            m.setattr(module, name, broken)
+            task = serve.snapshot()["tasks"][0]
+        assert (task["column"], task["now"], task["doubts"]) == ("specified", None, [columns()["ru"]["now.main_unread"]])
+        assert serve.snapshot()["tasks"][0]["column"] == "in_work"
+        serve.KEPT = (None, None)
+
+
+def test_a_write_between_the_two_reads(monkeypatch, tmp_path, capsys):
+    """expected from: read_work: the revision hashes what the page shows; section 5: a history that was not read is said."""
+    path = world(monkeypatch, tmp_path, [rec("L-3", title_ru="old")])
+    work = serve.read_work()
+    path.write_text(serve.worklist.render([rec("L-3", title_ru="new")], []), encoding="utf-8")
+    assert serve.snapshot(work)["tasks"][0]["title"] == "old"
+    assert serve.digest.digest_bytes(tmp_path) and "main was not judged" in capsys.readouterr().err  # no git here

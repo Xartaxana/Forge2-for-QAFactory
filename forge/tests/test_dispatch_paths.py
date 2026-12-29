@@ -69,8 +69,8 @@ def made(tmp_path_factory):
 
 
 # expected from: card B18 (e) edges and K5 (components: tools2 is not inside tools; ` (new)` stripped; the same task never flags;
-# a closed task only prints a note while its branch is not in main (the owner's word of 01.12.2026, t-9174: this dispatch); an unknown never reads as free; `held owns: <n> open dispatches carry no
-# owns` once, absent at 0, t-9118 F7) and D-4 (a refused `new` writes nothing); t-9118 N1 (a path once held by a task stays noted
+# a closed task only prints a note while its branch is not in main (a finished task's files are free; t-9174: this dispatch); an unknown never reads as free; `held owns: <n> open dispatches carry no
+# owns` once, absent at 0, t-9118 F7) and card B14 (a refused `new` writes nothing); t-9118 N1 (a path once held by a task stays noted
 # until its branch is in main, whatever a later prepare of it owns); card B18 (d), K4 and t-9118 F1, N2-N4 (a given keeps its
 # whole text when it exists, else its leading backticked span's inner text or its first word, trailing `,;:` cut; `new` backticks
 # every spaced entry; t-9118 N7: the first word loses wrapping ticks, `(` `[` and the trailing `.,;:)]` of refs.py words_of --

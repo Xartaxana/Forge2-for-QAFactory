@@ -1,40 +1,40 @@
 <!doctype html>
-<html lang="ru"><head>
+<html><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Планирование · Forge</title><link rel="stylesheet" href="/board.css">
+<title>Forge</title><link rel="stylesheet" href="/board.css">
 </head><body>
 <aside class="rail">
   <div class="brand"><span class="mark" aria-hidden="true">F</span>Forge</div>
-  <nav id="areas" aria-label="Направление проекта" hidden></nav>
-  <div class="rail-label">Представления</div>
-  <nav aria-label="Представления">
-    <button data-view="map"><i class="navicon tree-icon"></i>Карта эпиков</button>
-    <button data-view="board"><i class="navicon board-icon"></i>Доска</button>
-    <button data-view="backlog"><i class="navicon list-icon"></i>Бэклог</button>
-    <button data-view="tree"><i class="navicon tree-icon"></i>Дерево целей</button>
+  <nav id="areas" data-label="nav.areas" hidden></nav>
+  <div class="rail-label" data-text="nav.views"></div>
+  <nav data-label="nav.views">
+    <button data-view="map"><i class="navicon tree-icon"></i><span data-text="view.map"></span></button>
+    <button data-view="board"><i class="navicon board-icon"></i><span data-text="nav.board"></span></button>
+    <button data-view="backlog"><i class="navicon list-icon"></i><span data-text="view.backlog"></span></button>
+    <button data-view="tree"><i class="navicon tree-icon"></i><span data-text="view.tree"></span></button>
   </nav>
-  <nav class="questions-nav" aria-label="Вопросы владельцу">
-    <button data-view="questions"><i aria-hidden="true" class="question-icon">?</i>Вопросы <span id="questionCount" class="question-count"></span></button>
+  <nav class="questions-nav" data-label="nav.questions">
+    <button data-view="questions"><i aria-hidden="true" class="question-icon">?</i><span data-text="view.questions"></span> <span id="questionCount" class="question-count"></span></button>
   </nav>
-  <div id="filterLabel" class="rail-label">Эпики текущих задач</div><div id="epics"></div>
-  <div class="rail-foot"><span class="live"></span>Локальный репозиторий</div>
+  <div id="filterLabel" class="rail-label" data-text="nav.epics"></div><div id="epics"></div>
+  <div class="rail-foot"><span class="live"></span><span data-text="page.local"></span></div>
 </aside>
 <main>
-  <header><span>Forge</span><span class="slash">/</span><strong>Планирование</strong><span id="calibration" role="status">Калибровка · загрузка…</span></header>
+  <header><span>Forge</span><span class="slash">/</span><strong data-text="page.section"></strong><span id="calibration" role="status" data-text="calibration.loading"></span></header>
   <div class="workspace">
-    <h1>План работ</h1>
+    <h1 data-text="page.heading"></h1>
     <p class="goal"></p>
-    <div class="toolbar"><div class="view-title"><h2 id="viewTitle">Доска задач</h2><span id="total" class="pill"></span></div>
-      <label class="search"><i aria-hidden="true"></i><input id="search" type="search" placeholder="Поиск по задачам" aria-label="Поиск по задачам"></label>
+    <div class="toolbar"><div class="view-title"><h2 id="viewTitle" data-text="view.board"></h2><span id="total" class="pill"></span></div>
+      <label class="search"><i aria-hidden="true"></i><input id="search" type="search" data-placeholder="search.hint" data-label="search.hint"></label>
     </div>
     <div id="milestoneBar" class="milestone-bar" hidden>
-      <div class="picks"><label>Веха <select id="milestone"></select></label>
-        <div id="priorities" role="group" aria-label="Приоритет"></div></div>
-      <ol id="timeline" class="timeline" aria-label="Вехи по порядку"></ol>
+      <div class="picks"><label><span data-text="bar.milestone"></span> <select id="milestone"></select></label>
+        <div id="priorities" role="group" data-label="priority.title"></div></div>
+      <ol id="timeline" class="timeline" data-label="bar.order"></ol>
     </div>
     <div id="context"></div>
     <div id="notice" role="status"></div>
-    <section id="content" aria-label="Задачи"></section>
+    <section id="content" data-label="content.tasks"></section>
   </div>
 </main>
 <dialog id="detail"><div id="detailBody"></div></dialog>

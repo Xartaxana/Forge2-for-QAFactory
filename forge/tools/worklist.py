@@ -1,6 +1,6 @@
 # card: B11
 """The one work list: forge/worklist.yaml (schema worklist/1, JSON syntax like owner-words.yaml; no PyYAML), written only
-here, whole-file, under an OS lock. Card B11 (amended by B12, B14, B15, B21, W-574MQX). The kinds, topics and source kinds come from
+here, whole-file, under an OS lock. Card B11 (amended by B12, B14, B15, B21). The kinds, topics and source kinds come from
 forge/worklist-rows.yaml (the Lead edits it by hand).
 
 worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N] [--milestones K[,K]] [--doc PATH]
@@ -13,18 +13,27 @@ worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] 
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
     --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card);
     a wait names the record it waits for here (check --base reads this field); with --redecide name it in --note-ru (--note goes to history, which is not read)
-worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
+worklist.py owner-set L-n [--state held|open|dropped] [--probe-action A | --redecide D] [--reason R] [--priority P1|P2|P3|none]
+    [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
+    a card in work or done takes no state here: its session does that
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py show L-n (one record whole, as JSON, in any state; reads only)
-worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
+worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the milestones to close)
+worklist.py take L-n [L-n ...] --name NAME [--back]
+    takes the records for a cloud session (--back takes them back): puts them alone on top of origin/main in a branch of its
+    own, pushes it, opens and merges nothing, prints what to do next; run again, it goes on where it stopped
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
 judge, 4 candidates shown. A refusal of add, set or owner-set names every form problem of the call at once (L-458WAS).
 Test hook: WORKLIST_TODAY=YYYY-MM-DD fixes the date of view, line, set (check reads no clock).
+A card's state is the stored one unless the facts say more (cardfacts.py): list, view, line, show and unclosed print the
+computed state (read_now); set, owner-set and repeat judge the one record they write by it and store it, but for an in_work that
+the call says nothing of (keep_state); check judges the stored forms.
 Residuals, known: a worker running the tool itself is not detectable; the seal is a plain sha256, so a deliberate hand edit
 that recomputes it errs green (the commit diff is the trace); a path or script hiding `owner-set --by pane` passes the hook.
 """
 import argparse
 import collections
+import copy
 import datetime
 import hashlib
 import json
@@ -38,8 +47,10 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import journal  # noqa: E402 -- one OS lock form (take_lock), session id form, the linked-worktree rule (L-50)
+import cardfacts  # the one judge of a card's state from the facts
+import trim  # the one trimmer
 import words  # noqa: E402 -- the one resolver of W- ids
-from ci import BASE_DOOR  # the one door of a base check
+from ci import BASE_DOOR, DEFAULT_REF, branch_base  # the one door of a base check; the one trunk ref and merge base
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -47,6 +58,11 @@ from board import answers as board_answers
 
 LIST, ROWS, SCHEMA = words.WORKLIST, "forge/worklist-rows.yaml", "worklist/1"
 STATES = ("open", "in_work", "held", "done", "dropped")
+# owner-set --state: where she moves a card from each state, the fields each wanted state reads, and who else holds a card
+OWNER_MOVES = {"open": ("held", "dropped"), "held": ("held", "open", "dropped"), "dropped": ("open",)}
+OWNER_STATE_FIELDS = {"held": ("probe_action", "redecide"), "open": (), "dropped": ("reason",)}
+OWNER_LOCKED = {"in_work": "{id} is in work by session {by} since {since}: tell that session",
+                "done": "{id} is done: a session reopens it"}
 FOR, PRIO, TEXT_MAX, MAX_AHEAD = ("lead", "architect", "owner"), ("P1", "P2", "P3"), 500, 366
 # N1: the id regexes are journal.py's one grammar (plain and tagged ids both valid)
 DID_RE = re.compile(journal.id_form("D"))
@@ -62,12 +78,14 @@ KEY_RE = re.compile(r"[^\s,\x00-\x1f\x7f]{1,60}")
 KEY_TEXT = "key %r: 1-60 characters, no space, comma or control character"
 # carried names bytes now at forge/archive/20261209-board-plan.json (git mv, phase 4; import L-219HOU)
 CARRIED_RE = re.compile(r"forge/board/plan\.json@[0-9a-f]{7,40}")
+CLOUD, BACK = "cloud: ", "taken back from cloud: "  # the notes `take` writes; a hand `set --note` reads the same
+TITLES = {CLOUD: "Take records for a cloud session", BACK: "Take back records from a cloud session"}  # of its commit and pull request
 RUSSIAN_RE = re.compile("[а-яё]", re.I)  # what the owner reads on the board holds some
 WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommendation", "commentPrompt"), 10
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
-PRIORITY_RULE = ("a live %s card needs a priority (W-574MQX); door: %s, by importance, never urgency or a milestone (W-575MQX): "
-                 "P1 -- without it the goal is not reached; P2 -- noticeably better, the product works without it; P3 -- desirable "
-                 "(W-576MQX); cannot judge: give your best and tell the Lead, who asks the owner")
+PRIORITY_RULE = ("a live %s card needs a priority; door: %s, by importance, never urgency or a milestone: "
+                 "P1 -- without it the goal is not reached; P2 -- noticeably better, the product works without it; P3 -- desirable; "
+                 "cannot judge: give your best and tell the Lead, who asks the owner")
 PRIORITY_FLAG = "--priority P1|P2|P3"
 HER_PRIORITY = "her value stands (%s): the Lead asks her, then worklist.py owner-set %s --priority P1|P2|P3 --word W-<n>"
 BY_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"
@@ -227,12 +245,15 @@ def ids_of(rows, key):
     return [r["id"] for r in rows[key]]
 
 
-def git(root, *args):
+def git(root, *args, timeout=30):
     try:
-        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, timeout=30)
+        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError) as e:
         return None, str(e)
-    return (r.stdout, None) if r.returncode == 0 else (None, r.stderr.decode("utf-8", "replace").strip() or "git failed")
+    if r.returncode == 0:
+        return r.stdout, None
+    # both streams: a refusing pre-push hook and the merge driver speak on stdout while git's own line stands on stderr
+    return None, (r.stdout + r.stderr).decode("utf-8", "replace").strip() or "git failed"
 
 
 def newest_tag(root):
@@ -251,7 +272,7 @@ def lock_path(root):
 def locked(root, fn):
     if journal.linked(root):
         raise Refuse("%s is a linked worktree; the list is written in the main checkout only: %s" % (root, journal.door(root, "worklist")))
-    block = words.merge_block(root)  # D-46HOU: no store write while a merge, cherry-pick, revert or rebase is stopped (t-9744 E1)
+    block = words.merge_block(root)  # no store write while a merge, cherry-pick, revert or rebase is stopped (t-9744 E1)
     if block:
         raise Refuse(block)
     fd = journal.take_lock(lock_path(root))
@@ -259,19 +280,68 @@ def locked(root, fn):
         raise Refuse("list busy: another worklist.py write is running")
     try:
         return fn()
+    except words.Held as e:
+        raise Refuse(str(e))
     finally:
         journal.release_lock(fd)
 
 
-def writable(root):
-    """(rows, data) for a write: an unreadable or hand-edited store is never built upon (invariant: no unreviewed edit)."""
+def settle(rec, fields, session=None):
+    """Put the computed state on the record, with a history entry dated by the fact and no session, so that two clones' settling
+    of one fact merge into one entry. An in_work nobody is at goes to `session`, the one writing: it needs no take-over."""
+    if not fields:
+        return
+    date, note = fields["fact"]
+    for k in STATE_FIELDS:
+        rec.pop(k, None)
+    hist(rec, date, None, rec["state"], fields["state"], note)
+    rec.update({k: v for k, v in fields.items() if k in ("state",) + STATE_FIELDS})
+    if fields.get("idle") and session:
+        rec["by"] = session
+
+
+def read_now(root, loaded=None, timeout=30, data=None):
+    """(data, nows, error): read_store with the computed state on each record not closed, {id: now} beside it; loaded is a
+    journal.load already made, timeout bounds each git call, data is a store already parsed, judged in place. Nothing is written."""
+    data, err = (data, None) if data else read_store(root)
+    if data is None:
+        return None, {}, err
+    live = [r for r in data["records"] if r["state"] not in words.CLOSED]
+    judged = cardfacts.judge_all(root, live, data["records"], loaded, timeout)
+    for r in live:
+        settle(r, judged[r["id"]][0])
+    return data, {i: now for i, (_, now) in judged.items()}, None
+
+
+def writable(root, session=None, rid=None):
+    """(rows, data) for a write: an unreadable or hand-edited store is never built upon (invariant: no unreviewed edit). The
+    record `rid` being written, and no other, first takes its computed state, so that every check judges what the page shows;
+    data["was"] is that record as stored (keep_state)."""
     rows = load_rows(root)
     data, err = read_store(root, True)
     if err and err.endswith(SEAL_ERR):  # the store is whole but hand-edited: its own text names reseal
         raise Refuse(SEAL_ERR + ": after the Lead reads the diff, `worklist.py reseal --reason`")
     if err:
         raise Refuse("%s; fix the named line by hand, then `worklist.py reseal --reason` (never overwritten)" % err)
-    return rows, data or {"records": [], "reseals": []}
+    data = data or {"records": [], "reseals": []}
+    for r in [r for r in data["records"] if r["id"] == rid and r["state"] not in words.CLOSED]:
+        data["was"] = copy.deepcopy(r)
+        settle(r, cardfacts.judge_all(root, [r], data["records"])[rid][0], session)
+    return rows, data
+
+
+def keep_state(data, rec):
+    """A write that says nothing of the state (a note, a repeat, her priority) stores no computed in_work: it would make its writer
+    the holder of a card nobody took, and two clones' notes on one card would clash over `by`. The facts say it again at each read."""
+    was = data.get("was")
+    if not was or rec["state"] != "in_work" or was["state"] == "in_work":
+        return
+    del rec["history"][len(was.get("history", []))]  # settle's entry, the first after the stored ones
+    if not rec["history"]:
+        del rec["history"]
+    for k in STATE_FIELDS:
+        rec.pop(k, None)
+    rec.update({k: v for k, v in was.items() if k in ("state",) + STATE_FIELDS})
 
 
 def create_empty(root):
@@ -280,14 +350,15 @@ def create_empty(root):
 
 
 def save(root, data):
-    path = os.path.join(root, LIST)
-    with open(path + ".tmp", "wb") as fh:
-        fh.write(render(data["records"], data["reseals"]).encode("utf-8"))
-    os.replace(path + ".tmp", path)
+    words.replace_file(os.path.join(root, LIST), render(data["records"], data["reseals"]).encode("utf-8"))
+
+
+def given_session(a):
+    return getattr(a, "session", None) or os.environ.get("FORGE_SESSION")
 
 
 def session_of(a):
-    s = getattr(a, "session", None) or os.environ.get("FORGE_SESSION")
+    s = given_session(a)
     if s is not None and not journal.SESSION_RE.fullmatch(s):
         raise Refuse("the session id must match [A-Za-z0-9_-]{1,128}")
     return s
@@ -372,28 +443,6 @@ def activity(r):
     return max([r["created"]] + [x.get("date", "") for x in r.get("repeats", [])] + [h.get("date", "") for h in r.get("history", [])])
 
 
-def unclosed_cards(records, entries):
-    """L-438PKP (owner W-554PKP): [(card, last accepted task, its accept ts)] for open/in_work records with an accepted task whose
-    dispatch note says `node: <card>`, no open task with that node, and no history entry after the last accept: the card is to
-    close or note. A pure selection, sorted by card id; the start hook prints it, nothing here writes (a 16-branch pile of
-    merged work with open cards was found by hand on 09.12.2026)."""
-    node = {}
-    for e in entries:
-        o = e[4] or {}
-        m = journal.NODE_RE.search(o["note"]) if o.get("event") == "dispatch" and isinstance(o.get("note"), str) else None
-        if m and isinstance(o.get("task"), str) and o["task"]:  # F2: a line with no task or a null note is skipped, as journal.states does
-            node[o["task"]] = m.group(1)
-    live = {node[t] for t, s in journal.states(entries).items() if s and t in node}
-    last = {}
-    for e in entries:
-        o = e[4] or {}
-        if o.get("event") == "accept" and o.get("task") in node:
-            last[node[o["task"]]] = max(last.get(node[o["task"]], ("", "")), (str(o.get("ts", "")), o["task"]))
-    return [(r["id"], last[r["id"]][1], last[r["id"]][0]) for r in sorted(records, key=lambda r: r["id"])
-            if r.get("state") in ("open", "in_work") and r["id"] in last and r["id"] not in live
-            and not any(h.get("date", "") > last[r["id"]][0] for h in r.get("history", []))]
-
-
 def closed_milestones(records):
     """card: t-11225CWD. [(id, cards)] of the milestone records not closed whose cards are all closed (spec H3); the start line and
     `unclosed` both list by this."""
@@ -439,7 +488,7 @@ def earliest(rec, order):
 
 
 def moved_keys(keys, target, order):
-    """s7 (W-477JGZ): a card's keys after it moves to the group `target` (None = no milestone): less its earliest live key and less
+    """s7: a card's keys after it moves to the group `target` (None = no milestone): less its earliest live key and less
     every live key earlier than target, plus target; a key not in order (done, dropped) stays. Pure; the board's one composition."""
     if target is not None and target not in order:
         raise ValueError("target %r is not a live milestone" % (target,))
@@ -450,20 +499,20 @@ def moved_keys(keys, target, order):
 
 
 def queue_key(rec, order):
-    """The one queue order (W-469HOU, W-470HOU): earliest live milestone, then number, then idnum. Priority, repeats, dates and
+    """The one queue order: earliest live milestone, then number, then idnum. Priority, repeats, dates and
     activity are not in it; the unsorted `ordered` it replaced let a counter or a date outrank her placing."""
     first = earliest(rec, order)
     return (order.index(first) if first is not None else len(order),) + in_group_key(rec)
 
 
 def is_queued(rec, rows):
-    """False for a kind whose row says `queue: false` (milestones); rows are required so every caller ranks alike (W-478JGZ)."""
+    """False for a kind whose row says `queue: false` (milestones); rows are required so every caller ranks alike."""
     off = {k["id"] for k in rows["kinds"] if k.get("queue") is False}
     return rec["kind"] not in off
 
 
 def priority_gap(rec, rows, prio, door, owner=False):
-    """The one priority rule (W-574MQX): its line when rec is in the rule (is_queued, state not closed) and prio is None.
+    """The one priority rule: its line when rec is in the rule (is_queued, state not closed) and prio is None.
     An agent's door becomes her road when her source holds the field (E11); owner=True keeps the door."""
     if prio is not None or not is_queued(rec, rows) or rec["state"] in words.CLOSED:
         return None
@@ -472,7 +521,7 @@ def priority_gap(rec, rows, prio, door, owner=False):
 
 
 def queue_rank(records, rows):
-    """{id: 1-based rank} over the non-closed queue-kind records: one global rank (W-478JGZ)."""
+    """{id: 1-based rank} over the non-closed queue-kind records: one global rank."""
     order = milestone_order(records)
     live = [r for r in records if r["state"] not in words.CLOSED and is_queued(r, rows)]
     return {r["id"]: i for i, r in enumerate(sorted(live, key=lambda r: queue_key(r, order)), 1)}
@@ -490,17 +539,18 @@ def group_text(g):
 
 
 def column_of(rec):
-    """The one Python copy of board.js::install's column (read 09.12): closed states stand, else the stage, else the raw state."""
+    """The one place that names a card's column, for the page, the digest and the list: closed states and in_work stand whatever the
+    stage (work launched on an idea is work), else the stage, else the raw state; an open card's stage in_work shows as specified."""
     raw, stage = rec.get("state") or "open", rec.get("stage")
-    if raw in ("done", "dropped", "held"):
+    if raw in ("done", "dropped", "held", "in_work"):
         return raw
-    if raw == "in_work" and stage != "idea":
-        return "in_work"
+    if stage == "in_work":
+        return "specified"
     return stage or ("specified" if raw == "specified" else "idea")
 
 
 def question_of(rec):
-    """The question a record shows: its object, or its Russian title and note (W-727IMT: the owner reads it; `text` is the agents')
+    """The question a record shows: its object, or its Russian title and note (the owner reads it; `text` is the agents')
     for a kind-question record meant for the owner in any state (held, in_work too, as serve.py lists it today); done/dropped are
     N5's closure rule, not this reader's."""
     if isinstance(rec.get("question"), dict):
@@ -529,7 +579,7 @@ def place_number(group, moved, neighbour, side):
 
 
 def set_number(data, rec, number, renum, ts, src, owner, root, session):
-    """Writes the mover's number with its road and the renumbered others: her source goes to the mover only (W-476JGZ); a
+    """Writes the mover's number with its road and the renumbered others: her source goes to the mover only; a
     renumbered record keeps its own road, her one takes the mover's source (only her move reaches it)."""
     for rid in renum:
         if not owner and find(data, rid).get("owner_source", {}).get("number"):
@@ -565,7 +615,7 @@ def place_target(a, data, rec):
 
 
 def place(data, rows, rec, a, ts, src, owner, root):
-    """--before/--after, alone or after --milestones (applied first, so the group is the new one): one save, one source (W-477JGZ)."""
+    """--before/--after, alone or after --milestones (applied first, so the group is the new one): one save, one source."""
     side, nb = place_target(a, data, rec)
     if rec["state"] in words.CLOSED or nb["state"] in words.CLOSED:
         raise Refuse("a closed record has no place in the queue")
@@ -702,7 +752,7 @@ def check_kind_topic(rows, a):
 
 
 def feature_gap(a, rows):
-    """A new card of a queue kind names its epic by one of the epic's features (W-724IMT): its line when it names none, else None."""
+    """A new card of a queue kind names its epic by one of the epic's features: its line when it names none, else None."""
     if a.feature is not None or not is_queued({"kind": a.kind}, rows):
         return None
     return "--feature is required, the part of an epic the card belongs to: " + feature_list(rows)
@@ -828,7 +878,7 @@ def question_value(a, rec, data, root):
         q = dict(rec["question"], resolved=text_check(a.resolve, "resolved"))
     bad = question_problems(q, {r["id"] for r in data["records"]}) if q is not None else []
     if not bad and a.question is not None:
-        bad = ["question %s holds no Russian: the owner reads it on the board (W-727IMT)" % k for k in ("text", "context")
+        bad = ["question %s holds no Russian: the owner reads it on the board" % k for k in ("text", "context")
                if k in q and not_in_chat_language(root, q[k])]
     refuse_all(bad)
     return q
@@ -839,7 +889,7 @@ OWNER_IDS_MAX = 30
 
 def owner_ids_value(root, raw):
     """--owner-ids: W-/D- ids comma-separated (each a live word or decision, repeats collapsed in order) or `none` (None: drop the field).
-    L-219HOU: the import left words given after it (W-475JGZ to W-478JGZ and others) unlinked and no flag could link them."""
+    L-219HOU: the import left words given after it unlinked and no flag could link them."""
     if raw.strip() == "none":
         return None
     ids = [x.strip() for x in raw.split(",")]
@@ -978,7 +1028,7 @@ def cmd_add(root, a):
 
 def cmd_repeat(root, a):
     def run():
-        rows, data = writable(root)
+        rows, data = writable(root, given_session(a), a.id)
         rec = find(data, a.id)
         bad = [p for p in [source_problem(root, rows, a.source, True)] if p]
         if rec["state"] in words.CLOSED:  # reopening creates a live card: it needs a priority first (I2: before the write)
@@ -992,6 +1042,7 @@ def cmd_repeat(root, a):
             kept = {k: rec.pop(k) for k in STATE_FIELDS if k in rec}  # one list: a repeat of an imported done card drops `carried` too (E16)
             hist(rec, ts, session, rec["state"], "open", "reopened by repeat; kept %s" % json.dumps(kept, ensure_ascii=False))
             rec["state"] = "open"
+        keep_state(data, rec)
         save(root, data)
         print("%s repeated (%d)" % (rec["id"], len(rec["repeats"])))
         return 0
@@ -1008,7 +1059,7 @@ def held_date(rec, a):
 
 
 def condition_of(rec):
-    """What the card waits for, on a live card only: its probe's words or the day to go back to it; None when it waits for nothing (W-735IMT)."""
+    """What the card waits for, on a live card only: its probe's words or the day to go back to it; None when it waits for nothing."""
     return None if rec["state"] in words.CLOSED else (rec.get("probe") or {}).get("action") or rec.get("redecide")
 
 
@@ -1031,7 +1082,7 @@ def held_fields(rec, a, session, ts, root):
     elif a.probe_action and a.probe_who and WHO_RE.fullmatch(a.probe_who):
         action = text_check(a.probe_action, "probe action")
         if not_in_chat_language(root, action):
-            raise Refuse("--probe-action holds no Russian: the owner reads the condition on the card (W-735IMT)")
+            raise Refuse("--probe-action holds no Russian: the owner reads the condition on the card")
         rec["probe"] = {"action": action, "who": a.probe_who}
     else:
         raise Refuse("held needs --probe-action and --probe-who (lead|owner|<role>|ci:<job>) or --redecide")
@@ -1058,7 +1109,7 @@ def done_fields(rec, a, session, ts, root):
         got = words.resolve_id(root, a.answer) if a.answer and (WID_RE.fullmatch(a.answer) or DID_RE.fullmatch(a.answer)) else None
         if got is None and why and why.startswith(words.both_text()):  # the id stands twice: one more record opens nothing
             raise Refuse("cannot resolve %s: %s" % (a.answer, why))
-        # D-<n> is the Architect's answer (L-54: D-5..D-10 could not close their questions); only a decision record counts
+        # D-<n> is the Architect's answer (L-54: decisions could not close their questions); only a decision record counts
         if got is None or (a.answer.startswith("D-") and got[0] != "decision"):
             raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves; an answer that stands in a spec or was "
                          "decided in the work: record a decision by words.py add, then --answer D-<n>")
@@ -1083,11 +1134,11 @@ STATE_RULES = {"held": held_fields, "done": done_fields, "dropped": dropped_fiel
 
 
 def state_fields(rec, a, session, ts, root):
-    """The new state's required field; the old state's fields are dropped (history keeps them)."""
+    """The new state's required field; the old state's fields are dropped (git keeps them, the history only the move)."""
     if a.state not in STATES:
         raise Refuse("--state takes %s" % "|".join(STATES))
     for k in STATE_FIELDS:
-        rec.pop(k, None)  # the old state's fields stay in history, never beside the new state
+        rec.pop(k, None)  # the old state's fields never stand beside the new state
     if a.state in STATE_RULES:
         STATE_RULES[a.state](rec, a, session, ts, root)
 
@@ -1106,7 +1157,7 @@ def hold_refused(rec, a):
 
 
 def take_over(rec, a, session, ts):
-    """The record alone keeps a take-over (D-1): the history entry names both sessions and the reason."""
+    """The record alone keeps a take-over: the history entry names both sessions and the reason."""
     if not held_by_other(rec, session):
         raise Refuse("--take-over is for a record another session holds in_work")
     took = (rec["by"], text_check(a.reason or "", "reason"))
@@ -1137,14 +1188,14 @@ def nothing_given(a, owned, plain):
     return not (a.take_over or a.state or a.for_ or owned or a.note or plain or condition_given(a))
 
 
-def set_gap(rows, rec, a):
-    """The priority rule for a set call (E6, E9): only a write that removes a priority or reopens a closed card (I4)."""
+def set_gap(rows, rec, a, owner=False):
+    """The priority rule for a set or owner-set call (E6, E9): only a write that removes a priority or reopens a closed card (I4)."""
     if a.state not in (None,) + STATES:  # an illegal state is state_fields' problem alone
         return []
     after = dict(rec, state=a.state or rec["state"])
     prio = rec.get("priority") if a.priority is None else (None if a.priority == "none" else a.priority)
     if a.priority == "none" or (rec["state"] in words.CLOSED and after["state"] not in words.CLOSED):
-        return [g for g in [priority_gap(after, rows, prio, PRIORITY_FLAG)] if g]
+        return [g for g in [priority_gap(after, rows, prio, PRIORITY_FLAG, owner)] if g]
     return []
 
 
@@ -1190,7 +1241,7 @@ def replaced_lines(was, plain):
 
 def cmd_set(root, a):
     def run():
-        rows, data = writable(root)
+        rows, data = writable(root, given_session(a), a.id)
         rec, ts = find(data, a.id), now_ts()
         moves = bool(a.before or a.after)
         owned = moves or any(getattr(a, f, None) for f in OWNER_FIELDS)  # a field her word owns, or a place: needs a session
@@ -1208,13 +1259,223 @@ def cmd_set(root, a):
         apply_plain(rec, plain)
         if a.note and not a.state:
             hist(rec, ts, session, rec["state"], rec["state"], text_check(a.note))
+        if not (a.state or a.take_over):
+            keep_state(data, rec)
         save(root, data)
         print("\n".join(["set %s" % a.id] + replaced_lines(was, plain)))
-        cards = naming(data["records"], a.id) if a.state in words.CLOSED else []
-        if cards:
-            print("names it: " + ", ".join(cards))
         return 0
     return locked(root, run)
+
+
+def cloud_mark(rec):
+    """The newest cloud note of the record's present take, or "". History is read by date (a merge reorders entries), of one
+    second the later written first; a field's entry is no move."""
+    for h in reversed(sorted(rec.get("history", []), key=lambda h: h.get("date", ""))):
+        if "field" in h:
+            continue
+        note = h.get("note") or ""
+        if note.startswith("take-over") or h.get("to") != "in_work":  # a closing note that reads as the mark is no take
+            break
+        if note.startswith((CLOUD, BACK)):
+            return note
+    return ""
+
+
+def take_problem(rec, want, name, session):
+    """None, or why this copy of the record does not allow the mark `want`."""
+    mark, mine = cloud_mark(rec), rec["state"] == "in_work"
+    if not held_by_other(rec, session):
+        if want.startswith(BACK):
+            ok = mine and mark in (CLOUD + name, "")
+        else:
+            ok = rec["state"] == "open" or (mine and not mark.startswith(CLOUD))
+        if ok or mark == want:
+            return None
+    return "state %s, by %s since %s, mark %r" % (rec["state"], rec.get("by"), rec.get("since"), mark)
+
+
+def merged_one(old, far, rec):
+    """The record as the merge base, origin's copy and `rec` give it together; the first two are lists of none or one."""
+    got, probs = merge_records(old, far, [rec])
+    if probs:
+        raise Refuse("%s; door: git merge origin/main here, or undo the change here" % "; ".join(probs))
+    return got[0]
+
+
+def tree_problems(rec, recs, rows, tree):
+    """What the CI rows `words` and `refs` would say of rec among `recs`, the list of the tree that is to be pushed."""
+    import project
+    import refs
+    halves, err = words.read_halves(tree)
+    if err:
+        return [err]
+    try:
+        book = words.Book(words.joined(halves), set(words.by_id(halves.forge)), words.settings(tree))
+    except project.Broken as e:
+        return [str(e)]
+    known = {r["id"] for r in recs}
+    out = record_problems(rec, rows, tree, recs, id_counts(recs))
+    out += words.worklist_record_findings(words.WORKLIST, recs.index(rec) + 2, rec, book)[0]
+    out += ["names %s, which is not on origin/main" % i for i in refs.LIST_ID.findall(json.dumps(rec, ensure_ascii=False))
+            if i not in known]
+    return list(dict.fromkeys(out))
+
+
+def unread_paths(rec, rows, tree):
+    """The files the record points at that the tree lacks: the cloud session cannot read them."""
+    kind, _, val = str(rec["source"]).partition(":")
+    paths = ["forge/" + rec["doc"]] if "doc" in rec else []
+    paths += [val] if any(s["id"] == kind and s["check"] == "path" for s in rows["sources"]) else []
+    return [p for p in paths if not os.path.exists(os.path.join(tree, p))]
+
+
+def put(records, rec):
+    """rec in the place of its old copy, else appended."""
+    for i, r in enumerate(records):
+        if r["id"] == rec["id"]:
+            records[i] = rec
+            return
+    records.append(rec)
+
+
+def take_one(rid, here, there, was, rows, tree, want, name, session, ts):
+    """(local record, landing record) of one id, from the three lists of records; raises Refuse, changes none of them."""
+    rec = find({"records": here}, rid)
+    old, far = ([r for r in side if r["id"] == rid] for side in (was, there))
+    now = merged_one(old, far, rec)
+    why = take_problem(now, want, name, session)
+    if why:
+        raise Refuse(why)
+    if cloud_mark(now) == want:
+        mine = copy.deepcopy(now)
+    else:
+        mine = copy.deepcopy(rec)
+        set_state(mine, argparse.Namespace(state="in_work", note=want), session, ts, tree)
+    landing = merged_one(old, far, mine)
+    recs = list(there)
+    put(recs, landing)
+    refuse_all(tree_problems(landing, recs, rows, tree))
+    for path in unread_paths(landing, rows, tree):
+        print("note: %s: %s is not on origin/main, the cloud session cannot read it" % (rid, path))
+    return mine, landing
+
+
+def facts_against(fields, session):
+    """None, or why the facts (cardfacts.judge) do not leave a record to a cloud session, whatever the store says: it is done, or
+    a launch of another session is at it now."""
+    if fields.get("state") == "done":
+        return "done, %s" % fields["fact"][1]
+    if fields.get("state") == "in_work" and not fields["idle"] and fields["by"] != session:
+        return "in work, %s by %s" % (fields["fact"][1], fields["by"])
+    return None
+
+
+def take_all(root, tree, branch, ids, want, name, session):
+    """The ids that could be taken, written under the one lock to the local list and to the list of the tree."""
+    def run():
+        local = writable(root)[1]
+        rows, far = writable(tree)
+        was, why = git_list(root, branch_base(DEFAULT_REF, root=root))
+        main, why2 = git_list(tree, DEFAULT_REF)
+        if why or why2:
+            raise Refuse(why or why2)
+        ts, got = now_ts(), []
+        live = [r for r in local["records"] if r["id"] in ids and r["state"] not in words.CLOSED]
+        judged = cardfacts.judge_all(root, live, local["records"])
+        for rid in dict.fromkeys(ids):
+            try:
+                busy = facts_against(judged.get(rid, ({}, []))[0], session)
+                if busy:
+                    raise Refuse(busy)
+                mine, landing = take_one(rid, local["records"], far["records"], (was or {}).get("records", []), rows, tree,
+                                         want, name, session, ts)
+            except Refuse as e:
+                print("left out: %s: %s" % (rid, "; ".join(e.problems)))  # one line for each
+                continue
+            put(local["records"], mine)
+            put(far["records"], landing)
+            got.append(rid)
+        if got:
+            save(tree, far)  # first: whichever file is held, nothing is written here
+            save(root, local)
+        landed = (main or {}).get("records", [])
+        more = [r["id"] for r in far["records"] if r["id"] not in got and r not in landed and cloud_mark(r) == CLOUD + name]
+        if more:  # one freed here since cannot be merged with the branch's copy, so --back is no road for it
+            print("note: the branch also holds %s, taken under this name before: add them to the brief, or, if one is not for this "
+                  "session, git push origin --delete %s and run this command again" % (" ".join(more), branch))
+        return got
+    return locked(root, run)
+
+
+def must(root, *args):
+    """git's stripped output, or a refusal; the long limit is for a push, whose hooks run the checks."""
+    out, why = git(root, *args, timeout=1800)
+    if why:
+        lines = why.splitlines()
+        red = next((i for i, line in enumerate(lines) if line.startswith("FAIL ")), 0)  # ci.py says a job's findings above it
+        raise Refuse("git %s: %s" % (args[0], "\n".join(
+            lines[max(0, red - 8):red] + trim.trim_lines(lines[red:], last=12, keep=("^red:", "^FAIL")))))
+    return out.decode("utf-8", "replace").strip()
+
+
+def take_road(root, tree, branch, ids, want, name, session):
+    """(taken ids, True while the branch waits to land); the tree is the temporary worktree this call makes."""
+    # --prune, over these two alone: a branch deleted on origin is not built on again
+    must(root, "fetch", "--prune", "origin", *("+refs/heads/%s:refs/remotes/origin/%s" % (b, b) for b in ("main", "cloud-take/*")))
+    ref = "refs/remotes/origin/" + branch
+    must(root, "worktree", "add", "--detach", tree, DEFAULT_REF if git(root, "rev-parse", "--verify", "-q", ref)[1] else ref)
+    why = git(tree, "merge", "--no-edit", DEFAULT_REF, timeout=1800)[1] or ""
+    clash = next((line for line in why.splitlines() if line.startswith("conflict: ")), "")  # the merge driver's line
+    if clash:  # the driver's own door speaks of a tree that is gone by then
+        raise Refuse("%s does not merge with origin/main (%s); door: close its pull request, git push origin --delete %s, run "
+                     "this command again" % (branch, clash, branch))
+    if why:  # no fault of the branch: it stays
+        raise Refuse("git merge: %s" % why)
+    got = take_all(root, tree, branch, ids, want, name, session)
+    if not got:
+        return got, False
+    try:
+        must(tree, "add", "--", LIST)  # a list origin never held is untracked there
+        if must(tree, "status", "--porcelain", "--", LIST):
+            must(tree, "commit", "-m", "%s: %s" % (TITLES[BACK if want.startswith(BACK) else CLOUD], " ".join(got)), "--", LIST)
+        waits = bool(must(tree, "diff", "--name-only", DEFAULT_REF, "HEAD"))
+        if waits:
+            must(tree, "push", "origin", "HEAD:refs/heads/" + branch)
+    except Refuse as e:
+        raise Refuse("%s\nwritten in the list here, nothing pushed by this call: %s. Mend the cause, run this command again" % (e, " ".join(got)))
+    return got, waits
+
+
+def take_lines(name, got, branch, waits, back):
+    """What `take` prints at its end."""
+    # no --fill: gh reads the commits of a LOCAL branch of that name, and there is none
+    opens = 'open it once: gh pr create --head %s --base main --title "%s" --body "%s"' % (
+        branch, TITLES[BACK if back else CLOUD], " ".join(got))
+    if back:
+        return ["back: waits in %s" % branch, opens] if waits else ["back: on origin/main"]
+    head = ["name: %s" % name, "records: %s" % " ".join(got)]
+    if waits:
+        return head + [opens, "start: not yet -- %s waits to land; run this command again after it has, or at once if the "
+                       "pull request conflicts or shows no CI run" % branch]
+    return head + ["start: ready -- now: commit %s here, then git merge origin/main (in this order: after a stopped merge, "
+                   "git merge --abort drops every uncommitted record)" % LIST]
+
+
+def cmd_take(root, a):
+    name = text_check((a.name or "").strip(), "name", 100)
+    session = need_session(a)
+    want = (BACK if a.back else CLOUD) + name
+    branch = "cloud-take/" + hashlib.sha1(name.encode("utf-8")).hexdigest()[:12]  # any name, always a legal ref
+    with tempfile.TemporaryDirectory(prefix="forge-take-", ignore_cleanup_errors=True) as tmp:
+        tree = os.path.join(tmp, "wt")
+        try:
+            got, waits = take_road(root, tree, branch, a.ids, want, name, session)
+        finally:
+            why = git(root, "worktree", "remove", "--force", tree, timeout=1800)[1]  # our own; a whole checkout is slow to remove
+            if why and os.path.exists(tree):
+                print("a file in the temporary worktree %s is in use: delete that folder by hand, then git worktree prune" % tree)
+    print("\n".join(take_lines(name, got, branch, waits, a.back) if got else ["nothing taken"]))
+    return 0 if got else 2
 
 
 def owner_road(root, a, ts):
@@ -1233,28 +1494,53 @@ def owner_road(root, a, ts):
     return a.word
 
 
+def owner_state_problems(rec, a, session, ts, root):
+    """Problems of owner-set's --state and its fields; the new state's own rules run on a copy, as set_checks does."""
+    given = {f: "--" + f.replace("_", "-") for f in ("probe_action", "redecide", "reason") if getattr(a, f) is not None}
+    want, was = a.state, rec["state"]
+    if want is None:
+        return ["%s is read only with --state" % flag for flag in given.values()]
+    if want not in OWNER_STATE_FIELDS:
+        return ["--state takes %s here: in_work and done are a session's" % "|".join(OWNER_STATE_FIELDS)]
+    if was in OWNER_LOCKED:
+        return [OWNER_LOCKED[was].format_map(rec)]
+    if want not in OWNER_MOVES[was]:
+        return ["%s is %s: owner-set moves it to %s" % (rec["id"], was, "|".join(OWNER_MOVES[was]))]
+    bad = ["%s does not go with --state %s" % (flag, want) for f, flag in given.items() if f not in OWNER_STATE_FIELDS[want]]
+    if a.probe_action is not None and a.redecide is not None:  # held_fields would take the date and drop her words
+        bad.append("pass --probe-action or --redecide, not both")
+    new = dict(rec)
+    attempt(bad, state_fields, new, a, session, ts, root)
+    if not bad and want == was and all(new.get(k) == rec.get(k) for k in ("probe", "redecide")):
+        bad.append("nothing to set: %s is already %s with this condition" % (rec["id"], was))
+    return bad
+
+
 def owner_checks(root, rows, data, rec, a, ts):
     """Every form problem of one owner-set call at once (L-458WAS): the source it writes."""
     bad = []
-    if not any(getattr(a, f, None) is not None for f in OWNER_FIELDS + ("before", "after")):
-        bad.append("owner-set needs one of --priority, --release, --milestones, --before, --after")
+    if not any(getattr(a, f, None) is not None for f in OWNER_FIELDS + ("before", "after", "state")):
+        bad.append("owner-set needs one of --state, --priority, --release, --milestones, --before, --after")
     src = attempt(bad, owner_road, root, a, ts)
+    session = attempt(bad, session_of, a)
     bad += owner_field_problems(a, rec, data)
-    if a.priority == "none":
-        bad += [g for g in [priority_gap(rec, rows, None, PRIORITY_FLAG, owner=True)] if g]
+    bad += set_gap(rows, rec, a, owner=True)
+    bad += owner_state_problems(rec, a, session, ts, root)
     if a.before or a.after:
         attempt(bad, place_target, a, data, rec)
-    attempt(bad, session_of, a)
     refuse_all(bad)
     return src
 
 
 def cmd_owner_set(root, a):
     def run():
-        rows, data = writable(root)
+        rows, data = writable(root, given_session(a), a.id)
         rec, ts = find(data, a.id), now_ts()
+        a.probe_who = "owner" if a.state else None  # her road: she is the one asked; alone it would read as a condition
         src = owner_checks(root, rows, data, rec, a, ts)
         session = session_of(a)
+        a.note = src
+        set_state(rec, a, session, ts, root)
         for f in OWNER_FIELDS:
             raw = getattr(a, f, None)  # number has no flag yet (N2)
             if raw is None:
@@ -1262,6 +1548,7 @@ def cmd_owner_set(root, a):
             change_field(rec, f, field_value(f, raw, rec, data), ts, src, True, root, session)
         if a.before or a.after:
             place(data, rows, rec, a, ts, src, True, root)
+        keep_state(data, rec)
         save(root, data)
         print("owner-set %s (%s)" % (a.id, src))
         if a.word:
@@ -1284,7 +1571,7 @@ def store_or_none(root):
         rows = load_rows(root)
     except Refuse as e:
         return None, None, "unknown -- %s" % e
-    data, err = read_store(root)
+    data, _, err = read_now(root)
     if err:
         return rows, None, "unreadable -- %s" % err
     return rows, data, ("no records yet" if data is None else None)
@@ -1302,7 +1589,7 @@ def visible_records(recs, day, who, release, answered=()):  # recs: the queue-ki
 
 
 def queue_fields(r, order, rank):
-    """The queue's named fields of a card (N6): the one rank and earliest milestone every reader shows (W-478JGZ); the pane reads named fields only."""
+    """The queue's named fields of a card (N6): the one rank and earliest milestone every reader shows; the pane reads named fields only."""
     held = r.get("milestones")
     return {"milestones": held if isinstance(held, list) else [], "milestone": earliest(r, order), "number": r.get("number"), "rank": rank,
             "title_ru": r.get("title_ru"), "feature": r.get("feature"), "stage": r.get("stage"), "key": r.get("key")}
@@ -1361,7 +1648,7 @@ def build_view(root, rows, data, who=None, release=False, answered=(), labelled=
     flat = sorted(visible, key=lambda r: queue_key(r, order))
     if release:
         flat = sorted(flat, key=lambda r: 0 if passed_tag(r, tag) else 1)
-    ranks = queue_rank(data["records"], rows)  # one global rank over the whole queue, not a rank among the visible (W-478JGZ)
+    ranks = queue_rank(data["records"], rows)  # one global rank over the whole queue, not a rank among the visible
     counts = id_counts(data["records"])  # an origin may be closed or hidden by a filter
     cards = [card_of(r, kinds, day, tag, ranks.get(r["id"]), order, counts) for r in flat]
     groups = group_cards(rows, cards, root if labelled else None)
@@ -1433,14 +1720,12 @@ def cmd_line(root, a):
 
 
 def cmd_unclosed(root, a):
-    """L-438PKP F3: print the cards unclosed_cards and closed_milestones select (the start text's `cards to close or note` line cut
-    to its count points here)."""
-    data, err = read_store(root)
+    """L-438PKP F3: print the milestones closed_milestones selects (the start text's `cards to close or note` line cut to its
+    count points here)."""
+    data, _, err = read_now(root)
     if err or data is None:
         print("unclosed: " + (err or "no work list"))
         return 2
-    for card, task, ts in unclosed_cards(data["records"], journal.load(root)[0]):
-        print("%s (last accept %s %s)" % (card, task, ts[:10]))
     for milestone in closed_milestones(data["records"]):
         print("%s (all %d cards closed)" % milestone)
     return 0
@@ -1482,7 +1767,7 @@ def cmd_list(root, a):
 
 
 def cmd_show(root, a):
-    data, err = read_store(root)
+    data, _, err = read_now(root)
     if err:
         raise Refuse("unreadable -- %s" % err)
     print(json.dumps(find(data or {"records": []}, a.id), ensure_ascii=False, indent=1))
@@ -1628,7 +1913,7 @@ def base_problems(head, base):
         if r is None:
             out.append("%s: id present at the base is gone" % b["id"])
             continue
-        if not contained(b.get("history", []), r.get("history", [])):  # D-48HOU: unordered, with counts (a landing reorders)
+        if not contained(b.get("history", []), r.get("history", [])):  # unordered, with counts (a landing reorders)
             out.append("%s: history lost an entry of the base's" % b["id"])
         for f, was in b.get("owner_source", {}).items():
             mine = r.get("owner_source", {}).get(f)
@@ -1648,19 +1933,8 @@ def flat(value):
 
 
 def whole_id(rid, text):
-    """words.CITE_RE's guard on both sides, a slash too: L-70 is not in L-701, t-L-70 or a/L-70/b."""
+    """Whole on both sides, an underscore and a slash guard too: L-70 is not in L-701, t-L-70, L-70_x or a/L-70/b."""
     return re.search(r"(?<![\w/-])%s(?![\w/-])" % re.escape(rid), text) is not None
-
-
-def waits_text(card):
-    """What a card says it is or waits for; discovered_from and history name where it came from, so they are not read."""
-    parts = [card.get(f) for f in ("text", "title_ru", "note_ru", "question")] + [(card.get("probe") or {}).get("action")]
-    return flat(parts)
-
-
-def naming(records, rid):
-    """Ids of the records not closed that name rid in the fields of waits_text."""
-    return [r["id"] for r in records if r["state"] not in words.CLOSED and whole_id(rid, waits_text(r))]
 
 
 def named_by(records, word):
@@ -1677,22 +1951,21 @@ def looked_at(was, card):
     return any(e.get("note") and "field" not in e for e in map(json.loads, added))
 
 
-def named_and_left(head, base, new_words):
-    """(red, info) lines: the open cards that a record closed in this change (G1) or a new owner-words record (G2) names, left as
-    they were. A card another session holds in_work cannot be written, so its line is info."""
+def named_and_left(head, base, new_words, computed=None):
+    """(red, info) lines: the open cards that a new owner-words record names, left as they were (G2). Whether a card was looked
+    at is read off the stored head; whether it is open, off `computed` ({id: record}): a card in work is info, its holder or a
+    live launch having it, and one the facts finished is not open."""
     old = {r["id"]: r for r in base}
-    closed = [r["id"] for r in head if r["state"] in words.CLOSED and old.get(r["id"], {}).get("state") not in words.CLOSED]
     said = [(w.get("id"), named_by(head, w)) for w in new_words]
     red, info = [], []
     for card in head:
         rid = card["id"]
-        if rid not in old or card["state"] in words.CLOSED or looked_at(old[rid], card):
+        now = (computed or {}).get(rid, card)
+        if rid not in old or now["state"] in words.CLOSED or looked_at(old[rid], card):
             continue
-        text = waits_text(card)
-        found = ["%s: names %s, closed in this change" % (rid, c) for c in closed if whole_id(c, text)]
-        found += ["%s: named by %s of this change" % (rid, w) for w, ids in said if rid in ids]
-        if card["state"] == "in_work":
-            info += ["%s, held by %s" % (line, card.get("by")) for line in found]
+        found = ["%s: named by %s of this change" % (rid, w) for w, ids in said if rid in ids]
+        if now["state"] == "in_work":
+            info += ["%s, held by %s" % (line, now.get("by")) for line in found]
         else:
             red += found
     return red, info
@@ -1713,7 +1986,8 @@ def left_behind(root, ref, head, base):
         if words.REG in was:
             seen = {str(r.get("id")) for records in was.values() for r in records}  # a moved record is no new word
             new = [r for r in now if str(r.get("id")) not in seen]
-    red, held = named_and_left(head["records"], base["records"], new)
+    computed = {r["id"]: r for r in read_now(root)[0]["records"]} if new else {}
+    red, held = named_and_left(head["records"], base["records"], new, computed)
     if red:
         red[-1] += "\n" + LEFT_DOOR
     return red, info + held, None
@@ -1852,7 +2126,7 @@ def cmd_reseal(root, a):
     return locked(root, run)
 
 
-# N2 (landing): the stores' merge. One pure three-way function per sealed store, git's merge driver (D-43, D-46HOU, D-48HOU).
+# N2 (landing): the stores' merge. One pure three-way function per sealed store, git's merge driver.
 MISSING = object()
 # With two merge bases git first merges them by this driver; a refusal there made git take one base, and a released hold came
 # back with exit 0 (L-677NVY). The inner merge writes MARK instead, so the final merge refuses unless both sides agree.
@@ -1894,7 +2168,7 @@ def counts(entries):
 
 
 def contained(base, side):
-    """Every entry of base, whole, is on side at least as often as in base (D-48HOU: a landing reorders, so no prefix)."""
+    """Every entry of base, whole, is on side at least as often as in base (a landing reorders, so no prefix)."""
     return not counts(base) - counts(side)
 
 
@@ -2089,9 +2363,7 @@ def driver(args):
         out, probs = merge_bytes(path, *raws, inner, sides_of(path, *raws[1:]) if asks else (None, None))
         if probs:
             return stop(1, ["conflict: %s: %s" % (path, p) for p in probs])
-        with open(a + ".tmp", "wb") as fh:
-            fh.write(out)
-        os.replace(a + ".tmp", a)
+        words.replace_file(a, out)
         print("merged %s: %d records" % (path, len(STORES[path].ids(STORES[path].parse(out, path, False)[0]))))
         return 0
     except Exception as e:  # own fault: exit 2, A untouched as git gave it
@@ -2148,7 +2420,9 @@ def option_help(cmd):
            for f in ("--text", "--title-ru", "--probe-action", "--reason", "--note", "--resolve")}
     out["--note-ru"] = "at most %d characters, %s" % (NOTE_MAX, cut)
     out["--question"] = "- (JSON on stdin): text and resolved at most %d characters, context at most %d, %s" % (TEXT_MAX, NOTE_MAX, cut)
-    out["--state"] = "one of: " + ", ".join(STATES)
+    out["--name"] = "required; the name of the cloud session or card, at most 100 characters"
+    out["--back"] = "take the records back from the cloud session of --name"
+    out["--state"] = "one of: " + ", ".join(OWNER_STATE_FIELDS if cmd == "owner-set" else STATES)
     if cmd == "add":
         out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
         out["--kind"] = out["--topic"] = "required"
@@ -2169,7 +2443,7 @@ def build_parser():
         if ident:
             s.add_argument("id")
         for f in flags:
-            if f in ("--new", "--all", "--json", "--take-over"):
+            if f in ("--new", "--all", "--json", "--take-over", "--back"):
                 s.add_argument(f, action="store_true", help=told.get(f))
             else:
                 s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""), help=told.get(f))
@@ -2182,7 +2456,8 @@ def build_parser():
     cmd("set", "--state", "--probe-action", "--probe-who", "--redecide", "--commit", "--answer", "--reason", "--for", "--priority",
         "--release", "--note", "--take-over", "--title-ru", "--note-ru", "--feature", "--milestones", "--stage", "--question", "--resolve", "--owner-ids", "--doc",
         "--before", "--after", ident=True)
-    cmd("owner-set", "--priority", "--release", "--milestones", "--before", "--after", "--word", "--by", ident=True)
+    cmd("owner-set", "--state", "--probe-action", "--redecide", "--reason", "--priority", "--release", "--milestones", "--before",
+        "--after", "--word", "--by", ident=True)
     cmd("list", "--topic", "--kind", "--state", "--for", "--all", "--grep")
     v = cmd("view", "--for", "--json")
     v.add_argument("--release", action="store_true")
@@ -2192,11 +2467,13 @@ def build_parser():
     cmd("check", "--base")
     cmd("reseal", "--reason")
     cmd("ids")
+    cmd("take", "--name", "--back").add_argument("ids", nargs="+", help="the records, each L-<n>")
     return p
 
 
 COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": cmd_owner_set, "list": cmd_list, "view": cmd_view,
-            "line": cmd_line, "show": cmd_show, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
+            "line": cmd_line, "show": cmd_show, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids,
+            "take": cmd_take}
 
 
 def read_forms(a):

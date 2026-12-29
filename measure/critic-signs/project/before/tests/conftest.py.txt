@@ -1,0 +1,9 @@
+import pytest
+
+from ferrydeck.booking import Desk
+from ferrydeck.deck import Sailing
+
+
+@pytest.fixture
+def desk():
+    return Desk(Sailing("20.00"))
