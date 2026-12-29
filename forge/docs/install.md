@@ -22,10 +22,10 @@ anything changed in between, nothing is written and you get a new plan.
 `--origin URL` writes `forge/remote.json`, which the check before a push needs; else the command says what to write.
 
 **Your own files stay.** `CLAUDE.md` and `AGENTS.md` keep your text, with the forge's rules below. Your `.gitignore`
-lines and your keys and hooks in `.claude/settings.json` stay. If a line of your `.gitignore` hides `logs/`, take it
-out or put `!/logs/` below it: the forge's journal is there and belongs in your commits. Your `ci.yml` stays; the
-forge's workflow is then `forge-ci.yml` beside it. If yours has a job `all-green`, rename it: GitHub cannot tell two
-checks of one name apart.
+lines and your keys and hooks in `.claude/settings.json` stay. If an ignore line of yours hides the forge's
+journal in `logs/journal`, the plan names the line and says what to do: the journal belongs in your commits. Your
+`ci.yml` stays; the forge's workflow is then `forge-ci.yml` beside it. If yours has a job `all-green`, rename it: GitHub
+cannot tell two checks of one name apart.
 If you have hooks in `.git/hooks`, the plan says how to call the forge's from them.
 
 ## After the write

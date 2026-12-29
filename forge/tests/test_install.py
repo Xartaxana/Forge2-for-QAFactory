@@ -621,8 +621,9 @@ def test_install(tmp_path, template):
     project, new = str(tmp_path / "p"), str(template / "n")
     git(str(tmp_path), "init", "-q", "-b", "main", "p")
     args = ("--session", "s1", "--chat-language", "en", "--product", "Bread")
+    put(project, ".git/info/exclude", b"/forge/worklist.yaml\n")
     code, out = run(project, new, *args)
-    assert code == 0 and "an install" in out and "new: .codex/config.toml, CLAUDE.md, forge/CHANGELOG.md, forge/budgets.json, forge/new, forge/t" in out, out
+    assert code == 0 and "git add -f: forge/worklist.yaml\n" in out and "an install" in out and "new: .codex/config.toml, CLAUDE.md, forge/CHANGELOG.md, forge/budgets.json, forge/new, forge/t" in out, out
     assert "the start will make: forge/worklist.yaml" in out and "forge/project/project.json" in out, out
     assert run(project, new, *args[:-1], "Cake")[1].splitlines()[-1] != out.splitlines()[-1]
     assert os.listdir(project) == [".git"]
@@ -658,14 +659,15 @@ def test_notes(tmp_path):
 
 
 # expected from: the first page of the release before install.py: a line that hides logs/ is named, the journal is kept there
-@pytest.mark.parametrize("own, told", [(b"logs/\n", 1), (b"logs/\n!/logs/\n", 0), (b"logs/budget/\n", 0)])
+@pytest.mark.parametrize("own, told", [(b"logs/\n", 1), (b"x\nlogs/*\n", 2),
+                                       (b"logs/**\n*.jsonl\n!/logs/\n!/logs/journal/\n!/logs/journal/*.jsonl\n", 0), (b"logs/budget/\n", 0)])
 def test_hidden_journal(tmp_path, own, told):
     project, new = str(tmp_path / "p"), str(tmp_path / "n")
     installed(project, {PAGE: text("a")})
     put(project, ".git/info/exclude", own)
     release(new, {PAGE: text("a")})
     code, out = run(project, new)
-    assert code == 0 and out.count("git ignores logs/journal,") == told and "the same version, nothing changed" in out, out
+    assert code == 0 and ("your commits: .git/info/exclude:%d: " % told in out) == ("git ignores logs/journal" in out) == (told > 0) and "the same version, nothing changed" in out, out
 
 
 # expected from: section 5 and card N4's DoD: every line of a project's own files stands after the install, git shows only
