@@ -308,10 +308,22 @@ def replaced(path, act, mine, after):
     return "recorded" if after == mine else act, after
 
 
-def note_default(path, mine, kept, theirs, incoming, said):
-    """Said once, while the release is coming in; the project's value passed no judge, so it may be a key."""
+def sides(path, mine, kept, theirs):
+    """(kept, theirs) for a join, both with the project's model; a release that drops the model line changes it, so that line waits."""
+    if model_in(path, theirs) is None:
+        return kept, theirs
+    return carried(path, kept, mine), carried(path, carried(path, theirs, kept), mine)
+
+
+def incoming(old, new, release, proj):
+    """This run brings another text of the file than the one the project was given."""
+    return (proj.doc or {}).get("version") != release.doc["version"] and (old or {}).get("sha256") != (new or {}).get("sha256")
+
+
+def note_default(path, mine, kept, theirs, comes, said):
+    """Said once, while another text of the release is coming in; the project's value passed no judge, so it may be a key."""
     was, now, stays = (model_in(path, raw) for raw in (mine if kept is None else kept, theirs, mine))
-    if incoming and stays and now and now not in (was, stays):
+    if comes and stays and now and now not in (was, stays):
         said.notes.append("the release's default model in %s is %s, yours stays %s" % (path, now, models.shown(stays)))
 
 
@@ -324,14 +336,13 @@ def judge_file(path, old, new, release, proj, keep_mine, said):
         mine, tail = head_of(mine)
     act, after, row = verdict(old, new, mine, theirs)
     since = old and proj.doc["version"]
-    note_default(path, mine, kept, theirs, since != release.doc["version"], said)
+    note_default(path, mine, kept, theirs, incoming(old, new, release, proj), said)
     act, after = replaced(path, act, mine, after)
     if first_meeting(path, old, act, proj):
         mine, tail = whole, b""
         act, after, row = meet(path, whole, theirs, new, said)
     elif act == "edited" and old["sha256"] != new["sha256"] and old.get("by") and new.get("by") and kept is not None:
-        kept, theirs = (carried(path, raw, mine) for raw in (kept, carried(path, theirs, kept)))  # both sides name the project's model
-        act, after = join(path, mine, kept, theirs, keep_mine, said)
+        act, after = join(path, mine, *sides(path, mine, kept, theirs), keep_mine, said)
     elif act == "edited":
         act, row = "yours" if old["sha256"] != new["sha256"] else "edited", stayed(old, new, since)
     elif act == "absent":
