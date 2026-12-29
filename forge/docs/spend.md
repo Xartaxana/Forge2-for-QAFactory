@@ -10,9 +10,9 @@ python -B forge/tools/spend.py
 python -B forge/tools/spend.py --memory <a folder outside git>
 ```
 
-It runs only when you ask. It reads every conversation on the computer, so it takes minutes, and a second run costs the
+It runs only when you ask. It reads every conversation that Claude Code and Codex keep on the computer, not the copies in the memory folder, so it takes minutes, and a second run costs the
 same. It prints the path of the page and one line of counts: files, replies, damaged lines. When
-there is no price table, or the price module fails, it also says so, once. It writes the page and nothing else.
+there is no price table, or the price module fails, it also says so, once for each reason. It writes the page and nothing else.
 
 The page is one file, `spend.html`. Open it from disk: it needs no server and asks the network for nothing. It has two
 views, an overview and "Where the tokens go", with switches for the period, the cache, the fixed part and whose spend.
@@ -40,7 +40,7 @@ flowchart LR
 
 A session of this project that has no transcript on this computer, a cloud session for example, is counted from the
 `tokens` of its [journal](journal.md). With the key `journal_tokens` of `forge/project/project.json` false, the journal
-holds no token counts, and the page says so.
+gets no new token counts, and the page says so; counts written before still show.
 
 ## What is counted once
 
@@ -57,8 +57,9 @@ The price comes from your project's rate table and price module, by the exact mo
 five-minute and one-hour cache writes each have their own rate, and each reply is priced at the tariff of its day. These
 are list prices, not a bill.
 
-A model with no rate row is shown apart, with its tokens, never as zero. With no price table the page shows no money. A
-price module that fails costs the price of those replies, not the page.
+A model with no rate row is shown apart, with its tokens, never as zero. With no price table, or a price
+module that cannot be loaded, the page shows no money. A module that fails on some replies costs the price of those, not
+the page.
 
 The price module must offer two functions:
 
@@ -95,8 +96,9 @@ Token counts are not estimates.
 | `chat_language` | the language of the page |
 | `journal_tokens` | whether the journal holds token counts |
 
-The patterns are matched against the name of the session's folder, in the order written; the first match wins, and a
-session with no match stands under "other folders". The page ships with English and Russian. Another language is one more
+The patterns are matched against the name of the session's folder, in the order written and in any
+letter case; the first match wins, and a session with no match stands under "other folders". Codex and cloud sessions
+stand under their own names, in no group. The page ships with English and Russian. Another language is one more
 set in `forge/tools/spend-texts.json`; a label it lacks stays English.
 
 An example of a group, invented:
@@ -123,4 +125,4 @@ An example of a group, invented:
 | What lies in the context | shares by kind and by group, with the fixed part of Claude Code in or out |
 | Context size, What the model writes | five sizes of context; seven kinds of output |
 | Agents: launches | tokens, launches and mean context per agent |
-| Most expensive sessions | twelve of the period |
+| Most expensive sessions | the twelve Claude Code sessions with the most tokens, of those whose last day is in the period |

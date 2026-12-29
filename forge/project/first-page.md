@@ -23,11 +23,13 @@ reads [move from the old kit](forge/docs/move-from-old-kit.md) first.
 
 ## Optional parts
 
-Everything is the core but for two parts, which a release may leave out; you add one with `--part`:
+Everything is the core but for two parts, which a release may leave out; where it has one, you add it with
+`--part`:
 
-- `api`: a session on another model, paid by an API key. A copy that has it holds the page `api.md` in its `forge`
+- `api`: a session on another model, paid by an API key; what the session reads and writes goes to that model's
+  service. A copy that has it holds the page `api.md` in its `forge`
   folder.
-- `other-vendor`: a second critic by another vendor's program, Codex. A copy that has it holds the page
+- `other-vendor`: a second critic by another vendor's program, Codex; what it reads goes to that vendor's service. A copy that has it holds the page
   `other-vendor.md` in its `forge` folder. A copy without it has no such program, and the session writes down that the
   step was skipped.
 

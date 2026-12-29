@@ -16,11 +16,12 @@ The full checklist is [the handoff skill](../../.claude/skills/session-handoff/S
 |---|---|---|
 | 1 | Commits and pushes its own work | rule; the next start prints how far `main` is from `origin/main` |
 | 2 | Leaves no task of its own unjudged, and checks that accepted work is committed | rule; `journal.py open` lists the unjudged tasks |
+| | Lists for you the commits that no critic read and no outside check covers | rule; the weekly reading takes them up |
 | 3 | Writes into files what only the chat knows | rule |
 | 4 | Checks size limits, and that the files named by `forge/BOOT.md` and the start text exist | rule; `size_ratchet.py` checks sizes when run |
 | 5 | Stops its own background processes or names them, and copies the conversation if you have a memory folder | rule |
-| 6 | Writes the retro | rule; `retro.py` counts part of it |
-| 7 | Reports to you, commits and pushes what steps 2 to 6 changed, adds the `session_end` line to the journal, then commits and pushes the journal and the retro | rule; `journal.py` refuses a `session_end` with no note or no name of who closed |
+| 6 | Writes the retro; a session of a few turns may skip it and say why | rule; `retro.py` counts part of it |
+| 7 | Reports to you, commits and pushes what steps 2 to 6 changed, adds the `session_end` line to the journal, with the session's token counts unless [`journal_tokens`](journal.md) is false, then commits and pushes the journal and the retro | rule; `journal.py` refuses a `session_end` with no note or no name of who closed |
 
 The `session_end` line proves little. In a trial `journal.py` accepted it from a session with a task still unjudged, and from one with no retro file.
 
@@ -30,10 +31,10 @@ The `session_end` line proves little. In a trial `journal.py` accepted it from a
 flowchart TD
   ended{"Is the session's last journal line, a hook's model and token marks aside, a session_end?"}
   ended -- "yes" --> quiet["The next start does not list it as a neighbour"]
-  ended -- "no" --> wrote{"Did it write any journal line?"}
+  ended -- "no" --> wrote{"Did it write any other journal line?"}
   wrote -- "no" --> unseen["The neighbour lines do not name it"]
   wrote -- "yes" --> day{"Was the last one within 24 hours?"}
-  day -- "yes" --> row["The next start lists it: five rows at most, then a count"]
+  day -- "yes" --> row["The next start lists it: five rows by default, then a count"]
   day -- "no" --> count["The next start only counts it among older sessions"]
 ```
 
@@ -53,15 +54,15 @@ dirty hand files: forge/BOOT.md; unknown -- not there: forge/specs
 
 The retro is a short look back at what got in the agents' way. It is written in one file, `logs/retro/<session>.md`, while the reasons are still in the conversation. See [its skill](../../.claude/skills/session-retro/SKILL.md).
 
-- **Code counts** from the journal, for example, tasks handed out, accepted, rejected and retried, warnings and cuts at a worker's limit, and refusals by hooks. Where the conversation's transcript is on the computer, it also reads from it, for example, commands that discard what git cannot bring back.
+- **Code counts** from the journal, for example, tasks handed out, accepted, rejected and retried, warnings and cuts at a worker's limit, and refusals by hooks. Where Claude Code's transcript of the conversation is on the computer, it also reads from it, for example, commands that discard what git cannot bring back.
 - **The session writes** a reason for each count above zero and answers five questions: what it had to find out itself, what it read and never needed, whether refusals were right, which decisions it is unsure of, and which questions to you are open.
 
 | Command (after `python -B forge/tools/`) | What it does |
 |---|---|
 | `retro.py write <session>` | makes the file, or refreshes its counts and keeps the text |
-| `retro.py check <file>` | recounts; fails if the counts differ, and only prints missing reasons and answers |
+| `retro.py check <file>` | recounts what this computer can count; fails if those counts differ, and only prints missing reasons and answers |
 | `retro.py missing` | lists sessions with journal lines and no retro file |
-| `retro.py sum --since <date>` | adds up the retros from that day on |
+| `retro.py sum --since <date>` | adds up the retros whose first day is that day or later |
 
 By rule, a point that asks for a fix says whether a work-list card asks for it, a commit already made it, or neither. It is not fixed from the retro, unless it blocks the current work. The weekly reading groups the points and decides.
 

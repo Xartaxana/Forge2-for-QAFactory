@@ -17,7 +17,7 @@ git config --unset core.hooksPath   # silent; where it was never set, only an ex
 git status --short
 ```
 
-Commit all your work on your main branch before you leave it; this page calls that branch `main`, put its own name there.
+If you had hooks of your own in `.git/hooks`, they run again from here. Commit all your work on your main branch before you leave it; this page calls that branch `main`, put its own name there.
 A file that git should not hold, such as one with a password, stays untracked. Only when your work is committed go on:
 
 ```sh
@@ -61,7 +61,8 @@ for t in $(git for-each-ref --format='%(refname)' refs/kit); do
   echo "$( (git ls-tree -r HEAD; git ls-tree -r $t) | sort | uniq -d | wc -l) $t"; done | sort -n
 ```
 
-Below, `refs/kit/v0.9.0` stands for the name in that line.
+A 0 there means that no file is the kit's as it was released: stop, and **You** hear of it. Below, `refs/kit/v0.9.0` stands
+for the name in that line.
 
 ## 3. The kit's hooks and its block
 
@@ -131,7 +132,9 @@ Follow [Install](install.md), from the folder it names: the plan, the write with
   write it into `forge/project/budgets.json` before the first push, as [The size of the
   rules](install.md#the-size-of-the-rules) says.
 - In the new session, move each line of `old-kit-notes.md` into a page of `forge/project/`, or drop it. **You** decide
-  which. Delete the file and commit.
+  which. Delete the file and commit; name the files, for the forge now refuses an agent a commit that names none.
+- The forge knows the main branch as `main`. Where yours has another name, **You** rename it before the push, here and on
+  GitHub: `git branch -m <its name> main`.
 
 Then check, and push the branch:
 

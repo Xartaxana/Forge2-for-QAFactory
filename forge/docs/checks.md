@@ -24,15 +24,19 @@ flowchart TD
 | At a push | what is pushed | the steps below | warnings, for example about a page not edited |
 | On GitHub | the pull request or push | a merge while `all-green` is red, once you make that check required | red jobs; measurements with no ceiling |
 
-The first row is Claude Code; Codex has fewer hooks. A hook that cannot judge a call can let it through.
+The first row holds in Claude Code, and in Codex once you have reviewed its hooks there; in Codex no launch is recorded by a hook. A hook that cannot judge a call can let it through.
 
 ## At a commit and at a push
 
-The commit hook looks for secrets by `forge/secret-patterns.yaml`. The push hook goes in this order and stops at the first refusal:
+The commit hook, the push hook and CI look for secrets by one table, the file that the key `secret_patterns` of
+`forge/project/project.json` names, `forge/secret-patterns.yaml` in a new project. A table that cannot be read refuses the
+commit and the push. The push hook goes in this order and stops at the first refusal:
 
 1. `forge/remote.json` must be there; another remote than your `origin` needs a line
    `owner-word: «your words» YYYY-MM-DD` in the pushed commit.
-2. Branches and tags under `local/` stay on your machine, as does history reachable only from them. A shallow clone,
+2. Branches and tags under `local/` stay on your machine, as does history reachable only from them or from
+   `refs/original/`, where git keeps what a rewrite replaced. History with a root commit listed in `old_roots` of
+   `forge/remote.json` is refused. A shallow clone,
    or one with no `main` branch, is refused.
 3. A secret in the pushed commits.
 4. If your project names a folder of measurements, pushing it needs your clearance.
@@ -47,7 +51,7 @@ names your hooks. If your project has set its own path, it stays, and the start 
 that takes the setting out where no such folder stands. In both cases
 these checks run only if your hooks call them.
 
-To see that they run, read the start line, or look for `gates: ok` when you commit. On Linux and macOS git skips a hook
+To see that they run, look for `gates: ok` when you commit; the start line reads only the settings. On Linux and macOS git skips a hook
 file that is not executable.
 
 ## In CI
@@ -64,14 +68,14 @@ A new project's jobs, each with what makes it red:
 - `size`: a size over its ceiling, or a new mechanism with no price.
 - `suppress`: a new comment that silences a checker.
 - `vulture`: new unused code.
-- `secrets`: a secret in the commits that a pull request, or a push to `main`, brings; on the first push of the main
-  branch, in its whole history. So push `main` before any other branch: GitHub makes the first branch it gets the
+- `secrets`: a secret in the commits that a pull request, or a push to `main`, brings; on the first push of the
+  default branch, or a forced one whose old commit is gone, in its whole history. So push `main` before any other branch: GitHub makes the first branch it gets the
   default, and while another one is, a first push of `main` is read only in part.
 - `words`: a citation of a record or principle that does not exist.
 - `rule-cuts`: rule text removed without a stated reason.
 - `worklist`: a damaged work list, or a task in it with no priority.
-- `refs`: a reference that leads nowhere.
-- `landing`: a file or change lost in a merge, or a conflict marker left in.
+- `refs`: a reference that leads nowhere, in the files that `forge/refs.json` and its twin in `forge/project/` name.
+- `landing`: a file or change lost in a merge, or a conflict marker left in. It needs git 2.43 or newer once a merge is judged.
 - `product-docs`: a generated block that differs from its source.
 - `project`: a wrong key or value in `forge/project/project.json`.
 
@@ -97,7 +101,8 @@ does not empty a list while a folder named in `code` is not there: name the fold
 folders it was made for in `roots`, under `basis`: when you change them in `code`, change them there too, with a commit
 line `ratchet-raise: <file> basis -- <id>`. Adding a row to a list that the base already has needs a commit line
 `ratchet-raise: <file> <row> -- <id>`, naming a record of your words or of a decision. A brand new list goes in without
-one.
+one. For `suppress` and `vulture`, `--update --record <id>` also writes down every fault it finds now, so read the list
+before you commit it; a silenced check in the product's code needs a record of your words.
 
 `forge/budgets.json` limits the size of the rule files and of `forge/BOOT.md`, among others. By rule a higher limit
 waits for you. Code asks for the same line with a record of your words; a decision is refused. By rule, a passed limit is
@@ -106,7 +111,8 @@ answered first by moving or joining text, and a rule is cut to fit only on your 
 
 ## The price of a mechanism
 
-A new CI job, hook, or JSON or YAML file in `forge/` needs a row in `forge/mechanisms.json` or
+A new CI job, a new hook, a shell script in `forge/tools/`, a JSON file directly in `forge/`, `forge/hooks/` or
+`forge/project/`, or a YAML file directly in `forge/` needs a row in `forge/mechanisms.json` or
 `forge/project/mechanisms.json`: `id`, what it `protects`, its `origin`, its `cost`, who `pays`, what would `detector`
 its failure and what stops a `skip`. Code holds that the answers are there, not that they are true. A script of your own
 is not counted unless its folder has the word `mechanism` in `code`.
@@ -114,8 +120,8 @@ is not counted unless its folder has the word `mechanism` in `code`.
 ## Tests
 
 By rule (`forge/TESTING.md`), tool code is tested, text is not. An expected value comes from the spec, a rule or your
-word, never from the code under test. A branch has no more new test lines than code lines; a test line only moved, renamed or reworded in place is not new. The `size` job prints both counts and
-does not judge them. By rule a critic also breaks new code on purpose, at most three times, to see whether a test fails
+word, never from the code under test. A branch has no more new test lines than code lines; a test line only moved, renamed or reworded in place is not new. The `size` job prints how many lines
+of tests and of code the project holds in all, and judges neither. By rule a critic also breaks new code on purpose, at most three times, to see whether a test fails
 (`mutate_once.py`).
 
 ## What no program checks
