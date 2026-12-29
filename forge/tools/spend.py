@@ -541,13 +541,20 @@ def shape(total, rows, currency):
     agents, agent = indexed([r[2] for r in rows] + [key[1] for key in total.launches])
     sources, source = indexed(r[3] for r in rows)
     groups, group = indexed(r[10] for r in rows)
-    ids = {}
     top = sorted((s for s in total.facts.values() if s["replies"]), key=lambda s: -(s["main"] + s["sub"]))[:TOP_SESSIONS]
     now = datetime.datetime.now().astimezone()
-    return {
+    return dict(tables(total, day, agent), **{
         "generated": now.strftime("%Y-%m-%d %H:%M"), "last": now.strftime("%Y-%m-%d"), "currency": currency,
         "days": days, "models": models, "agents": agents, "sources": sources, "projects": groups,
         "rows": [[day[r[0]], model[r[1]], agent[r[2]], source[r[3]]] + r[4:10] + [group[r[10]]] for r in rows],
+        "top": [[s[k] for k in ("title", "first", "last", "main", "sub", "plain", "replies", "peak", "compactions")] for s in top],
+    })
+
+
+def tables(total, day, agent):
+    """The rows of the second view, days and agents by their numbers; a session by the number it was first met with."""
+    ids = {}
+    return {
         "sessions": {d: sorted(ids.setdefault(s, len(ids)) for s in sorted(found)) for d, found in total.sessions.items()},
         "cats": [[day[d], sc, kind, round(v[0]), round(v[1])] for (d, sc, kind), v in sorted(total.cats.items())
                  if round(v[0]) + round(v[1]) > 0],
@@ -555,7 +562,6 @@ def shape(total, rows, currency):
         "buckets": [[day[d], sc, size] + v for (d, sc, size), v in sorted(total.buckets.items())],
         "misses": [[day[d], sc] + v for (d, sc), v in sorted(total.misses.items())],
         "launches": [[day[d], agent[a], n] for (d, a), n in sorted(total.launches.items()) if d in day],
-        "top": [[s[k] for k in ("title", "first", "last", "main", "sub", "plain", "replies", "peak", "compactions")] for s in top],
     }
 
 
