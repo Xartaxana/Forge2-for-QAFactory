@@ -164,4 +164,5 @@ one version of Codex, the one it was tried on, and refuses any other. A copy tha
 - Stop a builder from writing outside its task's files at the moment of writing. Acceptance of the task's branch prints such files.
 - Run every job before a push: the check there leaves out some, the test job among them.
 
-To put the forge into a repository of yours, and to update it there: [install and update](install.md).
+To put the forge into a repository of yours, and to update it there: [install and update](install.md). To change its
+rules and settings there: [make the forge follow your project](project.md).
