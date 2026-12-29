@@ -1,3 +1,4 @@
+# card: L-728SKE
 """The token spend page on invented transcripts, journals and rates in tmp_path.
 
 expected from: the node draft forge/specs/20261228-token-page-spec.md, nodes N3 to N5 and section 4; every figure is a hand count."""
