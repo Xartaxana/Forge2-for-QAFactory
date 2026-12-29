@@ -2,7 +2,6 @@
 """The first meeting of two files and the data file's keys, as pure functions: phase 3 spec, section 5."""
 import json
 import os
-import shlex
 import subprocess
 import sys
 
@@ -98,14 +97,9 @@ def test_keys_refused(old, new, set_keys, said):  # expected from: section 5: a 
     assert any(said in line for line in refused), refused
 
 
-# expected from: dispatch edge 7: a hooks folder of the project's own is named; unset and the forge's folder say nothing.
-# Dispatch t-11515ZSB edge 2: a folder that is gone is told with the command that unsets it, which is run here
-CALL, GONE = 'forge/hooks/git/pre-commit "$@"', "no folder stands there: git runs no hook now; take the setting out: "
-
-
-@pytest.mark.parametrize("value,scope,made,said", [(None, "local", False, None), (".githooks", "local", True, CALL),
-    (".githooks", "local", False, GONE), (".githooks", "global", False, GONE), ("", "local", False, CALL),
-    ("forge/hooks/git", "local", False, None), ("{}/forge/hooks/git", "local", False, None)])
+# expected from: dispatch edge 7: a hooks folder of the project's own is named; unset and the forge's say nothing; t-11515ZSB edge 2: one that is gone
+@pytest.mark.parametrize("value,scope,made,said", [(None, "local", False, ""), (".githooks", "local", True, "pre-commit"), ("", "local", False, "pre-commit"),
+    (".githooks", "local", False, "--unset-all"), (".githooks", "global", False, "--unset-all"), ("forge/hooks/git", "local", False, ""), ("{}/forge/hooks/git", "local", False, "")])
 def test_hook_folder(tmp_path, monkeypatch, value, scope, made, said):
     for name in ("HOME", "XDG_CONFIG_HOME"):
         monkeypatch.setenv(name, str(tmp_path))  # a hooks folder set globally on this machine is no part of the row
@@ -115,9 +109,9 @@ def test_hook_folder(tmp_path, monkeypatch, value, scope, made, said):
     if value is not None:
         subprocess.run(["git", "-C", str(tmp_path), "config", "--" + scope, "core.hooksPath", value.replace("{}", tmp_path.as_posix())], check=True)
     notes = joins.hook_notes(str(tmp_path), install.command)
-    assert len(notes) == bool(said) and all("core.hooksPath is %s" % value in n and said in n and (CALL in n) == (said == CALL) for n in notes), notes
-    if said == GONE:
-        subprocess.run(shlex.split(notes[0].split(GONE)[1].split(";")[0]), check=True)
+    assert len(notes) == bool(said) and all("core.hooksPath is %s" % value in n and said in n and ("pre-commit" in n) == (said == "pre-commit") for n in notes), notes
+    if said == "--unset-all":  # the printed command is run: git's own answer is the witness
+        subprocess.run(notes[0].split("take the setting out: ")[1].split(";")[0], shell=True, check=True)
         assert joins.hook_notes(str(tmp_path), install.command) == []
 
 
