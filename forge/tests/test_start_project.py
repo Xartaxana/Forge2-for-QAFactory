@@ -166,11 +166,13 @@ def test_a_trunk_that_is_not_main_is_told(tmp_path, capsys, head, told):  # expe
 
 # expected from: section 2.4 (the data file's values) and section 3 (the headings of ROLES.md; the name stands in no page)
 @pytest.mark.parametrize("language, product", [("en", "Bread"), ("de", '"П5" & P5')])
-def test_the_data_file_and_the_pages(tmp_path, language, product):
+def test_the_data_file_and_the_pages(tmp_path, capsys, language, product):
     root = new_repo(tmp_path / "r")
     (root / ".claude/agents").mkdir(parents=True)
     (root / ".claude/agents/scout.md").write_bytes(b"---\nmodel: own-1\n---\n")
+    (root / ".claude/agents/critic.md").write_bytes(b"---\nname: own\n---\n")
     assert start(root, language=language, product=product) == 0
+    assert capsys.readouterr().out.count("names no model that the models file can hold") == 1
     assert json.loads((root / "forge/project/models.json").read_bytes())["claude"]["scout"] == "own-1"
     data, problems = project.load(str(root))
     assert problems == [] and set(data) == set(project.KEYS) and data["dispatch_module"] is None and data["product_scope"] == "project" and data["journal_tokens"] is True

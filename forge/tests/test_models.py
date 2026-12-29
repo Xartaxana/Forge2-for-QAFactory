@@ -27,6 +27,8 @@ HEAD = b"---\r\nname: scout\r\nmodel: %s # why\r\n---\r\nmodel: x\r\n"
     (TOML, CLOSES, b'"a"', "b", b'"b"'),
     (PAGE, HEAD, b"opus", "@x/y", b'"@x/y"'),
     (PAGE, HEAD, b'"opus"', "a/b/c:free", b"a/b/c:free"),
+    (PAGE, HEAD, b"opus", "Null", b'"Null"'),  # YAML would read a null and a number
+    (PAGE, HEAD, b"opus", "123", b'"123"'),
     (PAGE, b"---\nname: scout\n---\n%s\n", b"model: x", "b", None),  # no model in the head: no line is added
     (TOML, b'm = { model = "a" }\n%s', b"", "b", None),
     (TOML, b'"model" = %s\n', b'"a"', "b", None),  # a model that no form finds: refused, not guessed
@@ -67,6 +69,10 @@ SK = "sk-planted"
     (lambda d: d["claude"].pop("scout"), "claude: lacks the field scout", None),
     (put("codex", "cook", value="a"), "holds the extra field cook", None),
     (put("extra", value=1), "holds the extra field extra", None),
+    (put("a-planted-name-1", value=1), "holds the extra field (a long name, not printed)", "planted"),
+    (put("services", "first", "a-planted-name-1", value=1), "first: holds the extra field (a long", "planted"),
+    (b'{"a-planted-name-1": 1, "a-planted-name-1": 2}', "the key (a long name, not printed) stands twice", "planted"),
+    (put("services", "a-planted-name-1", value={}), "a service name must be", "planted"),
     (put("schema", value="models/2"), "must be the text models/1", None),
     (put("in_use", value=5), "must be claude or api", None),
     (put("claude", value=None), "claude: must be an object", None),
@@ -76,7 +82,7 @@ SK = "sk-planted"
     (put("claude", "lead", value=SK), "claude: lead: looks like a key", SK),
     (put("codex", "lead", value=RUN), "looks like a key", RUN),
     (put("services", SK, value={}), "looks like a key", SK),
-    (put("claude", RUN, value="a"), "looks like a key", RUN),
+    (put("claude", RUN, value="a"), "a long name, not printed", RUN),
     (put("services", "first", "key_env", value="abc-planted"), "first: key_env: must be a variable name", "abc-planted"),
     (put("services", "Up", value={}), "a service name must be", None),
     (put("services", "first", "upstream", value="http://planted.example/v1"), "first: upstream must be https", "planted"),
@@ -143,6 +149,14 @@ def test_apply_writes_nothing_when_one_place_is_cut(tree, capsys):
     assert held(tree) == before
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows keeps no such mode")
+def test_apply_keeps_the_mode_and_a_file_beside(tree, capsys):
+    os.chmod(tree / SET, 0o600)
+    write(tree, SET + ".forge-new", "own")
+    assert run(tree, "apply", capsys)[0] == 0
+    assert os.stat(tree / SET).st_mode & 0o777 == 0o600 and (tree / (SET + ".forge-new")).read_text() == "own"
+
+
 def test_check_apply_check(tree, capsys):
     doc = good()
     doc["claude"] = dict.fromkeys(models.ROLES, "new")
@@ -192,16 +206,18 @@ def test_made_of_what_stands():
     assert doc["codex"] == {**dict.fromkeys(models.ROLES, "a"), "builder": None, "scout": None}
 
 
-def test_text_of_reads_the_disk(tree):
+def test_files_of_reads_the_disk(tree):
     os.remove(tree / PAGE)
-    assert json.loads(models.text_of(str(tree)))["claude"] == {**dict.fromkeys(models.ROLES, "old"), "scout": None}
+    files = models.files_of(str(tree))
+    assert json.loads(models.made(files))["claude"] == {**dict.fromkeys(models.ROLES, "old"), "scout": None}
+    assert models.nulls(files) == []  # a file that is not there needs no word
 
 
 @pytest.mark.parametrize("path, text, word", [
     (models.REL, None, "absent; door: restore it from git"),
     (models.REL, " " * (project.LIMIT + 1), "over %d bytes; door: mend that line" % project.LIMIT),
     (PAGE, None, "scout.md: is not there; door: bring it back from git, or write null for scout in the table claude"),
-    (PAGE, "---\nname: s\n---\n", "scout.md: holds no model"),
+    (PAGE, "---\nname: s\n---\n", "scout.md: holds no model; door: write a model into it by hand, or write null for scout"),
     (PAGE, "---\nmodel: a\nmodel: b\n---\n", "holds two model lines"),
     (PAGE, FORMS[".md"] % "sk-planted", "has (looks like a key, not printed)"),
 ])

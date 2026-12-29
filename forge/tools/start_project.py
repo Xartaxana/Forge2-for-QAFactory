@@ -255,7 +255,7 @@ def texts_of(a, found):
     """{target: text}; the two stores have none."""
     texts = {**TEXTS, project.REL: data_text(a.product, a.chat_language, found["keys"])}
     texts[found["targets"][len(TARGETS) - 1]] = found["workflow"]
-    texts[models.REL] = models.text_of(os.path.abspath(a.root))
+    texts[models.REL] = models.made(found["models"]).decode("ascii")
     if a.origin is not None:
         texts[REMOTE] = json.dumps({"origin": a.origin, "measure_cleared": None, "old_roots": []}, indent=2) + "\n"
     return texts
@@ -325,7 +325,8 @@ def main(argv=None, made=None):
     if problems:
         print(words.refusal_text(problems))
         return 2
-    found["lines"] += runnable(root)  # before the writing: a start cut after its last file is refused when it is run again
+    found["models"] = models.files_of(root)
+    found["lines"] += models.nulls(found["models"]) + runnable(root)  # before the writing: a start cut after its last file is refused when it is run again
     code = write(root, found["targets"], texts_of(a, found), [] if made is None else made)
     if code:
         return code

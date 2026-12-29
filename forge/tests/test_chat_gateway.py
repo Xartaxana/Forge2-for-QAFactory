@@ -675,6 +675,16 @@ def test_no_key_of_any_service_is_in_a_reply_or_the_log(duo):
     assert status == 400 and "keys <key> and <key>" in text and KA not in text + w.log.read_text()
 
 
+def test_a_key_in_a_session_text_or_a_model_id_goes_nowhere(duo, monkeypatch):
+    monkeypatch.setattr(cg, "BEAT", 0.1)
+    w = duo(KA, KB)
+    w.fake["a"].queue.append({"body": ok(model=KB), "delay": 0.35})
+    status, text = post(w, msg(model="a/" + KB, stream=True, messages=[{"role": "user", "content": "it is " + KB}]))
+    log_line(w)
+    sent = w.fake["a"].seen[0]["body"]
+    assert status == 200 and sent["messages"][-1]["content"] == "it is <key>" and KB not in json.dumps(sent) + text + w.log.read_text()
+
+
 def test_an_id_with_no_service_is_sent_nowhere_and_another_model_is_latched(duo):
     w = duo()
     for asked in ("claude-haiku-5-5", "c/m", "a/"):

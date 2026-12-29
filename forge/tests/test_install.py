@@ -736,13 +736,43 @@ def test_models_stand(tmp_path, held):
         assert out.count("the release's default model in %s is b, yours stays %s\n" % (path, yours)) == 1, out
     assert got[models.REL] == (held if held == b"{" else named)
     for path in (critic, unread):
-        assert ("%s names no model that can be read: null in %s\n" % (path, models.REL) in out) == (held is None), out
+        assert ("%s names no model that the models file can hold: null in %s," % (path, models.REL) in out) == (held is None), out
     if held is None:
         doc = models.parse(got[models.REL])[0]
         assert (doc["claude"]["scout"], doc["claude"]["critic"], doc["claude"]["builder"], doc["codex"]["lead"]) == ("x", None, None, "a")
     commit(project)
     code, out = run(project, new)
     assert code == 0 and "the same version, nothing changed" in out and "default model" not in out, out
+
+
+# expected from: forge/docs/install.md, "A model name never stops an update"; a value no judge has passed is not printed
+def test_a_model_beside_a_changed_word(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    scout, critic = (".claude/agents/%s.md" % name for name in ("scout", "critic"))
+    installed(project, {scout: role("a # old"), critic: role("a"), TOOL: GREEN}, lines=(scout, critic))
+    put(project, scout, role("x # old"))
+    put(project, critic, role("sk-planted"))
+    put(project, models.REL, None)
+    commit(project)
+    release(new, {scout: role("b # new"), critic: role("b", "two"), TOOL: GREEN}, "1.1.0", lines=(scout, critic))
+    code, out = write(project, new)
+    assert code == 0 and work(project)[scout] == role("x # new"), out
+    assert "yours stays (looks like a key, not printed)" in out and "%s names no model that the models file can" % critic in out
+    assert "sk-planted" not in out, out
+
+
+# expected from: the models plan, section 5.1: a file joins `lines` under a project's own edit; the delivered text is this release's
+def test_an_edited_file_joins_lines(tmp_path):
+    project, new, last = (str(tmp_path / name) for name in "pnl")
+    config = ".codex/config.toml"
+    installed(project, {config: toml("a", 'x = "one"'), TOOL: GREEN}, lines=())
+    put(project, config, toml("own", 'x = "one"'))
+    commit(project)
+    for folder, version, line in ((new, "1.1.0", "one"), (last, "1.2.0", "two")):
+        release(folder, {config: toml("a", 'x = "%s"' % line), TOOL: GREEN}, version, lines=(config,))
+        code, out = write(project, folder)
+        assert code == 0 and work(project)[config] == toml("own", 'x = "%s"' % line), out
+        commit(project)
 
 
 # expected from: section 5 (a new project gets the core alone) and section 2 step 8 (the files the start will make, in the code)

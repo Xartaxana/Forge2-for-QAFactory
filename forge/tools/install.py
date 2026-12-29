@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -193,10 +194,10 @@ def head_of(raw):
 
 
 def stayed(old, new, since):
-    """The row of a file that did not take the release's bytes: the old delivered text, or the new one where it is the same.
-    The part is the release's: a key of a part names a file of that part."""
+    """The row of a file that did not take the release's bytes: the old delivered text, or the new one where it is the same:
+    a file that joins `lines` then gets its kept text from this release. The part is the release's: a key of a part names a file of that part."""
     if old["sha256"] == new["sha256"]:
-        return {key: value for key, value in new.items() if key != "by" or "by" in old}
+        return dict(new)
     return dict(old, part=new["part"], **{"from": old.get("from") or since})
 
 
@@ -308,9 +309,10 @@ def replaced(path, act, mine, after):
 
 
 def note_default(path, mine, kept, theirs, said):
+    """Said of an incoming default alone; the project's value passed no judge, so it may be a key."""
     was, now, stays = (model_in(path, raw) for raw in (mine if kept is None else kept, theirs, mine))
     if stays and now and now not in (was, stays):
-        said.notes.append("the release's default model in %s is %s, yours stays %s" % (path, now, stays))
+        said.notes.append("the release's default model in %s is %s, yours stays %s" % (path, now, models.shown(stays)))
 
 
 def judge_file(path, old, new, release, proj, keep_mine, said):
@@ -322,12 +324,15 @@ def judge_file(path, old, new, release, proj, keep_mine, said):
         mine, tail = head_of(mine)
     act, after, row = verdict(old, new, mine, theirs)
     since = old and proj.doc["version"]
+    if since != release.doc["version"]:
+        note_default(path, mine, kept, theirs, said)
     act, after = replaced(path, act, mine, after)
     if first_meeting(path, old, act, proj):
         mine, tail = whole, b""
         act, after, row = meet(path, whole, theirs, new, said)
     elif act == "edited" and old["sha256"] != new["sha256"] and old.get("by") and new.get("by") and kept is not None:
-        act, after = join(path, mine, kept, carried(path, theirs, kept), keep_mine, said)
+        kept, theirs = (carried(path, raw, mine) for raw in (kept, carried(path, theirs, kept)))  # both sides name the project's model
+        act, after = join(path, mine, kept, theirs, keep_mine, said)
     elif act == "edited":
         act, row = "yours" if old["sha256"] != new["sha256"] else "edited", stayed(old, new, since)
     elif act == "absent":
@@ -336,7 +341,6 @@ def judge_file(path, old, new, release, proj, keep_mine, said):
         said.notes.append("line ends of %s were converted" % path)
     after = whole if act not in WRITES else None if after is None else after + tail
     note = (row or {}).get("from", "")
-    note_default(path, mine, kept, theirs, said)
     return Row(path, act, whole, after, note), row
 
 
@@ -429,8 +433,7 @@ def models_rows(proj, rows, said):
     if raw is not None or proj.files[project.REL] is None:
         return [] if raw is None else [change(models.REL, raw, raw)]
     files = {**proj.files, **{row.path: row.after for row in rows}}
-    said.notes.extend("%s names no model that can be read: null in %s" % (path, models.REL) for path in models.PLACES
-                      if files.get(path) is not None and model_in(path, files[path]) is None)
+    said.notes.extend(models.nulls(files))
     return [change(models.REL, None, models.made(files))]
 
 
@@ -877,6 +880,8 @@ def write_rows(root, rows):
                 with open(full + ".forge-new", "xb") as fh:  # never over a file of another
                     left = row.path + ".forge-new"
                     fh.write(row.after)
+                if row.before is not None:
+                    shutil.copymode(full, full + ".forge-new")
                 os.replace(full + ".forge-new", full)
                 left = None
         except OSError as exc:

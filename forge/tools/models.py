@@ -6,7 +6,9 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 import tomllib
 from collections import namedtuple
 
@@ -23,13 +25,15 @@ PLACES = (*CLAUDE.values(), *CODEX.values())
 ID = re.compile(r"[A-Za-z0-9@][A-Za-z0-9._:/@+\[\]~-]{0,199}(?<!:)")  # a last `:` would make YAML read a mapping
 # a net beside the secret table, which the hooks and CI hold against this file
 KEY = re.compile(r"(?i)(?:^|/)(?:sk|pk|rk)-|(?=[a-z]*\d)[0-9a-z]{24}")
-SERVICE = re.compile(r"[a-z][a-z0-9-]*")
+SERVICE = re.compile(r"[a-z][a-z0-9-]{0,14}")  # 15 letters: the shortest key the gateway takes has 16
+LONG = re.compile(r"(?<=holds the extra field ).{16,}|(?<=^the key ).{16,}(?= stands twice$)")  # so long a name may be a pasted key
 KEY_ENV = re.compile(r"[A-Z_][A-Z0-9_]*")
 _TAIL = r"(:[0-9]{1,5})?(/[A-Za-z0-9._~/%:+-]*)?"
 UPSTREAM = re.compile(r"https://[A-Za-z0-9.-]+" + _TAIL + r"|http://127\.0\.0\.1" + _TAIL)
 FORMS = {".json": rb'"model"\s*:\s*("(?:[^"\\]|\\.)*")',
          ".toml": rb'''(?m)^(?:\xef\xbb\xbf)?[ \t]*model[ \t]*=[ \t]*("[^"\r\n]*"|'[^'\r\n]*')''',
          ".md": rb'''(?m)^model:[ \t]*("[^"\r\n]*"|'[^'\r\n]*'|[^\s#"']\S*)'''}
+YAML_WORDS = ("null", "true", "false", "yes", "no", "on", "off", "y", "n")
 Place = namedtuple("Place", "path role table want raw old fault")
 
 
@@ -98,6 +102,7 @@ def parse(raw):
         return None, str(exc)
     again = project._repeats(doc)
     fault = "the key %s stands twice" % project._shown(again[0]) if again else SHAPE(doc) or _joints(doc)
+    fault = LONG.sub("(a long name, not printed)", fault)
     if any(map(KEY.search, re.split(r"[\s:]+", fault))):  # a fault names fields and services; a key may be pasted as either
         fault = "a name in it looks like a key; it is not printed"
     return (None, fault) if fault else (doc, "")
@@ -184,7 +189,7 @@ def swapped(path, raw, value):
     if old is None:
         raise project.Broken("holds no model")
     kind = os.path.splitext(path)[1]
-    bare = kind == ".md" and not value.startswith("@")  # YAML reserves a leading @
+    bare = kind == ".md" and value[:1].isalpha() and value.lower() not in YAML_WORDS  # else YAML reads a number, a null or a fault
     written = (value if bare else json.dumps(value)).encode("utf-8")
     want = dict(_doc(path, raw), model=value)
     for found in re.finditer(FORMS[kind], raw):
@@ -204,7 +209,8 @@ def wanted(doc):
     return out
 
 
-def _standing(path, raw):
+def standing(path, raw):
+    """The model of the place as the file may hold it, or None."""
     try:
         value = stands(path, raw)
     except project.Broken:
@@ -216,19 +222,26 @@ def made(files):
     """The bytes of a file that names what files ({path: bytes or None}) name."""
     doc = {"schema": "models/1", "in_use": "claude"}
     for table, places in (("claude", CLAUDE), ("codex", CODEX)):
-        doc[table] = {role: _standing(path, files.get(path)) for role, path in places.items()}
+        doc[table] = {role: standing(path, files.get(path)) for role, path in places.items()}
     doc.update(api={}, services={})
     return (json.dumps(doc, indent=2) + "\n").encode("ascii")
 
 
-def text_of(root):
+def nulls(files):
+    """A line for each place that is there and stands as null in what made writes."""
+    return ["%s names no model that the models file can hold: null in %s, the file itself keeps its text" % (path, REL)
+            for path in PLACES if files.get(path) is not None and standing(path, files[path]) is None]
+
+
+def files_of(root):
+    """{path: bytes or None} of the places on the disk."""
     files = {}
     for path in PLACES:
         try:
             files[path] = _read(root, path)
         except project.Broken:
             files[path] = None
-    return made(files).decode("ascii")
+    return files
 
 
 # ---- the commands
@@ -250,7 +263,7 @@ def _places(root, doc):
     return [_place(root, doc, path, want) for path, want in wanted(doc).items()]
 
 
-def _shown(value):
+def shown(value):
     """A place's value as printed: it did not pass the file's judge, so it may be a key."""
     if value is None:
         return "none"
@@ -258,16 +271,16 @@ def _shown(value):
 
 
 def _broken_line(p, fault):
-    mend = "bring it back from git" if fault in ("is not there", "holds no model") else "mend it"
+    mend = {"is not there": "bring it back from git", "holds no model": "write a model into it by hand"}.get(fault, "mend it")
     return "%s: %s; door: %s, or write null for %s in the table %s" % (p.path, fault, mend, p.role, p.table)
 
 
 def _state(p):
     if p.want is None:
-        return "left as it is: %s" % _shown(p.old)
+        return "left as it is: %s" % shown(p.old)
     if p.fault:
         return p.fault
-    return "same" if p.old == p.want else "differs: %s" % _shown(p.old)
+    return "same" if p.old == p.want else "differs: %s" % shown(p.old)
 
 
 def show(root, doc):
@@ -290,7 +303,7 @@ def check(root, doc):
             print(_broken_line(p, p.fault))
         else:
             print("%s: has %s, %s says %s; door: %s writes %s; to keep %s, write it for %s in the table %s first"
-                  % (p.path, _shown(p.old), REL, p.want, COMMAND, p.want, _shown(p.old), p.role, p.table))
+                  % (p.path, shown(p.old), REL, p.want, COMMAND, p.want, shown(p.old), p.role, p.table))
     if not red:
         print("models: green, %d places, %d left as they are" % (len(places), sum(p.want is None for p in places)))
     return red
@@ -314,9 +327,15 @@ def _planned(root, doc):
 
 def _write(root, path, raw):
     target = os.path.realpath(os.path.join(root, path))  # a link stays a link
-    with open(target + ".forge-new", "wb") as fh:
-        fh.write(raw)
-    os.replace(target + ".forge-new", target)
+    handle, part = tempfile.mkstemp(dir=os.path.dirname(target), prefix=".forge-new-")
+    try:
+        with os.fdopen(handle, "wb") as fh:
+            fh.write(raw)
+        shutil.copymode(target, part)
+        os.replace(part, target)
+    except OSError:
+        os.remove(part)
+        raise
 
 
 def apply(root, doc):
@@ -333,7 +352,7 @@ def apply(root, doc):
                   % (p.path, exc.strerror or type(exc).__name__, ", ".join(written) or "none"))
             return 1
         written.append(p.path)
-        print("%s: %s -> %s" % (p.path, _shown(p.old), p.want))
+        print("%s: %s -> %s" % (p.path, shown(p.old), p.want))
     if not plan:
         print("nothing to change")
     print("start a new session: an open one keeps the models it has read")

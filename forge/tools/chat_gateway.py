@@ -424,7 +424,7 @@ def fetch_reply(srv, chat):
     name, model = srv.route(chat["model"])
     service = srv.services[name]
     req = urllib.request.Request(
-        service.upstream.rstrip("/") + "/chat/completions", data=json.dumps(dict(chat, model=model)).encode("utf-8"),
+        service.upstream.rstrip("/") + "/chat/completions", data=scrub(json.dumps(dict(chat, model=model)), srv.keys).encode("utf-8"),
         method="POST", headers={"Content-Type": "application/json", "Accept": "application/json",
                                 "Authorization": "Bearer " + service.key, "User-Agent": "chat-gateway/1"})
     try:
@@ -633,7 +633,7 @@ class Handler(BaseHTTPRequestHandler):
                 events = [start_event(head), ("content_block_start", {
                     "type": "content_block_start", "index": 0,
                     "content_block": {"type": "thinking", "thinking": "", "signature": ""}})] + events
-            self.wfile.write(frame(events))
+            self.wfile.write(scrub(frame(events).decode("utf-8"), self.server.keys).encode("utf-8"))
             n += 1
 
     def messages(self, raw, rec):

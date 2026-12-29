@@ -63,6 +63,7 @@ log out.
 
 What stands before the first slash names the service. The rest is the exact id that the service puts in its replies:
 the gateway refuses a reply that names another. A service must speak Chat Completions. One service is fine too.
+The gateway serves the services that `api` names; another row of `services` waits unused. A role that is `null` in `claude` is `null` in `api` too.
 
 ```sh
 python -B forge/tools/models.py apply
@@ -88,7 +89,8 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:8787 ANTHROPIC_AUTH_TOKEN=gateway-local clau
 
 The session takes the Lead's model from its settings; for an Architect session add `--model` with the Architect's id.
 The `export` line gives Claude Code's own small calls, if it makes any, to the scout's model. An id with no service in the
-file gets an error that names the services, and is sent nowhere. Each key goes to its own service alone.
+file gets an error that names the services, and is sent nowhere. Each key goes to its own service alone: where
+a key stands in the text of a session, the gateway sends `<key>` in its place.
 
 Before a session without the gateway, write `claude` for `in_use`, run `apply` and open a new terminal.
 
@@ -97,7 +99,7 @@ Before a session without the gateway, write `claude` for `in_use`, run `apply` a
 - Measured: whole sessions run with `claude -p` went through the gateway, with `ANTHROPIC_BASE_URL` on 127.0.0.1 and
   the model named by its exact id and the tools `Read`, `Glob` and `Grep` alone.
 - Measured on a stand-in service on 127.0.0.1: a worker whose role file names `haiku` asks your service for Anthropic's
-  `claude-haiku-5-5`, whatever `--model` the session has. With the variables set, the session and a worker each asked for the id of its own name (`opus`, `sonnet`, `haiku`);
+  `claude-haiku-5-5`, whatever `--model` the session has. With `ANTHROPIC_DEFAULT_OPUS_MODEL`, `..._SONNET_MODEL` and `..._HAIKU_MODEL` set, the session and a worker each asked for the id of its own name;
   with an exact id in its role file, `vendor-x/small-1`, the worker asked for that id.
 - Measured on a real service, with the forge's own role files and `forge/project/models.json`: a `claude -p` session and its builder used one
   model and its scout another, each under a service name of its own. The scout read a file, the builder wrote one. Both names stood for one address.
