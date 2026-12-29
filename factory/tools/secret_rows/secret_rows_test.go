@@ -75,7 +75,7 @@ func TestRedact(t *testing.T) {
 		{"marker", `<secret>`, marker},
 		{"AWS value after a blank", aws + " " + key, "<secret> <secret>"},
 		{"AWS value after is", aws + " is " + key, "<secret> is <secret>"},
-		{"AWS value 40 away", aws + far + key, "<secret>" + far + "<secret>"},
+		{"AWS value 40 away, a second after it", aws + far + key + ", new " + key, "<secret>" + far + "<secret>"},
 		{"AWS value 41 away", aws + far + "." + key, "<secret>" + far + "." + key},
 		{"AWS value of 39", aws + " " + key[1:], "<secret> " + key[1:]},
 		// F7 witnesses: a variable reference and prose are not secrets.
@@ -306,7 +306,7 @@ func TestRedactTextPairs(t *testing.T) {
 		{"Authorization:none\nrole-based-access-control-v2\nx-api-key:demo\n\ntests/Fixtures/orders.json", ""},
 		{"files:\n  exports/2026/AKIA" + strings.Repeat("Q7", 8) + "\n\"keys\": [\n\"AKIA" + strings.Repeat("Q7", 8) + "\",", ""},
 		{"Authorization:Bearer\n" + T, M + "\n" + M},
-		{"aws_secret_access_ke" + "y\n" + strings.Repeat("a1", 20), M + "\n" + M}, // B9 edge 2
+		{"aws_secret_access_ke" + "y\n/" + strings.Repeat("a1", 20), M + "\n" + M}, // B9 edge 2, a value that looks like a path
 		// the named limits of A3, all in one text
 		{"Authorization:\n" + T + "\nx\npass" + "word:\n" + T + "\nx\nBearer\nabc123\nx\n" + pw + "> " + H + "\nx\nAuthorization: Basic\n" + T +
 			"\nx\nCookie:\nname=" + T + "\nx\n" + pw + "a1@" + H + "\nx\n" + pw + H + ",\nx\npass" + "word: |\n" + H + "\nx\n" + pw + "`" + H + "`" +
