@@ -9,7 +9,7 @@ and the release in a folder outside the project. It runs every command from the 
 
 ## 1. A branch, and the kit's git hooks off
 
-**You** close the other agent sessions of the project. Turn the kit's commit checks off, so that they stop no commit
+**You** close the other agent sessions of the project, and stop a scheduled job that commits in this folder until the merge is done. Turn the kit's commit checks off, so that they stop no commit
 from here on:
 
 ```sh
@@ -133,8 +133,21 @@ Follow [Install](install.md), from the folder it names: the plan, the write with
 - The plan may say that a rule file is over its ceiling, a long `AGENTS.md` of yours for one. **You** give the number;
   write it into `forge/project/budgets.json` before the first push, as [The size of the
   rules](install.md#the-size-of-the-rules) says.
+- Pages of your own may still send a reader to a file that went. List what went, then the lines that name it:
+
+  ```sh
+  git -c core.quotepath=off diff --name-only --no-renames --diff-filter=D main...HEAD > .git/kit-gone.txt
+  git grep -n -F -f .git/kit-gone.txt -- ':!forge' ':!logs' | grep -v 'forge/BOOT.md'
+  ```
+
+  Correct the pages that you still follow. A record of the past, such as `DECISIONS.md`, stays as it was written.
 - In the new session, move each line of `old-kit-notes.md` into a page of `forge/project/`, or drop it. **You** decide
   which. Delete the file and commit, with each file named after `--`: `git commit -m "<message>" -- <file> <file>`.
+- The open items of `CURRENT_CONTEXT.md`, where you have it, become cards of the [work list](board.md): the agent adds each with
+  `python -B forge/tools/worklist.py add`, whose `--help` names the fields. Then write at the head of the file that it is history now.
+- The check `refs` also reads your own text: `CLAUDE.md`, `AGENTS.md`, the role files, the skills and the pages of `forge/project/`. A place named
+  there by a line number, `log.md:120`, turns it red: name the entry by its heading or date. While the project has no card and
+  no record yet, the check judges nothing, so look for such places now.
 - The forge knows the main branch as `main`. Where yours has another name, **You** rename it before the push: first on
   GitHub, in the settings of the repository, then here with the three commands below. From then on its name is `main` in
   every command of this page, the way back too.

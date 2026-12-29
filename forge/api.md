@@ -34,6 +34,9 @@ python -B forge/tools/chat_gateway.py stop --port 8787
 `MODEL_ID` is the exact id the upstream serves. The token `gateway-local` is a placeholder: the gateway forwards no
 header of the session and sends only its own key.
 
+Claude Code may not know your model's id. It then prints a warning and assumes a context window, 1 million tokens in the runs below. If your
+model's window is another, set it before the next session, as the page linked in the warning says.
+
 `serve` ends with exit 2 and a line when it cannot start; with no key it names the variable. It also ends by
 itself after an hour with no call. `serve --help` lists the other options. The log holds no header value and no key. When
 the upstream refuses a call, up to 200 characters of its answer stand there, and they may quote your task. Git leaves the
@@ -44,6 +47,7 @@ log out.
 Each worker's model stands in the `model:` line of `.claude/agents/<role>.md`, the Lead's in `model` of
 `.claude/settings.json` ([the page on roles](docs/roles.md)). Use the exact id that your service puts in its replies:
 the gateway refuses a reply that names another.
+Try each id first, while the gateway runs: the `claude` line of terminal 2 with that id as `MODEL_ID`.
 
 - **The session.** Write the Lead's id into `model` of `.claude/settings.json` and the Architect's into the `model:`
   line of `.claude/agents/architect.md`. By rule, a session whose model matches neither does not count as the Lead. In
@@ -65,11 +69,14 @@ A gateway knows one address and one key, so all the roles of a session use model
 ## What was measured
 
 - Measured: whole sessions run with `claude -p` went through the gateway, with `ANTHROPIC_BASE_URL` on 127.0.0.1 and
-  the model named by its exact id and the tools `Read`, `Glob` and `Grep` alone: no file written, no command run.
+  the model named by its exact id and the tools `Read`, `Glob` and `Grep` alone.
 - Measured on a stand-in service on 127.0.0.1: a worker whose role file names `haiku` asks your service for Anthropic's
   `claude-haiku-5-5`, whatever `--model` the session has. With the variables set, the session and a worker each asked for the id of its own name (`opus`, `sonnet`, `haiku`);
   with an exact id in its role file, `vendor-x/small-1`, the worker asked for that id.
-- Not measured: an interactive session; a real service with a model for each role; a worker that writes files; an id
-  in `.claude/settings.json`; an id with a colon, a dot or `@`.
+- Measured on a real service, in one `claude -p` session: the session and its builder used one model and its scout another, each id set by its variable.
+  The scout read a file, the builder wrote one. The ids had a dot; the role files were short ones made for the run, not the forge's.
+- Another model of that service refused every call.
+- Measured on the stand-in service: an id in `model` of `.claude/settings.json`, `svc-a/lead-1`, reached the service with no `--model`.
+- Not measured: an interactive session; an id with a colon or `@`.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.
