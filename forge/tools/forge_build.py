@@ -439,7 +439,8 @@ def raised_ceiling(raw):
 
 def planted(release, copy):
     """Copy the release into `copy` as its next version: a raised version, a rule dropped, a ceiling raised and lines of
-    PAGE changed. Returns the page as the project edits it first: one line that the release changes too, one line of its own."""
+    PAGE changed. Returns the page as the project edits it first, one line that the release changes too and one of its own,
+    and the page as --keep-mine must leave it."""
     doc = release_manifest.read((release / release_manifest.MANIFEST).read_bytes())
     page = (release / PAGE).read_bytes().split(b"\n")
     rules = [at for at, line in enumerate(page) if line.startswith(b"- ") and page.count(line) == 1]
@@ -452,6 +453,9 @@ def planted(release, copy):
     del theirs[goes]
     mine[both] += b" (ours)"
     mine.insert(len(mine) - 1, OWN_LINE)
+    wanted = list(theirs)
+    wanted[both] = mine[both]
+    wanted.insert(len(wanted) - 1, OWN_LINE)
     number = doc["version"].partition("-")[0].split(".")
     version = ".".join([*number[:2], str(int(number[2]) + 1)])
     log = (release / CHANGELOG).read_bytes()
@@ -467,14 +471,13 @@ def planted(release, copy):
     head = dict({key: value for key, value in doc.items() if key != "files"}, version=version,
                 digest=release_manifest.digest_of(rows))
     (copy / release_manifest.MANIFEST).write_bytes(release_manifest.rendered(head, rows))
-    return b"\n".join(mine)
+    return b"\n".join(mine), b"\n".join(wanted)
 
 
-def updated(release, folder, run, red):
+def updated(copy, pages, folder, run, red):
     """The project edits a page of the forge and commits, then takes the next version: a stop at the line both changed,
-    the answer --keep-mine, the commit. Returns the commit before the update, the base its CI rows are judged against."""
-    copy = folder.parent / "update"
-    mine = planted(release, copy)
+    the answer --keep-mine, the commit. `pages`: what planted() returned. Returns the commit before the update, the base its CI rows are judged against."""
+    mine, wanted = pages
     (folder / PAGE).parent.mkdir(parents=True, exist_ok=True)  # an install that failed left none
     (folder / PAGE).write_bytes(mine)
     committed("our own lines", "our own lines", run)
@@ -486,6 +489,8 @@ def updated(release, folder, run, red):
         failed("the stop", "one line waits and nothing is written: %d wait, git status: %s"
                % (len(waits), " ".join(wrote) or "clean"), red)
     installed(copy, folder, ["--keep-mine"], "the update", run, red)
+    if (folder / PAGE).read_bytes() != wanted:
+        failed("the page after the update", "%s does not hold the project's lines and the release's" % PAGE, red)
     committed("the update", "second commit", run)
     return base[-1] if base else ""
 
@@ -533,13 +538,15 @@ def prove(root, without=(), tests=True):
     with tempfile.TemporaryDirectory(prefix="forge-prove-", ignore_cleanup_errors=True) as scratch:  # it lifts read-only
         release, folder, log = Path(scratch, "release"), Path(scratch, "project"), Path(scratch, "step.log")
         build(root, release, without, publishing=False)
+        copy = Path(scratch, "update")
+        pages = planted(release, copy)  # a release it cannot plant in is refused before a step runs
         folder.mkdir()
         if not tests:
             print("tests not run: --no-tests leaves out the CI entry %s, the tests and crap" % SUITE, flush=True)
         run = functools.partial(step, folder=folder, env=env, log=log, red=red)
         hosted = functools.partial(step, folder=folder, env=dict(env, GITHUB_ACTIONS="true"), log=log, red=red)  # a row not judged is red, and a fed row is fed
         first_commit(release, folder, run, red)
-        ci_rows(hosted, tests, red, lambda: updated(release, folder, run, red))
+        ci_rows(hosted, tests, red, lambda: updated(copy, pages, folder, run, red))
     if os.path.lexists(scratch):
         print("left on disk, remove it by hand: %s" % scratch)
     print("prove: red: %s" % ", ".join(red) if red else "prove: green")

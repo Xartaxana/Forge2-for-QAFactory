@@ -160,8 +160,4 @@ one version of Codex, the one it was tried on, and refuses any other. A copy tha
 - Stop a builder from writing outside its task's files at the moment of writing. Acceptance of the task's branch prints such files.
 - Run every job before a push: the check there leaves out some, the test job among them.
 
-To put the forge into a repository of yours, and to update it there: [install and update](install.md). The install
-writes your project's data file, its pages, its empty records and a CI workflow for GitHub by running
-`start_project.py`; you can also run that yourself where the forge's files already stand. A copy made by hand has no
-manifest: bring its `forge/secret-patterns.yaml`, the table of secret patterns, before the first commit, or the commit
-hook refuses.
+To put the forge into a repository of yours, and to update it there: [install and update](install.md).

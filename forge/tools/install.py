@@ -627,6 +627,13 @@ def place_faults(proj, release, rows):
     return found, notes
 
 
+def journal_notes(root):
+    """No file of the journal stands yet, so no path of the run shows it: git is asked about one that a session would write."""
+    hidden = journal.git_text(root, ["check-ignore", "--no-index", "--", "logs/journal/session.jsonl"], ok=(0, 1))[0]
+    return ["git ignores logs/journal, the forge's journal, so it is not in your commits; take that line out of your ignore file "
+            "or put !/logs/ below it"] if hidden else []
+
+
 # ---- print
 
 def sections(log, old):
@@ -754,7 +761,7 @@ def plan(args, release, proj):
     refused += said.problems + start_refused + stores_faults(proj, after) + table_refused + place_refused
     lines = head_lines(release, proj) + file_lines(release, proj, rows) + clash_lines(said.clashes)
     lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + json_lines(rows) + part_lines(release, proj, args.part)
-    lines += install_joins.hook_notes(proj.root)
+    lines += install_joins.hook_notes(proj.root) + journal_notes(proj.root)
     lines += ceiling_notes(proj.root, budgets, rows, start)
     if start:
         lines.append("the start will make: %s" % ", ".join(start[0]))
@@ -762,7 +769,7 @@ def plan(args, release, proj):
     if refused:
         return lines + [words.refusal_text(refused)], 1, None
     if waits:
-        return lines + ["a line waits for you: put your text, the release's or a third into the page and commit; or, to keep "
+        return lines + ["a line waits for you: put the release's text into the page, commit and run again; or, to keep "
                         "your pages as they are at these places, add --keep-mine"], 1, None
     idle = not (start or place_notes or said.clashes or any(row.act in WRITES for row in rows))
     if idle and proj.doc and proj.doc["digest"] == release.doc["digest"]:

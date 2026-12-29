@@ -2,9 +2,9 @@
 
 One command puts the forge into a git repository, and updates it later. Without `--write` it only prints a plan.
 
-**You need** git with your name and email set, Python 3.12, Claude Code or Codex, and the release in a folder outside
-your project. Below it is `forge-release` and your project is `my-project`, side by side. Run the commands from the
-folder that holds both.
+**You need** git with your name and email set, Python 3.12 that starts as `python` (the forge's hooks call it so),
+Claude Code or Codex, and the release in a folder outside your project. Below it is `forge-release` and your project is
+`my-project`, side by side. Run the commands from the folder that holds both.
 
 ## Install
 
@@ -19,11 +19,13 @@ The first command prints the plan. It ends with `plan code:`. The second writes 
 anything changed in between, nothing is written and you get a new plan.
 
 `--session` is one word of Latin letters, digits, `-` and `_`. `--chat-language` is the agents' language with you.
-`--origin URL` writes `forge/remote.json`, which the check before a push needs; else you write it yourself.
+`--origin URL` writes `forge/remote.json`, which the check before a push needs; else the command says what to write.
 
 **Your own files stay.** `CLAUDE.md` and `AGENTS.md` keep your text, with the forge's rules below. Your `.gitignore`
-lines and your keys and hooks in `.claude/settings.json` stay. Your `ci.yml` stays; the forge's workflow is then
-`forge-ci.yml` beside it. If yours has a job `all-green`, rename it: GitHub cannot tell two checks of one name apart.
+lines and your keys and hooks in `.claude/settings.json` stay. If a line of your `.gitignore` hides `logs/`, take it
+out or put `!/logs/` below it: the forge's journal is there and belongs in your commits. Your `ci.yml` stays; the
+forge's workflow is then `forge-ci.yml` beside it. If yours has a job `all-green`, rename it: GitHub cannot tell two
+checks of one name apart.
 If you have hooks in `.git/hooks`, the plan says how to call the forge's from them.
 
 ## After the write
@@ -35,8 +37,7 @@ If you have hooks in `.git/hooks`, the plan says how to call the forge's from th
 4. Before the first push, in `my-project`: `python -m pip install -r forge/ci-requirements.txt`.
 5. On GitHub, make the check `all-green` required for `main`. Until then a red run stops no merge.
 
-**Undo:** commit, then `git revert HEAD`. Before the commit, `git stash push --include-untracked` puts it all aside,
-your other uncommitted files too (`git stash pop` brings it back). A write that stops half way prints its undo.
+**Undo:** commit, then `git revert HEAD`. A write that stops half way prints its undo.
 
 ## Update
 
@@ -53,10 +54,9 @@ release's changes come in. The hook files are joined by key and hook.
 **A stop.** A line that you changed and the release changed too stops the run. It exits with 1, writes nothing, and
 prints the page, the line and three texts: yours, the delivered one, the release's. Answer in one of two ways.
 
-- Put the text you want into that line of your page: the release's, yours or a third. Commit and run again. If it
-  still waits, use the other way.
-- Keep your line: add `--keep-mine`. The plan shows what does not come and gives a code; write with
-  `--keep-mine --write CODE`.
+- Take the release's line: put it into your page, commit and run again. If it still waits, use the other way.
+- Keep your line, or a new text that you put there and committed: add `--keep-mine`. The plan shows what does not come
+  and gives a code; write with `--keep-mine --write CODE`.
 
 ## What stays yours
 
@@ -66,15 +66,15 @@ prints the page, the line and three texts: yours, the delivered one, the release
 - `forge/delivered/` holds each rule page as delivered, `forge/manifest.json` lists the release's files. Edit neither.
 
 **Parts.** A plain install brings the core, and the plan names the parts left out. To add one, at the install or
-later, add `--part ID` to the command, for example `--part api`.
+later, add `--part ID` to both commands, for example `--part api`.
 
 ## The size of the rules
 
 The forge limits how long the rule files may be. If your rules push one over, the plan says so, for example
-`rules_worker: 65138 of 50000`. Before the first pull request, put your limit into `forge/project/budgets.json`:
+`rules_worker: 65138 of 50000`. Before the first push, put your limit into `forge/project/budgets.json`:
 
 ```json
 {"ceilings": {"rules_worker": 70000}}
 ```
 
-A later raise of that number needs a line in the commit message that names your recorded word; the check prints it.
+Any later raise, after an update too, needs a commit line that names your recorded word; the check prints it.

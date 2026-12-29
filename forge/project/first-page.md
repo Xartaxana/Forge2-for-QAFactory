@@ -7,14 +7,18 @@ over what cannot be undone. It keeps its records as files beside your code, in a
 ## What it needs
 
 - git
-- Python 3.12
+- Python 3.12; the check before a push also needs `python -m pip install -r forge/ci-requirements.txt`, run in your
+  project once the forge stands there
 - Claude Code or Codex
 
 ## Start
 
-Get this repository into a folder outside your project. Then one command prints a plan, and the same command with
-`--write` and the plan's code writes it. Your own files are not overwritten. The steps, the update and what to do at
-a stop are on [install and update](forge/docs/install.md).
+Get this repository into a folder outside your project. Your project is a git repository too; a new one starts with
+`git init -b main`. Then one command prints a plan, and the same command with `--write` and the plan's code writes it:
+the forge's files, your project's data file, its pages, its empty records and a CI workflow for GitHub. With
+`--origin URL` it also writes `forge/remote.json`, which the check before a push needs. It says what is left to do, and
+your own files are not overwritten. The steps, the update and what to do at a stop are on
+[install and update](forge/docs/install.md).
 
 ## Optional parts
 
@@ -29,6 +33,5 @@ Everything is the core but for two parts, which a release may leave out; you add
 ## Read further
 
 - [What changed](forge/CHANGELOG.md)
-- [Install and update](forge/docs/install.md)
 - [How the forge works](forge/docs/README.md)
 - [License](LICENSE)

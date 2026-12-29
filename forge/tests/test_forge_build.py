@@ -371,11 +371,16 @@ else:
 INSTALL = """import shutil, sys
 from pathlib import Path
 release = Path(sys.argv[0]).parents[2]
+page, joins = Path(sys.argv[1], "forge/COORDINATOR.md"), "--keep-mine" in sys.argv and not (release / "forge/tools/lazy").exists()
+mine = page.read_bytes() if "--session" not in sys.argv else b""
 if "--session" not in sys.argv and "--keep-mine" not in sys.argv and not (release / "forge/tools/calm").exists():
+    (release / "forge/tools/messy").exists() and page.write_bytes(b"half")
     sys.exit(print("waits: a line") or 1)
 if "--write" not in sys.argv:
     sys.exit(print("no code" if (release / "forge/tools/mute").exists() else "plan code: 1"))
 shutil.copytree(release, sys.argv[1], dirs_exist_ok=True)
+if joins:
+    page.write_bytes(mine.replace(b"three", b"three (the next version)").replace(b"- four\\n", b""))
 if "--keep-mine" in sys.argv and (release / "forge/tools/later").exists():
     shutil.copy(release / "forge/tools/later", Path(sys.argv[1], "forge/tools/entries"))
 """
@@ -401,6 +406,8 @@ PROVED = {
     # edges 2, 3, 4 and 7 of dispatch t-11491ZSB, and section 10 of the phase 3 spec (the matrix read at each commit)
     "no plan code": (["--no-tests"], [], {"mute": "x"}, 1, ["red install.py, the install: no plan code", "red install.py, the update: no plan code"]),
     "no stop": (["--no-tests"], [], {"calm": "x"}, 1, ["red the stop: one line waits and nothing is written: 0 wait"]),
+    "a stop that writes": (["--no-tests"], [], {"messy": "x"}, 1, ["red the stop: one line waits and nothing is written: 1 wait, git status:  M forge/COORDINATOR.md"]),
+    "the release's lines do not come": (["--no-tests"], [], {"lazy": "x"}, 1, ["red the page after the update: forge/COORDINATOR.md does not hold"]),
     "an entry comes and one goes": (["--no-tests"], [], {"later": "fresh suite"}, 0,
                                     ["the matrix of the update adds: fresh; no longer has: quick\n", "ok fresh, second commit: ", "prove: green"]),
     "no page to change": (["--no-tests"], [], {"COORDINATOR.md": "- one\n"}, 2, ["cannot build here: forge/COORDINATOR.md has fewer than four"]),
@@ -427,10 +434,11 @@ def test_prove_names_the_red_step(home, tmp_path, capsys, monkeypatch, args, che
     said = "".join(capsys.readouterr())
     assert got == code and all(text in said for text in holds) and "line 9\n" not in said and "the next step" not in said, said
     assert "suite, second commit" not in said and ("ok suite," in said) == (code == 0 and not args), said
-    assert ("git init" not in said) == (args[:1] == ["--without"]) and os.listdir(tmp_path / "scratch") == []  # a refused build runs no step
+    assert (code == 2) == ("git init" not in said) and os.listdir(tmp_path / "scratch") == []  # a refused build runs no step
 
 
 def test_prove_removes_the_folder_after_a_crash(home, tmp_path, monkeypatch):  # expected from: edge 4 of the dispatch
+    commit(home, STUBS)
     monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
     monkeypatch.setattr(forge_build, "fault_of", lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
     with pytest.raises(KeyboardInterrupt):
@@ -438,11 +446,15 @@ def test_prove_removes_the_folder_after_a_crash(home, tmp_path, monkeypatch):  #
     assert os.listdir(tmp_path) == ["home"]
 
 
-SEES = """import json, sys
+SEES = """import json, subprocess, sys
 if __name__ == "__main__":  # the rest of the module stays the real ci.py: the tools import its names
     read = lambda path: open(path, encoding="utf-8").read()
-    print(json.dumps({"include": [{"id": "quick"}]}) if "matrix" in sys.argv else "sees %s %s %s" % (
-        json.loads(read("forge/manifest.json"))["version"], read("forge/COORDINATOR.md").splitlines(),
+    if "matrix" in sys.argv:
+        sys.exit(print(json.dumps({"include": [{"id": "quick"}]})))
+    old = subprocess.run(["git", "show", sys.argv[sys.argv.index("--base") + 1] + ":forge/COORDINATOR.md"], capture_output=True, text=True).stdout
+    doc = json.loads(read("forge/manifest.json"))
+    print("base %s, sees %s %s %s %s" % (
+        old.splitlines()[-1:], doc["version"], [part["id"] for part in doc["parts"]], read("forge/COORDINATOR.md").splitlines(),
         json.loads(read("forge/budgets.json"))["rows"]["r"]["ceiling"]))
     sys.exit(0)
 """
@@ -458,7 +470,7 @@ def test_prove_second_commit_is_a_real_update(home, capsys, monkeypatch):
     monkeypatch.setattr(forge_build, "CHECKS", ())
     got = forge_build.main(["prove", "--no-tests"], root=home)
     said = "".join(capsys.readouterr())
-    before = "sees 1.0.0-alpha.1 ['- one', '- two', '- three', '- four', '- five'] 9000"
-    after = ("sees 1.0.1 ['- one', '- two (ours)', '- three (the next version)', '- five', %r] 10000"
-             % forge_build.OWN_LINE.decode())
+    before = "base [], sees 1.0.0-alpha.1 ['bread'] ['- one', '- two', '- three', '- four', '- five'] 9000"
+    after = ("base [%r], sees 1.0.1 ['bread'] ['- one', '- two (ours)', '- three (the next version)', '- five', %r] 10000"
+             % ((forge_build.OWN_LINE.decode(),) * 2))
     assert got == 0 and "ok quick, first commit: " + before in said and "ok quick, second commit: " + after in said, said

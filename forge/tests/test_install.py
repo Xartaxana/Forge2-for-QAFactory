@@ -657,6 +657,17 @@ def test_notes(tmp_path):
     assert "workflows/ci.yml" not in out  # the project's own workflow is not named
 
 
+# expected from: the first page of the release before install.py: a line that hides logs/ is named, the journal is kept there
+@pytest.mark.parametrize("own, told", [(b"logs/\n", 1), (b"logs/\n!/logs/\n", 0), (b"logs/budget/\n", 0)])
+def test_hidden_journal(tmp_path, own, told):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    installed(project, {PAGE: text("a")})
+    put(project, ".git/info/exclude", own)
+    release(new, {PAGE: text("a")})
+    code, out = run(project, new)
+    assert code == 0 and out.count("git ignores logs/journal,") == told and "the same version, nothing changed" in out, out
+
+
 # expected from: section 5 and card N4's DoD: every line of a project's own files stands after the install, git shows only
 # those changed, a run cut at a joined file is undone byte for byte, the next release leaves the lines
 def test_first_meeting(tmp_path, monkeypatch):
