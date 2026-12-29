@@ -308,10 +308,10 @@ def replaced(path, act, mine, after):
     return "recorded" if after == mine else act, after
 
 
-def note_default(path, mine, kept, theirs, said):
-    """Said of an incoming default alone; the project's value passed no judge, so it may be a key."""
+def note_default(path, mine, kept, theirs, incoming, said):
+    """Said once, while the release is coming in; the project's value passed no judge, so it may be a key."""
     was, now, stays = (model_in(path, raw) for raw in (mine if kept is None else kept, theirs, mine))
-    if stays and now and now not in (was, stays):
+    if incoming and stays and now and now not in (was, stays):
         said.notes.append("the release's default model in %s is %s, yours stays %s" % (path, now, models.shown(stays)))
 
 
@@ -324,8 +324,7 @@ def judge_file(path, old, new, release, proj, keep_mine, said):
         mine, tail = head_of(mine)
     act, after, row = verdict(old, new, mine, theirs)
     since = old and proj.doc["version"]
-    if since != release.doc["version"]:
-        note_default(path, mine, kept, theirs, said)
+    note_default(path, mine, kept, theirs, since != release.doc["version"], said)
     act, after = replaced(path, act, mine, after)
     if first_meeting(path, old, act, proj):
         mine, tail = whole, b""
