@@ -49,6 +49,8 @@ kit](move-from-old-kit.md).
    settings`. Where the job is refused, let it push a branch and open a pull request, or leave the check not required.
    GitHub's free plan does not enforce this in a private repository, even where the settings let you write the rule: there, look at
    `all-green` yourself before each merge and after each push to `main`.
+   Turn on `Automatically delete head branches` in the settings of the repository too: GitHub then removes a branch as soon as its
+   pull request is merged. Without it some stay: a cloud session may not delete a branch.
 6. Every other machine that pushes needs the same git and Python, and the packages of step 4. Run this there, in the project's folder, under the
    account that pushes; it uses the `python` that git finds: `git -c 'alias.p=!python' p -m pip install -r forge/ci-requirements.txt`.
    Git runs the forge's checks in that clone only after the first agent session there (step 2). From then on a push takes longer, and a

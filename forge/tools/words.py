@@ -217,7 +217,7 @@ def both_finding(rid, halves):
     """One id in both files: the text and its door."""
     if not same(by_id(halves.own)[rid], by_id(halves.forge)[rid]):
         return "%s %s, two different records (door: the Lead decides which record keeps the id)" % (rid, both_text())
-    return "%s %s (door: remove the copy in %s)" % (rid, both_text(), REG)
+    return "%s %s (door: remove the copy in %s, keeping the form of words.render)" % (rid, both_text(), REG)
 
 
 def id_cause(root, rid, kinds=("word",)):
@@ -992,9 +992,9 @@ def replace_file(path, raw):
             time.sleep(wait)
 
 
-def write_registry(root, rel, records):
-    """The one place a registry is rewritten."""
-    replace_file(os.path.join(root, rel), render(records).encode("utf-8"))
+def write_registry(root, records):
+    """The one write of `add`, into the project's registry."""
+    replace_file(os.path.join(root, REG), render(records).encode("utf-8"))
 
 
 def create_empty(root, rel=REG, text=None):
@@ -1038,7 +1038,7 @@ def append(root, rec, session, pre=()):
     if probs:
         print("refused: " + refusal_text(probs))
         return 2
-    write_registry(root, REG, records + [new])
+    write_registry(root, records + [new])
     print("added %s" % judged["id"])
     line = cards_line(root, judged)
     if line:

@@ -680,7 +680,7 @@ def test_merge3_of_a_moved_record(base, ours, theirs, others, more, ids, frag):
 def test_one_record_in_both_files_is_red_until_the_projects_copy_goes(tmp_path):  # expected from: the no-words-registry spec, N5 ruling
     root = two(tmp_path, [A, B], [A])
     code, out = run(root, "check")
-    both = "W-1 stands in both forge/owner-words.yaml and forge/forge-words.yaml (door: remove the copy in forge/owner-words.yaml)"
+    both = "W-1 stands in both forge/owner-words.yaml and forge/forge-words.yaml (door: remove the copy in forge/owner-words.yaml, keeping the form of words.render)"
     assert code == 1 and both in out, out
     assert words.id_cause(root, "W-1").startswith(words.both_text())
     assert words.id_cause(root, "W-9") == "not in forge/owner-words.yaml nor forge/forge-words.yaml"  # the file stands here
@@ -696,9 +696,9 @@ def shipped(i, **kw):
 
 
 BOTH_FILES = [  # (own, forge, home, files, exit, piece); expected from: N6 spec 4, row T5
-    ([A], [A], True, {}, 1, "(door: remove the copy in forge/owner-words.yaml)"),
+    ([A], [A], True, {}, 1, "(door: remove the copy in forge/owner-words.yaml, keeping the form of words.render)"),
     ([A2], [A], True, {}, 1, "two different records (door: the Lead decides"),
-    ([A], [A], False, {}, 1, "(door: remove the copy in forge/owner-words.yaml)"),
+    ([A], [A], False, {}, 1, "(door: remove the copy in forge/owner-words.yaml, keeping the form of words.render)"),
     ([], [], True, {"CLAUDE.md": "W-9"}, 1, "CLAUDE.md:1: W-9 no such record"),
     ([SUP2], [A], True, {}, 0, "0 citations"),
     ([dec(2)], [A], True, {}, 0, "0 citations"),
