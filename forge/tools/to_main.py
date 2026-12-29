@@ -34,6 +34,7 @@ LIMIT = 1000  # pull requests a list call may give; a full list is a cut one
 QUIET = {"GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1", "GIT_TERMINAL_PROMPT": "0"}  # a prompt would hang to the cap
 ADDRESS = re.compile(r"^(?:[a-z+]+://)?(?:[^/@]*@)?github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", re.IGNORECASE)
 MARK = "landed-by: forge/tools/to_main.py"
+VIEW = "state,isDraft,headRefOid,baseRefName,mergeable,title"
 RUN_JQ = ".check_runs[] | {name, status, conclusion, html_url} | tojson"
 AGAIN = "fix what the words name, then call again"
 LATER = "call later; no run at all: see the pull request's page"
@@ -104,6 +105,7 @@ class Land:
         self.b, self.title, self.wait = branch, title, wait
         self.h = self.repo = ""
         self.number, self.sent, self.tasks, self.required, self.strict = None, False, [], [], None
+        self.known = set()  # the journal lines of this checkout, which accepts() has judged
 
     def place(self):
         """Step 1, before any outward act: who calls, what lands, where to."""
@@ -176,6 +178,7 @@ class Land:
         entries, bad, _ = journal.load(ROOT)
         if bad:
             raise Stop("; ".join(bad), "mend the named file")
+        self.known = {e[3].strip() for e in entries}
         of = {}
         for e in entries:
             if (e[4] or {}).get("task"):
@@ -197,6 +200,20 @@ class Land:
                        "no road for them, land them by hand; K27 asks the reason")
         self.bare(carried)
         self.tasks = carried
+
+    def news(self):
+        """A defect_found or a reject that another session's journal has brought to origin/main and this checkout not yet."""
+        out = git(["grep", "-ahE", "--no-line-number", "--no-column", "--no-color", '"event": ?"(defect_found|reject)"',
+                   "refs/remotes/origin/main", "--", ":(glob)logs/journal/*.jsonl"], ok=(0, 1))[1]
+        try:
+            lines = [json.loads(x) for x in out.split("\n") if x.strip() and x.strip() not in self.known]
+        except ValueError as exc:
+            raise Stop("a journal line of origin/main was not read: %s" % exc, "mend it in main")
+        for t in self.tasks:
+            late = [x for x in lines if x.get("task") == t["id"] and str(x.get("ts")) >= t["accepts"][-1]["at"]]
+            if late:
+                raise Stop("a later %s of %s in origin/main" % (late[-1]["event"], t["id"]),
+                           "merge origin/main here, have the fix accepted, then write a new accept of %s" % t["id"])
 
     def unaccepted(self, states, span):
         """A task still running whose work comes along, under an accepted head too. Not journal.own_tip: it answers "" also
@@ -278,17 +295,25 @@ class Land:
         self.number = int(made[-1])
 
     def view(self):
-        args = ["pr", "view", str(self.number), "--repo", self.repo, "--json", "state,isDraft,headRefOid,mergeable,title"]
-        return data(args, ("state", "isDraft", "headRefOid", "mergeable", "title"))
+        args = ["pr", "view", str(self.number), "--repo", self.repo, "--json", VIEW]
+        return data(args, VIEW.split(","))
+
+    def landed(self, pr):
+        """Whether a pull request, None when not read, is merged into main at this commit."""
+        return bool(pr) and (pr["state"], pr["headRefOid"], pr["baseRefName"]) == ("MERGED", self.h, "main")
 
     def judged(self, pr):
         """"merged" or "open" of a pull request that was read; Stop on every state that ends the wait."""
-        if pr["state"] == "MERGED" and pr["headRefOid"] == self.h:
+        if self.landed(pr):
             return "merged"
         if pr["state"] == "CLOSED":
             raise self.closed(self.number)
         if pr["state"] != "OPEN":
-            raise Stop("pull request %s is %s at %s" % (self.number, pr["state"], pr["headRefOid"]), "see the pull request's page")
+            why = "pull request %s is %s into %s at %s" % (self.number, pr["state"], pr["baseRefName"], pr["headRefOid"])
+            raise Stop(why, "see the pull request's page", line="pending: " + why)
+        if pr["baseRefName"] != "main":
+            raise Stop("pull request %s goes into %s, not into main" % (self.number, pr["baseRefName"]),
+                       "changed by mistake: `gh pr edit %s --base main`" % self.number)
         if pr["isDraft"]:
             raise self.held(self.number, pr["title"])
         if pr["mergeable"] == "CONFLICTING":
@@ -315,8 +340,7 @@ class Land:
             return "wait", "wait: " + why, []
         stop = self.moved(refs)
         if stop:
-            again = self.view()[0]
-            if again and again["state"] == "MERGED" and again["headRefOid"] == self.h:
+            if self.landed(self.view()[0]):
                 return "merged", "", []  # another landed it, and may have removed the branch
             raise stop
         if pr["headRefOid"] != self.h:
@@ -357,18 +381,34 @@ class Land:
             time.sleep(POLL_S)
 
     def merge(self, title):
-        self.other_drafts()
-        self.accepts()
+        """How it landed, for the first line of tidy()."""
+        try:
+            self.other_drafts()
+            self.accepts()
+            git(["fetch", "origin", "main"], NET_S)
+            self.news()
+        except Stop as stop:
+            if self.landed(self.view()[0]):  # another landed it meanwhile
+                say("note: " + stop.why)  # a defect found since then is told too
+                return "landed before this call"
+            raise
+        pr, why = self.view()
+        if pr is None:
+            raise Stop(why, LATER)
+        if self.judged(pr) == "merged":
+            return "landed before this call"
         said = call(["gh", "pr", "merge", str(self.number), "--repo", self.repo, "--merge", "--match-head-commit", self.h,
                      "--body-file", "-"], GH_CAP, "%s\n\n%s\n" % (title, MARK))[1]
         for n in range(LOOKS):  # the state decides, never the exit of the merge call
             if n:
                 time.sleep(LOOK_S)
             pr = self.view()[0]
-            if pr and pr["state"] == "MERGED" and pr["headRefOid"] == self.h:
-                return
-        state = "still open" if pr and pr["state"] == "OPEN" else pr and "%s at %s" % (pr["state"], pr["headRefOid"])
-        line = "pending: pull request %s is %s after the merge call: %s; the host may yet merge it" % (self.number, state, said)
+            if self.landed(pr):
+                return "landed"
+        state = "still open" if pr and pr["state"] == "OPEN" else pr and "%s into %s at %s" % (
+            pr["state"], pr["baseRefName"], pr["headRefOid"])
+        yet = "; the host may yet merge it" if state == "still open" else ""
+        line = "pending: pull request %s is %s after the merge call: %s%s" % (self.number, state, said, yet)
         raise Stop(said, "those words", 3, line if pr else "not known whether it merged: %s" % said)
 
     def drop_remote(self):
@@ -432,6 +472,7 @@ class Land:
             return self.tidy("landed before this call")
         self.other_drafts()
         self.accepts()
+        self.news()
         say("carries: " + ", ".join(t["id"] for t in self.tasks))
         self.checks()
         self.push()
@@ -445,8 +486,7 @@ class Land:
                 "on the host's page; then call again. This tool runs no job again" % self.b)
             return 1
         if verdict == "green":
-            self.merge(title)
-            return self.tidy("landed")
+            return self.tidy(self.merge(title))
         return self.tidy("landed before this call")
 
 
@@ -465,7 +505,7 @@ def main(argv=None):
         return land.run()
     except Stop as s:
         code = s.code or (3 if land.sent else 2)
-        say(s.line or ("refused: %s" % s.why if code == 2 else "pending: %s, nothing merged" % s.why))
+        say(s.line or ("refused: %s" % s.why if code == 2 else "pending: %s; this call merged nothing" % s.why))
         say("door: " + s.door + ("; the same call goes on from here" if code == 3 else ""))
         return code
     except Exception as exc:  # Python's own exit for a traceback is 1, which here means red
