@@ -35,7 +35,7 @@ so that two lines do not say different things.
 After a change, start a new session.
 
 Code watches the rule files. A change that takes out a rule's words can turn the check `rule-cuts` red, and the push is
-refused. To see it before the push:
+refused. To see it after the commit, before the push:
 
 ```sh
 python -B forge/tools/rule_cuts.py --base HEAD~1
