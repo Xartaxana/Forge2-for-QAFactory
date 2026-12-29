@@ -734,7 +734,7 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	}
 	for _, mode := range []string{"comparison", "night"} {
 		s, rec, file := banWorld(t, mode)
-		if _, err := askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"); err == nil || !strings.Contains(err.Error(), "keep the patch under the work root") || len(testpkg.Ok(questionsOf(s, rec, nil))(t)) != 0 {
+		if _, err := askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"); err == nil || !strings.Contains(err.Error(), "keep the patch under the work folder") || len(testpkg.Ok(questionsOf(s, rec, nil))(t)) != 0 {
 			t.Errorf("%s: %v", mode, err)
 		}
 	}

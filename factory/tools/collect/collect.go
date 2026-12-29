@@ -1,6 +1,6 @@
 // card: C4-9
 
-// Package collect stores authorized free-request paths and words locally.
+// Package collect keeps the person's words, faults of the factory and a request's paths, doubts and returns in the project, and packs them into one file.
 package collect
 
 import (
@@ -304,7 +304,7 @@ func checkAll(s local.Store, values ...string) error {
 
 // emailRe is a backstop only: masking names and other personal data is the planner's work, said in
 // its brief (W-593LOQ); a mail address the planner left in must not reach the collector.
-var emailRe = regexp.MustCompile(`[\p{L}\p{N}._%+-]+(?:@|%40)[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+`)
+var emailRe = regexp.MustCompile(`[\p{L}\p{N}._%+-][\p{L}\p{N}._%+'!#$&*?^~-]*(?:@|%40)[\p{L}\p{N}_-]+(\.[\p{L}\p{N}_-]+)+`)
 
 // \p{L} so an address with Cyrillic or other non-Latin letters is masked too (F6).
 

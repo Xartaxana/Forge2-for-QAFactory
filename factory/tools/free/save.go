@@ -4,6 +4,7 @@ package free
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -127,10 +128,10 @@ func (r *runner) save() error {
 	if err = r.owners(g.facts, g.lists, g.last); err == nil {
 		err = r.knowledge(g.facts)
 	}
-	if err != nil || !g.read {
+	if err != nil {
 		return err
 	}
-	if !saved && !worked {
+	if !g.read || !saved && !worked {
 		return r.closeAnswer()
 	}
 	return r.pathLine(g.steps)
@@ -212,23 +213,24 @@ func (r *runner) checkFacts(k int) (facts []fact) {
 }
 
 // saveOnboard is the onboarding's saver: its knowledge rows through the one writer, then the marker, then the
-// path line. A file that cannot be read after its gate, or a marker that cannot be written, is a note and leaves the request open.
+// path line. A file that cannot be read after its gate, or a marker that cannot be written, is a note, and the request ends in the
+// journal with no path line.
 func (r *runner) saveOnboard() error {
 	doc, problem := readObject(r.s.Project, r.rec.Dir, "onboard.json")
 	if problem != "" {
-		return r.note("onboard", "onboard.json cannot be read after its gate, so nothing of it was saved: "+problem)
+		return errors.Join(r.note("onboard", "onboard.json cannot be read after its gate, so nothing of it was saved: "+problem), r.closeAnswer())
 	}
 	if err := r.knowledge(closingFacts(doc, "onboard.json")); err != nil {
 		return err
 	}
 	if err := knowledge.MarkOnboarded(r.s, r.rec.ID); err != nil {
-		return r.note("onboard", "the onboarding marker was not written: "+err.Error())
+		return errors.Join(r.note("onboard", "the onboarding marker was not written: "+err.Error()), r.closeAnswer())
 	}
 	return r.pathLine(r.planSteps())
 }
 
 // saveFile is save.json's knowledge rows and path steps; read is false when it cannot be read after its gate (its note
-// written, the request left open as before), so only work.json's rows are written.
+// written), so only work.json's rows are written, and the request ends in the journal with no path line.
 func (r *runner) saveFile() (facts []fact, steps []collect.Step, read, has bool, err error) {
 	doc, problem := readObject(r.s.Project, r.rec.Dir, "save.json")
 	if problem != "" {
@@ -368,8 +370,7 @@ func closeEnded(s local.Store, rec Record, rs []Row) []Row {
 // closeAnswer closes the answer route's request under its own id: it writes no path line (declared empty, A 5 item 8)
 // but a path_end with no file, so the requests listing no longer reads it `open` (P-NS2, F6). A rerun after a cut step
 // finds the request ended and writes nothing: journal.PathEnd writes no second end. The other routes close it when their
-// path line is written; a request whose save fails before that (a collect refusal, an unreadable save.json, a knowledge
-// error) stays open, with its save_note. A path line with no steps closes nothing and notes nothing (F13).
+// path line is written, or here when none can be; a knowledge error is returned as an error.
 func (r *runner) closeAnswer() error {
 	id, err := journal.PathEnd(r.s, r.story(), "", r.rec.ID)
 	if err != nil {
@@ -547,7 +548,7 @@ func (r *runner) pathLine(raw []collect.Step) error {
 	}
 	ix, err := pagescheck.ReadIndex(r.s.Package)
 	if err != nil {
-		return r.note("path", "the craft index cannot be read")
+		return errors.Join(r.note("path", "the craft index cannot be read"), r.closeAnswer())
 	}
 	handed := slices.Clone(r.plan.ExecutorPages)
 	for _, c := range r.plan.Checks {
@@ -555,12 +556,12 @@ func (r *runner) pathLine(raw []collect.Step) error {
 	}
 	steps := pathSteps(raw, ix, handed)
 	if len(steps) == 0 {
-		return nil
+		return r.closeAnswer()
 	}
 	story := r.story()
 	file, err := collect.Path(r.s, story, steps)
 	if err != nil {
-		return r.note("path", "collect refused the line: "+err.Error())
+		return errors.Join(r.note("path", "collect refused the line: "+err.Error()), r.closeAnswer())
 	}
 	// The saver closes the request with path_end: the only writer of this line (F6).
 	id, err := journal.PathEnd(r.s, story, file, r.rec.ID)

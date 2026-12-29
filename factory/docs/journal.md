@@ -27,7 +27,7 @@ It reads the journal and writes nothing. It prints one line for a ticket that ha
 
 `<ticket> <YYYY-MM-DD>: <words>`
 
-- The date is a day in UTC. It comes from the latest start or refile among the ticket's requests, or from an end of one. An end does not count when the same chat session had started a later request.
+- The date is a day in UTC. It comes from the latest start or refile among the ticket's requests, or from an end of one.
 - The words are the latest ones added with `refile --about` to a request now filed there. With none, the line says `no words recorded`.
 - A line longer than 100 bytes is cut and ends in `...`.
 
@@ -43,11 +43,11 @@ The status word comes from the journal alone:
 
 | Status | What it means |
 |---|---|
-| `open` | the request is the latest one its chat session started, and the journal holds no end for it |
-| `ended` | the journal holds its end, or the same chat session started another request later |
-| `unknown` | the agent host gave no session id when it started |
+| `open` | the journal holds no end for it |
+| `ended` | the journal holds its end |
+| `unknown` | the agent host gave no session id when it started, and the journal holds no end for it |
 
-So `ended` here can be a request that is not finished. To learn where a request stands, use `factory free status --task <id>`.
+So `open` here can be a request that was stopped: an end can leave no row (see below). To learn where a request stands, use `factory free status --task <id>`.
 
 If the journal holds two names that differ by case alone and you type a third spelling, the command refuses with `refused: ambiguous ticket:`, the two names, and asks you to spell one exactly.
 

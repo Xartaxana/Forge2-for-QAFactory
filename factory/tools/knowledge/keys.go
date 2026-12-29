@@ -15,13 +15,12 @@ import (
 // Only the installed package supplies defaults and supported fields.
 // An observed value is inert text. It never authorizes or invokes a tool.
 type keyRule struct {
-	Key     string   `json:"key"`
-	Default string   `json:"default"`
-	Absent  string   `json:"absent_means"`
-	Source  string   `json:"source_must_be"`
-	Since   int      `json:"since"`
-	Fields  []string `json:"observed_fields"`
-	Only    string   `json:"only_value"` // the one value the key takes, "" for any
+	Key    string   `json:"key"`
+	Absent string   `json:"absent_means"`
+	Source string   `json:"source_must_be"`
+	Since  int      `json:"since"`
+	Fields []string `json:"observed_fields"`
+	Only   string   `json:"only_value"` // the one value the key takes, "" for any
 }
 
 // keyTable is the file.

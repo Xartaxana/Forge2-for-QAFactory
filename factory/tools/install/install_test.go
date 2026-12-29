@@ -284,7 +284,7 @@ func TestNonPackagePaths(t *testing.T) {
 		{marker, nil, "real project directory"},
 		{filepath.Join(marker, current), nil, "package directory"},
 		{filepath.Join(marker, incoming, "foreign"), []string{"--after-cut"}, "unrelated files"},
-		{filepath.Join(marker, receipt, "foreign"), nil, "remove the old receipt"},
+		{filepath.Join(marker, receipt, "foreign"), nil, "then run the install again"},
 	} {
 		project := t.TempDir()
 		path := filepath.Join(project, c.path)

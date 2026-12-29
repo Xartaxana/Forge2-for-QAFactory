@@ -13,7 +13,7 @@ import (
 )
 
 // FreeStage is one row of free-stages/1 (A 3a). GroupsMax 0 means the row
-// has none: one launch, ungrouped. A row with checkers reads their number (L-698CWD).
+// has none: one brief, ungrouped. A row with checkers reads their number (L-698CWD).
 type FreeStage struct {
 	ID, Label string
 	RunsOn    []string

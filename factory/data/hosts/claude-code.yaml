@@ -15,8 +15,7 @@
       "---",
       ""
     ],
-    "call": "/%(name)s <request>",
-    "status": "measured: n7-6e, 17.12.2026"
+    "call": "/%(name)s <request>"
   },
   "session_id_from": "env:CLAUDE_CODE_SESSION_ID",
   "transcript": {
