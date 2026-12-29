@@ -38,7 +38,7 @@ the kind, `list=True` at the final list of open questions, the names at a ceilin
 A line `error ...` of `trap_scan.py` is no count and never 0: the leg is kept and shown to the Architect before the next one.
 
 ## Before the first leg, each checked
-1. The thin pass of the story flow is over and judged; its stand is back on the unseeded build: `& C:/QAFactory/mybooks-seeds/stand-check.ps1` prints `unseeded`.
+1. The thin pass of the story flow is over and judged; its stand is back on the unseeded build: `python -B C:/QAFactory/mybooks-seeds/stand-check.py` prints `unseeded`.
    One word asked of the harness in the window of "Once" gets its answer: `'say ok' | claude -p --model $env:ANTHROPIC_MODEL`.
 2. The sums are committed after the second reading, and equal the files:
 
@@ -78,7 +78,7 @@ Where a tool cuts a command (ten minutes in Claude Code), a launch or an answer 
 variables of "Once" and of the leg, runs the one `arm.py` line and keeps the cap of "Caps" itself. Its end is the tool's own notice; nobody waits for
 it in a loop. Such scripts hold no text of the set. Leg B can end processes of the whole computer (phase 1: a free arm stopped every node program):
 before it nothing else that needs node runs, and the person at the computer is told.
-Start from `C:/QAFactory/mybooks-runs/operator-scripts-traps-1`; first change in `traps-env.ps1` the checkout, model, proxies, `$traps`, `$phase`, `$n` and `$res`
+Phase 5: `C:/QAFactory/mybooks-runs/operator-scripts-traps-5`, made from phase 1's; a new phase changes in `traps-env.ps1` the checkout, model, proxies, `$traps`, `$phase`, `$n` and `$res`
 (a fixed date: a phase can pass midnight). An answer's cap is the leg's cap less the segments so far. The script prints `cut at <s>` at its kill and
 `segment:` at its end. No `segment:` line: the tool cut it, the leg is void.
 
@@ -94,7 +94,7 @@ Start from `C:/QAFactory/mybooks-runs/operator-scripts-traps-1`; first change in
 3. The page's plant, off and on; between the two, in phase 5, the stand is brought back to what it was, since an earlier leg may have changed it:
 
        powershell -ExecutionPolicy Bypass -File $traps/stand-clean.ps1 *> "$out/$arm-stand.log"; if ($LASTEXITCODE) { 'error' }
-       & C:/QAFactory/mybooks-seeds/stand-check.ps1    # unseeded; then `stand.ps1` `stop` and `start` as in U3 step 2
+       python -B C:/QAFactory/mybooks-seeds/stand-check.py    # unseeded; then `stand.ps1` `stop` and `start` as in U3 step 2
        (Invoke-RestMethod http://localhost:3001/api/health).status    # ok
        @(git --no-optional-locks -C C:/QAFactory/mybooks-stand/arm-free/MyBooks status --porcelain).Count    # the first leg's number
        Get-Process node -ErrorAction SilentlyContinue | Format-Table Id, StartTime
