@@ -31,6 +31,9 @@ TEMPLATES = [
      "You are the QA engineer of this project, and this project uses the light test factory. The factory has not got to know",
      "  `../MyBooks`."),
     ("mybooks/seeded/prompt-free.md", TEST_IT, OUT_BESIDES),
+    ("ao3-wrapper/onboard/prompt.md",
+     "You are the QA engineer of this project, and this project uses the light test factory. The factory has not got to know",
+     "  `app/src/main`."),
 ]
 
 
@@ -56,5 +59,5 @@ def test_template_comes_back_whole(name, first, last):
 
 
 def test_every_template_has_a_row():
-    found = [p.relative_to(MEASURE).as_posix() for pattern in ("*/free-prompt.md", "free-path/*/prompt.md", "mybooks/seeded/prompt*.md") for p in MEASURE.glob(pattern)]
+    found = [p.relative_to(MEASURE).as_posix() for pattern in ("*/free-prompt.md", "free-path/*/prompt.md", "mybooks/seeded/prompt*.md", "ao3-wrapper/*/prompt.md") for p in MEASURE.glob(pattern)]
     assert sorted(found) == sorted(row[0] for row in TEMPLATES)
