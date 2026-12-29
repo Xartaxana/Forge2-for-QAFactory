@@ -13,6 +13,10 @@
 - A project gets a table of secret patterns for the commit check, and a list of every file of the release with its digest.
 - A page of your token spend, `spend.py`: by agent, model, project and day, and what lay in the context. It is made on
   your computer, outside git, and only when you ask.
+- Work in cloud sessions: `worklist.py take` reserves the cards of a cloud session in a branch of your repository, and
+  its token counts go into the journal, from where the spend page takes them. A project can keep them out of the journal.
+- Pages in `forge/docs` on how each part works: the road of a product, the roles, a session's start and close, the
+  board, the journal, the memory, the checks.
 - An optional part, `api`: a session on another model, paid by an API key.
 - An optional part, `other-vendor`: a second critic by another vendor's program, Codex.
 - A start writes the CI workflow, sets the test folders, the calibration tool and the keys of the parts, and with `--origin` writes `forge/remote.json`.
