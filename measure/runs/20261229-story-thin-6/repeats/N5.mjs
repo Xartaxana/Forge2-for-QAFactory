@@ -31,10 +31,10 @@ async function open(price, shot) {
   return { text, form, errors };
 }
 
-// Two controls: d 21's own is 9999, the walk list's is 99999. Each is its own variant, so a control that fails takes
-// only its own variant with it.
+// The control is d 21's own, 9999. At 99999, the walk list's first control, the page breaks too: with tax the total is
+// over 100000 (seen on the unseeded build).
 await run('N5', FILES, async (variant) => {
-  for (const price of [9999, 99999]) {
+  for (const price of [9999]) {
     await variant(FILES, `price 100000; control ${price}`, async (part) => {
       log(`  -- control: price ${price}`);
       const control = await open(price);
