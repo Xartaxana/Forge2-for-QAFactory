@@ -414,7 +414,7 @@ def run_ci(tree, base=None):
     keeps a green step's whole text once it has a WARN line (step_ci's judged line), so a green transcript would flood every
     dirty-main push (t-2134 N3); run_steps captures the step anyway, so nothing live is lost.
     base: a sha passed as --base, as the CI workflow does; None = no --base (ci.py tries origin/main itself, else prints 'base: none -- ...').
-    The child gets FORGE_CI_LOCAL=1, not --local (an older pushed ci.py has no such flag): a local-false row runs on Actions only (the owner's word of 01.12.2026)."""
+    The child gets FORGE_CI_LOCAL=1, not --local (an older pushed ci.py has no such flag): a local-false row runs on Actions only: the whole set is not run on a person's machine."""
     ci = os.path.join(tree, "forge", "tools", "ci.py")
     if not os.path.isfile(ci):
         return "ci.py absent: %s" % ci, "ci"

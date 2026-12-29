@@ -4,7 +4,7 @@
 size_ratchet.py [--root D] [--base R]    exit 0 green, 1 a value above its ceiling, an unrecorded raise or a mechanism item with no complete row in forge/mechanisms.json that is new or was answered at the base, 2 cannot judge
 Units: bytes, nonblank_lines, rows (of a JSON {"rows": [...]}), limit (read by another tool; only its raise is judged here), mechanisms (B16 items), kept (TESTING.md reason lines).
 A row holds `paths`, or `uses`: one word of the project data file's key `code`, whose folders it then measures.
-A row with `ceiling: null` is measured and printed, never judged (W-226); dropping a ceiling needs the raise line.
+A row with `ceiling: null` is measured and printed, never judged; dropping a ceiling needs the raise line.
 A path with no file is `absent: 0`. `stage_start_load: null` is `not set` (F248): listed and counted, outside the exit.
 The figure line `tests: <t> lines, product: <p> lines (ratio <t/p>)` is never a verdict (B20 (f)): a file it cannot read makes the line n/a naming the file (t-1992 N1); a measured nonblank_lines row still reads strictly (exit 2).
 """
@@ -67,7 +67,7 @@ def resolved(rows, code):
 
 
 def open_row(row):
-    """W-226: a measured row with no ceiling; a `limit` row always has one (another tool reads it)."""
+    """A measured row with no ceiling; a `limit` row always has one (another tool reads it)."""
     return row.get("ceiling") is None and row.get("unit") != "limit"
 
 
@@ -162,7 +162,7 @@ def gaps(root, rev, found, brought_to=None):
 
 
 def owed(root, base, out):
-    """B16 (b), the owner's word of 02.12.2026: an answer (item, key) missing at HEAD that was not missing at the base is a finding
+    """B16 (b): an answer (item, key) missing at HEAD that was not missing at the base is a finding
     (gaps only shrink; a new item, or one complete at the base, counts every key); so is ROWS absent at HEAD while the base holds
     it; a rev with no ROWS has every item as a gap."""
     head, old = items(root, "HEAD"), items(root, base, brought_to="HEAD")

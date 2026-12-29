@@ -1,5 +1,5 @@
 # card: B12
-"""The cost band's one counter (B12; replaces the old tally.mjs): tokens per bucket from a session's transcripts, the price from B4.
+"""The cost band's one counter (B12; replaces the old tally.mjs): tokens per bucket from transcripts, the price from B4; the spend page reads here too.
 
 band.py <session-id>   prints one JSON object: model, last_ts, ttl_ms, main, sub, agents, cache_hit, bad_lines,
                        and one of price+currency+tariff_from+tariff_to | unknown_rate | no_rates (display only, never written anywhere).
@@ -8,6 +8,7 @@ No rate, price table or multiplier lives here: every figure of money is the pric
 import collections
 import contextlib
 import datetime
+import functools
 import glob
 import hashlib
 import importlib.util
@@ -21,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.append(os.path.join(ROOT, "forge", "hooks"))  # appended: no module name here changes its meaning
 import project
 import ratchets
-from usage_line import BAD, KINDS, SKIP, message_use, usage_tokens
+from usage_line import BAD, KINDS, SKIP, count, message_use, usage_tokens
 
 SID = re.compile(r"[\w-]+", re.ASCII)  # outside input: a path is never built from anything else
 # the one form both fromisoformat and the pane's Date.parse read as an instant (review 4 N10; price.py's DATE guard shape)
@@ -152,6 +153,78 @@ def transcripts(sid, base=None):
     return [main] + sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(main)), glob.escape(sid), "subagents", "*.jsonl")))
 
 
+def everything(base=None):
+    """Every transcript of the computer: a session's own file before its workers', older first, so a copied reply is counted
+    where it was first said; a file gone since the listing is left out."""
+    projects = os.path.join(base or config_base(), "projects")
+    found = []
+    for path in glob.glob(os.path.join(glob.escape(projects), "**", "*.jsonl"), recursive=True):
+        with contextlib.suppress(OSError):
+            found.append((os.path.basename(path).startswith("agent-"), os.path.getmtime(path), path))
+    return [path for _, _, path in sorted(found)]
+
+
+def object_of(line):
+    try:
+        j = json.loads(line)
+    except (ValueError, RecursionError):
+        return None
+    return j if isinstance(j, dict) else None
+
+
+def objects(path, kinds):
+    """The objects of one file, a line at a time; a line whose leading type is outside kinds is passed unparsed. None stands
+    for what cannot be read (a cut line, no object, no file), so the caller counts it."""
+    head = '{"type":"'
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.startswith(head) and line[len(head):].split('"', 1)[0] not in kinds:
+                    continue
+                yield object_of(line)
+    except OSError:
+        yield None
+
+
+def codex_total(j):
+    """(input, cached input, output) of a Codex token_count object, else None."""
+    info = j.get("payload")
+    info = info.get("info") if isinstance(info, dict) else None
+    total = info.get("total_token_usage") if isinstance(info, dict) else None
+    if not isinstance(total, dict):
+        return None
+    return tuple(count(total.get(k)) for k in ("input_tokens", "cached_input_tokens", "output_tokens"))
+
+
+def codex(path):
+    """(timestamp, model, tokens by KINDS) for each growth of a Codex session's running total; None for a line that cannot be read."""
+    model, before = "codex", (0, 0, 0)
+    for j in objects(path, ("turn_context", "event_msg")):
+        if j is None:
+            yield None
+            continue
+        payload = j.get("payload")
+        if j.get("type") == "turn_context" and isinstance(payload, dict) and isinstance(payload.get("model"), str):
+            model = payload["model"] or model
+        now = codex_total(j)
+        if now is None:
+            continue
+        said, cached, out = (max(0, a - b) for a, b in zip(now, before))
+        before = now
+        if said or cached or out:
+            yield j.get("timestamp"), model, dict(zero(), **{"in": max(0, said - cached), "cache_read": cached, "out": out})
+
+
+def bucket_name(prices, model, speed, prompt):
+    """The rate bucket of one reply; the model itself where there is no price module or it refuses."""
+    if prices.module is None:
+        return model
+    try:
+        return prices.module.bucket(model, speed, prompt, prices.rates)
+    except ratchets.Refuse:
+        return model  # the refusal itself is shown by money(); the stamp rescans once the file is fixed
+
+
 Prices = collections.namedtuple("Prices", "module rates table why")  # table: rates as the project writes it
 
 
@@ -223,13 +296,15 @@ def priced(t):
     return {"in": t["in"], "out": t["out"], "cache_read": t["cache_read"], "cache_write": t["cache_write_5m"], "cache_write_1h": t["cache_write_1h"]}
 
 
-def money(buckets, prices):
-    """B4's one source: a figure only when an exact row priced every bucket; else the buckets with no row, or why not."""
+def money(buckets, prices, at=None):
+    """B4's one source: a figure only when an exact row priced every bucket; else the buckets with no row, or why not.
+    at: the day (YYYY-MM-DD) whose tariff prices them; without it the module's own today."""
     if not buckets:
         return {}
     if prices.module is None:
         return {"no_rates": prices.why}
-    compute, rates = prices.module.compute, prices.rates
+    compute = prices.module.compute if at is None else functools.partial(prices.module.compute, at=at)
+    rates = prices.rates
     try:
         # one bucket per call so every bucket with no row is named, not only the first (r1 F8); a bucket's own text, so a prefix never matches
         missing = [b for b, t in buckets.items() if str(compute({b: priced(t)}, path=rates)["price"]).startswith("unmeasured: no rate for " + b)]
@@ -256,15 +331,7 @@ def report(sid, root, tmp, prices):
     state_path = os.path.join(tmp, "cost-band-%s.json" % sid)
     tag = rates_tag(prices)  # once, before any bucket is cut: the same value seals the write
     files = load_state(state_path, tag)
-
-    def bucket_of(model, speed, prompt):
-        if prices.module is None:
-            return model
-        try:
-            return prices.module.bucket(model, speed, prompt, prices.rates)
-        except ratchets.Refuse:
-            return model  # the refusal itself is shown by money(); the stamp rescans once the file is fixed
-
+    bucket_of = functools.partial(bucket_name, prices)
     m = scan(main, files, bucket_of)
     subs = [scan(p, files, bucket_of) for p in found[1:]]
     sub, buckets, fed = zero(), {}, zero()

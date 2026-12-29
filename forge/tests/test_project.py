@@ -24,6 +24,7 @@ GOOD = {
     "dispatch_module": None,
     "protected_roots": ["C:\\oven", "/srv/oven"], "other_repos": [{"repo": "a/b", "note": "n"}],
     "board_areas": [{"id": "a", "label": "A", "plan": "p", "epics": "e", "goal": "g", "aim": "m"}],
+    "spend": {"groups": [{"name": "loaves", "folders": ["*loaf*"]}]},
     "chat_language": "en", "first_task": None, "journal_tokens": True,
     "results": [{"kind": "k", "path": "loaves", "page": "bakery/RULES.md"}],
 }
@@ -85,6 +86,8 @@ def sized(size):
     (doc(protected_roots=["rel/x"]), {"protected_roots"}, "absolute"), (code(uses=["bake"]), {"code"}, "bake"),
     (code(uses=[]), {"code"}, "non-empty"), (code(note="x"), {"code"}, "extra field note"),
     (doc(code=code()["code"] * 2), {"code"}, "row 2"), (doc(chat_language="english"), {"chat_language"}, "lower-case"),
+    (doc(spend={"groups": [{"name": "a"}]}), {"spend"}, "folders"),
+    (doc(spend={"groups": GOOD["spend"]["groups"] * 2}), {"spend"}, "row 2"), (doc(spend=None), set(), ""),
 ])
 def test_load_battery(tmp_path, content, keys, piece):
     if content is not None:
@@ -108,7 +111,7 @@ def test_read_stops_only_on_its_key(tmp_path):
 
 def test_every_key_is_named_when_missing_or_null(tmp_path):
     null_legal = {"product_root", "product_scope", "product_rules", "product_design", "plan_page", "docs_data", "measure_root", "rates",
-                  "price_module", "dispatch_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task"}
+                  "price_module", "dispatch_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task", "spend"}
     assert set(project.KEYS) == set(GOOD)
     for key, (_, _, means) in project.KEYS.items():
         put(tmp_path, project.REL, {k: v for k, v in GOOD.items() if k != key})
@@ -222,7 +225,7 @@ def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     capsys.readouterr()
     assert project.check(str(tmp_path)) == 0
     out = capsys.readouterr().out
-    assert "not there: bakery/s.yaml" in out and "project: green, 27 keys, " in out
+    assert "not there: bakery/s.yaml" in out and "project: green, 28 keys, " in out
 
 
 def manifest_of(version, files, by=()):

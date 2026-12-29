@@ -39,7 +39,7 @@ def sw(tmp_path_factory):
     for name in ("ours", "early"):
         commit(one, two, on=(name, base), msg="kept: W-1" if name == "early" else "own")  # the early line: before M
         g(d, "merge", "-q", "-s", "ours", "main", "-m", "ours")
-    for name, line in (("door", "kept: W-1"), ("other", "kept: W-10")):
+    for name, line in (("door", "kept: W-1"), ("other", "kept: W-1000")):
         commit(one, two, on=(name, "ours"), msg=line)
     commit(one, dict(two, open="x"), on=("stale", base))
     commit(dict(new, open="not traced"), two, on=("plain", "main"))

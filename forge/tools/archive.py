@@ -3,7 +3,7 @@
 (forge/specs/20261223-memory-archive-spec.md).
 
 Every source file is compressed with xz to <memory>/<store>/<relative path>.xz. Files are kept byte for byte,
-with one exception chosen by the owner (W-272): from the Claude Code transcripts (`claude-projects`, `*.jsonl`)
+with one exception chosen by the owner: from the Claude Code transcripts (`claude-projects`, `*.jsonl`)
 whole service lines of the host are dropped -- the request copies (`api-request`, `api-request-blob`,
 `api-request-shape`) and two attachment kinds (`prompt_snapshot`, `instructions`). Every other line, a line that
 is not JSON included, is kept byte for byte; no line is ever rewritten. The manifest counts what was dropped.
@@ -28,7 +28,7 @@ Exit: run: 0 done (also: another run holds the lock), 1 a file failed or could n
       --check: 0 all verified, 1 a bad or unreadable file, an orphan, an unreadable manifest line, a walk
       error (or, with --coverage, an unarchived source), 2 the manifest is missing or holds no readable row.
 
-The archive holds everything the transcripts hold (e-mail addresses, possibly tokens): it is not for git (W-265).
+The archive holds everything the transcripts hold (e-mail addresses, possibly tokens): it is not for git.
 """
 import argparse
 import collections

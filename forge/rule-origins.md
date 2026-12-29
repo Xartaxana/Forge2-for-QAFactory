@@ -8,6 +8,10 @@ words of the rule>" (case: <note>)` per note moved from it. A new pointer of a r
 text here is no rule text for the cut gate. Whoever cuts, moves or rewords the first words of a rule changes its line here in
 the same commit; no code checks that. A line that moved to a page of
 `forge/project/` keeps its ids and notes here under the heading it left.
+A general file of the forge cites no record and leans on no dated word: a rule there says its reason or names a principle, and
+the id goes here. A test's `expected from:` quotes the words; a made-up id has one digit or a number no record holds. (tool:
+`words.py check` at the forge's home, for the id, once N4 of 20261229-no-words-registry-in-the-release-spec.md has landed; the
+dated word: discipline, no detector)
 In the notes, dev1.jsonl = C:/QAFactory/forge-repo/logs/journal/dev1.jsonl; FH-<n> = rows of
 forge/specs/recon/carry/forge-hooks.*.md; fr: = recon forge-rules, fp: = recon forge-process.
 
@@ -16,7 +20,7 @@ forge/specs/recon/carry/forge-hooks.*.md; fr: = recon forge-rules, fp: = recon f
 rows: fr:A30, fp:A28, fr:A6, fp:A25, fr:D10, fr:A1, fp:A7, fr:A29, fr:A4, fp:A10
 carry: FR-59, FR-66, FR-68, FR-70, FR-71, FR-76, FR-79, FR-84, FR-86, FR-87, FR-89, FR-235, FR-239, FR-242, FR-243, FR-248, FR-249, FR-250, FR-251, FR-252, FR-5, FR-64, FR-73, FR-4, FR-75, FO-1101, FH-2080
 - "One verification run after your" (case: owner 24.11.2026, D-0035 (fr:A30); FH-2072, FH-2080; dev1.jsonl:3655; fr:A1, fp:A7)
-- "A wait has a cap" (case: fp:A28; plan record 26.11.2026 01:58)
+- "A wait has a cap" (case: fp:A28; plan record 26.11.2026 01:58; W-95)
 - "Every release text is English" (case: dev1.jsonl:3257, critic t-1217)
 - "Fix the class: a sibling" (case: W-94, fr:A6)
 - "One experiment before machinery: when" (case: owner 27.10.2026, fp:A25)
@@ -34,7 +38,7 @@ carry: FR-59, FR-66, FR-68, FR-70, FR-71, FR-76, FR-79, FR-84, FR-86, FR-87, FR-
 - "Engineering over perfection: small verifiable" (case: FR-84, FR-86, FR-252)
 - "A negative claim from a" (case: B5, FH-3083)
 - "Before applying a cited rule" (case: plan 3.11, B3)
-- "A claim needs a measurement" (case: FR-66; seeded scout/T9 T9-1 of 02.12.2026)
+- "A claim needs a measurement" (case: FR-66; seeded scout/T9 T9-1 of 02.12.2026; W-347)
 - "A claim about a registry" (case: FR-68)
 - "A measured number in a" (case: FR-70)
 - "A character-level claim (a slash" (case: FR-71)
@@ -63,6 +67,7 @@ rows: fr:A7, fr:B1, fr:B2, fr:A10, fr:A19, fr:B5
 - "A fix round runs in" (case: old rules 1096, 1101, 1102)
 - "Acceptance comes only from a" (case: FH-6111, FH-3055)
 - "A test that fails only" (case: FH-2093)
+- "No tails: work closes" (case: W-370)
 - "A scout digest is accepted" (case: dev1.jsonl:252, dev1.jsonl:274)
 - "A builder hand-back is accepted" (case: dev1.jsonl:3655; B18)
 - "An independent critic review before" (case: dev1.jsonl:5810)
@@ -78,8 +83,9 @@ carry: FR-253, FR-1004, FR-1006, FR-1009, FR-1056, FR-1135, FR-1060, FR-1061, FR
 - "The Lead does decomposition, specs" (case: old rule 1006)
 - "Role is not tier: the" (case: old rule 1135)
 - "The Architect's start checklist: the" (case: old rule 1009)
-- "STAND-IN (owner's word 17.11.2026): a" (case: old rule 1056)
-- "Two coordinator roles, one per" (case: FR-1140)
+- "STAND-IN: a model ranked above" (case: old rule 1056; owner 17.11.2026)
+- "Two coordinator roles, one per" (case: FR-1140; W-607LOQ)
+- "Rules name functions (scout, builder," (case: W-607LOQ)
 - "A refusal, outage or switch" (case: B11)
 - "A session's tier is the" (case: B11)
 
@@ -98,13 +104,13 @@ carry: FR-1045, FR-1047, FR-1049, FR-1054, FR-2025, FR-1051, FR-1050, FR-1055, F
 rows: fr:A13
 - "Two failed attempts on one" (case: old rule 1047, returned by the owner 26.11.2026; FH-1038; B18)
 - "A task that turns out" (case: old rule 1045, returned by the owner 26.11.2026)
-- "A second reject at the" (case: C1-5 t-1986 and C1-2 t-1995, 26.11.2026; t-10555LOQ, t-10557LOQ)
+- "A second reject at the" (case: C1-5 t-1986 and C1-2 t-1995, 26.11.2026; t-10555LOQ, t-10557LOQ; D-36, D-84IMT)
 - "After two rejects with `failure_class:" (case: owner's question 26.11.2026, why a fifth round when the ceiling is 2, W-189; L-52)
 - "Questions go up, work goes" (case: W-83; the old forge's architect queue; old rule 1053; fr:A13; B11)
 - "When escalating to the Architect" (case: old rule 1054)
 - "A new owner decision opens" (case: old rule 2025)
 - "When the Lead itself applies" (case: retro 810d6a4b, t-10954SDF and t-10964SDF)
-- "A card that reaches the" (case: t-9574)
+- "A card that reaches the" (case: t-9574; W-373)
 
 ## forge/COORDINATOR.md::Delegation and roles
 
@@ -124,7 +130,7 @@ rows: fr:A9, fr:B4, fr:B6, fr:A25, fr:A17, fr:A18, fp:A3, fp:A19
 - "Background execution by default (`run_in_background`)" (case: old rules 1057, 1058)
 - "SMALL-WORK BATCHING: a small builder-class" (case: old rules 1063, 1065)
 - "Launching or collecting a deterministic" (case: old rule 1066)
-- "Fix the class: FIRST apply" (case: old rules 1067-1071, 1073, 1074, 1075; dev1.jsonl:1825)
+- "Fix the class: FIRST apply" (case: old rules 1067-1071, 1073, 1074, 1075; dev1.jsonl:1825; owner 17.11.2026)
 - "A step that code takes" (case: the old forge's S0; docs/PROJECT_FULL.md of the old forge, section Package change, item 5)
 
 ## forge/COORDINATOR.md::Parallel writers
@@ -134,20 +140,22 @@ rows: fr:A11
 - "Parallel writers own disjoint paths;" (case: W-84; plan 26.11.2026 about 02:24 item 3; W-248, her words of 13.11 and 16.11.2026 as the old forge recorded them, FH-6049's refusing code not carried; plan record 25.11.2026 23:50 point 4; FH-6064; L-118; B14, B2)
 - "A cross-deployment queue item exists" (case: old rule 1039)
 - "In the same move as" (case: old rule 2071; L-438PKP)
+- "Small merges: a card (or" (case: W-471HOU)
 - "A session that writes in" (case: plan S10, B14)
 
 ## forge/COORDINATOR.md::Owner's words and questions
 
 carry: FR-93, FR-2005, FR-2006, FR-2043, FR-2044, FR-2045, FR-2068, FR-2074, FR-2078, FR-2079, FR-2080, FR-2054, FR-2057, FR-1080, FR-2076
 rows: fr:A8, fr:D4
-- "Owner away -- the owner said" (case: W-92, B-forge-7; fr:E6; fr:A8)
+- "Owner away -- the owner said" (case: W-92, B-forge-7; fr:E6; fr:A8; W-791CWD, W-371, W-389, W-251)
+- "Owner present or away, a" (case: owner 26.11.2026, 03.12.2026)
 - "Every question to the owner" (case: W-82, B9)
-- "The Lead writes a discussion's" (case: plan record 25.11.2026 19:20, B3, B11)
+- "The Lead writes a discussion's" (case: plan record 25.11.2026 19:20, B3, B11; W-331)
 - "A task, idea, bug or" (case: plan record 25.11.2026 22:20; B11)
 - "A question an operator or" (case: old rule 1080; B11)
 - "Before leaning on "the owner" (case: old rule 2057)
 - "No extra documents: a role" (case: W-93, fr:D4)
-- "Purely technical decisions are taken" (case: old rule 2074)
+- "Purely technical decisions are taken" (case: old rule 2074; W-574MQX)
 - "The decision log keeps only" (case: owner 06.10 and 11.11.2026, old rule 93)
 - "Plan and spec volume is" (case: S2, W-199, W-226, D-57HOU, W-474HOU)
 - "Connectors (Gmail, Calendar, Drive, Docs)" (case: old rule 2043)
@@ -172,7 +180,7 @@ rows: fr:A15, fr:A26, fr:A28, fp:A26, fr:A24
 - "A calibration overdue by more" (case: old rule 1133)
 - "On a trigger -- the person's" (case: plan record 25.11.2026 19:20)
 - "An `old processes:` row marked" (case: FH-5127; plan record 26.11.2026 01:58 section 1; B17)
-- "A `hung?:` row is checked" (case: B17 (f))
+- "A `hung?:` row is checked" (case: B17 (f); W-211)
 
 ## forge/COORDINATOR.md::Measuring runs
 
@@ -270,7 +278,7 @@ carry: FR-103
 
 rows: fr:A20, fp:A9, fr:C3, fp:A8
 carry: FR-19, FO-1004, FO-1007, FO-1010, FO-1011, FO-1015, FO-1019, FO-1022, FO-1023, FO-1025, FO-1027, FO-1032, FO-1042, FO-1046, FO-1049, FO-1050, FO-1052, FO-1059, FO-1061, FO-1064, FO-1069, FO-1060, FO-1031, FO-1036, FO-1018, FO-1055, FO-1076, FO-1077, FO-1078, FR-39, FO-1002, FO-1021, FO-1037, FO-1039, FO-1040, FO-1047, FO-1070, FO-1035, FO-1057
-- "FIRST, before any edit: the" (case: measure/runs/forge-roles/builder/20261201-2/result.md)
+- "FIRST, before any edit: the" (case: measure/runs/forge-roles/builder/20261201-2/result.md; W-256, W-258)
 - "Tests are few and strong" (case: W-85, W-86, W-87, W-100, fr:A20, fp:A9; P20; t-10970XKW)
 - "Before hand-back, for each new" (case: P12 of the old forge's OWNER_PRINCIPLES; plan catalog "test code: duplicate helpers")
 - "The first lines of every" (case: RELATED_WORK section 8 item 4; B13)
@@ -293,6 +301,7 @@ rows: fr:B3, fr:Q5, fr:A22, fr:Q11, fr:Q12, fr:A21, fp:A20, fr:A23, fp:A21, fr:Q
 - "A diff moving a role's" (case: W-89, P27, D-0060, fr:Q11, fr:A23)
 - "One road, on a plan" (case: W-90, P31, fr:Q12; W-317)
 - "A factory node, on a" (case: W-315, L-114)
+- "Duplication and quality: two standing" (case: owner 06.10.2026)
 - "Check the builder's `similar:` and" (case: P12, B6)
 - "Fit to the spec: every" (case: dev1.jsonl:4669)
 - "The builder's decisions on points" (case: dev1.jsonl:3791)
@@ -367,11 +376,14 @@ carry: FR-238, FO-1032, FO-1088, FO-1095, FO-1098, FO-1102, FO-1104, FO-1082, FO
 ## forge/PRINCIPLES.md::How this file is read
 
 carry: FR-203
+- "Before changing a rule that" (case: W-886ZSB)
 - "A `P<n>` cited in" (case: plan record S7)
 
 ## forge/PRINCIPLES.md::Principles
 
 carry: FR-209, FR-211, FR-218, FR-219, FR-220, FR-221, FR-222, FR-224, FR-226, FR-227, FR-228, FR-229, FR-231, FR-232, FR-263, FR-264, FR-265
+- "P1: Code helps an agent" (case: W-431HOU; owner 09.12.2026)
+- "P22: When an agent cannot" (case: W-421HOU; owner 09.12.2026)
 
 ## .claude/skills/boot-diet/SKILL.md::The order of moves
 
@@ -398,7 +410,15 @@ carry: FS-37, FS-38, FS-39, FS-45, FS-48
 
 ## .claude/skills/evidence/SKILL.md::evidence: rules for forks, repeated failures and spikes
 
-- "Each rule is used at" (case: pull request 102; the record of where each rule came from: forge/specs/reports/20261214-adaptive-workflow-comparison.md)
+- "Each rule is used at" (case: pull request 102; the record of where each rule came from: forge/specs/reports/20261214-adaptive-workflow-comparison.md; W-573WAS)
+
+## .claude/skills/evidence/SKILL.md::At an unresolved fork
+
+- "A product preference, a priority" (case: W-576MQX)
+
+## .claude/skills/idea-goal/SKILL.md::The eight steps and their documents
+
+- "The deliverable is ONE file," (case: D-157CWD)
 
 ## .claude/skills/idea-goal/SKILL.md::Hard rules
 
@@ -406,11 +426,19 @@ carry: FS-37, FS-38, FS-39, FS-45, FS-48
 
 ## .claude/skills/other-vendor/SKILL.md::other-vendor: a planned review by a critic of another vendor
 
-- "Asked by the owner" (case: L-687VTL)
+- "A critic of another vendor" (case: L-687VTL; W-842YTF, W-846YTF, W-853YTF)
+
+## .claude/skills/other-vendor/SKILL.md::Budget
+
+- "The reading order and the" (case: W-798CWD)
 
 ## .claude/skills/other-vendor/SKILL.md::State
 
 - "`forge/tools/other_vendor.py` launches the session and" (case: t-11115JHC, L-687VTL)
+
+## .claude/skills/product-docs/SKILL.md::product-docs: a product's description, built and kept true
+
+- "A description goes stale with" (case: W-849DJU, W-852DJU, W-856DJU)
 
 ## .claude/skills/product-docs/SKILL.md::C. Upkeep: the page changes with the code
 
@@ -453,9 +481,13 @@ carry: FS-161
 
 carry: FS-163, FS-164, FS-165
 
+## .claude/skills/session-retro/SKILL.md::session-retro: what got in the way, written while the reasons are in context
+
+- "Goal: find what hinders the" (case: owner 17.11.2026)
+
 ## .claude/skills/session-retro/SKILL.md::2. Reasons and answers
 
-- "The ending only links. A" (case: L-106)
+- "The ending only links. A" (case: L-106; owner 02.12.2026)
 
 ## .claude/skills/session-retro/SKILL.md::3. One file
 
@@ -482,7 +514,7 @@ carry: FS-204, FS-205, FS-206
 
 carry: FS-48, FS-204
 - "2" (case: old check 2)
-- "3" (case: old check 3; L-460WAS, L-463WAS)
+- "3" (case: old check 3; L-460WAS, L-463WAS; W-373)
 - "4" (case: old check 4; FR-1060)
 - "5" (case: old check 5; FR-1146)
 - "6" (case: old check 6)
@@ -496,9 +528,10 @@ carry: FS-48, FS-204
 - "42" (case: dev1.jsonl:4721)
 - "50" (case: dev1.jsonl:1948)
 - "51" (case: dev1.jsonl:5754)
-- "B9" (case: plan record 25.11.2026 21:22)
-- "R1" (case: plan record 26.11 ~18:20; S11-7)
-- "R2" (case: draft t-2037 Q6; S11-7)
+- "B1" (case: W-102)
+- "B9" (case: plan record 25.11.2026 21:22; owner 25.11.2026)
+- "R1" (case: plan record 26.11 ~18:20; S11-7; W-187, W-746IMT)
+- "R2" (case: draft t-2037 Q6; S11-7; W-746IMT)
 - "K1" (case: theme H1)
 - "K2" (case: theme H18; L-95 item 3)
 - "K3" (case: theme H20)
@@ -511,9 +544,13 @@ carry: FS-48, FS-204
 - "K12" (case: old canon_clock.py)
 - "K13" (case: old wave.py)
 - "K15" (case: walk t-9681 item 3, manual review pre-start check 1)
-- "K17" (case: t-10313WAS, t-10314WAS, t-10316WAS)
-- "K21" (case: L-76)
+- "K17" (case: t-10313WAS, t-10314WAS, t-10316WAS; W-573WAS, owner 15.12.2026)
+- "K20" (case: W-715VHO; owner 23.12.2026)
+- "K21" (case: L-76; W-277, owner 23.12.2026)
+- "K22" (case: W-853YTF)
 - "K24" (case: forge/specs/recon/20261226-product-docs-recon.md F2; forge/specs/recon/20261227-docs-first-pass-notes.md; its numbers and its phase 4: forge/specs/20261226-product-docs-plan.md)
+- "K26" (case: W-880CWD; owner 27.12.2026)
+- "PR1" (case: W-574MQX, W-575MQX, W-576MQX, W-579MQX)
 
 ## Tools
 
@@ -530,3 +567,12 @@ carry: FS-48, FS-204
 - forge/mechanisms.json::forge/tools/codex_arm.py: t-11038JHC, W-365, W-784CWD
 - forge/hooks/budget.py::shape_of: FH-5128
 - forge/hooks/budget.py::inner_of: FH-5131
+- forge/tools/archive.py: W-265, W-272
+- forge/tools/memory.py: W-265, W-290, W-713VHO, W-715VHO
+- forge/tools/refs.py: D-6, W-390
+- forge/tools/rule_cuts.py: D-5, D-15
+- forge/tools/size_ratchet.py: W-226, the owner's word of 02.12.2026
+- forge/tools/ci.py and forge/hooks/git/pre-push: the owner's word of 01.12.2026
+- forge/hooks/budget.py: W-211, W-364
+- forge/hooks/foreign_write.py: D-31, W-253
+- forge/batteries.json: W-85, W-86

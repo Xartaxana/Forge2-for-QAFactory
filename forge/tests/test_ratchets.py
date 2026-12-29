@@ -524,7 +524,7 @@ def test_ci_run_all(tmp_path, ci_repo, monkeypatch, rows, args, actions, code, h
     assert c == code and all(h in o for h in has) and not any(h in o for h in hasnt), o
 
 
-# expected from: dispatch t-9173 (W-282, L-93): FORGE_CI_LOCAL=1 skips a `local: false` row with one line, no verdict; any other value runs it;
+# expected from: dispatch t-9173 (L-93): FORGE_CI_LOCAL=1 skips a `local: false` row with one line, no verdict; any other value runs it;
 # `local` must be a JSON boolean; matrix ignores both
 LOCAL = [row("a"), dict(row("t", cmd=exit_with(1)), local=False)]
 SKIP = "not run here: t (local: false; Actions runs it)"
