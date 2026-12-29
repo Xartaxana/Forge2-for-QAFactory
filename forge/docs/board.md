@@ -17,10 +17,10 @@ The states are open, in work, held, done and dropped. Held means waiting for a n
 looks at the journal and at the commits of the main version (`main`):
 
 - a builder or a designer launched for the card puts it in work. A critic or a scout does not: the card only says who is at it;
-- a card is done when the session, accepting a builder's work, said that nothing of the card is left, that work is in the
-  main version, no worker is at the card, and nothing newer speaks against it: a launch, a rejection, or an accept that
-  says what is left. A line `done: L-<n>` in a commit message of the main version closes a card
-  too, which is how work done without a worker is closed;
+- a card is done when the session, accepting a builder's work, said that nothing of the card is left, all the work accepted
+  for it is in the main version, no worker is at the card, and nothing newer speaks against it: a launch, a rejection, or
+  an accept that says what is left. A line `done: L-<n>` in a commit message of the main version stands for that word of
+  the session, which is how work done without a worker is closed;
 - a held or dropped card stays as it is, whatever the work does. A state a session or you set is moved only by what happens after it.
 
 The usual paths of a card:
