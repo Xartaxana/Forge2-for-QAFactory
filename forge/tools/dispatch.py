@@ -31,7 +31,7 @@ owns: repo-relative, or absolute inside the root or inside a linked worktree of 
 (held_by compares them across worktrees); --worktree-base D prints them in the header as D/<issued id>/<path> (t-2133 F1: the id
 is issued from the main checkout, then the worktree is added there).
 Exit: 0 ok, 1 something missing or repeated, an owns path outside the root and its worktrees or held by another prepared task
-(B14, D-4: a refusal writes nothing), 2 unknown role, a newline in a single-value flag, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
+(B14: a refusal writes nothing), 2 unknown role, a newline in a single-value flag, no session id or a file that cannot be read. Lines inside fences or after > are no header lines.
 Card B18 (d) paths: a given word that is absolute or holds a slash must exist (a given keeps its whole text when that exists, else its
 first word is judged; URLs and prose with no slash print `not a path, not checked`), an owns path must exist or end ` (new)`; more
 than 200 path entries is a refusal. (e) held owns: a path inside another open task's owns (per role, of its newest prepare that names any) refuses `new`; a path last written by a closed task whose
@@ -283,7 +283,7 @@ def on_product(path, own, inside_only=False):
 
 
 def otherwise_problems(h, role, bases, own):
-    """W-779IMT, W-780IMT: a designer's header, and a builder's that writes the product, says what happens in a case each choice does not name."""
+    """A designer's header, and a builder's that writes the product, says what happens in a case each choice does not name."""
     owns = [rel_owns(bases, NEW.sub("", o.strip().strip("`"))) for o in h.get("owns", ("", []))[1]]
     if role != "designer" and not (role == "builder" and any(o and on_product(o, own) for o in owns)):
         return []
@@ -505,7 +505,7 @@ def judge_held(groups, owns, root):
                 return "held: %s by %s (open)%s%s" % (p, t, door % t, landed(root, t))
             note = "note: %s was last written by %s (closed, %s): its branch w/%s may hold newer bytes than main" % (
                 p, t, held if isinstance(held, str) else "not in main", t) if held else note  # a git unknown is said, never a refusal
-    print(note) if note else None  # the owner's word of 01.12.2026: a finished task's files are free; the latest closed one is named
+    print(note) if note else None  # a finished task's files are free, so this only notes and never refuses; the latest closed one is named
     return None
 
 
@@ -1376,7 +1376,7 @@ def new(a):
     except project.Broken as exc:  # named beside the other problems of the call (L-464WAS); exit 2
         a.project = None
         bad += str(exc).split("\n")
-    carry = carry_line(a) if a.project else None  # card B15: produced, or refused, before the journal is touched (D-4: a refusal writes nothing)
+    carry = carry_line(a) if a.project else None  # card B15: produced, or refused, before the journal is touched (a refusal writes nothing)
     soft = [carry] if carry and not carry.startswith("carry:") else []
     bases = worktrees(a.root)  # one git worktree list per new (t-2133 N4); the context is built before the lock is taken
     # L-138, F3 (AR-9): an empty entry, ./, x/.. and the root itself store '.', the whole repo: never legal
@@ -1392,7 +1392,7 @@ def new(a):
     a.module_duty, said = project_words(a, a.dod, owns_forms(a, "", bases)[0])  # before the lock: a module that hangs holds no other session
     lock = os.path.join(journal.jdir(a.root), ".lock")
     os.makedirs(os.path.dirname(lock), exist_ok=True)
-    fd = journal.take_lock(lock)  # one lock from the id to the line: two requests for one area cannot both win (D-4)
+    fd = journal.take_lock(lock)  # one lock from the id to the line: two requests for one area cannot both win
     if fd is None:
         print("journal busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
         return 1

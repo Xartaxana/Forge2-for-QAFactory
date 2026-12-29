@@ -1,5 +1,5 @@
 # card: C1-5
-"""Edge table of the dispatch_line hook (W-210). expected from: the dispatch's edges list; the agentId shapes are measured on a
+"""Edge table of the dispatch_line hook. expected from: the dispatch's edges list; the agentId shapes are measured on a
 real async Agent launch result of the harness (toolUseResult key and the text `agentId: <hex>`)."""
 import importlib.util
 import json
@@ -25,7 +25,7 @@ def launch(root, data, prepared=True, task="t-2109"):
     os.makedirs(root / "forge" / "tools", exist_ok=True)
     for tool in ("journal.py", "words.py"):  # journal.py late-imports words.py for its refusal text (L-464WAS)
         shutil.copy(os.path.join(FORGE, "tools", tool), root / "forge" / "tools")
-    if prepared:  # D-4: a launch names a prepared id; laid down in the tool's line form, in a session file of its own
+    if prepared:  # a launch names a prepared id; laid down in the tool's line form, in a session file of its own
         os.makedirs(root / "logs" / "journal")
         (root / "logs" / "journal" / "prep.jsonl").write_text(json.dumps(
             {"ts": "2026-11-25T10:00:00Z", "task": task, "event": "prepare", "by": "lead", "note": "n"}) + "\n")
@@ -168,7 +168,7 @@ def test_unreadable_input_is_said(tmp_path):
 
 
 def test_unprepared_id_is_told_with_its_door(tmp_path):
-    """t-2133 F3: the Lead sees only additionalContext; a refused launch line names the cause and the door that works (D-4)."""
+    """t-2133 F3: the Lead sees only additionalContext; a refused launch line names the cause and the door that works."""
     r = launch(tmp_path, json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"})), prepared=False)
     ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
     assert r.returncode == 0 and "dispatch.py new" in ctx and not journal_lines(tmp_path)
@@ -217,7 +217,7 @@ def test_new_refusal_and_missing_values_name_both(tmp_path, capsys):
     assert dispatch.check("task: t-1\nrole: nobody\n", str(tmp_path), []) == 2 and "missing: owns" in capsys.readouterr().out
 
 
-# expected from: the owner's word of 24.12.2026 on L-634EVD; COORDINATOR.md, Journal: a repeat dispatch on an open task is legal
+# expected from: L-634EVD; COORDINATOR.md, Journal: a repeat dispatch on an open task is legal
 # only as a critic entry, a retry after a reject, or a replacement naming its handle
 B, C = ("dispatch", "role:builder handle:a"), ("dispatch", "role:critic handle:c")
 

@@ -31,7 +31,7 @@ function localize(payload) {
 }
 let data, index, tasks, active=null, saving=false;
 const filter=new Set(); // the epics chosen at the side; empty: all
-const urgency=new Set(); // the priorities chosen under the milestone (W-747IMT); empty: all
+const urgency=new Set(); // the priorities chosen under the milestone; empty: all
 let scope, view;
 let milestone="";
 let areas=[]; // the key board_areas of the project's data file, served with the data; the first row is the default
@@ -99,7 +99,7 @@ function install(payload) {
     const own=data.epics.filter(x=>x.area===e.area), i=own.indexOf(e);
     e.paint={"--hue":(165+360*i/own.length)%360,"--light":i%2?.8:i&&i===own.length-1?.71:.62};
   }
-  // An epic whose every card is done or dropped goes to the bottom of every list (W-719IMT); sort() keeps the rest in the store's order.
+  // An epic whose every card is done or dropped goes to the bottom of every list; sort() keeps the rest in the store's order.
   const over=new Map(data.epics.map(e=>{const own=tasks.filter(t=>t.e===e); return [e,own.length>0 && own.every(closed)];}));
   data.epics.sort((a,b)=>over.get(a)-over.get(b));
   if($("#notice").textContent===loadFault) {$("#notice").textContent="";$("#notice").className="";}
@@ -139,7 +139,7 @@ function sidebar(overview) {
     area.append(b);
   }
 }
-const conditionTitle = t => say(t.state==="held" ? "card.return_when" : "card.start_when"); // W-735IMT
+const conditionTitle = t => say(t.state==="held" ? "card.return_when" : "card.start_when");
 function card(t) {
   const el=button("card","",()=>show(t));
   const meta=node("div","meta");
@@ -151,7 +151,7 @@ function card(t) {
   if(t.condition) el.append(node("small","condition",conditionTitle(t)+": "+t.condition));
   return el;
 }
-// Done and dropped cards stay folded until the owner opens them (W-718IMT); a search opens them, or a found card would not be seen.
+// Done and dropped cards stay folded until the owner opens them; a search opens them, or a found card would not be seen.
 function board(items, searching) {
   const wrap=node("div","");
   const area=node("div","board");
@@ -245,7 +245,7 @@ function milestoneControls(overview) {
   }));
   timeline();
 }
-// Every milestone on one line, in the order of the work (W-726IMT): the finished ones first, folded but the last two; a live one
+// Every milestone on one line, in the order of the work: the finished ones first, folded but the last two; a live one
 // chooses itself, as the list beside it does. A title is "name · what it is".
 function timeline() {
   const past=data.past||[], line=$("#timeline"), open=expanded.has("past"); // a server started before the change sends no `past`

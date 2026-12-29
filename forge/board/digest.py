@@ -1,7 +1,7 @@
 # card: L-620IQC
 """The board queue as one small file for the phone widget: python -B forge/board/digest.py [--root D] [--out FILE].
 
-The widget downloaded forge/worklist.yaml whole and its size alert fired (W-745IQC); it reads this digest instead.
+The widget downloaded forge/worklist.yaml whole and its size alert fired; it reads this digest instead.
 Exit 0 written; 2 the store or the rows cannot be read or parsed: nothing is written.
 """
 import argparse

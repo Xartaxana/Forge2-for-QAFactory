@@ -1,6 +1,6 @@
 # card: B11
 """The one work list: forge/worklist.yaml (schema worklist/1, JSON syntax like owner-words.yaml; no PyYAML), written only
-here, whole-file, under an OS lock. Card B11 (amended by B12, B14, B15, B21, W-574MQX). The kinds, topics and source kinds come from
+here, whole-file, under an OS lock. Card B11 (amended by B12, B14, B15, B21). The kinds, topics and source kinds come from
 forge/worklist-rows.yaml (the Lead edits it by hand).
 
 worklist.py add --kind K --topic T --text X --source S --title-ru T [--note-ru N] [--milestones K[,K]] [--doc PATH]
@@ -79,9 +79,9 @@ TITLES = {CLOUD: "Take records for a cloud session", BACK: "Take back records fr
 RUSSIAN_RE = re.compile("[а-яё]", re.I)  # what the owner reads on the board holds some
 WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommendation", "commentPrompt"), 10
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
-PRIORITY_RULE = ("a live %s card needs a priority (W-574MQX); door: %s, by importance, never urgency or a milestone (W-575MQX): "
-                 "P1 -- without it the goal is not reached; P2 -- noticeably better, the product works without it; P3 -- desirable "
-                 "(W-576MQX); cannot judge: give your best and tell the Lead, who asks the owner")
+PRIORITY_RULE = ("a live %s card needs a priority; door: %s, by importance, never urgency or a milestone: "
+                 "P1 -- without it the goal is not reached; P2 -- noticeably better, the product works without it; P3 -- desirable; "
+                 "cannot judge: give your best and tell the Lead, who asks the owner")
 PRIORITY_FLAG = "--priority P1|P2|P3"
 HER_PRIORITY = "her value stands (%s): the Lead asks her, then worklist.py owner-set %s --priority P1|P2|P3 --word W-<n>"
 BY_DOOR = "the owner presses the control in the pane, or tells the Lead, who writes it with her W-id"
@@ -268,7 +268,7 @@ def lock_path(root):
 def locked(root, fn):
     if journal.linked(root):
         raise Refuse("%s is a linked worktree; the list is written in the main checkout only: %s" % (root, journal.door(root, "worklist")))
-    block = words.merge_block(root)  # D-46HOU: no store write while a merge, cherry-pick, revert or rebase is stopped (t-9744 E1)
+    block = words.merge_block(root)  # no store write while a merge, cherry-pick, revert or rebase is stopped (t-9744 E1)
     if block:
         raise Refuse(block)
     fd = journal.take_lock(lock_path(root))
@@ -389,7 +389,7 @@ def activity(r):
 
 
 def unclosed_cards(records, entries):
-    """L-438PKP (owner W-554PKP): [(card, last accepted task, its accept ts)] for open/in_work records with an accepted task whose
+    """L-438PKP: [(card, last accepted task, its accept ts)] for open/in_work records with an accepted task whose
     dispatch note says `node: <card>`, no open task with that node, and no history entry after the last accept: the card is to
     close or note. A pure selection, sorted by card id; the start hook prints it, nothing here writes (a 16-branch pile of
     merged work with open cards was found by hand on 09.12.2026)."""
@@ -455,7 +455,7 @@ def earliest(rec, order):
 
 
 def moved_keys(keys, target, order):
-    """s7 (W-477JGZ): a card's keys after it moves to the group `target` (None = no milestone): less its earliest live key and less
+    """s7: a card's keys after it moves to the group `target` (None = no milestone): less its earliest live key and less
     every live key earlier than target, plus target; a key not in order (done, dropped) stays. Pure; the board's one composition."""
     if target is not None and target not in order:
         raise ValueError("target %r is not a live milestone" % (target,))
@@ -466,20 +466,20 @@ def moved_keys(keys, target, order):
 
 
 def queue_key(rec, order):
-    """The one queue order (W-469HOU, W-470HOU): earliest live milestone, then number, then idnum. Priority, repeats, dates and
+    """The one queue order: earliest live milestone, then number, then idnum. Priority, repeats, dates and
     activity are not in it; the unsorted `ordered` it replaced let a counter or a date outrank her placing."""
     first = earliest(rec, order)
     return (order.index(first) if first is not None else len(order),) + in_group_key(rec)
 
 
 def is_queued(rec, rows):
-    """False for a kind whose row says `queue: false` (milestones); rows are required so every caller ranks alike (W-478JGZ)."""
+    """False for a kind whose row says `queue: false` (milestones); rows are required so every caller ranks alike."""
     off = {k["id"] for k in rows["kinds"] if k.get("queue") is False}
     return rec["kind"] not in off
 
 
 def priority_gap(rec, rows, prio, door, owner=False):
-    """The one priority rule (W-574MQX): its line when rec is in the rule (is_queued, state not closed) and prio is None.
+    """The one priority rule: its line when rec is in the rule (is_queued, state not closed) and prio is None.
     An agent's door becomes her road when her source holds the field (E11); owner=True keeps the door."""
     if prio is not None or not is_queued(rec, rows) or rec["state"] in words.CLOSED:
         return None
@@ -488,7 +488,7 @@ def priority_gap(rec, rows, prio, door, owner=False):
 
 
 def queue_rank(records, rows):
-    """{id: 1-based rank} over the non-closed queue-kind records: one global rank (W-478JGZ)."""
+    """{id: 1-based rank} over the non-closed queue-kind records: one global rank."""
     order = milestone_order(records)
     live = [r for r in records if r["state"] not in words.CLOSED and is_queued(r, rows)]
     return {r["id"]: i for i, r in enumerate(sorted(live, key=lambda r: queue_key(r, order)), 1)}
@@ -516,7 +516,7 @@ def column_of(rec):
 
 
 def question_of(rec):
-    """The question a record shows: its object, or its Russian title and note (W-727IMT: the owner reads it; `text` is the agents')
+    """The question a record shows: its object, or its Russian title and note (the owner reads it; `text` is the agents')
     for a kind-question record meant for the owner in any state (held, in_work too, as serve.py lists it today); done/dropped are
     N5's closure rule, not this reader's."""
     if isinstance(rec.get("question"), dict):
@@ -545,7 +545,7 @@ def place_number(group, moved, neighbour, side):
 
 
 def set_number(data, rec, number, renum, ts, src, owner, root, session):
-    """Writes the mover's number with its road and the renumbered others: her source goes to the mover only (W-476JGZ); a
+    """Writes the mover's number with its road and the renumbered others: her source goes to the mover only; a
     renumbered record keeps its own road, her one takes the mover's source (only her move reaches it)."""
     for rid in renum:
         if not owner and find(data, rid).get("owner_source", {}).get("number"):
@@ -581,7 +581,7 @@ def place_target(a, data, rec):
 
 
 def place(data, rows, rec, a, ts, src, owner, root):
-    """--before/--after, alone or after --milestones (applied first, so the group is the new one): one save, one source (W-477JGZ)."""
+    """--before/--after, alone or after --milestones (applied first, so the group is the new one): one save, one source."""
     side, nb = place_target(a, data, rec)
     if rec["state"] in words.CLOSED or nb["state"] in words.CLOSED:
         raise Refuse("a closed record has no place in the queue")
@@ -718,7 +718,7 @@ def check_kind_topic(rows, a):
 
 
 def feature_gap(a, rows):
-    """A new card of a queue kind names its epic by one of the epic's features (W-724IMT): its line when it names none, else None."""
+    """A new card of a queue kind names its epic by one of the epic's features: its line when it names none, else None."""
     if a.feature is not None or not is_queued({"kind": a.kind}, rows):
         return None
     return "--feature is required, the part of an epic the card belongs to: " + feature_list(rows)
@@ -844,7 +844,7 @@ def question_value(a, rec, data, root):
         q = dict(rec["question"], resolved=text_check(a.resolve, "resolved"))
     bad = question_problems(q, {r["id"] for r in data["records"]}) if q is not None else []
     if not bad and a.question is not None:
-        bad = ["question %s holds no Russian: the owner reads it on the board (W-727IMT)" % k for k in ("text", "context")
+        bad = ["question %s holds no Russian: the owner reads it on the board" % k for k in ("text", "context")
                if k in q and not_in_chat_language(root, q[k])]
     refuse_all(bad)
     return q
@@ -855,7 +855,7 @@ OWNER_IDS_MAX = 30
 
 def owner_ids_value(root, raw):
     """--owner-ids: W-/D- ids comma-separated (each a live word or decision, repeats collapsed in order) or `none` (None: drop the field).
-    L-219HOU: the import left words given after it (W-475JGZ to W-478JGZ and others) unlinked and no flag could link them."""
+    L-219HOU: the import left words given after it unlinked and no flag could link them."""
     if raw.strip() == "none":
         return None
     ids = [x.strip() for x in raw.split(",")]
@@ -1024,7 +1024,7 @@ def held_date(rec, a):
 
 
 def condition_of(rec):
-    """What the card waits for, on a live card only: its probe's words or the day to go back to it; None when it waits for nothing (W-735IMT)."""
+    """What the card waits for, on a live card only: its probe's words or the day to go back to it; None when it waits for nothing."""
     return None if rec["state"] in words.CLOSED else (rec.get("probe") or {}).get("action") or rec.get("redecide")
 
 
@@ -1047,7 +1047,7 @@ def held_fields(rec, a, session, ts, root):
     elif a.probe_action and a.probe_who and WHO_RE.fullmatch(a.probe_who):
         action = text_check(a.probe_action, "probe action")
         if not_in_chat_language(root, action):
-            raise Refuse("--probe-action holds no Russian: the owner reads the condition on the card (W-735IMT)")
+            raise Refuse("--probe-action holds no Russian: the owner reads the condition on the card")
         rec["probe"] = {"action": action, "who": a.probe_who}
     else:
         raise Refuse("held needs --probe-action and --probe-who (lead|owner|<role>|ci:<job>) or --redecide")
@@ -1074,7 +1074,7 @@ def done_fields(rec, a, session, ts, root):
         got = words.resolve_id(root, a.answer) if a.answer and (WID_RE.fullmatch(a.answer) or DID_RE.fullmatch(a.answer)) else None
         if got is None and why and why.startswith(words.both_text()):  # the id stands twice: one more record opens nothing
             raise Refuse("cannot resolve %s: %s" % (a.answer, why))
-        # D-<n> is the Architect's answer (L-54: D-5..D-10 could not close their questions); only a decision record counts
+        # D-<n> is the Architect's answer (L-54: decisions could not close their questions); only a decision record counts
         if got is None or (a.answer.startswith("D-") and got[0] != "decision"):
             raise Refuse("done on a question needs --answer W-<n> or D-<n> that resolves; an answer that stands in a spec or was "
                          "decided in the work: record a decision by words.py add, then --answer D-<n>")
@@ -1122,7 +1122,7 @@ def hold_refused(rec, a):
 
 
 def take_over(rec, a, session, ts):
-    """The record alone keeps a take-over (D-1): the history entry names both sessions and the reason."""
+    """The record alone keeps a take-over: the history entry names both sessions and the reason."""
     if not held_by_other(rec, session):
         raise Refuse("--take-over is for a record another session holds in_work")
     took = (rec["by"], text_check(a.reason or "", "reason"))
@@ -1545,7 +1545,7 @@ def visible_records(recs, day, who, release, answered=()):  # recs: the queue-ki
 
 
 def queue_fields(r, order, rank):
-    """The queue's named fields of a card (N6): the one rank and earliest milestone every reader shows (W-478JGZ); the pane reads named fields only."""
+    """The queue's named fields of a card (N6): the one rank and earliest milestone every reader shows; the pane reads named fields only."""
     held = r.get("milestones")
     return {"milestones": held if isinstance(held, list) else [], "milestone": earliest(r, order), "number": r.get("number"), "rank": rank,
             "title_ru": r.get("title_ru"), "feature": r.get("feature"), "stage": r.get("stage"), "key": r.get("key")}
@@ -1604,7 +1604,7 @@ def build_view(root, rows, data, who=None, release=False, answered=(), labelled=
     flat = sorted(visible, key=lambda r: queue_key(r, order))
     if release:
         flat = sorted(flat, key=lambda r: 0 if passed_tag(r, tag) else 1)
-    ranks = queue_rank(data["records"], rows)  # one global rank over the whole queue, not a rank among the visible (W-478JGZ)
+    ranks = queue_rank(data["records"], rows)  # one global rank over the whole queue, not a rank among the visible
     counts = id_counts(data["records"])  # an origin may be closed or hidden by a filter
     cards = [card_of(r, kinds, day, tag, ranks.get(r["id"]), order, counts) for r in flat]
     groups = group_cards(rows, cards, root if labelled else None)
@@ -1871,7 +1871,7 @@ def base_problems(head, base):
         if r is None:
             out.append("%s: id present at the base is gone" % b["id"])
             continue
-        if not contained(b.get("history", []), r.get("history", [])):  # D-48HOU: unordered, with counts (a landing reorders)
+        if not contained(b.get("history", []), r.get("history", [])):  # unordered, with counts (a landing reorders)
             out.append("%s: history lost an entry of the base's" % b["id"])
         for f, was in b.get("owner_source", {}).items():
             mine = r.get("owner_source", {}).get(f)
@@ -2095,7 +2095,7 @@ def cmd_reseal(root, a):
     return locked(root, run)
 
 
-# N2 (landing): the stores' merge. One pure three-way function per sealed store, git's merge driver (D-43, D-46HOU, D-48HOU).
+# N2 (landing): the stores' merge. One pure three-way function per sealed store, git's merge driver.
 MISSING = object()
 # With two merge bases git first merges them by this driver; a refusal there made git take one base, and a released hold came
 # back with exit 0 (L-677NVY). The inner merge writes MARK instead, so the final merge refuses unless both sides agree.
@@ -2137,7 +2137,7 @@ def counts(entries):
 
 
 def contained(base, side):
-    """Every entry of base, whole, is on side at least as often as in base (D-48HOU: a landing reorders, so no prefix)."""
+    """Every entry of base, whole, is on side at least as often as in base (a landing reorders, so no prefix)."""
     return not counts(base) - counts(side)
 
 
