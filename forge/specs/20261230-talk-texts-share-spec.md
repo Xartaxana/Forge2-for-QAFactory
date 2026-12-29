@@ -1,0 +1,127 @@
+# The texts of conversations in the owner's private repository, and the cloud sessions among them
+
+Cards L-730SKE and L-725SKE. The decided frame: `forge/specs/reviews/20261228-architect-cloud-session-accounting.md`, its memory
+sections; D-175SKE; the owner's W-920SKE, W-921SKE, W-925SKE, W-926ZSB (this is for the owner alone, not for a release).
+
+## Goal
+
+1. A cloud session searches past conversations when the owner's computer is not at hand.
+2. The search on the owner's computer finds what was said in cloud sessions, and on the second computer.
+3. No credential leaves the computer in a text. Nothing goes to a repository that is not private.
+
+Success: on the owner's computer `memory.py find` finds a phrase said only in a cloud session; a cloud session's
+`talk_share.py find` finds a phrase said only on the owner's computer; the scan of the pushed branch finds nothing.
+
+## Measured 29.12.2026
+
+- The texts: 66 files with `contents.md`, `state.json` and the lock, 11.2 MB, 7.0 million characters.
+- All 13 value patterns of the table the key `secret_patterns` names, run over them: 0 matches; the same run over a planted line
+  matched 3 patterns, so the run works. No `sk-` key of another vendor, no `AIza` key, no address with a password in it. 35 long
+  mixed strings, all but one ids of cloud sessions, the last a file's name. E-mail addresses: 2 different, 5 times.
+- `spend_share.py` already does the road the counts need: the setting `~/.forge/spend/setting.json`, the test that the
+  repository is private, on a cloud host too, a throwaway clone, rounds of pushes. The trial of 29.12.2026 proved that a cloud session reads and writes that
+  repository.
+- A cloud session's own transcript stands in its container as `~/.claude/projects/<folder>/<uuid>.jsonl`, and
+  `CLAUDE_CODE_REMOTE_SESSION_ID` is set there. The same uuid names its journal, so a record's `carrier` finds it.
+- `memory.py::orphans` takes into the search any text of the folder that no source names. A foreign text needs no new source.
+- 40 cloud sessions stand in the commit messages of origin/main, 08.12 to 27.12.2026. The reading tool still answers for two of
+  them, of 09.12 and 25.12.
+
+## What changes against the Architect's decision (the Lead's, for the Architect's check)
+
+The decision of 28.12 pulls each cloud session with the reading tool, because its text could not travel. Since then the owner allowed the
+private repository, and a cloud session was measured to write there. So a cloud session sends its own text at its close: whole, uncut,
+with no model reading it. The reading tool stays for the sessions that ended with no close, the 40 past ones first.
+
+D-175SKE also has the "not for git" lines of memory.py and archive.py reworded, and L-730SKE the push inside memory.py. Neither is done: both files ship, and W-926ZSB keeps this out of the release. The lines stay true for every other project.
+
+## The tool: `forge/tools/talk_share.py`
+
+A file of this project: it enters `project_files`, no release carries it. It imports `memory`, `spend_share`, `spend_counts`,
+`secret_scan`. `memory.py`, `archive.py` and `forge/CLOUD.md` get no line about it.
+
+### `send`
+
+1. The consent. On a computer: `setting.json` holds `"talks": true`, else one line `not shared: talks are not switched on` and exit 0. On a cloud
+   host: the branch exists, else the same. The key is set after the owner's word, by hand.
+   To stop: the key goes from each computer, then the branch is deleted; with the key alone gone, cloud sessions still send.
+2. Own texts. On a computer `memory.refresh`, then every `<memory>/text/*.txt`. On a cloud host each main transcript of the container
+   whose folder is this checkout goes through `memory.convert`, whatever its `entrypoint`; the file is `<uuid>.txt`.
+3. The mask (below) goes over each text before it is written into the clone. Nothing unmasked is ever written under the clone.
+4. The branch `forge-talks` of the same repository, in a clone of its own, `~/.forge/spend/talks/`. It holds `text/<sid>.txt` and `cloud/<session_id>`, a file with the uuid of
+   that cloud session, and nothing else; another file refuses the run, as the counts' branch does. The commit's words are `texts`.
+   The run holds a lock of its own, `talks.lock`, never `share.lock`, and does not write `last-run.json`. The refusal for a foreign file names this branch.
+5. Two versions of one text, compared after the mask. A text has a source here when an entry of `state.json` whose key does not begin with `text:` names it, and on a cloud host when its transcript stands in the container. With a source here it stands when it has at least as many messages (block headers, `memory.BLOCK`) as the branch's one. With no source here it is sent only when the branch has no text of that name, or one with fewer messages. The first line of every text is `memory.FORM_LINE`: step 2 on a cloud host and `take` write it, since `memory.convert` does not; of two forms the newer stands. Never by length: a new pattern makes a text shorter. A message that hides more places in the branch's text than in the own one stands as it is in the branch; a text that would still hide fewer places than the branch's is not sent, and one line says it.
+6. Before the commit every text of the clone is masked again, a foreign one too, and scanned; a match left is a refusal, nothing is pushed. When the
+   mask changed a text that already stood in the branch, one line says that the branch's history still holds the old one.
+7. After the push, on a computer: each text of the branch that is absent from `<memory>/text`, or has no source on this computer and either more messages than the one there or as many
+   and other bytes, is copied there (`memory.write_atomic`). The next `find` reads it.
+8. The last line: `sent: N texts; taken: M; masked: K places in F texts`. No value, no title, no address.
+
+`send --dry` stops before step 6's commit: the same line with `would send`, nothing leaves the computer, and it needs no consent key.
+
+Direction of error: in doubt nothing is sent and the line says why, exit 3; a text not sent today is sent by the next run.
+
+### The mask
+
+A match becomes `<key>`. Every source looks at the text as it came, never at one another source has changed; places that touch or overlap become one `<key>`; a block header inside a place stays, on its own line. The pass runs again on its result until nothing changes; after 10 passes the run is refused. The sources:
+- each environment variable of this process whose name holds KEY, TOKEN, SECRET, PASSWORD or CREDENTIAL and whose value has 16 characters or more: each place where that value stands. The program compares; it never prints a name or a value;
+- the rows of kind `token_regex` of the table, read by `secret_scan.load_table`; a row's `ref` spares nothing here; a table that cannot be read is a refusal. For the row `private-key-header` the place goes on to the key's END line, and with no such line to the end of that message;
+- patterns of the tool: `sk-` with no letter or digit before it (a line end written as two characters is a border) and 20 or more letters, digits, `_` or `-` after it; `AIza` with 35; an address of any scheme with `name:password@`, from the scheme to the `@`, the name may be empty; a value with no quotes needed after a name that holds API_KEY, APIKEY, SECRET, TOKEN, PASSWORD, PASSWD or CREDENTIAL and a `=` or `:`, when it has 16 or more letters, digits and `_ . / + = -` and holds a letter and a digit; between the name, the sign (`=`, `:`, `:=`, `=>`) and the value stand quotes, the marks of Markdown and the backslash of JSON inside JSON; the value after `Authorization` and Basic, Bearer or Token, 8 characters or more, anywhere in a line; a private key of any kind from its BEGIN line to its END line or the end of the message.
+
+Not seen, by the scan of step 6 neither, because it uses the same sources: a short password, a value of no known form, a value broken by a line end or an encoding, a value that stood only in another computer's environment, a value of the environment when the branch was deleted and the first send after it comes from a process that no longer knows it. The scan proves that the mask ran, not that no secret is left.
+
+An e-mail address stays: the repository is the owner's own.
+
+### `find`
+
+The flags of `memory.py find`. With an archive on this machine: that search, unchanged. On a cloud host, or with no archive: the
+branch is fetched, its texts are written to `~/.forge/spend/talks-read/text/`, outside every git tree, and `memory.main` is run with
+that folder. Only a text that differs is written there. No network, no branch or no login: one line on stderr says that the branch was not read, then the same `memory.main` runs with that folder as it stands, made when absent: the registries, this container's own talk, and what an earlier fetch left.
+
+### `missing` and `take`
+
+- `missing`: the `claude.ai/code/session_…` ids of origin/main's commit messages that have neither `cloud/<id>` in the branch nor
+  `<memory>/text/<id>.txt`; newest first, one a line.
+- `take <id>…`: an id of the form `session_…` only. The pages are the answers of `list_events` to calls with that id and no `after_id`, in the transcripts of this computer's sessions and their subagents. They are read as a chain: the page of the latest call with no `before_id`, then the page whose call's `before_id` is the `first` id of the page before it, down to a page whose last line says `no more pages`. A page outside the chain is not read, and no row is dropped for being like another. A missing link: nothing is written, exit 1, and the line names the `before_id` to go on from. A row begins with the page's own header at the margin; the indented lines under it are its text, so a page quoted in a message opens no row. Kept: `Claude`; `message to Claude`, unless it is host text alone; `Claude or its tool call, start only`, as Claude's, with the words `[start only]`. Left out: calls, tool output, a turn's end, and `tool output or message to Claude, start only`, whose kind the page does not tell; the last line counts these. The text is `<memory>/text/<id>.txt` in memory's own form, its form line first.
+  The page escapes a tag's first bracket (`<\tag`): it is read back before the host's own text is told apart. Measured 29.12.2026 over the answers on
+  this computer: a message of the person is headed `message to Claude`, as are the host's notices.
+- `missing` and `take` fetch the branch first; with no network they say so and `take` writes nothing. `take` refuses an id that has `cloud/<id>` in the branch. When `cloud/<id>` names a uuid whose text stands in the branch, `send` removes `text/<id>.txt` from the branch, and step 7 removes it from `<memory>/text` once the uuid's text stands there.
+- The procedure, in the tool's head: a light subagent pages one session and answers `done`; a long one is paged by several, each from the cursor `take` names.
+
+## The changes in shipped files, with no word about the texts
+
+- `spend_share.py`: the branch, the clone's folder and the check of what the branch holds become the clone's own attributes and one method, so a second
+  use inherits them. The counts' road is byte for byte as before.
+- `memory.py::orphans`: an entry made from a text (`text:<sid>`) is read again when the file's size or time changed. Today a grown
+  foreign text keeps its old last date, and `--since` misses it.
+
+## The moments it runs
+
+`forge/project/PAGES.md` gets two entries. Under `session-handoff, 5. Background processes`: after the counts, `talk_share.py send`, on a cloud host too; its last line goes into the chat only. Under `What the host lacks`: open the private repository by `add_repo`, then `talk_share.py find` in place of `memory.py find`; the `Память:` line then holds what it found, and `not searched: cloud host` only when the branch was not read. Section 5 of the skill gets one neutral line: `The project's own steps at a close: forge/project/PAGES.md, where it exists.` After a trip `missing`, then `take`. Discipline; detector: `missing` names a cloud session whose text never came.
+
+## Edges
+
+1 no setting; 2 the key absent, false or a word; 3 a public repository, an unknown answer; 4 the branch absent: a computer makes it, a cloud host sends nothing;
+5 a foreign file in the branch; 6 the counts' branch and clone stay untouched; 7 another computer pushed first; 8 the same text on both sides, more messages there, fewer there, the same number;
+9 a value of the environment in a text, a short value, a row's match, the four own patterns, a match across two lines; 10 a table that cannot be read;
+11 the mask run twice gives the same text; 12 a text that is not UTF-8; 13 a cloud transcript with no message; two main transcripts in the container;
+14 `CLAUDE_CODE_REMOTE_SESSION_ID` absent or of another form: the text goes, the `cloud/` file does not, one line says it. `cse_…`: the text goes, the `cloud/` file does not, and the line says `do not take this session`. The first cloud run prints which form the variable has there; if it is `cse_…`, the matching `session_…` id is found before N2;
+15 a session id that is no plain name; 16 `find` with no network; 17 `take` with one page, with overlapping pages, with a gap, with a row marked `start only`; 18 a message that quotes a page of the reading tool;
+19 the archive absent on a computer; 20 `talks.lock` held by another run, the refresh lock held;
+22 a copy taken earlier, the branch's one masked since, sent from a computer that does not know the value; 21 no line on screen holds a value or the address.
+
+Fixes of the plan review applied by the Lead: `forge/specs/reviews/20261230-talk-texts-share-plan-review.md`, F1 to F10 in its words.
+
+## Nodes
+
+- N1: the two shipped changes with their tests; `talk_share.py` with `send`, `find`, the mask; the project's rows (`project_files`, `mechanisms.json`), PAGES lines.
+- N2: `missing` and `take`.
+- The dispatch of N1 carries the test table; first come F1's cases, the two versions of a text, the public repository, `find` with no network. The test file stands in `project_files`; the mechanism row stands in `forge/project/mechanisms.json`, not in the shipped table.
+- After N1: the owner's word with the numbers of a run that stops before the push (`send --dry`: the counts of step 8, nothing sent), then the first push. One cloud
+  session proves goal 1 and 2, on the owner's word.
+- After N2: two past sessions as a trial with their price, then the rest.
+
+## Not done
+
+A session's subagents (the reading tool gives none; the memory leaves them out everywhere). Deleting a text from the branch, except a taken one that its session has sent itself. A schedule.

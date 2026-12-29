@@ -29,13 +29,16 @@ from hio import io as HIO
 KEY, PASSES, LONG = "<key>", 10, 16
 SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL", re.I)
 OWN_PATTERNS = [re.compile(x) for x in (
-    r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}",
+    r"(?:(?<![A-Za-z0-9])|(?<=\\[nrt]))sk-[A-Za-z0-9_-]{20,}",  # the second border: a line end written as two characters
     r"AIza[A-Za-z0-9_-]{35,}",
-    r"(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]*://[^\s/?#:\"<>]*:[^\s/?#\"<>]+@")]  # scheme://name:password@
-NAMED = re.compile(r"(?i)(?:API_KEY|APIKEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL)[\w-]*[\"']?[\t ]*[=:][\t ]*[\"']?"
+    r"[A-Za-z][A-Za-z0-9+.-]{0,30}://[^\s/?#:\"<>]*:[^\s/?#\"<>]+@")]  # scheme://name:password@
+# between the name, the sign and the value: quotes, the marks of Markdown, the backslash of JSON inside JSON
+NAMED = re.compile(r"(?i)(?:API[_-]?KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL)[\w-]{0,60}[\"'`*\\]{0,4}[\t ]*(?::=|=>|==?|:)[\t \"'`*\\]{0,8}"
                    r"([A-Za-z0-9_./+=-]{16,})")
+AUTH = re.compile(r"(?i)Authorization[\"'`*\\]{0,4}[\t ]*[:=][\t \"'`*\\]{0,8}(?:Basic|Bearer|Token)[\t ]+([A-Za-z0-9_.~/+=-]{8,})")
+KEY_HEAD = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----")  # every kind, an encrypted one too
 HEADER = re.compile("^%s$" % memory.BLOCK.pattern, re.M)
-KEY_END = re.compile(r"-----END [A-Z0-9 ]*PRIVATE KEY-----")
+KEY_END = re.compile(r"-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----")
 SID = re.compile(r"[A-Za-z0-9_-]+")
 HELD = re.compile(r"text/[A-Za-z0-9_-]+\.txt|cloud/[A-Za-z0-9_-]+")
 OFF = "not shared: talks are not switched on"
@@ -48,7 +51,7 @@ class Off(Exception):
 
 def secrets_of(environ):
     """The values of this process's secret-named variables that are long enough to look for."""
-    return [v for k, v in environ.items() if SECRET_NAME.search(k) and len(v) >= LONG]
+    return [v.strip() for k, v in environ.items() if SECRET_NAME.search(k) and len(v.strip()) >= LONG]
 
 
 def table(root):
@@ -76,8 +79,9 @@ def places(text, values, rows):
             at = text.find(value, at + 1)
     for row in rows:
         if row["kind"] == "token_regex":
-            whole_key = row["id"] == "private-key-header"
-            got += [(m.start(), key_end(text, m) if whole_key else m.end()) for m in row["rx"].finditer(text)]
+            got += [m.span() for m in row["rx"].finditer(text)]
+    got += [(m.start(), key_end(text, m)) for m in KEY_HEAD.finditer(text)]
+    got += [m.span(1) for m in AUTH.finditer(text)]
     got += [m.span() for rx in OWN_PATTERNS for m in rx.finditer(text)]
     got += [m.span(1) for m in NAMED.finditer(text) if re.search("[A-Za-z]", m[1]) and re.search("[0-9]", m[1])]
     merged = []
@@ -128,6 +132,20 @@ def beats(new, old, tie):
     return old is None or new != old and (version(new) > version(old) or tie and version(new) == version(old))
 
 
+def messages(text):
+    """[(header line, the message with its header)]; a header holds the line number in the transcript, so it is met once."""
+    found = list(HEADER.finditer(text))
+    return [(m[0], text[m.start():end]) for m, end in zip(found, [n.start() for n in found[1:]] + [len(text)])]
+
+
+def carried(new, old):
+    """`new`, but a message that hides more places in `old` (the branch's text, masked again) stands as it is there: this
+    process may not know a value that an earlier run hid."""
+    there, own = dict(messages(old)), messages(new)
+    kept = [there[head] if there.get(head, "").count(KEY) > whole.count(KEY) else whole for head, whole in own]
+    return new[:len(new) - sum(len(whole) for _, whole in own)] + "".join(kept)
+
+
 def read(path):
     with open(memory.lp(path), encoding="utf-8", newline="\n") as fh:
         return fh.read()
@@ -175,7 +193,13 @@ class Talks(spend_share.Clone):
                 counts.append(found)
                 self.write("text/%s.txt" % sid, branch[sid])
         for sid, (text, found, source) in own.items():
-            if beats(text, branch.get(sid), source):
+            there = branch.get(sid)
+            if there:
+                text = mask(carried(text, there), self.values, self.rows)[0]
+            if beats(text, there, source):
+                if there and text.count(KEY) < there.count(KEY):
+                    skip("%s hides less here than in the branch: the branch's text stands" % sid)
+                    continue
                 self.write("text/%s.txt" % sid, text)
                 branch[sid], sent = text, sent + 1
                 counts.append(found)
@@ -211,9 +235,9 @@ def computer_texts(main, flag):
     return folder, got, sources
 
 
-def cloud_texts(root):
-    """{uuid: (text, True)} of the container's main transcripts of this checkout, whatever their entrypoint."""
-    here = os.path.join(os.path.normcase(os.path.realpath(root)), "")
+def cloud_texts(*roots):
+    """{uuid: (text, True)} of the container's main transcripts of these checkouts, whatever their entrypoint."""
+    here = tuple(os.path.join(os.path.normcase(os.path.realpath(root)), "") for root in roots)
     got = {}
     for source in memory.live_sources():
         if source["host"] != "claude":
@@ -227,6 +251,7 @@ def cloud_texts(root):
             skip("a transcript cannot be read")
             continue
         if body:
+            body = body.encode("utf-8", "replace").decode("utf-8")  # half a surrogate pair is written as "?": the same next time
             got[sid] = memory.FORM_LINE + body, True
         else:
             skip("its name is no session id" if body is None else "%s has no message" % sid)
@@ -237,8 +262,9 @@ def cloud_mark(own):
     """((session id, uuid) or None, the line that says which form the host's session id has)."""
     got = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID", "")
     if re.fullmatch(r"session_[A-Za-z0-9]+", got):
-        if len(own) == 1:
-            return (got, next(iter(own))), "cloud session id: the form session_"
+        mine = os.environ.get("CLAUDE_CODE_SESSION_ID") or (next(iter(own)) if len(own) == 1 else None)
+        if mine in own:
+            return (got, mine), "cloud session id: the form session_"
         why = "%d transcripts hold messages, which one is this session's is not known" % len(own)
     else:
         why = "the session id has the form cse_" if got.startswith("cse_") else "no session_ id (absent, or another form)"
@@ -282,8 +308,12 @@ def locked(home, wait):
 
 
 def unaddressed(exc, url, path):
-    """A refusal of the counts' clone, on one line and without the address it names."""
-    return "; ".join(str(exc).replace(url, "the repository").replace(path, "the repository").splitlines())
+    """A refusal of the counts' clone, on one line and without the address it names. git's words are cut at 200 characters and
+    a host names its pages, so any address goes, a part of one too."""
+    words = re.sub(r"(?:[A-Za-z][\w+.-]*://|[\w.-]+@)[^\s'\")]+", "the repository", str(exc).replace(url, "the repository"))
+    for name in (path, path.removesuffix(".git")):
+        words = words.replace(name, "the repository")
+    return "; ".join(words.splitlines())
 
 
 def send(a):
@@ -294,7 +324,7 @@ def send(a):
         home = spend_counts.folder(main)
         rows, values = table(a.root), secrets_of(os.environ)
         if cloud:
-            folder, raw, sources = None, cloud_texts(a.root), set()
+            folder, raw, sources = None, cloud_texts(a.root, main), set()
             mark, line = cloud_mark(raw)
         else:
             folder, raw, sources = computer_texts(main, a.memory)

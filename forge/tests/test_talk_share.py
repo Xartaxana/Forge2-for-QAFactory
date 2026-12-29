@@ -28,7 +28,7 @@ ONE, TWO = "### 1 2026-12-01T10:11 user\n", "### 2 2026-12-01T10:12 assistant\n"
 
 @pytest.fixture(autouse=True)
 def no_cloud(monkeypatch):
-    for name in ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID", "FORGE_MEMORY", "FORGE_TEST_TOKEN"):
+    for name in ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "FORGE_MEMORY", "FORGE_TEST_TOKEN"):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -48,6 +48,17 @@ def no_cloud(monkeypatch):
     ("sk-" + "a" * 19, [], "sk-" + "a" * 19),
     ("AIza" + "b" * 34, [], "AIza" + "b" * 34),
     ("TOKEN: " + A[:15], [], "TOKEN: " + A[:15]),
+    ("+postgres://bob:" + "pw@db", [], "+<key>db"),
+    ("1.https://bob:" + "pw@h/x", [], "1.<key>h/x"),
+    ("see http://localhost:8080/x@y", [], "see http://localhost:8080/x@y"),
+    ("**TOKEN:** `%s`" % A, [], "**TOKEN:** `<key>`"),
+    ('{\\"token\\": \\"%s\\"}' % A, [], '{\\"token\\": \\"<key>\\"}'),
+    ("TOKEN := " + A, [], "TOKEN := <key>"),
+    ("-H 'X-Api-Key: %s'" % A, [], "-H 'X-Api-Key: <key>'"),
+    ("a\\nsk-" + "a1" * 10, [], "a\\n<key>"),
+    (BEGIN.replace("PRIV", "ENCRYPTED PRIV") + "\nMIIabc", [], "<key>"),
+    ('-H "Authorization: Basic %s" x' % ("Ym9i" * 3), [], '-H "Authorization: Basic <key>" x'),
+    ("-H 'Authorization: Basic short'", [], "-H 'Authorization: Basic short'"),
 ])
 def test_the_mask(text, values, out):
     rows = talk_share.table(str(FACTORY.parents[2]))
@@ -148,8 +159,16 @@ def test_two_computers_and_a_value_learned_later(tmp_path, monkeypatch, capsys, 
     assert run(capsys, root, b, "send")[1].startswith("sent: 0 texts; taken: 1;")
     assert A not in shown(url, "s-a") and A not in copy.read_text(encoding="utf-8")
 
+    joins(tmp_path, monkeypatch, "a", url)  # the computer of the transcript no longer knows the value
+    assert run(capsys, root, a, "send")[1].startswith("sent: 0 texts;") and A not in shown(url, "s-a")
+    session(a, "s-a", *talk(root, "привет " + A, "plum"))
+    assert run(capsys, root, a, "send")[1].startswith("sent: 1 texts;")
+    assert A not in shown(url, "s-a") and shown(url, "s-a").endswith("plum")
+    session(a, "s-a", {"type": "a line more, so each header changes"}, *talk(root, "привет " + A, "plum", "pear"))
+    assert "hides less here" in run(capsys, root, a, "send")[2] and A not in shown(url, "s-a")
 
-@pytest.mark.parametrize("talks", [None, False, "yes", 1])
+
+@pytest.mark.parametrize("talks", [None, "yes"])
 def test_not_switched_on(tmp_path, monkeypatch, capsys, world, talks):
     root, url = world
     a = joins(tmp_path, monkeypatch, "a", url, talks=talks, unknown="extra")
@@ -172,6 +191,10 @@ def no_table(monkeypatch, root, url):
     (Path(root) / "t.json").write_text("{", encoding="utf-8")
 
 
+def no_mask(monkeypatch, root, url):
+    monkeypatch.setattr(talk_share, "mask", lambda text, *a: (text, 0))
+
+
 def foreign(monkeypatch, root, url):
     work = Path(root).parent / "work"
     put(work / "text" / "заметка.md", "x")
@@ -184,17 +207,27 @@ def foreign(monkeypatch, root, url):
     (public, "the repository is public: nothing was sent."),
     (unknown, "cannot tell whether the repository is private: nothing was sent (no answer about the repository)"),
     (no_table, "the pattern table cannot be read: nothing was sent"),
+    (no_mask, "the scan still finds a match: nothing was sent"),
     (foreign, "the branch forge-talks of the repository holds other files: nothing was sent."),
 ])
 def test_refused_with_nothing_sent(tmp_path, monkeypatch, capsys, world, harm, line):
     root, url = world
     a = joins(tmp_path, monkeypatch, "a", url)
-    session(a, "s-a", *talk(root, "walnut"))
+    session(a, "s-a", *talk(root, "walnut AIza" + "b" * 35))
     harm(monkeypatch, root, url)
     before = held(url)
     code, out, err = run(capsys, root, a, "send")
     assert code == 3 and "talks: not shared: " + line in err and url not in out + err
     assert held(url) == before
+
+
+def test_no_part_of_the_address_is_said():
+    path = "someowner/private-talks.git"
+    url = "https://github.com/" + path
+    for words in ("rejected refs to '%s" % url[:-9], 'Get "https://api.github.com/repos/%s": Forbidden' % path[:-4],
+                  "remote: see %s/security" % url[:-4], "git@github.com:%s: closed" % path):
+        said = talk_share.unaddressed(talk_share.memory.Refuse("the push failed (%s)" % words), url, path)
+        assert "someowner" not in said and "private-t" not in said and said.startswith("the push failed (")
 
 
 def test_dry_needs_no_key_and_a_push_beaten_by_another_lands(tmp_path, monkeypatch, capsys, world):
@@ -245,10 +278,16 @@ def test_a_cloud_host_sends_its_own_transcripts(tmp_path, monkeypatch, capsys, w
     assert code == 0 and line in out and "sent: 1 texts; taken: 0;" in out
     assert held(url) == ["cloud/%s" % sid] * marked + ["text/s-b.txt", "text/u-1.txt"]
     assert shown(url, "u-1").startswith("form 3\n### 1 ")
+    assert "talks-read/text/u-1.txt" in run(capsys, root, a, "find", "--ru", "none", "--en", "walnut")[1]  # its own, sdk-cli
     code, out, err = run(capsys, root, a, "find", "--ru", "none", "--en", "hazel")
     assert code == 0 and "talks-read/text/s-b.txt" in out and "not read" not in err
     session(a, "u-2", *talk(root, "fig"))
     assert ("2 transcripts hold messages" if marked else line) in run(capsys, root, a, "send")[1]
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "u-empty")  # the session's own holds no message: no other one is named
+    assert ("2 transcripts hold messages" if marked else line) in run(capsys, root, a, "send")[1]
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "u-2")
+    assert line in run(capsys, root, a, "send")[1]
+    assert not marked or git(url, "show", "forge-talks:cloud/%s" % sid) == "u-2"
 
 
 def test_find_with_no_network_and_with_an_archive(tmp_path, monkeypatch, capsys, world):

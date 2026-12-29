@@ -399,7 +399,7 @@ def remake(memory, sid, sources, state):
 def orphans(memory, state):
     """E7: {key: entry} of the texts no state entry names (a gone source after a broken state), read from the text itself,
     and read again when such a text's size or time changed. The host is not in the text, so it is not guessed."""
-    known, got = {e["sid"] for e in state.values()}, {}
+    known, got = {e["sid"] for e in state.values() if not e["out"]}, {}  # a source left out made no text: the file is another's
     for name in os.listdir(os.path.join(memory, "text")):
         sid, ext = os.path.splitext(name)
         made = state.get("text:" + sid)
