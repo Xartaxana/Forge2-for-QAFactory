@@ -1,0 +1,20 @@
+"""Quote one crossing on an empty sailing."""
+import argparse
+from decimal import Decimal
+
+from ferrydeck.booking import Desk
+from ferrydeck.deck import Sailing
+
+
+def main():
+    args = argparse.ArgumentParser(prog="ferrydeck")
+    args.add_argument("--reference", required=True)
+    args.add_argument("--ages", required=True, help="comma separated")
+    args.add_argument("--length", type=Decimal)
+    given = args.parse_args()
+    ages = [int(age) for age in given.ages.split(",")]
+    booking = Desk(Sailing("200")).book(given.reference, ages, given.length)
+    print("total: %s" % booking.total)
+
+
+main()

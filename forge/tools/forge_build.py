@@ -6,15 +6,18 @@ Run: forge_build.py build OUT [--without PART]... [--against CHECKOUT]
      forge_build.py prove [--without PART]... [--no-tests]
 Every byte is read from the commit HEAD named at the start, so the working tree and the system's line ends reach nothing.
 build: stdout is the digest. Exit 0 done, 1 refused, 2 cannot build here; every refusal is one line that names its door.
-prove: build into a temporary folder, start a project there, run its checks, then its CI rows as its workflow runs them,
-on the first commit and on a second one. Exit 0 green, 1 a step is red, 2 there is no build."""
+prove: build into a temporary folder, install the release into an empty repository, run its checks, then its CI rows as its
+workflow runs them, on the first commit and on the commit of an update to a next version that the command plants.
+Exit 0 green, 1 a step is red, 2 there is no build."""
 import argparse
+import functools
 import hashlib
 import itertools
 import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -47,6 +50,9 @@ CHECKS = ("project.py check", "words.py check", "refs.py check", "worklist.py ch
 SUITE = "suite"  # the CI entry of the tests and of `crap`, which takes their one run: on the first commit alone
 PYTHON = sys.executable
 CAP_S = 900  # one step; the whole suite of a new project took about a minute on Actions
+START = ("--session", "prove-session-0001", "--chat-language", "en", "--product", "Bakery")
+PAGE, BUDGETS = "forge/COORDINATOR.md", "forge/budgets.json"  # where the next version and the project's own edit are planted
+OWN_LINE = b"- The project's own line: the bread is out of the oven before nine."
 
 
 def refuse(text, door, code=1):
@@ -348,20 +354,7 @@ def build(root, out, without=(), checkout=None, publishing=True):
     return digest
 
 
-def steps_of():
-    """[(name, argv)]: the start of a project in the built folder and its checks."""
-    python = [PYTHON, "-B"]
-    steps = [("git init", ["git", "init", "-q", "-b", "main"]),
-             ("git config user.name", ["git", "config", "user.name", "prove"]),
-             ("git config user.email", ["git", "config", "user.email", "prove@example.invalid"]),
-             ("start_project.py", [*python, "forge/tools/start_project.py", "--session", "prove-session-0001",
-                                   "--chat-language", "en", "--product", "Bakery"]),
-             ("git add", ["git", "add", "-A"]),
-             ("git commit", ["git", "commit", "-q", "-m", "the first commit"])]
-    return steps + [(check, [*python, *("forge/tools/" + check).split()]) for check in CHECKS]
-
-
-def fault_of(argv, folder, env, log):
+def fault_of(argv, folder, env, log, want=0):
     """None when the step is green, else why; what it printed is in `log`: a file, so a cut step leaves no pipe to wait on."""
     with open(log, "wb") as out:
         try:
@@ -371,7 +364,7 @@ def fault_of(argv, folder, env, log):
             return "did not start: %s" % exc
         except subprocess.TimeoutExpired:
             return "no end in %s s, stopped" % CAP_S
-    return "exit %d" % code if code else None
+    return None if code == want else "exit %d" % code
 
 
 def noted(said):
@@ -389,10 +382,10 @@ def noted(said):
     return kept[::-1]
 
 
-def step(name, argv, folder, env, log, red):
-    """Run one step and say it; returns its lines. A red one is added to `red` with its last 60 lines; a green one shows its
+def step(name, argv, want=0, *, folder, env, log, red):
+    """Run one step and say it; returns its lines. `want`: the exit a green one ends with. A red one is added to `red` with its last 60 lines; a green one shows its
     last line, and above it each line that says a row was not judged or not run, and the counts of pytest."""
-    why = fault_of(argv, folder, env, log)
+    why = fault_of(argv, folder, env, log, want)
     said = log.read_bytes().decode("utf-8", "replace").splitlines()
     print("red %s: %s" % (name, why) if why else "ok %s: %s" % (name, " | ".join(noted(said)) or "no output"), flush=True)
     if why:
@@ -401,34 +394,138 @@ def step(name, argv, folder, env, log, red):
     return said
 
 
-def ci_rows(folder, env, log, tests, red):
-    """Every entry of `ci.py matrix` as the workflow runs it: on the first commit with no base, then on a second commit with
-    the first as base."""
-    env = dict(env, GITHUB_ACTIONS="true")  # a row not judged is red, and a fed row is fed
-    ci = [PYTHON, "-B", "forge/tools/ci.py"]
-    listed = step("ci.py matrix", [*ci, "matrix"], folder, env, log, red)
+def failed(name, why, red):
+    red.append(name)
+    print("red %s: %s" % (name, why), flush=True)
+
+
+def installed(release, folder, args, turn, run, red):
+    """A dry run of the release's installer, then the same call with the plan code that the dry run printed."""
+    call = [PYTHON, "-B", str(release / "forge/tools/install.py"), str(folder), *args]
+    codes = [line[len("plan code: "):] for line in run("install.py, the plan of " + turn, call) if line.startswith("plan code: ")]
+    if not codes:
+        return failed("install.py, " + turn, "no plan code in the dry run, so nothing is written", red)
+    run("install.py, " + turn, [*call, "--write", codes[-1]])
+
+
+def committed(message, turn, run):
+    run("git add, " + turn, ["git", "add", "-A"])
+    run("git commit, " + turn, ["git", "commit", "-q", "-m", message])
+
+
+def first_commit(release, folder, run, red):
+    """An install into an empty repository, with every part the release holds, and the checks of a new project."""
+    for name, argv in (("git init", ["git", "init", "-q", "-b", "main"]),
+                       ("git config user.name", ["git", "config", "user.name", "prove"]),
+                       ("git config user.email", ["git", "config", "user.email", "prove@example.invalid"])):
+        run(name, argv)
+    doc = release_manifest.read((release / release_manifest.MANIFEST).read_bytes())
+    parts = [word for part in doc["parts"] for word in ("--part", part["id"])]
+    installed(release, folder, [*START, *parts], "the install", run, red)
+    committed("the first commit", "first commit", run)
+    for check in CHECKS:
+        run(check, [PYTHON, "-B", *("forge/tools/" + check).split()])
+
+
+def raised_ceiling(raw):
+    """The budgets with the first byte ceiling raised."""
+    doc = json.loads(raw)
+    rows = [row for row in doc["rows"].values() if isinstance(row, dict) and row.get("unit") == "bytes" and row.get("ceiling")]
+    if not rows:
+        raise refuse("%s has no byte ceiling to raise" % BUDGETS, "keep one in the release", 2)
+    rows[0]["ceiling"] += 1000
+    return (json.dumps(doc, indent=2) + "\n").encode("utf-8")
+
+
+def planted(release, copy):
+    """Copy the release into `copy` as its next version: a raised version, a rule dropped, a ceiling raised and lines of
+    PAGE changed. Returns the page as the project edits it first, one line that the release changes too and one of its own,
+    and the page as --keep-mine must leave it."""
+    doc = release_manifest.read((release / release_manifest.MANIFEST).read_bytes())
+    page = (release / PAGE).read_bytes().split(b"\n")
+    rules = [at for at, line in enumerate(page) if line.startswith(b"- ") and page.count(line) == 1]
+    if len(rules) < 4:
+        raise refuse("%s has fewer than four rule lines to change" % PAGE, "keep them in the release", 2)
+    both, comes, goes = (rules[len(rules) * quarter // 4] for quarter in (1, 2, 3))  # apart, so each is judged alone
+    theirs, mine = list(page), list(page)
+    theirs[both] += b" (the next version)"
+    theirs[comes] += b" (the next version)"
+    del theirs[goes]
+    mine[both] += b" (ours)"
+    mine.insert(len(mine) - 1, OWN_LINE)
+    wanted = list(theirs)
+    wanted[both] = mine[both]
+    wanted.insert(len(wanted) - 1, OWN_LINE)
+    number = doc["version"].partition("-")[0].split(".")
+    version = ".".join([*number[:2], str(int(number[2]) + 1)])
+    log = (release / CHANGELOG).read_bytes()
+    at = log.index(b"\n## ") + 1
+    changes = {PAGE: b"\n".join(theirs), BUDGETS: raised_ceiling((release / BUDGETS).read_bytes()),
+               VERSION: version.encode() + b"\n",
+               CHANGELOG: log[:at] + ("## %s\n\n- the release that `prove` plants\n\n" % version).encode() + log[at:]}
+    shutil.copytree(release, copy)
+    for path, raw in changes.items():
+        (copy / path).write_bytes(raw)
+    rows = [release_manifest.row_of(row["path"], (copy / row["path"]).read_bytes(), row["part"], row.get("exec", False), "by" in row)
+            for row in doc["files"]]
+    head = dict({key: value for key, value in doc.items() if key != "files"}, version=version,
+                digest=release_manifest.digest_of(rows))
+    (copy / release_manifest.MANIFEST).write_bytes(release_manifest.rendered(head, rows))
+    return b"\n".join(mine), b"\n".join(wanted)
+
+
+def updated(copy, pages, folder, run, red):
+    """The project edits a page of the forge and commits, then takes the next version: a stop at the line both changed,
+    the answer --keep-mine, the commit. `pages`: what planted() returned. Returns the commit before the update, the base its CI rows are judged against."""
+    mine, wanted = pages
+    (folder / PAGE).parent.mkdir(parents=True, exist_ok=True)  # an install that failed left none
+    (folder / PAGE).write_bytes(mine)
+    committed("our own lines", "our own lines", run)
+    base = run("git rev-parse, the base", ["git", "rev-parse", "HEAD"])
+    call = [PYTHON, "-B", str(copy / "forge/tools/install.py"), str(folder)]
+    waits = [line for line in run("install.py, the stop", call, 1) if line.startswith("waits: ")]
+    wrote = run("git status after the stop", ["git", "status", "--porcelain"])
+    if len(waits) != 1 or wrote:
+        failed("the stop", "one line waits and nothing is written: %d wait, git status: %s"
+               % (len(waits), " ".join(wrote) or "clean"), red)
+    installed(copy, folder, ["--keep-mine"], "the update", run, red)
+    if (folder / PAGE).read_bytes() != wanted:
+        failed("the page after the update", "%s does not hold the project's lines and the release's" % PAGE, red)
+    committed("the update", "second commit", run)
+    return base[-1] if base else ""
+
+
+def entries_of(said):
+    """The entries' ids in what `ci.py matrix` printed, none where it printed no such object."""
     try:
-        entries = [entry["id"] for entry in json.loads([line for line in listed if line.startswith("{")][-1])["include"]]
+        return [entry["id"] for entry in json.loads([line for line in said if line.startswith("{")][-1])["include"]]
     except (ValueError, LookupError, TypeError):
-        entries = []
-    if set(entries) <= {SUITE} or tests and SUITE not in entries:  # nothing ran is no green
-        red.append("the entries of ci.py matrix")
-        print("red the entries of ci.py matrix: %s" % (", ".join(entries) or "none"), flush=True)
+        return []
+
+
+def ci_rows(run, tests, red, update):
+    """Every entry of `ci.py matrix` as the workflow runs it: on the first commit with no base, then on the commit of the
+    update with the commit before it as base. The list is read at each: an update may add or retire an entry."""
+    ci, before = [PYTHON, "-B", "forge/tools/ci.py"], []
     base = "0" * 40  # what a first push gives
     for turn in ("first commit", "second commit"):
         if turn == "second commit":
+            base = update() or base
             print("not run on the second commit: the tests and crap (the CI entry %s)%s"
                   % (SUITE, ", they run on the first alone" if tests else ", nor on the first: --no-tests"), flush=True)
-            made = subprocess.run(["git", "rev-parse", "HEAD"], cwd=folder, env=env, capture_output=True, text=True)
-            base = made.stdout.strip() or base
-            Path(folder, "product.txt").write_bytes(b"bread\n")
-            step("git add, " + turn, ["git", "add", "-A"], folder, env, log, red)
-            step("git commit, " + turn, ["git", "commit", "-q", "-m", "the second commit"], folder, env, log, red)
+        entries = entries_of(run("ci.py matrix, " + turn, [*ci, "matrix"]))
+        wants_suite = tests and turn == "first commit"
+        if set(entries) <= {SUITE} or wants_suite and SUITE not in entries:  # nothing ran is no green
+            failed("the entries of ci.py matrix, " + turn, ", ".join(entries) or "none", red)
+        if before and set(before) != set(entries):
+            print("the matrix of the update adds: %s; no longer has: %s" % tuple(
+                ", ".join(sorted(set(a) - set(b))) or "none" for a, b in ((entries, before), (before, entries))), flush=True)
+        before = entries
         span = ["--base", base, "--head", "HEAD"]
-        step("ci.py check, " + turn, [*ci, "check", *span], folder, env, log, red)
+        run("ci.py check, " + turn, [*ci, "check", *span])
         for entry in entries:
-            if entry != SUITE or tests and turn == "first commit":
-                step("%s, %s" % (entry, turn), [*ci, *span, "--only", entry], folder, env, log, red)
+            if entry != SUITE or wants_suite:
+                run("%s, %s" % (entry, turn), [*ci, *span, "--only", entry])
 
 
 def prove(root, without=(), tests=True):
@@ -439,13 +536,17 @@ def prove(root, without=(), tests=True):
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")  # no hooks or signing of the person
     red = []
     with tempfile.TemporaryDirectory(prefix="forge-prove-", ignore_cleanup_errors=True) as scratch:  # it lifts read-only
-        folder, log = Path(scratch, "project"), Path(scratch, "step.log")
-        build(root, folder, without, publishing=False)
+        release, folder, log = Path(scratch, "release"), Path(scratch, "project"), Path(scratch, "step.log")
+        build(root, release, without, publishing=False)
+        copy = Path(scratch, "update")
+        pages = planted(release, copy)  # a release it cannot plant in is refused before a step runs
+        folder.mkdir()
         if not tests:
             print("tests not run: --no-tests leaves out the CI entry %s, the tests and crap" % SUITE, flush=True)
-        for name, argv in steps_of():
-            step(name, argv, folder, env, log, red)
-        ci_rows(folder, env, log, tests, red)
+        run = functools.partial(step, folder=folder, env=env, log=log, red=red)
+        hosted = functools.partial(step, folder=folder, env=dict(env, GITHUB_ACTIONS="true"), log=log, red=red)  # a row not judged is red, and a fed row is fed
+        first_commit(release, folder, run, red)
+        ci_rows(hosted, tests, red, lambda: updated(copy, pages, folder, run, red))
     if os.path.lexists(scratch):
         print("left on disk, remove it by hand: %s" % scratch)
     print("prove: red: %s" % ", ".join(red) if red else "prove: green")
