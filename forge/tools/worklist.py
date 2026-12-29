@@ -1406,7 +1406,7 @@ def cmd_take(root, a):
         try:
             got, waits = take_road(root, tree, branch, a.ids, want, name, session)
         finally:
-            why = git(root, "worktree", "remove", "--force", tree)[1]  # our own folder
+            why = git(root, "worktree", "remove", "--force", tree, timeout=1800)[1]  # our own; a whole checkout is slow to remove
             if why and os.path.exists(tree):
                 print("the temporary worktree is left at %s: git worktree remove --force it" % tree)
     print("\n".join(take_lines(name, got, branch, waits, a.back) if got else ["nothing taken"]))
