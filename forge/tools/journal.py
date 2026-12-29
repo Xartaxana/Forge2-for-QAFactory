@@ -18,7 +18,7 @@ this session prepared for a critic, prints one `blocker: ...` line: the reject a
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
-Tokens: a session_end and a session_spend line hold `tokens`, requests and token counts by role and model (`coordinator` there is
+Tokens: with the project's key journal_tokens true a session_end and a session_spend line hold `tokens`, requests and token counts by role and model (`coordinator` there is
 the role the hook's notes call `main`). The count is cumulative over the whole session, so the LAST line of a journal that holds
 the field is the session's count: never add two of them. Not counted: the field is absent, never a zero.
 B14: no --session and no FORGE_SESSION -> refused; a root that is a linked worktree -> refused (D-1: no take-over event);
@@ -167,6 +167,16 @@ def no_work(o):
     """A line that is no sign of a session at work: a git hook's refusal, or a mark of the budget hook (a mark after session_end
     must bring no session back to life and owe no retro)."""
     return git_refusal(o) or bool(o) and o.get("event") in MARKS
+
+
+def keeps_tokens(root):
+    """journal_tokens of the project data file at root; a fault reads as false and is said in one line."""
+    try:
+        import project  # late: inside the try, a fault here writes the line without counts
+        return project.read(root, ("journal_tokens",), out=lambda text: None)["journal_tokens"]
+    except Exception as exc:
+        print("no token counts written, key journal_tokens not read: %s" % exc, file=sys.stderr)
+        return False
 
 
 def session_tokens(root, session):
@@ -1008,7 +1018,7 @@ def write(a, held=False, issued=None):
     except Refused as exc:
         print(exc)
         return 2
-    if a.event in ("session_end", "session_spend"):
+    if a.event in ("session_end", "session_spend") and keeps_tokens(a.root):
         a.tokens = session_tokens(a.root, session)  # before the lock, like the witness: a long count holds no one
     os.makedirs(jdir(a.root), exist_ok=True)
     lock = os.path.join(jdir(a.root), ".lock")

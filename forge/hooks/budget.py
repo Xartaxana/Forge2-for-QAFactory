@@ -9,7 +9,8 @@ TOKENS = input + cache creation + cache read of the NEWEST transcript line that 
 usage leaves the last measured value; the scan is incremental by byte offset). SPEND = input + output + cache creation + cache
 read, a message's usage counted ONCE per message id (B12's rule; a real transcript repeats it per content block), `<synthetic>`
 skipped. Which line holds usage, what is damaged (skipped, silent), the TTL split and the dedup key are usage_line's, the
-reading band.py shares (L-30). Spend is printed and journaled beside the use (A30), never a cap; `spend unmeasured` while no usage line was read. A value AT
+reading band.py shares (L-30). Spend is printed beside the use (A30), journaled only with the project's key journal_tokens
+true, never a cap; `spend unmeasured` while no usage line was read. A value AT
 a cap acts. Warn: once per measure, as additionalContext on stdout, journal `cap_warning`. Cut (a stop row reached, sticky: a
 compaction lowers context, not wall): journal `cut` once; exit 2 on every call except SubagentHandback, a Write/Edit of
 exactly the dispatch's `handoff:` path and ONE plain git command. `main` is warned at tokens_warn and every further 50000
@@ -446,6 +447,24 @@ def judge(st, row, now, is_main):
     return out
 
 
+def keeps_tokens(root):
+    """The key journal_tokens of the checkout the journal line goes to, asked only for a line with a spend; a fault reads as false."""
+    try:
+        values, faults, _ = HIO.project_keys(HIO.journal_root(root), ("journal_tokens",))
+        if not faults:
+            return values["journal_tokens"]
+        why = faults["journal_tokens"]
+    except Exception as exc:
+        why = repr(exc)
+    print("budget: no spend journaled, key journal_tokens not read: %s" % why, file=sys.stderr)
+    return False
+
+
+def journal_note(root, note):
+    """A note as journaled: without its closing spend unless the project keeps token counts."""
+    return note if keeps_tokens(root) else re.sub(r" spend \S+$", "", note)
+
+
 def tell(root, session, role, st, events, is_main=False):
     """The lines for the agent, each journaled as cap_warning or cut; returns (warn lines, cut lines)."""
     warns, cuts = [], []
@@ -457,15 +476,15 @@ def tell(root, session, role, st, events, is_main=False):
         else:
             # t-9620: main's warn must not say "hand back" -- the Lead stopped work on it (W-364, COORDINATOR ~300K line)
             warns.append(note + ("; " + MAIN_WARN % (use // 1000 if measure == "tokens" else use) if is_main else "; write what is done, hand back the rest"))
-            HIO.journal(root, "cap_warning", "budget", session, note, st["task"] or "unknown")
+            HIO.journal(root, "cap_warning", "budget", session, journal_note(root, note), st["task"] or "unknown")
     return warns, cuts
 
 
 def cut_once(root, session, st, note):
-    """A cut: sticky in the sidecar, journaled once; returns the note."""
+    """A cut: sticky in the sidecar, journaled once; returns the note as shown, with its spend."""
     if "cut" not in st["said"]:
         st["said"].append("cut")
-        HIO.journal(root, "cut", "budget", session, note, st["task"] or "unknown")
+        HIO.journal(root, "cut", "budget", session, journal_note(root, note), st["task"] or "unknown")
     return note
 
 
@@ -637,13 +656,13 @@ def model_mark(root, role, st, path):
     return ("session_model", "role:%s model:%s" % (role, model)), astray(root, model, path) if role == "main" else []
 
 
-def spend_mark(role, st, step):
+def spend_mark(root, role, st, step):
     """The session_spend mark owed or None: one for all the steps passed at once."""
     passed = st["spend"] // step if positive(step) else 0
     if passed <= st["step"]:
         return None
     st["step"] = passed
-    return ("session_spend", "role:%s spend %d" % (role, st["spend"])) if cloud() else None
+    return ("session_spend", "role:%s spend %d" % (role, st["spend"])) if cloud() and keeps_tokens(root) else None
 
 
 def asides(root, role, st, path, rows, info):
@@ -654,7 +673,7 @@ def asides(root, role, st, path, rows, info):
         mark, lines = model_mark(root, role, st, path)
         owed += [mark] if mark else []
         info += lines
-        mark = spend_mark(role, st, row.get("spend_step"))
+        mark = spend_mark(root, role, st, row.get("spend_step"))
         owed += [mark] if mark else []
         if positive(row.get("read_chain")) and st["chain"] >= row["read_chain"]:
             once(st, "chain", ONE_CALL % st["chain"] + (", or give the search to a scout" if role == "main" else ""), info)

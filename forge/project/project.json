@@ -79,5 +79,6 @@
   ],
   "results": [],
   "chat_language": "ru",
-  "first_task": null
+  "first_task": null,
+  "journal_tokens": false
 }

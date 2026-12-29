@@ -11,6 +11,7 @@ import sys
 import time
 
 import helpers
+import test_hooks
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
@@ -66,6 +67,7 @@ def test_journal_session_tokens(tmp_path):
     def count(n):
         return {"requests": n, "in": 0, "out": 7 * n, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}
 
+    keyed(tmp_path)
     assert close("session_end") is None
     put(cfg, "s1.jsonl", turn("a").encode())
     brief = {"timestamp": "2026-12-16T10:00:00Z", "type": "user", "message": {"role": "user", "content": "role: scout"}}
@@ -73,6 +75,37 @@ def test_journal_session_tokens(tmp_path):
     assert close("session_end") == {"coordinator/m-1": count(1), "scout/m-1": count(1)}
     put(cfg, "s1.jsonl", (turn("a") + turn("c")).encode())
     assert close("session_spend") == close("session_end") == {"coordinator/m-1": count(2), "scout/m-1": count(1)}
+
+
+# expected from: dispatch t-11481ZSB, edges 1-5: only a true key lets a token count into a journal line; the line stands without
+# it, a key that cannot be read is said once, and the screen keeps the spend
+@pytest.mark.parametrize("data,kept,said", [({"journal_tokens": True}, True, False), ({"journal_tokens": False}, False, False),
+                                            ({}, False, True), ({"journal_tokens": "yes"}, False, True), ("{", False, True)])
+def test_journal_tokens_key(tmp_path, monkeypatch, data, kept, said):
+    def lay(root):
+        doc = json.loads(helpers.data_file()["forge/project/project.json"])
+        del doc["journal_tokens"]
+        text = data if isinstance(data, str) else json.dumps({**doc, **data})
+        put(pathlib.Path(root), "forge/project/project.json", text.encode())
+
+    lay(tmp_path)
+    turn = {"timestamp": "2026-12-16T10:00:00Z", "type": "assistant", "message": {"role": "assistant", "id": "a", "model": "m-1", "content": [], "usage": {"output_tokens": 7}}}
+    put(tmp_path, "cfg/projects/p/s1.jsonl", json.dumps(turn).encode())
+    for event in ("session_end", "session_spend"):
+        code, out = run("journal.py", ["--event", event, "--note", "n", "--by", "lead", "--session", "s1"], tmp_path,
+                        env={"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")})
+        line = json.loads((tmp_path / "logs" / "journal" / "s1.jsonl").read_text().splitlines()[-1])
+        assert code == 0 and line["event"] == event and ("tokens" in line) == kept and ("key journal_tokens not read" in out) == said
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    for ctx, event, stop in ((260000, "cap_warning", 250000), (400000, "cut", 400000)):
+        root, tp = test_hooks.fx(tmp_path / event, ctx)
+        test_hooks.step_of(root, "spend_step", 1000)
+        lay(root)
+        out = test_hooks.call(root, tp)
+        notes = {e["event"]: e["note"] for e in test_hooks.events(root)}
+        note = "role:builder tokens %d of %d" % (ctx, stop)
+        assert notes[event] == note + (" spend %d" % (ctx + 1000) if kept else "") and "spend %d" % (ctx + 1000) in str(out)
+        assert ("session_spend" in notes) == kept and "session_model" in notes and ("key journal_tokens not read" in str(out)) == said
 
 
 def _tag(session):

@@ -12,9 +12,11 @@ a reject's cause or an accept's check run.
 `journal.py` adds a line at the end of a file and has no command that changes or removes one, so a correction is a
 new line. The files are not in `.gitignore`: once committed, they are in git.
 
-On a cloud host a hook also writes which model the session and each worker ran on and, from time to time, the tokens
-used so far. The `session_end` line holds the tokens by role and model where the computer holds the conversation; the
-last line that holds them is the session's total up to that line.
+On a cloud host a hook also writes which model the session and each worker ran on. With the key `journal_tokens` of
+`forge/project/project.json` true, the hook also writes the tokens used so far from time to time, and the
+`session_end` line holds them by role and model where the computer holds the conversation (the last such line is the
+session's total up to it). With the key false or unreadable, neither is written and a cap warning or cut leaves out its
+spend, though it still says how much of the limit is used.
 
 `dispatch.py new` writes the line that issues a task. In Claude Code a hook writes the line for a launch. By rule
 the session records the return, the acceptance and the rejection with `journal.py`. By rule it also records, for

@@ -167,7 +167,7 @@ def test_the_data_file_and_the_pages(tmp_path, language, product):
     root = new_repo(tmp_path / "r")
     assert start(root, language=language, product=product) == 0
     data, problems = project.load(str(root))
-    assert problems == [] and set(data) == set(project.KEYS) and data["dispatch_module"] is None and data["product_scope"] == "project"
+    assert problems == [] and set(data) == set(project.KEYS) and data["dispatch_module"] is None and data["product_scope"] == "project" and data["journal_tokens"] is True
     assert (data["forge_home"], data["first_task"], data["chat_language"], data["board_areas"][0]["label"]) == (False, 1, language, product)
     assert data["code"] == [{"path": "forge/tests", "uses": ["tests"]}] and data["calibration_tool"] == "forge/tools/calibration.py"
     assert {".github/workflows/**", "forge/remote.json"} <= set(data["project_files"])
