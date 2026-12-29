@@ -2,12 +2,14 @@
 """The first meeting of two files and the data file's keys, as pure functions: phase 3 spec, section 5."""
 import json
 import os
+import shlex
 import subprocess
 import sys
 
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import install
 import install_joins as joins
 import page_merge
 import start_project
@@ -96,16 +98,27 @@ def test_keys_refused(old, new, set_keys, said):  # expected from: section 5: a 
     assert any(said in line for line in refused), refused
 
 
-# expected from: dispatch edge 7: a hooks folder of the project's own is named; unset and the forge's folder say nothing
-@pytest.mark.parametrize("value,said", [(None, False), (".githooks", True), ("", True), ("forge/hooks/git", False), ("{}/forge/hooks/git", False)])
-def test_hook_folder(tmp_path, monkeypatch, value, said):
+# expected from: dispatch edge 7: a hooks folder of the project's own is named; unset and the forge's folder say nothing.
+# Dispatch t-11515ZSB edge 2: a folder that is gone is told with the command that unsets it, which is run here
+CALL, GONE = 'forge/hooks/git/pre-commit "$@"', "no folder stands there: git runs no hook now; take the setting out: "
+
+
+@pytest.mark.parametrize("value,scope,made,said", [(None, "local", False, None), (".githooks", "local", True, CALL),
+    (".githooks", "local", False, GONE), (".githooks", "global", False, GONE), ("", "local", False, CALL),
+    ("forge/hooks/git", "local", False, None), ("{}/forge/hooks/git", "local", False, None)])
+def test_hook_folder(tmp_path, monkeypatch, value, scope, made, said):
     for name in ("HOME", "XDG_CONFIG_HOME"):
         monkeypatch.setenv(name, str(tmp_path))  # a hooks folder set globally on this machine is no part of the row
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    if made:
+        (tmp_path / value).mkdir()
     if value is not None:
-        subprocess.run(["git", "-C", str(tmp_path), "config", "core.hooksPath", value.replace("{}", tmp_path.as_posix())], check=True)
-    notes = joins.hook_notes(str(tmp_path))
-    assert bool(notes) == said and all("core.hooksPath is %s" % value in n and 'forge/hooks/git/pre-commit "$@"' in n for n in notes), notes
+        subprocess.run(["git", "-C", str(tmp_path), "config", "--" + scope, "core.hooksPath", value.replace("{}", tmp_path.as_posix())], check=True)
+    notes = joins.hook_notes(str(tmp_path), install.command)
+    assert len(notes) == bool(said) and all("core.hooksPath is %s" % value in n and said in n and (CALL in n) == (said == CALL) for n in notes), notes
+    if said == GONE:
+        subprocess.run(shlex.split(notes[0].split(GONE)[1].split(";")[0]), check=True)
+        assert joins.hook_notes(str(tmp_path), install.command) == []
 
 
 def test_hook_folder_in_a_linked_worktree(tmp_path):  # expected from: dispatch edge 7: the main checkout's folder is the forge's
@@ -114,4 +127,4 @@ def test_hook_folder_in_a_linked_worktree(tmp_path):  # expected from: dispatch 
                  ["-C", str(main), "worktree", "add", "-q", str(side)],
                  ["-C", str(main), "config", "core.hooksPath", main.as_posix() + "/forge/hooks/git"]):
         subprocess.run(["git", *call], check=True, capture_output=True)
-    assert joins.hook_notes(str(side)) == []
+    assert joins.hook_notes(str(side), install.command) == []

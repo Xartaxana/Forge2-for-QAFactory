@@ -596,7 +596,7 @@ REFUSED = [  # (act, exit, what the output says)
                        lambda w: git(w["p"], "init", "-q"), edit("p", "forge/t", NEW)), 1, "make the first commit"),
     ("all-together", both(committed(rm.kept_name(PAGE), MINE), edit("p", "forge/t", MINE)), 1, "  - the kept text"),
     ("inherited-git-and-config", git_env, 0, "plan code"),
-    ("old-kit", both(fresh, committed("tools/install_parity.py", OLD)), 1, "the kit v0.9.0 is here"),
+    ("old-kit", both(fresh, committed("tools/install_parity.py", OLD)), 1, "door: take it out as forge/docs/move-from-old-kit.md of the release says"),
     ("start-folder-is-a-file", both(fresh, committed("logs", MINE), lambda w: w["args"].extend(START)), 1, "logs is a file where a folder goes"),
     ("start-folder-case", both(fresh, committed(".GitHub/x", MINE), lambda w: w["args"].extend(START)), 1, ".GitHub and .github are one name but for case"),
     ("flag-twice", lambda w: w["args"].extend(["--keep-mine", "--keep-mine"]), 0, "plan code"),

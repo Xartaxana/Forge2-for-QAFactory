@@ -26,7 +26,11 @@ lines and your keys and hooks in `.claude/settings.json` stay. If an ignore line
 journal in `logs/journal`, the plan names the line and says what to do: the journal belongs in your commits. Your
 `ci.yml` stays; the forge's workflow is then `forge-ci.yml` beside it. If yours has a job `all-green`, rename it: GitHub
 cannot tell two checks of one name apart.
-If you have hooks in `.git/hooks`, or your own `core.hooksPath`, the plan says how to call the forge's from them.
+If you have hooks in `.git/hooks`, or your own `core.hooksPath`, the plan says how to call the forge's from them. Where
+`core.hooksPath` names no folder, it gives the command that takes the setting out.
+
+**The old kit.** A project with the rules called `supervised-delegation` takes them out first: see [Move from the old
+kit](move-from-old-kit.md).
 
 ## After the write
 

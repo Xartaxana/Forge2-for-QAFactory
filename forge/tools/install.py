@@ -358,7 +358,8 @@ def refused_files(release, rows, proj, wanted):
                          ", ".join(path for path in sorted(differ) if path not in yours),
                          "; do not delete %s: take out the release's lines alone, where it has any" % ", ".join(yours) if yours else ""))
     if os.path.lexists(os.path.join(proj.root, "tools", "install_parity.py")):
-        found.append("the kit v0.9.0 is here; its move is a step of its own, not in this version; door: wait for that step")
+        found.append("the old kit is here: tools/install_parity.py stands; door: take it out as forge/docs/move-from-old-kit.md "
+                     "of the release says, commit, run again")
     return found
 
 
@@ -783,7 +784,7 @@ def plan(args, release, proj):
     refused += said.problems + start_refused + stores_faults(proj, after) + table_refused + place_refused
     lines = head_lines(release, proj) + file_lines(release, proj, rows) + clash_lines(said.clashes)
     lines += said.notes + moved_notes(release, rows, said) + notes + place_notes + json_lines(rows) + part_lines(release, proj, args.part)
-    lines += install_joins.hook_notes(proj.root) + journal_notes(proj.root)
+    lines += install_joins.hook_notes(proj.root, command) + journal_notes(proj.root)
     lines += ceiling_notes(proj.root, budgets, rows, start)
     if start:
         lines.append("the start will make: %s" % ", ".join(start[0]))

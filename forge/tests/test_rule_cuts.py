@@ -324,6 +324,8 @@ FORGED = dict(release("1.0.0", PAGE2, NOTE1, 0.6))
     ({}, {"forge/BOOT.md": NOTE2}, 1, ['cut "- Copper walrus', "!by the release"]),
     ({}, FORGED, 1, ['cut "- Lantern', "!by the release"]),  # page, kept text and digest edited, one version
     ({MF: None}, UP, 1, ['cut "- Lantern', 'cut "- Copper', "!by the release"]),
+    # dispatch t-11515ZSB edge 1: a base with no forge is not judged; the row of the deleted page above is its other side
+    ({rc.REL: None}, {**UP, "CLAUDE.md": None}, 0, ["holds no forge/rule-cuts.json, cuts not judged", "!new:", "!raises"]),
 ])
 def test_an_update(tmp_path, base, head, code, has):
     git = lambda *a: subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True,
