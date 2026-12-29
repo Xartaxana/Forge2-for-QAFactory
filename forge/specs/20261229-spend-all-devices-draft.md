@@ -345,14 +345,33 @@ Edges: 1. No setting: no line, no cost beyond one look for a file. 2. `spend_sha
 Tests: `test_archive_note` takes the tool and its label as two more columns, with one row for `spend_share`; `test_archive_started_only_without_root` replaces both. At most 12 lines.
 DoD: `python -m pytest forge/tests/test_start_tools.py forge/tests/test_start_cloud.py -q` green.
 
-## 8. N6: the cloud, a measuring step only
+## 8. N6: a cloud session sends its counts
 
-owns: forge/specs/recon/<date>-spend-cloud-facts.md. waits: N3 and the owner's yes to one trial session (plan, question 3). No code is drafted until this file is in `given:`.
-In one cloud session of this repository, write down (without the private repository's name):
-1. `git -c credential.helper= ls-remote <url> HEAD`, then with the session's own login: answers and exits. 2. A push of a branch `probe` there and its removal: allowed, or git's words.
-3. The transcripts under `band.config_base()`: count, size, whether the session id equals `FORGE_SESSION` and the journal's file name. 4. What can carry the setting to every session: a home file, or a variable of the environment.
-5. Whether a conversation moved to a computer keeps its session id (N1 edge 14).
-The node drafted after it builds the send of a cloud session; it rules when a counts file of the first part of a session hides the journal's full total (N1 item 11).
+Written by the Lead on the facts of forge/specs/recon/20261229-spend-cloud-facts.md (three trial sessions). One node, one builder.
+owns: forge/tools/spend_share.py; forge/tests/test_spend_share.py; forge/docs/spend-devices.md; forge/docs/spend.md; .claude/skills/session-handoff/SKILL.md; forge/mechanisms.json (the tool's row).
+size (estimate): 25 code lines, 25 test lines. No new file, no new option.
+
+How it works for a person: the setup script of the cloud environment writes `setting.json` once, all cloud sessions are one device (`cloud`), and the session attaches the private repository at its close and runs the same command. A session that ends without a close is not sent.
+
+"On a cloud host" below: a row of `session_start.CLOUD_HOSTS` whose variable holds its value, read by one function `on_cloud()` of `spend_share.py` that imports `session_start` when called (never at the top: the start's hook imports this module). A hook that cannot be loaded: not on a cloud host.
+
+1. **What is private there.** On a cloud host `visible(url)` does not ask git: the host signs every request, so an answer proves nothing. It asks `gh api repos/<path> -q .visibility`, `<path>` the path of the address without an ending `.git`, only when the address's host is `github.com`; run by `child.run_child` (cap `timeout`, stderr joined). Exit 0 and the one word `private` -> private. Exit 0 and `public` or `internal` -> public (refused; `internal` is open to every member). Everything else -- another host, no `gh`, another exit, another word, the cap -- -> unknown, refused, with the words. Off a cloud host nothing changes, whatever `gh` says.
+2. **One device for all cloud sessions.** On a cloud host `computer(home)` gives the constant `cloud`, neither read from nor written to a file: each session's machine is new, and with a number of its own the second session would be refused as "taken". A computer that asks for the same device name is refused as before, and so is a cloud session when a computer holds the name.
+3. **Never less.** On a cloud host `copy_own` leaves a counts file of the branch that holds more tokens than the one at hand (`spend_counts.tokens`): a machine made anew may hold a part of the transcript. On a computer nothing changes: its own count is the truth there.
+4. **The start is silent.** `at_session_start` gives "" on a cloud host: every session there begins with no last send, and the close sends.
+5. **The refusal says the way out.** On a cloud host the UNKNOWN line ends "; attach it with the add_repo tool, access push, then run again" in place of "the next run tries again".
+6. **The skill** (session-handoff, the bullet of `spend_share.py`): one more sentence: "On a cloud host with that setting, first open the repository it names to the session with the `add_repo` tool, access push, no clone; refused: the command is run all the same and its line is reported."
+7. **The page** `spend-devices.md`, a section "Cloud sessions": what is written into the setup script (item 8), that all cloud sessions are one device, that they are sent at the close and one that ends without it is not, that the Claude GitHub App must be allowed to open the private repository, that whoever may use or edit the environment can read the address, that a page made before the send does not show it. In the table "When it says no" the row `cannot tell whether ... is private` names the cloud case. `spend.md`: the bullet of cloud sessions in "What is not counted" says that they are counted when they send, link to the section.
+8. The text for the setup script, after the lines of forge/CLOUD.md and before `exit 0`:
+   ```bash
+   mkdir -p "$HOME/.forge/spend"
+   echo '{"repository": "https://github.com/you/your-private-repository", "device": "cloud"}' > "$HOME/.forge/spend/setting.json"
+   ```
+
+test: (a) table for item 1 with the runner of `gh` replaced: private, public, internal, two words, exit 1 with a 403 text, no gh, the cap, another host (no call made), an ending `.git`; and off a cloud host the same world makes no `gh` call. (b) one story on the bare repository, cloud host on: two homes with the device `cloud` send one after the other, both conversations stand in the branch; the second sends a smaller count of the first's conversation and the greater one stays; then a computer that asks for `cloud` is refused as taken. (c) a row of the start-line test: cloud host, a setting, no last run -> "". (d) the refusal's words for a repository that is not attached.
+edges: `CLAUDE_CODE_REMOTE` set by hand on a computer: `gh` answers with the person's own login and says the truth, the device then takes the constant and a second such computer shares the folder: accepted, the variable is the host's. A setup script that was cut: the setting is unreadable, the line says so. Two cloud sessions closing together: the rounds, as for two computers. A conversation moved to a computer under its own id: counted once by `choose`; under a new id twice (N1 edge 14, not measured).
+otherwise: a word of `gh` not named here -> unknown, nothing is sent.
+non-goals: no send at the start or by a hook; no address in any file of this repository; no reading of another host's API.
 
 ## 9. Forks
 
