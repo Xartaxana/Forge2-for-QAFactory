@@ -78,7 +78,7 @@ The gates hold the record to form and not to meaning. After the sources the step
 | requirements | the report step | `results/requirements.md` in the request's folder |
 | cases | the tester | `results/cases.md`, cases with steps |
 | autotests | the tester | none: the project's own tests, else a reason why there are none |
-| bugs | the tester, one file a cause | `results/bugs/` |
+| bugs | the tester, one file a cause, named by what goes wrong; the record alone numbers the bugs | `results/bugs/` |
 | questions | the report step | `results/questions.md` |
 | report with one verdict | the report step | `results/report.md` |
 
