@@ -258,6 +258,23 @@ Page `factory/docs/safety.md`, "The secret check": after "is itself a match, wha
 
 project differs: a value of another form is described by the project's own pattern. free agent: no -- it has no mask. Harness: any. Estimate: 1 line, 5 with tests.
 
+### B10. The refusal of a request at its start names the line and the way on (new, the re-review t-11607CWD) -- code
+
+Today `factory free start` refuses the same innocent words as a reply ("Reset password: https://...") with `free: the request: secret detected: mask the value before recording it`: no line, no way on. The refusal of a reply (`free/next.go::readReply`) names both since part A.
+
+`factory/tools/free/next.go`: the block of `readReply` that begins `if err = s.Check(text)` becomes a function of its own, `refuseSecret(s local.Store, what, text string) error`, whose words begin `free: the <what>:` and are otherwise the same; `readReply` calls it with `reply`, `free.go::start` with `request`. No word of the refusal is written twice.
+
+Edges:
+18. A request file with such a line: refused before anything about the request is written, as today; the line and the way on are named, the value is not printed.
+19. `start --onboard` with no `--request-file`: the text is the factory's own and passes; nothing changes.
+20. A reply is refused in the same words as before.
+
+Test: one row more in the test that holds `free: the request: secret detected` today, or, where none pins it, one check in `TestReplyWithASecretIsRefused`: the line of the request's refusal. Fails on today's words.
+
+Page `factory/docs/safety.md`, the row of the request file: after the quoted words put ", and what to do", as the row of a reply has it.
+
+project differs: the words name the place the project keeps such values in, whichever it is. free agent: no worse, at most one repeated command. Estimate: 4 lines without tests, 6 with.
+
 ### Estimate
 
 | node | without tests | with tests |
@@ -271,7 +288,8 @@ project differs: a value of another form is described by the project's own patte
 | B7 | 3 | 3 |
 | B8 | 1 | 1 |
 | B9 | 1 | 5 |
-| all | 29 | 64 |
+| B10 | 4 | 6 |
+| all | 33 | 70 |
 
 `estimate`: nonblank lines written in Go and data, START.md included; the pages add about 9 sentences. To measure: `git diff --numstat` of the builder's branch.
 
