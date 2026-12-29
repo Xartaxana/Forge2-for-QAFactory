@@ -297,7 +297,7 @@ func askSixResults(in askIn) []string {
 	}
 	out := append(askDelivery(in), line("", gone, " holds no file here: write it, or revise the row: path null, and in why where it is kept or why there is none")...)
 	out = append(out, line("", lost, " is not in defects: add it to `defects` of save.json, or name it in the id of the defect that says it too")...)
-	return append(out, line("", extra, " is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it")...)
+	return append(out, line("", extra, " is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it; where its id names a row of bugs with another file, give it that file")...)
 }
 
 // listed: some defect names the bug in `id`, whatever its file, for an id may name two; or one of the bug's file says it, and

@@ -311,6 +311,7 @@ func TestSeenAndSince(t *testing.T) {
 		t.Fatal(err)
 	}
 	stale("TST-1", "joined\ninto TST-3")
+	// TST-3 stands exactly at border+1: the first row asked for is in
 	for _, now := range []struct {
 		ended []string
 		want  string
@@ -319,7 +320,7 @@ func TestSeenAndSince(t *testing.T) {
 		{[]string{}, "runs, ended: RUN-1 (before the border)|tests: TST-3 (for TST-2)|tests, ended: TST-1 (joined into TST-3)"},
 		{nil, "tests: TST-3 (for TST-2)"},
 	} {
-		if got := strings.Join(loaded(t, s).Since(border, now.ended, now.ended != nil), "|"); got != now.want {
+		if got := strings.Join(loaded(t, s).Since(border+1, now.ended, now.ended != nil), "|"); got != now.want {
 			t.Fatalf("%v: %q, want %q", now.ended, got, now.want)
 		}
 	}

@@ -105,7 +105,7 @@ func mark(row Row, d story.Story) int {
 // since is what the record took, and ended, after the return of row.
 func since(d story.Story, row Row) string {
 	ended, kept := strs(row["ended"]) // an older package kept none
-	return strings.Join(d.Since(mark(row, d), ended, kept), "\n")
+	return strings.Join(d.Since(mark(row, d), ended, kept || ended != nil), "\n")
 }
 
 // reading is the live rows a checking step wrote from place n on: a row revised or ended says nothing any more.
