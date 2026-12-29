@@ -4,6 +4,9 @@ The owner's principles that hold for the factory, one line each: `- P<n>: <the p
 
 ## How this page is read
 - The rules of reading are those of `forge/PRINCIPLES.md`.
+- The texts of forge/PRINCIPLES.md are the nine the owner approved (W-886ZSB). A one-line gist or index entry is never enough, and where the English is in doubt the Russian original decides: the text the owner approved, or the owner's words a line names at its end; for the general lines they are named here.
+- A line the owner later reworded by the owner's words names those words at its end; for that line they are the original, and the line may keep the examples they give. "The old carrier" in such a tail is the text those words replaced.
+- Two general lines carry no such tail, they are named here: P1 was reworded by the owner's word W-431HOU of 09.12.2026, P22 by the owner's word W-421HOU of 09.12.2026; for this line it decides, not the old carrier.
 - The general principles there bind the factory too: in the factory an agent is also a role, and a place, a case or a piece of work is also a stage or a gate. An internal name in the sense of P9 is, for example, `person.review_recorded`.
 - P33 and P34 are the parts of P27 and P22 that hold for the factory alone. A text written before this page existed that cites P27 or P22 means both of its lines together.
 

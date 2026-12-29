@@ -1,11 +1,11 @@
 ---
 name: other-vendor
-description: The planned review by a critic of another vendor than the one that gave our verdict (for work our Claude critic reviewed, the model the Codex host binds to the critic), owed at three places and no others -- each spec of an idea with a goal document, a large piece (a spec or plan cut into more than four nodes) after its last node, and a release before publication (W-853YTF). Use when one of those three is planned, reviewed or closed, when asked how to run the Codex critic on a commit, or when a verdict `*-other-vendor-review.md` has to be read and marked. Never for a builder dispatch, a single node, a fix round or a re-review.
+description: The planned review by a critic of another vendor than the one that gave our verdict (for work our Claude critic reviewed, the model the Codex host binds to the critic), owed at three places and no others -- each spec of an idea with a goal document, a large piece (a spec or plan cut into more than four nodes) after its last node, and a release before publication. Use when one of those three is planned, reviewed or closed, when asked how to run the Codex critic on a commit, or when a verdict `*-other-vendor-review.md` has to be read and marked. Never for a builder dispatch, a single node, a fix round or a re-review.
 ---
 
 # other-vendor: a planned review by a critic of another vendor
 
-Asked by the owner (W-842YTF, W-846YTF) under the condition W-853YTF: planned on large pieces, ideas or releases, never
+A critic of another vendor can name what ours misses, and it is planned on large pieces, ideas or releases, never
 on each builder. Ground: one measurement, made in the forge's own repository. On one accepted plan
 and one accepted diff the Codex critic named 8 real points our critic had not, one of them a defect on a money path
 that stood in main; a blind second pass of our own critic named 4 of the 8; the Codex critic missed our
@@ -49,10 +49,10 @@ Counted in sessions. One session, measured on a 36,000-byte plan and on a 230-li
 points of one five-hour Codex window, under 1 point of the weekly window. A diff too large for one
 session is cut by area, money, schema and core paths first; the step names the parts, and a part not read is named.
 The reading order and the ceiling are the Architect's, until the owner's word: more than six sessions for one step
-need the owner's word (six are at most 42 points of one five-hour window at the measured 5 to 7; the owner's Codex limits are small,
-W-798CWD, and the project's exam of its roles, where it has one, shares them). Until the owner answers, the six run and the step names the parts left unread; for a
+need the owner's word (six are at most 42 points of one five-hour window at the measured 5 to 7; those limits are the owner's to spend,
+and the project's exam of its roles, where it has one, shares them). Until the owner answers, the six run and the step names the parts left unread; for a
 release they are named to the owner when the word to publish is asked. One release's diff was about 20 times the
-measured one, so a release will usually meet this. One session at a time, the cheaper model first (W-798CWD): the
+measured one, so a release will usually meet this. One session at a time, the cheaper model first: the
 cheaper one was measured, one real point a review, so the step starts at the bound model. None runs while an exam
 runs.
 

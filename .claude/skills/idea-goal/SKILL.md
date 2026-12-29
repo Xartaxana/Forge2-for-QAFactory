@@ -8,7 +8,7 @@ description: Turn a new idea of the owner into its GOAL document, the short top-
 The deliverable is ONE file, `forge/specs/<YYYYMMDD>-<slug>-plan.md`, written in the project's chat language (`chat_language` in `forge/project/project.json`) in plain words: the owner reads
 it and decides; after the owner's yes the same file is the designer's intent brief (no second document). It is a document, not
 nodes: nodes are opened at step 7, from the accepted spec. A node of a large idea is a line of its spec and a dispatch,
-not a work-list record: the idea keeps its one record (D-157CWD).
+not a work-list record: the idea keeps its one record.
 
 Its bar: the designer can draft the spec without asking one question about INTENT. Implementable without questions is
 the bar of the SPEC (forge/COORDINATOR.md, Dispatch form), not of this file; the plan stays short.
