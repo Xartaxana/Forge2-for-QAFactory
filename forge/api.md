@@ -65,11 +65,12 @@ A gateway knows one address and one key, so all the roles of a session use model
 ## What was measured
 
 - Measured: whole sessions run with `claude -p` went through the gateway, with `ANTHROPIC_BASE_URL` on 127.0.0.1 and
-  the model named by its exact id and the tools `Read`, `Glob` and `Grep` alone: no file written, no command run.
+  the model named by its exact id and the tools `Read`, `Glob` and `Grep` alone.
 - Measured on a stand-in service on 127.0.0.1: a worker whose role file names `haiku` asks your service for Anthropic's
   `claude-haiku-5-5`, whatever `--model` the session has. With the variables set, the session and a worker each asked for the id of its own name (`opus`, `sonnet`, `haiku`);
   with an exact id in its role file, `vendor-x/small-1`, the worker asked for that id.
-- Not measured: an interactive session; a real service with a model for each role; a worker that writes files; an id
-  in `.claude/settings.json`; an id with a colon, a dot or `@`.
+- Measured on a real service, one session on one model of it: a scout on another of its models read a file, then a builder wrote one.
+  A model may stand in the service's own list and still refuse such calls: try each id first.
+- Not measured: an interactive session; an id in `.claude/settings.json`; an id with a colon or `@`.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.

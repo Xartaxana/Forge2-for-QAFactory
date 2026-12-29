@@ -135,6 +135,11 @@ Follow [Install](install.md), from the folder it names: the plan, the write with
   rules](install.md#the-size-of-the-rules) says.
 - In the new session, move each line of `old-kit-notes.md` into a page of `forge/project/`, or drop it. **You** decide
   which. Delete the file and commit, with each file named after `--`: `git commit -m "<message>" -- <file> <file>`.
+- Pages of your own may still send a reader to a page that went, such as one of `PROCESS/`: search for the names in
+  `.git/kit-go.txt` and correct them. The open items of `CURRENT_CONTEXT.md` become cards of the work list, and a line at its
+  head says that it is history now.
+- The check `refs` reads your own skills too. A place named there by a line number, `log.md:120`, turns it red: name the entry
+  by its heading or date.
 - The forge knows the main branch as `main`. Where yours has another name, **You** rename it before the push: first on
   GitHub, in the settings of the repository, then here with the three commands below. From then on its name is `main` in
   every command of this page, the way back too.

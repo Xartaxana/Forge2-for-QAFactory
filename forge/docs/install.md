@@ -43,7 +43,10 @@ kit](move-from-old-kit.md).
    know the main branch as `main`; if yours has another name, rename it: `git branch -m <its name> main`.
    If it is on GitHub already, rename it there first, in the settings of the repository; after the command above run
    `git fetch origin` and `git branch -u origin/main main`.
-5. On GitHub, make the check `all-green` required for `main`. Until then a red run stops no merge.
+5. On GitHub, make the check `all-green` required for `main`. Until then a red run stops no merge. A scheduled job that
+   pushes to `main` by itself is refused from then on: give it a branch, or leave the check not required.
+6. On each machine that commits or pushes without you, such as one with a scheduled job, run the `pip` line of step 4 for the `python`
+   that git finds there. A push there takes longer: the checks run first.
 
 **Undo:** commit, then `git revert HEAD`. A write that stops half way prints its undo.
 
