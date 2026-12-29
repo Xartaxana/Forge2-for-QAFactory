@@ -74,7 +74,7 @@ echo '{"repository": "https://github.com/you/your-private-repository", "device":
 - A session sends at its close: the agent opens the repository to the session and runs the command. A session that ends
   without a close is not sent. A page made before the send does not show that session.
 - To correct the setting, change these lines in the setup script: a `setting.json` changed inside a session serves that
-  session alone.
+  session alone. An environment built before these lines were changed or removed may still serve sessions for about two days.
 - The Claude GitHub App must be allowed to open the private repository.
 - Whoever may use or edit the environment can read the address in its setup script.
 - The host signs every request there, so a question with no login proves nothing. The tool asks `gh` for the visibility of
