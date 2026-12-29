@@ -107,7 +107,8 @@ Token counts are not estimates.
 
 - Chats outside Claude Code and Codex.
 - Codex sessions kept in another folder than `.codex` in your home folder, such as those of the critic of another vendor.
-- Cloud sessions, and conversations your host has deleted that were never read before, unless this project's journal holds their tokens. The page
+- Cloud sessions that did not [send their counts](spend-devices.md#cloud-sessions), and conversations your host has deleted
+  that were never read before, unless this project's journal holds their tokens. The page
   shows how many sessions of this project have no count, and adds nothing for them.
 - Damaged lines, and replies with no readable time. Their number is printed.
 

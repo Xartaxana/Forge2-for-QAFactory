@@ -6,6 +6,7 @@ spend_share.py [--root D] [--memory D] --page      the same, then the page, what
 With no setting.json in `~/.forge/spend` nothing is read and nothing leaves the computer. The counts go to the branch forge-spend,
 through a clone `shared/` that can be thrown away, and only to an https repository that does not answer without a login: that is
 asked again before each send. A call in the clone always names it, so git never climbs to a repository above the home folder.
+On a cloud host the host signs every request, so there gh is asked for the repository's visibility; all cloud sessions are one device.
 Exit: 0 done, or no setting; 2 the page was refused (spend.py's line); 3 not shared, one line on stderr (with --page the page is written).
 """
 import argparse
@@ -19,11 +20,13 @@ import re
 import secrets
 import shutil
 import stat
+import subprocess
 import sys
 import time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [TOOLS]
+import child  # the one run of a program to its end or a cap
 import journal  # git_rc: the one runner of git
 import memory  # the writer of a whole file and the refusal
 import spend_counts  # the home folder, its locks and the sound counts files
@@ -39,7 +42,8 @@ COMMAND = "python -B forge/tools/spend_share.py"
 ELSEWHERE = ("your git settings send %s to another address: nothing was sent. Look at url.*.insteadOf, url.*.pushInsteadOf, "
              "remote.*.url and remote.*.pushurl in git config --global --list")
 PUBLIC = "%s answers without a login, so it is public: nothing was sent. Make it private, or name another in %s"
-UNKNOWN = "cannot tell whether %s is private: nothing was sent (%s); the next run tries again"
+UNKNOWN = "cannot tell whether %s is private: nothing was sent (%s); %s"
+AGAIN, ATTACH = "the next run tries again", "attach it with the add_repo tool, access push, then run again"  # ATTACH: cloud
 SHUT = "git cannot open %s: it does not exist, or this computer has no login for it. Run once by hand: git ls-remote %s"
 NOT_OURS = "the branch forge-spend of %s holds other files: nothing was sent. Name another repository in %s"
 TAKEN = 'the name %s is taken by another computer, or by this one before %s was removed: write another "device" in %s'
@@ -93,8 +97,34 @@ def answer(code, words):
     return "private" if "could not read Username" in words else "unknown"
 
 
+def on_cloud():
+    """Whether this is a cloud host, by the rows of the start's hook; a hook that cannot be loaded: not one."""
+    try:
+        import session_start  # late: the start's hook imports this module
+        return bool(session_start.cloud_text(os.environ)[0])
+    except Exception:  # off a cloud host git is asked, which on one says public: nothing is sent
+        return False
+
+
+def host_says(url, timeout):
+    """(verdict, gh's words) on a cloud host, whose proxy signs git's requests: an answer with no login proves nothing there."""
+    found = re.fullmatch(r"https://github\.com/(.+)", url)
+    if not found:
+        return "unknown", "only a repository on github.com can be asked about here"
+    argv = ["gh", "api", "repos/" + found.group(1).removesuffix(".git"), "-q", ".visibility"]
+    code, out, capped = child.run_child(argv, dict(os.environ), "", timeout, err=subprocess.STDOUT)
+    if capped or code is None:
+        return "unknown", "gh gave no answer in time" if capped else "gh cannot be started"
+    words = "; ".join(out.decode("utf-8", "replace").strip().splitlines())
+    verdict = {"private": "private", "public": "public", "internal": "public"}.get(words) if code == 0 else None
+    return verdict or "unknown", words or "gh exit %d" % code
+
+
 def visible(url, timeout=NET_WAIT):
-    """(verdict, git's words): `url` asked with no login, from the home folder, so neither a stored one nor .netrc answers."""
+    """(verdict, words): `url` asked with no login, from the home folder, so neither a stored one nor .netrc answers; on a
+    cloud host, what gh says of it."""
+    if on_cloud():
+        return host_says(url, timeout)
     home = spend_counts.home()
     argv = [part for pair in NET + ("credential.helper=",) for part in ("-c", pair)]
     env = dict(QUIET, GIT_CONFIG_GLOBAL=os.devnull, HOME=home)
@@ -158,7 +188,7 @@ class Clone:
         if verdict == "public":
             raise memory.Refuse(PUBLIC % (self.url, setting_file()))
         if verdict != "private":
-            raise memory.Refuse(UNKNOWN % (self.url, words))
+            raise memory.Refuse(UNKNOWN % (self.url, words, ATTACH if on_cloud() else AGAIN))
 
     def take(self):
         """The clone made equal to the branch, or empty when there is none yet."""
@@ -201,12 +231,14 @@ def utc_now():
 
 def copy_own(home, folder):
     """Each sound file of own/ that says something new, written into the device's folder; their number. Nothing is deleted."""
-    latest, copied = spend_counts.tomorrow(), 0
+    latest, copied, cloud = spend_counts.tomorrow(), 0, on_cloud()
     for file in sorted(glob.glob(os.path.join(glob.escape(home), "own", "*", "*.json"))):
         session, record = spend_counts.read_counts(file, latest)
         to = os.path.join(folder, os.path.basename(os.path.dirname(file)), session + ".json")
         if record is None or spend_counts.load(to) == record:
             continue
+        if cloud and spend_counts.tokens(spend_counts.read_counts(to, latest)[1]) > spend_counts.tokens(record):
+            continue  # a machine made anew may hold only a part of the transcript
         os.makedirs(os.path.dirname(to), exist_ok=True)
         if not memory.write_atomic(to, json.dumps(record, ensure_ascii=False, separators=(",", ":"))):
             raise OSError("%s is not written" % to)
@@ -215,7 +247,10 @@ def copy_own(home, folder):
 
 
 def computer(home):
-    """This computer's own 16 hex digits, made once: whose folder a device's name is."""
+    """This computer's own 16 hex digits, made once: whose folder a device's name is. All cloud sessions are one, `cloud`:
+    each has a new machine, and with a number of its own the second would be refused."""
+    if on_cloud():
+        return "cloud"
     path = os.path.join(home, "computer")
     with contextlib.suppress(OSError, UnicodeDecodeError):
         with open(path, encoding="utf-8") as fh:
@@ -284,10 +319,10 @@ def share(root):
 
 
 def at_session_start(root):
-    """The line of a session's start, "" when all is well; it asks no git and no network."""
+    """The line of a session's start, "" when all is well and on a cloud host; it asks no git and no network."""
     del root  # the one call of a start's tool notes passes it
     file = setting_file()
-    if not os.path.exists(file):
+    if not os.path.exists(file) or on_cloud():  # every cloud session begins with no last send: its close sends
         return ""
     try:
         read_setting(file)

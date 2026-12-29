@@ -311,3 +311,41 @@ def test_a_time_out_ends_a_grandchild_and_a_child_may_join_its_streams(tmp_path)
     say = [sys.executable, "-B", "-c", "import sys; sys.stderr.write('refused')"]
     assert child.run_child(say, dict(os.environ), "", 30, err=subprocess.STDOUT)[1] == b"refused"
     assert child.run_child(say, dict(os.environ), "", 30)[1] == b""
+
+
+@pytest.fixture(autouse=True)
+def no_cloud(monkeypatch):
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)  # the machine that runs these may itself be a cloud host
+
+
+def cloud(monkeypatch, code=0, out=b"private\n", capped=False):  # a cloud host whose gh answers so; the calls made of it
+    calls = []
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setattr(child, "run_child", lambda argv, *a, **k: calls.append(argv[1:3]) or (code, out, capped))
+    return calls
+
+
+@pytest.mark.parametrize("gh,verdict", [  # section 8, item 1; the last row's address is not on github.com
+    ((0, b"private\n"), "private"), ((0, b"public\n"), "public"), ((0, b"internal\n"), "public"),
+    ((0, b"true\nprivate\n"), "unknown"), ((1, b"HTTP 403\n"), "unknown"), ((None, b""), "unknown"),
+    ((0, b"private\n", True), "unknown"), ((0, b"private\n", False, HTTPS), "unknown")])
+def test_a_cloud_host_asks_gh_what_is_private(monkeypatch, gh, verdict):
+    calls, url = cloud(monkeypatch, *gh[:3]), (gh[3:] or ["https://github.com/you/repo.git"])[0]
+    assert VISIBLE(url)[0] == verdict and calls == ([] if url == HTTPS else [["api", "repos/you/repo"]])
+
+
+def test_cloud_sessions_are_one_device_that_never_sends_less(tmp_path, monkeypatch, capsys, world):
+    root, url = world
+    calls = cloud(monkeypatch)
+    for name, tokens, stands in (("one", 9, 9), ("two", 5, 9), ("three", 11, 11)):  # each a machine made anew
+        session(joins(tmp_path, monkeypatch, name, url, "cloud"), "s-one", reply("m-one", input_tokens=tokens))
+        assert send(root) == 0, capsys.readouterr().err
+        assert json.loads(git(url, "show", "forge-spend:cloud/2026-02/s-one.json"))["rows"][0][5] == stands
+    joins(tmp_path, monkeypatch, "new", url, "cloud")
+    monkeypatch.setattr(spend_share, "visible", VISIBLE)  # gh is not asked of a file address: unknown
+    assert send(root) == 3 and "; attach it with the add_repo tool, access push, then run again\n" in capsys.readouterr().err
+    assert spend_share.at_session_start(root) == ""  # never sent, and silent there
+    monkeypatch.setitem(sys.modules, "session_start", None)  # a hook that cannot be loaded: a computer, which asks git
+    assert VISIBLE(url)[0] == "public" and calls == []
+    monkeypatch.setattr(spend_share, "visible", lambda url, *a: ("private", ""))
+    assert send(root) == 3 and "the name cloud is taken" in capsys.readouterr().err

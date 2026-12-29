@@ -23,7 +23,8 @@ this command runs: by your hand, by the button on [the board](board.md), and at 
   size of the largest context, the session id, and the names of models, agents and transcript folders. A folder name is
   made of the path of the project, so it often holds your user name.
 - For each computer: its name, the time of the last send and a random number that tells two computers of one name apart.
-  With no `device` in the setting, the name is the one your system gives the computer.
+  With no `device` in the setting, the name is the one your system gives the computer. [Cloud sessions](#cloud-sessions)
+  send the word `cloud` in place of the number.
 
 No title, no words of a conversation, no file path and no price is sent.
 
@@ -32,7 +33,8 @@ No title, no words of a conversation, no file path and no price is sent.
 Make a new, empty, **private** repository. Everyone who can read it can read what is listed above. The counts go to
 its branch `forge-spend`; its other branches are left alone, so it can hold other private things.
 
-Before each send the tool asks the repository with no login. When it answers, it is public and nothing is sent. A
+Before each send the tool asks the repository with no login (in [cloud sessions](#cloud-sessions) it asks another way).
+When it answers, it is public and nothing is sent. A
 repository that becomes public later is refused from then on, but what was already sent cannot be taken back this way.
 Some git hosts have an "internal" kind of repository that every signed-in user can open: it passes this check, so do
 not use one.
@@ -58,6 +60,25 @@ git ls-remote https://github.com/you/your-private-repository
 If your git settings turn this address into an ssh address of the same repository (`url.<base>.insteadOf`), that is
 accepted.
 
+## Cloud sessions
+
+A cloud session runs on a machine made anew, so its setting is written by the setup script of the cloud environment. Add
+these lines after those of [the first command](../CLOUD.md#first-command), before `exit 0`:
+
+```bash
+mkdir -p "$HOME/.forge/spend"
+echo '{"repository": "https://github.com/you/your-private-repository", "device": "cloud"}' > "$HOME/.forge/spend/setting.json"
+```
+
+- All cloud sessions are one device, `cloud`. Keep the `device` line, and give that name to no computer.
+- A session sends at its close: the agent opens the repository to the session and runs the command. A session that ends
+  without a close is not sent. A page made before the send does not show it in the repository.
+- The Claude GitHub App must be allowed to open the private repository.
+- Whoever may use or edit the environment can read the address in its setup script.
+- The host signs every request there, so a question with no login proves nothing. The tool asks `gh` for the visibility of
+  the repository instead. Only a repository on `github.com` that `gh` calls `private` gets the counts.
+- A count already sent is never replaced by a smaller one of the same conversation from a cloud session.
+
 ## When it says no
 
 The line begins `spend: not shared:`, and the command ends with exit code 3 (2 when the page itself was refused).
@@ -67,7 +88,7 @@ The line begins `spend: not shared:`, and the command ends with exit code 3 (2 w
 | `... must hold {"repository": ...` | correct the setting; the line says what is wrong |
 | `... must be an https address with no name or password in it` | write the plain `https` address |
 | `... answers without a login, so it is public` | make the repository private, or name another |
-| `cannot tell whether ... is private` | often no network; the next run tries again. This question does not read `git config --global`: name a proxy in the environment variable `https_proxy` too, and a certificate in `git config --system` |
+| `cannot tell whether ... is private` | often no network; the next run tries again. This question does not read `git config --global`: name a proxy in the environment variable `https_proxy` too, and a certificate in `git config --system`. In a cloud session: the repository is not opened to it (`add_repo`, access push), is not on `github.com`, or `gh` did not say `private` |
 | `git cannot open ...` | check the address, then run the `git ls-remote` line above once |
 | `the push failed 4 times` | your login may be allowed to read and not to write; the counts wait on this computer |
 | `another run holds ...` | wait for it to end |
