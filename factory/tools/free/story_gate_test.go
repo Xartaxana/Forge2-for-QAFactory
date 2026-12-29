@@ -235,6 +235,15 @@ func TestStoryAsks(t *testing.T) {
 			func(t *testing.T, r *runner) { defects(t, r, "BUG-1, BUG-2", "BUG-1") }},
 		{"six_results", "story_report", 0, twoBugs("BUG-1", "BUG-1"), []string{"BUG-2 (full.log) is not in defects"},
 			func(t *testing.T, r *runner) { defects(t, r, "AB-7", "AB-8") }},
+		// two bugs, each with a file of its own, are joined by the id of one defect too
+		{"six_results", "story_report", 0, func(t *testing.T, r *runner) {
+			write(t, r.s, "other.log", "all")
+			for _, file := range []string{"full.log", "other.log"} {
+				tell(t, r, teller, draft("bugs", rec{"title": "t", "file": file, "rests_on": "REQ-1", "severity": "low", "proof": "CHK-1"}))
+			}
+			delivery(t, r, nil)
+			defects(t, r, "BUG-1")
+		}, []string{"BUG-2 (other.log) is not in defects"}, func(t *testing.T, r *runner) { defects(t, r, "BUG-1, BUG-2") }},
 	} {
 		t.Run(c.ask, func(t *testing.T) {
 			r := telling(t)

@@ -300,22 +300,20 @@ func askSixResults(in askIn) []string {
 	return append(out, line("", extra, " is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it")...)
 }
 
-// listed: some defect of the bug's file says it. Where those defects name rows of bugs in `id`, one of them names this one;
-// an id may name two, and a tracker's key names none.
+// listed: some defect names the bug in `id`, whatever its file, for an id may name two; or one of the bug's file says it, and
+// none of that file names a row of bugs. A tracker's key names none.
 func (in askIn) listed(defects []any, bug story.Item) bool {
 	root := in.r.s.Project
 	at, _, _ := paths.Place(root, bug.Text("file"))
 	found, byID := false, false
 	for _, defect := range defects {
-		if p, _, ok := paths.Place(root, str(obj(defect)["file"])); !ok || !paths.Same(p, at) {
-			continue
-		}
-		found = true
 		ids := in.bugsNamed(str(obj(defect)["id"]))
 		if slices.Contains(ids, bug.ID) {
 			return true
 		}
-		byID = byID || len(ids) > 0
+		if p, _, ok := paths.Place(root, str(obj(defect)["file"])); ok && paths.Same(p, at) {
+			found, byID = true, byID || len(ids) > 0
+		}
 	}
 	return found && !byID
 }

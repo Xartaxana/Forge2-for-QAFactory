@@ -319,7 +319,7 @@ func TestSeenAndSince(t *testing.T) {
 		{[]string{}, "runs, ended: RUN-1 (before the border)|tests: TST-3 (for TST-2)|tests, ended: TST-1 (joined into TST-3)"},
 		{nil, "tests: TST-3 (for TST-2)"},
 	} {
-		if got := strings.Join(loaded(t, s).Since(border, now.ended), "|"); got != now.want {
+		if got := strings.Join(loaded(t, s).Since(border, now.ended, now.ended != nil), "|"); got != now.want {
 			t.Fatalf("%v: %q, want %q", now.ended, got, now.want)
 		}
 	}

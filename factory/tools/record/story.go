@@ -173,38 +173,37 @@ func (d Story) Live(section string) []Item {
 	return out
 }
 
-// Since is a line per section of the live rows at place n and after; rows are only appended, so a count taken earlier is a
-// true border, where a time is not: rows hold none. Under it the rows ended meanwhile, those not in `ended`, the ids of the
-// rows that were ended at that border; nil: they were not kept, and none is named.
-func (d Story) Since(n int, ended []string) (out []string) {
+// LiveFrom is Live at place n and after; rows are only appended, so a count taken earlier is a true border, where a time is
+// not: rows hold none.
+func (d Story) LiveFrom(section string, n int) []Item {
+	return slices.DeleteFunc(d.Live(section), func(row Item) bool { return d.at[row.ID] < n })
+}
+
+// Since is a line per section of the live rows from place n on. Under it, when the ids of the rows ended at that border were
+// kept, those ended meanwhile.
+func (d Story) Since(n int, ended []string, kept bool) (out []string) {
 	for _, name := range slices.Sorted(maps.Keys(d.table.Sections)) {
 		var ids []string
-		for _, row := range d.Live(name) {
-			switch {
-			case d.at[row.ID] < n:
-			case row.Replaces != "":
-				ids = append(ids, row.ID+" (for "+row.Replaces+")")
-			default:
-				ids = append(ids, row.ID)
+		for _, row := range d.LiveFrom(name, n) {
+			if row.Replaces != "" {
+				row.ID += " (for " + row.Replaces + ")"
 			}
+			ids = append(ids, row.ID)
 		}
 		if ids != nil {
 			out = append(out, name+": "+strings.Join(ids, ", "))
 		}
-		if gone := d.endedSince(name, ended); gone != nil {
+		if gone := d.endedSince(name, ended); kept && gone != nil {
 			out = append(out, name+", ended: "+strings.Join(gone, ", "))
 		}
 	}
 	return out
 }
 
-// endedSince is each row of a section that is ended and not in `ended`, with why; a replaced row is no ended one.
+// endedSince is each row of a section that is ended and not in `ended`, with why.
 func (d Story) endedSince(section string, ended []string) (out []string) {
-	if ended == nil {
-		return nil
-	}
 	for _, row := range d.Rows {
-		if row.section == section && row.Ended != "" && d.next[row.ID] == "" && !slices.Contains(ended, row.ID) {
+		if row.section == section && row.Ended != "" && !slices.Contains(ended, row.ID) {
 			out = append(out, row.ID+" ("+flat(row.Ended)+")")
 		}
 	}

@@ -104,21 +104,13 @@ func mark(row Row, d story.Story) int {
 
 // since is what the record took, and ended, after the return of row.
 func since(d story.Story, row Row) string {
-	ended, listed := strs(row["ended"])
-	if listed && ended == nil {
-		ended = []string{}
-	}
-	return strings.Join(d.Since(mark(row, d), ended), "\n")
+	ended, kept := strs(row["ended"]) // an older package kept none
+	return strings.Join(d.Since(mark(row, d), ended, kept), "\n")
 }
 
 // reading is the live rows a checking step wrote from place n on: a row revised or ended says nothing any more.
-func reading(d story.Story, step string, n int) (live []story.Item) {
-	for _, row := range d.Rows[n:] {
-		if now, _ := d.Current(row.ID); row.Step == step && row.Ended == "" && now.ID == row.ID {
-			live = append(live, row)
-		}
-	}
-	return live
+func reading(d story.Story, step string, n int) []story.Item {
+	return slices.DeleteFunc(d.LiveFrom("findings", n), func(row story.Item) bool { return row.Step != step })
 }
 
 // closes: the row says that its reading came to its end.
