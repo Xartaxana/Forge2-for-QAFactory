@@ -50,6 +50,15 @@ For a builder's task the session gives the command that shows the work is done:
 python -B forge/tools/journal.py --session <session> --event accept --by lead --task <task> --note "..." --run "<command>"
 ```
 
+When the task was issued for a card of the work list, the command also takes `--done <card>` if nothing of the card is left,
+or `--left "<what is left>"`, in the chat language and up to 200 characters. A builder's accept without one of the two
+is refused while the card is unfinished, unless an earlier accept of the task said it and no rejection or new launch
+came since. A rejection also takes back what an earlier `--done` said of other cards: the next accept prints those that
+are unfinished and not named again.
+
+The accept does not close the card by itself: after `--done` the card is done once the work is in the main version, and
+the [board](board.md) says until then that the work was not found there.
+
 The code runs the command in the task's worktree (the one on branch `w/<task>`) where there is one, and otherwise in
 your main checkout. If the command fails, the accept is refused and nothing is written. If it passes, the line keeps
 the command, its exit code, the end of its output (the last 20 lines, long lines cut), the folder and the commit
@@ -57,7 +66,7 @@ that folder was on. A scout's task, for example, can be accepted with no command
 
 The code also refuses, for example:
 
-- a builder's accept with no `--run`;
+- a builder's accept with no `--run`, or with no word on its card as above;
 - an accept with no `--by`, or a reject with no `--cause`;
 - an accept of a task whose branch holds a secret in commits not pushed yet;
 - a launch, an `accept`, a `reject`, a `return`, an `escalated` or a `defect_found` line for a number that was never
@@ -91,7 +100,7 @@ it), `recon` (the looking up was wrong) or `tooling` (a tool failed). Tooling re
 
 Of what repeated rejects lead to, code holds this much. A counted reject stores its attempt number. Counting from
 the task's last accept or escalation, a second one is refused unless its note begins with a mark saying which case
-it is, `converging`, `last round` or `escalating:`, and a third unless it begins with `escalating:`. When `dispatch.py new --task` issues the task again,
+it is, `converging`, `last round` or `escalating:`, and each later one unless it begins with `escalating:`. When `dispatch.py new --task` issues the task again,
 it prints the causes of the earlier counted rejects. What happens next, such as a stronger model or a rewritten spec,
 is rule: see [the road](road.md).
 

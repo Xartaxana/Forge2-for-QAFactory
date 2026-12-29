@@ -6,7 +6,9 @@ things, and how you see a mistake. A **rule** is something the agents are told, 
 
 ## What a new project holds
 
-The four files in `forge/project/` are yours: an [update](install.md) does not rewrite them.
+The four files in `forge/project/` are yours: an [update](install.md) leaves your text. In `project.json` alone it may add a
+key that is new, fill the key of a part you add, and empty the key of a part that the release no longer has; its plan names
+each.
 
 | File | What it is for |
 |---|---|
@@ -58,10 +60,11 @@ rule-cut: "critic review about 1800 words" -- W-<n>
 
 | What you changed | What the update does |
 |---|---|
-| A file in `forge/project/`, or `forge/BOOT.md` | leaves it |
+| A file in `forge/project/`, or `forge/BOOT.md` | leaves it, but for the keys of `project.json` named above |
 | A line of a page that is updated line by line, the release did not change that line | keeps your line; the release's other changes come in |
 | The same line, and the release changed it too | stops, writes nothing, and shows yours, the delivered one and the release's |
 | Another forge file | leaves yours; where the release's text changed, shows the difference |
+| Nothing: a file you never touched, and the release no longer has it | deletes it; one you changed stays |
 
 A page is updated line by line when its row in `forge/manifest.json` says `"by": "lines"`: `CLAUDE.md`, the role
 pages and `forge/COORDINATOR.md` do. Most skills and programs do not. To answer a stop, see
@@ -122,10 +125,11 @@ In `forge/project/`, add a file of the same name as the forge's table. Its rows 
 | A role heading of another word | the launch text has no `role rules:` line |
 
 `project.py check` prints the first five. A session's start shows a line `project data:` for a wrong key or value.
-With broken JSON the commit is refused. With a wrong value the commit passes with a warning, and the push is refused.
+With broken JSON, a wrong value of `secret_patterns`, or a table it names that cannot be read, the commit is refused. With any other wrong value the commit passes with a warning, and the push is refused.
 A wrong value in `protected_roots` protects no folder until you mend it. On GitHub the job `project` runs the same check.
 
 A path that is not there is printed as `not there:`, and the check stays green. A new project prints such lines for
 folders it does not have yet. Read them after you write a path.
 
-To run the CI jobs of a push without pushing: `python -B forge/tools/ci.py --local`.
+To run the CI jobs of a push without pushing, commit first: `python -B forge/tools/ci.py --local --head HEAD`. A job that
+cannot be judged on your machine prints `not judged here`.

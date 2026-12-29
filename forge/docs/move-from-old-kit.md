@@ -4,8 +4,8 @@ For a project with the old kit, whose rules are called `supervised-delegation`, 
 You take the kit out by hand, then [install](install.md) the forge as into any repository.
 
 Your agent reads this page and does the steps. A step that says **You** waits for your answer; the rest it does alone.
-It needs git, Python 3.12 as `python`, a POSIX shell (on Windows, Git Bash) and the release in a folder outside the
-project. It runs every command from the top folder of the project, in the main checkout.
+It needs git (2.43 or newer, for the check of merges), Python 3.12 as `python`, a POSIX shell (on Windows, Git Bash)
+and the release in a folder outside the project. It runs every command from the top folder of the project, in the main checkout.
 
 ## 1. A branch, and the kit's git hooks off
 
@@ -17,7 +17,7 @@ git config --unset core.hooksPath   # silent; where it was never set, only an ex
 git status --short
 ```
 
-Commit all your work on your main branch before you leave it; this page calls that branch `main`, put its own name there.
+If you had hooks of your own in `.git/hooks`, they run again from here. Commit all your work on your main branch before you leave it; this page calls that branch `main`, put its own name there.
 A file that git should not hold, such as one with a password, stays untracked. Only when your work is committed go on:
 
 ```sh
@@ -61,7 +61,8 @@ for t in $(git for-each-ref --format='%(refname)' refs/kit); do
   echo "$( (git ls-tree -r HEAD; git ls-tree -r $t) | sort | uniq -d | wc -l) $t"; done | sort -n
 ```
 
-Below, `refs/kit/v0.9.0` stands for the name in that line.
+A 0 there means that no file is the kit's as it was released: stop, and **You** hear of it. Below, `refs/kit/v0.9.0` stands
+for the name in that line.
 
 ## 3. The kit's hooks and its block
 
@@ -125,19 +126,30 @@ Commit with `git add -u` and `git add old-kit-notes.md`. Files git does not trac
 
 Follow [Install](install.md), from the folder it names: the plan, the write with its code, then "After the write".
 
+- **You** make the first commit, in your own terminal, with the `git add` line that the write printed and `git commit`: with
+  the forge in, an agent is refused both a `git add` of whole folders and a commit that does not name its files.
 - A plan that says `the old kit is here` names what is left of it: `delegation.config.yaml` or
   `tools/journal_validator.py`, which every version has.
 - The plan may say that a rule file is over its ceiling, a long `AGENTS.md` of yours for one. **You** give the number;
   write it into `forge/project/budgets.json` before the first push, as [The size of the
   rules](install.md#the-size-of-the-rules) says.
 - In the new session, move each line of `old-kit-notes.md` into a page of `forge/project/`, or drop it. **You** decide
-  which. Delete the file and commit.
+  which. Delete the file and commit, with each file named after `--`: `git commit -m "<message>" -- <file> <file>`.
+- The forge knows the main branch as `main`. Where yours has another name, **You** rename it before the push: first on
+  GitHub, in the settings of the repository, then here with the three commands below. From then on its name is `main` in
+  every command of this page, the way back too.
+
+```sh
+git branch -m <its name> main
+git fetch origin
+git branch -u origin/main main
+```
 
 Then check, and push the branch:
 
 ```sh
 python -m pip install -r forge/ci-requirements.txt
-python -B forge/tools/ci.py --local
+python -B forge/tools/ci.py --local --head HEAD
 ```
 
 `rule-cuts` says `cuts not judged`: the branch you came from holds no forge to compare with.
@@ -145,7 +157,8 @@ python -B forge/tools/ci.py --local
 ## 6. After the merge
 
 **You** run `git switch main` and `git pull` in your own terminal: the forge refuses an agent the switch. Every other
-clone of the project runs `git config --unset core.hooksPath` once, after it pulls. Drop the fetched kit and the lists:
+clone of the project runs `git config --unset core.hooksPath` once, after it pulls; where the main branch was renamed, it
+first runs the three commands of step 5. Drop the fetched kit and the lists:
 
 ```sh
 git for-each-ref --format='delete %(refname)' refs/kit | git update-ref --stdin

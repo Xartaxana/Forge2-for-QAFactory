@@ -390,17 +390,11 @@ def test_merged_branches_line(tmp_path, monkeypatch):  # expected from: card L-4
 
 
 def test_cards_line_and_cap(tmp_path, monkeypatch):  # expected from: card L-438PKP DoD (2), the 9500-byte cap, review F3 F9: cut FIRST, counts kept
-    rec = lambda i, st: dict(id=i, kind="k", topic="t", text="x", source="s", created="2026-01-01", state=st)
-    lists = json.dumps({"schema": "worklist/1", "records": [rec("L-1", "open"), rec("L-2", "done")]})
-    files = {"me": [("2026-12-01T00:00:00Z", "t-1", "dispatch"), ("2026-12-02T00:00:00Z", "t-1", "accept")]}
-    root, out = block6(tmp_path, monkeypatch, files, "[]", lists=lists)
-    with open(os.path.join(root, "logs", "journal", "me.jsonl"), "w") as fh:
-        for ts, ev in (("2026-12-01T00:00:00Z", "dispatch"), ("2026-12-02T00:00:00Z", "accept")):
-            fh.write(json.dumps({"ts": ts, "task": "t-1", "event": ev, "note": "node: L-1; x"}) + "\n")
-    text = out()
-    assert "cards to close or note: 1: L-1 (last accept t-1 2026-12-02)" in text and "merged branches on origin: unknown" in text
+    text = block6(tmp_path, monkeypatch, {"me": []}, "[]", lists=json.dumps({"schema": "worklist/1", "records": []}))[1]()
     assert text.index("merged branches") < text.index("cards to close") < text.index("neighbours:")  # after worktrees, before neighbours
-    assert sst.cards_text(root, [])[1] == "cards to close or note: 0 [cut: names; python -B forge/tools/worklist.py unclosed]"
+    monkeypatch.setattr(sst, "T0", 0.0), monkeypatch.setattr(sst, "CLOCK", lambda: 1e9)  # edge: a spent budget is said
+    assert sst.cards_text(str(tmp_path))[0] == "cards to close or note: not collected: start budget"
+    monkeypatch.setattr(sst, "T0", None)
     p = {"boot": "", "bad": None, "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "OPENFULL", "git": "g",
          "old": ("", ""), "wt": ("", ""), "field": "f", "hooks": "h", "mb": ("M" * 400, "[cut: merged]"), "cc": ("C" * 400, "[cut: cards]")}
     base = sst.emitted(sst.render(p, -1))  # N2: boot sized from a measured render, so the full text overflows CAP by a fixed 200 B whatever REFUSED/WHERE weigh
@@ -744,6 +738,6 @@ def test_cards_line_counts_a_closed_milestone(tmp_path):  # expected from: spec 
     (tmp_path / "forge").mkdir()
     (tmp_path / "forge" / "worklist.yaml").write_text(json.dumps({"schema": "worklist/1", "records": [
         rec("L-1", "milestone", "open", key="m1"), rec("L-2", "task", "done", milestones=["m1"])]}))
-    full, cut = sst.cards_text(str(tmp_path), [])
+    full, cut = sst.cards_text(str(tmp_path))
     assert full == "cards to close or note: 1: L-1 (all 1 cards closed)"
     assert cut == "cards to close or note: 1 [cut: names; python -B forge/tools/worklist.py unclosed]"

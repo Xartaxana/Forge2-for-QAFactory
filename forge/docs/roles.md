@@ -38,8 +38,7 @@ a rule. A cloud session takes its own model from neither file: see [forge/CLOUD.
 
 ## Optional parts with another model
 
-A release with the part `other-vendor` also sets the key `other_vendor_adapter` in `forge/project/project.json` when a
-project is started. It names the program that runs a critic from another vendor, Codex.
+An install with `--part other-vendor` sets the key `other_vendor_adapter` in `forge/project/project.json`. It names the program that runs a critic from another vendor, Codex.
 
 The optional part `api` runs a Claude Code session on another model, paid by an API key. A copy that has it explains it
 in `forge/api.md`, including what was not measured.
@@ -75,7 +74,9 @@ In a new project, a request for a builder looks like this:
 python -B forge/tools/dispatch.py new --session first --role builder --given README.md --owns "src/app.py (new)" --non-goals "no other file" --handoff report.md --edges "empty input" --dod "python -B src/app.py" --siblings none --test "none: a trial"
 ```
 
-`--owns` lists the files the task claims. `--dod` is the command that shows the work is done. The launch text it prints,
+`--owns` lists the files the task claims. `--dod` is the command that shows the work is done. Once the work list holds an
+unfinished card, the request also names the card it moves, `--work L-<n>`, or says why there is none:
+`--work "none -- <why>"`. The launch text it prints,
 with lines left out and `...` for shortened text:
 
 ```text
@@ -94,7 +95,8 @@ duties: one verification run after your last edit, ...
 ```
 
 By rule these lines go into the launch itself, and the launch label starts with the role and names the task, as in
-`builder: t-1ABC ...`. In Claude Code a hook reads that label and records the launch in the journal.
+`builder: t-1ABC ...`. In Claude Code a hook reads that label and records the launch in the journal. In
+Codex the session writes that line itself, with `journal.py --event dispatch`.
 
 ## Two builders at once
 

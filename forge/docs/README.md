@@ -54,7 +54,7 @@ flowchart TD
   spec --> plancritic{"A critic reads the spec: is it fit?"}
   plancritic -- "yes" --> task["A task is issued"]
   plancritic -- "no" --> respec["The spec is corrected"]
-  respec --> again{"Did the corrections change the design?"}
+  respec --> again{"Did the corrections change the architecture?"}
   again -- "yes" --> plancritic
   again -- "no" --> task
   big -- "no: a small edit, or a part of an approved plan" --> task
@@ -68,7 +68,9 @@ flowchart TD
   judge -- "no" --> check
   check -- "no" --> fix
   check -- "yes" --> accept["The session accepts it"]
-  accept --> merge["It is merged into main"]
+  accept --> pull{"A pull request: do the checks on GitHub pass?"}
+  pull -- "no: the fix is a new task" --> task
+  pull -- "yes" --> merge["It is merged into main"]
 ```
 
 Step by step, with the shorter roads and the fix rounds: [from an idea to merged work](road.md).
@@ -77,7 +79,7 @@ The order of this road is a rule. These points are held by code:
 
 - A task gets its number from `dispatch.py`. It refuses a task that claims a file another open task already holds.
 - A builder's task is accepted with a check command. `journal.py` runs it, refuses a failing run, and records the
-  command and the end of its output. It does not judge whether that was the right command.
+  command and the end of its output, unless that holds what looks like a secret. It does not judge whether that was the right command.
 - A rejected result is recorded with a cause.
 
 That a worker does not accept its own work, and when a critic is owed, are rules. `journal.py` asks for the
@@ -133,7 +135,7 @@ follows `chat_language`: Russian and English today. A running board keeps its po
 Ctrl+C, then start it again. More on [the work list and the board](board.md).
 
 `python -B forge/tools/spend.py` writes a page that shows where your tokens go: by agent, model, project and day, and
-what lay in the context. It reads every conversation on the computer and is kept outside git: [the token spend page](spend.md).
+what lay in the context. It reads every conversation in the usual folders of Claude Code and Codex, and is kept outside git: [the token spend page](spend.md).
 
 ## What happens around the work
 
@@ -153,9 +155,10 @@ These three are rules; the programs only help with them.
 
 ## Optional parts
 
-A release may leave out a part; the forge works without it. The part `api` runs a session on another model, paid by
+A release may leave out a part; the forge works without it. An install brings a part only when you ask for it with `--part`. The part `api` runs a session on another model, paid by
 an API key; what the session reads and writes then goes to that model's service. A copy that has it holds the page `api.md` in its `forge` folder. The part `other-vendor` is the program
-that runs the critic of another vendor, Codex; without it the session writes down that the step was skipped. It accepts
+that runs the critic of another vendor, Codex; what that critic reads goes to its vendor's service and counts against your
+limits there. Without the part the session writes down that the step was skipped. It accepts
 one version of Codex, the one it was tried on, and refuses any other. A copy that has it holds the page
 `other-vendor.md` in its `forge` folder.
 

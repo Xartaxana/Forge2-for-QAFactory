@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import journal
 import worklist
 
 PRIORITIES = ("P1", "P2", "P3")
@@ -25,6 +26,26 @@ def card(record, order, epic_of):
             "epic": epic_of.get(record.get("feature")),
             "priority": record.get("priority") if record.get("priority") in PRIORITIES else None,
             "milestone": worklist.earliest(record, order)}
+
+
+def computed(root, records, timeout=30):
+    """(records with the computed state, {id: entries of cardfacts.judge}), through the one function of the page and the digest;
+    the very records given, never a second read of the list. When it fails, a journal file that cannot be read included, they stay
+    as stored and each live one says so: the page is never blank over a journal or git."""
+    try:
+        loaded = journal.load(root)
+        unread = [b for b in loaded[1] if not b.n]  # n 0: a whole file, not one line
+        if unread:
+            raise OSError("; ".join(unread))
+        data, nows, _ = worklist.read_now(root, loaded, timeout, {"records": records})
+        return data["records"], nows
+    except Exception as exc:  # whatever the journal or git held
+        print("facts not read: %r" % exc, file=sys.stderr)
+    return records, {r["id"]: [{"key": "main_unread"}] for r in records if r["state"] not in worklist.words.CLOSED}
+
+
+def main_unread(nows):
+    return any(e["key"] == "main_unread" for entries in nows.values() for e in entries)
 
 
 def build(records, rows, source_bytes):
@@ -56,7 +77,10 @@ def digest_bytes(root):
     data, err = worklist.sealed_store(raw, worklist.LIST, False)
     if err:
         raise ValueError(err)
-    obj = build(data["records"], worklist.load_rows(str(root)), len(raw))
+    records, nows = computed(str(root), data["records"])
+    if main_unread(nows):
+        print("main was not judged: finished work may stand here as unfinished", file=sys.stderr)
+    obj = build(records, worklist.load_rows(str(root)), len(raw))
     return (json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
 
 

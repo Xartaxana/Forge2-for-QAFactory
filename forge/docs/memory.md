@@ -38,13 +38,13 @@ Claude Code and Codex write each conversation into a file on your computer. The 
 
 What goes in:
 
-- The copies are compressed transcripts of Claude Code and Codex on this computer, **of other projects too**. Tool output is in them; some of the host program's service lines are dropped.
-- The text in `text/` is made when you search. It holds what you and the agent said, without tool calls and their output. It covers conversations you held in your checkout's parent folder or in a git repository standing directly in it, so a neighbouring project can turn up.
+- The copies are compressed transcripts of Claude Code and Codex on this computer, **of other projects too**. Tool output is in them; some of the host program's service lines are dropped. On Windows the Claude desktop app's own records of its sessions are copied too; the search does not read those.
+- The text in `text/` is made when you search, and by `memory.py contents` and `memory.py refresh`. It holds what you and the agent said, without tool calls and their output. It covers conversations you held in your checkout's parent folder or in a git repository standing directly in it, so a neighbouring project can turn up.
 - **A password or key stays readable**: one said in a talk, in the copy and in the text, where a search can print it; one that a command printed, in the copy. Nothing masks it.
 
-A copy stays when the original transcript is removed.
+A copy stays when the original transcript is removed. When a transcript was rewritten, the copy from before stays beside the new one.
 
-**To leave it off**, make no folder and set no `FORGE_MEMORY`. Check both: a folder made for a neighbouring project in the same parent counts too. Without one, search reads the records and no conversations.
+**To leave it off**, make no folder and set no `FORGE_MEMORY`. Check both: a folder made for a neighbouring project in the same parent counts too. Without one, search reads the records and no conversations. When `FORGE_MEMORY` names a folder that is not there, the search refuses.
 
 ## How a word reaches a later session
 

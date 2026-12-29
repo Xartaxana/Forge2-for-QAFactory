@@ -20,8 +20,9 @@ B14 rule 5) and `dirty hand files: ...`; the refusals line `refused here: ...` s
 the `calibration: ...` line (item 2 of L-95), the `archive: ...` line (L-76: only when the transcript archiver needs a look;
 the main checkout's session with no --root also starts it detached) and the `session: <id>` line after the facts, all never cut; every source writes FORGE_SESSION into CLAUDE_ENV_FILE;
 (8c) L-438PKP, after the linked-worktree line, cut FIRST (render cut 0, before the open list; the cut forms keep the count and name a command): `merged branches on origin: <n> (last fetch)[: <first ROWS_MAX>, and <k> more]`
-(one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <card> (last accept <task> <date>), ...]`
-(worklist.unclosed_cards, then worklist.closed_milestones: `<id> (all <n> cards closed)`); they only print, nothing is deleted or closed;
+(one git call on the local refs, no network, or `unknown -- <why>`) and `cards to close or note: <n>[: <id> (all <n> cards closed), ...]`
+(worklist.closed_milestones); they only print, nothing is deleted or closed. The work list these lines and the neighbours' takes
+read is the computed one (worklist.read_now), read once;
 (10) `work list: ...` (card B11, one line from forge/tools/worklist.py `line`,
 printed on every source, placed after the facts, absent when the tool is absent).
 (11) L-462WAS (ruling Q4(a)): after the where-to-look block, the lines of the project data file (keys product_design and other_repos; a key that cannot be read is said on its line, `project data: ...` names a fault of another key): `product design: <path> -- before a product card` and, on every host, `other repos: <repo> (<note>); <repo> (<note>)`; on a cloud host (a CLOUD_HOSTS row's variable holds its value) each repo gains `: attached`, `: not attached` or `: unknown -- <why>` (beside the main checkout) and a three-line cloud block follows (how to attach another repository; the read road to another branch's stores and the own-branch road for records; the start script forge/tools/cloud_start.sh), cut to two lines: the cut marker and the start script.
@@ -444,13 +445,20 @@ def calibration_text(entries, bad, found, now):
     return "calibration: " + text + odd + (" (journal incomplete)" if bad else "")
 
 
-def takes(root):
-    """{session: [L-ids]} the work list holds in_work; None when the list cannot be read (`takes ?`, never `none`).
-    AR-13: worklist.py's read_store is the one reader of forge/worklist.yaml (schema, required fields, conflict markers)."""
+def read_list(root, loaded=None):
+    """(data, error) of the work list as the facts compute it (worklist.read_now); loaded is the journal already read."""
+    if spent():
+        return None, "not collected: start budget"
     try:
-        data, error = HIO.tool_module("worklist").read_store(root)  # lazily, the one import helper (t-2141 N2)
-    except Exception:  # noqa: BLE001 -- a broken worklist.py is `takes ?`, never a crash of the start text
-        return None
+        data, _, error = HIO.tool_module("worklist").read_now(root, loaded, GIT_WAIT_S)  # lazily, the one import helper (t-2141 N2)
+    except Exception as exc:  # noqa: BLE001 -- a broken worklist.py is a line, never a crash of the start text
+        return None, clip(exc) or type(exc).__name__  # an exception with no text is a fault too, never `takes none`
+    return data, error
+
+
+def takes(listed):
+    """{session: [L-ids]} the work list holds in_work; None when the list cannot be read (`takes ?`, never `none`)."""
+    data, error = listed
     if error:
         return None
     out = {}
@@ -482,22 +490,17 @@ def listing(items, show):
     return ": " + ", ".join(show(i) for i in items[:ROWS_MAX]) + (", and %d more" % (len(items) - ROWS_MAX) if len(items) > ROWS_MAX else "")
 
 
-def cards_text(root, entries):
-    """(full, cut) text of the cards line: the work-list cards to close or note, chosen by worklist.unclosed_cards from the journal
-    entries compose already loaded, and the milestones worklist.closed_milestones selects. A broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is
-    closed here. The cut form keeps the count and names `worklist.py unclosed`, which prints the selection."""
-    if spent():
-        text = "cards to close or note: not collected: start budget"
+def cards_text(root, listed=None):
+    """(full, cut) text of the cards line: the milestones worklist.closed_milestones selects from the computed list `listed`. A
+    broken list or tool is `unknown -- <why>`, never a crash; prints only, no card is closed here. The cut form keeps the count
+    and names `worklist.py unclosed`, which prints the selection."""
+    data, error = listed or read_list(root)
+    if error:
+        text = "cards to close or note: " + (error if error.startswith("not collected") else "unknown -- %s" % clip(error))
         return text, text
     try:
-        wl = HIO.tool_module("worklist")
-        data, error = wl.read_store(root)
-        if error:
-            text = "cards to close or note: unknown -- %s" % clip(error)
-            return text, text
-        records = (data or {}).get("records", [])
-        found = ["%s (last accept %s %s)" % (c[0], c[1], c[2][:10]) for c in wl.unclosed_cards(records, entries)]
-        found += ["%s (all %d cards closed)" % m for m in wl.closed_milestones(records)]
+        found = ["%s (all %d cards closed)" % m
+                 for m in HIO.tool_module("worklist").closed_milestones((data or {}).get("records", []))]
     except Exception as exc:  # noqa: BLE001 -- a broken worklist.py is a line, never a crash of the start text
         text = "cards to close or note: unknown -- %s" % clip(exc)
         return text, text
@@ -505,12 +508,12 @@ def cards_text(root, entries):
             "cards to close or note: %d [cut: names; python -B forge/tools/worklist.py unclosed]" % len(found))
 
 
-def mb_parts(root, entries):
+def mb_parts(root, listed):
     """The two L-438PKP lines as (full, cut) pairs: the first cut group of render, before the open list (F9: informational lines go first)."""
-    return merged_text(root), cards_text(root, entries)
+    return merged_text(root), cards_text(root, listed)
 
 
-def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
+def neighbours(root, entries, tasks, sid, now, status="ok", bad=(), listed=None):
     """B14 rule 5: (full, cut) text of the other journal files (git-hooks.jsonl never) with no session_end last: those with a
     line in the last 24 h as rows with their open tasks and takes, the older ones as one count. No journal, an unreadable
     file or one with no parsed line -> `neighbours: unknown` (AR-27: the Lead commits main-checkout paths only when this shows no live neighbour);
@@ -528,7 +531,7 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
         return "neighbours: unknown -- no readable line in %s.jsonl" % clip(blind[0]), cut
     last = {e[1][:-6]: e for e in entries if e[4] and e[1][:-6] not in (sid, "git-hooks")}
     live = {s: e for s, e in sorted(last.items()) if e[4].get("event") != "session_end"}
-    fresh, held, took = [s for s, e in live.items() if recent(e[0], now)], holders(entries), takes(root)
+    fresh, held, took = [s for s, e in live.items() if recent(e[0], now)], holders(entries), takes(listed or read_list(root))
     rows = ["- %s last %s: open %s; takes %s" % (clip(s), clip(live[s][0]), ", ".join(clip(t) for t in tasks if held.get(t) == s) or "none",
             "?" if took is None else ", ".join(took.get(s, [])) or "none") for s in fresh]
     more = ["- and %d more" % (len(rows) - ROWS_MAX)] if len(rows) > ROWS_MAX else []
@@ -537,11 +540,11 @@ def neighbours(root, entries, tasks, sid, now, status="ok", bad=()):
     return "\n".join([head_] + rows[:ROWS_MAX] + more + old), "[cut: %d live neighbours, dirty hand files; python -B forge/tools/journal.py open]" % len(fresh)
 
 
-def nb_parts(root, entries, tasks, sid, now, status="ok", bad=()):
+def nb_parts(root, entries, tasks, sid, now, status="ok", bad=(), listed=None):
     """The neighbours and the dirty hand files as one piece: (full, cut marker)."""
     journal = HIO.tool_module("journal")
     entries = [e for e in entries if not journal.no_work(e[4])]  # a git refusal (L-650BVV) or a hook's mark is no sign of life
-    full, marker = neighbours(root, entries, tasks, sid, now, status, bad)
+    full, marker = neighbours(root, entries, tasks, sid, now, status, bad, listed)
     return full + "\n" + dirty_text(root), marker
 
 
@@ -977,7 +980,8 @@ def compose(root, source, warn="", sid=None, env_note="", arch=""):
     field = now_read + rules if present else now_read + " (not written yet, B1)" + rules
     now, now_s, wt = datetime.datetime.now().astimezone(), time.time(), worktree_blocks(root)
     sid = clip(sid) if isinstance(sid, str) and sid else None
-    olines, (mb, cc) = journal.open_lines(loaded, tasks), mb_parts(root, loaded[0])
+    listed = read_list(root, loaded)  # once: the cards line and the neighbours' takes
+    olines, (mb, cc) = journal.open_lines(loaded, tasks), mb_parts(root, listed)
     cloud = cloud_text(os.environ)
     design, repos, data = project_lines(root, bool(cloud[0]))
     return fit({"warn": warn, "boot": boot, "bad": badtext, "field": field, "hooks": hooks_text(root) + "; " + driver_text(root),
@@ -987,7 +991,7 @@ def compose(root, source, warn="", sid=None, env_note="", arch=""):
                 "open": open_text(status, olines, bad), "open_n": (len(olines), sum("RESULT PENDING" in t for t in olines)), "git": main_sync(root), "old": old_text(root, now_s, wt),
                 "work": work_text(root), "sid": "session: " + (sid or "unknown -- no session id in the hook input") + env_note,
                 "lw": linked_line(root), "mb": mb, "cc": cc,
-                "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad),
+                "nb": nb_parts(root, loaded[0], tasks, sid, now, status, bad, listed),
                 "design": design, "repos": repos, "data": data, "cloud": cloud,
                 "wt": worktrees_text(root, source, wt, view, reread)})  # LAST: the sweep removes things (B17 (e))
 
