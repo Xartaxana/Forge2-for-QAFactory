@@ -78,7 +78,7 @@ The counts and the page:
 2. taste (before) -- the person would have to link `own` into a checkout by hand.
 3. taste (before) -- the kill between a counts file and the state is a named limit of the spec.
 4. false (before) -- the ids are made at random by each program.
-5. false -- the spec gives an empty setting no meaning of its own; the send refuses it with the words of what it must hold, and the page shows counts that were fetched and are true.
+5. taste -- the spec's table of stores gives an absent or empty setting "no sharing", and the code treats an empty one as unsound; the send refuses it with the words of what it must hold, and the page shows counts that were fetched and are true.
 6. taste -- a cost of one opened line per file of an old layout; the counts are the same.
 7. in part real, fixed -- the page `spend.md` now says that a title known here is shown. "Counted now" while another run holds the lock: taste, that run is counting at the same moment and the command says so.
 
@@ -87,7 +87,7 @@ The sending and the board:
 2. taste (before), as 1 above.
 3. taste (before) -- the branch is the person's own.
 4. taste (before) -- git gives up by itself after 30 s without data.
-5. false (before) -- after the limit a network call gets one second.
+5. taste (before) -- a round does start when the lock comes at the limit; each of its network calls then gets one second, each local one up to 120.
 6. taste (before) -- the page is replaced in one step, no program removes it.
 7. real, fixed -- the close names a cap for both waits; the page says that a command run by hand sends too.
 

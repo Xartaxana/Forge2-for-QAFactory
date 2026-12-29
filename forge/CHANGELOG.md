@@ -4,7 +4,7 @@
 
 - The token spend page adds up several computers and cloud sessions. Each sends its counts to a private git repository that
   you name, and fetches those of the others; the page shows the spend by device too. No word of a conversation is sent, and
-  without that setting this command sends nothing. How to set it up: `forge/docs/spend-devices.md`.
+  with no repository named the counts of this page stay on your computer. How to set it up: `forge/docs/spend-devices.md`.
 - The counts of a conversation are kept after its host deletes the transcript.
 - The board has a button that refreshes the token spend page, and a link to the page.
 - The close of a session counts and sends. The start of a session says when a computer with the setting has not sent for over

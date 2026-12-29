@@ -241,6 +241,7 @@ def test_what_never_merges(w, monkeypatch):
     check("another base", 3, "goes into release, not into main", pr={"baseRefName": "release"}, runs=[GREEN])
     check("another base at the last look", 3, "goes into release", runs=[GREEN],
           on={"runs": lambda: w.pr.update(baseRefName="release")})
+    check("merged into another base", 3, "MERGED into release", pr={"state": "MERGED", "baseRefName": "release"}, runs=[GREEN])
     check("another head", 3, "does not show", pr={"headRefOid": "0" * 40}, runs=[GREEN])
 
     check("no accept", 2, "no accept of a task", "w/t-3", early=True)
@@ -258,6 +259,13 @@ def test_what_never_merges(w, monkeypatch):
     check("a reject in origin's journal", 2, "reject of t-17 in origin/main", "w/t-17", early=True)
     w.accepted("t-17", w.tip("w/t-17"))
     check("accepted anew after it", 3, "no check run yet", "w/t-17")
+    w.task("t-18")
+    *lines, accept = w.journal.read_text().splitlines()
+    reject = json.dumps(dict(json.loads(accept), event="reject"))
+    w.journal.write_text("\n".join(lines + [reject, accept]) + "\n")
+    w.commit("logs/journal/s-t-18.jsonl", "news", text=reject)
+    sh(w.root, "push", "-q", "origin", "news:main")
+    check("a reject before the accept in its second, on origin too", 3, "no check run yet", "w/t-18")
     w.merged("w/t-6", "w/t-7")
     check("two joined tasks", 3, "no check run yet", "w/t-6")
     w.commit("more.py", "w/t-6")
@@ -332,6 +340,11 @@ def test_the_state_decides(w):
     w.on = {"view": another}
     code, out = w.run()
     assert (code, w.did("pr", "merge"), w.tree.exists()) == (0, [], False), out
+
+    w.story("t-30", "refs/remotes/origin/main")
+    w.runs, w.on = [GREEN], {"runs": lambda: (w.host_merge(), sh(w.root, "fetch", "-q", "origin", "main"))}  # after the last look
+    code, out = w.run()
+    assert (code, w.did("pr", "merge"), "landed before this call" in out) == (0, [], True), out
 
 
 def test_a_second_call(w):
