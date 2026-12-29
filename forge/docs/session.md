@@ -49,7 +49,7 @@ The snapshot is named, and its contents are not printed. If no start text appear
 
 At a fresh start (not a resume, clear or compaction) in the main checkout, a linked worktree is removed, and its branch too unless git refuses to delete it, when its branch is `w/<task>`, the journal shows the task launched and then accepted or rejected, local `main` holds the branch's last commit, and git agrees to remove it without force. Uncommitted or untracked files, or a lock, keep it; ignored files are deleted with it. With a broken journal line it is kept. It can also stay until a later start, for example when this start runs out of its time.
 
-The start also points git at the forge's commit and push checks when no hooks path is set (a path you set is left as it is), and sets the merge rule for the work list and owner-word files. If a `memory-archive` folder stands beside the project, or `FORGE_MEMORY` names a folder, it starts a background archiver of session transcripts.
+The start also points git at the forge's commit and push checks when no hooks path is set and `.git/hooks` holds no hook of yours (a path you set is left as it is), and sets the merge rule for the work list and owner-word files. If a `memory-archive` folder stands beside the project, or `FORGE_MEMORY` names a folder, it starts a background archiver of session transcripts.
 
 ## Limits
 

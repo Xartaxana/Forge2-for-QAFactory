@@ -421,26 +421,28 @@ def test_order():  # expected from: section 6, a number before a word, a marked 
 # expected from: dispatch edges 1 and 2: the project's own workflow and a changed template; a rule gone into a file that stays
 def test_notes_of_what_stays(tmp_path):
     project, new = str(tmp_path / "p"), str(tmp_path / "n")
-    installed(project, {PAGE: text("a b c"), "forge/t": OLD, install.SHIPPED_CI: OLD})
-    put(project, "forge/t", MINE)
+    installed(project, {PAGE: text("a b c e"), "forge/t": OLD, install.SHIPPED_CI: OLD})
+    put(project, "forge/t", text("mine e"))
     put(project, start_project.WORKFLOW, MINE)
     commit(project)
-    release(new, {PAGE: text("a c"), "forge/t": text("b"), install.SHIPPED_CI: NEW}, "1.1.0")
+    release(new, {PAGE: text("a c"), "forge/t": text("b e"), install.SHIPPED_CI: NEW}, "1.1.0")
     code, out = run(project, new)
     assert code == 0 and "the shipped workflow changed, %s is yours" % start_project.WORKFLOW in out, out
+    assert out.count("leaves CLAUDE.md") == 1, out  # not e: the project's file holds it
     assert "leaves CLAUDE.md; the release has it in forge/t, which stays yours: put it there by hand if you want it: b\n" in out, out
 
 
-# expected from: dispatch edge 3: a folder of the workflow that is a link out, refused by the installer and by a start alone
-def test_linked_workflows(tmp_path, capsys):
+# expected from: dispatch edge 3: a folder of the start that is a link out, refused by the installer and by a start alone
+@pytest.mark.parametrize("folder", [".github/workflows", "logs"])
+def test_linked_folder(tmp_path, capsys, folder):
     project, new, args = fresh_start(tmp_path)
     away = tmp_path / "away"
     away.mkdir()
-    os.mkdir(os.path.join(project, ".github"))
-    link(str(away), os.path.join(project, ".github", "workflows"))
+    os.makedirs(os.path.dirname(os.path.join(project, folder)), exist_ok=True)
+    link(str(away), os.path.join(project, folder))
     code, out = run(project, new, *args)
-    assert code == 1 and out.count(".github/workflows is a link") == 1 and "plan code" not in out, out
-    assert start_project.main(["--root", project, *args]) == 2 and ".github/workflows is a link" in capsys.readouterr().out
+    assert code == 1 and out.count(folder + " is a link") == 1 and "plan code" not in out, out
+    assert start_project.main(["--root", project, *args]) == 2 and folder + " is a link" in capsys.readouterr().out
     assert not os.listdir(away) and not os.path.exists(os.path.join(project, "forge"))
 
 
@@ -544,6 +546,7 @@ def git_env(w):
     git(w["p"], "config", "status.showUntrackedFiles", "no")
 
 
+START = ["--session", "s", "--chat-language", "en", "--product", "Bread"]
 REFUSED = [  # (act, exit, what the output says)
     ("release-absent", edit("n", "forge/t", None), 2, "release: forge/t is absent; door: take the release again"),
     ("release-edited", edit("n", "forge/t", MINE), 2, "forge/t is not the released file"),
@@ -594,11 +597,16 @@ REFUSED = [  # (act, exit, what the output says)
     ("all-together", both(committed(rm.kept_name(PAGE), MINE), edit("p", "forge/t", MINE)), 1, "  - the kept text"),
     ("inherited-git-and-config", git_env, 0, "plan code"),
     ("old-kit", both(fresh, committed("tools/install_parity.py", OLD)), 1, "the kit v0.9.0 is here"),
+    ("start-folder-is-a-file", both(fresh, committed("logs", MINE), lambda w: w["args"].extend(START)), 1, "logs is a file where a folder goes"),
+    ("start-folder-case", both(fresh, committed(".GitHub/x", MINE), lambda w: w["args"].extend(START)), 1, ".GitHub and .github are one name but for case"),
     ("flag-twice", lambda w: w["args"].extend(["--keep-mine", "--keep-mine"]), 0, "plan code"),
     # dispatch edge 5: the part's key would name a file the manifest cannot hold
     ("part-over-own-file", both(lambda w: release(w["n"], {"forge/a": NEW}, "1.1.0", api=("forge/a",), keys={"calibration_tool": "forge/a"}),
                                 committed("forge/a", MINE), lambda w: w["args"].extend(["--part", "api"])), 1,
      "part api: its key calibration_tool names forge/a, which stays yours"),
+    # the release moved the edited file into the part: its row goes along, so the key has its file
+    ("part-takes-edited-file", both(lambda w: release(w["n"], {"forge/t": NEW}, "1.1.0", api=("forge/t",), keys={"calibration_tool": "forge/t"}),
+                                    committed("forge/t", MINE), lambda w: w["args"].extend(["--part", "api"])), 0, "plan code"),
     # dispatch edge 6 and the battery of a record file: the budget table as the project may leave it
     *(("budgets-%d" % at, committed("forge/budgets.json", raw), 1, said) for at, (raw, said) in enumerate([
         (b"[]", "must hold"), (b"[1]", "must hold"), (b"5", "must hold"), (b'"x"', "must hold"), (b"{}", "must hold"),

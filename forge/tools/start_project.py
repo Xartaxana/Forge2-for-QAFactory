@@ -164,9 +164,10 @@ def folders_of(paths):
     return {path[:at] for path in paths for at, char in enumerate(path) if char == "/"}
 
 
-def link_faults(root, paths, shapes=True):
-    """A link on the way; with shapes, a folder where a file goes and a file where a folder goes."""
-    found, top, folders = {}, os.path.realpath(root), folders_of(paths)
+def link_faults(root, paths, made=(), shapes=True):
+    """A link on the way; with shapes, a folder where a file goes and a file where a folder goes. made: folders the run makes
+    besides those of the paths."""
+    found, top, folders = {}, os.path.realpath(root), folders_of([*paths, *(folder + "/" for folder in made)])
     for step in sorted(folders | paths):
         full = os.path.join(root, step)
         if not os.path.lexists(full) or any(step.startswith(bad + "/") for bad in found):
@@ -239,7 +240,7 @@ def judge(a, root):
     keys, lines, broken = parts_of(root)
     targets = targets_of(root, a.origin, workflow)
     found = {"targets": targets, "workflow": workflow, "keys": keys, "lines": lines}
-    linked = link_faults(root, set(targets), shapes=False)  # the rest is the look's and the writer's to say
+    linked = link_faults(root, set(targets), FOLDERS, shapes=False)  # the rest is the look's and the writer's to say
     return session, problems + [p for p in (root_problem(root), look_problem(root, targets), lost, broken) if p] + linked, found
 
 
@@ -302,7 +303,7 @@ def closing(root, a, session, found):
             "then: replace the lines in angle brackets in forge/BOOT.md and the pages of forge/project/",
             *bring,
             "git runs the forge's commit and push checks, the secret check among them, from the first session start on, "
-            "which sets core.hooksPath when it is unset; a commit made before it is not checked",
+            "which sets core.hooksPath when it is unset and .git/hooks holds no hook of yours; a commit made before it is not checked",
             *remote,
             "if the project is on GitHub: make the check all-green required for main in the repository's settings; until then a red run stops no merge",
             "first task: python -B forge/tools/dispatch.py new --session %s ... (python -B forge/tools/dispatch.py form)" % session]

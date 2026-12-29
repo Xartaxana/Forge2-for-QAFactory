@@ -98,9 +98,20 @@ def test_keys_refused(old, new, set_keys, said):  # expected from: section 5: a 
 
 # expected from: dispatch edge 7: a hooks folder of the project's own is named; unset and the forge's folder say nothing
 @pytest.mark.parametrize("value,said", [(None, False), (".githooks", True), ("", True), ("forge/hooks/git", False), ("{}/forge/hooks/git", False)])
-def test_hook_folder(tmp_path, value, said):
+def test_hook_folder(tmp_path, monkeypatch, value, said):
+    for name in ("HOME", "XDG_CONFIG_HOME"):
+        monkeypatch.setenv(name, str(tmp_path))  # a hooks folder set globally on this machine is no part of the row
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     if value is not None:
         subprocess.run(["git", "-C", str(tmp_path), "config", "core.hooksPath", value.replace("{}", tmp_path.as_posix())], check=True)
     notes = joins.hook_notes(str(tmp_path))
     assert bool(notes) == said and all("core.hooksPath is %s" % value in n and 'forge/hooks/git/pre-commit "$@"' in n for n in notes), notes
+
+
+def test_hook_folder_in_a_linked_worktree(tmp_path):  # expected from: dispatch edge 7: the main checkout's folder is the forge's
+    main, side = tmp_path / "main one", tmp_path / "side"
+    for call in (["init", "-q", str(main)], ["-C", str(main), "-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-q", "--allow-empty", "-m", "c"],
+                 ["-C", str(main), "worktree", "add", "-q", str(side)],
+                 ["-C", str(main), "config", "core.hooksPath", main.as_posix() + "/forge/hooks/git"]):
+        subprocess.run(["git", *call], check=True, capture_output=True)
+    assert joins.hook_notes(str(side)) == []

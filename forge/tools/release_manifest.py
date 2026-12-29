@@ -110,11 +110,11 @@ def kept_name(path):
 
 
 def digest_of(rows):
-    """One digest over the path, the executable bit, the part and the digest of each row, in the order given."""
+    """One digest over the path, the executable bit, the part, the word `by` and the digest of each row, in the order given."""
     total = hashlib.sha256()
     for row in rows:
-        total.update(b"%s\0%d\0%s\0%s\n" % (row["path"].encode("utf-8"), row.get("exec", False), row["part"].encode("utf-8"),
-                                            row["sha256"].encode()))
+        total.update(b"%s\0%d\0%s\0%s\0%s\n" % (row["path"].encode("utf-8"), row.get("exec", False), row["part"].encode("utf-8"),
+                                                 row.get("by", "").encode("utf-8"), row["sha256"].encode()))
     return total.hexdigest()
 
 

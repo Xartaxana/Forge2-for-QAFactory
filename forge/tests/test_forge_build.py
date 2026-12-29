@@ -101,6 +101,7 @@ def test_build(home, tmp_path, capsys):
     for path in sorted(files):
         total.update(path.encode() + b"\0" + (b"1" if path == "forge/tools/oven.py" else b"0") + b"\0"
                      + {"README.md": b"page", "forge/tools/bread.py": b"bread"}.get(path, b"core") + b"\0"  # the part too
+                     + (b"lines" if path == "forge/tools/bread.py" else b"") + b"\0"
                      + hashlib.sha256(files[path]).hexdigest().encode() + b"\n")
     assert out == total.hexdigest() + "\n"
     rows = {row.pop("path"): row for row in doc.pop("files")}

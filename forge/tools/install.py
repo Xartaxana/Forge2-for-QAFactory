@@ -191,10 +191,11 @@ def head_of(raw):
 
 
 def stayed(old, new, since):
-    """The row of a file that did not take the release's bytes: the old delivered text, or the new one where it is the same."""
+    """The row of a file that did not take the release's bytes: the old delivered text, or the new one where it is the same.
+    The part is the release's: a key of a part names a file of that part."""
     if old["sha256"] == new["sha256"]:
         return {key: value for key, value in new.items() if key != "by" or "by" in old}
-    return dict(old, **{"from": old.get("from") or since})
+    return dict(old, part=new["part"], **{"from": old.get("from") or since})
 
 
 def verdict(old, new, mine, theirs):
@@ -423,6 +424,12 @@ def normal(raw):
     return {" ".join(rule_cuts.norm(line)).casefold(): line.strip() for line in lines if rule_cuts.norm(line)}
 
 
+def lacking(theirs, mine):
+    """normal() of the release's text without the lines the project's file holds already."""
+    held = normal(mine or b"")
+    return {key: line for key, line in normal(theirs).items() if key not in held}
+
+
 def leaves(path, page, gone, stays):
     """The lines gone from a page that a file the project keeps would have had. page: its {normal form: line}."""
     return ["leaves %s; the release has it in %s, which stays yours: put it there by hand if you want it: %s"
@@ -445,9 +452,9 @@ def moved_notes(release, rows, said):
     acts = {row.path: row.act for row in rows}
     pages = {row["path"]: normal(release.files[row["path"]]) for row in release.doc["files"] if row.get("by")
              and row["path"] not in page_merge.JSON_PAGES}
-    stays = {path: normal(release.files[path]) for path, act in acts.items()
-             if act in ("yours", "absent") and path in release.files}  # the workflow's row is not: the release has its template
     befores = {row.path: row.before for row in rows}  # of a page nobody joined: it is the delivered text
+    stays = {path: lacking(release.files[path], befores[path]) for path, act in acts.items()
+             if act in ("yours", "absent") and path in release.files}  # the workflow's row is not: the release has its template
     found = whole_page_leaves(rows, befores, stays)
     for path, (mine, kept, theirs, got) in said.pages.items():
         m, k, t = normal(mine), normal(kept), normal(theirs)
@@ -629,7 +636,7 @@ def place_faults(proj, release, rows, started=()):
     started: the files the start will make."""
     paths = {project.REL, *started} | {row.path for row in rows if row.act != "yours" or not row.path.startswith(".github/")}
     dirty, modes = dirty_faults(proj.root, paths)
-    found = start_project.link_faults(proj.root, paths) + case_faults(proj.root, paths, modes) + dirty
+    found = start_project.link_faults(proj.root, paths, start_project.FOLDERS if started else ()) + case_faults(proj.root, paths, modes) + dirty
     writes = sorted([*started, *(row.path for row in rows if row.act in ("new", "replace", "join"))])
     ignored = journal.git_text(proj.root, ["-c", "core.quotePath=false", "check-ignore", "--no-index", "--", *writes],
                                ok=(0, 1))[0] if writes else ""
