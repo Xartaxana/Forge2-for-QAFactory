@@ -1,7 +1,7 @@
 {"ts": "2026-12-26T21:38:14Z", "task": "", "event": "dispatch_skipped", "by": "lead", "note": "builder: one throwaway probe script and workflow on branch w/probe-gobra-1226, never merged; it blocks the Gobra measurement the owner asked for on 26.12.2026"}
 {"ts": "2026-12-26T21:41:06Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
-{"ts": "2026-12-26T21:55:50Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301849 of 300000 spend 12521357"}
-{"ts": "2026-12-26T22:41:04Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 351161 of 300000 spend 22159632"}
+{"ts": "2026-12-26T21:55:50Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301849 of 300000"}
+{"ts": "2026-12-26T22:41:04Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 351161 of 300000"}
 {"ts": "2026-12-26T22:56:50Z", "task": "t-11131YTF", "event": "prepare", "by": "lead", "note": "prepared: critic t-11131YTF", "issued": true, "role": "critic", "dod": "`python -B forge/tools/size_ratchet.py` exits 0 with rules_coordinator at or under 63187 and `python -B forge/tools/refs.py check` prints refs: green; the review holds a verdict line per question and a trail"}
 {"ts": "2026-12-26T22:57:12Z", "task": "t-11131YTF", "event": "dispatch", "by": "lead", "note": "role:critic handle:aa4fdff6d20f6b037 node: L-681YTF"}
 {"ts": "2026-12-26T22:59:20Z", "task": "", "event": "refuse", "by": "foreign_write", "note": "foreign_write: main checkout (c): name your files: git add <file>...; git commit -m <msg> -- <file>...; a merge or cherry-pick with its conflicts resolved is concluded by git merge --continue or git cherry-pick --continue (git takes no path list there); caller: aa4fdff6d20f6b037"}

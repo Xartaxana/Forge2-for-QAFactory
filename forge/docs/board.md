@@ -57,7 +57,7 @@ and translate it, for a text the column lacks shows as its key. Your cards, epic
 | Backlog | unfinished cards in working order, grouped by milestone |
 | Goal tree | unfinished cards under their epics and features |
 | Questions | what waits for your answer, with a count |
-| Epic buttons | narrow the board, the backlog or the goal tree to the epics you press; an epic with no card has no button |
+| Epic buttons | narrow the board, the backlog or the goal tree to the epics you press; an epic with no card has no button. Each epic of one area has a colour of its own, given by the board |
 
 The board, backlog and goal tree also have a search field, a milestone selector, a line of milestones and buttons P1, P2 and P3 that filter. The top line is about the calibration, the weekly reading of how the work went.
 

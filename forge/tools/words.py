@@ -25,11 +25,13 @@ critic compares `words` with the text at `carrier`); a citation inside forge/tes
 """
 import argparse
 import collections
+import contextlib
 import datetime
 import json
 import os
 import re
 import sys
+import time
 
 import journal  # one OS lock form with the journal (B14): take_lock, jdir, the linked-worktree rule
 
@@ -944,12 +946,29 @@ def judged_record(rec, records, session):
     return bad, judged
 
 
+class Held(PermissionError):
+    """replace_file gave up; the text is the refusal both tools print."""
+
+
+def replace_file(path, raw):
+    """Write path through path.tmp. Windows refuses a replace while another program reads the file (t-11492ZSB: the board's read
+    ended `worklist.py set` with a traceback, the change lost and the .tmp left)."""
+    with open(path + ".tmp", "wb") as fh:
+        fh.write(raw)
+    for wait in (0.05, 0.2, 1, None):  # the waits of memory.write_atomic
+        try:
+            return os.replace(path + ".tmp", path)
+        except PermissionError:
+            if wait is None:
+                with contextlib.suppress(OSError):
+                    os.remove(path + ".tmp")
+                raise Held("%s is held open by another program; nothing written, run it again" % path)
+            time.sleep(wait)
+
+
 def write_registry(root, rel, records):
     """The one place a registry is rewritten."""
-    path = os.path.join(root, rel)
-    with open(path + ".tmp", "wb") as fh:
-        fh.write(render(records).encode("utf-8"))
-    os.replace(path + ".tmp", path)
+    replace_file(os.path.join(root, rel), render(records).encode("utf-8"))
 
 
 def create_empty(root, rel=REG, text=None):
@@ -1031,6 +1050,9 @@ def locked(root, fn):
         return 1
     try:
         return fn()
+    except Held as e:
+        print("refused: %s" % e)
+        return 2
     finally:
         journal.release_lock(fd)
 

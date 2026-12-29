@@ -93,6 +93,12 @@ function install(payload) {
     const {e,f}=index.get(t.feature)||index.get("unsorted");
     return {...t,e,f,state:t.column,stored:t.state,rank:t.rank??undefined}; // `stored`: what the card may be moved from
   });
+  // Every epic of one area gets a hue of its own, before the sort below: the order of the rows file, evenly round the wheel, neighbours
+  // apart in lightness too. The pseudo-epic (area null) stays grey. Two areas may share a colour.
+  for(const e of data.epics.filter(e=>e.area!==null)) {
+    const own=data.epics.filter(x=>x.area===e.area), i=own.indexOf(e);
+    e.paint={"--hue":(165+360*i/own.length)%360,"--light":i%2?.8:i&&i===own.length-1?.71:.62};
+  }
   // An epic whose every card is done or dropped goes to the bottom of every list (W-719IMT); sort() keeps the rest in the store's order.
   const over=new Map(data.epics.map(e=>{const own=tasks.filter(t=>t.e===e); return [e,own.length>0 && own.every(closed)];}));
   data.epics.sort((a,b)=>over.get(a)-over.get(b));
@@ -101,8 +107,13 @@ function install(payload) {
 }
 function inArea(e) {return !listed(e.area)||e.area===scope;}
 function order() {return data.milestones.map(m=>m.id);}
+function painted(el,e) {
+  if(e.paint) el.classList.add("painted");
+  for(const [name,value] of Object.entries(e.paint||{})) el.style.setProperty(name,value);
+  return el;
+}
 function tag(e) {
-  const el=node("span",e.tone?"tag "+e.tone:"tag");
+  const el=painted(node("span","tag"),e);
   el.append(node("i","epdot"),e.label);
   return el;
 }
@@ -123,7 +134,7 @@ function sidebar(overview) {
   $("#filterLabel").hidden=overview;
   if(overview) return;
   for(const e of data.epics.filter(e=>inArea(e) && tasks.some(t=>t.e===e))) {
-    const b=button(e.tone||"","",()=>{if(!filter.delete(e.id)) filter.add(e.id); render();});
+    const b=painted(button("","",()=>{if(!filter.delete(e.id)) filter.add(e.id); render();}),e);
     b.append(node("i","epdot"),e.label); b.setAttribute("aria-pressed",filter.has(e.id));
     area.append(b);
   }
@@ -277,6 +288,7 @@ function tree(items, searching) {
   for(const e of data.epics) {
     if(!items.some(t=>t.e===e)) continue;
     const epic=branch(e.id,e.title,searching||filter.has(e.id));
+    painted(epic.firstChild,e).prepend(node("i","epdot"));
     epic.append(node("p","",say("tree.goal",{goal:e.goal[0].toLowerCase()+e.goal.slice(1)})));
     for(const f of e.features) {
       const subset=items.filter(t=>t.f===f);
@@ -416,7 +428,9 @@ function render() {
     const grid=node("div","epic-grid");
     for(const e of epics) {
       const article=node("article","epic-card");
-      article.append(node("h3","",e.title),node("p","",e.goal));
+      const title=painted(node("h3",""),e);
+      title.append(node("i","epdot"),e.title);
+      article.append(title,node("p","",e.goal));
       const details=node("details","");
       details.append(node("summary","",say("map.contents")),node("p","",e.examples));
       const link=node("a","source",say("map.source"));
