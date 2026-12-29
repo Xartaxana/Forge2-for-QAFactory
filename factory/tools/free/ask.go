@@ -563,8 +563,8 @@ func saidOn(s local.Store, rec Record, rs []Row, q Q, open []int, out io.Writer)
 
 // saidNow prints, for words the step at work has not had, the text to send its worker (the owner's word, 29.12.2026); false: there is none.
 func saidNow(s local.Store, rec Record, rs []Row, n int, out io.Writer) (bool, error) {
-	row := stateRow(rs)
-	if _, ok := inFlight(rs); !ok || kindOf(row) == "waiting" || isCeilingStop(row) || journal.StateClosed(kindOf(row)) {
+	state := lastState(rs)
+	if _, ok := inFlight(rs); !ok || state == "waiting" || stopsHere(state) { // nobody is at work
 		return false, nil
 	}
 	qs, err := questionsOf(s, rec, rs) // read again: their words are in the file now
@@ -636,10 +636,10 @@ func saidNext(row Row, open []int, list bool, q Q, late bool, id string) string 
 		return fmt.Sprintf("recorded; the request stands at its ceiling and waits for the person's choice: factory free status --task %s shows the question; after go_on the next brief carries these words", id)
 	case journal.StateClosed(state):
 		return "your words are kept; this request has ended, so no stage reads them; a new request: factory free start --request-file <file>"
-	case late && state != "waiting":
-		return "recorded; the step that asked is passed: every brief from the next on carries these words"
 	case state == "dead_end":
 		return fmt.Sprintf("recorded; factory free resume --task %s --choice retry hands it to the stage when it runs again", id)
+	case late && state != "waiting":
+		return "recorded; the step that asked is passed: every brief from the next on carries these words"
 	case state != "waiting" && q.Stop:
 		return "recorded; when the step ends, words go to it, and an agreement holds for what was shown"
 	case state != "waiting":

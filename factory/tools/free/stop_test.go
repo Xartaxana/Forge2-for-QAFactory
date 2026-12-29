@@ -519,6 +519,14 @@ func TestWordsWhileAStepWorks(t *testing.T) {
 				t.Error(got)
 			}
 		},
+		"at a dead end nobody is at work": func(t *testing.T) {
+			s, rec, _ := built(t, 2)
+			testpkg.Must(t, appendRow(s, rec, Row{"kind": "dead_end", "stage": "tale_build", "why": "died", "choices": []string{"retry", "stop"}}))
+			holdsAll(t, saidQ(t, s, rec, 1, "add the tax"), []string{"--choice retry hands it"}, said, head)
+			testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "retry"))(t)
+			_, brief := nextBrief(t, s, rec)
+			holdsAll(t, brief, []string{"I am tale_build", "add the tax"})
+		},
 		"an ordinary question of a free request": func(t *testing.T) {
 			s, _ := host(t, "question")
 			rec, _ := asking(t, s, false)
