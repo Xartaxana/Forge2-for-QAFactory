@@ -1426,7 +1426,7 @@ func TestRedactedNeverShowsMore(t *testing.T) {
 	samples := []string{"dXNlcjpwYXNzdXNlcjpwYXNz", "hunter2hunter2", "opaqueValue1"}
 	parts := append([]string{"Bearer", "password:", "Cookie: ", "Authorization: ", "X-Api-Key: ", "word", " ", "\n", "\r\n", "\r", "\u200e", "\u200b", "\u00a0", "a\u200bb", "AKIA" + "QQQQQQQQ\u200bQQQQQQQQ"}, samples...)
 	r, failed := rand.New(rand.NewSource(1)), []string{}
-	for range 20000 {
+	for range redactedTexts {
 		text := ""
 		for range 1 + r.Intn(9) {
 			text += parts[r.Intn(len(parts))]
