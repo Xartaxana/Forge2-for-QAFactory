@@ -567,3 +567,12 @@ carry: FS-48, FS-204
 - forge/mechanisms.json::forge/tools/codex_arm.py: t-11038JHC, W-365, W-784CWD
 - forge/hooks/budget.py::shape_of: FH-5128
 - forge/hooks/budget.py::inner_of: FH-5131
+- forge/tools/archive.py: W-265, W-272
+- forge/tools/memory.py: W-265, W-290, W-713VHO, W-715VHO
+- forge/tools/refs.py: D-6, W-390
+- forge/tools/rule_cuts.py: D-5, D-15
+- forge/tools/size_ratchet.py: W-226, the owner's word of 02.12.2026
+- forge/tools/ci.py and forge/hooks/git/pre-push: the owner's word of 01.12.2026
+- forge/hooks/budget.py: W-211, W-364
+- forge/hooks/foreign_write.py: D-31, W-253
+- forge/batteries.json: W-85, W-86
