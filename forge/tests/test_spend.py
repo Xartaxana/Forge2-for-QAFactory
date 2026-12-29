@@ -143,6 +143,14 @@ def test_the_shares_of_the_input_add_up_to_the_input(tmp_path):
     assert [f["compactions"] for f in total.facts.values()] == [1] and dict(total.launches) == {("2026-02-10", "builder"): 1}
 
 
+@pytest.mark.parametrize("name,given,kind", [
+    ("Bash", {"command": "python -m pytest tests -q"}, "out_tests"), ("PowerShell", {"command": "python forge\\tools\\journal.py open"}, "out_forge"),
+    ("Bash", {"command": "git log -3"}, "out_git"), ("Bash", {"command": "ls"}, "out_cmd"), ("Bash", None, "out_cmd"),
+    ("Read", {"file_path": "C:\\work\\rules\\page.md"}, "read_rules"), ("Read", {"file_path": "/work/page.md"}, "read")])
+def test_the_kind_of_a_tools_result(name, given, kind):
+    assert spend.tool_kind(name, given, ["rules/*.md"]) == kind
+
+
 def test_the_second_view_by_a_hand_count(tmp_path):
     session(tmp_path, "s-1", reply("m1", cache_creation_input_tokens=40_000, output_tokens=8),
             reply("m2", cache_creation_input_tokens=60_000, output_tokens=2, output_tokens_details={"thinking_tokens": 2}),
