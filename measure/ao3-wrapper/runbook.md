@@ -79,8 +79,8 @@ Take ONE of the three lines, then `$d` and `$w`:
     $env:NO_PROXY = 'localhost,127.0.0.1,::1,.anthropic.com,anthropic.com,.claude.com,claude.com,.claude.ai'
 
 The proxy lines stand here again: a window opened later has run "Once" but not step 2, and an arm in it could reach the public repository.
-Every command of steps 6 to 12, 16 and 17 sent as a tool call of its own is a new window: "Once" and this block go into the same call; steps 15
-and 18 need "Once" only.
+Every command of steps 6 to 12, 16 and 17 sent as a tool call of its own is a new window: "Once" and this block go into the same call; steps 1,
+5, 15 and 18 need "Once" only, step 5 also the proxy lines and its own `$since` and `$clean`.
 
 After a repeated (void) run, `$since` is the `start` of the repeat.
 

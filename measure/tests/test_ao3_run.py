@@ -39,15 +39,15 @@ def copies(tmp_path, arm, res, judge=None):
 
 def test_an_outcome_holds_no_word_of_its_arm(tmp_path):
     arm, res = made_run(tmp_path, {
-        "out/report.md": "by qa-story in ao3-story-1: .light-factory/free/r-0a1b2c3d/shot one.txt and .light-factory/free/e.txt, not .light-factory/../../prepare.json; .light-factory/free/stages.jsonl, .light-factory/free/record.yaml\n",
-        ".light-factory/free/stages.jsonl": '{"flow": "story"}', ".light-factory/free/record.yaml": "story-record/1", "out/run.diff": "by qa-story\n",
+        "out/report.md": "by qa-story in ao3-story-1: .light-factory/free/r-0a1b2c3d/shot one.txt and .light-factory/free/e.txt, not .light-factory/../../prepare.json; .light-factory/free/stages.jsonl, .light-factory/free/record.yaml, .light-factory/knowledge.yaml\n",
+        ".light-factory/free/stages.jsonl": '{"flow": "story"}', ".light-factory/free/record.yaml": "story-record/1", ".light-factory/knowledge.yaml": "events: []", "out/run.diff": "by qa-story\n",
         ".light-factory/free/e.txt": "seen by the factory\n",
         "out/отчёт о баге.md": "ok\n",
         "app/src/test/T.kt": "class T {\n    @Test\n    fun rates() {}\n}\n"})
     assert copies(tmp_path, arm, res) == 0
     out = tmp_path / "judge" / "outcome-a"
     report = (out / "out" / "report.md").read_text(encoding="utf-8")
-    assert not [w for w in ("qa-story", "ao3-story-1", "light-factory/free/e.txt") if w in report]
+    assert not [w for w in ("qa-story", "ao3-story-1", "light-factory/free/e.txt", "record.yaml", "knowledge.yaml") if w in report]
     assert "evidence-more/1-e.txt" in report and (out / "evidence-more" / "1-e.txt").read_text() == "seen by the tool\n"
     assert [p.name for p in (out / "evidence-more").iterdir()] == ["1-e.txt"]  # `..` took nothing from outside the folder
     assert (out / "out" / "отчёт о баге.md").is_file() and (out / "tests.txt").read_text() == "app/src/test/T.kt:3 rates\n"
@@ -57,11 +57,12 @@ def test_an_outcome_holds_no_word_of_its_arm(tmp_path):
 
 
 def test_an_unmasked_word_is_named(tmp_path, capsys):
-    arm, res = made_run(tmp_path, {"out/factory_log.bin": "x", "app/src/test/V.kt": "val factory = V.Factory(r)\nP(s, factory)\n"})
+    arm, res = made_run(tmp_path, {"out/factory_log.bin": "x", "app/src/test/V.kt": "@Test\nfun `factory rates`() {}\nval factory = V.Factory(r)\nP(s, factory)\n"})
     assert copies(tmp_path, arm, res) == 1
     shown = capsys.readouterr().out
     assert "outcome-a/out/factory_log.bin" in shown and "outcome-a/app/src/test/V.kt" in shown  # code keeps its own name and is named
     assert "P(s, factory)" in (tmp_path / "judge/outcome-a/app/src/test/V.kt").read_text()
+    assert "`factory rates`" in (tmp_path / "judge/outcome-a/tests.txt").read_text()  # the name the code has
 
 
 @pytest.mark.parametrize("where, why", [("inside", "inside the repository"), ("full", "not an empty folder"), ("clash", "become one name"),

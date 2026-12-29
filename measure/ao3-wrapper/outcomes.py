@@ -16,8 +16,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 OWN = ("stages.jsonl", "ceilings.jsonl", "index.md", "knowledge.md", "onboard.json", "baseline.json",
-       "record.yaml", "plan.json", "work.json", "save.json")  # the factory's record: no evidence, tells the arm
-CODE = (".kt", ".java", ".kts")  # here `factory` is a name of the code: kept, and the file is named at the end
+       "record.yaml", "plan.json", "work.json", "save.json",
+       "knowledge.yaml", "reply.md", "install.json", "opened.jsonl", "journal.jsonl")  # the factory's record: no evidence, tells the arm
+CODE = (".kt", ".java", ".kts", ".js", ".mjs", ".cjs", ".ts")  # here `factory` is a name of the code: kept, and the file is named at the end
 SCRIPTS = (".sh", ".py", ".js", ".mjs", ".cjs", ".ts", ".ps1", ".bat", ".cmd", ".kts")
 SKIP = (".light-factory/", ".claude/", "task/", "build/")
 IDS = ["CHK", "EVD", "TST", "LNK", "FND", "ASM", "ADP", "TGT", "UND", "REQ", "SRC", "DEL", "RUN", "CASE", "RES", "RED"]
@@ -36,7 +37,7 @@ SUBS = [(re.compile(r"(?i)[a-z]--QAFactory-ao3-runs-%s-(?:free-factory|free)" % 
         (re.compile(r"\(\s*%s(?:\s*[,;]\s*%s)*\s*\)" % (ID, ID)), ""), (re.compile(HEAD + ID + r"\b"), ""),
         (re.compile("(?i)" + HEAD + r"(chk)-?(\d+)"), item)]
 # what may not stand in a copy; wider than SUBS, so `factory_log` in a name or a text is named rather than passed
-LEFT = (re.compile(r"(?i:(?<![a-z])(?<!\w\.)factory(?![a-z])(?!\s*=\s*\{)|light.?factory|qa-(?:story|factory)|ao3-(?:free|request|story)-\d|ao3-runs)"),
+LEFT = (re.compile(r"(?i:(?<![a-z])(?<!\w\.)factory(?![a-z])(?!\s*=\s*\{)|light.?factory|qa-(?:story|factory)|ao3-(?:free|request|story)-\d|ao3-runs|\brecord\.yaml\b|story-record/)"),
         re.compile(r"%s(?:(?:%s)-\d|(?i:%s)-?\d|R\d+(?![A-Za-z0-9]))" % (HEAD, "|".join(IDS), "|".join(IDS[:9]))))
 # a place under the factory's folder as a text names it, with whatever path stands before it
 NAMED = re.compile(r"(?:[^\s'\"`()\[\]<>|,;]*[/\\])?\.light-factory(?:[/\\]+[^\s'\"`()\[\]<>|,;:#/\\]+)+")
@@ -100,8 +101,9 @@ def copy_outcome(work, files, out):
     def point(m):
         found = m[0].rstrip(".")
         rel = posixpath.normpath(found[found.index(".light-factory"):].replace("\\", "/"))
-        own = posixpath.basename(rel) in OWN and "/evidence/" not in rel
-        if own or not (rel.startswith(".light-factory/") and os.path.isfile(os.path.join(work, rel))):  # `..` must not leave the folder
+        if "/evidence/" not in rel and (posixpath.basename(rel) in OWN or re.match(r"\.light-factory/(?:factory|free/[^/]+/pages)/", rel)):
+            return "(a record of the tool)" + m[0][len(found):]
+        if not (rel.startswith(".light-factory/") and os.path.isfile(os.path.join(work, rel))):  # `..` must not leave the folder
             return m[0]
         if rel not in moved:
             moved[rel] = "evidence-more/%d-%s" % (len(moved) + 1, posixpath.basename(rel))
@@ -129,7 +131,7 @@ def copy_results(res, run, out):
     for path in files:
         dst, text = os.path.join(out, "tests-run", scrub(path.relative_to(src).as_posix())), text_of(path)
         if text is not None:
-            write(dst, scrub(text))
+            write(dst, scrub(text, code=True))  # test names as the code has them
         else:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(path, dst)
@@ -199,7 +201,7 @@ def tests_of(work, head, files, new):
             found += test_places(rel, read(os.path.join(work, rel)).split("\n"), touched)
         elif rel in new and not rel.startswith("app/") and rel.lower().endswith(SCRIPTS):
             found.append("%s:1 script" % rel)
-    return scrub("\n".join(found or ["none written"])) + "\n"
+    return scrub("\n".join(found or ["none written"]), code=True) + "\n"
 
 
 def still_masked(judge):
