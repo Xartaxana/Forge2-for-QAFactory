@@ -34,6 +34,7 @@ LIMIT = 1000  # pull requests a list call may give; a full list is a cut one
 QUIET = {"GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1", "GIT_TERMINAL_PROMPT": "0"}  # a prompt would hang to the cap
 ADDRESS = re.compile(r"^(?:[a-z+]+://)?(?:[^/@]*@)?github\.com[:/]([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", re.IGNORECASE)
 MARK = "landed-by: forge/tools/to_main.py"
+VIEW = "state,isDraft,headRefOid,baseRefName,mergeable,title"
 RUN_JQ = ".check_runs[] | {name, status, conclusion, html_url} | tojson"
 AGAIN = "fix what the words name, then call again"
 LATER = "call later; no run at all: see the pull request's page"
@@ -198,6 +199,19 @@ class Land:
         self.bare(carried)
         self.tasks = carried
 
+    def news(self):
+        """A defect_found or a reject that another session's journal has brought to origin/main and this checkout not yet."""
+        out = git(["grep", "-hE", '"event": ?"(defect_found|reject)"', "refs/remotes/origin/main", "--", "logs/journal"], ok=(0, 1))[1]
+        try:
+            lines = [json.loads(x) for x in out.splitlines()]
+        except ValueError as exc:
+            raise Stop("a journal line of origin/main was not read: %s" % exc, "mend it in main")
+        for t in self.tasks:
+            late = [x for x in lines if x.get("task") == t["id"] and str(x.get("ts")) >= t["accepts"][-1]["at"]]
+            if late:
+                raise Stop("a later %s of %s in origin/main" % (late[-1]["event"], t["id"]),
+                           "merge origin/main here, have the fix accepted, then write a new accept of %s" % t["id"])
+
     def unaccepted(self, states, span):
         """A task still running whose work comes along, under an accepted head too. Not journal.own_tip: it answers "" also
         when git cannot say and for a tip the local main holds, and both must stop here."""
@@ -278,8 +292,8 @@ class Land:
         self.number = int(made[-1])
 
     def view(self):
-        args = ["pr", "view", str(self.number), "--repo", self.repo, "--json", "state,isDraft,headRefOid,mergeable,title"]
-        return data(args, ("state", "isDraft", "headRefOid", "mergeable", "title"))
+        args = ["pr", "view", str(self.number), "--repo", self.repo, "--json", VIEW]
+        return data(args, VIEW.split(","))
 
     def judged(self, pr):
         """"merged" or "open" of a pull request that was read; Stop on every state that ends the wait."""
@@ -289,6 +303,9 @@ class Land:
             raise self.closed(self.number)
         if pr["state"] != "OPEN":
             raise Stop("pull request %s is %s at %s" % (self.number, pr["state"], pr["headRefOid"]), "see the pull request's page")
+        if pr["baseRefName"] != "main":
+            raise Stop("pull request %s goes into %s, not into main" % (self.number, pr["baseRefName"]),
+                       "changed by mistake: `gh pr edit %s --base main`" % self.number)
         if pr["isDraft"]:
             raise self.held(self.number, pr["title"])
         if pr["mergeable"] == "CONFLICTING":
@@ -359,6 +376,13 @@ class Land:
     def merge(self, title):
         self.other_drafts()
         self.accepts()
+        git(["fetch", "origin", "main"], NET_S)
+        self.news()
+        pr, why = self.view()
+        if pr is None:
+            raise Stop(why, LATER)
+        if self.judged(pr) == "merged":
+            return
         said = call(["gh", "pr", "merge", str(self.number), "--repo", self.repo, "--merge", "--match-head-commit", self.h,
                      "--body-file", "-"], GH_CAP, "%s\n\n%s\n" % (title, MARK))[1]
         for n in range(LOOKS):  # the state decides, never the exit of the merge call
@@ -432,6 +456,7 @@ class Land:
             return self.tidy("landed before this call")
         self.other_drafts()
         self.accepts()
+        self.news()
         say("carries: " + ", ".join(t["id"] for t in self.tasks))
         self.checks()
         self.push()

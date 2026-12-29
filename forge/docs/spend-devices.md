@@ -57,8 +57,8 @@ The login is your usual git login. Run once by hand on each computer, and sign i
 git ls-remote https://github.com/you/your-private-repository
 ```
 
-If your git settings turn this address into an ssh address of the same repository (`url.<base>.insteadOf`), that is
-accepted.
+If your git settings turn this address into an ssh address (`url.<base>.insteadOf`), it is accepted when its path
+is the same. The host is not compared, since your ssh settings may give it another name: see that it is the same place.
 
 ## Cloud sessions
 
@@ -72,7 +72,7 @@ echo '{"repository": "https://github.com/you/your-private-repository", "device":
 
 - All cloud sessions are one device, `cloud`. Keep the `device` line, and give that name to no computer.
 - A session sends at its close: the agent opens the repository to the session and runs the command. A session that ends
-  without a close is not sent. A page made before the send does not show that session.
+  without a close is not sent, unless the command was run in it by hand. A page made before the send does not show that session.
 - To correct the setting, change these lines in the setup script: a `setting.json` changed inside a session serves that
   session alone. An environment built before these lines were changed or removed may still serve sessions for about two days.
 - The Claude GitHub App must be allowed to open the private repository.
