@@ -53,7 +53,7 @@
     "t.part.read": "Cache read",
     "t.source.cloud": "cloud",
     "t.cloud": "Cloud sessions",
-    "t.cloud.by": "no transcript on this computer",
+    "t.cloud.by": "no transcript here and no count from a computer",
     "t.cloud.counted": "counted from the journal, sessions: {n}",
     "t.cloud.blank": "sessions without a count: {n}, not in the total",
     "t.cloud.rate": "The journal holds no speed and no prompt size, so these are priced at the base rate.",
@@ -185,6 +185,13 @@
     "t.th.days": "Days",
     "t.th.workers": "Of them subagents",
     "t.th.peak": "Peak context",
+    "t.devices": "Devices",
+    "t.devices.own": "this computer, counted now",
+    "t.devices.at": "counted {when}",
+    "t.devices.noat": "the time of its count is unknown",
+    "t.devices.unread": "{name}: files not counted: {n}. They are damaged or written by another version of the forge.",
+    "t.top.from": "{device}, {day}",
+    "t.foot.all": "Collected {when} from the counts of several computers: {n}. {note}",
     "t.th.compactions": "Compactions"
   },
   "ru": {
@@ -240,7 +247,7 @@
     "t.part.read": "Чтение из кэша",
     "t.source.cloud": "облако",
     "t.cloud": "Облачные сессии",
-    "t.cloud.by": "без записи разговора на этом компьютере",
+    "t.cloud.by": "нет ни записи разговора здесь, ни подсчёта с компьютера",
     "t.cloud.counted": "посчитаны по журналу проекта, сессий: {n}",
     "t.cloud.blank": "сессии без счёта: {n}, в итог не входят",
     "t.cloud.rate": "В журнале нет скорости и размера запроса, поэтому они посчитаны по базовой ставке.",
@@ -372,6 +379,13 @@
     "t.th.days": "Дни",
     "t.th.workers": "Из них субагенты",
     "t.th.peak": "Пик контекста",
+    "t.devices": "Устройства",
+    "t.devices.own": "этот компьютер, подсчёт сейчас",
+    "t.devices.at": "подсчёт от {when}",
+    "t.devices.noat": "время подсчёта неизвестно",
+    "t.devices.unread": "{name}: не учтено файлов: {n}. Они повреждены или записаны другой версией форджа.",
+    "t.top.from": "{device}, {day}",
+    "t.foot.all": "Собрано {when} из подсчётов нескольких компьютеров: {n}. {note}",
     "t.th.compactions": "Сжатий"
   }
 }
