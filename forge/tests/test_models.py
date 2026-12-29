@@ -99,6 +99,7 @@ def test_parse_refuses(change, word, planted):
 
 def test_parse_takes_a_sound_file():
     assert models.parse(json.dumps(good()).encode())[1] == ""
+    assert models.parse(b"\xef\xbb\xbf" + json.dumps(good()).encode())[1] == ""  # as Notepad saves it
 
 
 FORMS = {".json": '{"model": "%s"}\n', ".md": "---\nmodel: %s\n---\nbody\n", ".toml": 'model = "%s"\n'}

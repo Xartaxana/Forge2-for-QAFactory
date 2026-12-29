@@ -93,7 +93,7 @@ def _joints(doc):
 def parse(raw):
     """(document, "") of the bytes of the file, or (None, the first fault)."""
     try:
-        doc = project._parse(raw)
+        doc = project._parse(raw.removeprefix(b"\xef\xbb\xbf"))
     except project.Broken as exc:
         return None, str(exc)
     again = project._repeats(doc)
