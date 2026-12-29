@@ -13,7 +13,7 @@ import (
 
 // SecretPatterns is the project's own secret patterns for the redactor (L-450PGG: answered rows never reached it): the live
 // project-scope rows of secret_patterns and secret_patterns.<name>, in key order. That only their answer counts is read's gate
-// (event.validate refuses the whole file on a session row), so no source test repeats it here; the value none (the key's default)
+// (event.validate refuses the whole file on a session row), so no source test repeats it here; the value none
 // is no pattern. An absent knowledge file is nil, nil.
 func SecretPatterns(s local.Store) ([]string, error) {
 	d, err := read(s)
@@ -46,7 +46,7 @@ func JoinSecretPatterns(s *local.Store) error {
 	redact, err := secretrows.LoadWithPatterns(s.Package, patterns)
 	if err != nil {
 		// openStore also opens the knowledge command, so the refusal blocks the very command that edits a row: the door is the file.
-		return fmt.Errorf("%w (this blocks every command, knowledge included: move knowledge.yaml aside to start it empty, then record the corrected pattern with factory knowledge set secret_patterns --value <RE2 pattern> --source answer:<request>/<n>)", err)
+		return fmt.Errorf("%w (this blocks every command, knowledge included: move knowledge.yaml aside to start it empty (the onboarding mark goes with it: the next request asks for the onboarding again), then record the corrected pattern with factory knowledge set secret_patterns --value <RE2 pattern> --source answer:<request>/<n>)", err)
 	}
 	s.Redact = redact
 	return nil

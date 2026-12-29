@@ -61,7 +61,7 @@ The program does not check who runs the lift. The stop line tells an agent never
 
 ## The secret check
 
-The shipped patterns are in `.light-factory/factory/data/secret-patterns.yaml`; a few more are built into the program. Between them they look for things such as private key blocks, values assigned to a name such as a password or an API key, tokens with the known beginnings of several providers, web tokens, bearer and credential header lines, and a password inside a web address. A value that is only a variable reference such as `${NAME}` is let through after most names, for example `password=${NAME}`. The name of the AWS variable that holds a secret access key is itself a match, whatever stands after it, and so is a web address with a reference in the place of its password.
+The shipped patterns are in `.light-factory/factory/data/secret-patterns.yaml`; a few more are built into the program. Between them they look for things such as private key blocks, values assigned to a name such as a password or an API key, tokens with the known beginnings of several providers, web tokens, bearer and credential header lines, and a password inside a web address. A value that is only a variable reference such as `${NAME}` is let through after most names, for example `password=${NAME}`. The name of the AWS variable that holds a secret access key is itself a match, whatever stands after it, and a run of 40 or more letters, digits, `/` and `+` that follows it closely is a match too, and so is a web address with a reference in the place of its password.
 
 Text written with percent or backslash escapes is decoded before it is compared. Other encodings are not: a token written in base64 passes unless something else in the text matches. A pattern finds what it describes and nothing more.
 
@@ -73,7 +73,7 @@ The main cases are these.
 
 | Text | What the program does | You see |
 |---|---|---|
-| the request file of `factory free start` | refuses before the request is written | `free: the request: secret detected: mask the value before recording it` |
+| the request file of `factory free start` | refuses before the request is written | `free: the request: secret detected: mask the value before recording it`, and what to do |
 | a row given to `factory knowledge add` or `set` | refuses | `secret detected: mask the value before recording it` |
 | the file of `factory collect words` or `finding` | stores it with the matches and recognised mail addresses masked | a line saying a secret or a mail address was removed |
 | your words or a checker's reply, passed with `--file` to `factory free said` or `factory free resume` | refuses before anything is recorded | `free: the reply: secret detected: mask the value before recording it`, and what to do |

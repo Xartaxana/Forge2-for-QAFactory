@@ -95,8 +95,17 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err = s.Check(text); err != nil {
-		return fmt.Errorf("free: the request: %w", err)
+	if a["onboard"] != "" && a["request-file"] != "" { // the onboarding's text leads theirs: the line named is the line of their file
+		words, err := readRequestFile(a["request-file"])
+		if err == nil {
+			err = refuseSecret(s, "request", words)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if err = refuseSecret(s, "request", text); err != nil {
+		return err
 	}
 	mode, err := modeWord()
 	if err != nil {

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"factory/tools/journal"
+	"factory/tools/knowledge"
 	"factory/tools/local"
 	"factory/tools/rows"
 	"factory/tools/testpkg"
@@ -131,6 +132,17 @@ func TestReplyWithASecretIsRefused(t *testing.T) {
 		}
 		if _, err := say(t, c.s, append(c.args, "--file", wordsFile(t, "the test user's password, in the team vault"))...); err != nil {
 			t.Errorf("%v: the way on: %v", c.args, err)
+		}
+	}
+	// B10, edge 18: a request is refused as a reply is; the line is the file's own, also where the onboarding's text stands before it.
+	before := testpkg.Snapshot(t, s.Work)
+	for i, args := range [][]string{{"start", "--onboard"}, {"start"}} {
+		if i == 1 { // an ordinary start asks for the onboarding first
+			testpkg.Must(t, knowledge.MarkOnboarded(s, rec.ID))
+			before = testpkg.Snapshot(t, s.Work)
+		}
+		if _, err := say(t, s, append(args, "--request-file", wordsFile(t, "fine\nuse sk-SECRET1"))...); err == nil || !strings.Contains(err.Error(), "free: the request: secret detected: mask the value before recording it (first at line 2); nothing was recorded") || !maps.Equal(testpkg.Snapshot(t, s.Work), before) {
+			t.Errorf("%v: %v", args, err)
 		}
 	}
 }

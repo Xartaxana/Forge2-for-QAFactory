@@ -404,7 +404,7 @@ func history(rows ...string) string {
 
 // expected from: t-10294PGG I4, F8 (AR-9): each bad event names its number and the one door that works.
 func TestFileDoors(t *testing.T) {
-	const act = "move knowledge.yaml aside to start it empty, then record what you need again with factory knowledge add|set"
+	const act = "move knowledge.yaml aside to start it empty (the onboarding mark goes with it: the next request asks for the onboarding again), then record what you need again with factory knowledge add|set"
 	for _, tc := range []struct{ name, data, want string }{
 		{"seq", history(entryRow(2, "")), "event 1: seq 2, expected 1"},
 		{"stale target", history(`{"kind":"stale","seq":1,"target":"KN-9","why":"x","source":"found:x","by":"session"}`), "event 1: stale target"},
@@ -511,7 +511,7 @@ func tableProblem(data []byte) string {
 	}
 	seen := map[string]bool{}
 	for _, r := range table.Keys {
-		if r.Key == "" || r.Default == "" || r.Absent == "" || r.Since != 1 || r.Source != "person" && r.Source != "any" || seen[r.Key] {
+		if r.Key == "" || r.Absent == "" || r.Since != 1 || r.Source != "person" && r.Source != "any" || seen[r.Key] {
 			return "invalid or duplicate key row " + r.Key
 		}
 		seen[r.Key] = true

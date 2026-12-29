@@ -141,7 +141,7 @@ func read(s local.Store) (document, error) {
 
 // startOver is the one door out of a knowledge file that cannot be read: every
 // event can be re-recorded, none can be deleted alone (KN-<seq> references, F8 of t-10294PGG).
-const startOver = "move knowledge.yaml aside to start it empty, then record what you need again with factory knowledge add|set"
+const startOver = "move knowledge.yaml aside to start it empty (the onboarding mark goes with it: the next request asks for the onboarding again), then record what you need again with factory knowledge add|set"
 
 // refusal is the one refusal of a store that cannot be read; fileDoor names the bad event of the history.
 func refusal(format string, args ...any) error {

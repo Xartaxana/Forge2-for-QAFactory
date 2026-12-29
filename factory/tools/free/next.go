@@ -392,15 +392,24 @@ func readReply(s local.Store, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err = s.Check(text); err != nil { // as the request (start)
-		lines := strings.Split(text, "\n")
-		at := 1 + sort.Search(len(lines), func(i int) bool { // a value may stand on the line after its name
-			e := s.Check(strings.Join(lines[:i+1], "\n"))
-			return e != nil && e.Error() == err.Error()
-		})
-		return "", fmt.Errorf("free: the reply: %w (first at line %d); nothing was recorded. In that file put plain words in place of the secret and of the name and sign before it, such as `the test user's password, in the team vault` or `the test user's password, in the variable MEMBER_PASSWORD`; where it is no secret, drop the sign after the name, such as `the wrong password was rejected`. The steps see only the words of this file: a value a step needs must first be put where the project keeps such values, by the person or with their word, and the words name that place; with nobody to ask, the words say that the value is not there; save the file as UTF-8 and give the same command again", err, at)
+	if err = refuseSecret(s, "reply", text); err != nil {
+		return "", err
 	}
 	return text, nil
+}
+
+// refuseSecret refuses a text holding a secret, a request as a reply: it names the first line and the way on, never the value.
+func refuseSecret(s local.Store, what, text string) error {
+	err := s.Check(text)
+	if err == nil {
+		return nil
+	}
+	lines := strings.Split(text, "\n")
+	at := 1 + sort.Search(len(lines), func(i int) bool { // a value may stand on the line after its name
+		e := s.Check(strings.Join(lines[:i+1], "\n"))
+		return e != nil && e.Error() == err.Error()
+	})
+	return fmt.Errorf("free: the %s: %w (first at line %d); nothing was recorded. In that file put plain words in place of the secret and of the name and sign before it, such as `the test user's password, in the team vault` or `the test user's password, in the variable MEMBER_PASSWORD`; where it is no secret, drop the sign after the name, such as `the wrong password was rejected`. The steps see only the words of this file: a value a step needs must first be put where the project keeps such values, by the person or with their word, and the words name that place; with nobody to ask, the words say that the value is not there; save the file as UTF-8 and give the same command again", what, err, at)
 }
 
 // saidFlags are `said`'s flag refusals: words come from --file, a closed answer (--option) is its token and carries none.
