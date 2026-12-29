@@ -220,7 +220,7 @@ def test_groups_and_codex(tmp_path):
     put(path, {"type": "turn_context", "payload": {"model": "model-c"}}, total_of(100, 40, 5), total_of(100, 40, 5),
         total_of(130, 50, 9), {"type": "event_msg", "payload": "odd"}, dict(total_of(140, 50, 9), timestamp="no time"))
     total, (rows, currency) = totals(tmp_path, repo(tmp_path, price_module=None))
-    assert rows == [["2026-02-10", "model-c", "Codex", "Codex", 60 + 20, 9, 0, 50, 2, None, None]] and currency is None and total.damaged == 1
+    assert rows == [["2026-02-10", "model-c", "Codex", "Codex", 60 + 20, 9, 0, 50, 2, None, None, 0]] and currency is None and total.damaged == 1
 
 
 def test_a_computer_with_no_transcript_gets_a_page(tmp_path):
@@ -282,7 +282,7 @@ def test_markup_of_a_transcript_stays_text_and_labels_fall_back_to_english(tmp_p
 
     block = written("ru")
     data = json.loads(block)
-    assert "<" not in block and [data["top"][0][0], data["agents"], data["projects"]] == [nasty, [nasty], [nasty]]
+    assert "<" not in block and [data["top"][0][0], data["agents"], data["projects"]] == [nasty, ["subagent"], [nasty]]
     assert data["texts"] == {"t.a": "x", "t.b": "b", "t.c": "c"}
     other = json.loads(written("de"))
     assert other["texts"] == {"t.a": "a", "t.b": "b", "t.c": "c"} and [data["lang"], other["lang"]] == ["ru", "en"]

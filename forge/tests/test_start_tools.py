@@ -651,9 +651,11 @@ def test_retro_keeps_the_transcript_counts(tmp_path):
     assert retro_run(tmp_path, env, "check", path)[0] == 0
 
 
-# expected from: spec L-76 R5 (only the main checkout's session, never a made-up root; the start never fails because of it)
-@pytest.mark.parametrize("dot_git,want", [("dir", "archive: told"), ("file", ""), (None, ""), ("broken", "archive: not started: boom")])
-def test_archive_note(tmp_path, monkeypatch, dot_git, want):
+# expected from: spec L-76 R5 (only the main checkout's session, never a made-up root; the start never fails because of it);
+# the spend row and the two lines together: spec 20261229-spend-all-devices section 7, item 2 and edge 2
+@pytest.mark.parametrize("tool,dot_git,want", [("archive", "dir", "archive: told"), ("archive", "file", ""), ("archive", None, ""),
+                                               ("archive", "broken", "archive: not started: boom"), ("spend_share", "broken", "spend: not started: boom")])
+def test_archive_note(tmp_path, monkeypatch, tool, dot_git, want):
     if dot_git == "file":
         (tmp_path / ".git").write_text("gitdir: elsewhere")
     elif dot_git:
@@ -664,18 +666,20 @@ def test_archive_note(tmp_path, monkeypatch, dot_git, want):
             raise OSError("boom")
         return "archive: told"
 
-    monkeypatch.setattr(sst.HIO, "tool_module", lambda name: type("A", (), {"at_session_start": staticmethod(call)}))
-    assert sst.archive_note(str(tmp_path)) == want
+    monkeypatch.setattr(sst.HIO, "tool_module", lambda name: {tool: type("A", (), {"at_session_start": staticmethod(call)})}[name])
+    assert sst.tool_note(str(tmp_path), tool, want.partition(":")[0]) == want
 
 
-@pytest.mark.parametrize("argv,calls", [([], 1), (["--root", "made-up"], 0)])
-def test_archive_started_only_without_root(monkeypatch, argv, calls):
+@pytest.mark.parametrize("argv,quiet,want", [([], "", "archive: archive\nspend: spend_share"), ([], "archive", "spend: spend_share"),
+                                             (["--root", "made-up"], "", "")])
+def test_archive_started_only_without_root(monkeypatch, argv, quiet, want):
     seen = []
-    monkeypatch.setattr(sst, "archive_note", lambda root: seen.append(root) or "")
-    monkeypatch.setattr(sst.HIO, "guard", lambda *a, **k: 0)
+    monkeypatch.setattr(sst, "tool_note", lambda root, tool, label: "" if tool == quiet else "%s: %s" % (label, tool))
+    monkeypatch.setattr(sst, "body", lambda value, note, root, limits_note, arch: seen.append(arch))
+    monkeypatch.setattr(sst.HIO, "guard", lambda call, *a: call({}, ""))
     monkeypatch.setattr(sst, "T0", None)  # L-662XHI: run() sets it; restored for the tests after this one
     sst.run(argv)
-    assert len(seen) == calls
+    assert seen == [want]
 
 
 # expected from: spec 20261224-rules-round-statements Node A, item 5 and edge 3, and fix round 1, item 3 (F2); edge 5 (byte cap) is test_start_cloud's ceiling row on the real page
