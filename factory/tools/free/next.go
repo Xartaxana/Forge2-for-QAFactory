@@ -392,7 +392,11 @@ func readReply(s local.Store, path string) (string, error) {
 		return "", err
 	}
 	if err = s.Check(text); err != nil { // as the request (start)
-		return "", fmt.Errorf("free: the reply: %w; nothing was recorded. In that file put plain words in place of the secret and of the name and sign before it, such as `the test user's password, in the team vault` or `the test user's password, given in the chat`; save the file as UTF-8 and give the same command again", err)
+		at := ""
+		if i := slices.IndexFunc(strings.Split(text, "\n"), func(line string) bool { return s.Check(line) != nil }); i >= 0 {
+			at = fmt.Sprintf(" (first at line %d)", i+1)
+		}
+		return "", fmt.Errorf("free: the reply: %w%s; nothing was recorded. In that file put plain words in place of the secret and of the name and sign before it, such as `the test user's password, in the team vault` or `the test user's password, in the variable MEMBER_PASSWORD`; where it is no secret, drop the sign after the name, such as `the wrong password was rejected`. The steps see only the words of this file: a value a step needs must first stand where the project keeps such values, and the words name that place; save the file as UTF-8 and give the same command again", err, at)
 	}
 	return text, nil
 }

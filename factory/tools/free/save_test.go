@@ -638,7 +638,7 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 	if k := rowsOf(t, r, "knowledge_written"); len(k) != 1 {
 		t.Errorf("knowledge written before the refusal: %v", k)
 	}
-	if jr, err := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")); err == nil && !strings.Contains(string(jr), `"path_end"`) {
+	if jr, err := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")); err != nil || !strings.Contains(string(jr), `"path_end"`) {
 		t.Errorf("a refused line left the request open: %s", jr)
 	}
 }
@@ -646,7 +646,7 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 // Expected from: spec 20261229-factory-defects-a N2, edges 7 and 8: the request ends in the journal too, with its one note.
 func TestUnreadableClosingFileEndsTheRequest(t *testing.T) {
 	t.Parallel()
-	for plan, files := range map[string]map[string]string{checked: {"save.json": "not json"}, onboardPlan: {}} {
+	for plan, files := range map[string]map[string]string{checked: {"save.json": "not json"}, onboardPlan: {}, onboardPlan + " ": {"onboard.json": "{}", "../../knowledge.yaml": "not json"}} {
 		r, s := saver(t, plan, files)
 		testpkg.Must(t, r.save())
 		if done, err := journal.Ended(s, r.rec.ID); err != nil || !done || len(rowsOf(t, r, "save_note")) != 1 {

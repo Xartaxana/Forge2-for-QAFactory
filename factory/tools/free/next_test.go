@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -122,20 +123,9 @@ func TestReplyWithASecretIsRefused(t *testing.T) {
 		{s, []string{"said", "--task", rec.ID, "--checker", "1", "--page", "1"}},
 		{bad, []string{"resume", "--task", stopped.ID, "--choice", "retry"}},
 	} {
-		files := func() (all string) {
-			testpkg.Must(t, filepath.WalkDir(c.s.Work, func(p string, d os.DirEntry, err error) error {
-				if err != nil || d.IsDir() {
-					return err
-				}
-				b, err := os.ReadFile(p)
-				all += p + string(b)
-				return err
-			}))
-			return all
-		}
-		before := files()
-		for text, want := range map[string]string{"use sk-SECRET1": "free: the reply: secret detected", "\xff\xfe": "save the file as UTF-8"} {
-			if _, err := say(t, c.s, append(c.args, "--file", wordsFile(t, text))...); err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "sk-SECRET1") || files() != before {
+		before := testpkg.Snapshot(t, c.s.Work)
+		for text, want := range map[string]string{"fine\nuse sk-SECRET1": "(first at line 2); nothing was recorded", "\xff\xfe": "save the file as UTF-8"} {
+			if _, err := say(t, c.s, append(c.args, "--file", wordsFile(t, text))...); err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "sk-SECRET1") || !maps.Equal(testpkg.Snapshot(t, c.s.Work), before) {
 				t.Errorf("%v %q: %v", c.args, text, err)
 			}
 		}
