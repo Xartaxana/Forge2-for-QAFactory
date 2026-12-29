@@ -41,6 +41,7 @@ Layer-3 functions (one table each; the Lead adds a line; those of the project's 
 - `budget.reads`: one tool call by its tool, the heads of its segments, their options and redirects; rows by those combinations.
 - `spend_counts.sound`: a counts file by its form, session, host, each column's kind and its days; rows by those combinations.
 - `spend_counts.choose`: the copies of one conversation by token sum, own or fetched, time of the send and device name; rows by those combinations.
+- `spend_share.answer`: what git's exit and words say of a call that carried no login; rows by the exit and the words.
 
 Kept outside the layers (a table that fits no layer, kept by the Lead with its reason; `budgets.json` row `layer3_kept`
 counts these lines and only shrinks):

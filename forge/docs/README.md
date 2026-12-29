@@ -102,6 +102,9 @@ begins with `release/` or `release-`; and anything pushed to another address tha
 another name, a tag `V1.0` for example, is not stopped, nor is the deletion of a tag or a branch. The check is that the
 line is there, not who typed it.
 
+The token counts are apart from this: they go only to the private repository you name yourself
+([token counts of several computers](spend-devices.md)).
+
 When you have said that you are away, or the session runs at night, the rule is that it asks nothing that stops the
 work. It settles a technical choice itself, by the option it recommends or the safest one that can be undone, and
 writes it down for later. What is unclear in your request waits for you. So do acts that cannot be undone, a push or
@@ -120,6 +123,7 @@ release outside this repository, spending, changes of host settings and a narrow
 | What your product does today | by rule, pages that the agents write: [the description of your product](product-description.md) |
 | Past conversations | a folder `memory-archive` beside your checkout, outside git |
 | The spend page | `spend.html` in the memory folder, outside git, written by `spend.py` |
+| Token counts, and those of your other computers | the folder `.forge/spend` of your home folder; sent by `spend_share.py` |
 
 Ids such as L-12, t-345 or B7 and commit names in comments and in `forge/mechanisms.json` are the forge's own history;
 there is nothing to look up.
