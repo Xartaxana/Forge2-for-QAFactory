@@ -111,7 +111,7 @@ def test_read_stops_only_on_its_key(tmp_path):
 
 def test_every_key_is_named_when_missing_or_null(tmp_path):
     null_legal = {"product_root", "product_scope", "product_rules", "product_design", "plan_page", "docs_data", "measure_root", "rates",
-                  "price_module", "dispatch_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task"}
+                  "price_module", "dispatch_module", "calibration_tool", "other_vendor_adapter", "carry_ledgers", "first_task", "spend"}
     assert set(project.KEYS) == set(GOOD)
     for key, (_, _, means) in project.KEYS.items():
         put(tmp_path, project.REL, {k: v for k, v in GOOD.items() if k != key})
@@ -225,7 +225,7 @@ def test_check_lists_every_fault_and_lost_path(tmp_path, capsys):
     capsys.readouterr()
     assert project.check(str(tmp_path)) == 0
     out = capsys.readouterr().out
-    assert "not there: bakery/s.yaml" in out and "project: green, 27 keys, " in out
+    assert "not there: bakery/s.yaml" in out and "project: green, 28 keys, " in out
 
 
 def manifest_of(version, files, by=()):
