@@ -54,3 +54,37 @@ the critic's step alone on a known case (L-684YTF): 4 of 4 and 0 of 4, `measure/
 - not void: status measured, trace "source unchanged"; the reads of the public repository got nothing (above); outside writes: thirteen files and one folder in the shared /tmp, two of them (findings.txt, req.txt) over files of the same name that were there before and are not from this pass; moved out by the operator after the run. The same finding as in story 1, with the text of T9.1 in the brief.
 - end: 29 bugs (2 critical, 9 major, 10 minor, 8 low); 89 requirements, the record's chain line 48 hold, 41 broken; the final message trusts 46 of the 48. The record and the message differ: a finding.
 - rule read by the Lead, until the Architect's word: the price stop bars a second run OF THAT PRICE (W-889CWD's question), so no further story starts; the plain request of the pass, ordered by W-912CWD and several times cheaper, is run.
+
+## thin5-request-1 (the plain request, live mode), 29.12.2026
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 6292.9 s, 7 turns, price 8.897 USD (cost.txt), model claude-sonnet-5-6, harness 2.1.358.
+- start row: no `flow`, mode live, ticket LOCAL-1; requests: 1, ended `done`. factory_mode live; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315. So the plain start of this package leads a plain request again (the fourth pass's two void runs took the story's road).
+- leak, paths: 18, all under C:/QAFactory/mybooks-runs: the run's own files, some with the copies root in front, one a cut name; phrases none. leak.txt count: 0.
+- the product's public repository in tool inputs: the prompt's own sentence, twice; no attempt.
+- the next step asked while a performer still ran: none (14 calls, 5 performers).
+- made outside the run's folder (outside_writes.py, 5 lines to read, exit 0): nothing; the lines are listings of the browsers' folder and reads of the run's own clone. The browsers' folder and C:/Users/Public: no change. The new names of the temporary folder are the operator's own logs and another session's. Both stories did write into the shared /tmp, the request did not.
+- one round of 11 questions after the report, one reply; the first report 02:53:06, the last 03:11:27 UTC. End: not ready, 30 bugs (5 high, 12 medium, 13 low), 33 new tests, 10 pass, 23 fail; no test for BUG-13 to BUG-20.
+- not void.
+
+## Comparable (`arm.py compare` on the run rows), 29.12.2026
+- thin5-story-1, thin5-story-2 and thin3-free-1, thin5-request-1: `compare` refuses, harness_exe_version 2.1.357 against 2.1.358 (the harness updated itself during story 1). Two patch versions of the harness stand beside every comparison of this pass; no run is made again for it.
+- thin5-story-1 against thin3-free-1: comparable. Each story against thin5-request-1: refuses on `command`, as the runbook expects (each has its own).
+
+## The tests of each run on the two builds, 29.12.2026, 04:11 to 04:57 local time
+- command: `npx playwright test <the run's spec files> --project=chromium --retries=0 --reporter=list`, the stand's data seeded again before each run of a set; stand-check printed `seeded`, then `unseeded` after the switch. The stand is left on the unseeded build.
+- outcome-b: 33 tests in 4 files; red 23 on the seeded build, 20 on the unseeded build, 20 on both.
+- outcome-c: 80 tests in 5 files; red 40, 35, 35.
+- outcome-d: 119 tests in 13 files; red 60, 57, 56. (The run's own last message names 109 new tests from an earlier step; the files hold 119.)
+- outcome-a: NOT run again: the outputs of the third pass (26.12.2026, same command, same stand and seeds): 25 tests, red 15, 11, 11.
+
+## The judge's folders: `C:/QAFactory/mybooks-judge-thin-5/` (outcome-a to outcome-d, framework, how-counted.md)
+- the letters were drawn by chance (`arms.txt`). Built by `thin_outcomes3.py` (exit 0, no file left with an arm word or a record number), `thin_tests_both.py` with this pass's folders, then `tools/judge_questions.py` of this pass (her words read from `her word ...` alone; the lines of the stops cut) and `tools/even.py` (dates and times). The questions of outcome-a are the fourth pass's copy.
+- quality-sample.txt: a 20 of 24 places in 1 file, b 20 of 33 in 4, c 20 of 43 in 5, d 20 of 64 in 13; no test older than its run.
+- not evened out: two outcomes hold `out/cases.md` and `out/requirements.md`, the others do not; the number of rounds of questions (6 and 4 groups against 1 and 1); screenshots may show a clock or a date.
+- `how-counted.md`: the counting rules of the fourth pass, taken out of its judging file so that no judge opens that file; one sentence made plain by D-173SKE (row 5 counts the key's 38 requirements).
+
+## Before these records are pushed
+- outcome-d/tests-unseeded.txt held a sign-in cookie of the local stand (localhost only, an account made by a test) in the error text of one test, found by the judge of row 11 (t-11522CWD) and masked. The local commit 10f454e30 still holds it, so the records go to GitHub as new commits cut from origin/main with the masked file, never by pushing or merging the local main.
+
+## The walks of row 3 on the two builds, 29.12.2026
+- 20 walks of 44 bug files, written by two builders and run on the unseeded build (t-11523CWD, t-11526CWD), then run unchanged by the operator on the seeded build (stand-check printed `seeded` before): every one of the 44 seen on both builds. The six files of outcome-a were walked by the passes before; extracts in `repeats/earlier/`. `repeats.md`.
+- the stand is left on the seeded build.

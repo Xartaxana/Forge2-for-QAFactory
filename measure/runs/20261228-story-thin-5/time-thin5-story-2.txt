@@ -1,0 +1,13 @@
+Where the time of thin5-story-2 went, by performer, seconds (for L-731CWD). Counted from the transcripts' time stamps as for thin5-story-1.
+performer                          start      wall  tools  model  the tools' time
+sources                            22:51:21    446     12    435  other 10; own scripts 2
+plan                               23:00:51    130      4    126  other 2; own scripts 1
+plan check                         23:03:05    393      7    386  other 6; own scripts 1
+testing                            23:11:46   3019   2215    804  playwright test and waiting for it 1847; own scripts 336; other 236
+check 1                            00:02:10    529    306    223  own scripts 293; other 13
+check 2                            00:11:03    522     74    448  playwright test and waiting for it 60; other 10; own scripts 4
+rework                             00:19:49   1499   1160    339  playwright test and waiting for it 1023; own scripts 106; other 44
+report                             00:44:54    362    121    240  playwright test and waiting for it 113; other 10; own scripts 0
+answers applied                    00:53:24   1192    895    297  playwright test and waiting for it 833; own scripts 47; other 28
+report brought up to date          01:13:20    468    295    173  playwright test and waiting for it 283; other 11; own scripts 1
+all                                           8560   5089   3471  playwright test and waiting for it 4159; own scripts 791; other 370
