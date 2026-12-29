@@ -228,7 +228,7 @@ def test_what_never_merges(w, monkeypatch):
     check("a red check", 1, "red:", runs=[run_of(conclusion="failure")])
     check("all-green absent", 3, "no check named all-green", runs=[run_of("tests")])
     check("the required one skipped", 1, "red:", runs=[run_of(conclusion="skipped")])
-    check("no run", 3, "no check run yet")
+    check("no run", 3, "no check run yet; this call merged nothing")
     check("red beside a running one", 1, "red:", runs=[run_of(status="in_progress", conclusion=None), run_of("t", "failure")])
     check("the answer cut", 3, "wait:", runs=(0, '{"name": '))
     check("exit 1", 3, "wait:", runs=(1, json.dumps(GREEN)))
@@ -320,7 +320,7 @@ def test_the_state_decides(w):
     assert (code, "still open after the merge call" in out) == (3, True), out
     w.on = {"merge": lambda: w.pr.update(state="CLOSED")}
     code, out = w.run()
-    assert (code, "CLOSED" in out, "nothing merged" in out) == (3, True, False), out
+    assert (code, "CLOSED" in out, "merged nothing" in out) == (3, True, False), out
     w.pr, w.on = {}, {"merge": lambda: w.on.update(view=lambda: setattr(w, "pr", (1, "gh: 502")))}
     code, out = w.run()
     assert (code, "not known whether it merged" in out) == (3, True), out
@@ -342,9 +342,9 @@ def test_the_state_decides(w):
     assert (code, w.did("pr", "merge"), w.tree.exists()) == (0, [], False), out
 
     w.story("t-30", "refs/remotes/origin/main")
-    w.runs, w.on = [GREEN], {"runs": lambda: (w.host_merge(), sh(w.root, "fetch", "-q", "origin", "main"))}  # after the last look
+    w.runs, w.on = [GREEN], {"runs": lambda: (w.host_merge(), w.note("t-30", "defect_found", note="builder: x"))}  # after the last look
     code, out = w.run()
-    assert (code, w.did("pr", "merge"), "landed before this call" in out) == (0, [], True), out
+    assert (code, w.did("pr", "merge"), "landed before this call" in out, "defect_found of t-30" in out) == (0, [], True, True), out
 
 
 def test_a_second_call(w):

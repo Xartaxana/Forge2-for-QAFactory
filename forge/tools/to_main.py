@@ -387,8 +387,9 @@ class Land:
             self.accepts()
             git(["fetch", "origin", "main"], NET_S)
             self.news()
-        except Stop:
-            if self.landed(self.view()[0]):  # another landed it meanwhile: "nothing merged" would be untrue
+        except Stop as stop:
+            if self.landed(self.view()[0]):  # another landed it meanwhile
+                say("note: " + stop.why)  # a defect found since then is told too
                 return "landed before this call"
             raise
         pr, why = self.view()
@@ -504,7 +505,7 @@ def main(argv=None):
         return land.run()
     except Stop as s:
         code = s.code or (3 if land.sent else 2)
-        say(s.line or ("refused: %s" % s.why if code == 2 else "pending: %s, nothing merged" % s.why))
+        say(s.line or ("refused: %s" % s.why if code == 2 else "pending: %s; this call merged nothing" % s.why))
         say("door: " + s.door + ("; the same call goes on from here" if code == 3 else ""))
         return code
     except Exception as exc:  # Python's own exit for a traceback is 1, which here means red

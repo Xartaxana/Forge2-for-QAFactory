@@ -85,7 +85,7 @@ Then the owed commands are printed; the tool runs none: the local `main`, the lo
 | 0 | landed | `landed: pull request <N>, commit <H>` (a merge found done: `landed before this call: ...`); `removed: remote branch <B>`; `removed: worktree <path> (<n> ignored paths with it: <the first five>)`; the owed lines |
 | 1 | red, nothing merged | `red: <n> check(s) of <H>, nothing merged`; per run `  <name>: <conclusion> <address>`; `door: a real failure: fix it on <B>, have the fix accepted; a cancelled run or a runner's fault: run it again on the host's page; then call again. This tool runs no job again` |
 | 2 | refused, this call sent nothing out | `refused: <why>`; `door: <what to do>` |
-| 3 | not merged, or not known; what was sent stands | `pending: <why>, nothing merged`, or after the merge call one of its two lines in step 4; `door: ...; the same call goes on from here` |
+| 3 | not merged, or not known; what was sent stands | `pending: <why>; this call merged nothing`, or after the merge call one of its two lines in step 4; `door: ...; the same call goes on from here` |
 | 4 | landed, something left | the lines of 0, then `left: <what> -- <git's words>` for each |
 
 Owed lines, on 0 and 4: `owed: git -C "<ROOT>" merge origin/main`; `owed: git -C "<ROOT>" branch -d <B>`; per card of the carried tasks `owed: python -B forge/tools/worklist.py show <card>  (its state after the merge)`.

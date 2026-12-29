@@ -50,3 +50,15 @@ invented file (the branch is removed since).
 - `gh api repos/<owner>/<repo> -q '.private, .visibility'` says `true`, `private`; `gh` is on the host.
 - Not measured: the API's answer for a repository that is not attached (the host's documentation: 403), and whether a session whose
   machine was given back and made anew has its transcript whole.
+
+## Fourth session, 17:35 UTC: the program sends, live
+
+The environment's setup script had been given the two lines of the setting the same evening; the first session after that had
+`setting.json`. The session followed the close by hand: it changed no file and pushed nothing itself.
+
+- `git config --global --list` holds no `insteadOf`.
+- `gh api repos/<owner>/<repo> -q .visibility` before the attach: HTTP 403, exit 1. After `add_repo` with `access: "push"`: `private`, exit 0.
+- `spend_share.py`: `sent: 1 files; other devices: none`, exit 0; the same at once again: exit 0, and the counts, grown meanwhile, sent anew.
+- Read from the owner's computer: the branch `forge-spend` stands in the private repository with `cloud/device.json` and one counts
+  file under `cloud/2026-12/`.
+- Not measured: a session that runs the whole close; a session whose machine was made anew in the middle.
