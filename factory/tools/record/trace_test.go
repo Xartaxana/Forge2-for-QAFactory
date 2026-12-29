@@ -164,7 +164,7 @@ func TestChain(t *testing.T) {
 	s := story(t) // REQ-1, CHK-1 of "sum" and "count"
 	req := func(text string) Draft { return row("requirements", f{"text": text, "sources": "SRC-1"}) }
 	check := func(reqs, then, mode string) Draft {
-		return row("checks", f{"requirements": strings.Fields(reqs), "what": "w", "then": then, "level": "wide", "mode": mode})
+		return row("checks", f{"requirements": strings.Fields(reqs), "what": "w", "then": then, "level": "wide", "mode": mode, "mode_why": "."})
 	}
 	on := func(expected, word string, more f) Draft {
 		more["expected"] = expected
