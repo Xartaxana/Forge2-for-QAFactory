@@ -1,0 +1,20 @@
+four names, four ids; role haiku exit 0
+    upstream got {'model': 'their-opus', 'worker': False, 'spawn': True, 'tools': 14}
+    upstream got {'model': 'their-haiku', 'worker': True, 'spawn': False, 'tools': 1}
+    upstream got {'model': 'their-opus', 'worker': False, 'spawn': False, 'tools': 14}
+four names, four ids; role sonnet exit 0
+    upstream got {'model': 'their-opus', 'worker': False, 'spawn': True, 'tools': 14}
+    upstream got {'model': 'their-sonnet', 'worker': True, 'spawn': False, 'tools': 1}
+    upstream got {'model': 'their-opus', 'worker': False, 'spawn': False, 'tools': 14}
+role opus, session sonnet        exit 0
+    upstream got {'model': 'their-sonnet', 'worker': False, 'spawn': True, 'tools': 14}
+    upstream got {'model': 'their-opus', 'worker': True, 'spawn': False, 'tools': 1}
+    upstream got {'model': 'their-sonnet', 'worker': False, 'spawn': False, 'tools': 14}
+exact id in the role file        exit 0
+    upstream got {'model': 'their-lead', 'worker': False, 'spawn': True, 'tools': 14}
+    upstream got {'model': 'vendor-x/small-1', 'worker': True, 'spawn': False, 'tools': 1}
+    upstream got {'model': 'their-lead', 'worker': False, 'spawn': False, 'tools': 14}
+exact id in the role file, names mapped exit 0
+    upstream got {'model': 'their-opus', 'worker': False, 'spawn': True, 'tools': 14}
+    upstream got {'model': 'vendor-x/small-1', 'worker': True, 'spawn': False, 'tools': 1}
+    upstream got {'model': 'their-opus', 'worker': False, 'spawn': False, 'tools': 14}

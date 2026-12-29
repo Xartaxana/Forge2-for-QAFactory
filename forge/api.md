@@ -39,14 +39,37 @@ itself after an hour with no call. `serve --help` lists the other options. The l
 the upstream refuses a call, up to 200 characters of its answer stand there, and they may quote your task. Git leaves the
 log out.
 
+## A model for each role
+
+Each worker's model stands in the `model:` line of `.claude/agents/<role>.md`, the Lead's in `model` of
+`.claude/settings.json` ([the page on roles](docs/roles.md)). Use the exact id that your service puts in its replies:
+the gateway refuses a reply that names another.
+
+- **The session.** Write the Lead's id into `model` of `.claude/settings.json` and the Architect's into the `model:`
+  line of `.claude/agents/architect.md`. By rule, a session whose model matches neither does not count as the Lead. In
+  terminal 2, set `MODEL_ID` to the Lead's id, or to the Architect's for an Architect session.
+- **The workers.** In terminal 2, before the `claude` line, with your own ids:
+
+  ```sh
+  export ANTHROPIC_DEFAULT_OPUS_MODEL=id-for-the-critic-and-designer
+  export ANTHROPIC_DEFAULT_SONNET_MODEL=id-for-the-builder ANTHROPIC_DEFAULT_HAIKU_MODEL=id-for-the-scout
+  ```
+
+- **One worker apart.** To give the critic and the designer different models, write an id into the `model:` line of
+  one of them; it wins over the variable. Put an id that starts with `@` in quotes.
+
+Before a session without the gateway, put the old names back into the files and open a new terminal.
+
+A gateway knows one address and one key, so all the roles of a session use models of one service.
+
 ## What was measured
 
 - Measured: whole sessions run with `claude -p` went through the gateway, with `ANTHROPIC_BASE_URL` on 127.0.0.1 and
   the model named by its exact id and the tools `Read`, `Glob` and `Grep` alone: no file written, no command run.
 - Measured on a stand-in service on 127.0.0.1: a worker whose role file names `haiku` asks your service for Anthropic's
-  `claude-haiku-5-5`, whatever `--model` the session has. With `ANTHROPIC_DEFAULT_OPUS_MODEL` and its three siblings
-  (`SONNET`, `HAIKU`, `FABLE` in place of `OPUS`) exported in terminal 2 with the value of
-  `$MODEL_ID`, all of them ask for your model.
-- Not measured: an interactive session.
+  `claude-haiku-5-5`, whatever `--model` the session has. With the variables set, the session and a worker each asked for the id of its own name (`opus`, `sonnet`, `haiku`);
+  with an exact id in its role file, `vendor-x/small-1`, the worker asked for that id.
+- Not measured: an interactive session; a real service with a model for each role; a worker that writes files; an id
+  in `.claude/settings.json`; an id with a colon, a dot or `@`.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.
