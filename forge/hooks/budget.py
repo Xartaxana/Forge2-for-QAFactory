@@ -36,7 +36,7 @@ On a cloud host alone (a local session leaves its transcript on the computer): `
 track that runs on the Architect's model gets one line. Any fault in these prints one line and never skips a cap.
 One-call reads: `read_chain` replies of the main row in a row that each carried a single read-only call get one line per streak; a
 reply is judged when the next one begins, and what cannot be read as read-only breaks the streak (advice, never a refusal).
-B17 (f), hung tool calls (W-211): main only, at most once per `hung_check_period_s` (the claim `hung_at` rides evaluate's one
+B17 (f), hung tool calls: main only, at most once per `hung_check_period_s` (the claim `hung_at` rides evaluate's one
 save), the call lists processes once and prints, after the cap lines, `hung?:` (a call of THIS session process older than
 `hung_after_s`), `orphan calls` (parent gone, once per session process) or `hung check: ? (why)` at EVERY due check when it
 cannot tell; it stops nothing and never changes the exit code. A worker call never lists. Residuals, named: a call form the
@@ -68,7 +68,7 @@ PLAIN_GIT = re.compile(r"^\s*git (add|commit|status|diff --stat)\b[^;&|<>`$\\()\
 SAFE = re.compile(r"[A-Za-z0-9_-]{1,128}")
 CUT_TEXT = ("budget cut: %s -- hand back; the Lead relaunches fresh with the rest. Passing: SubagentHandback, a Write/Edit of "
             "the handoff path, one plain git command (add, commit, status, diff --stat)")
-MAIN_WARN = "context large: keep the snapshot current and pushed, tell the owner one line 'context ~%dK, can compact'; work goes on (COORDINATOR, W-364)"
+MAIN_WARN = "context large: keep the snapshot current and pushed, tell the owner one line 'context ~%dK, can compact'; work goes on (COORDINATOR)"
 NAMES = {"tokens": ("tokens_warn", "tokens_stop"), "wall": ("wall_warn_s", "wall_stop_s")}
 FIELDS = NAMES["tokens"] + NAMES["wall"]
 TRIES_READ, TRIES_SAVE = 3, 6  # a save: one try and up to 5 retries (t-2032 N4: os.replace loses to a reader on Windows)
@@ -485,7 +485,7 @@ def tell(root, session, role, st, events, is_main=False):
         if kind == "cut":
             cuts.append(cut_once(root, session, st, note))
         else:
-            # t-9620: main's warn must not say "hand back" -- the Lead stopped work on it (W-364, COORDINATOR ~300K line)
+            # t-9620: main's warn must not say "hand back" -- the Lead stopped work on it (COORDINATOR ~300K line)
             warns.append(note + ("; " + MAIN_WARN % (use // 1000 if measure == "tokens" else use) if is_main else "; write what is done, hand back the rest"))
             HIO.journal(root, "cap_warning", "budget", session, journal_note(root, note), st["task"] or "unknown")
     return warns, cuts

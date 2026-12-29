@@ -9,6 +9,8 @@
   release both changed stops the run: you take the release's line, or keep yours with `--keep-mine`.
 - A project gets rules for a coordinating session and its workers, programs that keep the work list, your words and a journal as files beside the code, checks before a commit and before a push, and a board in the browser.
 - A project gets a table of secret patterns for the commit check, and a list of every file of the release with its digest.
+- A page of your token spend, `spend.py`: by agent, model, project and day, and what lay in the context. It is made on
+  your computer, outside git, and only when you ask.
 - An optional part, `api`: a session on another model, paid by an API key.
 - An optional part, `other-vendor`: a second critic by another vendor's program, Codex.
 - A start writes the CI workflow, sets the test folders, the calibration tool and the keys of the parts, and with `--origin` writes `forge/remote.json`.

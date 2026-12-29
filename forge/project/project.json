@@ -79,6 +79,13 @@
      "goal": "Forge создаёт и поддерживает инструменты для разработки фабрики.", "aim": "Создавать и развивать лёгкую QA-фабрику"}
   ],
   "results": [],
+  "spend": {
+    "groups": [
+      {"name": "forge 2", "folders": ["*forge2*"]},
+      {"name": "старый forge", "folders": ["*forge*"]},
+      {"name": "стенды и прогоны фабрики", "folders": ["c--qafactory*"]}
+    ]
+  },
   "chat_language": "ru",
   "first_task": null,
   "journal_tokens": false

@@ -413,3 +413,75 @@ def test_a_text_gets_its_page_and_rules(tpl, tmp_path, capsys, role, paths, page
     code, out = said(root, capsys, ["new", "--role", role, *BASE[3:], flag, *[p.format(r=root.as_posix()) for p in paths]])
     got = [x for x in out.splitlines() if x.startswith("text result:") or x.endswith("-rule") or "rule not printed" in x]
     assert (code, got) == (0, want), out
+
+
+def listed(tpl, root, records=None):
+    """A copy of the repo at root with a work list: L-1 open, L-2 held on a recorded word, L-3 done, L-4 held by a session, L-5 held on the owner's word."""
+    shutil.copytree(tpl, root)
+    seeded(root)
+    cards = [("L-1", "open", ""), ("L-2", "held", "held on W-5"), ("L-3", "done", ""), ("L-4", "held", "waits for the oven"),
+             ("L-5", "held", "held on the owner's word")]
+    records = records or [{"id": i, "kind": "task", "topic": "t", "text": "x", "title_ru": "title of " + i, "source": "s", "created": "2026-11-01", "state": s,
+                           "history": [{"date": "2026-11-02T00:00:00Z", "from": "open", "to": s, "note": n}]} for i, s, n in cards]
+    put(root, "forge/worklist.yaml", json.dumps({"schema": "worklist/1", "records": records}).encode())
+    put(root, "forge/worklist-rows.yaml", json.dumps({"schema": "worklist-rows/1", "kinds": [{"id": "task", "label": "t", "color": "#000000"}],
+                                                      "topics": [], "sources": []}).encode())
+    return root
+
+
+def launched(root, capsys, args, role="builder"):
+    """(exit, output, the prepare lines written) of one `new` in root."""
+    code, out = said(root, capsys, ["new", "--role", role, *BASE[3:], *args, "--owns", "bakery/own.go"])
+    lines = (root / "logs" / "journal" / "s1.jsonl")
+    return code, out, [json.loads(x) for x in lines.read_text(encoding="utf-8").splitlines()] if lines.exists() else []
+
+
+# expected from: spec 20261229 board-true-by-itself, N2, the table of `new`, and section 2 (the doors; the word or the pane)
+@pytest.mark.parametrize("args, code, word, work", [
+    ([], 2, "--work L-1   title of L-1", None),
+    (["--work", "L-2"], 2, "ask the owner first, then worklist.py set L-2 --state open", None),
+    (["--work", "L-4"], 2, "the card is held; worklist.py set L-4 --state open", None),
+    (["--work", "L-5"], 2, "ask the owner first, then worklist.py set L-5", None),
+    (["--work", "L-3"], 2, "the card is done; worklist.py set L-3 --state open", None),
+    (["--work", "L-9"], 2, "no such card", None),
+    (["--work", "none"], 2, "needs a reason", None),
+    (["--work", "none -- a retro"], 0, "", "none -- a retro"),
+    (["--work", "L-1"], 0, "", "L-1")])
+def test_new_ties_the_task_to_a_card(tpl, tmp_path, capsys, args, code, word, work):
+    got, out, lines = launched(listed(tpl, tmp_path / "r"), capsys, args)
+    assert (got, [x.get("work") for x in lines]) == (code, [] if code else [work]) and word in out, out
+
+
+@pytest.mark.parametrize("shape, code, word", [("no list", 0, ""), ("broken", 2, "broken syntax"), ("all closed", 0, "")])
+def test_new_asks_for_no_card_where_none_can_be_named(tpl, tmp_path, capsys, shape, code, word):  # expected from: N2 edges; section 2
+    root = listed(tpl, tmp_path / "r", [{"id": "L-3", "kind": "task", "topic": "t", "text": "x", "source": "s", "created": "2026-11-01", "state": "done"}])
+    if shape == "all closed":
+        os.remove(root / "forge" / "worklist-rows.yaml")
+    else:
+        os.remove(root / "forge" / "worklist.yaml") if shape == "no list" else put(root, "forge/worklist.yaml", b"{")
+    got, out, lines = launched(root, capsys, [])
+    assert (got, [("work" in x) for x in lines]) == (code, [] if code else [False]) and word in out, out
+
+
+def test_a_second_prepare_keeps_the_card(tpl, tmp_path, capsys):  # expected from: N2: --task with no --work; a critic's prepare does not erase it
+    root = listed(tpl, tmp_path / "r")
+    task = launched(root, capsys, ["--work", "L-1"])[2][0]["task"]
+    for role, flag, want in [("critic", [], "L-1"), ("critic", ["--work", "none -- a review"], "none -- a review"), ("builder", [], "L-1"),
+                             ("builder", ["--work", "none -- b"], "none -- b"), ("builder", [], "none -- b")]:
+        got, out, lines = launched(root, capsys, ["--task", task, *flag], role=role)
+        assert (got, lines[-1].get("work")) == (0, want), (role, flag, out)
+
+
+def test_a_reviewers_none_is_no_word_for_the_builder(tpl, tmp_path, capsys):  # expected from: N2 edges; --task takes the newest value
+    root = listed(tpl, tmp_path / "r")
+    task = launched(root, capsys, ["--work", "none -- a review"], role="critic")[2][0]["task"]
+    for role, flag, code, want in [("builder", [], 2, "none -- a review"), ("builder", ["--work", "L-1"], 0, "L-1"), ("critic", [], 0, "L-1")]:
+        got, out, lines = launched(root, capsys, ["--task", task, *flag], role=role)
+        assert (got, lines[-1].get("work"), "missing: work" in out) == (code, want, bool(code)), (role, flag, out)
+
+
+def test_the_ready_flags_stand_one_a_line_beside_another_fault(tpl, tmp_path, capsys):  # expected from: section 2: at most five, in work
+    records = [{"id": "L-%d" % n, "kind": "task", "topic": "t", "text": "x", "title_ru": "title", "source": "s", "created": "2026-11-01",
+                "state": "open" if n == 1 else "in_work"} for n in range(1, 8)]
+    got, out, lines = launched(listed(tpl, tmp_path / "r", records), capsys, ["--worktree-base", "a\nb"])
+    assert (got, lines, [x for x in out.splitlines() if "--work L-" in x]) == (2, [], ["      --work L-%d   title" % n for n in range(2, 7)]), out

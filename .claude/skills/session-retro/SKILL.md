@@ -5,7 +5,7 @@ description: End-of-session retro of a coordinator session (the Lead or the Arch
 
 # session-retro: what got in the way, written while the reasons are in context
 
-Goal (the owner's word 17.11.2026): find what hinders the agents and where the forge or the product can be optimised.
+Goal: find what hinders the agents and where the forge or the product can be optimised.
 The reasons live only in this session's context, so the retro runs HERE, before a compaction and before the session
 closes; a week later the transcript still shows what happened but not why. A retro entry is raw material, not a task:
 nodes are opened only after the weekly reduction has merged the repeats and chosen a SYSTEMIC fix.
@@ -22,7 +22,7 @@ nodes are opened only after the weekly reduction has merged the repeats and chos
   of them.
 - An item whose fix belongs to code, a rule text, a spec or a tool ends with one of three: `-> L-<n>, <state>` when a work-list record asks for the same fix (the state as the list prints it: open, in_work, held, done, dropped; several such records are all named); `-> fixed: <commit>` when this session already fixed it and no record carries it; `-> no record` when neither is true.
 - Search with `python -B forge/tools/worklist.py list --all --grep <text>`. It finds one exact piece of text, so try at least two different words, in English as well as in the entry's language, before writing `-> no record`. When it prints many records, use a rarer word and read the texts: a record that only shares the word is not a match.
-- The ending only links. A retro point does not become a task by being written here; the weekly reduction decides that (step 5). (case: the owner's question of 02.12.2026)
+- The ending only links. A retro point does not become a task by being written here; the weekly reduction decides that (step 5).
 
 ## 3. One file
 

@@ -102,7 +102,7 @@ def repo(tmp_path_factory):
     return world(tmp_path_factory, steps)
 
 
-# expected from: B20 part9:127, 132, 139; C1-2 part2:100; F245; the owner's word 26.11 about 11:01 (crap_limit); t-1991 B2, F5, M1 (F8 rows: test_universality);
+# expected from: B20 part9:127, 132, 139; C1-2 part2:100; F245; the owner's word on crap_limit; t-1991 B2, F5, M1 (F8 rows: test_universality);
 # rows (9,8), (10,9), (11,10): F252 and the t-2023 brief (red on a kind outside kinds, on a superseded record, on an absent or unreadable registry)
 @pytest.mark.parametrize("head, base, env, code, has, hasnt", [
     (2, 1, 0, 1, "new: forge/budgets.json::bakery_code", None),
@@ -121,7 +121,7 @@ def repo(tmp_path_factory):
     (6, 4, 0, 1, "scan narrowed", None),
     (7, 4, 0, 1, "scan narrowed", None),
     (8, 4, 0, 1, "cannot resolve W-9", "needs"),
-    (12, 11, 0, 1, "new: forge/budgets.json::bakery_code", None),  # W-226: a dropped ceiling is a raise
+    (12, 11, 0, 1, "new: forge/budgets.json::bakery_code", None),  # a dropped ceiling is a raise
     (13, 11, 0, 0, "", "new:"),  # the line with a live word covers it
     (13, 12, 0, 0, "", "new:"),
     (14, 13, 0, 1, "value 3 > ceiling 1", "door:"),  # red, but no base finding
@@ -156,7 +156,7 @@ def test_raises(repo, monkeypatch, head, base, env, code, has, hasnt):
     ({"bakery/cmd/x/main.go": "package main\n", "bakery/cmd/x/main_test.go": "package main\n"}, 0,
      ["tests: 1 lines, product: 1 lines"]),
     ({"forge/budgets.json": json.dumps({"rows": {"x": {"unit": "bytes", "paths": ["a"], "ceiling": None}}}), "a": "12345"}, 0,
-     ["x: 5 bytes (no ceiling: measured only)"]),  # W-226
+     ["x: 5 bytes (no ceiling: measured only)"]),
     ({"forge/budgets.json": json.dumps({"rows": {"crap_limit": {"unit": "limit", "ceiling": None}}})}, 2, ["ceiling"]),
     ({"forge/budgets.json": json.dumps({"rows": {"stage_start_load": {"unit": "bytes"}}})}, 2, ["C4-6 not built"]),
     ({"forge/hooks/git/pre-push": "a\nb\n", "forge/tools/t.py": "x\n"}, 0, ["product: 3 lines"]),
@@ -274,7 +274,7 @@ def test_mechanism_lines(mech, head, code, has):
     assert head != 8 or "mechanism lines not judged" in run(sz, g)[1]  # no base: nothing owed, and it says so (F5)
 
 
-# expected from: 2.4 of the spec 20261202-code-held-build.md and W-285: gaps only shrink against the base named, a null or deleted file is judged as such
+# expected from: 2.4 of the spec 20261202-code-held-build.md: gaps only shrink against the base named, a null or deleted file is judged as such
 @pytest.mark.parametrize("head, base, code, has", [(23, 22, 1, "y2.py no complete row in forge/mechanisms.json or its twin in forge/project: lacks detector\n"),
                                              (24, 23, 1, "y2.py no complete row in forge/mechanisms.json or its twin in forge/project: lacks protects\n"), (25, 22, 2, "a repeated id"),
                                              (26, 22, 2, 'must be {"rows"'), (27, 22, 2, 'null is no table'), (28, 22, 1, "mechanism::forge/mechanisms.json deleted"), (29, 22, 1, "mechanism::view:V9"), (0, 0, 0, "mechanism rows: 0 of")])

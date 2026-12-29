@@ -232,6 +232,8 @@ def _by_use(row):
     return ["%s with the word %s" % (row["path"], word) for word in row["uses"]]
 
 
+_spend = _row(groups=_list(_row(name=_text, folders=_list(_text)), lambda row: [row["name"]]))
+
 # key: (judge, nullable, means)
 KEYS = {
     "schema": (_schema, False, "the form of this file"),
@@ -259,6 +261,7 @@ KEYS = {
     "board_areas": (_list(_row(id=_word, label=_text, plan=_text, epics=_text, goal=_text, aim=_text), _by_id), LIST,
                     "the areas of the board; the first is the default"),
     "results": (_list(_row(kind=_text, path=_path, page=_path)), LIST, "the kinds of results that are texts, and their pages"),
+    "spend": (_spend, True, "the token spend page: the project groups by session folder"),
     "chat_language": (_language, False, "the language of the chat with the owner, for example en"),
     "first_task": (_number, True, "the number of the first task of a new project"),
     "journal_tokens": (_bool, False, "true: the journal, which git keeps, holds token counts; false: only the context in use in a cap warning or a cut"),
