@@ -21,7 +21,8 @@ h2{font-size:22px;letter-spacing:-.7px}.pill,.count{background:#e5e9ec;color:#4a
 .card{width:100%;text-align:left;background:white;border:1px solid #d8dfe3;border-radius:9px;padding:13px 14px;display:flex;flex-direction:column;gap:9px;color:inherit;margin:0 0 8px;box-shadow:0 1px 2px #122c3810}
 .card:last-child{margin-bottom:0}.card:hover,.row:hover{border-color:#83b6aa;box-shadow:0 2px 6px #173a3510}.card-title{font-size:16px;line-height:1.32;font-weight:620}.meta{justify-content:space-between;flex-wrap:wrap;font-size:13px;color:var(--dim)}.key{font:13px/1.5 Consolas,monospace;color:#596a75}
 .tag{display:inline-flex;align-items:center;gap:6px;padding:2px 7px;border-radius:5px;font-size:13px;background:var(--tint);color:var(--tagtext);max-width:100%}.tagrow{flex-wrap:wrap;font-size:13px;color:var(--dim)}.priority{font-size:13px;color:#53616c}.P1{color:#a7441b}.P2{color:#6e4aa0}
-.violet{--dot:#9c85d9;--tint:#eee9f8;--tagtext:#563d82}.green{--dot:#53be9b;--tint:#e1f4ec;--tagtext:#25664c}.amber{--dot:#d5a649;--tint:#fcf1d7;--tagtext:#765b16}
+.painted{--dot:oklch(var(--light) .13 var(--hue));--tint:oklch(.95 .035 var(--hue));--tagtext:oklch(.4 .08 var(--hue))}
+.epic-card h3 .epdot,.tree summary .epdot{margin-right:8px}
 .hint,.empty{color:var(--dim);font-size:14px;margin:10px 0 16px}.filter{border:0;background:#dfece7;color:#235348;border-radius:6px;padding:4px 9px;font-size:14px}
 .backlog{display:grid;gap:5px}.row{display:grid;grid-template-columns:2.7em minmax(160px,1fr) minmax(120px,180px) minmax(75px,125px);gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;background:white;border:1px solid var(--line);border-radius:7px;color:inherit}.rank{color:#5d6d74;font:14px Consolas,monospace}.row .tag{justify-self:start}.row small{display:block;color:var(--dim);font-size:13px}.row strong{font-size:15px}
 .tree{background:white;border:1px solid var(--line);border-radius:12px;padding:15px 20px}.tree h3{font-size:17px;margin-bottom:12px}.tree details{border-left:2px solid #d5e0dc;padding:4px 0 4px 15px;margin-left:5px}.tree details details{margin:7px 0 7px 8px}.tree summary{cursor:pointer;font-weight:600}.tree p{color:var(--dim);font-size:14px;margin:6px 0 9px}.leaf{display:block;text-align:left;background:white;border:0;border-left:1px solid var(--line);margin-left:9px;padding:4px 12px;color:#335e64}.leaf:hover{text-decoration:underline}
@@ -40,7 +41,7 @@ h2{font-size:22px;letter-spacing:-.7px}.pill,.count{background:#e5e9ec;color:#4a
 .epic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr));gap:14px;align-items:start}
 .epic-card{background:white;border:1px solid var(--line);border-radius:10px;padding:16px 18px}
 .epic-card h3{font-size:17px;margin-bottom:6px}.epic-card p{color:var(--dim)}.epic-card details{margin-top:12px;font-size:14px}.epic-card summary{cursor:pointer;color:#196b5b}.epic-card details p{margin-top:6px}
-:where(.tag,.rail button){--dot:#88aab7;--tint:#e7f0f3;--tagtext:#33555f}
+:where(.tag,.rail button,.epic-card h3,.tree summary){--dot:#88aab7;--tint:#e7f0f3;--tagtext:#33555f}
 .board{grid-template-columns:repeat(var(--cols),minmax(215px,1fr));overflow-x:auto;padding-bottom:10px}
 .milestone-bar{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px}.milestone-bar label{display:grid;gap:3px;color:var(--dim);font-size:13px;max-width:100%}.milestone-bar select{background:white;border:1px solid var(--line);border-radius:7px;padding:7px;color:var(--ink);max-width:100%}
 .milestone-tags{color:#426757;font-size:12px}.condition{display:block;color:#7a5c1e;font-size:12px}.phase-note{margin:8px 0 15px}.phase-note summary,.milestone-edit summary{cursor:pointer;color:#196b5b}.references a{display:block;margin:7px 0}
