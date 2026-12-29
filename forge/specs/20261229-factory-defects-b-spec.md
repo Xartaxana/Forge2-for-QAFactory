@@ -1,6 +1,6 @@
 # Factory defects, part B: 26 items settled (task t-11594CWD, 29.12.2026)
 
-Brief: `forge/specs/20261229-factory-defects-brief.md`. Tree: `w/factory-texts`. Every verdict was read on this tree; no code was run (the designer has no shell). Places are `path::symbol`, below `factory/tools/` unless the path starts with `factory/`. "The page" is the page of `factory/docs` named beside it.
+Plan review: `forge/specs/reviews/20261229-factory-defects-plan-review.md`; its findings are taken in here by the Lead, its cuts too. Brief: `forge/specs/20261229-factory-defects-brief.md`. Tree: `w/factory-texts`. Every verdict was read on this tree; no code was run (the designer has no shell). Places are `path::symbol`, below `factory/tools/` unless the path starts with `factory/`. "The page" is the page of `factory/docs` named beside it.
 
 ## 1. Frame
 
@@ -52,9 +52,9 @@ Counts: gone 1; code 3 (6, 10, 27); text 8 (14, 22, 28, O3, O8, O9, O10, O11); d
 
 ## 3. The nodes
 
-One builder, one go, in this order. 17 edges. First step of all: the package tests of `journal`, `collect`, `dashboard`, `knowledge` and `host_adapter` on the untouched tree, so that a later red is the node's own.
+One builder, one go, in this order, on part A's accepted branch. 17 edges and the five of B9. First step of all: the package tests of `journal`, `collect`, `dashboard`, `knowledge` and `host_adapter` on the untouched tree, so that a later red is the node's own.
 
-`owns:` `factory/tools/journal/commands.go`, `factory/tools/journal/journal_test.go`, `factory/tools/collect/collect.go`, `factory/tools/collect/collect_test.go`, `factory/tools/dashboard/page.go`, `factory/tools/dashboard/cmd.go`, `factory/tools/dashboard/page_test.go`, `factory/tools/knowledge/knowledge.go`, `factory/tools/knowledge/patterns.go`, `factory/tools/knowledge/keys.go`, `factory/tools/knowledge/knowledge_test.go`, `factory/data/knowledge-keys.yaml`, `factory/data/craft-pages.yaml`, `factory/START.md`, `factory/docs/journal.md`, `factory/docs/collect.md`, `factory/docs/dashboard.md`, `factory/docs/knowledge.md`.
+`owns:` `factory/tools/journal/commands.go`, `factory/tools/journal/journal_test.go`, `factory/tools/collect/collect.go`, `factory/tools/collect/collect_test.go`, `factory/tools/dashboard/page.go`, `factory/tools/dashboard/cmd.go`, `factory/tools/dashboard/page_test.go`, `factory/tools/knowledge/knowledge.go`, `factory/tools/knowledge/patterns.go`, `factory/tools/knowledge/keys.go`, `factory/tools/knowledge/knowledge_test.go`, `factory/data/knowledge-keys.yaml`, `factory/data/craft-pages.yaml`, `factory/data/secret-patterns.yaml`, `factory/tools/secret_rows/secret_rows_test.go`, `factory/START.md`, `factory/docs/safety.md`, `factory/docs/journal.md`, `factory/docs/collect.md`, `factory/docs/dashboard.md`, `factory/docs/knowledge.md`.
 
 ### B1. The listing's status word (item 6) -- code
 
@@ -152,7 +152,7 @@ Test: `TestWarningsNameTheRateGap` in `page_test.go`: `ratedWorld` with one requ
 
 Same cause elsewhere: `unmeasured_none` is printed in this one place. `composition` and `topTools` name lost units and no price: not applicable.
 
-Page `factory/docs/dashboard.md`, last section: "Warnings is not the full list of gaps. In a run with a model that had no rate, the price cells said `unmeasured` while Warnings said `Nothing unmeasured.`. Read the price and `Data` cells too." becomes "Warnings names a gap once and does not say which lines it touches, and a long list is cut. Read the price and `Data` cells too."
+Page `factory/docs/dashboard.md`, last section: "Warnings is not the full list of gaps. In a run with a model that had no rate, the price cells said `unmeasured` while Warnings said `Nothing unmeasured.`. Read the price and `Data` cells too." becomes "Warnings names the gaps and does not say which lines they touch, and a long list is cut. Read the price and `Data` cells too."
 
 project differs: a model the rates do not know is named under its own id; the person's `rates.yaml` prices it. free agent: no -- the page is the same on every road and costs an agent nothing. Estimate: 5 lines without tests, 19 with.
 
@@ -198,7 +198,7 @@ Who could hold it outside this repository: nobody. The table is package data; a 
 Edge:
 16. A project's store written before the change reads the same: `areas: none` and `secret_patterns: none` keep their meaning, as it is in code (`areas`, `SecretPatterns`) and not in the field.
 
-Test: `TestKeyTable`, one more row: `"a field nobody reads": {`"since":1`, `"default":"none","since":1`}`. Fails while the struct still takes the field (`local.DecodeJSON` refuses an unknown one).
+Test: none new; a removed field needs none (`local.DecodeJSON` refuses an unknown one), `TestKeyTable` stays green without `r.Default`.
 
 Page: none changes; the generated table of knowledge.md takes `key`, `observed_fields` and `source_must_be` (`forge/product-docs.json`).
 
@@ -208,7 +208,7 @@ project differs: n/a -- package-internal. free agent: no -- nothing it reads cha
 
 `factory/data/craft-pages.yaml`, `qa-collect`, the step that begins "Ask the person two questions":
 - today: `that their words go into the file as they are, less secrets and addresses, and end your turn.`
-- new: `that their words go into the file with the secrets, mail addresses, names and folder paths the factory recognises replaced, and end your turn.`
+- new: `that in the file the secrets, mail addresses, home and project folder paths and their own user name are replaced where the factory recognises them, that names of other people, firms and products stay until they ask you to change them, and end your turn.`
 
 The same command, the step that begins "Never add":
 - today: `Git skips the folder by the factory's own rule; under another system leave it out yourself at every commit.`
@@ -216,7 +216,7 @@ The same command, the step that begins "Never add":
 
 `factory/START.md`, "Check the local setup before reading knowledge", step 2:
 - today: ``Git skips `.light-factory/collect/` by the factory's own rule; under any other version control system add``
-- new: ``Git skips `.light-factory/collect/` by the `.gitignore` the factory puts there, unless a `.gitignore` of the project's own stands there or git already holds its files; under any other version control system add``
+- new: ``Git skips `.light-factory/collect/` by the `.gitignore` the factory puts there, unless a `.gitignore` of the project's own stands there or git already holds its files; then, and under any other version control system, add that folder to the project's ignore rules now, or leave it out of every commit: what the factory records there is for its developers only.`` (this replaces the whole sentence to its end, the draft's words after `add` included)
 
 Edge:
 17. A project that commits these files on purpose keeps them: the sentences order no removal, and step 6 of the command still asks for the person's word first.
@@ -233,6 +233,31 @@ project differs: another version control system -- the agent leaves the folder o
 
 `factory/tools/collect/collect.go`: "Package collect stores authorized free-request paths and words locally." becomes "Package collect keeps the person's words, faults of the factory and a request's paths, doubts and returns in the project, and packs them into one file." No edge, no test, no page. project differs: n/a -- package-internal. free agent: no -- a comment. Estimate: 1 line.
 
+### B9. A secret's value after the AWS variable's name (new, the plan review's run) -- code
+
+Today `collect words` masks the name and keeps the value after a blank, a tab, "is", an arrow, a quote, a table bar or a line break; the pack carries it out of the project. "The AWS name" is the name of the variable that holds the AWS secret key; V is an invented 40-character value.
+
+`factory/data/secret-patterns.yaml`, a new row after `aws-secret-name`, which stays as it is:
+
+```
+  {"id": "aws-secret-value", "kind": "token_regex", "pattern": "(?i)aws_secret_access_ke[y][^\\r\\n]{0,40}?(?P<secret>[A-Za-z0-9/+]{40,})", "what": "the value of the AWS secret key after its variable name, whatever stands between them; the row above refuses the name itself"},
+```
+
+`owns:` add `factory/data/secret-patterns.yaml`, `factory/tools/secret_rows/secret_rows_test.go`, `factory/docs/safety.md` (part A writes that page first).
+
+Edges:
+1. Name, then V after any 0 to 40 characters of the same line: both hidden.
+2. The name ends a line and V stands alone on the next: hidden too, through `local/store.go::Store.pairs`, which asks the table about both lines as one.
+3. A text with the name and no run of 40: the name alone is hidden or refused, as today. No text is newly refused: the row matches only where the name does, and the name is refused already. This holds for the forge's commit hook as well; it prints one more line for a line it refused before.
+4. V before the name, V more than 40 characters after it, a shorter value: stay, as today.
+5. Old records are cleaned anew by the pack; none is rewritten.
+
+Test: `TestRedact`, two rows (name, blank, V; name, ` is `, V), each wanting two masks; `TestRedactTextPairs`, one row for edge 2. All fail today. V is built in the test (`strings.Repeat("a1", 20)`), the name split as in `TestJSONOutput`. Not run by me: `secret_scan.py` over the new row. By reading, its `check_row` takes a `secret` group with no `ref`; the builder runs the hook's narrow test.
+
+Page `factory/docs/safety.md`, "The secret check": after "is itself a match, whatever stands after it" put ", and a run of 40 or more letters, digits, `/` and `+` that follows it closely is a match too" before ", and so is a web address".
+
+project differs: a value of another form is described by the project's own pattern. free agent: no -- it has no mask. Harness: any. Estimate: 1 line, 5 with tests.
+
 ### Estimate
 
 | node | without tests | with tests |
@@ -245,7 +270,8 @@ project differs: another version control system -- the agent leaves the folder o
 | B6 | 7 | 9 |
 | B7 | 3 | 3 |
 | B8 | 1 | 1 |
-| all | 28 | 60 |
+| B9 | 1 | 5 |
+| all | 29 | 64 |
 
 `estimate`: nonblank lines written in Go and data, START.md included; the pages add about 9 sentences. To measure: `git diff --numstat` of the builder's branch.
 
@@ -281,8 +307,8 @@ Readers of what changes:
 - `qa-collect` text and START.md: `host_adapter` prints the first; the old words stand also in `forge/worklist.yaml`, `measure/runs/20261228-story-thin-5/README.md` and specs: history, unchanged (search of the two old phrases over the tree: 11 files, two of them the ones changed).
 - The Lead's list of readers was not in the brief; these are the designer's searches. `forge/tools/dispatch.py::READER_ROOTS` was not walked as such.
 
-New findings, not drafted:
-- N1. By reading, not run: in `collect words`, a line with the AWS variable's name, a blank and the value loses the name to the mask and keeps the value, since row `aws-secret-name` matches the name alone and the name-and-value rule of `secret_rows.go::extensions` needs `:` or `=`; the check after the mask then finds nothing. Widening that row's match over the value (`(?:[^\r\n]{0,20}?[A-Za-z0-9/+]{40})?` after the name) would hide it and loosen nothing. To decide: a run of `factory collect words` on an invented value.
+The finding of the draft, now node B9:
+- N1. By reading (the plan review ran it: it leaks): in `collect words`, a line with the AWS variable's name, a blank and the value loses the name to the mask and keeps the value, since row `aws-secret-name` matches the name alone and the name-and-value rule of `secret_rows.go::extensions` needs `:` or `=`; the check after the mask then finds nothing. Widening that row's match over the value (`(?:[^\r\n]{0,20}?[A-Za-z0-9/+]{40})?` after the name) would hide it and loosen nothing. To decide: a run of `factory collect words` on an invented value.
 
 Trail. Read whole: the brief, the recon files, the decisions, `factory/RULES.md`; `collect/collect.go`, `hide.go`, `pack.go`; `knowledge/knowledge.go`, `keys.go`, `cli.go`, `patterns.go`; `journal/journal.go`, `commands.go`, `tickets.go`, `account.go`; `dashboard/cmd.go`, `page.go`, `price.go`; `secret_rows/secret_rows.go`; `local/store.go`; `pages_check/due.go`; `secret-patterns.yaml`, `knowledge-keys.yaml`; START.md; the pages collect, knowledge, journal, dashboard, safety. In part: `free/save.go`, `dashboard/blocks.go`, `craft-pages.yaml` (the head and `qa-collect`), the tests of `journal`, `collect`, `dashboard` and `knowledge` named above. Not read: `secret_rows/decode.go`, `forge/hooks/secret_scan.py` (that it reads the same table is said by `secret_rows.go` and the docs sweep), `dashboard/capture.go` beyond two function names, `free/state.go` beyond the lines a search showed.
 Negative claims and their controls: no Go code outside the test reads `keyRule.Default` or `keyRule.Since` (search `\.Default\b|\.Since\b` over Go, Python and JSON: the hits are `changes.Since`, `d.Since`, `time.Since` and the test, so the form of the search works).
