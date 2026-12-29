@@ -126,21 +126,30 @@ Commit with `git add -u` and `git add old-kit-notes.md`. Files git does not trac
 
 Follow [Install](install.md), from the folder it names: the plan, the write with its code, then "After the write".
 
+- **You** make the first commit, in your own terminal, with the `git add` line that the write printed and `git commit`: with
+  the forge in, an agent is refused both a `git add` of whole folders and a commit that does not name its files.
 - A plan that says `the old kit is here` names what is left of it: `delegation.config.yaml` or
   `tools/journal_validator.py`, which every version has.
 - The plan may say that a rule file is over its ceiling, a long `AGENTS.md` of yours for one. **You** give the number;
   write it into `forge/project/budgets.json` before the first push, as [The size of the
   rules](install.md#the-size-of-the-rules) says.
 - In the new session, move each line of `old-kit-notes.md` into a page of `forge/project/`, or drop it. **You** decide
-  which. Delete the file and commit; name the files, for the forge now refuses an agent a commit that names none.
-- The forge knows the main branch as `main`. Where yours has another name, **You** rename it before the push, here and on
-  GitHub: `git branch -m <its name> main`.
+  which. Delete the file and commit, with each file named after `--`: `git commit -m "<message>" -- <file> <file>`.
+- The forge knows the main branch as `main`. Where yours has another name, **You** rename it before the push: first on
+  GitHub, in the settings of the repository, then here with the three commands below. From then on its name is `main` in
+  every command of this page, the way back too.
+
+```sh
+git branch -m <its name> main
+git fetch origin
+git branch -u origin/main main
+```
 
 Then check, and push the branch:
 
 ```sh
 python -m pip install -r forge/ci-requirements.txt
-python -B forge/tools/ci.py --local
+python -B forge/tools/ci.py --local --head HEAD
 ```
 
 `rule-cuts` says `cuts not judged`: the branch you came from holds no forge to compare with.
@@ -148,7 +157,8 @@ python -B forge/tools/ci.py --local
 ## 6. After the merge
 
 **You** run `git switch main` and `git pull` in your own terminal: the forge refuses an agent the switch. Every other
-clone of the project runs `git config --unset core.hooksPath` once, after it pulls. Drop the fetched kit and the lists:
+clone of the project runs `git config --unset core.hooksPath` once, after it pulls; where the main branch was renamed, it
+first runs the three commands of step 5. Drop the fetched kit and the lists:
 
 ```sh
 git for-each-ref --format='delete %(refname)' refs/kit | git update-ref --stdin

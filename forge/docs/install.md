@@ -41,6 +41,8 @@ kit](move-from-old-kit.md).
 3. Fill the lines in angle brackets in `forge/BOOT.md` and in the pages of `forge/project/`.
 4. Before the first push, in `my-project`: `python -m pip install -r forge/ci-requirements.txt`. The checks before a push
    know the main branch as `main`; if yours has another name, rename it: `git branch -m <its name> main`.
+   If it is on GitHub already, rename it there first, in the settings of the repository; after the command above run
+   `git fetch origin` and `git branch -u origin/main main`.
 5. On GitHub, make the check `all-green` required for `main`. Until then a red run stops no merge.
 
 **Undo:** commit, then `git revert HEAD`. A write that stops half way prints its undo.

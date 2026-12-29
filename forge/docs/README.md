@@ -69,7 +69,7 @@ flowchart TD
   check -- "no" --> fix
   check -- "yes" --> accept["The session accepts it"]
   accept --> pull{"A pull request: do the checks on GitHub pass?"}
-  pull -- "no" --> fix
+  pull -- "no: the fix is a new task" --> task
   pull -- "yes" --> merge["It is merged into main"]
 ```
 
@@ -135,7 +135,7 @@ follows `chat_language`: Russian and English today. A running board keeps its po
 Ctrl+C, then start it again. More on [the work list and the board](board.md).
 
 `python -B forge/tools/spend.py` writes a page that shows where your tokens go: by agent, model, project and day, and
-what lay in the context. It reads every conversation that Claude Code and Codex keep on the computer, and is kept outside git: [the token spend page](spend.md).
+what lay in the context. It reads every conversation in the usual folders of Claude Code and Codex, and is kept outside git: [the token spend page](spend.md).
 
 ## What happens around the work
 

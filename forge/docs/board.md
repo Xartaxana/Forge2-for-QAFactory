@@ -63,7 +63,7 @@ The board, backlog and goal tree also have a search field, a milestone selector,
 
 ## What you can set
 
-Click a card to open it. There you can choose its milestones and its priority, change its state and, while it is unfinished, its place in the queue. In the backlog you can also drag a row. Dropped among the cards of another milestone, or into an empty one, the card takes that milestone.
+Click a card to open it. There you can choose its milestones and its priority, change its state and, while it is unfinished, its place in the queue. In the backlog you can also drag a row. If you drop it among the cards of another milestone, or into an empty one, the card takes that milestone and loses the one it stood under, and any that comes before the new one.
 
 A priority is written when you choose it, and a dragged row when you drop it. Milestones ticked in the card, and a place typed there, wait until you press their button. Each is written into `forge/worklist.yaml`, marked as yours. After that `worklist.py set`, the command agents use to change a card, refuses to overwrite that value.
 

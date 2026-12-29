@@ -12,9 +12,9 @@ diff: about 3 minutes, 5 to 7 points of one five-hour window, under 1 point of t
 
 ## What leaves your computer
 
-Your request, the critic's rules, `CLAUDE.md` where the project has one, and each part of a file that the critic opens go
-to the service of Codex's vendor. The home holds the session's record and a log of its calls; with `--out <folder>` a copy
-of that log goes there too. Keep both out of git.
+Your request, the critic's rules, `CLAUDE.md` where the project has one, each part of a file that the critic opens, and the file
+names and lines that its searches find go to the service of Codex's vendor. The home holds the session's record and a log of
+its calls; with `--out <folder>` a copy of that log goes into that folder. Keep the home and that folder out of git.
 
 ## Prepare the machine
 

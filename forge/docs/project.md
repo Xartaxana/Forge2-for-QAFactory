@@ -125,7 +125,7 @@ In `forge/project/`, add a file of the same name as the forge's table. Its rows 
 | A role heading of another word | the launch text has no `role rules:` line |
 
 `project.py check` prints the first five. A session's start shows a line `project data:` for a wrong key or value.
-With broken JSON, or a table of `secret_patterns` that cannot be read, the commit is refused. With a wrong value the commit passes with a warning, and the push is refused.
+With broken JSON, a wrong value of `secret_patterns`, or a table it names that cannot be read, the commit is refused. With any other wrong value the commit passes with a warning, and the push is refused.
 A wrong value in `protected_roots` protects no folder until you mend it. On GitHub the job `project` runs the same check.
 
 A path that is not there is printed as `not there:`, and the check stays green. A new project prints such lines for

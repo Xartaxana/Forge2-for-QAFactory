@@ -10,7 +10,7 @@ python -B forge/tools/spend.py
 python -B forge/tools/spend.py --memory <a folder outside git>
 ```
 
-It runs only when you ask. It reads every conversation that Claude Code and Codex keep on the computer, not the copies in the memory folder, so it takes minutes, and a second run costs the
+It runs only when you ask. It reads every conversation in the usual folders of Claude Code and Codex, not the copies in the memory folder, so it takes minutes, and a second run costs the
 same. It prints the path of the page and one line of counts: files, replies, damaged lines. When
 there is no price table, or the price module fails, it also says so, once for each reason. It writes the page and nothing else.
 
@@ -83,6 +83,7 @@ Token counts are not estimates.
 ## What is not counted
 
 - Chats outside Claude Code and Codex.
+- Codex sessions kept in another folder than `.codex` in your home folder, such as those of the critic of another vendor.
 - Cloud sessions, and conversations your host has deleted, unless this project's journal holds their tokens. The page
   shows how many sessions of this project have no count, and adds nothing for them.
 - Damaged lines, and replies with no readable time. Their number is printed.

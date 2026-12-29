@@ -38,7 +38,7 @@ Claude Code and Codex write each conversation into a file on your computer. The 
 
 What goes in:
 
-- The copies are compressed transcripts of Claude Code and Codex on this computer, **of other projects too**. Tool output is in them; some of the host program's service lines are dropped. The desktop app's own records of its sessions are copied too; the search does not read those.
+- The copies are compressed transcripts of Claude Code and Codex on this computer, **of other projects too**. Tool output is in them; some of the host program's service lines are dropped. On Windows the Claude desktop app's own records of its sessions are copied too; the search does not read those.
 - The text in `text/` is made when you search, and by `memory.py contents` and `memory.py refresh`. It holds what you and the agent said, without tool calls and their output. It covers conversations you held in your checkout's parent folder or in a git repository standing directly in it, so a neighbouring project can turn up.
 - **A password or key stays readable**: one said in a talk, in the copy and in the text, where a search can print it; one that a command printed, in the copy. Nothing masks it.
 
