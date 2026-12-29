@@ -8,8 +8,8 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
-import models  # noqa: E402
-import project  # noqa: E402
+import models
+import project
 
 BOM = b"\xef\xbb\xbf"
 SET, TOML, PAGE = ".claude/settings.json", ".codex/config.toml", ".claude/agents/scout.md"
