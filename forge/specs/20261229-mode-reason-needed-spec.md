@@ -8,7 +8,7 @@ refuse a plan without reasons if the briefs alone did not bring them. Builds on 
 - `factory/data/record-schema.yaml`, section `checks`: `needs` is `[["requirements","what","then","level","mode"], ["requirements","not_checked"]]`; `mode_why` is a known text field outside it, "why this way, by What to automate".
 - `factory/tools/record/fields.go::needs` runs on every row added or revised, and refuses one that holds no whole alternative: `needs a+b, or c+d; or none and why`. It knows no field by name.
 - Checks are written at `story_plan`, `story_plan_check` and `story_test`. Only the planner's brief asks for `mode_why`; the second reader's reads it and orders flips of `mode`; the tester gets the field's own words in the form (`%(form)s`).
-- The three stories before L-741CWD had no such field. thin6-story-2, running, is the first with it: the share of its checks that carry a reason is written here. It decides nothing about the build, which is the owner's word (W-974CWD); it says how often the refusal will be met.
+- The three stories before L-741CWD had no such field. thin6-story-2, running, is the first with it: the share of its checks that carry a reason is written here. It decides nothing about the build, which is the owner's word (W-974CWD); it says how often the refusal will be met. Counted on the record at its second stop, 29.12.2026: 38 of 38 checks carry one (33 `auto`, 5 `manual`).
 
 ## The change
 
