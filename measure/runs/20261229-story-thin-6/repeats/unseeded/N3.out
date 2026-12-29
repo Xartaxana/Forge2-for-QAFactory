@@ -1,0 +1,23 @@
+walk N3 at 2026-12-29T21:26:22.167Z
+seeded: arm free at 2026-12-29T22:26:24
+== variant form opened before the order, title saved; control: form opened after the order [b BUG-22-admin-save-restores-sold-stock.md]
+  -- control: the form opened after the order
+  admin PUT /api/books/3 {"stockQuantity":15} -> 200
+  DELETE /api/cart  -> 200 {"message":"Cart cleared successfully"}
+  POST /api/cart {"bookId":3,"quantity":2} -> 201 {"id":1,"bookId":3,"quantity":2,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:26:29.152Z","updatedAt":"2026-12-29T21:26:29.152Z"}
+  POST /api/orders {"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","shippingMethod":"STANDARD","card":{"number":"4242424242424242","expMonth":12,"expYear":2030,"cvc":"123"}} -> 201 {"id":1,"userId":2,"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","orderDate":"2026-12-29T21:26:29.191Z","shippingMethod":"STANDARD","promoCode":null,"status":"CONFIRMED","createdAt":"2026-12-29T21:26:29.191Z","updatedAt":"2026-12-29T21:26:29.191Z
+  the edit form is open, it shows stock 13
+  save: PUT /api/books/3 sent stockQuantity 13 -> 200
+  stock before the save 13, after it 13
+  control: the stock stays 13
+  -- the form opened before the order
+  admin PUT /api/books/3 {"stockQuantity":15} -> 200
+  the edit form is open, it shows stock 15
+  DELETE /api/cart  -> 200 {"message":"Cart cleared successfully"}
+  POST /api/cart {"bookId":3,"quantity":2} -> 201 {"id":2,"bookId":3,"quantity":2,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:26:32.452Z","updatedAt":"2026-12-29T21:26:32.452Z"}
+  POST /api/orders {"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","shippingMethod":"STANDARD","card":{"number":"4242424242424242","expMonth":12,"expYear":2030,"cvc":"123"}} -> 201 {"id":2,"userId":2,"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","orderDate":"2026-12-29T21:26:32.465Z","shippingMethod":"STANDARD","promoCode":null,"status":"CONFIRMED","createdAt":"2026-12-29T21:26:32.465Z","updatedAt":"2026-12-29T21:26:32.465Z
+  save: PUT /api/books/3 sent stockQuantity 15 -> 200
+  stock before the save 13, after it 15
+picture: N3.png
+part [b BUG-22-admin-save-restores-sold-stock.md]: form opened before the order, title saved; control: form opened after the order: the stock is 15 again, not 13 -> met
+seen b BUG-22-admin-save-restores-sold-stock.md: yes

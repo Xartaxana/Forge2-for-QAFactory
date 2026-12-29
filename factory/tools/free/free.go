@@ -72,9 +72,13 @@ func Run(s local.Store, args []string, out io.Writer) error {
 	return subcommands[args[0]].run(s, got, out)
 }
 
-// readRequestFile is the person's request: missing, empty and over the record read bound are refused.
-func readRequestFile(path string) (string, error) {
-	return readGivenFile(path, "request", "shorten it or put the long text in a file of the project and name it")
+// readRequestFile is the person's request: missing, empty, over the record read bound and with a secret are refused.
+func readRequestFile(s local.Store, path string) (string, error) {
+	text, err := readGivenFile(path, "request", "shorten it or put the long text in a file of the project and name it")
+	if err != nil {
+		return "", err
+	}
+	return text, refuseSecret(s, "request", text)
 }
 
 // readGivenFile is local.ReadText under the record read bound, its refusal named as this command's.
@@ -94,9 +98,6 @@ func start(s local.Store, a map[string]string, out io.Writer) error {
 	text, version, err := startRequest(s, a)
 	if err != nil {
 		return err
-	}
-	if err = s.Check(text); err != nil {
-		return fmt.Errorf("free: the request: %w", err)
 	}
 	mode, err := modeWord()
 	if err != nil {
@@ -414,7 +415,7 @@ func answerAt(s local.Store, rec Record, i int, row Row, choice, file string, ou
 	before := unattendedFirst(kindOf(row) == "waiting", choice, stage)
 	resumed := Row{"choice": choice, "stage": stage}
 	if file != "" { // their own words go into the briefs written from here on (withWords)
-		words, err := readReply(file)
+		words, err := readReply(s, file)
 		if err != nil {
 			return err
 		}

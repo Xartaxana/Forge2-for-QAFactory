@@ -91,7 +91,7 @@ First make sure that no other install is running. Then run the same command with
 
 If the folder holds something the install does not put there, it refuses: `incoming directory contains unrelated files; move it aside manually`.
 
-A cut or failed install can also leave no receipt. Then the installed copy's commands, other than `version`, `install` and `stop`, refuse with `no valid installation receipt in .light-factory (...)` and name the install command to run. A failure of the swap, or of writing the new receipt, is reported in a line that says what to do next. If the old receipt cannot be removed, the line begins `remove the old receipt:` and gives only the cause: clear it and run the install again.
+A cut or failed install can also leave no receipt. Then the installed copy's commands, other than `version`, `install` and `stop`, refuse with `no valid installation receipt in .light-factory (...)` and name the install command to run. A failure of the swap, or of writing the new receipt, is reported in a line that says what to do next. If the old receipt cannot be removed, the line begins `remove the old receipt:`, gives the cause and tells you to clear it and run the install again.
 
 ## Setting up the chat command
 

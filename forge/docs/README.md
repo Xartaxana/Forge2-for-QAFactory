@@ -100,7 +100,8 @@ Code also asks for a line `owner-word: «your words» YYYY-MM-DD` in the pushed 
 three cases: a tag whose name begins with `v`, with a digit or with `release`; a branch named `release` or one that
 begins with `release/` or `release-`; and anything pushed to another address than the `origin` in `forge/remote.json`. A release under
 another name, a tag `V1.0` for example, is not stopped, nor is the deletion of a tag or a branch. The check is that the
-line is there, not who typed it.
+line is there, not who typed it. Where the commit is public, a fixed mark may stand in place of your words:
+`owner-word: «go-ahead given» YYYY-MM-DD`.
 
 The token counts are apart from this: they go only to the private repository you name yourself
 ([token counts of several computers](spend-devices.md)).
@@ -139,7 +140,7 @@ follows `chat_language`: Russian and English today. A running board keeps its po
 Ctrl+C, then start it again. More on [the work list and the board](board.md).
 
 `python -B forge/tools/spend.py` writes a page that shows where your tokens go: by agent, model, project and day, and
-what lay in the context. It reads every conversation in the usual folders of Claude Code and Codex, and is kept outside git: [the token spend page](spend.md).
+what lay in the context. It counts every conversation in the usual folders of Claude Code and Codex, and is kept outside git: [the token spend page](spend.md).
 
 ## What happens around the work
 
@@ -169,7 +170,7 @@ one version of Codex, the one it was tried on, and refuses any other. A copy tha
 ## What it does not do
 
 - Build releases of the forge from your project: they are built where the forge is developed.
-- Open or merge a pull request.
+- Merge a pull request by itself: a session runs `to_main.py` for accepted work.
 - Stop a builder from writing outside its task's files at the moment of writing. Acceptance of the task's branch prints such files.
 - Run every job before a push: the check there leaves out some, the test job among them.
 

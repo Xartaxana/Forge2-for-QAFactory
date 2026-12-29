@@ -102,7 +102,7 @@ func lockedInstall(work, source *os.Root, digest, project string) (result status
 	// G1: from here a cut or a failure leaves no receipt, so the store refuses with the install door instead of running the new copy
 	// under the old identity.
 	if err := work.Remove(receipt); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return status{}, fmt.Errorf("remove the old receipt: %w", err)
+		return status{}, fmt.Errorf("remove the old receipt: %w; nothing was replaced: free "+marker+"/"+receipt+", then run the install again", err)
 	}
 	keepIncoming, err = swap(work, had)
 	if err != nil {

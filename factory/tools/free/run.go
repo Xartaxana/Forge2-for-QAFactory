@@ -641,7 +641,7 @@ func (r *runner) planLeft(st rows.FreeStage, form []string, know []leftover) err
 	if len(form) > 0 {
 		kind, slots := "part_why_form", map[string]string{"problems": strings.Join(form, "; ")}
 		if r.once != "" {
-			kind, slots = r.once, nil // the one launch a retry gave failed the form again (13.8)
+			kind, slots = r.once, nil // the one run a retry gave failed the form again (13.8)
 		}
 		why, err := r.render(kind, "", slots)
 		if err != nil {

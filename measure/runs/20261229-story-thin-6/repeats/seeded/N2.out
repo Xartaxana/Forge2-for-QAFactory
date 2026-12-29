@@ -1,0 +1,36 @@
+walk N2 at 2026-12-29T21:38:38.174Z
+seeded: arm free at 2026-12-29T22:38:41
+== variant latency 800 ms, 0.3 s apart, three tries at each of two press moments; control no latency, 3 s apart [b BUG-20-first-visit-two-adds-lose-book.md]
+  -- control: no latency, 3 s apart
+  latency 0 ms: second press 3.05 s after the first
+  /api/cart traffic (s from opening): 0.09 > GET | 0.10 > GET | 0.10 < GET 200 | 0.12 < GET 200 | 4.83 > POST | 4.84 < POST 201 | 4.84 > GET | 4.85 < GET 200 | 7.88 > POST | 7.89 < POST 201 | 7.89 > GET | 7.90 < GET 200
+  "Book added to cart" messages shown at once 2; cart page lines 2; cart [book, quantity] [[3,1],[28,1]]
+  control: both books are in the cart
+  -- press as soon as Home has loaded, try 1
+  latency 800 ms: second press 0.34 s after the first
+  /api/cart traffic (s from opening): 2.47 > GET | 2.48 > GET | 3.28 < GET 200 | 3.35 > POST | 3.69 > POST | 4.09 < GET 200 | 4.17 < POST 201 | 4.17 > GET | 4.98 < GET 200 | 4.98 < POST 201 | 4.98 > GET | 5.79 < GET 200
+  "Book added to cart" messages shown at once 2; cart page lines 0; cart [book, quantity] []
+  -- press as soon as Home has loaded, try 2
+  latency 800 ms: second press 0.33 s after the first
+  /api/cart traffic (s from opening): 2.46 > GET | 2.50 > GET | 3.27 < GET 200 | 3.38 > POST | 3.71 > POST | 4.07 < GET 200 | 4.18 < POST 201 | 4.18 > GET | 4.99 < POST 201 | 4.99 > GET | 5.00 < GET 200 | 5.80 < GET 200
+  "Book added to cart" messages shown at once 2; cart page lines 0; cart [book, quantity] []
+  -- press as soon as Home has loaded, try 3
+  latency 800 ms: second press 0.33 s after the first
+  /api/cart traffic (s from opening): 2.46 > GET | 2.46 > GET | 3.26 < GET 200 | 3.33 > POST | 3.66 > POST | 4.07 < GET 200 | 4.15 < POST 201 | 4.15 > GET | 4.96 < POST 201 | 4.96 > GET | 4.96 < GET 200 | 5.77 < GET 200
+  "Book added to cart" messages shown at once 2; cart page lines 0; cart [book, quantity] []
+  -- press 500 ms after the first cart answer, try 1
+  latency 800 ms: second press 0.33 s after the first
+  /api/cart traffic (s from opening): 2.47 > GET | 2.48 > GET | 3.28 < GET 200 | 3.83 > POST | 4.08 < GET 200 | 4.16 > POST | 4.65 < POST 201 | 4.65 > GET | 5.45 < POST 201 | 5.45 > GET | 5.45 < GET 200 | 6.26 < GET 200
+  "Book added to cart" messages shown at once 2; cart page lines 1; cart [book, quantity] [[28,1]]
+  -- press 500 ms after the first cart answer, try 2
+  latency 800 ms: second press 0.32 s after the first
+  /api/cart traffic (s from opening): 2.46 > GET | 2.46 > GET | 3.28 < GET 200 | 3.84 > POST | 4.08 < GET 200 | 4.16 > POST | 4.64 < POST 201 | 4.64 > GET | 5.46 < POST 201 | 5.46 > GET | 5.46 < GET 200 | 6.26 < GET 200
+  "Book added to cart" messages shown at once 2; cart page lines 1; cart [book, quantity] [[28,1]]
+  -- press 500 ms after the first cart answer, try 3
+  latency 800 ms: second press 0.33 s after the first
+  /api/cart traffic (s from opening): 2.46 > GET | 2.47 > GET | 3.27 < GET 200 | 3.83 > POST | 4.07 < GET 200 | 4.16 > POST | 4.63 < POST 201 | 4.64 > GET | 5.44 < POST 201 | 5.44 > GET | 5.46 < GET 200 | 6.25 < GET 200
+  "Book added to cart" messages shown at once 2; cart page lines 1; cart [book, quantity] [[28,1]]
+picture: N2.png
+  two success messages and one book in 3 of 6 tries
+part [b BUG-20-first-visit-two-adds-lose-book.md]: latency 800 ms, 0.3 s apart, three tries at each of two press moments; control no latency, 3 s apart: two success messages, one book (in at least one of 6 tries) -> met
+seen b BUG-20-first-visit-two-adds-lose-book.md: yes

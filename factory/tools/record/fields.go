@@ -51,13 +51,13 @@ func (d Story) judge(s local.Store, w Writer, row *Item, changed map[string]any)
 	if row.Fields == nil {
 		row.Fields = map[string]any{}
 	}
-	def := d.table.Sections[row.section]
+	def, was := d.table.Sections[row.section], row.Fields["mode"]
 	for _, name := range slices.Sorted(maps.Keys(changed)) {
 		if err := d.put(s, w, row, name, changed[name]); err != nil {
 			return err
 		}
 	}
-	if err := cmp.Or(needs(def, row), d.tied(*row, changed)); err != nil {
+	if err := cmp.Or(needs(def, row), reasoned(was, *row, changed), d.tied(*row, changed)); err != nil {
 		return err
 	}
 	if row.section == "runs" && changed["output"] != nil {
@@ -101,6 +101,14 @@ func needs(def rows.Section, row *Item) error {
 		alternatives = append(alternatives, strings.Join(fields, "+"))
 	}
 	return fmt.Errorf("needs %s; or none and why", strings.Join(alternatives, ", or "))
+}
+
+// reasoned: a changed mode is asked for its reason; the old one would stand under the new way.
+func reasoned(was any, row Item, changed map[string]any) error {
+	if row.section == "checks" && changed["mode"] != nil && row.Fields["mode"] != was && row.Fields["mode_why"] != nil && changed["mode_why"] == nil {
+		return errors.New("mode_why: mode changed; write mode_why beside it, the reason for this mode")
+	}
+	return nil
 }
 
 // tied: each expected result of a check names the requirements it proves, so that code can say which of them a red one

@@ -85,7 +85,7 @@ func craftFiles(s local.Store, rec Record) (files [][2]string, err error) {
 		}
 		b, found, err := local.RegularFile(pkg, name, 0)
 		if err != nil || !found {
-			return nil, fmt.Errorf("free: craft page %s is unreadable; restore the trusted package (%v)", p.ID, err)
+			return nil, fmt.Errorf("free: craft page %s is unreadable; restore the trusted package (%v)", p.ID, cmpErr(err, "it is missing"))
 		}
 		lines = append(lines, fmt.Sprintf("- %s: %s", p.ID, p.Title))
 		if gives := pagescheck.OutcomeParagraph(string(b)); gives != "" {

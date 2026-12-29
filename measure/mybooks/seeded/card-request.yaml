@@ -36,8 +36,8 @@ answers_dir: ../answers
 example_env: ../example-env.yaml
 truth_version: v2026-12-23-owner
 factory_mode: live                   # in comparison mode a free request asks nobody, and the other arms get her answers (seams Q43)
-# The label story-road: decided by the Lead. The runbook's step "Once" builds this package from the branch w/story-road.
-factory: C:/QAFactory/mybooks-runs/packages/story-road-5/bin/windows-amd64/factory.exe
+# The label main-6b: main after pull request 408; thin6-story-1 ran on main-6 (runbook.md, "The sixth pass").
+factory: C:/QAFactory/mybooks-runs/packages/main-6b/bin/windows-amd64/factory.exe
 stand:
   script: ../stand/stand.ps1
   root: C:/QAFactory/mybooks-stand

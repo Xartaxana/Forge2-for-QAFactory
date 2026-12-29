@@ -1354,6 +1354,11 @@ func (b *builder) warnings() view {
 	for _, m := range b.cap.Unmatched {
 		lines = append(lines, b.t.f("journal_unmatched", m.Request, m.End))
 	}
+	if b.loaded.Why == "" { // with no rate list its own line stands above, and every model would repeat it
+		for _, w := range b.total(b.whole()).Why {
+			lines = addOnce(lines, w)
+		}
+	}
 	if len(lines) == 0 {
 		lines = []string{b.t.f("unmeasured_none")}
 	}

@@ -660,8 +660,8 @@ MERGE = [  # (base, ours, theirs, others, more, ids, fragment); expected from: N
     ([A], [], [A2], ([A], []), {}, None, "W-1: changed on theirs"),
     ([A], [], [A], ([], []), {}, None, "W-1: present at the base, gone on ours"),
     ([A], [], [A], ([A2], []), {}, None, "gone on ours; forge/forge-words.yaml holds other bytes"),
-    ([A], [], [A], (None, []), {}, None, "so a move to forge/forge-words.yaml cannot be seen (door: use git merge"),
-    ([A], [], [A], (None, []), {"rel": words.FORGE_REG}, None, "(door: a revert of a promote"),
+    ([A], [], [A], (None, []), {}, None, "cannot be seen (door: use git merge in place of a rebase or cherry-pick; a broken forge/forge-words.yaml: restore it from git on that side)"),
+    ([A], [], [A], (None, []), {"rel": words.FORGE_REG}, None, "(door: a revert of a move"),
     ([A], [], [], ([A], None), {}, [], None),  # moved on ours, unknown on theirs
     ([A], [], [A], (None, None), {"inner": True}, ["W-1"], None),
     ([A, B], [B], [B], ([A], [A]), {"inner": True}, ["W-2", "W-1"], None),  # gone on both: the virtual base keeps it
@@ -677,74 +677,18 @@ def test_merge3_of_a_moved_record(base, ours, theirs, others, more, ids, frag):
     assert ids is None or [r["id"] for r in merged] == ids
 
 
-def test_promote_moves_the_closure_byte_for_byte(tmp_path):  # expected from: N6 spec 3, row T2
-    records = [rec(1), rec(2), rec(3), dec(4, supersedes="W-2", open="see W-3"), rec(5)]
-    root = two(tmp_path, records, [])
-    lines = stored(root)[0].split(b"\n")
-    code, out = run(root, "promote", "D-4")
-    own, forge = stored(root)
-    assert (code, out) == (0, "promoted 4: W-1, W-2, W-3, D-4\n")
-    assert forge.split(b"\n")[1:5] == lines[1:4] + [lines[4].rstrip(b",")]  # the receiving file holds the old lines
-    assert own.split(b"\n") == [lines[0], lines[5], lines[6], lines[7]]
-    assert run(root, "check")[0] == 0
-
-
-def test_promote_names_a_successor_that_stays(tmp_path):  # expected from: N6 spec 3 step 7, fork 1
-    code, out = run(two(tmp_path, [A, SUP2], []), "promote", "W-1")
-    assert code == 0 and "W-1 is superseded by W-2, which stays in forge/owner-words.yaml" in out, out
-
-
-def test_a_cut_promote_is_red_and_the_same_command_finishes_it(tmp_path, monkeypatch):  # expected from: N6 spec 3, row T3
-    root = two(tmp_path, [A, B], [])
-    real, calls = os.replace, []
-
-    def cut(src, dst):
-        calls.append(dst)
-        if len(calls) == 2:
-            raise OSError("cut")
-        real(src, dst)
-    monkeypatch.setattr(words.os, "replace", cut)
-    with pytest.raises(OSError):
-        run(root, "promote", "W-1")
-    monkeypatch.setattr(words.os, "replace", real)
-    assert all(b'"W-1"' in raw for raw in stored(root))
+def test_one_record_in_both_files_is_red_until_the_projects_copy_goes(tmp_path):  # expected from: the no-words-registry spec, N5 ruling
+    root = two(tmp_path, [A, B], [A])
     code, out = run(root, "check")
-    both = "W-1 stands in both forge/owner-words.yaml and forge/forge-words.yaml (door: words.py promote W-1, in the main checkout"
+    both = "W-1 stands in both forge/owner-words.yaml and forge/forge-words.yaml (door: remove the copy in forge/owner-words.yaml, keeping the form of words.render)"
     assert code == 1 and both in out, out
-    assert run(root, "resolve", "W-1")[0] == 1 and words.id_cause(root, "W-1").startswith(words.both_text())
+    assert words.id_cause(root, "W-1").startswith(words.both_text())
     assert words.id_cause(root, "W-9") == "not in forge/owner-words.yaml nor forge/forge-words.yaml"  # the file stands here
     with pytest.raises(worklist.Refuse, match="cannot resolve W-1: stands in both .* resolve W-1 names the way out"):
         worklist.done_fields({"kind": "question"}, worklist.argparse.Namespace(answer="W-1"), "s", "t", two(tmp_path / "d", [A], [A2]))
     assert worklist.done_fields(q := {"kind": "question"}, worklist.argparse.Namespace(answer="W-1"), "s", "t", root) is None and q["answer"] == "W-1"
-    assert run(root, "promote", "W-1")[0] == 0 and run(root, "check")[0] == 0
-
-
-DOUBLED = words.render([A]).replace('"asked": "q"', '"asked": "p", "asked": "q"').encode()
-REFUSALS = [  # (own, forge, ids, config, state, pieces); expected from: N6 spec 3 steps 2-4, row T4
-    ([B], [A], ["W-1"], {}, None, ["W-1 already stands in forge/forge-words.yaml"]),
-    ([B], [A], ["W-9", "W-1"], {}, None, ["W-9 stands in neither", "W-1 already stands in"]),
-    ([A], [A2], ["W-1"], {}, None, ["two different records"]),
-    (DOUBLED, [], ["W-1"], {}, None, ["forge/owner-words.yaml is not canonical"]),
-    ([A], None, ["W-1"], {}, None, ["restore it from git"]),
-    ([A], [], ["W-1"], {"forge_home": False}, None, ["changes only where the forge is developed"]),
-    ([A], [], ["W-1"], {}, "linked", ["is a linked worktree"]),
-    ([A], [], ["W-1"], {}, "merge", ["MERGE_HEAD present"]),
-]
-
-
-@pytest.mark.parametrize("own, forge, ids, cfg, state, pieces", REFUSALS)
-def test_promote_refused_writes_nothing(tmp_path, monkeypatch, own, forge, ids, cfg, state, pieces):
-    root = two(tmp_path, own, forge, **cfg)
-    if state == "linked":
-        monkeypatch.setattr(words, "linked_worktree", lambda r: True)
-    if state == "merge":
-        _git(root, "init", "-q")
-        _git(root, "commit", "-q", "--allow-empty", "-m", "c")
-        with open(os.path.join(root, ".git", "MERGE_HEAD"), "w") as fh:
-            fh.write(_git(root, "rev-parse", "HEAD").stdout)
-    before = stored(root)
-    code, out = run(root, "promote", *ids)
-    assert code == 2 and all(p in out for p in pieces) and stored(root) == before, out
+    open(os.path.join(root, "forge", "project", "project.json"), "w").write("{")  # a broken data file does not hide the finding
+    assert [run(root, cmd, "W-1") for cmd in ("show", "resolve")] == [(1, both + "\n")] * 2
 
 
 def shipped(i, **kw):
@@ -752,9 +696,9 @@ def shipped(i, **kw):
 
 
 BOTH_FILES = [  # (own, forge, home, files, exit, piece); expected from: N6 spec 4, row T5
-    ([A], [A], True, {}, 1, "(door: words.py promote W-1, in the main checkout"),
+    ([A], [A], True, {}, 1, "(door: remove the copy in forge/owner-words.yaml, keeping the form of words.render)"),
     ([A2], [A], True, {}, 1, "two different records (door: the Lead decides"),
-    ([A], [A], False, {}, 1, "(door: remove the copy in forge/owner-words.yaml)"),
+    ([A], [A], False, {}, 1, "(door: remove the copy in forge/owner-words.yaml, keeping the form of words.render)"),
     ([], [], True, {"CLAUDE.md": "W-9"}, 1, "CLAUDE.md:1: W-9 no such record"),
     ([SUP2], [A], True, {}, 0, "0 citations"),
     ([dec(2)], [A], True, {}, 0, "0 citations"),
@@ -834,7 +778,6 @@ def test_a_general_file_citing_a_record(tmp_path):  # expected from: the no-word
                    "red: CLAUDE.md:1: W-402KQZ: a general file cites no record",
                    "red: forge/project/ROLES.md:1: W-402KQZ no such record",
                    "red: forge/tests/t.py:1: W-401KQZ: a general file cites no record"], out
-    assert run(root, "promote", "--dry-run", "--cited")[1].endswith("would promote 2: W-1, W-401KQZ\n")
     with open(os.path.join(root, "forge", "project", "project.json"), "w") as fh:
         json.dump(dict(CFG, forge_home=False), fh)
     os.remove(os.path.join(root, words.FORGE_REG))

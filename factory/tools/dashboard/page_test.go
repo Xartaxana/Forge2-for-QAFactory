@@ -177,8 +177,8 @@ func ratedWorld(t *testing.T, journal []string, files map[string][]string) local
 // $0.0000 (F7); the share is cache_read 3 of in 1 + cache_read 3 + writes 9 = 13, 23.1% (F5, F6: 15 of 65 = 23.08 rounds half up by `tenths`).
 func TestPageKnownSmallSum(t *testing.T) {
 	html := buildPage(t, pricedWorld(t, overlap))
-	if !strings.Contains(html, "<td>&lt;$0.01</td>") || !strings.Contains(section(t, html, "token_composition"), "23.1%") || !strings.Contains(html, "<td>agree</td>") {
-		t.Error("a complete world: the small sum, the hot share or the agree verdict is wrong")
+	if !strings.Contains(html, "<td>&lt;$0.01</td>") || !strings.Contains(section(t, html, "token_composition"), "23.1%") || !strings.Contains(html, "<td>agree</td>") || !strings.Contains(html, "Nothing unmeasured.") {
+		t.Error("a complete world: the small sum, the hot share, the agree verdict or the empty Warnings is wrong")
 	}
 }
 
@@ -347,7 +347,7 @@ func TestPageNotBuilt(t *testing.T) {
 			t.Skip("no link")
 		}
 		err := page(s, built, &strings.Builder{})
-		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.HasSuffix(err.Error(), "free the folder") {
+		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.HasSuffix(err.Error(), "if the dashboard folder is in the way, free it") {
 			t.Errorf("%s: %v", kind, err)
 		}
 		if _, _, err := Build(s, built); err == nil { // a caller that skips place (F11)
@@ -446,7 +446,11 @@ func TestPageTariffUnits(t *testing.T) {
 	}
 	has(t, buildPage(t, empty), "summary", row("Tariff date", "none"), row("Waiting", "none"))
 	zz := strings.Replace(model("c1", "10:00:02", ""), `"model":"m1"`, `"model":"zz"`, 1) // a model no rate row names
-	has(t, buildPage(t, ratedWorld(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {zz}})), "summary", row("Tariff date", "unknown"))
+	html = buildPage(t, ratedWorld(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {zz, strings.Replace(zz, "c1", "c2", 1)}}))
+	has(t, html, "summary", row("Tariff date", "unknown"))
+	if sec := section(t, html, "warnings"); strings.Count(sec, "no rate for zz") != 1 || strings.Contains(sec, "Nothing unmeasured.") { // spec 20261229 B3, edge 9
+		t.Error(sec)
+	}
 	noRates := pricedWorld(t, overlap)
 	noRates.Package = testpkg.Package(t)
 	for _, p := range []string{filepath.Join(noRates.Package, "data", "rates.yaml"), filepath.Join(noRates.Work, folder, "rates.yaml")} {
@@ -456,7 +460,7 @@ func TestPageTariffUnits(t *testing.T) {
 	}
 	html = buildPage(t, noRates)
 	has(t, html, "summary", row("Tariff date", "unmeasured: no rate list: absent"))
-	if !strings.Contains(html, "<svg") || !strings.Contains(html, `<p class="k">Spend</p><p class="v">unmeasured: no rate list`) {
+	if !strings.Contains(html, "<svg") || !strings.Contains(html, `<p class="k">Spend</p><p class="v">unmeasured: no rate list`) || strings.Contains(section(t, html, "warnings"), "no rate for") {
 		t.Error("no rate list: the spend card or the ring (tokens are known) is wrong")
 	}
 }

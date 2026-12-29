@@ -45,7 +45,7 @@
     "path": {"type": "place", "says": "its file or folder; several rows may name one doc", "shown": true},
     "why": {"type": "text", "says": "why there is none", "shown": true}
   }},
-  "checks": {"prefix": "CHK", "steps": ["story_plan", "story_plan_check", "story_test"], "needs": [["requirements", "what", "then", "level", "mode"], ["requirements", "not_checked"]], "fields": {
+  "checks": {"prefix": "CHK", "steps": ["story_plan", "story_plan_check", "story_test"], "needs": [["requirements", "what", "then", "level", "mode", "mode_why"], ["requirements", "not_checked"]], "fields": {
     "requirements": {"type": "refs:requirements", "says": "what it checks, one or more"},
     "what": {"type": "text", "says": "setup and action in a line", "shown": true},
     "then": {"type": "list", "says": "expected results, each one observable thing", "shown": true},
@@ -53,6 +53,7 @@
     "planned_tests": {"type": "list", "says": "new autotests proposed, one text a test: its name, the numbers of `then` it proves, its values, roles and places, and how many runs when more than one; one that serves several checks stands once, where it proves most, and names the others by what they check", "shown": true},
     "level": {"type": "text", "says": "the project's own word, else as the page on levels", "shown": true},
     "mode": {"type": "text", "says": "who does it", "shown": true, "known": ["auto", "manual", "person"]},
+    "mode_why": {"type": "text", "says": "for auto what earns a test, for person what only they can judge, by What to automate of `pages/automate.md` in the request's folder; for manual \"by hand\" is enough", "shown": true},
     "rests_on": {"type": "refs:*", "says": "when `then` rests on more than the requirement: a source (a person's answer is a source, `where` its question), an assumption"},
     "risk": {"type": "text", "says": "what breaks, for whom; sets the order", "shown": true},
     "not_checked": {"type": "text", "says": "why this requirement gets no check", "shown": true},

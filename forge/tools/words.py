@@ -9,8 +9,6 @@ words.py [--root D] check               every W-/D- citation in the project's ru
 words.py [--root D] show <id>           print the record
 words.py [--root D] resolve <id>        print `<id> <kind> live|superseded by <id>`; exit 0 only for a live record (B20)
 words.py [--root D] add <file|->        the ONE writer: a record as UTF-8 JSON, append-only, every bad field named (B14)
-words.py [--root D] promote [--dry-run] (<id>... | --cited)
-                                        move records, with what they name, into forge/forge-words.yaml (the forge's home only)
 
 Two files, one id space: forge/owner-words.yaml holds the records of the project, forge/forge-words.yaml the forge's own
 history, at its home; only this module joins them. At the home a general file cites no record, and no principle that does not
@@ -18,8 +16,7 @@ ship: a release carries neither.
 
 Exit: check 0 green (`listed:` lines are for the owner, never red), 1 red, 2 cannot judge (registry unreadable or absent,
 or a BOOT `plan` line whose page, plan_page of the data file, cannot be read, or at the home, with a .git, git lists no general file);
-add 0 written, 1 registry busy, 2 refused;
-promote 0 done, dry run or nothing to move, 1 busy, 2 refused or cannot judge. Importable: resolve_id(root, id) (B20), plan_key_ok(root, key, page) (B13: the one
+add 0 written, 1 registry busy, 2 refused. Importable: resolve_id(root, id) (B20), plan_key_ok(root, key, page) (B13: the one
 resolver of `plan <h>[.<n>]` keys). Two residuals, known: a paraphrase entered as words is not detectable by code (the
 critic compares `words` with the text at `carrier`); a citation inside forge/specs/ is not counted (history), and inside
 forge/tests/ only the general walk of the home counts one (cites_record).
@@ -174,8 +171,8 @@ def in_both(halves):
 
 
 def joined(halves):
-    """The forge's records first (a project's record may supersede or rest on one), then the project's; an equal copy left by a cut
-    promote is not doubled, a different record of the same id stays."""
+    """The forge's records first (a project's record may supersede or rest on one), then the project's; an equal copy of a record
+    that stands in the forge's file is not doubled, a different record of the same id stays."""
     shipped = by_id(halves.forge)
     return halves.forge + [r for r in halves.own if not same(r, shipped.get(str(r.get("id"))))]
 
@@ -216,12 +213,11 @@ def both_text():
     return "stands in both %s and %s" % (REG, FORGE_REG)
 
 
-def both_finding(rid, halves, home):
+def both_finding(rid, halves):
     """One id in both files: the text and its door."""
     if not same(by_id(halves.own)[rid], by_id(halves.forge)[rid]):
         return "%s %s, two different records (door: the Lead decides which record keeps the id)" % (rid, both_text())
-    door = "words.py promote %s, in the main checkout, finishes the move" % rid if home else "remove the copy in %s" % REG
-    return "%s %s (door: %s)" % (rid, both_text(), door)
+    return "%s %s (door: remove the copy in %s, keeping the form of words.render)" % (rid, both_text(), REG)
 
 
 def id_cause(root, rid, kinds=("word",)):
@@ -797,7 +793,7 @@ def pair_findings(root, halves, cfg):
     """(red, listed) of the two files against each other; a project has no forge file, so its absence is said at the home only."""
     home = cfg["forge_home"]
     listed = ["%s absent: read as empty" % FORGE_REG] if home and not os.path.lexists(os.path.join(root, FORGE_REG)) else []
-    return [both_finding(i, halves, home) for i in in_both(halves)], listed
+    return [both_finding(i, halves) for i in in_both(halves)], listed
 
 
 def settings(root):
@@ -894,10 +890,8 @@ def unseen_move(rid, side, rel):
     head = ("%s: present at the base, gone on %s; git names no commit of that side here or its %s cannot be read, so a move to "
             "%s cannot be seen " % (rid, side, OTHER[rel], OTHER[rel]))
     if rel == REG:
-        return head + ("(door: use git merge in place of a rebase or cherry-pick; or run words.py promote %s in the main checkout "
-                       "on the side that still holds it, commit, repeat; a broken %s: restore it from git on that side)"
-                       % (rid, FORGE_REG))
-    return head + ("(door: a revert of a promote: see that %s stands in %s, take its line out of %s keeping the form of words.render, "
+        return head + "(door: use git merge in place of a rebase or cherry-pick; a broken %s: restore it from git on that side)" % FORGE_REG
+    return head + ("(door: a revert of a move: see that %s stands in %s, take its line out of %s keeping the form of words.render, "
                    "git add both files, continue; if it does not stand there, abort)" % (rid, REG, FORGE_REG))
 
 
@@ -998,9 +992,9 @@ def replace_file(path, raw):
             time.sleep(wait)
 
 
-def write_registry(root, rel, records):
-    """The one place a registry is rewritten."""
-    replace_file(os.path.join(root, rel), render(records).encode("utf-8"))
+def write_registry(root, records):
+    """The one write of `add`, into the project's registry."""
+    replace_file(os.path.join(root, REG), render(records).encode("utf-8"))
 
 
 def create_empty(root, rel=REG, text=None):
@@ -1044,7 +1038,7 @@ def append(root, rec, session, pre=()):
     if probs:
         print("refused: " + refusal_text(probs))
         return 2
-    write_registry(root, REG, records + [new])
+    write_registry(root, records + [new])
     print("added %s" % judged["id"])
     line = cards_line(root, judged)
     if line:
@@ -1106,136 +1100,6 @@ def add(root, raw, session=None):
     return locked(root, lambda: append(root, rec, session, pre))
 
 
-def named_ids(rec):
-    """(field, id) of every record a record names where a check judges ids."""
-    if isinstance(rec.get("supersedes"), str):
-        yield "supersedes", rec["supersedes"]
-    rests = rec.get("rests_on")
-    for x in rests if isinstance(rests, list) else []:
-        if isinstance(x, str):
-            yield "rests_on", x
-    for key, text in judged_texts(rec):
-        if key in REC_FIELDS:
-            for m in CITE_RE.finditer(text):
-                yield key, "%s-%s" % m.groups()
-
-
-def closure(ids, records):
-    """(the ids reached from `ids`, problems): a record moves with what it names."""
-    known, reached, todo, probs = by_id(records), set(), list(ids), []
-    while todo:
-        rid = todo.pop()
-        if rid in reached or rid not in known:
-            continue
-        reached.add(rid)
-        for field, named in named_ids(known[rid]):
-            if named in known:
-                todo.append(named)
-            else:
-                probs.append("%s: %s names %s, which stands in neither %s nor %s (door: restore that record from git, or the "
-                             "Lead records a newer one in place of %s)" % (rid, field, named, REG, FORGE_REG, rid))
-    return reached, probs
-
-
-def canonical_halves(root):
-    """(Halves, problems) for a writer of both files; an absent forge file is never created: it may have held records."""
-    found, probs = [], []
-    for rel in REGS:
-        raw, err = read_raw(root, rel)
-        records, err = (None, err) if err else parse_bytes(raw, rel, True)
-        if err:
-            err += (" (door: repair the line it names, or restore the file from git)" if os.path.lexists(os.path.join(root, rel))
-                    else " (door: restore it from git)")
-        probs += [err] if err else []
-        found.append(records)
-    return (None, probs) if probs else (Halves(*found), [])
-
-
-def cited_ids(root, cfg, halves):
-    """The live records of the project's file that general files cite, or None when git cannot list them; a superseded one is named."""
-    got = general_cites(root, cfg, set(by_id(joined(halves))))
-    if got is None:
-        return None
-    cites = got[1]
-    own, shipped, newer = by_id(halves.own), by_id(halves.forge), superseded(joined(halves))
-    for rel, n, rid in cites:
-        if rid in own and rid in newer:
-            print("%s:%d: %s superseded by %s: not moved %s" % (rel, n, rid, newer[rid], SUPERSEDED_DOOR))
-        if rid not in own and rid not in shipped:
-            print("%s:%d: %s no such record" % (rel, n, rid))
-    return sorted({rid for _, _, rid in cites if rid in own and rid not in newer})
-
-
-def move_problems(ids, halves):
-    """(the ids to move with their closure, every reason not to)."""
-    own, shipped = by_id(halves.own), by_id(halves.forge)
-    probs = ["%s stands in neither %s nor %s (door: name an id that words.py show prints)" % (i, REG, FORGE_REG)
-             for i in ids if i not in own and i not in shipped]
-    probs += ["%s already stands in %s (door: leave it out of the call)" % (i, FORGE_REG)
-              for i in ids if i in shipped and i not in own]
-    reached, more = closure(ids, joined(halves))
-    probs += [both_finding(i, halves, True) for i in sorted(reached) if i in own and i in shipped and not same(own[i], shipped[i])]
-    return reached, probs + more
-
-
-def write_move(root, halves, reached, dry):
-    """The receiving file first: a cut leaves equal copies, and the same command finishes."""
-    shipped = by_id(halves.forge)
-    moved = [r for r in halves.own if str(r.get("id")) in reached]
-    ids = [str(r.get("id")) for r in moved]
-    if not dry:
-        write_registry(root, FORGE_REG, halves.forge + [r for r in moved if str(r.get("id")) not in shipped])
-        write_registry(root, REG, [r for r in halves.own if str(r.get("id")) not in reached])
-    print("%s %d: %s" % ("would promote" if dry else "promoted", len(moved), ", ".join(ids)))
-    newer = superseded(joined(halves))
-    for rid in ids:
-        if rid in newer and newer[rid] not in reached and newer[rid] not in shipped:
-            print("%s is superseded by %s, which stays in %s" % (rid, newer[rid], REG))
-
-
-def move(root, ids, cited, dry):
-    import project
-    try:
-        cfg = project.read(root, ("forge_home", "project_files"))
-    except project.Broken as e:
-        print("cannot judge: %s" % e)
-        return 2
-    if not cfg["forge_home"]:
-        print("refused: the shipped registry changes only where the forge is developed (door: in this project the record stays in %s)" % REG)
-        return 2
-    halves, probs = canonical_halves(root)
-    if probs:
-        print("refused: " + refusal_text(probs))
-        return 2
-    if cited:
-        ids = cited_ids(root, cfg, halves)
-        if ids is None:
-            print("cannot judge: git cannot list the files")
-            return 2
-        if not ids:
-            print("nothing to move")
-            return 0
-    reached, probs = move_problems(ids, halves)
-    if probs:
-        print("refused: " + refusal_text(probs))
-        return 2
-    write_move(root, halves, reached, dry)
-    return 0
-
-
-def promote(root, ids, cited, dry):
-    if bool(ids) == bool(cited):
-        print("usage: words.py promote [--dry-run] (<id>... | --cited): name ids, or --cited, not both")
-        return 2
-    if dry:
-        return move(root, ids, cited, True)
-    why = barred(root)
-    if why:
-        print("refused: " + why)
-        return 2
-    return locked(root, lambda: move(root, ids, cited, False))
-
-
 def lookup(root, rid, full):
     """show (full) or resolve: the record, or kind and live state."""
     halves, err = read_halves(root)
@@ -1243,13 +1107,7 @@ def lookup(root, rid, full):
         print("cannot judge: " + err)
         return 2
     if rid in in_both(halves):
-        import project
-        try:
-            home = project.read(root, ("forge_home",))["forge_home"]
-        except project.Broken as e:
-            print("cannot judge: %s" % e)
-            return 2
-        print(both_finding(rid, halves, home))
+        print(both_finding(rid, halves))
         return 1
     records = joined(halves)
     rec = by_id(records).get(rid)
@@ -1274,13 +1132,7 @@ def main(argv=None):
     ap = sub.add_parser("add", epilog=add_help(), formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
     ap.add_argument("--session", help="the session whose tag the issued id carries (else FORGE_SESSION)")
-    pp = sub.add_parser("promote", help="move records into forge/forge-words.yaml (the forge's home only)")
-    pp.add_argument("ids", nargs="*", metavar="id")
-    pp.add_argument("--cited", action="store_true", help="every record of the project's file that a general file cites")
-    pp.add_argument("--dry-run", action="store_true", help="say what would move, write nothing")
     a = p.parse_args(argv)
-    if a.cmd == "promote":
-        return promote(a.root, a.ids, a.cited, a.dry_run)
     if a.cmd == "check":
         return check(a.root)
     if a.cmd == "add":

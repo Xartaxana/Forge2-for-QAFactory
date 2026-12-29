@@ -107,7 +107,8 @@ Token counts are not estimates.
 
 - Chats outside Claude Code and Codex.
 - Codex sessions kept in another folder than `.codex` in your home folder, such as those of the critic of another vendor.
-- Cloud sessions, and conversations your host has deleted that were never read before, unless this project's journal holds their tokens. The page
+- Cloud sessions that did not [send their counts](spend-devices.md#cloud-sessions), and conversations your host has deleted
+  that were never read before, unless this project's journal holds their tokens. The page
   shows how many sessions of this project have no count, and adds nothing for them.
 - Damaged lines, and replies with no readable time. Their number is printed.
 
@@ -150,4 +151,4 @@ An example of a group, invented:
 | What lies in the context | shares by kind and by group, with the fixed part of Claude Code in or out |
 | Context size, What the model writes | five sizes of context; seven kinds of output |
 | Agents: launches | tokens, launches and mean context per agent |
-| Most expensive sessions | the twelve Claude Code sessions with the most tokens, of those whose last day is in the period; one from another computer shows that computer and the day |
+| Most expensive sessions | the twelve Claude Code sessions with the most tokens, of those whose last day is in the period; one from another computer shows that computer and the day, unless this computer knows its title |

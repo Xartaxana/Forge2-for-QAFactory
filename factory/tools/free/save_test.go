@@ -618,8 +618,8 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 	if n := rowsOf(t, r, "save_note"); len(n) != 1 || !strings.Contains(str(n[0]["reason"]), "work.json") || len(files) != 1 {
 		t.Errorf("unreadable work.json: %v, path files %v", n, files)
 	}
-	// Expected from A50 K2 (draft Q8): collect refuses the line -> one `save_note` path "collect refused the line", no
-	// path_end, the knowledge rows written before it kept. A regular file where the paths place should be is unwritable
+	// Expected from A50 K2 (draft Q8): collect refuses the line -> one `save_note` path "collect refused the line"; the
+	// request ends (spec 20261229-factory-defects-a N2, sibling), the knowledge rows written before it kept. A regular file where the paths place should be is unwritable
 	// even for root (chmod is ignored by root), so no permission bits are used.
 	save = `{"answer":"x","knowledge":[{"text":"staging is slow","source":"found:README.md","scope":"project"}],"path":[]}`
 	r, s = saver(t, checked, map[string]string{"save.json": save})
@@ -638,8 +638,20 @@ func TestSaverNamesWhatItCouldNotDo(t *testing.T) {
 	if k := rowsOf(t, r, "knowledge_written"); len(k) != 1 {
 		t.Errorf("knowledge written before the refusal: %v", k)
 	}
-	if jr, err := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")); err == nil && strings.Contains(string(jr), `"path_end"`) {
-		t.Errorf("a refused line closed the request: %s", jr)
+	if jr, err := os.ReadFile(filepath.Join(s.Work, "requests", "journal.jsonl")); err != nil || !strings.Contains(string(jr), `"path_end"`) {
+		t.Errorf("a refused line left the request open: %s", jr)
+	}
+}
+
+// Expected from: spec 20261229-factory-defects-a N2, edges 7 and 8: the request ends in the journal too, with its one note.
+func TestUnreadableClosingFileEndsTheRequest(t *testing.T) {
+	t.Parallel()
+	for plan, files := range map[string]map[string]string{checked: {"save.json": "not json"}, onboardPlan: {}, onboardPlan + " ": {"onboard.json": "{}", "../../knowledge.yaml": "not json"}} {
+		r, s := saver(t, plan, files)
+		testpkg.Must(t, r.save())
+		if done, err := journal.Ended(s, r.rec.ID); err != nil || !done || len(rowsOf(t, r, "save_note")) != 1 {
+			t.Errorf("%s: ended %v, %v, notes %v", plan, done, err, rowsOf(t, r, "save_note"))
+		}
 	}
 }
 

@@ -40,11 +40,13 @@ start reads, the close-out verifies. The outcome is a short report against point
 ## 5. Background processes
 
 - A process tree of this session still running is stopped by pid after its command is checked, or named in the report with the reason it stays; a deliberate long run is started detached.
-- Before the close run `python -B forge/tools/archive.py` in the background and wait for its last line (a foreground command is cut at 2 minutes),
+- Before the close run `python -B forge/tools/archive.py` in the background and wait for its last line, an hour at most, then the report says it had not ended and the close goes on (a foreground command is cut at 2 minutes),
   so the last session is in the archive. `holds the lock`: wait and repeat. No archive folder: it refuses, skip.
-- Run `python -B forge/tools/spend_share.py` in the background too and wait for its last line: it sends the token counts when
+- Run `python -B forge/tools/spend_share.py` in the background too and wait for its last line, 30 minutes at most, then the report says it had not ended and the close goes on: it sends the token counts when
   `~/.forge/spend/setting.json` names a repository, else does nothing. Exit not 0: its last line goes into the report in
   the chat, never into a tracked file (it can name that repository), and the close goes on.
+  On a cloud host with that setting, first open the repository it names to the session with the `add_repo` tool, access
+  push, no clone; refused: the command is run all the same and its line is reported.
 - A cloud card this session proposed and nobody started: withdraw it, set its records `--state open` and land that; a card the owner is to start stays
   with its takes, and the closing message to the owner names it. (partner: forge/CLOUD.md, Before the start)
 

@@ -91,7 +91,7 @@ func (e notShipped) Error() string {
 }
 func (notShipped) Is(target error) bool { return target == os.ErrNotExist }
 
-// The shipped data is digest-pinned: a bad file here is a bad release or a dev build (F4).
+// A bad file here is a bad release, an edited copy or a dev build (F4): the install checks the digest, no later command does.
 func hostFile(id string) string { return "data/hosts/" + id + ".yaml" }
 
 type profile struct {

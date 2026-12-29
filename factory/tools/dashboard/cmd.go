@@ -152,7 +152,7 @@ func placePage(s local.Store, now time.Time) (unkept, err error) {
 func page(s local.Store, now time.Time, out io.Writer) error {
 	unkept, err := placePage(s, now)
 	if err != nil {
-		return fmt.Errorf("dashboard: not built: %s; free the folder", s.RedactText(local.Cause(err)))
+		return fmt.Errorf("dashboard: not built: %s; if the dashboard folder is in the way, free it", s.RedactText(local.Cause(err)))
 	}
 	return sayBuilt(s, unkept, out)
 }

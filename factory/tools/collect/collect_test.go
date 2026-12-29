@@ -392,10 +392,13 @@ func TestInputLimit(t *testing.T) {
 func TestEmailReNonLatin(t *testing.T) {
 	// Built from runes: factory/ files carry no Cyrillic (C1-2).
 	cy := string([]rune{0x430, 0x43d, 0x43d, 0x430}) // a Cyrillic word
-	for _, c := range []string{cy + "@" + cy + ".rf", "anna@" + cy + ".rf", cy + "@acme.io"} {
+	for _, c := range []string{cy + "@" + cy + ".rf", "anna@" + cy + ".rf", cy + "@acme.io", "anna!@acme.io", "o'brien@acme.io", "anna@my_host.io", "anna@x.my_host.io"} {
 		if got := emailRe.ReplaceAllString("to "+c+" now", "[masked]"); got != "to [masked] now" {
 			t.Fatalf("%q -> %q", c, got)
 		}
+	}
+	if got := emailRe.ReplaceAllString("'@my.org/pkg' pkg@latest root@db1 @Test", "[masked]"); strings.Contains(got, "[masked]") { // B2, edge 6: honest words stay
+		t.Error(got)
 	}
 }
 

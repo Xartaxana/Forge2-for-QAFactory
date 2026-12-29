@@ -143,7 +143,7 @@ Paths are relative to the project root.
 - `.light-factory/free/<id>/knowledge.md` is the copy taken for one request.
 - `.light-factory/free/<id>/onboard.json` and `questions/` hold what the onboarding wrote and asked.
 
-If `knowledge.yaml` cannot be read, the knowledge commands fail and the briefs say `project knowledge: unavailable`. The message tells you to move the file aside and record what you need again. A file over 1 MiB counts as unreadable, and a write that would pass that size is refused. Moving the file aside also removes the onboarding mark, so the next ordinary request is refused until the project is onboarded again. Your own secret patterns are gone with it until recorded again. Questions asked in the earlier onboarding still count toward the 10.
+If `knowledge.yaml` cannot be read, the knowledge commands fail and the briefs say `project knowledge: unavailable`. The message tells you to move the file aside, that the onboarding mark goes with it, and to record what you need again. A file over 1 MiB counts as unreadable, and a write that would pass that size is refused. Moving the file aside also removes the onboarding mark, so the next ordinary request is refused until the project is onboarded again. Your own secret patterns are gone with it until recorded again. Questions asked in the earlier onboarding still count toward the 10.
 
 ## What it does not do and does not guard
 

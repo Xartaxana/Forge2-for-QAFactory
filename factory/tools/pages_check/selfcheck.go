@@ -57,10 +57,9 @@ func (c Common) CommandNames() []string {
 // CommandForm is how a host shows the factory's command: the file's place, its head lines, the call the person
 // types. A host row and `command_default` share it, so one shape has one reader (entry command spec N1, N2).
 type CommandForm struct {
-	Place  string   `json:"place"`
-	Head   []string `json:"head"`
-	Call   string   `json:"call"`
-	Status string   `json:"status,omitempty"`
+	Place string   `json:"place"`
+	Head  []string `json:"head"`
+	Call  string   `json:"call"`
 }
 
 var pageHeading = regexp.MustCompile(`(?m)^## [^\r\n]+\r?$`)

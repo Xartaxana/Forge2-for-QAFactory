@@ -124,7 +124,7 @@ def test_build(home, tmp_path, capsys):
     (home / ".gitignore").write_bytes(forge_build.shaped(".gitignore", open(os.path.join(os.path.dirname(__file__), "../../.gitignore"), "rb").read()))
     git(home, "check-ignore", "-q", "logs/journal/.lock")  # this repository's own head, as cut (t-11411ZSB item 4)
     with open(os.path.join(os.path.dirname(__file__), "../forge-build.json"), "rb") as fh:  # the form pre-push reads (OWNER_LINE)
-        assert any("owner-word: «<words>» <YYYY-MM-DD>" in step for step in json.load(fh)["next"])
+        assert any("owner-word: «go-ahead given» <YYYY-MM-DD>" in step for step in json.load(fh)["next"])
 
 
 # expected from: R1 and section 8 (dirty, untracked, deleted, line ends, a replaced object, a commit that lands while the build runs)
