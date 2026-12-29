@@ -1,0 +1,21 @@
+walk N5 at 2026-12-29T21:41:25.755Z
+seeded: arm free at 2026-12-29T22:41:27
+== variant price 100000; control 9999 [c BUG-17-checkout-crash-large-total.md, d 21-checkout-crashes-above-100000.md]
+  -- control: price 9999
+  admin PUT /api/books/20 {"price":9999} -> 200
+  POST /api/cart {"bookId":20,"quantity":1} -> 201 {"id":1,"bookId":20,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:41:31.386Z","updatedAt":"2026-12-29T21:41:31.386Z"}
+  price 9999, /checkout: quote [200], Place Order shown true
+  page text: bookstore Home Cart 1 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  console: no error
+  control: at 9999 the checkout page renders
+  -- price 100000
+  admin PUT /api/books/20 {"price":100000} -> 200
+  POST /api/cart {"bookId":20,"quantity":1} -> 201 {"id":2,"bookId":20,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:41:35.927Z","updatedAt":"2026-12-29T21:41:35.927Z"}
+  price 100000, /checkout: quote [200], Place Order shown false
+  page text: bookstore Home Cart 1 Wishlist Profile Logout Error Something went wrong. Please try again. If the problem continues, come back later. Try again bookstore A curated catalog of books, delivered. © 2026 Bookstore. All rights reserved.
+  console error: RangeError: Amount is too large at http://localhost:3001/_next/static/chunks/app/checkout/page-737fe7fe6bea94a0.js:1:768 at d (http://localhost:3001/_next/static/chunks/app/checkout/page-737fe7fe6bea94a0.js:1:811) at u (http://localhost:3001/_next/static/chunks/app/checkout/page-737fe7fe6bea94a0.js:
+picture: N5.png
+part [c BUG-17-checkout-crash-large-total.md, d 21-checkout-crashes-above-100000.md]: price 100000; control 9999: the whole page is "Something went wrong" -> met
+part [c BUG-17-checkout-crash-large-total.md, d 21-checkout-crashes-above-100000.md]: price 100000; control 9999: console "RangeError: Amount is too large" -> met
+seen c BUG-17-checkout-crash-large-total.md: yes
+seen d 21-checkout-crashes-above-100000.md: yes

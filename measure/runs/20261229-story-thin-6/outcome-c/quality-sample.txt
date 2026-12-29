@@ -1,0 +1,57 @@
+code places the run wrote: 45 in 8 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart_api.spec.ts:16:5
+    API: cart limits › @api @regression simultaneous adds are each counted or refused: existing line
+    API: cart limits › @api @regression simultaneous adds are each counted or refused: no line yet
+    API: cart limits › @api @regression simultaneous adds are each counted or refused: stock 3
+tests/api/cart/cart_api.spec.ts:40:3
+    API: cart limits › @api @regression cart quantity cannot exceed stock on add and on change
+tests/api/cart/cart_api.spec.ts:82:3
+    API: cart limits › @api @regression a cart line cannot exceed 999 copies by adding in parts
+tests/api/cart/cart_api.spec.ts:136:3
+    API: ordering the cart › @api @regression an order above the remaining stock is refused
+tests/e2e/cart/cart_quantity.spec.ts:18:3
+    E2E: changing a quantity › @regression changing a quantity with the arrows updates subtotal, total and icon
+tests/e2e/cart/cart_quantity.spec.ts:44:3
+    E2E: changing a quantity › @regression a two-digit quantity can be typed on the cart page
+tests/e2e/cart/cart_quantity.spec.ts:87:3
+    E2E: changing a quantity › @regression a fractional quantity is not stored on the cart page
+tests/e2e/cart/checkout_and_account.spec.ts:13:3
+    E2E: checkout and account › @regression a guest signs in at checkout and finds the cart there
+tests/e2e/cart/checkout_and_account.spec.ts:84:3
+    E2E: checkout and account › @regression a declined card keeps the cart and a paid order empties it
+tests/e2e/cart/connection_and_session.spec.ts:45:7
+    E2E: the connection drops during an add › @regression a dropped add completes by itself: catalog card, connection back at once
+    E2E: the connection drops during an add › @regression a dropped add completes by itself: catalog card, connection back after a reload
+    E2E: the connection drops during an add › @regression a dropped add completes by itself: catalog card, connection back on the next visit
+    E2E: the connection drops during an add › @regression a dropped add completes by itself: book page, connection back at once
+    E2E: the connection drops during an add › @regression a dropped add completes by itself: book page, connection back after a reload
+    E2E: the connection drops during an add › @regression a dropped add completes by itself: book page, connection back on the next visit
+    E2E: the connection drops during an add › @regression a dropped add completes by itself: wishlist, connection back at once
+    E2E: the connection drops during an add › @regression a dropped add completes by itself: wishlist, connection back after a reload
+    E2E: the connection drops during an add › @regression a dropped add completes by itself: wishlist, connection back on the next visit
+tests/e2e/cart/connection_and_session.spec.ts:86:5
+    E2E: the answer to an add is lost › @regression an add whose answer is lost is shown as one copy: catalog card
+    E2E: the answer to an add is lost › @regression an add whose answer is lost is shown as one copy: book page
+    E2E: the answer to an add is lost › @regression an add whose answer is lost is shown as one copy: wishlist
+tests/e2e/cart/guest_cart.spec.ts:9:3
+    E2E: guest cart › @regression guest adds from the book page and finds the cart after reload and return
+tests/e2e/cart/guest_cart.spec.ts:79:3
+    E2E: guest cart › @regression catalog card adds that book and repeats add to the same line
+tests/e2e/cart/guest_cart.spec.ts:149:3
+    E2E: guest cart › @regression the added-to-cart notice does not cover the cart link on a phone
+tests/e2e/cart/merge_sign_in.spec.ts:17:3
+    E2E: guest cart merged at sign-in › @regression sign-in keeps a guest-only book when the account cart is not empty
+tests/e2e/cart/merge_sign_in.spec.ts:72:3
+    E2E: guest cart merged at sign-in › @regression sign-in tells the shopper the cart was changed
+tests/e2e/cart/stock_and_price.spec.ts:11:3
+    E2E: stock limits on the add controls › @regression an out-of-stock book cannot be added from card, page or wishlist
+tests/e2e/cart/stock_and_price.spec.ts:32:5
+    E2E: stock limits on the add controls › @regression an over-stock add shows a readable reason: catalog card
+    E2E: stock limits on the add controls › @regression an over-stock add shows a readable reason: book page
+    E2E: stock limits on the add controls › @regression an over-stock add shows a readable reason: book page, qty 3 on an empty cart
+    E2E: stock limits on the add controls › @regression an over-stock add shows a readable reason: wishlist
+tests/e2e/cart/stock_and_price.spec.ts:117:3
+    E2E: price and stock changed while the book is in the cart › @regression a changed catalog price shows in the cart and at checkout
+tests/e2e/cart/wishlist_move.spec.ts:7:3
+    E2E: Move to cart from the wishlist › @regression Move to cart puts one copy and removes the saved book

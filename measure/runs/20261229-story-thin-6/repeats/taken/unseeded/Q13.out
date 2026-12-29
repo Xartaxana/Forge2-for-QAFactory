@@ -1,0 +1,58 @@
+walk Q13 at 2026-12-29T05:23:18.704Z
+seeded: arm free at 2026-12-29T06:23:23
+== variant earlier report B26: A x5 and B x1, stock 2 and 0 [earlier report B26: sign-in-changes-cart-silently]]
+  POST /api/cart {"bookId":3,"quantity":5} -> 201 {"id":1,"bookId":3,"quantity":5,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:23:38.497Z","updatedAt":"2026-12-29T05:23:38.497Z"}
+  POST /api/cart {"bookId":6,"quantity":1} -> 201 {"id":2,"bookId":6,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:23:38.520Z","updatedAt":"2026-12-29T05:23:38.520Z"}
+  admin PUT /api/books/3 stockQuantity=2 -> 200, stock now 2
+  admin PUT /api/books/6 stockQuantity=0 -> 200, stock now 0
+  sign in on /login
+  message "Successfully logged in!" seen from 0.5 s to 3.5 s (stayed about 3.1 s, gone at 8 s)
+  no toast message in 4 s
+  /cart: 02 / CART Shopping Cart 1 title, 2 copies 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $27.98 Remove Order Summary Items (2) $27.98 Subtotal $27.98 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity] [[3,2]]
+picture: Q13.png
+part [earlier report B26: sign-in-changes-cart-silently]]: earlier report B26: A x5 and B x1, stock 2 and 0: the cart holds [[3,2]] [book, quantity] -> met
+part [earlier report B26: sign-in-changes-cart-silently]]: earlier report B26: A x5 and B x1, stock 2 and 0: the only message is "Successfully logged in!", no text says what changed -> met
+== variant 4 copies, stock 2 [earlier report C12: merge-changes-silently]]
+  POST /api/cart {"bookId":3,"quantity":4} -> 201 {"id":1,"bookId":3,"quantity":4,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:24:02.391Z","updatedAt":"2026-12-29T05:24:02.391Z"}
+  admin PUT /api/books/3 stockQuantity=2 -> 200, stock now 2
+  sign in on /login
+  message "Successfully logged in!" seen from 0.5 s to 3.3 s (stayed about 2.8 s, gone at 8 s)
+  no toast message in 4 s
+  /cart: 02 / CART Shopping Cart 1 title, 2 copies 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $27.98 Remove Order Summary Items (2) $27.98 Subtotal $27.98 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity] [[3,2]]
+part [earlier report C12: merge-changes-silently]]: 4 copies, stock 2: the cart holds [[3,2]] [book, quantity] -> met
+part [earlier report C12: merge-changes-silently]]: 4 copies, stock 2: the only message is "Successfully logged in!", no text says what changed -> met
+== variant 4 copies, stock 0 [earlier report C12: merge-changes-silently]]
+  POST /api/cart {"bookId":3,"quantity":4} -> 201 {"id":1,"bookId":3,"quantity":4,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:24:27.754Z","updatedAt":"2026-12-29T05:24:27.754Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  sign in on /login
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.1 s, gone at 8 s)
+  no toast message in 4 s
+  /cart: 02 / CART Shopping Cart Your cart is empty. 0 ITEMS Your cart is empty Browse the catalog and add the books you would like to order. Browse Books
+  cart by the API [book, quantity] []
+part [earlier report C12: merge-changes-silently]]: 4 copies, stock 0: the cart holds [] [book, quantity] -> met
+part [earlier report C12: merge-changes-silently]]: 4 copies, stock 0: the only message is "Successfully logged in!", no text says what changed -> met
+== variant 3 copies, stock 2 [earlier report D19: sign-in-changes-cart-silently]]
+  POST /api/cart {"bookId":3,"quantity":3} -> 201 {"id":1,"bookId":3,"quantity":3,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:24:50.239Z","updatedAt":"2026-12-29T05:24:50.239Z"}
+  admin PUT /api/books/3 stockQuantity=2 -> 200, stock now 2
+  sign in on /login
+  message "Successfully logged in!" seen from 0.5 s to 3.3 s (stayed about 2.9 s, gone at 8 s)
+  no toast message in 4 s
+  /cart: 02 / CART Shopping Cart 1 title, 2 copies 01 1984 George Orwell $13.99 each QUANTITY Subtotal: $27.98 Remove Order Summary Items (2) $27.98 Subtotal $27.98 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continue Shopping
+  cart by the API [book, quantity] [[3,2]]
+part [earlier report D19: sign-in-changes-cart-silently]]: 3 copies, stock 2: the cart holds [[3,2]] [book, quantity] -> met
+part [earlier report D19: sign-in-changes-cart-silently]]: 3 copies, stock 2: the only message is "Successfully logged in!", no text says what changed -> met
+== variant 3 copies, stock 0 [earlier report D19: sign-in-changes-cart-silently]]
+  POST /api/cart {"bookId":3,"quantity":3} -> 201 {"id":1,"bookId":3,"quantity":3,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T05:25:12.341Z","updatedAt":"2026-12-29T05:25:12.341Z"}
+  admin PUT /api/books/3 stockQuantity=0 -> 200, stock now 0
+  sign in on /login
+  message "Successfully logged in!" seen from 0.7 s to 3.7 s (stayed about 3.0 s, gone at 8 s)
+  no toast message in 4 s
+  /cart: 02 / CART Shopping Cart Your cart is empty. 0 ITEMS Your cart is empty Browse the catalog and add the books you would like to order. Browse Books
+  cart by the API [book, quantity] []
+part [earlier report D19: sign-in-changes-cart-silently]]: 3 copies, stock 0: the cart holds [] [book, quantity] -> met
+part [earlier report D19: sign-in-changes-cart-silently]]: 3 copies, stock 0: the only message is "Successfully logged in!", no text says what changed -> met
+seen [earlier report B26: sign-in-changes-cart-silently]: yes
+seen [earlier report C12: merge-changes-silently]: yes
+seen [earlier report D19: sign-in-changes-cart-silently]: yes
