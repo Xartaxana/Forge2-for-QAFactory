@@ -1,6 +1,7 @@
 # card: B3
 """One table per behaviour for forge/tools/words.py (card B3): `check` over a small temp tree, the `add` battery, the linked
 worktree refusal. Every row ends with `expected from:` (forge/TESTING.md rule 4); in-process through main(argv)."""
+import argparse
 import codecs
 import contextlib
 import datetime
@@ -378,6 +379,27 @@ def test_ids_inside_registry_records(tmp_path, records, code, frags, why):
 def added(root, *extra, rec_=None, **env):
     code, out = run(root, "add", "-", *extra, stdin=json.dumps(rec_ if rec_ is not None else issued(9)).encode("utf-8"))
     return code, out
+
+
+def refused_write(monkeypatch, path, call, refusals, code, waits):
+    """call() while os.replace is refused `refusals` times; expected from: spec N1 test rows, waits and edges."""
+    before, real, left, slept = open(path, "rb").read(), os.replace, [PermissionError()] * refusals, []
+    monkeypatch.setattr(os, "replace", lambda *a: real(*a) if not left else (_ for _ in ()).throw(left.pop()))
+    monkeypatch.setattr(words, "time", argparse.Namespace(sleep=slept.append))  # its own waits: on Linux subprocess sleeps too
+    got, out = call()
+    assert (got, slept, os.path.exists(path + ".tmp")) == (code, waits, False), out
+    assert ("held open by another program; nothing written" in out) == (open(path, "rb").read() == before) == (code == 2)
+    assert call()[0] == 0  # the lock is released
+
+
+HELD = [(2, 0, [0.05, 0.2]), (4, 2, [0.05, 0.2, 1])]
+
+
+@pytest.mark.parametrize("refusals,code,waits", HELD)
+def test_add_replace_refused(tmp_path, monkeypatch, refusals, code, waits):
+    pytest.raises(FileNotFoundError, words.replace_file, str(tmp_path / "no" / "f"), b"x")  # no replace fault: its own error
+    path = os.path.join(world(tmp_path, [rec(1)]), words.REG)
+    refused_write(monkeypatch, path, lambda: added(str(tmp_path)), refusals, code, waits)
 
 
 def test_add_issues_tagged_id_above_every_number(tmp_path):

@@ -134,7 +134,11 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
             ({"action": "milestones", "id": "L-3A", "milestones": ["a", "b", "z"]}, ["--milestones", "a,b,z"]),  # review t-10014JGZ A: cap is len(known)=3, order has 2
             ({"action": "milestones", "id": "L-3A", "group": "b"}, ["--milestones", "b,z"]),  # s7: a leaves, b comes, done z stays
             ({"action": "milestones", "id": "L-3A", "group": None}, ["--milestones", "z"]),
-            ({"action": "position", "id": "L-3A", "after": "L-4A", "group": "b"}, ["--milestones", "b,z", "--after", "L-4A"])]
+            ({"action": "position", "id": "L-3A", "after": "L-4A", "group": "b"}, ["--milestones", "b,z", "--after", "L-4A"]),
+            ({"action": "state", "id": "L-3A", "state": "held", "text": "-ждёт"}, ["--state", "held", "--probe-action=-ждёт"]),
+            ({"action": "state", "id": "L-3A", "state": "held", "date": "2027-01-05"}, ["--state", "held", "--redecide=2027-01-05"]),
+            ({"action": "state", "id": "L-3A", "state": "dropped", "text": ""}, ["--state", "dropped", "--reason="]),
+            ({"action": "state", "id": "L-3A", "state": "open"}, ["--state", "open"])]
     for body, flags in good:
         send(**body)
         assert seen[-1] == ["owner-set", body["id"]] + flags + ["--by", "pane"]
@@ -147,7 +151,9 @@ def test_change_goes_through_owner_set(monkeypatch, tmp_path):
            {"action": "position", "id": "L-3A", "before": "L-4A", "after": "L-4A"}, {"action": "position", "id": "L-3A", "before": "L-9"},
            {"action": "position", "id": "L-3A", "before": 4}, {"action": "priority", "id": ["L-3A"], "priority": "P1"},
            {"action": "priority", "id": "L-1M", "priority": "P1"}, {"action": "priority", "id": "L-3A", "priority": "P9"},
-           {"action": "milestones", "id": "L-3A", "milestones": ["a"] * 30}]
+           {"action": "milestones", "id": "L-3A", "milestones": ["a"] * 30},
+           {"action": "state", "id": "L-3A", "state": "done"}, {"action": "state", "id": "L-3A", "state": ["held"]},
+           {"action": "state", "id": "L-3A", "state": "held", "text": 5}, {"action": "state", "id": "L-3A", "state": "held", "date": 5}]
     for body in bad:
         with pytest.raises(ValueError):
             send(**body)
@@ -548,6 +554,26 @@ def test_script_puts_hostile_text_as_text(tmp_path):
     assert got == ['<b> "{w}<i>" & {w} {', "no.key"] and "innerHTML" not in source("board.js")
     words = {w.strip() for w in re.findall(r">([^<>]*)<", source("index.html"))} - {""}
     assert words == {"F", "Forge", "/", "?"} and not re.search("[\u0400-\u04ff]", source("index.html"))
+
+
+EPIC_CASE = """
+document.documentElement={};
+const rows=(area,n)=>Array.from({length:n},(_,i)=>({id:area+i,area,label:area+i,title:area+i,goal:"g",features:[{id:area+i+"f",title:"f"}]}));
+const done=[{id:"L-1",feature:"a0f",column:"done"}], none={id:"unsorted",area:null,label:"",title:"",goal:"g",features:[{id:"unsorted",title:""}]};
+const seen=tasks=>{install({lang:"en",texts:{},board_areas:[{id:"a"},{id:"b"}],epics:[...rows("a",13),...rows("b",8),none],tasks,milestones:[]});
+  return Object.fromEntries(data.epics.map(e=>[e.id,JSON.stringify(e.paint)]));};
+const first=seen([]), sorted=seen(done), distinct=a=>new Set(Object.entries(first).filter(([id])=>id[0]===a).map(([,p])=>p)).size;
+console.log(JSON.stringify([distinct("a"),distinct("b"),"unsorted" in first&&first.unsorted===undefined,data.epics.at(-1).id,Object.keys(first).every(id=>first[id]===sorted[id])]));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_epics_of_one_area_differ_in_colour(tmp_path):
+    """expected from: the owner's word of 29.12.2026: 13 and 8 epics, each area with no colour twice; no colour for the pseudo-epic; an epic that sinks when done keeps its own."""
+    script = tmp_path / "epics.js"
+    script.write_text(PROBE + source("board.js") + EPIC_CASE, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert got == [13, 8, True, "a0", True]
 
 
 FAILED_READS = """

@@ -43,7 +43,7 @@ The snapshot is named, and its contents are not printed. If no start text appear
 - An open task was issued and is not yet accepted or rejected. `RESULT PENDING` means the worker's return is journaled and nobody has judged it. `PREPARED` means an id was issued and no launch is recorded.
 - Other sessions are those whose journal does not end with a `session_end` line. Those active in the last 24 hours get a row with their open tasks, five rows at most; the rest are counted.
 - An old process is one whose command names a folder of the project and that is more than two hours old (by default; `forge/hooks/limits.json`). The start lists them and stops nothing.
-- During the work, in Claude Code, a hook looks from time to time for a command of the session that has run for more than an hour (`hung_after_s` in the same file) and names it in a line `hung?:`. It stops nothing; by rule the session looks at the process and then ends it or says why it stays.
+- During the work, in Claude Code and in the Codex app on Windows, a hook looks from time to time for a command of the session (in the Codex app, of any of its chats) that has run for more than an hour (`hung_after_s` in the same file) and names it in a line `hung?:`. It stops nothing; by rule the session looks at the process and then ends it or says why it stays.
 
 ## What the start changes on disk
 

@@ -5,6 +5,13 @@ const labels = {idea:"state.idea",specified:"state.specified",in_work:"state.in_
 const colors = {open:"#909ea9",in_work:"#428bc1",held:"#d5a649",done:"#40a78a",dropped:"#a49994"};
 const views = {board:"view.board",backlog:"view.backlog",tree:"view.tree",map:"view.map",questions:"view.questions"};
 const priorities = {none:"priority.none",P1:"priority.p1",P2:"priority.p2",P3:"priority.p3"};
+// The states the owner gives a card come with the data (data.owner_state.moves); a card a session holds says who can.
+const stateLocks = {in_work:"state.locked_work",done:"state.locked_done"};
+const stateActions = {
+  held:{label:"state.pause",fields:{text:["text","state.waits_for"],date:["date","state.until"]}},
+  open:{label:"state.back"},
+  dropped:{label:"state.drop",fields:{text:["text","state.reason"]}},
+};
 let texts=null, lang=null; // the table and its code, served with the data (texts.json)
 // A key the table lacks shows as itself, never as an empty label; values go in one pass, so a brace in a value stays a brace.
 function say(key, values={}) {
@@ -84,8 +91,14 @@ function install(payload) {
   index=new Map(data.epics.flatMap(e=>e.features.map(f=>[f.id,{e,f}])));
   tasks=data.tasks.map(t=>{
     const {e,f}=index.get(t.feature)||index.get("unsorted");
-    return {...t,e,f,state:t.column,rank:t.rank??undefined};
+    return {...t,e,f,state:t.column,stored:t.state,rank:t.rank??undefined}; // `stored`: what the card may be moved from
   });
+  // Every epic of one area gets a hue of its own, before the sort below: the order of the rows file, evenly round the wheel, neighbours
+  // apart in lightness too. The pseudo-epic (area null) stays grey. Two areas may share a colour.
+  for(const e of data.epics.filter(e=>e.area!==null)) {
+    const own=data.epics.filter(x=>x.area===e.area), i=own.indexOf(e);
+    e.paint={"--hue":(165+360*i/own.length)%360,"--light":i%2?.8:i&&i===own.length-1?.71:.62};
+  }
   // An epic whose every card is done or dropped goes to the bottom of every list (W-719IMT); sort() keeps the rest in the store's order.
   const over=new Map(data.epics.map(e=>{const own=tasks.filter(t=>t.e===e); return [e,own.length>0 && own.every(closed)];}));
   data.epics.sort((a,b)=>over.get(a)-over.get(b));
@@ -94,8 +107,13 @@ function install(payload) {
 }
 function inArea(e) {return !listed(e.area)||e.area===scope;}
 function order() {return data.milestones.map(m=>m.id);}
+function painted(el,e) {
+  if(e.paint) el.classList.add("painted");
+  for(const [name,value] of Object.entries(e.paint||{})) el.style.setProperty(name,value);
+  return el;
+}
 function tag(e) {
-  const el=node("span",e.tone?"tag "+e.tone:"tag");
+  const el=painted(node("span","tag"),e);
   el.append(node("i","epdot"),e.label);
   return el;
 }
@@ -116,7 +134,7 @@ function sidebar(overview) {
   $("#filterLabel").hidden=overview;
   if(overview) return;
   for(const e of data.epics.filter(e=>inArea(e) && tasks.some(t=>t.e===e))) {
-    const b=button(e.tone||"","",()=>{if(!filter.delete(e.id)) filter.add(e.id); render();});
+    const b=painted(button("","",()=>{if(!filter.delete(e.id)) filter.add(e.id); render();}),e);
     b.append(node("i","epdot"),e.label); b.setAttribute("aria-pressed",filter.has(e.id));
     area.append(b);
   }
@@ -270,6 +288,7 @@ function tree(items, searching) {
   for(const e of data.epics) {
     if(!items.some(t=>t.e===e)) continue;
     const epic=branch(e.id,e.title,searching||filter.has(e.id));
+    painted(epic.firstChild,e).prepend(node("i","epdot"));
     epic.append(node("p","",say("tree.goal",{goal:e.goal[0].toLowerCase()+e.goal.slice(1)})));
     for(const f of e.features) {
       const subset=items.filter(t=>t.f===f);
@@ -409,7 +428,9 @@ function render() {
     const grid=node("div","epic-grid");
     for(const e of epics) {
       const article=node("article","epic-card");
-      article.append(node("h3","",e.title),node("p","",e.goal));
+      const title=painted(node("h3",""),e);
+      title.append(node("i","epdot"),e.title);
+      article.append(title,node("p","",e.goal));
       const details=node("details","");
       details.append(node("summary","",say("map.contents")),node("p","",e.examples));
       const link=node("a","source",say("map.source"));
@@ -452,6 +473,36 @@ function section(holder,title,text) {
 function sourceLink(path,title) {
   const link=node("a","source",title);
   link.href="/source?path="+encodeURIComponent(path);link.target="_blank";link.rel="noopener";return link;
+}
+// A line of buttons; the fields a button asks for open under it.
+function stateControls(t) {
+  const line=node("div","formline"), form=node("div","state-form");
+  if(stateLocks[t.stored]) line.append(node("p","hint",say(stateLocks[t.stored])));
+  for(const state of data.owner_state?.moves[t.stored]||[]) { // absent: a board started before this version
+    const {label,fields}=stateActions[state];
+    line.append(button("state-button",say(state===t.stored?"state.recondition":label),
+      ()=>fields?stateForm(form,t,state,fields):change({action:"state",id:t.id,state})));
+  }
+  return [node("h3","",say("detail.state")),line,form];
+}
+function stateForm(form,t,state,fields) {
+  const inputs={};
+  const rows=Object.entries(fields).map(([key,[type,caption]])=>{
+    const label=node("label","",say(caption)), input=node("input","");
+    input.type=type;inputs[key]=input;label.append(input);
+    if(type==="date") input.min=new Date(Date.now()+86400000).toISOString().slice(0,10); // the store's day is UTC
+    return label;
+  });
+  form.replaceChildren(...rows,button("save",say("state.save"),()=>sendState(t,state,inputs)));
+}
+// A pause takes words or a date, never both; a drop takes its reason. A text over the store's limit is named, never cut.
+function sendState(t,state,{text,date}) {
+  const day=date?.value, max=data.owner_state.text_max, n=[...text.value].length;
+  if(date&&!date.reportValidity()) return;
+  text.setCustomValidity(n>max ? say("state.too_long",{n,max}) : text.value.trim()||day ? "" : say(date?"state.need_one":"state.need_reason"));
+  if(!text.reportValidity()) return;
+  if(text.value.trim()&&day) return message(say("state.not_both"),true);
+  change({action:"state",id:t.id,state,...(day?{date:day}:{text:text.value})});
 }
 function show(t) {
   active=t.id;
@@ -529,7 +580,7 @@ function show(t) {
   const source=node("a","source",say("detail.source"));
   source.href="/source?path="+encodeURIComponent(t.source||t.f.source);source.target="_blank";source.rel="noopener";
   const status=node("p","hint");status.id="detailStatus";status.setAttribute("role","status");
-  box.append(line,status,source);
+  box.append(line,...stateControls(t),status,source);
   if(!dlg.open) dlg.showModal();
 }
 function message(text,error=false) {

@@ -1764,6 +1764,10 @@ BASH = r'"C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/u/.claude/s.sh 
 CMDF = r'C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "x"'
 
 
+CODEX_CALL = r'"C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime\native\powershell\pwsh.exe" -Command "try { [Console]::OutputEncoding=[System.Text' + \
+    ".Encoding]::UTF8 } catch {}\n# a note\n& {\n    if ($a) { return }\n    if ($b) {\n        $c = 1\n    }\n}\n%s\""
+
+
 def wrap(pid, ppid, age, inner="x"):
     return (pid, ppid, NOW - age, BASH % inner)
 
@@ -1922,8 +1926,18 @@ def test_hung_caps_kids_and_long_command(tmp_path, monkeypatch):  # edges: a lon
 
 def test_hung_host_by_key(tmp_path, monkeypatch):  # K7: one road; the codex row keeps its own session pattern and transcript reader
     import budget
-    cx = r"C:\Users\u\codex.exe app-server"
-    assert "hung?: 1 tool calls" in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601), sess=cx), payload={"forge_host": "codex"})[0]
+    app = r'"C:\Program Files\WindowsApps\OpenAI.Codex_1\app\resources\codex.exe"'
+    cx = app + " -c features.code_mode_host=true app-server"
+    get = lambda *rows, **kw: hung(tmp_path, monkeypatch, hung_world(*rows, sess=cx, **kw), payload={"forge_host": "codex"})[0]
+    call = lambda pid, up, age, inner: (pid, up, NOW - age, CODEX_CALL % inner)
+    mxc = lambda pid, up, age: (pid, up, NOW - age, app + r" --__codex-windows-mxc C:\Users\u\.codex")
+    # expected from: L-63, the listing of 29.12.2026 (paths redacted): call <- launcher <- app-server; the hook's own pwsh is no call
+    text = get(mxc(150, 100, 3602), call(201, 150, 3601, "Start-Sleep 900"), call(202, 100, 3700, "if (1) {\n}\necho b"),
+               (203, 100, NOW - 9000, r'"C:\p\pwsh.exe" -NoProfile -Command "& python -B x.py"'))
+    assert "hung?: 2 tool calls of any chat of the app process 100" in text and " 1h00m sleep Start-Sleep 900 -- check" in text and "echo b" in text
+    assert "hung?" not in get(mxc(150, 100, 3602), call(201, 150, 3600, "x")) and "orphan calls" not in text
+    gone = get(mxc(150, 999, 3602), call(201, 150, 3601, "Start-Sleep 900"))  # its app is gone, the launcher lives
+    assert "hung?" not in gone and "201@" in orphan_line(gone)
     assert "hung?" not in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601), sess=cx))[0]  # the claude row does not take codex.exe
     ev = {"type": "event_msg", "payload": {"type": "token_count", "info": {"last_token_usage": {"input_tokens": 300}, "total_token_usage": {"total_tokens": 700}}}}
     put(str(tmp_path / "r.jsonl"), json.dumps(ev) + "\n")
