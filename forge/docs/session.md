@@ -16,6 +16,8 @@ A new session of the agent does not remember the last one. It gets what the proj
 8. A short "where to look" table, then project lines if you set them, such as the path of a product design.
 9. Last, the files to re-read.
 
+If you have [named a repository for your token counts](spend-devices.md), the start in your main checkout also says when they were never sent or were last sent over a day ago.
+
 An excerpt from a scratch project, with names invented and lines shortened:
 
 ```text

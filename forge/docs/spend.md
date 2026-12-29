@@ -10,9 +10,24 @@ python -B forge/tools/spend.py
 python -B forge/tools/spend.py --memory <a folder outside git>
 ```
 
-It runs only when you ask. It reads every conversation in the usual folders of Claude Code and Codex, not the copies in the memory folder, so it takes minutes, and a second run costs the
-same. It prints the path of the page and one line of counts: files, replies, damaged lines. When
-there is no price table, or the price module fails, it also says so, once for each reason. It writes the page and nothing else.
+This command runs only when you ask, and the button on [the board](board.md) runs it for you. When you have [named a repository for the counts](spend-devices.md), the close of a session counts too, without a page. It reads the conversations in the usual folders of Claude Code and Codex, not the copies in the memory folder. The first run reads all of them, so it takes
+minutes; later runs read what changed, and everything again after a change of the price table or the price module. The counts are
+shared by all projects of the computer, so two projects with different price tables make each other read everything.
+A conversation whose transcript is gone keeps the tariff names it was counted with.
+
+It prints the path of the page, the files, replies and damaged lines of this computer, how many files it read this time and
+how many conversations it kept unread, and, when it has counts of other computers, a line that names them. When there is no price table, or the price module fails, it also says so, once for each reason.
+
+It writes the page, and two things in the folder `.forge/spend` of your home folder:
+
+- the counts: numbers, the names of models, agents and folders, and session ids; no title and no words of a conversation;
+- a state file with titles and file paths, which stays on this computer.
+
+`spend.py` sends nothing. For one page with the spend of several computers, through a private repository that you name,
+see [token counts of several computers](spend-devices.md).
+
+If that folder cannot be used, for example because it lies inside a git work tree, the tool says so, reads everything and
+keeps nothing there.
 
 The page is one file, `spend.html`. Open it from disk: it needs no server and asks the network for nothing. It has two
 views, an overview and "Where the tokens go", with switches for the period, the cache, the fixed part and whose spend.
@@ -38,7 +53,7 @@ flowchart LR
   tool --> page["spend.html"]
 ```
 
-A session of this project that has no transcript on this computer, a cloud session for example, is counted from the
+A session of this project that has no transcript on this computer and no saved count, a cloud session for example, is counted from the
 `tokens` of its [journal](journal.md). With the key `journal_tokens` of `forge/project/project.json` false, the journal
 gets no new token counts, and the page says so; counts written before still show.
 
@@ -46,7 +61,15 @@ gets no new token counts, and the page says so; counts written before still show
 
 One reply stands on several lines of a transcript and may be copied into another conversation. It is counted where it
 first appears, by its message id. A journal's `tokens` is a running total, so the last value counts, and it is spread
-over the days it grew on. A session with a transcript or a Codex file here is never taken from its journal.
+over the days it grew on. A session with a transcript or a Codex file here, or with saved counts, is never taken from its journal.
+
+A reply stays counted once it was read, even after your host deletes the conversation or one transcript of it. If the state
+file is lost, replies of a deleted conversation that were copied into another one are counted twice, and a conversation that lost
+one of its transcripts keeps only what the others hold.
+
+When there are counts of the same conversation from two computers, the fuller copy, the one with more tokens, counts
+whole. What only the other copy holds is not added. Reply ids are not part of the counts, so a conversation copied to
+another computer under another session id, or a fork whose original only one computer has, is counted twice.
 
 A Codex file holds a running total and no message ids: its growth is counted, file by file. A conversation that Codex
 copied into a second file is counted in both.
@@ -55,7 +78,7 @@ copied into a second file is counted in both.
 
 The price comes from your project's rate table and price module, by the exact model. Speed, the size of the prompt, and
 five-minute and one-hour cache writes each have their own rate, and each reply is priced at the tariff of its day. These
-are list prices, not a bill.
+are list prices, not a bill. A conversation counted where there was no price table is priced at the base rate of its model.
 
 A model with no rate row is shown apart, with its tokens, never as zero. With no price table, or a price
 module that cannot be loaded, the page shows no money. A module that fails on some replies costs the price of those, not
@@ -84,7 +107,7 @@ Token counts are not estimates.
 
 - Chats outside Claude Code and Codex.
 - Codex sessions kept in another folder than `.codex` in your home folder, such as those of the critic of another vendor.
-- Cloud sessions, and conversations your host has deleted, unless this project's journal holds their tokens. The page
+- Cloud sessions, and conversations your host has deleted that were never read before, unless this project's journal holds their tokens. The page
   shows how many sessions of this project have no count, and adds nothing for them.
 - Damaged lines, and replies with no readable time. Their number is printed.
 
@@ -115,15 +138,16 @@ An example of a group, invented:
 | Head and foot | the period, the sources, when the page was collected |
 | Tokens with cache | the sum, with or without cache, counted cloud sessions included |
 | At API prices | the money, at the tariff of each reply's day |
-| Replies, Sessions | replies and sessions on this computer, and active days |
+| Replies, Sessions | replies and sessions of your computers, and active days |
 | Cloud sessions | the sessions counted from the journal, and how many have no count |
 | Agents | a ring and a list by agent; the coordinating session is named by the post its model is bound to |
 | Models | the share of each model |
 | What it would cost at API prices | money by model, and models with no price apart |
 | Projects | tokens and money by group |
+| Devices | tokens and money by computer, and when each was counted; shown with a second computer or a file left out |
 | By day, Token structure | columns by day; input, output, cache write, cache read |
 | The four tiles of the second view | context read again, replies over 200k, the workers' share and launches, cache written again |
 | What lies in the context | shares by kind and by group, with the fixed part of Claude Code in or out |
 | Context size, What the model writes | five sizes of context; seven kinds of output |
 | Agents: launches | tokens, launches and mean context per agent |
-| Most expensive sessions | the twelve Claude Code sessions with the most tokens, of those whose last day is in the period |
+| Most expensive sessions | the twelve Claude Code sessions with the most tokens, of those whose last day is in the period; one from another computer shows that computer and the day |

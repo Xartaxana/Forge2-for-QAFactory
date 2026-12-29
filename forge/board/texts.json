@@ -140,6 +140,11 @@
     "calibration.today": "срок сегодня",
     "calibration.next": "следующая {date}",
     "calibration.last": "Последняя калибровка {date} · {status}",
+    "spend.run": "Обновить расход токенов",
+    "spend.running": "Идёт подсчёт с {t}. Первый подсчёт занимает минуты.",
+    "spend.open": "Расход токенов, {t}",
+    "spend.partly": "Страница обновлена, но без обмена с другими компьютерами: {why}",
+    "spend.failed": "Не обновлено: {why}",
 
     "unsorted.label": "Без эпика",
     "unsorted.goal": "Записи, которые ещё не разложены по эпикам и фичам.",
@@ -320,6 +325,11 @@
     "calibration.today": "due today",
     "calibration.next": "next {date}",
     "calibration.last": "Last calibration {date} · {status}",
+    "spend.run": "Refresh token spend",
+    "spend.running": "Counting tokens since {t}. The first count takes minutes.",
+    "spend.open": "Token spend, {t}",
+    "spend.partly": "The page is new, but not shared: {why}",
+    "spend.failed": "Not refreshed: {why}",
 
     "unsorted.label": "No epic",
     "unsorted.goal": "Entries not yet sorted into epics and features.",

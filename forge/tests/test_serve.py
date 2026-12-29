@@ -673,3 +673,106 @@ def test_a_write_between_the_two_reads(monkeypatch, tmp_path, capsys):
     path.write_text(serve.worklist.render([rec("L-3", title_ru="new")], []), encoding="utf-8")
     assert serve.snapshot(work)["tasks"][0]["title"] == "old"
     assert serve.digest.digest_bytes(tmp_path) and "main was not judged" in capsys.readouterr().err  # no git here
+
+
+def spend_stub(monkeypatch, page_file):
+    """`spend` with a stubbed page_file (None: the module does not import)."""
+    import types
+    monkeypatch.setitem(sys.modules, "spend", page_file and types.SimpleNamespace(page_file=page_file))
+
+
+def test_spend_press_and_the_states_of_a_run(monkeypatch, tmp_path):
+    """expected from: draft t-11567ZSB section 6, items 1 and 2, edges 1, 3, 7, 8, 9 and its first test row."""
+    import threading
+    server, request = board(monkeypatch, tmp_path, [])
+    spend_stub(monkeypatch, lambda root: str(tmp_path / "none.html"))
+    monkeypatch.setattr(serve, "SPEND", dict(running=False, since=None, code=None, why=""))
+    ran, gate, end = [], threading.Event(), [None]
+
+    def run(argv, env, text, cap, err):
+        ran.append((argv[1:], env["PYTHONIOENCODING"], env["PYTHONUNBUFFERED"], text, cap, err))
+        gate.wait(10)
+        if isinstance(end[0], Exception):
+            raise end[0]
+        return end[0]
+    monkeypatch.setattr(serve.child, "run_child", run)
+    ok = {"Origin": "http://127.0.0.1:%d" % server.server_port, "Content-Type": "application/json"}
+
+    def state(method="GET", **over):
+        status, data = request(method, "/api/spend", b"{}" if method == "POST" else None, dict(ok, **over))
+        return json.loads(data) if status == 200 else status
+    try:
+        assert [state("POST", **o) for o in ({"Origin": "http://x"}, {"Host": "evil.example"}, {"Content-Type": "text/plain"})] == [403] * 3
+        assert state() == {"running": False, "since": None, "code": None, "why": "", "page": None} and not ran
+        for result, code, why in (((0, b"sent: 1 files\n", False), 0, "sent: 1 files"),
+                                  ((2, b"spend: not shared: offline\nspend: no memory folder\n\n", False), 2, "no memory folder"),
+                                  ((3, b"spend: not shared: offline\nfiles 1\n", False), 3, "offline"),
+                                  ((1, b"files 1\n", True), None, "no end after 30 minutes"),
+                                  ((None, b"", False), None, "cannot start " + sys.executable),
+                                  (OSError("boom"), None, "OSError: boom")):
+            end[0], before = result, len(ran)
+            gate.clear()
+            first, second = state("POST"), state("POST")
+            assert first["running"] and second["running"] and first["since"]
+            gate.set()
+            for _ in range(500):
+                got = state()
+                if not got["running"]:
+                    break
+                threading.Event().wait(0.01)
+            assert (got["running"], got["code"], got["why"], len(ran) - before) == (False, code, why, 1)
+        tool = [str(serve.FORGE / "tools/spend_share.py"), "--root", str(serve.ROOT), "--page"]
+        assert ran[0] == (["-B"] + tool, "utf-8", "1", "", 1800, subprocess.STDOUT)
+    finally:
+        gate.set()
+        server.shutdown()
+
+
+def test_spend_page_bytes_or_404(monkeypatch, tmp_path):
+    """expected from: draft section 6, item 3, edges 2, 5, 11 and its second test row."""
+    import memory
+    server, request = board(monkeypatch, tmp_path, [])
+    page = tmp_path / "spend.html"
+
+    def refused(root):
+        raise memory.Refuse("no memory folder")
+    try:
+        spend_stub(monkeypatch, lambda root: str(page))
+        assert request("GET", "/spend")[0] == 404 and json.loads(request("GET", "/api/spend")[1])["page"] is None
+        page.write_bytes(b"<p>spent</p>")
+        assert request("GET", "/spend") == (200, b"<p>spent</p>") and json.loads(request("GET", "/api/spend")[1])["page"]
+        assert request("GET", "/spend", headers={"Host": "evil.example"})[0] == 403
+        for broken in (refused, None):
+            spend_stub(monkeypatch, broken)
+            assert (request("GET", "/spend")[0], request("GET", "/api/board")[0]) == (404, 200)
+    finally:
+        server.shutdown()
+
+
+SPEND_CASES = """
+document.documentElement={};
+texts={"spend.open":"open {t}","spend.running":"since {t}","spend.partly":"partly {why}","spend.failed":"failed {why}"};
+const seen=()=>[$("#spend").hidden,$("#spendOpen").hidden,$("#spendOpen").textContent,$("#spendState").textContent];
+const states=[null,{running:true,since:"9"},{running:false,since:"9",code:0,page:"10"},
+  {running:false,since:"9",code:3,why:"<b>",page:"10"},{running:false,since:"9",code:null,why:""},{running:false,since:null,code:null}];
+(async()=>{
+  const got=states.map(s=>(displaySpend(s),seen()));
+  const early=loadSpend(), old=answer; // a focus asks, then the press; the first answer comes last
+  gone=true; await $("#spendRun").onclick(); old({ok:true,json:async()=>states[2]}); await early;
+  got.push($("#spend").hidden,sent);
+  console.log(JSON.stringify(got));
+})();
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+def test_spend_box_in_the_header(tmp_path):
+    """expected from: draft section 6, items 4, edges 7, 8, 13 and its third test row."""
+    script = tmp_path / "spend.js"
+    waits = "fetch=()=>new Promise(()=>{})"
+    answers = "fetch=(u,o)=>gone?(sent=o?.method,Promise.resolve({ok:false})):new Promise(r=>{answer=r})"
+    script.write_text("let gone=false,sent=null,answer=null;" + PROBE.replace(waits, answers) + source("board.js") + SPEND_CASES, encoding="utf-8")
+    got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
+    assert [got[0][0], got[6], got[7]] == [True, True, "POST"]
+    assert got[1:6] == [[False, True, "", "since 9"], [False, False, "open 10", ""], [False, False, "open 10", "partly <b>"],
+                        [False, True, "", "failed "], [False, True, "", ""]]

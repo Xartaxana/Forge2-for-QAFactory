@@ -28,6 +28,7 @@ function localize(payload) {
   for(const el of document.querySelectorAll("[data-placeholder]")) el.placeholder=say(el.dataset.placeholder);
   for(const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label",say(el.dataset.label));
   loadCalibration();
+  loadSpend();
 }
 let data, index, tasks, active=null, saving=false;
 const filter=new Set(); // the epics chosen at the side; empty: all
@@ -651,6 +652,35 @@ async function loadCalibration() {
   } catch {displayCalibration(null);}
 }
 window.addEventListener("focus",loadCalibration);
+// The token spend box. No state (a server older than this page, a failed read) keeps it hidden.
+let spendTimer=null, presses=0;
+function displaySpend(state) {
+  $("#spend").hidden=!state;
+  if(!state) return;
+  const link=$("#spendOpen");
+  link.hidden=!state.page;
+  link.textContent=state.page?say("spend.open",{t:state.page}):"";
+  $("#spendRun").disabled=state.running;
+  // a run that ended with anything but 0 or 3 failed, one with no exit code and no line too
+  const ended=!state.running&&state.since&&state.code!==0;
+  $("#spendState").textContent=state.running?say("spend.running",{t:state.since}):
+    ended?say(state.code===3?"spend.partly":"spend.failed",{why:state.why}):"";
+}
+async function loadSpend(press) {
+  if(!texts) return;
+  const turn=press===true?++presses:presses;
+  let state=null;
+  try {
+    const response=await fetch("/api/spend",press===true?{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}:undefined);
+    if(response.ok) state=await response.json();
+  } catch {}
+  if(turn!==presses) return; // asked before a press, answered after it: old news
+  displaySpend(state);
+  clearTimeout(spendTimer); // one poll, however many reads were in flight
+  if(state?.running) spendTimer=setTimeout(loadSpend,2000);
+}
+$("#spendRun").onclick=()=>loadSpend(true);
+window.addEventListener("focus",loadSpend);
 setInterval(()=>{if(!document.hidden)loadCalibration();},60000);
 $("#detail").onclose=()=>{active=null;if(view==="questions" && data)render();};
 window.addEventListener("hashchange",()=>{if(!data) return; readRoute();if($("#detail").open)$("#detail").close();render();});
