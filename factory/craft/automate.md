@@ -2,15 +2,15 @@
 
 ## Outcome
 
-Test code is written only for what will run many times or is red, and only where the check is observable and deterministic and its expected result has a source. Everything else is walked by hand, handed to a person, or set aside, each with a reason. Cases and tests are not one-to-one: the tests that carry the checks are listed before the first is written, by the plan or, where it has no list, by you, and a departure from the list has a reason. Where the project has no working test base, a minimal one is proposed in its own root and approved before anything is written. Forms named here (disposition words, where tests go, the test base) are defaults under the index's common rule.
+Test code is written only for what will run many times, is red or is cheaper as code even once, and only where the check is observable and deterministic and its expected result has a source. Everything else is walked by hand, handed to a person, or set aside, each with a reason. Cases and tests are not one-to-one: the tests that carry the checks are listed before the first is written, by the plan or, where it has no list, by you, and a departure from the list has a reason. Where the project has no working test base, a minimal one is proposed in its own root and approved before anything is written. Forms named here (disposition words, where tests go, the test base) are defaults under the index's common rule.
 
 ## Craft
 
 ### What to automate
 
-- Automate what runs many times (what this story adds to the project's regression) and what is red: a failing test proves the bug to the developer and is the re-check of the fix. A one-off check of new behaviour that will not join the regression is walked by hand by the agent. Each check's reason says "regression: yes" or "regression: no".
+- Automate what runs many times (what this story adds to the project's regression) and what is red: a failing test proves the bug to the developer and is the re-check of the fix. A one-off check of new behaviour that will not join the regression is walked by hand by the agent, unless code is cheaper even once (many values, long set-up, an exact comparison).
 - Give every check one disposition with a reason, never without one: automated; walked by the agent; handed whole to a person; not tested on purpose, with the reason; or unverifiable (no observable check exists, which goes back as a defect of the requirement, or the check waits for a question). A disposition with no reason is a guess with a label.
-- A check is automated only when it is observable and deterministic. Without that it is walked by hand (a one-off, or it depends on a non-deterministic third party) or unverifiable (subjective). Besides that, at least one of these holds: the story's intent or the project's definition of "tested" calls for automated coverage of new behaviour; the behaviour is on the user's main path or a contract boundary and no existing test defends it (extend, never duplicate); a risk signal (a critical flow, a fragile area, a history of bugs, a shared component, a migration in the radius) pulls it in. The impact of a check orders the work and what is cut first; it never switches automation on or off.
+- A check is automated only when it is observable and deterministic. Without that it is walked by hand (a one-off, or it depends on a non-deterministic third party) or unverifiable (subjective). Besides that, at least one of these holds: the story's intent or the project's definition of "tested" calls for automated coverage of new behaviour; the behaviour is on the user's main path or a contract boundary and no existing test defends it (extend, never duplicate); a risk signal (a critical flow, a fragile area, a history of bugs, a shared component, a migration in the radius) pulls it in; or it is cheaper as code even once. The impact of a check orders the work and what is cut first; it never switches automation on or off.
 - The level of what is automated is decided bottom up, in this order: (1) a unit or API-level test, if it can observe the behaviour through a stable interface, never one tied to the code's inner structure; (2) otherwise end to end: extend an existing test that walks the area, or write a new one; (3) walked by hand by the agent, showing the person before and now, when it cannot or need not be automated; (4) checked by a person, when the judgement is subjective or a person decides it faster and cheaper; (5) written but run by a person elsewhere, when this stand cannot run it. A case that becomes automatable after a person's answer climbs the ladder again.
 - A proposed test for a rule nobody stated gets no test before the person's answer. A test the person approved is written; a struck or unapproved one is not. An expectation that rests on common logic or an assumption is not a reason to write a test.
 
@@ -38,7 +38,7 @@ Test code is written only for what will run many times or is red, and only where
 
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
 
-- Will each test run many times or guard a red, with a check that is observable and deterministic and an expected result that has a source?
+- Will each test run many times, guard a red or be cheaper as code even once, with a check that is observable and deterministic and an expected result that has a source?
 - Has every other check its disposition (by hand, to a person, set aside) with its reason?
 - Does each check that substitutes a side name the side and the double?
 - Does each test, a parameter row counted as one, go red alone on a wrong change the code or a look shows, could it join no other, and has a value that runs apart the reason the `test-code` page gives?
@@ -55,7 +55,7 @@ Where your work has a critic, it also reads your work against these:
 - on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
-- test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason
+- test code only for a check that runs many times, is red or is cheaper as code even once, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason
 - a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and neither the code nor a look shows a wrong change that turns it red alone, and so is a second test body for the same setup and action, also when only the role, or the value and what it is to give, differs, and a second value of an equivalence class already tried, and a separate run of a value that could be data of one test: name the tests that already assert it, or the one it joins; a value of another class, an edge of a range among them, is no finding, also when one cause turns all of them red
 - each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)
 - each check that substitutes a side names the side and the double, and the mock base beside the place tests go
@@ -64,9 +64,9 @@ Where your work has a critic, it also reads your work against these:
 
 The five dispositions with reasons (product: a parking permit portal).
 
-- "Renewal fee for a 12-month term" -- automated (runs on every build; observable; regression: yes).
-- "The permit PDF looks right on a phone" -- handed to a person (subjective; regression: no).
-- "The portal's first-time tour on the new release" -- walked by the agent once, with before and now (one-off; regression: no).
+- "Renewal fee for a 12-month term" -- automated (runs on every build; observable).
+- "The permit PDF looks right on a phone" -- handed to a person (subjective).
+- "The portal's first-time tour on the new release" -- walked by the agent once, with before and now (one-off).
 - "The invoice number format" -- unverifiable until the question about the format is answered; goes back as a gap in the requirement.
 - "The nightly expiry job at midnight in another time zone" -- written, run by a person on the stand that has the clock (this stand cannot run it).
 

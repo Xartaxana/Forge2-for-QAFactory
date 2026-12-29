@@ -28,7 +28,7 @@ A request started as a flow that the installed package no longer has is refused 
 | Step (name in the data) | Who works and what it leaves |
 |---|---|
 | sources and understanding (`story_sources`) | a requirements analyst reads the sources and records what was read, what the story is for, the requirements, and what the sources say that was left out and why |
-| the check plan (`story_plan`) | a test lead records the targets, the checks with their expected results, the new autotests proposed for them, and where each result goes |
+| the check plan (`story_plan`) | a test lead records the targets, the checks with their expected results and who does each (an autotest for what later stories need as regression, for a bug and for what is cheaper as code; the agent by hand for one look; you for what only a person can judge), the new autotests proposed for them, and where each result goes |
 | the second reading of the plan (`story_plan_check`) | a second reader, who did not write the plan, holds each source against the requirements and the plan against the code, joins tests that can be one, puts right what would let a failure through, and records each change with why |
 | testing (`story_test`) | a tester walks and writes the tests, runs them and records runs, evidence, results, causes of failures and bugs |
 | checking (`story_check`) | two checkers in turn, a second tester on the product and a critic of the work, record findings |
