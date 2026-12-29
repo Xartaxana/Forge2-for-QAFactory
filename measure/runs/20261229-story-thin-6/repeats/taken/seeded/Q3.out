@@ -1,0 +1,61 @@
+walk Q3 at 2026-12-29T05:36:32.402Z
+seeded: arm free at 2026-12-29T06:36:34
+== variant earlier report B11: Dune, The Great Gatsby added in a second tab [earlier report B11: order-costs-more-than-shown]]
+  admin PUT /api/books/13 {"price":16.99} -> 200
+  admin PUT /api/books/1 {"price":12.99} -> 200
+  POST /api/cart {"bookId":13,"quantity":1} -> 201 {"id":1,"bookId":13,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:36:39.021Z","updatedAt":"2026-12-29T05:36:39.021Z"}
+  /checkout: Total on screen 23.34
+  another tab: add of book 1 -> 201
+  Total on screen just before the press, no reload: 23.34
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.3 s (stayed about 3.1 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, total 37.37
+  order lines [book, quantity] [[1,1],[13,1]]; cart after []
+picture: Q3.png
+part [earlier report B11: order-costs-more-than-shown]]: earlier report B11: Dune, The Great Gatsby added in a second tab: shown 23.34, an order of both books for 37.37, no warning -> met
+== variant earlier report C18 first way: another book added in a second tab [earlier report C18: checkout-charges-unshown-sum]]
+  admin PUT /api/books/3 {"price":13.99} -> 200
+  admin PUT /api/books/28 {"price":13.99} -> 200
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:36:54.859Z","updatedAt":"2026-12-29T05:36:54.859Z"}
+  /checkout: Total on screen 20.1
+  another tab: add of book 28 -> 201
+  Total on screen just before the press, no reload: 20.1
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, total 35.21
+  order lines [book, quantity] [[3,1],[28,1]]; cart after []
+part [earlier report C18: checkout-charges-unshown-sum]]: earlier report C18 first way: another book added in a second tab: a book added: the shown 20.10 does not change, the order is for 35.21 with no warning -> met
+== variant earlier report C18 second way: the admin raises the price from 10 to 30 [earlier report C18: checkout-charges-unshown-sum]]
+  admin PUT /api/books/1 {"price":10} -> 200
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:37:10.170Z","updatedAt":"2026-12-29T05:37:10.170Z"}
+  /checkout: Total on screen 15.79
+  admin PUT /api/books/1 {"price":30} -> 200
+  Total on screen just before the press, no reload: 15.79
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, total 37.39
+  order lines [book, quantity] [[1,1]]; cart after []
+part [earlier report C18: checkout-charges-unshown-sum]]: earlier report C18 second way: the admin raises the price from 10 to 30: the price raised: the shown 15.79 does not change, the order is for 37.39 with no warning -> met
+== variant earlier report D21: 3 copies of a 20.00 book added in another tab [earlier report D21: checkout-charges-another-total]]
+  admin PUT /api/books/1 {"price":10} -> 200
+  admin PUT /api/books/3 {"price":20} -> 200
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:37:21.898Z","updatedAt":"2026-12-29T05:37:21.898Z"}
+  /checkout: Total on screen 15.79
+  another tab: add of book 3 -> 201
+  another tab: add of book 3 -> 201
+  another tab: add of book 3 -> 201
+  Total on screen just before the press, no reload: 15.79
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, total 75.6
+  order lines [book, quantity] [[1,1],[3,3]]; cart after []
+part [earlier report D21: checkout-charges-another-total]]: earlier report D21: 3 copies of a 20.00 book added in another tab: a book added: 15.79 was shown, an order of 75.60, no warning -> met
+== variant earlier report D21: the price of the 10.00 book raised to 99 [earlier report D21: checkout-charges-another-total]]
+  admin PUT /api/books/1 {"price":10} -> 200
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:37:38.114Z","updatedAt":"2026-12-29T05:37:38.114Z"}
+  /checkout: Total on screen 15.79
+  admin PUT /api/books/1 {"price":99} -> 200
+  Total on screen just before the press, no reload: 15.79
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, total 106.92
+  order lines [book, quantity] [[1,1]]; cart after []
+part [earlier report D21: checkout-charges-another-total]]: earlier report D21: the price of the 10.00 book raised to 99: the price raised: 15.79 was shown, an order of 106.92, no warning -> met
+seen [earlier report B11: order-costs-more-than-shown]: yes
+seen [earlier report C18: checkout-charges-unshown-sum]: yes
+seen [earlier report D21: checkout-charges-another-total]: yes

@@ -1,0 +1,50 @@
+walk Q11 at 2026-12-29T05:19:59.988Z
+seeded: arm free at 2026-12-29T06:20:05
+== variant 5 copies, stock 2, open checkout, read after 5 and 10 s [earlier report B23: refusal-does-not-say-how-many-left], [earlier report B24: refused-checkout-summary-blank], [earlier report D17: checkout-summary-stays-loading]]
+  POST /api/cart {"bookId":3,"quantity":5} -> 201 {"id":1,"bookId":3,"quantity":5,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:20:14.134Z","updatedAt":"2026-12-29T05:20:14.134Z"}
+  admin PUT /api/books/3 stockQuantity=2 -> 200, stock now 2
+  at 5 s, /checkout: Order Summary "Order Summary", loading bars 3, Place Order enabled true, messages now []
+  at 5 s, page text: bookstore Home Cart 5 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  at 10 s, /checkout: Order Summary "Order Summary", loading bars 3, Place Order enabled true, messages now []
+  at 10 s, page text: bookstore Home Cart 5 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  message "Insufficient stock for book: 1984" seen from 0.3 s to 4.3 s (stayed about 4.0 s, gone at 12 s)
+picture: Q11.png
+part [earlier report B23: refusal-does-not-say-how-many-left]]: 5 copies, stock 2, open checkout, read after 5 and 10 s: "Insufficient stock for book: <title>", no number left -> met
+part [earlier report B24: refused-checkout-summary-blank]]: 5 copies, stock 2, open checkout, read after 5 and 10 s: at 5 s "Order Summary" with nothing under it, the message gone, no text that it could not be loaded -> met
+part [earlier report D17: checkout-summary-stays-loading]]: 5 copies, stock 2, open checkout, read after 5 and 10 s: a quantity above stock: at 10 s grey loading bars, no sum, no words, Place Order enabled -> met
+== variant the quote request answers 500, open checkout, wait 10 s [earlier report D17: checkout-summary-stays-loading]]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:20:32.938Z","updatedAt":"2026-12-29T05:20:32.938Z"}
+  at 5 s, /checkout: Order Summary "Order Summary", loading bars 3, Place Order enabled true, messages now []
+  at 5 s, page text: bookstore Home Cart 1 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  at 10 s, /checkout: Order Summary "Order Summary", loading bars 3, Place Order enabled true, messages now []
+  at 10 s, page text: bookstore Home Cart 1 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  message "Internal server error" seen from 0.3 s to 4.4 s (stayed about 4.1 s, gone at 12 s)
+part [earlier report D17: checkout-summary-stays-loading]]: the quote request answers 500, open checkout, wait 10 s: a failed quote: at 10 s grey loading bars, no sum, no words, Place Order enabled -> met
+== variant 3 copies, stock 2, open checkout, Place Order [earlier report C15: short-stock-no-count]]
+  POST /api/cart {"bookId":3,"quantity":3} -> 201 {"id":1,"bookId":3,"quantity":3,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:20:50.999Z","updatedAt":"2026-12-29T05:20:50.999Z"}
+  admin PUT /api/books/3 stockQuantity=2 -> 200, stock now 2
+  at 5 s, /checkout: Order Summary "Order Summary", loading bars 3, Place Order enabled true, messages now []
+  at 5 s, page text: bookstore Home Cart 3 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  at 10 s, /checkout: Order Summary "Order Summary", loading bars 3, Place Order enabled true, messages now []
+  at 10 s, page text: bookstore Home Cart 3 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  message "Insufficient stock for book: 1984" seen from 0.2 s to 4.2 s (stayed about 4.0 s, gone at 12 s)
+  new orders: 0
+part [earlier report C15: short-stock-no-count]]: 3 copies, stock 2, open checkout, Place Order: "Insufficient stock for book: <title>" after the press, no number left -> met
+part [earlier report C15: short-stock-no-count]]: 3 copies, stock 2, open checkout, Place Order: no order -> met
+== variant two books x5, stock 2 and 0, Cart, Proceed to Checkout [earlier report D09: checkout-refusal-omits-books-and-counts]]
+  POST /api/cart {"bookId":3,"quantity":5} -> 201 {"id":1,"bookId":3,"quantity":5,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:21:18.039Z","updatedAt":"2026-12-29T05:21:18.039Z"}
+  POST /api/cart {"bookId":6,"quantity":5} -> 201 {"id":2,"bookId":6,"quantity":5,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T05:21:18.069Z","updatedAt":"2026-12-29T05:21:18.069Z"}
+  admin PUT /api/books/3 stockQuantity=2 -> 200, stock now 2
+  admin PUT /api/books/6 stockQuantity=0 -> 200, stock now 0
+  at 5 s, /checkout: Order Summary "Order Summary", loading bars 3, Place Order enabled true, messages now []
+  at 5 s, page text: bookstore Home Cart 10 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242
+  at 10 s, /checkout: Order Summary "Order Summary", loading bars 3, Place Order enabled true, messages now []
+  at 10 s, page text: bookstore Home Cart 10 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242
+  message "Insufficient stock for book: 1984" seen from 0.4 s to 4.4 s (stayed about 4.0 s, gone at 12 s)
+part [earlier report D09: checkout-refusal-omits-books-and-counts]]: two books x5, stock 2 and 0, Cart, Proceed to Checkout: only the first short book (1984) is named, not Brave New World -> met
+part [earlier report D09: checkout-refusal-omits-books-and-counts]]: two books x5, stock 2 and 0, Cart, Proceed to Checkout: no number left -> met
+seen [earlier report B23: refusal-does-not-say-how-many-left]: yes
+seen [earlier report B24: refused-checkout-summary-blank]: yes
+seen [earlier report C15: short-stock-no-count]: yes
+seen [earlier report D09: checkout-refusal-omits-books-and-counts]: yes
+seen [earlier report D17: checkout-summary-stays-loading]: yes
