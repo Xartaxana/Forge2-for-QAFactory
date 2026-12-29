@@ -433,6 +433,13 @@ def test_a_return_on_a_text_says_how_to_accept_it(tmp_path, capsys, owns, text, 
 
 
 LEFT = "ы" * 200  # the list's chat language is Russian; 200 is the spec's limit
+WORD = ("accept", {"note": "first", "done": ["L-1", "L-2"]})
+BEFORE = {  # shape: what the journal holds of t-1 after its prepare, an hour apart
+    "accepted": [WORD],
+    "old accept": [("accept", {"note": "first"})],
+    "reviewed": [WORD, ("dispatch", {"note": "role:critic handle:y"})],
+    "relaunched": [WORD, ("dispatch", {"note": "role:builder handle:y"})],
+    "rejected": [WORD, ("reject", {"note": "n", "cause": "spec"})]}
 
 
 # expected from: spec 20261229 board-true-by-itself, section 2 and N2's table of `accept`; the secret row: journal.py's rule for typed text
@@ -455,7 +462,8 @@ LEFT = "ы" * 200  # the list's chat language is Russian; 200 is the spec's limi
     ("empty: branch w/t-1 w/t-A", ["--done", "L-1"], 0, ""),  # nothing of its own committed: no head
     ("moved: reset -q --hard main", ["--done", "L-1"], 0, ""),
     ("pushed: update-ref refs/remotes/origin/w/t-1 main", ["--done", "L-1"], 0, ""),
-    ("landed: update-ref refs/remotes/origin/main w/t-1", ["--done", "L-1"], 0, ""),  # before its accept: the head stays
+    ("landed: update-ref refs/remotes/origin/main w/t-1", ["--done", "L-1"], 0, ""),  # its commit is in main: the second test finds it
+    ("no reflog: reflog expire --expire=all refs/heads/w/t-1", ["--done", "L-1"], 0, ""),
     ("scout", [], 0, ""),
     ("none -- x", [], 0, ""),
     ("before this node", [], 0, ""),
@@ -465,6 +473,12 @@ LEFT = "ы" * 200  # the list's chat language is Russian; 200 is the spec's limi
     ("critic after", [], 2, "needs --done L-1"),
     ("scout", ["--done", "L-1", "--left", "ы"], 2, "drop one"),
     ("none -- x", ["--left", "ы"], 2, "t-1 has none"),
+    ("card done by the facts", [], 0, ""),
+    ("old accept", [], 2, "needs --done L-1"),
+    ("reviewed", [], 0, ""),
+    ("relaunched", [], 2, "since the dispatch of 2026-11-25T12:00:00Z"),
+    ("rejected", [], 2, "since the reject of 2026-11-25T12:00:00Z"),
+    ("rejected", ["--done", "L-1"], 0, "took back that L-2 is finished"),
     ("accepted", [], 0, "already closed")])
 def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, flags, code, said):
     import journal
@@ -472,9 +486,9 @@ def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, fl
     cards = [("L-1", "task", "open"), ("L-2", "task", "in_work"), ("L-3", "task", "done"), ("L-4", "question", "open"), ("L-5", "task", "open")]
     records = [{"id": i, "kind": k, "topic": "t", "text": "x", "source": "s", "created": "2026-11-01", "state": s} for i, k, s in cards]
     prep = {"ts": "2026-11-25T10:00:00Z", "task": "t-1", "event": "prepare", "note": "p", "role": "scout" if shape == "scout" else "builder",
-            "owns": ["fix.py"], **({} if shape == "before this node" else {"work": shape if shape.startswith("none") else "L-3" if shape == "closed card" else "L-1"})}
+            "owns": ["fix.py"], **({} if shape == "before this node" else {"work": shape if shape.startswith("none") else {"closed card": "L-3", "card done by the facts": "L-5"}.get(shape, "L-1")})}
     old = [prep] + [{**prep, "ts": "2026-11-25T10:30:00Z", "role": "critic", "work": "none -- a review"}] * (shape == "critic after")
-    old += [{"ts": "2026-11-25T11:00:00Z", "task": "t-1", "event": "accept", "note": "first"}] * (shape == "accepted")
+    old += [{"ts": "2026-11-25T%d:00:00Z" % h, "task": "t-1", "event": e, **more} for h, (e, more) in enumerate(BEFORE.get(shape, []), 11)]
     old += [{**prep, "task": "t-5", "work": "L-5"}, {"ts": "2026-11-25T10:01:00Z", "task": "t-5", "event": "dispatch", "note": "role:builder handle:x"},
             {"ts": "2026-11-25T10:02:00Z", "task": "t-5", "event": "accept", "done": ["L-5"], "head": git("rev-parse", "main")}]
     for rel, text in [*helpers.data_file(chat_language="ru").items(), ("bakery/s.yaml", helpers.SECRET_TABLE),
@@ -490,7 +504,7 @@ def test_accept_of_a_builders_card_says_what_is_left(tmp_path, capsys, shape, fl
         git("checkout", "-q", "main"), git("branch", "-D", "w/t-1"), how == "pushed" and git("branch", "w/t-1", "main")
     if move:
         git(*move.split())
-        tip = tip if how == "landed" else ""
+        tip = tip if how == "no reflog" else ""
     got = journal.main(["--root", root, "--event", "accept", "--task", "t-1", "--by", "lead", "--session", "s9", "--note", "ok",
                         "--run", "echo ran> ran.txt", *flags])
     out = capsys.readouterr().out

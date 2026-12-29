@@ -46,7 +46,7 @@ except `main`, which `journal.branch_in_main` already assumes.
 | this task moves this card | field `work` of the `prepare` line | `dispatch.py new --work` | N2 |
 | a worker was launched, by which session, in which role | the `dispatch` line, joined by task id | `dispatch_line.py`, UNCHANGED | - |
 | which cards are finished, or what is left | field `done` (a list of ids) or `left` (text) of the `accept` line | `journal.py --event accept` | N2 |
-| which commit was accepted | field `head` of the `accept` line: the tip of `w/<task>` at that moment | `journal.py`, by code | N2 |
+| which commit was accepted | field `head` of the `accept` line: the tip of `w/<task>` at that moment, absent when that tip is the branch's cut point or in main already | `journal.py`, by code | N2, N3 |
 | it is in main | `head` is among the commits of main | git | N3 reads |
 | work with no launch is finished | a line `done: L-n[, L-n]` in a commit message of main | whoever commits | N3 reads |
 
@@ -72,7 +72,7 @@ the branch still exists, on the machine, or on who pressed the button. A branch 
 - `--done L-n[,L-n]`: nothing of these cards is left once this work is in main. It may name cards other than the task's own: one branch often finishes several.
 - `--left "<what is left>"`: of the task's own card, at most 200 characters, in the chat language.
 
-A builder's accept is refused unless `--done` names the task's card or `--left` is given. Both are legal together, except when `--done` names that card. An absent, closed or question card in `--done` is refused. The refusal says: "the merge is not something left: code sees it". A task whose own card is already done or dropped owes no word (critic t-11503ZSB, confirmed by the Lead). `--left` on such a card is refused, with the door `worklist.py set <id> --state open`: the page shows no line on a closed card. The field `done` is a list. The word on a card is the newest accept that names it in `done`, or that says `left` for a task whose `work` it is.
+A builder's accept is refused unless `--done` names the task's card or `--left` is given. The word is owed again whenever a new round of the task (a launch of any role but critic and scout) or a reject of it is newer than its last word; only an accept with nothing between it and the word before it may be bare. Both are legal together, except when `--done` names that card. An absent, closed or question card in `--done` is refused. The refusal says: "the merge is not something left: code sees it". A task whose own card is done or dropped, in the list or by the facts, owes no word (critic t-11503ZSB, confirmed by the Lead). `--left` on a card closed in the list is refused, with the door `worklist.py set <id> --state open`: the page shows no line on a closed card. When a reject came after an accept that named other cards in `done`, the next accept prints those that are unfinished and not named again: the reject took their word back. The field `done` is a list. The word on a card is the newest accept that names it in `done`, or that says `left` for a task whose `work` it is.
 
 For other roles both flags are optional. This is the one judgment code cannot make. It is asked where a verdict is given anyway, by a refusal, so
 nobody has to remember it. One accept of a many-node card says `--left`; the last says `--done`.
@@ -90,16 +90,24 @@ New module `forge/tools/cardfacts.py`: no writes, no store read.
 - `judge(rec, tasks, commits, records)` -> `(fields, now)`. `fields`: the state fields that differ from the
   store. `now`: what the page says (section 5).
 
-Rules of `judge`. *Said* = the time of the last history entry that changed the state (`from` differs from `to`, no `field` key),
-else `created`. An entry written from the facts is no such change. An event counts for the state only when it is later than *said*.
-While a task's newest verdict is a `reject`, its accept and its word say nothing (F1). A bare accept after it says the last word again, at its own time. A tip that the branch was only moved to, its cut point or a commit of main, is no `head` (F2). An accept with no `head` keeps the one before, unless a launch came between.
+Rules of `judge`, restated 29.12.2026 after the third review: the first text named orders of events one by one, and each round found another.
+*Said* = the time of the last history entry that changed the state (`from` differs from `to`, no `field` key), else `created`. An entry
+written from the facts is no such change. Only events later than *said* count for the state.
+
+The events of a card, from the tasks whose card it is and from the tasks that name it in `done`. A *round* is a launch of any role but critic and scout. A *work task* is one prepared or launched for any role but these two.
+
+- **evidence** that it is finished: an accept, of any role, that names the card in `done`, at the accept's time; a line `done: <card>` in a commit of main, at the commit's time.
+- **doubt**: a round; a reject of a work task; an accept, of any role, that says `left` of the card.
+- nothing else is either: a bare accept, a launch of a critic or a scout, a reject of a task that is theirs alone, a `defect_found` (its fix is a new task, whose launch is the doubt).
 
 1. Stored `done`, `dropped` or `held`: the state stands. A person's or a session's stop is never lifted by a fact.
-2. **done** when all hold: the newest word on the card is `done`; no task of the card is live; the task that said it, and every builder task of the card accepted since *said*, is landed. A task is landed when its `head` is among the commits of main, or when a non-merge commit of main, committed later than the task's newest launch, names the task id whole and touches a path of its `owns` (`dispatch.related`; paths under `dispatch.RECORDS` count only for a task that owns nothing else). Otherwise it is not landed, and the page says so; the door is `set --state done --commit`. `commit` = the `head`, or that commit, of the task that said it.
-3. **done** too when a commit of main later than *said* has the line `done: <card>`, no task of the card is live, and no `left` and no reject of a builder's task of the card is newer than that commit.
-4. **in_work** when a builder or designer was launched, or the newest word is `done` and not landed (`by` and `since` of that accept). `since` = the first such launch, `by` = the newest one's session. `probe` and
-   `redecide` go, as `state_fields` does on a state change.
-5. Else the stored state.
+2. **done** when all hold: no task of the card is live; the newest evidence is newer than every doubt; every builder task of the card whose newest verdict is an accept, whenever given, is landed, and so is the task of the newest evidence when that is an accept. `commit` = the commit that landed that task, or the commit with the line.
+3. **in_work** when a builder or designer was launched, or the newest evidence is an accept and a landing of rule 2 is missing (`by` and `since` of that accept). `since` = the first such launch, `by` = the newest one's session. `probe` and `redecide` go, as `state_fields` does on a state change.
+4. Else the stored state.
+
+A task is **landed** when its `head` is among the commits of main, or when a non-merge commit of main names the task id whole, touches a path of its `owns` (`dispatch.related`; paths under `dispatch.RECORDS` count only for a task that owns nothing else) and is committed later than the task's newest round, its newest reject and the accept its `head` comes from: an older round can reach main inside another branch. An accept with no `head` keeps the one of the accept before it when no round and no reject came between. A critic's or a scout's task has nothing of its own to land: it is landed when the card has an accepted builder task and all of these are, by the newest of their commits. Otherwise the task is not landed, the page says so, and the door is `set --state done --commit`. An accept written after its merge has no `head` and rests on the second test: 6 of 64 builder tasks merged by a pull request of their own branch were accepted so, and the test finds 2 of them (measured 29.12.2026; 3 with the reject not asked); the others stay in work with the line. That error is chosen: a wrong `done` hides work.
+
+The line of a card with no live task speaks of the newest of these, *said* or not: a reject of a work task; an accept with `left`; an evidence ("not landed" when a landing of rule 2 is missing, else no line); a bare accept, when a round or a reject of its task is newer than the newest word on the card before it. For the line of a held card the hold itself is no change of the state.
 
 Ids are matched whole, by `worklist.whole_id`'s guard. For the few commits that name a live card or are needed by rule 2, the
 touched files come from one `git show --name-only` call; with no such commit there is no call.
@@ -139,7 +147,7 @@ the opened card and one mark on the face. The server words it from `texts.json`;
 | returned, not accepted | «Работа сдана {t}, ждёт приёмки» | "Handed in {t}, waiting to be accepted" |
 | `left` | «Принято {t}. Осталось: {left}» | "Accepted {t}. Left: {left}" |
 | accepted, no word | «Принято {t}. Что осталось, не сказано» | "Accepted {t}. What is left was not said" |
-| done, not landed | «Сделано, но ещё не вошло в основную версию» | "Done, not yet in the main version" |
+| done, not landed | «Сделано, но в основной версии эта работа не найдена» | "Done, but this work was not found in the main version" |
 | done and landed, card held | «Сделано и вошло в основную версию; карточка на паузе» | "Done and in the main version; the card is on hold" |
 | rejected, nothing live | «Результат отклонён {t}, сейчас никто не работает» | "The result was rejected {t}; nobody is working on it now" |
 | `named` | «{t} в основную версию вошло изменение с этой карточкой. Закончена ли она, не сказано» | "A change naming this card reached the main version {t}. Whether it is finished was not said" |
@@ -234,7 +242,7 @@ One at a time, in this order; N3 is cut after w/t-11484ZSB is in main. Code line
   `done`, `left`, `head`; `head` is `rev-parse --verify -q refs/heads/w/<task>`, absent when there is no branch. The accept's check stands
   before the witness run, so a refused accept costs no test run. REQUIREMENTS gains one line for each flag. `worklist` is imported inside the functions (it imports `journal`).
 - edges: a list that cannot be read: `new` refuses with the reader's own text; an accept of a task prepared before
-  this node, or with `none`: no flag asked; a second accept: as today; a critic's prepare on a builder's task does not erase `work`.
+  this node, or with `none`: no flag asked; a second accept with no reject and no new round since the last word: as today; a critic's prepare on a builder's task does not erase `work`.
 - test, `new`, strongest first:
 
 | input | outcome |
@@ -294,6 +302,24 @@ One at a time, in this order; N3 is cut after w/t-11484ZSB is in main. Code line
 - DoD: `python -B -m pytest forge/tests/test_cardfacts.py forge/tests/test_worklist.py forge/tests/test_start_tools.py forge/tests/test_writers_model.py -q`, and in the
   hand-back `worklist.py list --all` before and after on a copy of the live store and journal: every card whose state moved, one line each with
   its fact. The Lead reads that table before the merge.
+
+### N3b. The restated rules (code +25, -60; tests 45)
+
+The third review (t-11537ZSB) found two more wrong `done` and proposed a clause for each. They are not taken; the code follows the restated rules above, and what served the old list goes.
+
+- owns: `forge/tools/cardfacts.py`, `forge/tools/journal.py`, `forge/tests/test_cardfacts.py`, `forge/tests/test_journal_dispatch.py` (`journal.md` is N4's)
+- `cardfacts.py`: the evidence and the doubts of a card are computed in one place each; `state_of`, `line_of` and `held_landed` ask them. Gone: a word said again after a
+  reject, a reject that empties a task's words, the special floor of a `done:` line, the check of a head against the task's first launch. One name for the roles whose launch is no round.
+- `journal.py`: `only_moved` and `MOVED` go. `head` = the tip, unless it equals `cut_point` or is an ancestor of `refs/heads/main` or `refs/remotes/origin/main`. `word_problems` asks
+  for the word by the rule of section 2; the refusal says which reject or launch made it owed.
+- `add_paths` asks git in calls of at most 1,000 commits: with 5,000 ids the command line is too long on Windows and every card read "history not read" (measured).
+- edges: equal times (a doubt at the same second as the evidence wins); a task that names two cards in `done`; a rival attempt rejected after the winner's accept (stays in work until a
+  `set`, chosen); a reject of cause tooling counts as any reject; a line in main, then a new launch that dies; old journal lines: accepts with no word, a `head` that is a cut point.
+- `refused at the accept` (F7 of the review t-11542ZSB): `word_problems` and `done_problems` read one computed state.
+- a branch of another task fast-forwarded under a task with no commit of its own still gives a head: named, not built.
+- test: each row of N3's table keeps its outcome but 1c, whose line is "accepted, what is left was not said"; in the test file `accepted again` (in work), `said again` (open) and `round 2 no head` (in work) change to that line as well. `old head` goes: a cut point in an old line reads as landed (0 of 8 recorded). Rows for M1 to M6 of the third review, a critic's reject beside a `done:` line, a held card with a landed line; and one row that walks every order of up to four of: round, reject, accept with `done`, with `left`, `done:` line, of two tasks, each accepted tip in main or not and an older commit of the task in main or not. The row knows from its own input which tips are in main, never from `task_landed`, and asserts: `done` only with an evidence newer than every doubt and with the tip of every accepted builder task in main.
+- DoD: `python -B -m pytest forge/tests/test_cardfacts.py forge/tests/test_journal_dispatch.py forge/tests/test_worklist.py -q -k "judge or accept or cut or card or read_now or settle"`, and the table of live cards
+  before and after on a copy: each card whose state or line moved, with its fact.
 
 ### N4. The page (code 50, tests 35)
 
