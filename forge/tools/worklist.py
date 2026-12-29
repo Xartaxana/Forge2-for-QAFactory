@@ -13,7 +13,9 @@ worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] 
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
     --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card);
     a wait names the record it waits for here (check --base reads this field); with --redecide name it in --note-ru (--note goes to history, which is not read)
-worklist.py owner-set L-n [--priority P1|P2|P3|none] [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
+worklist.py owner-set L-n [--state held|open|dropped] [--probe-action A | --redecide D] [--reason R] [--priority P1|P2|P3|none]
+    [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
+    a card in work or done takes no state here: its session does that
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py show L-n (one record whole, as JSON, in any state; reads only)
 worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
@@ -47,6 +49,11 @@ from board import answers as board_answers
 
 LIST, ROWS, SCHEMA = words.WORKLIST, "forge/worklist-rows.yaml", "worklist/1"
 STATES = ("open", "in_work", "held", "done", "dropped")
+# owner-set --state: where she moves a card from each state, the fields each wanted state reads, and who else holds a card
+OWNER_MOVES = {"open": ("held", "dropped"), "held": ("held", "open", "dropped"), "dropped": ("open",)}
+OWNER_STATE_FIELDS = {"held": ("probe_action", "redecide"), "open": (), "dropped": ("reason",)}
+OWNER_LOCKED = {"in_work": "{id} is in work by session {by} since {since}: tell that session",
+                "done": "{id} is done: a session reopens it"}
 FOR, PRIO, TEXT_MAX, MAX_AHEAD = ("lead", "architect", "owner"), ("P1", "P2", "P3"), 500, 366
 # N1: the id regexes are journal.py's one grammar (plain and tagged ids both valid)
 DID_RE = re.compile(journal.id_form("D"))
@@ -1083,11 +1090,11 @@ STATE_RULES = {"held": held_fields, "done": done_fields, "dropped": dropped_fiel
 
 
 def state_fields(rec, a, session, ts, root):
-    """The new state's required field; the old state's fields are dropped (history keeps them)."""
+    """The new state's required field; the old state's fields are dropped (git keeps them, the history only the move)."""
     if a.state not in STATES:
         raise Refuse("--state takes %s" % "|".join(STATES))
     for k in STATE_FIELDS:
-        rec.pop(k, None)  # the old state's fields stay in history, never beside the new state
+        rec.pop(k, None)  # the old state's fields never stand beside the new state
     if a.state in STATE_RULES:
         STATE_RULES[a.state](rec, a, session, ts, root)
 
@@ -1137,14 +1144,14 @@ def nothing_given(a, owned, plain):
     return not (a.take_over or a.state or a.for_ or owned or a.note or plain or condition_given(a))
 
 
-def set_gap(rows, rec, a):
-    """The priority rule for a set call (E6, E9): only a write that removes a priority or reopens a closed card (I4)."""
+def set_gap(rows, rec, a, owner=False):
+    """The priority rule for a set or owner-set call (E6, E9): only a write that removes a priority or reopens a closed card (I4)."""
     if a.state not in (None,) + STATES:  # an illegal state is state_fields' problem alone
         return []
     after = dict(rec, state=a.state or rec["state"])
     prio = rec.get("priority") if a.priority is None else (None if a.priority == "none" else a.priority)
     if a.priority == "none" or (rec["state"] in words.CLOSED and after["state"] not in words.CLOSED):
-        return [g for g in [priority_gap(after, rows, prio, PRIORITY_FLAG)] if g]
+        return [g for g in [priority_gap(after, rows, prio, PRIORITY_FLAG, owner)] if g]
     return []
 
 
@@ -1188,6 +1195,13 @@ def replaced_lines(was, plain):
             for f, old in was.items() if old and plain.get(f, old) != old]
 
 
+def show_naming(data, a):
+    """After a card is closed, by either road: the live cards that name it, which may wait for it."""
+    cards = naming(data["records"], a.id) if a.state in words.CLOSED else []
+    if cards:
+        print("names it: " + ", ".join(cards))
+
+
 def cmd_set(root, a):
     def run():
         rows, data = writable(root)
@@ -1210,9 +1224,7 @@ def cmd_set(root, a):
             hist(rec, ts, session, rec["state"], rec["state"], text_check(a.note))
         save(root, data)
         print("\n".join(["set %s" % a.id] + replaced_lines(was, plain)))
-        cards = naming(data["records"], a.id) if a.state in words.CLOSED else []
-        if cards:
-            print("names it: " + ", ".join(cards))
+        show_naming(data, a)
         return 0
     return locked(root, run)
 
@@ -1233,18 +1245,40 @@ def owner_road(root, a, ts):
     return a.word
 
 
+def owner_state_problems(rec, a, session, ts, root):
+    """Problems of owner-set's --state and its fields; the new state's own rules run on a copy, as set_checks does."""
+    given = {f: "--" + f.replace("_", "-") for f in ("probe_action", "redecide", "reason") if getattr(a, f) is not None}
+    want, was = a.state, rec["state"]
+    if want is None:
+        return ["%s is read only with --state" % flag for flag in given.values()]
+    if want not in OWNER_STATE_FIELDS:
+        return ["--state takes %s here: in_work and done are a session's" % "|".join(OWNER_STATE_FIELDS)]
+    if was in OWNER_LOCKED:
+        return [OWNER_LOCKED[was].format_map(rec)]
+    if want not in OWNER_MOVES[was]:
+        return ["%s is %s: owner-set moves it to %s" % (rec["id"], was, "|".join(OWNER_MOVES[was]))]
+    bad = ["%s does not go with --state %s" % (flag, want) for f, flag in given.items() if f not in OWNER_STATE_FIELDS[want]]
+    if a.probe_action is not None and a.redecide is not None:  # held_fields would take the date and drop her words
+        bad.append("pass --probe-action or --redecide, not both")
+    new = dict(rec)
+    attempt(bad, state_fields, new, a, session, ts, root)
+    if not bad and want == was and all(new.get(k) == rec.get(k) for k in ("probe", "redecide")):
+        bad.append("nothing to set: %s is already %s with this condition" % (rec["id"], was))
+    return bad
+
+
 def owner_checks(root, rows, data, rec, a, ts):
     """Every form problem of one owner-set call at once (L-458WAS): the source it writes."""
     bad = []
-    if not any(getattr(a, f, None) is not None for f in OWNER_FIELDS + ("before", "after")):
-        bad.append("owner-set needs one of --priority, --release, --milestones, --before, --after")
+    if not any(getattr(a, f, None) is not None for f in OWNER_FIELDS + ("before", "after", "state")):
+        bad.append("owner-set needs one of --state, --priority, --release, --milestones, --before, --after")
     src = attempt(bad, owner_road, root, a, ts)
+    session = attempt(bad, session_of, a)
     bad += owner_field_problems(a, rec, data)
-    if a.priority == "none":
-        bad += [g for g in [priority_gap(rec, rows, None, PRIORITY_FLAG, owner=True)] if g]
+    bad += set_gap(rows, rec, a, owner=True)
+    bad += owner_state_problems(rec, a, session, ts, root)
     if a.before or a.after:
         attempt(bad, place_target, a, data, rec)
-    attempt(bad, session_of, a)
     refuse_all(bad)
     return src
 
@@ -1253,8 +1287,11 @@ def cmd_owner_set(root, a):
     def run():
         rows, data = writable(root)
         rec, ts = find(data, a.id), now_ts()
+        a.probe_who = "owner" if a.state else None  # her road: she is the one asked; alone it would read as a condition
         src = owner_checks(root, rows, data, rec, a, ts)
         session = session_of(a)
+        a.note = src
+        set_state(rec, a, session, ts, root)
         for f in OWNER_FIELDS:
             raw = getattr(a, f, None)  # number has no flag yet (N2)
             if raw is None:
@@ -1264,6 +1301,7 @@ def cmd_owner_set(root, a):
             place(data, rows, rec, a, ts, src, True, root)
         save(root, data)
         print("owner-set %s (%s)" % (a.id, src))
+        show_naming(data, a)
         if a.word:
             show_word(root, a.word)
         return 0
@@ -2148,7 +2186,7 @@ def option_help(cmd):
            for f in ("--text", "--title-ru", "--probe-action", "--reason", "--note", "--resolve")}
     out["--note-ru"] = "at most %d characters, %s" % (NOTE_MAX, cut)
     out["--question"] = "- (JSON on stdin): text and resolved at most %d characters, context at most %d, %s" % (TEXT_MAX, NOTE_MAX, cut)
-    out["--state"] = "one of: " + ", ".join(STATES)
+    out["--state"] = "one of: " + ", ".join(OWNER_STATE_FIELDS if cmd == "owner-set" else STATES)
     if cmd == "add":
         out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
         out["--kind"] = out["--topic"] = "required"
@@ -2182,7 +2220,8 @@ def build_parser():
     cmd("set", "--state", "--probe-action", "--probe-who", "--redecide", "--commit", "--answer", "--reason", "--for", "--priority",
         "--release", "--note", "--take-over", "--title-ru", "--note-ru", "--feature", "--milestones", "--stage", "--question", "--resolve", "--owner-ids", "--doc",
         "--before", "--after", ident=True)
-    cmd("owner-set", "--priority", "--release", "--milestones", "--before", "--after", "--word", "--by", ident=True)
+    cmd("owner-set", "--state", "--probe-action", "--redecide", "--reason", "--priority", "--release", "--milestones", "--before",
+        "--after", "--word", "--by", ident=True)
     cmd("list", "--topic", "--kind", "--state", "--for", "--all", "--grep")
     v = cmd("view", "--for", "--json")
     v.add_argument("--release", action="store_true")

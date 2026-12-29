@@ -76,14 +76,20 @@ SHAPE = {"t0": (int, float), "offset": int, "ctx": (int, NONE), "spend": int, "l
          "hung_at": (int, float, NONE), "last_at": (int, float, NONE)}
 # B17 (f): per host, where a worker's transcript lives, how usage is read and the process forms of this OS (measured by N0 on
 # Claude Code desktop, Windows 11: a Bash call is `bash.exe -c "source ... eval '<cmd>' ..."`, a PowerShell call is
-# `cmd.exe /d /s /c ""chcp.com" ... powershell.exe ...`, both direct children of claude.exe). codex/nt: estimate, not verified
-# (the Lead's N4 checks it in a Codex session).
+# `cmd.exe /d /s /c ""chcp.com" ... powershell.exe ...`, both direct children of claude.exe).
 BASH_FORM = r'^"?[^"]*bash\.exe"? -c "source .*\beval \''
 CMD_FORM = r'^"?[^"]*cmd\.exe"? /d /s /c ""[^"]*chcp\.com" \d+ >nul & '
 # (?s) on both: the live Bash call holds a newline after the `export FORGE_SESSION=` line, and a command may hold more (review
 # t-9117 F1); the cmd form's INNER is the bare word `cmd.exe` (amendment 1, F6: its head is all `chcp.com` prefix)
 NT_ROW = {"wrapper": "(?s)(?:%s)|(?:%s)" % (BASH_FORM, CMD_FORM),
           "inner": r"(?s)\beval '(.*)' < /dev/null|^\"?[^\"]*?(cmd\.exe)\"? /d /s /c \"\"[^\"]*chcp\.com\""}
+# codex/nt, measured 29.12.2026 in the Codex desktop app on Windows 11 (L-63): a call is `pwsh.exe -Command "try { [Console]::OutputEncoding=...`
+# (Codex's own opening lines up to a `}` at the line's start, then the command) under a launcher, `codex.exe --__codex-windows-mxc`, whose
+# parent is the app's one `codex.exe ... app-server`; that process serves every chat of the app, so a line names the calls of them all.
+# A program that a finished call left behind is ended by Codex: it was gone within 30 s.
+CODEX_NT = {"session": r'^"?[^"]*?\\codex\.exe"?(?:\s|$)', "launcher": r'^"?[^"]*?\\codex\.exe"? --__codex-windows-mxc(?:\s|$)',
+            "wrapper": r'(?s)^"?[^"]*?\\(?:pwsh|powershell)\.exe"? .*?-Command "try \{ \[Console\]::OutputEncoding=',
+            "inner": r'(?s)\n\}\r?\n(.*?)"?\s*$', "of": "any chat of the app process"}
 # t-9713 (c): posix shapes measured on a Linux host (ps -eo args=): the session is `/opt/claude-code/bin/claude ...`, a Bash call is
 # its direct child `/bin/bash -c source <snapshot> ... eval '<cmd>' < /dev/null && pwd -P ...`; claude only (codex/posix unmeasured)
 POSIX_ROW = {"session": r"^(?:\S*/)?claude(?:\s|$)", "wrapper": r"(?s)^(?:\S*/)?bash -c source .*\beval '",
@@ -93,7 +99,7 @@ DEFAULT_HOST = "claude"
 HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message",
                         "process": {"nt": {"session": r'^"?[^"]*?\\claude\.exe"?(?:\s|$)', **NT_ROW}, "posix": POSIX_ROW}},
          "codex": {"worker_path": "own", "usage": "token_count",
-                   "process": {"nt": {"session": r'^"?[^"]*?\\codex\.exe"?(?:\s|$)', **NT_ROW}}}}
+                   "process": {"nt": CODEX_NT}}}
 STDIN_WORDS = ("cat", "head", "tail", "more", "sort")
 WAIT_LOOP = re.compile(r"\b(while|until)\b[^\n]*\bsleep\b")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
@@ -614,6 +620,12 @@ def call_text(r, row, by, now, rows_max):
     return text + (" > +%d" % (len(kids) - rows_max) if len(kids) > rows_max else "")
 
 
+def caller_of(by, r, row):
+    """The process that asked for call r: its parent, or the parent of the host's launcher between them; None when it is gone."""
+    p = HIO.valid_parent(by, r)
+    return HIO.valid_parent(by, p) if p and "launcher" in row and re.search(row["launcher"], p[3]) else p
+
+
 def hung_lines(rows, row, now, lim, said):
     """([lines], orphan mark or None) from one listing: this session's old calls, and the dead sessions' calls once per
     session process."""
@@ -624,11 +636,11 @@ def hung_lines(rows, row, now, lim, said):
         return ["hung check: ? (no session process among the hook's ancestors)"], None
     old = [r for r in rows if r[0] not in chain and re.search(row["wrapper"], r[3]) and now - r[2] > lim["hung_after_s"]]
     old.sort(key=lambda r: (r[2], r[0]))
-    own = [r for r in old if (HIO.valid_parent(by, r) or (None,))[0] == sess[0]]
+    own = [r for r in old if (caller_of(by, r, row) or (None,))[0] == sess[0]]
     long = [r for r in own if LONG_RUN in r[3] and now - r[2] <= 4 * lim["hung_after_s"]]
     own = [r for r in own if r not in long]
     mark = "hung_orphans:%d@%d" % (sess[0], sess[2])
-    orphans = [r for r in old if HIO.valid_parent(by, r) is None] if mark not in said else []
+    orphans = [r for r in old if caller_of(by, r, row) is None] if mark not in said else []
     declared = ["long run: pid %d, %d s: %s" % (r[0], now - r[2], HIO.clip(inner_of(row, r[3]))) for r in long]
     return declared + own_line(own, sess, by, row, now, lim) + orphan_line(orphans, row, now, lim["rows_max"]), None if mark in said else mark
 
@@ -638,9 +650,9 @@ def own_line(own, sess, by, row, now, lim):
     n = lim["rows_max"]
     items = [call_text(r, row, by, now, n) for r in own[:n]]
     more = " and %d more" % (len(own) - n) if len(own) > n else ""
-    return ["hung?: %d tool calls of session %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
+    return ["hung?: %d tool calls of %s %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
             "or leave it (the Lead); a run started on purpose ends its command with '# %s' and shows as long run: until %d s" % (
-                len(own), sess[0], lim["hung_after_s"], "; ".join(items), more, LONG_RUN, 4 * lim["hung_after_s"])] if own else []
+                len(own), row.get("of", "session"), sess[0], lim["hung_after_s"], "; ".join(items), more, LONG_RUN, 4 * lim["hung_after_s"])] if own else []
 
 
 def orphan_line(orphans, row, now, n):
