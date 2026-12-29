@@ -2441,7 +2441,8 @@ def test_budget_marks(tmp_path, monkeypatch, cloud, step, spends):
 @pytest.mark.parametrize("cloud,brief,model,lead,told", [
     ("true", "role: lead", "m-arch-1", "m-lead", True), ("", "role: lead", "m-arch-1", "m-lead", False),
     ("true", "role: architect", "m-arch-1", "m-lead", False), ("true", "go", "m-arch-1", "m-lead", False),
-    ("true", "role: lead", "m-lead-1", "m-lead", False), ("true", "role: lead", "m-arch-1", "arch", False)])
+    ("true", "role: lead", "m-lead-1", "m-lead", False), ("true", "role: lead", "m-arch-1", "arch", False),
+    ("true", "role: lead", "m-arch-1", "arch[1m]", False), ("true", "role: lead", "m-arch-1", "m-arch-1", False)])
 def test_budget_astray_line(tmp_path, monkeypatch, cloud, brief, model, lead, told):
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", cloud)
     root, tp = fx(tmp_path)
@@ -2496,18 +2497,20 @@ def test_budget_one_call_line(tmp_path, breaker):
 @pytest.mark.parametrize("want,calls", [
     (True, ["grep x f | head -3", "cd d && git -C e log", "sed -n 1,5p f 2>/dev/null", 'grep "a|b" f',
             "S=/d; grep x $S/f | cut -c1-80", "grep x f; echo --; cat g", "sed -ne 5p f"]),
-    (False, ["S=1", "export A=1", "echo a > b", "grep x f && rm f", "cat a > b", "sed -i s/a/b/ f", "git push", "python x.py"])])
+    (False, ["S=1", "export A=1", "echo a > b", "grep x f && rm f", "cat a > b", "sed -i s/a/b/ f", "git push", "python x.py", "cat " + "a" * 4000])])
 def test_budget_reads(want, calls):
     import budget
     assert [c for c in calls if budget.reads({"name": "Bash", "input": {"command": c}}) != want] == []
     assert not budget.reads({"name": "Unknown", "input": {}}) and not budget.reads({"name": "Bash", "input": []})
 
 
-# expected from: N5 test 1, last row: a fault of the shell reader never lets a worker past its cap
+# expected from: N5 test 1, last row, and N4 (one try around the marks): a fault of the shell reader or of the marks never lets a worker past its cap
 def test_budget_cut_stands_without_the_shell_reader(tmp_path, monkeypatch):
     root, tp = fx(tmp_path, 400000)
     line = {"type": "assistant", "message": {"id": "z", "model": "claude-x", "usage": {"input_tokens": 400000},
                                              "content": [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]}}
     put(tp[:-6] + "/subagents/agent-a1.jsonl", json.dumps(line) + "\n")
+    import budget
     monkeypatch.setitem(sys.modules, "foreign_write", None)
+    monkeypatch.setattr(budget, "positive", None)  # the marks raise
     assert call_wall(root, tp, monkeypatch)[0] == 2

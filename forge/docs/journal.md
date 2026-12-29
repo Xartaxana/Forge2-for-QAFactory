@@ -16,7 +16,8 @@ On a cloud host a hook also writes which model the session and each worker ran o
 `forge/project/project.json` true, the hook also writes the tokens used so far from time to time, and the
 `session_end` line holds them by role and model where the computer holds the conversation (the last such line is the
 session's total up to it). With the key false or unreadable, neither is written and a cap warning or cut leaves out its
-spend, though it still says how much of the limit is used.
+spend, though it still says how much of the limit is used. The journal is in git, so set the key false where others can
+read the repository and you keep your token use to yourself.
 
 `dispatch.py new` writes the line that issues a task. In Claude Code a hook writes the line for a launch. By rule
 the session records the return, the acceptance and the rejection with `journal.py`. By rule it also records, for

@@ -114,6 +114,7 @@ ASTRAY = ("model: this cloud session was started for a Lead's track (role: lead 
 ONE_CALL = ("one-call reads: the last %d replies each carried a single read-only call, and every reply pays for the whole context "
             "again: send the next independent reads in one message")
 READ_TOOLS = ("Read", "Grep", "Glob")
+READ_MAX = 4000  # a longer shell command is not read: the shell reader's time grows with the square of the length
 READ_HEADS = tuple("cat cd cut echo export grep head ls printf pwd sort tail tr uniq wc".split())
 MISSING = "caps missing: forge/caps.json is absent, malformed or holds no row for role:%s (card B5); no cap is judged"
 
@@ -187,16 +188,20 @@ def line_use(line):
 
 def reads(call):
     """True for a tool call that only reads. Anything unsure is False and breaks the streak; so is any fault, the import's too: an
-    error out of here would let a worker past its cap."""
+    error out of here would let a worker past its cap. Residuals, read as reads: a command inside backticks, a write by an option or a
+    second name (`sort -o`, `git diff --output`, `sed --in-place=`, sed's `w`, `uniq a b`)."""
     try:
         name = call.get("name")
         if name in READ_TOOLS:
             return True
         if name not in SHELLS:
             return False
+        cmd, ps = call["input"]["command"], name == "PowerShell"
+        if len(cmd) > READ_MAX:
+            return False
+        sys.modules.setdefault("budget", sys.modules[__name__])  # foreign_write imports budget: run as a script, no second copy
         import foreign_write as fw  # late: a shell call alone is read by the shell reader
-        ps = name == "PowerShell"
-        segs = [e for e in fw.events(call["input"]["command"], ps) if e[0] == "seg"]
+        segs = [e for e in fw.events(cmd, ps) if e[0] == "seg"]
         cmds = [fw.parse(e[1], "", ps) for e in segs]
         return (all(to == "/dev/null" for e in segs for to in e[2]) and any(c and c.head not in ("cd", "export") for c in cmds)
                 and all(c is None or reads_too(fw, c) for c in cmds))
@@ -638,7 +643,8 @@ def astray(root, model, path):
             lead = json.load(fh)["model"]
         brief = fresh()
         read_dispatch(brief, path)
-        if bound and bound in model and isinstance(lead, str) and lead != bound and brief["role"] == "lead":
+        same = lead.split("[")[0]  # an alias, a full id or one with a suffix may name the same model
+        if bound and bound in model and same not in model and model not in same and brief["role"] == "lead":
             return [ASTRAY % model]
     except Exception:
         pass

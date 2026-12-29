@@ -261,7 +261,7 @@ KEYS = {
     "results": (_list(_row(kind=_text, path=_path, page=_path)), LIST, "the kinds of results that are texts, and their pages"),
     "chat_language": (_language, False, "the language of the chat with the owner, for example en"),
     "first_task": (_number, True, "the number of the first task of a new project"),
-    "journal_tokens": (_bool, False, "true: the journal holds token counts; false: they stay out of it"),
+    "journal_tokens": (_bool, False, "true: the journal, which git keeps, holds token counts; false: only the context in use in a cap warning or a cut"),
 }
 
 

@@ -668,16 +668,17 @@ def session_counts_tx(paths, win, handles):
     txreq:<role>/<model> requests, txturn:<role> turns with tools, txone:<role> those with one call, txprose:<lines> dispatches,
     txbare:calls Agent calls with no header.
     paths[0] is the main transcript (band.transcripts). A request is one message id: its blocks are spread over lines."""
-    c, calls, prose = Counter(), Counter(), {}
+    c, calls, prose, said = Counter(), Counter(), {}, []
     for k, path in enumerate(paths):
         for role, inside, blocks, m, i in role_messages(path, None if k else "coordinator", win, handles):
             if not inside:
                 continue
             key = (role, m.get("id") or "%d:%d" % (k, i))
             calls[key] += sum(1 for b in blocks if b.get("type") == "tool_use")
+            said.append((role, {f: m.get(f) for f in ("id", "model", "usage")}))  # what band.rows reads: no second pass
             if not k:
                 prose.update(dispatch_prose(blocks))
-    c.update({"txreq:" + clean(k): v["requests"] for k, v in band.rows(asked(paths, win, handles)).items()})
+    c.update({"txreq:" + clean(k): v["requests"] for k, v in band.rows(said).items()})
     c.update("txturn:" + role for (role, _id), n in calls.items() if n)
     c.update("txone:" + role for (role, _id), n in calls.items() if n == 1)
     c.update("txbare:calls" if n is None else "txprose:%d" % n for n in prose.values())
