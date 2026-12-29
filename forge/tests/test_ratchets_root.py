@@ -22,9 +22,10 @@ PASS = [(u % "--root={other}", "{other}", {}) for u in USERS] + [
 
 
 @pytest.fixture(scope="module")
-def world(tmp_path_factory):  # a space, a non-ASCII letter and a byte no UTF-8 decodes in the paths
+def world(tmp_path_factory):  # a space, a non-ASCII letter and a byte no UTF-8 decodes in the paths (Windows holds no such name)
     out = str(tmp_path_factory.mktemp("w"))
-    w = dict(out=out, other=os.path.join(out, "other repo " + chr(0x442)), own=os.path.join(out, os.fsdecode(b"own\xd1\x82\xe9")))
+    own = "own" + chr(0x442) if os.name == "nt" else os.fsdecode(b"own\xd1\x82\xe9")
+    w = dict(out=out, other=os.path.join(out, "other repo " + chr(0x442)), own=os.path.join(out, own))
     shutil.copytree(os.path.join(ROOT, "forge", "tools"), os.path.join(w["own"], "forge", "tools"), ignore=shutil.ignore_patterns("__pycache__"))
     for d in (w["other"], w["own"]):
         subprocess.run(["git", "init", "-q", d], check=True)
@@ -39,7 +40,8 @@ def root_link(world):
 
 def run(w, row, cwd, env):
     script, *rest = [x.format(**w) for x in row.split()]
-    env = dict(os.environ, **{k: v.format(**w) for k, v in env.items()})
+    utf8 = {"PYTHONIOENCODING": "utf-8"} if os.name == "nt" else {}  # a child's pipe is in the ANSI code page there
+    env = {**os.environ, **utf8, **{k: v.format(**w) for k, v in env.items()}}
     return subprocess.run([sys.executable, "-B", os.path.join(ROOT, script), *rest], cwd=os.path.join(ROOT, cwd.format(**w)),
                           env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
 

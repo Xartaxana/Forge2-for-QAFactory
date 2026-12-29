@@ -78,6 +78,23 @@ def fold(e, seen, j, bucket_of):
     e["last"] = {"ts": instant(j.get("timestamp")),"model": model, "ttl1h": t["cache_write_1h"] > 0 or e["last"].get("ttl1h") is True}
 
 
+def rows(messages):
+    """{"<role>/<model>": {"requests": n, <token kinds>}} of (role, message) pairs, a message being that of an assistant line:
+    what is read and what is damaged is usage_line.message_use's; an id is counted once, for the role that showed it first."""
+    out, seen = {}, set()
+    for role, m in messages:
+        use = message_use({"type": "assistant", "message": m})
+        if use is BAD or use is SKIP or use[0] in seen:
+            continue
+        ident, model, u = use
+        if ident is not None:
+            seen.add(ident)
+        row = out.setdefault("%s/%s" % (role, model), dict(zero(), requests=0))
+        row["requests"] += 1
+        add(row, usage_tokens(u))
+    return out
+
+
 def read_line(e, seen, line, bucket_of):
     if b'"usage"' not in line:
         return

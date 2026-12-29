@@ -28,7 +28,7 @@ The `session_end` line proves little. In a trial `journal.py` accepted it from a
 
 ```mermaid
 flowchart TD
-  ended{"Is the session's last journal line a session_end?"}
+  ended{"Is the session's last journal line, a hook's model and token marks aside, a session_end?"}
   ended -- "yes" --> quiet["The next start does not list it as a neighbour"]
   ended -- "no" --> wrote{"Did it write any journal line?"}
   wrote -- "no" --> unseen["The neighbour lines do not name it"]

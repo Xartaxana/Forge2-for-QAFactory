@@ -167,6 +167,45 @@ def test_owner_set_roads(box, args, code, said):
     assert (box.store()["records"][0].get("priority") == "P1") == (code == 0)
 
 
+HELD = ("--state", "held", "--probe-action", "ждём релиз")
+CARD = {"open": (), "held": HELD + ("--probe-who", "owner"), "dropped": ("--state", "dropped", "--reason", "r"), "in_work": ("--state", "in_work"),
+        "done": ("--state", "done", "--commit", "abc1234"), "unranked": ("--state", "dropped", "--reason", "r", "--priority", "none")}
+
+
+@pytest.mark.parametrize("was,args,want", [  # want: the fields the card then holds, or a piece of the refusal
+    ("open", HELD, {"state": "held", "probe": {"action": "ждём релиз", "who": "owner"}}),
+    ("open", ("--state", "held", "--redecide", "2027-01-05"), {"state": "held", "redecide": "2027-01-05"}),
+    ("open", ("--state", "dropped", "--reason=-r", "--priority", "P1"), {"state": "dropped", "reason": "-r", "priority": "P1"}),
+    ("held", ("--state", "held", "--redecide", "2027-01-05"), {"state": "held", "redecide": "2027-01-05", "probe": None}),
+    ("held", ("--state", "open"), {"state": "open", "probe": None}),
+    ("held", ("--state", "dropped", "--reason", "r"), {"state": "dropped", "probe": None}),
+    ("dropped", ("--state", "open"), {"state": "open", "reason": None}),
+    ("held", HELD, "nothing to set"), ("open", ("--state", "open"), "is open"), ("dropped", HELD, "is dropped"),
+    ("in_work", HELD, "is in work by session s1 since 2026-11-27T"), ("done", ("--state", "open"), "is done: a session reopens it"),
+    ("open", ("--state", "done"), "--state takes held|open|dropped"), ("open", ("--state", "held"), "held needs"),
+    ("open", HELD + ("--redecide", "2027-01-05"), "not both"), ("open", HELD + ("--reason", "r"), "--reason does not go"),
+    ("open", ("--priority", "P1", "--probe-action", "ждём"), "--probe-action is read only with --state"),
+    ("open", ("--state", "held", "--redecide", "2026-11-27"), "after today"),
+    ("open", ("--state", "held", "--probe-action", "later"), "no Russian"),
+    ("open", ("--state", "held", "--probe-action", "ж" * 501), "over 500"), ("open", ("--state", "dropped"), "reason is empty"),
+    ("unranked", ("--state", "open"), "needs a priority"),
+])
+def test_owner_set_state(box, was, args, want):
+    """expected from: t-11484ZSB part 1 (the table of moves, her as the one asked, the note is the source) and edges 1-7, 10."""
+    a = box.add()
+    if CARD[was]:
+        assert box("--session", "s1", "set", a, *CARD[was])[0] == 0
+    before = box.store()
+    code, out = box("owner-set", a, *args, "--by", "pane")
+    rec = box.store()["records"][0]
+    if isinstance(want, str):
+        assert (code, want in out, box.store()) == (2, True, before), out
+        return
+    assert code == 0 and {k: rec.get(k) for k in want} == want, out
+    last = [h for h in rec["history"] if "field" not in h][-1]
+    assert (last["from"], last["to"], bool(wl.PANE_RE.fullmatch(last["note"]))) == (before["records"][0]["state"], want["state"], True)
+
+
 def test_owner_value_closed_to_agents(box):  # K12: agent writes a free field, never her value (her `none` included); she overrides
     box.add()
     assert box("--session", "s9", "set", "L-1" + TAG, "--priority", "P2")[0] == 0
@@ -342,6 +381,13 @@ def test_release_no_tag_and_unreadable(box):  # card edge: no v* tag -> none pas
     code, out = box("--session", "s", "set", "L-1" + TAG, "--release", "no")
     assert (code, "release: unknown" in out, box.store()["records"][0]["release"]) == (2, True, "yes")
     assert "release: unknown" in box("line")[1] and "release: unknown" in box("view", "--release")[1]  # finding 8
+
+
+@pytest.mark.parametrize("refusals,code,waits", __import__("test_words").HELD)
+def test_add_replace_refused(box, monkeypatch, refusals, code, waits):
+    box.add()
+    call = ("add", "--kind", "task", "--topic", "gates", "--text", "b", "--source", "session:s1", "--new")
+    __import__("test_words").refused_write(monkeypatch, os.path.join(box.root, wl.LIST), lambda: box(*call), refusals, code, waits)
 
 
 def test_add_shows_candidates_then_writes(box):  # K1, plan record 22:20 item 3: code never compares wording
@@ -1320,7 +1366,7 @@ def test_owner_set_roads_milestones(box):  # W-476JGZ road: owner-set writes own
     assert rec["milestones"] == ["phase-1"] and wl.PANE_RE.fullmatch(rec["owner_source"]["milestones"]) and box("check")[0] == 0
     code, out = box("--session", "s9", "set", a, "--milestones", "none")
     assert (code, "set by the owner" in out) == (2, True) and box.store()["records"][1]["milestones"] == ["phase-1"]
-    assert box("owner-set", a, "--by", "pane")[1] == "refused: owner-set needs one of --priority, --release, --milestones, --before, --after\n"
+    assert box("owner-set", a, "--by", "pane")[1] == "refused: owner-set needs one of --state, --priority, --release, --milestones, --before, --after\n"
     assert box("owner-set", "L-1" + TAG, "--milestones", "phase-1", "--by", "pane")[0] == 2  # a milestone record carries none
 
 
@@ -1681,6 +1727,8 @@ def test_named_and_left_in_a_repo_and_names_it(box):  # expected from: spec sect
             json.dump(dict(WORDS, records=list(recs)), fh)
 
     assert "names it: " + ids[1] in box("set", ids[0], "--state", "dropped", "--reason", "gone")[1]
+    assert box("owner-set", ids[0], "--state", "open", "--by", "pane")[0] == 0
+    assert "names it: " + ids[1] in box("owner-set", ids[0], "--state", "dropped", "--reason", "gone", "--by", "pane")[1]
     edited = [dict(WORDS["records"][0], words=ids[2])] + WORDS["records"][1:]
     words_file(*edited)  # a record of the base, edited to name a card: only an added one counts
     g1, g2 = "red: %s: names %s, closed in this change" % (ids[1], ids[0]), "red: %s: named by W-9 of this change" % ids[2]

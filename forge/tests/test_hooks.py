@@ -50,6 +50,7 @@ CI = ("import os,sys\nd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.
 def no_harness_env_file(monkeypatch):
     """A row that runs session_start's body() must never append to the harness's real CLAUDE_ENV_FILE (t-2135 adds that write)."""
     monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)  # a row about a mark sets it: the file reads the same on a cloud host
 
 
 @pytest.fixture(autouse=True)
@@ -1763,6 +1764,10 @@ BASH = r'"C:\Program Files\Git\bin\bash.exe" -c "source /c/Users/u/.claude/s.sh 
 CMDF = r'C:\Windows\System32\cmd.exe /d /s /c ""C:\Windows\System32\chcp.com" 65001 >nul & "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -Command "x"'
 
 
+CODEX_CALL = r'"C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime\native\powershell\pwsh.exe" -Command "try { [Console]::OutputEncoding=[System.Text' + \
+    ".Encoding]::UTF8 } catch {}\n# a note\n& {\n    if ($a) { return }\n    if ($b) {\n        $c = 1\n    }\n}\n%s\""
+
+
 def wrap(pid, ppid, age, inner="x"):
     return (pid, ppid, NOW - age, BASH % inner)
 
@@ -1921,8 +1926,18 @@ def test_hung_caps_kids_and_long_command(tmp_path, monkeypatch):  # edges: a lon
 
 def test_hung_host_by_key(tmp_path, monkeypatch):  # K7: one road; the codex row keeps its own session pattern and transcript reader
     import budget
-    cx = r"C:\Users\u\codex.exe app-server"
-    assert "hung?: 1 tool calls" in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601), sess=cx), payload={"forge_host": "codex"})[0]
+    app = r'"C:\Program Files\WindowsApps\OpenAI.Codex_1\app\resources\codex.exe"'
+    cx = app + " -c features.code_mode_host=true app-server"
+    get = lambda *rows, **kw: hung(tmp_path, monkeypatch, hung_world(*rows, sess=cx, **kw), payload={"forge_host": "codex"})[0]
+    call = lambda pid, up, age, inner: (pid, up, NOW - age, CODEX_CALL % inner)
+    mxc = lambda pid, up, age: (pid, up, NOW - age, app + r" --__codex-windows-mxc C:\Users\u\.codex")
+    # expected from: L-63, the listing of 29.12.2026 (paths redacted): call <- launcher <- app-server; the hook's own pwsh is no call
+    text = get(mxc(150, 100, 3602), call(201, 150, 3601, "Start-Sleep 900"), call(202, 100, 3700, "if (1) {\n}\necho b"),
+               (203, 100, NOW - 9000, r'"C:\p\pwsh.exe" -NoProfile -Command "& python -B x.py"'))
+    assert "hung?: 2 tool calls of any chat of the app process 100" in text and " 1h00m sleep Start-Sleep 900 -- check" in text and "echo b" in text
+    assert "hung?" not in get(mxc(150, 100, 3602), call(201, 150, 3600, "x")) and "orphan calls" not in text
+    gone = get(mxc(150, 999, 3602), call(201, 150, 3601, "Start-Sleep 900"))  # its app is gone, the launcher lives
+    assert "hung?" not in gone and "201@" in orphan_line(gone)
     assert "hung?" not in hung(tmp_path, monkeypatch, hung_world(wrap(201, 100, 3601), sess=cx))[0]  # the claude row does not take codex.exe
     ev = {"type": "event_msg", "payload": {"type": "token_count", "info": {"last_token_usage": {"input_tokens": 300}, "total_token_usage": {"total_tokens": 700}}}}
     put(str(tmp_path / "r.jsonl"), json.dumps(ev) + "\n")
@@ -2405,3 +2420,111 @@ def test_long_run_declared(tmp_path, monkeypatch, cmd, age, want, hasnt):
 # expected from: L-650BVV draft E15 (a git hook added later turns this red until journal.GIT_HOOKS names it)
 def test_git_hooks_tuple_is_the_folder():
     assert tuple(sorted(e.name for e in os.scandir(os.path.join(HOOKS, "git")) if e.is_file())) == hio.io.tool_module("journal").GIT_HOOKS
+
+
+def said_by(root, tp, ident, model, spend):
+    """One more usage line of `spend` tokens in the worker's transcript."""
+    line = {"type": "assistant", "message": {"id": ident, "model": model, "usage": {"output_tokens": spend}}}
+    with open(tp[:-6] + "/subagents/agent-a1.jsonl", "a") as fh:
+        fh.write(json.dumps(line) + "\n")
+    return call(root, tp)
+
+
+def step_of(root, key, value):
+    caps = json.load(open(root + "/forge/caps.json"))
+    put(root + "/forge/caps.json", json.dumps([{**r, key: value} if r["role"] == "main" else r for r in caps]))
+
+
+# expected from: the accounting spec, N4 test 1 and test 4: on a cloud host one session_model per model and one session_spend per
+# step passed, several passed at once give one; elsewhere and with no step value no mark
+@pytest.mark.parametrize("cloud,step,spends", [("true", 1000, [2100, 3100]), ("", 1000, []), ("true", None, []), ("true", 0, []),
+                                               ("true", "1", [])])
+def test_budget_marks(tmp_path, monkeypatch, cloud, step, spends):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", cloud)
+    root, tp = fx(tmp_path, 2000, out=100)
+    step_of(root, "spend_step", step)
+    call(root, tp), call(root, tp)
+    said_by(root, tp, "m2", "claude-x", 1000)
+    out = said_by(root, tp, "m3", "claude-y", 1)
+    notes = [e["note"] for e in events(root) if e["event"].startswith("session_")]
+    assert [n for n in notes if "spend" in n] == ["role:builder spend %d" % n for n in spends] and "not judged" not in out[1]
+    assert [n for n in notes if "model:" in n] == (["role:builder model:claude-x", "role:builder model:claude-y"] if cloud else [])
+
+
+# expected from: the accounting spec, N4 test 2: the line for a brief with `role: lead` on the Architect's model, each else silent
+@pytest.mark.parametrize("cloud,brief,model,lead,told", [
+    ("true", "role: lead", "m-arch-1", "m-lead", True), ("", "role: lead", "m-arch-1", "m-lead", False),
+    ("true", "role: architect", "m-arch-1", "m-lead", False), ("true", "go", "m-arch-1", "m-lead", False),
+    ("true", "role: lead", "m-lead-1", "m-lead", False), ("true", "role: lead", "m-arch-1", "arch", False),
+    ("true", "role: lead", "m-arch-1", "arch[1m]", False), ("true", "role: lead", "m-arch-1", "m-arch-1", False)])
+def test_budget_astray_line(tmp_path, monkeypatch, cloud, brief, model, lead, told):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", cloud)
+    root, tp = fx(tmp_path)
+    put(root + "/.claude/agents/architect.md", "---\nmodel: arch\n---\n")
+    put(root + "/.claude/settings.json", json.dumps({"model": lead}))
+    rows = [{"type": "user", "message": {"role": "user", "content": brief}},
+            {"type": "assistant", "message": {"id": "a", "model": model, "usage": {"output_tokens": 1}}}]
+    put(tp, "".join(json.dumps(r) + "\n" for r in rows))
+    assert ("the Architect's model" in call(root, tp, agent=None)[1]) == told
+
+
+# expected from: the accounting spec, N4 test 3: a state of the old shape is read again once, its clock and marks stay
+def test_budget_old_state_is_read_again(tmp_path):
+    root, tp = fx(tmp_path, 2000, out=100)
+    t0, size = time.time(), os.path.getsize(tp[:-6] + "/subagents/agent-a1.jsonl")
+    put(root + "/logs/budget/a1.json", json.dumps({"t0": t0, "offset": size, "spend": 5, "role": "builder", "said": ["x"]}))
+    call(root, tp)
+    st = json.load(open(root + "/logs/budget/a1.json"))
+    assert (st["model"], st["spend"], st["t0"]) == ("claude-x", 2100, t0) and "x" in st["said"]
+
+
+def replies(path, start, shapes):
+    """Append one reply per shape to a transcript, one line a tool call: r one Read, rr two, n none, w a Write."""
+    with open(path, "a") as fh:
+        for i, shape in enumerate(shapes.split(), start):
+            for name in {"r": ["Read"], "rr": ["Read", "Read"], "n": [None], "w": ["Write"]}[shape]:
+                blocks = [{"type": "tool_use", "name": name, "input": {}}] if name else []
+                fh.write(json.dumps({"type": "assistant", "message": {"id": "q%d" % i, "model": "claude-x", "content": blocks,
+                                                                      "usage": {"output_tokens": 1}}}) + "\n")
+
+
+# expected from: the accounting spec, N5 test 1: the third single read, once a streak; two reads, no call and a write break it
+@pytest.mark.parametrize("breaker", ["rr", "n", "w"])
+def test_budget_one_call_line(tmp_path, breaker):
+    root, tp = fx(tmp_path)
+    sub = tp[:-6] + "/subagents/agent-a1.jsonl"
+    replies(sub, 0, "r r r r")
+    first, again = call(root, tp)[1], call(root, tp)[1]
+    assert "last 3 replies" in first and "scout" not in first and "one-call" not in again
+    replies(sub, 4, breaker + " r r r")
+    assert "one-call" not in call(root, tp)[1]
+    replies(sub, 8, "r")
+    assert "one-call" in call(root, tp)[1]
+    replies(tp, 0, "r r r r")
+    assert "scout" in call(root, tp, agent=None)[1]
+    step_of(root, "read_chain", None)  # test 3: no value in the row, silence
+    replies(sub, 9, "w r r r r")
+    assert "one-call" not in call(root, tp)[1]
+
+
+# expected from: the accounting spec, N5 test 2 (the decision's read-only list)
+@pytest.mark.parametrize("want,calls", [
+    (True, ["grep x f | head -3", "cd d && git -C e log", "sed -n 1,5p f 2>/dev/null", 'grep "a|b" f',
+            "S=/d; grep x $S/f | cut -c1-80", "grep x f; echo --; cat g", "sed -ne 5p f"]),
+    (False, ["S=1", "export A=1", "echo a > b", "grep x f && rm f", "cat a > b", "sed -i s/a/b/ f", "git push", "python x.py", "cat " + "a" * 4000])])
+def test_budget_reads(want, calls):
+    import budget
+    assert [c for c in calls if budget.reads({"name": "Bash", "input": {"command": c}}) != want] == []
+    assert not budget.reads({"name": "Unknown", "input": {}}) and not budget.reads({"name": "Bash", "input": []})
+
+
+# expected from: N5 test 1, last row, and N4 (one try around the marks): a fault of the shell reader or of the marks never lets a worker past its cap
+def test_budget_cut_stands_without_the_shell_reader(tmp_path, monkeypatch):
+    root, tp = fx(tmp_path, 400000)
+    line = {"type": "assistant", "message": {"id": "z", "model": "claude-x", "usage": {"input_tokens": 400000},
+                                             "content": [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]}}
+    put(tp[:-6] + "/subagents/agent-a1.jsonl", json.dumps(line) + "\n")
+    import budget
+    monkeypatch.setitem(sys.modules, "foreign_write", None)
+    monkeypatch.setattr(budget, "positive", None)  # the marks raise
+    assert call_wall(root, tp, monkeypatch)[0] == 2

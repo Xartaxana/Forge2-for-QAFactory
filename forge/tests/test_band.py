@@ -224,3 +224,15 @@ def test_transcripts_is_main_then_subagents(tmp_path):
     main, sub = put(tmp_path, [msg("m1")]), put(tmp_path, [msg("m2")], sub="a1")
     assert band.transcripts(SID, str(tmp_path / "cfg")) == [str(main), str(sub)]
     assert band.transcripts(SID, str(tmp_path / "none")) == []
+
+
+# expected from: the accounting spec, N2 test 1: all five kinds by role and model; an id counted once, for the role that showed it
+# first; a synthetic line, one with no model and one with a damaged usage object not counted; no message gives {}
+def test_rows_by_role_and_model():
+    def m(ident, model="a", **u):
+        return {"id": ident, "model": model, "usage": u or {"input_tokens": 1, "output_tokens": 2, "cache_read_input_tokens": 3,
+                "cache_creation": {"ephemeral_5m_input_tokens": 4, "ephemeral_1h_input_tokens": 5}}}
+    one = {"requests": 1, "in": 1, "out": 2, "cache_read": 3, "cache_write_5m": 4, "cache_write_1h": 5}
+    got = band.rows([("lead", m("1")), ("lead", m("1")), ("builder", m("1")), ("lead", m("1")), ("builder", m("2", "b")),
+                     ("lead", m("3", "<synthetic>")), ("lead", m("4", None)), ("lead", m("5", input_tokens="9"))])
+    assert got == {"lead/a": one, "builder/b": one} and band.rows([]) == {}

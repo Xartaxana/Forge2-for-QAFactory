@@ -57,17 +57,28 @@ and translate it, for a text the column lacks shows as its key. Your cards, epic
 | Backlog | unfinished cards in working order, grouped by milestone |
 | Goal tree | unfinished cards under their epics and features |
 | Questions | what waits for your answer, with a count |
-| Epic buttons | narrow the board, the backlog or the goal tree to the epics you press; an epic with no card has no button |
+| Epic buttons | narrow the board, the backlog or the goal tree to the epics you press; an epic with no card has no button. Each epic of one area has a colour of its own, given by the board |
 
 The board, backlog and goal tree also have a search field, a milestone selector, a line of milestones and buttons P1, P2 and P3 that filter. The top line is about the calibration, the weekly reading of how the work went.
 
 ## What you can set
 
-Click an unfinished card to open it. There you can choose its milestones, its priority and its place in the queue. In the backlog you can also drag a row.
+Click a card to open it. There you can choose its milestones and its priority, change its state and, while it is unfinished, its place in the queue. In the backlog you can also drag a row.
 
 A priority is written when you choose it, and a dragged row when you drop it. Milestones ticked in the card, and a place typed there, wait until you press their button. Each is written into `forge/worklist.yaml`, marked as yours. After that `worklist.py set`, the command agents use to change a card, refuses to overwrite that value.
 
-The board does not change a card's text, title or state. Tell the session. By rule, when the session writes a priority, milestone or place on your word, it uses `worklist.py owner-set` with the id of your recorded words. Code checks that such a record exists, not that it says this. In Claude Code a hook also refuses an agent's shell command that passes itself off as the board (`--by pane`).
+The state buttons depend on the card:
+
+| The card is | You can |
+|---|---|
+| open | pause it or drop it |
+| held | give it a new condition, return it to open or drop it |
+| dropped | return it to open |
+| in work or done | nothing: the session that holds it, or a session that reopens it, changes the state |
+
+A pause asks what the card waits for, or a date to come back to it: one of the two. A drop asks for a reason. A card with no priority can be returned only after you set one. The history of the card records that the change came from the board, and when. A state is not locked as yours: a session can still change it with `worklist.py set`. A session that is already running is not told, so tell it.
+
+The board does not change a card's text or title. Tell the session. By rule, when the session writes a priority, milestone, place or state on your word, it uses `worklist.py owner-set` with the id of your recorded words. Code checks that such a record exists, not that it says this. In Claude Code a hook also refuses an agent's shell command that passes itself off as the board (`--by pane`).
 
 ## Questions to you
 
@@ -80,7 +91,8 @@ Your answer is saved in `forge/owner-words.yaml`, the record of your words. **It
 | What | You, on the board | Agents, through `worklist.py` |
 |---|---|---|
 | Add a card | no | yes |
-| State, title, note | no | yes |
+| State: held, open, dropped | yes, unless the card is in work or done | yes |
+| State: in work, done; title, note | no | yes |
 | Priority, milestones, place | yes | yes, unless the value is recorded as yours |
 | Record your words | your answer to a question | what you say in chat, with `words.py` |
 

@@ -9,7 +9,7 @@
 {"ts": "2026-11-27T11:35:53Z", "task": "t-2106", "event": "dispatch", "by": "lead", "note": "node: B17; critic; handle ade59e4818c19aa37; post-hoc review of ffd8562, verdict forge/specs/reviews/t-2106-b17-start-facts.md"}
 {"ts": "2026-11-27T11:40:01Z", "task": "t-2101", "event": "dispatch", "by": "lead", "note": "node: wl-5; critic entry; handle a7444e574922aa722; reviewed:ef0bdec; verdict forge/specs/reviews/t-2101-wl5-return.md"}
 {"ts": "2026-11-27T11:40:57Z", "task": "t-2105", "event": "dispatch", "by": "lead", "note": "node: B4; critic entry; handle aedff953182fdaa4f; reviewed:d3ffafd; verdict forge/specs/reviews/t-2105-b4-price.md"}
-{"ts": "2026-11-27T11:41:08Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301852 of 300000 spend 18154814"}
+{"ts": "2026-11-27T11:41:08Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 301852 of 300000"}
 {"ts": "2026-11-27T11:43:29Z", "task": "t-2106", "event": "accept", "by": "lead", "note": "basis: critic; verdict received forge/specs/reviews/t-2106-b17-start-facts.md: blocker, 5 findings (F1-F5), a fix round of ffd8562 is owed (worklist wl-9)"}
 {"ts": "2026-11-27T11:46:42Z", "task": "t-2103", "event": "return", "by": "lead", "note": "builder hand-back cc09fa7, 45 passed; critic owed (wl-7)"}
 {"ts": "2026-11-27T11:46:42Z", "task": "t-2101", "event": "return", "by": "lead", "note": "critic verdict fit_with_fixes forge/specs/reviews/t-2101-wl5-return.md; fix round owed (wl-7)"}
@@ -20,7 +20,7 @@
 {"ts": "2026-11-27T12:00:12Z", "task": "t-2104", "event": "dispatch", "by": "lead", "note": "node: B13; critic entry; handle a4367d1a8fe101bd5; reviewed:21c5870"}
 {"ts": "2026-11-27T12:00:12Z", "task": "t-2107", "event": "dispatch", "by": "lead", "note": "node: C2-1; critic entry; handle ad7dc68a558ed58f8; reviewed:9401abf"}
 {"ts": "2026-11-27T12:01:45Z", "task": "t-2103", "event": "dispatch", "by": "lead", "note": "node: B11; critic entry, rest of a cut review (first verdict partial at the wall cap); handle afa4daf96c7f27345; reviewed:cc09fa7; verdict t-2103-b11-worklist-2.md"}
-{"ts": "2026-11-27T12:03:49Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 350739 of 300000 spend 24789171"}
+{"ts": "2026-11-27T12:03:49Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 350739 of 300000"}
 {"ts": "2026-11-27T12:03:49Z", "task": "t-2103", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 1; critic verdicts t-2103-b11-worklist.md (partial, 1-3) and -2.md (blocker, 4-5)"}
 {"ts": "2026-11-27T12:03:50Z", "task": "t-2103", "event": "dispatch", "by": "lead", "note": "node: B11; builder fix round attempt 2; handle aeba6eeeb1d7c2dfc; findings 1-5"}
 {"ts": "2026-11-27T12:03:50Z", "task": "t-2105", "event": "dispatch", "by": "lead", "note": "node: B4; critic re-review: blocker; handle af01b218c1afb864c; reviewed:39538a8"}
@@ -41,7 +41,7 @@
 {"ts": "2026-11-27T12:37:02Z", "task": "t-2104", "event": "dispatch", "by": "lead", "note": "node: B13; builder fix round attempt 2; handle a0e9e322b36ca47be; rulings: allow rows that hide defects removed, S11-1 and B22 allow rows, spec parts as questions"}
 {"ts": "2026-11-27T12:38:16Z", "task": "t-2109", "event": "dispatch", "by": "lead", "note": "node: wl-8; critic entry; handle a8d2798bca47c8b1a; reviewed:8fb6883"}
 {"ts": "2026-11-27T12:42:02Z", "task": "t-2110", "event": "accept", "by": "lead", "note": "basis: critic skipped by the Lead (tier above builder): wording-only diff, 40 lines, no logic; witness 47 passed (-k budget or caps or dispatch or limits); CLAUDE.md lead-applies line added"}
-{"ts": "2026-11-27T12:42:28Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 407541 of 300000 spend 34671859"}
+{"ts": "2026-11-27T12:42:28Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 407541 of 300000"}
 {"ts": "2026-11-27T12:42:36Z", "task": "t-2107", "event": "return", "by": "lead", "note": "builder fix round 85c64d1, 29 passed"}
 {"ts": "2026-11-27T12:42:36Z", "task": "t-2107", "event": "dispatch", "by": "lead", "note": "node: C2-1; critic re-review: blocker; handle ad6dde6b0a0e0c71e; reviewed:85c64d1"}
 {"ts": "2026-11-27T12:42:36Z", "task": "t-2108", "event": "return", "by": "lead", "note": "builder fix round 5cb9eb9, 48 passed"}
@@ -59,7 +59,7 @@
 {"ts": "2026-11-27T12:53:58Z", "task": "t-2103", "event": "reject", "by": "lead", "note": "converging; failure_class: capability; attempt: 3; critic t-2103-b11-worklist-4.md: 18 register.tsx raw line break in split() breaks the pane (node --check SyntaxError); 12 is the Lead's ci-jobs row; 19, 20 before merge"}
 {"ts": "2026-11-27T12:54:12Z", "task": "t-2104", "event": "reject", "by": "lead", "note": "converging; failure_class: capability; attempt: 2; critic t-2104-b13-refs-2.md: N1 nesting 4 in path_findings and card_headings (F7 carry-over); 276 reds all true defects outside refs.py (Lead's batch)"}
 {"ts": "2026-11-27T12:55:28Z", "task": "t-2105", "event": "reject", "by": "lead", "note": "failure_class: capability; attempt: 3; critic t-2105-b4-price-3.md: F15 rate size and sign unchecked (400-digit --in poisons the file, -3.0 priced), F16 non-launch lines with lists stop --run, F17 comment; the fourth and last round of the ceiling is next"}
-{"ts": "2026-11-27T12:58:29Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 451900 of 300000 spend 41688884"}
+{"ts": "2026-11-27T12:58:29Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 451900 of 300000"}
 {"ts": "2026-11-27T13:16:39Z", "task": "t-2108", "event": "dispatch", "by": "lead", "note": "node: B17; builder fix round attempt 2 (N1 show-toplevel, N2 vacuous assert); handle a4c537c6add26d608"}
 {"ts": "2026-11-27T13:16:39Z", "task": "t-2104", "event": "dispatch", "by": "lead", "note": "node: B13; builder fix round attempt 3 (N1 nesting); handle aab8c22a3ea630d9e"}
 {"ts": "2026-11-27T13:16:39Z", "task": "t-2103", "event": "dispatch", "by": "lead", "note": "node: B11; builder attempt 4, the last of the ceiling, model opus (18 tsx line break, 19, 20); handle a156b54729a68e606"}

@@ -18,6 +18,9 @@ this session prepared for a critic, prints one `blocker: ...` line: the reject a
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
+Tokens: with the project's key journal_tokens true a session_end and a session_spend line hold `tokens`, requests and token counts by role and model (`coordinator` there is
+the role the hook's notes call `main`). The count is cumulative over the whole session, so the LAST line of a journal that holds
+the field is the session's count: never add two of them. Not counted: the field is absent, never a zero.
 B14: no --session and no FORGE_SESSION -> refused; a root that is a linked worktree -> refused (D-1: no take-over event);
 `prepare` (D-4) holds an id and its owns (repo-relative) before the launch and is written only by dispatch.py new;
 `dispatch --task` names a prepared or dispatched id that is not closed; an accepted id is never reopened. Residual, known: a note that starts with a hyphen is given as --note=<text>.
@@ -52,6 +55,8 @@ EVENTS = ("dispatch", "accept", "reject", "return", "session_end", "cap_warning"
           "defect_found", "calibrated",  # t-2071 F3: COORDINATOR.md's defect record (task = the ORIGINAL accept) and
           # calibration record had no event the one writer accepts
           "prepare")  # B14 D-4: the id and the owns held before a launch; only `dispatch` is a launch
+MARKS = ("session_model", "session_spend")  # written by the budget hook on a cloud host; no sign of work (no_work)
+EVENTS += MARKS
 # dispatch_skipped, escalated, lead_degraded, lead_restored, defect_found, calibrated neither open nor close a task:
 # only dispatch opens one; a late defect is recorded against accepted work, never by reopening it (COORDINATOR.md)
 # (open_tasks); an escalated task stays open and the higher tier's dispatch continues it (the Lead's answer to t-2061)
@@ -156,6 +161,34 @@ GIT_HOOKS = ("pre-commit", "pre-push")  # the files of forge/hooks/git, pinned b
 def git_refusal(o):
     """True for a git hook's refuse line (L-650BVV): it stands in the refused session's own file; `by` is the hook's name."""
     return bool(o) and o.get("event") == "refuse" and o.get("by") in GIT_HOOKS
+
+
+def no_work(o):
+    """A line that is no sign of a session at work: a git hook's refusal, or a mark of the budget hook (a mark after session_end
+    must bring no session back to life and owe no retro)."""
+    return git_refusal(o) or bool(o) and o.get("event") in MARKS
+
+
+def keeps_tokens(root):
+    """journal_tokens of the project data file at root; a fault reads as false and is said in one line."""
+    try:
+        import project  # late: inside the try, a fault here writes the line without counts
+        return project.read(root, ("journal_tokens",), out=lambda text: None)["journal_tokens"]
+    except Exception as exc:
+        print("no token counts written, key journal_tokens not read: %s" % exc, file=sys.stderr)
+        return False
+
+
+def session_tokens(root, session):
+    """{"<role>/<model>": counts} over the session's transcripts, {} with none; None and a stderr line when it cannot be counted."""
+    try:
+        import band  # late, as trail: retro.py imports this module
+        import retro
+        handles = retro.handle_roles(e[4] for e in load(root, session)[0])
+        return band.rows(retro.asked(band.transcripts(session), ("", "9999"), handles))
+    except Exception as exc:  # the line is written without the field
+        print("tokens not counted: %r" % exc, file=sys.stderr)
+        return None
 
 
 def states(entries):
@@ -929,7 +962,8 @@ def judge(a, loaded, held, issued):
 def extra_fields(a, proof):
     """The optional fields of a line: a prepare's role, owns and dod; a reject's cause; an accept's witness (split out of write, F3)."""
     pairs = (("role", a.role), ("owns", a.owns), ("dod", a.dod)) if a.event == "prepare" else ()
-    return {k: v for k, v in pairs + (("cause", getattr(a, "cause", None)), ("witness", proof)) if v}
+    named = (("cause", getattr(a, "cause", None)), ("witness", proof), ("tokens", getattr(a, "tokens", None)))
+    return {k: v for k, v in pairs + named if v}
 
 
 def write_problems(a, held):
@@ -961,6 +995,11 @@ def stamp(entries, task, session):
         time.sleep(0.02)
 
 
+def count_tokens(a, session):
+    if a.event in ("session_end", "session_spend") and keeps_tokens(a.root):
+        a.tokens = session_tokens(a.root, session)
+
+
 def write(a, held=False, issued=None):
     """Append one line. held: the caller (dispatch.py new) holds the journal lock, has judged the root and passes `issued`, the
     (task, fields) it took; `prepare` is written only so (D-4: one road to an id and its owns)."""
@@ -984,6 +1023,7 @@ def write(a, held=False, issued=None):
     except Refused as exc:
         print(exc)
         return 2
+    count_tokens(a, session)  # before the lock, like the witness: a long count holds no one
     os.makedirs(jdir(a.root), exist_ok=True)
     lock = os.path.join(jdir(a.root), ".lock")
     fd = None if held else take_lock(lock)

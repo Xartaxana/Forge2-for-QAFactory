@@ -38,7 +38,7 @@
 {"ts": "2026-12-26T23:22:57Z", "task": "t-11136TFE", "event": "dispatch", "by": "lead", "note": "role:scout handle:adf1818b9890b492d"}
 {"ts": "2026-12-26T23:22:57Z", "task": "t-11139TFE", "event": "dispatch", "by": "lead", "note": "role:scout handle:a630550e32a9d4885"}
 {"ts": "2026-12-26T23:22:57Z", "task": "t-11135TFE", "event": "dispatch", "by": "lead", "note": "role:scout handle:a36af498a913232d4"}
-{"ts": "2026-12-26T23:23:06Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 300055 of 300000 spend 6713157"}
+{"ts": "2026-12-26T23:23:06Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 300055 of 300000"}
 {"ts": "2026-12-26T23:32:06Z", "task": "t-11134TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
 {"ts": "2026-12-26T23:32:06Z", "task": "t-11134TFE", "event": "accept", "by": "architect", "note": "scout digest by trail; spot: autopilot 0 hits in factory/cmd and tools, control dashboard 5; proposals judged in the sweep list, not taken as verdicts"}
 {"ts": "2026-12-26T23:32:06Z", "task": "t-11135TFE", "event": "return", "by": "architect", "note": "scout: hand-back received, saved verbatim (scout returns file of the sweep)"}
@@ -87,7 +87,7 @@
 {"ts": "2026-12-26T23:43:59Z", "task": "t-11154TFE", "event": "return", "by": "lead", "note": "builder hand-back: nine edits done, commit 40a79988 on w/t-11154TFE, DoD 0 0 2 1 exit 0, ci.py --local exit 0; similar: go_on_without and story cap already in the list"}
 {"ts": "2026-12-26T23:44:11Z", "task": "t-11154TFE", "event": "prepare", "by": "lead", "note": "prepared: critic t-11154TFE", "role": "critic", "dod": "`the verdict file exists at the handoff path with one verdict line per edit 1 to 9, a line for the heading pass of factory/RULES.md (Refusals and doors; Measurement and money; Writing factory code), a line for the commit message (English, no Cyrillic, the axes and tier lines), and the trail; a negative claim carries its search and a positive control`"}
 {"ts": "2026-12-26T23:44:30Z", "task": "t-11154TFE", "event": "dispatch", "by": "lead", "note": "role:critic handle:a54daa66a9946b5ed reviewed:40a79988b3383441acb09f324c278897a8a2235e"}
-{"ts": "2026-12-26T23:47:22Z", "task": "t-11155TFE", "event": "cap_warning", "by": "budget", "note": "role:critic tokens 255562 of 250000 spend 2366957"}
+{"ts": "2026-12-26T23:47:22Z", "task": "t-11155TFE", "event": "cap_warning", "by": "budget", "note": "role:critic tokens 255562 of 250000"}
 {"ts": "2026-12-26T23:51:28Z", "task": "t-11155TFE", "event": "return", "by": "lead", "note": "critic verdict: blocker on row 6 (F1, exit check is once per request, D-126CWD); F2 missed places; F3-F12 list fixes; file forge/specs/reviews/20261227-docs-sweep-list-critic.md"}
 {"ts": "2026-12-26T23:51:29Z", "task": "t-11154TFE", "event": "return", "by": "lead", "note": "critic entry verdict: blocker on edit 2 (F1), edits 1,3-8 fit, edit 9 fit_with_fixes (F3), F2 link, F5 merge lines; file forge/specs/reviews/20261227-t-11154TFE-docs-sweep-fixes-critic.md"}
 {"ts": "2026-12-26T23:54:47Z", "task": "t-11154TFE", "event": "reject", "by": "architect", "note": "failure_class: spec; critic blocker on edit 2: the dispatched text said the check is at stage exit, the code checks once per request (D-126CWD); the builder applied the dispatch word for word; round 2 carries the corrected texts and the siblings", "attempt": 1, "cause": "spec"}
