@@ -33,7 +33,8 @@ The commit hook, the push hook and CI look for secrets by one table, the file th
 commit and the push. The push hook goes in this order and stops at the first refusal:
 
 1. `forge/remote.json` must be there; another remote than your `origin` needs a line
-   `owner-word: «your words» YYYY-MM-DD` in the pushed commit.
+   `owner-word: «your words» YYYY-MM-DD` in the pushed commit; where the commit is public, «go-ahead given» may stand
+   in place of your words.
 2. Branches and tags under `local/` stay on your machine, as does history reachable only from them or from
    `refs/original/`, where git keeps what a rewrite replaced. History with a root commit listed in `old_roots` of
    `forge/remote.json` is refused. A shallow clone,

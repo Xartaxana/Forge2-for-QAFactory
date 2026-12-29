@@ -31,15 +31,16 @@ import secret_scan as ss  # noqa: E402
 from hio import io as HIO  # noqa: E402
 
 OWNER_LINE = "owner-word: «<words>» <YYYY-MM-DD>"  # the one form OWNER reads: every door and refusal shows it
+MARK = "; where the commit is public the words may be a fixed mark: «go-ahead given»"
 DOORS = {
     "line": "a pushed line is <local ref> <local sha> <remote ref> <remote sha>; a malformed line is refused whole",
     "remote": "forge/remote.json carries origin, measure_cleared (null until the owner answers) and old_roots ([] when none) (B8); "
               "the Lead writes it before the hooks are placed",
-    "other": "a push to a remote other than origin needs a line `%s` in the tip commit of each pushed ref" % OWNER_LINE,
+    "other": "a push to a remote other than origin needs a line `%s` in the tip commit of each pushed ref" % OWNER_LINE + MARK,
     "scan": "a secret in the pushed range leaves the history before the push; patterns change by a reviewed commit",
     **ss.KIND_DOORS,
     "clearance": "the folder of the key measure_root leaves the machine only after the owner clears it: measure_cleared in forge/remote.json is an owner-word line `" + OWNER_LINE + "` (F88), or a live W-<n> of kind word the Lead records in forge/owner-words.yaml",
-    "release": "a release push carries `%s` in the pushed commit, a person's recorded word" % OWNER_LINE,
+    "release": "a release push carries `%s` in the pushed commit, a person's recorded word" % OWNER_LINE + MARK,
     "ci": "ci.py is green before a push; fix the red job, then push",
     "history": "rebuild the reviewed commits on main without the local-only history (cherry-pick), then push that branch",
     "root": "rebuild the branch on main without that history (cherry-pick or export)",
