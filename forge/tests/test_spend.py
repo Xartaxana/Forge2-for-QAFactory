@@ -5,6 +5,7 @@ expected from: the node draft forge/specs/20261228-token-page-spec.md, nodes N3 
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -147,24 +148,54 @@ def test_the_second_view_by_a_hand_count(tmp_path):
             reply("m2", cache_creation_input_tokens=60_000, output_tokens=2, output_tokens_details={"thinking_tokens": 2}),
             reply("m3", cache_read_input_tokens=61_000), dict(reply("m4", input_tokens=9), timestamp="no time"))
     put(tmp_path / "claude" / "projects" / "c--bakery" / "s-1" / "subagents" / "workflows" / "w-1" / "agent-1.jsonl", reply("w1", input_tokens=50))
+    session(tmp_path, "agent-2", dict(reply("w2", input_tokens=30), sessionId="s-1"))  # beside its session, as an old host kept it
     total, _ = totals(tmp_path, repo(tmp_path))
     day = "2026-02-10"
     assert dict(total.misses) == {(day, 0): [60_000, 1]} and total.damaged == 1
-    assert dict(total.buckets) == {(day, 0, 0): [40_008, 1], (day, 0, 1): [121_002, 2], (day, 1, 0): [50, 1]}
+    assert dict(total.buckets) == {(day, 0, 0): [40_008, 1], (day, 0, 1): [121_002, 2], (day, 1, 0): [80, 2]}
     assert {k[2]: v for k, v in total.outs.items() if v} == {"text": 8, "thinking": 2}
-    assert {sid: (f["main"], f["sub"], f["peak"]) for sid, f in total.facts.items()} == {"s-1": (161_010, 50, 61_000)}
+    assert {sid: (f["main"], f["sub"], f["peak"]) for sid, f in total.facts.items()} == {"s-1": (161_010, 80, 61_000)}
 
 
-@pytest.mark.parametrize("sound", ["    return model +", "    total = 0"])
-def test_a_fault_of_the_price_module_costs_the_price_not_the_page(tmp_path, capsys, sound):
+@pytest.mark.parametrize("sound,odd,said", [
+    ("    return model +", "    raise KeyError('odd')\n    return model +", "KeyError('odd')"),
+    ("    return model +", "    return [model]\n    return model +", "TypeError("),
+    ("    total = 0", "    raise SystemExit('odd')", "SystemExit('odd')"),
+    ('"price": total', '"price": "later"', "ValueError("), ('"USD"', "None", "ValueError(")])
+def test_a_fault_of_the_price_module_costs_the_price_not_the_page(tmp_path, capsys, sound, odd, said):
     root = repo(tmp_path)
-    put(os.path.join(root, "p", "price.py"), PRICE.replace(sound, "    raise KeyError('odd')\n" + sound))
+    put(os.path.join(root, "p", "price.py"), PRICE.replace(sound, odd))
     session(tmp_path, "s-1", reply("m1", input_tokens=1, speed="fast"), reply("m2", input_tokens=2))
     (tmp_path / "private").mkdir()
     assert run(root, tmp_path / "private") == 0
-    assert capsys.readouterr().err.count("spend: no price: price module: KeyError('odd')") == 1
+    assert capsys.readouterr().err.count("spend: no price: price module: " + said) == 1
     data = json.loads((tmp_path / "private" / "spend.html").read_text(encoding="utf-8"))
     assert [row[9] for row in data["rows"]] == [None] * len(data["rows"]) and data["currency"] is None
+
+
+# the page's script on a stand-in for the browser's document; prints the tile of the money
+DOM = """
+const GIVEN = %s, all = {}, make = id => ({ textContent: id === "usage-data" ? JSON.stringify(GIVEN) : "", dataset: {}, style: {}, children: [],
+  setAttribute() {}, removeAttribute() {}, addEventListener() {} });
+const document = { getElementById: id => all[id] ||= make(id), documentElement: {}, querySelectorAll: () => [], addEventListener() {} };
+const location = { hash: "" }, getComputedStyle = () => ({ getPropertyValue: () => "" }), addEventListener = () => {};
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node") and not os.environ.get("CI"), reason="node runs the page's script; none on this machine")
+@pytest.mark.parametrize("sources,shown", [([], "—|note"), (["here", "old"], "—|none"), (["here", "cloud"], "$5.00|— + $5.00")])
+def test_a_period_with_no_price_shows_a_dash(tmp_path, sources, shown):
+    """"old" is priced and outside the period, "here" has no price, "cloud" is priced."""
+    with open(os.path.join(TOOLS, "spend.html"), encoding="utf-8") as fh:
+        script = fh.read().split("<script>")[1].split("</script>")[0]
+    known = {"here": [1, 0, 0, 0, 9, 0, 0, 0, 1, None, 0], "old": [0, 0, 0, 0, 9, 0, 0, 0, 1, 7, 0], "cloud": [1, 0, 0, 1, 9, 0, 0, 0, 1, 5, 0]}
+    data = {"days": ["2026-01-01", "2026-03-01"], "last": "2026-03-01", "models": ["m"], "agents": ["main"], "sources": ["Claude Code", "cloud"],
+            "projects": [None], "rows": [known[s] for s in sources], "currency": "USD", "sessions": {}, "posts": [], "generated": "", "lang": "en",
+            "cloud": {"sessions": [], "blank": [], "journaled": True},
+            "texts": {"t.usd.notable": "none", "t.tile.usd.note": "note", "t.tile.split": "{local} + {cloud}"}}
+    put(tmp_path / "page.js", DOM % json.dumps(data) + script + "console.log(all.tiles.innerHTML);")
+    out = subprocess.run(["node", str(tmp_path / "page.js")], capture_output=True, check=True, timeout=30).stdout.decode("utf-8")
+    assert "|".join(re.findall('class="[vn]">([^<]*)<', out)[2:4]) == shown
 
 
 def test_groups_and_codex(tmp_path):
@@ -179,9 +210,9 @@ def test_groups_and_codex(tmp_path):
 
     path = tmp_path / "home" / ".codex" / "sessions" / "2026" / "rollout-1.jsonl"
     put(path, {"type": "turn_context", "payload": {"model": "model-c"}}, total_of(100, 40, 5), total_of(100, 40, 5),
-        total_of(130, 50, 9), {"type": "event_msg", "payload": "odd"})
+        total_of(130, 50, 9), {"type": "event_msg", "payload": "odd"}, dict(total_of(140, 50, 9), timestamp="no time"))
     total, (rows, currency) = totals(tmp_path, repo(tmp_path, price_module=None))
-    assert rows == [["2026-02-10", "model-c", "Codex", "Codex", 60 + 20, 9, 0, 50, 2, None, None]] and currency is None
+    assert rows == [["2026-02-10", "model-c", "Codex", "Codex", 60 + 20, 9, 0, 50, 2, None, None]] and currency is None and total.damaged == 1
 
 
 def test_a_computer_with_no_transcript_gets_a_page(tmp_path):

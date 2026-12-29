@@ -13,6 +13,7 @@ import contextlib
 import datetime
 import fnmatch
 import json
+import math
 import os
 import re
 import sys
@@ -199,8 +200,11 @@ class Totals:
             if pair not in self.flat:
                 short, long = (band.bucket_name(self.prices, model, speed, size) for size in (0, 10**12))
                 self.flat[pair] = short if short == long else None
-            return self.flat[pair] or band.bucket_name(self.prices, model, speed, prompt)
-        except Exception as exc:
+            name = self.flat[pair] or band.bucket_name(self.prices, model, speed, prompt)
+            if not isinstance(name, str):
+                raise TypeError("bucket gave %r" % (name,))
+            return name
+        except (Exception, SystemExit) as exc:
             self.unpriced("price module: %r" % exc)
             return None
 
@@ -233,6 +237,11 @@ def agent_of_file(path):
         return ""
 
 
+def session_of_file(path):
+    """The session that the first line of a worker's file names, or an empty text."""
+    return text_of((next(band.objects(path, KINDS_READ), None) or {}).get("sessionId"))
+
+
 class Reader:
     """One transcript: the context by kind, the tool calls by id, the fixed part, the reply being read."""
 
@@ -241,7 +250,8 @@ class Reader:
         self.total, self.group = total, group_of(path, total.groups)
         self.worker = name.startswith("agent-")
         under = place(path)  # a worker's file stands at any depth under its session's folder; an old host kept it beside the session
-        self.sid = under[1] if self.worker and len(under) > 2 else name[:-len(".jsonl")]
+        self.sid = (under[1] if len(under) > 2 else session_of_file(path)) if self.worker else ""
+        self.sid = self.sid or name[:-len(".jsonl")]
         self.file_agent = agent_of_file(path) if self.worker else ""
         total.local.add(self.sid)
         self.facts = total.facts.setdefault(self.sid, {"title": "", "main": 0, "sub": 0, "replies": 0, "peak": 0,
@@ -470,6 +480,16 @@ def collect(root, base, prices, groups):
     return total
 
 
+def price_of(got):
+    """(price, currency) of what band.money gave, (None, None) for none; raises on a price that is no number or has no currency."""
+    if "price" not in got:
+        return None, None
+    price, currency = round(float(got["price"]), 4), got["currency"]
+    if not math.isfinite(price) or not text_of(currency):
+        raise ValueError("no finite price, or no currency: %r" % (currency,))
+    return price, currency
+
+
 def priced(total, prices):
     """(rows, currency): a row is [day, model, agent, source, input, output, cache write, cache read, replies, dollars or None,
     group]; each is priced by its own bucket at its own day, so an unknown one hides no other's price."""
@@ -477,13 +497,12 @@ def priced(total, prices):
     for (day, model, agent, source, bucket, group), t in sorted(total.rows.items(), key=lambda item: str(item[0])):
         try:
             got = {} if bucket is None else band.money({bucket: t}, prices, at=day)
-        except Exception as exc:  # the project's own module: its fault is said, the run of minutes is kept
-            got = {"no_rates": "price module: %r" % exc}
+            dollars, unit = price_of(got)
+        except (Exception, SystemExit) as exc:  # the project's own module: its fault is said, the run of minutes is kept
+            got, dollars, unit = {"no_rates": "price module: %r" % exc}, None, None
         total.unpriced(got.get("no_rates"))
-        dollars = got.get("price")
-        if dollars is not None:
-            currency = currency or got["currency"]
-            dollars = round(dollars, 4) if got["currency"] == currency else None
+        currency = currency or unit
+        dollars = dollars if unit == currency else None
         rows.append([day, model, agent, source, t["in"], t["out"], t["cache_write_5m"] + t["cache_write_1h"], t["cache_read"],
                      t["n"], dollars, group])
     return rows, currency
