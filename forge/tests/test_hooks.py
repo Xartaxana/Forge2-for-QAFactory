@@ -372,7 +372,7 @@ REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id":
 
 
 @pytest.mark.parametrize("cid,reg,want", [
-    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml nor forge/forge-words.yaml"),
+    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml"),
     ("W-401KQZ", None, "the registry cannot be read: forge/owner-words.yaml: No such file or directory"),
     ("W-5", REG, "superseded by W-6"), ("D-7", REG, "kind decision, wants word"), ("W-401KQ", REG, "malformed")])
 def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
@@ -1506,7 +1506,7 @@ def test_cut_markers_count_and_command():
     assert "on 2 cards" in out and "view --for owner" in out and all(len(x) <= 120 for x in out.splitlines() if "[cut" in x)
 
 
-# t-9658 (owner 08.12): the `where to look` block stands on every source, never cut, <= 10 lines and 1000 B; the emitted text stays
+# t-9658: the `where to look` block stands on every source, never cut, <= 10 lines and 1000 B; the emitted text stays
 # under CAP 9500 (margin under the harness's 10,000-character stdout cap); a cut list keeps its count-and-command marker
 def test_where_to_look_block_never_cut(tmp_path):
     root = mkroot(tmp_path, ci=False)

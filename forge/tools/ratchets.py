@@ -230,7 +230,7 @@ def hook_entries(doc):
     return pairs
 
 
-RESOLVE_DOOR = "(door: cite a live record of kind %s in forge/owner-words.yaml, written by the Lead)"
+RESOLVE_DOOR = "(door: cite a live record of kind %s in forge/owner-words.yaml, written by the Lead: python -B forge/tools/words.py add <file>)"
 
 
 def resolve(root, rid, kinds=("word",)):

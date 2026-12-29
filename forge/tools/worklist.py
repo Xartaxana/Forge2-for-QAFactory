@@ -1891,7 +1891,7 @@ def flat(value):
 
 
 def whole_id(rid, text):
-    """words.CITE_RE's guard on both sides, a slash too: L-70 is not in L-701, t-L-70 or a/L-70/b."""
+    """Whole on both sides, an underscore and a slash guard too: L-70 is not in L-701, t-L-70, L-70_x or a/L-70/b."""
     return re.search(r"(?<![\w/-])%s(?![\w/-])" % re.escape(rid), text) is not None
 
 
