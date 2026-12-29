@@ -41,20 +41,24 @@ log out.
 
 ## A model for each role
 
-The models of the roles stand where they stand without a key: a `model:` line in each `.claude/agents/<role>.md`, as
-[the page on roles](docs/roles.md) says. Two ways to point a role at a model of your service:
+Each worker's model stands in the `model:` line of `.claude/agents/<role>.md`, the Lead's in `model` of
+`.claude/settings.json` ([the page on roles](docs/roles.md)). Use the exact id that your service puts in its replies:
+the gateway refuses a reply that names another.
 
-- **By name.** Leave the role files as they are and say which of your models each name means. In terminal 2, before the
-  session, with your own ids:
+- **The session.** Write the Lead's id into `model` of `.claude/settings.json` and the Architect's into the `model:`
+  line of `.claude/agents/architect.md`. By rule, a session whose model matches neither does not count as the Lead. In
+  terminal 2, set `MODEL_ID` to the Lead's id, or to the Architect's for an Architect session.
+- **The workers.** In terminal 2, before the `claude` line, with your own ids:
 
   ```sh
-  export ANTHROPIC_DEFAULT_FABLE_MODEL=id-for-the-architect ANTHROPIC_DEFAULT_OPUS_MODEL=id-for-the-lead-critic-designer
+  export ANTHROPIC_DEFAULT_OPUS_MODEL=id-for-the-critic-and-designer
   export ANTHROPIC_DEFAULT_SONNET_MODEL=id-for-the-builder ANTHROPIC_DEFAULT_HAIKU_MODEL=id-for-the-scout
   ```
 
-  Then start the session with `--model opus`.
-- **By exact id.** Write the id your service uses into the `model:` line of the role. This wins over the names, and
-  it is the way to give the critic and the designer different models.
+- **One worker apart.** To give the critic and the designer different models, write an id into the `model:` line of
+  one of them; it wins over the variable. Put an id that starts with `@` in quotes.
+
+Before a session without the gateway, put the old names back into the files and open a new terminal.
 
 A gateway knows one address and one key, so all the roles of a session use models of one service.
 
@@ -63,8 +67,9 @@ A gateway knows one address and one key, so all the roles of a session use model
 - Measured: whole sessions run with `claude -p` went through the gateway, with `ANTHROPIC_BASE_URL` on 127.0.0.1 and
   the model named by its exact id and the tools `Read`, `Glob` and `Grep` alone: no file written, no command run.
 - Measured on a stand-in service on 127.0.0.1: a worker whose role file names `haiku` asks your service for Anthropic's
-  `claude-haiku-5-5`, whatever `--model` the session has. With the four variables of the section above, the session and
-  a worker each asked for the id of its own name; with an exact id in its role file, the worker asked for that id.
-- Not measured: an interactive session; a real service with a model for each role.
+  `claude-haiku-5-5`, whatever `--model` the session has. With the variables set, the session and a worker each asked for the id of its own name (`opus`, `sonnet`, `haiku`);
+  with an exact id in its role file, `vendor-x/small-1`, the worker asked for that id.
+- Not measured: an interactive session; a real service with a model for each role; a worker that writes files; an id
+  in `.claude/settings.json`; an id with a colon, a dot or `@`.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.
