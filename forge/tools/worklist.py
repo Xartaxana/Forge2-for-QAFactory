@@ -18,13 +18,16 @@ worklist.py owner-set L-n [--state held|open|dropped] [--probe-action A | --rede
     a card in work or done takes no state here: its session does that
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py show L-n (one record whole, as JSON, in any state; reads only)
-worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
+worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the milestones to close)
 worklist.py take L-n [L-n ...] --name NAME [--back]
     takes the records for a cloud session (--back takes them back): puts them alone on top of origin/main in a branch of its
     own, pushes it, opens and merges nothing, prints what to do next; run again, it goes on where it stopped
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
 judge, 4 candidates shown. A refusal of add, set or owner-set names every form problem of the call at once (L-458WAS).
 Test hook: WORKLIST_TODAY=YYYY-MM-DD fixes the date of view, line, set (check reads no clock).
+A card's state is the stored one unless the facts say more (cardfacts.py): list, view, line, show and unclosed print the
+computed state (read_now); set, owner-set and repeat store it in the one record they write, before their checks; check judges
+the stored forms.
 Residuals, known: a worker running the tool itself is not detectable; the seal is a plain sha256, so a deliberate hand edit
 that recomputes it errs green (the commit diff is the trace); a path or script hiding `owner-set --by pane` passes the hook.
 """
@@ -44,6 +47,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import journal  # noqa: E402 -- one OS lock form (take_lock), session id form, the linked-worktree rule (L-50)
+import cardfacts  # noqa: E402 -- the one judge of a card's state from the facts
 import trim  # the one trimmer
 import words  # noqa: E402 -- the one resolver of W- ids
 from ci import BASE_DOOR, DEFAULT_REF, branch_base  # the one door of a base check; the one trunk ref and merge base
@@ -282,15 +286,46 @@ def locked(root, fn):
         journal.release_lock(fd)
 
 
-def writable(root):
-    """(rows, data) for a write: an unreadable or hand-edited store is never built upon (invariant: no unreviewed edit)."""
+def settle(rec, fields, session=None):
+    """Put the computed state on the record, with a history entry dated by the fact and no session, so that two clones' settling
+    of one fact merge into one entry. An in_work nobody is at goes to `session`, the one writing: it needs no take-over."""
+    if not fields:
+        return
+    date, note = fields["fact"]
+    for k in STATE_FIELDS:
+        rec.pop(k, None)
+    hist(rec, date, None, rec["state"], fields["state"], note)
+    rec.update({k: v for k, v in fields.items() if k in ("state",) + STATE_FIELDS})
+    if fields.get("idle") and session:
+        rec["by"] = session
+
+
+def read_now(root, loaded=None, timeout=30):
+    """(data, nows, error): read_store with the computed state on each record not closed, {id: now} beside it; loaded is a
+    journal.load already made, timeout bounds each git call. Nothing is written."""
+    data, err = read_store(root)
+    if data is None:
+        return None, {}, err
+    live = [r for r in data["records"] if r["state"] not in words.CLOSED]
+    judged = cardfacts.judge_all(root, live, data["records"], loaded, timeout)
+    for r in live:
+        settle(r, judged[r["id"]][0])
+    return data, {i: now for i, (_, now) in judged.items()}, None
+
+
+def writable(root, session=None, rid=None):
+    """(rows, data) for a write: an unreadable or hand-edited store is never built upon (invariant: no unreviewed edit). The
+    record `rid` being written, and no other, first takes its computed state, so that every check judges what the page shows."""
     rows = load_rows(root)
     data, err = read_store(root, True)
     if err and err.endswith(SEAL_ERR):  # the store is whole but hand-edited: its own text names reseal
         raise Refuse(SEAL_ERR + ": after the Lead reads the diff, `worklist.py reseal --reason`")
     if err:
         raise Refuse("%s; fix the named line by hand, then `worklist.py reseal --reason` (never overwritten)" % err)
-    return rows, data or {"records": [], "reseals": []}
+    data = data or {"records": [], "reseals": []}
+    for r in [r for r in data["records"] if r["id"] == rid and r["state"] not in words.CLOSED]:
+        settle(r, cardfacts.judge_all(root, [r], data["records"])[rid][0], session)
+    return rows, data
 
 
 def create_empty(root):
@@ -302,8 +337,12 @@ def save(root, data):
     words.replace_file(os.path.join(root, LIST), render(data["records"], data["reseals"]).encode("utf-8"))
 
 
+def given_session(a):
+    return getattr(a, "session", None) or os.environ.get("FORGE_SESSION")
+
+
 def session_of(a):
-    s = getattr(a, "session", None) or os.environ.get("FORGE_SESSION")
+    s = given_session(a)
     if s is not None and not journal.SESSION_RE.fullmatch(s):
         raise Refuse("the session id must match [A-Za-z0-9_-]{1,128}")
     return s
@@ -386,28 +425,6 @@ def find(data, rid):
 
 def activity(r):
     return max([r["created"]] + [x.get("date", "") for x in r.get("repeats", [])] + [h.get("date", "") for h in r.get("history", [])])
-
-
-def unclosed_cards(records, entries):
-    """L-438PKP: [(card, last accepted task, its accept ts)] for open/in_work records with an accepted task whose
-    dispatch note says `node: <card>`, no open task with that node, and no history entry after the last accept: the card is to
-    close or note. A pure selection, sorted by card id; the start hook prints it, nothing here writes (a 16-branch pile of
-    merged work with open cards was found by hand on 09.12.2026)."""
-    node = {}
-    for e in entries:
-        o = e[4] or {}
-        m = journal.NODE_RE.search(o["note"]) if o.get("event") == "dispatch" and isinstance(o.get("note"), str) else None
-        if m and isinstance(o.get("task"), str) and o["task"]:  # F2: a line with no task or a null note is skipped, as journal.states does
-            node[o["task"]] = m.group(1)
-    live = {node[t] for t, s in journal.states(entries).items() if s and t in node}
-    last = {}
-    for e in entries:
-        o = e[4] or {}
-        if o.get("event") == "accept" and o.get("task") in node:
-            last[node[o["task"]]] = max(last.get(node[o["task"]], ("", "")), (str(o.get("ts", "")), o["task"]))
-    return [(r["id"], last[r["id"]][1], last[r["id"]][0]) for r in sorted(records, key=lambda r: r["id"])
-            if r.get("state") in ("open", "in_work") and r["id"] in last and r["id"] not in live
-            and not any(h.get("date", "") > last[r["id"]][0] for h in r.get("history", []))]
 
 
 def closed_milestones(records):
@@ -506,12 +523,13 @@ def group_text(g):
 
 
 def column_of(rec):
-    """The one Python copy of board.js::install's column (read 09.12): closed states stand, else the stage, else the raw state."""
+    """The one Python copy of board.js::install's column (read 09.12): closed states and in_work stand whatever the stage (work
+    launched on an idea is work), else the stage, else the raw state; an open card's stage in_work shows as specified."""
     raw, stage = rec.get("state") or "open", rec.get("stage")
-    if raw in ("done", "dropped", "held"):
+    if raw in ("done", "dropped", "held", "in_work"):
         return raw
-    if raw == "in_work" and stage != "idea":
-        return "in_work"
+    if stage == "in_work":
+        return "specified"
     return stage or ("specified" if raw == "specified" else "idea")
 
 
@@ -994,7 +1012,7 @@ def cmd_add(root, a):
 
 def cmd_repeat(root, a):
     def run():
-        rows, data = writable(root)
+        rows, data = writable(root, given_session(a), a.id)
         rec = find(data, a.id)
         bad = [p for p in [source_problem(root, rows, a.source, True)] if p]
         if rec["state"] in words.CLOSED:  # reopening creates a live card: it needs a priority first (I2: before the write)
@@ -1204,16 +1222,9 @@ def replaced_lines(was, plain):
             for f, old in was.items() if old and plain.get(f, old) != old]
 
 
-def show_naming(data, a):
-    """After a card is closed, by either road: the live cards that name it, which may wait for it."""
-    cards = naming(data["records"], a.id) if a.state in words.CLOSED else []
-    if cards:
-        print("names it: " + ", ".join(cards))
-
-
 def cmd_set(root, a):
     def run():
-        rows, data = writable(root)
+        rows, data = writable(root, given_session(a), a.id)
         rec, ts = find(data, a.id), now_ts()
         moves = bool(a.before or a.after)
         owned = moves or any(getattr(a, f, None) for f in OWNER_FIELDS)  # a field her word owns, or a place: needs a session
@@ -1233,7 +1244,6 @@ def cmd_set(root, a):
             hist(rec, ts, session, rec["state"], rec["state"], text_check(a.note))
         save(root, data)
         print("\n".join(["set %s" % a.id] + replaced_lines(was, plain)))
-        show_naming(data, a)
         return 0
     return locked(root, run)
 
@@ -1490,7 +1500,7 @@ def owner_checks(root, rows, data, rec, a, ts):
 
 def cmd_owner_set(root, a):
     def run():
-        rows, data = writable(root)
+        rows, data = writable(root, given_session(a), a.id)
         rec, ts = find(data, a.id), now_ts()
         a.probe_who = "owner" if a.state else None  # her road: she is the one asked; alone it would read as a condition
         src = owner_checks(root, rows, data, rec, a, ts)
@@ -1506,7 +1516,6 @@ def cmd_owner_set(root, a):
             place(data, rows, rec, a, ts, src, True, root)
         save(root, data)
         print("owner-set %s (%s)" % (a.id, src))
-        show_naming(data, a)
         if a.word:
             show_word(root, a.word)
         return 0
@@ -1527,7 +1536,7 @@ def store_or_none(root):
         rows = load_rows(root)
     except Refuse as e:
         return None, None, "unknown -- %s" % e
-    data, err = read_store(root)
+    data, _, err = read_now(root)
     if err:
         return rows, None, "unreadable -- %s" % err
     return rows, data, ("no records yet" if data is None else None)
@@ -1676,14 +1685,12 @@ def cmd_line(root, a):
 
 
 def cmd_unclosed(root, a):
-    """L-438PKP F3: print the cards unclosed_cards and closed_milestones select (the start text's `cards to close or note` line cut
-    to its count points here)."""
-    data, err = read_store(root)
+    """L-438PKP F3: print the milestones closed_milestones selects (the start text's `cards to close or note` line cut to its
+    count points here)."""
+    data, _, err = read_now(root)
     if err or data is None:
         print("unclosed: " + (err or "no work list"))
         return 2
-    for card, task, ts in unclosed_cards(data["records"], journal.load(root)[0]):
-        print("%s (last accept %s %s)" % (card, task, ts[:10]))
     for milestone in closed_milestones(data["records"]):
         print("%s (all %d cards closed)" % milestone)
     return 0
@@ -1725,7 +1732,7 @@ def cmd_list(root, a):
 
 
 def cmd_show(root, a):
-    data, err = read_store(root)
+    data, _, err = read_now(root)
     if err:
         raise Refuse("unreadable -- %s" % err)
     print(json.dumps(find(data or {"records": []}, a.id), ensure_ascii=False, indent=1))
@@ -1895,17 +1902,6 @@ def whole_id(rid, text):
     return re.search(r"(?<![\w/-])%s(?![\w/-])" % re.escape(rid), text) is not None
 
 
-def waits_text(card):
-    """What a card says it is or waits for; discovered_from and history name where it came from, so they are not read."""
-    parts = [card.get(f) for f in ("text", "title_ru", "note_ru", "question")] + [(card.get("probe") or {}).get("action")]
-    return flat(parts)
-
-
-def naming(records, rid):
-    """Ids of the records not closed that name rid in the fields of waits_text."""
-    return [r["id"] for r in records if r["state"] not in words.CLOSED and whole_id(rid, waits_text(r))]
-
-
 def named_by(records, word):
     """Ids of the records not closed that an owner-words record names."""
     text = flat(word)
@@ -1920,22 +1916,21 @@ def looked_at(was, card):
     return any(e.get("note") and "field" not in e for e in map(json.loads, added))
 
 
-def named_and_left(head, base, new_words):
-    """(red, info) lines: the open cards that a record closed in this change (G1) or a new owner-words record (G2) names, left as
-    they were. A card another session holds in_work cannot be written, so its line is info."""
+def named_and_left(head, base, new_words, computed=None):
+    """(red, info) lines: the open cards that a new owner-words record names, left as they were (G2). Whether a card was looked
+    at is read off the stored head; whether it is open, off `computed` ({id: record}): a card in work is info, its holder or a
+    live launch having it, and one the facts finished is not open."""
     old = {r["id"]: r for r in base}
-    closed = [r["id"] for r in head if r["state"] in words.CLOSED and old.get(r["id"], {}).get("state") not in words.CLOSED]
     said = [(w.get("id"), named_by(head, w)) for w in new_words]
     red, info = [], []
     for card in head:
         rid = card["id"]
-        if rid not in old or card["state"] in words.CLOSED or looked_at(old[rid], card):
+        now = (computed or {}).get(rid, card)
+        if rid not in old or now["state"] in words.CLOSED or looked_at(old[rid], card):
             continue
-        text = waits_text(card)
-        found = ["%s: names %s, closed in this change" % (rid, c) for c in closed if whole_id(c, text)]
-        found += ["%s: named by %s of this change" % (rid, w) for w, ids in said if rid in ids]
-        if card["state"] == "in_work":
-            info += ["%s, held by %s" % (line, card.get("by")) for line in found]
+        found = ["%s: named by %s of this change" % (rid, w) for w, ids in said if rid in ids]
+        if now["state"] == "in_work":
+            info += ["%s, held by %s" % (line, now.get("by")) for line in found]
         else:
             red += found
     return red, info
@@ -1956,7 +1951,8 @@ def left_behind(root, ref, head, base):
         if words.REG in was:
             seen = {str(r.get("id")) for records in was.values() for r in records}  # a moved record is no new word
             new = [r for r in now if str(r.get("id")) not in seen]
-    red, held = named_and_left(head["records"], base["records"], new)
+    computed = {r["id"]: r for r in read_now(root)[0]["records"]} if new else {}
+    red, held = named_and_left(head["records"], base["records"], new, computed)
     if red:
         red[-1] += "\n" + LEFT_DOOR
     return red, info + held, None

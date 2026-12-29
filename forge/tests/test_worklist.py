@@ -347,8 +347,8 @@ def test_milestone_move_renumbers_no_task(box):  # expected from: the edge (a mi
 
 
 @pytest.mark.parametrize("raw,stage,col", [  # expected from: board.js::install as read 09.12 (raw state, stage -> column)
-    ("done", "idea", "done"), ("dropped", None, "dropped"), ("held", "specified", "held"), ("in_work", "idea", "idea"), ("in_work", "specified", "in_work"),
-    ("in_work", None, "in_work"), ("open", "idea", "idea"), ("open", "specified", "specified"), ("open", "in_work", "in_work"), ("open", None, "idea"),
+    ("done", "idea", "done"), ("dropped", None, "dropped"), ("held", "specified", "held"), ("in_work", "idea", "in_work"), ("in_work", "specified", "in_work"),
+    ("in_work", None, "in_work"), ("open", "idea", "idea"), ("open", "specified", "specified"), ("open", "in_work", "specified"), ("open", None, "idea"),
     ("specified", None, "specified"), ("specified", "idea", "idea"), (None, None, "idea")])
 def test_column_of(raw, stage, col):
     assert wl.column_of({k: v for k, v in (("state", raw), ("stage", stage)) if v}) == col
@@ -1438,54 +1438,6 @@ def test_rows_of_bytes_is_load_rows_on_the_same_bytes(box):  # expected from: re
         wl.rows_of_bytes(b"{")
 
 
-def _ev(ts, task, event, note=""):  # a journal.load entry: (ts, file, n, raw, obj)
-    return (ts, "s.jsonl", 1, "", {"ts": ts, "task": task, "event": event, "note": note})
-
-
-@pytest.mark.parametrize("recs,evs,want", [  # expected from: card L-438PKP DoD line (2), one row per clause
-    ([{"id": "L-1", "state": "open"}], [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "node: L-1; x"), _ev("2026-12-02T00:00:00Z", "t-1", "accept")],
-     [("L-1", "t-1", "2026-12-02T00:00:00Z")]),  # accepted, nothing after: listed
-    ([{"id": "L-1", "state": "in_work"}], [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "node:L-1"), _ev("2026-12-02T00:00:00Z", "t-1", "accept"),
-     _ev("2026-12-03T00:00:00Z", "t-2", "dispatch", "node: L-1 round 2")], []),  # an open task with the node: not listed
-    ([{"id": "L-1", "state": "open", "history": [{"date": "2026-12-03T00:00:00Z"}]}],
-     [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "node: L-1"), _ev("2026-12-02T00:00:00Z", "t-1", "accept")], []),  # a note after the accept
-    ([{"id": "L-1", "state": "done"}, {"id": "L-2", "state": "open"}],
-     [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "node: L-1"), _ev("2026-12-02T00:00:00Z", "t-1", "accept"),
-      _ev("2026-12-01T00:00:00Z", "t-3", "dispatch", "node: B9"), _ev("2026-12-02T00:00:00Z", "t-3", "accept")], []),  # closed card; node the list lacks
-    ([{"id": "L-1", "state": "open", "history": [{"date": "2026-12-01T12:00:00Z"}]}],
-     [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "node: L-1"), _ev("2026-12-02T00:00:00Z", "t-1", "accept"),
-      _ev("2026-12-01T00:00:00Z", "t-2", "dispatch", "node: L-1"), _ev("2026-12-02T01:00:00Z", "t-2", "reject")],
-     [("L-1", "t-1", "2026-12-02T00:00:00Z")]),  # a note before the accept; a rejected task is no open task
-    ([{"id": "L-1", "state": "open"}], [None], []),  # an unreadable journal line (obj None)
-    ([{"id": "L-1", "state": "open"}, {"id": "L-2", "state": "open"}],  # F1: the writer's grammar (dispatch_line `node: %s`): a dot or a paren ends the id
-     [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "role:b node: L-1."), _ev("2026-12-02T00:00:00Z", "t-1", "accept"),
-      _ev("2026-12-01T00:00:00Z", "t-2", "dispatch", "(node: L-2)"), _ev("2026-12-02T00:00:00Z", "t-2", "accept")],
-     [("L-1", "t-1", "2026-12-02T00:00:00Z"), ("L-2", "t-2", "2026-12-02T00:00:00Z")]),
-    ([{"id": "L-1", "state": "open"}], [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "subnode: L-1"), _ev("2026-12-02T00:00:00Z", "t-1", "accept")],
-     []),  # F1: `node:` is a word, `subnode:` names no card
-    ([{"id": "L-1", "state": "open"}],  # F2: a dispatch with no task and one with a null note are skipped, as journal.states skips them
-     [("2026-12-01T00:00:00Z", "s.jsonl", 1, "", {"event": "dispatch", "note": "node: L-1"}),
-      ("2026-12-01T00:00:00Z", "s.jsonl", 2, "", {"event": "dispatch", "task": "t-1", "note": None}), _ev("2026-12-02T00:00:00Z", "t-1", "accept")], []),
-    ([{"id": "L-1", "state": "open"}],  # F6a: a returned task (RESULT PENDING, not closed) with the node still holds the card
-     [_ev("2026-12-01T00:00:00Z", "t-1", "dispatch", "node: L-1"), _ev("2026-12-02T00:00:00Z", "t-1", "accept"),
-      _ev("2026-12-03T00:00:00Z", "t-2", "dispatch", "node: L-1"), _ev("2026-12-04T00:00:00Z", "t-2", "return")], []),
-])
-def test_unclosed_cards(recs, evs, want):
-    evs = [e if e else ("", "s.jsonl", 1, "x", None) for e in evs]
-    assert wl.unclosed_cards(recs, evs) == want
-
-
-def test_unclosed_command_prints_the_selection(tmp_path, capsys):  # expected from: review F3 (the cut form's door prints what the start line counts)
-    (tmp_path / "forge").mkdir()
-    (tmp_path / "forge" / "worklist.yaml").write_text(json.dumps({"schema": "worklist/1", "records": [
-        dict(id="L-1", kind="k", topic="t", text="x", source="s", created="2026-01-01", state="open")]}))
-    (tmp_path / "logs" / "journal").mkdir(parents=True)
-    (tmp_path / "logs" / "journal" / "s.jsonl").write_text("".join(json.dumps(
-        {"ts": "2026-12-0%dT00:00:00Z" % n, "task": "t-1", "event": ev, "note": "node: L-1"}) + "\n" for n, ev in ((1, "dispatch"), (2, "accept"))))
-    assert wl.main(["--root", str(tmp_path), "unclosed"]) == 0
-    assert capsys.readouterr().out == "L-1 (last accept t-1 2026-12-02)\n"
-
-
 def refused(box, *args):
     """(code, lines) of a call; the store bytes must equal before and after (I1)."""
     path = os.path.join(box.root, wl.LIST)
@@ -1685,37 +1637,25 @@ def C(i, text="x", state="open", **kw):
     return dict(id=i, state=state, text=text, **kw)
 
 
-AFTER, OPEN, SHUT = C("L-1", "after L-2"), C("L-2"), C("L-2", state="done")
-LEFT = "L-1: names L-2, closed in this change"
-MANY = [C("L-%d" % i) for i in range(1, 31)]
+NAMED = "L-1: named by W-9 of this change"
+ONE, SEEN = [C("L-1")], [C("L-1", history=[{"note": "seen"}])]
 
 
-@pytest.mark.parametrize("base,head,new,red,info", [  # expected from: spec 20261227-board-freshness sections 3.1 and 4, row by row
-    ([C("L-1", "L-70"), C("L-701YTF")], [C("L-1", "L-70"), C("L-701YTF", state="done")], [], [], []),
-    ([C("L-1", "t-L-70x a/L-70/b"), C("L-70")], [C("L-1", "t-L-70x a/L-70/b"), C("L-70", state="done")], [], [], []),
-    ([C("L-3", "L-2"), OPEN], [AFTER, C("L-3", "L-2", "done"), SHUT], [], [], []),  # new in the change, closed in it
-    ([C("L-1", "after L-2", "in_work", by="sb"), OPEN], [C("L-1", "after L-2", "in_work", by="sb"), SHUT], [], [], [LEFT + ", held by sb"]),
-    ([AFTER, OPEN], [C("L-1", "after L-2", history=[{"note": "seen"}]), SHUT], [], [], []),
-    ([AFTER, OPEN], [C("L-1", "after L-2", priority="P1", milestones=["m"], feature="f", history=[{"note": "n", "field": "priority"}]), SHUT],
-     [], [LEFT], []),
-    ([AFTER, OPEN], [C("L-1", "after L-2", history=[{"note": "", "to": "in_work"}, {"note": "", "to": "open"}]), SHUT], [], [LEFT], []),  # taken and freed
-    ([AFTER, SHUT], [AFTER, SHUT], [], [], []),  # closed at the base already
-    ([AFTER, OPEN], [AFTER, C("L-2", history=[{"to": "done"}, {"to": "open"}])], [], [], []),  # closed and opened again inside
-    (MANY, [C(r["id"], history=[{"note": "seen"}]) for r in MANY[:28]] + MANY[28:], [{"id": "D-7", "text": " ".join(r["id"] for r in MANY)}],
-     ["L-29: named by D-7 of this change", "L-30: named by D-7 of this change"], []),
-    ([C("L-1", "L-1")], [C("L-1", "L-1")], [], [], []),  # names itself
-    ([C("L-1", state="held", probe={"action": "L-2"}), OPEN], [C("L-1", state="held", probe={"action": "L-2"}), SHUT], [], [LEFT], []),
-    ([C("L-1", question={"text": "L-2?"}), C("L-3", title_ru="после L-2"), OPEN],
-     [C("L-1", question={"text": "L-2?"}), C("L-3", title_ru="после L-2"), SHUT], [], [LEFT, LEFT.replace("L-1", "L-3")], []),
-    ([C("L-1", discovered_from="L-2"), OPEN], [C("L-1", discovered_from="L-2"), SHUT], [], [], []),
-    ([SHUT], [AFTER, SHUT], [], [], []),  # a new card names a record closed before it: the known residual
-    ([C("L-1")], [C("L-1")], [{"id": "W-7", "words": "a\nL-1"}], ["L-1: named by W-7 of this change"], []),  # an id opening a line
+@pytest.mark.parametrize("base,head,word,computed,red,info", [  # expected from: the word gate (G2) alone stays, judged on the computed state
+    (ONE, ONE, "a\nL-1", None, [NAMED], []),  # an id opening a line
+    (ONE, ONE, "L-10 t-L-1 a/L-1/b", None, [], []),
+    (ONE, SEEN, "L-1", None, [], []),
+    (ONE, [C("L-1", priority="P1", history=[{"note": "n", "field": "priority"}])], "L-1", None, [NAMED], []),
+    (ONE, ONE, "L-1", "in_work", [], [NAMED + ", held by sb"]),  # in work by a live launch: never a red nobody may lift
+    (ONE, ONE, "L-1", "done", [], []),
+    ([], ONE, "L-1", None, [], []),  # a card new in this change
 ])
-def test_named_and_left(base, head, new, red, info):
-    assert wl.named_and_left(head, base, new) == (red, info)
+def test_named_and_left(base, head, word, computed, red, info):
+    now = {"L-1": C("L-1", state=computed, by="sb")} if computed else None
+    assert wl.named_and_left(head, base, [{"id": "W-9", "words": word}], now) == (red, info)
 
 
-def test_named_and_left_in_a_repo_and_names_it(box):  # expected from: spec sections 3.2, 3.3 (H1) and 4, the base_check rows
+def test_named_and_left_in_a_repo(box):  # expected from: the base_check rows of the word gate
     ids = ["L-%d%s" % (n, TAG) for n in (1, 2, 3)]
     for text in ("target", "after " + ids[0], "other"):
         box.add(text)
@@ -1726,24 +1666,17 @@ def test_named_and_left_in_a_repo_and_names_it(box):  # expected from: spec sect
         with open(os.path.join(box.root, "forge", "owner-words.yaml"), "w") as fh:
             json.dump(dict(WORDS, records=list(recs)), fh)
 
-    assert "names it: " + ids[1] in box("set", ids[0], "--state", "dropped", "--reason", "gone")[1]
-    assert box("owner-set", ids[0], "--state", "open", "--by", "pane")[0] == 0
-    assert "names it: " + ids[1] in box("owner-set", ids[0], "--state", "dropped", "--reason", "gone", "--by", "pane")[1]
     edited = [dict(WORDS["records"][0], words=ids[2])] + WORDS["records"][1:]
     words_file(*edited)  # a record of the base, edited to name a card: only an added one counts
-    g1, g2 = "red: %s: names %s, closed in this change" % (ids[1], ids[0]), "red: %s: named by W-9 of this change" % ids[2]
-    code, out = box("check", "--base", "HEAD")
-    assert (code, g1 in out, "named by" in out) == (1, True, False), out
+    g2 = "red: %s: named by W-9 of this change" % ids[2]
+    assert box("check", "--base", "HEAD")[0] == 0
     words_file(*edited, {"id": "W-9", "kind": "word", "words": ids[2]})  # uncommitted, as the untouched card is
     code, out = box("check", "--base", "HEAD")
-    assert (code, g1 in out, g2 in out, out.count(wl.LEFT_DOOR)) == (1, True, True, 1), out
+    assert (code, g2 in out, out.count(wl.LEFT_DOOR)) == (1, True, 1), out
     subprocess.run(g + ["rm", "-q", "--cached", "forge/owner-words.yaml"], check=True)
     subprocess.run(g + ["commit", "-q", "-m", "no words"], check=True)
     code, out = box("check", "--base", "HEAD")
-    assert (code, g1 in out, "named by" in out, "no owner-words at the base, G2 not judged" in out) == (1, True, False, True), out
-    for card in ids[1:]:
-        assert box("set", card, "--note", "checked")[0] == 0
-    assert box("check", "--base", "HEAD")[0] == 0
+    assert (code, "named by" in out, "no owner-words at the base, G2 not judged" in out) == (0, False, True), out
     with open(os.path.join(box.root, "forge", "owner-words.yaml"), "w") as fh:
         fh.write("{")
     code, out = box("check", "--base", "HEAD")

@@ -575,7 +575,7 @@ def missing_work(root, records):
 def work_of(a):
     """(the `work` of the prepare line, problems, ready flags). No list in the root: no flag is asked and no field written."""
     import worklist
-    data, err = worklist.read_store(a.root)
+    data, _, err = worklist.read_now(a.root)
     if data is None:
         return None, [err] if err else [], ""
     typed = getattr(a, "work", None)
