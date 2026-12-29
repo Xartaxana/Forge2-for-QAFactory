@@ -348,7 +348,7 @@ DoD: `python -m pytest forge/tests/test_start_tools.py forge/tests/test_start_cl
 ## 8. N6: a cloud session sends its counts
 
 Written by the Lead on the facts of forge/specs/recon/20261229-spend-cloud-facts.md (three trial sessions). One node, one builder.
-owns: forge/tools/spend_share.py; forge/tests/test_spend_share.py; forge/docs/spend-devices.md; forge/docs/spend.md; .claude/skills/session-handoff/SKILL.md; forge/mechanisms.json (the tool's row).
+owns: forge/tools/spend_share.py; forge/tests/test_spend_share.py; forge/docs/spend-devices.md; forge/docs/spend.md; .claude/skills/session-handoff/SKILL.md. The row of forge/mechanisms.json stays true.
 size (estimate): 25 code lines, 25 test lines. No new file, no new option.
 
 How it works for a person: the setup script of the cloud environment writes `setting.json` once, all cloud sessions are one device (`cloud`), and the session attaches the private repository at its close and runs the same command. A session that ends without a close is not sent.
