@@ -4,8 +4,8 @@ For a project with the old kit, whose rules are called `supervised-delegation`, 
 You take the kit out by hand, then [install](install.md) the forge as into any repository.
 
 Your agent reads this page and does the steps. A step that says **You** waits for your answer; the rest it does alone.
-It needs git, Python 3.12 as `python`, a POSIX shell (on Windows, Git Bash) and the release in a folder outside the
-project. It runs every command from the top folder of the project, in the main checkout.
+It needs git (2.43 or newer, for the check of merges), Python 3.12 as `python`, a POSIX shell (on Windows, Git Bash)
+and the release in a folder outside the project. It runs every command from the top folder of the project, in the main checkout.
 
 ## 1. A branch, and the kit's git hooks off
 
