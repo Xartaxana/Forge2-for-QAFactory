@@ -5,8 +5,8 @@ description: Short rules for the moments where an agent loses time or overclaims
 
 # evidence: rules for forks, repeated failures and spikes
 
-Each rule is used at its moment and skipped otherwise. They are what one pull request proposed as optional tools, kept as rules by
-the owner's word W-573WAS: each tool asked its caller to type the judgment in, so the judgment is the rule. The record of
+Each rule is used at its moment and skipped otherwise. They are what one pull request proposed as optional tools, kept as rules and
+not as tools: each tool asked its caller to type the judgment in, so the judgment is the rule. The record of
 where each came from and what was left out stays in the forge's own repository. Origin:
 `none -- prediction`; no effect on a model is measured. A rule here never replaces a safety rule, the owner's authority
 or acceptance evidence.
@@ -31,7 +31,7 @@ environment only to climb the ladder. The level is a label its author gives; nob
 
 ## At an unresolved fork
 
-1. A product preference, a priority the agent cannot judge by importance (W-576MQX's questions), a release or access decision, or a step that cannot be undone, is the owner's: ask
+1. A product preference, a priority the agent cannot judge by importance (the questions `worklist.py` prints), a release or access decision, or a step that cannot be undone, is the owner's: ask
    about the named dependency only (a worker: a question in its hand-back; the Lead: forge/COORDINATOR.md, Owner's words
    and questions); work that does not depend on the answer goes on.
 2. Technical and reversible, and neither answer would change the choice: state the assumption and take the reversible
