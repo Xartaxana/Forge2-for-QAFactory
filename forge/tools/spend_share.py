@@ -43,7 +43,8 @@ ELSEWHERE = ("your git settings send %s to another address: nothing was sent. Lo
              "remote.*.url and remote.*.pushurl in git config --global --list")
 PUBLIC = "%s is public: nothing was sent. Make it private, or name another in %s"
 UNKNOWN = "cannot tell whether %s is private: nothing was sent (%s); %s"
-AGAIN, ATTACH = "the next run tries again", "attach it with the add_repo tool, access push, then run again"  # ATTACH: cloud
+AGAIN = "the next run tries again"
+ATTACH = "if this session has not attached it: add_repo tool, access push, then run again"  # on a cloud host
 SHUT = "git cannot open %s: it does not exist, or this computer has no login for it. Run once by hand: git ls-remote %s"
 NOT_OURS = "the branch forge-spend of %s holds other files: nothing was sent. Name another repository in %s"
 TAKEN = 'the name %s is taken by another computer, or by this one before %s was removed: write another "device" in %s'
@@ -111,7 +112,8 @@ def host_says(url, timeout):
     found = re.fullmatch(r"https://github\.com/(.+)", url)
     if not found:
         return "unknown", "only a repository on github.com can be asked about here"
-    argv = ["gh", "api", "repos/" + found.group(1).removesuffix(".git"), "-q", ".visibility"]
+    # the host is named: GH_HOST would ask another one about a repository of the same path
+    argv = ["gh", "api", "--hostname", "github.com", "repos/" + found.group(1).removesuffix(".git"), "-q", ".visibility"]
     code, out, capped = child.run_child(argv, dict(os.environ), "", timeout, err=subprocess.STDOUT)
     if capped or code is None:
         return "unknown", "gh gave no answer in time" if capped else "gh cannot be started"

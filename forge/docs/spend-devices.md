@@ -72,7 +72,9 @@ echo '{"repository": "https://github.com/you/your-private-repository", "device":
 
 - All cloud sessions are one device, `cloud`. Keep the `device` line, and give that name to no computer.
 - A session sends at its close: the agent opens the repository to the session and runs the command. A session that ends
-  without a close is not sent. A page made before the send does not show it in the repository.
+  without a close is not sent. A page made before the send does not show that session.
+- To correct the setting, change these lines in the setup script: a `setting.json` changed inside a session serves that
+  session alone.
 - The Claude GitHub App must be allowed to open the private repository.
 - Whoever may use or edit the environment can read the address in its setup script.
 - The host signs every request there, so a question with no login proves nothing. The tool asks `gh` for the visibility of
@@ -101,7 +103,7 @@ The line begins `spend: not shared:`, and the command ends with exit code 3 (2 w
 ## Stopping, and dropping a computer
 
 To stop, delete `setting.json`: nothing is sent any more, and the page shows this computer alone. The counts stay in
-your home folder.
+your home folder. To stop [cloud sessions](#cloud-sessions), remove the two lines from the setup script.
 
 To drop a computer from the others' page, delete its `setting.json` first, then delete its folder in the branch
 `forge-spend` of the repository. To start over, delete the branch.
