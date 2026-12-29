@@ -107,3 +107,19 @@ K19: 1 record read (r-c83a5d3f); entries with no row: 0 (the executor's `done` r
 K25: thin5-story-1; worse on rows 2 and 6 than the request, on none than the free run; better on rows 3, 5 and 7; 6.7 times the price and 1.6 times the time; 18 red tests on 9 roots; results there, 6 of 6
 K25: thin5-story-2; worse on row 6 than the request (by one root), on none than the free run; better on rows 2, 3, 5 and 7; 10.2 times the price and 3.0 times the time; 27 red tests on 11 roots; results there, 6 of 6
 Row 12 (tracing) of both K25 lines: better than the request, 28 and 26 of 38 requirements followed to a proof against 24; the free run 23 (`forge/specs/reviews/20261229-thin-pass-5-stage2-row12.md`). Of the stories' own requirements the trace leads to an existing place for 72 of 73 and 89 of 89; a few links name a wrong line or a wrong check.
+
+## The chat command qa-collect, run live (29.12.2026, L-379JGZ)
+
+After the pass the chat command was run in the finished work folder of `thin5-story-1`: three turns of a fresh session on `claude-sonnet-5-6`, 0.16 USD in all, no stand. The command file was printed by the package of the run itself (`factory host_adapter register --print --command qa-collect`). The person's words were written by the operator, not by a real person.
+
+| what the page asks | what happened |
+|---|---|
+| asks two questions once, says why, ends the turn | yes; the first question came in English, since the bare command showed no language, the rest in the person's language |
+| records the words as they are, less secrets and addresses | yes; the mail address in them became `[masked]` |
+| one English sentence for each fault named | two faults, two records (`poor_result`, `broken`) |
+| deletes the reply file | yes |
+| makes the pack, reads it whole and tells what is inside | yes; the counts it named agree with the file |
+| offers a word in place of each name, changes only on a yes | yes; the product's name is gone from the pack, which still opens as JSON |
+| nothing sent, nothing in the project's version control | said so; `git ls-files` of the folder is empty |
+
+One blemish: the word the person chose went into the English sentence as typed, in another language. Not tried: a person who skips both questions, a folder already in the repository, a stopped factory, a host other than Claude Code.

@@ -1,0 +1,1 @@
+Standard shipping is free from exactly $50.00 after discount, as your documents say. A page or a call that charges for shipping at $50.00 is wrong; the page's words "Free over $50.00" are inexact, a small text bug.
