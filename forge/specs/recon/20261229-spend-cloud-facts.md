@@ -32,3 +32,21 @@ never added to a request to GitHub, the host's own proxy signs those; API reques
 a git push there is not described; a session that started with several repositories loads no hook of any of them, a session that
 started with one and added none later reads that one's settings. So the road left to measure: the session starts with this
 repository alone, adds the private one by `add_repo` at its close, and pushes the counts then.
+
+## Third session, 15:40 UTC: the private repository attached at the end of the work
+
+The session started with this repository alone; by the owner's word it attached the private one and pushed one test branch with an
+invented file (the branch is removed since).
+
+- `add_repo` with `access: "push"`: accepted, no question to the owner; it clones nothing, it only opens the repository to the
+  session. Its answer asks for a clone; a program that keeps its own needs none.
+- `git push` of a new branch: exit 0. The host's git config has `push.negotiate`, which prints `fatal: expected 'acknowledgments',
+  received 'packfile'` and goes on: only the exit code tells.
+- `git ls-remote <address>` from a folder that is no clone: answered, exit 0, with no login given.
+- The hooks of the first repository still answer after the attach: `git add --dry-run .` was refused by foreign_write.
+- `spend_share.visible(<the private one>)` says **public**: the host's proxy signs the request, so "answers without a login" proves
+  nothing there. The same with GIT_CONFIG_COUNT, GIT_ASKPASS, GH_TOKEN and GITHUB_TOKEN unset. So today a cloud session refuses to
+  send: the safe side.
+- `gh api repos/<owner>/<repo> -q '.private, .visibility'` says `true`, `private`; `gh` is on the host.
+- Not measured: the API's answer for a repository that is not attached (the host's documentation: 403), and whether a session whose
+  machine was given back and made anew has its transcript whole.
