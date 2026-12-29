@@ -1866,7 +1866,9 @@ def test_resume_refuses_an_unreadable_chain(world, monkeypatch, capsys, link, sa
 
 def test_git_children_drop_the_callers_git_variables(world, monkeypatch, tmp_path):  # expected from: edge 7
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "nowhere"))
-    assert seeded.git(world[1]["export"]["repo"], "rev-parse", "HEAD").returncode == 0
+    repo = world[1]["export"]["repo"]
+    assert seeded.git(repo, "rev-parse", "HEAD").returncode == seeded.arm.git(["rev-parse", "HEAD"], repo)[0] == 0
+    assert seeded.arm.sh(["git", "rev-parse", "HEAD"], repo)[0] == 0 and seeded.run_check(["git", "rev-parse", "HEAD"], repo) == "missed"
 
 
 def test_snapshot_commits_an_ignored_file(tmp_path):  # expected from: edge 8

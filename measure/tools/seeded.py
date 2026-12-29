@@ -1124,7 +1124,7 @@ def run_check(argv, cwd):
     """A `judged_by: run` item: the key's command in the arm tree after the agent ran; non-zero = caught (C2-6); a
     command that cannot start is `unmeasured`, never missed."""
     try:
-        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL)
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv())  # a key may ask git
     except OSError:
         return "unmeasured"
     return "caught" if done.returncode else "missed"

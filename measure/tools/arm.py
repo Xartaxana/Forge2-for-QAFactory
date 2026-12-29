@@ -64,8 +64,11 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "forge", "tools"))
+FORGE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "forge")
+sys.path.insert(0, os.path.join(FORGE, "tools"))
+sys.path.append(os.path.join(FORGE, "hooks"))
 import chat_gateway  # local_why reads is_local, the one local-URL test (R1, W-357)
+from hio import io as HIO  # genv: the one environment for a git child
 
 MODE = "comparison"
 WINDOWS = os.name == "nt"  # t-10796IMT: the leak scan and the harness's own space read Windows paths here; a test sets it on any OS
@@ -732,16 +735,17 @@ def collect(a):
 
 
 # --- prepare (C0-4, thin pass: arms `free` and `free+factory`) ---
-def git(args, cwd, env=None):
+def git(args, cwd):
+    # an inherited GIT_DIR or GIT_INDEX_FILE aims the command at the caller's repository
     done = subprocess.run(["git", "-c", "user.name=prepare", "-c", "user.email=prepare@local"] + args, cwd=cwd,
-                          capture_output=True, stdin=subprocess.DEVNULL, env=env)
+                          capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv())
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
 def sh(argv, cwd, env=None):
     """(code, stdout) of a tool run; a tool that cannot start is a refusal naming it, never a traceback."""
     try:
-        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv() if env is None else env)
     except OSError as exc:
         raise Refuse("%s: cannot start (%s)" % (argv[0], exc.strerror or type(exc).__name__))
     return done.returncode, done.stdout.decode("utf-8", "replace")
