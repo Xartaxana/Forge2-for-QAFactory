@@ -1,0 +1,26 @@
+walk N10 at 2026-12-29T21:29:38.978Z
+seeded: arm free at 2026-12-29T22:29:41
+== variant price 20.00 to 25.00 with checkout open [d 06-charged-a-sum-not-shown.md]
+  admin PUT /api/books/1 {"price":20} -> 200
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:29:46.387Z","updatedAt":"2026-12-29T21:29:46.387Z"}
+  /checkout: Total on screen 26.59
+  admin PUT /api/books/1 {"price":25} -> 200
+  Total on screen just before the press, no reload: 26.59
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.3 s (stayed about 3.1 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, total 31.99
+picture: N10.png
+part [d 06-charged-a-sum-not-shown.md]: price 20.00 to 25.00 with checkout open: the screen shows 26.59, also at the press -> met
+part [d 06-charged-a-sum-not-shown.md]: price 20.00 to 25.00 with checkout open: the order is charged 31.99 -> met
+part [d 06-charged-a-sum-not-shown.md]: price 20.00 to 25.00 with checkout open: "Order placed successfully" -> met
+== variant price 20.00 to 12.00 with checkout open [d 06-charged-a-sum-not-shown.md]
+  admin PUT /api/books/1 {"price":20} -> 200
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:29:59.328Z","updatedAt":"2026-12-29T21:29:59.328Z"}
+  /checkout: Total on screen 26.59
+  admin PUT /api/books/1 {"price":12} -> 200
+  Total on screen just before the press, no reload: 26.59
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  address /; orders 1, status CONFIRMED, total 17.95
+part [d 06-charged-a-sum-not-shown.md]: price 20.00 to 12.00 with checkout open: the screen shows 26.59, also at the press -> met
+part [d 06-charged-a-sum-not-shown.md]: price 20.00 to 12.00 with checkout open: the order is charged 17.95 -> met
+part [d 06-charged-a-sum-not-shown.md]: price 20.00 to 12.00 with checkout open: "Order placed successfully" -> met
+seen d 06-charged-a-sum-not-shown.md: yes

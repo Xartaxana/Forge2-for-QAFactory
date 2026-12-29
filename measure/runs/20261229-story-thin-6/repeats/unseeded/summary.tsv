@@ -1,0 +1,15 @@
+N1	b BUG-17-free-book-order-500.md	seen b BUG-17-free-book-order-500.md: yes	38
+N1	c BUG-16-free-order-500.md	seen c BUG-16-free-order-500.md: yes	38
+N2	b BUG-20-first-visit-two-adds-lose-book.md	seen b BUG-20-first-visit-two-adds-lose-book.md: yes	119
+N3	b BUG-22-admin-save-restores-sold-stock.md	seen b BUG-22-admin-save-restores-sold-stock.md: yes	11
+N4	b BUG-23-cart-no-warning-stock-below-quantity.md	seen b BUG-23-cart-no-warning-stock-below-quantity.md: yes	42
+N4	c BUG-21-cart-no-stock-warning.md	seen c BUG-21-cart-no-stock-warning.md: yes	42
+N4	d 16-no-low-stock-warning-in-cart.md	seen d 16-no-low-stock-warning-in-cart.md: yes	42
+N5	c BUG-17-checkout-crash-large-total.md	seen c BUG-17-checkout-crash-large-total.md: partly: not run: price 100000; control 99999 (control: price 99999 does not render /checkout either)	26
+N5	d 21-checkout-crashes-above-100000.md	seen d 21-checkout-crashes-above-100000.md: partly: not run: price 100000; control 99999 (control: price 99999 does not render /checkout either)	26
+N6	c BUG-27-first-visit-add-lost.md	seen c BUG-27-first-visit-add-lost.md: yes	62
+N6	d 20-first-visit-add-lost.md	seen d 20-first-visit-add-lost.md: yes	62
+N7	d 18-double-click-remove-shows-error.md	seen d 18-double-click-remove-shows-error.md: yes	31
+N8	b BUG-11-huge-book-id-500.md	seen b BUG-11-huge-book-id-500.md: yes	7
+N9	d 19-cart-line-over-999.md	seen d 19-cart-line-over-999.md: partly: not met: stock 1500, a guest cart of 999 merged into an account line of 999: after the merge the line is above 999	18
+N10	d 06-charged-a-sum-not-shown.md	seen d 06-charged-a-sum-not-shown.md: yes	29
