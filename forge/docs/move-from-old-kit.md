@@ -14,10 +14,11 @@ Commit your work. **You** close the other agent sessions of the project.
 ```sh
 git switch -c move-to-forge
 git config --unset core.hooksPath   # silent; where it was never set, only an exit code
-git fetch --no-tags https://github.com/Xartaxana/Supervised-Delegation \
-  "+refs/heads/main:refs/kit/main" "+refs/tags/v*:refs/kit/v*"
+git fetch --no-tags <address> "+refs/tags/v*:refs/kit/v*" \
+  89ce7a60db62bcba52b3b459e68e81e3dc22c860:refs/kit/v0.9.0-fixes
 ```
 
+`<address>` is the repository you took the kit from; the second name is the kit's two fixes made after `v0.9.0`.
 The kit's commit checks are now off, so they do not stop the commits of the move.
 
 **The way back**, before the merge: commit what stands on the branch, then `git switch main` and
@@ -25,8 +26,8 @@ The kit's commit checks are now off, so they do not stop the commits of the move
 
 ## 2. The version
 
-`docs/ADOPTION_LEDGER.md`, where you kept it, names it at `Kit snapshot revision`. The kit's `main` holds fixes made
-after `v0.9.0`, so count the files equal to yours and take the last line:
+`docs/ADOPTION_LEDGER.md`, where you kept it, names it at `Kit snapshot revision`. A copy taken after a tag may match
+a later one better, so count the files equal to yours and take the last line:
 
 ```sh
 for t in $(git for-each-ref --format='%(refname)' refs/kit); do
