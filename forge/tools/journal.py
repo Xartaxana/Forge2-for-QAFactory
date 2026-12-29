@@ -7,7 +7,9 @@ journal.py [--root D] open                                                      
 journal.py [--root D] rejects <task>                                              every reject of the task: cause, role of the closed dispatch
 B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
-A secret (a row of the secret table) in the note of an event of BY_HAND or in an accept's command refuses it; one in the run's output is not stored.
+A builder's task whose prepare holds a card (`work`, dispatch.py new --work) is accepted with --done L-n[,L-n] (nothing left of
+them once in main) or --left "<what is left>"; the line also holds `head`, the tip of w/<task> at that moment.
+A secret (a row of the secret table) in the note of an event of BY_HAND or in an accept's command or --left refuses it; one in the run's output is not stored.
 An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines, against the
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
 An accept (beside that line) and a return (after its line) also print one `trail ...` line per critic or scout dispatch of the task:
@@ -73,6 +75,8 @@ ON_ISSUED = ("accept", "reject", "return", "escalated", "defect_found")
 # the events only a person or an agent types; the rest a hook or dispatch.py writes (`dispatch` by hand when its hook failed): never lost
 BY_HAND = ON_ISSUED + ("session_end", "ask_owner", "decomposable", "dispatch_skipped", "lead_degraded", "lead_restored", "calibrated")
 NOTE_MAX = 300
+LEFT_MAX = 200  # --left of an accept: one line on a card's face
+ASKED = ("builder",)  # whose accept owes a word on its card
 LOCK_WAIT_S = 10
 STAMP_WAIT_S = 1  # the longest a write waits, inside the lock, for a second no other session holds for its task (L-677NVY)
 # L-652BVV: a return written after its round's closing line and the next prepare read like a refusal and named one move only
@@ -735,9 +739,9 @@ def secret_hit(rows, texts):
 def vet_secret(a):
     """The secret_rows an event of BY_HAND is judged by; raises Refused when its note or command matches one, before the command runs."""
     table = secret_rows(a.root)
-    row = secret_hit(table, [a.note, a.run or ""])
+    row = secret_hit(table, [a.note, a.run or "", getattr(a, "left", None) or ""])
     if row:
-        raise Refused("%s refused, nothing run or written: --note or --run matches row %s of the secret table; take the value "
+        raise Refused("%s refused, nothing run or written: --note, --run or --left matches row %s of the secret table; take the value "
                       "out (a command reads it from the environment)" % (a.event, row))
     return table
 
@@ -812,7 +816,8 @@ def vet_b18(a):
     bad = ["--cause belongs to reject only"] if cause is not None and a.event != "reject" else []
     if a.event == "reject" and cause not in CAUSES:
         bad.append("--cause is required for reject, one of: %s" % ", ".join(CAUSES))
-    return bad + (["--run belongs to accept only"] if run is not None and a.event != "accept" else [])
+    flags = {"run": run, "done": getattr(a, "done", None), "left": getattr(a, "left", None)}
+    return bad + ["--%s belongs to accept only" % k for k, v in flags.items() if v is not None and a.event != "accept"]
 
 
 def role_problem(note):
@@ -959,10 +964,93 @@ def judge(a, loaded, held, issued):
     return a.task or "", extra, repeat_line(a, entries)
 
 
+def task_card(entries, task, owed=False):
+    """The card of the task: the `work` of its newest builder prepare, else of its newest prepare of another role (with `owed`,
+    the builder's alone: its accept owes a word); "" with none or `none -- <why>`. A line from before `work` is passed over."""
+    works = [(o.get("role") in ASKED, str(o["work"])) for o in (e[4] or {} for e in entries)
+             if o.get("task") == task and o.get("event") == "prepare" and o.get("work")]
+    works = [w for asked, w in works if asked] or [w for _, w in works if not owed]
+    card = works[-1] if works else ""
+    return card if re.fullmatch(id_form("L"), card) else ""
+
+
+def closed_state(root, card):
+    """`done` or `dropped` when the list says so of the card, else "": no word on a closed card is owed, and none is taken."""
+    import words  # late: words.py imports this module
+    import worklist  # late: worklist.py imports this module
+    data = worklist.read_store(root)[0] or {}
+    return next((r["state"] for r in data.get("records", []) if r["id"] == card and r["state"] in words.CLOSED), "")
+
+
+def done_problems(root, ids):
+    """Why a card named in --done cannot be called finished: absent, closed or a question."""
+    if not ids:
+        return ["--done names no card"]
+    import words  # late: words.py imports this module
+    import worklist  # late: worklist.py imports this module
+    data, err = worklist.read_store(root)
+    if err:
+        return [err]
+    records = {r["id"]: r for r in (data or {}).get("records", [])}
+    bad = []
+    for card in ids:
+        rec = records.get(card)
+        why = ("no such card" if rec is None else "the card is %s, leave it out" % rec["state"] if rec["state"] in words.CLOSED else
+               "a question card" if rec["kind"] == "question" else "")
+        bad += ["--done %s: %s; worklist.py list names the cards" % (card, why)] if why else []
+    return bad
+
+
+def left_problems(root, left):
+    """Why the text of --left cannot stand on a card: the work list's own rules for a text (blank, length, one line, no line
+    number) at LEFT_MAX, and the chat language."""
+    import worklist  # late: worklist.py imports this module
+    bad = worklist.text_problems(left, "--left", LEFT_MAX)
+    try:
+        if left.strip() and worklist.not_in_chat_language(root, left):
+            bad.append("--left is not in the chat language: the owner reads it on the card")
+    except worklist.Refuse as exc:
+        bad.append(str(exc))
+    return bad
+
+
+def word_problems(a, entries, done):
+    """The rule between the two flags and the task's own card; a second accept, and one on a closed card, is asked for nothing."""
+    if a.left is not None:
+        own = task_card(entries, a.task)
+        if not own:
+            return ["--left is about the task's own card and %s has none: leave it out" % a.task]
+        if own in done:
+            return ["--left speaks of %s and --done says nothing of it is left: drop one" % own]
+        state = closed_state(a.root, own)
+        return ["--left speaks of %s and the card is %s: leave it out, or worklist.py set %s --state open first" % (own, state, own)] if state else []
+    card = task_card(entries, a.task, owed=True)
+    if not card or card in done or any(e[4] and e[4].get("task") == a.task and e[4].get("event") == "accept" for e in entries):
+        return []
+    if closed_state(a.root, card):
+        return []
+    return ["accept of %s needs --done %s or --left \"<what is left of %s>\" (the merge is not something left: code sees it)" % (a.task, card, card)]
+
+
+def card_fields(a, entries):
+    """Set a.done, a.left and a.head of an accept line, or raise Refused; before the witness, so a refusal costs no run."""
+    done = list(dict.fromkeys(p.strip() for v in a.done or [] for p in v.split(",") if p.strip()))
+    bad = done_problems(a.root, done) if a.done is not None else []
+    bad += left_problems(a.root, a.left) if a.left is not None else []
+    bad += word_problems(a, entries, done)
+    if bad:
+        import words  # late: words.py imports this module
+        raise Refused(words.refusal_text(bad))
+    a.done = done
+    a.head = (git_text(a.root, ["rev-parse", "--verify", "-q", "refs/heads/w/" + a.task])[0] or "").strip()
+
+
 def extra_fields(a, proof):
-    """The optional fields of a line: a prepare's role, owns and dod; a reject's cause; an accept's witness (split out of write, F3)."""
-    pairs = (("role", a.role), ("owns", a.owns), ("dod", a.dod)) if a.event == "prepare" else ()
-    named = (("cause", getattr(a, "cause", None)), ("witness", proof), ("tokens", getattr(a, "tokens", None)))
+    """The optional fields of a line: a prepare's role, owns, dod and work; a reject's cause; an accept's witness, done, left
+    and head (split out of write, F3)."""
+    pairs = (("role", a.role), ("owns", a.owns), ("dod", a.dod), ("work", getattr(a, "work", None))) if a.event == "prepare" else ()
+    named = (("cause", getattr(a, "cause", None)), ("witness", proof), ("tokens", getattr(a, "tokens", None))) + tuple(
+        (k, getattr(a, k, None)) for k in ("done", "left", "head"))
     return {k: v for k, v in pairs + named if v}
 
 
@@ -1013,6 +1101,7 @@ def write(a, held=False, issued=None):
         if a.event == "accept":  # the one event that reads the journal here: no other event pays a load (re-review t-10501LOQ N2)
             loaded = load(a.root)  # once: the witness and the owns line read this one journal (critic t-10493LOQ F4)
             vet_issued(a, loaded)  # before the witness: no command runs and no check is told for a task nobody issued
+            card_fields(a, loaded[0])
             proof = witness(a, loaded, table)  # before the lock: a long run holds no one
             secret_gate(a.root, a.task)  # L-526LOQ: once per accept, after the witness; a refusal writes no line
             diff = changed(a.root, a.task)  # one changed() per accept (its two ancestry runs), shared by both lines below
@@ -1126,6 +1215,8 @@ def show_read(a):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--done", action="append", help="accept: card ids with nothing left, comma-separated")
+    p.add_argument("--left", help="accept: what is left of the task's card, at most %d characters" % LEFT_MAX)
     for f in ("root", "event", "note", "task", "by", "session", "cause", "run"):  # --by: lead when absent, except on accept (write refuses it)
         p.add_argument("--" + f, **({"default": ROOT} if f == "root" else
                                     {"help": "one of: %s" % ", ".join(EVENTS)} if f == "event" else  # retro ca8be048: -h hid the list
