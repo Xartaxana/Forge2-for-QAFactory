@@ -1,5 +1,6 @@
 # card: L-728SKE
-"""The token spend page: reads every transcript of the computer once and writes one file, spend.html, into the memory folder.
+"""The token spend page: reads the transcripts of the computer that changed since the last run, keeps the counts of each
+conversation in `~/.forge/spend` (spend_counts.py), adds those of other computers and writes spend.html into the memory folder.
 
 spend.py [--root D] [--memory D]
 Settings, texts and rates are read from --root, journals from its main checkout. The page holds conversation titles and the
@@ -10,6 +11,7 @@ Exit: 0 written, 2 refused (folder, settings, texts) with one line on stderr.
 import argparse
 import collections
 import contextlib
+import copy
 import datetime
 import fnmatch
 import json
@@ -25,11 +27,13 @@ import band  # the one reader of transcripts and the one call to the price modul
 import journal  # the one reader of the journals
 import memory  # the private folder, its writer and the Codex files
 import project
+import spend_counts  # the store of the counts and the choice between copies
 from hio import io as HIO
-from usage_line import BAD, KINDS, SKIP, count, message_use, usage_tokens
+from usage_line import BAD, KINDS, SKIP, count as whole, message_use, usage_tokens  # `count` here is this computer's
 
 SOURCE, CODEX, CLOUD = "Claude Code", "Codex", "cloud"
 SIZES = (50_000, 100_000, 200_000, 300_000)  # the upper borders of the context sizes; the page names them
+RUN_WAIT, SHARE_WAIT = 600, 60  # seconds: for another run's counting, for another run's fetch
 IMG = 1500.0  # estimated tokens of one image
 FIXED_MOST = 80_000.0  # more than a system prompt with tool schemas can be: a copied conversation's history
 TESTS = re.compile(r"pytest|unittest|ci\.py|npm (run )?test|go test|jest|vitest|playwright|\btox\b|mutate_once")
@@ -163,9 +167,12 @@ def place(path):
 
 def group_of(path, groups):
     """The name of the first group whose pattern matches the transcript's folder under `projects`, or None."""
-    folder = (place(path) or [""])[0].lower()
+    return group_of_folder((place(path) or [""])[0], groups)
+
+
+def group_of_folder(folder, groups):
     for row in groups:
-        if any(fnmatch.fnmatchcase(folder, pattern.lower()) for pattern in row["folders"]):
+        if any(fnmatch.fnmatchcase(folder.lower(), pattern.lower()) for pattern in row["folders"]):
             return row["name"]
     return None
 
@@ -178,19 +185,29 @@ def rule_globs(root):
 
 
 class Totals:
-    """What the whole run adds up, and the settings every file is read by."""
+    """What one conversation, or the whole page, adds up, and the settings every file is read by."""
 
     def __init__(self, root, prices, groups):
         self.root, self.prices, self.groups, self.rules = root, prices, groups, rule_globs(root)
-        self.rows = collections.defaultdict(lambda: dict(band.zero(), n=0))  # day, model, agent, source, rate bucket, group
+        self.ids, self.flat, self.roles, self.said = set(), {}, {}, set()
+        self.clear()
+
+    def clear(self):
+        self.rows = collections.defaultdict(lambda: dict(band.zero(), n=0))
         self.sessions = collections.defaultdict(set)
         self.cats = collections.defaultdict(float)
         self.outs = collections.defaultdict(float)
         self.buckets = collections.defaultdict(lambda: [0, 0])
         self.misses = collections.defaultdict(lambda: [0, 0])
         self.launches = collections.Counter()
-        self.facts, self.ids, self.local, self.flat, self.roles, self.said = {}, set(), set(), {}, {}, set()
+        self.facts, self.local, self.mine = {}, set(), []
         self.files = self.replies = self.damaged = 0
+
+    def part(self):
+        """Totals of one conversation: the reply ids, the rates, the roles and what was said stay one over the run."""
+        one = copy.copy(self)
+        one.clear()
+        return one
 
     def bucket(self, model, speed, prompt):
         """The rate bucket; asked of the price module at every reply only for a pair whose rate depends on the prompt's size.
@@ -242,20 +259,25 @@ def session_of_file(path):
     return text_of((next(band.objects(path, KINDS_READ), None) or {}).get("sessionId"))
 
 
+def sid_of(path):
+    """The conversation of a transcript."""
+    name = os.path.basename(path)
+    sid = ""
+    if name.startswith("agent-"):
+        under = place(path)  # a worker's file stands at any depth under its session's folder; an old host kept it beside the session
+        sid = under[1] if len(under) > 2 else session_of_file(path)
+    return sid or name[:-len(".jsonl")]
+
+
 class Reader:
     """One transcript: the context by kind, the tool calls by id, the fixed part, the reply being read."""
 
     def __init__(self, total, path):
-        name = os.path.basename(path)
-        self.total, self.group = total, group_of(path, total.groups)
-        self.worker = name.startswith("agent-")
-        under = place(path)  # a worker's file stands at any depth under its session's folder; an old host kept it beside the session
-        self.sid = (under[1] if len(under) > 2 else session_of_file(path)) if self.worker else ""
-        self.sid = self.sid or name[:-len(".jsonl")]
+        self.total, self.folder = total, (place(path) or [""])[0]
+        self.worker = os.path.basename(path).startswith("agent-")
+        self.sid = sid_of(path)
         self.file_agent = agent_of_file(path) if self.worker else ""
-        total.local.add(self.sid)
-        self.facts = total.facts.setdefault(self.sid, {"title": "", "main": 0, "sub": 0, "replies": 0, "peak": 0,
-                                                       "compactions": 0, "first": None, "last": None})
+        self.facts = total.facts.setdefault(self.sid, {"title": "", "peak": 0, "compactions": 0})
         self.context, self.tools = collections.Counter(), {}
         self.fixed = self.before = self.reply = None
         self.opening, self.launched = True, False
@@ -330,8 +352,8 @@ class Reader:
             self.close()
             agent = "main"
             if self.worker or line.get("isSidechain"):
-                agent = text_of(line.get("attributionAgent")) or self.file_agent or "subagent"
-            self.reply = {"id": ident, "model": model, "usage": usage, "seen": dict(self.context), "own": collections.Counter(),
+                agent = spend_counts.agent_name(text_of(line.get("attributionAgent")) or self.file_agent or "subagent")
+            self.reply = {"id": ident, "model": spend_counts.model_name(model), "usage": usage, "seen": dict(self.context), "own": collections.Counter(),
                           "day": local_day(line.get("timestamp")), "agent": agent}
         for block in blocks(line["message"].get("content")):
             self.written(block)
@@ -351,7 +373,7 @@ class Reader:
             return
         tokens = usage_tokens(reply["usage"])
         details = reply["usage"].get("output_tokens_details")
-        think = min(count(details.get("thinking_tokens")) if isinstance(details, dict) else 0, tokens["out"])
+        think = min(whole(details.get("thinking_tokens")) if isinstance(details, dict) else 0, tokens["out"])
         real = tokens["in"] + tokens["cache_read"] + tokens["cache_write_5m"] + tokens["cache_write_1h"]
         if self.fixed is None and real:
             self.measure_fixed(reply, real)
@@ -378,10 +400,10 @@ class Reader:
             return
         if ident is not None:
             total.ids.add(ident)
+            total.mine.append(ident)
         total.replies += 1
         bucket = total.bucket(reply["model"], reply["usage"].get("speed"), real)
-        total.add((day, reply["model"], agent, SOURCE, bucket, self.group), tokens, 1)
-        total.sessions[day].add("cc:" + self.sid)
+        total.add((day, reply["model"], agent, SOURCE, bucket, self.folder), tokens, 1)
         scope = 0 if agent == "main" else 1
         for kind, part in self.shares(reply["seen"], real, agent).items():
             total.cats[day, scope, kind] += real * part
@@ -390,7 +412,8 @@ class Reader:
         size[0] += real + tokens["out"]
         size[1] += 1
         self.missed(day, scope, tokens)
-        self.remember(day, scope, tokens, real)
+        if not scope:
+            self.facts["peak"] = max(self.facts["peak"], real)
         if self.worker and not self.launched:
             self.launched = True
             total.launches[day, agent] += 1
@@ -431,15 +454,6 @@ class Reader:
             row[0] += written
             row[1] += 1
 
-    def remember(self, day, scope, tokens, real):
-        facts = self.facts
-        facts["sub" if scope else "main"] += real + tokens["out"]
-        facts["replies"] += 1
-        if not scope:
-            facts["peak"] = max(facts["peak"], real)
-        facts["first"] = min(facts["first"] or day, day)
-        facts["last"] = max(facts["last"] or day, day)
-
     def carry(self, own, left, think):
         """The reply's own text stays in the context of the next ones."""
         self.context["own_think"] += think
@@ -449,11 +463,13 @@ class Reader:
                 self.context[CARRIED.get(kind, "own_calls")] += left * value / whole if whole else 0.0
 
 
-def read_codex(total, path):
-    total.files += 1
+def codex_id(path):
     name = os.path.basename(path)
-    ident = re.search(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(?=\.jsonl$)", name)
-    total.local.add(ident.group() if ident else name)
+    found = re.search(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(?=\.jsonl$)", name)
+    return found.group() if found else name
+
+
+def read_codex(total, path):
     for event in band.codex(path):
         if event is None:
             total.damaged += 1
@@ -464,20 +480,209 @@ def read_codex(total, path):
             total.damaged += 1
             continue
         total.replies += 1
+        model = spend_counts.model_name(model)
         bucket = total.bucket(model, None, tokens["in"] + tokens["cache_read"])
         total.add((day, model, CODEX, CODEX, bucket, None), tokens, 1)
-        total.sessions[day].add("cx:" + name)
+
+
+def conversations(base):
+    """{(host, session): its transcripts}, in the order of first appearance, a session's own file before its workers'."""
+    found = {}
+    for path in band.everything(base):
+        found.setdefault(("claude", spend_counts.session_name(sid_of(path))), []).append(path)
+    for source in memory.live_sources():
+        if source["host"] == "codex":
+            found.setdefault(("codex", spend_counts.session_name(codex_id(source["path"]))), []).append(source["path"])
+    return found
+
+
+def signature(paths):
+    """[[path, size, mtime_ns]], taken before the reading: a file that grows meanwhile is read again next run."""
+    got = []
+    for path in paths:
+        with contextlib.suppress(OSError):
+            st = os.stat(memory.lp(path))
+            got.append([path, st.st_size, st.st_mtime_ns])
+    return sorted(got)
+
+
+def record_of(key, one):
+    """The counts file of one conversation from its totals, or None with no counted reply."""
+    if not one.rows:
+        return None
+    rows = [[day, model, agent, folder, bucket] + [t[k] for k in KINDS] + [t["n"]]
+            for (day, model, agent, _, bucket, folder), t in one.rows.items()]
+    facts = next(iter(one.facts.values()), {})
+    return {"form": spend_counts.FORM, "host": key[0], "session": key[1], "rows": sorted(rows, key=str),
+            "cats": [[d, sc, kind, max(0, round(v))] for (d, sc, kind), v in sorted(one.cats.items())],
+            "outs": [[d, sc, kind, max(0, round(v))] for (d, sc, kind), v in sorted(one.outs.items())],
+            "buckets": [list(k) + v for k, v in sorted(one.buckets.items())],
+            "misses": [list(k) + v for k, v in sorted(one.misses.items())],
+            "launches": [list(k) + [n] for k, n in sorted(one.launches.items())],
+            "peak": facts.get("peak", 0), "compactions": facts.get("compactions", 0)}
+
+
+def current(entry, sig, record, tag):
+    """Whether a conversation is kept unread: its files as they were, its counts sound and, for a run with a price module,
+    priced by these rates."""
+    if not entry or entry["sig"] != sig:
+        return False
+    if entry["empty"]:
+        return True
+    return record is not None and (not tag or entry["tag"] == tag and all(row[4] is not None for row in record["rows"]))
+
+
+def shrinking(entry, sig):
+    """Whether a new count may hold less than was there: a transcript is gone, or was gone when these files were noted."""
+    if not entry:
+        return False
+    gone = {row[0] for row in entry["sig"]} - {row[0] for row in sig}
+    return bool(gone) or entry["short"] and entry["sig"] == sig
+
+
+def read_one(total, key, paths, sig, entry, old):
+    """(counts or None, state entry) of one conversation; the old counts stay when a lost transcript would shrink them."""
+    one = total.part()
+    for path in paths:
+        if key[0] == "codex":
+            read_codex(one, path)
+        else:
+            Reader(one, path).read(path)
+    record = record_of(key, one)
+    title = next((facts["title"] for facts in one.facts.values()), "")
+    new = {"sig": sig, "ids": one.mine, "title": title, "damaged": one.damaged, "tag": "", "empty": record is None, "short": False}
+    if old and shrinking(entry, sig) and spend_counts.tokens(old) > spend_counts.tokens(record):
+        total.ids.update(entry["ids"])
+        new.update(ids=entry["ids"], title=title or entry["title"], damaged=entry["damaged"], empty=False, short=True)
+        return old, new
+    return record, new
+
+
+def tallied(total, state, records, unread):
+    """This computer's lines of the output, and (records, titles, unsound files with nothing in their place)."""
+    total.files = sum(len(e["sig"]) for e in state.values())
+    total.damaged = sum(e["damaged"] for e in state.values())
+    return records, {key: e["title"] for key, e in state.items()}, unread
+
+
+def read_own(total, base, path):
+    """Read what changed and save it into the home folder `path`; with no path read everything and keep nothing."""
+    latest = spend_counts.tomorrow()
+    state = spend_counts.read_state(path) if path else {}
+    files, records, unsound = spend_counts.own_files(path, latest) if path else ({}, {}, set())
+    found = conversations(base)
+    sigs = {key: signature(paths) for key, paths in found.items()}
+    tag = spend_counts.rates_tag(total.prices.rates, total.prices.module.__file__) if total.prices.module else ""
+    todo = [key for key in found if sigs[key] and not current(state.get(key), sigs[key], records.get(key), tag)]
+    for key in set(state) - set(todo):
+        total.ids.update(state[key]["ids"])
+    todo.sort(key=lambda key: not shrinking(state.get(key), sigs[key]))  # first: a fork must not count their replies
+    total.kept = len((set(state) | set(records)) - set(todo))
+    total.read_now, unwritten = sum(len(sigs[key]) for key in todo), set()
+    for key in todo:
+        record, entry = read_one(total, key, found[key], sigs[key], state.get(key), records.get(key))
+        state[key] = dict(entry, tag=tag)
+        records.pop(key, None)
+        if record:
+            records[key] = record
+        if path and spend_counts.save(path, key[1], record, files):
+            unsound.discard(key[1])
+        elif path:
+            unwritten.add(key)
+    if path:
+        spend_counts.write_state(path, {key: e for key, e in state.items() if key not in unwritten})
+    return tallied(total, state, records, len(unsound))
+
+
+def saved(total, base, path):
+    """This computer counted and saved under run.lock; when another run holds it too long, what that run has saved."""
+    held = spend_counts.lock(path, "run.lock", RUN_WAIT)
+    if held is None:
+        print("spend: another run is counting: its last saved counts are shown", file=sys.stderr)
+        _, records, unsound = spend_counts.own_files(path, spend_counts.tomorrow())
+        total.read_now, total.kept = 0, len(records)
+        return tallied(total, spend_counts.read_state(path), records, len(unsound))
+    try:
+        return read_own(total, base, path)
+    finally:
+        journal.release_lock(held)
+
+
+def others(path, name, mine):
+    """What the other computers sent, read under share.lock: a neighbour's reset may be midway."""
+    present, held = os.path.exists(os.path.join(path, "setting.json")), None
+    if not present:
+        return {}, {}, {}
+    with contextlib.suppress(memory.Refuse):
+        held = spend_counts.lock(path, "share.lock", SHARE_WAIT)
+    try:
+        return spend_counts.shared(path, name, mine, spend_counts.tomorrow())
+    finally:
+        if held is not None:
+            journal.release_lock(held)
+
+
+def add_record(total, key, record, device, title):
+    """One chosen conversation into the page's totals."""
+    host, session = key
+    source, mark = (SOURCE, "cc:") if host == "claude" else (CODEX, "cx:")
+    for day, model, agent, folder, bucket, *counted, n in record["rows"]:
+        group = None if folder is None else group_of_folder(folder, total.groups)
+        total.add((day, model, agent, source, bucket, group, device), dict(zip(KINDS, counted)), n)
+        total.sessions[day].add(mark + session)
+    for table in ("cats", "outs"):
+        for day, scope, kind, value in record[table]:
+            getattr(total, table)[day, scope, kind] += value
+    for table in ("buckets", "misses"):
+        for *where, first, second in record[table]:
+            row = getattr(total, table)[tuple(where)]
+            row[0] += first
+            row[1] += second
+    for day, agent, n in record["launches"]:
+        total.launches[day, agent] += n
+    if host == "claude":
+        rows = record["rows"]
+        main, sub = (sum(sum(r[5:10]) for r in rows if (r[2] == "main") == side) for side in (True, False))
+        total.facts[session] = {"title": title, "first": min(r[0] for r in rows), "last": max(r[0] for r in rows), "main": main,
+                                "sub": sub, "replies": sum(r[10] for r in rows), "peak": record["peak"],
+                                "compactions": record["compactions"], "device": device}
+
+
+def pour(total, path, records, titles, unsound):
+    """One copy of every conversation of this computer and of the others into the page's totals, and the list of devices."""
+    name = spend_counts.device_name(spend_counts.setting(path)[1] if path else None)
+    found, unread, sent = others(path, name, records) if path else ({}, {}, {})
+    for key, record in records.items():
+        found.setdefault(key, []).append((record, True, None, name))
+    chosen = {key: spend_counts.choose(copies) for key, copies in found.items()}
+    unread[name] = unread.get(name, 0) + unsound
+    names = [name] + sorted(({c[3] for c in chosen.values()} | {n for n in unread if unread[n]}) - {name})
+    number = {n: i for i, n in enumerate(names)}
+    for key in sorted(chosen):
+        add_record(total, key, chosen[key][0], number[chosen[key][3]], titles.get(key, ""))
+    total.devices = [{"name": n, "own": n == name, "at": sent[n].strftime("%Y-%m-%d %H:%M") if n != name and sent.get(n) else None,
+                      "unread": unread.get(n, 0)} for n in names]
+    total.counted = collections.Counter(c[3] for c in chosen.values())
+    total.replies = sum(row[10] for record in records.values() for row in record["rows"])
+    total.local = {session for _, session in set(found) | set(titles)}
 
 
 def collect(root, base, prices, groups):
     total = Totals(root, prices, groups)
-    for path in band.everything(base):
-        total.files += 1
-        Reader(total, path).read(path)
-    for source in memory.live_sources():
-        if source["host"] == "codex":
-            read_codex(total, source["path"])
+    try:
+        path = spend_counts.folder(root)
+        own = saved(total, base, path)
+    except memory.Refuse as exc:
+        print("spend: counts not kept: %s" % exc, file=sys.stderr)
+        path, own = None, read_own(total, base, None)
+    pour(total, path, *own)
     return total
+
+
+def count(root):
+    """This computer counted and saved, no page; memory.Refuse when there is no store."""
+    with contextlib.redirect_stdout(sys.stderr):
+        saved(Totals(root, band.prices(root), []), None, spend_counts.folder(root))
 
 
 def price_of(got):
@@ -492,9 +697,9 @@ def price_of(got):
 
 def priced(total, prices):
     """(rows, currency): a row is [day, model, agent, source, input, output, cache write, cache read, replies, dollars or None,
-    group]; each is priced by its own bucket at its own day, so an unknown one hides no other's price."""
+    group, device or None]; each is priced by its own bucket at its own day, so an unknown one hides no other's price."""
     rows, currency = [], None
-    for (day, model, agent, source, bucket, group), t in sorted(total.rows.items(), key=lambda item: str(item[0])):
+    for (day, model, agent, source, bucket, group, device), t in sorted(total.rows.items(), key=lambda item: str(item[0])):
         try:
             got = {} if bucket is None else band.money({bucket: t}, prices, at=day)
             dollars, unit = price_of(got)
@@ -504,13 +709,13 @@ def priced(total, prices):
         currency = currency or unit
         dollars = dollars if unit == currency else None
         rows.append([day, model, agent, source, t["in"], t["out"], t["cache_write_5m"] + t["cache_write_1h"], t["cache_read"],
-                     t["n"], dollars, group])
+                     t["n"], dollars, group, device])
     return rows, currency
 
 
 def counts(row):
     """[requests, then the kinds] of one role and model of a journal line; what is absent or no count is 0."""
-    return [count(row.get(k)) if isinstance(row, dict) else 0 for k in ("requests",) + KINDS]
+    return [whole(row.get(k)) if isinstance(row, dict) else 0 for k in ("requests",) + KINDS]
 
 
 def grow(total, counted):
@@ -527,7 +732,7 @@ def grow(total, counted):
             before = value
             if any(grown):
                 agent = "main" if role == "coordinator" else role
-                total.add((day, model, agent, CLOUD, model, None), dict(zip(KINDS, grown[1:])), grown[0])
+                total.add((day, model, agent, CLOUD, model, None, None), dict(zip(KINDS, grown[1:])), grown[0])
 
 
 def cloud(total, main_root):
@@ -536,7 +741,7 @@ def cloud(total, main_root):
     found = {"sessions": [], "blank": []}
     for path in journal.files(main_root):
         sid = os.path.basename(path)[:-len(".jsonl")]
-        if sid in total.local:
+        if spend_counts.session_name(sid) in total.local:
             continue
         lines = [(local_day(obj.get("ts")), obj.get("tokens")) for *_, obj in journal.load(main_root, sid)[0] if obj]
         days = [day for day, _ in lines if day]
@@ -580,11 +785,12 @@ def shape(total, rows, currency):
     groups, group = indexed(r[10] for r in rows)
     top = sorted((s for s in total.facts.values() if s["replies"]), key=lambda s: -(s["main"] + s["sub"]))
     now = datetime.datetime.now().astimezone()
+    total.devices[0]["at"] = now.strftime("%Y-%m-%d %H:%M")
     return dict(tables(total, day, agent), **{
         "generated": now.strftime("%Y-%m-%d %H:%M"), "last": now.strftime("%Y-%m-%d"), "currency": currency,
-        "days": days, "models": models, "agents": agents, "sources": sources, "projects": groups,
-        "rows": [[day[r[0]], model[r[1]], agent[r[2]], source[r[3]]] + r[4:10] + [group[r[10]]] for r in rows],
-        "top": [[s[k] for k in ("title", "first", "last", "main", "sub", "replies", "peak", "compactions")] for s in top],
+        "days": days, "models": models, "agents": agents, "sources": sources, "projects": groups, "devices": total.devices,
+        "rows": [[day[r[0]], model[r[1]], agent[r[2]], source[r[3]]] + r[4:10] + [group[r[10]], r[11]] for r in rows],
+        "top": [[s[k] for k in ("title", "first", "last", "main", "sub", "replies", "peak", "compactions", "device")] for s in top],
     })
 
 
@@ -624,17 +830,28 @@ def page(root, data):
     return template.replace("__DATA__", blob.replace("<", chr(92) + "u003c"))
 
 
-def build(root, main_root, folder):
-    """Write the page into folder; (path or None, totals)."""
+def located(root, flag):
+    """(main checkout, path of the page); memory.Refuse when the folder of the page cannot be told."""
+    main_root, why = HIO.main_checkout(root)
+    if main_root is None:
+        raise memory.Refuse("main checkout of %s not found: %s" % (root, why))
+    return main_root, os.path.join(memory.memory_dir(flag, main_root), "spend.html")
+
+
+def page_file(root):
+    return located(root, None)[1]
+
+
+def build(root, main_root, path):
+    """Write the page at path; (path or None, totals)."""
     own = project.read(root, ("spend", "chat_language", "journal_tokens"), out=lambda text: print(text, file=sys.stderr))
     lang, texts = labels(root, own["chat_language"])  # before the pass of minutes: a broken label file is told at once
-    with contextlib.redirect_stdout(sys.stderr):  # a price module's print is no part of the two lines this tool says
+    with contextlib.redirect_stdout(sys.stderr):  # a price module's print is no part of the lines this tool says
         prices = band.prices(root)
         total = collect(root, None, prices, (own["spend"] or {}).get("groups", []))
         elsewhere = dict(cloud(total, main_root), journaled=own["journal_tokens"])
         rows, currency = priced(total, prices)
     data = dict(shape(total, rows, currency), posts=posts(root), cloud=elsewhere, lang=lang, texts=texts)
-    path = os.path.join(folder, "spend.html")
     return path if memory.write_atomic(path, page(root, data)) else None, total
 
 
@@ -644,11 +861,8 @@ def main(argv=None):
     ap.add_argument("--memory")
     a = ap.parse_args(argv)
     try:
-        main_root, why = HIO.main_checkout(a.root)
-        if main_root is None:
-            raise memory.Refuse("main checkout of %s not found: %s" % (a.root, why))
-        folder = memory.memory_dir(a.memory, main_root)  # before a transcript is opened
-        path, total = build(a.root, main_root, folder)
+        main_root, path = located(a.root, a.memory)  # before a transcript is opened
+        path, total = build(a.root, main_root, path)
     except (memory.Refuse, project.Broken) as exc:
         print("spend: %s" % "; ".join(str(exc).splitlines()), file=sys.stderr)
         return 2
@@ -656,6 +870,9 @@ def main(argv=None):
         return 2
     print(path)
     print("files %d, replies %d, damaged lines %d" % (total.files, total.replies, total.damaged))
+    print("read now: %d files; kept: %d conversations" % (total.read_now, total.kept))
+    if len(total.devices) > 1:
+        print("devices: " + ", ".join("%s %d" % (d["name"], total.counted[d["name"]]) for d in total.devices))
     return 0
 
 
