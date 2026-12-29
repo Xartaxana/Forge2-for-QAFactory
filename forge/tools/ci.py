@@ -465,7 +465,7 @@ def run_all(rows, base, head, only=None, local=False):
         feeds = open_feeds(todo, top, base, head, here)
         cmds = commands(todo, feeds, base, head, here)
         for r in todo:
-            if skipped_here(r, here):  # owner 01.12.2026: the whole set runs on Actions only
+            if skipped_here(r, here):  # the whole set is not run on a person's machine
                 print("not run here: %s (local: false; Actions runs it)" % r["id"])
                 continue
             started = time.monotonic()

@@ -109,7 +109,7 @@ def kind_of(raw, fence):
         return "fence"
     if HEADING_RE.match(raw) and not fence:
         return "heading"
-    if IDS_RE.match(raw) and not fence:  # B15 K33 (D-15 on F6): a `carry:` line shown inside a fence carries no id
+    if IDS_RE.match(raw) and not fence:  # B15 K33: a `carry:` line shown inside a fence carries no id
         return "ids"
     if not re.search(r"\w", raw):
         return "blank"  # a blank line, a table separator, a rule: no token
@@ -117,7 +117,7 @@ def kind_of(raw, fence):
 
 
 def walk(rel, text):
-    """The one reader of a rule file (B15 D-5.1, imported by carry.py): one Walked per text line with its kind, its place
+    """The one reader of a rule file (B15, imported by carry.py): one Walked per text line with its kind, its place
     `<file>::<heading>` (`(top)` above the first heading) and the ids of a `carry:`/`rows:` line, every place of an id kept.
     In ORIGINS a heading `<file>::<heading>` IS the place, so ids moved there keep their home."""
     place, fence, out = "%s::(top)" % rel, False, []
