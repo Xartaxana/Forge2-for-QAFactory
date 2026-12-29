@@ -1,7 +1,6 @@
 # Three roles on two models of a real service, 29.12.2026
 
-The question, asked by the owner (W-936ZSB): the page on the part `api` said that a model for each role had been tried
-on a stand-in service alone.
+Until this run the page on the part `api` said that a model for each role had been tried on a stand-in service alone.
 
 Command: `python -B run.py <scratch folder> forge/tools/chat_gateway.py https://api.subq.ai/v1 SAVANT_API_KEY <lead id> <scout id>
 <builder id>`. The scratch folder holds an empty `home` and `proj/.claude/agents`. One session of `claude -p` starts a
@@ -15,4 +14,4 @@ the gateway's log.
 
 The key stood in the log 0 times in both runs.
 
-Not shown: an interactive session; roles on two services in one session; Anthropic's own service.
+Not shown: an interactive session; the forge's own role files (`run.py` writes two short ones); a third model for the builder; roles on two services in one session; Anthropic's own service.

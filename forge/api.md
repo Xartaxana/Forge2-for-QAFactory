@@ -69,8 +69,13 @@ A gateway knows one address and one key, so all the roles of a session use model
 - Measured on a stand-in service on 127.0.0.1: a worker whose role file names `haiku` asks your service for Anthropic's
   `claude-haiku-5-5`, whatever `--model` the session has. With the variables set, the session and a worker each asked for the id of its own name (`opus`, `sonnet`, `haiku`);
   with an exact id in its role file, `vendor-x/small-1`, the worker asked for that id.
-- Measured on a real service, one session on one model of it: a scout on another of its models read a file, then a builder wrote one.
-  A model may stand in the service's own list and still refuse such calls: try each id first.
-- Not measured: an interactive session; an id in `.claude/settings.json`; an id with a colon or `@`.
+- Measured on a real service, in one `claude -p` session: the session and its builder used one model and its scout another, each id set by its variable.
+  The scout read a file, the builder wrote one. The ids had a dot; the role files were short ones made for the run, not the forge's.
+- Another model of that service refused every call. So try each id first: run the `claude` line of terminal 2 with that id as `MODEL_ID`.
+- Measured on the stand-in service: an id in `model` of `.claude/settings.json`, `svc-a/lead-1`, reached the service with no `--model`.
+- Not measured: an interactive session; an id with a colon or `@`.
 
 The effort setting of Claude Code does not reach the model, and an image is replaced by a line of text.
+
+Claude Code may not know your model's id. In the run on a real service it said so and took the context window for 1 million tokens. If your
+model's window is smaller, set it as the page linked in that warning says.
