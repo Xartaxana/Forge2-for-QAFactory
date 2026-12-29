@@ -377,7 +377,7 @@
       ],
       "critic_criteria": [
         "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
-        "a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and neither the code nor a look shows a wrong change that turns it red alone, and so is a second test body for the same setup and action, and a second value of an equivalence class already tried: name the tests that already assert it; a parameter whose value is of another class, an edge of a range among them, is no finding, also when one cause turns all of them red",
+        "a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and neither the code nor a look shows a wrong change that turns it red alone, and so is a second test body for the same setup and action, and a second value of an equivalence class already tried, and a separate run of a value that could be data of one test: name the tests that already assert it, or the one it joins; a value of another class, an edge of a range among them, is no finding, also when one cause turns all of them red",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
         "each check that substitutes a side names the side and the double, and the mock base beside the place tests go"
       ],
@@ -460,7 +460,7 @@
         "a new file beside another group's file was forced: a note",
         "a failed probe is read in its run log before it is named: a failure at the mutated line counts; a timeout, a network error or a throw inside the check's own arguments does not; a failure that cannot be placed is rerun alone or recorded impossible with the quoted failure line, never counted failed",
         "the tests a change took out of the run are found by the critic's own comparison of the before and the after, never taken from the author's list",
-        "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
+        "a finding names the file, the test and the words it speaks of, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
         "a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
         "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
         "an independent assert behind one that can stop the test, or a soft assert before a read that is junk once it has failed, is a finding",

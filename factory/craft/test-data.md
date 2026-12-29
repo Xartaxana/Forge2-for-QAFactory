@@ -32,11 +32,12 @@ Forms on this page (the naming pattern, whether cleanup is required, the allowed
 
 - Reach a state (a paid order, a locked account) by the product's own moves from a record you created, or by a named builder variant when the moves are too slow; only by moves the product allows, by the project's workflow rules where it keeps them (the states, the allowed moves, the role for each). Why: a record in a state the product cannot reach tests nothing.
 - Sign in once per role in a setup step and reuse that signed-in state; two roles meeting in one check use two sessions. Why: signing in through the screen in every check is slow and checks the sign-in again each time.
-- Checks that change server-side state and run in parallel each get their own account or data set; a shared one has them run one after another, as the `stand` page says. Why: two checks writing one account see each other's changes.
 - A saved signed-in state (cookies, tokens) is a secret: keep it out of the repository and delete it when it expires. Why: whoever reads it is signed in as that account, with no password. Credentials live where the `stand` page says.
 
 ### Names and isolation in parallel runs
 
+- Whoever works at the same time as another, a test in a parallel run or a second agent, has its own user, records, browser profile or device named by its id (never the first in the list), port, folder and run file. A user is shared only while nobody changes anything on the server. With one user, device or stand to go round, the work goes in turn; what changes a thing all of them use (a setting, the build, a restart, bulk data) one does alone, while nobody else works. Why: two who write one thing see each other's changes, and finding that out costs more than the wait.
+- A test red only beside another is run again alone before its cause is named, and both results are kept.
 - Name each created record by the project's pattern; with none, from the run, the worker and the check (or a random part), so it is unique per run, recognisable as test data and traceable to its check. Why: a fixed name collides between runs and workers, and the check then passes or fails by the order they ran in.
 - Rolling back the test's own transaction does not reach a browser or another service: the product runs in its own process and sees only committed data. Why: data you think you undid is still there for the next check.
 
@@ -75,6 +76,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 - Is any production id, environment constant, credential, saved session or real person's data in a test, case, fixture or artifact? Masked data a key still links to a person counts as real.
 - Does cleanup delete only the ids the check's own setup returned, children first, and report each failed delete?
 - Do created names follow the project's pattern, or are they unique per run and worker, and is the seed of random data in the run's output?
+- Has each thing that runs at the same time its own user, records, browser or device, port and folder, or does it go in turn?
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
 

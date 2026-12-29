@@ -117,7 +117,7 @@ The stop is yours to set and lift; the program asks nothing about it. Two other 
 | `knowledge.yaml` | project knowledge, your secret pattern included |
 | `reply.md` | your last reply, on its way to the program |
 
-At a first install inside a git repository the program writes `.light-factory/.gitignore`, if none is there. It leaves out the installed program, the install receipt, `request.md`, `reply.md` and the stop flag. That file does not leave out the request folders under `free/`, which hold your request and your replies, so look at them before you commit the `.light-factory` folder.
+At a first install inside a git repository the program writes `.light-factory/.gitignore`, if none is there. It leaves out the installed program, the install receipt, `request.md`, `reply.md` and the stop flag. That file does not leave out the request folders under `free/`, which hold your request, your replies and whatever an agent left in a `tmp/` there, so look at them before you commit the `.light-factory` folder.
 
 ## What it does not do and does not guard
 

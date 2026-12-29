@@ -13,7 +13,7 @@ Craft page for the stage that writes the final report the person reads.
 ### Order, words and numbers
 
 - Write from the decision down, for a reader who does not know the factory's words: open with what changed for the person's task and what the answer is, then verdict, proven, bugs, left with you, skipped by plan, not proven with its cost; the factory's account of itself comes after, in words. A first reason for "not ready from the testing side" names a requirement, a behaviour or a user, never a receipt.
-- Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No factory word, internal id or machine state stands where the person reads: a word they never learned (a state, a hash, a stage name) cannot decide anything for them.
+- Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No factory word, internal id, number of a check or machine state stands where the person reads, and a requirement's number only beside what it says: a word they never learned (a state, a hash, a stage name) cannot decide anything for them.
 - Repeat the fact; never "see item 2". Each line carries what is needed to read it alone. A risk that matters is not moved to the appendix: detail goes behind it.
 - Say once, briefly, what is proved and needs no action, so that their items stand out. Ask for answers they can give: a choice or a yes or no, never an essay.
 - Read the report as the person at the final stop: close the records and read only the report. Could you say what was proved, what is yours to do and what to answer?
@@ -87,7 +87,7 @@ A verdict, weak and good (a room-booking tool; the product is an example only):
 - Weak: "24 reasons on the product side; verified 0 beside 18 green tests." Twenty of those reasons are the factory's own bookkeeping; the reader cannot tell what to decide.
 - Good: "Not ready from the testing side. Because: a member who cancels a booking is still shown it in 'My bookings' (requirement 4). 1 bug (major). Of 12 requirements, 8 are proven, 2 are not proven, 2 wait for you."
 
-A left item a person can start: "Cancel with fewer than 24 hours left (requirement 4, check C-9). To check: the booking is refused with the policy message. There is no automated test: the staging stand has no clock control. Needed: a stand where the date can be set, or check by hand: book a slot starting in 3 hours, press Cancel. Answer wanted: check now / other stand / accept the risk."
+A left item a person can start: "Cancel with fewer than 24 hours left (requirement 4: a late cancel is refused). To check: the booking is refused with the policy message. There is no automated test: the staging stand has no clock control. Needed: a stand where the date can be set, or check by hand: book a slot starting in 3 hours, press Cancel. Answer wanted: check now / other stand / accept the risk."
 
 A not-proven line: "Requirement 7 (reminder email): not run, the staging mail server was down; if it fails in production, members miss their reminders."
 

@@ -347,7 +347,7 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	safety, err := r.render("part_safety", "", nil)
+	safety, err := r.render("part_safety", "", map[string]string{"task": r.rec.Rel})
 	if err != nil {
 		return "", err
 	}
