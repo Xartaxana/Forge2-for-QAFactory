@@ -8,7 +8,8 @@ journal.py [--root D] rejects <task>                                            
 B18: `--event accept --run "<cmd>"` runs cmd in the task's tree before the lock and stores the witness (required when a builder or
 unread-role dispatch is in the window since the last accept); `--event reject --cause spec|capability|recon|tooling` is required.
 A builder's task whose prepare holds a card (`work`, dispatch.py new --work) is accepted with --done L-n[,L-n] (nothing left of
-them once in main) or --left "<what is left>"; the line also holds `head`, the tip of w/<task> at that moment.
+them once in main) or --left "<what is left>", again after a reject or a new round; the line also holds `head`, the tip of
+w/<task> at that moment, unless it is the branch's cut point or in main already.
 A secret (a row of the secret table) in the note of an event of BY_HAND or in an accept's command or --left refuses it; one in the run's output is not stored.
 An accept also prints one `owns check ...` line: the paths of branch w/<task> beyond the owns of its prepare lines, against the
 commit the branch was cut from (its reflog's creation entry), else against origin/main with the reason in that line (a warning only).
@@ -624,9 +625,6 @@ def prepared_owns(task, entries):
     return qs if all(isinstance(q, list) and all(isinstance(p, str) for p in q) for q in qs) else None
 
 
-MOVED = re.compile(r"branch: (?:Created from|Reset to) |reset: moving to |.*: Fast-forward$")  # a reflog line of no new commit
-
-
 def cut_point(root, task):
     """(sha, why) L-445PGG: the commit w/<task> was cut from, read from the branch's own reflog: its oldest entry only when that is
     the creation (`branch: Created from <ref>`, <ref> neither naming nor sitting on the branch's own remote tip) and the branch still contains it; else
@@ -654,17 +652,14 @@ def cut_point(root, task):
     return (sha, "") if rc == 0 else (None, "w/%s does not contain its cut point %s" % (task, sha[:9]))
 
 
-def only_moved(root, task, tip):
-    """True when w/<task> stands on a commit it was only moved to, its cut point or one of main's: nothing of the task is there, and
-    as a `head` it would read as the work landed. A move that names w/<task> brought the task's own commits; with no reflog line at
-    the tip nothing is said."""
-    lines = (git_text(root, ["reflog", "show", "--format=%H%x09%gs", "refs/heads/w/" + task])[0] or "").splitlines()
-    here = [subject for sha, _, subject in (x.partition("\t") for x in lines) if sha == tip]
-    own = re.compile(r"w/%s(?![\w-])" % re.escape(task))
-    if not here or any(own.search(s) or not MOVED.match(s) for s in here):
-        return False
-    return tip == cut_point(root, task)[0] or any(git_rc(root, ["merge-base", "--is-ancestor", tip, ref], ok=(0, 1))[0] == 0
-                                                  for ref in ("refs/remotes/origin/main", "refs/heads/main"))
+def own_tip(root, task):
+    """The tip of w/<task> as the `head` of an accept, "" with no branch and for a tip that holds nothing to land: the cut point, or
+    a commit already in main (a branch that was only moved there; one that landed is found by its commits, cardfacts.task_landed)."""
+    tip = (git_text(root, ["rev-parse", "--verify", "-q", "refs/heads/w/" + task])[0] or "").strip()
+    if not tip or tip == cut_point(root, task)[0]:
+        return ""
+    return "" if any(git_rc(root, ["merge-base", "--is-ancestor", tip, ref], ok=(0, 1))[0] == 0
+                     for ref in ("refs/remotes/origin/main", "refs/heads/main")) else tip
 
 
 def pick_base(root, task):
@@ -989,23 +984,17 @@ def task_card(entries, task, owed=False):
     return card if re.fullmatch(id_form("L"), card) else ""
 
 
-def closed_state(root, card):
-    """`done` or `dropped` when the list says so of the card, else "": no word on a closed card is owed, and none is taken."""
+def closed_state(data, card):
+    """`done` or `dropped` when this reading of the list says so of the card, else ""."""
     import words  # late: words.py imports this module
-    import worklist  # late: worklist.py imports this module
-    data = worklist.read_store(root)[0] or {}
-    return next((r["state"] for r in data.get("records", []) if r["id"] == card and r["state"] in words.CLOSED), "")
+    return next((r["state"] for r in (data or {}).get("records", []) if r["id"] == card and r["state"] in words.CLOSED), "")
 
 
-def done_problems(root, ids):
+def done_problems(data, ids):
     """Why a card named in --done cannot be called finished: absent, closed or a question."""
     if not ids:
         return ["--done names no card"]
     import words  # late: words.py imports this module
-    import worklist  # late: worklist.py imports this module
-    data, _, err = worklist.read_now(root)  # a card the facts finished would go back to work under a newer word
-    if err:
-        return [err]
     records = {r["id"]: r for r in (data or {}).get("records", [])}
     bad = []
     for card in ids:
@@ -1029,36 +1018,56 @@ def left_problems(root, left):
     return bad
 
 
-def word_problems(a, entries, done):
-    """The rule between the two flags and the task's own card; a second accept, and one on a closed card, is asked for nothing."""
+def word_problems(a, entries, done, data, t):
+    """The rule between the two flags and the task's own card. The word is owed again when a round or a reject of the task is newer
+    than its last word, by the lists the card is judged by (cardfacts.task_of); a card that is done, by the facts too, owes none."""
     if a.left is not None:
         own = task_card(entries, a.task)
         if not own:
             return ["--left is about the task's own card and %s has none: leave it out" % a.task]
         if own in done:
             return ["--left speaks of %s and --done says nothing of it is left: drop one" % own]
-        state = closed_state(a.root, own)
+        import worklist  # late: worklist.py imports this module
+        state = closed_state(worklist.read_store(a.root)[0], own)  # as stored: one done by the facts goes back to work by this word
         return ["--left speaks of %s and the card is %s: leave it out, or worklist.py set %s --state open first" % (own, state, own)] if state else []
     card = task_card(entries, a.task, owed=True)
-    if not card or card in done or any(e[4] and e[4].get("task") == a.task and e[4].get("event") == "accept" for e in entries):
+    said = max((x["at"] for x in t["accepts"] if card in x["done"] or x["left"]), default="")
+    newest, what = max([(x, "dispatch") for x in t["rounds"]] + [(x, "reject") for x in t["rejects"]], default=("", ""))
+    if not card or card in done or said and newest < said or closed_state(data, card):
         return []
-    if closed_state(a.root, card):
-        return []
-    return ["accept of %s needs --done %s or --left \"<what is left of %s>\" (the merge is not something left: code sees it)" % (a.task, card, card)]
+    return ["accept of %s needs --done %s or --left \"<what is left of %s>\" (the merge is not something left: code sees it)%s" % (
+        a.task, card, card, "; owed since the %s of %s" % (what, newest) if newest else "")]
 
 
-def card_fields(a, entries):
+def taken_back(data, t, done):
+    """The lines on the cards an earlier accept of the task called finished and the reject after it took back, unfinished and not
+    named again: nobody else is told (F7 of t-11542ZSB)."""
+    if not t["accepts"] or not t["work"] or max(t["rejects"], default="") < t["accepts"][-1]["at"]:
+        return []
+    named = dict.fromkeys(c for x in t["accepts"] for c in x["done"] if c != t["card"] and c not in done)
+    return ["the reject of %s took back that %s is finished: name it in --done too, if nothing of it is left" % (max(t["rejects"]), c)
+            for c in named if not closed_state(data, c)]
+
+
+def card_fields(a, loaded):
     """Set a.done, a.left and a.head of an accept line, or raise Refused; before the witness, so a refusal costs no run."""
+    import cardfacts  # late: cardfacts.py imports this module
+    entries = loaded[0]
     done = list(dict.fromkeys(p.strip() for v in a.done or [] for p in v.split(",") if p.strip()))
-    bad = done_problems(a.root, done) if a.done is not None else []
+    t = cardfacts.task_of(a.task, [e for e in entries if e[4] and e[4].get("task") == a.task])
+    data, err = None, ""
+    if done or t["rejects"] or a.left is None and task_card(entries, a.task, owed=True):  # one computed reading for every rule below
+        import worklist  # late: worklist.py imports this module
+        data, _, err = worklist.read_now(a.root, loaded)
+    bad = ([err] if err and done else done_problems(data, done)) if a.done is not None else []
     bad += left_problems(a.root, a.left) if a.left is not None else []
-    bad += word_problems(a, entries, done)
+    bad += word_problems(a, entries, done, data, t)
     if bad:
         import words  # late: words.py imports this module
         raise Refused(words.refusal_text(bad))
-    a.done = done
-    tip = (git_text(a.root, ["rev-parse", "--verify", "-q", "refs/heads/w/" + a.task])[0] or "").strip()
-    a.head = "" if tip and only_moved(a.root, a.task, tip) else tip
+    for line in taken_back(data, t, done):
+        print(line)
+    a.done, a.head = done, own_tip(a.root, a.task)
 
 
 def extra_fields(a, proof):
@@ -1117,7 +1126,7 @@ def write(a, held=False, issued=None):
         if a.event == "accept":  # the one event that reads the journal here: no other event pays a load (re-review t-10501LOQ N2)
             loaded = load(a.root)  # once: the witness and the owns line read this one journal (critic t-10493LOQ F4)
             vet_issued(a, loaded)  # before the witness: no command runs and no check is told for a task nobody issued
-            card_fields(a, loaded[0])
+            card_fields(a, loaded)
             proof = witness(a, loaded, table)  # before the lock: a long run holds no one
             secret_gate(a.root, a.task)  # L-526LOQ: once per accept, after the witness; a refusal writes no line
             diff = changed(a.root, a.task)  # one changed() per accept (its two ancestry runs), shared by both lines below
