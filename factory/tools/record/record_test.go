@@ -437,7 +437,8 @@ func TestTiedAndBlocked(t *testing.T) {
 	refused(t, revise("CHK-2", f{"then": []any{"a", "b", "c"}}), "proves: 2 entries for the 3 of then")
 	refused(t, revise("CHK-2", f{"then": []any{"b", "a"}}), "proves: then changed")
 	refused(t, revise("CHK-2", f{"mode": "manual"}), "mode_why: mode changed")
-	for _, err := range []error{revise("REQ-1", f{"text": "a sum"}), revise("CHK-2", f{"level": "narrow"})} {
+	refused(t, revise("CHK-2", f{"mode": "manual", "not_checked": "."}), "mode_why: mode changed")
+	for _, err := range []error{revise("REQ-1", f{"text": "a sum"}), revise("CHK-2", f{"level": "narrow", "mode": "auto"})} {
 		if err != nil {
 			t.Fatal(err)
 		}
