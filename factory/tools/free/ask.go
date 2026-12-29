@@ -564,7 +564,7 @@ func saidOn(s local.Store, rec Record, rs []Row, q Q, open []int, out io.Writer)
 // saidNow prints, for words the step at work has not had, the text to send its worker (the owner's word, 29.12.2026); false: there is none.
 func saidNow(s local.Store, rec Record, rs []Row, n int, out io.Writer) (bool, error) {
 	state := lastState(rs)
-	if _, ok := inFlight(rs); !ok || state == "waiting" || stopsHere(state) { // nobody is at work
+	if _, ok := stepOut(rs); !ok || state == "waiting" || stopsHere(state) { // nobody is at work
 		return false, nil
 	}
 	qs, err := questionsOf(s, rec, rs) // read again: their words are in the file now
@@ -768,7 +768,7 @@ func late(q Q, rs []Row) bool {
 		slices.ContainsFunc(kindRows(rs, "stage_start"), func(r Row) bool { return r["replies"] == nil }) {
 		return false
 	}
-	return slices.ContainsFunc(q.Replies[min(taken(q, rs), len(q.Replies)):], func(reply string) bool { return !isOption(reply) })
+	return slices.ContainsFunc(q.Replies[min(taken(q, rs), len(q.Replies)):], func(reply string) bool { return !(q.Stop && isOption(reply)) }) // only a stop offers one
 }
 
 // midwork is what a step at work is told of words said to a question of a step already passed.

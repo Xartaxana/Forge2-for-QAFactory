@@ -224,6 +224,13 @@ func TestAChangeIsShownByItsWords(t *testing.T) {
 	if n, q := stopped(t, r); n != 5 || !q.open() || out.Len() != 0 {
 		t.Errorf("nobody asked: %d %q %q", n, q.Carried, out)
 	}
+
+	// part E, E1: one expected result split in two reads as before only when the entries are run together
+	tell(t, r, planner, draft("checks", map[string]any{"requirements": "REQ-5", "what": "add", "then": []any{"sum is 5 tax is 1"}, "level": "e2e", "mode": "auto"}))
+	revise("CHK-1", map[string]any{"then": []any{"sum is 5", "tax is 1"}})
+	lines, _, err := r.stopShown(testpkg.Ok(story.Load(s, rec.ID))(t), []string{"checks"}, nil, []Q{{Stop: true, Shown: []string{"CHK-1"}}})
+	testpkg.Must(t, err)
+	holdsAll(t, strings.Join(lines, "\n"), []string{"then: sum is 5 | tax is 1"})
 }
 
 // Expected from: spec 5.5.2: the section of the checks ends with the number of autotests proposed, 0 too.
@@ -389,7 +396,7 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 			if n, q := stopped(t, r); n != 2 || q.open() || !slices.Equal(kinds(testpkg.Ok(readRows(r.s, rec))(t))[2:], []string{"waiting", "carried", "resumed"}) {
 				t.Errorf("a cut leaves the lifted stop open: %d %v", n, q)
 			}
-			holdsAll(t, saidQ(t, r.s, rec, 2, "and this"), []string{"Send the text below to the subagent at work now"})
+			holdsAll(t, saidQ(t, r.s, rec, 2, "and this"), []string{"every brief from the next on carries these words"})
 		}
 		testpkg.Must(t, os.WriteFile(filepath.Join(r.s.Work, "knowledge.yaml"), []byte("{"), 0o600))
 		if knowledge.StopLifted(r.s, step) {
@@ -531,12 +538,12 @@ func TestWordsWhileAStepWorks(t *testing.T) {
 			s, _ := host(t, "question")
 			rec, _ := asking(t, s, false)
 			saidQ(t, s, rec, 1, "one")
-			testpkg.Ok(turn(t, s, rec))(t) // the planner's own answer turn
-			testpkg.Ok(turn(t, s, rec))(t) // its gate; the executor is at work
-			holdsAll(t, saidQ(t, s, rec, 1, "two"), []string{said, head + "1"})
+			testpkg.Ok(turn(t, s, rec))(t)                                                      // the planner's own answer turn
+			testpkg.Ok(turn(t, s, rec))(t)                                                      // its gate; the executor is at work
+			holdsAll(t, saidQ(t, s, rec, 1, "option: guests only"), []string{said, head + "1"}) // no option is offered here: words
 			testpkg.Ok(turn(t, s, rec))(t)
 			_, brief := lastBrief(t, s, rec)
-			holdsAll(t, brief, []string{head + "1", "two"})
+			holdsAll(t, brief, []string{head + "1", "option: guests only"})
 			walk(t, s, rec)
 			if got := turns(t, s, rec); !slices.Equal(got, []string{"free_plan", "free_execute"}) {
 				t.Error(got)

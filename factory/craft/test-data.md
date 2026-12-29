@@ -19,7 +19,7 @@ Forms on this page (the naming pattern, whether cleanup is required, the allowed
 
 - A check creates and verifies its own deterministic data and cleans it up. Depending on an existing record, or on "the first available" one of a type, is a defect, unless the project declared that type shared seeded data: read the declaration, never recall the strategy. Why: a record someone else made changes or disappears, and the check then fails, or passes, for a reason that is not its own.
 - No mystery guest: everything a check depends on is visible in the check, built in it or named in its setup, never hidden in a shared seed row or an outside file read far from it. Why: a reader cannot tell why it passes, and a change to the shared row breaks checks far away. The values an assertion reads are set in the test, as the `test-code` page says.
-- Accounts and data come the project's way first: the account of the project's `stand` key (the person's alone) or the seeding practice you find. With neither, create an account with a generated name; never a global admin. Why: an admin hides the permission bugs a real role meets, and what it changes reaches everyone on the stand.
+- Accounts and data come the project's way first: the account of the project's `stand` key (the person's alone) or the seeding practice you find. With neither, create an account with a generated name; never a global admin, but for the admin's own row in a check of what each role gets: that account is the project's or the person's to give. Why: an admin hides the permission bugs a real role meets, and what it changes reaches everyone on the stand.
 
 ### Making the data
 

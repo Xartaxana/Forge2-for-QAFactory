@@ -135,6 +135,8 @@ The program cannot see who writes a reply: the agent shows you the question and 
 | Files changed where nothing allowed it | `factory free said --task <id> --question <n> --option <keep\|undo>` | `keep` leaves the changes; `undo` means you undo them yourself, and git is asked again |
 | Permission to write in your repository | `factory free said --task <id> --question <n> --option <allow\|deny>` | allow or deny |
 
+When you add words to an ordinary question after its stage has passed, the stage at work gets them: at once where your harness can send a message to a working subagent, and otherwise before that stage is closed. A permission and the question about changed files take only the offered answers.
+
 **Questions.** A stage asks only what it cannot settle itself, with `factory free ask --task <id> --blocks <what rests on it> --file <question file>`. The question file must be inside the request folder. The agent goes on with whatever does not depend on the answer. What rests on a missing answer is marked not done. After `without`, no question of a stage or about changed files is put to you again in that request; a dead end or a ceiling still waits for you.
 
 **The list at the end.** You get the whole answer first, then the questions left open. Closing the list with `stop` ends the request with what was done kept; an answer you already passed is not taken in. If the plan or a question file cannot be read, or the request's log is full, `stop` still ends the request, but the program then saves nothing to the project knowledge.

@@ -146,21 +146,11 @@ func (d Story) Seen(ids []string) []string {
 	return out
 }
 
-// reads is what a person reads in a row: its shown words. The ids it names are left out, so another source for the same
-// words is no change, but that it rests on an assumption is kept.
+// reads is what a person reads in a row: its shown words as a stop prints them. The ids it names are left out, so another
+// source for the same words is no change, but that it rests on an assumption is kept.
 func (d Story) reads(id string) string {
 	row, _ := d.row(id)
-	out := []string{row.None}
-	fields := d.table.Sections[row.section].Fields
-	for _, name := range slices.Sorted(maps.Keys(fields)) {
-		if f := fields[name]; f.Shown && !strings.HasPrefix(f.Type, "ref") {
-			v := any(row.List(name))
-			if row.List(name) == nil {
-				v = row.Fields[name]
-			}
-			out = append(out, fmt.Sprintf("%s: %q", name, fmt.Sprint(v)))
-		}
-	}
+	out := d.shown(row, false)
 	if row.Fields["assumption"] != nil {
 		out = append(out, "assumption")
 	}
@@ -184,8 +174,9 @@ func (d Story) Live(section string) []Item {
 }
 
 // Since is a line per section of the live rows at place n and after; rows are only appended, so a count taken earlier is a
-// true border, where a time is not: rows hold none.
-func (d Story) Since(n int) (out []string) {
+// true border, where a time is not: rows hold none. Under it the rows ended meanwhile, those not in `ended`, the ids of the
+// rows that were ended at that border; nil: they were not kept, and none is named.
+func (d Story) Since(n int, ended []string) (out []string) {
 	for _, name := range slices.Sorted(maps.Keys(d.table.Sections)) {
 		var ids []string
 		for _, row := range d.Live(name) {
@@ -200,24 +191,46 @@ func (d Story) Since(n int) (out []string) {
 		if ids != nil {
 			out = append(out, name+": "+strings.Join(ids, ", "))
 		}
+		if gone := d.endedSince(name, ended); gone != nil {
+			out = append(out, name+", ended: "+strings.Join(gone, ", "))
+		}
+	}
+	return out
+}
+
+// endedSince is each row of a section that is ended and not in `ended`, with why; a replaced row is no ended one.
+func (d Story) endedSince(section string, ended []string) (out []string) {
+	if ended == nil {
+		return nil
+	}
+	for _, row := range d.Rows {
+		if row.section == section && row.Ended != "" && d.next[row.ID] == "" && !slices.Contains(ended, row.ID) {
+			out = append(out, row.ID+" ("+flat(row.Ended)+")")
+		}
 	}
 	return out
 }
 
 // Line is a row as a stop shows it: the id and the fields the schema marks shown, on one line.
 func (d Story) Line(row Item) string {
-	parts := []string{row.ID}
+	return flat(strings.Join(append([]string{row.ID}, d.shown(row, true)...), "; "))
+}
+
+// shown is a row's shown fields as printed, in the order of names; refs: with those that name other rows.
+func (d Story) shown(row Item, refs bool) (parts []string) {
 	if row.None != "" {
 		parts = append(parts, "none: "+row.None)
 	}
 	fields := d.table.Sections[row.section].Fields
 	for _, name := range slices.Sorted(maps.Keys(fields)) {
-		if v := row.Fields[name]; fields[name].Shown && v != nil {
-			if list := row.List(name); list != nil {
-				v = strings.Join(list, " | ")
-			}
-			parts = append(parts, fmt.Sprintf("%s: %v", name, v))
+		f, v := fields[name], row.Fields[name]
+		if !f.Shown || v == nil || !refs && strings.HasPrefix(f.Type, "ref") {
+			continue
 		}
+		if list := row.List(name); list != nil {
+			v = strings.Join(list, " | ")
+		}
+		parts = append(parts, fmt.Sprintf("%s: %v", name, v))
 	}
-	return flat(strings.Join(parts, "; "))
+	return parts
 }

@@ -77,6 +77,26 @@ func delivery(t *testing.T, r *runner, places map[string]string) {
 	}
 }
 
+// defects writes save.json with one defect of full.log an id.
+func defects(t *testing.T, r *runner, ids ...string) {
+	t.Helper()
+	var out []string
+	for _, id := range ids {
+		out = append(out, `{"id":"`+id+`","title":"t","file":"full.log"}`)
+	}
+	write(t, r.s, ".light-factory/free/r-1/save.json", `{"defects":[`+strings.Join(out, ",")+`]}`)
+}
+
+// twoBugs records two bugs of one file and the defects with these ids.
+func twoBugs(ids ...string) func(*testing.T, *runner) {
+	return func(t *testing.T, r *runner) {
+		bug := draft("bugs", rec{"title": "t", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "CHK-1"})
+		tell(t, r, teller, bug, bug)
+		delivery(t, r, nil)
+		defects(t, r, ids...)
+	}
+}
+
 // expected from: part B section 7, the table of asks and their texts, and section 8 (a reason is any words; an unfamiliar mode
 // asks a link). Each row: what the ask says, then nothing once it is put right the way that text names.
 func TestStoryAsks(t *testing.T) {
@@ -97,6 +117,14 @@ func TestStoryAsks(t *testing.T) {
 		{"closed", "story_check", 1, func(t *testing.T, r *runner) {
 			tell(t, r, checking, draft("findings", rec{"text": "cut after this"}))
 			tell(t, r, story.Writer{Step: "story_check", Checker: 2}, draft("findings", rec{"text": "another's end", "closes": "all"}))
+		}, []string{"this reading was not closed"},
+			func(t *testing.T, r *runner) {
+				tell(t, r, checking, draft("findings", rec{"text": "nothing more", "closes": "the ticket"}))
+			}},
+		// part E, E3: the row that closed the reading was revised and closes nothing now
+		{"closed", "story_check", 1, func(t *testing.T, r *runner) {
+			tell(t, r, checking, draft("findings", rec{"text": "end", "closes": "all"}))
+			testpkg.Ok(story.Revise(r.s, "r-1", checking, []story.Change{{ID: "FND-1", Fields: rec{"closes": nil}}}))(t)
 		}, []string{"this reading was not closed"},
 			func(t *testing.T, r *runner) {
 				tell(t, r, checking, draft("findings", rec{"text": "nothing more", "closes": "the ticket"}))
@@ -201,6 +229,12 @@ func TestStoryAsks(t *testing.T) {
 			func(t *testing.T, r *runner) {
 				tell(t, r, story.Writer{Step: "story_report"}, draft("bugs", rec{"title": "u", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "CHK-1"}))
 			}},
+		// part E, E6: two bugs of one file, the defects saying which by id; then one id that names both, then a tracker's keys
+		{"six_results", "story_report", 0, twoBugs("BUG-1", "BUG-1"),
+			[]string{"BUG-2 (full.log) is not in defects: add it to `defects` of save.json, or name it in the id of the defect that says it too"},
+			func(t *testing.T, r *runner) { defects(t, r, "BUG-1, BUG-2", "BUG-1") }},
+		{"six_results", "story_report", 0, twoBugs("BUG-1", "BUG-1"), []string{"BUG-2 (full.log) is not in defects"},
+			func(t *testing.T, r *runner) { defects(t, r, "AB-7", "AB-8") }},
 	} {
 		t.Run(c.ask, func(t *testing.T) {
 			r := telling(t)

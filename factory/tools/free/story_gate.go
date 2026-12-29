@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 
 	"factory/tools/journal"
 	"factory/tools/local"
@@ -95,9 +96,7 @@ func askFilled(in askIn) []string {
 
 // askClosed: a reading that was cut leaves rows too, so one more row says that it came to its end.
 func askClosed(in askIn) []string {
-	if slices.ContainsFunc(in.d.Rows[in.mark:], func(row story.Item) bool {
-		return row.Ended == "" && row.Step == in.st.ID && row.Checker == in.k && row.Text("closes") != ""
-	}) {
+	if slices.ContainsFunc(reading(in.d, in.st.ID, in.mark), func(row story.Item) bool { return row.Checker == in.k && closes(row) }) {
 		return nil
 	}
 	return []string{"this reading was not closed: finish it, then add its last findings row, with closes: what you opened, and what you did not"}
@@ -278,11 +277,7 @@ func askSixResults(in askIn) []string {
 	}
 	doc, _ := in.saved()
 	for _, bug := range in.d.Live("bugs") {
-		at, _, _ := paths.Place(root, bug.Text("file"))
-		if bug.None == "" && !slices.ContainsFunc(list(doc["defects"]), func(defect any) bool {
-			p, _, ok := paths.Place(root, str(obj(defect)["file"]))
-			return ok && paths.Same(p, at)
-		}) {
+		if bug.None == "" && !in.listed(list(doc["defects"]), bug) {
 			lost = append(lost, bug.ID+" ("+bug.Text("file")+")")
 		}
 	}
@@ -301,8 +296,39 @@ func askSixResults(in askIn) []string {
 		}
 	}
 	out := append(askDelivery(in), line("", gone, " holds no file here: write it, or revise the row: path null, and in why where it is kept or why there is none")...)
-	out = append(out, line("", lost, " is not in defects: add it to `defects` of save.json")...)
+	out = append(out, line("", lost, " is not in defects: add it to `defects` of save.json, or name it in the id of the defect that says it too")...)
 	return append(out, line("", extra, " is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it")...)
+}
+
+// listed: some defect of the bug's file says it. Where those defects name rows of bugs in `id`, one of them names this one;
+// an id may name two, and a tracker's key names none.
+func (in askIn) listed(defects []any, bug story.Item) bool {
+	root := in.r.s.Project
+	at, _, _ := paths.Place(root, bug.Text("file"))
+	found, byID := false, false
+	for _, defect := range defects {
+		if p, _, ok := paths.Place(root, str(obj(defect)["file"])); !ok || !paths.Same(p, at) {
+			continue
+		}
+		found = true
+		ids := in.bugsNamed(str(obj(defect)["id"]))
+		if slices.Contains(ids, bug.ID) {
+			return true
+		}
+		byID = byID || len(ids) > 0
+	}
+	return found && !byID
+}
+
+// bugsNamed is the rows of bugs that a defect's `id` names, where they stand now.
+func (in askIn) bugsNamed(id string) (out []string) {
+	prefix := in.d.Sections()["bugs"].Prefix + "-"
+	for _, word := range strings.FieldsFunc(id, func(c rune) bool { return c != '-' && !unicode.IsLetter(c) && !unicode.IsDigit(c) }) {
+		if now, ok := in.d.Current(word); ok && strings.HasPrefix(now.ID, prefix) {
+			out = append(out, now.ID)
+		}
+	}
+	return out
 }
 
 // delivered: the place is a file, or a folder with a file somewhere in it.

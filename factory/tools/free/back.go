@@ -30,12 +30,7 @@ func (r *runner) checkReturn(i int, rs []Row) error {
 		if !left || rs[c]["rows"] == nil { // no mark: an older package wrote it, and what came after it cannot be told
 			return nil
 		}
-		k := len(st.Checkers)
-		text, err := r.brief(st, k)
-		if err != nil {
-			return err
-		}
-		return r.hand(st, k, r.lastPage(st, k), text, false)
+		return r.handWhole(st, len(st.Checkers))
 	}
 	d, err := story.Load(r.s, r.rec.ID)
 	if err != nil {
@@ -54,7 +49,13 @@ func (r *runner) checkReturn(i int, rs []Row) error {
 	if ids == nil || !left {
 		return nil
 	}
-	row := Row{"kind": "check_return", "stage": st.Back, "from": st.ID, "findings": ids, "rows": len(d.Rows)}
+	ended := []string{} // empty is not absent: an older package kept none
+	for _, row := range d.Rows {
+		if row.Ended != "" {
+			ended = append(ended, row.ID)
+		}
+	}
+	row := Row{"kind": "check_return", "stage": st.Back, "from": st.ID, "findings": ids, "rows": len(d.Rows), "ended": ended}
 	if err = r.keepReturn(row, st.ID, 0, said); err != nil {
 		return err
 	}
@@ -67,12 +68,16 @@ func (r *runner) handMend(row Row) error {
 	if err != nil {
 		return err
 	}
-	st := r.table[back]
-	text, err := r.brief(st, 0)
+	return r.handWhole(r.table[back], 0)
+}
+
+// handWhole hands a step, or its checker k, that was handed its parts before: the whole brief at once.
+func (r *runner) handWhole(st rows.FreeStage, k int) error {
+	text, err := r.brief(st, k)
 	if err != nil {
 		return err
 	}
-	return r.hand(st, 0, r.lastPage(st, 0), text, false)
+	return r.hand(st, k, r.lastPage(st, k), text, false)
 }
 
 // returnLeft: the row with checkers may still send findings back; a row that names no number sends once.
@@ -97,6 +102,28 @@ func mark(row Row, d story.Story) int {
 	return min(num(row, "rows"), len(d.Rows)) // a record restored from an older copy holds fewer
 }
 
+// since is what the record took, and ended, after the return of row.
+func since(d story.Story, row Row) string {
+	ended, listed := strs(row["ended"])
+	if listed && ended == nil {
+		ended = []string{}
+	}
+	return strings.Join(d.Since(mark(row, d), ended), "\n")
+}
+
+// reading is the live rows a checking step wrote from place n on: a row revised or ended says nothing any more.
+func reading(d story.Story, step string, n int) (live []story.Item) {
+	for _, row := range d.Rows[n:] {
+		if now, _ := d.Current(row.ID); row.Step == step && row.Ended == "" && now.ID == row.ID {
+			live = append(live, row)
+		}
+	}
+	return live
+}
+
+// closes: the row says that its reading came to its end.
+func closes(row story.Item) bool { return row.Text("closes") != "" }
+
 // withReturn adds what the check's return owes the brief of st: to the mending step the findings, until its gate (the fresh
 // subagent of a gate's return would else never hear the checker's words); to the checker the mend it reads; to the report
 // what the record itself counts.
@@ -104,19 +131,23 @@ func (r *runner) withReturn(rs []Row, st rows.FreeStage, text string) (string, e
 	if st.Flow == "" { // a free request has no record
 		return text, nil
 	}
+	d, err := story.Load(r.s, r.rec.ID)
+	if err != nil {
+		return "", fmt.Errorf("free: %w", err)
+	}
 	var kind string
 	var slots map[string]string
-	var err error
 	switch c := lastKind(rs, "check_return"); {
 	case returnOpen(rs):
 		kind = "part_check_return"
 		slots, err = r.returnSlots(rs, rs[c])
 	case mended(rs) && rs[c]["from"] == st.ID:
 		kind = "part_check_again"
-		slots, err = r.againSlots(rs[c])
+		ids, _ := strs(rs[c]["findings"])
+		slots = map[string]string{"findings": r.sentLines(d, ids), "rows": since(d, rs[c]), "task": r.rec.Rel, "task_id": r.rec.ID}
 	case st.ID == r.table[len(r.table)-1].ID:
 		kind = "part_report_counts"
-		slots, err = r.countSlots(st, rs)
+		slots, err = r.countSlots(st, rs, d)
 	default:
 		return text, nil
 	}
@@ -150,27 +181,14 @@ func (r *runner) returnSlots(rs []Row, row Row) (map[string]string, error) {
 	return map[string]string{"findings": strings.Join(lines, "\n"), "reader": reader, "task": r.rec.Rel, "task_id": r.rec.ID}, nil
 }
 
-// againSlots are the slots of the second reading: what was sent back with its answers, and the rows written since.
-func (r *runner) againSlots(row Row) (map[string]string, error) {
-	d, err := story.Load(r.s, r.rec.ID)
-	if err != nil {
-		return nil, fmt.Errorf("free: %w", err)
-	}
-	ids, _ := strs(row["findings"])
-	return map[string]string{"findings": r.sentLines(d, ids), "rows": strings.Join(d.Since(mark(row, d)), "\n"), "task": r.rec.Rel, "task_id": r.rec.ID}, nil
-}
-
 // countSlots are what the report is given by code: what nobody read, the rows of the last mend when some of it is that, and
 // how many requirements came after the person's list.
-func (r *runner) countSlots(st rows.FreeStage, rs []Row) (map[string]string, error) {
-	out := map[string]string{"unread": "", "rows": ""}
-	d, err := story.Load(r.s, r.rec.ID)
+func (r *runner) countSlots(st rows.FreeStage, rs []Row, d story.Story) (map[string]string, error) {
+	added, err := r.addedLine(st, rs, d)
 	if err != nil {
-		return nil, fmt.Errorf("free: %w", err)
-	}
-	if out["added"], err = r.addedLine(st, rs, d); err != nil {
 		return nil, err
 	}
+	out := map[string]string{"unread": "", "rows": "", "added": added}
 	c := lastKind(rs, "check_return")
 	if c < 0 {
 		return out, nil
@@ -179,7 +197,7 @@ func (r *runner) countSlots(st rows.FreeStage, rs []Row) (map[string]string, err
 	out["unread"] = r.sentLines(d, ids)
 	last, _ := strs(rs[c]["findings"])
 	if slices.ContainsFunc(last, func(id string) bool { return slices.Contains(ids, id) }) {
-		out["rows"] = strings.Join(d.Since(mark(rs[c], d)), "\n")
+		out["rows"] = since(d, rs[c])
 	}
 	return out, nil
 }
@@ -227,23 +245,26 @@ func (r *runner) sentLines(d story.Story, ids []string) string {
 			sent = d.Rows[i].Text("send_back")
 		}
 		now, _ := d.Current(id)
-		line, answered := "- "+id+": "+knowledge.OneLine(r.s, sent), "; no answer is recorded"
 		var answers string
 		for _, row := range d.Live("findings") {
 			if (askIn{d: d}).named([]story.Item{row}, "answers")[now.ID] {
-				answers, answered = answers+"; answered in "+row.ID+": "+knowledge.OneLine(r.s, row.Text("text")), ""
+				answers += "; answered in " + row.ID + ": " + knowledge.OneLine(r.s, row.Text("text"))
 			}
 		}
-		out = append(out, line+answers+answered)
+		out = append(out, "- "+id+": "+knowledge.OneLine(r.s, sent)+cmp.Or(answers, "; no answer is recorded"))
 	}
 	return strings.Join(out, "\n")
 }
 
-// unread is the findings sent back that no row of the checker speaks of since their return.
+// unread is the findings sent back that no live row of a closed reading speaks of since their return: a reading that was
+// cut leaves them all unread.
 func unread(d story.Story, rs []Row) (out []string) {
 	for _, row := range kindRows(rs, "check_return") {
-		since := slices.DeleteFunc(slices.Clone(d.Rows[mark(row, d):]), func(said story.Item) bool { return said.Step != str(row["from"]) })
-		read := (askIn{d: d}).named(since, "about")
+		said := reading(d, str(row["from"]), mark(row, d))
+		if !slices.ContainsFunc(said, closes) {
+			said = nil
+		}
+		read := (askIn{d: d}).named(said, "about")
 		ids, _ := strs(row["findings"])
 		for _, id := range ids {
 			if now, ok := d.Current(id); !ok || !read[now.ID] {

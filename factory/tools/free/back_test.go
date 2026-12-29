@@ -50,9 +50,59 @@ func TestCheckReturn(t *testing.T) {
 	mend := func(t *testing.T, s local.Store, r Record, ids ...any) string {
 		t.Helper()
 		text := brief(t, s, r)
-		write2(t, s, r, teller, rec{"text": "redone", "answers": ids})
+		write2(t, s, r, teller, rec{"text": "redone", "answers": ids, "about": ids})
 		return text
 	}
+	// ends has rows end before the return and by the mend; old cuts `ended` out of the return's row, as a package before it wrote it
+	ends := func(before, old bool) func(*testing.T, local.Store, Record, string) {
+		return func(t *testing.T, s local.Store, r Record, _ string) {
+			write(t, s, "full.log", "all")
+			check := rec{"requirements": "REQ-1", "what": "add", "then": "sum", "level": "wide", "mode": "auto"}
+			test := rec{"name": "sum", "files": "full.log", "origin": "new"}
+			tell(t, &runner{s: s, rec: r}, teller, draft("sources", rec{"what": "ticket", "where": "T-1", "read": "api"}),
+				draft("requirements", rec{"text": "a total", "sources": "SRC-1"}), draft("checks", check), draft("tests", test), draft("tests", test))
+			drop := func(id, why string) {
+				_, _, err := story.Stale(s, r.ID, teller, []string{id}, why)
+				testpkg.Must(t, err)
+			}
+			if before {
+				drop("TST-2", "gone before")
+			}
+			brief(t, s, r)
+			drop("TST-1", "joined\nanother")
+			drop("CHK-1", "asks nothing")
+			write2(t, s, r, teller, rec{"text": "redone", "answers": []any{"FND-1", "FND-2"}})
+			if old {
+				path := filepath.Join(r.Dir, "stages.jsonl")
+				cut := regexp.MustCompile(`"ended":\[[^\]]*\],`).ReplaceAll(testpkg.Ok(os.ReadFile(path))(t), nil)
+				testpkg.Must(t, os.WriteFile(path, cut, 0o600))
+				holdsAll(t, brief(t, s, r), []string{"## Your second reading"}, ", ended:")
+			} else {
+				holdsAll(t, brief(t, s, r), []string{"checks, ended: CHK-1 (asks nothing)", "tests, ended: TST-1 (joined another)"}, "TST-2")
+			}
+		}
+	}
+	// spoke has the second reading write rows of its own, and then the report names what counts as unread
+	spoke := func(write func(*testing.T, local.Store, Record), unread []string, read ...string) func(*testing.T, local.Store, Record, string) {
+		return func(t *testing.T, s local.Store, r Record, _ string) {
+			mend(t, s, r, "FND-1", "FND-2")
+			brief(t, s, r)
+			write(t, s, r)
+			brief(t, s, r)
+			holdsAll(t, brief(t, s, r), unread, read...)
+		}
+	}
+	noClosing := func(t *testing.T, s local.Store, r Record) {
+		write2(t, s, r, critic, rec{"text": "half", "about": []any{"FND-1", "FND-2"}})
+	}
+	endedRow := func(t *testing.T, s local.Store, r Record) {
+		write2(t, s, r, critic, rec{"text": "one", "about": []any{"FND-1"}}, rec{"text": "two", "about": []any{"FND-2"}, "closes": "all"})
+		_, _, err := story.Stale(s, r.ID, critic, []string{"FND-5"}, "not so")
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	reported := []string{back, gate, again, seen, sum, summed, last}
 	for name, c := range map[string]struct {
 		sent    []rec
 		to      string // the row `back` names
@@ -99,7 +149,7 @@ func TestCheckReturn(t *testing.T) {
 		"still wrong after the first mend": {two, "story_test", `"returns":2,`, 2, func(t *testing.T, s local.Store, r Record, _ string) {
 			mend(t, s, r, "FND-1", "FND-2")
 			holdsAll(t, brief(t, s, r), []string{"## Your second reading", "- FND-1: redo the sum; answered in FND-4: redone", "findings: FND-4"})
-			write2(t, s, r, critic, rec{"text": "still wrong", "send_back": "still wrong", "about": []any{"FND-1"}}, rec{"text": "fine", "about": []any{"FND-2"}})
+			write2(t, s, r, critic, rec{"text": "still wrong", "send_back": "still wrong", "about": []any{"FND-1"}}, rec{"text": "fine", "about": []any{"FND-2"}, "closes": "all"})
 			holdsAll(t, mend(t, s, r, "FND-5"), []string{"Nobody reads.", "- FND-5: still wrong"}, "redo the sum")
 			brief(t, s, r)
 			holdsAll(t, brief(t, s, r), []string{"- FND-5: still wrong; answered in FND-7: redone", "findings: FND-7", "no number: the person agreed to no list"}, "- FND-1:", "- FND-2:")
@@ -143,10 +193,17 @@ func TestCheckReturn(t *testing.T) {
 			brief(t, s, r)
 			saidQ(t, s, r, 1, "the local one")
 			holdsAll(t, brief(t, s, r), []string{"## Your second reading", "the local one"})
-			write2(t, s, r, critic, rec{"text": "closed", "about": []any{"FND-1"}})
+			write2(t, s, r, critic, rec{"text": "closed", "about": []any{"FND-1"}, "closes": "all"})
 			brief(t, s, r)
 			holdsAll(t, brief(t, s, r), []string{"- FND-2: redo the tax", "findings: FND-4"}, "- FND-1:")
 		}, []string{back, gate, again, "waiting", again, seen, sum, summed, last}},
+		"the repair ended rows":           {two, "story_test", `"returns":2,`, 1, ends(true, false), []string{back, gate, again}},
+		"nothing was ended at the return": {two, "story_test", `"returns":2,`, 1, ends(false, false), []string{back, gate, again}},
+		"a return with no ended":          {two, "story_test", `"returns":2,`, 1, ends(false, true), []string{back, gate, again}},
+		"a reading with no closing row": {two, "story_test", `"returns":2,`, 1,
+			spoke(noClosing, []string{"- FND-1: redo the sum", "- FND-2: redo the tax"}), reported},
+		"the row that named it was ended": {two, "story_test", `"returns":2,`, 1,
+			spoke(endedRow, []string{"- FND-1: redo the sum"}, "- FND-2:"), reported},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
