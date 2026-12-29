@@ -245,7 +245,7 @@ def test_a_cloud_host_sends_its_own_transcripts(tmp_path, monkeypatch, capsys, w
     code, out, err = run(capsys, root, a, "find", "--ru", "none", "--en", "hazel")
     assert code == 0 and "talks-read/text/s-b.txt" in out and "not read" not in err
     session(a, "u-2", *talk(root, "fig"))
-    assert "2 transcripts hold messages" in run(capsys, root, a, "send")[1]
+    assert ("2 transcripts hold messages" if marked else line) in run(capsys, root, a, "send")[1]
 
 
 def test_find_with_no_network_and_with_an_archive(tmp_path, monkeypatch, capsys, world):
