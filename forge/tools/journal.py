@@ -293,11 +293,11 @@ def git_text(root, args, timeout=30, ok=(0,)):
     return (out, "") if rc is not None else (None, why)
 
 
-def branch_in_main(root, ref, timeout=30):
-    """L-61, the one `is this ref in main` test: (True, "") when ref is an ancestor of refs/heads/main (or equal), (False, "") when
+def branch_in_main(root, ref, timeout=30, main="refs/heads/main"):
+    """L-61, the one `is this ref in main` test: (True, "") when ref is an ancestor of `main` (or equal), (False, "") when
     not, (None, why) when git cannot say (absent, timeout, missing ref or main, any exit outside 0 and 1): an unknown never reads
     as in main (AR-27)."""
-    rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", ref, "refs/heads/main"], timeout, ok=(0, 1))
+    rc, _, why = git_rc(root, ["merge-base", "--is-ancestor", ref, main], timeout, ok=(0, 1))
     return (None, why) if rc is None else (rc == 0, "")
 
 
@@ -658,8 +658,7 @@ def own_tip(root, task):
     tip = (git_text(root, ["rev-parse", "--verify", "-q", "refs/heads/w/" + task])[0] or "").strip()
     if not tip or tip == cut_point(root, task)[0]:
         return ""
-    return "" if any(git_rc(root, ["merge-base", "--is-ancestor", tip, ref], ok=(0, 1))[0] == 0
-                     for ref in ("refs/remotes/origin/main", "refs/heads/main")) else tip
+    return "" if any(branch_in_main(root, tip, main=ref)[0] for ref in ("refs/remotes/origin/main", "refs/heads/main")) else tip
 
 
 def pick_base(root, task):
