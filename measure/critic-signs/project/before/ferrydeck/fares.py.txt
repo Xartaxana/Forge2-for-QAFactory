@@ -1,0 +1,16 @@
+"""Prices of one crossing, in euros."""
+from decimal import Decimal
+
+CHILD_FARE = Decimal("6.00")
+ADULT_FARE = Decimal("12.00")
+CAR_FARE = Decimal("40.00")
+FREE_UNDER = 4
+ADULT_FROM = 16
+
+
+def passenger_fare(age):
+    if age < FREE_UNDER:
+        return Decimal("0.00")
+    if age < ADULT_FROM:
+        return CHILD_FARE
+    return ADULT_FARE

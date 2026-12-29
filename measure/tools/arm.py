@@ -101,7 +101,7 @@ ARMS = {"free": {**dict(zip(CELLS, ("free", "none", "none", "none", "n/a", "none
 # the one project card form (L-642CWD): CARD_FIELDS code reads, CARD_DATA is the operator's; any other field is refused
 CARD_FIELDS = ("name", "sources", "work", "seed_target", "commit", "copies_root", "model", "profile", "harness", "mcp_config", "leak_roots",
                "leak_phrases", "prompt_template", "prompt_values", "answers_dir", "truth_version", "factory_mode", "factory",
-               "knowledge_store", "knowledge", "stand", "env", "example_env")
+               "knowledge_store", "knowledge", "stand", "env", "example_env", "command")
 CARD_DATA = ("schema", "story", "truth", "arm_order", "forbidden_hosts", "machine_notes")
 FIELD_DOORS = {"source": "write `sources: [{name, path}]` and `work`", "allowed_tools": "name the tools in `harness` after --allowedTools"}
 STAND_FIELDS = ("script", "root", "reset_action", "precheck_expect")
@@ -799,7 +799,7 @@ def card_env_why(env):
 def card_texts(card):
     """(name, value) of every card value code uses as text; an optional one left out is not listed."""
     optional = [("stand.%s" % f, card["stand"].get(f)) for f in ("script", "root")]
-    optional += [(f, card.get(f)) for f in ("knowledge_store", "name", "truth_version", "profile")]  # the last three go into prepare.json
+    optional += [(f, card.get(f)) for f in ("knowledge_store", "name", "truth_version", "profile", "command")]  # name, truth_version and profile go into prepare.json
     found = [(f, card[f]) for f in ("model", "copies_root", "prompt_template", "answers_dir")]
     found += [(name, v) for name, v in optional if v is not None]
     found += [("sources.%s" % k, s[k]) for s in card["sources"] for k in ("name", "path")]
@@ -1138,7 +1138,8 @@ def install_factory(card, work, arm_dir, rec, base):
     cells = {"package": tree_sha(os.path.join(work, PKG))}
     inst = installed_exe(exe, work)
     env = dict(base_env)
-    code, out = sh([inst, "host_adapter", "register", "--print", "--profile", card["profile"]], work, env)
+    chosen = ["--command", card["command"]] if card.get("command") else []  # absent: the package's first command, the free request's
+    code, out = sh([inst, "host_adapter", "register", "--print", "--profile", card["profile"], *chosen], work, env)
     place, line, cplace, call, block = parse_register(out if code == 0 else "")
     place_command(work, cplace, block)
     target = os.path.join(work, place)

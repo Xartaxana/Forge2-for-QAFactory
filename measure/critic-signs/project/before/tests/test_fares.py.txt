@@ -1,0 +1,15 @@
+from decimal import Decimal
+
+from ferrydeck import fares
+
+
+def test_a_three_year_old_travels_free():
+    assert fares.passenger_fare(3) == Decimal("0.00")
+
+
+def test_an_adult_pays_the_full_fare():
+    assert fares.passenger_fare(16) == Decimal("12.00")
+
+
+def test_a_child_pays_half():
+    assert fares.passenger_fare(15) == Decimal("6.00")

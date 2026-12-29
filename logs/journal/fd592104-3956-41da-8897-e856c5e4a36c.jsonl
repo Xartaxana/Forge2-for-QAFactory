@@ -1,0 +1,4 @@
+{"ts": "2026-12-28T16:45:57Z", "task": "", "event": "ask_owner", "by": "architect", "note": "slug: api-gateway-model-measure; one paid measurement with the owner's API key, a few cents: does a role's model name reach the service through chat_gateway (phase 2 Q4 of L-705ZSB, forge/api.md says not measured); asked in chat 28.12.2026"}
+{"ts": "2026-12-28T16:54:45Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 304377 of 300000"}
+{"ts": "2026-12-28T17:49:46Z", "task": "unknown", "event": "cap_warning", "by": "budget", "note": "role:main tokens 354382 of 300000"}
+{"ts": "2026-12-28T23:24:43Z", "task": "", "event": "session_end", "by": "architect", "note": "unseen: nothing; retro: logs/retro/fd592104-3956-41da-8897-e856c5e4a36c.md; local main not pushed: the Lead asked to hold it until the owner rules on the history that carries her usage sums (cut from the files in 5d85a4384); open with the Lead: L-723SKE to L-730SKE"}
