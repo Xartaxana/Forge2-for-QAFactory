@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -392,7 +393,12 @@ func readReply(s local.Store, path string) (string, error) {
 		return "", err
 	}
 	if err = s.Check(text); err != nil { // as the request (start)
-		return "", fmt.Errorf("free: the reply: %w; nothing was recorded. In that file put plain words in place of the secret and of the name and sign before it, such as `the test user's password, in the team vault` or `the test user's password, given in the chat`; save the file as UTF-8 and give the same command again", err)
+		lines := strings.Split(text, "\n")
+		at := 1 + sort.Search(len(lines), func(i int) bool { // a value may stand on the line after its name
+			e := s.Check(strings.Join(lines[:i+1], "\n"))
+			return e != nil && e.Error() == err.Error()
+		})
+		return "", fmt.Errorf("free: the reply: %w (first at line %d); nothing was recorded. In that file put plain words in place of the secret and of the name and sign before it, such as `the test user's password, in the team vault` or `the test user's password, in the variable MEMBER_PASSWORD`; where it is no secret, drop the sign after the name, such as `the wrong password was rejected`. The steps see only the words of this file: a value a step needs must first be put where the project keeps such values, by the person or with their word, and the words name that place; with nobody to ask, the words say that the value is not there; save the file as UTF-8 and give the same command again", err, at)
 	}
 	return text, nil
 }
