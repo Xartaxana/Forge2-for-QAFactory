@@ -193,6 +193,10 @@ def test_after_a_loss_a_growth_is_added_once(tmp_path, monkeypatch):
         with monkeypatch.context() as m:
             m.setattr(spend_counts, refused, lambda *a: False)
             assert [seen(), seen()] == [(33, 2)] * 2
+    with monkeypatch.context() as m:
+        real, calls = spend_counts.write_state, []
+        m.setattr(spend_counts, "write_state", lambda *a: calls.append(a) or len(calls) % 2 == 1 and real(*a))  # refused after the counts
+        assert [seen(), seen()] == [(33, 2)] * 2
     assert seen() == (33, 2)
     file = store(at) / "own" / "2026-02" / "s-1.json"
     older = file.read_text(encoding="utf-8")
@@ -202,6 +206,13 @@ def test_after_a_loss_a_growth_is_added_once(tmp_path, monkeypatch):
     put(workers / "agent-1.jsonl", reply(None, input_tokens=20))
     put(file, older)  # behind the state: read again
     assert seen() == (37, 2)
+
+
+def test_replies_with_no_id_in_two_project_folders(tmp_path, monkeypatch):
+    at, root = computer(tmp_path, monkeypatch, "a"), repo(tmp_path)
+    session(at, "s-1", reply(None, input_tokens=10), reply(None, input_tokens=10))
+    session(at, "s-1", reply(None, input_tokens=10), reply(None, input_tokens=7), folder="c--other")  # one copied, one its own
+    assert sum(by_model(totals(tmp_path, root)[1][0]).values()) == 27
 
 
 def test_a_codex_file_in_both_stores_counts_once(tmp_path, monkeypatch):
@@ -218,16 +229,20 @@ def test_a_transcript_that_cannot_be_opened_keeps_its_counts_and_is_tried_again(
     session(at, "s-1", reply("m1", input_tokens=10))
     spend.count(root)
     session(at, "s-1", reply("m1", input_tokens=10), reply("m2", input_tokens=5))
-    real = builtins.open
+    real, looks = builtins.open, []
 
     def held(path, *a, **k):
         if str(path).endswith("s-1.jsonl"):
-            raise PermissionError(13, "held")
+            looks.append(path)
+            if len(looks) > free:
+                raise PermissionError(13, "held")
         return real(path, *a, **k)
 
-    with monkeypatch.context() as m:
-        m.setattr(builtins, "open", held)
-        assert by_model(totals(tmp_path, root)[1][0]) == {(DAY, "model-a"): 10}
+    for free in (0, 1):  # shut for the whole run, or just after the first look
+        looks.clear()
+        with monkeypatch.context() as m:
+            m.setattr(builtins, "open", held)
+            assert by_model(totals(tmp_path, root)[1][0]) == {(DAY, "model-a"): 10}
     assert by_model(totals(tmp_path, root)[1][0]) == {(DAY, "model-a"): 15}
 
 

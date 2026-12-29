@@ -78,7 +78,7 @@ def send(root, *more):
 def test_two_computers_meet_in_one_branch(tmp_path, monkeypatch, capsys, world):
     root, url = world
     a = joins(tmp_path, monkeypatch, "a", url, "Laptop")
-    put(a / "home" / ".gitconfig", "[core]", "hooksPath = %s" % (a / "hooks").as_posix())
+    put(a / "home" / ".gitconfig", "[core]", "hooksPath = %s" % (a / "hooks").as_posix(), "[commit]", "gpgSign = true", "[gpg]", "program = none")
     put(a / "hooks" / "pre-push", "#!/bin/sh", "exit 1")  # the person's hooks are not run, and git has no user name
     os.chmod(a / "hooks" / "pre-push", 0o755)
     assert send(root) == 0
@@ -176,6 +176,11 @@ def rewritten(tmp_path, monkeypatch, at, url):
     put(at / "home" / ".gitconfig", '[url "%s"]' % other, "pushInsteadOf = %s" % url)
 
 
+def also_pushed(tmp_path, monkeypatch, at, url):
+    other = bare(tmp_path / "mirror.git")
+    put(at / "home" / ".gitconfig", '[remote "%s"]' % url, "pushurl = %s" % url, "pushurl = %s" % other)
+
+
 def taken(tmp_path, monkeypatch, at, url):
     theirs(tmp_path, url, "a/device.json")
 
@@ -210,6 +215,7 @@ def no_clone(tmp_path, monkeypatch, at, url):
 @pytest.mark.parametrize("harm,line", [
     (person_branch, "the branch forge-spend of {url} holds other files: nothing was sent."),
     (rewritten, "your git settings send {url} to another address: nothing was sent."),
+    (also_pushed, "your git settings send {url} to another address: nothing was sent."),
     (taken, "the name a is taken by another computer, or by this one before"),
     (read_only, "the push failed 4 times ("),
     (absent, "git cannot open {url}-none: it does not exist, or this computer has no login for it."),

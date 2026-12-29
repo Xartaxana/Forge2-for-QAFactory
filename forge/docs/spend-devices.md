@@ -19,8 +19,9 @@ this command.
 
 ## What is sent
 
-- For each conversation: days, token counts and reply counts, the session id, and the names of models, agents and
-  transcript folders. A folder name is made of the path of the project, so it often holds your user name.
+- For each conversation: days, token counts, the numbers of replies, of started agents and of context compactions, the
+  size of the largest context, the session id, and the names of models, agents and transcript folders. A folder name is
+  made of the path of the project, so it often holds your user name.
 - For each computer: its name, the time of the last send and a random number that tells two computers of one name apart.
   With no `device` in the setting, the name is the one your system gives the computer.
 
@@ -66,13 +67,13 @@ The line begins `spend: not shared:`, and the command ends with exit code 3 (2 w
 | `... must hold {"repository": ...` | correct the setting; the line says what is wrong |
 | `... must be an https address with no name or password in it` | write the plain `https` address |
 | `... answers without a login, so it is public` | make the repository private, or name another |
-| `cannot tell whether ... is private` | often no network; the next run tries again |
+| `cannot tell whether ... is private` | often no network; the next run tries again. This question does not read `git config --global`: name a proxy in the environment variable `https_proxy` too, and a certificate in `git config --system` |
 | `git cannot open ...` | check the address, then run the `git ls-remote` line above once |
 | `the push failed 4 times` | your login may be allowed to read and not to write; the counts wait on this computer |
 | `another run holds ...` | wait for it to end |
 | `... cannot be used` | the folder `.forge/spend` cannot be written, or lies inside a git work tree |
 | `the name ... is taken` | write another `device`; this also happens after `.forge/spend` was removed |
-| `your git settings send ... to another address` | look for `insteadOf` and `pushInsteadOf` in `git config --global --list` |
+| `your git settings send ... to another address` | look for `insteadOf`, `pushInsteadOf`, `remote.<address>.url` and `remote.<address>.pushurl` in `git config --global --list` |
 | `the branch forge-spend of ... holds other files` | name another repository |
 | `git failed in .../shared` | the words in brackets are git's own; the folder `shared` can be removed and is made again |
 

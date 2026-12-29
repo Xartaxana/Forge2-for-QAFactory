@@ -11,6 +11,7 @@ Exit: 0 done, or no setting; 2 the page was refused (spend.py's line); 3 not sha
 import argparse
 import contextlib
 import datetime
+import glob
 import json
 import os
 import random
@@ -35,8 +36,8 @@ QUIET = {"GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": "", "GCM_INTERACTIVE": "neve
 LOCAL = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # no ignore list, format or signing of the person
 NET = ("http.lowSpeedLimit=1000", "http.lowSpeedTime=30", "push.gpgSign=false")
 COMMAND = "python -B forge/tools/spend_share.py"
-ELSEWHERE = ("your git settings send %s to another address: nothing was sent. Look at url.*.insteadOf and pushInsteadOf in "
-             "git config --global --list")
+ELSEWHERE = ("your git settings send %s to another address: nothing was sent. Look at url.*.insteadOf, url.*.pushInsteadOf, "
+             "remote.*.url and remote.*.pushurl in git config --global --list")
 PUBLIC = "%s answers without a login, so it is public: nothing was sent. Make it private, or name another in %s"
 UNKNOWN = "cannot tell whether %s is private: nothing was sent (%s); the next run tries again"
 SHUT = "git cannot open %s: it does not exist, or this computer has no login for it. Run once by hand: git ls-remote %s"
@@ -142,12 +143,13 @@ class Clone:
             self.must("init", "-q")
 
     def check_address(self):
-        """Refuses unless git, with the person's config, would go where the setting says, to fetch and to push."""
+        """Refuses unless git, with the person's config, would go where the setting says, to fetch and to push. The remote is
+        named by the address itself: `push <address>` obeys the settings of a remote of that name."""
         self.init()
-        self.must("config", "remote.spend.url", self.url)
+        self.must("config", "remote.%s.url" % self.url, self.url)
         for flags in ((), ("--push",)):
-            got = self.must("remote", "get-url", *flags, "spend", person=True)[1].strip()
-            if not same_place(got, self.url, self.path):
+            got = self.must("remote", "get-url", "--all", *flags, self.url, person=True)[1].splitlines()
+            if not got or not all(same_place(one, self.url, self.path) for one in got):
                 raise memory.Refuse(ELSEWHERE % self.url)
 
     def check(self):
@@ -198,26 +200,17 @@ def utc_now():
 
 
 def copy_own(home, folder):
-    """Each sound file of own/ whose bytes differ, copied into the device's folder; the number copied. Nothing is deleted."""
+    """Each sound file of own/ that says something new, written into the device's folder; their number. Nothing is deleted."""
     latest, copied = spend_counts.tomorrow(), 0
-    for session, files in spend_counts.own_files(home, latest)[0].items():
-        for file in files:
-            try:  # the bytes judged are the bytes sent
-                with open(memory.lp(file), "rb") as fh:
-                    data = fh.read()
-                if not spend_counts.sound(json.loads(data), session, latest):
-                    continue
-            except (OSError, ValueError, RecursionError):
-                continue
-            to = os.path.join(folder, os.path.basename(os.path.dirname(file)), session + ".json")
-            with contextlib.suppress(FileNotFoundError):
-                with open(memory.lp(to), "rb") as fh:
-                    if fh.read() == data:
-                        continue
-            os.makedirs(os.path.dirname(to), exist_ok=True)
-            with open(memory.lp(to), "wb") as fh:
-                fh.write(data)
-            copied += 1
+    for file in sorted(glob.glob(os.path.join(glob.escape(home), "own", "*", "*.json"))):
+        session, record = spend_counts.read_counts(file, latest)
+        to = os.path.join(folder, os.path.basename(os.path.dirname(file)), session + ".json")
+        if record is None or spend_counts.load(to) == record:
+            continue
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        if not memory.write_atomic(to, json.dumps(record, ensure_ascii=False, separators=(",", ":"))):
+            raise OSError("%s is not written" % to)
+        copied += 1
     return copied
 
 

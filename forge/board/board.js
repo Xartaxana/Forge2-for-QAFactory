@@ -653,7 +653,7 @@ async function loadCalibration() {
 }
 window.addEventListener("focus",loadCalibration);
 // The token spend box. No state (a server older than this page, a failed read) keeps it hidden.
-let spendTimer=null;
+let spendTimer=null, presses=0;
 function displaySpend(state) {
   $("#spend").hidden=!state;
   if(!state) return;
@@ -668,11 +668,13 @@ function displaySpend(state) {
 }
 async function loadSpend(press) {
   if(!texts) return;
+  const turn=press===true?++presses:presses;
   let state=null;
   try {
     const response=await fetch("/api/spend",press===true?{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"}:undefined);
     if(response.ok) state=await response.json();
   } catch {}
+  if(turn!==presses) return; // asked before a press, answered after it: old news
   displaySpend(state);
   clearTimeout(spendTimer); // one poll, however many reads were in flight
   if(state?.running) spendTimer=setTimeout(loadSpend,2000);

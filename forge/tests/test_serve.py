@@ -690,7 +690,7 @@ def test_spend_press_and_the_states_of_a_run(monkeypatch, tmp_path):
     ran, gate, end = [], threading.Event(), [None]
 
     def run(argv, env, text, cap, err):
-        ran.append((argv[1:], env["PYTHONIOENCODING"], text, cap, err))
+        ran.append((argv[1:], env["PYTHONIOENCODING"], env["PYTHONUNBUFFERED"], text, cap, err))
         gate.wait(10)
         if isinstance(end[0], Exception):
             raise end[0]
@@ -722,7 +722,7 @@ def test_spend_press_and_the_states_of_a_run(monkeypatch, tmp_path):
                 threading.Event().wait(0.01)
             assert (got["running"], got["code"], got["why"], len(ran) - before) == (False, code, why, 1)
         tool = [str(serve.FORGE / "tools/spend_share.py"), "--root", str(serve.ROOT), "--page"]
-        assert ran[0] == (["-B"] + tool, "utf-8", "", 1800, subprocess.STDOUT)
+        assert ran[0] == (["-B"] + tool, "utf-8", "1", "", 1800, subprocess.STDOUT)
     finally:
         gate.set()
         server.shutdown()
@@ -757,7 +757,9 @@ const states=[null,{running:true,since:"9"},{running:false,since:"9",code:0,page
   {running:false,since:"9",code:3,why:"<b>",page:"10"},{running:false,since:"9",code:null,why:""},{running:false,since:null,code:null}];
 (async()=>{
   const got=states.map(s=>(displaySpend(s),seen()));
-  gone=true; await $("#spendRun").onclick(); got.push($("#spend").hidden,sent);
+  const early=loadSpend(), old=answer; // a focus asks, then the press; the first answer comes last
+  gone=true; await $("#spendRun").onclick(); old({ok:true,json:async()=>states[2]}); await early;
+  got.push($("#spend").hidden,sent);
   console.log(JSON.stringify(got));
 })();
 """
@@ -768,8 +770,8 @@ def test_spend_box_in_the_header(tmp_path):
     """expected from: draft section 6, items 4, edges 7, 8, 13 and its third test row."""
     script = tmp_path / "spend.js"
     waits = "fetch=()=>new Promise(()=>{})"
-    answers = "fetch=(u,o)=>gone?(sent=o?.method,Promise.resolve({ok:false})):new Promise(()=>{})"
-    script.write_text("let gone=false,sent=null;" + PROBE.replace(waits, answers) + source("board.js") + SPEND_CASES, encoding="utf-8")
+    answers = "fetch=(u,o)=>gone?(sent=o?.method,Promise.resolve({ok:false})):new Promise(r=>{answer=r})"
+    script.write_text("let gone=false,sent=null,answer=null;" + PROBE.replace(waits, answers) + source("board.js") + SPEND_CASES, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
     assert [got[0][0], got[6], got[7]] == [True, True, "POST"]
     assert got[1:6] == [[False, True, "", "since 9"], [False, False, "open 10", ""], [False, False, "open 10", "partly <b>"],

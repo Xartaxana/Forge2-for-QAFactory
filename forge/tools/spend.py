@@ -284,7 +284,7 @@ class Reader:
         self.total, self.folder = total, (place(path) or [""])[0]
         self.worker = os.path.basename(path).startswith("agent-")
         self.sid = sid_of(path)
-        self.file, self.nameless = "%s/%s" % (self.sid, os.path.basename(path)), 0
+        self.file, self.nameless = "%s/%s" % (self.sid, os.path.basename(path)), collections.Counter()
         self.file_agent = agent_of_file(path) if self.worker else ""
         self.facts = total.facts.setdefault(self.sid, {"title": "", "peak": 0, "compactions": 0})
         self.context, self.tools = collections.Counter(), {}
@@ -363,7 +363,7 @@ class Reader:
             if self.worker or line.get("isSidechain"):
                 agent = spend_counts.agent_name(text_of(line.get("attributionAgent")) or self.file_agent or "subagent")
             self.reply = {"id": ident, "model": spend_counts.model_name(model), "usage": usage, "seen": dict(self.context), "own": collections.Counter(),
-                          "day": local_day(line.get("timestamp")), "agent": agent}
+                          "at": line.get("timestamp"), "day": local_day(line.get("timestamp")), "agent": agent}
         for block in blocks(line["message"].get("content")):
             self.written(block)
 
@@ -402,9 +402,10 @@ class Reader:
     def count(self, reply, tokens, real, think):
         """One reply into the totals, once per id over all files."""
         total, ident, day, agent = self.total, reply["id"], reply["day"], reply["agent"]
-        if ident is None:  # it goes by its place in the file, so a lost one is missed and a new one is told from it
-            self.nameless += 1
-            ident = "%s#%d" % (self.file, self.nameless)
+        if ident is None:  # it goes by its file, time and size: a lost one is missed, a new one is told from it, a copy is not new
+            ident = "%s#%s#%d" % (self.file, reply["at"], real + tokens["out"])
+            self.nameless[ident] += 1
+            ident += "#%d" % self.nameless[ident]
         if ident in total.ids or not real + tokens["out"]:
             return
         if day is None:
@@ -594,6 +595,15 @@ def tallied(total, state, records, unread):
     return records, {key: e["title"] for key, e in state.items()}, unread
 
 
+def write_last(path, state, was, files):
+    """The state, after the counts. When it is refused, the counts go back to `was`, which the state that stands knows: counts
+    ahead of their state would be added again at every run."""
+    if not spend_counts.write_state(path, state):
+        for (_, session), record in was.items():
+            if record:
+                spend_counts.save(path, session, record, files)
+
+
 def read_own(total, base, path):
     """Read what changed and save it into the home folder `path`; with no path read everything and keep nothing."""
     latest = spend_counts.tomorrow()
@@ -608,7 +618,7 @@ def read_own(total, base, path):
     total.kept = len((set(state) | set(records)) - set(todo))
     if path and todo and not spend_counts.write_state(path, state):
         path = None  # counts saved without their state would be added again at the next run: this one keeps nothing
-    total.read_now, unwritten = sum(len(sigs[key]) for key in todo), {}
+    total.read_now, unwritten, was = sum(len(sigs[key]) for key in todo), {}, dict(records)
     for key in todo:
         before = state.get(key)
         record, entry = read_one(total, key, found[key], sigs[key], before, records.get(key))
@@ -621,7 +631,7 @@ def read_own(total, base, path):
         elif path:
             unwritten[key] = before  # as its file: the next run reads it again
     if path:
-        spend_counts.write_state(path, {key: e for key, e in {**state, **unwritten}.items() if e})
+        write_last(path, {key: e for key, e in {**state, **unwritten}.items() if e}, {key: was.get(key) for key in todo}, files)
     return tallied(total, state, records, len(unsound))
 
 
