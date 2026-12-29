@@ -15,7 +15,8 @@ A gist holds `gist_min` words and covers every cut holding it (normal form, case
 cuts it equals; an id is one of the base set's carry ids and covers its gone id and every cut whose removed line holds it (a
 rule whose case stands in forge/rule-origins.md does not hold it: that cut is named by its gist). `paired:`, `reworded (by
 line):`, `to code (by line):` and `unused:` are evidence for the critic and the Lead, never a verdict. A config key changed
-against the base needs `ratchet-raise: rule-cuts.json <key> -- <W-n>`. In a range that brings a new release of the forge,
+against the base needs `ratchet-raise: rule-cuts.json <key> -- <W-n>`. A base with neither forge/rule-cuts.json nor
+this program holds no forge: nothing is judged. In a range that brings a new release of the forge,
 what the release itself cut or changed is not judged (brought, project.rows) and `by the release:` counts its cuts.
 """
 import collections
@@ -458,7 +459,13 @@ def run(argv):
     if base is None:
         print("cuts not judged: no base")
         return 0
-    old = ratchets.table(a.root, REL, base, brought_to="HEAD")
+    old = ratchets.table(a.root, REL, base, lambda _: None, brought_to="HEAD")
+    # no forge at the base: every line of an old kit's rules would be a cut (the move off it: 1624 of them)
+    if old is None and ratchets.git(a.root, "cat-file", "-e", "%s:forge/tools/rule_cuts.py" % base).returncode:
+        print("born: %s holds no forge, cuts not judged" % base[:12])
+        return 0
+    if old is None:  # the forge is there, its table was lost: the cuts are judged, a changed key cannot be seen
+        print("%s lost %s: compare its keys by hand with the last commit that holds it" % (base[:12], REL))
     keys = raised(old, cfg) if old is not None else {}
     was = old.get("not_confirming") if isinstance(old, dict) else None
     listed = set(cfg["not_confirming"]) | set(was if CHECKS["not_confirming"](was) else ())  # B2: the push may empty it

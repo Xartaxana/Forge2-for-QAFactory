@@ -209,21 +209,25 @@ def inside(root, path):
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")  # a fence marker, indented or not
 
 
-def parse(text):
-    """Return ({name: (inline value, [path lines])}, [repeated names]). Fenced and > quoted lines are no header lines
-    (R11-f); the first of a repeated name stays; a key-shaped line ends a path block, any other line joins it."""
-    out, rep, cur, fence = {}, [], None, None
+def unfenced(text):
+    """The lines outside code blocks. A block is closed only by its own character, at least as long, nothing after it (review
+    t-1947, N1); an unclosed one leaves the rest unread: a missing line is reported, never a false ok."""
+    fence = None
     for ln in text.splitlines():
         f = FENCE.match(ln)
         if fence is None and f:
             fence = f.group(1)
-            continue
-        if fence is not None:
-            # closed only by its own character, at least as long, nothing after it (review t-1947, N1); an unclosed
-            # fence leaves the rest unread: a missing line is reported, never a false ok
-            if f and f.group(1)[0] == fence[0] and len(f.group(1)) >= len(fence) and not f.group(2).strip():
-                fence = None
-            continue
+        elif fence is None:
+            yield ln
+        elif f and f.group(1).startswith(fence) and not f.group(2).strip():
+            fence = None
+
+
+def parse(text):
+    """Return ({name: (inline value, [path lines])}, [repeated names]). Fenced and > quoted lines are no header lines
+    (R11-f); the first of a repeated name stays; a key-shaped line ends a path block, any other line joins it."""
+    out, rep, cur = {}, [], None
+    for ln in unfenced(text):
         if ln.startswith(">"):
             continue
         m = HEAD.match(ln)
@@ -881,12 +885,17 @@ ROLE_PAGE, ROLE_MAX = "forge/project/ROLES.md", 6000  # the project's own rules 
 
 
 def role_lines(root, role):
-    """The role's section of ROLE_PAGE, indented so that no line of it reads as a header line. No page, no section: nothing."""
+    """The role's section of ROLE_PAGE, indented so that no line of it reads as a header line. No page, no section: nothing; a
+    heading that differs in case or spaces alone is named, or its rules would be lost unseen."""
     head = "## " + role
     body, why, _ = section(root, ROLE_PAGE, head)
+    if not os.path.exists(os.path.join(root, ROLE_PAGE)):
+        return []
+    text = read_text(root, ROLE_PAGE)[0]
+    near = [x for x in unfenced(text or "") if x.rstrip() != head and x.casefold().split() == head.split()]
+    lost = ['role rules: not printed: %s: write "%s" as "%s"' % (ROLE_PAGE, near[0], head)] if near else []
     if not body:
-        unread = os.path.exists(os.path.join(root, ROLE_PAGE)) and read_text(root, ROLE_PAGE)[0] is None
-        return ["role rules: not printed: " + why] if unread else []
+        return lost or (["role rules: not printed: " + why] if text is None else [])
     kept = body[:sum(n <= ROLE_MAX for n in itertools.accumulate(len(x.encode()) + 1 for x in body))]
     out = ['role rules: %s, "%s" -- the project\'s own rules for this role, a part of the launch text' % (ROLE_PAGE, head)] + kept
     if len(kept) < len(body):
@@ -895,7 +904,7 @@ def role_lines(root, role):
         out.append("  (%s)" % why)
     if sum(bool(FENCE.match(x)) for x in kept) % 2:  # a `## ` line inside a code block ends a section
         out.append('  (a code block stands open here: read "%s" in %s)' % (head, ROLE_PAGE))
-    return out
+    return out + lost
 
 
 RESULT_SKILL = ".claude/skills/text-result/SKILL.md"
