@@ -233,11 +233,12 @@ def recorded(root, commit, tree):
     return known
 
 
-def uncited(files, known):
-    """No file of a release cites a record: it ships none. Judged over what is written, since `add` brings project files in."""
+def uncited(files, known, sources):
+    """No file of a release cites a record: it ships none. Judged over what is written, since `add` brings project files in;
+    sources: {path: the file at the home it is made from}, the one to mend."""
     for path, _, raw, _ in files:
         for _, line, rid in [] if ratchets.is_binary(path) else words.cites_in(path, words.decoded(raw), known):
-            raise refuse("%s:%d: %s: a general file cites no record" % (fb.shown(path), line, rid), words.CITE_DOOR)
+            raise refuse("%s:%d: %s: a general file cites no record" % (fb.shown(sources.get(path, path)), line, rid), words.CITE_DOOR)
 
 
 def shaped(path, raw):
@@ -373,7 +374,7 @@ def build(root, out, without=(), checkout=None, publishing=True):
     parts = [{key: part[key] for key in ("id", "gives", "keys")} for part in data["parts"] if part["id"] not in without]
     top = {"schema": release_manifest.SCHEMA, "version": version, "source": commit, "digest": digest, "parts": parts}
     files.append((release_manifest.MANIFEST, False, release_manifest.rendered(top, listing), "core"))
-    uncited(files, recorded(root, commit, tree))
+    uncited(files, recorded(root, commit, tree), {release_manifest.MANIFEST: DATA, **{add["to"]: add["from"] for add in data["add"]}})
     said = ["version %s, commit %s, %d files, parts: %s"
             % (version, commit[:12], len(files), ", ".join(part["id"] for part in parts) or "none, the core alone")]
     dirty = left_out(root, commit, own, {DATA, project.REL, *(add["from"] for add in data["add"])})

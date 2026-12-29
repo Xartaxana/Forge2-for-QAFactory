@@ -1496,7 +1496,7 @@ def test_cut_markers_count_and_command():
     assert "on 2 cards" in out and "view --for owner" in out and all(len(x) <= 120 for x in out.splitlines() if "[cut" in x)
 
 
-# t-9658 (owner 08.12): the `where to look` block stands on every source, never cut, <= 10 lines and 1000 B; the emitted text stays
+# t-9658: the `where to look` block stands on every source, never cut, <= 10 lines and 1000 B; the emitted text stays
 # under CAP 9500 (margin under the harness's 10,000-character stdout cap); a cut list keeps its count-and-command marker
 def test_where_to_look_block_never_cut(tmp_path):
     root = mkroot(tmp_path, ci=False)

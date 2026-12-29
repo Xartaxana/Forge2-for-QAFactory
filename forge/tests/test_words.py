@@ -133,7 +133,7 @@ CHECK = [  # (records, files, exit, fragments in the output, expected from)
     (b'{"schema": "words/2",\n"records": []}\n\xff', {}, 2, ["owner-words.yaml:3: not UTF-8"], "card B3 edge: non-UTF-8 names the line"),
     (b"[]", {}, 2, ["not a words/2 registry"], "card B3 edge: schema"),
     (b'{"schema": "words/1", "records": []}\n', {}, 2, ["not a words/2 registry"], "t-2010 M3: a wrong schema on a dict"),
-    ([FORGE], {"CLAUDE.md": "(case: W-1, see FH-D-1200)"}, 0, ["1 citations"], "t-2010 B3-1: FH-D-12 is no citation"),
+    ([FORGE], {"CLAUDE.md": "(case: W-1, see FH-D-1200)"}, 0, ["1 citations"], "t-2010 B3-1: FH-D-1200 is no citation"),
     ([FORGE], {"CLAUDE.md": "(case: W-1)", "forge/delivered/CLAUDE.md.txt": "(case: W-9996XYZ)"}, 0, ["1 citations"],
      "phase 3 spec, section 7: a kept text repeats a judged page"),
     ([FORGE], {"CLAUDE.md": "(case: W-1; old D-0056)"}, 0, ["1 citations"], "t-2010 B3-1: D-0056 is no citation"),
@@ -204,7 +204,7 @@ BAD = [  # (mutation of a valid word record, fragment of the refusal, expected f
     ({"id": "D-2", "kind": "decision", "text": "t", "decided_by": "boss", "rests_on": [], "words": None},
      "decided_by 'boss' is not one of owner, lead, architect", "card B3 decision fields"),
     ({"id": "D-2", "kind": "decision", "text": "t", "decided_by": "architect", "rests_on": ["W-1"], "words": None,
-      "scope_by": "architect"}, None, "card B3: the Architect decides and names the scope (owner's word 30.11.2026)"),
+      "scope_by": "architect"}, None, "card B3: the Architect decides and names the scope"),
     ({"id": "D-2", "kind": "decision", "text": "t", "decided_by": "lead", "rests_on": ["W-1"], "words": None,
       "open": "x", "scope_by": "lead"}, None, "card B3: a decision resting on an existing word is accepted"),
     ({"id": "D-2", "kind": "decision", "text": "t", "decided_by": "lead", "rests_on": [], "words": None}, "rests_on is empty and basis",
@@ -812,12 +812,17 @@ def test_add_numbers_over_both_files_and_writes_the_projects(tmp_path):  # expec
 
 
 def test_a_general_file_citing_a_record(tmp_path):  # expected from: the no-words-registry spec, section 5 and N4 edges 1 to 9
-    files = {"CLAUDE.md": "W-402KQZ", ".claude/skills/s/SKILL.md": "W-1", "forge/tests/t.py": "W-1 W-401KQZ W-402KQZ",
+    files = {"CLAUDE.md": "W-402KQZ", ".claude/skills/s/SKILL.md": "_W-1_", "forge/tests/t.py": "W-1 '\\nW-401KQZ' W-402KQZ",
              "forge/project/ROLES.md": "W-402KQZ"}
     root = two(tmp_path, [FORGE, rec(401, id="W-401KQZ")], [], files)
     old = "CLAUDE.md:1: W-402KQZ no such record"
     code, out = run(root, "check")
     assert code == 1 and "git cannot list them" in out and old in out, out
+    with open(os.path.join(root, ".git"), "w") as fh:  # a repository git cannot read
+        fh.write("x")
+    code, out = run(root, "check")
+    assert code == 2 and "cannot judge: general files: git cannot list them" in out, out
+    os.remove(os.path.join(root, ".git"))
     _git(root, "init", "-q")
     code, out = run(root, "check")
     assert code == 2 and "cannot judge: general files: 0 read" in out, out

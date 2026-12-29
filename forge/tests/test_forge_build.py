@@ -255,7 +255,7 @@ def test_a_record_cited_in_the_release(home, tmp_path, capsys):
     for files, code, names in (
             ({words.FORGE_REG: words.render([{"id": "W-401KQZ"}])}, 1, "forge/tests/test_bread.py:1: W-401KQZ: a general file"),
             ({words.FORGE_REG: "{"}, 2, words.FORGE_REG + ":1: broken syntax"),
-            ({words.FORGE_REG: None, "forge/project/page.md": "\nW-402KQZ\n"}, 1, "README.md:2: W-402KQZ: a general file")):
+            ({words.FORGE_REG: None, "forge/project/page.md": "\nW-402KQZ\n"}, 1, "forge/project/page.md:2: W-402KQZ: a general file")):
         commit(home, files)
         got, out, err = build(capsys, home, tmp_path / "out")
         assert (got, out) == (code, "") and names in err and "; door: " in err and not (tmp_path / "out").exists(), err

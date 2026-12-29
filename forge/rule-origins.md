@@ -30,6 +30,7 @@ carry: FR-59, FR-66, FR-68, FR-70, FR-71, FR-76, FR-79, FR-84, FR-86, FR-87, FR-
 - "Session start prints now, last" (case: FH-1007, FH-4151)
 - "For work on the product, read" (case: plan 8)
 - "An optional hand-back line `snag" (case: plan record 25.11.2026 22:20; B11)
+- "Write only your dispatch's owns" (case: owner 24.11.2026)
 - "A task that does not" (case: S9, dev1.jsonl:5031)
 - "A writing or parallel dispatch" (case: FR-239, FR-243)
 - "Read the repo freely beyond" (case: FR-242)
@@ -415,7 +416,7 @@ carry: FS-37, FS-38, FS-39, FS-45, FS-48
 
 - "A product preference, a priority" (case: W-576MQX)
 
-## .claude/skills/idea-goal/SKILL.md::The eight steps and their documents
+## .claude/skills/idea-goal/SKILL.md::idea-goal: the goal document of a new idea (steps 1-4)
 
 - "The deliverable is ONE file," (case: D-157CWD)
 

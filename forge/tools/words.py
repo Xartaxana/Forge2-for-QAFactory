@@ -17,7 +17,7 @@ history, at its home; only this module joins them. At the home a general file ci
 ship: a release carries neither.
 
 Exit: check 0 green (`listed:` lines are for the owner, never red), 1 red, 2 cannot judge (registry unreadable or absent,
-or a BOOT `plan` line whose page, plan_page of the data file, cannot be read);
+or a BOOT `plan` line whose page, plan_page of the data file, cannot be read, or at the home git lists no general file);
 add 0 written, 1 registry busy, 2 refused;
 promote 0 done, dry run or nothing to move, 1 busy, 2 refused or cannot judge. Importable: resolve_id(root, id) (B20), plan_key_ok(root, key, page) (B13: the one
 resolver of `plan <h>[.<n>]` keys). Two residuals, known: a paraphrase entered as words is not detectable by code (the
@@ -98,7 +98,8 @@ def refusal_text(problems):
 
 
 # N1: an id-like token is judged by journal.id_form; a malformed one (a two-letter tag) is red, never skipped unseen
-CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9][A-Za-z0-9]*)\b")
+# an id after an escape of a string (the n of a line feed) or inside underscores is an id too
+CITE_RE = re.compile(r"(?:(?<![^\W_])(?<!-)|(?<=\\[nrt]))([WD])-([1-9][A-Za-z0-9]*)(?![^\W_])")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
 # N9 (K-h): the one state line is a pointer to the work list; its text is the Architect's, an edit of it needs a new STATE_LINE
 STATE_LINE = "state: order, milestones and priority of work -- forge/worklist.yaml"
@@ -783,6 +784,8 @@ def held_back(root, halves, cfg):
         return set(), [], []
     got = general_cites(root, cfg, set(by_id(joined(halves))))
     if got is None:
+        if os.path.lexists(os.path.join(root, ".git")):  # a repository whose git does not answer: its files are not judged
+            raise CannotJudge("general files: git cannot list them (door: run git ls-files here and mend what it says)")
         return set(), [], ["general files: git cannot list them, what they cite is not judged"]
     read, cites = got
     if not read:  # git lists nothing where nothing is added yet: no file judged is no green
