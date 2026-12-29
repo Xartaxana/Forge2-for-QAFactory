@@ -449,6 +449,9 @@ func (r *runner) openEntries(pred string) string {
 	doc, _ := readObject(r.s.Project, r.rec.Dir, ownFile[pred])
 	var out []string
 	for _, e := range list(doc["questions_open"]) {
+		if m, _ := e.(map[string]any); m["asked"] == true { // put to the person before the report: open, not asked twice
+			continue
+		}
 		if text := knowledge.OneLine(r.s, journal.Question(e)); text != "" {
 			out = append(out, fmt.Sprintf("%d. %s", len(out)+1, text))
 		}
