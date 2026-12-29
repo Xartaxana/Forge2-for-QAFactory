@@ -17,8 +17,8 @@ Get this repository into a folder outside your project. Your project is a git re
 `git init -b main`. Then one command prints a plan, and the same command with `--write` and the plan's code writes it:
 the forge's files, your project's data file, its pages, its empty records and a CI workflow for GitHub. With
 `--origin URL` it also writes `forge/remote.json`, which the check before a push needs. It says what is left to do, and
-your own files are not overwritten. The steps, the update and what to do at a stop are on
-[install and update](forge/docs/install.md).
+your own files are not overwritten. The commands, to run with your own values, the update and what to do at a stop are
+on [install and update](forge/docs/install.md).
 
 ## Optional parts
 
