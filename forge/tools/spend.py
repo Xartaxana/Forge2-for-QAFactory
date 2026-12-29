@@ -1,4 +1,3 @@
-# card: L-728SKE
 """The token spend page: reads every transcript of the computer once and writes one file, spend.html, into the memory folder.
 
 spend.py [--root D] [--memory D]
