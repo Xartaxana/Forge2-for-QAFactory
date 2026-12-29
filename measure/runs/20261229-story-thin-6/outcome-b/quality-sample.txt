@@ -1,0 +1,43 @@
+code places the run wrote: 31 in 3 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart.spec.ts:4:3
+    Cart / Add to cart API › @api @regression repeated adds of one book sum into one line
+tests/api/cart/cart.spec.ts:12:3
+    Cart / Add to cart API › @api @regression adds beyond stock or with a wrong quantity are refused and change nothing
+tests/api/cart/cart.spec.ts:33:3
+    Cart / Add to cart API › @api @regression one guest cannot see another guest cart
+tests/api/cart/cart.spec.ts:60:5
+    Cart / Guest cart merge at sign-in › @api @regression the higher quantity wins: account 2, guest 4
+    Cart / Guest cart merge at sign-in › @api @regression the higher quantity wins: account 6, guest 4
+tests/api/cart/cart.spec.ts:77:3
+    Cart / Guest cart merge at sign-in › @api @regression guest items survive sign-in to an account that already has a cart
+tests/api/cart/cart.spec.ts:114:3
+    Cart / Order from the cart › @api @regression one cart ordered by two requests at once gives one order
+tests/e2e/cart/add-to-cart.spec.ts:12:3
+    Cart / Add to cart › @smoke @regression guest adds from a catalog card and the cart survives a reload
+tests/e2e/cart/add-to-cart.spec.ts:23:3
+    Cart / Add to cart › @smoke @regression three copies added on the book page show in the cart with their subtotal
+tests/e2e/cart/add-to-cart.spec.ts:38:3
+    Cart / Add to cart › @regression a sold-out book cannot be added
+tests/e2e/cart/add-to-cart.spec.ts:60:3
+    Cart / Add to cart › @regression a two-digit quantity can be typed in the cart
+tests/e2e/cart/add-to-cart.spec.ts:96:3
+    Cart / Add to cart › @regression adding from a category keeps the shopper in that category
+tests/e2e/cart/add-to-cart.spec.ts:109:3
+    Cart / Add to cart › @regression a cart that failed to load is not shown as empty
+tests/e2e/cart/add-to-cart.spec.ts:148:3
+    Cart / From the cart to the order › @regression the cart shows the price as it is now
+tests/e2e/cart/add-to-cart.spec.ts:181:3
+    Cart / From the cart to the order › @regression the order is never charged a total the checkout did not show
+tests/e2e/cart/cart-rules.spec.ts:17:3
+    Cart / Product owner rules › @regression an add after the session is lost asks to sign in instead of reporting success
+tests/e2e/cart/cart-rules.spec.ts:38:3
+    Cart / Product owner rules › @regression an admin saving a new title does not bring sold copies back
+tests/e2e/cart/cart-rules.spec.ts:73:3
+    Cart / Product owner rules › @regression two presses on Move to cart put one copy in the cart
+tests/e2e/cart/cart-rules.spec.ts:106:3
+    Cart / Product owner rules › @regression sign-in tells the shopper that the cart was changed
+tests/e2e/cart/cart-rules.spec.ts:128:3
+    Cart / Product owner rules › @regression on a phone the pop-up does not cover the cart link
+tests/e2e/cart/cart-rules.spec.ts:161:3
+    Cart / Product owner rules › @regression shipping is free from $50.00 and the label says so

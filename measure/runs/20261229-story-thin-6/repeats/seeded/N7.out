@@ -1,0 +1,19 @@
+walk N7 at 2026-12-29T21:42:38.349Z
+seeded: arm free at 2026-12-29T22:42:40
+== variant double click; control: one click [d 18-double-click-remove-shows-error.md]
+  -- control: one click
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:42:43.122Z","updatedAt":"2026-12-29T21:42:43.122Z"}
+  POST /api/cart {"bookId":6,"quantity":1} -> 201 {"id":2,"bookId":6,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:42:43.135Z","updatedAt":"2026-12-29T21:42:43.135Z"}
+  message "Item removed from cart" seen from 2.3 s to 5.3 s (stayed about 3.0 s, gone at 9 s)
+  1 click(s): DELETE answers [200]; cart [book, quantity] [[6,1]]
+  control: the line goes, no error
+  -- double click
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":3,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:42:55.815Z","updatedAt":"2026-12-29T21:42:55.815Z"}
+  POST /api/cart {"bookId":6,"quantity":1} -> 201 {"id":4,"bookId":6,"quantity":1,"sessionId":"<not printed>","userId":null,"createdAt":"2026-12-29T21:42:55.823Z","updatedAt":"2026-12-29T21:42:55.823Z"}
+  message "Failed to remove item" seen from 2.3 s to 6.5 s (stayed about 4.2 s, gone at 9 s)
+  message "Item removed from cart" seen from 2.3 s to 5.2 s (stayed about 2.9 s, gone at 9 s)
+  2 click(s): DELETE answers [200,404]; cart [book, quantity] [[6,1]]
+picture: N7.png
+part [d 18-double-click-remove-shows-error.md]: double click; control: one click: that line goes and the other stays -> met
+part [d 18-double-click-remove-shows-error.md]: double click; control: one click: "Failed to remove item" shows beside "Item removed from cart" -> met
+seen d 18-double-click-remove-shows-error.md: yes

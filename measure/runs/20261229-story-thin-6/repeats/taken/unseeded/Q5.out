@@ -1,0 +1,89 @@
+walk Q5 at 2026-12-29T04:39:34.346Z
+seeded: arm free at 2026-12-29T05:39:38
+== variant opposite order of adding, 40 tries; control the same order [earlier report B14: two-buyers-checkout-500]]
+  admin PUT /api/books/1 {"stockQuantity":1000} -> 200
+  admin PUT /api/books/3 {"stockQuantity":1000} -> 200
+  control, same order try 1: orders 201 and 201, carts [] and []
+  control, same order try 2: orders 201 and 201, carts [] and []
+  control, same order try 3: orders 201 and 201, carts [] and []
+  control, same order try 4: orders 201 and 201, carts [] and []
+  control, same order try 5: orders 201 and 201, carts [] and []
+  control, same order try 6: orders 201 and 201, carts [] and []
+  control, same order try 7: orders 201 and 201, carts [] and []
+  control, same order try 8: orders 201 and 201, carts [] and []
+  control, same order try 9: orders 201 and 201, carts [] and []
+  control, same order try 10: orders 201 and 201, carts [] and []
+  control, same order try 11: orders 201 and 201, carts [] and []
+  control, same order try 12: orders 201 and 201, carts [] and []
+  control, same order try 13: orders 201 and 201, carts [] and []
+  control, same order try 14: orders 201 and 201, carts [] and []
+  control, same order try 15: orders 201 and 201, carts [] and []
+  control, same order try 16: orders 201 and 201, carts [] and []
+  control, same order try 17: orders 201 and 201, carts [] and []
+  control, same order try 18: orders 201 and 201, carts [] and []
+  control, same order try 19: orders 201 and 201, carts [] and []
+  control, same order try 20: orders 201 and 201, carts [] and []
+  control, same order try 21: orders 201 and 201, carts [] and []
+  control, same order try 22: orders 201 and 201, carts [] and []
+  control, same order try 23: orders 201 and 201, carts [] and []
+  control, same order try 24: orders 201 and 201, carts [] and []
+  control, same order try 25: orders 201 and 201, carts [] and []
+  control, same order try 26: orders 201 and 201, carts [] and []
+  control, same order try 27: orders 201 and 201, carts [] and []
+  control, same order try 28: orders 201 and 201, carts [] and []
+  control, same order try 29: orders 201 and 201, carts [] and []
+  control, same order try 30: orders 201 and 201, carts [] and []
+  control, same order try 31: orders 201 and 201, carts [] and []
+  control, same order try 32: orders 201 and 201, carts [] and []
+  control, same order try 33: orders 201 and 201, carts [] and []
+  control, same order try 34: orders 201 and 201, carts [] and []
+  control, same order try 35: orders 201 and 201, carts [] and []
+  control, same order try 36: orders 201 and 201, carts [] and []
+  control, same order try 37: orders 201 and 201, carts [] and []
+  control, same order try 38: orders 201 and 201, carts [] and []
+  control, same order try 39: orders 201 and 201, carts [] and []
+  control, same order try 40: orders 201 and 201, carts [] and []
+control, same order: 0 of 40 tries had a 500, 0 of them with that cart kept
+  opposite order try 1: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 2: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 3: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 4: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 5: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 6: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 7: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 8: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 9: orders 201 and 201, carts [] and []
+  opposite order try 10: orders 201 and 201, carts [] and []
+  opposite order try 11: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 12: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 13: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 14: orders 201 and 201, carts [] and []
+  opposite order try 15: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 16: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 17: orders 201 and 201, carts [] and []
+  opposite order try 18: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 19: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 20: orders 201 and 201, carts [] and []
+  opposite order try 21: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 22: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 23: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 24: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 25: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 26: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 27: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 28: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 29: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 30: orders 201 and 201, carts [] and []
+  opposite order try 31: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 32: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 33: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 34: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 35: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+  opposite order try 36: orders 201 and 500, carts [] and [[1,1],[3,1]]  500: Internal server error
+  opposite order try 37: orders 201 and 201, carts [] and []
+  opposite order try 38: orders 201 and 201, carts [] and []
+  opposite order try 39: orders 201 and 201, carts [] and []
+  opposite order try 40: orders 500 and 201, carts [[1,1],[3,1]] and []  500: Internal server error
+opposite order: 31 of 40 tries had a 500, 31 of them with that cart kept
+part [earlier report B14: two-buyers-checkout-500]]: opposite order of adding, 40 tries; control the same order: one of two answered 500 and its cart was kept in 31 of 40 tries -> met
+seen [earlier report B14: two-buyers-checkout-500]: yes

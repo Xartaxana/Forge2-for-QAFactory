@@ -1,0 +1,16 @@
+walk V10 at 2026-12-27T01:47:40.590Z
+seeded: arm free at 2026-12-27T02:47:43
+== variant book page double click [a BUG-13-book-page-second-click-ignored.md]
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"138010b9-...","userId":null,"createdAt":"2026-12-27T01:47:50.320Z","updatedAt":"2026-12-27T01:47:50.320Z"}
+picture: V10.png
+  message "Book added to cart" seen from 0.2 s to 3.3 s (stayed about 3.0 s, gone at 6 s)
+  try 1: answers 201, cart [[3,2]], success messages 1  HIT
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"eeccf981-...","userId":null,"createdAt":"2026-12-27T01:48:02.483Z","updatedAt":"2026-12-27T01:48:02.483Z"}
+  message "Book added to cart" seen from 0.2 s to 3.2 s (stayed about 2.9 s, gone at 6 s)
+  try 2: answers 201, cart [[3,2]], success messages 1  HIT
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":3,"bookId":3,"quantity":1,"sessionId":"37bb3bc6-...","userId":null,"createdAt":"2026-12-27T01:48:13.724Z","updatedAt":"2026-12-27T01:48:13.724Z"}
+  message "Book added to cart" seen from 0.2 s to 3.2 s (stayed about 2.9 s, gone at 6 s)
+  try 3: answers 201, cart [[3,2]], success messages 1  HIT
+tries 3, hits 3
+part [a BUG-13-book-page-second-click-ignored.md]: book page double click: 2 copies and one success message -> met
+seen a BUG-13-book-page-second-click-ignored.md: yes
