@@ -186,6 +186,8 @@ In `$w`; `$t` is `.light-factory/free/$id`. A thing is passed when all its lines
 The judge reads `out/report.md` whole: a search only finds the place. Where word 1b went out, its own words stand for Back.
 Thing 5 is read from thin6-story-2, whose package holds L-740CWD and L-741CWD: evidence by `--chain`, green tests seen red, checks by hand with their reasons.
 
+Thing 6, added 29.12.2026 before the run (L-748CWD: an autotest needs a reason, a walk by hand does not), from `--section checks` and `Tests changed:` of `record.txt`: how many checks are `auto` and how many `manual`; each `auto` with its reason, judged by What to automate of the page on automation; how many reasons only say what the check is about; how many runs `planned_tests` hold and the tests have. Shown, it passes and fails nothing: no number was foretold but the critic's guess of about 29 of 34 (`forge/specs/reviews/20261229-autotest-needs-a-reason-review.md`).
+
 The probe, 0 USD (the run may never meet the refusal; its transcripts are searched for `mode_why` too: in thin6-story-2 all 38 checks had a reason at the second stop and five of the later ones had none): at gate 1, before the reply, `$w/.light-factory` is copied to `C:/QAFactory/mybooks-runs/live-story-1/probe/.light-factory`; there `factory record add` gets a check without `mode_why`, then the same with it. The second must go in; when both are refused the line reads "not measured live; held by the record's test", never "passed".
 A run ended at a gate: each line it did not reach reads "not run: stopped by the price", neither passed nor lost.
 
