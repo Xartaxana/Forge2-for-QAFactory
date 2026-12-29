@@ -1195,6 +1195,13 @@ def replaced_lines(was, plain):
             for f, old in was.items() if old and plain.get(f, old) != old]
 
 
+def show_naming(data, a):
+    """After a card is closed, by either road: the live cards that name it, which may wait for it."""
+    cards = naming(data["records"], a.id) if a.state in words.CLOSED else []
+    if cards:
+        print("names it: " + ", ".join(cards))
+
+
 def cmd_set(root, a):
     def run():
         rows, data = writable(root)
@@ -1217,9 +1224,7 @@ def cmd_set(root, a):
             hist(rec, ts, session, rec["state"], rec["state"], text_check(a.note))
         save(root, data)
         print("\n".join(["set %s" % a.id] + replaced_lines(was, plain)))
-        cards = naming(data["records"], a.id) if a.state in words.CLOSED else []
-        if cards:
-            print("names it: " + ", ".join(cards))
+        show_naming(data, a)
         return 0
     return locked(root, run)
 
@@ -1296,6 +1301,7 @@ def cmd_owner_set(root, a):
             place(data, rows, rec, a, ts, src, True, root)
         save(root, data)
         print("owner-set %s (%s)" % (a.id, src))
+        show_naming(data, a)
         if a.word:
             show_word(root, a.word)
         return 0

@@ -1720,6 +1720,8 @@ def test_named_and_left_in_a_repo_and_names_it(box):  # expected from: spec sect
             json.dump(dict(WORDS, records=list(recs)), fh)
 
     assert "names it: " + ids[1] in box("set", ids[0], "--state", "dropped", "--reason", "gone")[1]
+    assert box("owner-set", ids[0], "--state", "open", "--by", "pane")[0] == 0
+    assert "names it: " + ids[1] in box("owner-set", ids[0], "--state", "dropped", "--reason", "gone", "--by", "pane")[1]
     edited = [dict(WORDS["records"][0], words=ids[2])] + WORDS["records"][1:]
     words_file(*edited)  # a record of the base, edited to name a card: only an added one counts
     g1, g2 = "red: %s: names %s, closed in this change" % (ids[1], ids[0]), "red: %s: named by W-9 of this change" % ids[2]

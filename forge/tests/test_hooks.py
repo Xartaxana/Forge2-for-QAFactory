@@ -1933,7 +1933,7 @@ def test_hung_host_by_key(tmp_path, monkeypatch):  # K7: one road; the codex row
     # expected from: L-63, the listing of 29.12.2026 (paths redacted): call <- launcher <- app-server; the hook's own pwsh is no call
     text = get(mxc(150, 100, 3602), call(201, 150, 3601, "Start-Sleep 900"), call(202, 100, 3700, "if (1) {\n}\necho b"),
                (203, 100, NOW - 9000, r'"C:\p\pwsh.exe" -NoProfile -Command "& python -B x.py"'))
-    assert "hung?: 2 tool calls of session 100" in text and " 1h00m sleep Start-Sleep 900 -- check" in text and "echo b" in text
+    assert "hung?: 2 tool calls of any chat of the app process 100" in text and " 1h00m sleep Start-Sleep 900 -- check" in text and "echo b" in text
     assert "hung?" not in get(mxc(150, 100, 3602), call(201, 150, 3600, "x")) and "orphan calls" not in text
     gone = get(mxc(150, 999, 3602), call(201, 150, 3601, "Start-Sleep 900"))  # its app is gone, the launcher lives
     assert "hung?" not in gone and "201@" in orphan_line(gone)

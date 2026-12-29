@@ -87,9 +87,9 @@ NT_ROW = {"wrapper": "(?s)(?:%s)|(?:%s)" % (BASH_FORM, CMD_FORM),
 # (Codex's own opening lines up to a `}` at the line's start, then the command) under a launcher, `codex.exe --__codex-windows-mxc`, whose
 # parent is the app's one `codex.exe ... app-server`; that process serves every chat of the app, so a line names the calls of them all.
 # A program that a finished call left behind is ended by Codex: it was gone within 30 s.
-CODEX_NT = {"session": r'^"?[^"]*?\\codex\.exe"?(?:\s+(?!--__codex)|$)', "launcher": r'^"?[^"]*?\\codex\.exe"? --__codex-windows-mxc(?:\s|$)',
+CODEX_NT = {"session": r'^"?[^"]*?\\codex\.exe"?(?:\s|$)', "launcher": r'^"?[^"]*?\\codex\.exe"? --__codex-windows-mxc(?:\s|$)',
             "wrapper": r'(?s)^"?[^"]*?\\(?:pwsh|powershell)\.exe"? .*?-Command "try \{ \[Console\]::OutputEncoding=',
-            "inner": r'(?s)\n\}\r?\n(.*?)"?\s*$'}
+            "inner": r'(?s)\n\}\r?\n(.*?)"?\s*$', "of": "any chat of the app process"}
 # t-9713 (c): posix shapes measured on a Linux host (ps -eo args=): the session is `/opt/claude-code/bin/claude ...`, a Bash call is
 # its direct child `/bin/bash -c source <snapshot> ... eval '<cmd>' < /dev/null && pwd -P ...`; claude only (codex/posix unmeasured)
 POSIX_ROW = {"session": r"^(?:\S*/)?claude(?:\s|$)", "wrapper": r"(?s)^(?:\S*/)?bash -c source .*\beval '",
@@ -650,9 +650,9 @@ def own_line(own, sess, by, row, now, lim):
     n = lim["rows_max"]
     items = [call_text(r, row, by, now, n) for r in own[:n]]
     more = " and %d more" % (len(own) - n) if len(own) > n else ""
-    return ["hung?: %d tool calls of session %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
+    return ["hung?: %d tool calls of %s %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
             "or leave it (the Lead); a run started on purpose ends its command with '# %s' and shows as long run: until %d s" % (
-                len(own), sess[0], lim["hung_after_s"], "; ".join(items), more, LONG_RUN, 4 * lim["hung_after_s"])] if own else []
+                len(own), row.get("of", "session"), sess[0], lim["hung_after_s"], "; ".join(items), more, LONG_RUN, 4 * lim["hung_after_s"])] if own else []
 
 
 def orphan_line(orphans, row, now, n):

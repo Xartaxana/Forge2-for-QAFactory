@@ -40,7 +40,8 @@ def root_link(world):
 
 def run(w, row, cwd, env):
     script, *rest = [x.format(**w) for x in row.split()]
-    env = dict(os.environ, **{k: v.format(**w) for k, v in env.items()})
+    utf8 = {"PYTHONIOENCODING": "utf-8"} if os.name == "nt" else {}  # a child's pipe is in the ANSI code page there
+    env = {**os.environ, **utf8, **{k: v.format(**w) for k, v in env.items()}}
     return subprocess.run([sys.executable, "-B", os.path.join(ROOT, script), *rest], cwd=os.path.join(ROOT, cwd.format(**w)),
                           env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=120)
 

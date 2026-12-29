@@ -5,15 +5,12 @@ const labels = {idea:"state.idea",specified:"state.specified",in_work:"state.in_
 const colors = {open:"#909ea9",in_work:"#428bc1",held:"#d5a649",done:"#40a78a",dropped:"#a49994"};
 const views = {board:"view.board",backlog:"view.backlog",tree:"view.tree",map:"view.map",questions:"view.questions"};
 const priorities = {none:"priority.none",P1:"priority.p1",P2:"priority.p2",P3:"priority.p3"};
-// The states the owner gives a card, by the state it is in (worklist.py OWNER_MOVES); a card a session holds says who can.
-const stateMoves = {open:["pause","drop"],held:["recondition","back","drop"],dropped:["back"]};
+// The states the owner gives a card come with the data (data.owner_state.moves); a card a session holds says who can.
 const stateLocks = {in_work:"state.locked_work",done:"state.locked_done"};
-const condition = {text:["text","state.waits_for"],date:["date","state.until"]};
 const stateActions = {
-  pause:{state:"held",label:"state.pause",fields:condition},
-  recondition:{state:"held",label:"state.recondition",fields:condition},
-  back:{state:"open",label:"state.back"},
-  drop:{state:"dropped",label:"state.drop",fields:{text:["text","state.reason"]}},
+  held:{label:"state.pause",fields:{text:["text","state.waits_for"],date:["date","state.until"]}},
+  open:{label:"state.back"},
+  dropped:{label:"state.drop",fields:{text:["text","state.reason"]}},
 };
 let texts=null, lang=null; // the table and its code, served with the data (texts.json)
 // A key the table lacks shows as itself, never as an empty label; values go in one pass, so a brace in a value stays a brace.
@@ -467,32 +464,31 @@ function sourceLink(path,title) {
 function stateControls(t) {
   const line=node("div","formline"), form=node("div","state-form");
   if(stateLocks[t.stored]) line.append(node("p","hint",say(stateLocks[t.stored])));
-  for(const a of (stateMoves[t.stored]||[]).map(name=>stateActions[name]))
-    line.append(button("state-button",say(a.label),()=>a.fields?stateForm(form,t,a):change({action:"state",id:t.id,state:a.state})));
+  for(const state of data.owner_state?.moves[t.stored]||[]) { // absent: a board started before this version
+    const {label,fields}=stateActions[state];
+    line.append(button("state-button",say(state===t.stored?"state.recondition":label),
+      ()=>fields?stateForm(form,t,state,fields):change({action:"state",id:t.id,state})));
+  }
   return [node("h3","",say("detail.state")),line,form];
 }
-function stateForm(form,t,a) {
+function stateForm(form,t,state,fields) {
   const inputs={};
-  const rows=Object.entries(a.fields).map(([key,[type,caption]])=>{
+  const rows=Object.entries(fields).map(([key,[type,caption]])=>{
     const label=node("label","",say(caption)), input=node("input","");
     input.type=type;inputs[key]=input;label.append(input);
-    if(type==="date") input.min=tomorrow(); else input.maxLength=500; // the store's own limits, met before the call
+    if(type==="date") input.min=new Date(Date.now()+86400000).toISOString().slice(0,10); // the store's day is UTC
     return label;
   });
-  form.replaceChildren(...rows,button("save",say("state.save"),()=>sendState(t,a,inputs)));
+  form.replaceChildren(...rows,button("save",say("state.save"),()=>sendState(t,state,inputs)));
 }
-function tomorrow() {
-  const d=new Date();d.setDate(d.getDate()+1);
-  return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
-}
-// A pause takes words or a date, never both; a drop takes its reason.
-function sendState(t,a,{text,date}) {
-  const day=date?.value;
+// A pause takes words or a date, never both; a drop takes its reason. A text over the store's limit is named, never cut.
+function sendState(t,state,{text,date}) {
+  const day=date?.value, max=data.owner_state.text_max, n=[...text.value].length;
   if(date&&!date.reportValidity()) return;
-  text.setCustomValidity(text.value.trim()||day ? "" : say(date?"state.need_one":"state.need_reason"));
+  text.setCustomValidity(n>max ? say("state.too_long",{n,max}) : text.value.trim()||day ? "" : say(date?"state.need_one":"state.need_reason"));
   if(!text.reportValidity()) return;
   if(text.value.trim()&&day) return message(say("state.not_both"),true);
-  change({action:"state",id:t.id,state:a.state,...(day?{date:day}:{text:text.value})});
+  change({action:"state",id:t.id,state,...(day?{date:day}:{text:text.value})});
 }
 function show(t) {
   active=t.id;

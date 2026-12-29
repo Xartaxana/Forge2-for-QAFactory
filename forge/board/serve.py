@@ -195,7 +195,8 @@ def snapshot(work=None):
     revision = version(stamp + word_bytes)
     code, texts = screen()
     return dict(lang=code, texts=texts, epics=rows["epics"] + [unsorted(texts)], milestones=milestones, past=past, tasks=tasks, backlog=backlog, questions=questions,
-                responses=responses, revision=revision, checkout=CHECKOUT, board_areas=setting("board_areas"))
+                responses=responses, revision=revision, checkout=CHECKOUT, board_areas=setting("board_areas"),
+                owner_state=dict(moves=worklist.OWNER_MOVES, text_max=worklist.TEXT_MAX))
 
 
 def chosen(q, body):

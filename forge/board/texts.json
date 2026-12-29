@@ -38,6 +38,7 @@
     "state.need_one": "Напишите, чего ждёт карточка, или выберите дату.",
     "state.need_reason": "Напишите, почему снимаете карточку.",
     "state.not_both": "Оставьте что-то одно: условие или дату.",
+    "state.too_long": "Здесь {n} знаков, а помещается не больше {max}: сократите.",
     "state.locked_work": "Карточку взяла в работу сессия: статус меняет только она, скажите ей.",
     "state.locked_done": "Карточка готова: открыть её заново может только сессия.",
 
@@ -201,6 +202,7 @@
     "state.need_one": "Write what the card waits for, or choose a date.",
     "state.need_reason": "Write why you drop the card.",
     "state.not_both": "Keep one of the two: the condition or the date.",
+    "state.too_long": "This is {n} characters, over {max}: make it shorter.",
     "state.locked_work": "A session has this card in work: only it changes the state, so tell it.",
     "state.locked_done": "This card is done: only a session reopens it.",
 
