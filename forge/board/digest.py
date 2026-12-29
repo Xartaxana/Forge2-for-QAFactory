@@ -27,6 +27,19 @@ def card(record, order, epic_of):
             "milestone": worklist.earliest(record, order)}
 
 
+def computed(root, records):
+    """(records with the computed state, {id: entries of cardfacts.judge}), through the one function of the page and the digest.
+    When it fails, `records` stay as stored and each live one says so: the page is never blank over a journal or git."""
+    try:
+        data, nows, why = worklist.read_now(root)
+    except Exception as exc:  # whatever the journal or git held
+        data, why = None, repr(exc)
+    if data is not None:
+        return data["records"], nows
+    print("facts not read: %s" % why, file=sys.stderr)
+    return records, {r["id"]: [{"key": "main_unread"}] for r in records if r["state"] not in worklist.words.CLOSED}
+
+
 def build(records, rows, source_bytes):
     """The digest of a parsed store: pure. The queue order is worklist.queue_rank's, never a second copy of it."""
     ranks = worklist.queue_rank(records, rows)
@@ -56,7 +69,7 @@ def digest_bytes(root):
     data, err = worklist.sealed_store(raw, worklist.LIST, False)
     if err:
         raise ValueError(err)
-    obj = build(data["records"], worklist.load_rows(str(root)), len(raw))
+    obj = build(computed(str(root), data["records"])[0], worklist.load_rows(str(root)), len(raw))
     return (json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
 
 

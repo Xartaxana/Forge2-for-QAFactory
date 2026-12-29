@@ -24,13 +24,22 @@ LOCK = threading.Lock()
 CHECKOUT = hashlib.sha256(os.fsencode(FORGE.resolve())).hexdigest()
 sys.path.insert(0, str(FORGE / "tools"))
 import worklist
+import cardfacts  # the two refs it reads as main
 import journal  # Forge's cross-process file lock, shared by every port for this checkout.
 import answers
+import digest
 import project
 import words as registry
 ASSETS = {"/": ("index.html", "text/html"), "/board.js": ("board.js", "text/javascript"),
           "/board.css": ("board.css", "text/css")}
 NO_TEXTS = "The board's texts cannot be read: restore forge/board/texts.json."
+# the text keys of the lines of cardfacts.judge: a live task by the role of its launch, then each other line by its own key
+AT_WORK = {"builder": "now.building", "designer": "now.designing", "critic": "now.checking", "scout": "now.gathering"}
+LINES = {"returned": "now.returned", "left": "now.left", "accepted": "now.accepted", "not_landed": "now.not_landed",
+         "held_landed": "now.held_landed", "rejected": "now.rejected", "named": "now.named", "waits_closed": "now.waits_closed",
+         "main_unread": "now.main_unread"}
+DOUBTS = ("named", "waits_closed", "main_unread")  # not confirmed: they stand beside the line of what happens now
+KEPT = (None, None)  # (what the facts were read from, digest.computed's answer)
 
 
 def screen():
@@ -52,7 +61,58 @@ def say(key, **values):
         table = screen()[1]
     except ValueError as exc:
         return str(exc)
+    return fill(table, key, values)
+
+
+def fill(table, key, values):
     return re.sub(r"\{(\w+)\}", lambda m: str(values.get(m[1], m[0])), table.get(key, key))
+
+
+def local_time(table, at):
+    """A UTC stamp of the journal or of git in this machine's time, in the column's form; what is no time shows as written."""
+    try:
+        return datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone().strftime(table.get("now.time", "now.time"))
+    except (ValueError, OverflowError, OSError):
+        return at
+
+
+def worded(table, entries):
+    """(the line of what happens now or None, the lines not confirmed) of one card's entries. A person's text goes in as a value,
+    in the one pass of `fill`, and the page sets it as text."""
+    now, doubts = None, []
+    for e in entries:
+        key = AT_WORK.get(e["role"], "now.at_it") if e["key"] == "live" else LINES[e["key"]]
+        line = fill(table, key, dict(e, t=local_time(table, e.get("at", ""))))
+        if e["key"] in DOUBTS:
+            doubts.append(line)
+        else:
+            now = line
+    return now, doubts
+
+
+def marks(root):
+    """What the facts are read from besides the list: each journal file by size and time, and the commits of main. None when that
+    cannot be said, and then nothing is kept."""
+    try:
+        stats = [(path, os.stat(path)) for path in journal.files(root)]
+        refs, why = journal.git_text(root, ["for-each-ref", "--format=%(objectname) %(refname)", cardfacts.MAIN, cardfacts.TRUNK])
+        return None if why else (refs, [(path, s.st_size, s.st_mtime_ns) for path, s in stats])
+    except Exception:  # digest.computed reads the same and says what failed
+        return None
+
+
+def facts(records, stamp):
+    """digest.computed, kept while the list, the rows, the journal and main stay: a judgement costs about a second. One that says
+    main was not read is not kept."""
+    global KEPT
+    root = str(ROOT)
+    key = (root, stamp, marks(root))
+    if key == KEPT[0]:
+        return KEPT[1]
+    got = digest.computed(root, records)
+    if key[2] and not any(e["key"] == "main_unread" for entries in got[1].values() for e in entries):
+        KEPT = (key, got)
+    return got
 
 
 class Refused(ValueError):
@@ -167,6 +227,8 @@ def card(r, rows, words, responses, rank, order):
 
 def snapshot(work=None):
     records, rows, stamp = work or read_work()
+    records, nows = facts(records, stamp)
+    code, texts = screen()
     words, word_bytes = owner_words()
     # the joined registries list the forge's records first; an answer moved there must keep its place by date
     responses = sorted(answers.board_answers(words.values()), key=lambda r: str(r["date"]))
@@ -183,6 +245,7 @@ def snapshot(work=None):
         if not worklist.is_queued(r, rows):
             continue
         task = card(r, rows, words, responses, ranks.get(r["id"]), order)
+        task["now"], task["doubts"] = worded(texts, nows.get(r["id"], []))
         tasks.append(task)
         question = task["question"]
         if question and not question.get("resolved") and r["state"] not in registry.CLOSED:
@@ -192,8 +255,8 @@ def snapshot(work=None):
     for q in questions:
         q["key"] = version(json.dumps([q["id"], q["text"], q.get("context")]).encode())
     questions = [q for q in questions if (q["id"], q["key"]) not in closed]
-    revision = version(stamp + word_bytes)
-    code, texts = screen()
+    # the computed states too: a click on a card whose state moved meanwhile is stale; a new time or `left` refuses nothing
+    revision = version(stamp + word_bytes + json.dumps([r["state"] for r in records]).encode())
     return dict(lang=code, texts=texts, epics=rows["epics"] + [unsorted(texts)], milestones=milestones, past=past, tasks=tasks, backlog=backlog, questions=questions,
                 responses=responses, revision=revision, checkout=CHECKOUT, board_areas=setting("board_areas"),
                 owner_state=dict(moves=worklist.OWNER_MOVES, text_max=worklist.TEXT_MAX))

@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 
+from datetime import datetime, timezone
+
 import pytest
 
 FORGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -411,7 +413,8 @@ replyDrafts.set("decision",{comment:"",option:"a"}); // chosen while it was a qu
 const radios=when=>all(replyForm({key:when,when,options:[{id:"a"}]}),"input").length;
 const due=(day,s=0)=>(displayCalibration({complete:true,last:"2026-12-01T12:00:00"},new Date(2026,11,1+day,12,0,s)),
   [$("#calibration").dataset.level,$("#calibration").textContent.includes("срок сегодня")]);
-console.log(JSON.stringify([offered("open","P2"),offered("done","P2"),offered("open"),radios("decision"),replyDrafts.get("decision").option,radios("now"),due(6),due(7),due(7,1)]));
+const face=t=>nowFace(t).map(n=>n.textContent);
+console.log(JSON.stringify([[face({now:"n",doubts:["a","b"]}),face({doubts:["a","b"]}),face({})],offered("open","P2"),offered("done","P2"),offered("open"),radios("decision"),replyDrafts.get("decision").option,radios("now"),due(6),due(7),due(7,1)]));
 """
 
 
@@ -423,7 +426,8 @@ def test_board_script(tmp_path):
         script.write_text(PROBE + fh.read() + "texts=%s;" % json.dumps(columns()["ru"]) + CASES, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
     four = ["none", "P1", "P2", "P3"]
-    assert got == [four[1:], four, four, 0, None, 2, ["normal", False], ["soon", True], ["late", False]]
+    mark = columns()["ru"]["now.unconfirmed"]  # dispatch edge 2: two lines on one card
+    assert got == [[["n", mark], ["a", mark], []], four[1:], four, four, 0, None, 2, ["normal", False], ["soon", True], ["late", False]]
 
 
 @pytest.mark.parametrize("language,comment,stored", [("ru", "", "Одобрить"), (5, "", "Одобрить"), ("en", "", "Approved"), ("de", "but", "Approved\n\nbut")])
@@ -601,3 +605,69 @@ def test_failed_read_and_the_page_language(tmp_path):
     script.write_text(FAILED_READS + probe + source("board.js") + FAILED_CASES, encoding="utf-8")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, check=True, timeout=30).stdout)
     assert got == ["en", "Plan", "en", "Plan", "broken", "calibration.last"]
+
+
+def journalled(tmp_path, *rows):
+    (tmp_path / "logs" / "journal").mkdir(parents=True, exist_ok=True)
+    with open(tmp_path / "logs" / "journal" / "S.jsonl", "a", encoding="utf-8") as fh:
+        fh.write("".join(json.dumps(dict({"ts": "2026-12-10T10:00:00Z"}, **r)) + "\n" for r in rows))
+
+
+def git(root, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}  # a hook's GIT_DIR would commit to this repository
+    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, env=env, capture_output=True)
+
+
+def builder(task):
+    return ({"task": task, "event": "prepare", "role": "builder", "work": "L-3"}, {"task": task, "event": "dispatch", "note": "role:builder x"})
+
+
+@pytest.mark.parametrize("language,line,form", [("ru", "Сейчас: идёт работа, с ", "%d.%m.%Y %H:%M"), ("en", "Now: being built, since ", "%Y-%m-%d %H:%M")])
+def test_the_page_and_the_digest_follow_the_facts(monkeypatch, tmp_path, language, line, form):
+    """expected from: spec 20261229-board-true section 5 (the live row, local time) and section 8 N4 tests; the dispatch's edges 7, 8, 9."""
+    world(monkeypatch, tmp_path, [rec("L-3", stage="idea")], chat_language=language)
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "x")
+    asked, real = [], serve.cardfacts.mainline
+    monkeypatch.setattr(serve.cardfacts, "mainline", lambda *a, **k: asked.append(1) or real(*a, **k))
+    idle = serve.snapshot()["revision"]
+    assert serve.snapshot()["revision"] == idle and len(asked) == 1  # nothing changed: nothing is judged again
+    journalled(tmp_path, *builder("t-1"))
+    got = serve.snapshot()
+    since = datetime(2026, 12, 10, 10, tzinfo=timezone.utc).astimezone().strftime(form)
+    assert (got["tasks"][0]["column"], got["tasks"][0]["now"]) == ("in_work", line + since) and got["revision"] != idle
+    assert json.loads(serve.digest.digest_bytes(tmp_path))["cards"][0]["column"] == "in_work"
+    with pytest.raises(ValueError, match=re.escape(serve.say("error.stale"))):
+        serve.change({"revision": idle, "action": "priority", "id": "L-3", "priority": "P1"})
+    journalled(tmp_path, *builder("t-2"), {"task": "t-1", "event": "accept", "left": "x"}, {"task": "t-2", "event": "accept", "ts": "2026-12-10T11:00:00Z", "left": "<b>{t}"})
+    left = serve.snapshot()
+    assert left["revision"] == got["revision"] and left["tasks"][0]["now"].endswith(": <b>{t}")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "done: L-3")  # main alone moves
+    assert serve.snapshot()["tasks"][0]["column"] == "done"
+
+
+def test_facts_that_fail_leave_the_stored_states(monkeypatch, tmp_path):
+    """expected from: section 8 N4 edges: stored states and one main_unread line; the page is not blank."""
+    world(monkeypatch, tmp_path, [rec("L-3", stage="specified")])
+    monkeypatch.setattr(serve.worklist, "read_now", lambda *a: {}["no facts"])
+    task = serve.snapshot()["tasks"][0]
+    assert (task["column"], task["now"], task["doubts"]) == ("specified", None, ["Историю проекта прочитать не удалось: готовность не проверена"])
+
+
+@pytest.mark.parametrize("entry,ru", [
+    ({"key": "live", "role": "designer", "at": "?"}, "Сейчас: готовится решение, с ?"),
+    ({"key": "live", "role": "critic", "at": "?"}, "Сейчас: идёт проверка, с ?"),
+    ({"key": "live", "role": "scout", "at": "?"}, "Сейчас: собираются сведения, с ?"),
+    ({"key": "live", "role": "", "at": "?"}, "Сейчас: кто-то работает, с ?"),
+    ({"key": "returned", "at": "?"}, "Работа сдана ?, ждёт приёмки"),
+    ({"key": "left", "at": "?", "left": "{id}"}, "Принято ?. Осталось: {id}"),
+    ({"key": "accepted", "at": "?"}, "Принято ?. Что осталось, не сказано"),
+    ({"key": "not_landed"}, "Сделано, но ещё не вошло в основную версию"),
+    ({"key": "held_landed"}, "Сделано и вошло в основную версию; карточка на паузе"),
+    ({"key": "rejected", "at": "?"}, "Результат отклонён ?, сейчас никто не работает"),
+    ({"key": "named", "at": "?"}, "? в основную версию вошло изменение с этой карточкой. Закончена ли она, не сказано"),
+    ({"key": "waits_closed", "id": "L-9Z"}, "L-9Z, которую ждёт эта карточка, закрыта")])
+def test_each_row_of_the_table(entry, ru):
+    """expected from: section 5's table; a time that is no time shows as written, a role the table lacks claims no kind of work."""
+    now, doubts = serve.worded(columns()["ru"], [entry])
+    assert [now] + doubts == ([None, ru] if entry["key"] in ("named", "waits_closed") else [ru])

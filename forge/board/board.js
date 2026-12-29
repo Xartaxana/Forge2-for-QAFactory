@@ -139,6 +139,11 @@ function sidebar(overview) {
     area.append(b);
   }
 }
+// What happens with the card, as the server words it (cardfacts.py): one line and, if anything is not confirmed, one mark.
+function nowFace(t) {
+  const doubts=t.doubts||[], line=t.now||doubts[0]; // absent: a server started before this version
+  return [...(line?[node("small","now",line)]:[]),...(doubts.length?[node("small","unconfirmed",say("now.unconfirmed"))]:[])];
+}
 const conditionTitle = t => say(t.state==="held" ? "card.return_when" : "card.start_when");
 function card(t) {
   const el=button("card","",()=>show(t));
@@ -146,7 +151,7 @@ function card(t) {
   meta.append(node("span","key",t.id),priority(t));
   const tags=node("div","tagrow");
   tags.append(tag(t.e),node("span","",t.f.title));
-  el.append(meta,node("strong","card-title",t.title),tags);
+  el.append(meta,node("strong","card-title",t.title),tags,...nowFace(t));
   if(t.milestones?.length) el.append(node("small","milestone-tags",milestoneNames(t)));
   if(t.condition) el.append(node("small","condition",conditionTitle(t)+": "+t.condition));
   return el;
@@ -216,7 +221,7 @@ function backlog(items) {
     for(const t of rows) {
       const row=button("row","",()=>show(t));
       const title=node("span","");
-      title.append(node("strong","",t.title),node("small","",[t.id,t.f.title,say(labels[t.state]),milestoneNames(t)].filter(Boolean).join(" · ")));
+      title.append(node("strong","",t.title),node("small","",[t.id,t.f.title,say(labels[t.state]),milestoneNames(t)].filter(Boolean).join(" · ")),...nowFace(t));
       row.append(node("span","rank",String(t.rank).padStart(2,"0")),title,tag(t.e),priority(t));
       row.draggable=true;
       row.ondragstart=ev=>ev.dataTransfer.setData("application/x-forge-task",t.id);
@@ -294,7 +299,10 @@ function tree(items, searching) {
       const subset=items.filter(t=>t.f===f);
       if(!subset.length) continue;
       const feature=branch(f.id,f.title+" · "+subset.length,searching);
-      for(const t of subset) feature.append(button("leaf",t.id+" · "+t.title,()=>show(t)));
+      for(const t of subset) {
+        const leaf=button("leaf",t.id+" · "+t.title,()=>show(t));
+        leaf.append(...nowFace(t));feature.append(leaf);
+      }
       epic.append(feature);
     }
     root.append(epic);
@@ -397,7 +405,7 @@ function render() {
         article.append(node("strong","",q.text));
         if(q.context) article.append(node("p","hint",q.context));
         if(t) {
-          article.append(tag(t.e),button("question-link",t.id+" · "+t.title,()=>show(t)));
+          article.append(tag(t.e),button("question-link",t.id+" · "+t.title,()=>show(t)),...nowFace(t));
           const related=byId.get(q.related);
           if(related) article.append(button("question-link",related.id+" · "+related.title,()=>show(related)));
         } else article.append(sourceLink("worklist.yaml",say("question.no_epic",{id:q.id})));
@@ -511,6 +519,8 @@ function show(t) {
   const close=button("close","×",()=>dlg.close()); close.setAttribute("aria-label",say("detail.close"));
   first.append(node("span","key",t.id+(t.key?" · "+t.key:"")+" · "+say(labels[t.state])),close);
   box.append(first,node("h2","",t.title),tag(t.e));
+  if(t.now) box.append(node("p","now",t.now));
+  if(t.doubts?.length) box.append(node("h3","",say("now.unconfirmed")),...t.doubts.map(d=>node("p","unconfirmed",d)));
   section(box,say("detail.epic_goal"),t.e.goal);
   section(box,say("detail.feature"),t.f.title);
   if(t.condition) section(box,conditionTitle(t),t.condition);

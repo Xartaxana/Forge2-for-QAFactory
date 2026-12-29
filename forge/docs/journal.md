@@ -54,6 +54,9 @@ When the task was issued for a card of the work list, the command also takes `--
 or `--left "<what is left>"`, in the chat language and up to 200 characters. A builder's first accept without one of the two
 is refused while the card is unfinished.
 
+The accept does not close the card by itself: after `--done` the card is done once the work is in the main version, and
+the [board](board.md) says until then that it is not.
+
 The code runs the command in the task's worktree (the one on branch `w/<task>`) where there is one, and otherwise in
 your main checkout. If the command fails, the accept is refused and nothing is written. If it passes, the line keeps
 the command, its exit code, the end of its output (the last 20 lines, long lines cut), the folder and the commit

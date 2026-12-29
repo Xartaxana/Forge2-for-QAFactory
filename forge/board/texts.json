@@ -162,7 +162,23 @@
     "error.priority": "Неизвестный приоритет.",
     "error.action": "Неизвестное действие.",
     "error.state": "Неизвестный статус, или поле не является текстом.",
-    "error.busy": "План занят. Повторите сохранение."
+    "error.busy": "План занят. Повторите сохранение.",
+    "now.time": "%d.%m.%Y %H:%M",
+    "now.unconfirmed": "Не подтверждено",
+    "now.building": "Сейчас: идёт работа, с {t}",
+    "now.designing": "Сейчас: готовится решение, с {t}",
+    "now.checking": "Сейчас: идёт проверка, с {t}",
+    "now.gathering": "Сейчас: собираются сведения, с {t}",
+    "now.at_it": "Сейчас: кто-то работает, с {t}",
+    "now.returned": "Работа сдана {t}, ждёт приёмки",
+    "now.left": "Принято {t}. Осталось: {left}",
+    "now.accepted": "Принято {t}. Что осталось, не сказано",
+    "now.not_landed": "Сделано, но ещё не вошло в основную версию",
+    "now.held_landed": "Сделано и вошло в основную версию; карточка на паузе",
+    "now.rejected": "Результат отклонён {t}, сейчас никто не работает",
+    "now.named": "{t} в основную версию вошло изменение с этой карточкой. Закончена ли она, не сказано",
+    "now.waits_closed": "{id}, которую ждёт эта карточка, закрыта",
+    "now.main_unread": "Историю проекта прочитать не удалось: готовность не проверена"
   },
   "en": {
     "meta.locale": "en-CA",
@@ -326,6 +342,22 @@
     "error.priority": "Unknown priority.",
     "error.action": "Unknown action.",
     "error.state": "Unknown state, or a field that is not text.",
-    "error.busy": "The plan is busy. Save again."
+    "error.busy": "The plan is busy. Save again.",
+    "now.time": "%Y-%m-%d %H:%M",
+    "now.unconfirmed": "Not confirmed",
+    "now.building": "Now: being built, since {t}",
+    "now.designing": "Now: being designed, since {t}",
+    "now.checking": "Now: being checked, since {t}",
+    "now.gathering": "Now: facts being gathered, since {t}",
+    "now.at_it": "Now: someone is at it, since {t}",
+    "now.returned": "Handed in {t}, waiting to be accepted",
+    "now.left": "Accepted {t}. Left: {left}",
+    "now.accepted": "Accepted {t}. What is left was not said",
+    "now.not_landed": "Done, not yet in the main version",
+    "now.held_landed": "Done and in the main version; the card is on hold",
+    "now.rejected": "The result was rejected {t}; nobody is working on it now",
+    "now.named": "A change naming this card reached the main version {t}. Whether it is finished was not said",
+    "now.waits_closed": "{id}, which this card waits for, is closed",
+    "now.main_unread": "The project's history could not be read: readiness was not checked"
   }
 }
