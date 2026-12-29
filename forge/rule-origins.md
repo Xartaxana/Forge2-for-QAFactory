@@ -8,6 +8,10 @@ words of the rule>" (case: <note>)` per note moved from it. A new pointer of a r
 text here is no rule text for the cut gate. Whoever cuts, moves or rewords the first words of a rule changes its line here in
 the same commit; no code checks that. A line that moved to a page of
 `forge/project/` keeps its ids and notes here under the heading it left.
+A general file of the forge cites no record and leans on no dated word: a rule there says its reason or names a principle, and
+the id goes here. A test's `expected from:` quotes the words; a made-up id has one digit or a number no record holds. (tool:
+`words.py check` at the forge's home, for the id, once N4 of 20261229-no-words-registry-in-the-release-spec.md has landed; the
+dated word: discipline, no detector)
 In the notes, dev1.jsonl = C:/QAFactory/forge-repo/logs/journal/dev1.jsonl; FH-<n> = rows of
 forge/specs/recon/carry/forge-hooks.*.md; fr: = recon forge-rules, fp: = recon forge-process.
 
