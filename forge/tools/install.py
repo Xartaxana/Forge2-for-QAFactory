@@ -384,6 +384,14 @@ def data_rows(release, proj, here, asked, rows, said):
     return [change(project.REL, raw, after)]
 
 
+def key_faults(here, entries):
+    """The keys of the parts that would name no row: the project's own file stands there."""
+    held = {(row["part"], row["path"]) for row in entries}
+    return ["part %s: its key %s names %s, which stays yours, so the manifest could not hold it; door: move your file aside, "
+            "commit, run again" % (part["id"], key, value)
+            for part in here for key, value in part["keys"].items() if (part["id"], value) not in held]
+
+
 def rows_of(release, proj, keep_mine, asked=()):
     """(rows, said): one Row for each path, the kept texts, the data file and the manifest among them. Pure over the bytes
     read, but for git's merge in a temporary folder."""
@@ -401,7 +409,7 @@ def rows_of(release, proj, keep_mine, asked=()):
             row, entry = judge_file(path, old, new, release, proj, keep_mine, said)
         rows += [row, *kept_rows(path, old, entry, release, proj)]
         entries += [entry] if entry else []
-    said.problems.extend(refused_files(release, rows, proj, wanted))
+    said.problems.extend(refused_files(release, rows, proj, wanted) + key_faults(here, entries))
     rows += workflow_rows(release, proj, said) + data_rows(release, proj, here, asked, rows, said)
     head = {key: value for key, value in release.doc.items() if key != "files"}
     rendered = release_manifest.rendered(dict(head, parts=here), entries)
@@ -415,19 +423,36 @@ def normal(raw):
     return {" ".join(rule_cuts.norm(line)).casefold(): line.strip() for line in lines if rule_cuts.norm(line)}
 
 
+def leaves(path, page, gone, stays):
+    """The lines gone from a page that a file the project keeps would have had. page: its {normal form: line}."""
+    return ["leaves %s; the release has it in %s, which stays yours: put it there by hand if you want it: %s"
+            % (path, other, page[line]) for other, text in stays.items() for line in sorted(gone & text.keys())]
+
+
+def whole_page_leaves(rows, befores, stays):
+    """The same for a line page replaced whole, or gone: its kept text is among the rows."""
+    found = []
+    for row in rows:
+        if (row.act in ("replace", "delete") and befores.get(release_manifest.kept_name(row.path)) is not None
+                and row.path not in page_merge.JSON_PAGES):
+            page = normal(row.before)
+            found += leaves(row.path, page, page.keys() - normal(row.after or b"").keys(), stays)
+    return found
+
+
 def moved_notes(release, rows, said):
     """Lines that went to another file of the release, told by equal text."""
     acts = {row.path: row.act for row in rows}
     pages = {row["path"]: normal(release.files[row["path"]]) for row in release.doc["files"] if row.get("by")
              and row["path"] not in page_merge.JSON_PAGES}
-    stays = {path: normal(release.files[path]) for path, act in acts.items() if act in ("yours", "absent")}
+    stays = {path: normal(release.files[path]) for path, act in acts.items()
+             if act in ("yours", "absent") and path in release.files}  # the workflow's row is not: the release has its template
     befores = {row.path: row.before for row in rows}  # of a page nobody joined: it is the delivered text
-    found = []
+    found = whole_page_leaves(rows, befores, stays)
     for path, (mine, kept, theirs, got) in said.pages.items():
         m, k, t = normal(mine), normal(kept), normal(theirs)
         gone = m.keys() - normal(got.text).keys() if got.text is not None else set()
-        found += ["leaves %s; the release has it in %s, which stays yours: put it there by hand if you want it: %s"
-                  % (path, other, m[line]) for other, text in stays.items() for line in sorted(gone & text.keys())]
+        found += leaves(path, m, gone, stays)
         clashed = {key for name, clash in said.clashes if name == path for key in normal("\n".join(clash.base).encode())}
         for other, text in pages.items():
             if other == path:
@@ -493,9 +518,12 @@ def table_faults(proj, after):
                     fh.write(raw)
             try:
                 joined = project.rows(folder, table)
-                budgets = joined if table == BUDGETS else budgets
-            except project.Broken as exc:
-                found.append("%s; door: change %s there, commit, run again" % (exc, twin))
+                if table == BUDGETS:
+                    size_ratchet.check_rows(joined)
+                    budgets = joined
+            except (project.Broken, ratchets.Refuse) as exc:
+                where = twin if isinstance(exc, project.Broken) else "%s or %s" % (table, twin)
+                found.append("%s; door: change %s there, commit, run again" % (exc, where))
     return found, budgets
 
 
@@ -524,30 +552,10 @@ def git_names(root, args, ok=(0,)):
     return [name for name in out.split("\0") if name]
 
 
-def folders_of(paths):
-    return {path[:at] for path in paths for at, char in enumerate(path) if char == "/"}
-
-
-def link_faults(root, paths):
-    """A link on the way, a folder where a file goes, a file where a folder goes."""
-    found, top, folders = {}, os.path.realpath(root), folders_of(paths)
-    for step in sorted(folders | paths):
-        full = os.path.join(root, step)
-        if not os.path.lexists(full) or any(step.startswith(bad + "/") for bad in found):
-            continue
-        folder = os.path.isdir(full)
-        if os.path.normcase(os.path.realpath(full)) != os.path.normcase(os.path.join(top, step)):
-            found[step] = "%s is a link, a write would land elsewhere; door: replace it by a file or a folder" % step
-        elif step in (paths if folder else folders):
-            found[step] = "%s is a %s where a %s goes; door: move it aside, commit, run again" % (
-                (step, "folder", "file") if folder else (step, "file", "folder"))
-    return list(found.values())
-
-
 def case_faults(root, paths, tracked):
     """A name that differs from a path of the run in case only, on disk or in the index, on every system."""
-    folders, held, found = folders_of(paths), collections.defaultdict(set), []
-    for step in folders_of(tracked) | set(tracked):
+    folders, held, found = start_project.folders_of(paths), collections.defaultdict(set), []
+    for step in start_project.folders_of(tracked) | set(tracked):
         held[step.rpartition("/")[0]].add(step.rpartition("/")[2])
     for folder in folders | {""}:
         there = os.path.join(root, folder)
@@ -615,9 +623,9 @@ def dirty_line(root, dirty, hidden, born):
 def place_faults(proj, release, rows, started=()):
     """(refusals, notes) of the places the run touches, all of them, not only those to write: a cut run left files.
     started: the files the start will make."""
-    paths = {project.REL} | {row.path for row in rows if row.act != "yours" or not row.path.startswith(".github/")}
+    paths = {project.REL, *started} | {row.path for row in rows if row.act != "yours" or not row.path.startswith(".github/")}
     dirty, modes = dirty_faults(proj.root, paths)
-    found = link_faults(proj.root, paths) + case_faults(proj.root, paths, modes) + dirty
+    found = start_project.link_faults(proj.root, paths) + case_faults(proj.root, paths, modes) + dirty
     writes = sorted([*started, *(row.path for row in rows if row.act in ("new", "replace", "join"))])
     ignored = journal.git_text(proj.root, ["-c", "core.quotePath=false", "check-ignore", "--no-index", "--", *writes],
                                ok=(0, 1))[0] if writes else ""
@@ -770,7 +778,7 @@ def plan(args, release, proj):
         lines.append("the start will make: %s" % ", ".join(start[0]))
     waits = bool(said.clashes) and not args.keep_mine
     if refused:
-        return lines + [words.refusal_text(refused)], 1, None
+        return lines + [words.refusal_text(list(dict.fromkeys(refused)))], 1, None  # the start and the places see one link
     if waits:
         return lines + ["a line waits for you: put the release's text into the page, commit and run again; or, to keep "
                         "your pages as they are at these places, add --keep-mine"], 1, None
@@ -822,12 +830,12 @@ def stopped(lines, commands):
     return 1
 
 
-def run_start(root, start):
-    """The start's exit, run as its own command would be."""
+def run_start(root, start, made):
+    """The start's exit, run as its own command would be; made: filled with the files it made."""
     _, session, language, product, origin = start
     given = (("root", root), ("session", session), ("chat-language", language), ("product", product), ("origin", origin))
     try:
-        return start_project.main(["--%s=%s" % pair for pair in given if pair[1] is not None])
+        return start_project.main(["--%s=%s" % pair for pair in given if pair[1] is not None], made)
     except OSError as exc:
         print(exc)
         return 1
@@ -875,9 +883,9 @@ def write_out(root, release, rows, start):
     count = "written: %d of %d" % (len(written), sum(row.act in WRITES for row in rows))
     if why:
         return stopped(["not finished: %s; %s" % (why, count)], undo(root, held, new))
-    code = run_start(root, start) if start else 0
-    if start and code != 2:  # 2: the start refused and wrote nothing
-        new += start[0]
+    made = []
+    code = run_start(root, start, made) if start else 0
+    new += made
     if code:
         return stopped(["not finished: the start; %s" % count], undo(root, held, new))
     mark(root, release, rows)

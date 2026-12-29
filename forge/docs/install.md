@@ -26,13 +26,13 @@ lines and your keys and hooks in `.claude/settings.json` stay. If an ignore line
 journal in `logs/journal`, the plan names the line and says what to do: the journal belongs in your commits. Your
 `ci.yml` stays; the forge's workflow is then `forge-ci.yml` beside it. If yours has a job `all-green`, rename it: GitHub
 cannot tell two checks of one name apart.
-If you have hooks in `.git/hooks`, the plan says how to call the forge's from them.
+If you have hooks in `.git/hooks`, or your own `core.hooksPath`, the plan says how to call the forge's from them.
 
 ## After the write
 
 1. Commit. The command prints the `git add` line. You commit; the forge does not.
-2. End every agent session open in the project and start a new one. git runs the forge's checks before a commit and
-   a push from that first session on.
+2. End every agent session open in the project and start a new one. Where you have no hooks of your own, git runs
+   the forge's checks before a commit and a push from that first session on. Else they run only once yours call them.
 3. Fill the lines in angle brackets in `forge/BOOT.md` and in the pages of `forge/project/`.
 4. Before the first push, in `my-project`: `python -m pip install -r forge/ci-requirements.txt`.
 5. On GitHub, make the check `all-green` required for `main`. Until then a red run stops no merge.
@@ -61,7 +61,8 @@ prints the page, the line and three texts: yours, the delivered one, the release
 ## What stays yours
 
 - Your own files, `forge/project/`, `forge/BOOT.md`, your work list and records.
-- A forge program that you edited. The update leaves it and shows the difference every time.
+- A forge program that you edited. The update leaves it. It shows the difference where the release's text is not
+  the one your copy grew from; else it only names the file as yours.
 - A forge file that you deleted. It is not brought back.
 - `forge/delivered/` holds each rule page as delivered, `forge/manifest.json` lists the release's files. Edit neither.
 

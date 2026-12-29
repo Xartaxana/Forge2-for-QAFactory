@@ -100,6 +100,7 @@ def test_build(home, tmp_path, capsys):
     total = hashlib.sha256()
     for path in sorted(files):
         total.update(path.encode() + b"\0" + (b"1" if path == "forge/tools/oven.py" else b"0") + b"\0"
+                     + {"README.md": b"page", "forge/tools/bread.py": b"bread"}.get(path, b"core") + b"\0"  # the part too
                      + hashlib.sha256(files[path]).hexdigest().encode() + b"\n")
     assert out == total.hexdigest() + "\n"
     rows = {row.pop("path"): row for row in doc.pop("files")}
@@ -227,6 +228,11 @@ REFUSED = {
     "lines not UTF-8": (page("forge/x.md", b"\xff\n"), [], 2, "forge/x.md is no UTF-8 text"),
     "lines with CR LF": ({"data": {"lines": ["forge/tools/oven.py"]}}, [], 2, "forge/tools/oven.py is no UTF-8 text"),
     "lines with NUL": (page("forge/x.md", b"\0\n"), [], 2, "forge/x.md is no UTF-8 text"),
+    # dispatch edges 10 and 8: a host's settings file of the release that is no hook file
+    "settings cut": ({"files": {".claude/settings.json": "{"}}, [], 1, ".claude/settings.json is no hook file"),
+    "settings empty": ({"files": {".codex/hooks.json": ""}}, [], 1, ".codex/hooks.json is no hook file"),
+    "hooks of a group false": ({"files": {".claude/settings.json": '{"hooks": {"Stop": [{"hooks": false}]}}'}}, [], 1, "group hooks is not a list"),
+    "hooks of a group 0": ({"files": {".codex/hooks.json": '{"hooks": {"Stop": [{"hooks": 0}]}}'}}, [], 1, "group hooks is not a list"),
 }
 
 

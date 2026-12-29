@@ -160,6 +160,26 @@ def look_problem(root, targets):
     return "\n".join(lines)
 
 
+def folders_of(paths):
+    return {path[:at] for path in paths for at, char in enumerate(path) if char == "/"}
+
+
+def link_faults(root, paths, shapes=True):
+    """A link on the way; with shapes, a folder where a file goes and a file where a folder goes."""
+    found, top, folders = {}, os.path.realpath(root), folders_of(paths)
+    for step in sorted(folders | paths):
+        full = os.path.join(root, step)
+        if not os.path.lexists(full) or any(step.startswith(bad + "/") for bad in found):
+            continue
+        folder = os.path.isdir(full)
+        if os.path.normcase(os.path.realpath(full)) != os.path.normcase(os.path.join(top, step)):
+            found[step] = "%s is a link, a write would land elsewhere; door: replace it by a file or a folder" % step
+        elif shapes and step in (paths if folder else folders):
+            found[step] = "%s is a %s where a %s goes; door: move it aside, commit, run again" % (
+                (step, "folder", "file") if folder else (step, "file", "folder"))
+    return list(found.values())
+
+
 def parts_of(root):
     """(the keys of the parts that are whole, the closing lines, the problem): the manifest is read once, here."""
     try:
@@ -219,7 +239,8 @@ def judge(a, root):
     keys, lines, broken = parts_of(root)
     targets = targets_of(root, a.origin, workflow)
     found = {"targets": targets, "workflow": workflow, "keys": keys, "lines": lines}
-    return session, problems + [p for p in (root_problem(root), look_problem(root, targets), lost, broken) if p], found
+    linked = link_faults(root, set(targets), shapes=False)  # the rest is the look's and the writer's to say
+    return session, problems + [p for p in (root_problem(root), look_problem(root, targets), lost, broken) if p] + linked, found
 
 
 def unfinished(path, why, written, also=""):
@@ -237,9 +258,10 @@ def texts_of(a, found):
     return texts
 
 
-def write(root, targets, texts):
-    """Create the folders and the targets in order; 0, or 1 with what was written. Nothing is removed."""
-    written, path = [], None
+def write(root, targets, texts, written):
+    """Create the folders and the targets in order; 0, or 1 with what was written. Nothing is removed. written: filled with
+    each file this run made, a half-written one too, so a caller's undo names no file of another."""
+    path = None
     try:
         for path in FOLDERS:
             os.makedirs(os.path.join(root, path), exist_ok=True)
@@ -252,7 +274,11 @@ def write(root, targets, texts):
                 return unfinished(path, why, written)
             written.append(path)
     except OSError as exc:  # a target may have been opened and not filled; what stands in a folder's place is not this run's
-        return unfinished(path, exc, written, ", and %s if it stands" % path if path in targets else "")
+        code = unfinished(path, exc, written, ", and %s if it stands" % path if path in targets else "")
+        # the create is exclusive and another's file answers it without an OSError: a file there now is this run's
+        if path in targets and os.path.isfile(os.path.join(root, path)):
+            written.append(path)
+        return code
     return 0
 
 
@@ -282,7 +308,7 @@ def closing(root, a, session, found):
             "first task: python -B forge/tools/dispatch.py new --session %s ... (python -B forge/tools/dispatch.py form)" % session]
 
 
-def main(argv=None):
+def main(argv=None, made=None):
     p = argparse.ArgumentParser(prog="start_project.py", description=__doc__.split("\n")[0])
     p.add_argument("--session")
     p.add_argument("--chat-language", required=True)
@@ -296,7 +322,7 @@ def main(argv=None):
         print(words.refusal_text(problems))
         return 2
     found["lines"] += runnable(root)  # before the writing: a start cut after its last file is refused when it is run again
-    code = write(root, found["targets"], texts_of(a, found))
+    code = write(root, found["targets"], texts_of(a, found), [] if made is None else made)
     if code:
         return code
     print("\n".join(closing(root, a, session, found)))

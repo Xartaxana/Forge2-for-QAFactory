@@ -219,7 +219,8 @@ def hook_entries(doc):
         for group in groups:
             if not isinstance(group, dict):
                 raise TypeError("group is not an object")
-            entries = group.get("hooks") or []
+            entries = group.get("hooks")
+            entries = [] if entries is None else entries  # as above: false, 0 and "" are wrong shapes
             if not isinstance(entries, list):
                 raise TypeError("group hooks is not a list")
             for entry in entries:
