@@ -725,10 +725,10 @@ def key_refusal(name, value):
 
 def asked_services(args):
     """-> ({name: (upstream, key_env)}, None) or (None, the refusal line); name None is the one service of the options."""
-    one = 0 if args.models is not None else 2
-    if (args.upstream is not None) + (args.key_env is not None) != one:
+    options = 0 if args.models is not None else 2  # how many of --upstream and --key-env the run takes
+    if (args.upstream is not None) + (args.key_env is not None) != options:
         return None, "give --models, or both --upstream and --key-env"
-    if one:
+    if options:
         return {None: (args.upstream, args.key_env)}, None
     import models  # late: the one-service mode runs with no models.py beside it
     try:
