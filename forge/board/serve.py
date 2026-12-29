@@ -233,6 +233,14 @@ def card(r, rows, words, responses, rank, order):
     return task
 
 
+def answered(tasks, questions, nows):
+    """Take the line `waits for you` off a card whose question she has answered and no session has closed yet."""
+    asked = {q["id"] for q in questions}
+    for t in tasks:
+        if t["question"] and t["id"] not in asked and {"key": "waits_for", "who": "owner"} in nows.get(t["id"], []):
+            t["now"] = None
+
+
 def snapshot(work=None):
     records, rows, stamp = work or read_work()
     records, nows = facts(records, stamp)
@@ -263,6 +271,7 @@ def snapshot(work=None):
     for q in questions:
         q["key"] = version(json.dumps([q["id"], q["text"], q.get("context")]).encode())
     questions = [q for q in questions if (q["id"], q["key"]) not in closed]
+    answered(tasks, questions, nows)
     # the computed states too: a click on a card whose state moved meanwhile is stale; a new time or `left` refuses nothing
     revision = version(stamp + word_bytes + json.dumps([r["state"] for r in records]).encode())
     return dict(lang=code, texts=texts, epics=rows["epics"] + [unsorted(texts)], milestones=milestones, past=past, tasks=tasks, backlog=backlog, questions=questions,

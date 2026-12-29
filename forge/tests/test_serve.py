@@ -115,6 +115,9 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
     assert (tasks["L-4A"]["condition"], tasks["L-3A"]["condition"]) == ("выйдет релиз", None)
     assert sorted(i for i, t in tasks.items() if t["idea"]) == ["L-4A", "L-7A"]  # by stage, by kind; L-3A is in another column
     assert tasks["L-5A"]["now"] == "Ждёт вас"
+    said = dict(word("W-1", "2026-01-01"), carrier=serve.answers.BOARD_ANSWER + "task=L-5A&mode=answer&question=" + [x["key"] for x in got["questions"] if x["id"] == "L-5A"][0])
+    (tmp_path / "forge" / "owner-words.yaml").write_text(__import__("words").render([said]), encoding="utf-8")
+    assert [t["now"] for t in serve.snapshot()["tasks"] if t["id"] == "L-5A"] == [None]  # answered, not closed yet
     key = serve.version(json.dumps(["L-3A", "ask", "c"]).encode())
     assert sorted((x["id"], x["key"] if x["id"] == "L-3A" else 0) for x in got["questions"]) == [("L-3A", key), ("L-5A", 0)]
     assert [(x["text"], x["context"]) for x in got["questions"] if x["id"] == "L-5A"] == [("Пять?", "Почему")]  # never the agents' English text

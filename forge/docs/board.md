@@ -79,7 +79,7 @@ and translate it, for a text the column lacks shows as its key. Your cards, epic
 A card says what is happening with it: who is at it and since when, that the work waits to be accepted, what was left
 after the last acceptance, or that finished work was not found in the main version. Times are those of the computer that
 serves the page. An open card that is for you or for the Architect, with no condition and nothing else happening to it,
-says that it waits for you or for the Architect.
+says that it waits for you or for the Architect. A question that you have answered no longer says so, even while its card is open.
 
 The column **Not started** holds every open card with no spec, bugs and decided tasks too. A card there that is an idea, by its
 kind or its stage, shows the word **Idea**.

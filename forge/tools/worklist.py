@@ -12,7 +12,8 @@ worklist.py set L-n [--state S] [--probe-action A --probe-who W | --redecide D] 
     [--for F] [--priority P] [--release R] [--note N] [--take-over --reason R] [--title-ru T] [--note-ru N] [--feature F]
     [--milestones K[,K]|none] [--doc PATH|none] [--stage S] [--question -] [--resolve TEXT] [--before ID | --after ID]
     --probe-action with no --state: what an open card waits for, or a held one anew, in Russian (the owner reads it on the card);
-    a wait names the record it waits for here (check --base reads this field); with --redecide name it in --note-ru (--note goes to history, which is not read)
+    a wait names the record it waits for here (check --base reads this field),
+    and with --probe-who lead one that is not closed; with --redecide name it in --note-ru (--note goes to history, which is not read)
 worklist.py owner-set L-n [--state held|open|dropped] [--probe-action A | --redecide D] [--reason R] [--priority P1|P2|P3|none]
     [--release yes|no] [--milestones K[,K]|none] [--before ID | --after ID] (--word W-n | --by pane)
     a card in work or done takes no state here: its session does that
@@ -1076,20 +1077,23 @@ def set_condition(rec, a, session, ts, root):
     held_fields(rec, a, session, ts, root)
 
 
-def condition_problems(a, rec, data):
+def condition_problems(a, rec, data, root):
     """[] or the one refusal of a lead's condition a `set` would write that names no card able to close: in free words nothing
-    showed it met, and such cards stood wrong. The write alone judges; another who, and owner-set, say when themselves."""
+    showed it met, and such cards stood wrong. A named card the facts finished is closed, as the page shows it, though the store
+    does not say so yet. The write alone judges; another who, and owner-set, say when themselves."""
     if not (a.probe_who == "lead" and a.probe_action and not a.redecide and a.state in (None, "held")):
         return []
-    states = {r["id"]: r["state"] for r in data["records"]}
     named = [i for i in dict.fromkeys(cardfacts.ID_RE.findall(a.probe_action)) if i != rec["id"] and re.fullmatch(cardfacts.CARD, i)]
-    if any(i in states and states[i] not in words.CLOSED for i in named):
+    live = [r for r in data["records"] if r["id"] in named and r["state"] not in words.CLOSED]
+    if any(fields.get("state") != "done" for fields, _ in cardfacts.judge_all(root, live, data["records"]).values()):
         return []
-    unknown, shut = [i for i in named if i not in states], [i for i in named if i in states]
+    known = {r["id"] for r in data["records"]}
+    unknown, shut = [i for i in named if i not in known], [i for i in named if i in known]
     why = (["the list holds no " + ", ".join(unknown)] if unknown else []) + (
         ["closed, so met already: " + ", ".join(shut)] if shut else [])
     return ["a lead's condition names another card that is not closed (%s); door: name the card it waits for (L-<n>), or give a date "
-            "(--redecide), or give no condition, since the card's own work holds nothing back" % ("; ".join(why) or "none is named")]
+            "(--redecide), or give no condition (--state open takes an old one off), since the card's own work holds nothing back" % (
+                "; ".join(why) or "none is named")]
 
 
 def held_fields(rec, a, session, ts, root):
@@ -1216,12 +1220,18 @@ def set_gap(rows, rec, a, owner=False):
 
 
 def unread_flags(a):
-    """A form problem per state field given with no --state: it was dropped in silence (measured on L-641HJZ)."""
+    """A form problem per state field the call would drop in silence: one given with no --state (measured on L-641HJZ), a condition
+    beside a state that holds none, words beside a date."""
+    both = ["pass --probe-action or --redecide, not both"] if a.probe_action is not None and a.redecide is not None else []
+    if a.state in STATES and a.state != "held":
+        given = {"--probe-action": a.probe_action, "--probe-who": a.probe_who, "--redecide": a.redecide}
+        return both + ["%s is read only with --state held, or with no --state on an open or held card (--state %s drops it)" % (f, a.state)
+                       for f, v in given.items() if v is not None]
     if a.state:
-        return []
+        return both
     given = {"--commit": a.commit, "--answer": a.answer, "--reason": None if a.take_over else a.reason}  # take_over reads it
-    return ["%s is read only with --state (alone it is dropped): add --state <state>, the record's own state to rewrite its fields" % f
-            for f, v in given.items() if v is not None]
+    return both + ["%s is read only with --state (alone it is dropped): add --state <state>, the record's own state to rewrite its fields" % f
+                   for f, v in given.items() if v is not None]
 
 
 def set_checks(root, rows, data, rec, a, ts, owned):
@@ -1234,7 +1244,7 @@ def set_checks(root, rows, data, rec, a, ts, owned):
         attempt(bad, state_fields, dict(rec), a, session, ts, root)
     elif not a.state and condition_given(a):
         attempt(bad, set_condition, dict(rec), a, session, ts, root)
-    bad += condition_problems(a, rec, data)
+    bad += condition_problems(a, rec, data, root)
     if a.note:
         attempt(bad, text_check, a.note)
     if a.for_:

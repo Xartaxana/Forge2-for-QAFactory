@@ -468,7 +468,8 @@ def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a reco
     (["--state", "held", "--probe-action", "замер готов", "--probe-who", "ci:tests"], None),
     (["--state", "held", "--probe-action", "look", "--probe-who", "lead"], "no Russian"),
     (["--commit", "abc1234"], "--commit is read only"), (["--answer", "W-1"], "--answer is read only"),  # t-11052BVJ E1-E3
-    (["--reason", "r"], "--reason is read only")])
+    (["--reason", "r"], "--reason is read only"), (["--state", "open", "--redecide", "2027-01-05"], "--redecide is read only"),
+    (["--redecide", "2027-01-05", "--probe-action", "ждём", "--probe-who", "lead"], "not both")])
 def test_state_required_fields(box, args, said):
     a = box.add()
     before = box.store()
@@ -1770,6 +1771,7 @@ def test_facts_in_one_repository(box):  # expected from: the node's one real rep
     g("branch", "-q", "-D", "w/t-1")
     assert "%s done" % card in box("list", "--all")[1]
     assert wl.read_now(box.root)[1][waits] == [{"key": "waits_closed", "id": live}]  # the store does not say that it is done
+    assert "met already: " + live in box("set", waits, "--probe-action", "после " + live, "--probe-who", "lead")[1]  # nor to a write
     with open(os.path.join(box.root, ".git", "shallow"), "w") as fh:
         fh.write(g("rev-parse", "HEAD") + "\n")
     assert {"key": "main_unread"} in wl.read_now(box.root)[1][waits]
