@@ -397,15 +397,18 @@ def remake(memory, sid, sources, state):
 
 
 def orphans(memory, state):
-    """E7: {key: entry} of the texts no state entry names (a gone source after a broken state), read from the text itself.
-    The host is not in the text, so it is not guessed."""
+    """E7: {key: entry} of the texts no state entry names (a gone source after a broken state), read from the text itself,
+    and read again when such a text's size or time changed. The host is not in the text, so it is not guessed."""
     known, got = {e["sid"] for e in state.values()}, {}
     for name in os.listdir(os.path.join(memory, "text")):
         sid, ext = os.path.splitext(name)
-        if ext != ".txt" or sid in known:
+        made = state.get("text:" + sid)
+        if ext != ".txt" or sid in known and made is None:
             continue
         try:
             st = os.stat(lp(text_path(memory, sid)))
+            if made and (made["size"], made["mtime"]) == (st.st_size, st.st_mtime):
+                continue
             facts = facts_of([b[1:] for b in blocks_in(kept(text_path(memory, sid)) or "")])
         except (OSError, ValueError) as exc:
             print("memory: not read: %s: %s" % (text_path(memory, sid), exc), file=sys.stderr)
