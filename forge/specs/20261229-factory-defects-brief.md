@@ -30,3 +30,12 @@ No new command, option, file, dependency or gate. No second road for the same ac
 - Part B: `factory/tools/collect/**`, `factory/tools/knowledge/**`, `factory/tools/journal/**`, `factory/tools/dashboard/**`, the secret check, `factory/data/craft-pages.yaml`, `factory/data/knowledge-keys.yaml`, `factory/START.md`. Items 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 27, 28, 29, 31; O3, O4, O8, O9, O10, O11.
 - An item whose right change lies in the other part's files: the verdict stays with its part, the change is written as a line for the other part under `for the other part`.
 - Pages of `factory/docs` that state the behaviour changed are named per item with the sentence to change; the parts are built one after another, so both may name one page.
+
+## Rulings on the two drafts (the Lead, 29.12.2026)
+Specs: `forge/specs/20261229-factory-defects-a-spec.md`, `forge/specs/20261229-factory-defects-b-spec.md`.
+- F1 of part A: (a), the install's `.gitignore` stays as it is.
+- Q1 of part B: (a), the bare name stays refused. Q2: `since` stays, `default` goes.
+- The finding of part B on `collect words` (the AWS variable's name masked, the value after a blank kept) concerns a file that leaves the project: one run on an invented value decides it; when it holds, it is node B9, by the widening the draft names.
+- T2's sentence and the return of a part's check (`part_check_return`): the same class, settled in this round; the plan critic says whether that return is also the only one and gives the words.
+- "under the work root" of `ask.go::banPart` becomes "under the work folder" where the row says so: part of N6.
+- Two builders, one after the other: part A, then part B on part A's accepted branch.
