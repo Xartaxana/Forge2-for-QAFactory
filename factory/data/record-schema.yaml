@@ -100,13 +100,13 @@
     "evidence": {"type": "refs:evidence", "says": "what shows it"},
     "why": {"type": "text", "says": "needed for not run and unknown; for blocked, what was tried to get past it"}
   }},
-  "reds": {"prefix": "RED", "steps": ["story_test"], "needs": [["expected", "cause", "bugs"], ["expected", "cause", "why"]], "fields": {
+  "reds": {"prefix": "RED", "steps": ["story_test", "story_report"], "add_only": ["story_report"], "needs": [["expected", "cause", "bugs"], ["expected", "cause", "why"]], "fields": {
     "expected": {"type": "expected", "says": "every failure of this one cause"},
     "cause": {"type": "text", "says": "where the cause is", "known": ["product", "test", "data", "environment", "unclear"]},
     "bugs": {"type": "refs:bugs", "says": "the bugs it gave"},
     "why": {"type": "text", "says": "why it is no bug"}
   }},
-  "bugs": {"prefix": "BUG", "steps": ["story_test"], "needs": [["title", "file", "rests_on", "severity", "proof"]], "fields": {
+  "bugs": {"prefix": "BUG", "steps": ["story_test", "story_report"], "add_only": ["story_report"], "needs": [["title", "file", "rests_on", "severity", "proof"]], "fields": {
     "title": {"type": "text", "says": "what goes wrong, in the user's words"},
     "file": {"type": "file", "says": "the whole bug, in the project's form"},
     "rests_on": {"type": "refs:*", "says": "what says the product must behave otherwise"},

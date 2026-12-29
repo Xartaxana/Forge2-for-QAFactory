@@ -286,8 +286,23 @@ func askSixResults(in askIn) []string {
 			lost = append(lost, bug.ID+" ("+bug.Text("file")+")")
 		}
 	}
+	// the other way round, by count: three defects over two rows of one shared file leave one with no row
+	have := slices.DeleteFunc(slices.Clone(in.d.Live("bugs")), func(bug story.Item) bool { return bug.None != "" })
+	var extra []string
+	for _, defect := range list(doc["defects"]) {
+		p, _, ok := paths.Place(root, str(obj(defect)["file"]))
+		if !ok || str(obj(defect)["file"]) == "" {
+			continue // the form of save.json is its own gate's
+		}
+		if i := slices.IndexFunc(have, func(bug story.Item) bool { at, _, _ := paths.Place(root, bug.Text("file")); return paths.Same(p, at) }); i >= 0 {
+			have = slices.Delete(have, i, i+1)
+		} else {
+			extra = append(extra, pyq(str(obj(defect)["title"]))+" ("+str(obj(defect)["file"])+")")
+		}
+	}
 	out := append(askDelivery(in), line("", gone, " holds no file here: write it, or revise the row: path null, and in why where it is kept or why there is none")...)
-	return append(out, line("", lost, " is not in defects: add it to `defects` of save.json")...)
+	out = append(out, line("", lost, " is not in defects: add it to `defects` of save.json")...)
+	return append(out, line("", extra, " is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it")...)
 }
 
 // delivered: the place is a file, or a folder with a file somewhere in it.

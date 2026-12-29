@@ -32,7 +32,7 @@ A request started as a flow that the installed package no longer has is refused 
 | the second reading of the plan (`story_plan_check`) | a second reader, who did not write the plan, holds each source against the requirements and the plan against the code, joins tests that can be one, puts right what would let a failure through, and records each change with why |
 | testing (`story_test`) | a tester walks and writes the tests, runs them and records runs, evidence, results, causes of failures and bugs |
 | checking (`story_check`) | two checkers in turn, a second tester on the product and a critic of the work, record findings |
-| the report (`story_report`) | the report writer brings the results together and gives one verdict |
+| the report (`story_report`) | the report writer brings the results together and gives one verdict; it may add a bug it found while reading, and changes no other step's |
 
 Every step's brief tells its performer the aim of the whole work and what the step is for.
 
@@ -69,7 +69,7 @@ Your reply to the list of open questions at the end goes to the same step, and t
 
 `record.yaml` in the request's folder is the one record of the story. A step adds rows with `factory record add --task <id> --file <rows>`, changes them with `revise`, ends them with `stale`, and reads them with `load`; `load --trace` prints a line per expected result and `load --open` what the gate would still ask. Each row has a number that later rows name, so a chain can be followed: a requirement names its sources or the assumption it rests on, a check names requirements and lists expected results, a link names an expected result, its test and the assert by its words, never by a line number, a result names the run or the evidence, a failure names its cause and its bug. Each expected result names the requirements it proves, and `load --chain` prints each requirement from its source, or the word assumption, through its cases and asserts to its outcome.
 
-The gates hold the record to form and not to meaning. After the sources the step must have recorded sources, understanding and requirements; after the plan every requirement must have a check or a reason, and every result a place or a reason; after testing every expected result needs a result, and a cause when it failed; one that is not checked by hand also needs a link to a test, or the reason no test can prove it; every check needs a case or a reason, and every target an account; each checker must record findings, and the second reader of the plan and the critic must close their reading with a row that says what they opened; a check must name each requirement in its present words; a blocked result needs the failed one that stops it; the report needs a verdict and every place it names must hold a file or a reason. What is missing is handed back once, and after that recorded as a debt. No program reads whether a row is true.
+The gates hold the record to form and not to meaning. After the sources the step must have recorded sources, understanding and requirements; after the plan every requirement must have a check or a reason, and every result a place or a reason; after testing every expected result needs a result, and a cause when it failed; one that is not checked by hand also needs a link to a test, or the reason no test can prove it; every check needs a case or a reason, and every target an account; each checker must record findings, and the second reader of the plan and the critic must close their reading with a row that says what they opened; a check must name each requirement in its present words; a blocked result needs the failed one that stops it; the report needs a verdict, every place it names must hold a file or a reason, and its list of defects and the bugs of the record must name the same bugs. What is missing is handed back once, and after that recorded as a debt. No program reads whether a row is true.
 
 ## The six results
 
@@ -81,6 +81,8 @@ The gates hold the record to form and not to meaning. After the sources the step
 | bugs | the tester, one file a cause | `results/bugs/` |
 | questions | the report step | `results/questions.md` |
 | report with one verdict | the report step | `results/report.md` |
+
+The report's author gets from the program the number of requirements added after the first list you agreed to, or were shown once corrected, with the question it is counted from. The words of the report are not read by the program.
 
 The project's own practice changes place, form and words. Writing into your repository still needs your permission, as in a free request.
 

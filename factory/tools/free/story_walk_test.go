@@ -160,7 +160,8 @@ func TestShippedStoryWalk(t *testing.T) {
 	holdsAll(t, out+brief, []string{fresh, "## Your second reading", "- FND-4: assert the message too; answered in FND-6: asserted it"})
 	w.owes("this reading was not closed")
 	w.add(draft("findings", recOf("text", "closed: the assert is there", "about", []any{"FND-4"}, "closes", "the test")))
-	w.next()
+	_, brief = w.next() // REQ-3 came after the list of question 3, the first one shown once corrected (part B 5.3)
+	holdsAll(t, brief, []string{"1 of 3 (REQ-3), counted from the list of question 3, the stop after sources and understanding; one that was only reworded"})
 	save := func(more string) {
 		write(t, s, rec.Rel+"/save.json", `{"answer":"out/case.md","verdict":{"word":"not ready","why":"BUG-1"},"defects":[{"title":"it stays","severity":"major","file":"out/bug.md"}],"knowledge":[],"path":[],"tests":[]`+more+`}`)
 	}

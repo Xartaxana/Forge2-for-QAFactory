@@ -135,6 +135,8 @@ func (d Story) own(w Writer, id string) (Item, error) {
 		return row, fmt.Errorf("%s: %s was ended; add a new row", id, now.ID)
 	case now.ID != id:
 		return row, fmt.Errorf("%s was replaced; name %s", id, now.ID)
+	case slices.Contains(d.table.Sections[row.section].AddOnly, w.Step) && row.Step != w.Step:
+		return row, fmt.Errorf("%s is a row of %s; %s only adds here: add a row of your own, and say in a findings row what is wrong with this one", id, row.Step, w.Step)
 	case row.section != "findings" || row.Step == w.Step && row.Checker == w.Checker:
 		return row, d.mayWrite(row.section, w)
 	}

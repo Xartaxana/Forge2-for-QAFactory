@@ -274,6 +274,22 @@ func TestWritersAndLine(t *testing.T) {
 	}
 }
 
+// expected from: part B 5.2: the report step adds a bug and its red, corrects its own row, and changes no other step's.
+func TestReportOnlyAdds(t *testing.T) {
+	s, report := story(t), Writer{Step: "story_report"}
+	bug := row("bugs", f{"title": "t", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "RUN-3"})
+	must(t, s, tester, bug)
+	must(t, s, report, bug, row("reds", f{"expected": "CHK-1.1", "cause": "product", "bugs": []any{"BUG-2"}}))
+	_, err := Revise(s, "r-1", report, []Change{{ID: "BUG-2", Fields: f{"title": "u"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = Revise(s, "r-1", report, []Change{{ID: "BUG-1", Fields: f{"title": "u"}}})
+	refused(t, err, "BUG-1 is a row of story_test", "only adds here")
+	_, _, err = Stale(s, "r-1", report, []string{"BUG-1"}, "x")
+	refused(t, err, "only adds here")
+}
+
 // expected from: part B sections 4 and 6 (Init, Load, one lock, one rename, the 8 MiB bound).
 func TestStorage(t *testing.T) {
 	s := story(t)

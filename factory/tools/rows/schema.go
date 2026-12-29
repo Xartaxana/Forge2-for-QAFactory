@@ -29,10 +29,12 @@ type Field struct {
 
 // Section is one family of rows; Needs lists alternatives, a row holds every field of one.
 type Section struct {
-	Prefix string           `json:"prefix"`
-	Steps  []string         `json:"steps"`
-	Needs  [][]string       `json:"needs"`
-	Fields map[string]Field `json:"fields"`
+	Prefix string   `json:"prefix"`
+	Steps  []string `json:"steps"`
+	// AddOnly: of Steps, those that add rows here and change only their own.
+	AddOnly []string         `json:"add_only"`
+	Needs   [][]string       `json:"needs"`
+	Fields  map[string]Field `json:"fields"`
 }
 
 // Schema is record-schema.yaml.

@@ -102,7 +102,7 @@ func TestCheckReturn(t *testing.T) {
 			write2(t, s, r, critic, rec{"text": "still wrong", "send_back": "still wrong", "about": []any{"FND-1"}}, rec{"text": "fine", "about": []any{"FND-2"}})
 			holdsAll(t, mend(t, s, r, "FND-5"), []string{"Nobody reads.", "- FND-5: still wrong"}, "redo the sum")
 			brief(t, s, r)
-			holdsAll(t, brief(t, s, r), []string{"- FND-5: still wrong; answered in FND-7: redone", "findings: FND-7"}, "- FND-1:", "- FND-2:")
+			holdsAll(t, brief(t, s, r), []string{"- FND-5: still wrong; answered in FND-7: redone", "findings: FND-7", "no number: the person agreed to no list"}, "- FND-1:", "- FND-2:")
 		}, []string{back, gate, again, seen, back, gate, sum, summed, last}},
 		"a reading cut": {two, "story_test", `"returns":2,`, 1, func(t *testing.T, s local.Store, r Record, _ string) {
 			reword(t, s, "free-stages", `"label":"the critic",`, `"label":"the critic","asks":["closed"],`)

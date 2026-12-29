@@ -5,8 +5,10 @@
 package free
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"factory/tools/knowledge"
@@ -114,7 +116,7 @@ func (r *runner) withReturn(rs []Row, st rows.FreeStage, text string) (string, e
 		slots, err = r.againSlots(rs[c])
 	case st.ID == r.table[len(r.table)-1].ID:
 		kind = "part_report_counts"
-		slots, err = r.countSlots(rs)
+		slots, err = r.countSlots(st, rs)
 	default:
 		return text, nil
 	}
@@ -158,16 +160,20 @@ func (r *runner) againSlots(row Row) (map[string]string, error) {
 	return map[string]string{"findings": r.sentLines(d, ids), "rows": strings.Join(d.Since(mark(row, d)), "\n"), "task": r.rec.Rel, "task_id": r.rec.ID}, nil
 }
 
-// countSlots are what the report is given by code: what nobody read, and the rows of the last mend when some of it is that.
-func (r *runner) countSlots(rs []Row) (map[string]string, error) {
+// countSlots are what the report is given by code: what nobody read, the rows of the last mend when some of it is that, and
+// how many requirements came after the person's list.
+func (r *runner) countSlots(st rows.FreeStage, rs []Row) (map[string]string, error) {
 	out := map[string]string{"unread": "", "rows": ""}
-	c := lastKind(rs, "check_return")
-	if c < 0 {
-		return out, nil
-	}
 	d, err := story.Load(r.s, r.rec.ID)
 	if err != nil {
 		return nil, fmt.Errorf("free: %w", err)
+	}
+	if out["added"], err = r.addedLine(st, rs, d); err != nil {
+		return nil, err
+	}
+	c := lastKind(rs, "check_return")
+	if c < 0 {
+		return out, nil
 	}
 	ids := unread(d, rs)
 	out["unread"] = r.sentLines(d, ids)
@@ -176,6 +182,40 @@ func (r *runner) countSlots(rs []Row) (map[string]string, error) {
 		out["rows"] = strings.Join(d.Since(mark(rs[c], d)), "\n")
 	}
 	return out, nil
+}
+
+// addedLine counts the live requirements that the first list the person agreed to, or was shown once corrected, did not
+// hold, a reworded one followed to where it stands (the owner's word, 29.12.2026: the number comes from code).
+func (r *runner) addedLine(st rows.FreeStage, rs []Row, d story.Story) (string, error) {
+	row, err := linesRow(r.items, "part_report_counts", 2)
+	if err != nil {
+		return "", err
+	}
+	qs, err := questionsOf(r.s, r.rec, rs)
+	if err != nil {
+		return "", err
+	}
+	_, agreed := looks(qs, st.ID)
+	if len(agreed) == 0 {
+		return row.Lines[1], nil
+	}
+	seen := map[string]bool{}
+	for _, id := range agreed[0].Shown {
+		now, _ := d.Current(id)
+		seen[now.ID] = true
+	}
+	total, added := 0, []string{}
+	for _, req := range d.Live("requirements") {
+		if req.None != "" {
+			continue
+		}
+		total++
+		if !seen[req.ID] {
+			added = append(added, req.ID)
+		}
+	}
+	return rows.RenderBrief(row.Lines[0], map[string]string{"n": strconv.Itoa(len(added)), "total": strconv.Itoa(total),
+		"ids": cmp.Or(strings.Join(added, ", "), "none"), "question": strconv.Itoa(agreed[0].N), "stage": stageLabel(r.table, agreed[0].Stage)})
 }
 
 // sentLines is a line a finding sent back: its words, then each answer to it.

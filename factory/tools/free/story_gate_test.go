@@ -192,6 +192,15 @@ func TestStoryAsks(t *testing.T) {
 				testpkg.Ok(story.Revise(r.s, "r-1", planner, []story.Change{{ID: "DEL-6", Fields: rec{"path": nil, "why": "in a tracker"}}}))(t)
 				write(t, r.s, ".light-factory/free/r-1/save.json", `{"defects":[{"file":"./full.log"}]}`)
 			}},
+		// part B 5.1 and 5.2: two defects of one shared file over one bug row; the report step adds the row itself
+		{"six_results", "story_report", 0, func(t *testing.T, r *runner) {
+			tell(t, r, teller, draft("bugs", rec{"title": "t", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "CHK-1"}))
+			delivery(t, r, nil)
+			write(t, r.s, ".light-factory/free/r-1/save.json", `{"defects":[{"title":"first","file":"full.log"},{"title":"second","file":"./full.log"}]}`)
+		}, []string{"'second' (./full.log) is in defects of save.json and has no row of its own in bugs: add it with factory record add (bugs: title, file, rests_on, severity, proof; and a reds row when an expected result failed for it), or take it out of defects when a row there already says it"},
+			func(t *testing.T, r *runner) {
+				tell(t, r, story.Writer{Step: "story_report"}, draft("bugs", rec{"title": "u", "file": "full.log", "rests_on": "REQ-1", "severity": "low", "proof": "CHK-1"}))
+			}},
 	} {
 		t.Run(c.ask, func(t *testing.T) {
 			r := telling(t)
