@@ -84,6 +84,7 @@ SK = "sk-planted"
     (put("services", SK, value={}), "looks like a key", SK),
     (put("claude", RUN, value="a"), "a long name, not printed", RUN),
     (put("services", "first", "key_env", value="abc-planted"), "first: key_env: must be a variable name", "abc-planted"),
+    (put("services", "first", "key_env", value="A" + RUN.upper()), "first: key_env: must be a variable name", RUN.upper()),
     (put("services", "Up", value={}), "a service name must be", None),
     (put("services", "first", "upstream", value="http://planted.example/v1"), "first: upstream must be https", "planted"),
     (put("services", "first", "upstream", value="https://u:planted@h/"), "first: upstream must be https", "planted"),
@@ -211,6 +212,8 @@ def test_files_of_reads_the_disk(tree):
     files = models.files_of(str(tree))
     assert json.loads(models.made(files))["claude"] == {**dict.fromkeys(models.ROLES, "old"), "scout": None}
     assert models.nulls(files) == []  # a file that is not there needs no word
+    write(tree, PAGE, " " * (project.LIMIT + 1))
+    assert len(models.nulls(models.files_of(str(tree)))) == 1
 
 
 @pytest.mark.parametrize("path, text, word", [
@@ -218,6 +221,7 @@ def test_files_of_reads_the_disk(tree):
     (models.REL, " " * (project.LIMIT + 1), "over %d bytes; door: mend that line" % project.LIMIT),
     (PAGE, None, "scout.md: is not there; door: bring it back from git, or write null for scout in the table claude"),
     (PAGE, "---\nname: s\n---\n", "scout.md: holds no model; door: write a model into it by hand, or write null for scout"),
+    (PAGE, "---\nmodel: null # why\n---\n", "scout.md: holds no model"),  # YAML's null
     (PAGE, "---\nmodel: a\nmodel: b\n---\n", "holds two model lines"),
     (PAGE, FORMS[".md"] % "sk-planted", "has (looks like a key, not printed)"),
 ])

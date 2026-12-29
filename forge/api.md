@@ -61,7 +61,7 @@ log out.
 }
 ```
 
-What stands before the first slash names the service. The rest is the exact id that the service puts in its replies:
+What stands before the first slash names the service: at most 15 small letters, digits and `-`, a letter first. The rest is the exact id that the service puts in its replies:
 the gateway refuses a reply that names another. A service must speak Chat Completions. One service is fine too.
 The gateway serves the services that `api` names; another row of `services` waits unused. A role that is `null` in `claude` is `null` in `api` too.
 
@@ -90,7 +90,7 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:8787 ANTHROPIC_AUTH_TOKEN=gateway-local clau
 The session takes the Lead's model from its settings; for an Architect session add `--model` with the Architect's id.
 The `export` line gives Claude Code's own small calls, if it makes any, to the scout's model. An id with no service in the
 file gets an error that names the services, and is sent nowhere. Each key goes to its own service alone: where
-a key stands in the text of a session, the gateway sends `<key>` in its place.
+one of these keys stands in the text of a session, the gateway sends `<key>` in its place.
 
 Before a session without the gateway, write `claude` for `in_use`, run `apply` and open a new terminal.
 

@@ -761,6 +761,23 @@ def test_a_model_beside_a_changed_word(tmp_path):
     assert "sk-planted" not in out, out
 
 
+# expected from: forge/docs/install.md: a line both changed waits, a dropped model line too; the default is told while a release comes in
+def test_a_dropped_model_and_a_page_of_the_project(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    scout, critic = (".claude/agents/%s.md" % name for name in ("scout", "critic"))
+    installed(project, {scout: role("a"), TOOL: GREEN}, lines=(scout,))
+    put(project, scout, role("x"))
+    put(project, critic, role("own"))
+    commit(project)
+    release(new, {scout: role(None), critic: role("b"), TOOL: GREEN}, "1.1.0", lines=(scout, critic))
+    code, out = run(project, new)
+    assert code == 1 and "waits: %s" % scout in out, out
+    code, out = write(project, new, "--keep-mine")
+    assert code == 0 and work(project)[scout] == role("x") and out.count("yours stays own") == 1, out
+    commit(project)
+    assert "default model" not in run(project, new)[1]
+
+
 # expected from: the models plan, section 5.1: a file joins `lines` under a project's own edit; the delivered text is this release's
 def test_an_edited_file_joins_lines(tmp_path):
     project, new, last = (str(tmp_path / name) for name in "pnl")
@@ -771,7 +788,7 @@ def test_an_edited_file_joins_lines(tmp_path):
     for folder, version, line in ((new, "1.1.0", "one"), (last, "1.2.0", "two")):
         release(folder, {config: toml("a", 'x = "%s"' % line), TOOL: GREEN}, version, lines=(config,))
         code, out = write(project, folder)
-        assert code == 0 and work(project)[config] == toml("own", 'x = "%s"' % line), out
+        assert code == 0 and work(project)[config] == toml("own", 'x = "%s"' % line) and "default model" not in out, out
         commit(project)
 
 

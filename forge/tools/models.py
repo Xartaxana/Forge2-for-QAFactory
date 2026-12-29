@@ -48,7 +48,7 @@ def _id(v):
 
 
 def _key_env(v):
-    if isinstance(v, str) and KEY_ENV.fullmatch(v):
+    if isinstance(v, str) and KEY_ENV.fullmatch(v) and not KEY.search(v):  # serve prints the name
         return ""
     return "must be a variable name of the form %s; the value is not printed" % KEY_ENV.pattern
 
@@ -149,6 +149,8 @@ def _head(raw):
         if not word:
             raise project.Broken("its model line is not one word")
         doc["model"] = word.group(1).strip("'\"")
+        if word.group(1).lower() in ("null", "~"):  # YAML's null, with no quotes, is no model
+            del doc["model"]
     return doc
 
 
@@ -234,13 +236,13 @@ def nulls(files):
 
 
 def files_of(root):
-    """{path: bytes or None} of the places on the disk."""
+    """{path: bytes or None} of the places on the disk; one that cannot be read is there and names no model."""
     files = {}
     for path in PLACES:
         try:
             files[path] = _read(root, path)
         except project.Broken:
-            files[path] = None
+            files[path] = b""
     return files
 
 
@@ -334,6 +336,7 @@ def _write(root, path, raw):
         shutil.copymode(target, part)
         os.replace(part, target)
     except OSError:
+        os.chmod(part, 0o600)  # Windows removes no read-only file
         os.remove(part)
         raise
 
