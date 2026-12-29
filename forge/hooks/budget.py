@@ -853,6 +853,11 @@ def hung_tail(sp, payload, st, claim_state, save_first):
     return hung_check(sp, payload, st, time.time(), lim) if due else []
 
 
+def write_marks(root, session, task, marks):
+    for event, note in marks:
+        HIO.journal(root, event, "budget", session, note, task)
+
+
 def evaluate(payload, root):
     """(exit code, stderr text, additionalContext lines)."""
     rows = load_rows(root)
@@ -885,8 +890,7 @@ def evaluate(payload, root):
     door = None if cuts else shell_door(root, session, role, st, payload, worker)
     remind = [] if worker or lost else coordinator_line(st, payload) + form_line(st, payload, root)
     save(sp, st)  # a lost state is rewritten here as a cut state, so the next call reads it
-    for event, note in marks:  # after the save: a hook stopped while it journals repeats no mark
-        HIO.journal(root, event, "budget", session, note, st["task"])
+    write_marks(root, session, st["task"], marks)  # after the save: a hook stopped while it journals repeats no mark
     if cuts:
         return 2, "\n".join([CUT_TEXT % cuts[0]] + info), []
     if door:

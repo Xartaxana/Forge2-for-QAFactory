@@ -995,6 +995,11 @@ def stamp(entries, task, session):
         time.sleep(0.02)
 
 
+def count_tokens(a, session):
+    if a.event in ("session_end", "session_spend") and keeps_tokens(a.root):
+        a.tokens = session_tokens(a.root, session)
+
+
 def write(a, held=False, issued=None):
     """Append one line. held: the caller (dispatch.py new) holds the journal lock, has judged the root and passes `issued`, the
     (task, fields) it took; `prepare` is written only so (D-4: one road to an id and its owns)."""
@@ -1018,8 +1023,7 @@ def write(a, held=False, issued=None):
     except Refused as exc:
         print(exc)
         return 2
-    if a.event in ("session_end", "session_spend") and keeps_tokens(a.root):
-        a.tokens = session_tokens(a.root, session)  # before the lock, like the witness: a long count holds no one
+    count_tokens(a, session)  # before the lock, like the witness: a long count holds no one
     os.makedirs(jdir(a.root), exist_ok=True)
     lock = os.path.join(jdir(a.root), ".lock")
     fd = None if held else take_lock(lock)
