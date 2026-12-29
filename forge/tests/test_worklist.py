@@ -1959,3 +1959,142 @@ def test_view_labels_and_owner_set_words(box, language, labels):
         json.dump(dict(WORDS, records=[{"id": "W-1", "kind": "word", "words": "\nLater\x1b" + "y" * 200 + "\nsecond"}]), fh)
     said = box("owner-set", a, "--priority", "P1", "--word", "W-1")[1]
     assert said.splitlines()[1] == "  W-1 says: Later" + "y" * 115
+
+
+# ---- the take for a cloud session: real git with a bare folder as origin. Expected values come from the take spec: the lines of its
+# section 3.3, the table of 3.2 (who is left out), section 1 (the merge back) and its edges, named per test.
+@pytest.fixture
+def taking(clone, tmp_path, monkeypatch):
+    for key, value in (("user.name", "t"), ("user.email", "t@t")):
+        sh(clone, "config", key, value)
+    sh(tmp_path, "init", "-q", "--bare", "-b", "main", "far")
+    sh(clone, "remote", "set-url", "origin", str(tmp_path / "far"))
+    sh(clone, "add", "forge/tools", "forge/board")  # the driver of a merge in the temporary tree is the tree's own
+    sh(clone, "commit", "-qm", "tools")
+    sh(clone, "push", "-q", "origin", "main")
+    monkeypatch.delenv("FORGE_SESSION", raising=False)
+    return clone
+
+
+def take(root, capsys, *args, name="night", s="sa"):
+    capsys.readouterr()
+    code = put(root, "take", *args, "--name", name, s=s)
+    return code, capsys.readouterr().out.splitlines()
+
+
+def records_at(root, ref="HEAD"):
+    return {r["id"]: r for r in json.loads(sh(root, "show", ref + ":forge/worklist.yaml").stdout)["records"]}
+
+
+def notes_of(rec):
+    return [h["note"] for h in rec["history"] if h["note"].startswith((wl.CLOUD, wl.BACK))]
+
+
+def local_records(root):
+    return {r["id"]: r for r in wl.read_store(str(root))[0]["records"]}
+
+
+def branch_of(far):
+    return sh(far, "for-each-ref", "--format=%(refname)", "refs/heads/cloud-take").stdout.strip()
+
+
+def land(far):
+    sh(far, "update-ref", "refs/heads/main", branch_of(far))
+
+
+def added(root, text="t", *then):
+    before = set(local_records(root))
+    assert rec_add(root, text) == 0
+    rid = (set(local_records(root)) - before).pop()
+    if then:
+        assert put(root, "set", rid, *then) == 0
+    return rid
+
+
+def test_take_story(taking, tmp_path, capsys):  # edges 1, 2, 4, 5, 8
+    far, both = tmp_path / "far", ids_at(taking)[0]
+    (taking / "other.txt").write_text("x")
+    sh(taking, "add", "other.txt"), sh(taking, "commit", "-qm", "local only")
+    new, neighbour = added(taking, "new here"), added(taking, "a neighbour's")
+    head, name = sh(taking, "rev-parse", "HEAD").stdout, 'ночь "два" x'
+    code, out = take(taking, capsys, both, new, name=name)
+    branch = branch_of(far)
+    assert code == 0 and out[:2] == ["name: " + name, "records: %s %s" % (both, new)]
+    assert out[-2].startswith("open it once: gh pr create --head cloud-take/") and out[-1].startswith("start: not yet -- ")
+    assert sh(far, "diff", "--name-only", "main", branch).stdout.split() == ["forge/worklist.yaml"]
+    main, there = records_at(far, "main"), records_at(far, branch)
+    assert {i for i in there if there[i] != main.get(i)} == {both, new} and neighbour not in there
+    assert sh(taking, "rev-parse", "HEAD").stdout == head and len(sh(taking, "worktree", "list").stdout.splitlines()) == 1
+    tip = sh(far, "rev-parse", branch).stdout
+    assert take(taking, capsys, both, new, name=name)[0] == 0 and sh(far, "rev-parse", branch).stdout == tip
+    assert [notes_of(local_records(taking)[i]) for i in (both, new)] == [["cloud: " + name]] * 2
+    land(far)
+    assert take(taking, capsys, both, new, name=name)[1][-1].startswith("start: ready -- now: commit forge/worklist.yaml here")
+
+
+def test_take_leaves_out(taking, tmp_path, capsys):  # edge 1 and the table of section 3.2
+    far, good = tmp_path / "far", ids_at(taking)[0]
+    done = added(taking, "done", "--state", "done", "--commit", "abc1234")
+    held = added(taking, "held", "--state", "held", "--probe-action", "ждём", "--probe-who", "lead")
+    theirs, cloudy, far_done = added(taking, "theirs"), added(taking, "cloudy", "--state", "in_work", "--note", "cloud: other"), added(taking)
+    assert put(taking, "set", theirs, "--state", "in_work", "--note", "cloud: " + "n" * 100, s="sb") == 0  # one name, two sessions
+    sh(taking, "commit", "-qam", "states"), sh(taking, "push", "-q", "origin", "main")
+    assert put(taking, "set", far_done, "--state", "done", "--commit", "abc1234") == 0
+    sh(taking, "commit", "-qam", "done on origin only"), sh(taking, "push", "-q", "origin", "main"), sh(taking, "reset", "-q", "--hard", "HEAD~1")
+    lacked = added(taking, "only here")
+    bad = {"L-99": "no such record", done: "state done", held: "state held", theirs: "by sb", cloudy: "'cloud: other'", far_done: "state done"}
+    for rid in (added(taking, "see " + lacked), added(taking, "noted", "--note", "after " + lacked)):
+        bad[rid] = "names %s, which is not on origin/main" % lacked
+    sourced = added(taking, "sourced")
+    store = str(taking / "forge" / "worklist.yaml")
+    data = wl.read_store(str(taking))[0]
+    wl.find(data, sourced)["source"] = "session:" + lacked
+    wl.save(str(taking), data)
+    bad[sourced] = "names %s, which is not on origin/main" % lacked
+    before = open(store, "rb").read()
+    code, out = take(taking, capsys, *bad, name="n" * 100)
+    assert (code, out[-1], open(store, "rb").read(), branch_of(far)) == (2, "nothing taken", before, "")
+    assert [(rid, why in line) for (rid, why), line in zip(bad.items(), out)] == [(rid, True) for rid in bad], out
+    assert [take(taking, capsys, good, name=name)[0] for name in ("", "n" * 101)] == [2, 2]
+    code, out = take(taking, capsys, good, *bad, name="n" * 100)
+    assert code == 0 and "records: " + good in out and sorted(records_at(far, branch_of(far))) == sorted(records_at(far, "main"))
+
+
+def test_take_merges_back(taking, tmp_path, capsys):  # section 1: landed and merged here first, the cloud's later changes win
+    far, x = tmp_path / "far", ids_at(taking)[0]
+    assert take(taking, capsys, x)[0] == 0
+    land(far)
+    sh(taking, "commit", "-qam", "stores"), sh(taking, "fetch", "-q", "origin"), sh(taking, "merge", "-q", "origin/main")
+    assert notes_of(local_records(taking)[x]) == ["cloud: night"]
+    cloud = tmp_path / "cloud"
+    sh(tmp_path, "clone", "-q", str(far), str(cloud))
+    assert put(cloud, "set", x, "--take-over", "--reason", "cloud start: night", s="m2") == 0
+    assert put(cloud, "set", x, "--state", "done", "--commit", "abc1234", s="m2") == 0
+    sh(cloud, "commit", "-qam", "done"), sh(cloud, "push", "-q", "origin", "main")
+    sh(taking, "fetch", "-q", "origin"), sh(taking, "merge", "-q", "origin/main")
+    assert local_records(taking)[x]["state"] == "done"
+
+
+def test_take_after_main_moved(taking, tmp_path, capsys):  # edge 10: merged in, never forced
+    far, x = tmp_path / "far", ids_at(taking)[0]
+    assert take(taking, capsys, x)[0] == 0
+    tip = sh(far, "rev-parse", branch_of(far)).stdout.strip()
+    cloud = tmp_path / "cloud"
+    sh(tmp_path, "clone", "-q", str(far), str(cloud))
+    other = added(cloud, "landed meanwhile")
+    sh(cloud, "commit", "-qam", "other"), sh(cloud, "push", "-q", "origin", "main")
+    assert take(taking, capsys, x)[0] == 0
+    branch = branch_of(far)
+    assert other in records_at(far, branch) and notes_of(records_at(far, branch)[x]) == ["cloud: night"]
+    assert sh(far, "merge-base", "--is-ancestor", tip, branch, ok=False).returncode == 0
+
+
+def test_take_back(taking, tmp_path, capsys):  # edge 12
+    far, x = tmp_path / "far", ids_at(taking)[0]
+    assert take(taking, capsys, x)[0] == 0
+    land(far)
+    for _ in range(2):
+        code, out = take(taking, capsys, x, "--back")
+        assert code == 0 and out[0].startswith("back: waits in cloud-take/")
+    for rec in (local_records(taking)[x], records_at(far, branch_of(far))[x]):
+        assert (rec["state"], rec["by"], notes_of(rec)) == ("in_work", "sa", ["cloud: night", "taken back from cloud: night"])

@@ -19,6 +19,9 @@ worklist.py owner-set L-n [--state held|open|dropped] [--probe-action A | --rede
 worklist.py list [--topic] [--kind] [--state] [--for] [--all] [--grep T] | view [--json] [--for W] [--release] | line
 worklist.py show L-n (one record whole, as JSON, in any state; reads only)
 worklist.py check [--base REF] | reseal --reason R | ids | unclosed (the cards to close or note)
+worklist.py take L-n [L-n ...] --name NAME [--back]
+    takes the records for a cloud session (--back takes them back): puts them alone on top of origin/main in a branch of its
+    own, pushes it, opens and merges nothing, prints what to do next; run again, it goes on where it stopped
 Common: --root D (default: this checkout), --session ID (else FORGE_SESSION). Exit: 0 done, 1 check red, 2 refused or cannot
 judge, 4 candidates shown. A refusal of add, set or owner-set names every form problem of the call at once (L-458WAS).
 Test hook: WORKLIST_TODAY=YYYY-MM-DD fixes the date of view, line, set (check reads no clock).
@@ -27,6 +30,7 @@ that recomputes it errs green (the commit diff is the trace); a path or script h
 """
 import argparse
 import collections
+import copy
 import datetime
 import hashlib
 import json
@@ -40,8 +44,9 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import journal  # noqa: E402 -- one OS lock form (take_lock), session id form, the linked-worktree rule (L-50)
+import trim  # noqa: E402 -- the one trimmer
 import words  # noqa: E402 -- the one resolver of W- ids
-from ci import BASE_DOOR  # the one door of a base check
+from ci import BASE_DOOR, DEFAULT_REF, branch_base  # the one door of a base check; the one trunk ref and merge base
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -69,6 +74,7 @@ KEY_RE = re.compile(r"[^\s,\x00-\x1f\x7f]{1,60}")
 KEY_TEXT = "key %r: 1-60 characters, no space, comma or control character"
 # carried names bytes now at forge/archive/20261209-board-plan.json (git mv, phase 4; import L-219HOU)
 CARRIED_RE = re.compile(r"forge/board/plan\.json@[0-9a-f]{7,40}")
+CLOUD, BACK = "cloud: ", "taken back from cloud: "  # the notes `take` writes; a hand `set --note` reads the same
 RUSSIAN_RE = re.compile("[а-яё]", re.I)  # what the owner reads on the board holds some
 WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommendation", "commentPrompt"), 10
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
@@ -234,12 +240,15 @@ def ids_of(rows, key):
     return [r["id"] for r in rows[key]]
 
 
-def git(root, *args):
+def git(root, *args, timeout=30):
     try:
-        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, timeout=30)
+        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError) as e:
         return None, str(e)
-    return (r.stdout, None) if r.returncode == 0 else (None, r.stderr.decode("utf-8", "replace").strip() or "git failed")
+    if r.returncode == 0:
+        return r.stdout, None
+    # both streams: a refusing pre-push hook and the merge driver speak on stdout while git's own line stands on stderr
+    return None, (r.stdout + r.stderr).decode("utf-8", "replace").strip() or "git failed"
 
 
 def newest_tag(root):
@@ -1228,6 +1237,182 @@ def cmd_set(root, a):
     return locked(root, run)
 
 
+def cloud_mark(rec):
+    """The newest cloud note of the record's present take, or "". History is read by date (a merge reorders entries), of one
+    second the later written first; a field's entry is no move."""
+    for h in reversed(sorted(rec.get("history", []), key=lambda h: h.get("date", ""))):
+        if "field" in h:
+            continue
+        note = h.get("note") or ""
+        if note.startswith((CLOUD, BACK)):
+            return note
+        if note.startswith("take-over") or h.get("to") != "in_work":
+            break
+    return ""
+
+
+def take_problem(rec, want, name, session):
+    """None, or why this copy of the record does not allow the mark `want`."""
+    mark, mine = cloud_mark(rec), rec["state"] == "in_work"
+    if not held_by_other(rec, session):
+        if want.startswith(BACK):
+            ok = mine and mark in (CLOUD + name, "")
+        else:
+            ok = rec["state"] == "open" or (mine and not mark.startswith(CLOUD))
+        if ok or mark == want:
+            return None
+    return "state %s, by %s since %s, mark %r" % (rec["state"], rec.get("by"), rec.get("since"), mark)
+
+
+def merged_one(old, far, rec):
+    """The record as the merge base, origin's copy and `rec` give it together; the first two are lists of none or one."""
+    got, probs = merge_records(old, far, [rec])
+    if probs:
+        raise Refuse("%s; door: git merge origin/main here, or undo the change here" % "; ".join(probs))
+    return got[0]
+
+
+def tree_problems(rec, recs, rows, tree):
+    """What the CI rows `words` and `refs` would say of rec among `recs`, the list of the tree that is to be pushed."""
+    import project
+    import refs
+    halves, err = words.read_halves(tree)
+    if err:
+        return [err]
+    try:
+        book = words.Book(words.joined(halves), set(words.by_id(halves.forge)), words.settings(tree))
+    except project.Broken as e:
+        return [str(e)]
+    known = {r["id"] for r in recs}
+    out = record_problems(rec, rows, tree, recs, id_counts(recs))
+    out += words.worklist_record_findings(words.WORKLIST, recs.index(rec) + 2, rec, book)[0]
+    out += ["names %s, which is not on origin/main" % i for i in refs.LIST_ID.findall(json.dumps(rec, ensure_ascii=False))
+            if i not in known]
+    return list(dict.fromkeys(out))
+
+
+def unread_paths(rec, rows, tree):
+    """The files the record points at that the tree lacks: the cloud session cannot read them."""
+    kind, _, val = str(rec["source"]).partition(":")
+    paths = ["forge/" + rec["doc"]] if "doc" in rec else []
+    paths += [val] if any(s["id"] == kind and s["check"] == "path" for s in rows["sources"]) else []
+    return [p for p in paths if not os.path.exists(os.path.join(tree, p))]
+
+
+def put(records, rec):
+    """rec in the place of its old copy, else appended."""
+    for i, r in enumerate(records):
+        if r["id"] == rec["id"]:
+            records[i] = rec
+            return
+    records.append(rec)
+
+
+def take_one(rid, here, there, was, rows, tree, want, name, session, ts):
+    """(local record, landing record) of one id, from the three lists of records; raises Refuse, changes none of them."""
+    rec = find({"records": here}, rid)
+    old, far = ([r for r in side if r["id"] == rid] for side in (was, there))
+    now = merged_one(old, far, rec)
+    why = take_problem(now, want, name, session)
+    if why:
+        raise Refuse(why)
+    if cloud_mark(now) == want:
+        mine = copy.deepcopy(now)
+    else:
+        mine = copy.deepcopy(rec)
+        set_state(mine, argparse.Namespace(state="in_work", note=want), session, ts, tree)
+    landing = merged_one(old, far, mine)
+    recs = list(there)
+    put(recs, landing)
+    refuse_all(tree_problems(landing, recs, rows, tree))
+    for path in unread_paths(landing, rows, tree):
+        print("note: %s: %s is not on origin/main, the cloud session cannot read it" % (rid, path))
+    return mine, landing
+
+
+def take_all(root, tree, ids, want, name, session):
+    """The ids that could be taken, written under the one lock to the local list and to the list of the tree."""
+    def run():
+        local = writable(root)[1]
+        rows, far = writable(tree)
+        was, why = git_list(root, branch_base(DEFAULT_REF, root=root))
+        if why:
+            raise Refuse(why)
+        ts, got = now_ts(), []
+        for rid in dict.fromkeys(ids):
+            try:
+                mine, landing = take_one(rid, local["records"], far["records"], (was or {}).get("records", []), rows, tree,
+                                         want, name, session, ts)
+            except Refuse as e:
+                print("left out: %s: %s" % (rid, e))
+                continue
+            put(local["records"], mine)
+            put(far["records"], landing)
+            got.append(rid)
+        if got:
+            save(root, local)  # first: a held file then refuses with nothing written anywhere
+            save(tree, far)
+        return got
+    return locked(root, run)
+
+
+def must(root, *args):
+    """git's stripped output, or a refusal; the long limit is for a push, whose hooks run the checks."""
+    out, why = git(root, *args, timeout=1800)
+    if why:
+        raise Refuse("git %s: %s" % (args[0], "\n".join(trim.trim_lines(why.splitlines(), last=12, keep=("^red:", "^FAIL")))))
+    return out.decode("utf-8", "replace").strip()
+
+
+def take_road(root, tree, branch, ids, want, name, session):
+    """(taken ids, True while the branch waits to land); the tree is the temporary worktree this call makes."""
+    must(root, "fetch", "origin")
+    ref = "refs/remotes/origin/" + branch
+    must(root, "worktree", "add", "--detach", tree, DEFAULT_REF if git(root, "rev-parse", "--verify", "-q", ref)[1] else ref)
+    must(tree, "merge", "--no-edit", DEFAULT_REF)
+    got = take_all(root, tree, ids, want, name, session)
+    if not got:
+        return got, False
+    must(tree, "add", "--", LIST)  # a list origin never held is untracked there
+    if must(tree, "status", "--porcelain", "--", LIST):
+        title = "Take back records from a cloud session" if want.startswith(BACK) else "Take records for a cloud session"
+        must(tree, "commit", "-m", "%s: %s" % (title, " ".join(got)), "--", LIST)
+    waits = bool(must(tree, "diff", "--name-only", DEFAULT_REF, "HEAD"))
+    if waits:
+        must(tree, "push", "origin", "HEAD:refs/heads/" + branch)
+    return got, waits
+
+
+def take_lines(name, got, branch, waits, back):
+    """What `take` prints at its end."""
+    opens = "open it once: gh pr create --head %s --base main --fill" % branch
+    if back:
+        return ["back: waits in %s" % branch, opens] if waits else ["back: on origin/main"]
+    head = ["name: %s" % name, "records: %s" % " ".join(got)]
+    if waits:
+        return head + [opens, "start: not yet -- %s waits to land; run this command again after it has, or at once if the "
+                       "pull request conflicts or shows no CI run" % branch]
+    return head + ["start: ready -- now: commit %s here, then git merge origin/main (in this order: after a stopped merge, "
+                   "git merge --abort drops every uncommitted record)" % LIST]
+
+
+def cmd_take(root, a):
+    name = text_check((a.name or "").strip(), "name", 100)
+    session = need_session(a)
+    want = (BACK if a.back else CLOUD) + name
+    branch = "cloud-take/" + hashlib.sha1(name.encode("utf-8")).hexdigest()[:12]  # any name, always a legal ref
+    with tempfile.TemporaryDirectory(prefix="forge-take-", ignore_cleanup_errors=True) as tmp:
+        tree = os.path.join(tmp, "wt")
+        try:
+            got, waits = take_road(root, tree, branch, a.ids, want, name, session)
+        finally:
+            why = git(root, "worktree", "remove", "--force", tree)[1]  # our own folder
+            if why and os.path.exists(tree):
+                print("the temporary worktree is left at %s: git worktree remove --force it" % tree)
+    print("\n".join(take_lines(name, got, branch, waits, a.back) if got else ["nothing taken"]))
+    return 0 if got else 2
+
+
 def owner_road(root, a, ts):
     """The source an owner-set writes: `pane <ts>` for --by pane, the W-id for --word."""
     if bool(a.word) == bool(a.by):
@@ -2183,6 +2368,8 @@ def option_help(cmd):
            for f in ("--text", "--title-ru", "--probe-action", "--reason", "--note", "--resolve")}
     out["--note-ru"] = "at most %d characters, %s" % (NOTE_MAX, cut)
     out["--question"] = "- (JSON on stdin): text and resolved at most %d characters, context at most %d, %s" % (TEXT_MAX, NOTE_MAX, cut)
+    out["--name"] = "required; the name of the cloud session or card, at most 100 characters"
+    out["--back"] = "take the records back from the cloud session of --name"
     out["--state"] = "one of: " + ", ".join(OWNER_STATE_FIELDS if cmd == "owner-set" else STATES)
     if cmd == "add":
         out.update({f: "required; " + out[f] for f in ("--text", "--title-ru")})
@@ -2204,7 +2391,7 @@ def build_parser():
         if ident:
             s.add_argument("id")
         for f in flags:
-            if f in ("--new", "--all", "--json", "--take-over"):
+            if f in ("--new", "--all", "--json", "--take-over", "--back"):
                 s.add_argument(f, action="store_true", help=told.get(f))
             else:
                 s.add_argument(f, dest=f.lstrip("-").replace("-", "_") + ("_" if f == "--for" else ""), help=told.get(f))
@@ -2228,11 +2415,13 @@ def build_parser():
     cmd("check", "--base")
     cmd("reseal", "--reason")
     cmd("ids")
+    cmd("take", "--name", "--back").add_argument("ids", nargs="+", help="the records, each L-<n>")
     return p
 
 
 COMMANDS = {"add": cmd_add, "repeat": cmd_repeat, "set": cmd_set, "owner-set": cmd_owner_set, "list": cmd_list, "view": cmd_view,
-            "line": cmd_line, "show": cmd_show, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids}
+            "line": cmd_line, "show": cmd_show, "unclosed": cmd_unclosed, "check": cmd_check, "reseal": cmd_reseal, "ids": cmd_ids,
+            "take": cmd_take}
 
 
 def read_forms(a):
