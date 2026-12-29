@@ -174,6 +174,45 @@ def test_a_counted_reply_stays_with_its_conversation(tmp_path, monkeypatch):
     assert total() == 640
 
 
+def test_after_a_loss_a_growth_is_added_once(tmp_path, monkeypatch):
+    at, root = computer(tmp_path, monkeypatch, "a"), repo(tmp_path)
+    workers, grown = at / "claude" / "projects" / "c--bakery" / "s-1" / "subagents", [reply("w1", input_tokens=1)]
+    session(at, "s-1", reply("m1", input_tokens=10))
+    put(workers / "agent-1.jsonl", reply(None, input_tokens=20))  # a reply with no id
+    put(workers / "agent-2.jsonl", *grown)
+
+    def seen():
+        total, (rows, _) = totals(tmp_path, root)
+        return sum(row[4] for row in rows), sum(total.launches.values())
+
+    assert seen() == (31, 2)
+    os.remove(workers / "agent-1.jsonl")
+    grown.append(reply("w2", input_tokens=2))
+    put(workers / "agent-2.jsonl", *grown)
+    for refused in ("write_state", "save"):  # a full disk, a file another program holds
+        with monkeypatch.context() as m:
+            m.setattr(spend_counts, refused, lambda *a: False)
+            assert [seen(), seen()] == [(33, 2)] * 2
+    assert seen() == (33, 2)
+    file = store(at) / "own" / "2026-02" / "s-1.json"
+    older = file.read_text(encoding="utf-8")
+    grown.append(reply(None, input_tokens=4))
+    put(workers / "agent-2.jsonl", *grown)
+    assert seen() == (37, 2) and len(json.loads(file.read_text(encoding="utf-8"))["rows"]) == 2
+    put(workers / "agent-1.jsonl", reply(None, input_tokens=20))
+    put(file, older)  # behind the state: read again
+    assert seen() == (37, 2)
+
+
+def test_a_codex_file_in_both_stores_counts_once(tmp_path, monkeypatch):
+    at, root = computer(tmp_path, monkeypatch, "a"), repo(tmp_path)
+    for name, sums in (("sessions", (100,)), ("archived_sessions", (100, 130))):
+        put(at / "home" / ".codex" / name / "rollout-1.jsonl", *(
+            {"type": "event_msg", "timestamp": "2026-02-10T12:00:0%dZ" % i, "payload": {"info": {"total_token_usage": {"input_tokens": n}}}}
+            for i, n in enumerate(sums)))
+        assert sum(by_model(totals(tmp_path, root)[1][0]).values()) == sums[-1]
+
+
 def test_a_transcript_that_cannot_be_opened_keeps_its_counts_and_is_tried_again(tmp_path, monkeypatch):
     at, root = computer(tmp_path, monkeypatch, "a"), repo(tmp_path)
     session(at, "s-1", reply("m1", input_tokens=10))

@@ -209,6 +209,14 @@ class Totals:
         one.clear()
         return one
 
+    def note(self, ident):
+        """An id written down as this conversation's; False when it is held already."""
+        if ident in self.ids:
+            return False
+        self.ids.add(ident)
+        self.mine.append(ident)
+        return True
+
     def bucket(self, model, speed, prompt):
         """The rate bucket; asked of the price module at every reply only for a pair whose rate depends on the prompt's size.
         None when the module fails on it: such a reply has no price, never the base rate."""
@@ -276,11 +284,12 @@ class Reader:
         self.total, self.folder = total, (place(path) or [""])[0]
         self.worker = os.path.basename(path).startswith("agent-")
         self.sid = sid_of(path)
+        self.file, self.nameless = "%s/%s" % (self.sid, os.path.basename(path)), 0
         self.file_agent = agent_of_file(path) if self.worker else ""
         self.facts = total.facts.setdefault(self.sid, {"title": "", "peak": 0, "compactions": 0})
         self.context, self.tools = collections.Counter(), {}
         self.fixed = self.before = self.reply = None
-        self.opening, self.launched = True, False
+        self.opening = True
 
     def read(self, path):
         for line in band.objects(path, KINDS_READ):
@@ -393,14 +402,15 @@ class Reader:
     def count(self, reply, tokens, real, think):
         """One reply into the totals, once per id over all files."""
         total, ident, day, agent = self.total, reply["id"], reply["day"], reply["agent"]
+        if ident is None:  # it goes by its place in the file, so a lost one is missed and a new one is told from it
+            self.nameless += 1
+            ident = "%s#%d" % (self.file, self.nameless)
         if ident in total.ids or not real + tokens["out"]:
             return
         if day is None:
             total.damaged += 1
             return
-        if ident is not None:
-            total.ids.add(ident)
-            total.mine.append(ident)
+        total.note(ident)
         total.replies += 1
         bucket = total.bucket(reply["model"], reply["usage"].get("speed"), real)
         total.add((day, reply["model"], agent, SOURCE, bucket, self.folder), tokens, 1)
@@ -414,8 +424,7 @@ class Reader:
         self.missed(day, scope, tokens)
         if not scope:
             self.facts["peak"] = max(self.facts["peak"], real)
-        if self.worker and not self.launched:
-            self.launched = True
+        if self.worker and total.note(self.file):
             total.launches[day, agent] += 1
 
     def shares(self, seen, real, agent):
@@ -470,6 +479,8 @@ def codex_id(path):
 
 
 def read_codex(total, path):
+    """One Codex file. Its replies have no ids: each goes by its time, so a file that stands in both stores counts once."""
+    at = collections.Counter()
     for event in band.codex(path):
         if event is None:
             total.damaged += 1
@@ -478,6 +489,9 @@ def read_codex(total, path):
         day = local_day(stamp)
         if day is None:
             total.damaged += 1
+            continue
+        at[stamp] += 1
+        if not total.note("%s#%s#%d" % (codex_id(path), stamp, at[stamp])):
             continue
         total.replies += 1
         model = spend_counts.model_name(model)
@@ -525,7 +539,7 @@ def record_of(key, one):
 def current(entry, sig, record, tag):
     """Whether a conversation is kept unread: its files as they were, its counts sound and, for a run with a price module,
     priced by these rates."""
-    if not entry or entry["sig"] != sig:
+    if not entry or entry["sig"] != sig or entry["tokens"] != spend_counts.tokens(record):
         return False
     if entry["empty"]:
         return True
@@ -563,15 +577,14 @@ def read_one(total, key, paths, sig, entry, old):
     one = one_pass(total, key, paths)
     record, ids = record_of(key, one), one.mine
     title = next((facts["title"] for facts in one.facts.values()), "") or (entry["title"] if entry else "")
-    # a Codex file has no reply ids: its tokens tell
-    if old and (set(known) - set(ids) or (shut or key[0] == "codex") and spend_counts.tokens(old) > spend_counts.tokens(record)):
+    if old and (set(known) - set(ids) or shut and not known and spend_counts.tokens(old) > spend_counts.tokens(record)):
         total.ids.difference_update(ids)
-        total.ids.update(known, [None])  # None: a reply with no id cannot be told from a counted one
+        total.ids.update(known)
         more = one_pass(total, key, paths) if known else None
-        total.ids.discard(None)
         record, ids = spend_counts.joined(old, more and record_of(key, more)), known + (more.mine if more else [])
+    shut |= shut_files(paths)  # one may be shut since
     return record, {"sig": [row for row in sig if row[0] not in shut], "ids": ids, "title": title, "damaged": one.damaged,
-                    "tag": "", "empty": record is None}
+                    "tag": "", "empty": record is None, "tokens": spend_counts.tokens(record)}
 
 
 def tallied(total, state, records, unread):
@@ -593,6 +606,8 @@ def read_own(total, base, path):
     for key in set(state) & set(records):  # those read now too: a fork must not take their replies
         total.ids.update(state[key]["ids"])
     total.kept = len((set(state) | set(records)) - set(todo))
+    if path and todo and not spend_counts.write_state(path, state):
+        path = None  # counts saved without their state would be added again at the next run: this one keeps nothing
     total.read_now, unwritten = sum(len(sigs[key]) for key in todo), {}
     for key in todo:
         before = state.get(key)

@@ -3,6 +3,7 @@
 computer, `shared/<device>/` as fetched from the others), what this computer has read (`state.json`) and its setting. It reads
 no transcript. A counts file holds numbers, days, a session id and the names of models, agents and transcript folders: no word
 of a conversation. Of the copies of one conversation exactly one is counted, whole."""
+import collections
 import contextlib
 import datetime
 import glob
@@ -157,8 +158,13 @@ def joined(old, more):
     """The counts of a conversation with those of its new replies added; `more` is None when there are none."""
     if not more:
         return old
-    return dict(old, peak=max(old["peak"], more["peak"]), compactions=max(old["compactions"], more["compactions"]),
-                **{name: old[name] + more[name] for name in TABLES})
+    got = dict(old, peak=max(old["peak"], more["peak"]), compactions=max(old["compactions"], more["compactions"]))
+    for name, kinds in TABLES.items():
+        table, named = collections.defaultdict(list), kinds.index("n")  # the counts stand last in each row
+        for row in old[name] + more[name]:
+            table[tuple(row[:named])].append(row[named:])
+        got[name] = [list(key) + [sum(column) for column in zip(*counts)] for key, counts in table.items()]
+    return got
 
 
 def choose(candidates):
@@ -199,7 +205,7 @@ def save(path, session, record, files):
 def entry_ok(e):
     return (isinstance(e, dict) and all(isinstance(e.get(k), t) for k, t in (("sig", list), ("ids", list), ("title", str),
                                                                                ("tag", str), ("empty", bool)))
-            and natural(e.get("damaged")) and all(isinstance(i, str) for i in e["ids"])
+            and natural(e.get("damaged")) and natural(e.get("tokens")) and all(isinstance(i, str) for i in e["ids"])
             and all(isinstance(s, list) and len(s) == 3 and isinstance(s[0], str) for s in e["sig"]))
 
 
@@ -217,8 +223,9 @@ def read_state(path):
 
 
 def write_state(path, state):
+    """False when it could not be written."""
     got = {"%s:%s" % key: e for key, e in state.items()}
-    memory.write_atomic(os.path.join(path, "state.json"), json.dumps({"form": FORM, "conversations": got}))
+    return memory.write_atomic(os.path.join(path, "state.json"), json.dumps({"form": FORM, "conversations": got}))
 
 
 def rates_tag(rates, module):

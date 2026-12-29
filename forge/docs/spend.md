@@ -60,7 +60,8 @@ first appears, by its message id. A journal's `tokens` is a running total, so th
 over the days it grew on. A session with a transcript or a Codex file here, or with saved counts, is never taken from its journal.
 
 A reply stays counted once it was read, even after your host deletes the conversation or one transcript of it. If the state
-file is lost, replies of a deleted conversation that were copied into another one are counted twice.
+file is lost, replies of a deleted conversation that were copied into another one are counted twice, and a conversation that lost
+one of its transcripts keeps only what the others hold.
 
 When there are counts of the same conversation from two computers, the fuller copy, the one with more tokens, counts
 whole. What only the other copy holds is not added. Reply ids are not part of the counts, so a conversation copied to

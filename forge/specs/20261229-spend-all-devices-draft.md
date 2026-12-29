@@ -34,7 +34,7 @@ All of them stand in one folder per computer, shared by its projects: `~/.forge/
 |---|---|---|---|
 | `setting.json` | the person, or a session on the person's word | no | `{"repository": "https://...", "device": "laptop"}` |
 | `own/<YYYY-MM>/<session>.json` | `spend.py` (N1) | as a copy | the counts of one conversation; the month of its first day |
-| `state.json` | `spend.py` (N1) | never | per conversation: its transcripts by path, size and mtime; reply ids; title; damaged lines; the rates tag |
+| `state.json` | `spend.py` (N1) | never | per conversation: its transcripts by path, size and mtime; reply ids; title; damaged lines; the rates tag; the token sum of its counts file |
 | `shared/<device>/<YYYY-MM>/<session>.json`, `shared/<device>/device.json` | `spend_share.py` (N3), by git | it is the clone | the counts of every device; `{"at": "<UTC time of the send>", "computer": "<16 hex>"}` |
 | `last-run.json` | `spend_share.py` (N3) | no | `{"sent": <UTC or null>, "why": ""}` |
 | `computer` | `spend_share.py` (N3), once | in `device.json` | 16 random hex digits: whose folder a device's name is |
@@ -70,7 +70,7 @@ the reading computer; a text is at most 260 characters.
 | Store | Absent or empty | Cut or unsound | Busy, or gone between two calls |
 |---|---|---|---|
 | `setting.json` | no sharing | `spend.py`: a line, the page as with no setting but shared files still read; `spend_share.py`: exit 3 | read once per run |
-| `state.json` | every transcript is read again | the same, one line | written by `memory.write_atomic`, last, after the counts files |
+| `state.json` | every transcript is read again | the same, one line | written by `memory.write_atomic` once before the first counts file (refused: the run saves nothing) and last, after them |
 | `own/` | made | an unsound file: its conversation is read again; with no transcript left it is counted as unread | a file that cannot be written: `write_atomic` says so, and its state entry is not saved, so the next run reads it again |
 | `shared/` | no other device | an unsound file is not counted, the page says how many | a file gone or replaced while read: tried once more, then unread |
 | `last-run.json` | "never sent" | the same | one writer, under `share.lock` |
@@ -96,7 +96,8 @@ waits: release 1.0.0. estimate: 240 code lines (spend_counts.py 150, spend.py 90
 6. The rates tag is the sha256 of the bytes of the rates table and of the price module's file, never a path or a time, so two checkouts with one table have one tag. It makes a conversation stale only when this run has a price module and the tag differs, or when a row of its file has a null bucket and this run has a price module. A run without one never throws away buckets another project's module named. `band.rates_tag` stays as it is for the band.
 7. A conversation whose transcripts are all gone keeps its file and state. **A reply stays with the conversation that counted it**: before the reading `ids` holds the reply ids of
    every conversation of the state, and each gets its own back when its turn comes. When a counted id is not found again (a transcript is gone or cannot be opened), the old counts stay
-   and only the new replies are added. A transcript that cannot be opened is left out of the noted signature, so the next run tries it again; a failed write keeps the old state entry.
+   and only the new replies are added. A transcript that cannot be opened is left out of the noted signature, so the next run tries it again; a failed write keeps the old state entry. A reply with no id goes by its place in its file, a Codex reply by its session, time and turn,
+   a worker's launch by its file; when the noted token sum differs from the counts file's, the conversation is read again (r3, after the re-review).
    (r2, ruled by the Lead after the code review of 29.12.2026: the first form compared sums and shrank or doubled counts after a loss.) Named limit: with the state file lost, replies of a
    deleted conversation that were copied into another one count twice.
 8. A conversation with no counted reply gets a state entry and no counts file.
