@@ -210,17 +210,15 @@ func (r *runner) stopShown(d story.Story, sections []string, earlier, agreed []Q
 	}
 	same := d.Seen(seen)
 	for _, name := range sections {
-		var fresh []string
-		for _, row := range d.Live(name) {
+		live := d.Live(name)
+		fresh := unseen(d, live, seen, same)
+		for _, row := range live {
 			ids = append(ids, row.ID)
-			if !slices.Contains(same, row.ID) {
-				fresh = append(fresh, d.Line(row)+inPlaceOf(d, row.ID, seen))
-			}
 		}
 		switch {
 		case len(fresh) > 0:
 			lines = append(append(lines, name), fresh...)
-		case len(earlier) == 0 && len(d.Live(name)) == 0:
+		case len(earlier) == 0 && len(live) == 0:
 			lines = append(lines, name+": nothing recorded")
 		default:
 			continue
@@ -242,6 +240,16 @@ func (r *runner) stopShown(d story.Story, sections []string, earlier, agreed []Q
 		return nil, nil, err
 	}
 	return append(append([]string{row.Lines[0]}, lines...), row.Lines[1]), ids, nil
+}
+
+// unseen is a line for each of these rows whose words they were not shown, with the row it stands in place of.
+func unseen(d story.Story, live []story.Item, seen, same []string) (lines []string) {
+	for _, row := range live {
+		if !slices.Contains(same, row.ID) {
+			lines = append(lines, d.Line(row)+inPlaceOf(d, row.ID, seen))
+		}
+	}
+	return lines
 }
 
 // inPlaceOf names the last row they were shown that the row id now stands where it stood, or nothing.

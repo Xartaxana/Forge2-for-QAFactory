@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -271,6 +272,56 @@ func TestWritersAndLine(t *testing.T) {
 	d = loaded(t, s)
 	if got := d.Live("findings"); len(got) != 2 || d.Line(got[1]) != "FND-2; none: all holds" {
 		t.Fatal(got)
+	}
+}
+
+// expected from: forge/specs/20261229-story-fixes-e-fix-round-spec.md E1 (a change is one when a person reads other words)
+// and E5 (what was added and what was ended since a border, with the reason; a replaced row is no ended one).
+func TestSeenAndSince(t *testing.T) {
+	s := story(t)
+	for _, step := range []struct {
+		id     string
+		fields f
+		same   bool
+	}{
+		{"REQ-1", f{"sources": []any{"SRC-1"}}, true},
+		{"REQ-2", f{"text": "a sum"}, false},
+		{"CHK-1", f{"then": []any{"sum", "count", "count"}}, false},
+		{"CHK-2", f{"then": []any{"sum", "count count"}}, false},
+	} {
+		moved, err := Revise(s, "r-1", plan, []Change{{ID: step.id, Fields: step.fields}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := slices.Contains(loaded(t, s).Seen([]string{step.id}), moved[0].New); got != step.same {
+			t.Fatalf("%s to %v reads the same: %v", step.id, step.fields, got)
+		}
+	}
+
+	stale := func(id, why string) {
+		t.Helper()
+		if _, _, err := Stale(s, "r-1", tester, []string{id}, why); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stale("RUN-1", "before the border")
+	border := len(loaded(t, s).Rows)
+	must(t, s, tester, row("tests", f{"name": "u", "files": "full.log", "origin": "new"}))
+	if _, err := Revise(s, "r-1", tester, []Change{{ID: "TST-2", Fields: f{"name": "v"}}}); err != nil {
+		t.Fatal(err)
+	}
+	stale("TST-1", "joined\ninto TST-3")
+	for _, now := range []struct {
+		ended []string
+		want  string
+	}{
+		{[]string{"RUN-1"}, "tests: TST-3 (for TST-2)|tests, ended: TST-1 (joined into TST-3)"},
+		{[]string{}, "runs, ended: RUN-1 (before the border)|tests: TST-3 (for TST-2)|tests, ended: TST-1 (joined into TST-3)"},
+		{nil, "tests: TST-3 (for TST-2)"},
+	} {
+		if got := strings.Join(loaded(t, s).Since(border, now.ended), "|"); got != now.want {
+			t.Fatalf("%v: %q, want %q", now.ended, got, now.want)
+		}
 	}
 }
 
