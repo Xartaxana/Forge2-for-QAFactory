@@ -75,6 +75,7 @@ KEY_TEXT = "key %r: 1-60 characters, no space, comma or control character"
 # carried names bytes now at forge/archive/20261209-board-plan.json (git mv, phase 4; import L-219HOU)
 CARRIED_RE = re.compile(r"forge/board/plan\.json@[0-9a-f]{7,40}")
 CLOUD, BACK = "cloud: ", "taken back from cloud: "  # the notes `take` writes; a hand `set --note` reads the same
+TITLES = {CLOUD: "Take records for a cloud session", BACK: "Take back records from a cloud session"}  # of its commit and pull request
 RUSSIAN_RE = re.compile("[а-яё]", re.I)  # what the owner reads on the board holds some
 WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommendation", "commentPrompt"), 10
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
@@ -1244,10 +1245,10 @@ def cloud_mark(rec):
         if "field" in h:
             continue
         note = h.get("note") or ""
+        if note.startswith("take-over") or h.get("to") != "in_work":  # a closing note that reads as the mark is no take
+            break
         if note.startswith((CLOUD, BACK)):
             return note
-        if note.startswith("take-over") or h.get("to") != "in_work":
-            break
     return ""
 
 
@@ -1336,22 +1337,27 @@ def take_all(root, tree, ids, want, name, session):
         local = writable(root)[1]
         rows, far = writable(tree)
         was, why = git_list(root, branch_base(DEFAULT_REF, root=root))
-        if why:
-            raise Refuse(why)
+        main, why2 = git_list(tree, DEFAULT_REF)
+        if why or why2:
+            raise Refuse(why or why2)
         ts, got = now_ts(), []
         for rid in dict.fromkeys(ids):
             try:
                 mine, landing = take_one(rid, local["records"], far["records"], (was or {}).get("records", []), rows, tree,
                                          want, name, session, ts)
             except Refuse as e:
-                print("left out: %s: %s" % (rid, e))
+                print("left out: %s: %s" % (rid, "; ".join(e.problems)))  # one line for each
                 continue
             put(local["records"], mine)
             put(far["records"], landing)
             got.append(rid)
         if got:
-            save(root, local)  # first: a held file then refuses with nothing written anywhere
-            save(tree, far)
+            save(tree, far)  # first: whichever file is held, nothing is written here
+            save(root, local)
+            landed = (main or {}).get("records", [])
+            more = [r["id"] for r in far["records"] if r["id"] not in got and r not in landed]
+            if more:
+                print("note: the branch also holds %s, taken under this name before: add them to the brief, or take them back" % " ".join(more))
         return got
     return locked(root, run)
 
@@ -1360,32 +1366,43 @@ def must(root, *args):
     """git's stripped output, or a refusal; the long limit is for a push, whose hooks run the checks."""
     out, why = git(root, *args, timeout=1800)
     if why:
-        raise Refuse("git %s: %s" % (args[0], "\n".join(trim.trim_lines(why.splitlines(), last=12, keep=("^red:", "^FAIL")))))
+        lines = why.splitlines()
+        red = next((i for i, line in enumerate(lines) if line.startswith("FAIL ")), 0)  # ci.py says a job's findings above it
+        raise Refuse("git %s: %s" % (args[0], "\n".join(
+            lines[max(0, red - 8):red] + trim.trim_lines(lines[red:], last=12, keep=("^red:", "^FAIL")))))
     return out.decode("utf-8", "replace").strip()
 
 
 def take_road(root, tree, branch, ids, want, name, session):
     """(taken ids, True while the branch waits to land); the tree is the temporary worktree this call makes."""
-    must(root, "fetch", "origin")
+    # --prune, over these two alone: a branch deleted on origin is not built on again
+    must(root, "fetch", "--prune", "origin", *("+refs/heads/%s:refs/remotes/origin/%s" % (b, b) for b in ("main", "cloud-take/*")))
     ref = "refs/remotes/origin/" + branch
     must(root, "worktree", "add", "--detach", tree, DEFAULT_REF if git(root, "rev-parse", "--verify", "-q", ref)[1] else ref)
-    must(tree, "merge", "--no-edit", DEFAULT_REF)
+    why = git(tree, "merge", "--no-edit", DEFAULT_REF, timeout=1800)[1]
+    if why:  # the driver's own door speaks of a tree that is gone by then
+        raise Refuse("%s does not merge with origin/main (%s); door: close its pull request, git push origin --delete %s, run "
+                     "this command again" % (branch, why.splitlines()[0], branch))
     got = take_all(root, tree, ids, want, name, session)
     if not got:
         return got, False
-    must(tree, "add", "--", LIST)  # a list origin never held is untracked there
-    if must(tree, "status", "--porcelain", "--", LIST):
-        title = "Take back records from a cloud session" if want.startswith(BACK) else "Take records for a cloud session"
-        must(tree, "commit", "-m", "%s: %s" % (title, " ".join(got)), "--", LIST)
-    waits = bool(must(tree, "diff", "--name-only", DEFAULT_REF, "HEAD"))
-    if waits:
-        must(tree, "push", "origin", "HEAD:refs/heads/" + branch)
+    try:
+        must(tree, "add", "--", LIST)  # a list origin never held is untracked there
+        if must(tree, "status", "--porcelain", "--", LIST):
+            must(tree, "commit", "-m", "%s: %s" % (TITLES[BACK if want.startswith(BACK) else CLOUD], " ".join(got)), "--", LIST)
+        waits = bool(must(tree, "diff", "--name-only", DEFAULT_REF, "HEAD"))
+        if waits:
+            must(tree, "push", "origin", "HEAD:refs/heads/" + branch)
+    except Refuse as e:
+        raise Refuse("%s\nwritten in the list here, not on origin: %s. Mend the cause, run this command again" % (e, " ".join(got)))
     return got, waits
 
 
 def take_lines(name, got, branch, waits, back):
     """What `take` prints at its end."""
-    opens = "open it once: gh pr create --head %s --base main --fill" % branch
+    # no --fill: gh reads the commits of a LOCAL branch of that name, and there is none
+    opens = 'open it once: gh pr create --head %s --base main --title "%s" --body "%s"' % (
+        branch, TITLES[BACK if back else CLOUD], " ".join(got))
     if back:
         return ["back: waits in %s" % branch, opens] if waits else ["back: on origin/main"]
     head = ["name: %s" % name, "records: %s" % " ".join(got)]
@@ -1408,7 +1425,7 @@ def cmd_take(root, a):
         finally:
             why = git(root, "worktree", "remove", "--force", tree, timeout=1800)[1]  # our own; a whole checkout is slow to remove
             if why and os.path.exists(tree):
-                print("the temporary worktree is left at %s: git worktree remove --force it" % tree)
+                print("a file in the temporary worktree %s is in use: delete that folder by hand, then git worktree prune" % tree)
     print("\n".join(take_lines(name, got, branch, waits, a.back) if got else ["nothing taken"]))
     return 0 if got else 2
 

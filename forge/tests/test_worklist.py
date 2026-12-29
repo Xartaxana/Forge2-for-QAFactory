@@ -2020,7 +2020,8 @@ def test_take_story(taking, tmp_path, capsys):  # edges 1, 2, 4, 5, 8
     code, out = take(taking, capsys, both, new, name=name)
     branch = branch_of(far)
     assert code == 0 and out[:2] == ["name: " + name, "records: %s %s" % (both, new)]
-    assert out[-2].startswith("open it once: gh pr create --head cloud-take/") and out[-1].startswith("start: not yet -- ")
+    assert out[-2] == 'open it once: gh pr create --head %s --base main --title "Take records for a cloud session" --body "%s %s"' % (
+        branch[len("refs/heads/"):], both, new) and out[-1].startswith("start: not yet -- ")
     assert sh(far, "diff", "--name-only", "main", branch).stdout.split() == ["forge/worklist.yaml"]
     main, there = records_at(far, "main"), records_at(far, branch)
     assert {i for i in there if there[i] != main.get(i)} == {both, new} and neighbour not in there
@@ -2038,6 +2039,8 @@ def test_take_leaves_out(taking, tmp_path, capsys):  # edge 1 and the table of s
     held = added(taking, "held", "--state", "held", "--probe-action", "ждём", "--probe-who", "lead")
     theirs, cloudy, far_done = added(taking, "theirs"), added(taking, "cloudy", "--state", "in_work", "--note", "cloud: other"), added(taking)
     assert put(taking, "set", theirs, "--state", "in_work", "--note", "cloud: " + "n" * 100, s="sb") == 0  # one name, two sessions
+    over = added(taking, "taken over", "--state", "in_work", "--note", "cloud: other")  # a take-over ends the mark: free for another name
+    assert [put(taking, "set", over, "--take-over", "--reason", "r", s=s) for s in ("sb", "sa")] == [0, 0]
     sh(taking, "commit", "-qam", "states"), sh(taking, "push", "-q", "origin", "main")
     assert put(taking, "set", far_done, "--state", "done", "--commit", "abc1234") == 0
     sh(taking, "commit", "-qam", "done on origin only"), sh(taking, "push", "-q", "origin", "main"), sh(taking, "reset", "-q", "--hard", "HEAD~1")
@@ -2051,13 +2054,15 @@ def test_take_leaves_out(taking, tmp_path, capsys):  # edge 1 and the table of s
     wl.find(data, sourced)["source"] = "session:" + lacked
     wl.save(str(taking), data)
     bad[sourced] = "names %s, which is not on origin/main" % lacked
+    closed = added(taking, "a closing note that reads as the mark", "--state", "dropped", "--reason", "x", "--note", "cloud: " + "n" * 100)
+    bad[closed] = "state dropped"
     before = open(store, "rb").read()
     code, out = take(taking, capsys, *bad, name="n" * 100)
     assert (code, out[-1], open(store, "rb").read(), branch_of(far)) == (2, "nothing taken", before, "")
     assert [(rid, why in line) for (rid, why), line in zip(bad.items(), out)] == [(rid, True) for rid in bad], out
     assert [take(taking, capsys, good, name=name)[0] for name in ("", "n" * 101)] == [2, 2]
-    code, out = take(taking, capsys, good, *bad, name="n" * 100)
-    assert code == 0 and "records: " + good in out and sorted(records_at(far, branch_of(far))) == sorted(records_at(far, "main"))
+    code, out = take(taking, capsys, good, over, *bad, name="n" * 100)
+    assert code == 0 and "records: %s %s" % (good, over) in out and sorted(records_at(far, branch_of(far))) == sorted(records_at(far, "main"))
 
 
 def test_take_merges_back(taking, tmp_path, capsys):  # section 1: landed and merged here first, the cloud's later changes win
@@ -2087,6 +2092,13 @@ def test_take_after_main_moved(taking, tmp_path, capsys):  # edge 10: merged in,
     branch = branch_of(far)
     assert other in records_at(far, branch) and notes_of(records_at(far, branch)[x]) == ["cloud: night"]
     assert sh(far, "merge-base", "--is-ancestor", tip, branch, ok=False).returncode == 0
+    # the card withdrawn, the name used again: what the waiting branch still holds is named, a deleted branch is not built on
+    y = [added(taking), added(taking)][1]  # the first id is the one the other clone gave
+    assert put(taking, "set", x, "--state", "open") == 0
+    assert take(taking, capsys, y)[1][0].startswith("note: the branch also holds %s," % x)
+    sh(far, "update-ref", "-d", branch)
+    main = records_at(far, "main")
+    assert take(taking, capsys, y)[0] == 0 and [i for i, r in records_at(far, branch).items() if r != main.get(i)] == [y]
 
 
 def test_take_back(taking, tmp_path, capsys):  # edge 12
