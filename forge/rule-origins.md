@@ -550,6 +550,7 @@ carry: FS-48, FS-204
 - "K22" (case: W-853YTF)
 - "K24" (case: forge/specs/recon/20261226-product-docs-recon.md F2; forge/specs/recon/20261227-docs-first-pass-notes.md; its numbers and its phase 4: forge/specs/20261226-product-docs-plan.md)
 - "K26" (case: W-880CWD; owner 27.12.2026)
+- "K27" (case: L-709CWD; ruling of the Architect 28.12.2026)
 - "PR1" (case: W-574MQX, W-575MQX, W-576MQX, W-579MQX)
 
 ## Tools

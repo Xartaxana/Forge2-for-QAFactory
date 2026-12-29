@@ -169,7 +169,7 @@ one version of Codex, the one it was tried on, and refuses any other. A copy tha
 ## What it does not do
 
 - Build releases of the forge from your project: they are built where the forge is developed.
-- Open or merge a pull request.
+- Merge a pull request by itself: a session runs `to_main.py` for accepted work.
 - Stop a builder from writing outside its task's files at the moment of writing. Acceptance of the task's branch prints such files.
 - Run every job before a push: the check there leaves out some, the test job among them.
 

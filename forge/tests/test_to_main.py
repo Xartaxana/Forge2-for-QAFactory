@@ -1,0 +1,313 @@
+# card: L-709CWD
+"""to_main.py on a bare origin, a main checkout and a stand-in gh; no network. Expected values: section 3 and the exit table
+of forge/specs/20261229-land-command-draft.md, never a run of the code."""
+import itertools
+import json
+import os
+import subprocess
+import sys
+import types
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+to_main = __import__("to_main")
+
+GREEN = {"name": "all-green", "status": "completed", "conclusion": "success", "html_url": "u"}
+
+
+def sh(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd)] + list(args), check=True, capture_output=True, text=True).stdout.strip()
+
+
+class World:
+    def __init__(self, tmp, mp, capsys):
+        for k in [k for k in os.environ if k.startswith("GIT_")]:
+            mp.delenv(k)
+        self.bare, self.root, self.tree, self.capsys, self.clock = tmp / "o.git", tmp / "main", tmp / "wt", capsys, itertools.count()
+        sh(tmp, "init", "-q", "--bare", "-b", "main", "o.git")
+        sh(tmp, "init", "-q", "-b", "main", "main")
+        for where in (self.bare, self.root):
+            for k, v in (("user.name", "t"), ("user.email", "t@t"), ("core.autocrlf", "false"), ("core.hooksPath", str(tmp / "hooks"))):
+                sh(where, "config", k, v)
+        sh(self.root, "config", "url.%s.insteadOf" % self.bare.as_posix(), "https://github.com/acme/shop.git")
+        sh(self.root, "remote", "add", "origin", "https://github.com/acme/shop.git")
+        self.hooks = tmp / "hooks"
+        self.commit("a.py")
+        sh(self.root, "push", "-q", "origin", "main")
+        (self.root / "logs" / "journal").mkdir(parents=True)
+        real = to_main.child.run_child
+        mp.setattr(to_main.child, "run_child", lambda argv, env, text, cap, err: self.gh(argv[1:], text) if argv[0] == "gh"
+                   else (self.calls.append(argv[3:]), real(argv, env, text, cap, err))[1])
+        mp.setattr(to_main, "ROOT", str(self.root))
+        mp.setattr(to_main, "POLL_S", 0)
+        mp.setattr(to_main, "time", types.SimpleNamespace(monotonic=lambda: next(self.clock), sleep=lambda s: None))
+        self.reset("")
+
+    def reset(self, head):
+        self.head, self.calls, self.rows, self.drafts, self.pr, self.runs = head, [], [], [], {}, []
+        self.protection, self.merge_exit, self.merges, self.on = {"strict": False, "contexts": ["all-green"]}, 0, True, {}
+
+    def commit(self, path, branch=None, base="main"):
+        if branch:
+            new = not sh(self.root, "branch", "--list", branch)
+            sh(self.root, "checkout", "-q", *(["-b", branch, base] if new else [branch]))
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_text(path)
+        sh(self.root, "add", path)
+        sh(self.root, "commit", "-qm", "add " + path)
+        sha = sh(self.root, "rev-parse", "HEAD")
+        sh(self.root, "checkout", "-q", "main")
+        return sha
+
+    def merged(self, branch, other):
+        sh(self.root, "checkout", "-q", branch)
+        sh(self.root, "merge", "-q", "--no-ff", "-m", "join", other)
+        sh(self.root, "checkout", "-q", "main")
+        return sh(self.root, "rev-parse", branch)
+
+    def note(self, task, event, **fields):
+        line = dict(fields, task=task, event=event, ts="2026-12-29T00:00:00.%06dZ" % next(self.clock))
+        with open(self.root / "logs" / "journal" / "s1.jsonl", "a") as fh:
+            fh.write(json.dumps(line) + "\n")
+
+    def accepted(self, task, head):
+        self.note(task, "prepare", role="builder", work="L-7")
+        self.note(task, "dispatch", note="role:builder x")
+        self.note(task, "accept", head=head)
+
+    def task(self, task, base="main"):
+        head = self.commit(task + ".py", "w/" + task, base)
+        self.accepted(task, head)
+        return head
+
+    def on_origin(self, ref):
+        return sh(self.bare, "for-each-ref", "--format=%(objectname)", "refs/heads/" + ref)
+
+    def move(self, ref, parents, tree):
+        sha = sh(self.bare, "commit-tree", tree + "^{tree}", "-m", "host", *[x for p in parents for x in ("-p", p)])
+        sh(self.bare, "update-ref", "refs/heads/" + ref, sha)
+
+    def host_merge(self):
+        self.move("main", [self.on_origin("main"), self.head], self.head)
+        self.pr["state"] = "MERGED"
+
+    def gh(self, args, text):
+        self.calls.append(args)
+        what = "protection" if args[-1].endswith("status_checks") else "runs" if args[0] == "api" else args[1]
+        if what in self.on:
+            self.on[what]()
+        if what == "create":
+            return 0, b"https://github.com/acme/shop/pull/7\n", False
+        if what == "merge":
+            if self.merges:
+                self.host_merge()
+            return self.merge_exit, b"host words", False
+        view = self.pr if isinstance(self.pr, tuple) else dict({"state": "OPEN", "isDraft": False, "headRefOid": self.head, "mergeable": "MERGEABLE", "title": "T"}, **self.pr)
+        got = {"list": self.rows if "--head" in args else self.drafts, "view": view, "protection": self.protection, "runs": self.runs}[what]
+        if isinstance(got, tuple):
+            return got[0], got[1].encode(), False
+        out = "\n".join(map(json.dumps, got)) if what == "runs" else json.dumps(got)
+        return 0, out.encode(), False
+
+    def run(self, branch):
+        code = to_main.main([branch, "--wait", "1"])
+        return code, self.capsys.readouterr().out
+
+    def did(self, *head):
+        return [c for c in self.calls if c[:len(head)] == list(head)]
+
+
+@pytest.fixture
+def make(tmp_path, monkeypatch, capsys):
+    def one(name="w"):
+        (tmp_path / name).mkdir()
+        return World(tmp_path / name, monkeypatch, capsys)
+    return one
+
+
+def one_task(w):
+    head = w.task("t-1")
+    sh(w.root, "worktree", "add", "-q", str(w.tree), "w/t-1")
+    w.reset(head)
+    return head
+
+
+def row(number=7, state="OPEN", draft=False, head="x", **more):
+    return dict({"number": number, "state": state, "isDraft": draft, "headRefOid": head, "isCrossRepository": False, "title": "D"}, **more)
+
+
+def run_of(name="all-green", conclusion="success", status="completed"):
+    return dict(GREEN, name=name, conclusion=conclusion, status=status)
+
+
+def test_what_never_merges(make, monkeypatch):
+    w = make()
+    one = one_task(w)
+    w.task("t-12")
+    w.commit("forge/specs/note.md", "w/t-12")
+    w.commit("b.py")
+    sh(w.root, "push", "-q", "origin", "main")
+    w.merged("w/t-12", "main")
+    w.task("t-6")
+    w.task("t-7")
+    w.commit("t-10.py", "w/t-9")
+    w.note("t-9", "dispatch", note="role:builder x")
+    w.note("t-9", "return")
+    w.task("t-8")
+    under = w.task("t-11", "w/t-9")
+    w.task("t-4")
+    w.note("t-4", "reject")
+    w.task("t-13")
+    w.commit("late.py", "w/t-13")
+    w.commit("c.py", "w/t-3")
+
+    def check(name, code, word, branch="w/t-1", early=False, **host):
+        w.reset(sh(w.root, "rev-parse", branch))
+        for k, v in host.items():
+            setattr(w, k, v)
+        before = sh(w.bare, "for-each-ref")
+        got, out = w.run(branch)
+        assert (got, word in out, w.did("pr", "merge")) == (code, True, []), "%s: %s %s" % (name, got, out)
+        if early:
+            assert (w.did("push"), w.did("pr", "create"), sh(w.bare, "for-each-ref")) == ([], [], before), name
+        return out
+
+    check("draft at the start", 2, "held", early=True, rows=[row(draft=True)])
+    check("another draft in the span", 2, "held", early=True, drafts=[row(9, draft=True, head=one)])
+    check("not a w/ branch", 2, "no w/ branch", "main", early=True)
+    for wait in ("0", "3601"):
+        assert to_main.main(["w/t-1", "--wait", wait]) == 2 and "outside 1..3600" in w.capsys.readouterr().out
+    check("closed", 2, "closed", early=True, rows=[row(state="CLOSED")])
+    with monkeypatch.context() as m:
+        m.setattr(to_main, "call", lambda argv, cap, text="": (None, "gh cannot be started"))
+        check("gh absent", 2, "install GitHub", early=True)
+    sh(w.root, "remote", "set-url", "origin", "https://secret@gitlab.com/a/b.git")
+    assert "secret" not in check("another host", 2, "not on github.com", early=True)
+    sh(w.root, "remote", "set-url", "origin", "https://github.com/acme/shop.git")
+    with monkeypatch.context() as m:
+        m.setattr(to_main, "ROOT", str(w.tree))
+        check("a linked worktree", 2, "not the main checkout", early=True)
+
+    w.hooks.mkdir()
+    (w.hooks / "pre-push").write_bytes(b"#!/bin/sh\necho hook says no\nexit 1\n")
+    os.chmod(w.hooks / "pre-push", 0o755)
+    check("a pre-push hook", 2, "hook says no")
+    (w.hooks / "pre-push").unlink()
+
+    check("a red check", 1, "red:", runs=[run_of(conclusion="failure")])
+    check("all-green absent", 3, "no check named all-green", runs=[run_of("tests")])
+    check("the required one skipped", 1, "red:", runs=[run_of(conclusion="skipped")])
+    check("no run", 3, "no check run yet")
+    check("red beside a running one", 1, "red:", runs=[run_of(status="in_progress", conclusion=None), run_of("t", "failure")])
+    check("the answer cut", 3, "wait:", runs=(0, '{"name": '))
+    check("exit 1", 3, "wait:", runs=(1, json.dumps(GREEN)))
+    for name, protection in (("protection not read", (1, "Not Found")), ("empty contexts", {"strict": True, "contexts": []})):
+        out = check(name, 3, "all-green is waited for", protection=protection, runs=[run_of("tests")])
+        assert "no check named all-green" in out, name
+    check("a draft during the wait", 3, "held", pr={"isDraft": True}, runs=[GREEN])
+    check("conflicting", 3, "conflicts", pr={"mergeable": "CONFLICTING"}, runs=[GREEN])
+    check("another head", 3, "does not show", pr={"headRefOid": "0" * 40}, runs=[GREEN])
+
+    check("no accept", 2, "no accept of a task", "w/t-3", early=True)
+    check("a reject after", 2, "reject of t-4", "w/t-4", early=True)
+    w.task("t-5")
+    w.note("t-5", "defect_found", note="builder: x")
+    check("a defect after", 2, "defect_found of t-5", "w/t-5", early=True)
+    w.accepted("t-5", sh(w.root, "rev-parse", "w/t-5"))
+    check("a new accept", 3, "no check run yet", "w/t-5")
+    w.merged("w/t-6", "w/t-7")
+    check("two joined tasks", 3, "no check run yet", "w/t-6")
+    check("records and a merge of main", 3, "no check run yet", "w/t-12")
+    check("a commit after the accept", 2, "1 commit(s) with no accept", "w/t-13", early=True)
+    check("a returned task under the accepted head", 2, "t-9 is not accepted", "w/t-11", early=True)
+    w.merged("w/t-8", "w/t-9")
+    check("a returned task merged beside", 2, "t-9 is not accepted", "w/t-8", early=True)
+    with monkeypatch.context() as m:
+        real = to_main.journal.git_text
+        m.setattr(to_main.journal, "git_text", lambda root, args, *a: (None, "boom") if "show" in args else real(root, args, *a))
+        check("git show not read", 2, "not read", "w/t-13", early=True)
+
+    w.task("t-14")
+    check("main moved, strict", 3, "main moved", "w/t-14", protection={"strict": True, "contexts": ["all-green"]},
+          on={"view": lambda: w.move("main", [w.on_origin("main")], w.on_origin("main"))}, runs=[GREEN])
+    check("a defect_found at the second look", 3, "defect_found of t-1", runs=[GREEN],
+          on={"runs": lambda: w.note("t-1", "defect_found", note="builder: x")})
+    with open(w.root / "logs" / "journal" / "s1.jsonl", "a") as fh:
+        fh.write("{half\n")
+    check("an unparsable line", 2, "unparsable", early=True)
+
+
+def test_the_merge_names_the_commit(make):
+    w = make()
+    head = one_task(w)
+    main, w.runs = sh(w.root, "rev-parse", "main"), [GREEN]
+    code, out = w.run("w/t-1")
+    (merge,) = w.did("pr", "merge")
+    assert code == 0, out
+    assert merge[merge.index("--match-head-commit") + 1] == head
+    assert not {"--admin", "--auto", "--delete-branch"} & set(merge)
+    assert (w.on_origin("w/t-1"), w.tree.exists()) == ("", False)
+    assert (sh(w.root, "rev-parse", "main"), sh(w.root, "rev-parse", "w/t-1")) == (main, head)
+
+
+def test_the_state_decides(make):
+    w = make()
+    one_task(w)
+    w.runs, w.merges = [GREEN], False
+    code, out = w.run("w/t-1")
+    assert (code, "still open after the merge call" in out) == (3, True), out
+    w.on = {"merge": lambda: w.on.update(view=lambda: setattr(w, "pr", (1, "gh: 502")))}
+    code, out = w.run("w/t-1")
+    assert (code, "not known whether it merged" in out) == (3, True), out
+    w.pr, w.on, w.merges, w.merge_exit = {}, {}, True, 1
+    code, out = w.run("w/t-1")
+    assert code == 0, out
+
+    w = make("another")
+    one_task(w)
+    w.runs, w.protection = [GREEN], {"strict": True, "contexts": ["all-green"]}
+
+    def another():  # lands it and deletes the branch, between the first look's two questions
+        w.on = {"view": lambda: w.pr.update(state="MERGED")}
+        w.move("main", [w.on_origin("main"), w.head], w.head)
+        sh(w.bare, "update-ref", "-d", "refs/heads/w/t-1")
+
+    w.on = {"view": another}
+    code, out = w.run("w/t-1")
+    assert (code, w.did("pr", "merge"), w.tree.exists()) == (0, [], False), out
+
+
+def test_a_second_call(make):
+    w = make()
+    head = one_task(w)
+    sh(w.root, "push", "-q", "origin", "w/t-1")
+    code, out = w.run("w/t-1")
+    assert (code, w.did("push"), len(w.did("pr", "create"))) == (3, [], 1), out
+    w.reset(head)
+    w.rows = [row(head=head)]
+    code, out = w.run("w/t-1")
+    assert (code, w.did("push"), w.did("pr", "create")) == (3, [], []), out
+    w.reset(head)
+    w.host_merge()
+    w.rows = [row(state="MERGED", head=head)]
+    code, out = w.run("w/t-1")
+    assert (code, w.did("pr", "merge"), w.on_origin("w/t-1"), w.tree.exists()) == (0, [], "", False), out
+
+
+def test_what_is_left(make):
+    w = make()
+    one_task(w)
+    w.runs = [GREEN]
+    (w.tree / "scratch.txt").write_text("mine")
+    code, out = w.run("w/t-1")
+    assert (code, "left: worktree" in out) == (4, True), out
+    assert ((w.tree / "scratch.txt").read_text(), w.on_origin("w/t-1")) == ("mine", "")
+
+    w = make("newer")
+    head = one_task(w)
+    w.runs = [GREEN]
+    w.on = {"merge": lambda: w.move("w/t-1", [head], head)}
+    code, out = w.run("w/t-1")
+    assert (code, "left: remote branch" in out) == (4, True), out
+    assert w.on_origin("w/t-1") not in ("", head)
