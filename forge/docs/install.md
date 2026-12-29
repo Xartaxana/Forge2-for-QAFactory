@@ -43,7 +43,16 @@ kit](move-from-old-kit.md).
    know the main branch as `main`; if yours has another name, rename it: `git branch -m <its name> main`.
    If it is on GitHub already, rename it there first, in the settings of the repository; after the command above run
    `git fetch origin` and `git branch -u origin/main main`.
-5. On GitHub, make the check `all-green` required for `main`. Until then a red run stops no merge.
+5. On GitHub, make the check `all-green` required for `main`. Until then a red run stops no merge. From then on GitHub also refuses
+   a direct push to `main` of a commit that has no green run, a scheduled job's too. An account that may bypass the rule is
+   not refused: in a branch protection rule that is every administrator, unless you turn on `Do not allow bypassing the above
+   settings`. Where the job is refused, let it push a branch and open a pull request, or leave the check not required.
+   GitHub's free plan does not enforce this in a private repository, even where the settings let you write the rule: there, look at
+   `all-green` yourself before each merge and after each push to `main`.
+6. Every other machine that pushes needs the same git and Python, and the packages of step 4. Run this there, in the project's folder, under the
+   account that pushes; it uses the `python` that git finds: `git -c 'alias.p=!python' p -m pip install -r forge/ci-requirements.txt`.
+   Git runs the forge's checks in that clone only after the first agent session there (step 2). From then on a push takes longer, and a
+   red check stops it. A scheduled job's commits then stay on that machine: look for a failed push in its log.
 
 **Undo:** commit, then `git revert HEAD`. A write that stops half way prints its undo.
 

@@ -1,0 +1,13 @@
+listening 127.0.0.1:8992 sha db9a4e54396f6ab211bf87b9687f094539d4f32cae148f3465e110d06fe05f1d
+settings a slash id, scout an exact id   exit 0 'ok\nClaude Code doesn\'t recognize the model "svc-a/lead-1", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/'
+    upstream got {'model': 'svc-a/lead-1', 'worker': False, 'spawn': True, 'tools': 14}
+    upstream got {'model': 'svc-b/small-1', 'worker': True, 'spawn': False, 'tools': 1}
+    upstream got {'model': 'svc-a/lead-1', 'worker': False, 'spawn': False, 'tools': 14}
+the same, no nonessential traffic        exit 0 'ok\nClaude Code doesn\'t recognize the model "svc-a/lead-1", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/'
+    upstream got {'model': 'svc-a/lead-1', 'worker': False, 'spawn': True, 'tools': 14}
+    upstream got {'model': 'svc-b/small-1', 'worker': True, 'spawn': False, 'tools': 1}
+    upstream got {'model': 'svc-a/lead-1', 'worker': False, 'spawn': False, 'tools': 14}
+the same, haiku mapped                   exit 0 'ok\nClaude Code doesn\'t recognize the model "svc-a/lead-1", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/'
+    upstream got {'model': 'svc-a/lead-1', 'worker': False, 'spawn': True, 'tools': 14}
+    upstream got {'model': 'svc-b/small-1', 'worker': True, 'spawn': False, 'tools': 1}
+    upstream got {'model': 'svc-a/lead-1', 'worker': False, 'spawn': False, 'tools': 14}
