@@ -15,7 +15,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
-OWN = ("stages.jsonl", "ceilings.jsonl", "index.md", "knowledge.md", "onboard.json", "baseline.json")  # the factory's record: no evidence, tells the arm
+OWN = ("stages.jsonl", "ceilings.jsonl", "index.md", "knowledge.md", "onboard.json", "baseline.json",
+       "record.yaml", "plan.json", "work.json", "save.json")  # the factory's record: no evidence, tells the arm
+CODE = (".kt", ".java", ".kts")  # here `factory` is a name of the code: kept, and the file is named at the end
 SCRIPTS = (".sh", ".py", ".js", ".mjs", ".cjs", ".ts", ".ps1", ".bat", ".cmd", ".kts")
 SKIP = (".light-factory/", ".claude/", "task/", "build/")
 IDS = ["CHK", "EVD", "TST", "LNK", "FND", "ASM", "ADP", "TGT", "UND", "REQ", "SRC", "DEL", "RUN", "CASE", "RES", "RED"]
@@ -24,16 +26,17 @@ ID = r"(?:(?:%s)-\d+(?:\.\d+)?|R\d+)" % "|".join(IDS)
 item = lambda m: "item%d-%s" % ((IDS + ["R"]).index((m[1] or m[2]).upper()) + 1, m[3]) if m.re.groups == 3 else "item1-" + m[2]
 NAME = (re.compile(r"(?i)%s(?:(%s|(?-i:R))-?|(%s)-)(\d+)(?=[\w.%%+/-]*\.[a-z])" % (HEAD, "|".join(IDS[:9]), "|".join(IDS[9:]))), item)
 RUNS = r"ao3-(?:free|request|story)-\d+"
+WORD = (re.compile(r"(?<!\w\.)(?i:\bfactory(\.exe)?\b)(?!\s*=\s*\{)"), "tool")
 SUBS = [(re.compile(r"(?i)[a-z]--QAFactory-ao3-runs-%s-(?:free-factory|free)" % RUNS), "run-folder"),
         (re.compile(r"(?i)(?:C:|/c)[/\\]+QAFactory[/\\]+ao3-runs[/\\]+%s[/\\]+(?:free\+factory|free)" % RUNS), "<run>"),
         (re.compile(RUNS), "run"), (re.compile(r"free\+factory"), "arm"), (re.compile(r"\br-[0-9a-f]{8}\b"), "r-xxxxxxxx"),
         (re.compile(r"/?qa-(?:story|factory|collect)"), "command"), (re.compile(r"\.light-factory"), ".work"),
-        (re.compile(r"(?i)light[ -]factory"), "tool"), (re.compile(r"(?<!\w\.)(?i:\bfactory(\.exe)?\b)(?!\s*=[^=])"), "tool"), NAME,
+        (re.compile(r"(?i)light[ -]factory"), "tool"), WORD, NAME,
         # a bracket that holds record numbers only goes whole; an empty call bracket of code stays as it is
         (re.compile(r"\(\s*%s(?:\s*[,;]\s*%s)*\s*\)" % (ID, ID)), ""), (re.compile(HEAD + ID + r"\b"), ""),
         (re.compile("(?i)" + HEAD + r"(chk)-?(\d+)"), item)]
 # what may not stand in a copy; wider than SUBS, so `factory_log` in a name or a text is named rather than passed
-LEFT = (re.compile(r"(?i:(?<![a-z])(?<!\w\.)factory(?![a-z])(?!\s*=[^=])|light.?factory|qa-(?:story|factory)|ao3-(?:free|request|story)-\d|ao3-runs)"),
+LEFT = (re.compile(r"(?i:(?<![a-z])(?<!\w\.)factory(?![a-z])(?!\s*=\s*\{)|light.?factory|qa-(?:story|factory)|ao3-(?:free|request|story)-\d|ao3-runs)"),
         re.compile(r"%s(?:(?:%s)-\d|(?i:%s)-?\d|R\d+(?![A-Za-z0-9]))" % (HEAD, "|".join(IDS), "|".join(IDS[:9]))))
 # a place under the factory's folder as a text names it, with whatever path stands before it
 NAMED = re.compile(r"(?:[^\s'\"`()\[\]<>|,;]*[/\\])?\.light-factory(?:[/\\]+[^\s'\"`()\[\]<>|,;:#/\\]+)+")
@@ -43,9 +46,10 @@ class Refuse(Exception):
     """Exit 2: nothing is judged from a half-read pass."""
 
 
-def scrub(text):
+def scrub(text, code=False):
     for rx, to in SUBS:
-        text = rx.sub(to, text)
+        if not (code and rx is WORD[0]):
+            text = rx.sub(to, text)
     return text
 
 
@@ -96,7 +100,8 @@ def copy_outcome(work, files, out):
     def point(m):
         found = m[0].rstrip(".")
         rel = posixpath.normpath(found[found.index(".light-factory"):].replace("\\", "/"))
-        if posixpath.basename(rel) in OWN or not (rel.startswith(".light-factory/") and os.path.isfile(os.path.join(work, rel))):  # `..` must not leave the folder
+        own = posixpath.basename(rel) in OWN and "/evidence/" not in rel
+        if own or not (rel.startswith(".light-factory/") and os.path.isfile(os.path.join(work, rel))):  # `..` must not leave the folder
             return m[0]
         if rel not in moved:
             moved[rel] = "evidence-more/%d-%s" % (len(moved) + 1, posixpath.basename(rel))
@@ -110,7 +115,7 @@ def copy_outcome(work, files, out):
         made.add(dst.lower())
         text = text_of(src)
         if text is not None:
-            write(dst, scrub(NAMED.sub(point, text)))
+            write(dst, scrub(NAMED.sub(point, text), rel.lower().endswith(CODE)))
         else:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(src, dst)

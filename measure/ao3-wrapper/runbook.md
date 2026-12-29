@@ -79,7 +79,8 @@ Take ONE of the three lines, then `$d` and `$w`:
     $env:NO_PROXY = 'localhost,127.0.0.1,::1,.anthropic.com,anthropic.com,.claude.com,claude.com,.claude.ai'
 
 The proxy lines stand here again: a window opened later has run "Once" but not step 2, and an arm in it could reach the public repository.
-A `launch` or `answer` sent as a tool call of its own is a new window: "Once" and this block go into the same call.
+Every command of steps 6 to 12, 16 and 17 sent as a tool call of its own is a new window: "Once" and this block go into the same call; steps 15
+and 18 need "Once" only.
 
 After a repeated (void) run, `$since` is the `start` of the repeat.
 
@@ -178,11 +179,13 @@ $cells | python -B - $free $story; $cells | python -B - $request $story; $cells 
     line and the block of "Per run", then these two lines with step 8 between them:
 
         $since = $began; $clean = "$res/clean-tests-$run.txt"
-        $began = (Get-Date).ToString('s'); $t = (New-Item -ItemType Directory -Force "$res/tests-$run").FullName
+        $began = (Get-Date).ToString('s'); $t = (New-Item -ItemType Directory -Force "$res/tests-$run").FullName; $began
 
+    In a new window the environment lines above come again; `$began` is typed as last printed, and within one arm
+    `$t = (Resolve-Path "$res/tests-$run").Path` stands for the second line.
     Each command runs in `$w` and comes back, since `$s` and `$res` are paths from the root:
 
-        Push-Location $w; & { <command> } 2>&1 | ForEach-Object { "$_" } | Add-Content -Encoding utf8 "$t/output.txt"; $LASTEXITCODE; Pop-Location
+        Push-Location $w; & { <command> } 2>&1 | ForEach-Object { "$_" } | Add-Content -Encoding utf8 "$t/output.txt"; "exit $LASTEXITCODE" | Tee-Object -Variable code; Add-Content -Encoding utf8 "$t/output.txt" $code; Pop-Location
         powershell -NoProfile -ExecutionPolicy Bypass -File $s -Action reset    # between two parts of one arm
 
     The commands:
