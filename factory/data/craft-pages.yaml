@@ -632,7 +632,7 @@
         "slices:A17"
       ],
       "critic_criteria": [
-        "steps, expectation and source, fact, evidence, tries and cause (or why not established) are present; the steps are a person's, or say which step only a program or a caused failure makes; a fault that does not come out by hand says so in its title",
+        "steps, expectation and source, fact, evidence and the step that breaks (or why not established) are present, and no step the fault does not need; the steps are a person's, or say which step only a program or a caused failure makes; a fault that does not come out by hand says so in its title",
         "origin is stated and rests on a run or a record, or says it cannot be established",
         "damage is said as who loses what, with no \"may\"",
         "severity has its reason, and the reason weighs the harm and how probable it is in real use",

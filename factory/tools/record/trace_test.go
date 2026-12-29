@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"fmt"
 	"math/rand"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -190,22 +191,22 @@ func TestChain(t *testing.T) {
 		row("links", f{"expected": "CHK-2.1", "test": "TST-1", "assert": "x == 2"}), row("links", f{"expected": "CHK-4.1", "why": "no hook"}))
 	want := `7 requirements: 1 hold (1 of them on an assumption), 1 broken, 1 blocked, 3 not proven, 1 not checked; 2 are assumptions
 - a total | from: T-1 | broken, 1 of 2 expected results hold
-  - sum | failed, total is wrong | case: full.log, 3 | t, x == 2
-  - kept | passed | case: full.log, 3 | shown by: full.log
+  - sum | failed, total is wrong | case: full.log, 3 | evidence: t, x == 2
+  - kept | passed | case: full.log, 3 | evidence: full.log
   - not checked: no time
 - both | from: T-1; assumption: one at a time | holds, 2 of 2 expected results hold
-  - count | passed | case: full.log, 3 | shown by: full.log
-  - kept | passed | case: full.log, 3 | shown by: full.log
+  - count | passed | case: full.log, 3 | evidence: full.log
+  - kept | passed | case: full.log, 3 | evidence: full.log
 - skipped | from: T-1 | not checked, 0 of 0 expected results hold: no way in
 - stopped | from: T-1 | blocked, 0 of 1 expected results hold
-  - behind | blocked, total is wrong | case: no steps | no hook
+  - behind | blocked, total is wrong | case: no steps | evidence: no hook; full.log
   - not checked: no time
 - stand | from: T-1 | not proven, 0 of 1 expected results hold: red of cause environment: disk full
-  - up | failed, red of cause environment: disk full | case: - | -
+  - up | failed, red of cause environment: disk full | case: - | evidence: full.log
 - partly | from: T-1 | not proven, 1 of 1 expected results hold: no mail
-  - one | passed | case: - | shown by: full.log
+  - one | passed | case: - | evidence: full.log
 - assumed | assumption: one at a time | not proven, 0 of 1 expected results hold: no phone
-  - seen | not run, no phone | case: - | by hand`
+  - seen | not run, no phone | case: - | evidence: none`
 	d := loaded(t, s)
 	if got := strings.Join(d.Chain(), "\n"); got != want {
 		t.Fatalf("got\n%s\nwant\n%s", got, want)
@@ -244,23 +245,37 @@ func TestChain(t *testing.T) {
 	}
 	must(t, s, plan, Draft{Section: "requirements", None: "no source"}, row("checks", f{"requirements": "REQ-2", "not_checked": "no stand"}))
 	none := "0 requirements: 0 hold (0 of them on an assumption), 0 broken, 0 blocked, 0 not proven, 0 not checked; 0 are assumptions\n- none: no source" +
-		"\n- of no requirement above, not counted:\n  - sum | no result | case: - | -\n  - count | no result | case: - | -\n  - not checked: no stand"
+		"\n- of no requirement above, not counted:\n  - sum | no result | case: - | evidence: none\n  - count | no result | case: - | evidence: none\n  - not checked: no stand"
 	if got := strings.Join(loaded(t, s).Chain(), "\n"); got != none {
 		t.Fatal(got)
 	}
-	s = story(t) // a pass no test proves names what shows it: its live evidence, else its run; a linked test names itself
-	must(t, s, plan, check("REQ-1", "look", "manual"))
-	must(t, s, tester, row("evidence", f{"files": []any{"cut.log", "full.log"}, "shows": "x", "stand": "s", "build": "b"}),
-		on("CHK-2.1", "passed", f{"evidence": "EVD-1"}), on("CHK-1.1", "passed", f{"run": "RUN-3"}),
-		row("links", f{"expected": "CHK-1.1", "test": "TST-1", "assert": "x == 2"}))
-	for i, files := range []string{"cut.log, full.log", "full.log"} {
-		if i == 1 {
-			if _, err := Revise(s, "r-1", tester, []Change{{ID: "EVD-1", Fields: f{"files": "full.log"}}}); err != nil {
-				t.Fatal(err)
-			}
+	// What shows a result: a run's test, else its files, three at most; a fail by hand keeps its pictures beside a linked
+	// test; evidence of another run leaves the result's own run to be shown.
+	for _, c := range []struct {
+		word string
+		more f
+		link bool
+		want string
+	}{
+		{"passed", f{"run": "RUN-3"}, true, "t, x == 2"},
+		{"failed", f{"evidence": "EVD-1"}, true, "by hand; cut.log, full.log"},
+		{"passed", f{"evidence": "EVD-1"}, false, "by hand; cut.log, full.log"},
+		{"passed", f{"run": "RUN-3", "evidence": "EVD-2"}, false, "by hand; cut.log, full.log"},
+		{"passed", f{"evidence": "EVD-3"}, false, "by hand; a.log, b.log, c.log, and 1 more"},
+	} {
+		s = story(t)
+		for _, name := range []string{"a.log", "b.log", "c.log", "d.log"} {
+			put(t, filepath.Join(s.Project, name), name)
 		}
-		got = strings.Join(loaded(t, s).Chain(), "\n")
-		if !strings.HasSuffix(got, "| by hand; shown by: "+files) || !strings.HasSuffix(strings.Split(got, "\n")[2], "| t, x == 2") {
+		must(t, s, plan, check("REQ-1", "look", "manual"))
+		must(t, s, tester, row("evidence", f{"files": []any{"cut.log", "full.log"}, "shows": "x", "stand": "s", "build": "b"}),
+			row("evidence", f{"files": "cut.log", "shows": "x", "stand": "s", "build": "b", "run": "RUN-1"}),
+			row("evidence", f{"files": []any{"a.log", "b.log", "c.log", "d.log"}, "shows": "x", "stand": "s", "build": "b"}),
+			on("CHK-2.1", c.word, c.more))
+		if c.link {
+			must(t, s, tester, row("links", f{"expected": "CHK-2.1", "test": "TST-1", "assert": "x == 2"}))
+		}
+		if got = strings.Join(loaded(t, s).Chain(), "\n"); !strings.HasSuffix(got, "| evidence: "+c.want) {
 			t.Fatal(got)
 		}
 	}

@@ -35,7 +35,7 @@ Craft page for the stage that writes the final report the person reads.
 
 ### Left with you, open items and assumptions
 
-- "Left with you" is whole: one item per left entry, naming its requirement, its check, whether a test exists and where it would run. Five kinds are each listed: a check only a person can judge (what to look at, what counts as right), a check not executable here, a deferral the person worded, an expectation nobody confirmed, a failure whose expected value is stricter than the requirement (the person decides). Each item says what you would see and what answer is wanted, or what is missing, in words a person acts on. With no round left the report is written on what exists, and the gap is named under not proven in the story's words (what is missing, for which requirement).
+- "Left with you" is whole: one item per left entry, naming its requirement, its check, whether a test exists and where it would run. Five kinds are each listed: a check left to a person (what to look at, what counts as right), a check not executable here, a deferral the person worded, an expectation nobody confirmed, a failure whose expected value is stricter than the requirement (the person decides). Each item says what you would see and what answer is wanted, or what is missing, in words a person acts on. With no round left the report is written on what exists, and the gap is named under not proven in the story's words (what is missing, for which requirement).
 - The delivery word speaks for the testing only, and the release decision stays with the person. A request to test a product always gets one, asked for or not: the first line that fits the record, so that two testers with the same record give the same word. Severity here is the step of the common scale (critical, major, medium, low) that the project's word stands for: a blocker or a P1 is critical. The parts are the plan's targets and those a tester added; the main ones are those the plan weighs `main`, an added one is ordinary.
   - "not ready from the testing side": a critical or major bug stands in what this request tests, or elsewhere through the change under test, whoever found it and whenever;
   - "not decided": no main part was checked; or the record holds something that could make the word another one and that none of these four lines, nor the two points under them, speaks of: say what it is and what would decide it. A thing that can be no more than a medium bug is never the reason;
@@ -63,7 +63,7 @@ Craft page for the stage that writes the final report the person reads.
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
 
 - Does the answer come first, then what is proven, what is broken, what is left to the person, what was chosen not to be checked and what could not be checked, with its cost?
-- Can each claim, each passed result too, name the test or file that shows it, and does each number come from the work's own facts, none typed by hand?
+- Can each claim name the test or file that shows it, and does each number come from the work's own facts, none typed by hand?
 - Is anything unknown shown as passed, or anything open (an observation, a limitation, a question, an unconfirmed assumption) left out?
 - Would a reader who never saw the factory understand every word?
 

@@ -425,14 +425,14 @@ func (c chain) causes(expected string) (out []string) {
 	return out
 }
 
-// expected is the line of one expected result: what it says, its outcome with the reasons, its case and its assert.
+// expected is the line of one expected result: what it says, its outcome with the reasons, its case and its evidence.
 func (c chain) expected(e Expectation, check Item) string {
 	outcome := "no result"
 	if rows := c.outcomes[e.ID]; len(rows) > 0 {
 		outcome = rows[0].Text("result")
 	}
-	return fmt.Sprintf("%s | %s | case: %s | %s", check.List("then")[e.K], strings.Join(append([]string{outcome}, c.reasons(e.ID)...), ", "),
-		c.cased(check.ID), c.asserted(e.ID, check.Text("mode")))
+	return fmt.Sprintf("%s | %s | case: %s | evidence: %s", check.List("then")[e.K], strings.Join(append([]string{outcome}, c.reasons(e.ID)...), ", "),
+		c.cased(check.ID), c.evidence(e.ID, check.Text("mode")))
 }
 
 // cased is the cases of a check: where each stands and its name, or why there is none.
@@ -446,42 +446,52 @@ func (c chain) cased(check string) string {
 	return cmp.Or(strings.Join(out, "; "), "-")
 }
 
-// asserted is each test and assert that proves an expected result, or why none does; a pass no test proves also names what
-// shows it, so that a person can open the proof of every pass.
-func (c chain) asserted(expected, mode string) string {
-	var out []string
-	tested := false
+// evidence is what shows the outcome of an expected result, so that a person can open it: the tests of a result that ran with
+// their asserts, else its files, the first three; before them why no test proves it. A result not run is shown by nothing.
+func (c chain) evidence(expected, mode string) string {
+	rows := c.outcomes[expected]
+	if len(rows) == 0 || rows[0].Text("result") == "not run" {
+		return "none"
+	}
+	var tests, whys, files []string
+	ran := false
+	for _, row := range rows {
+		if row.Text("result") == rows[0].Text("result") {
+			ran = ran || len(row.List("run")) > 0
+			files = append(files, c.shownBy(row)...)
+		}
+	}
 	for _, link := range c.links[expected] {
 		if test := c.d.words(link.List("test"), "name"); len(test) > 0 {
-			out, tested = append(out, test[0]+", "+link.Text("assert")), true
+			tests = append(tests, test[0]+", "+link.Text("assert"))
 		} else {
-			out = append(out, link.Text("why"))
+			whys = append(whys, link.Text("why"))
 		}
 	}
-	if len(out) == 0 && ByHand(mode) {
-		out = []string{"by hand"}
+	if ran && len(tests) > 0 {
+		return strings.Join(append(tests, whys...), "; ")
 	}
-	cell := strings.Join(out, "; ")
-	if files := c.shownBy(expected); !tested && len(files) > 0 {
-		cell = strings.TrimPrefix(cell+"; shown by: "+strings.Join(files, ", "), "; ")
+	if len(whys) == 0 && ByHand(mode) {
+		whys = []string{"by hand"}
 	}
-	return cmp.Or(cell, "-")
+	files = once(files)
+	if more := len(files) - 3; more > 0 {
+		files = append(files[:3], fmt.Sprintf("and %d more", more))
+	}
+	return strings.Join(append(whys, cmp.Or(strings.Join(files, ", "), "none")), "; ")
 }
 
-// shownBy is the files of the passes of an expected result, each once: of a pass's live evidence, else its run's output.
-func (c chain) shownBy(expected string) (files []string) {
-	for _, row := range c.outcomes[expected] {
-		if row.Text("result") != "passed" {
-			continue
-		}
-		var mine []string
-		for _, evidence := range c.d.standing(row.List("evidence")) {
-			mine = append(mine, evidence.List("files")...)
-		}
-		if len(mine) == 0 {
-			mine = c.d.words(row.List("run"), "output")
-		}
-		files = append(files, mine...)
+// shownBy is the files that show one result: of its live evidence, and its run's output when no evidence is of that run.
+func (c chain) shownBy(row Item) (files []string) {
+	run := c.d.ids(row.List("run"))
+	own := false
+	for _, evidence := range c.d.standing(row.List("evidence")) {
+		files = append(files, evidence.List("files")...)
+		from := evidence.List("run")
+		own = own || len(from) == 0 || c.d.names(from, run)
 	}
-	return once(files)
+	if !own {
+		files = append(files, c.d.words(row.List("run"), "output")...)
+	}
+	return files
 }
