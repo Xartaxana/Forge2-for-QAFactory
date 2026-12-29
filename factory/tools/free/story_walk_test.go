@@ -106,6 +106,8 @@ func TestShippedStoryWalk(t *testing.T) {
 
 	// plan, handed with the repeat
 	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "3", "--file", wordsFile(t, "thanks")))(t) // after the gate: takes no consent back
+	_, brief := w.next()                                                                                    // the planner is at work, so they reach it before its gate
+	holdsAll(t, brief, []string{"The person said this while this step was at work, to question 3"})
 	w.owes("have no check")
 	w.add(draft("targets", recOf("name", "the cancel", "weight", "main")), draft("requirements", recOf("text", "the seat is free again", "sources", []any{"SRC-1"})),
 		draft("checks", recOf("requirements", []any{"REQ-1", "REQ-2", "REQ-3"}, "what", "cancel a booking", "then", []any{"it leaves the list"}, "proves", []any{"REQ-1, REQ-2, REQ-3"}, "level", "e2e", "mode", "auto")))
@@ -118,7 +120,7 @@ func TestShippedStoryWalk(t *testing.T) {
 	out, _ := w.next() // the stop: neither what the second reader changed is shown nor what they agreed to at the first
 	holdsAll(t, out, []string{"A second reader who did not write the plan", "REQ-3; ", "assumptions: nothing recorded"}, "Plan changed: a check", "REQ-1; ", "REQ-2; ")
 	holdsAll(t, out, []string{"autotests proposed: 0"})
-	_, brief := w.stop(4, func() { w.add(draft("assumptions", recOf("text", "one member at a time", "why", "no word"))) })
+	_, brief = w.stop(4, func() { w.add(draft("assumptions", recOf("text", "one member at a time", "why", "no word"))) })
 	holdsAll(t, brief, []string{"You are the tester of one story"})
 
 	// testing, a reply to each part but the last

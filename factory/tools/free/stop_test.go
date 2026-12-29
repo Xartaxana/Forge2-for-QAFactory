@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"factory/tools/knowledge"
+	"factory/tools/local"
 	"factory/tools/opened"
 	story "factory/tools/record"
 	"factory/tools/testpkg"
@@ -163,7 +164,7 @@ func TestWordsAtTheFirstStop(t *testing.T) {
 	}
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "gate", "stage": "tale_gather"}))
 	holdsAll(t, saidQ(t, s, rec, 1, "too late"), []string{"every brief from the next on carries these words"})
-	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"not taken in: ### reply 4\ntoo late"}, "waiting for their stage")
+	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"said after that step had passed: ### reply 4\ntoo late"}, "waiting for their stage")
 	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "1", "--file", wordsFile(t, "option: go_on")); err == nil || !strings.Contains(err.Error(), "begin with `option: `") {
 		t.Errorf("words posing as consent: %v", err)
 	}
@@ -304,7 +305,7 @@ func TestWordsToAPassedStep(t *testing.T) {
 		{[]Row{gate}, "the step that asked is passed"},
 		{[]Row{gate, {"kind": "dead_end", "stage": "free_plan", "choices": []string{"retry", "stop"}}}, "--choice retry hands it to the stage"},
 		{[]Row{gate, {"kind": "dead_end", "stage": "free_plan", "ceiling": []string{"stages"}, "question": "Go on?"}}, "after go_on the next brief carries these words"},
-		{[]Row{{"kind": "carried", "n": 1, "stage": "free_plan", "why": "w"}}, "the step that asked is passed"},
+		{[]Row{{"kind": "carried", "n": 1, "stage": "free_plan", "why": "w"}}, "Send the text below to the subagent at work now"},
 	} {
 		s, _ := host(t, "happy")
 		rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md", "replies": map[string]any{}})
@@ -388,7 +389,7 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 			if n, q := stopped(t, r); n != 2 || q.open() || !slices.Equal(kinds(testpkg.Ok(readRows(r.s, rec))(t))[2:], []string{"waiting", "carried", "resumed"}) {
 				t.Errorf("a cut leaves the lifted stop open: %d %v", n, q)
 			}
-			holdsAll(t, saidQ(t, r.s, rec, 2, "and this"), []string{"every brief from the next on carries these words"})
+			holdsAll(t, saidQ(t, r.s, rec, 2, "and this"), []string{"Send the text below to the subagent at work now"})
 		}
 		testpkg.Must(t, os.WriteFile(filepath.Join(r.s.Work, "knowledge.yaml"), []byte("{"), 0o600))
 		if knowledge.StopLifted(r.s, step) {
@@ -414,5 +415,129 @@ func TestARepeatOfAStopLiftedMeanwhile(t *testing.T) {
 	rs := testpkg.Ok(readRows(r.s, rec))(t)
 	if rs[len(rs)-1]["why"] != "lifted by the person's standing word" || !strings.Contains(out.String(), "questions/2.json") || strings.Contains(out.String(), "question 2\n") {
 		t.Errorf("a lifted repeat: %v %q", kinds(rs), out)
+	}
+}
+
+// Expected from: spec 20261229-story-fixes-c (node N4) and its six test rows: what they say while a step is at work reaches
+// it before it is closed, once, and nothing goes out for words nobody is owed (the owner's word, 29.12.2026).
+func TestWordsWhileAStepWorks(t *testing.T) {
+	t.Parallel()
+	const said, head = "recorded. Send the text below to the subagent at work now", "The person said this while this step was at work, to question "
+	turns := func(t *testing.T, s local.Store, rec Record) (out []string) {
+		for _, r := range testpkg.Ok(readRows(s, rec))(t) {
+			if r["answer"] != nil {
+				out = append(out, str(r["stage"]))
+			}
+		}
+		return out
+	}
+	// built is the tale past its first stop, agreed to, at part `page` of the building step.
+	built := func(t *testing.T, page int, prep ...string) (local.Store, Record, string) {
+		s := flowWorld(t, gather)
+		rec := told(t, s)
+		nextBrief(t, s, rec)
+		nextBrief(t, s, rec)
+		testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "1", "--option", "go_on"))(t)
+		if len(prep) > 0 {
+			testpkg.Ok(say(t, s, "ceiling", "--task", rec.ID, "--set", prep[0]))(t)
+		}
+		_, brief := nextBrief(t, s, rec)
+		if page == 2 {
+			testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--page", "1", "--file", wordsFile(t, "did it")))(t)
+			_, brief = nextBrief(t, s, rec)
+		}
+		return s, rec, brief
+	}
+	for name, run := range map[string]func(*testing.T){
+		"in the last part": func(t *testing.T) {
+			s, rec, _ := built(t, 2)
+			holdsAll(t, saidQ(t, s, rec, 1, "add the tax"), []string{said, head + "1", "add the tax"})
+			_, brief := nextBrief(t, s, rec)
+			holdsAll(t, brief, []string{head + "1", "add the tax"})
+			if rs := testpkg.Ok(readRows(s, rec))(t); count(rs, "gate") != 1 || !slices.Equal(turns(t, s, rec), []string{"tale_build"}) {
+				t.Fatal(road(rs))
+			}
+			_, brief = nextBrief(t, s, rec)
+			holdsAll(t, brief, []string{"I am tale_tester"}, head)
+			if got := turns(t, s, rec); len(got) != 1 {
+				t.Error(got)
+			}
+		},
+		"in an early part": func(t *testing.T) {
+			s, rec, _ := built(t, 1)
+			saidQ(t, s, rec, 1, "add the tax")
+			testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--page", "1", "--file", wordsFile(t, "did it")))(t)
+			_, brief := nextBrief(t, s, rec)
+			if at := strings.Index(brief, head); at < strings.Index(brief, "## Part 2 of 2") || !strings.HasSuffix(strings.TrimSpace(brief), "read it once more before you end.") {
+				t.Errorf("not at the end of part 2:\n%s", brief)
+			}
+			_, brief = nextBrief(t, s, rec)
+			holdsAll(t, brief, []string{"I am tale_tester"}, head)
+			if got := turns(t, s, rec); len(got) != 0 {
+				t.Error(got)
+			}
+		},
+		"at the list, then close": func(t *testing.T) {
+			for _, choice := range []string{"close", "answer the list"} {
+				s, rec := listWorld(t, []any{"a?"}, true)
+				walk(t, s, rec)
+				testpkg.Ok(writeQuestion(s, rec, Row{"stage": "free_plan"}, "x", "Which tax?", nil))(t)
+				saidQ(t, s, rec, 2, "for guests alone")
+				starts := count(testpkg.Ok(readRows(s, rec))(t), "stage_start")
+				if choice == "close" {
+					testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "stop"))(t)
+					if rs := testpkg.Ok(readRows(s, rec))(t); lastState(rs) != "done" || count(rs, "stage_start") != starts {
+						t.Error(kinds(rs))
+					}
+					continue
+				}
+				saidQ(t, s, rec, 1, "1 yes")
+				testpkg.Ok(turn(t, s, rec))(t)
+				_, brief := lastBrief(t, s, rec)
+				holdsAll(t, brief, []string{head + "2", "for guests alone"})
+			}
+		},
+		"go_on to a passed stop": func(t *testing.T) {
+			s, rec, _ := built(t, 2)
+			holdsAll(t, testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "1", "--option", "go_on"))(t), nil, head)
+			_, brief := nextBrief(t, s, rec)
+			holdsAll(t, brief, []string{"I am tale_tester"}, head)
+			holdsAll(t, saidQ(t, s, rec, 1, "add the tax"), []string{said, head + "1"}) // the control: words are heard here
+		},
+		"at a ceiling between two steps": func(t *testing.T) {
+			s, rec, _ := built(t, 1, "stages=1")
+			holdsAll(t, saidQ(t, s, rec, 1, "add the tax"), []string{"after go_on the next brief carries these words"}, head)
+			testpkg.Ok(say(t, s, "resume", "--task", rec.ID, "--choice", "go_on"))(t)
+			testpkg.Ok(say(t, s, "ceiling", "--task", rec.ID, "--set", "stages=default"))(t)
+			_, brief := nextBrief(t, s, rec)
+			holdsAll(t, brief, []string{"I am tale_build", "their words, said after that step had passed: ### reply 2\nadd the tax"}, head)
+			testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--page", "1", "--file", wordsFile(t, "did it")))(t)
+			_, brief = nextBrief(t, s, rec)
+			holdsAll(t, brief, []string{"## Part 2 of 2"}, head)
+			nextBrief(t, s, rec)
+			if got := turns(t, s, rec); len(got) != 0 {
+				t.Error(got)
+			}
+		},
+		"an ordinary question of a free request": func(t *testing.T) {
+			s, _ := host(t, "question")
+			rec, _ := asking(t, s, false)
+			saidQ(t, s, rec, 1, "one")
+			testpkg.Ok(turn(t, s, rec))(t) // the planner's own answer turn
+			testpkg.Ok(turn(t, s, rec))(t) // its gate; the executor is at work
+			holdsAll(t, saidQ(t, s, rec, 1, "two"), []string{said, head + "1"})
+			testpkg.Ok(turn(t, s, rec))(t)
+			_, brief := lastBrief(t, s, rec)
+			holdsAll(t, brief, []string{head + "1", "two"})
+			walk(t, s, rec)
+			if got := turns(t, s, rec); !slices.Equal(got, []string{"free_plan", "free_execute"}) {
+				t.Error(got)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			run(t)
+		})
 	}
 }

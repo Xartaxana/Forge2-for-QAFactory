@@ -1110,9 +1110,10 @@ func TestReplyUsedAcrossTheSteps(t *testing.T) {
 	status(both)
 	saidQ(t, s, rec, 1, "three")
 	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "save.json"))) // the step left no record file: it is cut
+	testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)              // the step at work gets the third word (the owner's word, 29.12.2026)
 	testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
 	if row, _ = lastBrief(t, s, rec); row["cut"] != true {
 		t.Errorf("the cut row: %v", row)
 	}
-	status(both + "\ntheir words, not taken in: ### reply 3\nthree")
+	status(both + "\n\n### reply 3\nthree")
 }

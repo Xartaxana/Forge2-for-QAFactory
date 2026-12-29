@@ -252,6 +252,9 @@ func replyPart(s local.Store, q Q, rs []Row) string {
 	if !journal.StateClosed(lastState(rs)) && q.Carried == "" && q.Changes == nil && !consumed(rs, q) && !q.passed() && !q.behind(rs) { // partition's condition, and a gate still to come
 		rest = "their words, waiting for their stage: "
 	}
+	if late(q, rs) && !journal.StateClosed(lastState(rs)) {
+		rest = "their words, said after that step had passed: "
+	}
 	return replyRuns(reply, q.count(), used, rest)
 }
 
@@ -551,8 +554,33 @@ func saidOn(s local.Store, rec Record, rs []Row, q Q, open []int, out io.Writer)
 			return wordsNote(out, held, "", rec.ID, "waiting")
 		}
 	}
+	if sent, err := saidNow(s, rec, rs, q.N, out); sent || err != nil {
+		return err
+	}
 	_, err := fmt.Fprintln(out, saidNext(stateRow(rs), open, answerGiven(rs), q, q.behind(rs), rec.ID))
 	return err
+}
+
+// saidNow prints, for words the step at work has not had, the text to send its worker (the owner's word, 29.12.2026); false: there is none.
+func saidNow(s local.Store, rec Record, rs []Row, n int, out io.Writer) (bool, error) {
+	row := stateRow(rs)
+	if _, ok := inFlight(rs); !ok || kindOf(row) == "waiting" || isCeilingStop(row) || journal.StateClosed(kindOf(row)) {
+		return false, nil
+	}
+	qs, err := questionsOf(s, rec, rs) // read again: their words are in the file now
+	if err != nil || !late(qs[n-1], rs) {
+		return false, err
+	}
+	items, err := rows.ReadAssignments(s.Package)
+	if err != nil {
+		return false, err
+	}
+	part, err := midwork(s, items, rec, qs[n-1])
+	if err != nil {
+		return false, err
+	}
+	_, err = fmt.Fprintf(out, "recorded. Send the text below to the subagent at work now, if your harness can; when you do this step yourself, take it in now. factory free next hands it over before the step is closed.\n\n%s\n", part)
+	return true, err
 }
 
 // wordsHeld is a keep-or-undo question the standing wait holds that has words and no option: `next` asks it again, so
@@ -733,10 +761,57 @@ func (r *runner) asked(st rows.FreeStage, k int, first bool) error {
 	}
 }
 
+// late: words said to a question whose step has passed, which no brief held yet (the owner's word, 29.12.2026). A permission and a keep-or-undo
+// question take offered words alone; a record with a row of an older package does not say what its briefs held.
+func late(q Q, rs []Row) bool {
+	if q.Glob != "" || q.Changes != nil || !q.behind(rs) ||
+		slices.ContainsFunc(kindRows(rs, "stage_start"), func(r Row) bool { return r["replies"] == nil }) {
+		return false
+	}
+	return slices.ContainsFunc(q.Replies[min(taken(q, rs), len(q.Replies)):], func(reply string) bool { return !isOption(reply) })
+}
+
+// midwork is what a step at work is told of words said to a question of a step already passed.
+func midwork(s local.Store, items []rows.Assignment, rec Record, q Q) (string, error) {
+	table, err := freeTable(s)
+	if err != nil {
+		return "", err
+	}
+	m := &maker{items: items}
+	text := m.part("part_said_midwork", "", map[string]string{"n": strconv.Itoa(q.N), "stage": stageLabel(table, q.Stage), "reply": knowledge.Redacted(s, q.Reply), "task": rec.Rel})
+	return text, m.err
+}
+
+// withMidwork ends the brief of a step that goes on with what the person said since its last one: its worker reads only the file's end.
+func (r *runner) withMidwork(rs []Row, text string) (string, error) {
+	if _, ok := inFlight(rs); !ok || r.held == nil { // a new step's worker reads its brief whole
+		return text, nil
+	}
+	qs, err := questionsOf(r.s, r.rec, rs)
+	if err != nil {
+		return "", err
+	}
+	for _, q := range qs {
+		if slices.Contains(r.answers, q.N) || !late(q, rs) {
+			continue
+		}
+		part, err := midwork(r.s, r.items, r.rec, q)
+		if err != nil {
+			return "", err
+		}
+		text += "\n\n" + part
+		hold(r.held, q)
+	}
+	return text, nil
+}
+
 // partition splits a stage's questions: those nobody has answered, and those with a reply no live session has had yet.
 func partition(qs []Q, rs []Row, stage string) (open, pend []Q) {
+	closed := slices.ContainsFunc(qs, func(q Q) bool { return q.List && q.Stage == stage && q.Carried != "" }) // no brief goes out over their "close"
 	for _, q := range qs {
 		switch {
+		case !closed && late(q, rs):
+			pend = append(pend, q)
 		case q.Stage != stage:
 		case q.open():
 			open = append(open, q)
@@ -862,7 +937,12 @@ func (r *runner) answerTurn(st rows.FreeStage, k int, pend []Q) error {
 		if q.List {
 			continue // the brief holds it (withList), as every later brief of this turn does
 		}
-		text, err := r.partAnswer(q)
+		var text string
+		if q.Stage != st.ID { // partAnswer speaks of a question the stage asked itself
+			text, err = midwork(r.s, r.items, r.rec, q)
+		} else {
+			text, err = r.partAnswer(q)
+		}
 		if err != nil {
 			return err
 		}

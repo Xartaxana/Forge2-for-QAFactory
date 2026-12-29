@@ -193,6 +193,9 @@ func (r *runner) hand(st rows.FreeStage, k, page int, text string, returned bool
 	if err != nil {
 		return err
 	}
+	if text, err = r.withMidwork(rs, text); err != nil {
+		return err
+	}
 	name := fmt.Sprintf("briefs/%d-%s.md", len(kindRows(rs, "stage_start"))+1, st.ID)
 	if err = r.s.Write(r.rec.name+"/"+name, []byte(text)); err != nil {
 		return err
