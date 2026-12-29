@@ -1,0 +1,87 @@
+# Token counts of several computers
+
+[The token spend page](spend.md) shows one computer until you name a repository that all of them share. Then each
+computer sends its counts there, fetches those of the others, and the page adds them up. The other pages start at
+[README.md](README.md).
+
+Without this setting nothing leaves your computer.
+
+## The command
+
+```text
+python -B forge/tools/spend_share.py
+python -B forge/tools/spend_share.py --page
+```
+
+The first form counts this computer, sends and fetches. The second does the same and then writes the page, also when
+the sending failed; `--memory <folder>` names the folder of the page, as for `spend.py`. Counts are sent when you run
+this command.
+
+## What is sent
+
+- For each conversation: days, token counts and reply counts, the session id, and the names of models, agents and
+  transcript folders. A folder name is made of the path of the project, so it often holds your user name.
+- For each computer: its name, the time of the last send and a random number that tells two computers of one name apart.
+  With no `device` in the setting, the name is the one your system gives the computer.
+
+No title, no words of a conversation, no file path and no price is sent.
+
+## The repository
+
+Make a new, empty, **private** repository. Everyone who can read it can read what is listed above. The counts go to
+its branch `forge-spend`; its other branches are left alone, so it can hold other private things.
+
+Before each send the tool asks the repository with no login. When it answers, it is public and nothing is sent. A
+repository that becomes public later is refused from then on, but what was already sent cannot be taken back this way.
+Some git hosts have an "internal" kind of repository that every signed-in user can open: it passes this check, so do
+not use one.
+
+## The setting
+
+On each computer write the file `.forge/spend/setting.json` in your home folder:
+
+```json
+{"repository": "https://github.com/you/your-private-repository", "device": "laptop"}
+```
+
+- `repository`: an `https` address, with no name or password in it.
+- `device`: the name of this computer on the page, 1 to 40 letters, digits, `-` or `_`. Give each computer a different
+  one. Capital and small letters count as the same.
+
+The login is your usual git login. Run once by hand on each computer, and sign in if asked:
+
+```text
+git ls-remote https://github.com/you/your-private-repository
+```
+
+If your git settings turn this address into an ssh address of the same repository (`url.<base>.insteadOf`), that is
+accepted.
+
+## When it says no
+
+The line begins `spend: not shared:`, and the command ends with exit code 3 (2 when the page itself was refused).
+
+| It says | What to do |
+|---|---|
+| `... must hold {"repository": ...` | correct the setting; the line says what is wrong |
+| `... must be an https address with no name or password in it` | write the plain `https` address |
+| `... answers without a login, so it is public` | make the repository private, or name another |
+| `cannot tell whether ... is private` | often no network; the next run tries again |
+| `git cannot open ...` | check the address, then run the `git ls-remote` line above once |
+| `the push failed 4 times` | your login may be allowed to read and not to write; the counts wait on this computer |
+| `another run holds ...` | wait for it to end |
+| `... cannot be used` | the folder `.forge/spend` cannot be written, or lies inside a git work tree |
+| `the name ... is taken` | write another `device`; this also happens after `.forge/spend` was removed |
+| `your git settings send ... to another address` | look for `insteadOf` and `pushInsteadOf` in `git config --global --list` |
+| `the branch forge-spend of ... holds other files` | name another repository |
+| `git failed in .../shared` | the words in brackets are git's own; the folder `shared` can be removed and is made again |
+
+## Stopping, and dropping a computer
+
+To stop, delete `setting.json`: nothing is sent any more, and the page shows this computer alone. The counts stay in
+your home folder.
+
+To drop a computer from the others' page, delete its `setting.json` first, then delete its folder in the branch
+`forge-spend` of the repository. To start over, delete the branch.
+
+A computer that was set up anew takes a new name. What it sent before stays and is still counted.

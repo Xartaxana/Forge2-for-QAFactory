@@ -22,6 +22,9 @@ It writes the page, and two things in the folder `.forge/spend` of your home fol
 - the counts: numbers, the names of models, agents and folders, and session ids; no title and no words of a conversation;
 - a state file with titles and file paths, which stays on this computer.
 
+`spend.py` sends nothing. For one page with the spend of several computers, through a private repository that you name,
+see [token counts of several computers](spend-devices.md).
+
 If that folder cannot be used, for example because it lies inside a git work tree, the tool says so, reads everything and
 keeps nothing there.
 
