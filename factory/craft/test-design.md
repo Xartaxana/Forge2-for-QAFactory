@@ -110,7 +110,7 @@ Every example a check, a case, a test or a live try uses was chosen for a reason
 ### Permission matrix
 
 - Pays when the story names roles, owners of records, tenants or shared links.
-- Rule: write the matrix from the requirements and the product's roles: each role, on records it owns, on another account's of the same role and on another tenant's, against each action. Every deny cell is a check, at the API and not only on screen; an action the matrix lacks is a question, its expected result open until answered; meanwhile an access the product grants there is reported as a risk, never as a pass. Take a role changed in the middle of a session, and what runs outside the request: background jobs, exports, files and links. How a refusal is checked is on the `check-selection` page, and its control on the `test-code` page.
+- Rule: write the matrix from the requirements and the product's roles: each role, on records it owns, on another account's of the same role and on another tenant's, against each action. Every deny cell is a check, at the API and not only on screen; the cells of one action are rows of one test, as the `test-code` page says; an action the matrix lacks is a question, its expected result open until answered; meanwhile an access the product grants there is reported as a risk, never as a pass. Take a role changed in the middle of a session, and what runs outside the request: background jobs, exports, files and links. How a refusal is checked is on the `check-selection` page, and its control on the `test-code` page.
 - Misses: a role nobody listed; a path to the data the matrix never named.
 - Mistake: only the allowed cells tested; a hidden button taken as proof.
 
