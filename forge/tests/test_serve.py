@@ -619,7 +619,7 @@ def git(root, *args):
 
 
 def builder(task):
-    return ({"task": task, "event": "prepare", "role": "builder", "work": "L-3"}, {"task": task, "event": "dispatch", "note": "role:builder x"})
+    return ({"task": task, "event": "prepare", "role": "builder", "work": "L-3", "owns": ["a.py"]}, {"task": task, "event": "dispatch", "note": "role:builder x"})
 
 
 @pytest.mark.parametrize("language,line,form", [("ru", "Сейчас: идёт работа, с ", "%d.%m.%Y %H:%M"), ("en", "Now: being built, since ", "%Y-%m-%d %H:%M")])
@@ -642,7 +642,11 @@ def test_the_page_and_the_digest_follow_the_facts(monkeypatch, tmp_path, languag
     journalled(tmp_path, *builder("t-2"), {"task": "t-1", "event": "accept", "left": "x"}, {"task": "t-2", "event": "accept", "ts": "2026-12-10T11:00:00Z", "left": "<b>{t}"})
     left = serve.snapshot()
     assert left["revision"] == got["revision"] and left["tasks"][0]["now"].endswith(": <b>{t}")
-    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "done: L-3")  # main alone moves
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "done: L-3")  # main alone moves; the accepted work is not in it
+    assert serve.snapshot()["tasks"][0]["now"] == columns()[language]["now.not_landed"]
+    (tmp_path / "a.py").write_text("x", encoding="utf-8")
+    git(tmp_path, "add", "a.py")
+    git(tmp_path, "commit", "-q", "-m", "the work of t-1 and t-2")
     assert serve.snapshot()["tasks"][0]["column"] == "done"
 
 
