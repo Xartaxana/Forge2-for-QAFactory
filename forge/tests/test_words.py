@@ -812,8 +812,8 @@ def test_add_numbers_over_both_files_and_writes_the_projects(tmp_path):  # expec
 
 
 def test_a_general_file_citing_a_record(tmp_path):  # expected from: the no-words-registry spec, section 5 and N4 edges 1 to 9
-    files = {"CLAUDE.md": "W-402KQZ", ".claude/skills/s/SKILL.md": "_W-1_", "forge/tests/t.py": "W-1 '\\nW-401KQZ' W-402KQZ",
-             "forge/project/ROLES.md": "W-402KQZ"}
+    files = {"CLAUDE.md": "\\bW-402KQZ\\b", ".claude/skills/s/SKILL.md": "_W-1_", "forge/tests/t.py": "W-1 '\\nW-401KQZ' W-402KQZ",
+             "forge/project/ROLES.md": "\\u2014W-402KQZ"}
     root = two(tmp_path, [FORGE, rec(401, id="W-401KQZ")], [], files)
     old = "CLAUDE.md:1: W-402KQZ no such record"
     code, out = run(root, "check")
