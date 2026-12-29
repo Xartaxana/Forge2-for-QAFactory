@@ -13,6 +13,7 @@ python -B forge/tools/spend.py --memory <a folder outside git>
 This command runs only when you ask, and the button on [the board](board.md) runs it for you. When you have [named a repository for the counts](spend-devices.md), the close of a session counts too, without a page. It reads the conversations in the usual folders of Claude Code and Codex, not the copies in the memory folder. The first run reads all of them, so it takes
 minutes; later runs read what changed, and everything again after a change of the price table or the price module. The counts are
 shared by all projects of the computer, so two projects with different price tables make each other read everything.
+A conversation whose transcript is gone keeps the tariff names it was counted with.
 
 It prints the path of the page, the files, replies and damaged lines of this computer, how many files it read this time and
 how many conversations it kept unread, and, when it has counts of other computers, a line that names them. When there is no price table, or the price module fails, it also says so, once for each reason.

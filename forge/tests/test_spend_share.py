@@ -24,13 +24,14 @@ VISIBLE = spend_share.visible  # before a test replaces it
 
 def git(where, *args):
     env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1")
+    where = str(where).replace("file:///" if os.name == "nt" else "file://", "")
     argv = ["git", "--git-dir=%s" % where, "-c", "user.name=t", "-c", "user.email=t@t"] + list(args)
     return subprocess.run(argv, env=env, check=True, capture_output=True, text=True).stdout.strip()
 
 
 def bare(at):
     subprocess.run(["git", "init", "-q", "--bare", str(at)], check=True)
-    return at.as_posix()
+    return at.as_uri()  # not a path: git refuses a remote whose name begins with a slash
 
 
 def held(url):
@@ -64,7 +65,7 @@ def joins(tmp_path, monkeypatch, name, url, device=None, tokens=5):
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
-    """(root, address of an empty bare repository); a path stands for the https address, and it is taken for private."""
+    """(root, address of an empty bare repository); a file address stands for the https one, and it is taken for private."""
     monkeypatch.setattr(spend_share, "ADDRESS", r"(.+)")
     monkeypatch.setattr(spend_share, "PAUSE", (0, 0))
     monkeypatch.setattr(spend_share, "visible", lambda url, *a: ("private", ""))
