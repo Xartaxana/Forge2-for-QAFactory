@@ -15,6 +15,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import helpers
 import install
+import models
 import release_manifest as rm
 import start_project
 
@@ -65,6 +66,7 @@ def installed(root, files, lines=(PAGE,), bits=()):
         if path in files:
             put(root, rm.kept_name(path), files[path])
     put(root, "forge/project/project.json", start_project.data_text("Bread", "en").encode())
+    put(root, models.REL, models.made(files))
     git(root, "init", "-q", "-b", "main")
     git(root, "config", "core.autocrlf", "false")  # an undo must give these bytes back on every machine
     commit(root)
@@ -587,6 +589,7 @@ REFUSED = [  # (act, exit, what the output says)
      "hidden from git, untracked or ignored: CLAUDE.md;"),
     ("sparse", both(lambda w: git(w["p"], "update-index", "--skip-worktree", PAGE), edit("p", PAGE, None)), 1,
      "hidden from git, untracked or ignored: CLAUDE.md;"),
+    ("models-uncommitted", edit("p", "forge/project/models.json", b"{}\n"), 1, "untracked or ignored: forge/project/models.json;"),
     ("forge-new-beside", edit("p", "forge/t.forge-new", NEW), 1, "forge/t.forge-new"),
     ("dirty-outside", edit("p", "own.txt", MINE), 0, "plan code"),
     ("link", linked, 1, "forge is a link"),
@@ -664,8 +667,8 @@ def test_hook_files(tmp_path):
     project, new = str(tmp_path / "p"), str(tmp_path / "n")
     ours, codex = ".claude/settings.json", ".codex/hooks.json"
 
-    def page(model, command, **more):
-        doc = {"model": model, "hooks": {"Stop": [{"hooks": [{"command": command}]}]}, **more}
+    def page(theme, command, **more):
+        doc = {"theme": theme, "hooks": {"Stop": [{"hooks": [{"command": command}]}]}, **more}
         return (json.dumps(doc, indent=2) + "\n").encode()
 
     installed(project, {ours: page("a", "ring.py", gone=1)}, lines=(ours,))
@@ -674,15 +677,119 @@ def test_hook_files(tmp_path):
     release(new, {ours: page("c", "ring.py", fresh=2), codex: page("d", "tick.py")}, "1.1.0", lines=(ours, codex))
     code, out = run(project, new)
     assert code == 1 and "plan code" not in out and "written anew" not in out, out
-    assert 'waits: %s\n  yours: model: "b"\n  delivered: model: "a"\n  the release\'s: model: "c"' % ours in out, out
+    assert 'waits: %s\n  yours: theme: "b"\n  delivered: theme: "a"\n  the release\'s: theme: "c"' % ours in out, out
     code, out = run(project, new, "--keep-mine")
     assert code == 0, out
-    for said in ("by key and hook: %s: 1 wait" % ours, 'does not come: %s: model: "c"' % ours,
+    for said in ("by key and hook: %s: 1 wait" % ours, 'does not come: %s: theme: "c"' % ours,
                  "written anew, line breaks and escapes may change: " + ours, "comes: %s: fresh: 2" % ours,
-                 "goes: %s: gone: 1" % ours, 'comes: %s: model: "d"' % codex,
+                 "goes: %s: gone: 1" % ours, 'comes: %s: theme: "d"' % codex,
                  "hooks the host will run: %s: Stop, ring.py, as before" % ours,
                  'hooks the host will run: %s: Stop, {"command": "tick.py"}, added' % codex):
         assert said + "\n" in out, out
+
+
+def role(model, *body, head=""):
+    held = "model: %s\n" % model if model else ""
+    return ("---\n%sname: r\n%s---\n%s" % (head, held, "".join(x + "\n" for x in body))).encode()
+
+
+def toml(model, *lines, head=""):
+    return ('%smodel = "%s"\n%s' % (head, model, "".join(x + "\n" for x in lines))).encode()
+
+
+def settings(model, **more):
+    return (json.dumps({"model": model, **more}, indent=2) + "\n").encode()
+
+
+# expected from: the models plan, sections 5.3, 5.5 and 6: an update changes no model that stands and no model name makes a
+# clash; the release's new default is named once; models.json is made once, of what stands after the run
+@pytest.mark.parametrize("held", ["made", None, b"{"], ids=["file", "no-file", "broken-file"])
+def test_models_stand(tmp_path, held):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    scout, critic, gone = (".claude/agents/%s.md" % name for name in ("scout", "critic", "builder"))
+    lead, codex, unread, config = (".claude/settings.json", ".codex/agents/scout.toml", ".codex/agents/builder.toml",
+                                   ".codex/config.toml")
+    old = {scout: role("a", "one"), critic: role("a", "one"), gone: role("a"), lead: settings("a", effort="one"),
+           codex: toml("a", 'x = "one"'), unread: toml("a", 'x = "one"'), config: toml("a", 'x = "one"')}
+    theirs = {scout: role("b", "two", "three"), critic: role("b", "two"), gone: role("b"),
+              lead: settings("b", effort="two", new=1), codex: toml("b", 'x = "two"', "y = 1"),
+              unread: toml("b", 'x = "two"', "y = 1"), config: toml("b", 'x = "two"', "y = 1")}
+    mine = {scout: role("x", "one", head="own: 1\n"), critic: role(None, "one"), lead: settings("x", effort="one", own=1),
+            codex: toml("x", 'x = "one"', head="own = 1\n"), unread: toml("a", 'x = "one"', head="junk\n")}
+    installed(project, {**old, TOOL: GREEN}, lines=tuple(path for path in old if path != config))  # config first joins lines here
+    for path, raw in mine.items():
+        put(project, path, raw)
+    put(project, gone, None)
+    named = models.made({**old, **mine, gone: None})
+    put(project, models.REL, named if held == "made" else held) if held else put(project, models.REL, None)
+    commit(project)
+    release(new, {**theirs, TOOL: GREEN}, "1.1.0", lines=tuple(theirs))
+    code, out = write(project, new)
+    assert code == 0, out
+    got = work(project)
+    want = {scout: role("x", "two", "three", head="own: 1\n"), critic: role(None, "two"),
+            lead: settings("x", effort="two", own=1, new=1), codex: toml("x", 'x = "two"', "y = 1", head="own = 1\n"),
+            unread: toml("a", 'x = "two"', "y = 1", head="junk\n"), config: toml("a", 'x = "two"', "y = 1")}
+    assert {path: got.get(path) for path in [*want, gone]} == {**want, gone: None}
+    assert {path: got[rm.kept_name(path)] for path in want} == {path: theirs[path] for path in want}
+    for path, yours in ((scout, "x"), (lead, "x"), (codex, "x"), (config, "a")):
+        assert out.count("the release's default model in %s is b, yours stays %s\n" % (path, yours)) == 1, out
+    assert got[models.REL] == (held if held == b"{" else named)
+    for path in (critic, unread):
+        assert ("%s names no model that the models file can hold: null in %s," % (path, models.REL) in out) == (held is None), out
+    if held is None:
+        doc = models.parse(got[models.REL])[0]
+        assert (doc["claude"]["scout"], doc["claude"]["critic"], doc["claude"]["builder"], doc["codex"]["lead"]) == ("x", None, None, "a")
+    commit(project)
+    code, out = run(project, new)
+    assert code == 0 and "the same version, nothing changed" in out and "default model" not in out, out
+
+
+# expected from: forge/docs/install.md, "A model name never stops an update"; a value no judge has passed is not printed
+def test_a_model_beside_a_changed_word(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    scout, critic = (".claude/agents/%s.md" % name for name in ("scout", "critic"))
+    installed(project, {scout: role("a # old"), critic: role("a"), TOOL: GREEN}, lines=(scout, critic))
+    put(project, scout, role("x # old"))
+    put(project, critic, role("sk-planted"))
+    put(project, models.REL, None)
+    commit(project)
+    release(new, {scout: role("b # new"), critic: role("b", "two"), TOOL: GREEN}, "1.1.0", lines=(scout, critic))
+    code, out = write(project, new)
+    assert code == 0 and work(project)[scout] == role("x # new"), out
+    assert "yours stays (looks like a key, not printed)" in out and "%s names no model that the models file can" % critic in out
+    assert "sk-planted" not in out, out
+
+
+# expected from: forge/docs/install.md: a line both changed waits, a dropped model line too; the default is told while a release comes in
+def test_a_dropped_model_and_a_page_of_the_project(tmp_path):
+    project, new = str(tmp_path / "p"), str(tmp_path / "n")
+    scout, critic = (".claude/agents/%s.md" % name for name in ("scout", "critic"))
+    installed(project, {scout: role("a"), TOOL: GREEN}, lines=(scout,))
+    put(project, scout, role("x"))
+    put(project, critic, role("own"))
+    commit(project)
+    release(new, {scout: role(None), critic: role("b"), TOOL: GREEN}, "1.1.0", lines=(scout, critic))
+    code, out = run(project, new)
+    assert code == 1 and "waits: %s" % scout in out, out
+    code, out = write(project, new, "--keep-mine")
+    assert code == 0 and work(project)[scout] == role("x") and out.count("yours stays own") == 1, out
+    commit(project)
+    assert "default model" not in run(project, new)[1]
+
+
+# expected from: the models plan, section 5.1: a file joins `lines` under a project's own edit; the delivered text is this release's
+def test_an_edited_file_joins_lines(tmp_path):
+    project, new, last = (str(tmp_path / name) for name in "pnl")
+    config = ".codex/config.toml"
+    installed(project, {config: toml("a", 'x = "one"'), TOOL: GREEN}, lines=())
+    put(project, config, toml("own", 'x = "one"'))
+    commit(project)
+    for folder, version, line in ((new, "1.1.0", "one"), (last, "1.2.0", "two")):
+        release(folder, {config: toml("a", 'x = "%s"' % line), TOOL: GREEN}, version, lines=(config,))
+        code, out = write(project, folder)
+        assert code == 0 and work(project)[config] == toml("own", 'x = "%s"' % line) and "default model" not in out, out
+        commit(project)
 
 
 # expected from: section 5 (a new project gets the core alone) and section 2 step 8 (the files the start will make, in the code)

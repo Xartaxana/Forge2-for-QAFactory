@@ -12,12 +12,14 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 
 import install_joins
 import journal
+import models
 import page_merge
 import project
 import ratchets
@@ -132,7 +134,7 @@ def project_of(root, release):
         except project.Broken as exc:
             raise Cannot("%s: %s; door: %s" % (release_manifest.MANIFEST, exc, command(root, "restore", [release_manifest.MANIFEST])))
     paths = {row["path"] for row in release.doc["files"] + (doc or {}).get("files", [])}
-    paths |= {start_project.WORKFLOW, start_project.BESIDE}
+    paths |= {start_project.WORKFLOW, start_project.BESIDE, models.REL, *models.PLACES}
     paths |= {release_manifest.kept_name(path) for path in paths} | {release_manifest.MANIFEST, project.REL}
     tracked = bool(git_names(root, ["ls-files", "-z"]))
     return Project(root, doc, {path: read_file(root, path) for path in sorted(paths)}, tracked)
@@ -192,10 +194,10 @@ def head_of(raw):
 
 
 def stayed(old, new, since):
-    """The row of a file that did not take the release's bytes: the old delivered text, or the new one where it is the same.
-    The part is the release's: a key of a part names a file of that part."""
+    """The row of a file that did not take the release's bytes: the old delivered text, or the new one where it is the same:
+    a file that joins `lines` then gets its kept text from this release. The part is the release's: a key of a part names a file of that part."""
     if old["sha256"] == new["sha256"]:
-        return {key: value for key, value in new.items() if key != "by" or "by" in old}
+        return dict(new)
     return dict(old, part=new["part"], **{"from": old.get("from") or since})
 
 
@@ -281,6 +283,50 @@ def first_meeting(path, old, act, proj):
     return old is None and (act == "refused" or act == "new" and path == install_joins.ATTRIBUTES and proj.tracked)
 
 
+def model_in(path, raw):
+    """The model a place names; None for any other file, for no file and for one that cannot be read."""
+    try:
+        return models.stands(path, raw) if path in models.PLACES else None
+    except project.Broken:
+        return None
+
+
+def carried(path, raw, held):
+    """The release's text with the model that held names: a release's default is no change of the project's file."""
+    want = model_in(path, held)
+    try:
+        return raw if raw is None or want is None else models.swapped(path, raw, want)
+    except project.Broken:
+        return raw
+
+
+def replaced(path, act, mine, after):
+    """(act, after) of a file to be replaced: with the project's model in it, it may be the file that stands."""
+    if act != "replace":
+        return act, after
+    after = carried(path, after, mine)
+    return "recorded" if after == mine else act, after
+
+
+def sides(path, mine, kept, theirs):
+    """(kept, theirs) for a join, both with the project's model; a release that drops the model line changes it, so that line waits."""
+    if model_in(path, theirs) is None:
+        return kept, theirs
+    return carried(path, kept, mine), carried(path, carried(path, theirs, kept), mine)
+
+
+def incoming(old, new, release, proj):
+    """This run brings another text of the file than the one the project was given."""
+    return (proj.doc or {}).get("version") != release.doc["version"] and (old or {}).get("sha256") != (new or {}).get("sha256")
+
+
+def note_default(path, mine, kept, theirs, comes, said):
+    """Said once, while another text of the release is coming in; the project's value passed no judge, so it may be a key."""
+    was, now, stays = (model_in(path, raw) for raw in (mine if kept is None else kept, theirs, mine))
+    if comes and stays and now and now not in (was, stays):
+        said.notes.append("the release's default model in %s is %s, yours stays %s" % (path, now, models.shown(stays)))
+
+
 def judge_file(path, old, new, release, proj, keep_mine, said):
     """(Row, the file's row in the new manifest or None)."""
     mine, theirs = proj.files[path], release.files.get(path)
@@ -290,11 +336,13 @@ def judge_file(path, old, new, release, proj, keep_mine, said):
         mine, tail = head_of(mine)
     act, after, row = verdict(old, new, mine, theirs)
     since = old and proj.doc["version"]
+    note_default(path, mine, kept, theirs, incoming(old, new, release, proj), said)
+    act, after = replaced(path, act, mine, after)
     if first_meeting(path, old, act, proj):
         mine, tail = whole, b""
         act, after, row = meet(path, whole, theirs, new, said)
     elif act == "edited" and old["sha256"] != new["sha256"] and old.get("by") and new.get("by") and kept is not None:
-        act, after = join(path, mine, kept, theirs, keep_mine, said)
+        act, after = join(path, mine, *sides(path, mine, kept, theirs), keep_mine, said)
     elif act == "edited":
         act, row = "yours" if old["sha256"] != new["sha256"] else "edited", stayed(old, new, since)
     elif act == "absent":
@@ -389,6 +437,16 @@ def data_rows(release, proj, here, asked, rows, said):
     return [change(project.REL, raw, after)]
 
 
+def models_rows(proj, rows, said):
+    """The row of forge/project/models.json: made once, of the models that stand after the run; the start makes a new project's."""
+    raw = proj.files[models.REL]
+    if raw is not None or proj.files[project.REL] is None:
+        return [] if raw is None else [change(models.REL, raw, raw)]
+    files = {**proj.files, **{row.path: row.after for row in rows}}
+    said.notes.extend(models.nulls(files))
+    return [change(models.REL, None, models.made(files))]
+
+
 def key_faults(here, entries):
     """The keys of the parts that would name no row: the project's own file stands there."""
     held = {(row["part"], row["path"]) for row in entries}
@@ -416,6 +474,7 @@ def rows_of(release, proj, keep_mine, asked=()):
         entries += [entry] if entry else []
     said.problems.extend(refused_files(release, rows, proj, wanted) + key_faults(here, entries))
     rows += workflow_rows(release, proj, said) + data_rows(release, proj, here, asked, rows, said)
+    rows += models_rows(proj, rows, said)
     head = {key: value for key, value in release.doc.items() if key != "files"}
     rendered = release_manifest.rendered(dict(head, parts=here), entries)
     rows.append(change(release_manifest.MANIFEST, proj.files[release_manifest.MANIFEST], rendered))
@@ -831,6 +890,8 @@ def write_rows(root, rows):
                 with open(full + ".forge-new", "xb") as fh:  # never over a file of another
                     left = row.path + ".forge-new"
                     fh.write(row.after)
+                if row.before is not None:
+                    shutil.copymode(full, full + ".forge-new")
                 os.replace(full + ".forge-new", full)
                 left = None
         except OSError as exc:

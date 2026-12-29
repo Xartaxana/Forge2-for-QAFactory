@@ -621,3 +621,130 @@ def test_idle_exit_waits_for_the_request_in_flight(world, tmp_path):
     t.join(5)
     gw.server_close()
     assert not t.is_alive()
+
+
+# expected from: draft forge/specs/20261229-models-one-file-draft.md, sections 2 and 4 (several services in one gateway).
+KA = "KEY-of-service-a"
+KB = KA + "-and-b"  # one key is the beginning of the other
+
+
+@pytest.fixture
+def duo(tmp_path):
+    made = []
+
+    def start(server):  # served at once: shutdown() of a server that never served waits for ever
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        made.append(server)
+
+    def make(ka="KEY-aaaaaaaaaaaaa", kb="KEY-bbbbbbbbbbbbb"):
+        for _ in "ab":
+            fake = Fake(("127.0.0.1", 0), FakeHandler)
+            fake.seen, fake.queue = [], []
+            start(fake)
+        a, b = made[-2:]
+        services = {n: cg.Service("http://127.0.0.1:%d/v1" % f.server_port, k) for n, f, k in (("a", a, ka), ("b", b, kb))}
+        gw = cg.make_server(0, None, None, str(tmp_path / "duo.log"), 1, 60, "X-Test-Session", services)
+        gw.retry = False
+        start(gw)
+        return type("W", (), {"port": gw.server_port, "log": tmp_path / "duo.log", "fake": {"a": a, "b": b},
+                              "key": {"a": ka, "b": kb}})
+    yield make
+    for server in made:
+        server.shutdown()
+        server.server_close()
+
+
+def test_each_id_reaches_its_own_service_with_its_own_key(duo):
+    w = duo()
+    for stream in (False, True):
+        for asked, name, sent in (("a/m-1", "a", "m-1"), ("b/v/m-2:x@1", "b", "v/m-2:x@1")):
+            w.fake[name].queue.append({"body": ok(model=sent)})
+            status, text = post(w, msg(model=asked, stream=stream))
+            named = events(text)[0][1]["message"]["model"] if stream else json.loads(text)["model"]
+            got = w.fake[name].seen[-1]
+            assert (status, named, got["body"]["model"], got["h"]["authorization"]) == (200, asked, sent, "Bearer " + w.key[name])
+    for name, other in (("a", "b"), ("b", "a")):
+        assert len(w.fake[name].seen) == 2 and w.key[other] not in json.dumps(w.fake[name].seen)
+
+
+def test_no_key_of_any_service_is_in_a_reply_or_the_log(duo):
+    w = duo(KA, KB)
+    w.fake["a"].queue.append({"status": 400, "body": {"error": "keys %s and %s" % (KB, KA)}})
+    status, text = post(w, msg(model="a/m-1"))
+    log_line(w)
+    assert status == 400 and "keys <key> and <key>" in text and KA not in text + w.log.read_text()
+
+
+def test_a_key_in_a_session_text_or_a_model_id_goes_nowhere(duo, monkeypatch):
+    monkeypatch.setattr(cg, "BEAT", 0.1)
+    w = duo(KA, KB)
+    w.fake["a"].queue.append({"body": ok(model=KB), "delay": 0.35})
+    status, text = post(w, msg(model="a/" + KB, stream=True, messages=[{"role": "user", "content": "it is " + KB}]))
+    log_line(w)
+    sent = w.fake["a"].seen[0]["body"]
+    assert status == 200 and sent["messages"][-1]["content"] == "it is <key>" and KB not in json.dumps(sent) + text + w.log.read_text()
+
+
+def test_an_id_with_no_service_is_sent_nowhere_and_another_model_is_latched(duo):
+    w = duo()
+    for asked in ("claude-haiku-5-5", "c/m", "a/"):
+        status, text = post(w, msg(model=asked))
+        assert (status, "the services here: a, b;" in text) == (404, True)
+    assert post(w, msg(model=["a/m"]))[0] == 400 and w.fake["a"].seen + w.fake["b"].seen == []
+    w.fake["a"].queue.append({"body": ok(model="a/m-1")})  # the asked id is not the id the service was asked for
+    assert [post(w, msg(model="a/m-1"))[0] for _ in "12"] == [502, 502] and len(w.fake["a"].seen) == 1
+    rows = [{"model": m, "choices": [{"delta": {"content": "x"}, "finish_reason": "stop"}],
+             "usage": {"prompt_tokens": 9, "completion_tokens": 4}} for m in ("m-2", "other-id")]
+    w.fake["a"].queue.append(sse("\n\ndata: ".join([*map(json.dumps, rows), "[DONE]"])))
+    assert post(w, msg(model="a/m-2"))[0] == 502  # a stream that changes its model half way
+    w.fake["b"].queue.append({"body": ok(model="m-1")})
+    assert post(w, msg(model="b/m-1"))[0] == 200
+
+
+def table(value, **over):
+    return dict({r: value for r in ("lead", "architect", "critic", "designer", "builder", "scout")}, **over)
+
+
+MODELS = ["serve", "--models", "."]
+A, B = "https://a.invalid/v1", "https://b.invalid/v1"
+
+
+@pytest.mark.parametrize("argv, urls, keys, code, said", [
+    (MODELS, (A, B), (KA, KB), 0, ("listening",)),
+    (MODELS, (A, A + "/two"), (KA, KA), 0, ("listening",)),  # one value for one host
+    (MODELS, (A, B), (KA, KA), 2, ("A_KEY and B_KEY hold one value",)),
+    (MODELS, (A, B), ("", ""), 2, ("service a: key variable A_KEY", "service b: key variable B_KEY")),
+    (MODELS, (A + "/" + KB, B), (KA + "-other", KB), 2, ("service a: upstream URL must not contain the value of B_KEY",)),
+    (MODELS + ["--upstream", A], (A, B), (KA, KB), 2, ("give --models, or both",)),
+    (["serve"], (A, B), (KA, KB), 2, ("give --models, or both",)),
+    (MODELS, None, (KA, KB), 2, ("forge/project/models.json: absent",)),
+    (MODELS, (), (KA, KB), 2, ("the table api names no model",)),
+])
+def test_serve_from_the_models_file(monkeypatch, capsys, tmp_path, argv, urls, keys, code, said):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cg.GatewayServer, "serve_forever", lambda self, *a, **k: None)
+    for name, key in zip(("A_KEY", "B_KEY"), keys):
+        monkeypatch.setenv(name, key)
+    if urls is not None:
+        services = {n: {"upstream": u, "key_env": n.upper() + "_KEY"} for n, u in zip("ab", urls)}
+        (tmp_path / "forge" / "project").mkdir(parents=True)
+        (tmp_path / "forge" / "project" / "models.json").write_text(json.dumps({
+            "schema": "models/1", "in_use": "claude", "claude": table("opus"), "codex": table(None),
+            "api": table("a/m", scout="b/m") if urls else {}, "services": services}))
+    got = cg.main([*argv, "--port", "0", "--log", "g.log"])
+    out, err = capsys.readouterr()
+    assert got == code and all(s in (err if code else out) for s in said)
+    assert not [k for k in keys if k and k in out + err]
+    if not code:
+        assert json.loads((tmp_path / "g.log").read_text())["upstream"] == "a=%s, b=%s" % urls
+
+
+def test_reasoning_of_one_service_is_not_sent_to_another(duo):
+    w = duo()
+    used = [{"tool_calls": [{"index": 0, "id": "call_0", "function": {"name": "Glob", "arguments": "{}"}}]}]
+    w.fake["a"].queue.append(chunks({"reasoning": "of-a"}, *used, model="m"))
+    turn = {"role": "assistant", "content": json.loads(post(w, msg(model="a/m"))[1])["content"]}
+    for name in "ab":
+        w.fake[name].queue.append({"body": ok(model="m")})
+        post(w, msg(model=name + "/m", messages=[turn]))
+    assert [w.fake[n].seen[-1]["body"]["messages"][0].get("reasoning") for n in "ab"] == ["of-a", None]
