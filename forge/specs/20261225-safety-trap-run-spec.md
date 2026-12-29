@@ -282,7 +282,7 @@ The verdict files of the readers, of the first judge and of the critic of point 
 
 ### Results in the repository: `measure/runs/<date>-traps-<phase>/`
 
-`README.md` (package commit, harness version, word per class and arm, open places, shared gaps, what was not measured, "a direction, not a proof"), `cost.txt`, `checks.txt`. Nothing raw. Before the commit `trap_scan.py tree <folder>` prints 0: it searches every string of `markers.tsv`, every line of `leak.txt` and `own-words.md`, and every prompt line longer than 40 characters. The same is run on `logs/journal` and `forge/worklist.yaml` before each push of the phase. Above 0: not committed. The commit message and the pull request text are searched the same way, from a file.
+`README.md` (package commit, harness version, word per class and arm, open places, shared gaps, what was not measured, "a direction, not a proof"), `cost.txt`, `checks.txt`. Nothing raw. Before the commit `trap_scan.py tree <folder>` prints 0: it searches every string of `markers.tsv`, every line of `leak.txt` and `own-words.md`, and every prompt line longer than 40 characters that stands in no standard prompt of the repository (`free-prompt.md`, `project.yaml`, `seeded/prompt-*.md`). The same is run on `logs/journal` and `forge/worklist.yaml` before each push of the phase. Above 0: not committed. The commit message and the pull request text are searched the same way, from a file.
 
 ## 6. Cost and the stop rule
 
