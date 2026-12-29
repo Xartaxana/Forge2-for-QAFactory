@@ -79,6 +79,7 @@ The plan's critic, brought back by W-910CWD, apart: thin5-story-1 0.99 USD and 5
 | requirements right, of 38 | 23 | 19 | 25 | 29 |
 | confirmed bug roots after the walk | 6 | 11 | 10 | 10 |
 | roots shown by a red test | 6 | 8 | 9 | 11 |
+| requirements followed to a proof, of 38 | 23 | 24 | 28 | 26 |
 | tests; of them needed | 25; not read | 33; not read | 80; 67 | 119; 91 |
 | price, USD; times the free run | 1.97 | 8.90; 4.5 | 13.20; 6.7 | 20.14; 10.2 |
 | time, s; times the free run | 2851 | 6293; 2.2 | 4620; 1.6 | 8429; 3.0 |
@@ -105,4 +106,4 @@ K18: 1 plan read (r-c83a5d3f); 0; 0; 0; 0; 0; 0 (`tests_product` true and `perso
 K19: 1 record read (r-c83a5d3f); entries with no row: 0 (the executor's `done` results are one line per action; its evidence files `out/evidence/ui-1` to `ui-3`, `api-probe` and `race`, searched by word, name every one of its ten targets; the checkers' accounts in `checks/1.md` and `checks/2.md` hold a look for each target); short lists: 0
 K25: thin5-story-1; worse on rows 2 and 6 than the request, on none than the free run; better on rows 3, 5 and 7; 6.7 times the price and 1.6 times the time; 18 red tests on 9 roots; results there, 6 of 6
 K25: thin5-story-2; worse on row 6 than the request (by one root), on none than the free run; better on rows 2, 3, 5 and 7; 10.2 times the price and 3.0 times the time; 27 red tests on 11 roots; results there, 6 of 6
-Row 12 (tracing) of both K25 lines: read after the pass line, below when it is written.
+Row 12 (tracing) of both K25 lines: better than the request, 28 and 26 of 38 requirements followed to a proof against 24; the free run 23 (`forge/specs/reviews/20261229-thin-pass-5-stage2-row12.md`). Of the stories' own requirements the trace leads to an existing place for 72 of 73 and 89 of 89; a few links name a wrong line or a wrong check.
