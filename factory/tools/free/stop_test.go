@@ -226,7 +226,7 @@ func TestAChangeIsShownByItsWords(t *testing.T) {
 	}
 
 	// part E, E1: one expected result split in two reads as before only when the entries are run together
-	tell(t, r, planner, draft("checks", map[string]any{"requirements": "REQ-5", "what": "add", "then": []any{"sum is 5 tax is 1"}, "level": "e2e", "mode": "auto"}))
+	tell(t, r, planner, draft("checks", map[string]any{"requirements": "REQ-5", "what": "add", "then": []any{"sum is 5 tax is 1"}, "level": "e2e", "mode": "auto", "mode_why": "."}))
 	revise("CHK-1", map[string]any{"then": []any{"sum is 5", "tax is 1"}})
 	lines, _, err := r.stopShown(testpkg.Ok(story.Load(s, rec.ID))(t), []string{"checks"}, nil, []Q{{Stop: true, Shown: []string{"CHK-1"}}})
 	testpkg.Must(t, err)
@@ -239,7 +239,7 @@ func TestPlannedTestsAreCounted(t *testing.T) {
 	for want, planned := range map[string][]any{"autotests proposed: 0": nil, "autotests proposed: 2": {"a", "b"}} {
 		r, rec, _ := stopWorld(t, "live")
 		testpkg.Must(t, story.Init(r.s, rec.ID))
-		check := map[string]any{"requirements": []any{"REQ-1"}, "what": "w", "then": []any{"t"}, "level": "e2e", "mode": "auto"}
+		check := map[string]any{"requirements": []any{"REQ-1"}, "what": "w", "then": []any{"t"}, "level": "e2e", "mode": "auto", "mode_why": "."}
 		if planned != nil {
 			check["planned_tests"] = planned
 		}
