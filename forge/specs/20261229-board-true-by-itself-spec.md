@@ -72,7 +72,7 @@ the branch still exists, on the machine, or on who pressed the button. A branch 
 - `--done L-n[,L-n]`: nothing of these cards is left once this work is in main. It may name cards other than the task's own: one branch often finishes several.
 - `--left "<what is left>"`: of the task's own card, at most 200 characters, in the chat language.
 
-A builder's accept is refused unless `--done` names the task's card or `--left` is given. Both are legal together, except when `--done` names that card. An absent, closed or question card in `--done` is refused. The refusal says: "the merge is not something left: code sees it". The field `done` is a list. The word on a card is the newest accept that names it in `done`, or that says `left` for a task whose `work` it is.
+A builder's accept is refused unless `--done` names the task's card or `--left` is given. Both are legal together, except when `--done` names that card. An absent, closed or question card in `--done` is refused. The refusal says: "the merge is not something left: code sees it". A task whose own card is already done or dropped owes no word (critic t-11503ZSB, confirmed by the Lead). The field `done` is a list. The word on a card is the newest accept that names it in `done`, or that says `left` for a task whose `work` it is.
 
 For other roles both flags are optional. This is the one judgment code cannot make. It is asked where a verdict is given anyway, by a refusal, so
 nobody has to remember it. One accept of a many-node card says `--left`; the last says `--done`.
@@ -83,7 +83,7 @@ New module `forge/tools/cardfacts.py`: no writes, no store read.
 
 - `collect(entries)` -> `{card: [task]}`, one pass over the loaded journal. A task holds: id, role, launch time,
   session, live or not (`journal.states`: open or pending), last verdict and its time, `done`, `left`, `head`. The
-  card is the `work` field alone. A `node:` is not read: on 29.12 it moved five live cards, none of them worked on.
+  card of a task is `journal.task_card`: the `work` of its newest builder `prepare`, else of its newest `prepare` of another role. A `node:` is not read: on 29.12 it moved five live cards, none of them worked on.
 - `mainline(root, since)` -> `(commits, why)`: one `git log --since` over `origin/main`, or `main` when that ref is
   absent: sha, commit time, message. `since` is the creation day of the oldest live card. A shallow clone (`rev-parse --is-shallow-repository`)
   gives `why`, as a git failure does: no landing is judged.
@@ -297,7 +297,7 @@ One at a time, in this order; N3 is cut after w/t-11484ZSB is in main. Code line
 ### N4. The page (code 50, tests 35)
 
 - owns: `forge/board/serve.py`, `forge/board/board.js`, `forge/board/board.css`, `forge/board/texts.json`, `forge/board/digest.py`,
-  `.github/workflows/board-data.yml`, `forge/docs/board.md`, `forge/docs/journal.md`, `forge/tests/test_serve.py`,
+  `.github/workflows/board-data.yml`, `forge/docs/board.md`, `forge/docs/journal.md`, `forge/docs/roles.md` (its `dispatch.py new` with no `--work`), `forge/tests/test_serve.py`,
   `forge/tests/test_board_digest.py` (it reads the workflow too), `forge/tests/test_home.py` (its row that reads `board-data.yml`)
 - Section 5. Both text columns. `board.md`: the states follow from the work, what "not confirmed" means, who may still set a state by hand.
 - edges: a text column that lacks the new keys shows the key, as today; facts that fail to load must not blank the page: stored states and
