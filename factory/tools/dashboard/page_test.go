@@ -347,7 +347,7 @@ func TestPageNotBuilt(t *testing.T) {
 			t.Skip("no link")
 		}
 		err := page(s, built, &strings.Builder{})
-		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.HasSuffix(err.Error(), "free the folder") {
+		if err == nil || !strings.HasPrefix(err.Error(), "dashboard: not built: ") || !strings.HasSuffix(err.Error(), "if the dashboard folder is in the way, free it") {
 			t.Errorf("%s: %v", kind, err)
 		}
 		if _, _, err := Build(s, built); err == nil { // a caller that skips place (F11)
@@ -459,6 +459,20 @@ func TestPageTariffUnits(t *testing.T) {
 	if !strings.Contains(html, "<svg") || !strings.Contains(html, `<p class="k">Spend</p><p class="v">unmeasured: no rate list`) {
 		t.Error("no rate list: the spend card or the ring (tokens are known) is wrong")
 	}
+}
+
+// Expected from spec 20261229 B3, edges 9 and 12: a model with no rate is named once however many its requests; a world
+// priced whole still says nothing is unmeasured.
+func TestWarningsNameTheRateGap(t *testing.T) {
+	zz := func(id, hms string) string {
+		return strings.Replace(model(id, hms, ""), `"model":"m1"`, `"model":"zz"`, 1)
+	}
+	s := ratedWorld(t, []string{start("10:00:01", "C", "r-00000001", "QA-1", "named")}, map[string][]string{"C.jsonl": {zz("c1", "10:00:02"), zz("c2", "10:00:05")}})
+	sec := section(t, buildPage(t, s), "warnings")
+	if strings.Count(sec, "no rate for zz") != 1 || strings.Contains(sec, "Nothing unmeasured.") {
+		t.Error(sec)
+	}
+	has(t, buildPage(t, pricedWorld(t, overlap)), "warnings", "Nothing unmeasured.")
 }
 
 // Expected from 1b READ and AR-27 (the F1 class): a file with an unread line, or not read at all (a form with no usage row), is
