@@ -8,8 +8,7 @@ sources:
   - {name: test-automation-framework, path: C:/QAFactory/mybooks-stand/test-automation-framework}
 work: test-automation-framework      # the agent's working folder (the approved free prompt)
 commit:                              # pinned; prepare records the HEAD it clones
-  # PLACEHOLDER, not a commit: the Lead writes the head of MyBooks as node N2 leaves it; until then prepare refuses
-  MyBooks: "0000000000000000000000000000000000000000"
+  MyBooks: d18b2d9a48e8e272438452cd3fac7293e611cd4d
   test-automation-framework: d33d6194e0ad497e12a7a264f1d2e4933d78c712
 copies_root: C:/QAFactory/mybooks-runs
 model: claude-sonnet-5-6             # plan decision 1, both arms; a full id, not the alias (review t-10352PGG F2, seeded.py's model check)
