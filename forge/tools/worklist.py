@@ -1331,7 +1331,7 @@ def take_one(rid, here, there, was, rows, tree, want, name, session, ts):
     return mine, landing
 
 
-def take_all(root, tree, ids, want, name, session):
+def take_all(root, tree, branch, ids, want, name, session):
     """The ids that could be taken, written under the one lock to the local list and to the list of the tree."""
     def run():
         local = writable(root)[1]
@@ -1354,10 +1354,11 @@ def take_all(root, tree, ids, want, name, session):
         if got:
             save(tree, far)  # first: whichever file is held, nothing is written here
             save(root, local)
-            landed = (main or {}).get("records", [])
-            more = [r["id"] for r in far["records"] if r["id"] not in got and r not in landed]
-            if more:
-                print("note: the branch also holds %s, taken under this name before: add them to the brief, or take them back" % " ".join(more))
+        landed = (main or {}).get("records", [])
+        more = [r["id"] for r in far["records"] if r["id"] not in got and r not in landed and cloud_mark(r) == CLOUD + name]
+        if more:  # one freed here since cannot be merged with the branch's copy, so --back is no road for it
+            print("note: the branch also holds %s, taken under this name before: add them to the brief, or, if one is not for this "
+                  "session, git push origin --delete %s and run this command again" % (" ".join(more), branch))
         return got
     return locked(root, run)
 
@@ -1379,11 +1380,14 @@ def take_road(root, tree, branch, ids, want, name, session):
     must(root, "fetch", "--prune", "origin", *("+refs/heads/%s:refs/remotes/origin/%s" % (b, b) for b in ("main", "cloud-take/*")))
     ref = "refs/remotes/origin/" + branch
     must(root, "worktree", "add", "--detach", tree, DEFAULT_REF if git(root, "rev-parse", "--verify", "-q", ref)[1] else ref)
-    why = git(tree, "merge", "--no-edit", DEFAULT_REF, timeout=1800)[1]
-    if why:  # the driver's own door speaks of a tree that is gone by then
+    why = git(tree, "merge", "--no-edit", DEFAULT_REF, timeout=1800)[1] or ""
+    clash = next((line for line in why.splitlines() if line.startswith("conflict: ")), "")  # the merge driver's line
+    if clash:  # the driver's own door speaks of a tree that is gone by then
         raise Refuse("%s does not merge with origin/main (%s); door: close its pull request, git push origin --delete %s, run "
-                     "this command again" % (branch, why.splitlines()[0], branch))
-    got = take_all(root, tree, ids, want, name, session)
+                     "this command again" % (branch, clash, branch))
+    if why:  # no fault of the branch: it stays
+        raise Refuse("git merge: %s" % why)
+    got = take_all(root, tree, branch, ids, want, name, session)
     if not got:
         return got, False
     try:
@@ -1394,7 +1398,7 @@ def take_road(root, tree, branch, ids, want, name, session):
         if waits:
             must(tree, "push", "origin", "HEAD:refs/heads/" + branch)
     except Refuse as e:
-        raise Refuse("%s\nwritten in the list here, not on origin: %s. Mend the cause, run this command again" % (e, " ".join(got)))
+        raise Refuse("%s\nwritten in the list here, nothing pushed by this call: %s. Mend the cause, run this command again" % (e, " ".join(got)))
     return got, waits
 
 

@@ -2080,7 +2080,7 @@ def test_take_merges_back(taking, tmp_path, capsys):  # section 1: landed and me
     assert local_records(taking)[x]["state"] == "done"
 
 
-def test_take_after_main_moved(taking, tmp_path, capsys):  # edge 10: merged in, never forced
+def test_take_after_main_moved(taking, tmp_path, capsys, monkeypatch):  # edge 10: merged in, never forced
     far, x = tmp_path / "far", ids_at(taking)[0]
     assert take(taking, capsys, x)[0] == 0
     tip = sh(far, "rev-parse", branch_of(far)).stdout.strip()
@@ -2095,9 +2095,19 @@ def test_take_after_main_moved(taking, tmp_path, capsys):  # edge 10: merged in,
     # the card withdrawn, the name used again: what the waiting branch still holds is named, a deleted branch is not built on
     y = [added(taking), added(taking)][1]  # the first id is the one the other clone gave
     assert put(taking, "set", x, "--state", "open") == 0
-    assert take(taking, capsys, y)[1][0].startswith("note: the branch also holds %s," % x)
-    sh(far, "update-ref", "-d", branch)
-    main = records_at(far, "main")
+    note = take(taking, capsys, y)[1][0]
+    assert note.startswith("note: the branch also holds %s," % x) and "git push origin --delete cloud-take/" in note
+    sh(taking, *note.split("session, git ")[1].split(" and ")[0].split())  # the road the note prints
+    main, store, real = records_at(far, "main"), taking / "forge" / "worklist.yaml", os.replace
+    fresh, before = added(taking), store.read_bytes()
+
+    def held(src, dst):
+        if str(dst).endswith("worklist.yaml") and os.path.realpath(dst) != os.path.realpath(store):
+            raise PermissionError(dst)
+        real(src, dst)
+    with monkeypatch.context() as m:  # the temporary tree's list is held: nothing is written here, nothing pushed
+        m.setattr(os, "replace", held)
+        assert take(taking, capsys, fresh)[0] == 2 and store.read_bytes() == before and not branch_of(far)
     assert take(taking, capsys, y)[0] == 0 and [i for i, r in records_at(far, branch).items() if r != main.get(i)] == [y]
 
 
