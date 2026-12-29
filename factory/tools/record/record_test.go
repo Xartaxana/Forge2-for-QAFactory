@@ -77,7 +77,7 @@ func story(t *testing.T) local.Store {
 	must(t, s, plan,
 		row("sources", f{"what": "ticket", "where": "T-1", "read": "api"}),
 		row("requirements", f{"text": "a total", "sources": "SRC-1"}),
-		row("checks", f{"requirements": []any{"REQ-1"}, "what": "add two", "then": []any{"sum", "count"}, "level": "wide", "mode": "auto"}))
+		row("checks", f{"requirements": []any{"REQ-1"}, "what": "add two", "then": []any{"sum", "count"}, "level": "wide", "mode": "auto", "mode_why": "."}))
 	run := func(output, ended string) Draft {
 		return row("runs", f{"command": "go", "output": output, "ended": ended, "stand": "s", "build": "b"})
 	}
@@ -394,7 +394,7 @@ func TestTiedAndBlocked(t *testing.T) {
 	s := story(t) // CHK-1: REQ-1, "sum" and "count"
 	must(t, s, plan, row("requirements", f{"text": "a tax", "sources": "SRC-1"}))
 	check := func(more f) Draft {
-		fields := f{"requirements": []any{"REQ-1", "REQ-2"}, "what": "w", "then": []any{"a", "b"}, "level": "wide", "mode": "auto"}
+		fields := f{"requirements": []any{"REQ-1", "REQ-2"}, "what": "w", "then": []any{"a", "b"}, "level": "wide", "mode": "auto", "mode_why": "."}
 		maps.Copy(fields, more)
 		return row("checks", fields)
 	}
@@ -402,6 +402,7 @@ func TestTiedAndBlocked(t *testing.T) {
 		row   Draft
 		words string // "" passes
 	}{
+		{check(f{"mode_why": nil}), "level+mode+mode_why"},
 		{check(nil), "proves: 0 entries for the 2 of then; write one for each, the ids of REQ-1, REQ-2"},
 		{check(f{"proves": []any{"REQ-1"}}), "proves: 1 entries for the 2 of then"},
 		{check(f{"proves": []any{"REQ-1, REQ-9", "REQ-2"}}), `"REQ-9" is no requirement of this check`},
@@ -435,15 +436,18 @@ func TestTiedAndBlocked(t *testing.T) {
 	}
 	refused(t, revise("CHK-2", f{"then": []any{"a", "b", "c"}}), "proves: 2 entries for the 3 of then")
 	refused(t, revise("CHK-2", f{"then": []any{"b", "a"}}), "proves: then changed")
-	for _, err := range []error{revise("REQ-1", f{"text": "a sum"}), revise("CHK-2", f{"level": "narrow"})} {
+	refused(t, revise("CHK-2", f{"mode": "manual"}), "mode_why: mode changed")
+	refused(t, revise("CHK-2", f{"mode": "manual", "not_checked": "."}), "mode_why: mode changed")
+	for _, err := range []error{revise("REQ-1", f{"text": "a sum"}), revise("CHK-2", f{"level": "narrow", "mode": "auto"})} {
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
 	must(t, s, tester, result("passed", f{"run": "RUN-3", "expected": "CHK-3.1"}))
-	if err := revise("CHK-3", f{"proves": []any{"REQ-3", "REQ-2"}}); err != nil {
+	if err := revise("CHK-3", f{"proves": []any{"REQ-3", "REQ-2"}, "mode": "manual", "mode_why": "."}); err != nil {
 		t.Fatal(err)
 	}
+	must(t, s, plan, row("checks", f{"requirements": "REQ-1", "not_checked": ".", "mode": "manual"}))
 	if got := loaded(t, s).Outcomes()["CHK-4.1"]; len(got) != 1 {
 		t.Fatal(got)
 	}

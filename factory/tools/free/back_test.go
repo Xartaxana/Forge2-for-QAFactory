@@ -57,7 +57,7 @@ func TestCheckReturn(t *testing.T) {
 	ends := func(before, old bool) func(*testing.T, local.Store, Record, string) {
 		return func(t *testing.T, s local.Store, r Record, _ string) {
 			write(t, s, "full.log", "all")
-			check := rec{"requirements": "REQ-1", "what": "add", "then": "sum", "level": "wide", "mode": "auto"}
+			check := rec{"requirements": "REQ-1", "what": "add", "then": "sum", "level": "wide", "mode": "auto", "mode_why": "."}
 			test := rec{"name": "sum", "files": "full.log", "origin": "new"}
 			tell(t, &runner{s: s, rec: r}, teller, draft("sources", rec{"what": "ticket", "where": "T-1", "read": "api"}),
 				draft("requirements", rec{"text": "a total", "sources": "SRC-1"}), draft("checks", check), draft("tests", test), draft("tests", test))

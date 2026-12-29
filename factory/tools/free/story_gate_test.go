@@ -39,7 +39,7 @@ func telling(t *testing.T) *runner {
 	testpkg.Must(t, story.Init(s, "r-1"))
 	write(t, s, "full.log", "all")
 	check := func(mode string) story.Draft {
-		return draft("checks", rec{"requirements": "REQ-1", "what": "add", "then": "sum", "level": "wide", "mode": mode})
+		return draft("checks", rec{"requirements": "REQ-1", "what": "add", "then": "sum", "level": "wide", "mode": mode, "mode_why": "."})
 	}
 	tell(t, r, planner, draft("sources", rec{"what": "ticket", "where": "T-1", "read": "api"}),
 		draft("requirements", rec{"text": "a total", "sources": "SRC-1"}), check("automated"), check("manual"))
@@ -325,7 +325,7 @@ func TestStoryStep(t *testing.T) {
 // stands behind it; a loop has none, and the walk ends.
 func TestBlockedGate(t *testing.T) {
 	r := telling(t)
-	tell(t, r, planner, draft("checks", rec{"requirements": "REQ-1", "what": "walk", "then": []any{"a", "b", "c", "d"}, "level": "wide", "mode": "auto"}))
+	tell(t, r, planner, draft("checks", rec{"requirements": "REQ-1", "what": "walk", "then": []any{"a", "b", "c", "d"}, "level": "wide", "mode": "auto", "mode_why": "."}))
 	tell(t, r, teller, draft("evidence", rec{"files": "full.log", "shows": "x", "stand": "s", "build": "b"}))
 	say := func(expected, word, by string) {
 		t.Helper()
