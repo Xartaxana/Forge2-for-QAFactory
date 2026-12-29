@@ -22,7 +22,7 @@ flowchart TD
 | While an agent works | its tool calls | a write into a folder you list as protected (a new project lists none); in the main checkout, `git switch`, `git add -A` and a `git commit` that names no files; there too, while changes are not committed, git commands that can lose work, such as `git stash`; a worker past its limit of tokens or time | warnings near a limit; a record of worker launches |
 | At a commit | staged files | a secret | warnings |
 | At a push | what is pushed | the steps below | warnings, for example about a page not edited |
-| On GitHub | the pull request or push | a merge while `all-green` is red, and a direct push to `main` of a commit with no green run, once you make that check required; not for an account that may bypass the rule | red jobs; measurements with no ceiling |
+| On GitHub | the pull request or push | a merge while `all-green` is red, and a direct push to `main` of a commit with no green run, once you make that check required; not for an account that may bypass the rule, nor in a private repository on GitHub's free plan | red jobs; measurements with no ceiling |
 
 The first row holds in Claude Code, and in Codex once you have reviewed its hooks there; in Codex no launch is recorded by a hook. A hook that cannot judge a call can let it through.
 

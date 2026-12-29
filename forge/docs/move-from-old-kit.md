@@ -136,7 +136,7 @@ Follow [Install](install.md), from the folder it names: the plan, the write with
 - Pages of your own may still send a reader to a file that went. List what went, then the lines that name it:
 
   ```sh
-  git diff --name-only --no-renames --diff-filter=D main...HEAD > .git/kit-gone.txt
+  git -c core.quotepath=off diff --name-only --no-renames --diff-filter=D main...HEAD > .git/kit-gone.txt
   git grep -n -F -f .git/kit-gone.txt -- ':!forge' ':!logs' | grep -v 'forge/BOOT.md'
   ```
 
