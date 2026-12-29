@@ -541,6 +541,14 @@ func answerRule(s local.Store, old Entry, source string) error {
 	return nil
 }
 
+// StopLifted: their standing word lifts the stop after step (key stops.<step>, project-wide; L-698CWD, fork F1). A store
+// that cannot be read lifts nothing.
+func StopLifted(s local.Store, step string) bool {
+	d, err := read(s)
+	_, ok := exact(d, "stops."+step, ScopeProject) // the table lets a stops key hold one value, their lifting
+	return err == nil && ok
+}
+
 // keyRefusal is the one classification of a session value on a known key: keyed when the key takes it, else the refusal
 // whose door fits (a person key, a secret pattern), else neither and the row is kept as text (t-10481LOQ). Their answer
 // is told by the row's source; the cited answer's existence is validateNew's answerCited.
@@ -551,6 +559,8 @@ func keyRefusal(row keyRule, key, text, source string) (keyed bool, err error) {
 		return true, patternRefusal(key, text)
 	case !cited && row.Source == "person":
 		return false, fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
+	case row.Only != "" && text != row.Only:
+		return false, fmt.Errorf("%s takes the value %s only; a row of it is ended in a request, on the person's answer", row.Key, row.Only)
 	case secretPatternKey(key): // a dotted pattern kept as text would mask nothing
 		return false, fmt.Errorf("%s takes no field: set %s --value <value>", row.Key, row.Key)
 	}

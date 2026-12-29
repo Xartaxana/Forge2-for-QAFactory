@@ -1,0 +1,116 @@
+{"schema": "record-schema/1", "sections": {
+  "sources": {"prefix": "SRC", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test"], "needs": [["what", "where", "read"]], "fields": {
+    "what": {"type": "text", "says": "what it is, what in it matters here, and `left out:` what it states and no requirement takes, with why", "shown": true},
+    "where": {"type": "text", "says": "its address or path", "shown": true},
+    "read": {"type": "text", "says": "how it was read; or not reached, and each way tried", "shown": true}
+  }},
+  "understanding": {"prefix": "UND", "steps": ["story_sources"], "needs": [["text"]], "fields": {
+    "text": {"type": "text", "says": "the goal and what changes for whom", "shown": true},
+    "touches": {"type": "list", "says": "what else the change can reach", "shown": true}
+  }},
+  "requirements": {"prefix": "REQ", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test"], "needs": [["text", "sources"], ["text", "assumption"]], "fields": {
+    "text": {"type": "text", "says": "one behaviour that can be checked, one fact: what needs an `and` is two rows", "shown": true},
+    "sources": {"type": "refs:sources", "says": "what says so", "shown": true},
+    "assumption": {"type": "refs:assumptions", "says": "when no source says so: the common logic it rests on; it is shown as an assumption everywhere", "shown": true},
+    "instead_of": {"type": "list", "says": "of a new row that takes the place of others you end: their ids", "shown": true}
+  }},
+  "targets": {"prefix": "TGT", "steps": ["story_plan", "story_plan_check", "story_test"], "needs": [["name", "weight"]], "fields": {
+    "name": {"type": "text", "says": "a part of the scope or a way in"},
+    "weight": {"type": "text", "says": "what a miss here would cost", "known": ["main", "ordinary"]}
+  }},
+  "findings": {"prefix": "FND", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test", "story_check", "story_report"], "needs": [["text"], ["about", "looks"], ["about", "not_looked"]], "fields": {
+    "about": {"type": "refs:*", "says": "the rows it speaks of; targets in an account"},
+    "text": {"type": "text", "says": "what was seen and what follows; one thing a row", "shown": true},
+    "looks": {"type": "count", "says": "times each target in `about` was looked at"},
+    "not_looked": {"type": "text", "says": "why those targets were not looked at"},
+    "files": {"type": "files", "says": "what shows it"},
+    "send_back": {"type": "text", "says": "what the tester is to put right; this field returns the finding", "steps": ["story_check"]},
+    "closes": {"type": "text", "says": "in the last row of a reading alone, beside `text`: what you opened, and what you did not", "steps": ["story_plan_check", "story_check"]},
+    "answers": {"type": "refs:findings", "says": "the returned findings this row settles; `text` says what was done", "steps": ["story_test"]}
+  }},
+  "assumptions": {"prefix": "ASM", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test"], "needs": [["text", "why"]], "fields": {
+    "text": {"type": "text", "says": "what was taken as true", "shown": true},
+    "why": {"type": "text", "says": "why, and what would prove it wrong"},
+    "about": {"type": "refs:*", "says": "the rows that stand on it"},
+    "instead_of": {"type": "list", "says": "of a new row that takes the place of others you end: their ids", "shown": true}
+  }},
+  "added_pages": {"prefix": "ADP", "steps": ["story_plan", "story_plan_check"], "needs": [["step", "page", "why"]], "fields": {
+    "step": {"type": "text", "says": "the step that gets the page", "shown": true},
+    "checker": {"type": "count", "says": "which checker, when the step has two", "shown": true},
+    "page": {"type": "text", "says": "a page id of the index", "shown": true},
+    "why": {"type": "text", "says": "the project's need", "shown": true}
+  }},
+  "delivery": {"prefix": "DEL", "steps": ["story_plan", "story_plan_check", "story_test", "story_report"], "needs": [["doc", "path"], ["doc", "why"]], "fields": {
+    "doc": {"type": "text", "says": "which result", "shown": true, "known": ["requirements", "cases", "autotests", "bugs", "questions", "report"]},
+    "path": {"type": "place", "says": "its file or folder; several rows may name one doc", "shown": true},
+    "why": {"type": "text", "says": "why there is none", "shown": true}
+  }},
+  "checks": {"prefix": "CHK", "steps": ["story_plan", "story_plan_check", "story_test"], "needs": [["requirements", "what", "then", "level", "mode"], ["requirements", "not_checked"]], "fields": {
+    "requirements": {"type": "refs:requirements", "says": "what it checks, one or more"},
+    "what": {"type": "text", "says": "setup and action in a line", "shown": true},
+    "then": {"type": "list", "says": "expected results, each one observable thing", "shown": true},
+    "proves": {"type": "list", "says": "for each of `then`, in its order, the requirements it proves, a list of texts: [\"REQ-3, REQ-7\", \"REQ-3\"]; leave it out when the check has one requirement"},
+    "planned_tests": {"type": "list", "says": "new autotests proposed, one text a test: its name, the numbers of `then` it proves, its values, roles and places, and how many runs when more than one; one that serves several checks stands once, where it proves most, and names the others by what they check", "shown": true},
+    "level": {"type": "text", "says": "the project's own word, else as the page on levels", "shown": true},
+    "mode": {"type": "text", "says": "who does it", "shown": true, "known": ["auto", "manual", "person"]},
+    "rests_on": {"type": "refs:*", "says": "when `then` rests on more than the requirement: a source (a person's answer is a source, `where` its question), an assumption"},
+    "risk": {"type": "text", "says": "what breaks, for whom; sets the order", "shown": true},
+    "not_checked": {"type": "text", "says": "why this requirement gets no check", "shown": true},
+    "instead_of": {"type": "list", "says": "of a new row that takes the place of others you end: their ids", "shown": true}
+  }},
+  "runs": {"prefix": "RUN", "steps": ["story_test"], "needs": [["command", "output", "ended", "stand", "build"]], "fields": {
+    "command": {"type": "text", "says": "as run, or where it ran"},
+    "output": {"type": "file", "says": "this launch's output, a file of its own"},
+    "ended": {"type": "text", "says": "how it ended", "known": ["finished", "timed out", "cut"]},
+    "stand": {"type": "text", "says": "the stand's name, and how to bring it up when this work did; or none and why"},
+    "build": {"type": "text", "says": "the build and where it was read; or unknown and what was tried"},
+    "sha256": {"type": "text", "writer": "tool"},
+    "bytes": {"type": "count", "writer": "tool"}
+  }},
+  "evidence": {"prefix": "EVD", "steps": ["story_test"], "needs": [["files", "shows", "run"], ["files", "shows", "stand", "build"]], "fields": {
+    "files": {"type": "files", "says": "screens, answers, logs; one or more"},
+    "shows": {"type": "text", "says": "what they show"},
+    "run": {"type": "ref:runs", "says": "the launch they come from"},
+    "stand": {"type": "text", "says": "for a look by hand: the stand's name, and how to bring it up when this work did; or none and why"},
+    "build": {"type": "text", "says": "for a look by hand: the build and where it was read; or unknown and what was tried"}
+  }},
+  "cases": {"prefix": "CASE", "steps": ["story_test"], "needs": [["checks", "path"], ["checks", "why"]], "fields": {
+    "checks": {"type": "refs:checks", "says": "the checks this file describes"},
+    "name": {"type": "text", "says": "the case's title or number in that file; one row a case"},
+    "path": {"type": "file", "says": "the case file, in the project's form"},
+    "why": {"type": "text", "says": "why they need no case"}
+  }},
+  "tests": {"prefix": "TST", "steps": ["story_test"], "needs": [["name", "files", "origin"]], "fields": {
+    "name": {"type": "text", "says": "the name the runner uses to run it alone"},
+    "files": {"type": "files", "says": "where it stands"},
+    "origin": {"type": "text", "says": "what this work did to it", "known": ["new", "changed", "existing"]},
+    "doubles": {"type": "text", "says": "what stands in for a real part, and what that leaves unproven"}
+  }},
+  "links": {"prefix": "LNK", "steps": ["story_test"], "needs": [["expected", "test", "assert"], ["expected", "why"]], "fields": {
+    "expected": {"type": "expected", "says": "what the assert proves"},
+    "test": {"type": "ref:tests", "says": "the test that holds the assert"},
+    "assert": {"type": "text", "says": "the file, the group or title as the file writes it, the words of the check, and its value, role or place; never a line number"},
+    "why": {"type": "text", "says": "why no test proves them"}
+  }},
+  "results": {"prefix": "RES", "steps": ["story_test"], "needs": [["expected", "result"]], "fields": {
+    "expected": {"type": "expected", "says": "those that got this outcome in this run"},
+    "result": {"type": "text", "says": "`unknown` takes every other case, with `why`", "one_of": ["passed", "failed", "blocked", "not run", "unknown"]},
+    "blocked_by": {"type": "expected", "says": "for blocked: the failed expected result that stops the way to these"},
+    "run": {"type": "ref:runs", "says": "the launch that gave it"},
+    "evidence": {"type": "refs:evidence", "says": "what shows it"},
+    "why": {"type": "text", "says": "needed for not run and unknown; for blocked, what was tried to get past it"}
+  }},
+  "reds": {"prefix": "RED", "steps": ["story_test", "story_report"], "add_only": ["story_report"], "needs": [["expected", "cause", "bugs"], ["expected", "cause", "why"]], "fields": {
+    "expected": {"type": "expected", "says": "every failure of this one cause"},
+    "cause": {"type": "text", "says": "where the cause is", "known": ["product", "test", "data", "environment", "unclear"]},
+    "bugs": {"type": "refs:bugs", "says": "the bugs it gave"},
+    "why": {"type": "text", "says": "why it is no bug"}
+  }},
+  "bugs": {"prefix": "BUG", "steps": ["story_test", "story_report"], "add_only": ["story_report"], "needs": [["title", "file", "rests_on", "severity", "proof"]], "fields": {
+    "title": {"type": "text", "says": "what goes wrong, in the user's words"},
+    "file": {"type": "file", "says": "the whole bug, in the project's form"},
+    "rests_on": {"type": "refs:*", "says": "what says the product must behave otherwise"},
+    "severity": {"type": "text", "says": "the project's word"},
+    "proof": {"type": "refs:*", "says": "runs, evidence, tests"}
+  }}
+}}

@@ -13,13 +13,13 @@ Forms on this page (the naming pattern, whether cleanup is required, the allowed
 - Before making any data, find how the project makes, names and removes it: a written data policy or framework rules, seed scripts, fixtures, data builders, factories of test objects, the names its tests already give to records. Read it fresh at each use. Why: data made another way collides with the project's own cleanup and puzzles the people who read its tests. Its builders and fixtures are searched for before you write new ones, as the `test-code` page says.
 - A data policy answers four things: the naming pattern of created records (for example `e2e-{run}-{random}`), whether cleanup is required, the allowed sources (the product's API, reference lists, seeds) and what is forbidden (production ids, personal data, environment constants). Where the project keeps none, the defaults on this page are that policy: say which defaults you took where the work keeps its results (on a flow, the story record), so a person can change them.
 - What the project cannot show and the work needs (may checks create accounts on a shared stand, may they delete there) is one question to the person, asked as the `questions-to-person` page says; meanwhile go on with the data you may make and remove. Why: a right on a shared stand is the person's to give; a guess risks other people's data, and waiting idle wastes the run.
-- Anything you add to the project for its data (a builder, a loader, a sweeper, a fixture file) reaches its repository only after the person approves: at the delivery stop on a flow, by their word on a free request. Why: the project's code is its team's to accept, and a change that lands unasked is one nobody reviewed.
+- Anything you add to the project for its data (a builder, a loader, a sweeper, a fixture file) reaches its repository only on the person's word. Why: the project's code is its team's to accept, and a change that lands unasked is one nobody reviewed.
 
 ### Each check owns its data
 
 - A check creates and verifies its own deterministic data and cleans it up. Depending on an existing record, or on "the first available" one of a type, is a defect, unless the project declared that type shared seeded data: read the declaration, never recall the strategy. Why: a record someone else made changes or disappears, and the check then fails, or passes, for a reason that is not its own.
 - No mystery guest: everything a check depends on is visible in the check, built in it or named in its setup, never hidden in a shared seed row or an outside file read far from it. Why: a reader cannot tell why it passes, and a change to the shared row breaks checks far away. The values an assertion reads are set in the test, as the `test-code` page says.
-- Accounts and data come the project's way first: the account of the project's `stand` key (the person's alone) or the seeding practice you find. With neither, create an account with a generated name; never a global admin. Why: an admin hides the permission bugs a real role meets, and what it changes reaches everyone on the stand.
+- Accounts and data come the project's way first: the account of the project's `stand` key (the person's alone) or the seeding practice you find. With neither, create an account with a generated name; never a global admin, but for the admin's own row in a check of what each role gets: that account is the project's or the person's to give. Why: an admin hides the permission bugs a real role meets, and what it changes reaches everyone on the stand.
 
 ### Making the data
 
@@ -32,11 +32,12 @@ Forms on this page (the naming pattern, whether cleanup is required, the allowed
 
 - Reach a state (a paid order, a locked account) by the product's own moves from a record you created, or by a named builder variant when the moves are too slow; only by moves the product allows, by the project's workflow rules where it keeps them (the states, the allowed moves, the role for each). Why: a record in a state the product cannot reach tests nothing.
 - Sign in once per role in a setup step and reuse that signed-in state; two roles meeting in one check use two sessions. Why: signing in through the screen in every check is slow and checks the sign-in again each time.
-- Checks that change server-side state and run in parallel each get their own account or data set; a shared one puts them in one `check_group`, as the `stand` page says. Why: two checks writing one account see each other's changes.
 - A saved signed-in state (cookies, tokens) is a secret: keep it out of the repository and delete it when it expires. Why: whoever reads it is signed in as that account, with no password. Credentials live where the `stand` page says.
 
 ### Names and isolation in parallel runs
 
+- Whoever works at the same time as another, a test in a parallel run or a second agent, has its own user, records, browser profile or device named by its id (never the first in the list), port, folder and run file. A user is shared only while nobody changes anything on the server. With one user, device or stand to go round, the work goes in turn; what changes a thing all of them use (a setting, the build, a restart, bulk data) one does alone, while nobody else works. Why: two who write one thing see each other's changes, and finding that out costs more than the wait.
+- A test red only beside another is run again alone before its cause is named, and both results are kept.
 - Name each created record by the project's pattern; with none, from the run, the worker and the check (or a random part), so it is unique per run, recognisable as test data and traceable to its check. Why: a fixed name collides between runs and workers, and the check then passes or fails by the order they ran in.
 - Rolling back the test's own transaction does not reach a browser or another service: the product runs in its own process and sees only committed data. Why: data you think you undid is still there for the next check.
 
@@ -75,6 +76,7 @@ Ask these of your own result before you pass it on, whatever asked for the work;
 - Is any production id, environment constant, credential, saved session or real person's data in a test, case, fixture or artifact? Masked data a key still links to a person counts as real.
 - Does cleanup delete only the ids the check's own setup returned, children first, and report each failed delete?
 - Do created names follow the project's pattern, or are they unique per run and worker, and is the seed of random data in the run's output?
+- Has each thing that runs at the same time its own user, records, browser or device, port and folder, or does it go in turn?
 
 A question you cannot answer from your work is said, with why and what would answer it; it never counts as checked.
 

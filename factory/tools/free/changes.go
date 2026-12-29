@@ -122,7 +122,7 @@ func exitChanges(s local.Store, rec Record, rs []Row, row rows.Assignment, stage
 	}
 	work, perr := paths.WorkRel(s.Project, s.Work, "")
 	places := standing(s)
-	pl, _ := readPlan(s.Project, rec.Dir) // no plan, or one that does not read, names no place: all is asked
+	pl, _ := planOf(s, rec, rs) // no plan or record, or one that does not read, names no place: all is asked
 	if err = errors.Join(err, perr); err != nil {
 		return nil, nil, "", "", err
 	}
@@ -271,7 +271,7 @@ func (r *runner) changes(st rows.FreeStage, k int) error {
 	if _, err = writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"options": []string{"keep", "undo"}, "changes": byPath(left)}); err != nil {
 		return err
 	}
-	return r.asked(st, k)
+	return r.asked(st, k, false)
 }
 
 // debtSaid: a debt row holds this problem already, so it is not said again.

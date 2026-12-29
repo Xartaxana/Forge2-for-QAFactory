@@ -35,6 +35,7 @@ These commands still run:
 - `factory stop` and `factory stop --lift`
 - `factory free status`, with or without `--task`; it prints the stop line and says not to start or go on with the steps it names until you lift the stop
 - `factory journal tickets`
+- `factory record load`
 
 The other commands of the program's usage list are refused, among them `factory free next`, `factory knowledge list` and `factory dashboard page`. A command typed wrongly gets its usage message first. A refused command prints one line and ends with exit code 1:
 
@@ -116,7 +117,7 @@ The stop is yours to set and lift; the program asks nothing about it. Two other 
 | `knowledge.yaml` | project knowledge, your secret pattern included |
 | `reply.md` | your last reply, on its way to the program |
 
-At a first install inside a git repository the program writes `.light-factory/.gitignore`, if none is there. It leaves out the installed program, the install receipt, `request.md`, `reply.md` and the stop flag. That file does not leave out the request folders under `free/`, which hold your request and your replies, so look at them before you commit the `.light-factory` folder.
+At a first install inside a git repository the program writes `.light-factory/.gitignore`, if none is there. It leaves out the installed program, the install receipt, `request.md`, `reply.md` and the stop flag. That file does not leave out the request folders under `free/`, which hold your request, your replies and whatever an agent left in a `tmp/` there, so look at them before you commit the `.light-factory` folder.
 
 ## What it does not do and does not guard
 

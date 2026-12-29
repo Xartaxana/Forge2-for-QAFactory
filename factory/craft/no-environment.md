@@ -28,7 +28,7 @@ With no running product, you first try to get one, then run what can run here, r
 - Do the desk check: for each promise, walk the code that should keep it with concrete values, including the empty and error branches. Read every line of the change and the code around it, a small piece at a time. Note promise, place read and "found", "nothing found" or "cannot tell", and name what you did not read or could not judge.
 - Read by a named way, not by drifting: a list of this project's known kinds of fault; the usage scenario step by step, watching for a step no code serves; or once each as user, tester and operator, writing the case that reader would need.
 - Start from the requirement, not the code. Why: reading the code alone cannot show a requirement nobody implemented.
-- A finding is written as: suspected, the requirement quoted, file and line, the value that would go wrong, what run would settle it. Whether it is filed as a bug goes by the `bug` page, saying it was found by reading.
+- A finding is written as: suspected, the requirement quoted, the file, the function and the words of the code, the value that would go wrong, what run would settle it. Whether it is filed as a bug goes by the `bug` page, saying it was found by reading.
 - What hides it: you know what the code is meant to do and read that; a branch you skipped leaves no trace unless you list it.
 - Its control: apply the same way of reading to a known past fault of this project (the change that held it) and see it caught. You already know the answer, which weakens it; say so. With no past fault, say the reading was not shown to catch this kind.
 

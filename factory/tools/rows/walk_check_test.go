@@ -22,7 +22,7 @@ import (
 // tableReaders names the package that reads each table of data/; a table with no row here is a finding.
 var tableReaders = map[string]string{
 	"assignments.yaml": "rows", "craft-pages.yaml": "pages_check", "dashboard.yaml": "dashboard", "free-stages.yaml": "rows",
-	"gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge", "rates.yaml": "dashboard", "secret-patterns.yaml": "secret_rows",
+	"gate-rules.yaml": "pages_check", "knowledge-keys.yaml": "knowledge", "rates.yaml": "dashboard", "record-schema.yaml": "rows", "secret-patterns.yaml": "secret_rows",
 }
 
 type findings []string
@@ -63,6 +63,11 @@ func walk(root string) (result findings, err error) {
 	for _, page := range index.Pages {
 		pages = append(pages, page.ID)
 	}
+	schema, err := ReadSchema(root)
+	if err != nil {
+		return nil, err
+	}
+	result.walkFlows(free, briefs, schema, pages)
 	if why := tiedPagesProblem(free, pages); why != "" {
 		result.miss("%s", why)
 	}
@@ -87,13 +92,59 @@ func (w *findings) walkFree(free []FreeStage, rules []pagescheck.GateRule, brief
 }
 
 func (w *findings) walkFreeBriefs(f FreeStage, briefs []Assignment) {
-	if _, found := FindAssignment(briefs, "performer", f.ID); !found {
-		w.miss("assignments.yaml: missing performer for %s", f.ID)
+	performers := []string{f.ID}
+	if f.Checkers != nil { // a flow's checkers have each their own text, under the checker's id
+		performers = nil
+		for _, c := range f.Checkers {
+			performers = append(performers, c.ID)
+		}
+	}
+	for _, id := range performers {
+		if _, found := FindAssignment(briefs, "performer", id); !found {
+			w.miss("assignments.yaml: missing performer for %s", id)
+		}
 	}
 	_, first := FindAssignment(briefs, "feed_first", f.ID)
 	_, next := FindAssignment(briefs, "feed_next", f.ID)
 	if first != next || first && f.GroupsMax == 0 {
 		w.miss("assignments.yaml: %s needs feed_first and feed_next together, on a stage with groups_max", f.ID)
+	}
+}
+
+// walkFlows holds a flow's rows to the other tables: a moment row for each part past the first and no other, pages of the
+// index in every part, and stop words that are sections of the record.
+func (w *findings) walkFlows(free []FreeStage, briefs []Assignment, schema *Schema, pages []string) {
+	late := map[string]bool{}
+	for _, st := range free {
+		parts := [][]Portion{st.Core}
+		for _, c := range st.Checkers {
+			parts = append(parts, c.Core)
+		}
+		for _, core := range parts {
+			for i, p := range core {
+				late[p.Moment] = i > 0
+				for _, pg := range p.Pages {
+					if !slices.Contains(pages, pg) {
+						w.miss("free-stages.yaml: page %s of %s is not a page of craft-pages.yaml", pg, st.ID)
+					}
+				}
+			}
+		}
+		for _, word := range st.Stop {
+			if _, known := schema.Sections[word]; !known {
+				w.miss("free-stages.yaml: the stop of %s names %s, which is no section", st.ID, word)
+			}
+		}
+	}
+	for moment, owed := range late {
+		if _, found := FindAssignment(briefs, "moment", moment); found != owed {
+			w.miss("assignments.yaml: moment %s: a part past the first has its row, the first has none", moment)
+		}
+	}
+	for _, b := range briefs {
+		if b.Kind == "moment" && !late[b.Stage] {
+			w.miss("assignments.yaml: moment %s is no part past the first of any row", b.Stage)
+		}
 	}
 }
 

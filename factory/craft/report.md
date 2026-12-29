@@ -13,14 +13,14 @@ Craft page for the stage that writes the final report the person reads.
 ### Order, words and numbers
 
 - Write from the decision down, for a reader who does not know the factory's words: open with what changed for the person's task and what the answer is, then verdict, proven, bugs, left with you, skipped by plan, not proven with its cost; the factory's account of itself comes after, in words. A first reason for "not ready from the testing side" names a requirement, a behaviour or a user, never a receipt.
-- Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No factory word, internal id or machine state stands where the person reads: a word they never learned (a state, a hash, a stage name) cannot decide anything for them.
+- Every count, verdict and size comes from the factory's facts for this run. A number typed by hand is overwritten by the next run; one with no source is not written. No factory word, internal id, number of a check or machine state stands where the person reads, and a requirement's number only beside what it says: a word they never learned (a state, a hash, a stage name) cannot decide anything for them.
 - Repeat the fact; never "see item 2". Each line carries what is needed to read it alone. A risk that matters is not moved to the appendix: detail goes behind it.
 - Say once, briefly, what is proved and needs no action, so that their items stand out. Ask for answers they can give: a choice or a yes or no, never an essay.
 - Read the report as the person at the final stop: close the records and read only the report. Could you say what was proved, what is yours to do and what to answer?
 - Read the triage as its consumer: a verdict you would have to explain away in the report is the triage's defect; name it, do not repair it here. A ledger row fixed by hand hides whose defect it was: name the upstream defect, never repair it here.
 - Two parts of one report that disagree (a summary against a table) make the person trust neither. Each figure is read from one source.
 - The factory's own defects are not in the report. Where one changes the story's result, the report states that effect in the story's terms: not proven, not run, checked less, left to you.
-- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; the build under test in the product's own words, or `the product names no build`; in a testing request, the regression to run because of this task; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
+- Whatever the form (the project's, when it keeps one, else the default of the examples below) it carries: the three outcomes and "left to you"; in a testing request, beside the verdict and in a few plain words, how good what was tested is: what holds (only what is proven), what is weak and what that risks, each from the facts this report gives; it explains the verdict's word and is never a second verdict, and where too little was tested to say, it says so; the build under test in the product's own words, or `the product names no build`; in a testing request, the regression to run because of this task; no internal names; no money figure in any file; a "was -> is" in every expectation question; the unknown named, never shown as passed.
 
 ### What counts as proven
 
@@ -29,7 +29,7 @@ Craft page for the stage that writes the final report the person reads.
 - Every claim, positive or negative, has a witness: a path to recorded evidence plus the minimal facts needed to trust it without re-reading everything (for a run: the path to its summary, its exit code, the one-line totals), never pasted output. A conclusion with no recorded trace is an opinion.
 - Keep three things apart: proven (a test green and shown to catch a failure), reviewed only (a test read but not shown to work, or not verified by the critic), not proven (not run, not run to the end, or no oracle). A green test the critic could not verify is left with the person, never counted as proven.
 - A reviewed link between a check and a requirement is not verified until fresh execution evidence exists for the build under test. Stale or missing freshness reads "unverified", never green.
-- A result whose expectation rests on an assumption no one has confirmed is listed under not proven, never under proven.
+- A result whose expectation rests on an assumption no one has confirmed is never given as proven: it stands with what is left with the person; beside the number that hold stands how many of them rest on an assumption, confirmed or not.
 - What the plan decided not to check and the person approved is listed first, each with its reason verbatim and the risk it leaves; "not proven" then holds what could not run, each with what stopped it and the risk. A failing test under a waiver is neither: it is a bug.
 
 ### Left with you, open items and assumptions
@@ -44,7 +44,7 @@ Craft page for the stage that writes the final report the person reads.
 - Where the project keeps a Definition of Done or exit criteria, the verdict lists each item as met, not met or not known, with the witness. An item about testing takes the place of the line above on the same thing (how many bugs are allowed, how much must be checked), and the other lines stand: one not met gives "not ready", one not known "once you finish the checks" unless "not ready" or "not decided" already fits. An item outside testing is listed and moves nothing.
 - A draft whose manifestations its cause does not explain, or drafts that share a code line or a seen value with no stated difference, are shown to the person before anything is filed, as a finding about them.
 - Show everything looked at beyond the requirements, whole, in two groups: the first look at the product (before the plan) and the look around failures and bugs (after the run). Per place, its answer; a place still open: "left open: why"; a place handed on that was never answered: "left open: handed, not answered"; a nothing-found carries its reason and what was tried; the question count over both groups.
-- Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those written after the test plan was shown are "confirmed if you approve this report". For a stop they waived: "awaiting your word".
+- Agent's assumptions, whole: the counts made, confirmed, corrected, struck and left without their word; each with its reason and its stop. Those with no word of theirs, at a stop or in an answer (a stop they waived holds none): "awaiting your word".
 
 ### Regression to run because of this task
 
@@ -87,7 +87,7 @@ A verdict, weak and good (a room-booking tool; the product is an example only):
 - Weak: "24 reasons on the product side; verified 0 beside 18 green tests." Twenty of those reasons are the factory's own bookkeeping; the reader cannot tell what to decide.
 - Good: "Not ready from the testing side. Because: a member who cancels a booking is still shown it in 'My bookings' (requirement 4). 1 bug (major). Of 12 requirements, 8 are proven, 2 are not proven, 2 wait for you."
 
-A left item a person can start: "Cancel with fewer than 24 hours left (requirement 4, check C-9). To check: the booking is refused with the policy message. There is no automated test: the staging stand has no clock control. Needed: a stand where the date can be set, or check by hand: book a slot starting in 3 hours, press Cancel. Answer wanted: check now / other stand / accept the risk."
+A left item a person can start: "Cancel with fewer than 24 hours left (requirement 4: a late cancel is refused). To check: the booking is refused with the policy message. There is no automated test: the staging stand has no clock control. Needed: a stand where the date can be set, or check by hand: book a slot starting in 3 hours, press Cancel. Answer wanted: check now / other stand / accept the risk."
 
 A not-proven line: "Requirement 7 (reminder email): not run, the staging mail server was down; if it fails in production, members miss their reminders."
 
@@ -99,6 +99,8 @@ The report of a testing request in its default form. The form the request or the
 **What was tested.** Members can now cancel a booking themselves, up to 24 hours before the slot. Checked on the staging stand, build 4.12, as a member, an admin and a guest. The expected results come from the story and the booking rules page; where both are silent, the line says so.
 
 **Verdict: not ready from the testing side.** Because a member who cancels a booking still sees it in "My bookings" (BUG-1). 2 bugs: 1 major, 1 low. Of 5 targets, 2 are clean, 2 have a bug, 1 could not be checked.
+
+**How good it is.** The cancel itself holds: in time, twice in a row, from two tabs, and against another member's booking. What people see afterwards is weak: a member may come to a slot they no longer have. The reminder email is not known.
 
 ## Bugs -- 2
 

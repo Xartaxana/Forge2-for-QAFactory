@@ -16,6 +16,7 @@ import (
 	"factory/tools/knowledge"
 	"factory/tools/local"
 	pagescheck "factory/tools/pages_check"
+	story "factory/tools/record" // the tests of this package have a `record` of their own
 	"factory/tools/rows"
 )
 
@@ -29,12 +30,14 @@ type runner struct {
 	items    []rows.Assignment
 	index    []string
 	plan     *Plan
-	onboard  bool   // the request's start row is the onboarding's: no planner ran, `plan` is the route alone (W-653LOQ)
-	live     bool   // the request's mode is live and nobody said `without`: every brief ends with part_ask
-	answers  []int  // the questions the coming brief delivers (the `answer` field of its stage_start row)
-	once     string // the why of a stage that has one run left (a `retry`, 13.8): its failure is a dead end at once
-	returned bool   // the stage's one return was already handed back (its pending stage_start row says so)
-	cut      bool   // the coming brief is the step in flight handed once more (handCut)
+	onboard  bool         // the request's start row is the onboarding's: no planner ran, `plan` is the route alone (W-653LOQ)
+	noPlan   bool         // no planner runs: the onboarding, and a flow, whose plan is the record's
+	added    []story.Item // a flow's live added_pages rows
+	live     bool         // the request's mode is live and nobody said `without`: every brief ends with part_ask
+	answers  []int        // the questions the coming brief delivers (the `answer` field of its stage_start row)
+	once     string       // the why of a stage that has one run left (a `retry`, 13.8): its failure is a dead end at once
+	returned bool         // the stage's one return was already handed back (its pending stage_start row says so)
+	cut      bool         // the coming brief is the step in flight handed once more (handCut)
 	out      io.Writer
 
 	held map[string]any // the replies the coming brief holds (`replies` of its stage_start row); nil: no field
@@ -51,8 +54,13 @@ func newRunner(s local.Store, rec Record) (*runner, error) {
 		return nil, err
 	}
 	r.live = !unattended(rs)
-	if r.table, err = freeTable(s); err != nil {
+	table, err := freeTable(s)
+	if err != nil {
 		return nil, err
+	}
+	flow := flowOf(rs)
+	if r.table = rows.Walk(table, flow); len(r.table) == 0 {
+		return nil, fmt.Errorf("free: this request was started as %q, which this version of the package does not have; go on with the version that started it, or end it: factory free resume --task %s --choice stop", flow, rec.ID)
 	}
 	if r.items, err = rows.ReadAssignments(s.Package); err != nil {
 		return nil, err
@@ -63,6 +71,9 @@ func newRunner(s local.Store, rec Record) (*runner, error) {
 	}
 	for _, p := range ix.Pages {
 		r.index = append(r.index, p.ID)
+	}
+	if flow != "" {
+		return r, r.storyPlan(flow)
 	}
 	return r, r.onboardPlan(rs)
 }
@@ -82,7 +93,7 @@ func (r *runner) onboardPlan(rs []Row) error {
 	if row.Page == "" { // no page: no path step, the request would never end and nothing would say so (F5)
 		return local.PackageDefect("the onboarding row " + row.ID + " of the stages table must name its page, and this request is the onboarding")
 	}
-	r.onboard, r.plan = true, &Plan{Route: row.RunsOn[0], ExecutorPages: []string{row.Page}}
+	r.onboard, r.noPlan, r.plan = true, true, &Plan{Route: row.RunsOn[0], ExecutorPages: []string{row.Page}}
 	return nil
 }
 
@@ -97,6 +108,9 @@ func (r *runner) stages(from pos) error {
 		if i < from.idx || i == 0 && r.onboard || i > 0 && !slices.Contains(st.RunsOn, r.plan.Route) {
 			continue
 		}
+		if err := r.returnDue(i); err != nil {
+			return err
+		}
 		if err := r.stageGroups(i, st, from); err != nil {
 			return err
 		}
@@ -107,6 +121,18 @@ func (r *runner) stages(from pos) error {
 	return appendRow(r.s, r.rec, Row{"kind": "done", "debts": len(r.debts())})
 }
 
+// returnDue lets a checker's findings go back before row i is handed, when the row before it says where to.
+func (r *runner) returnDue(i int) error {
+	if i == 0 || r.table[i-1].Back == "" {
+		return nil
+	}
+	rs, err := readRows(r.s, r.rec)
+	if err != nil {
+		return err
+	}
+	return r.checkReturn(i, rs)
+}
+
 // planBefore is the plan and the doubt saver for a step that starts past T1; the helpers below keep stages under the
 // function bound (t-10393LOQ).
 func (r *runner) planBefore(from pos) error {
@@ -115,7 +141,7 @@ func (r *runner) planBefore(from pos) error {
 			return err
 		}
 	}
-	if from.idx > 0 && !r.onboard { // no planner, no doubt to save
+	if from.idx > 0 && !r.noPlan { // no planner, no doubt to save
 		if err := r.doubtOnce(); err != nil { // a step cut right after T1's gate row, before the doubt saver wrote its row
 			return err
 		}
@@ -133,7 +159,7 @@ func (r *runner) stageGroups(i int, st rows.FreeStage, from pos) error {
 	for k := max(1, from.group*btoi(i == from.idx)); st.GroupsMax > 0 && k <= len(r.plan.Checks) && err == nil; k++ {
 		err = r.stage(st, k) // group k+1 only after group k's gate row
 	}
-	if err == nil && i == 0 {
+	if err == nil && i == 0 && !r.noPlan {
 		if err = r.readPlan(); err == nil {
 			err = r.doubtOnce()
 		}
@@ -269,6 +295,10 @@ func (r *runner) afterGate(rs []Row) (pos, error) {
 	if r.reopened(rs) { // the checkers are not run again over answers
 		return pos{len(r.table) - 1, 0}, nil
 	}
+	if c := lastKind(rs, "check_return"); c >= 0 && rs[c]["stage"] == rs[g]["stage"] { // past the checkers: nothing is checked twice
+		i, err = r.at(str(rs[c]["from"]))
+		return pos{i + 1, 0}, err
+	}
 	if r.table[i].GroupsMax > 0 {
 		return pos{i, num(rs[g], "group") + 1}, nil
 	}
@@ -276,8 +306,8 @@ func (r *runner) afterGate(rs []Row) (pos, error) {
 }
 
 func (r *runner) readPlan() error {
-	if r.onboard {
-		return nil // the route is the start row's; plan.json was never written
+	if r.noPlan {
+		return nil // the onboarding's route is the start row's and a flow's plan the record's: plan.json was never written
 	}
 	pl, problem := readPlan(r.s.Project, r.rec.Dir)
 	if problem != "" {
@@ -298,11 +328,17 @@ func (r *runner) debts() []Row {
 // brief is the stage's performer row rendered over its slots; k is the checker's number (0: not a checker).
 func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	r.held = map[string]any{}
-	vals, err := slots(r.s, r.rec, st, r.plan, k, r.held)
+	var vals map[string]string
+	var err error
+	if st.Flow != "" {
+		vals, err = r.flowSlots(st, k)
+	} else {
+		vals, err = slots(r.s, r.rec, st, r.plan, k, r.held)
+	}
 	if err != nil {
 		return "", err
 	}
-	row, _ := rows.FindAssignment(r.items, "performer", st.ID)
+	row, _ := rows.FindAssignment(r.items, "performer", performerID(st, k))
 	text, err := rows.RenderBrief(row.Text, vals)
 	if err != nil {
 		return text, err
@@ -311,7 +347,7 @@ func (r *runner) brief(st rows.FreeStage, k int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	safety, err := r.render("part_safety", "", nil)
+	safety, err := r.render("part_safety", "", map[string]string{"task": r.rec.Rel})
 	if err != nil {
 		return "", err
 	}
@@ -368,6 +404,9 @@ func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
 	if text, err = r.withWords(rs, st, text); err != nil {
 		return "", err
 	}
+	if text, err = r.withReturn(rs, st, text); err != nil {
+		return "", err
+	}
 	kind, handed, err := r.listPart(rs, st.ID, r.answers)
 	if err != nil || kind == "" {
 		return text, err
@@ -381,7 +420,7 @@ func (r *runner) withList(st rows.FreeStage, text string) (string, error) {
 		}
 		parts = append(parts, words)
 	}
-	part, err := r.render(kind, "", map[string]string{"task": r.rec.Rel})
+	part, err := r.render(kind, st.ID, map[string]string{"task": r.rec.Rel})
 	return strings.Join(append(parts, part), "\n\n"), err
 }
 
@@ -426,7 +465,7 @@ func (r *runner) takenProblems(st rows.FreeStage, pred string) ([]string, error)
 		return nil, err
 	}
 	kind, _, err := r.listPart(rs, st.ID, nil)
-	if err != nil || kind == "" {
+	if err != nil || kind == "" || ownFile[pred] == "" { // a step with no file of its own has its record judged by its asks
 		return nil, err
 	}
 	doc, problem := readObject(r.s.Project, r.rec.Dir, ownFile[pred])
@@ -445,7 +484,7 @@ func (r *runner) predicate(st rows.FreeStage) (string, error) {
 	}
 	for _, rule := range rules {
 		if rule.ID == st.Exit {
-			if _, ok := Gates[rule.Predicate]; ok {
+			if _, ok := Gates[rule.Predicate]; ok || st.Flow != "" { // a story step is judged by its asks
 				return rule.Predicate, nil
 			}
 		}
@@ -478,9 +517,21 @@ func (r *runner) problems(st rows.FreeStage, k int) (form []string, know []lefto
 	return form, know, errors.Join(err, cerr)
 }
 
-// exitProblems are the gate's own by its predicate, problems' first part.
+// exitProblems are the step's own exit form and then what its row asks of the record, problems' first part.
 func (r *runner) exitProblems(st rows.FreeStage, pred string, k int) (form []string, know []leftover, err error) {
-	form = Gates[pred](r.s.Project, r.rec.Dir, k, r.index, r.table)
+	form, know, err = r.formProblems(st, pred, k)
+	if err != nil || st.Asks == nil && st.Checkers == nil {
+		return form, know, err
+	}
+	more, err := r.storyAsks(st, k)
+	return append(form, more...), know, err
+}
+
+// formProblems are the gate's own by its predicate; a predicate with no free gate has none.
+func (r *runner) formProblems(st rows.FreeStage, pred string, k int) (form []string, know []leftover, err error) {
+	if gate := Gates[pred]; gate != nil {
+		form = gate(r.s.Project, r.rec.Dir, k, r.index, r.table)
+	}
 	if pred == pagescheck.SaveForm {
 		scales, serr := dashboard.Scales(r.s.Package)
 		return append(form, wordProblems(scales, r.s.Project, r.rec.Dir)...), nil, serr
@@ -549,6 +600,9 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 	if all := texts(form, know); len(all) > 0 && !r.returned {
 		return r.giveBack(st, k, all)
 	}
+	if err = r.openStop(st, texts(form, know)); err != nil { // before the gate row, or the person's words would be late
+		return err
+	}
 	if pred != pagescheck.PlanForm || len(form) == 0 { // a twice failed plan is a dead end: nothing is asked beside it
 		if err = r.openList(st, pred); err != nil {
 			return err
@@ -557,7 +611,7 @@ func (r *runner) gate(st rows.FreeStage, k int) error {
 			return err
 		}
 	}
-	if err = r.asked(st, k); err != nil { // the list, when `changes` asked nothing
+	if err = r.asked(st, k, false); err != nil { // the list, when `changes` asked nothing
 		return err
 	}
 	if err := appendRow(r.s, r.rec, Row{"kind": "gate", "stage": st.ID, "group": k, "problems": texts(form, know)}); err != nil {
@@ -624,16 +678,24 @@ func (r *runner) giveBack(st rows.FreeStage, k int, all []string) error {
 		return err
 	}
 	if !returnKept(rs, st.ID, k) {
-		if err = appendRow(r.s, r.rec, Row{"kind": "gate_return", "stage": st.ID, "group": k, "problems": all}); err != nil {
+		if err = r.keepReturn(Row{"kind": "gate_return", "stage": st.ID, "group": k}, st.ID, k, all); err != nil {
 			return err
-		}
-		if _, err = collect.Return(r.s, st.ID, k, all); err != nil { // never blocks the request: a save_note row, as doubt does
-			if err = r.note("gate_return", "collect refused the entry: "+err.Error()); err != nil {
-				return err
-			}
 		}
 	}
 	return r.sendBack(st, k, text)
+}
+
+// keepReturn writes the row of a return, a gate's or a checker's, and keeps its lines for the collector, whose refusal never
+// blocks the request: a save_note row, as doubt does.
+func (r *runner) keepReturn(row Row, stage string, k int, lines []string) error {
+	row["problems"] = lines
+	if err := appendRow(r.s, r.rec, row); err != nil {
+		return err
+	}
+	if _, err := collect.Return(r.s, stage, k, lines); err != nil {
+		return r.note(kindOf(row), "collect refused the entry: "+err.Error())
+	}
+	return nil
 }
 
 // returnKept: a gate_return row of the stage and group stands after the stage's last stage_start.

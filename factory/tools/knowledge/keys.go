@@ -21,6 +21,7 @@ type keyRule struct {
 	Source  string   `json:"source_must_be"`
 	Since   int      `json:"since"`
 	Fields  []string `json:"observed_fields"`
+	Only    string   `json:"only_value"` // the one value the key takes, "" for any
 }
 
 // keyTable is the file.
@@ -93,7 +94,7 @@ func matchesField(pattern, field string) bool {
 // permits: a row that cites their answer (fromAnswer) waives only the person-source refusal, never the field and value rules
 // (F11); it is the one rule of a rights key, for the write and the read alike.
 func (r keyRule) permits(name, value string, cited bool) bool {
-	if !cited && r.Source != "any" {
+	if !cited && r.Source != "any" || r.Only != "" && value != r.Only {
 		return false
 	}
 	if len(r.Fields) == 0 {

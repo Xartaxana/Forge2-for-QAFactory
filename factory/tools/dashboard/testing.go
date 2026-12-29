@@ -103,11 +103,15 @@ func (b *builder) object(path string) jsonFile {
 	return jsonFile{doc: m}
 }
 
-// plan is a request's plan.json, read once for the tabs that name the request.
+// plan is a request's plan.json, read once for the tabs that name the request. A flow has no planner and writes none: it
+// tests the product, so that word stands in the file's place and its save.json fills the Testing page (story road A5).
 func (b *builder) plan(id string) jsonFile {
 	f, ok := b.plans[id]
 	if !ok {
 		f = b.read(id, "plan.json")
+		if slices.ContainsFunc(b.captured.Spans, func(sp *Span) bool { return sp.Journal.ID == id && flowOf(sp) != "" }) {
+			f = jsonFile{doc: map[string]any{"tests_product": true}}
+		}
 		if b.plans == nil {
 			b.plans = map[string]jsonFile{}
 		}

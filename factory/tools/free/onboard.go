@@ -114,7 +114,7 @@ func startRequest(s local.Store, a map[string]string) (text string, version int,
 		return onboardRequest(s, a)
 	}
 	if task, err := knowledge.Onboarded(s); err == nil && task == "" {
-		return "", 0, fmt.Errorf("free: the factory gets to know a project once before its first request, and this project has not had it; run factory free start --onboard --request-file %s and do what it prints, then start this request again with the same request file", a["request-file"])
+		return "", 0, fmt.Errorf("free: the factory gets to know a project once before its first request, and this project has not had it; run factory free start --onboard --request-file %s and do what it prints, then start this request again with the same request file and the same flags", a["request-file"])
 	}
 	text, err = readRequestFile(a["request-file"])
 	return text, 0, err

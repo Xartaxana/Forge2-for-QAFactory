@@ -42,6 +42,28 @@ A request runs as a series of steps, called stages. Which of them run depends on
 | `work_checked` | the result carries a judgement someone will act on, or something that will be kept and decide later results (a test, a report) | planning, doing the work, checking, the final answer |
 | `onboard` | the onboarding | getting to know the project |
 
+Every brief tells its performer the aim of the whole work and what the step is for.
+
+The first table below is every row of the stages table, so the six steps of a [story](story.md) stand under those of a free request; the two stops and the return after the check are the story's alone.
+
+<!-- generated: stages -->
+
+| Step | Name in the data | Gate |
+| --- | --- | --- |
+| planning | free_plan | T1 |
+| getting to know the project | free_onboard | T5 |
+| doing the work | free_execute | T2 |
+| checking | free_check | T3 |
+| the final answer | free_final | T4 |
+| sources and understanding | story_sources | T6 |
+| the check plan | story_plan | T6 |
+| the second reading of the plan | story_plan_check | T6 |
+| testing | story_test | T6 |
+| checking | story_check | T6 |
+| the report | story_report | T4 |
+
+<!-- /generated -->
+
 The planner is told to take the heavier kind when in doubt, and to treat a request that fits none of the three as `work_checked`. The program checks that the word is one it knows and that the plan fits it.
 
 | Stage (name in the data) | What it does | Gate |
@@ -112,6 +134,8 @@ The program cannot see who writes a reply: the agent shows you the question and 
 | A ceiling is reached | `factory free resume --task <id> --choice <go_on\|stop>` | `go_on` continues from the same place and may carry your words with `--file`; `stop` ends it |
 | Files changed where nothing allowed it | `factory free said --task <id> --question <n> --option <keep\|undo>` | `keep` leaves the changes; `undo` means you undo them yourself, and git is asked again |
 | Permission to write in your repository | `factory free said --task <id> --question <n> --option <allow\|deny>` | allow or deny |
+
+When you add words to an ordinary question after its stage has passed, the stage at work gets them: at once where your harness can send a message to a working subagent, and otherwise before that stage is closed. A permission and the question about changed files take only the offered answers.
 
 **Questions.** A stage asks only what it cannot settle itself, with `factory free ask --task <id> --blocks <what rests on it> --file <question file>`. The question file must be inside the request folder. The agent goes on with whatever does not depend on the answer. What rests on a missing answer is marked not done. After `without`, no question of a stage or about changed files is put to you again in that request; a dead end or a ceiling still waits for you.
 

@@ -39,6 +39,7 @@
       {"paths": ["factory/tools/install/", "factory/tools/host_adapter/", "factory/data/hosts/", "factory/cmd/factory/version.go"], "pages": ["factory/docs/install.md"]},
       {"paths": ["factory/tools/knowledge/", "factory/tools/free/onboard.go", "factory/tools/free/save.go", "factory/data/knowledge-keys.yaml"], "pages": ["factory/docs/knowledge.md"]},
       {"paths": ["factory/tools/pages_check/", "factory/tools/free/feed.go", "factory/data/craft-pages.yaml"], "pages": ["factory/docs/craft-pages.md"]},
+      {"paths": ["factory/tools/record/", "factory/data/record-schema.yaml", "factory/tools/free/flow.go", "factory/tools/free/stop.go", "factory/tools/free/back.go", "factory/tools/free/story_gate.go", "factory/cmd/factory/record_cli.go"], "pages": ["factory/docs/story.md"]},
       {"paths": ["factory/tools/journal/"], "pages": ["factory/docs/journal.md"]},
       {"paths": ["factory/tools/dashboard/", "factory/tools/host_adapter/transcript.go", "factory/data/hosts/", "factory/data/dashboard.yaml", "factory/data/rates.yaml"], "pages": ["factory/docs/dashboard.md"]},
       {"paths": ["factory/tools/collect/"], "pages": ["factory/docs/collect.md"]},
@@ -50,7 +51,7 @@
       {"paths": ["factory/tools/rows/"], "why": "a helper: reads the free request's data tables, its stages, its briefs and the slots of a brief"},
       {"paths": ["factory/tools/testpkg/"], "why": "a helper of the tests: gives a test its own copy of the factory package data"},
       {"paths": ["factory/craft/"], "why": "the text of the craft pages: the page describes what the program does with them, and a page added or renamed changes the table, which is mapped"},
-      {"paths": ["factory/tools/context/", "factory/tools/exit_check/", "factory/tools/hook/", "factory/tools/record/", "factory/data/empty-outcomes.yaml", "factory/data/hook-points.yaml", "factory/data/launches.yaml", "factory/data/perturbations.yaml", "factory/data/record-schema.yaml", "factory/data/routes.yaml", "factory/data/stages.yaml"], "why": "gone from the tree by 27.12.2026; code here again needs a map row"}
+      {"paths": ["factory/tools/context/", "factory/tools/exit_check/", "factory/tools/hook/", "factory/data/empty-outcomes.yaml", "factory/data/hook-points.yaml", "factory/data/launches.yaml", "factory/data/perturbations.yaml", "factory/data/routes.yaml", "factory/data/stages.yaml"], "why": "gone from the tree by 27.12.2026; code here again needs a map row"}
     ]
   },
   "questions": {
