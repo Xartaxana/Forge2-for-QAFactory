@@ -103,7 +103,7 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
         rec("L-3A", feature="F", milestones=["b"], number=1024, title_ru="Три", stage="specified", doc="d.md", question=q, kind="idea"),
         rec("L-4A", feature="F", milestones=["a"], number=1024, probe={"action": "выйдет релиз", "who": "lead"}, stage="idea"),
         rec("L-5A", kind="question", title_ru="Пять?", note_ru="Почему", **{"for": "owner"}), rec("L-6A", state="done", question={"resolved": "r"}),
-        rec("L-7A", question={"resolved": "r"}, kind="idea")])
+        rec("L-7A", question={"resolved": "r"}, kind="idea", **{"for": "architect"})])
     got = serve.snapshot()
     assert [m["id"] for m in got["milestones"]] == ["a", "b"] and "kind" not in got["milestones"][0]
     assert got["past"] == [{"id": k, "title": "M " + k, "note": "n " + k} for k in ("x", "y")]  # the timeline: done, by number, no dropped
@@ -114,7 +114,7 @@ def test_snapshot_from_store(monkeypatch, tmp_path):
     assert tasks["L-3A"]["column"] == "specified" and tasks["L-6A"]["column"] == "done" and tasks["L-3A"]["source"] == "d.md"
     assert (tasks["L-4A"]["condition"], tasks["L-3A"]["condition"]) == ("выйдет релиз", None)
     assert sorted(i for i, t in tasks.items() if t["idea"]) == ["L-4A", "L-7A"]  # by stage, by kind; L-3A is in another column
-    assert tasks["L-5A"]["now"] == "Ждёт вас"
+    assert (tasks["L-5A"]["now"], tasks["L-7A"]["now"]) == ("Ждёт вас", "Ждёт Архитектора")  # an answered question takes off no other line
     said = dict(word("W-1", "2026-01-01"), carrier=serve.answers.BOARD_ANSWER + "task=L-5A&mode=answer&question=" + [x["key"] for x in got["questions"] if x["id"] == "L-5A"][0])
     (tmp_path / "forge" / "owner-words.yaml").write_text(__import__("words").render([said]), encoding="utf-8")
     assert [t["now"] for t in serve.snapshot()["tasks"] if t["id"] == "L-5A"] == [None]  # answered, not closed yet

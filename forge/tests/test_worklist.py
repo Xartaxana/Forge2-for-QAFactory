@@ -469,7 +469,9 @@ def test_repeat_reopens(box):  # K2 and plan record 22:20: a repeat moves a reco
     (["--state", "held", "--probe-action", "look", "--probe-who", "lead"], "no Russian"),
     (["--commit", "abc1234"], "--commit is read only"), (["--answer", "W-1"], "--answer is read only"),  # t-11052BVJ E1-E3
     (["--reason", "r"], "--reason is read only"), (["--state", "open", "--redecide", "2027-01-05"], "--redecide is read only"),
-    (["--redecide", "2027-01-05", "--probe-action", "ждём", "--probe-who", "lead"], "not both")])
+    (["--redecide", "2027-01-05", "--probe-action", "ждём", "--probe-who", "lead"], "not both"),
+    (["--state", "held", "--redecide", "2027-01-05", "--reason", "r"], "--reason is read only"),
+    (["--redecide", "2027-01-05", "--probe-who", "lead"], "not both"), (["--probe-action", "", "--note", "снято"], "held needs")])
 def test_state_required_fields(box, args, said):
     a = box.add()
     before = box.store()

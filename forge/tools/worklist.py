@@ -64,6 +64,9 @@ OWNER_MOVES = {"open": ("held", "dropped"), "held": ("held", "open", "dropped"),
 OWNER_STATE_FIELDS = {"held": ("probe_action", "redecide"), "open": (), "dropped": ("reason",)}
 OWNER_LOCKED = {"in_work": "{id} is in work by session {by} since {since}: tell that session",
                 "done": "{id} is done: a session reopens it"}
+READ_WITH = dict(dict.fromkeys(("probe_action", "probe_who", "redecide"), "--state held, or with no --state on an open or held card"),
+                 commit="--state done on a card that is no question", answer="--state done on a question",
+                 reason="--state dropped or --take-over; --note takes the words of any other move")
 FOR, PRIO, TEXT_MAX, MAX_AHEAD = ("lead", "architect", "owner"), ("P1", "P2", "P3"), 500, 366
 # N1: the id regexes are journal.py's one grammar (plain and tagged ids both valid)
 DID_RE = re.compile(journal.id_form("D"))
@@ -1065,7 +1068,7 @@ def condition_of(rec):
 
 
 def condition_given(a):
-    return bool(a.probe_action or a.probe_who or a.redecide)
+    return any(v is not None for v in (a.probe_action, a.probe_who, a.redecide))  # an empty one is refused, never dropped
 
 
 def set_condition(rec, a, session, ts, root):
@@ -1219,19 +1222,19 @@ def set_gap(rows, rec, a, owner=False):
     return []
 
 
-def unread_flags(a):
-    """A form problem per state field the call would drop in silence: one given with no --state (measured on L-641HJZ), a condition
-    beside a state that holds none, words beside a date."""
-    both = ["pass --probe-action or --redecide, not both"] if a.probe_action is not None and a.redecide is not None else []
-    if a.state in STATES and a.state != "held":
-        given = {"--probe-action": a.probe_action, "--probe-who": a.probe_who, "--redecide": a.redecide}
-        return both + ["%s is read only with --state held, or with no --state on an open or held card (--state %s drops it)" % (f, a.state)
-                       for f, v in given.items() if v is not None]
-    if a.state:
-        return both
-    given = {"--commit": a.commit, "--answer": a.answer, "--reason": None if a.take_over else a.reason}  # take_over reads it
-    return both + ["%s is read only with --state (alone it is dropped): add --state <state>, the record's own state to rewrite its fields" % f
-                   for f, v in given.items() if v is not None]
+def unread_flags(a, kind):
+    """A form problem per state field the call would drop in silence (measured on L-641HJZ): one that its state, or a call with no
+    state, does not read; words or their judge beside a date."""
+    done = "answer" if kind == "question" else "commit"
+    reads = dict.fromkeys(("probe_action", "probe_who", "redecide"), ("held", None))
+    reads.update(commit=("done",) if done == "commit" else (), answer=("done",) if done == "answer" else (), reason=("dropped",))
+    bad = ["pass --probe-action with --probe-who, or --redecide, not both"] if a.redecide is not None and (
+        a.probe_action is not None or a.probe_who is not None) else []
+    if a.state not in (None,) + STATES:  # an illegal state is state_fields' problem alone
+        return bad
+    given = [f for f in reads if getattr(a, f) is not None and not (f == "reason" and a.take_over)]  # take_over reads it
+    return bad + ["--%s is read only with %s (%s drops it)" % (f.replace("_", "-"), READ_WITH[f], "--state " + a.state if a.state else "no --state")
+                  for f in given if a.state not in reads[f]]
 
 
 def set_checks(root, rows, data, rec, a, ts, owned):
@@ -1251,7 +1254,7 @@ def set_checks(root, rows, data, rec, a, ts, owned):
         attempt(bad, for_value, a.for_)
     bad += owner_field_problems(a, rec, data)
     bad += set_gap(rows, rec, a)
-    bad += unread_flags(a)
+    bad += unread_flags(a, rec["kind"])
     if a.before or a.after:
         attempt(bad, place_target, a, data, rec)
     if not bad and nothing_given(a, owned, plain):
