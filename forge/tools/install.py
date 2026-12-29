@@ -916,7 +916,7 @@ def write_out(root, release, rows, start):
 
 def closing(root, paths):
     """What a written and checked run leaves to the person."""
-    print("not judged: tests, CI rows, your own tools; run python -B forge/tools/ci.py --local")
+    print("not judged: tests, CI rows, your own tools; after the commit run python -B forge/tools/ci.py --local --head HEAD")
     tops = sorted({path.split("/")[0] for path in paths})
     if tops:
         print("to stage, with whatever else is changed there: %s" % command(root, "add -A", tops))

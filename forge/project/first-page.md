@@ -6,7 +6,7 @@ over what cannot be undone. It keeps its records as files beside your code, in a
 
 ## What it needs
 
-- git
+- git, 2.43 or newer for the check of merges
 - Python 3.12; the check before a push also needs `python -m pip install -r forge/ci-requirements.txt`, run in your
   project once the forge stands there
 - Claude Code or Codex

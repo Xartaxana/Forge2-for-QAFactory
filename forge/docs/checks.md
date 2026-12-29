@@ -121,7 +121,8 @@ is not counted unless its folder has the word `mechanism` in `code`.
 
 By rule (`forge/TESTING.md`), tool code is tested, text is not. An expected value comes from the spec, a rule or your
 word, never from the code under test. A branch has no more new test lines than code lines; a test line only moved, renamed or reworded in place is not new. The `size` job prints how many lines
-of tests and of code the project holds in all, and judges neither. By rule a critic also breaks new code on purpose, at most three times, to see whether a test fails
+of tests and of code it finds, and judges neither. It counts only folders that `code` names with the words `test-lines`,
+`product-lines` or `go`; with none named, both are 0. By rule a critic also breaks new code on purpose, at most three times, to see whether a test fails
 (`mutate_once.py`).
 
 ## What no program checks
