@@ -47,7 +47,7 @@ flowchart LR
   tool --> page["spend.html"]
 ```
 
-A session of this project that has no transcript on this computer, a cloud session for example, is counted from the
+A session of this project that has no transcript on this computer and no saved count, a cloud session for example, is counted from the
 `tokens` of its [journal](journal.md). With the key `journal_tokens` of `forge/project/project.json` false, the journal
 gets no new token counts, and the page says so; counts written before still show.
 
