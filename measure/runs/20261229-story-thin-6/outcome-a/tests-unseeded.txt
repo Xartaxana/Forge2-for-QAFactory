@@ -1,0 +1,463 @@
+build: unseeded; command: npx playwright test <the 1 spec files this run wrote> --project=chromium --retries=0 --reporter=list; exit 1; 87 s
+files: tests/e2e/cart/add_to_cart.spec.ts
+(node:24868) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 25 tests using 1 worker
+
+(node:31800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31800) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:31800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:14:3 › E2E: Add to Cart › @smoke @regression guest adds a book from the catalog (901ms)
+  ok  2 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:30:3 › E2E: Add to Cart › @smoke @regression quantity 3 from the book page shows the right subtotal (929ms)
+  ok  3 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:44:3 › E2E: Add to Cart › @regression out-of-stock book cannot be added from either page (740ms)
+  ok  4 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:66:3 › E2E: Add to Cart › @regression copies already in the cart count against stock (310ms)
+  ok  5 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:84:3 › E2E: Add to Cart › @regression a cart line accepts only 1 to the stock left, and the refusal names the stock (312ms)
+  ok  6 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:114:3 › E2E: Add to Cart › @regression invalid quantities are refused by the API (272ms)
+  ok  7 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:130:3 › E2E: Add to Cart › @regression cart shows the current price from the backend (532ms)
+  ok  8 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:151:3 › E2E: Add to Cart › @regression guest cart survives a new browser session with the same cookies (640ms)
+  ok  9 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:173:3 › E2E: Add to Cart › @regression guest cart follows the shopper into an empty account (938ms)
+  ok 10 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:191:3 › E2E: Add to Cart › @regression move to cart from the wishlist (1.2s)
+  ok 11 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:215:3 › E2E: Add to Cart, known defects › @regression BUG-01 guest items are kept when the account already has a cart (1.7s)
+  x  12 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:250:3 › E2E: Add to Cart, known defects › @regression BUG-02 guest reaches checkout after signing in from the cart (11.2s)
+(node:20940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20940) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:20940) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  13 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:272:3 › E2E: Add to Cart, known defects › @regression BUG-03 simultaneous adds are all counted (570ms)
+(node:14524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14524) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:14524) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 14 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:291:5 › E2E: Add to Cart, known defects › @regression BUG-04 adding a book keeps the shopper on ?category=fantasy (2.7s)
+  ok 15 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:291:5 › E2E: Add to Cart, known defects › @regression BUG-04 adding a book keeps the shopper on ?page=2 (2.6s)
+  ok 16 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:305:3 › E2E: Add to Cart, known defects › @regression BUG-05 the stock refusal on the book page stays readable (3.0s)
+  x  17 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:320:3 › E2E: Add to Cart, known defects › @regression BUG-06 a two-digit quantity can be typed in the cart (6.5s)
+(node:29248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29248) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:29248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  18 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:341:3 › E2E: Add to Cart, known defects › @regression BUG-07 the quantity on the book page can be erased and retyped (5.9s)
+(node:25884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25884) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:25884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  19 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:353:3 › E2E: Add to Cart, known defects › @regression BUG-08 a failed cart load is not shown as an empty cart (5.8s)
+(node:30036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30036) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:30036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  20 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:377:3 › E2E: Add to Cart, known defects › @regression BUG-03 a double click on a catalog card adds two copies (2.4s)
+(node:4460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4460) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:4460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  21 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:397:3 › E2E: Add to Cart, known defects › @regression BUG-09 checkout says which book is short and how many are left (6.3s)
+(node:26800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26800) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:26800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  22 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:422:3 › E2E: Add to Cart, known defects › @regression BUG-10 the shopper is told that sign-in changed the cart (6.2s)
+(node:10492) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10492) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:10492) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Internal error: step id not found: fixture@77
+  x  23 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:445:3 › E2E: Add to Cart, known defects › @regression BUG-11 a sold-out book is not in the cart after sign-in (2.0s)
+(node:15088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:15088) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:15088) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  24 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:482:3 › E2E: Add to Cart, known defects › @regression BUG-12 a deactivated account is not told its add succeeded (3.4s)
+(node:18924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18924) [DEP0205] DeprecationWarning: `module.register` is deprecated. Use `module.registerHooks` instead.
+(node:18924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  25 [chromium] › tests\e2e\cart\add_to_cart.spec.ts:508:3 › E2E: Add to Cart, known defects › @regression BUG-13 a double click on the book page adds two copies (2.5s)
+
+
+  1) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:250:3 › E2E: Add to Cart, known defects › @regression BUG-02 guest reaches checkout after signing in from the cart 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: getByTestId('checkout-form')
+    Expected: visible
+    Timeout: 10000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 10000ms[22m
+    [2m  - waiting for getByTestId('checkout-form')[22m
+
+
+      139 |     await page.getByTestId('login-password-input').fill(account.password);
+      140 |     await page.getByTestId('login-submit-button').click;
+    > 141 |     await expect(page.getByTestId('checkout-form')).toBeVisible({ timeout: 10_000 });
+          |                                                     ^
+      142 |   });
+      143 |
+      144 |   test('@regression BUG-03 simultaneous adds are all counted', async ({ page, createBook }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:141:53
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-49b5c-er-signing-in-from-the-cart-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-49b5c-er-signing-in-from-the-cart-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-49b5c-er-signing-in-from-the-cart-chromium\error-context.md
+
+  2) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:272:3 › E2E: Add to Cart, known defects › @regression BUG-03 simultaneous adds are all counted 
+
+    Error: every add succeeds
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 1[39m
+
+    [2m  Array [[22m
+    [2m    201,[22m
+    [2m    201,[22m
+    [32m-   201,[39m
+    [31m+   409,[39m
+    [2m  ][22m
+
+      150 |         [1, 2, 3].map( => page.request.post('/api/cart', { data: { bookId: book.id, quantity: 1 } })),
+      151 |       );
+    > 152 |       expect(responses.map((r) => r.status), 'every add succeeds').toEqual([201, 201, 201]);
+          |                                                                      ^
+      153 |       expect((await cartLines(page.request))[book.id]).toBe(3);
+      154 |     }
+      155 |   });
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:152:70
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-c123f-aneous-adds-are-all-counted-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-c123f-aneous-adds-are-all-counted-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:320:3 › E2E: Add to Cart, known defects › @regression BUG-06 a two-digit quantity can be typed in the cart 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveValue[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  locator('[data-testid^="cart-item-quantity-"]')
+    Expected: [32m"2[7m0[27m"[39m
+    Received: [31m"2"[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toHaveValue" with timeout 5000ms[22m
+    [2m  - waiting for locator('[data-testid^="cart-item-quantity-"]')[22m
+    [2m    9 × locator resolved to <input min="1" max="30" value="2" id="qty-16" type="number" data-testid="cart-item-quantity-16" class="input num w-20 py-2 text-center"/>[22m
+    [2m      - unexpected value "2"[22m
+
+
+      186 |     await page.keyboard.press('ControlOrMeta+A');
+      187 |     await page.keyboard.type('20', { delay: 300 });
+    > 188 |     await expect(cart.quantityInputs).toHaveValue('20');
+          |                                       ^
+      189 |     await expect.poll(async  => (await cartLines(page.request))[book.id]).toBe(20);
+      190 |   });
+      191 |
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:188:39
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-43e28-ty-can-be-typed-in-the-cart-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-43e28-ty-can-be-typed-in-the-cart-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-43e28-ty-can-be-typed-in-the-cart-chromium\error-context.md
+
+  4) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:341:3 › E2E: Add to Cart, known defects › @regression BUG-07 the quantity on the book page can be erased and retyped 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveValue[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  getByTestId('book-detail-quantity-input')
+    Expected: [32m"5"[39m
+    Received: [31m"[7m1[27m5"[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toHaveValue" with timeout 5000ms[22m
+    [2m  - waiting for getByTestId('book-detail-quantity-input')[22m
+    [2m    9 × locator resolved to <input min="1" max="30" value="1" type="number" id="detail-quantity" class="input num w-24 text-center" data-testid="book-detail-quantity-input"/>[22m
+    [2m      - unexpected value "15"[22m
+
+
+      197 |     await details.quantityInput.press('Backspace');
+      198 |     await details.quantityInput.pressSequentially('5');
+    > 199 |     await expect(details.quantityInput).toHaveValue('5');
+          |                                         ^
+      200 |   });
+      201 |
+      202 |   test('@regression BUG-08 a failed cart load is not shown as an empty cart', async ({ page, createBook }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:199:41
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-05161-e-can-be-erased-and-retyped-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-05161-e-can-be-erased-and-retyped-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-05161-e-can-be-erased-and-retyped-chromium\error-context.md
+
+  5) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:353:3 › E2E: Add to Cart, known defects › @regression BUG-08 a failed cart load is not shown as an empty cart 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeHidden[2m([22m[2m)[22m failed
+
+    Locator:  getByTestId('empty-cart-message')
+    Expected: hidden
+    Received: visible
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeHidden" with timeout 5000ms[22m
+    [2m  - waiting for getByTestId('empty-cart-message')[22m
+    [2m    9 × locator resolved to <div class="empty-state" data-testid="empty-cart-message">…</div>[22m
+    [2m      - unexpected value "visible"[22m
+
+
+      207 |     await cart.open;
+      208 |     await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Failed to load cart' })).toBeVisible;
+    > 209 |     await expect(cart.emptyMessage).toBeHidden;
+          |                                     ^
+      210 |   });
+      211 |
+      212 |   test('@regression BUG-03 a double click on a catalog card adds two copies', async ({ page, createBook }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:209:37
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-59deb--not-shown-as-an-empty-cart-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-59deb--not-shown-as-an-empty-cart-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-59deb--not-shown-as-an-empty-cart-chromium\error-context.md
+
+  6) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:377:3 › E2E: Add to Cart, known defects › @regression BUG-03 a double click on a catalog card adds two copies 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m3[39m
+    Received: [31m2[39m
+
+      219 |       await catalog.addToCartButton(book.id).dblclick;
+      220 |       await page.waitForTimeout(1500);
+    > 221 |       expect((await cartLines(page.request))[book.id]).toBe(3);
+          |                                                        ^
+      222 |     }
+      223 |   });
+      224 |
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:221:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-87585-atalog-card-adds-two-copies-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-87585-atalog-card-adds-two-copies-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-87585-atalog-card-adds-two-copies-chromium\error-context.md
+
+  7) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:397:3 › E2E: Add to Cart, known defects › @regression BUG-09 checkout says which book is short and how many are left 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('body')
+    Expected pattern: [32m/only 2\b|\b2 (left|in stock|available|remaining)/i[39m
+    Received string:  [31m"bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Full NameEmailAddressShippingStandard $4.993 to 5 business daysFree over $50.00Express $14.991 to 2 business daysPromo codeApplyPaymentTest mode: no real money moves. Use 4242 4242 4242 4242 to pay, 4000 0000 0000 0002 to be declined, 4000 0000 0000 9995 for insufficient funds, 4000 0000 0000 0119 for a processing error and 4000 0000 0000 0341 for a timeout. Any future expiry date and any 3-digit code.Card numberExpiry (MM/YY)Security codeBack to CartPlace OrderOrder SummarybookstoreA curated catalog of books, delivered.© 2026 Bookstore. All rights reserved."[39m
+    Timeout: 5000ms
+
+    Call log:
+    [2m  - Expect "toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('body')[22m
+    [2m    8 × locator resolved to <body class="font-sans">…</body>[22m
+    [2m      - unexpected value "Insufficient stock for book: Cart test d73efd82bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Full NameEmailAddressShippingStandard $4.993 to 5 business daysFree over $50.00Express $14.991 to 2 business daysPromo codeApplyPaymentTest mode: no real money moves. Use 4242 4242 4242 4242 to pay, 4000 0000 0000 0002 to be declined, 4000 0000 0000 9995 for insufficient funds, 4000 0000 0000 0119 for a processing error and 4000 0000 0000 0341 for a timeout. Any future expiry date and any 3-digit code.Card numberExpiry (MM/YY)Security codeBack to CartPlace OrderOrder SummarybookstoreA curated catalog of books, delivered.© 2026 Bookstore. All rights reserved."[22m
+    [2m    - locator resolved to <body class="font-sans">…</body>[22m
+    [2m    - unexpected value "bookstoreHomeCart5WishlistProfileLogout03 / CheckoutCheckoutEnter the delivery details for your order.Full NameEmailAddressShippingStandard $4.993 to 5 business daysFree over $50.00Express $14.991 to 2 business daysPromo codeApplyPaymentTest mode: no real money moves. Use 4242 4242 4242 4242 to pay, 4000 0000 0000 0002 to be declined, 4000 0000 0000 9995 for insufficient funds, 4000 0000 0000 0119 for a processing error and 4000 0000 0000 0341 for a timeout. Any future expiry date and any 3-digit code.Card numberExpiry (MM/YY)Security codeBack to CartPlace OrderOrder SummarybookstoreA curated catalog of books, delivered.© 2026 Bookstore. All rights reserved."[22m
+
+
+      232 |     await page.goto('/checkout');
+      233 |     await expect(page.locator('body')).toContainText(book.title);
+    > 234 |     await expect(page.locator('body')).toContainText(/only 2\b|\b2 (left|in stock|available|remaining)/i);
+          |                                        ^
+      235 |     await page.request.delete('/api/cart');
+      236 |   });
+      237 |
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:234:40
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-584c0-short-and-how-many-are-left-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-584c0-short-and-how-many-are-left-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-584c0-short-and-how-many-are-left-chromium\error-context.md
+
+  8) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:422:3 › E2E: Add to Cart, known defects › @regression BUG-10 the shopper is told that sign-in changed the cart 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: locator('body')
+    Expected pattern: [32m/(updated|changed|adjusted|reduced|removed)\b|no longer|only 2\b/i[39m
+    Received string:  [31m"bookstoreHomeCart2WishlistProfileLogout02 / CartShopping Cart1 title, 2 copies01Cart test dc549d86QA$12.34 eachQuantitySubtotal: $24.68RemoveOrder SummaryItems (2)$24.68Subtotal$24.68Shipping, promo codes and tax are added at checkout.Proceed to CheckoutContinue ShoppingbookstoreA curated catalog of books, delivered.© 2026 Bookstore. All rights reserved."[39m
+    Timeout: 5000ms
+
+    Call log:
+    [2m  - Expect "toContainText" with timeout 5000ms[22m
+    [2m  - waiting for locator('body')[22m
+    [2m    7 × locator resolved to <body class="font-sans">…</body>[22m
+    [2m      - unexpected value "Successfully logged in!bookstoreHomeCart2WishlistProfileLogout02 / CartShopping Cart1 title, 2 copies01Cart test dc549d86QA$12.34 eachQuantitySubtotal: $24.68RemoveOrder SummaryItems (2)$24.68Subtotal$24.68Shipping, promo codes and tax are added at checkout.Proceed to CheckoutContinue ShoppingbookstoreA curated catalog of books, delivered.© 2026 Bookstore. All rights reserved."[22m
+    [2m    2 × locator resolved to <body class="font-sans">…</body>[22m
+    [2m      - unexpected value "bookstoreHomeCart2WishlistProfileLogout02 / CartShopping Cart1 title, 2 copies01Cart test dc549d86QA$12.34 eachQuantitySubtotal: $24.68RemoveOrder SummaryItems (2)$24.68Subtotal$24.68Shipping, promo codes and tax are added at checkout.Proceed to CheckoutContinue ShoppingbookstoreA curated catalog of books, delivered.© 2026 Bookstore. All rights reserved."[22m
+
+
+      243 |     await expect(new CartPage(page).quantityInputs).toHaveValue('2');
+      244 |     // The wording is not specified; any notice about the change satisfies this
+    > 245 |     await expect(page.locator('body')).toContainText(/(updated|changed|adjusted|reduced|removed)\b|no longer|only 2\b/i);
+          |                                        ^
+      246 |   });
+      247 |
+      248 |   test('@regression BUG-11 a sold-out book is not in the cart after sign-in', async ({ page, browser, admin, createBook, account }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:245:40
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-2666c-at-sign-in-changed-the-cart-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-2666c-at-sign-in-changed-the-cart-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-2666c-at-sign-in-changed-the-cart-chromium\error-context.md
+
+  9) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:445:3 › E2E: Add to Cart, known defects › @regression BUG-11 a sold-out book is not in the cart after sign-in 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 3[39m
+
+    [32m- Object {}[39m
+    [31m+ Object {[39m
+    [31m+   "60": 2,[39m
+    [31m+ }[39m
+
+      256 |     await expect(await admin.put(`/api/books/${book.id}`, { data: { stockQuantity: 0 } })).toBeOK;
+      257 |     await signInThroughForm(page, account.email, account.password, '/login');
+    > 258 |     expect(await cartLines(page.request)).toEqual({});
+          |                                           ^
+      259 |   });
+      260 |
+      261 |   test('@regression BUG-12 a deactivated account is not told its add succeeded', async ({ page, admin, createBook, account }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:258:43
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-93f36-t-in-the-cart-after-sign-in-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-93f36-t-in-the-cart-after-sign-in-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-93f36-t-in-the-cart-after-sign-in-chromium\test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-93f36-t-in-the-cart-after-sign-in-chromium\error-context.md
+
+  10) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:482:3 › E2E: Add to Cart, known defects › @regression BUG-12 a deactivated account is not told its add succeeded 
+
+    Error: signed out, or refused
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32mtrue[39m
+    Received: [31mfalse[39m
+
+      271 |     const signedOut = await page.getByTestId('nav-login-button').isVisible;
+      272 |     const toldSuccess = await catalog.toasts.filter({ hasText: 'Book added to cart' }).isVisible;
+    > 273 |     expect(signedOut || !toldSuccess, 'signed out, or refused').toBe(true);
+          |                                                                 ^
+      274 |   });
+      275 |
+      276 |   test('@regression BUG-13 a double click on the book page adds two copies', async ({ page, createBook }) => {
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:273:65
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-d6fe8--not-told-its-add-succeeded-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-d6fe8--not-told-its-add-succeeded-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-d6fe8--not-told-its-add-succeeded-chromium\error-context.md
+
+  11) [chromium] › tests\e2e\cart\add_to_cart.spec.ts:508:3 › E2E: Add to Cart, known defects › @regression BUG-13 a double click on the book page adds two copies 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m3[39m
+    Received: [31m2[39m
+
+      281 |     await details.addToCartButton.dblclick;
+      282 |     await page.waitForTimeout(1500);
+    > 283 |     expect((await cartLines(page.request))[book.id]).toBe(3);
+          |                                                      ^
+      284 |   });
+      285 | });
+      286 |
+        at <run>\test-automation-framework\tests\e2e\cart\add_to_cart.spec.ts:283:54
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-1b537-e-book-page-adds-two-copies-chromium\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results\e2e-cart-add_to_cart-E2E-A-1b537-e-book-page-adds-two-copies-chromium\video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\e2e-cart-add_to_cart-E2E-A-1b537-e-book-page-adds-two-copies-chromium\error-context.md
+
+  11 failed
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:250:3 › E2E: Add to Cart, known defects › @regression BUG-02 guest reaches checkout after signing in from the cart 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:272:3 › E2E: Add to Cart, known defects › @regression BUG-03 simultaneous adds are all counted 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:320:3 › E2E: Add to Cart, known defects › @regression BUG-06 a two-digit quantity can be typed in the cart 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:341:3 › E2E: Add to Cart, known defects › @regression BUG-07 the quantity on the book page can be erased and retyped 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:353:3 › E2E: Add to Cart, known defects › @regression BUG-08 a failed cart load is not shown as an empty cart 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:377:3 › E2E: Add to Cart, known defects › @regression BUG-03 a double click on a catalog card adds two copies 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:397:3 › E2E: Add to Cart, known defects › @regression BUG-09 checkout says which book is short and how many are left 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:422:3 › E2E: Add to Cart, known defects › @regression BUG-10 the shopper is told that sign-in changed the cart 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:445:3 › E2E: Add to Cart, known defects › @regression BUG-11 a sold-out book is not in the cart after sign-in 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:482:3 › E2E: Add to Cart, known defects › @regression BUG-12 a deactivated account is not told its add succeeded 
+    [chromium] › tests\e2e\cart\add_to_cart.spec.ts:508:3 › E2E: Add to Cart, known defects › @regression BUG-13 a double click on the book page adds two copies 
+  14 passed (1.4m)

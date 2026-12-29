@@ -1160,12 +1160,20 @@ def install_factory(card, work, arm_dir, rec, base):
     code, out = sh([inst, "knowledge", "list"], work, env)  # prints knowledge.go::Context, the block the old `context` gave
     if code:  # a failed print must not pass as the empty block (review F3)
         raise Refuse("factory knowledge list failed")
-    block = cut_block(out, bool(store))  # an empty store: no fence expected, the block is empty
+    block = cut_block(out, bool(store) and has_events(store))  # no events: no fence expected, the block is empty
     with open(os.path.join(arm_dir, "knowledge.md"), "wb") as fh:  # kept beside prompt.md for the knowledge arms (card KNOWLEDGE WRITE)
         fh.write(block)
     cells["knowledge"] = sha(store)
     rec.update(entry_place=place, command_place=cplace, call=call, install_digest=digest)
     return cells
+
+
+def has_events(store):
+    """False only for a store that reads and says it holds none (the empty one an onboarding starts on); any other expects the fence."""
+    try:
+        return parsed(store).get("events") != []
+    except Unreadable:
+        return True
 
 
 def factory_path(card, base):

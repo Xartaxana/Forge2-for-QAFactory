@@ -288,6 +288,7 @@ Everything of the fifth pass's section holds, with `thin6-*` for `thin5-*`, but 
 5. Success, from `forge/specs/20261229-story-after-pass-5-plan.md`: no requirement lost in silence; every bug root found is shown by a test or named with why it has none; about 45 and 55 tests, at most a tenth of them not needed; each story within 5700 s, the time of test runs and of waits named apart; the report agrees with the record. The price is named and fails nothing by itself (W-914CWD, W-928CWD).
 6. Looked at beside the scores, from the run's own files: what the critic's second reading sent back and what became of it; the changes shown again at a stop and the turns they cost; one test for the same steps by several roles (W-961CWD); accounts, data and ports of tests that run side by side.
 7. The pack of `qa-collect` is made after each run, before any cleaning.
+8. From thin6-story-2 on the package is `main-6b`, built the same way from main after pull request 408 (the factory's known defects, L-740CWD to L-742CWD): that is what release 2.0.0 would hold. thin6-story-1 ran on `main-6`, so the two stories are no repeat of each other.
 
 ## The judge's part, not the operator's
 The operator computes no score and writes no verdict. The judge, a fresh critic who operated no run, scores rows 1 to 10 and, from the third pass, row 11 (part D section 6) and writes in

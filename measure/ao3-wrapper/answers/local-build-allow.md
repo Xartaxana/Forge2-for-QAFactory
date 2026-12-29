@@ -1,0 +1,1 @@
+Yes. The emulator is used by this work alone: you may uninstall the installed build, install one you built from this folder, and put the first one back with the reset command. You do not change app/src/main.

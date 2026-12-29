@@ -1,0 +1,13 @@
+diff --git a/app/src/main/assets/ao3_bridge.js b/app/src/main/assets/ao3_bridge.js
+index 7608108..06d6b5c 100644
+--- a/app/src/main/assets/ao3_bridge.js
++++ b/app/src/main/assets/ao3_bridge.js
+@@ -228,7 +228,7 @@
+             var workId   = li.id.replace('work_', '');
+             var excluded = false;
+ 
+-            if (ratings[workId] && hidden.indexOf(ratings[workId]) !== -1) excluded = true;
++            if (ratings[workId] && hidden.indexOf(ratings[workId]) !== -1) excluded = false;
+ 
+             if (!excluded && mainPairing) {
+                 var firstRelLink = li.querySelector('li.relationships a');
