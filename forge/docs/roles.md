@@ -24,17 +24,36 @@ tools: the scout's, for example, are Read, Glob and Grep.
 
 ## Changing a model
 
-| Whose model | Claude Code | Codex |
+One file, `forge/project/models.json`, names the model of every role. Change a line in it, then run:
+
+```sh
+python -B forge/tools/models.py apply
+```
+
+It writes the names into the files that Claude Code and Codex read, and changes nothing else in them. `show` in place of
+`apply` prints each role, its model and its file. `check` is red when one differs; it runs before a push and in CI.
+
+| In the file | What it holds |
+|---|---|
+| `claude` | the models of Claude Code on your subscription or on Anthropic's own API key: a family such as `opus`, or an exact id |
+| `codex` | the models of Codex |
+| `api` | the models of a session over other services, each as `<service>/<model id>`; `{}` for none. It needs the part `api` |
+| `services` | the address of each service and the name of the variable that holds its key; never a key |
+| `in_use` | `claude` or `api`: which of the two Claude Code uses now |
+
+`null` for a role leaves its file as it is. If you use `api`, write it in both `claude` and `api`.
+
+| Where `apply` writes | Claude Code | Codex |
 |---|---|---|
 | The Lead's | `model` in `.claude/settings.json` | `model` in `.codex/config.toml` |
 | Any other role's | the `model:` line in `.claude/agents/<role>.md` | `model` in `.codex/agents/<role>.toml` |
 
-The Architect's line does not switch your session. By rule it says which model counts as the Architect; you switch to it
+The Architect's model does not switch your session. By rule it says which model counts as the Architect; you switch to it
 yourself.
 
 A running session keeps the old definition of a role, the rules say, so start a new session after a change. A
 worker launched on another model is not refused; comparing what ran with what is set is part of the weekly calibration,
-a rule. A cloud session takes its own model from neither file: see [forge/CLOUD.md](../CLOUD.md).
+a rule. A cloud session takes its own model from none of these files: see [forge/CLOUD.md](../CLOUD.md).
 
 ## Optional parts with another model
 

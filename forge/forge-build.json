@@ -10,7 +10,9 @@
  "must": ["forge/docs/README.md"],
  "lines": ["CLAUDE.md", "AGENTS.md", ".claude/agents/architect.md", ".claude/agents/builder.md", ".claude/agents/critic.md",
   ".claude/agents/designer.md", ".claude/agents/scout.md", ".claude/skills/boot-diet/SKILL.md", ".claude/skills/text-result/SKILL.md", "forge/COORDINATOR.md",
-  "forge/PRINCIPLES.md", "forge/calibration.md", "forge/CLOUD.md", "forge/siblings.md", ".claude/settings.json", ".codex/hooks.json"],
+  "forge/PRINCIPLES.md", "forge/calibration.md", "forge/CLOUD.md", "forge/siblings.md", ".claude/settings.json", ".codex/hooks.json",
+  ".codex/config.toml", ".codex/agents/architect.toml", ".codex/agents/builder.toml", ".codex/agents/critic.toml",
+  ".codex/agents/designer.toml", ".codex/agents/scout.toml"],
  "next": [
   "1. The owner gives the word for this version.",
   "2. In a fresh clone of the release repository, its tags with it: build OUT --against CHECKOUT first, then in the clone `git rm -r -q .`, copy the content of the built folder in, `git add -A`, run the printed update-index line.",

@@ -1,5 +1,15 @@
 # Changelog of the forge
 
+## 1.0.0
+
+- One file, `forge/project/models.json`, names the model of every role, for Claude Code, for Codex and for paid services.
+  `python -B forge/tools/models.py apply` carries it into the files the hosts read; a check before a push finds a difference.
+  A project that has no such file gets one at its update, made from the models it uses.
+- An update changes no model that your project names; the plan says when the release has a new default.
+- The Codex role files and `.codex/config.toml` are updated line by line, as the Claude pages are.
+- The part `api` serves several paid services in one run, each with its own key; a role names its service and model.
+- The pages on the install, the move from the old kit, the checks and the part `api` say more of what a project meets.
+
 ## 1.0.0-alpha.1
 
 - This version replaces v0.9.0 whole: take it as a new copy, not as an update of that one.

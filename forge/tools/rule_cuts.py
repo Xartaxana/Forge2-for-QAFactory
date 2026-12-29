@@ -41,6 +41,7 @@ SPAN_RE = re.compile(r"\(case:|(?:(?<=\()|(?<=; )|(?<=, ))tools?:")
 ORDINAL_RE = re.compile(r"\d+[.)]")
 SENT_RE = re.compile(r"(?<=[.;!?])\s+")
 LINE_RE = re.compile(r'^[ \t>]*rule-(cut|reworded|to-code): ("[^"\n]*"|[^\s"]+) -- ("[^"\n]*"|\S+)[ \t\r]*$', re.M)
+HEAD_MODEL = re.compile(r"\A(---\r?\n(?:(?!---)[^\n]*\n)*?)model:[^\n]*\n")  # no rule text: forge/project/models.json names it
 EPS = 1e-9  # E28: a share AT keep is kept, though a sum of equal float weights can land a hair below it
 CHECKS = {"schema": lambda v: v == "rule-cuts/1",
           "files": lambda v: isinstance(v, list) and bool(v) and all(isinstance(f, str) and f for f in v),
@@ -151,7 +152,7 @@ def parse(rel, text, into):
 def read(files):
     p = Parsed([], [], {}, set())
     for rel in sorted(files):
-        parse(rel, files[rel], p)
+        parse(rel, HEAD_MODEL.sub(r"\1", files[rel]), p)
     p.sents.update(s.casefold() for _, text in p.blocks for s in sentences(text))
     return p
 

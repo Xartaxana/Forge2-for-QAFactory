@@ -25,7 +25,7 @@ clean_env = test_project.clean_env  # the autouse fixture: the CI road sets FORG
 # the targets in the order of writing, from section 2.3 of the node's draft and section 7 of the phase 2 spec, never read from TARGETS
 WORKFLOW, BESIDE = ".github/workflows/ci.yml", ".github/workflows/forge-ci.yml"
 NINE = ["forge/worklist.yaml", "forge/owner-words.yaml", "forge/worklist-rows.yaml", "forge/BOOT.md", "forge/project/COORDINATOR.md",
-        "forge/project/ROLES.md", "forge/project/PRINCIPLES.md", WORKFLOW, "forge/project/project.json"]
+        "forge/project/ROLES.md", "forge/project/PRINCIPLES.md", "forge/project/models.json", WORKFLOW, "forge/project/project.json"]
 SHIPPED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "start", "ci.yml")
 
 
@@ -87,7 +87,9 @@ def test_a_new_project_works_after_one_run(tmp_path, monkeypatch):
 
 # expected from: section 2.3 (Look) and the dispatch's edges: any target that stands refuses the whole run, nothing is created
 @pytest.mark.parametrize("files, folders", [*(([rel], []) for rel in NINE if rel != WORKFLOW),
-                                            (["forge/BOOT.md"], ["forge/worklist.yaml"]), ([*NINE, BESIDE], [])])
+                                            (["forge/BOOT.md"], ["forge/worklist.yaml"]), ([*NINE, BESIDE], []),
+                                            # a project begun before models.json: git never held it, no line sends a person to fetch it
+                                            ([*(rel for rel in NINE if rel != "forge/project/models.json"), BESIDE], [])])
 def test_a_standing_target_refuses_the_run(tmp_path, capsys, files, folders):
     root = new_repo(tmp_path / "r")
     for rel in folders:
@@ -99,11 +101,12 @@ def test_a_standing_target_refuses_the_run(tmp_path, capsys, files, folders):
     there = [rel for rel in (BESIDE if x == WORKFLOW and x in files else x for x in NINE) if rel in files + folders]
     assert start(root) == 2 and tree(root) == before
     out = capsys.readouterr().out
-    assert "%d of 9 targets exist: %s\n" % (len(there), ", ".join(there)) in out and ("not there:" in out) == (len(there) < 9), out
+    gone = set(NINE) - set(files) - {"forge/project/models.json"}
+    assert "%d of 10 targets exist: %s\n" % (len(there), ", ".join(there)) in out and ("not there:" in out) == bool(gone), out
 
 
 # expected from: section 2.3 (a fault after the look, and a cut); the data file is written last
-@pytest.mark.parametrize("n", range(9))
+@pytest.mark.parametrize("n", range(10))
 def test_a_run_cut_at_each_write_names_what_stands(tmp_path, capsys, monkeypatch, n):
     root, real, calls = new_repo(tmp_path / "r"), words.create_empty, []
 
@@ -119,7 +122,7 @@ def test_a_run_cut_at_each_write_names_what_stands(tmp_path, capsys, monkeypatch
         NINE[n], ", ".join(NINE[:n]) or "none", NINE[n]) in out
     monkeypatch.setattr(words, "create_empty", real)
     assert start(root) == (2 if n else 0)
-    assert not n or "%d of 9 targets exist: %s\n" % (n, ", ".join(NINE[:n])) in capsys.readouterr().out
+    assert not n or "%d of 10 targets exist: %s\n" % (n, ", ".join(NINE[:n])) in capsys.readouterr().out
 
 
 def test_a_file_another_run_made_is_not_named_for_removal(tmp_path, capsys, monkeypatch):  # expected from: section 2.3 (two runs at once)
@@ -163,9 +166,14 @@ def test_a_trunk_that_is_not_main_is_told(tmp_path, capsys, head, told):  # expe
 
 # expected from: section 2.4 (the data file's values) and section 3 (the headings of ROLES.md; the name stands in no page)
 @pytest.mark.parametrize("language, product", [("en", "Bread"), ("de", '"П5" & P5')])
-def test_the_data_file_and_the_pages(tmp_path, language, product):
+def test_the_data_file_and_the_pages(tmp_path, capsys, language, product):
     root = new_repo(tmp_path / "r")
+    (root / ".claude/agents").mkdir(parents=True)
+    (root / ".claude/agents/scout.md").write_bytes(b"---\nmodel: own-1\n---\n")
+    (root / ".claude/agents/critic.md").write_bytes(b"---\nname: own\n---\n")
     assert start(root, language=language, product=product) == 0
+    assert capsys.readouterr().out.count("names no model that the models file can hold") == 1
+    assert json.loads((root / "forge/project/models.json").read_bytes())["claude"]["scout"] == "own-1"
     data, problems = project.load(str(root))
     assert problems == [] and set(data) == set(project.KEYS) and data["dispatch_module"] is None and data["product_scope"] == "project" and data["journal_tokens"] is True
     assert (data["forge_home"], data["first_task"], data["chat_language"], data["board_areas"][0]["label"]) == (False, 1, language, product)

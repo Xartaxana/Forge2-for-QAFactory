@@ -1,9 +1,10 @@
 # card: C0-4 (the chat gateway behind the launcher, draft t-9249)
 """A stdlib gateway on 127.0.0.1: Claude Code's Messages calls become Chat Completions calls to
-another model's API and back. It holds the upstream key (read once from the environment, never
+another model's API and back. It holds one key per upstream (read once from the environment, never
 from an option), forwards no incoming header, and refuses a reply served by another model id.
 Commands: serve, ready, stop (draft t-9249 section 3)."""
 import argparse
+import collections
 import hashlib
 import http.client
 import json
@@ -31,6 +32,7 @@ STOP_REASONS = {"stop": "end_turn", "length": "max_tokens", "content_filter": "r
 ERR_TYPES = {400: "invalid_request_error", 401: "authentication_error", 403: "permission_error",
              404: "not_found_error", 413: "request_too_large", 429: "rate_limit_error",
              503: "overloaded_error", 529: "overloaded_error"}
+Service = collections.namedtuple("Service", "upstream key")
 
 
 class Fail(Exception):
@@ -41,11 +43,13 @@ class Fail(Exception):
         self.status, self.etype, self.message, self.latch = status, etype, message, latch
 
 
-def scrub(text, key):
-    """The one key scrub. The key charset is [A-Za-z0-9._+/=-] (key_refusal), so its JSON-escaped form equals the raw
+def scrub(text, keys):
+    """The one key scrub; keys is a tuple, longest first, since one key may be a part of another. The key charset is [A-Za-z0-9._+/=-] (key_refusal), so its JSON-escaped form equals the raw
     form at every depth and the raw form is the only one to replace (F12, t-9259). A caller scrubs the whole text
     first and cuts after: a cut key is no longer found (F1, t-9258; F11, t-9259)."""
-    return text.replace(key, "<key>")
+    for key in keys:
+        text = text.replace(key, "<key>")
+    return text
 
 
 def bad(message):
@@ -322,12 +326,12 @@ def opener(url, direct=False):
     return urllib.request.build_opener(proxy, NoRedirect)
 
 
-def http_error(e, key):
+def http_error(e, keys):
     status = e.code
     if 300 <= status < 400:
         return Fail(502, "api_error", "upstream redirect refused")
     # Read far past the cut and scrub first: a key straddling a short read leaked a prefix (F11, t-9259).
-    body = scrub(e.read(65536).decode("utf-8", "replace"), key)[:500]
+    body = scrub(e.read(65536).decode("utf-8", "replace"), keys)[:500]
     etype = ERR_TYPES.get(status, "api_error" if status >= 500 else "invalid_request_error")
     return Fail(status, etype, "upstream %d: %s" % (status, body))
 
@@ -344,11 +348,11 @@ def add_call(calls, part):
     c["function"]["arguments"] += fn.get("arguments") or ""
 
 
-def stream_error(err, key):
+def stream_error(err, keys):
     """The upstream's own words go into the 502, scrubbed first and cut after (F6)."""
     said = err.get("message") if isinstance(err, dict) else err
     said = said if isinstance(said, str) else json.dumps(err)
-    return Fail(502, "api_error", "upstream error inside the stream: %s" % scrub(said, key)[:500])
+    return Fail(502, "api_error", "upstream error inside the stream: %s" % scrub(said, keys)[:500])
 
 
 def add_choice(choice, calls, c):
@@ -362,7 +366,7 @@ def add_choice(choice, calls, c):
     choice["finish_reason"] = c.get("finish_reason") or choice["finish_reason"]
 
 
-def read_stream(r, deadline, key, requested):
+def read_stream(r, deadline, keys, requested):
     """The chunks of one streamed reply -> the same dict a non-streamed reply has. No [DONE] = a cut reply = 502."""
     out, msg, calls, done = {}, {"role": "assistant", "content": ""}, {}, False
     choice = {"message": msg, "finish_reason": None}
@@ -379,7 +383,7 @@ def read_stream(r, deadline, key, requested):
         if not isinstance(chunk, dict):
             raise Fail(502, "api_error", "upstream error inside the stream")
         if chunk.get("error"):
-            raise stream_error(chunk["error"], key)
+            raise stream_error(chunk["error"], keys)
         out.update({k: chunk[k] for k in ("id", "usage") if chunk.get(k)})
         if chunk.get("model") and out.get("model", requested) == requested:  # a wrong id stays: convert_response refuses it
             out["model"] = chunk["model"]
@@ -401,7 +405,7 @@ def call_retrying(srv, chat, retried, gone):
         except Fail as f:
             if wait is None or f.status not in RETRY_ON or not srv.retry or gone.is_set():
                 raise
-            retried.append("%d %s" % (f.status, scrub(f.message, srv.key)[:120]))
+            retried.append("%d %s" % (f.status, scrub(f.message, srv.keys)[:120]))
             if gone.wait(wait):
                 raise
 
@@ -417,18 +421,20 @@ def call_upstream(srv, chat):
 
 
 def fetch_reply(srv, chat):
+    name, model = srv.route(chat["model"])
+    service = srv.services[name]
     req = urllib.request.Request(
-        srv.upstream.rstrip("/") + "/chat/completions", data=json.dumps(chat).encode("utf-8"), method="POST",
-        headers={"Content-Type": "application/json", "Accept": "application/json",
-                 "Authorization": "Bearer " + srv.key, "User-Agent": "chat-gateway/1"})
+        service.upstream.rstrip("/") + "/chat/completions", data=scrub(json.dumps(dict(chat, model=model)), srv.keys).encode("utf-8"),
+        method="POST", headers={"Content-Type": "application/json", "Accept": "application/json",
+                                "Authorization": "Bearer " + service.key, "User-Agent": "chat-gateway/1"})
     try:
-        with opener(srv.upstream).open(req, timeout=srv.timeout) as r:
+        with opener(service.upstream).open(req, timeout=srv.timeout) as r:
             if (r.headers.get("Content-Type") or "").startswith("text/event-stream"):
-                resp = read_stream(r, time.monotonic() + TOTAL_CAP, srv.key, chat["model"])
+                resp = read_stream(r, time.monotonic() + TOTAL_CAP, srv.keys, model)
                 return resp, json.dumps(resp).encode("utf-8")
             raw = r.read()
     except urllib.error.HTTPError as e:
-        raise http_error(e, srv.key)
+        raise http_error(e, srv.keys)
     except (socket.timeout, TimeoutError):
         raise Fail(504, "api_error", "upstream timeout after %s s" % srv.timeout)
     except urllib.error.URLError as e:
@@ -448,11 +454,11 @@ def fetch_reply(srv, chat):
 # ---- server ----
 
 class Log:
-    def __init__(self, path, key):
-        self.f, self.key, self.lock = open(path, "a", encoding="utf-8"), key, threading.Lock()
+    def __init__(self, path, keys):
+        self.f, self.keys, self.lock = open(path, "a", encoding="utf-8"), keys, threading.Lock()
 
     def write(self, rec):
-        line = scrub(json.dumps(rec), self.key)
+        line = scrub(json.dumps(rec), self.keys)
         with self.lock:
             self.f.write(line + "\n")
             self.f.flush()
@@ -461,6 +467,19 @@ class Log:
 class GatewayServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = os.name != "nt"  # on Windows the option lets a second server take a live port
+
+    def route(self, asked):
+        """-> (service name, the id to ask that service for); the one service of --upstream has no name."""
+        if not isinstance(asked, str) or not asked:
+            raise bad("model is required")
+        if None in self.services:
+            return None, asked
+        name, _, model = asked.partition("/")
+        if name not in self.services or not model:
+            raise Fail(404, "not_found_error", "no service for the model id %s: an id is <service>/<model id>, the services "
+                       "here: %s; door: in_use is api in forge/project/models.json, then models.py apply, then a new session"
+                       % (asked, ", ".join(self.services)))
+        return name, model
 
     def serve_forever(self, *args, **kwargs):
         threading.Thread(target=self.watch_idle, daemon=True).start()
@@ -490,7 +509,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def send(self, status, body, ctype, rec, head_only=False):
-        body = scrub(body.decode("utf-8"), self.server.key).encode("utf-8")
+        body = scrub(body.decode("utf-8"), self.server.keys).encode("utf-8")
         rec["status"] = status
         self.send_response(status)
         self.send_header("Content-Type", ctype)
@@ -502,7 +521,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def send_error_json(self, f, rec, head_only=False):
-        message = scrub(f.message, self.server.key)  # before the cut: a cut key is no longer found (F1)
+        message = scrub(f.message, self.server.keys)  # before the cut: a cut key is no longer found (F1)
         rec["error"] = message[:200]
         body = {"type": "error", "error": {"type": f.etype, "message": message}}
         self.send(f.status, json.dumps(body).encode("utf-8"), "application/json", rec, head_only)
@@ -579,7 +598,8 @@ class Handler(BaseHTTPRequestHandler):
         """The worker: never touches the log record, which the handler may already have written (F4)."""
         try:
             resp, raw_reply = call_retrying(self.server, chat, retried, gone)
-            got["ok"] = convert_response(resp, chat["model"], raw_reply)
+            got["ok"] = convert_response(resp, self.server.route(chat["model"])[1], raw_reply)
+            got["ok"][0]["model"] = chat["model"]  # compared with the service's own id above, named as asked from here
             ids = [b["id"] for b in got["ok"][0]["content"] if b["type"] == "tool_use"]
             reasoning = resp["choices"][0]["message"].get("reasoning")
             reasoning = reasoning if isinstance(reasoning, str) else ""
@@ -613,7 +633,7 @@ class Handler(BaseHTTPRequestHandler):
                 events = [start_event(head), ("content_block_start", {
                     "type": "content_block_start", "index": 0,
                     "content_block": {"type": "thinking", "thinking": "", "signature": ""}})] + events
-            self.wfile.write(frame(events))
+            self.wfile.write(scrub(frame(events).decode("utf-8"), self.server.keys).encode("utf-8"))
             n += 1
 
     def messages(self, raw, rec):
@@ -624,8 +644,10 @@ class Handler(BaseHTTPRequestHandler):
         if not isinstance(body, dict):
             raise bad("body is not one JSON object")
         srv = self.server
+        name = srv.route(body.get("model"))[0]
+        session = (rec["session"], name)  # the opaque reasoning one service gave is never sent to another
         try:
-            chat, dropped, images = convert_request(body, srv.kept, rec["session"])
+            chat, dropped, images = convert_request(body, srv.kept, session)
         except (TypeError, AttributeError, RecursionError, ValueError) as e:  # as F1: a named reply, never a dropped connection
             raise bad("malformed request (%s)" % type(e).__name__)
         rec.update(model=chat["model"], dropped=dropped, images_dropped=images)
@@ -633,7 +655,7 @@ class Handler(BaseHTTPRequestHandler):
             raise srv.latched[chat["model"]]
         rec["reasoning_sent"] = sum("reasoning" in m for m in chat["messages"])
         got, retried, gone = {}, [], threading.Event()
-        work = threading.Thread(target=self.work, args=(chat, rec["session"], retried, gone, got), daemon=True)
+        work = threading.Thread(target=self.work, args=(chat, session, retried, gone, got), daemon=True)
         work.start()
         try:
             opened = self.beat(work, chat["model"]) if body.get("stream") is True else work.join()
@@ -647,8 +669,8 @@ class Handler(BaseHTTPRequestHandler):
             if not opened:
                 raise got["fail"]
             f = got["fail"]
-            rec.update(status=f.status, error=scrub(f.message, srv.key)[:200], sent_as="sse error")
-            error = {"type": "error", "error": {"type": f.etype, "message": scrub(f.message, srv.key)}}
+            rec.update(status=f.status, error=scrub(f.message, srv.keys)[:200], sent_as="sse error")
+            error = {"type": "error", "error": {"type": f.etype, "message": scrub(f.message, srv.keys)}}
             self.wfile.write(frame([("error", error)]))
             return
         message, seen = got["ok"]
@@ -656,20 +678,24 @@ class Handler(BaseHTTPRequestHandler):
                    tools_called=[b["name"] for b in message["content"] if b["type"] == "tool_use"])
         if opened:
             rec.update(status=200, beats=opened)
-            self.wfile.write(scrub((frame(self.BEAT_END) + sse_bytes(message, True)).decode("utf-8"), srv.key).encode("utf-8"))
+            self.wfile.write(scrub((frame(self.BEAT_END) + sse_bytes(message, True)).decode("utf-8"), srv.keys).encode("utf-8"))
         elif body.get("stream") is True:
             self.send(200, sse_bytes(message), "text/event-stream", rec)
         else:
             self.send(200, json.dumps(message).encode("utf-8"), "application/json", rec)
 
 
-def make_server(port, upstream, key, log, timeout, idle, session_header):
+def make_server(port, upstream, key, log, timeout, idle, session_header, services=None):
+    """services {name: Service} replaces upstream and key."""
     srv = GatewayServer(("127.0.0.1", port), Handler)
-    srv.upstream, srv.key, srv.timeout, srv.idle = upstream, key, timeout, idle
+    srv.services = services or {None: Service(upstream, key)}
+    srv.upstream = ", ".join(s.upstream if n is None else "%s=%s" % (n, s.upstream) for n, s in srv.services.items())
+    srv.keys = tuple(sorted({s.key for s in srv.services.values()}, key=len, reverse=True))
+    srv.timeout, srv.idle = timeout, idle
     srv.session_header, srv.sha, srv.latched = session_header, own_sha(), {}
     srv.kept, srv.retry = {}, True  # (session, all tool_use ids of a turn) -> its opaque reasoning string (memory only)
     srv.lock, srv.busy = threading.Lock(), 0
-    srv.log, srv.last, srv.stopping = Log(log, key), time.monotonic(), threading.Event()
+    srv.log, srv.last, srv.stopping = Log(log, srv.keys), time.monotonic(), threading.Event()
     return srv
 
 
@@ -697,44 +723,90 @@ def key_refusal(name, value):
     return None
 
 
-def serve_refusal(args):
-    if not 1 <= args.timeout <= 600:
-        return "--timeout must be 1..600"
-    if not 1 <= args.idle_exit <= 3600:
-        return "--idle-exit must be 1..3600"
+def asked_services(args):
+    """-> ({name: (upstream, key_env)}, None) or (None, the refusal line); name None is the one service of the options."""
+    options = 0 if args.models is not None else 2  # how many of --upstream and --key-env the run takes
+    if (args.upstream is not None) + (args.key_env is not None) != options:
+        return None, "give --models, or both --upstream and --key-env"
+    if options:
+        return {None: (args.upstream, args.key_env)}, None
+    import models  # late: the one-service mode runs with no models.py beside it
     try:
-        parts = urlsplit(args.upstream)
-        scheme, whole = parts.scheme, parts.hostname and parts.port != 0 and not re.search("[\x00-\x20\x7f]", args.upstream)
+        doc = models.load(args.models)
+    except models.project.Broken as exc:
+        return None, str(exc)
+    used = {value.partition("/")[0] for value in doc["api"].values() if value}
+    if not used:
+        return None, "%s: the table api names no model; door: write the models in it (forge/api.md)" % models.REL
+    return {n: (row["upstream"], row["key_env"]) for n, row in doc["services"].items() if n in used}, None
+
+
+def of_service(name):
+    return "service %s: " % name if name else ""
+
+
+def address_refusal(url):
+    try:
+        parts = urlsplit(url)
+        scheme, whole = parts.scheme, parts.hostname and parts.port != 0 and not re.search("[\x00-\x20\x7f]", url)
     except ValueError:  # an unclosed IPv6 bracket, a port that is no number
         scheme = whole = None
     if not whole:
         return "upstream is no address: https://host/path is wanted, with a readable host and port"
-    if scheme != "https" and not (scheme == "http" and is_local(args.upstream)):
+    if scheme != "https" and not (scheme == "http" and is_local(url)):
         return "upstream must be https (http only for 127.0.0.1)"
+    return None
+
+
+def keys_refusal(services):
+    """Every unset or unfit variable in one run; then no key in any address, and no one value for two hosts."""
+    held = {env: os.environ.get(env, "") for _, env in services.values()}
+    unfit = [of_service(n) + key_refusal(env, held[env]) for n, (_, env) in services.items() if key_refusal(env, held[env])]
+    if unfit:
+        return "\n".join(unfit)
+    for name, (url, _) in services.items():
+        for env, key in held.items():
+            if key in url or key in unquote(url):  # raw or percent-encoded (F19); X-Gateway-Upstream echoes the URL (F16, t-9259)
+                return of_service(name) + "upstream URL must not contain the value of %s" % env
+    first = {}
+    for url, env in services.values():
+        other, host = first.setdefault(held[env], (env, urlsplit(url).netloc))
+        if host != urlsplit(url).netloc:
+            return ("%s and %s hold one value: a key goes to its own service alone; door: make a key at each service"
+                    % (other, env))
+    return None
+
+
+def serve_refusal(args, services):
+    if not 1 <= args.timeout <= 600:
+        return "--timeout must be 1..600"
+    if not 1 <= args.idle_exit <= 3600:
+        return "--idle-exit must be 1..3600"
+    for name, (url, _) in services.items():
+        why = address_refusal(url)
+        if why:
+            return of_service(name) + why
     try:
         open(args.log, "a").close()
     except OSError:
         return "log file is not openable for append"
-    key = os.environ.get(args.key_env, "")
-    why = key_refusal(args.key_env, key)
-    if why is None and (key in args.upstream or key in unquote(args.upstream)):  # raw or percent-encoded (F19); X-Gateway-Upstream echoes the URL (F16, t-9259)
-        return "upstream URL must not contain the value of %s" % args.key_env
-    return why
+    return keys_refusal(services)
 
 
 def cmd_serve(args):
-    why = serve_refusal(args)
+    services, why = asked_services(args)
+    why = why or serve_refusal(args, services)
     if why:
         print(why, file=sys.stderr)
         return 2
+    services = {name: Service(url, os.environ[env]) for name, (url, env) in services.items()}
     try:
-        srv = make_server(args.port, args.upstream, os.environ[args.key_env], args.log, args.timeout,
-                          args.idle_exit, args.session_header)
+        srv = make_server(args.port, None, None, args.log, args.timeout, args.idle_exit, args.session_header, services)
     except OSError:
         print("port %d in use" % args.port, file=sys.stderr)
         return 2
     port = srv.server_port
-    srv.log.write({"event": "start", "sha": srv.sha, "upstream": args.upstream, "port": port})
+    srv.log.write({"event": "start", "sha": srv.sha, "upstream": srv.upstream, "port": port})
     print("listening 127.0.0.1:%d sha %s" % (port, srv.sha), flush=True)
     try:
         srv.serve_forever()
@@ -785,8 +857,10 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, required=True)
-    s.add_argument("--upstream", required=True)
-    s.add_argument("--key-env", required=True)
+    s.add_argument("--upstream")
+    s.add_argument("--key-env")
+    s.add_argument("--models", nargs="?", const=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                   help="serve the services of forge/project/models.json")
     s.add_argument("--log", required=True)
     s.add_argument("--session-header")
     s.add_argument("--timeout", type=int, default=540)

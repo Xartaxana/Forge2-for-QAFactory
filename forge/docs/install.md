@@ -67,8 +67,11 @@ python -B new-release/forge/tools/install.py my-project --write CODE
 
 A rule page (`CLAUDE.md`, the role pages, the coordinator rules) is updated line by line: your lines stay and the
 release's changes come in. The two hook files, `.claude/settings.json` and
-`.codex/hooks.json`, are joined by key and hook. A file that the release no longer has goes if you never changed it. An
-older release than yours is refused.
+`.codex/hooks.json`, are joined by key and hook. The Codex role files and `.codex/config.toml` are updated line by line
+too. If you changed one of them under 1.0.0-alpha.1, take 1.0.0 before any later version: a later one may leave that
+file as yours. A model name never stops an update: the names in your `forge/project/models.json` stay, and the plan
+says when the release has a new default. A file that the release no longer has goes if you never changed it. An older
+release than yours is refused.
 
 **A stop.** A line that you changed and the release changed too stops the run. It exits with 1, writes nothing, and
 prints the page, the line (a hook file has none) and three texts: yours, the delivered one, the release's. Answer in one of two ways.
@@ -80,7 +83,8 @@ prints the page, the line (a hook file has none) and three texts: yours, the del
 ## What stays yours
 
 - Your own files, `forge/project/`, `forge/BOOT.md`, your work list and records. In `forge/project/project.json` alone the
-  update may add a key, or fill or empty the key of a part; the plan names each.
+  update may add a key, or fill or empty the key of a part; the plan names each. A project that has no `models.json` yet
+  gets one, made from the models that its files name.
 - A forge program that you edited. The update leaves it. It shows the difference where the release's text is not
   the one your copy grew from; else it only names the file as yours.
 - A forge file that you deleted. It is not brought back.
