@@ -103,6 +103,7 @@ def test_keys_refused(old, new, set_keys, said):  # expected from: section 5: a 
 def test_hook_folder(tmp_path, monkeypatch, value, scope, made, said):
     for name in ("HOME", "XDG_CONFIG_HOME"):
         monkeypatch.setenv(name, str(tmp_path))  # a hooks folder set globally on this machine is no part of the row
+    monkeypatch.delenv("GIT_CONFIG_GLOBAL", raising=False)  # the release's proof points it at a file nobody can write
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     if made:
         (tmp_path / value).mkdir()
