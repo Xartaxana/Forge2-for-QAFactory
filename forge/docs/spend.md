@@ -151,4 +151,4 @@ An example of a group, invented:
 | What lies in the context | shares by kind and by group, with the fixed part of Claude Code in or out |
 | Context size, What the model writes | five sizes of context; seven kinds of output |
 | Agents: launches | tokens, launches and mean context per agent |
-| Most expensive sessions | the twelve Claude Code sessions with the most tokens, of those whose last day is in the period; one from another computer shows that computer and the day |
+| Most expensive sessions | the twelve Claude Code sessions with the most tokens, of those whose last day is in the period; one from another computer shows that computer and the day, unless this computer knows its title |

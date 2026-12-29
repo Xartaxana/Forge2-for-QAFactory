@@ -69,11 +69,11 @@ class World:
         path = (where or self.root / ".git") / "refs" / "heads" / branch
         return path.read_text().strip() if path.exists() else ""
 
-    def commit(self, path, branch, base="main"):
+    def commit(self, path, branch, base="main", text="x"):
         """One commit of one file by one process, no checkout."""
         start = self.tip(branch) or base and (self.tip(base) or sh(self.root, "rev-parse", base))
-        sh(self.root, "fast-import", "--quiet", text="commit refs/heads/%s\ncommitter t <t@t> %d +0000\ndata %d\nadd %s\n%sM 100644 inline %s\ndata 1\nx\n" % (
-            branch, 1766966400 + next(self.clock), len(path) + 4, path, "from %s\n" % start if start else "", path))
+        sh(self.root, "fast-import", "--quiet", text="commit refs/heads/%s\ncommitter t <t@t> %d +0000\ndata %d\nadd %s\n%sM 100644 inline %s\ndata %d\n%s\n" % (
+            branch, 1766966400 + next(self.clock), len(path) + 4, path, "from %s\n" % start if start else "", path, len(text), text))
         return self.tip(branch)
 
     def merged(self, branch, other):
@@ -92,6 +92,12 @@ class World:
         line = dict(fields, task=task, event=event, ts="2026-12-29T00:00:00.%06dZ" % next(self.clock))
         with open(self.journal, "a") as fh:
             fh.write(json.dumps(line) + "\n")
+
+    def elsewhere(self, task, event):
+        """A line of another session's journal, in origin's main and not in this checkout."""
+        line = {"task": task, "event": event, "ts": "2026-12-29T00:00:00.%06dZ" % next(self.clock)}
+        self.commit("logs/journal/s-%s.jsonl" % task, "news", text=json.dumps(line))
+        sh(self.root, "push", "-q", "origin", "news:main")
 
     def accepted(self, task, head):
         self.note(task, "prepare", role="builder", work="L-7")
@@ -126,7 +132,7 @@ class World:
             if self.merges:
                 self.host_merge()
             return self.merge_exit, b"host words", False
-        view = self.pr if isinstance(self.pr, tuple) else dict({"state": "OPEN", "isDraft": False, "headRefOid": self.head, "mergeable": "MERGEABLE", "title": "T"}, **self.pr)
+        view = self.pr if isinstance(self.pr, tuple) else dict({"state": "OPEN", "isDraft": False, "headRefOid": self.head, "baseRefName": "main", "mergeable": "MERGEABLE", "title": "T"}, **self.pr)
         got = {"list": self.rows if "--head" in args else self.drafts, "view": view, "protection": self.protection, "runs": self.runs}[what]
         if isinstance(got, tuple):
             return got[0], got[1].encode(), False
@@ -222,7 +228,7 @@ def test_what_never_merges(w, monkeypatch):
     check("a red check", 1, "red:", runs=[run_of(conclusion="failure")])
     check("all-green absent", 3, "no check named all-green", runs=[run_of("tests")])
     check("the required one skipped", 1, "red:", runs=[run_of(conclusion="skipped")])
-    check("no run", 3, "no check run yet")
+    check("no run", 3, "no check run yet; this call merged nothing")
     check("red beside a running one", 1, "red:", runs=[run_of(status="in_progress", conclusion=None), run_of("t", "failure")])
     check("the answer cut", 3, "wait:", runs=(0, '{"name": '))
     check("exit 1", 3, "wait:", runs=(1, json.dumps(GREEN)))
@@ -232,6 +238,10 @@ def test_what_never_merges(w, monkeypatch):
         assert "no check named all-green" in out, name
     check("a draft during the wait", 3, "held", pr={"isDraft": True}, runs=[GREEN])
     check("conflicting", 3, "conflicts", pr={"mergeable": "CONFLICTING"}, runs=[GREEN])
+    check("another base", 3, "goes into release, not into main", pr={"baseRefName": "release"}, runs=[GREEN])
+    check("another base at the last look", 3, "goes into release", runs=[GREEN],
+          on={"runs": lambda: w.pr.update(baseRefName="release")})
+    check("merged into another base", 3, "MERGED into release", pr={"state": "MERGED", "baseRefName": "release"}, runs=[GREEN])
     check("another head", 3, "does not show", pr={"headRefOid": "0" * 40}, runs=[GREEN])
 
     check("no accept", 2, "no accept of a task", "w/t-3", early=True)
@@ -241,6 +251,21 @@ def test_what_never_merges(w, monkeypatch):
     check("a defect after", 2, "defect_found of t-5", "w/t-5", early=True)
     w.accepted("t-5", w.tip("w/t-5"))
     check("a new accept", 3, "no check run yet", "w/t-5")
+    w.task("t-16")
+    check("a defect in origin's journal at the last look", 3, "defect_found of t-16 in origin/main", "w/t-16", runs=[GREEN],
+          on={"runs": lambda: w.elsewhere("t-16", "defect_found")})
+    w.task("t-17")
+    w.elsewhere("t-17", "reject")
+    check("a reject in origin's journal", 2, "reject of t-17 in origin/main", "w/t-17", early=True)
+    w.accepted("t-17", w.tip("w/t-17"))
+    check("accepted anew after it", 3, "no check run yet", "w/t-17")
+    w.task("t-18")
+    *lines, accept = w.journal.read_text().splitlines()
+    reject = json.dumps(dict(json.loads(accept), event="reject"))
+    w.journal.write_text("\n".join(lines + [reject, accept]) + "\n")
+    w.commit("logs/journal/s-t-18.jsonl", "news", text=reject)
+    sh(w.root, "push", "-q", "origin", "news:main")
+    check("a reject before the accept in its second, on origin too", 3, "no check run yet", "w/t-18")
     w.merged("w/t-6", "w/t-7")
     check("two joined tasks", 3, "no check run yet", "w/t-6")
     w.commit("more.py", "w/t-6")
@@ -255,7 +280,7 @@ def test_what_never_merges(w, monkeypatch):
         m.setattr(to_main.journal, "git_text", lambda root, args, *a: (None, "boom") if "show" in args else real(root, args, *a))
         check("git show not read", 2, "not read", "w/t-13", early=True)
 
-    w.task("t-14")
+    w.task("t-14", "refs/remotes/origin/main")
     check("main moved, strict", 3, "main moved", "w/t-14", protection={"strict": True, "contexts": ["all-green"]},
           on={"view": lambda: w.move("main", [w.on_origin("main")], w.on_origin("main"))}, runs=[GREEN])
     check("a defect_found at the second look", 3, "defect_found of t-1", runs=[GREEN],
@@ -295,7 +320,7 @@ def test_the_state_decides(w):
     assert (code, "still open after the merge call" in out) == (3, True), out
     w.on = {"merge": lambda: w.pr.update(state="CLOSED")}
     code, out = w.run()
-    assert (code, "CLOSED" in out, "nothing merged" in out) == (3, True, False), out
+    assert (code, "CLOSED" in out, "merged nothing" in out) == (3, True, False), out
     w.pr, w.on = {}, {"merge": lambda: w.on.update(view=lambda: setattr(w, "pr", (1, "gh: 502")))}
     code, out = w.run()
     assert (code, "not known whether it merged" in out) == (3, True), out
@@ -315,6 +340,11 @@ def test_the_state_decides(w):
     w.on = {"view": another}
     code, out = w.run()
     assert (code, w.did("pr", "merge"), w.tree.exists()) == (0, [], False), out
+
+    w.story("t-30", "refs/remotes/origin/main")
+    w.runs, w.on = [GREEN], {"runs": lambda: (w.host_merge(), w.note("t-30", "defect_found", note="builder: x"))}  # after the last look
+    code, out = w.run()
+    assert (code, w.did("pr", "merge"), "landed before this call" in out, "defect_found of t-30" in out) == (0, [], True, True), out
 
 
 def test_a_second_call(w):
