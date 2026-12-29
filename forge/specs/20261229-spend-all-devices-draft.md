@@ -336,7 +336,7 @@ owns: .claude/skills/session-handoff/SKILL.md, forge/hooks/session_start.py, for
 waits: N3 landed. estimate: 15 code lines, tests 12, docs 4.
 
 1. SKILL.md, section 5, after the archive's line: "Run `python -B forge/tools/spend_share.py` in the background too and wait for its last line: it sends the token counts when `~/.forge/spend/setting.json` names a repository, else does nothing.
-   Exit 3: its line goes into the report, the close goes on." The rule stands here alone; close.md row 5 tells the person in one clause.
+   Exit not 0: its last line goes into the report in the chat, never into a tracked file (it can name that repository), and the close goes on." The rule stands here alone; close.md row 5 tells the person in one clause.
 2. session_start.py: the body of `archive_note` becomes `tool_note(root, tool, label)`; `archive_note(root)` calls it. `run()` joins the archive's line and `tool_note(root, "spend_share", "spend")` that are not empty. The docstring names the line.
 3. session.md: one sentence: the start says when the counts were last sent over a day ago.
 

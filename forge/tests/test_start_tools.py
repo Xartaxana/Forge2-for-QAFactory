@@ -670,10 +670,11 @@ def test_archive_note(tmp_path, monkeypatch, tool, dot_git, want):
     assert sst.tool_note(str(tmp_path), tool, want.partition(":")[0]) == want
 
 
-@pytest.mark.parametrize("argv,want", [([], "archive: told\nspend: told"), (["--root", "made-up"], "")])
-def test_archive_started_only_without_root(monkeypatch, argv, want):
+@pytest.mark.parametrize("argv,quiet,want", [([], "", "archive: archive\nspend: spend_share"), ([], "archive", "spend: spend_share"),
+                                             (["--root", "made-up"], "", "")])
+def test_archive_started_only_without_root(monkeypatch, argv, quiet, want):
     seen = []
-    monkeypatch.setattr(sst, "tool_note", lambda root, tool, label: label + ": told")
+    monkeypatch.setattr(sst, "tool_note", lambda root, tool, label: "" if tool == quiet else "%s: %s" % (label, tool))
     monkeypatch.setattr(sst, "body", lambda value, note, root, limits_note, arch: seen.append(arch))
     monkeypatch.setattr(sst.HIO, "guard", lambda call, *a: call({}, ""))
     monkeypatch.setattr(sst, "T0", None)  # L-662XHI: run() sets it; restored for the tests after this one

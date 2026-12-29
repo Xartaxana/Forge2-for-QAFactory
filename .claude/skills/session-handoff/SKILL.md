@@ -43,7 +43,8 @@ start reads, the close-out verifies. The outcome is a short report against point
 - Before the close run `python -B forge/tools/archive.py` in the background and wait for its last line (a foreground command is cut at 2 minutes),
   so the last session is in the archive. `holds the lock`: wait and repeat. No archive folder: it refuses, skip.
 - Run `python -B forge/tools/spend_share.py` in the background too and wait for its last line: it sends the token counts when
-  `~/.forge/spend/setting.json` names a repository, else does nothing. Exit 3: its line goes into the report, the close goes on.
+  `~/.forge/spend/setting.json` names a repository, else does nothing. Exit not 0: its last line goes into the report in
+  the chat, never into a tracked file (it can name that repository), and the close goes on.
 - A cloud card this session proposed and nobody started: withdraw it, set its records `--state open` and land that; a card the owner is to start stays
   with its takes, and the closing message to the owner names it. (partner: forge/CLOUD.md, Before the start)
 
