@@ -414,7 +414,7 @@ def told(code, out):
         return "cannot start " + sys.executable
     lines = [x for x in out.decode("utf-8", "replace").splitlines() if x.strip()]
     own = [x for x in lines if code == 3 and x.startswith("spend: not shared: ")]
-    return (own or lines or [""])[-1]
+    return re.sub(r"^spend: (not shared: )?", "", (own or lines or [""])[-1])  # the board's own words stand before it
 
 
 def spend_run():

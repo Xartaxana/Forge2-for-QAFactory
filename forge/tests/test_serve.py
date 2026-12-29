@@ -705,8 +705,8 @@ def test_spend_press_and_the_states_of_a_run(monkeypatch, tmp_path):
         assert [state("POST", **o) for o in ({"Origin": "http://x"}, {"Host": "evil.example"}, {"Content-Type": "text/plain"})] == [403] * 3
         assert state() == {"running": False, "since": None, "code": None, "why": "", "page": None} and not ran
         for result, code, why in (((0, b"sent: 1 files\n", False), 0, "sent: 1 files"),
-                                  ((2, b"spend: not shared: offline\nspend: no memory folder\n\n", False), 2, "spend: no memory folder"),
-                                  ((3, b"spend: not shared: offline\nfiles 1\n", False), 3, "spend: not shared: offline"),
+                                  ((2, b"spend: not shared: offline\nspend: no memory folder\n\n", False), 2, "no memory folder"),
+                                  ((3, b"spend: not shared: offline\nfiles 1\n", False), 3, "offline"),
                                   ((1, b"files 1\n", True), None, "no end after 30 minutes"),
                                   ((None, b"", False), None, "cannot start " + sys.executable),
                                   (OSError("boom"), None, "OSError: boom")):
