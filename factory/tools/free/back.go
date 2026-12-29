@@ -136,7 +136,7 @@ func (r *runner) withReturn(rs []Row, st rows.FreeStage, text string) (string, e
 	case mended(rs) && rs[c]["from"] == st.ID:
 		kind = "part_check_again"
 		ids, _ := strs(rs[c]["findings"])
-		slots = map[string]string{"findings": r.sentLines(d, ids), "rows": since(d, rs[c]), "task": r.rec.Rel, "task_id": r.rec.ID}
+		slots = map[string]string{"findings": r.sentLines(d, ids), "rows": since(d, rs[c]), "task_id": r.rec.ID}
 	case st.ID == r.table[len(r.table)-1].ID:
 		kind = "part_report_counts"
 		slots, err = r.countSlots(st, rs, d)
