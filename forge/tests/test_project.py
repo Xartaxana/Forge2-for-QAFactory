@@ -24,6 +24,7 @@ GOOD = {
     "dispatch_module": None,
     "protected_roots": ["C:\\oven", "/srv/oven"], "other_repos": [{"repo": "a/b", "note": "n"}],
     "board_areas": [{"id": "a", "label": "A", "plan": "p", "epics": "e", "goal": "g", "aim": "m"}],
+    "spend": {"groups": [{"name": "loaves", "folders": ["*loaf*"]}]},
     "chat_language": "en", "first_task": None, "journal_tokens": True,
     "results": [{"kind": "k", "path": "loaves", "page": "bakery/RULES.md"}],
 }
@@ -85,6 +86,8 @@ def sized(size):
     (doc(protected_roots=["rel/x"]), {"protected_roots"}, "absolute"), (code(uses=["bake"]), {"code"}, "bake"),
     (code(uses=[]), {"code"}, "non-empty"), (code(note="x"), {"code"}, "extra field note"),
     (doc(code=code()["code"] * 2), {"code"}, "row 2"), (doc(chat_language="english"), {"chat_language"}, "lower-case"),
+    (doc(spend={"groups": [{"name": "a"}]}), {"spend"}, "folders"),
+    (doc(spend={"groups": GOOD["spend"]["groups"] * 2}), {"spend"}, "row 2"), (doc(spend=None), set(), ""),
 ])
 def test_load_battery(tmp_path, content, keys, piece):
     if content is not None:
