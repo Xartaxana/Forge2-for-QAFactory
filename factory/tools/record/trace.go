@@ -455,11 +455,9 @@ func (c chain) evidence(expected, mode string) string {
 	}
 	var tests, whys, files []string
 	ran := false
-	for _, row := range rows {
-		if row.Text("result") == rows[0].Text("result") {
-			ran = ran || len(row.List("run")) > 0
-			files = append(files, c.shownBy(row)...)
-		}
+	for _, row := range rows { // all of the deciding word: Outcomes
+		ran = ran || len(row.List("run")) > 0
+		files = append(files, c.shownBy(row)...)
 	}
 	for _, link := range c.links[expected] {
 		if test := c.d.words(link.List("test"), "name"); len(test) > 0 {
