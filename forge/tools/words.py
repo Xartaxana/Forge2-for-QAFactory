@@ -234,7 +234,7 @@ def id_cause(root, rid, kinds=("word",)):
     records = joined(halves)
     rec = by_id(records).get(rid)
     if rec is None:
-        return "not in %s nor %s" % REGS
+        return "not in %s nor %s" % REGS if os.path.lexists(os.path.join(root, FORGE_REG)) else "not in %s" % REG
     newer = superseded(records).get(rid)
     if newer is not None:
         return "superseded by %s" % newer

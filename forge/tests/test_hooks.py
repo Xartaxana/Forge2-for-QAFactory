@@ -372,7 +372,7 @@ REG = [{"id": "W-401KQZ", "kind": "word"}, {"id": "W-5", "kind": "word"}, {"id":
 
 
 @pytest.mark.parametrize("cid,reg,want", [
-    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml nor forge/forge-words.yaml"),
+    ("W-401KQZ", REG, None), ("W-9", REG, "not in forge/owner-words.yaml"),
     ("W-401KQZ", None, "the registry cannot be read: forge/owner-words.yaml: No such file or directory"),
     ("W-5", REG, "superseded by W-6"), ("D-7", REG, "kind decision, wants word"), ("W-401KQ", REG, "malformed")])
 def test_pre_push_measure_id(tmp_path, monkeypatch, cid, reg, want):
