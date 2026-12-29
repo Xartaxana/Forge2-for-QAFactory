@@ -287,7 +287,8 @@ def closing(root, a, session, found):
     """The lines after a start: what stands, what is left to do, and from when the checks run."""
     targets = found["targets"]
     branch = journal.git_text(root, ["symbolic-ref", "--short", "-q", "HEAD"], ok=(0, 1))[0]  # None: git cannot say
-    trunk = ["the forge reads `main` as the trunk; if yours has another name: git branch -m <your trunk> main"] if (branch or "").strip() not in ("", "main") else []
+    trunk = ["the forge reads `main` as the trunk; if yours has another name: git branch -m <your trunk> main; if it is on GitHub already, "
+             "rename it there first, then after that command: git fetch origin; git branch -u origin/main main"] if (branch or "").strip() not in ("", "main") else []
     beside = ["%s stands already, it is yours and is not touched: the forge's workflow is %s; if yours has a job all-green too, "
               "rename that job: GitHub cannot tell two checks of one name apart" % (WORKFLOW, BESIDE)] if BESIDE in targets else []
     table = VALUES["secret_patterns"]

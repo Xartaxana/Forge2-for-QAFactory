@@ -46,8 +46,9 @@ DOORS = {
     "shallow": "git fetch --unshallow, then push",
     "worktree": "retry, or push from a clean tree",
     "git": "git must run to judge the push; fix git, then push",
-    "trunk": "a forge project's trunk is named `main`: git branch -m <your trunk> main, or in a clone that has only another "
-             "branch git fetch origin main:main",
+    "trunk": "a forge project's trunk is named `main`: git branch -m <your trunk> main (if it is on GitHub already, rename it there "
+             "first, then after that command: git fetch origin; git branch -u origin/main main), or in a clone that has only "
+             "another branch git fetch origin main:main",
 }
 OWNER = re.compile(r"\s*owner-word: «(.+)» (\d{4}-\d{2}-\d{2})\s*", re.ASCII)
 HEX = re.compile(r"[0-9a-f]{40}")

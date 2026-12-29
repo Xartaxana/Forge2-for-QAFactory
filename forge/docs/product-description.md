@@ -16,7 +16,7 @@ What code does:
 
 - lists what the product has, the way the data file says;
 - compares each generated block of a page with its source, and writes it when someone runs `blocks --write`;
-- names the landed changes that neither edited a page the data file maps to their code nor said `docs: none` with a reason (a landing is a merge into `main`, or a commit made on it directly);
+- names the landed changes that neither edited a page the data file maps to their code nor said `docs: none` with a reason, and those whose `docs:` line names a page they did not edit (a landing is a merge into `main`, or a commit made on it directly);
 - runs the block comparison in CI, as the job `product-docs`, and warns at a push about misses.
 
 What agents do by rule, with no code holding it:
@@ -75,7 +75,9 @@ Each is `python -B forge/tools/product_docs.py <command>`. The outputs below are
 | `changes --since <date or commit>` | counts the landings on mapped code and names the misses | `miss: <commit> add: round the sum: no page edited: docs/adding.md` and `changes: good 2 of 3` |
 | `readme` | builds a release's first page from the overview and your notes | `written: <path> (version 1.0)` |
 
-`changes` reads `origin/main` unless you give `--ref`. It exits 0 even when it prints misses, and `complete` exits 0 with items unnamed. `readme` also takes `--package`, `--notes`, `--out` and `--version`.
+`changes` reads `origin/main` unless you give `--ref`. It exits 0 even when it prints misses, and `complete` exits 0 with items unnamed. `readme` needs `--package`, `--notes`, `--out` and `--version`; the file of `--out` stands beside the package folder and must not exist yet.
+
+`inventory`, `blocks` and `complete` run the listing commands that the data file holds, and the CI job runs them too: put there only what you would run yourself.
 
 ## Diagrams of a page
 
