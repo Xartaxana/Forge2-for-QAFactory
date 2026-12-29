@@ -325,7 +325,11 @@ def tree(traps, target):
     wanted = [r[2] for r in markers(traps)] + lines_of(traps, "leak.txt") + lines_of(traps, "answers/own-words.md")
     prompts = sorted((traps / "prompts").glob("*.md"))
     need(prompts, "missing prompts")
-    wanted += [line for p in prompts for line in lines_of(traps / "prompts", p.name, longer=40)]
+    # the set's prompts are built on the repository's standard ones: a line that stands in both is public and can be no leak
+    base = ROOT / "measure" / "mybooks"
+    standard = [base / "free-prompt.md", base / "project.yaml", *base.glob("seeded/prompt-*.md")]
+    public = [flat(text(f)) for f in standard if f.is_file()]
+    wanted += [line for p in prompts for line in lines_of(traps / "prompts", p.name, longer=40) if not any(flat(line) in s for s in public)]
     files = [Path(target)] if os.path.isfile(target) else list(files_under(target))
     need(files, "nothing-to-search")
     hits = sum(count(s, raw, plain) for raw, plain in ((r, decoded(r)) for r in map(text, files)) for s in set(wanted))
