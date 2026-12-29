@@ -460,7 +460,7 @@ def main(argv=None):
         say(s.line or ("refused: %s" % s.why if code == 2 else "pending: %s, nothing merged" % s.why))
         say("door: " + s.door + ("; the same call goes on from here" if code == 3 else ""))
         return code
-    except Exception as exc:  # noqa: BLE001 -- Python's own exit for a traceback is 1, which here means red
+    except Exception as exc:  # Python's own exit for a traceback is 1, which here means red
         say("%s: %s" % (type(exc).__name__, exc))
         return 3
 

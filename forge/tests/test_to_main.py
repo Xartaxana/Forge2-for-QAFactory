@@ -155,7 +155,7 @@ def test_what_never_merges(make, monkeypatch):
     w.note("t-9", "dispatch", note="role:builder x")
     w.note("t-9", "return")
     w.task("t-8")
-    under = w.task("t-11", "w/t-9")
+    w.task("t-11", "w/t-9")
     w.task("t-4")
     w.note("t-4", "reject")
     w.task("t-13")
