@@ -654,11 +654,17 @@ def cut_point(root, task):
 
 def own_tip(root, task):
     """The tip of w/<task> as the `head` of an accept, "" with no branch and for a tip that holds nothing to land: the cut point, or
-    a commit already in main (a branch that was only moved there; one that landed is found by its commits, cardfacts.task_landed)."""
+    a commit already in main (a branch that was only moved there; one that landed is found by its commits, cardfacts.task_landed).
+    "" too when git cannot say which it is: a commit of main taken for a head would read as landed work."""
     tip = (git_text(root, ["rev-parse", "--verify", "-q", "refs/heads/w/" + task])[0] or "").strip()
-    if not tip or tip == cut_point(root, task)[0]:
+    cut, why = cut_point(root, task) if tip else (None, "")
+    if not tip or tip == cut or why.startswith("cannot say"):
         return ""
-    return "" if any(branch_in_main(root, tip, main=ref)[0] for ref in ("refs/remotes/origin/main", "refs/heads/main")) else tip
+    for ref in ("refs/remotes/origin/main", "refs/heads/main"):
+        absent = git_rc(root, ["rev-parse", "--verify", "-q", ref], ok=(0, 1))[0] == 1
+        if not absent and branch_in_main(root, tip, main=ref)[0] is not False:
+            return ""
+    return tip
 
 
 def pick_base(root, task):

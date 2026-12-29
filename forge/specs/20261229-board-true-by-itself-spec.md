@@ -109,6 +109,10 @@ A task is **landed** when its `head` is among the commits of main, or when a non
 
 The line of a card with no live task speaks of the newest of these, *said* or not: a reject of a work task; an accept with `left`; an evidence ("not landed" when a landing of rule 2 is missing, else no line); a bare accept, when a round or a reject of its task is newer than the newest word on the card before it. For the line of a held card the hold itself is no change of the state.
 
+Known and left as they are (re-review t-11543ZSB, findings 4 to 6; decided by the Lead): a critic's accept with `done` stays evidence after a reject of that critic's own task,
+which no journal here holds; a critic's bare accept after such a reject hides an older line, the state stays right; a head older than the
+day its card was created is found by the list and not when the card is judged alone, an error on the safe side.
+
 Ids are matched whole, by `worklist.whole_id`'s guard. For the few commits that name a live card or are needed by rule 2, the
 touched files come from one `git show --name-only` call; with no such commit there is no call.
 

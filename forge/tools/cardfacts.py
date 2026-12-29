@@ -57,7 +57,7 @@ def take_accept(t, ts, by, o):
 def task_of(task, lines, state=""):
     """One task from its own journal lines. floor: a commit that names the task holds its accepted work only when it is younger."""
     t = {"id": task, "card": journal.task_card(lines, task), "live": state if state in ("open", "pending") else "", "owns": [],
-         "launches": [], "rounds": [], "rejects": [], "accepts": [], "head": "", "head_at": "", "returned": ""}
+         "launches": [], "rounds": [], "rejects": [], "accepts": [], "accepted": False, "head": "", "head_at": "", "returned": ""}
     roles = set()
     for e in lines:
         o, by = e[4], e[1][:-6]
@@ -75,11 +75,12 @@ def task_of(task, lines, state=""):
             t["returned"] = ts
         elif event == "reject":
             t["rejects"].append(ts)
+            t["accepted"] = False
         elif event == "accept":
             take_accept(t, ts, by, o)
+            t["accepted"] = True
     t["builder"] = "builder" in roles
     t["work"] = not roles or not roles <= set(ASIDE)  # a task of unknown role has work of its own to land
-    t["accepted"] = bool(t["accepts"]) and t["accepts"][-1]["at"] >= max(t["rejects"], default="")
     t["floor"] = max(t["rounds"] + t["rejects"] + [t["head_at"]])
     return t
 
