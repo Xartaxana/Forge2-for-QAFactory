@@ -226,6 +226,7 @@ func TestFlowRefusalsAndCuts(t *testing.T) {
 		}},
 		// section 1: the places of results are the record's `delivery`; an unread record names none, so everything is asked
 		"delivery": {gather, func(t *testing.T, s local.Store) {
+			write(t, s, "src/gone.png", "g") // there at the start, so its removal is a change
 			rec := told(t, s)
 			tell(t, &runner{s: s, rec: rec}, planner, draft("delivery", map[string]any{"doc": "cases", "path": "docs"}),
 				draft("delivery", map[string]any{"doc": "bugs", "why": "a tracker"}))
@@ -246,8 +247,19 @@ func TestFlowRefusalsAndCuts(t *testing.T) {
 			if got := asked(); !slices.Equal(got, []string{"src/code.go"}) {
 				t.Error("read:", got)
 			}
+			// spec 4.4: what the record names as evidence or as a run's output is the factory's own; a findings row names product code too
+			for _, name := range []string{"src/shot.png", "src/run.log", "src/found.go"} {
+				write(t, s, name, name)
+			}
+			tell(t, &runner{s: s, rec: rec}, teller, draft("runs", map[string]any{"command": "c", "output": "src/run.log", "ended": "finished", "stand": "s", "build": "b"}),
+				draft("evidence", map[string]any{"files": []any{"src/shot.png", "src/gone.png"}, "shows": "s", "run": "RUN-1"}),
+				draft("findings", map[string]any{"text": "seen", "files": []any{"src/found.go"}}))
+			testpkg.Must(t, os.Remove(filepath.Join(s.Project, "src", "gone.png")))
+			if got := asked(); !slices.Equal(got, []string{"src/code.go", "src/found.go", "src/gone.png"}) {
+				t.Error("evidence:", got)
+			}
 			write(t, s, rec.Rel+"/record.yaml", "{}")
-			if got := asked(); !slices.Equal(got, []string{"docs/case.md", "src/code.go"}) {
+			if got := asked(); !slices.Equal(got, []string{"docs/case.md", "src/code.go", "src/found.go", "src/gone.png", "src/run.log", "src/shot.png"}) {
 				t.Error("unread:", got)
 			}
 		}},
@@ -308,10 +320,14 @@ func TestFlowRefusalsAndCuts(t *testing.T) {
 			_, brief := nextBrief(t, s, rec)
 			holdsAll(t, brief, []string{"add the tax", "the local one", "`" + rec.Rel + "/pages/report.md`"}, "### Page report")
 			tell(t, &runner{s: s, rec: rec}, story.Writer{Step: "story_plan"}, source("their words"), requirement("a tax"))
-			nextBrief(t, s, rec)
-			testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "3", "--option", "go_on"))(t)
-			_, brief = nextBrief(t, s, rec)
+			// the corrected list is printed and the next step handed in the same call: nobody is waited for (the owner's word, 29.12.2026)
+			out, brief := nextBrief(t, s, rec)
+			holdsAll(t, out, []string{"question 3\n", "worked on once more", "a tax"})
 			holdsAll(t, brief, []string{"I am tale_build"})
+			rs = testpkg.Ok(readRows(s, rec))(t)
+			if at := lastKind(rs, "carried"); count(rs, "waiting") != 1 || at < 0 || rs[at]["why"] != shownOn || strings.Count(out, "worked on once more") != 1 {
+				t.Error(road(rs), out)
+			}
 		}},
 		// section 4, the gate: a row's asks come back with its form, and `load --open` prints each line once
 		"a row that asks the record": {asking, func(t *testing.T, s local.Store) {

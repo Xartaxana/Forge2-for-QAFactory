@@ -16,6 +16,9 @@ import (
 // stopOption is the one closed answer of a stop: the person agrees to what it showed.
 const stopOption = "go_on"
 
+// shownOn closes a stop shown again: the person sees a changed list and nobody waits for them (the owner's word, 29.12.2026).
+const shownOn = "a change shown again; it asked nothing"
+
 // passed: a stop whose last reply is consent; words said after it take the consent back.
 func (q Q) passed() bool {
 	return q.Stop && len(q.Replies) > 0 && q.Replies[len(q.Replies)-1] == "option: "+stopOption
@@ -62,7 +65,7 @@ func looks(qs []Q, stage string) (own, agreed []Q) {
 		case !q.Stop:
 		case q.Stage == stage:
 			own = append(own, q)
-		case q.passed() || slices.Contains(q.Replies, "option: "+stopOption) && askedAgain(qs, q) == nil: // words said after the gate take no consent back, those before it led to a new stop
+		case q.passed() || q.Carried == shownOn || slices.Contains(q.Replies, "option: "+stopOption) && askedAgain(qs, q) == nil: // words said after the gate take no consent back, those before it led to a new stop
 			agreed = append(agreed, q)
 		}
 	}
@@ -70,8 +73,8 @@ func looks(qs []Q, stage string) (own, agreed []Q) {
 }
 
 // openStop writes the look the person takes at what a finished step left, as one more blocking question of that step (`asked`
-// parks or carries it). Nothing while the step's last stop is carried, open or holds words not handed on yet, and nothing
-// once they agreed to what still stands.
+// parks or carries it); a repeat is printed and carried at once. Nothing while the step's last stop is open or holds words
+// not handed on yet, or was carried for another reason than a repeat, and nothing once what they saw still stands.
 func (r *runner) openStop(st rows.FreeStage, form []string) error {
 	if st.Stop == nil {
 		return nil
@@ -88,7 +91,10 @@ func (r *runner) openStop(st rows.FreeStage, form []string) error {
 	var last Q
 	if len(stops) > 0 {
 		last = stops[len(stops)-1]
-		if last.Carried != "" || !last.passed() && !consumed(rs, last) {
+		if last.open() && len(stops) > 1 { // a cut left a repeat open
+			return r.showOn(rs, st.ID, last)
+		}
+		if heldBy(rs, last) {
 			return r.liftStop(rs, st.ID, last) // a cut may have left it open before it was carried
 		}
 	}
@@ -96,23 +102,57 @@ func (r *runner) openStop(st rows.FreeStage, form []string) error {
 	if err != nil {
 		return fmt.Errorf("free: %w", err)
 	}
-	if last.passed() && stands(d, st.Stop, last.Shown) {
+	if (last.passed() || last.Carried == shownOn) && stands(d, st.Stop, last.Shown) {
 		return nil
 	}
 	lines, ids, err := r.stopShown(d, st.Stop, stops, agreed)
 	if err != nil {
 		return err
 	}
-	text, err := r.render("part_stop", st.ID, map[string]string{"shown": strings.Join(lines, "\n"), "problems": strings.Join(form, "\n"),
+	return r.writeStop(rs, st, lines, ids, form, len(stops) > 0)
+}
+
+// heldBy: the step's last stop keeps a new one from being written: carried for another reason than a repeat, or open, or
+// holding words not handed on yet.
+func heldBy(rs []Row, last Q) bool {
+	if last.Carried != "" {
+		return last.Carried != shownOn
+	}
+	return !last.passed() && !consumed(rs, last)
+}
+
+// writeStop writes the stop's question; a repeat is printed and waits for nobody.
+func (r *runner) writeStop(rs []Row, st rows.FreeStage, lines, ids, form []string, repeat bool) error {
+	kind := "part_stop"
+	if repeat {
+		kind = "part_stop_again"
+	}
+	text, err := r.render(kind, st.ID, map[string]string{"shown": strings.Join(lines, "\n"), "problems": strings.Join(form, "\n"),
 		"record": r.rec.Rel + "/record.yaml", "task": r.rec.Rel, "task_id": r.rec.ID})
 	if err != nil {
 		return err
 	}
-	n, err := writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, r.s.RedactText(text), map[string]any{"stop": true, "options": []string{stopOption}, "shown": ids})
+	text = r.s.RedactText(text)
+	n, err := writeQuestion(r.s, r.rec, Row{"stage": st.ID}, st.Label, text, map[string]any{"stop": true, "options": []string{stopOption}, "shown": ids})
 	if err != nil {
 		return err
 	}
+	if repeat {
+		return r.showOn(rs, st.ID, Q{N: n, Text: text})
+	}
 	return r.liftStop(rs, st.ID, Q{N: n})
+}
+
+// showOn prints a repeat and carries it: nobody is waited for (the owner's word, 29.12.2026). Where nobody is asked anyway, or they lifted the
+// stop for good, the repeat goes as any other stop does.
+func (r *runner) showOn(rs []Row, stage string, q Q) error {
+	if unattended(rs) || knowledge.StopLifted(r.s, stage) {
+		return r.liftStop(rs, stage, q)
+	}
+	if _, err := fmt.Fprintf(r.out, "question %d\n%s\n", q.N, q.Text); err != nil {
+		return err
+	}
+	return r.carryStop(stage, q.N, shownOn)
 }
 
 // liftStop carries the stop q while it is open, when they lifted the stage's stop for good: as one nobody is asked
@@ -124,7 +164,13 @@ func (r *runner) liftStop(rs []Row, stage string, q Q) error {
 	if _, err := fmt.Fprintf(r.out, "The stop after %s is lifted by the person's standing word; what it showed: %s/questions/%d.json\n", stage, r.rec.Rel, q.N); err != nil {
 		return err
 	}
-	err := appendRow(r.s, r.rec, Row{"kind": "carried", "n": q.N, "stage": stage, "why": "lifted by the person's standing word"})
+	return r.carryStop(stage, q.N, "lifted by the person's standing word")
+}
+
+// carryStop closes the stop n without an answer.
+func (r *runner) carryStop(stage string, n int, why string) error {
+	err := appendRow(r.s, r.rec, Row{"kind": "carried", "n": n, "stage": stage, "why": why})
+	var rs []Row
 	if err == nil {
 		rs, err = readRows(r.s, r.rec)
 	}
@@ -137,35 +183,38 @@ func (r *runner) liftStop(rs []Row, stage string, q Q) error {
 // ownAnswer is the form the briefs give `where` of a source that is an answer of the person: `question <n>`.
 var ownAnswer = regexp.MustCompile(`^question \d+\b`)
 
-// stands: nothing they saw was replaced or ended, and no row came into the stop's sections but their own answer taken in
-// as a source: alone it changes nothing they agreed to.
+// stands: nothing they saw reads differently now or was ended, and no row came into the stop's sections but their own
+// answer taken in as a source: alone it changes nothing they agreed to.
 func stands(d story.Story, sections, shown []string) bool {
+	seen := d.Seen(shown)
 	for _, id := range shown {
-		if now, _ := d.Current(id); now.ID != id || now.Ended != "" {
+		if now, _ := d.Current(id); now.Ended != "" || !slices.Contains(seen, now.ID) {
 			return false
 		}
 	}
 	return !slices.ContainsFunc(sections, func(name string) bool {
 		return slices.ContainsFunc(d.Live(name), func(row story.Item) bool {
-			return !slices.Contains(shown, row.ID) && (name != "sources" || !ownAnswer.MatchString(row.Text("where")))
+			return !slices.Contains(seen, row.ID) && (name != "sources" || !ownAnswer.MatchString(row.Text("where")))
 		})
 	})
 }
 
-// stopShown is the stop's list: section by section the live rows that neither an earlier stop of the step nor a stop of
-// another step they agreed to showed, then the rows of the last of those that were ended with nothing in their place; at a repeat it stands between the two lines of the row part_stop.
+// stopShown is the stop's list: section by section the live rows whose words neither an earlier stop of the step nor a stop
+// of another step they agreed to showed, each with the row it stands in place of, then the rows of the last of those that were
+// ended with nothing in their place; at a repeat it stands between the two lines of the row part_stop.
 // ids are every live row of the sections, what a go_on holds for: a stop that shows only a change asks consent for the rest too.
 func (r *runner) stopShown(d story.Story, sections []string, earlier, agreed []Q) (lines, ids []string, err error) {
 	var seen, before []string
 	for _, q := range slices.Concat(agreed, earlier) {
 		seen, before = append(seen, q.Shown...), q.Shown
 	}
+	same := d.Seen(seen)
 	for _, name := range sections {
 		var fresh []string
 		for _, row := range d.Live(name) {
 			ids = append(ids, row.ID)
-			if !slices.Contains(seen, row.ID) {
-				fresh = append(fresh, d.Line(row))
+			if !slices.Contains(same, row.ID) {
+				fresh = append(fresh, d.Line(row)+inPlaceOf(d, row.ID, seen))
 			}
 		}
 		switch {
@@ -173,6 +222,11 @@ func (r *runner) stopShown(d story.Story, sections []string, earlier, agreed []Q
 			lines = append(append(lines, name), fresh...)
 		case len(earlier) == 0 && len(d.Live(name)) == 0:
 			lines = append(lines, name+": nothing recorded")
+		default:
+			continue
+		}
+		if name == "checks" {
+			lines = append(lines, fmt.Sprintf("autotests proposed: %d", planned(d)))
 		}
 	}
 	for _, id := range before {
@@ -188,4 +242,22 @@ func (r *runner) stopShown(d story.Story, sections []string, earlier, agreed []Q
 		return nil, nil, err
 	}
 	return append(append([]string{row.Lines[0]}, lines...), row.Lines[1]), ids, nil
+}
+
+// inPlaceOf names the last row they were shown that the row id now stands where it stood, or nothing.
+func inPlaceOf(d story.Story, id string, shown []string) string {
+	for _, old := range slices.Backward(shown) {
+		if now, ok := d.Current(old); ok && now.ID == id {
+			return "; in place of " + old
+		}
+	}
+	return ""
+}
+
+// planned is how many autotests the live checks propose.
+func planned(d story.Story) (n int) {
+	for _, row := range d.Live("checks") {
+		n += len(row.List("planned_tests"))
+	}
+	return n
 }

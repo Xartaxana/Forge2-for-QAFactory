@@ -95,6 +95,12 @@ func (r *runner) storyPlan(flow string) error {
 			r.plan.Outputs = append(r.plan.Outputs, p)
 		}
 	}
+	// the factory's own evidence is no question of "keep or undo"; findings.files names product code too and stays out
+	for section, field := range map[string]string{"evidence": "files", "runs": "output"} {
+		for _, row := range d.Live(section) {
+			r.plan.Outputs = append(r.plan.Outputs, row.List(field)...)
+		}
+	}
 	return nil
 }
 

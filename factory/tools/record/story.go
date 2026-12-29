@@ -129,6 +129,44 @@ func (d Story) Current(id string) (Item, bool) {
 	return d.row(id)
 }
 
+// Seen is ids and, for each chain of replacements among them, the row that stands now when it reads as the last of them in
+// that chain did: the version the person saw, not the one before the last change.
+func (d Story) Seen(ids []string) []string {
+	last, out := map[string]string{}, slices.Clone(ids)
+	for _, id := range ids {
+		if now, ok := d.Current(id); ok && (last[now.ID] == "" || d.at[id] > d.at[last[now.ID]]) {
+			last[now.ID] = id
+		}
+	}
+	for now, id := range last {
+		if d.reads(id) == d.reads(now) {
+			out = append(out, now)
+		}
+	}
+	return out
+}
+
+// reads is what a person reads in a row: its shown words. The ids it names are left out, so another source for the same
+// words is no change, but that it rests on an assumption is kept.
+func (d Story) reads(id string) string {
+	row, _ := d.row(id)
+	out := []string{row.None}
+	fields := d.table.Sections[row.section].Fields
+	for _, name := range slices.Sorted(maps.Keys(fields)) {
+		if f := fields[name]; f.Shown && !strings.HasPrefix(f.Type, "ref") {
+			v := any(row.List(name))
+			if row.List(name) == nil {
+				v = row.Fields[name]
+			}
+			out = append(out, fmt.Sprintf("%s: %q", name, fmt.Sprint(v)))
+		}
+	}
+	if row.Fields["assumption"] != nil {
+		out = append(out, "assumption")
+	}
+	return strings.Join(out, "\n")
+}
+
 func (d Story) live(row Item) bool { return row.Ended == "" && d.next[row.ID] == "" }
 
 // Live is the rows of a section neither replaced nor ended; "" is every section. A none row leaves with the first data row

@@ -11,7 +11,8 @@
   "requirements": {"prefix": "REQ", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test"], "needs": [["text", "sources"], ["text", "assumption"]], "fields": {
     "text": {"type": "text", "says": "one behaviour that can be checked, one fact: what needs an `and` is two rows", "shown": true},
     "sources": {"type": "refs:sources", "says": "what says so", "shown": true},
-    "assumption": {"type": "refs:assumptions", "says": "when no source says so: the common logic it rests on; it is shown as an assumption everywhere", "shown": true}
+    "assumption": {"type": "refs:assumptions", "says": "when no source says so: the common logic it rests on; it is shown as an assumption everywhere", "shown": true},
+    "instead_of": {"type": "list", "says": "of a new row that takes the place of others you end: their ids", "shown": true}
   }},
   "targets": {"prefix": "TGT", "steps": ["story_plan", "story_plan_check", "story_test"], "needs": [["name", "weight"]], "fields": {
     "name": {"type": "text", "says": "a part of the scope or a way in"},
@@ -30,7 +31,8 @@
   "assumptions": {"prefix": "ASM", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test"], "needs": [["text", "why"]], "fields": {
     "text": {"type": "text", "says": "what was taken as true", "shown": true},
     "why": {"type": "text", "says": "why, and what would prove it wrong"},
-    "about": {"type": "refs:*", "says": "the rows that stand on it"}
+    "about": {"type": "refs:*", "says": "the rows that stand on it"},
+    "instead_of": {"type": "list", "says": "of a new row that takes the place of others you end: their ids", "shown": true}
   }},
   "added_pages": {"prefix": "ADP", "steps": ["story_plan", "story_plan_check"], "needs": [["step", "page", "why"]], "fields": {
     "step": {"type": "text", "says": "the step that gets the page", "shown": true},
@@ -53,7 +55,8 @@
     "mode": {"type": "text", "says": "who does it", "shown": true, "known": ["auto", "manual", "person"]},
     "rests_on": {"type": "refs:*", "says": "when `then` rests on more than the requirement: a source (a person's answer is a source, `where` its question), an assumption"},
     "risk": {"type": "text", "says": "what breaks, for whom; sets the order", "shown": true},
-    "not_checked": {"type": "text", "says": "why this requirement gets no check", "shown": true}
+    "not_checked": {"type": "text", "says": "why this requirement gets no check", "shown": true},
+    "instead_of": {"type": "list", "says": "of a new row that takes the place of others you end: their ids", "shown": true}
   }},
   "runs": {"prefix": "RUN", "steps": ["story_test"], "needs": [["command", "output", "ended", "stand", "build"]], "fields": {
     "command": {"type": "text", "says": "as run, or where it ran"},

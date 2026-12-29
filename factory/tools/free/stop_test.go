@@ -40,7 +40,7 @@ func source(what string) story.Draft {
 func stopped(t *testing.T, r *runner) (int, Q) {
 	t.Helper()
 	testpkg.Must(t, r.openStop(testpkg.Ok(freeTable(r.s))(t)[5], []string{"a gap"}))
-	qs := testpkg.Ok(questionsOf(r.s, r.rec, nil))(t)
+	qs := testpkg.Ok(questionsOf(r.s, r.rec, testpkg.Ok(readRows(r.s, r.rec))(t)))(t)
 	return len(qs), qs[len(qs)-1]
 }
 
@@ -61,7 +61,7 @@ func holdsAll(t *testing.T, text string, has []string, lacks ...string) {
 // Expected from: part A section 5 and A3's test lines; seams S13 (consent holds for the version the person saw).
 func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	t.Parallel()
-	r, rec, _ := stopWorld(t, "live")
+	r, rec, out := stopWorld(t, "live")
 	s := r.s
 	testpkg.Must(t, story.Init(s, rec.ID))
 	tell(t, r, planner, source("ticket"), requirement("a total"))
@@ -99,7 +99,12 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 2}}))
 	testpkg.Ok(story.Revise(s, rec.ID, planner, []story.Change{{ID: "REQ-1", Fields: map[string]any{"text": "a total with tax"}}}))(t)
 	q = again(2, "words handed on")
-	holdsAll(t, q.Text, []string{"Changed since you last looked:\nrequirements\nREQ-2; ", "The rest stands."}, "\nSRC-1; ", "assumptions")
+	holdsAll(t, q.Text, []string{"worked on once more", "Changed since you last looked:\nrequirements\nREQ-2; ", "text: a total with tax; in place of REQ-1\n", "The rest stands."}, "\nSRC-1; ", "assumptions")
+	// the owner's word, 29.12.2026: printed, and nobody is waited for
+	if rs := testpkg.Ok(readRows(s, rec))(t); q.Carried != shownOn || count(rs, "waiting") != 0 || strings.Count(out.String(), "question 2\n"+q.Text) != 1 {
+		t.Errorf("a repeat: %q %v\n%s", q.Carried, kinds(rs), out)
+	}
+	again(2, "a repeat with nothing changed since")
 	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "1", "--file", wordsFile(t, "yes")); err == nil || !strings.Contains(err.Error(), "asked again as question 2") {
 		t.Errorf("words to a replaced stop: %v", err)
 	}
@@ -129,28 +134,112 @@ func TestStopHoldsForWhatWasSeen(t *testing.T) {
 	holdsAll(t, again(6, "a source they never saw").Text, []string{"left out: the refund"}, "REQ-2; ")
 	saidQ(t, s, rec, 6, "go_on")
 
-	saidQ(t, s, rec, 6, "wait, no") // go_on then words goes back
-	if !slices.Equal(pending(), []int{6}) {
+}
+
+// Expected from: part A section 5 and A3's test lines: the words at a stop that waits, the first of its step.
+func TestWordsAtTheFirstStop(t *testing.T) {
+	t.Parallel()
+	r, rec, _ := stopWorld(t, "live")
+	s := r.s
+	testpkg.Must(t, story.Init(s, rec.ID))
+	tell(t, r, planner, source("ticket"), requirement("a total"))
+	stopped(t, r)
+	pending := func() (out []int) {
+		qs := testpkg.Ok(questionsOf(s, rec, nil))(t)
+		_, pend := partition(qs, testpkg.Ok(readRows(s, rec))(t), "tale_gather")
+		for _, q := range pend {
+			out = append(out, q.N)
+		}
+		return out
+	}
+	saidQ(t, s, rec, 1, "go_on")
+	saidQ(t, s, rec, 1, "wait, no") // go_on then words goes back
+	if !slices.Equal(pending(), []int{1}) {
 		t.Errorf("words after go_on: %v", pending())
 	}
-	saidQ(t, s, rec, 6, "go_on") // and words then go_on passes: the last reply decides
+	saidQ(t, s, rec, 1, "go_on") // and words then go_on passes: the last reply decides
 	if len(pending()) != 0 {
 		t.Errorf("go_on after words: %v", pending())
 	}
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "gate", "stage": "tale_gather"}))
-	holdsAll(t, saidQ(t, s, rec, 6, "too late"), []string{"every brief from the next on carries these words"})
+	holdsAll(t, saidQ(t, s, rec, 1, "too late"), []string{"every brief from the next on carries these words"})
 	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"not taken in: ### reply 4\ntoo late"}, "waiting for their stage")
-	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "6", "--file", wordsFile(t, "option: go_on")); err == nil || !strings.Contains(err.Error(), "begin with `option: `") {
+	if _, err := say(t, s, "said", "--task", rec.ID, "--question", "1", "--file", wordsFile(t, "option: go_on")); err == nil || !strings.Contains(err.Error(), "begin with `option: `") {
 		t.Errorf("words posing as consent: %v", err)
 	}
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "c.md", "answer": []int{6}, "replies": map[string]any{"6": 4}}))
-	tell(t, r, planner, requirement("a second pass"))
-	again(7, "the step was handed again after its gate")
-	saidQ(t, s, rec, 7, "not yet")
-	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"waiting for their stage: ### reply 1\nnot yet"})
-	testpkg.Must(t, appendRow(s, rec, Row{"kind": "waiting", "stage": "tale_gather", "open": []int{7}})) // and given back at the open stop
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "c.md", "answer": []int{1}, "replies": map[string]any{"1": 4}}))
+	saidQ(t, s, rec, 1, "not yet") // the step was handed again after its gate
+	holdsAll(t, askedText(s, testpkg.Ok(questionsOf(s, rec, nil))(t), testpkg.Ok(readRows(s, rec))(t)), []string{"waiting for their stage: ### reply 5\nnot yet"})
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "waiting", "stage": "tale_gather", "open": []int{1}})) // and given back at the stop
 	if err := r.hand(testpkg.Ok(freeTable(s))(t)[5], 0, 1, "again", true); !errors.Is(err, errHanded) || !strings.HasSuffix(strings.Join(kinds(testpkg.Ok(readRows(s, rec))(t)), " "), "waiting resumed stage_start") {
 		t.Errorf("a step is at work while the request waits: %v", err)
+	}
+}
+
+// Expected from: spec 4.2, 4.5 and N2's test lines: what reads the same is not shown again, what reads differently than in
+// the version they saw is; a repeat left open by a cut is shown and carried; nobody asked keeps today's words.
+func TestAChangeIsShownByItsWords(t *testing.T) {
+	t.Parallel()
+	r, rec, out := stopWorld(t, "live")
+	s := r.s
+	testpkg.Must(t, story.Init(s, rec.ID))
+	tell(t, r, planner, source("ticket"), source("wiki"), draft("assumptions", map[string]any{"text": "one user", "why": "no word"}), requirement("a total"))
+	stopped(t, r)
+	saidQ(t, s, rec, 1, "go_on")
+	revise := func(id string, fields map[string]any) {
+		t.Helper()
+		testpkg.Ok(story.Revise(s, rec.ID, planner, []story.Change{{ID: id, Fields: fields}}))(t)
+	}
+	shows := func(want int, when string, has ...string) {
+		t.Helper()
+		n, q := stopped(t, r)
+		if n != want {
+			t.Fatalf("%s: %d questions, want %d:\n%s", when, n, want, q.Text)
+		}
+		holdsAll(t, q.Text, has)
+	}
+	revise("REQ-1", map[string]any{"sources": []any{"SRC-2"}})
+	shows(1, "another source for the same words")
+	revise("REQ-2", map[string]any{"assumption": []any{"ASM-1"}})
+	shows(2, "now an assumption", "REQ-3; ", "; in place of REQ-1")
+	revise("REQ-3", map[string]any{"text": "a sum"})
+	shows(3, "changed after a repeat", "text: a sum; in place of REQ-3")
+	revise("REQ-4", map[string]any{"text": "a total"})
+	shows(4, "changed back to what they saw first", "text: a total; in place of REQ-4")
+
+	log := filepath.Join(rec.Dir, "stages.jsonl") // cut between the question and its carried row
+	whole := string(testpkg.Ok(os.ReadFile(log))(t))
+	testpkg.Must(t, os.WriteFile(log, []byte(whole[:strings.LastIndex(strings.TrimSpace(whole), "\n")+1]), 0o600))
+	out.Reset()
+	shows(4, "left open by a cut")
+	if rs := testpkg.Ok(readRows(s, rec))(t); !strings.HasPrefix(out.String(), "question 4\n") || rs[len(rs)-1]["why"] != shownOn {
+		t.Errorf("a cut repeat: %v %q", kinds(rs), out)
+	}
+
+	testpkg.Must(t, appendRow(s, rec, Row{"kind": "unattended", "stage": "tale_gather"}))
+	revise("REQ-5", map[string]any{"text": "a receipt"})
+	out.Reset()
+	shows(5, "nobody asked")
+	if n, q := stopped(t, r); n != 5 || !q.open() || out.Len() != 0 {
+		t.Errorf("nobody asked: %d %q %q", n, q.Carried, out)
+	}
+}
+
+// Expected from: spec 5.5.2: the section of the checks ends with the number of autotests proposed, 0 too.
+func TestPlannedTestsAreCounted(t *testing.T) {
+	t.Parallel()
+	for want, planned := range map[string][]any{"autotests proposed: 0": nil, "autotests proposed: 2": {"a", "b"}} {
+		r, rec, _ := stopWorld(t, "live")
+		testpkg.Must(t, story.Init(r.s, rec.ID))
+		check := map[string]any{"requirements": []any{"REQ-1"}, "what": "w", "then": []any{"t"}, "level": "e2e", "mode": "auto"}
+		if planned != nil {
+			check["planned_tests"] = planned
+		}
+		tell(t, r, planner, source("ticket"), requirement("a total"), draft("checks", check))
+		lines, _, err := r.stopShown(testpkg.Ok(story.Load(r.s, rec.ID))(t), []string{"checks"}, nil, nil)
+		if err != nil || len(lines) != 3 || lines[2] != want {
+			t.Errorf("%q %v, want %s", lines, err, want)
+		}
 	}
 }
 
@@ -235,13 +324,12 @@ func TestSecondStopLeavesOutWhatTheyAgreedTo(t *testing.T) {
 		say     func(r *runner, rec Record)
 		repeats bool
 	}{
-		"taken back, asked again, carried": {func(r *runner, rec Record) {
+		"taken back, then shown again": {func(r *runner, rec Record) {
 			saidQ(t, r.s, rec, 1, "go_on")
 			saidQ(t, r.s, rec, 1, "wait, no")
 			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 2}}))
-			n, _ := stopped(t, r)
-			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "carried", "n": n, "stage": "tale_gather", "why": "w"}))
-		}, true},
+			stopped(t, r) // a repeat they were shown counts as seen (spec 4.5, looks)
+		}, false},
 		"carried, then agreed": {func(r *runner, rec Record) {
 			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "carried", "n": 1, "stage": "tale_gather", "why": "w"}))
 			testpkg.Ok(say(t, r.s, "said", "--task", rec.ID, "--question", "1", "--option", "go_on"))(t)
@@ -255,7 +343,7 @@ func TestSecondStopLeavesOutWhatTheyAgreedTo(t *testing.T) {
 		tell(t, r, planner, source("ticket"), requirement("a total"))
 		stopped(t, r)
 		c.say(r, rec)
-		own, agreed := looks(testpkg.Ok(questionsOf(r.s, rec, nil))(t), "story_plan_check")
+		own, agreed := looks(testpkg.Ok(questionsOf(r.s, rec, testpkg.Ok(readRows(r.s, rec))(t)))(t), "story_plan_check")
 		lines, _, err := r.stopShown(testpkg.Ok(story.Load(r.s, rec.ID))(t), []string{"requirements"}, own, agreed)
 		if got := strings.Contains(strings.Join(lines, "\n"), "REQ-1; "); err != nil || got != c.repeats {
 			t.Errorf("%s: repeats %v, want %v: %q %v", name, got, c.repeats, lines, err)
@@ -297,7 +385,7 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 			testpkg.Must(t, os.WriteFile(log, []byte(whole[:strings.LastIndex(strings.TrimSpace(whole), "\n")+1]), 0o600))
 			testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "waiting", "stage": step, "open": []int{2}})) // or they were asked already
 			stopped(t, r)
-			if n, q := stopped(t, r); n != 2 || !q.open() || !slices.Equal(kinds(testpkg.Ok(readRows(r.s, rec))(t))[2:], []string{"waiting", "carried", "resumed"}) {
+			if n, q := stopped(t, r); n != 2 || q.open() || !slices.Equal(kinds(testpkg.Ok(readRows(r.s, rec))(t))[2:], []string{"waiting", "carried", "resumed"}) {
 				t.Errorf("a cut leaves the lifted stop open: %d %v", n, q)
 			}
 			holdsAll(t, saidQ(t, r.s, rec, 2, "and this"), []string{"every brief from the next on carries these words"})
@@ -306,5 +394,25 @@ func TestStopLiftedByTheirWord(t *testing.T) {
 		if knowledge.StopLifted(r.s, step) {
 			t.Error("a store that cannot be read lifts the stop")
 		}
+	}
+}
+
+// Expected from: spec 4.5: a stop lifted for good after its first look is not printed again as a repeat.
+func TestARepeatOfAStopLiftedMeanwhile(t *testing.T) {
+	t.Parallel()
+	r, rec, out := stopWorld(t, "live")
+	testpkg.Must(t, story.Init(r.s, rec.ID))
+	keys := filepath.Join(r.s.Package, "data", "knowledge-keys.yaml")
+	table := strings.Replace(string(testpkg.Ok(os.ReadFile(keys))(t)), `"story_plan_check"`, `"story_plan_check","tale_gather"`, 1)
+	testpkg.Must(t, os.WriteFile(keys, []byte(table), 0o600))
+	stopped(t, r)
+	saidQ(t, r.s, rec, 1, "never stop")
+	testpkg.Must(t, appendRow(r.s, rec, Row{"kind": "stage_start", "stage": "tale_gather", "brief": "b.md", "answer": []int{1}, "replies": map[string]any{"1": 1}}))
+	_, _, err := knowledge.Set(r.s, "stops.tale_gather", "lifted", "answer:"+rec.ID+"/1", "project")
+	testpkg.Must(t, err)
+	stopped(t, r)
+	rs := testpkg.Ok(readRows(r.s, rec))(t)
+	if rs[len(rs)-1]["why"] != "lifted by the person's standing word" || !strings.Contains(out.String(), "questions/2.json") || strings.Contains(out.String(), "question 2\n") {
+		t.Errorf("a lifted repeat: %v %q", kinds(rs), out)
 	}
 }

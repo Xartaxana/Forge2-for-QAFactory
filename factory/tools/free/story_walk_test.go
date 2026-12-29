@@ -67,15 +67,16 @@ func (w *walker) owes(lacks string) {
 	holdsAll(w.t, out+brief, []string{lacks, "This step goes on from work of the stage"}) // the worker that lives
 }
 
-// stop answers a stop with words, lets the step take them in, and agrees to what it shows then.
-func (w *walker) stop(n int, change func()) {
+// stop answers a stop with words and lets the step take them in: what it shows then is printed and the next step handed in
+// that call (the owner's word, 29.12.2026), whose print and brief it returns.
+func (w *walker) stop(n int, change func()) (out, brief string) {
 	w.t.Helper()
 	testpkg.Ok(say(w.t, w.s, "said", "--task", w.rec.ID, "--question", strconv.Itoa(n), "--file", wordsFile(w.t, "one thing is missing")))(w.t)
 	w.next()
 	change()
-	out, _ := w.next()
-	holdsAll(w.t, out, []string{"Changed since you last looked"})
-	testpkg.Ok(say(w.t, w.s, "said", "--task", w.rec.ID, "--question", strconv.Itoa(n+1), "--option", "go_on"))(w.t)
+	out, brief = w.next()
+	holdsAll(w.t, out, []string{fmt.Sprintf("question %d\n", n+1), "Changed since you last looked"})
+	return out, brief
 }
 
 // Expected from: part A node A6's test line and part C section 10: a whole story over the shipped package from
@@ -103,8 +104,7 @@ func TestShippedStoryWalk(t *testing.T) {
 	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "1", "--file", wordsFile(t, "the shown one")))(t)
 	w.stop(2, func() { w.add(draft("requirements", recOf("text", "the member is told", "sources", []any{"SRC-1"}))) })
 
-	// plan
-	w.next()
+	// plan, handed with the repeat
 	testpkg.Ok(say(t, s, "said", "--task", rec.ID, "--question", "3", "--file", wordsFile(t, "thanks")))(t) // after the gate: takes no consent back
 	w.owes("have no check")
 	w.add(draft("targets", recOf("name", "the cancel", "weight", "main")), draft("requirements", recOf("text", "the seat is free again", "sources", []any{"SRC-1"})),
@@ -117,10 +117,11 @@ func TestShippedStoryWalk(t *testing.T) {
 	w.add(draft("findings", recOf("text", "Plan changed: a check was added", "closes", "the ticket")))
 	out, _ := w.next() // the stop: neither what the second reader changed is shown nor what they agreed to at the first
 	holdsAll(t, out, []string{"A second reader who did not write the plan", "REQ-3; ", "assumptions: nothing recorded"}, "Plan changed: a check", "REQ-1; ", "REQ-2; ")
-	w.stop(4, func() { w.add(draft("assumptions", recOf("text", "one member at a time", "why", "no word"))) })
+	holdsAll(t, out, []string{"autotests proposed: 0"})
+	_, brief := w.stop(4, func() { w.add(draft("assumptions", recOf("text", "one member at a time", "why", "no word"))) })
+	holdsAll(t, brief, []string{"You are the tester of one story"})
 
 	// testing, a reply to each part but the last
-	w.next()
 	for p := 1; p < 4; p++ {
 		w.reply("--page", strconv.Itoa(p))
 		w.next()
@@ -149,7 +150,7 @@ func TestShippedStoryWalk(t *testing.T) {
 
 	// the return, then the report
 	fresh := "Give this brief file to a subagent with a fresh context"
-	out, brief := w.next()
+	out, brief = w.next()
 	holdsAll(t, out+brief, []string{fresh, "assert the message too", "What the check sent back"}, "a remark")
 	w.owes("came back and is not answered")
 	w.add(draft("findings", recOf("text", "asserted it", "answers", []any{"FND-4"})))
@@ -180,9 +181,9 @@ func TestShippedStoryWalk(t *testing.T) {
 	save(`,"questions_open":[],"answers":[{"question":"1","effect":"nothing","checked":"the list"}]`)
 	w.next()
 
-	want := []string{"story_sources", "waiting", "story_sources", "waiting", "gate story_sources",
+	want := []string{"story_sources", "waiting", "story_sources", "gate story_sources",
 		"story_plan", "gate story_plan",
-		"story_plan_check", "waiting", "story_plan_check", "waiting", "gate story_plan_check",
+		"story_plan_check", "waiting", "story_plan_check", "gate story_plan_check",
 		"story_test", "story_test p2", "story_test p3", "story_test p4", "gate story_test",
 		"story_check 1", "story_check 1 p2", "gate story_check", "story_check 2", "gate story_check",
 		"story_test p4", "gate story_test", "story_check 2", "gate story_check", "story_report", "waiting",

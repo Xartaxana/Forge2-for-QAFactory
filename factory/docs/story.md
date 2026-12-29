@@ -40,7 +40,7 @@ Each step is handed over as in a free request: `factory free next --task <id>` c
 
 **Pages in parts.** A step or a checker may get its craft pages in several parts. After a part that is not the last, the agent writes the worker's reply to a file and passes it: `factory free said --task <id> --page <p> --file <file>`, or for a checker with `--checker <n>` before `--page`. `next` refuses to hand the next part until the reply is there. No reply is asked for the last part. The plan may add pages to a later step; they come with its first part. A page the package does not have is left out and recorded as a debt. `factory free status --task <id>` shows which part of how many is out.
 
-**Where results go.** The record names the places of the results. The check of changed files does not ask you about files in those places; a file deleted there is still asked about.
+**Where results go.** The record names the places of the results. The check of changed files does not ask you about files in those places; a file deleted there is still asked about. Nor does it ask about files the record names as evidence or as the output of a run.
 
 If the record cannot be read, `next` refuses and writes nothing. Restore the file and run `next` again, or end the request with `--choice stop`.
 
@@ -51,9 +51,9 @@ The story is designed to stop for you twice: after the sources, and after the ch
 You answer a stop in one of two ways.
 
 - **You agree and add nothing:** `factory free said --task <id> --question <n> --option go_on`, then `next`.
-- **Anything else:** your words, with `--file <file>` in place of `--option go_on`, then `next`. They go back to the step that stopped, it takes them in, and you are asked again with what changed, also when your words said to go on.
+- **Anything else:** your words, with `--file <file>` in place of `--option go_on`, then `next`. They go back to the step that stopped, it takes them in, and you are shown what changed, and the work goes on.
 
-Your agreement holds for what you were shown. When, before the work goes past the stop, a row you saw is replaced or ended, or a new row appears in those parts, other than your own answer taken in as a source, the program stops again and shows the new rows and the ended ones. A later step can still change such a row, for example a requirement, and that opens no stop. An older stop that was asked again is no longer answered: the refusal names the new number. Words said after `go_on`, before the work goes past the stop, take the agreement back. Words said after it has gone past open nothing again: every later brief carries them.
+Your agreement holds for what you were shown. When, before the work goes past the stop, a row you saw gets other words or is ended, or a new row appears in those parts, other than your own answer taken in as a source, the program shows the new rows, each with the row it stands in place of, and the ended ones, and goes on without waiting; what you say while a step works is passed to it at once where your harness allows, and otherwise before that step is closed. A row that only names another source is not shown again; one that became an assumption, or is one no more, is. A later step can still change such a row, for example a requirement, and that opens no stop. An older stop that was asked again is no longer answered: the refusal names the new number. Words said after `go_on`, before the work goes past the stop, take the agreement back. Words said after it has gone past open nothing again: every later brief carries them.
 
 As for any question, `factory free resume --task <id> --choice without` goes on with no answer, and you are not asked at the second stop or by a later step either; `--choice stop` ends the request. In the `comparison` and `night` modes nobody is asked: the stop is written to the record folder and carried along.
 
