@@ -576,3 +576,30 @@ carry: FS-48, FS-204
 - forge/hooks/budget.py: W-211, W-364
 - forge/hooks/foreign_write.py: D-31, W-253
 - forge/batteries.json: W-85, W-86
+- forge/tools/band.py: D-7
+- forge/tools/dispatch.py: D-4, W-779IMT, W-780IMT, the owner's word of 01.12.2026
+- forge/tools/journal.py: D-1, D-4, D-10, W-390, the owner's word of 26.11.2026
+- forge/tools/worklist.py: D-1, D-5, D-10, D-43, D-46HOU, D-48HOU, W-469HOU, W-470HOU, W-475JGZ, W-476JGZ, W-477JGZ, W-478JGZ, W-554PKP, W-574MQX, W-575MQX, W-576MQX, W-724IMT, W-727IMT, W-735IMT
+- forge/hooks/session_start.py: D-43, W-554PKP, W-650MQX, the owner's word of 27.11.2026 and of 08.12
+- forge/hooks/dispatch_line.py: D-4, W-210
+- forge/board/board.js: W-718IMT, W-719IMT, W-726IMT, W-735IMT, W-747IMT
+- forge/board/digest.py: W-745IQC
+- forge/board/serve.py: W-390, W-726IMT
+- forge/mechanisms.json::forge/mechanisms.json: W-285
+- forge/mechanisms.json::ci:size: W-285
+- forge/mechanisms.json::ci:worklist: W-574MQX
+- forge/mechanisms.json::forge/hooks/dispatch_line.py: W-210
+- forge/mechanisms.json::forge/hooks/session_start.py: D-43
+- forge/mechanisms.json::forge/remote.json: W-196
+- forge/mechanisms.json::forge/tools/dispatch.py: W-779IMT, W-780IMT
+- forge/mechanisms.json::forge/tools/trail.py: W-551PKP, W-553PKP, FO-1121
+- forge/mechanisms.json::forge/tools/retro.py: the owner's word of 25.11.2026
+- forge/mechanisms.json::forge/tools/size_ratchet.py: W-285
+- forge/mechanisms.json::forge/tools/memory.py: W-290, W-713VHO, W-715VHO
+- forge/mechanisms.json::forge/tools/archive.py: W-265, W-272, W-277, the owner's word of 23.12.2026
+- forge/mechanisms.json::forge/tools/words.py: D-43, D-46HOU, W-390
+- forge/mechanisms.json::forge/tools/worklist.py: D-43, D-46HOU, D-48HOU, W-573WAS, W-574MQX, W-575MQX, W-576MQX, W-577MQX, W-579MQX, W-724IMT, W-880CWD, the owner's word of 27.12.2026
+- forge/mechanisms.json::settings:dispatch_line.py: W-210
+- forge/mechanisms.json::forge/tools/product_docs.py: W-849DJU, W-852DJU, W-856DJU
+- forge/mechanisms.json::ci:product-docs: W-849DJU
+- forge/mechanisms.json::.claude/skills/product-docs/SKILL.md: W-849DJU, W-852DJU, W-856DJU

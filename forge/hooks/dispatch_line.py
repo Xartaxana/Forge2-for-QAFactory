@@ -1,6 +1,6 @@
 # card: C1-5
 # hook: PostToolUse
-"""PostToolUse hook on the Agent tool (owner's word W-210): writes the journal `dispatch` line after a launch returns, so the Lead
+"""PostToolUse hook on the Agent tool: writes the journal `dispatch` line after a launch returns, so the Lead
 spends no turn on it. It writes ONLY `dispatch` (accept, reject, return stay the Lead's) and never blocks: exit 0 always.
 
 dispatch_line.py [--root D]   the tool call JSON arrives on the input. The description (tool_input.description) is
@@ -158,7 +158,7 @@ def body(payload, note, root):
         tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
              "run it again: python -B forge/tools/journal.py --event dispatch --task %s --session %s --by lead --note=\"%s\"" % (task, sid, text))
     elif why:
-        # D-4: a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
+        # a launch names a prepared, not closed id; the refusal's own text is on stderr, which the Lead never sees (t-2133 F3)
         tell("dispatch_line: journal.py refused the line for %s: %s" % (task, why),
              "prepare it: `dispatch.py new` (no --task) issues an id, `dispatch.py new --task %s` re-prepares one after a reject; then journal.py --event dispatch --task <id> --note=\"%s\"" % (task, text))
     elif said:
