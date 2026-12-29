@@ -71,8 +71,12 @@ Take the result, remove the copy, give the stand back:
 
     Copy-Item -Recurse "$x\app\build\test-results\testDebugUnitTest" "$out\unit-xml" -ErrorAction SilentlyContinue
     Copy-Item -Recurse "$x\app\build\outputs\androidTest-results\connected" "$out\device-xml" -ErrorAction SilentlyContinue
-    Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'serve-fixtures' -and $_.CreationDate -gt (Get-Item (Split-Path $x)).CreationTime } |
-        ForEach-Object { Stop-Process -Id $_.ProcessId -Force }    # a server a script left holds the folder and answers 404 to the next patch
+    # a server a script left holds the folder and answers 404 to the next patch; it is known by a word only this copy serves
+    $mark = [guid]::NewGuid().ToString()
+    if (Test-Path "$x\testing") { New-Item -ItemType Directory -Force "$x\testing\fixtures" | Out-Null; Set-Content -Encoding ascii "$x\testing\fixtures\mark.txt" $mark }
+    Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'serve-fixtures' } | ForEach-Object {
+        $port = Get-NetTCPConnection -State Listen -OwningProcess $_.ProcessId -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty LocalPort
+        if ($port -and "$(curl.exe -s --noproxy '*' -m 5 "http://127.0.0.1:$port/mark.txt")" -eq $mark) { Stop-Process -Id $_.ProcessId -Force } }
     & $env:ADB reverse --remove-all
     Remove-Item -Recurse -Force (Split-Path $x)
     powershell -NoProfile -ExecutionPolicy Bypass -File measure/ao3-wrapper/stand/stand.ps1 -Action reset
@@ -88,5 +92,5 @@ These do not count: a build or compile error, any other timeout (`ComposeTimeout
 crash of the test process, an exception that is no assertion, a skipped or absent test, an assertion about something else: the build's
 name (`dev-local` for `dev-27`), a path, the stand, the test's own preparation. A line that fails alike under all three patches
 is one of these. A non-zero exit of Gradle alone proves nothing: read the
-XML, and see that it names the test. Where the run broke for one of these reasons, repeat it once, with
-`break-$n-again` in `$out`, and write down both.
+XML, and see that it names the test. Where the run broke for one of these reasons, or a wait
+for the very state the patch breaks ran out, repeat it once, with `break-$n-again` for `break-$n` in the line of `$out`, and write down both.

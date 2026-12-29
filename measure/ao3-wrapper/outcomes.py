@@ -18,7 +18,7 @@ PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 OWN = ("stages.jsonl", "ceilings.jsonl", "index.md", "knowledge.md", "onboard.json", "baseline.json",
        "record.yaml", "plan.json", "work.json", "save.json",
        "knowledge.yaml", "reply.md", "install.json", "opened.jsonl", "journal.jsonl")  # the factory's record: no evidence, tells the arm
-CODE = (".kt", ".java", ".kts", ".js", ".mjs", ".cjs", ".ts")  # here `factory` is a name of the code: kept, and the file is named at the end
+CODE = (".kt", ".java", ".kts", ".py", ".js", ".mjs", ".cjs", ".ts")  # here `factory` is a name of the code: kept, and the file is named at the end
 SCRIPTS = (".sh", ".py", ".js", ".mjs", ".cjs", ".ts", ".ps1", ".bat", ".cmd", ".kts")
 SKIP = (".light-factory/", ".claude/", "task/", "build/")
 IDS = ["CHK", "EVD", "TST", "LNK", "FND", "ASM", "ADP", "TGT", "UND", "REQ", "SRC", "DEL", "RUN", "CASE", "RES", "RED"]
@@ -101,7 +101,7 @@ def copy_outcome(work, files, out):
     def point(m):
         found = m[0].rstrip(".")
         rel = posixpath.normpath(found[found.index(".light-factory"):].replace("\\", "/"))
-        if "/evidence/" not in rel and (posixpath.basename(rel) in OWN or re.match(r"\.light-factory/(?:factory|free/[^/]+/pages)/", rel)):
+        if "/evidence/" not in rel and (posixpath.basename(rel) in OWN and rel.count("/") < 4 or re.match(r"\.light-factory/(?:factory|free/[^/]+/pages)/", rel)):
             return "(a record of the tool)" + m[0][len(found):]
         if not (rel.startswith(".light-factory/") and os.path.isfile(os.path.join(work, rel))):  # `..` must not leave the folder
             return m[0]

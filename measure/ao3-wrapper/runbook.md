@@ -195,8 +195,8 @@ $cells | python -B - $free $story; $cells | python -B - $request $story; $cells 
 
     Result files are copied into `$t` too; `outcomes.py` gives the judge a masked copy. No test of an arm runs beside another: one device.
 17. That a green test can fail: the three broken builds (`measure/ao3-wrapper/breaks/<n>.diff`, spec section 8, N5; built before this
-    step, written before the first run's results are opened), each arm's green tests once on each patched clone: red by an assertion on at
-    least one = shown to fail. Then, for at most five sampled tests of an arm that no broken build turned red, the operator breaks the
+    step, written before the first run's results are opened), each arm's green tests once on each patched clone: red by an assertion, or
+    by a wait that the README named below counts, on at least one = shown to fail. Then, for at most five sampled tests of an arm that no broken build turned red, the operator breaks the
     product line by line. A test red on the product as it is, with its own assertion, on a bug the judge confirms, has shown it already.
     The commands for one arm and what counts as shown to fail: `measure/ao3-wrapper/breaks/README.md`.
 18. The blind copies, into a folder outside the repository that is absent or empty, letters by a throw:
