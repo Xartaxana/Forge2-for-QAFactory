@@ -1765,8 +1765,9 @@ def test_facts_in_one_repository(box):  # expected from: the node's one real rep
 W1, W3 = "W-1" + journal.tag_of("sa"), "W-3" + journal.tag_of("sc")
 
 
-def move_w(root):
-    assert words.main(["--root", str(root), "promote", W1]) == 0
+def move_w(root, rid=W1):  # both files by hand: a record leaves the project's file for the forge's
+    own, forge = words.read_halves(str(root))[0]
+    by_hand(root, [r for r in own if r["id"] != rid], forge + [r for r in own if r["id"] == rid])
 
 
 def add_w(root):
@@ -1787,7 +1788,7 @@ MOVED = [["W-2"], ["W-1"]]  # the project's file, the forge's: the moved record 
 
 
 @pytest.mark.parametrize("mine, other", [(move_w, add_w), (add_w, move_w)])
-def test_merge_of_a_promote_with_an_add(clone, capsys, mine, other):  # row G1
+def test_merge_of_a_move_with_an_add(clone, capsys, mine, other):  # row G1
     seeded(clone)
     (clone / words.PRINCIPLES).write_text("")
     on(clone, "theirs", other)
@@ -1800,7 +1801,7 @@ def test_merge_of_a_promote_with_an_add(clone, capsys, mine, other):  # row G1
 
 
 @pytest.mark.parametrize("how", ["rebase", "cherry-pick"])
-def test_replaying_an_add_onto_a_promote(clone, how):  # row G2
+def test_replaying_an_add_onto_a_move(clone, how):  # row G2
     seeded(clone)
     on(clone, "theirs", add_w)
     on(clone, "main", move_w)
@@ -1811,29 +1812,29 @@ def test_replaying_an_add_onto_a_promote(clone, how):  # row G2
 
 
 @pytest.mark.parametrize("how, ends", [("rebase", 0), ("cherry-pick", 1)])
-def test_replaying_a_promote_stops_with_the_door(clone, how, ends):  # row G2: the other side's commit is unknown
+def test_replaying_a_move_stops_with_the_door(clone, how, ends):  # row G2: the other side's commit is unknown
     seeded(clone)
     on(clone, "theirs", move_w)
     on(clone, "main", add_w)
     pick = ("rebase", "main", "theirs") if how == "rebase" else ("cherry-pick", "theirs")
     got = sh(clone, *pick, ok=False)
-    assert got.returncode != 0 and W1 + ": present at the base" in got.stdout and "words.py promote " + W1 in got.stdout, got.stdout
+    assert got.returncode != 0 and W1 + ": present at the base" in got.stdout and "use git merge in place of a rebase" in got.stdout, got.stdout
     sh(clone, how, "--abort")
     sh(clone, "checkout", "-q", "main")
     move_w(clone)
-    sh(clone, "commit", "-qam", "promote here")
+    sh(clone, "commit", "-qam", "move here")
     # the same records on both sides now: a rebase drops the commit, a cherry-pick stops as empty
     assert (sh(clone, *pick, ok=False).returncode != 0) == bool(ends)
 
 
-def test_reverting_a_promote_after_both_files_changed(clone):  # row G2
+def test_reverting_a_move_after_both_files_changed(clone):  # row G2
     seeded(clone)
     on(clone, "main", move_w)
-    promoted = sh(clone, "rev-parse", "HEAD").stdout.strip()
+    moved = sh(clone, "rev-parse", "HEAD").stdout.strip()
     on(clone, "main", lambda r: word_add(r, 2, "sb"), lambda r: word_add(r, 3, "sc"),
-       lambda r: words.main(["--root", str(r), "promote", W3]))
-    got = sh(clone, "revert", "--no-edit", promoted, ok=False)
-    assert got.returncode != 0 and "(door: a revert of a promote" in got.stdout, got.stdout
+       lambda r: move_w(r, W3))
+    got = sh(clone, "revert", "--no-edit", moved, ok=False)
+    assert got.returncode != 0 and "(door: a revert of a move" in got.stdout, got.stdout
 
 
 def by_hand(root, own, forge):
@@ -1881,7 +1882,7 @@ def test_a_wrong_commit_offered_as_theirs_is_unknown(clone, capsys, monkeypatch,
     assert "git names no commit of that side here" in capsys.readouterr().out and (clone.parent / "a").read_bytes() == was
 
 
-def test_a_promoted_record_is_no_new_word(box):  # row G5
+def test_a_moved_record_is_no_new_word(box):  # row G5
     t = box.add()
     card = box.store()["records"][0]
     held = [{"id": "W-1", "kind": "word", "words": "about %s" % t}]
