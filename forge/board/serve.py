@@ -30,6 +30,7 @@ import answers
 import digest
 import project
 import words as registry
+import child
 ASSETS = {"/": ("index.html", "text/html"), "/board.js": ("board.js", "text/javascript"),
           "/board.css": ("board.css", "text/css")}
 NO_TEXTS = "The board's texts cannot be read: restore forge/board/texts.json."
@@ -41,6 +42,9 @@ LINES = {"returned": "now.returned", "left": "now.left", "accepted": "now.accept
 DOUBTS = ("named", "waits_closed", "main_unread")  # not confirmed: they stand beside the line of what happens now
 GIT_WAIT_S = 5  # each git call of a load; the slowest measured took 0.55 s
 KEPT = (None, None)  # (what the facts were read from, digest.computed's answer)
+SPEND_CAP_S = 1800  # the first count reads every transcript of the computer
+SPENDING = threading.Lock()  # one run at a time: two presses, two tabs
+SPEND = dict(running=False, since=None, code=None, why="")  # the last run of this server
 
 
 def screen():
@@ -404,6 +408,59 @@ def change(body):
         raise Refused("error.action")
 
 
+def told(code, out):
+    """The line a run ended with: for `not shared` (exit 3) the tool's own line, else the last one."""
+    if code is None:
+        return "cannot start " + sys.executable
+    lines = [x for x in out.decode("utf-8", "replace").splitlines() if x.strip()]
+    own = [x for x in lines if code == 3 and x.startswith("spend: not shared: ")]
+    return (own or lines or [""])[-1]
+
+
+def spend_run():
+    """Count, share and make the page, in a thread of its own: it takes no board lock and writes nothing of the work list."""
+    argv = [sys.executable, "-B", str(FORGE / "tools/spend_share.py"), "--root", str(ROOT), "--page"]
+    # unbuffered: with stderr joined to stdout, a held stdout line would end up after the refusal
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
+    code = None
+    try:
+        got, out, capped = child.run_child(argv, env, "", SPEND_CAP_S, err=subprocess.STDOUT)
+        if capped:
+            why = "no end after 30 minutes"
+        else:
+            code, why = got, told(got, out)
+    except Exception as exc:  # the run must end and be told, or the button waits for ever
+        why = "%s: %s" % (type(exc).__name__, exc)
+    SPEND.update(running=False, code=code, why=why)
+
+
+def spend_press():
+    with SPENDING:
+        if not SPEND["running"]:
+            SPEND.update(running=True, since=datetime.now(timezone.utc).isoformat(), code=None, why="")
+            threading.Thread(target=spend_run, daemon=True).start()
+
+
+def spend_page():
+    """The page file, or None. The spend tool is imported here so that its fault costs the button, never the board."""
+    try:
+        import spend
+        path = Path(spend.page_file(str(ROOT)))
+        return path if path.is_file() else None
+    except Exception:  # no memory folder, or a tool that does not import
+        return None
+
+
+def spend_state():
+    table = screen()[1]
+    got, page = dict(SPEND), spend_page()
+    try:
+        at = page and datetime.fromtimestamp(page.stat().st_mtime, timezone.utc).isoformat()
+    except OSError:
+        at = None
+    return dict(got, since=got["since"] and local_time(table, got["since"]), page=at and local_time(table, at))
+
+
 class Handler(BaseHTTPRequestHandler):
     def reply(self, body, mime="application/json", status=200):
         if mime == "application/json":
@@ -420,6 +477,12 @@ class Handler(BaseHTTPRequestHandler):
     def local(self):
         return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
 
+    def send_spend_page(self):
+        page = spend_page()
+        if page is None:
+            return self.send_error(404)
+        self.reply(page.read_bytes(), "text/html")
+
     def do_GET(self):
         if not self.local():
             return self.send_error(403)
@@ -432,6 +495,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(snapshot())
             elif url.path == "/api/calibration":
                 self.reply(calibration())
+            elif url.path == "/api/spend":
+                self.reply(spend_state())
+            elif url.path == "/spend":
+                self.send_spend_page()
             elif url.path == "/source":
                 records, rows, _ = read_work()
                 allowed = {f["source"] for e in rows["epics"] for f in e["features"]}
@@ -458,7 +525,7 @@ class Handler(BaseHTTPRequestHandler):
         if (not self.local() or self.headers.get("Origin") != "http://" + self.headers["Host"]
                 or self.headers.get("Content-Type") != "application/json"):
             return self.send_error(403)
-        if self.path != "/api/board":
+        if self.path not in ("/api/board", "/api/spend"):
             return self.send_error(404)
         try:
             if not 0 < size <= 65536:
@@ -466,6 +533,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw)
             if not isinstance(body, dict):
                 return self.send_error(400)
+            if self.path == "/api/spend":
+                spend_press()
+                return self.reply(spend_state())
             with LOCK:
                 lockfile = Path(tempfile.gettempdir()) / f"forge-board-{CHECKOUT}.lock"
                 fd = journal.take_lock(lockfile, wait_s=1)
