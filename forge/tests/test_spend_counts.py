@@ -9,13 +9,15 @@ import shutil
 
 import pytest
 
-from test_spend import home, put, repo, reply, run, session, totals, user  # noqa: F401 -- `home` isolates every test
+import test_spend
+from test_spend import put, repo, reply, run, session, totals, user
 import band
 import journal
 import spend
 import spend_counts
 
 DAY = "2026-02-10"
+home = test_spend.home  # its autouse fixture: no test sees the real home folder
 
 
 def computer(tmp_path, monkeypatch, name):
