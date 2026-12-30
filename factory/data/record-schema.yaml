@@ -87,7 +87,7 @@
     "origin": {"type": "text", "says": "what this work did to it", "known": ["new", "changed", "existing"]},
     "doubles": {"type": "text", "says": "what stands in for a real part, and what that leaves unproven"}
   }},
-  "links": {"prefix": "LNK", "steps": ["story_test", "story_report"], "add_only": ["story_report"], "needs": [["expected", "test", "assert"], ["expected", "why"]], "fields": {
+  "links": {"prefix": "LNK", "steps": ["story_test"], "needs": [["expected", "test", "assert"], ["expected", "why"]], "fields": {
     "expected": {"type": "expected", "says": "what the assert proves"},
     "test": {"type": "ref:tests", "says": "the test that holds the assert"},
     "assert": {"type": "text", "says": "the file, the group or title as the file writes it, the words of the check, and its value, role or place; never a line number"},

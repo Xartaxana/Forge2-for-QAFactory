@@ -345,7 +345,7 @@ func TestReportOnlyAdds(t *testing.T) {
 	req := must(t, s, report, row("requirements", f{"text": "late", "sources": src}))[0]
 	chk := must(t, s, report, row("checks", f{"requirements": req, "what": "w", "then": []any{"seen"}, "level": "e2e", "mode": "manual", "mode_why": "by hand"}))[0]
 	evd := must(t, s, report, row("evidence", f{"files": "full.log", "shows": "x", "stand": "a", "build": "b"}),
-		row("links", f{"expected": chk + ".1", "why": "after the testing"}), row("cases", f{"checks": chk, "why": "after the testing"}))[0]
+		row("cases", f{"checks": chk, "why": "after the testing"}))[0]
 	must(t, s, report, row("results", f{"expected": chk + ".1", "result": "passed", "evidence": evd}))
 	_, err = Revise(s, "r-1", report, []Change{{ID: "REQ-1", Fields: f{"text": "weaker"}}})
 	refused(t, err, "only adds here")
