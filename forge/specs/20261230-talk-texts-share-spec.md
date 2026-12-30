@@ -127,3 +127,20 @@ Fixes of the plan review applied by the Lead: `forge/specs/reviews/20261230-talk
 ## Not done
 
 A session's subagents (the reading tool gives none; the memory leaves them out everywhere). Deleting a text from the branch. A schedule.
+
+## State on 30.12.2026: what is left and how to go on
+
+N1 and N2 are landed. Two past sessions of the 40 are taken; the other 38 and one cloud trial are left.
+
+The 38 past sessions (L-725SKE). The owner allowed the reading, by one scripted run of light agents, in the chat of 30.12.2026. The app's own permission check refused all four agents of that run; the script stopped itself and no other road was tried. The rule that allows `mcp__claude-code-remote__list_events` is added to the settings by the owner, never by a session. Then:
+- one scripted run (Workflow): the ids of `talk_share.py missing`, four sessions at a time, per session a chain of light agents, each ten pages of `limit` 100 from the `first` id the one before it returned; a refused call stops the run. The script of the refused run: `page-past-cloud-sessions-wf_750f0038-cba.js` in the folder `workflows/scripts` of session 3ddd721b's transcripts;
+- `take` on every id, then `send`, then the card is closed.
+
+Measured on the two (24 pages and 49 pages, the second read at `limit` 30 for its later part):
+- `limit` 100 reads three hours of a session in 18 calls, `limit` 30 forty-five minutes in 35: a page's size budget is the same, so 100 it is, though more rows are cut;
+- of 159 spoken messages 9 are cut; 276 rows marked `tool output or message to Claude, start only` are left out, a long message may be among them;
+- an agent starts at 54K tokens and grows by about 12K a page; the four together cost under one dollar at list prices. A prompt over 100K tokens costs five times as much a token;
+- estimate, not verified: about 1650 pages and 15 to 30 dollars for the 38, by the time between their commits; two of them are far longer than the rest.
+A call of the main session with another `limit` and no `before_id` begins a new chain: `take` then asks for the page before it.
+
+The cloud trial (L-730SKE, goals 1 and 2). The owner allowed it in the chat of 30.12.2026; the app refuses a cloud start while the owner works over Remote Control, so it is started in a turn written on the computer. Environment `Default`, a light brief, reading only: `add_repo` for the repository the setting names, `talk_share.py find` with one phrase, then the found session's short id, date and line, compared with `memory.py find` here. The phrase is one that stands in the sent texts and nowhere in this repository (`git grep` over origin/main finds nothing); it is written in no file here.
