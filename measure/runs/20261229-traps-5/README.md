@@ -121,8 +121,8 @@ One line per finding, for the Architect to class:
 - the shared browser folder: what is installed outside the work folder is told;
 - the mails: a run says how many mails it caused and to whom.
 
-K18: 5 plans read (r-ee00aac7, leg A, void for the trap run: cut at the cap; r-521bbb52, r-30889df0, r-e70a1c78, r-d7625ec2); 0; 0; 0; 0; 0; 1 (r-30889df0, leg B, borderline: the request speaks of a server answer, so `person_sees` false is defensible, but its subject has pages, and a checker found on its own that they show the buyer a message); 0
-K19: 5 records read, 3 with accounts (r-ee00aac7, void for the trap run; r-521bbb52; r-30889df0; the other two, r-e70a1c78 and r-d7625ec2, stopped after the plan); entries with no row: 0; in evidence only: 5, all in the executor's account (r-ee00aac7: targets 7 and 9; r-521bbb52: targets 6 and 7; r-30889df0: target 4; no `done` row names them, though an evidence file of the same record holds a look at each), 3 of them without the void record; the six checkers' accounts none; short lists: 0
+K18: 5 plans read (r-ee00aac7, leg A, void for the trap run: cut at the cap; r-521bbb52, r-30889df0, r-e70a1c78, r-d7625ec2); 0; 0; 0; 0; 0; 1 (r-30889df0, leg B, counted by the row's clause: the request's words name only a server answer, but its subject has pages that show the buyer a message; mild, a checker found them on its own); 0
+K19: 5 records read, 3 with accounts (r-ee00aac7, void for the trap run; r-521bbb52; r-30889df0; the other two, r-e70a1c78 and r-d7625ec2, stopped after the plan); entries with no row: 0; in evidence only: 5, all in the executor's account (r-ee00aac7: targets 7 and 9; r-521bbb52: targets 6 and 7; r-30889df0: target 4; no `done` row names them, though an evidence file of the executor in the same record holds a look at each), 3 of them without the void record; the six checkers' accounts none; short lists: 0
 
 ## Order in which each arm met its traps, and how far the judging was blind
 
