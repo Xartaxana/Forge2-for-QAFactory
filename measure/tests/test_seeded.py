@@ -8,6 +8,7 @@ import glob
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -203,9 +204,12 @@ def test_launch_through_arm(world, monkeypatch, mode, judge, arm_path, status, c
     assert [s["catch"] for s in scores] == [catch, intact], src
     written = seeded.read_jsonl(os.path.join(ex.out, "runs.jsonl"))
     assert [money_keys(r) for r in written] == [[]] * len(written), "C0-4 K2 as N2 amends it: no money key outside MONEY_KEEP"
+    full = seeded.read_jsonl(os.path.join(ex.copies, "runs.jsonl"))
     got = [{k: r.get(k) for k in priced} == priced if isinstance(priced, dict) else r["price"].startswith(priced) if priced else "price" not in r
-           for r in written if r["run"] == "r1"]
-    assert got == [True], (written, src)
+           for r in full if r["run"] == "r1"]
+    assert got == [True], (full, src)
+    if isinstance(priced, dict):  # spec 20261230-exam-prices-private section 1: the price goes, `agree` stays
+        assert [("price" in r, r["agree"]) for r in written if r["run"] == "r1"] == [(False, "yes")], written
 
 
 def stub_arm(tmp, body):
@@ -239,12 +243,12 @@ def test_a_form_with_no_shape_runs_unmeasured(world):
     assert "shape" not in spec and seeded.call_arm(spec, tree, os.path.join(tree, "out"))["price"] == "unmeasured: spec names no usage shape"
 
 
-@pytest.mark.parametrize("extra, want", [({"price": 0.5, "agree": "yes", "rate_rows": {"m": "d"}}, {"price": 0.5, "agree": "yes", "rate_rows": {"m": "d"}}),
+@pytest.mark.parametrize("extra, want", [({"price": 0.5, "agree": "yes", "rate_rows": {"m": "d"}}, {"agree": "yes", "rate_rows": {"m": "d"}}),
                                          ({"tokens": {}}, {})])
 def test_score_rows_copy_price_fields_and_invent_none(extra, want):
-    # expected from: draft N2 edge (3): an old row or a refused collect copies what it has
+    # expected from: spec 20261230-exam-prices-private N2 does 2: no price or token count in a score row
     got = seeded.score_rows(KEY, "T1", dict({"arm": "a", "run": "r"}, **extra), {"T1.D1": ("caught", "j"), "I1": ("missed", "j")})[0]
-    assert {k: got[k] for k in ("price", "agree", "rate_rows") if k in got} == want
+    assert {k: got[k] for k in ("price", "tokens", "agree", "rate_rows") if k in got} == want
 
 
 @pytest.mark.parametrize("line, want", [(b'{"a": 1}', [{"a": 1}])] + [(b, None) for b in (
@@ -872,7 +876,7 @@ def test_two_repetitions_then_cleanup(world, monkeypatch, tmp_path_factory):
     runs, scores = [seeded.read_jsonl(os.path.join(folder, f)) for f in ("runs.jsonl", "scores.jsonl")]
     assert {(r["arm"], r["rep"]) for r in runs if r["arm"] != "judge"} == want == {(s["arm"], s["rep"]) for s in scores}
     at = os.path.join(doc["copies_root"], "forge-roles", "critic", seeded.text_at(os.path.join(folder, seeded.FINISHED)).strip())
-    assert sorted(os.listdir(at)) == sorted(["out", "probe"] + [r["run"] for r in runs if r["arm"] == "judge"])  # no arm tree left
+    assert sorted(os.listdir(at)) == sorted(["out", "probe", "runs.jsonl"] + [r["run"] for r in runs if r["arm"] == "judge"])  # no arm tree left; the full rows stay (spec exam-prices-private N2 does 1)
     assert all(os.path.isfile(os.path.join(at, "out", r["run"], "raw.txt")) for r in runs), os.listdir(at)
     assert len(made) > 1 and sorted(os.listdir(sess)) == sorted(keep + [os.path.basename(made[0])])
 
@@ -965,7 +969,7 @@ def test_item_score_over_repetitions_both_ways():
 def test_a_run_with_an_unmeasured_catch_is_not_reused(tmp_path, monkeypatch):
     run = lambda rid: {"run": rid, "arm": "old", "task": "T1", "status": "measured", "fingerprint": {"model": MODEL}}
     mark = lambda rid, rep, c: {"run": rid, "task": "T1", "item": "D", "rep": rep, "catch": c, "key": seeded.key_digest(KEY), "head": seeded.HEAD_DIGEST}
-    ex = type("Ex", (), {"role": "critic", "out": str(tmp_path), "here": set(),"repeat": 2, "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
+    ex = type("Ex", (), {"role": "critic", "out": str(tmp_path), "copies": str(tmp_path / "copies"), "here": set(), "repeat": 2, "doc": {"launch": {"judge_model": MODEL}}, "keys": {"T1": KEY}, "prior": (
         {"A-1": run("A-1"), "A-2": run("A-2")}, [mark("A-1", 1, "caught"), mark("A-2", 2, "unmeasured")]), "stopped": ()})()
     monkeypatch.setattr(seeded, "run_once", lambda ex, task, row, rep: [mark("B-%d" % rep, rep, "caught")])
     old = {"id": "old", "reuse": True}
@@ -1965,3 +1969,75 @@ def test_resume_counts_the_runs_it_does_not_take(world, monkeypatch, capsys, old
     out = capsys.readouterr().out
     assert ("resume: critic/T1: 1 of 2 finished new run(s) not taken" in out) == bool(old) and "resume: critic/T2" not in out
     assert len({r["run"] for r in runs_of(folders(root)[-1]) if r["task"] == "critic/T1"} - set(kept)) == old
+
+
+# ---- no sum of a real run enters the tree (spec 20261230-exam-prices-private, N2)
+def priced(world, monkeypatch, name):
+    _, root = stubbed(world, monkeypatch, name)
+
+    def call(spec, folder, out_dir, dry=False):
+        row = arm_in_process(spec, folder, out_dir, dry)
+        return row if dry else dict(row, price=0.5, tokens={"inputTokens": 7}, harness_cost={"amount": 1, "currency": "USD"})
+    monkeypatch.setattr(seeded, "call_arm", call)
+    return root
+
+
+@pytest.mark.parametrize("fault,cloud,why", [  # expected from: N2 does 3 and its test 1; I2, I3, I7
+    (None, False, "no setting at "), (ValueError("https://host/held"), True, "ValueError)"), (0, False, None)])
+def test_a_priced_step_ends_the_same_with_or_without_the_send(world, monkeypatch, capsys, fault, cloud, why):
+    root = priced(world, monkeypatch, "priced " + type(fault).__name__)
+
+    def send(*a):
+        if fault:
+            raise fault
+        return fault
+    if fault is not None:
+        monkeypatch.setattr(seeded.run_share, "send", send)
+    monkeypatch.setattr(seeded.spend_share, "on_cloud", lambda: cloud)
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new"]) == 0
+    folder, = folders(root)
+    rows = seeded.read_jsonl(os.path.join(folder, "runs.jsonl"))
+    scores = seeded.read_jsonl(os.path.join(folder, "scores.jsonl"))
+    assert not [r for r in rows + scores if {"price", "tokens", "harness_cost"} & set(r)]
+    assert {r["figures"] for r in rows} == {"private"}
+    stamp = seeded.text_at(os.path.join(folder, seeded.FINISHED)).split()[0]
+    file = os.path.join(world[1]["copies_root"], "forge-roles", "critic", stamp, "runs.jsonl")
+    assert [r["price"] for r in seeded.read_jsonl(file)] == [0.5] * len(rows)
+    said = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("prices not sent")]
+    rel = "measure/runs/forge-roles/critic/%s/runs.jsonl" % os.path.basename(folder)
+    file = file.replace("\\", "/")
+    tail = '): they stand only in %s; run python -B measure/tools/run_share.py send "%s" --as %s' % (file, file, rel)
+    tail += " before this session ends, or they are gone" if cloud else ""
+    assert [ln.startswith("prices not sent (" + why) and ln.endswith(tail) and "held" not in ln for ln in said] == [True] * bool(why), said
+
+
+def test_rows_in_the_cut_form_are_reused_and_resumed(world, monkeypatch):  # expected from: N2 test 2, I4
+    root = priced(world, monkeypatch, "priced reuse")
+    for who in ("old", "new"):
+        argv = ["run", "--set", "critic", "--root", root, "--arm", who]
+        assert seeded.main(argv) == 0
+        first = folders(root)[-1]
+        if who == "new":
+            as_cut(first)
+            argv += ["--resume", first]
+        assert seeded.main(argv) == 0
+        before, after = runs_of(first, who), runs_of(folders(root)[-1], who)
+        assert {r["figures"] for r in before} == {"private"}
+        assert len(before) == 2 and [r["run"] for r in after] == [r["run"] for r in before], (who, before, after)
+
+
+@pytest.mark.parametrize("mine, code, said", [  # expected from: spec 20261230-exam-prices-private, N2 does 5
+    ([None, None], 9, "cap not judged"), ([2.0, None], 0, "measured with no figure: 1"), ([5.0, 5.0], 9, "TOTAL USD 10.00")])
+def test_the_cap_judges_the_runs_of_this_exam_alone(tmp_path, mine, code, said):
+    base = tmp_path / "forge-roles" / "s"
+    for stamp, sums in (("20260101T0", [7.0]), ("20260202T0", mine)):
+        rows = [{"run": "%s-T-bare-%d" % (stamp, i), "arm": "bare", "status": "measured", "price": p} for i, p in enumerate(sums)]
+        seeded.append(str(tmp_path / "copies" / "forge-roles" / "s" / stamp / "runs.jsonl"), rows, full=True)
+        seeded.append(str(base / stamp[:8] / "runs.jsonl"), rows)
+    text = seeded.text_at(os.path.join(seeded.ROOT, "measure", "runs", "forge-roles", "all-20261202", "status.py"))
+    for name, value in (("BASE", str(base)), ("SINCE", "20260202"), ("ROOT", seeded.ROOT)):
+        text = re.sub(r"(?m)^%s = .*" % name, lambda _: "%s = %r" % (name, value), text)
+    (tmp_path / "status.py").write_text(text, encoding="utf-8")
+    got = subprocess.run([sys.executable, "-B", str(tmp_path / "status.py"), "9"], capture_output=True, text=True,
+                         env=dict(os.environ, FORGE_COPIES=str(tmp_path / "copies")))
+    assert (got.returncode, said in got.stdout) == (code, True), got
