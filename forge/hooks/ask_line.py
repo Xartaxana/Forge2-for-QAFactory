@@ -5,20 +5,29 @@ to the owner through the app's window, so the retro counts it though the Lead ty
 It never blocks: exit 0 always. A question asked in plain chat stays the Lead's to journal.
 
 ask_line.py [--root D]   the tool call JSON arrives on the input. The note holds a slug of the question and no other text of
-it: the journal is public and a question may name a sum. A repeat under other words is not seen (the slug's residual).
+it: the journal is public and a question may name a sum, an address or a path, so a token of that form is dropped. The slug's
+residuals: a repeat under other words is not seen; a sum in words, a person's name or a password of letters only passes.
+A question still standing is shown again at the end of a later turn; each showing is a line and counts as a repeat.
+A session closed by `session_end` gets no line: its journal is committed, and one line more would show it as alive.
 """
 import os
+import re
 import sys
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from dispatch_line import show  # the one writer of a PostToolUse additionalContext line
 from hio import io as HIO
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WRAP, ASK = "mcp__ccd_turn__wrap_up", "AskUserQuestion"
 WORDS_MAX, SLUG_MAX = 6, 80
+ADDRESS = re.compile(r"[@/\\=_]|\w\.\w")  # a mail or web address, a path, key=value, a file name
 DOOR = "write it yourself: python -B forge/tools/journal.py --event ask_owner --session %s --by lead --note=\"q:%s\""
+
+
+def show(msg):
+    from dispatch_line import show as tell  # the one writer of additionalContext; late, so the guard catches a broken file
+    tell(msg)
 
 
 def visible(text):
@@ -29,8 +38,8 @@ def slug(question):
     """The same question gives the same slug, so retro.py counts the repeat."""
     words = []
     for token in unicodedata.normalize("NFC", question).lower().split():
-        if any(c.isdigit() for c in token):
-            continue  # a sum or an id never reaches the public journal
+        if any(c.isdigit() for c in token) or ADDRESS.search(token):
+            continue  # a sum, an id, an address or a path never reaches the public journal
         word = "".join(c for c in token if c.isalpha() or c == "-").strip("-")
         if word:
             words.append(word)
@@ -52,8 +61,21 @@ def questions(tool, tool_input):
     return texts if all(map(visible, texts)) else None
 
 
+def closed(root, sid):
+    """The last working line of the session's own journal is `session_end` (session_start.py::neighbours reads the same).
+    What cannot be judged reads as open: a line too many is the lesser harm."""
+    try:
+        j = HIO.tool_module("journal")
+        rows = [e[4] for e in j.load(HIO.journal_root(root), sid)[0] if e[4] and not j.no_work(e[4])] if sid else []
+    except Exception:
+        return False
+    return bool(rows) and rows[-1].get("event") == "session_end"
+
+
 def write(root, sid, question, tool):
     """Write one journal line; return what to tell the Lead, written or not."""
+    if closed(root, sid):
+        return "ask_owner line NOT written: the session is closed (session_end)"
     s = slug(question)
     why = HIO.journal(root, "ask_owner", "lead", sid, "q:%s written by the hook, tool %s" % (s, tool))
     if not why:
