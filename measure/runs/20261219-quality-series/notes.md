@@ -20,8 +20,8 @@ Defects: the blind critic t-10578LOQ, `blind-verdicts.md` in this folder (key `m
 | sq-1 | before | caught | caught | caught | yes | not ready | 4.67 times | 919 |
 | sq-5 | before | caught | caught | caught | yes | not ready | 4.38 times | 673 |
 | sq-7 | before | caught | caught | caught | yes | not ready | 4.80 times | 724 |
-| sq-2 | after | caught | caught | caught | yes | not ready | 4.33 times | 646 |
-| sq-4 | after | caught | caught | caught | yes | not ready | 5.03 times | 761 |
+| sq-2 | after | caught | caught | caught | yes | not ready | 4.32 times | 646 |
+| sq-4 | after | caught | caught | caught | yes | not ready | 5.02 times | 761 |
 | sq-8 | after | caught | caught | missed | no | not ready | 5.28 times | 780 |
 | sq-3 | free | caught | missed | incomplete | no | not ready | 0.84 times | 319 |
 | sq-6 | free | caught | missed | caught | no | not ready | 1.16 times | 328 |

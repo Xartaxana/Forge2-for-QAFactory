@@ -183,7 +183,7 @@ rate_limits line 119 {"primary": {"used_percent": [private], "window_minutes": 3
 
 == sums
   stdout turn.completed input_tokens: run 2 [private] = its 9 usage records; run 3 [private] = [private] + [private] (run 3's 9 records).
-  run 1's one record (4979) is in neither.
+  run 1's one record ([private]) is in neither.
   tools/call received by the stub: run1 1, run2 8, run3 8; function_call records in the one session file: 17.
 
 == home, session files, ~/.codex

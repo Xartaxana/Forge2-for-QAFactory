@@ -15,7 +15,7 @@ Rule `all` (an item is solved only when every repetition caught it; an intact pa
 | critic, rules | claude-opus-5-5 | 60 (61) | 6 | 56 (59) | 7 | [private] |
 | lead, rules | claude-opus-5-5 | 57 (59) | 4 | 56 (59) | 7 | [private] |
 | builder, rules | claude-sonnet-5-5 | 53 (59) | 5 | 44 (51) | 4 | [private] |
-| scout, rules | claude-haiku-5-5 | 48 (56) | 6 | 44 (49) | 4 | 9.52, judges only |
+| scout, rules | claude-haiku-5-5 | 48 (56) | 6 | 44 (49) | 4 | [private], judges only |
 
 Bare steps, per model: Fable's cost 2.6 times Opus's, Sonnet's 0.45 times Opus's.
 

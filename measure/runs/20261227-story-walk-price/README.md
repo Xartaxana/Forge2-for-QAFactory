@@ -12,16 +12,16 @@ lines, all and net of moved ones; it is no part of the price. Commands: the head
 
 An **estimate**: the turns and the growth of the tester's context are taken from other work of the third pass.
 
-| step | by the real sizes, times the table of part C |
+| step | by the real sizes, against the table of part C |
 |---|---|
-| sources | 1.08 to 1.30 times |
-| plan | 0.65 to 1.15 times |
-| testing | 0.91 to 1.55 times |
-| check: second tester and critic | 0.95 to 1.11 times |
-| return after the check | 3.08 to 4.64 times by the tester who did the work; 0.86 to 1.80 times by a fresh one |
-| report | 0.94 to 1.39 times |
-| leading agent | 1.00 to 1.14 times |
-| together | 1.03 to 1.52 times; with a fresh worker for the return 0.91 to 1.37 times |
+| sources | above it |
+| plan | from below it to above it |
+| testing | from below it to far above it |
+| check: second tester and critic | about the same |
+| return after the check | several times above it by the tester who did the work; from below it to above it by a fresh one |
+| report | from below it to above it |
+| leading agent | the same or a little above |
+| together | above it from end to end; with a fresh worker for the return from below it to above it |
 
 What moves it, most first:
 

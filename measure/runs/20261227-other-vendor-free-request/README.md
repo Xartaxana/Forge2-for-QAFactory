@@ -62,8 +62,8 @@ the adapter (`unproved: exit 17`). Tokens and windows of that session are from t
 | 4 | 0 | 214.1 s | 48 |
 | 5 | 0 | 247.9 s | 66 |
 
-Carriers: `price.json` of each part; part 2 as said above. The window readings before and after are private (the last
-row of the first measurement's price table; nothing else is known to have run between). A session of this run
+Carriers: `price.json` of each part; part 2 as said above. The window readings before and after are private (before: the last
+reading of the first measurement; nothing else is known to have run between). A session of this run
 took more of the five-hour window than one
 of the first measurement, whose given was smaller. No figure in money: Codex reports none.
 

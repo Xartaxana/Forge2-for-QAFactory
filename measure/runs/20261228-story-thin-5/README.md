@@ -62,7 +62,7 @@ The plan's critic, brought back by W-910CWD, apart: thin5-story-1 0.5 times the 
 **Packs of `qa-collect`** (three, made after the runs; nothing was sent; no user name, path or project name in them): thin5-story-1 one path and one return (17 problems at the end of story_check); thin5-story-2 one return (the same place, about 23 problems); thin5-request-1 one path and one return (free_final: a row of knowledge whose source was a record of the factory).
 
 **The operator's answers, for the owner** (W-808CWD: none of them is her yes). The whole list, 29 points with the runs that got each: `forge/specs/reviews/20261229-thin-pass-5-stage2-rows8-10.md`, Row 10. The least certain:
-1. thin5-request-1: free shipping at exactly 50.00 was called a low bug. AGAINST the project's documents ("Standard shipping is free from 50.00 after discount"); only the page's "Free over 50.00" speaks for it. Probably a wrong answer.
+1. thin5-request-1: free shipping at exactly 50.00 was called a low bug. AGAINST the project's documents ("Standard shipping is free from 50.00 after discount"); only the page's own line about free shipping over 50.00 speaks for it. Probably a wrong answer.
 2. thin5-request-1: the guest cookie's value in the cart's answers is a security bug. The API document lists the field `sessionId`, and does not say that its value is the cookie's.
 3. All three runs: when the stock falls short, a refusal at checkout that names the book and the count is enough; no warning on the cart page is no bug by itself. The fourth pass told both its stories the opposite.
 4. thin5-story-1: when the data of one book fails, a whole-page error with a retry is acceptable.
