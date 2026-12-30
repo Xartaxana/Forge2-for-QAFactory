@@ -92,7 +92,7 @@ KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool 
 LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|turn stopped or failed|tool error"
                   r"|raw events not read)(, start only)?")
 ESCAPED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])")  # the page shows `<tag>` as `<\tag>`; `<\w+>` is a message's own
-BRACKET = re.compile(r"^\[\\(?=(?:Subagent|harness)\b)", re.M)  # so is `[Subagent` at the head of a line: these two words alone (2,576 lines)
+BRACKET = re.compile(r"^([ \t]*\[)\\(?=(?:Subagent|[Hh]arness)\b)", re.M)  # so is `[Subagent` that begins a line, `[harness` after an indent
 # the same tool gives a page with some events in a raw form (measured 30.12.2026): the preamble, a tag, a description, one JSON object
 # with the host's own tags as `<\tag>` and a line break in it, the closing tag. A long event is `cut`: the head of its JSON text, 900 to
 # 1,900 characters measured, less on a longer page
@@ -662,7 +662,7 @@ def text_of(pages):
         for kind, stamp, lines in rows_of(page):
             said = "\n".join(lines)
             if "rows" not in page:
-                said = BRACKET.sub("[", ESCAPED.sub("<", said))
+                said = BRACKET.sub(r"\1", ESCAPED.sub("<", said))
             said = said.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
             if kind not in KEPT:
                 left["calls" if " calls " in kind else LEFT.fullmatch(kind)[1]] += 1

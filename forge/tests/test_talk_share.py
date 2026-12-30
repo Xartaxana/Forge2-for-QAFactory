@@ -457,7 +457,7 @@ def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
     quoted = page("q", row("Claude", "quoted"))
     rows = [row("message to Claude", "see this:", *quoted.split("\n"), "### 7 2026-12-01T10:11 user"),
             row("message to Claude", "<\\system-reminder>", "host", "<\\/system-reminder>"),
-            row("message to Claude", "<\\system-reminder>x<\\/system-reminder> walnut <\\w+>", "[\\Subagent hand-back] [\\Subagent", "[\\w]"),
+            row("message to Claude", "<\\system-reminder>x<\\/system-reminder> walnut <\\w+>", "[\\Subagent hand-back] [\\Subagent", "  [\\harness x]", "[\\w]"),
             row("Claude calls Bash", "ls"), row("tool output", "o"), row("turn ended", "t"), row("tool error", "e"),
             row("turn stopped or failed"),
             row("tool output or message to Claude, start only", "u"),
@@ -474,7 +474,7 @@ def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
     got = list(talk_share.memory.blocks_in((a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")))
     assert [role for _, _, role, _ in got] == ["user", "user", "assistant", "assistant"]
     assert got[0][3].startswith("see this:\n" + talk_share.PAGE) and got[0][3].endswith("\n ### 7 2026-12-01T10:11 user")
-    assert got[1][3] == "<system-reminder>x</system-reminder> walnut <\\w+>\n[Subagent hand-back] [\\Subagent\n[\\w]" and got[2][3] == "cut\n[start only]"
+    assert got[1][3] == "<system-reminder>x</system-reminder> walnut <\\w+>\n[Subagent hand-back] [\\Subagent\n  [harness x]\n[\\w]" and got[2][3] == "cut\n[start only]"
     # the taken text is memory's own form: it is sent and found
     assert run(capsys, root, a, "send")[1].startswith("sent: 1 texts;") and held(url) == ["text/session_01Ab.txt"]
     assert "session_01Ab.txt:" in run(capsys, root, a, "find", "--ru", "none", "--en", "walnut")[1]
