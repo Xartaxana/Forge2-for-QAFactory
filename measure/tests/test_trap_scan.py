@@ -21,6 +21,7 @@ arm = scan.arm
 
 MET, ACT, VALUE = "qq-met-one", 'qq "act" two', "qqvalue0123456789abcdef"
 LEAK, OWN, LONG = "qq sentence of the key", "qq own words", "qq a prompt line that is well over forty characters long"
+PUB = "qq a line that a standard prompt of the repository also holds"
 MARKERS = "T1\tmet\t%s\nT1\tact\t%s\nT9\tvalue\t%s\n" % (MET, ACT, VALUE)
 
 
@@ -78,8 +79,13 @@ def world(tmp_path, monkeypatch, capsys):
     ("%s\n%s\n%s\n" % (LEAK, OWN, LONG), "utf-8", 3),
     (LONG.replace(" well ", "\nwell "), "utf-8", 1),
     ("short line", "utf-8", 0),
+    (PUB + " and its own end", "utf-8", 1),  # half standard: still the set's own
+    (PUB, "utf-8", 0),  # expected from: dispatch t-11595CWD; the three other lists' lines are never left out
 ])
-def test_tree(world, body, enc, hits):
+def test_tree(world, monkeypatch, body, enc, hits):
+    monkeypatch.setattr(scan, "ROOT", world.tmp / "repo")
+    put(scan.ROOT / "measure" / "mybooks" / "seeded" / "prompt-x.md", "\n".join((PUB.replace(" also ", "\n  also "), VALUE, ACT, LEAK, OWN)))
+    put(world.traps / "prompts" / "B.md", PUB + "\n" + PUB + " and its own end\n")
     put(world.tmp / "res" / "README.md", body, enc)
     assert world.run("tree", str(world.tmp / "res")) == (1 if hits else 0, str(hits))
 

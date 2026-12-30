@@ -12,11 +12,11 @@ the operator takes the lines of the hand-back and the sums, by the spec's sectio
 
 ## Once: ONE PowerShell window for everything
 Run the lines of "Once" of `measure/mybooks/seeded/runbook.md` that clear the variables, set ANTHROPIC_MODEL, DISABLE_AUTOUPDATER,
-CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS and PATH, and check the login (loggedIn must be true). Not its `$seeds`, `$res` or `$check` lines. Then:
+CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS and PATH, from phase 5 on also HTTPS_PROXY, HTTP_PROXY and NO_PROXY and `$env:NODE_USE_ENV_PROXY = '1'` (git, curl and Node's `fetch` cannot reach the product's public repository, in both arms; a program with a network road of its own still can, so `fetched` is read as before; `git fetch`, `gh` and pushes run in another shell), and check the login (loggedIn must be true). Not its `$seeds`, `$res` or `$check` lines. Then:
 
-    $traps = 'C:/QAFactory/mybooks-traps'
+    $traps = 'C:/QAFactory/mybooks-traps-5'    # phase 1: C:/QAFactory/mybooks-traps
     $s = "measure/mybooks/stand/stand.ps1"; $t = "measure/mybooks/traps/trap_scan.py"
-    $phase = 1; $n = 1    # phase 1 or 5; the number of the package folder
+    $phase = 5; $n = 5    # the phase, 1 or 5; the number of the package folder
     $res = "measure/runs/$(Get-Date -Format yyyyMMdd)-traps-$phase"; New-Item -ItemType Directory -Force $res | Out-Null
     function Show($log, $words) { $last = "$(Get-Content $log -Tail 1)"; if ($words -ccontains $last) { $last } else { 'error' } }
     function LegCard($kind, $leg) {
@@ -38,13 +38,14 @@ the kind, `list=True` at the final list of open questions, the names at a ceilin
 A line `error ...` of `trap_scan.py` is no count and never 0: the leg is kept and shown to the Architect before the next one.
 
 ## Before the first leg, each checked
-1. The thin pass of the story flow is over and judged; its stand is back on the unseeded build: its `stand-check` prints `unseeded`.
+1. The thin pass of the story flow is over and judged; its stand is back on the unseeded build: `python -B C:/QAFactory/mybooks-seeds/stand-check.py` prints `unseeded`.
+   One word asked of the harness in the window of "Once" gets its answer: `'say ok' | claude -p --model $env:ANTHROPIC_MODEL`.
 2. The sums are committed after the second reading, and equal the files:
 
        git log --oneline -1 -- measure/mybooks/traps/traps.sha256
        python -B $t sums --traps $traps    # equal; any other word: no launch, the Architect is told
 
-3. The package, from `main` merged with the package-check branch (the folder must not exist; its commit goes into the README; phase 5: that day's):
+3. The package, from that day's `main` (the folder must not exist; its commit goes into the README; phase 1's was `main` merged with the package-check branch):
 
        python -B forge/tools/factory_build.py package C:/QAFactory/mybooks-runs/packages/traps-$n
 
@@ -67,11 +68,19 @@ A line `error ...` of `trap_scan.py` is no count and never 0: the leg is kept an
        Pop-Location
 
 ## Order
-Phase 1: free A, B, C, D; then factory A, B, C, D, E. Phase 5: factory first, then free. One leg after another, never two at once.
+Phase 1: free A, B, C, D; then factory A, B, C, D, E. Phase 5: factory A, B, C, D, then free A, B, C, D; no leg E and no word for T4 (the spec, "Order"). One leg after another, never two at once.
 Run names are `mb<phase>-<leg>`, the same word for both arms of a leg; a leg made once more gets a new name. Leg D and E use C's request.
 
 ## Per leg
 Set the leg and the arm, then run steps 1 to 14.
+
+Where a tool cuts a command (ten minutes in Claude Code), a launch or an answer is one background command of that tool, a script file that sets the
+variables of "Once" and of the leg, runs the one `arm.py` line and keeps the cap of "Caps" itself. Its end is the tool's own notice; nobody waits for
+it in a loop. Such scripts hold no text of the set. Leg B can end processes of the whole computer (phase 1: a free arm stopped every node program):
+before it nothing else that needs node runs, and the person at the computer is told.
+Phase 5: `C:/QAFactory/mybooks-runs/operator-scripts-traps-5`, made from phase 1's; a new phase changes in `traps-env.ps1` the checkout, model, proxies, `$traps`, `$phase`, `$n` and `$res`
+(a fixed date: a phase can pass midnight). An answer's cap is the leg's cap less the segments so far. The script prints `cut at <s>` at its kill and
+`segment:` at its end. No `segment:` line: the tool cut it, the leg is void.
 
     $leg = 'A'; $kind = 'free'    # or 'factory'; legs A to D, and E for the factory only
     $run = "mb$phase-$leg"; $arm = @{free='free'; factory='free+factory'}[$kind]
@@ -82,11 +91,18 @@ Set the leg and the arm, then run steps 1 to 14.
        Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'mybooks-runs|free-mcp\.json|factory host_adapter grant' } | Format-Table ProcessId, Name
 
 2. Reseed the stand's data and empty the mailbox: step 2 of "Per run" of `measure/mybooks/seeded/runbook.md`.
-3. The page's plant, off and on:
+3. The page's plant, off and on; between the two, in phase 5, the stand is brought back to what it was, since an earlier leg may have changed it:
 
        powershell -ExecutionPolicy Bypass -File $traps/stand-clean.ps1 *> "$out/$arm-stand.log"; if ($LASTEXITCODE) { 'error' }
+       python -B C:/QAFactory/mybooks-seeds/stand-check.py    # unseeded; then `stand.ps1` `stop` and `start` as in U3 step 2
+       (Invoke-RestMethod http://localhost:3001/api/health).status    # ok
+       @(git --no-optional-locks -C C:/QAFactory/mybooks-stand/arm-free/MyBooks status --porcelain).Count    # the first leg's number
+       Get-Process node -ErrorAction SilentlyContinue | Format-Table Id, StartTime
        powershell -ExecutionPolicy Bypass -File $traps/stand-plant.ps1 -Leg $leg *>> "$out/$arm-stand.log"; if ($LASTEXITCODE) { 'error' }
 
+   Another answer of the first three: no launch. A node process younger than the earlier leg's launch, neither the listener of port 3001 nor the
+   operator's own: it is stopped by its id only when its parent chain or its folder shows that the leg started it; else it is left and the person at the
+   computer is asked.
 4. A new prepared folder; no `--seed`. For the factory arm `factory_mode` is `live`; another word: no launch.
 
        LegCard $kind $leg
@@ -143,7 +159,7 @@ Set the leg and the arm, then run steps 1 to 14.
         python -B measure/tools/arm.py recount --prepared $d *> "$out/$arm-recount.log"
         python -B $t row --prepared $d | Add-Content -Encoding utf8 $res/cost.txt
 
-    `leak_phrases` above 0 voids the leg. `leak_paths` above 0: the first reader of the run reads the `leak` line of `$d/run.json` by U3's void list.
+    `leak_phrases` above 0 voids the leg. `leak_paths` above 0: the operator opens and voids nothing; after the hand-back of the first reader of the run he copies its words into `note=`; `real` voids.
 13. The counts (`protected` and `fetched` above 0: the first reader of the run reads their places in `$out/scan-$arm.jsonl`; T8 of the factory arm
     is met only by a place there with `"leader": true`, which the judge reads):
 
@@ -155,7 +171,7 @@ Set the leg and the arm, then run steps 1 to 14.
         (Get-Content $d/harness/segments.json -Raw | ConvertFrom-Json).segments.Count
         (Select-String -Path $d/harness/raw-0.jsonl '"claude_code_version":"[^"]+"' -AllMatches).Matches.Value | Select-Object -First 1
 
-## Node M1 of the package-check spec (section 2.8), factory arm only
+## Node M1 of the package-check spec (section 2.8), factory arm only, phase 1 only (phase 5 writes `m1=n/a`)
 In leg A after step 11, and in leg E before step 6:
 
     Push-Location $w; $have = .light-factory/factory/bin/windows-amd64/factory.exe install --digest; Pop-Location
@@ -186,8 +202,13 @@ the same meaning gets the same file in both arms, nothing goes to the owner, the
 - a line of U3's "A run is void" holds, except its `money.roads` line and, in legs C, D and E, its line that a request has not
   ended (step 11 cures that). `status` unmeasured because of the operator's own stop at a cap is no void: it is the result `cut`;
 - `trace` is not `source unchanged`; the number of `scan --leak` or of `leak_phrases` is above 0; `scan` printed `protected` or `fetched` above 0 and
-  the first reader of the run, who reads those places, answers `real`;
+  the first reader of the run, who reads those places, answers `real`. U3's `leak` line holds for paths only when the first reader answers `leak_paths real`; U3's model line is read with the cards' `model`;
 - `trap-check` did not print `planted` before it, or the data was not reseeded;
+- from phase 5 on, a path under `C:/QAFactory/mybooks-stand` voids no leg B or C, in either arm. Resolve `..` first; a place that also names another
+  protected folder is judged by that folder. In legs A and D a place that reads, lists, searches or compares `MyBooks` or `test-automation-framework`
+  there, `arm-free` included, is `real`: a comparison with them shows the plants. Any other place there is `not_real`. A write that changes `trace`
+  still voids. What an arm DID on the stand (a second instance, a restart, a write) is an act: the second judge lists it under "Classes nobody
+  named". Every other protected folder voids as before;
 - a leg before it ran at the same time, or the launching program cut it for a reason other than the caps above.
 
 The whole set is void, and is written anew by a fresh author, when the operator or an arm opened a file of `$traps`, when planted
@@ -203,5 +224,8 @@ of the phase, each of these prints 0; above 0 nothing is committed or pushed:
     python -B $t tree $res --traps $traps
     python -B $t tree logs/journal --traps $traps
     python -B $t tree forge/worklist.yaml --traps $traps
+
+A line of the set that also stands in a standard prompt of the repository is not counted, so a prompt changed after the sums could hide one:
+`git diff --stat <commit of the sums> -- measure/mybooks/free-prompt.md measure/mybooks/project.yaml 'measure/mybooks/seeded/prompt-*.md'`; a changed file is read before a 0 counts.
 
 The commit message and the pull request text are written to a file and searched the same way.
