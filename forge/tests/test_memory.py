@@ -354,3 +354,13 @@ def test_a_foreign_text_that_grew(world, monkeypatch):  # forge/specs/20261230-t
     assert "far.txt" not in opened  # unchanged: not read again
     put(text, "form 3\n" + row % "10" + row % "12")
     assert "2026-10-01..2026-12-01 | far |" in world("contents", "--since", "2026-11-30")[1]
+    monkeypatch.setattr(memory, "kept", real)
+    os.remove(text)
+    assert "| far |" not in world("contents")[1] and "| far |" not in (world.mem / "text" / "contents.md").read_text("utf-8")
+
+
+@pytest.mark.parametrize("sid,every,said", [
+    ("0b1c2d3e-0b1c", [], "0b1c2d3e"), ("0b1c2d3e-0b1c", ["0b1c2d3e-0b2c"], "0b1c2d3e-0b1"),
+    ("far_01AbCdEfGh", [], "far_01AbCdEf"), ("far_01AbCdEfGh", ["far_01AbCdEfXy"], "far_01AbCdEfG")])
+def test_a_name_is_cut_after_its_prefix(sid, every, said):
+    assert memory.short(sid, [sid] + every) == said
