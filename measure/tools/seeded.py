@@ -543,22 +543,27 @@ def drops(doc, row, role):
     return always(doc) + tuple(fill(p, role) for p in row["remove"])
 
 
-def build(doc, row, role, task_dir, dest):
-    """One throw-away arm tree; returns the fingerprint parts it fixes: tree (the export sha), task, rules_bundle (I1:
-    the overlay files and the drop list, L-125: another list is another tree under one export sha)."""
+def rules_of(doc, row, role):
+    """(the overlay files as they enter the tree, the drop list, rules_bundle: the digest of both, I1; L-125: another list is
+    another tree under one export sha). One value for every task of a step."""
     files, dropping = overlay(doc, row, role), drops(doc, row, role)
-    export(doc["export"], dest, dropping)
     role_path = fill(doc["host_paths"]["role"], role)
     if role_path in files:
         built = lead_role if role in row.get("role_from", {}) else None
         files[role_path] = built(files[role_path], row, role) if built else shape_role(files[role_path], row)
+    listed = ("\0drops", json.dumps(sorted(set(dropping))).encode("utf-8"))  # no path holds NUL: no file collides
+    return files, dropping, digest(sorted(files.items()) + [listed])
+
+
+def build(doc, row, role, task_dir, dest):
+    """One throw-away arm tree; returns the fingerprint parts it fixes: tree (the export sha), task, rules_bundle (rules_of)."""
+    files, dropping, rules = rules_of(doc, row, role)
+    export(doc["export"], dest, dropping)
     for rel, data in files.items():
         put_file(dest, rel, data)
     pairs = copy_task(task_dir, dest)
     snapshot(dest)
-    listed = ("\0drops", json.dumps(sorted(set(dropping))).encode("utf-8"))  # no path holds NUL: no file collides
-    return {"tree": doc["export"]["sha"], "rules_bundle": digest(sorted(files.items()) + [listed]),
-            "task": digest(pairs)}
+    return {"tree": doc["export"]["sha"], "rules_bundle": rules, "task": digest(pairs)}
 
 
 def inside_repo(path):
@@ -752,13 +757,17 @@ def resume_runs(root, name, value, doc, role, model, arms):
     return tuple(r["run"] for r in read_jsonl(os.path.join(folder, "runs.jsonl"))), os.path.basename(folder)
 
 
-def check_drift(ex, value, model):
-    """--resume: when no finished new run has this step's harness, effort, launch, tree and endpoint, all would be launched
-    again with no word: refused before any launch. A mixed folder (the harness updated mid-step) and a task's own fields are
-    arm_rows' line."""
-    spec = spec_for(ex, model, "resume", CANDIDATE, {"tree": ex.doc["export"]["sha"], "task": "", "rules_bundle": ""}, "command")
-    step = arm.fingerprint(spec, arm.harness_version(spec, ex.root))
-    fields = [arm.compare(r["fingerprint"], step, ("task", "rules_bundle")) for r in (ex.prior[0][rid] for rid in ex.resume)
+def check_drift(ex, value, row):
+    """--resume: when no finished new run has this step's harness, effort, launch, tree, rules and endpoint, all would be
+    launched again: refused before any launch. A mixed folder (the harness updated mid-step) and a task's own fields are
+    arm_rows' line. `row`: the step's new row."""
+    parts = {"tree": ex.doc["export"]["sha"], "task": "", "rules_bundle": rules_of(ex.doc, row, built_role(row, ex.role))[2]}
+    spec = spec_for(ex, row["model"], "resume", CANDIDATE, parts, "command")
+    harness = arm.harness_version(spec, ex.root)
+    if not harness:  # not a drift: every run would be unmeasured, and the folder spent
+        raise Refuse("--resume %r: launch.version_command gave no harness version, nothing was compared; run the same command again when it does" % value)
+    step = arm.fingerprint(spec, harness)
+    fields = [arm.compare(r["fingerprint"], step, ("task",)) for r in (ex.prior[0][rid] for rid in ex.resume)
               if r["arm"] == CANDIDATE and r["status"] == "measured"]
     if fields and None not in fields:
         raise Refuse("--resume %r: its finished new runs have another %s than this step: all would be launched again; without --resume every new run is launched"
@@ -1325,10 +1334,12 @@ def arm_rows(ex, task, row):
     probe = call_arm(spec_for(ex, row["model"], built[0], row["id"], built[2], "command", built_role(row, ex.role)), built[1],
                      side(ex, "probe", built[0]), dry=True)
     kept = reuse(ex, task, row, probe.get("fingerprint"))
-    lost = [] if kept or row["id"] != CANDIDATE else [r for r in (ex.prior[0][rid] for rid in ex.resume)
-                                                      if (r["arm"], r.get("task"), r["status"]) == (CANDIDATE, task, "measured")]
-    if lost:
-        print("resume: %s: %d finished new run(s) not taken (their fingerprint, key or judge head differs, or a judge failed): launched again" % (task, len(lost)))
+    carried = {r["run"] for r in (ex.prior[0][rid] for rid in ex.resume) if row["id"] == CANDIDATE
+               and (r["arm"], r.get("task"), r["status"]) == (CANDIDATE, task, "measured")}
+    lost = carried - {s["run"] for s in kept}
+    if lost:  # a part of them too: the missing repetition is launched again
+        print("resume: %s: %d of %d finished new run(s) not taken (their fingerprint, key or judge head differs, a judge failed, or over the %d reused a task): what the step still needs is launched again"
+              % (task, len(lost), len(carried), RUNS))
     return kept or run_once(ex, task, row, built)
 
 
@@ -1550,7 +1561,7 @@ def run(a):
     ex.limits = limit_exit(doc["launch"], model)
     ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
     if ex.resumed:
-        check_drift(ex, a.resume, model)
+        check_drift(ex, a.resume, row_by_id(rows, CANDIDATE))
     ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)

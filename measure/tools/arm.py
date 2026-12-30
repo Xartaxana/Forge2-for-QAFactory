@@ -17,7 +17,7 @@ unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is
 Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malformed (the caller records `unmeasured`).
 A spec may also carry `env` (name -> template, `{env:NAME|default}` resolved here), `unset` (names stripped from the examinee's
 environment) and `endpoint` (a 64-hex digest of the checked gateway, in the fingerprint), all three or none; the key is never in
-a spec. run_cmd's env is None for the version and judge calls: the parent's environment (Savant gateway N2).
+a spec. run_cmd's env is None for the version and judge calls: the parent's environment less GIT_* (Savant gateway N2).
 arm.py collect --spec <launch.json> --out <dir>
   Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
   run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
@@ -339,7 +339,7 @@ def endpoint_why(row):
 
 def child_env(spec):
     """(env, None) for the examinee's process, (None, None) without `env`, (None, why) when a value does not resolve or is not
-    local. The parent's environment less the `unset` names (case-insensitive) plus the resolved values."""
+    local. The parent's environment less GIT_* and the `unset` names (case-insensitive) plus the resolved values."""
     if "env" not in spec:
         return None, None
     values = {}

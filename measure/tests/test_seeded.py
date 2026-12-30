@@ -757,6 +757,7 @@ def test_append_after_a_missing_line_feed(tmp_path, before, rows):
 # t-2126: repetitions (W-200) and cleanup (W-203)
 def stubbed(world, monkeypatch, name):
     monkeypatch.setattr(seeded, "build", fake_build)
+    monkeypatch.setattr(seeded, "rules_of", lambda doc, row, role: ({}, (), row["id"] + row.get("body", "")))  # fake_build's rules
     monkeypatch.setattr(seeded, "call_arm", arm_in_process)
     monkeypatch.setattr(arm, "run_cmd", fake_cmd)
     return world[1], lay(world[0], world[1], name=name)
@@ -1893,16 +1894,34 @@ def test_a_dated_id_and_a_chain_of_two_judges(tmp_path):  # expected from: edges
 
 @pytest.mark.parametrize("name,word,code,said", [  # expected from: L-687VTL's class, no carried run is launched again with no word
     ("harness", None, 2, "have another harness than this step"), ("effort", None, 2, "have another effort than this step"),
-    ("key", None, 0, "resume: critic/T1: 2 finished new run(s) not taken"), ("other", b"\xff", 2, "names no result folder; restore it")])
+    ("rules", None, 2, "have another rules_bundle than this step"), ("version", None, 2, "gave no harness version"),
+    ("key", None, 0, "resume: critic/T1: 2 of 2 finished new run(s) not taken"), ("other", b"\xff", 2, "names no result folder; restore it")])
 def test_resume_says_what_it_would_launch_again(world, monkeypatch, capsys, name, word, code, said):
     root, cut = cut_run(world, monkeypatch, "resume drift " + name)
     launch = dict(world[1]["launch"], **({"effort": "high"} if name == "effort" else {}))
-    lay(world[0], dict(world[1], launch=launch), key=dict(KEY, canary=KEY["canary"] + "x") if name == "key" else KEY, name="resume drift " + name)
-    if name == "harness":
-        monkeypatch.setattr(arm, "run_cmd", lambda argv, cwd, env=None: (0, "fixture 2") if "-c" in argv else fake_cmd(argv, cwd))
+    arms = [dict(r, body="Other rules.") if (r["id"], name) == ("new", "rules") else r for r in world[1]["arms"]]
+    lay(world[0], dict(world[1], launch=launch, arms=arms), key=dict(KEY, canary=KEY["canary"] + "x") if name == "key" else KEY, name="resume drift " + name)
+    if name in ("harness", "version"):
+        found = (0, "fixture 2") if name == "harness" else (1, "")
+        monkeypatch.setattr(arm, "run_cmd", lambda argv, cwd, env=None: found if "-c" in argv else fake_cmd(argv, cwd))
     if word:
         shutil.copytree(cut, cut + "-7")
         seeded.put_file(cut + "-7", "resumed.txt", word)
     capsys.readouterr()
     assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut]) == code
     assert said in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("old", [0, 1])  # expected from: L-687VTL's class; a folder with one run of this step's harness is taken
+def test_resume_counts_the_runs_it_does_not_take(world, monkeypatch, capsys, old):
+    root, cut = cut_run(world, monkeypatch, "resume part %d" % old)
+    rows = seeded.read_jsonl(os.path.join(cut, "runs.jsonl"))
+    kept = [r["run"] for r in runs_of(cut)][old:]
+    for r in rows:
+        if r["arm"] == "new" and r["run"] not in kept:
+            r["fingerprint"]["harness"] = "fixture 0"
+    seeded.put_file(cut, "runs.jsonl", "".join(json.dumps(r) + "\n" for r in rows).encode())
+    capsys.readouterr()
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut]) == 0
+    assert ("resume: critic/T1: 1 of 2 finished new run(s) not taken" in capsys.readouterr().out) == bool(old)
+    assert len({r["run"] for r in runs_of(folders(root)[-1])} - set(kept)) == old
