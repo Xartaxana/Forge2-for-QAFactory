@@ -1,5 +1,7 @@
 # The single exam, set `all`, 02.12.2026 (L-102)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Question (measure/seeded/EXAMS.md section 6, the owner's words W-291 to W-293): on ONE set of tasks, the same for every participant, with one common total, how does each role do with its forge 2 rules against the same model with no rules (arm `bare`), and how do the models compare with no rules? Set `all`: the tasks of the six role folders, 62 tasks, 88 planted items, 61 intact passages.
 
 ## Verdict
@@ -36,7 +38,7 @@ What it says, read by the Lead:
 - Participants: scout on claude-sonnet-5-5 and on claude-haiku-5-5; critic, designer and lead on claude-opus-5-5. The Architect participant (claude-fable-5-2 with rules) was not run: the Fable usage limits do not cover it (W-320); Fable ran the bare step only, and its driver was stopped by the Lead after that step (`claude-fable-5-2.driver.log`); open as L-115.
 - Result folders under `measure/runs/forge-roles/all/`: bare 20261202 (Sonnet), 20261202-2 (Haiku), 20261202-3 (Fable), 20261202-4 (Opus); confirming reruns 20261202-5, -7, -9, -13 (0 runs launched each); participants 20261202-6 (scout Sonnet), -8 (scout Haiku), -10 (critic), -11 (designer), -12 (lead).
 - Rows: 1,432 arm runs (744 bare, 688 with rules) and their judge runs; 0 unmeasured runs, 0 unmeasured catches. Time: 2026-12-02 07:40:17Z to 16:20:43Z. Carrier of the counts and prices: `summary.json` here (`summarise.py`, read-only over each folder's own runs by the stamp in `finished.txt`).
-- Price: [private] USD in all, computed by `measure/tools/arm.py` per run row. The Haiku arm runs carry no price (the tool has no per-call usage for that model: `unpriced_arm` in `summary.json`); the Haiku figures above are the judge runs only.
+- Price: computed by `measure/tools/arm.py` per run row. The Haiku arm runs carry no price (the tool has no per-call usage for that model: `unpriced_arm` in `summary.json`); the Haiku figures above are the judge runs only.
 
 ## What the exam does not show
 

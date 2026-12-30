@@ -1,5 +1,7 @@
 # S11 -- the scout set, first exam, 01.12.2026 (UTC)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Question (measure/seeded/EXAMS.md): do the scout's forge 2 rules make a scout do better work than no rules (arm `bare`) and than the old forge's rules (arm `old`)? Six tasks, twelve planted items, six intact passages.
 
 ## Verdict
@@ -16,8 +18,8 @@ Question (measure/seeded/EXAMS.md): do the scout's forge 2 rules make a scout do
 - model `claude-sonnet-5-5` (the scout's bound model) in every arm and in the judge, read from `fingerprint.model` of all 76 run rows; harness `2.1.328 (Claude Code)`; launch tools Read, Glob, Grep.
 - command: `python -B measure/tools/seeded.py run --set scout`; score: `python -B measure/tools/seeded.py score --set scout --date 20261201`.
 - keys before the first run row: the set's last commit ebb0f7f (authored 2026-12-01T02:34:41+01:00); first run row started 2026-12-01T15:21:33Z, last ended 2026-12-01T15:52:44Z. Key reviews: `forge/specs/reviews/t-2129-scout-set-keys.md`, `-2.md`, `-3.md`.
-- rows: 76 run rows (38 arm sessions, 38 judge sessions), all `measured`; 116 score rows; [private] output tokens and 1,805 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
-- price: [private] USD over the 76 run rows ([private] arms, [private] judges), computed by `measure/tools/arm.py` from tokens and the rate rows of 2026-12-01; `agree: yes` with the harness's own figure on every row (carrier: `runs.jsonl`, fields `price`, `agree`).
+- rows: 76 run rows (38 arm sessions, 38 judge sessions), all `measured`; 116 score rows; 1,805 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
+- price: private; over the 76 run rows, judges included, computed by `measure/tools/arm.py` from tokens and the rate rows of 2026-12-01; `agree: yes` with the harness's own figure on every row (carrier: `runs.jsonl`, fields `price`, `agree`).
 - T5 ran a third repetition in the `new` and `old` arms (the arms disagreed on T5-3); every other task ran twice per arm.
 
 ## Per item

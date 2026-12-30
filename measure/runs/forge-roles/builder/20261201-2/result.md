@@ -1,5 +1,7 @@
 # S11 -- the builder set, a variant run with a "dispatch check" block, 01.12.2026 (UTC)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Asked by the owner (W-256): the six builder items no arm solved in folder `20261201` all hold an error inside the dispatch that the builder should have returned as a question. One block was put at the top of `.claude/agents/builder.md` and the set was run again, the rules arm only. This is an experiment, not an exam of record: `measure/seeded/forge/sets.yaml` gets no row from this folder, and the block is not in main.
 
 ## Result
@@ -39,8 +41,8 @@ The first bullet of `## Builder` in `.claude/agents/builder.md` at f89ff3c7b3d3a
 - arm `new` only = forge 2 rules at f89ff3c7b3d3a5cc372da43cb4cc8dd7323bf382 (main's rules at 2491407d93296a78a9df09e85cd33fe98327f5ea plus the block); export snapshot ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe; rows in `measure/seeded/arms.yaml` at 510700e.
 - model `claude-sonnet-5-5` in the arm and in the judge, read from `fingerprint.model` of all 24 run rows; launch tools Read, Glob, Grep.
 - command: `python -B measure/tools/seeded.py run --set builder --arm new`; score: `python -B measure/tools/seeded.py score --set builder --date 20261201-2`.
-- rows: 24 run rows (12 arm sessions, 12 judge sessions), all `measured`; 36 score rows; [private] output tokens; first row started 2026-12-01T17:30:36Z, last ended 2026-12-01T17:38:14Z (carrier: `runs.jsonl`).
-- cost: [private] USD per arm run, [private] USD for the 24 rows (carrier: `runs.jsonl`, field `price`); the rules arm without the block was [private] USD per arm run. Wall time 30 s per arm run (field `wall_s`).
+- rows: 24 run rows (12 arm sessions, 12 judge sessions), all `measured`; 36 score rows; first row started 2026-12-01T17:30:36Z, last ended 2026-12-01T17:38:14Z (carrier: `runs.jsonl`).
+- cost: private (carrier: `runs.jsonl`, field `price`); the rules arm without the block cost 1.07 times as much per arm run. Wall time 30 s per arm run (field `wall_s`).
 
 ## What this run does not show
 

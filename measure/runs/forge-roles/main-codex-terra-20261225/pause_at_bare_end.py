@@ -1,6 +1,6 @@
-# card: L-130 (the Terra exam, W-824CWD: the Architect's 80 % rule on the five-hour window)
-"""Pauses the Terra exam at the bare step's end. At 22:26Z the projection for the whole exam passed 80 % of the
-five-hour window (18 % before, 37 % after 75 of 147 bare runs), which resets at 23:34Z. When the driver log shows
+# card: L-130 (the Terra exam, W-824CWD: the Architect's rule of 80 percent on the five-hour window)
+"""Pauses the Terra exam at the bare step's end. At 22:26Z the projection for the whole exam passed 80 percent of the
+five-hour window (the readings are private). When the driver log shows
 `end bare-1` (no run in flight: bare-2 launches none), it stops the Terra driver's process tree and writes a STOP
 line; the participant step starts after the reset by the same driver command (bare runs are reused).
 """
@@ -30,7 +30,7 @@ def main():
             stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             with open(DRIVER, "a", encoding="utf-8") as fh:
                 fh.write("%s STOP pause: the bare step is done; the participant step waits for the five-hour reset "
-                         "(23:34Z) by the 80 %% rule; pids %s\n" % (stamp, " ".join(pids) or "none"))
+                         "by the rule of 80 percent; pids %s\n" % (stamp, " ".join(pids) or "none"))
             print("paused, pids", pids)
             return 0
         time.sleep(2)
