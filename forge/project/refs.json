@@ -17,6 +17,11 @@
   },
   {
    "file": "forge/worklist.yaml",
+   "token": "plan 87",
+   "reason": "record L-754EIN's text says 'plan 87 s' (the seconds of a request's plan stage, not a plan key); a record's text has no tool road to change (Architect 30.12.2026)"
+  },
+  {
+   "file": "forge/worklist.yaml",
    "token": "L-157KQZ",
    "reason": "record L-158's text quotes the tagged example of the new id form (W-390), well-formed and unlisted; a record's text has no tool road to change"
   },
