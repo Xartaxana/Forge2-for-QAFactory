@@ -84,7 +84,7 @@ FOOT = re.compile(r"\[(more|no more) pages \u00b7 first (\S+) \u00b7 last \S+\]"
 EMPTY = "[no messages on this page]"
 ROW = re.compile(r"\[(.+?) (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC(, start only)?\]")
 KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool call, start only": "assistant"}
-LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|tool error)(, start only)?")
+LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|turn stopped or failed|tool error)(, start only)?")
 ESCAPED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])")  # the page shows `<tag>` as `<\tag>`; `<\w+>` is a message's own
 OFF = "not shared: talks are not switched on"
 STANDS = "its text stands here: a taken text is written once"
@@ -93,6 +93,10 @@ NOT_OURS = "the branch forge-talks of %s holds other files: nothing was sent. Na
 
 class Off(Exception):
     pass
+
+
+class Unknown(Exception):
+    """A line of a page has no known form; its arguments: the line, then its page's before_id."""
 
 
 def secrets_of(environ):
@@ -580,7 +584,7 @@ def rows_of(body):
         elif got and (line.startswith("  ") or not line.strip()):
             got[-1][2].append(line[2:])
         else:
-            raise memory.Refuse("a line of a page has no known form")
+            raise Unknown(line)
     return got
 
 
@@ -588,7 +592,11 @@ def text_of(pages):
     """(text in memory's form, "" with no message; its messages; Counter of the rows left out)."""
     blocks, left = [], collections.Counter()
     for page in chain(pages):
-        for kind, stamp, lines in rows_of(page["body"]):
+        try:
+            rows = rows_of(page["body"])
+        except Unknown as exc:
+            raise Unknown(exc.args[0], page["before"])
+        for kind, stamp, lines in rows:
             said = ESCAPED.sub("<", "\n".join(lines)).replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
             if kind not in KEPT:
                 left["calls" if " calls " in kind else LEFT.fullmatch(kind)[1]] += 1
@@ -603,13 +611,27 @@ def text_of(pages):
     return memory.FORM_LINE + "".join(blocks) if blocks else "", len(blocks), left
 
 
-def take_one(folder, sid, pages, left):
+def unknown_form(root, line, before):
+    """The refusal that names an unknown line, so that its kind can be learned: masked whole and only then cut, so that no
+    part of a secret is shown; the address of a repository is not shown either. With no mask, no line."""
+    try:
+        line = mask(line, secrets_of(os.environ), table(root))[0]
+        shown = ': "%s"' % unaddressed(line, *spend_share.read_setting(spend_share.setting_file())[:2])[:80]
+    except memory.Refuse:
+        shown = ""
+    page = "the page before_id %s" % before if before else "the latest page"
+    return "a line of a page has no known form%s (%s)" % (shown, page)
+
+
+def take_one(root, folder, sid, pages, left):
     """(exit code, the line) of one session; its text is written only from a whole chain."""
     try:
         text, count, dropped = text_of(pages)
     except Gap as gap:
         asked = "before_id %s" % gap.args[0] if gap.args[0] else "no before_id"
         return 1, "a page is missing: call list_events with %s, then take again; nothing was written" % asked
+    except Unknown as exc:
+        return 3, "%s: nothing was written" % unknown_form(root, *exc.args)
     except memory.Refuse as exc:
         return 3, "%s: nothing was written" % exc
     path = memory.text_path(folder, sid)
@@ -633,7 +655,7 @@ def take(a, ids):
     pages = pages_of([sid for sid in ids if sid not in why])
     code, left = 0, collections.Counter()
     for sid in dict.fromkeys(ids):
-        got, line = why.get(sid) or take_one(folder, sid, pages[sid], left)
+        got, line = why.get(sid) or take_one(a.root, folder, sid, pages[sid], left)
         code = max(code, got)
         print("%s: %s" % (sid, line))
     print("left out: %s" % (", ".join("%s %d" % kv for kv in sorted(left.items())) or "none"))
