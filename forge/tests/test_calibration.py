@@ -55,7 +55,7 @@ def test_second_reject_marks_and_spec_rejects_by_role(tmp_path, capsys):
     # reject is no attempt; a spec reject counts for the role of the dispatch it closed)
     rows = []
     for task, second, after in (("t-1", "converging: x", None), ("t-2", "last round", None), ("t-3", "no", "escalated"),
-                                ("t-4", "no", None), ("t-6", "no", "dispatch"), ("t-7", "escalating: x", None)):
+                                ("t-4", "no", None), ("t-6", "no", "dispatch"), ("t-7", " Escalating: after the last round", None)):
         rows += [line("dispatch", task, "role:builder"), line("reject", task, "first", cause="spec"),
                  line("dispatch", task, "role:designer"), line("reject", task, second, cause="capability")]
         rows += [line("reject", task, "x", cause="tooling")] if after == "escalated" else []
@@ -207,3 +207,15 @@ def test_a_date_only_since_starts_at_midnight(tmp_path, capsys):
     commit(tmp_path, "a.py", 1, "just after midnight")
     origin_main(tmp_path)
     assert "since 2026-12-16T00:00:00Z: 1\n" in run(tmp_path, capsys, "git", "2026-12-16")
+
+
+def test_an_accept_naming_a_verdict_file_has_a_critic(tmp_path, capsys):
+    # expected from: spec 20261230 F17: a path or a bare name of a file standing in a reviews folder counts
+    notes = ["see forge/specs/reviews/a.md.", "verdict (b-review.md)", "old-review.md", "made-up-review.md", "forge/specs/reviews/gone.md is owed"]
+    for folder, name in (("specs", "a.md"), ("specs", "b-review.md"), ("archive", "old-review.md")):
+        (tmp_path / "forge" / folder / "reviews").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "forge" / folder / "reviews" / name).write_text("v")
+    journals(tmp_path, s=[line(e, "t-%d" % i, "role:builder" if e == "dispatch" else n)
+                          for i, n in enumerate(notes) for e in ("dispatch", "accept")])
+    out = run(tmp_path, capsys, "journal")
+    assert "(a critic that ran under its own task id: name it in the accept note): 2\n" in out and "no critic: t-3 " in out and "no critic: t-4 " in out

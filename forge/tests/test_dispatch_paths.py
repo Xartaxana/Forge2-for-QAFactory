@@ -460,7 +460,8 @@ def test_joined_values(tmp_path, capsys):  # expected from: retro sweep 28.12.20
     assert dispatch.main(["--root", str(tmp_path)] + BASE[:-2] + ["--test", " \n ", "--owns", "y (new)"]) == 1 and "missing: test" in capsys.readouterr().out
 
 
-CLAUSES = {"gone between two calls": "designer", "shaped like a secret": "critic", "on each side of it": "builder"}  # expected from: retro sweep F12, F11
+CLAUSES = {"gone between two calls": "designer", "shaped like a secret": "critic", "on each side of it": "builder",  # expected from: retro sweep F12, F11; spec 20261230 F16, F19
+           "walk the order of events": "critic", "would have shown the claimed effect failing": "critic", "hand back three lines": "builder"}
 
 
 @pytest.mark.parametrize("role,path,remote,cloud", [  # expected from: retro sweep F10-F12
