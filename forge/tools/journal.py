@@ -855,7 +855,7 @@ def memory_line(root, task, entries):
         return []
     try:
         return ["memory line: %s" % memory_verdict(root, task, preps[-1].get("owns"))]
-    except Exception as exc:  # noqa: BLE001 -- the return is stored whatever happens
+    except Exception as exc:  # the return is stored whatever happens
         return ["memory line: not judged: %s" % exc]
 
 
