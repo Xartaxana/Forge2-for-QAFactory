@@ -562,6 +562,9 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"launch": gw(hello="https://api.anthropic.com/h"), "absent": "env hello"}, "hello is not an http URL", "t-9265 F4: the label is hello, not an env name"),
     ({"launch": gw(key="gw_test_secret", unset=["gw_test_secret"]), "env": {"GW_TEST_SECRET": "x"}}, "is in this shell",
      "t-9265 F5 / P13: names match case-insensitively"),
+    ({"arm_field": {"put": {"role_page": "r"}}}, "put role_page: host_paths does not name it", "t-11783RLO E6"),
+    ({"arm_field": {"put": {"coordinator_page": "c"}}, "top": {"host_paths": dict.fromkeys(("instructions", "role", "settings", "skills", "coordinator_page"), "c")}}, "needs role_from", "t-11783RLO E7"),
+    ({"arm_field": {"put": {"settings": "s"}}}, "put keys are instructions, role, role_page, coordinator_page (", "t-11783RLO E8"),
 ] + [({"launch": gw(env=dict(GW["env"], ANTHROPIC_BASE_URL=u))}, "not an http URL on 127.0.0.1", "plan 4.6 T3 (R1): " + u)
      for u in ("https://api.anthropic.com", "http://127.0.0.1@evil.example/", "http://evil.example\\@127.0.0.1:8787/",
                "https:/api.anthropic.com", "http:\\\\evil.example", "http:evil.example", "HTTP://127.0.0.1:8787", "http://127.0.0.1",
@@ -2041,3 +2044,18 @@ def test_the_cap_judges_the_runs_of_this_exam_alone(tmp_path, mine, code, said):
     got = subprocess.run([sys.executable, "-B", str(tmp_path / "status.py"), "9"], capture_output=True, text=True,
                          env=dict(os.environ, FORGE_COPIES=str(tmp_path / "copies")))
     assert (got.returncode, said in got.stdout) == (code, True), got
+
+
+def test_project_pages(world):  # expected from: dispatch t-11783RLO, edges E1-E5, E10, E11; E9 is every other test on this fixture
+    (tmp, base), put = world, {"role_page": "r", "coordinator_page": "c"}
+    src = [repo(os.path.join(tmp, "pg%d" % i), dict(f, **{"CLAUDE.md": b"n", ".claude/agents/critic.md": ROLE_NEW})) for i, f in enumerate(({"r": b"", "c": b"c"}, {"r": b"", "c": b"d"}, {"r": b""}, {}))]
+    new = [dict(base["arms"][0], source=s, put=dict(base["arms"][0]["put"], **put), role_from=dict.fromkeys(("lead", "architect"), "CLAUDE.md")) for s in src]
+    doc = dict(base, host_paths=dict(base["host_paths"], **put), arms=[new[3]] + base["arms"][1:])
+    assert [{h for h, _ in seeded.targets(doc, new[0], r)} & {"r", "c"} for r in ("lead", "architect", "scout", "builder", "critic", "designer")] == [{"r", "c"}] * 2 + [{"r"}] * 4
+    lead, critic = ([seeded.rules_of(doc, n, r) for n in (new[0], new[1], dict(new[0], put=base["arms"][0]["put"]))] for r in ("lead", "critic"))
+    assert len({x[2] for x in lead}) == 3 and critic[0][2] == critic[1][2] != critic[2][2] and critic[0][0]["r"] == b""
+    assert [seeded.rules_of(doc, r, "critic") for r in base["arms"][1:]] == [seeded.rules_of(base, r, "critic") for r in base["arms"][1:]]
+    seeded.preflight(doc, [new[2]], "critic")
+    with pytest.raises(seeded.Refuse, match="row new: put source c, r missing at " + src[3]["sha"]):
+        seeded.preflight(doc, [new[3]], "architect")
+    assert seeded.main(["run", "--set", "critic", "--arm", "bare", "--root", lay(tmp, doc, name="pages")]) == 0
