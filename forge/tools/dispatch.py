@@ -97,10 +97,14 @@ ROLE_CLAUSES = {
                  "two calls); for each row, word or text a node orders you say who else writes or orders the same, a person included"),
     # 1e5c3234, 024e3060: pre-commit refused a verdict's probe value and a secret variable's name; "exact" with no condition
     "critic": ("; in the verdict mask a probe value shaped like a secret and name the AWS secret key variable in words, not by its literal name "
-               "(pre-commit refuses both); a count or a match you call exact carries the condition under which it is"),
+               "(pre-commit refuses both); a count or a match you call exact carries the condition under which it is; "
+               # calibration 4: silent orders of events cost spec rejects; no verdict of five gave the builder's check in words
+               "on a plan or a spec walk the order of events: what comes first, what if two come at once, what if one never comes; "
+               "on a diff the Tests line says in words whether the builder's check would have shown the claimed effect failing"),
     # 9cf18f42, de1888d4: one side of a boundary untested; a process of another session stopped
     "builder": ("; a limit or condition you add on outside input has a test row on each side of it, a row over the test budget reported as not "
-                "written; stop only a process you started, by its pid")}
+                "written; stop only a process you started, by its pid; "
+               "hand back three lines: the effect you claim, the least check that could refute it, what it leaves unproven")}
 # retro sweep F10: the cloud host's environment was typed into each dispatch by hand
 CLOUD_CLAUSE = ("; cloud host: every python, git commit and git push command starts with PATH=$HOME/.forge-venv312/bin:$PATH "
                 "(forge/CLOUD.md)")
@@ -1121,6 +1125,9 @@ def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor 
             if u and not re.search(r"\S\s*\|\s*\S", u) and not re.match(r"none -- \S", u, re.I)] if a.role == "designer" else []
 
 
+MEMORY_WORD = "Память:"  # opens the draft's memory note; journal.py looks for it at the return
+
+
 def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
     if a.role != "designer":
         return []
@@ -1129,8 +1136,8 @@ def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
                       "en": ('find --ru none --en "<term>; <term>"', "none / <en> -- <found | nothing>")}.get(
         lang, (both + "` (--ru takes the terms in the chat language, %s)" % lang, "<%s> / <en> -- <found | nothing>" % lang))
     tick = "" if command.endswith(")") else "`"  # the note of another language stands after the command's backtick
-    return ["memory: before the draft the LEAD runs `python -B forge/tools/memory.py %s%s and puts `Память: %s` in the brief's facts; "
-            "the draft carries that line" % (command, tick, label)]
+    return ["memory: before the draft the LEAD runs `python -B forge/tools/memory.py %s%s and puts `%s %s` in the brief's facts; "
+            "the draft carries that line" % (command, tick, MEMORY_WORD, label)]
 
 
 def product_owns(root, rels, code):  # [(path, directory flag)] of the owns that are product code; code: what product_docs.code_of gives
