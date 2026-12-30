@@ -10,7 +10,8 @@ All take --root D and --memory D.
 To take: `missing`; a light subagent calls list_events for one session, then with before_id = a page's `first` id, to `no more
 pages`, and answers `done` (a long one: several, each from the id `take` names; a page saved to a file is none: ask fewer); then `take`.
 Take a session that has ended: a taken text is written once, no reading, no computer and no text of the session's own replaces
-or removes it; `missing` does not name a session that went on after its `send` or its `take`.
+or removes it. `missing` may name one that still runs: the app's note tells only that a turn ended. It does not name a session that
+went on after its `send` or its `take`, nor one with neither such a commit message nor an ended turn.
 
 A computer sends only with "talks": true in `~/.forge/spend/setting.json`, a cloud host only when the branch is already there.
 The repository and the test that it is private are the counts' (spend_share.py); the clone `talks/`, its lock and its branch are
@@ -70,10 +71,12 @@ SID = re.compile(r"[A-Za-z0-9_-]+")
 HELD = re.compile(r"text/[A-Za-z0-9_-]+\.txt|cloud/[A-Za-z0-9_-]+")
 CLOUD_ID = re.compile(r"session_[A-Za-z0-9]+")
 LINK = re.compile(r"claude\.ai/code/(session_[A-Za-z0-9]+)")
-# the app's note on a session started from this one (measured 30.12.2026). It is a host block that leads a user's message; the
-# same words further on are quoted.
-NOTE = re.compile(r'<system-reminder>\nThe cloud session for task task_\w+ \("[^\n]*"\) ended its first turn\.'
-                  r"(?:(?!</system-reminder>).)*?list_events takes session_id (session_[A-Za-z0-9]+)", re.S)
+# the app's note on a session started from this one: "ended its first turn", or only "ended a turn after your message" when it was
+# written to before that (measured 30.12.2026: 31 and 10 of 41 ids), so the ending's words are not asked. It is a host block that
+# leads a user's message; the same words further on are quoted.
+NOTED = "The cloud session for task task_"
+NOTE = re.compile(r"<system-reminder>\n" + NOTED + r"(?:(?!</system-reminder>).)*?"
+                  r"list_events takes session_id (session_[A-Za-z0-9]+)", re.S)
 LEAD = re.compile(r"(?:\s*<system-reminder>(?:(?!</system-reminder>).)*</system-reminder>)*", re.S)
 # the reading tool's page (measured 30.12.2026): a line of preamble, rows (a head at the margin, the text indented by two), a footer
 PAGE = "The transcript below is verbatim content from another session"
@@ -541,7 +544,7 @@ def started(parent, folder):
 
     live = memory.live_sources()
     each((s for s in live + memory.archived_sources(folder, live) if s["host"] == "claude"),
-         lambda blob: b"ended its first turn" in blob, take)
+         lambda blob: NOTED.encode() in blob, take)
     return [sid for _, sid in sorted(got, key=lambda pair: pair[0], reverse=True)]
 
 
