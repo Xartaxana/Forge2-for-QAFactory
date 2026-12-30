@@ -16,7 +16,7 @@ manifest line: `designer: forge/specs/20261229-story-fixes-d-two-checkers-spec.m
 
 - **The 405 and 522 s of the plan are too high:** wall time, the wait for the person's answer not taken out (`time-thin5-story-1.txt`). The critic's own work was 253.6 + 31.1 s and 368.5 + 34.9 s (`brief-cost.txt`, briefs 13 and 14 of story-1, 12 and 13 of story-2). The short second turn cannot be saved.
 - After what has to wait for the second tester (one test launch, his findings, the questions) about 200 s and 290 s are left: estimate.
-- No money is saved. One more hand-out to the same subagent costs about 31 to 35 s and 0.20 to 0.22 USD, by the critic's answer turns above.
+- No money is saved. One more hand-out to the same subagent costs about 31 to 35 s and [private] USD, by the critic's answer turns above.
 - W-942CWD asks for instructions with a minimum of code: TD-2 of part A is that; 100 lines in a shared leader for 5 % is not. The bar of 120: D1 is under it, with D2 on it.
 
 ## 1. The two words of the owner, and who decides

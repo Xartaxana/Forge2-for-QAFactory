@@ -92,7 +92,7 @@ Unclear: LR1-2 (the http-answers lists were an estimate) and LR1-18, in both lr 
 - Slow tests and canon: `test_red_window` 7 min, `test_story_step` about 1 h, branch canon 6.5 h. HF3-8, TQ1-10, HF3-12. batch-3:45,49; rn:65
 - One factory command takes 40-200 s, and the host classifier adds about 5 s per call. SC2-40. rn:39
 - Role injection ceilings A22/A25 (strategist 54 360 B). RC1-14. rn:63
-- Conductor context grows with S5 windows (82 million tokens, compaction mid-S5); findings lost across compactions. RN1-32, LR1-3. rn:93
+- Conductor context grows with S5 windows ([private] tokens, compaction mid-S5); findings lost across compactions. RN1-32, LR1-3. rn:93
 
 **F, dev process: distinct problems**
 - A hotfix made by a foreign hand needed a critic pass on the diff; critics per wave. HF1-0, HF2-0. hf/batch-1:47

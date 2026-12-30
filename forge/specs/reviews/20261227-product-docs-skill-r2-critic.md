@@ -7,7 +7,7 @@ Reviewed: `5ab49292` against `e2f2452a`. "SKILL" is `.claude/skills/product-docs
 - SKILL.md: blocker -- G1: procedure B, word for word, still ends in exit 2 when the first card opens nothing to a person
 - calibration K24: fit_with_fixes -- G3
 - COORDINATOR Release and No extra documents: fit -- one release README named; "its second table" is the register in `forge/siblings.md`
-- mechanisms.json, the skill row: fit -- "about 160 lines", the file has 160; 409,520 stands in the first-pass notes
+- mechanisms.json, the skill row: fit -- "about 160 lines", the file has 160; the token count stands in the first-pass notes
 - failure_class: capability (G1, G2 and G5 come from the first review's own replacement texts)
 - E1 procedure B: blocker -- G1; with a card that opens a screen the exits are 0, 1, 0, as told
 - E2 procedure C against `changes` and the `docs:` rules: fit_with_fixes -- step 3 agrees with the tool in 11 commits run; step 2 against builder.md: G2

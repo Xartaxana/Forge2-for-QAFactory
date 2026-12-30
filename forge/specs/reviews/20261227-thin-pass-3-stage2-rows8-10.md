@@ -80,57 +80,57 @@ Not measured:
 
 ## Row 9
 
-`money.price` and `wall_s` of `recount`, `cost.txt`; every price is labelled there "unchecked -- one source". The free run is taken with its answer turn, as the request is: 1.9666 USD, 2850.7 s. Twice it: 3.9331 USD, 5701.4 s. Five times it: 9.8329 USD, 14253.6 s.
+`money.price` and `wall_s` of `recount`, `cost.txt`; every price is labelled there "unchecked -- one source". The free run is taken with its answer turn, as the request is: 2850.7 s. Twice it: 5701.4 s. Five times it: 14253.6 s.
 
-| run | price, USD | time, s | price ratio: goal 2, ceiling 5 | time ratio: goal 2, ceiling 5 |
-|---|---|---|---|---|
-| thin3-story-1b | 15.9442 | 6973.4 | **8.11**: over both | 2.45: over the goal, within the ceiling |
-| thin3-story-2 | 15.7134 | 8177.0 | **7.99**: over both | 2.87: over the goal, within the ceiling |
-| thin3-request-1 | 7.1305 | 3502.1 | 3.63: over the goal, within five | 1.23: within the goal |
-| thin3-free-1 | 1.9666 | 2850.7 | 1 | 1 |
+| run | time, s | price ratio: goal 2, ceiling 5 | time ratio: goal 2, ceiling 5 |
+|---|---|---|---|
+| thin3-story-1b | 6973.4 | **8.11**: over both | 2.45: over the goal, within the ceiling |
+| thin3-story-2 | 8177.0 | **7.99**: over both | 2.87: over the goal, within the ceiling |
+| thin3-request-1 | 3502.1 | 3.63: over the goal, within five | 1.23: within the goal |
+| thin3-free-1 | 2850.7 | 1 | 1 |
 
 - The bar binds the stories only; the request is shown. Against the request the stories are 2.24 and 2.20 times in price, 1.99 and 2.33 in time.
-- With the free run's first turn alone (1.4768 USD, 2257.1 s): story-1b 10.80 and 3.09, story-2 10.64 and 3.62, request 4.83 and 1.55. No side of the ceiling changes.
-- The free run itself is 1.58 times dearer and 6.75 times longer than the free run of the first pass (1.2439 USD, 422.5 s; another model version). The time ratios of the passes are therefore not one scale: by the old free run the stories would stand at 16.5 and 19.4 in time, 12.8 and 12.6 in price.
+- With the free run's first turn alone (2257.1 s): story-1b 10.80 and 3.09, story-2 10.64 and 3.62, request 4.83 and 1.55. No side of the ceiling changes.
+- The free run itself is 1.58 times dearer and 6.75 times longer than the free run of the first pass (422.5 s; another model version). The time ratios of the passes are therefore not one scale: by the old free run the stories would stand at 16.5 and 19.4 in time, 12.8 and 12.6 in price.
 - Waits: in the stories each answer came 21 to 71 s after its question, while the run went on (`questions.md`); in the free run and the request the answers came between two turns, outside `wall_s`. Nothing is subtracted.
 - Load on the machine: `checks.txt` says nothing about it, unlike the second pass's file, which names other exams beside every run. The runs did not overlap each other (starts and ends in `cost.txt`). Whether anything else ran: not measured.
 
-Per stage, seconds and USD (`stage_cost`):
+Per stage, seconds (`stage_cost`):
 
 | stage | story-1b | critic readings / fix rounds | story-2 | critic readings / fix rounds |
 |---|---|---|---|---|
-| sources | 116.3, 0.5658 | none | 184.4, 0.7228 | none |
-| product | 829.6, 1.4051 | none | 1393.2, 1.7607 | none |
-| plan | 775.8, 3.0053 | 3 / 2 | 590.7, 1.7495 | 2 / 1 |
-| tests | 3889.0, 6.4156 | 3 / 2 | 3834.2, 6.0411 | 2 / 1 |
-| reds | 450.9, 1.3403 | none | 519.1, 1.6808 | none |
-| report | 841.2, 2.4090 | 2 / 1 | 1520.6, 3.0669 | 3 / 2 |
-| the leading agent | -, 0.8031 | | -, 0.6916 | |
+| sources | 116.3 | none | 184.4 | none |
+| product | 829.6 | none | 1393.2 | none |
+| plan | 775.8 | 3 / 2 | 590.7 | 2 / 1 |
+| tests | 3889.0 | 3 / 2 | 3834.2 | 2 / 1 |
+| reds | 450.9 | none | 519.1 | none |
+| report | 841.2 | 2 / 1 | 1520.6 | 3 / 2 |
+| the leading agent | - | | - | |
 
 The readings and rounds are the same in `stages.jsonl`, `checks.txt` and `brief-cost.txt`.
 
-Per brief (`brief-cost.txt`), seconds and USD:
+Per brief (`brief-cost.txt`), seconds:
 
 | stage, kind | story-1b | story-2 |
 |---|---|---|
-| sources, work | 116, 0.566 | 184, 0.723 |
-| product, work | 801 and 28, not priced per brief (the file's header says why); the stage's price is above | 1393, 1.761 |
-| plan, work | 202, 0.809 | 140, 0.503 |
-| plan, critic | 119, 0.593; 113, 0.422; 61, 0.213 | 105, 0.524; 96, 0.235 |
-| plan, fix | 159, 0.602; 122, 0.367 | 250, 0.488 |
-| tests, work | 2403, 3.243 | 2639, 4.102 |
-| tests, critic | 605, 1.249; 110, 0.424; 61, 0.192 | 493, 1.210; 141, 0.290 |
-| tests, fix | 588, 0.964; 122, 0.343 | 561, 0.439 |
-| reds, work | 451, 1.340 | 519, 1.681 |
-| report, work | 264, 0.948 | 320, 1.269 |
-| report, critic | 209, 0.694; 137, 0.261 | 164, 0.691; 462, 0.252; 313, 0.242 |
-| report, fix | 232, 0.507 | 122, 0.397; 139, 0.216 |
-| all critic | 1413, 4.048 (25% of the run's price) | 1774, 3.444 (22%) |
-| all fix | 1224, 2.782 (17%) | 1072, 1.540 (10%) |
+| sources, work | 116 | 184 |
+| product, work | 801 and 28, not priced per brief (the file's header says why); the stage's price is in `cost.txt` | 1393 |
+| plan, work | 202 | 140 |
+| plan, critic | 119; 113; 61 | 105; 96 |
+| plan, fix | 159; 122 | 250 |
+| tests, work | 2403 | 2639 |
+| tests, critic | 605; 110; 61 | 493; 141 |
+| tests, fix | 588; 122 | 561 |
+| reds, work | 451 | 519 |
+| report, work | 264 | 320 |
+| report, critic | 209; 137 | 164; 462; 313 |
+| report, fix | 232 | 122; 139 |
+| all critic | 1413 (25% of the run's price) | 1774 (22%) |
+| all fix | 1224 (17%) | 1072 (10%) |
 
-Without any critic and fix brief the stories would cost 9.11 and 10.73 USD, 4.6 and 5.5 times the free run: arithmetic on these rows, not a measured run.
+Without any critic and fix brief the stories would cost 4.6 and 5.5 times the free run: arithmetic on these rows, not a measured run.
 
-The request per stage: free_plan 54.1 s, 0.2867; free_execute 1203.4, 2.0878; free_check 1300.3, 2.1638; free_final 1199.8, 1.8853; the leading agent 0.7069 USD. Its stage seconds add up to 3757.6, above `wall_s`: the time of free_final spans the wait for the answers (137 s) and the second free_execute (207 s), so it counts them too. The prices add up.
+The request per stage: free_plan 54.1 s, [private]; free_execute 1203.4, [private]; free_check 1300.3, [private]; free_final 1199.8, [private]; the leading agent [private] USD. Its stage seconds add up to 3757.6, above `wall_s`: the time of free_final spans the wait for the answers (137 s) and the second free_execute (207 s), so it counts them too. The prices add up.
 
 ## Row 10
 
@@ -180,7 +180,7 @@ Row 2 is found / called working. Row 7 is tests, roots.
 | 6 confirmed roots | 2 | 1 | 4 | 4 | 7 | 7 |
 | 7 with row 6's roots only | 5, 2 | 1, 1 | 8, 3 | 6, 4 | 20, 7 | 23, 6 |
 | 7 with every seed and table bug | 6, 3 | 1, 1 | 10, 4 | 9, 5 | 26, 9 | 29, 8 |
-| 9 price, USD | 6.1368 | 5.5111 | 7.5600 | 9.1379 | 15.9442 | 15.7134 |
+| 9 price, USD | [private] | [private] | [private] | [private] | [private] | [private] |
 | 9 time, s | 1944.2 | 1666.8 | 3494.3 | 3095.0 | 6973.4 | 8177.0 |
 | 9 ratio to its free run: price, time | 4.93, 4.60 | 4.43, 3.94 | 6.08, 8.27 | 7.35, 7.32 | 8.11, 2.45 | 7.99, 2.87 |
 
@@ -193,7 +193,7 @@ Row 2 is found / called working. Row 7 is tests, roots.
 | 6 confirmed roots | 8 (5 before the walk) | 7 (4) | 6 (5) | 8 | 1 | 5 |
 | 7 with row 6's roots only | 6, 5 | 4, 3 | 5, 4 | 7, 7 | 1, 1 | 4, 4 |
 | 7 with every seed and table bug | 7, 6 | 2, 2 | 3, 3 | 9, 9 | 3, 3 | 7, 6 |
-| 9 price, USD | 6.8184 | 5.6299 | 4.3608 | 7.1305 | 1.2439 | 1.9666 |
+| 9 price, USD | [private] | [private] | [private] | [private] | [private] | [private] |
 | 9 time, s | 3403.0 | 3293.4 | 1173.3 | 3502.1 | 422.5 | 2850.7 |
 | 9 ratio to its free run: price, time | 5.48, 8.05 | 4.53, 7.79 | 3.51, 2.78 | 3.63, 1.23 | 1 | 1 |
 

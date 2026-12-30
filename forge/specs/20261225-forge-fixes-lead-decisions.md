@@ -38,7 +38,7 @@ Builders' worktrees: `/home/user/wt-f/<task>`, branches `w/<task>`, cut from `or
 - **D3. Class F: two short lines go into `forge/CLOUD.md` although the tools already print both doors.** The task
   names them; the page is read only by a cloud coordinator; the refs line is a planning lesson (which card id a
   builder's new file may name) that the refusal meets too late, at the push. Undo: drop the two lines.
-- **D4. The number of edges: 18.** Two builders were cut at 258K and 260K tokens with 19 to 21 edges (retro
+- **D4. The number of edges: 18.** Two builders were cut at [private] and [private] tokens with 19 to 21 edges (retro
   01ef0c08); the ceiling is the largest number below both cases. It stands in the one line `dispatch.py new`
   already prints (requirements), not in COORDINATOR: a rule stands once, and that line is met at the dispatch. `new`
   counts and refuses nothing (no gate without a leak). Undo: edit the number in that line.

@@ -98,7 +98,7 @@ class completeness: walked value type, encoding, cut character, empty, absent, n
 
 ## Measured (before the code was read closely)
 
-- **Prices.** Frozen copy, 30 transcripts, 1446 usage lines: 56.2279059 USD on both commits; the total and all 30 single-file results are byte-equal; no `not_priced`, no `unmeasured`. My own census gives the same 16 key names (top level and the two maps), plus `output_tokens_details.thinking_tokens`.
+- **Prices.** Frozen copy, 30 transcripts, 1446 usage lines: [private] USD on both commits; the total and all 30 single-file results are byte-equal; no `not_priced`, no `unmeasured`. My own census gives the same 16 key names (top level and the two maps), plus `output_tokens_details.thinking_tokens`.
 - **Usage forms.** 16 forms, old against new: prices equal. A non-zero `web_search_requests` stays unmeasured, also beside an unknown key.
 - **compare.** Different lists: exit 1, both named. Absent, torn, UTF-16, empty, non-map, deeply nested, no key, text: `comparable; tool list unknown: <row>`, exit 0. A fingerprint difference is printed alone.
 - **Kept rows.** 29 files under `measure` with a fingerprint, all 841 pairs: same exit and same reason on both commits.

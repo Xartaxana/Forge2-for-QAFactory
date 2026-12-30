@@ -84,7 +84,7 @@ Read this first (outside the tables):
 | tC01 | problem-C | Role start load over ceilings A22/A25 (strategist 54,360 B vs 37,507 pass): RC1-1, RC1-14, OH3-1 | plans/piles/roles-context/batch-1-role-texts.md:51 | found | — | — | r21,r10 |
 | tC02 | problem-C | Extra turns from forms (about 370 of about 1225 turns of run 12586); procedure in start text: RC1-11, RC2-7, RC1-8 | plans/piles/roles-context/batch-1-role-texts.md:48 | found | — | — | r21,r22 |
 | tC03 | problem-C | Test and canon wall time (canon 6.5 h; one file 7 min; 9 false timeouts): SC2-35, SC2-34, F6-50 | plans/piles/onboarding-forge/batch-1-onboarding-roles-forge.md:47 | found | — | — | r03,r04 |
-| tC04 | problem-C | Extra dispatch of 39K tokens because the S3 gate finds one row's problems in two passes: DC1-18 | plans/piles/words-gates/batch-1-slova-i-gejty.md:53 | found | — | — | r02 |
+| tC04 | problem-C | Extra dispatch of [private] tokens because the S3 gate finds one row's problems in two passes: DC1-18 | plans/piles/words-gates/batch-1-slova-i-gejty.md:53 | found | — | — | r02 |
 | tC05 | problem-C | Cost of calling run-py.cmd; why so many tests per change; slowest test files: OH5-1, F6-42, PC1-4 | plans/piles/onboarding-hooks/batch-5-nerazlozhennye-nakhodki.md:33 | found | — | — | r12,r03 |
 | tF01 | problem-F | Role carriers, navigation and SIBLING_MAP contradict or lag: F6-33, F6-10, F6-41 | plans/piles/onboarding-forge/batch-1-onboarding-roles-forge.md:58 | found | — | — | r03,r04 |
 | tF02 | problem-F | Pile leftovers without executor; id closed in another pile; no status command: F6-30, F6-40, F6-13 | plans/piles/onboarding-forge/batch-1-onboarding-roles-forge.md:57 | found | — | — | r03,r04 |

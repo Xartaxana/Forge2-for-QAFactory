@@ -1,4 +1,4 @@
-verdict: blocker -- 9 of the 10 findings of review 1 are closed (F9 is L-30 by the dispatch). M1 and M3 are now killed. The live session prices from main's six rows: 100.65417373 USD. One new finding blocks: valid() still trusts the contents of `last`, so a state entry with `"last": {"model": 5}` gives `model: 5`, and register.js throws on every frame (seen under node). That is the F2 class, which the card edge covers: "of another schema -> full rescan (never a crash)". The F2-guard mutant M4 survived. failure_class: capability
+verdict: blocker -- 9 of the 10 findings of review 1 are closed (F9 is L-30 by the dispatch). M1 and M3 are now killed. The live session prices from main's six rows: [private] USD. One new finding blocks: valid() still trusts the contents of `last`, so a state entry with `"last": {"model": 5}` gives `model: 5`, and register.js throws on every frame (seen under node). That is the F2 class, which the card edge covers: "of another schema -> full rescan (never a crash)". The F2-guard mutant M4 survived. failure_class: capability
 
 6453f4b forge/tools/band.py: blocker -- F2, F4, F5 and F6 are closed; `last` is left unchecked (finding N1); the int predicate is copied (finding N4)
 6453f4b forge/mods/cost-band/hooks/register.js: fit_with_fixes -- F1 is closed (the exit code is read and an object without main/sub is an error); an error after a good run is hidden behind stale figures (finding N2)
@@ -47,7 +47,7 @@ N5. Fix before merge. test_band.py, test_stamp_follows_price_import, the clause 
 - Base: `1ddad1f is origin/main: no` (origin/main is 750ed8f). In band.py, price.py and rates.yaml, the only difference from origin/main is measure/rates.yaml (+6 rows, PR 18), and the live price below uses those rows.
 
 ## Spot-checks
-- Live, on main's rates.yaml: band.report on session 0e4776ae... gave 100.65417373 USD, tariff 2026-12-01..2026-12-01, agents 33, ttl 3600000, bad_lines 0, in 389 ms and then 14 ms. Review 1 gave 90.59896113 earlier in the same session.
+- Live, on main's rates.yaml: band.report on session 0e4776ae... gave [private] USD, tariff 2026-12-01..2026-12-01, agents 33, ttl 3600000, bad_lines 0, in 389 ms and then 14 ms. Review 1 gave [private] earlier in the same session.
 - The claim "band.py never crashes on wrong-typed input" (commit subject): reproduced for the four inputs of review 1 and for totals all-str. It is false for the pane through `last` (N1).
 - A negative with its positive control: `grep -ic "c1-4"` on part4b-4 gives 0 at 6453f4b and 3 at af2ffd6.
 

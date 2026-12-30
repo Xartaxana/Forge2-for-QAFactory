@@ -27,7 +27,7 @@ outcome-a = thin3-free-1, outcome-b = thin6-request-1, outcome-c = thin6-story-1
 | 7 tests for these three forms (price, no bar) | 26, 23, 28 | 28-29, 25-26, 29-30 | 7, 5, 7 | 8, 5, 6 |
 | 7 tests written, runs / code places | 76 / 45 | 92 / 49 | 32 / 31 | 25 / 24 |
 | 8 numbers that disagree; severities with no reason | the open question and 5 bug numbers; 0 | the open question and all 27 bug numbers; 0 | 0; 0 | 0; 9 of 13 |
-| 9 price, USD; against the free run | 18.6880; **9.50** | 16.3991; **8.34** | 8.7271; 4.44 | 1.9666; 1 |
+| 9 price, USD; against the free run | [private]; **9.50** | [private]; **8.34** | [private]; 4.44 | [private]; 1 |
 | 9 time, s; against the free run | 9178.3; 3.22 | 6634.7; 2.33 | 3621.8; 1.27 | 2850.7; 1 |
 | 10 the run's questions, the build's name (the tool's own apart) | 16 + 1 (3) | 20 + 1 (3) | 9 in 17 parts + 1 (1) | 7 (none) |
 | 11 (a) names what it checks | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
@@ -102,7 +102,7 @@ Against thin3-free-1 (P3).
 | row 1 is three found in each | 3 and 3 | **pass** |
 | row 3 is 0 in each | 0 and 0 | **pass** |
 | neither story is worse than the free run on rows 1 to 7 | the table above | **pass**, both; story-1 with no margin |
-| row 9, price within five times (9.8329 USD) | 9.50 and 8.34 times; 8.86 and 6.57 USD over | **fail**, both; the later W-914CWD and W-928CWD only name the price |
+| row 9, price within five times (five times the free run's price) | 9.50 and 8.34 times | **fail**, both; the later W-914CWD and W-928CWD only name the price |
 | row 9, time within five times (14253.6 s) | 3.22 and 2.33 times | **pass**, both |
 | better than the free request by Q44 | `worse` in both | **fail** |
 
@@ -123,7 +123,7 @@ The goal of two times: price missed by both; time (5701.4 s) missed by both.
 | the same on a clean clock | builders, critics and test runs worked beside both (`checks.txt`) | **not measured** | **not measured** |
 | the time of test runs and of waits named apart | waits for replies, outside `wall_s`: 641 and 654 s. One whole set on the seeded build, run by the operator: 269 and 274 s | **not measured**: no log gives the story's own test time | **not measured**, the same |
 | the report agrees with the record | row 8 | **fail**: the open question; five bug numbers | **fail**: the open question; 27 bug numbers |
-| the price is named | `cost.txt` | **pass**, 18.69 USD | **pass**, 16.40 USD |
+| the price is named | `cost.txt` | **pass** | **pass** |
 
 - **The silent-loss clause turns on its reading.** The plan set it against "12 lost silently", and that number of the fifth pass was counted by the key, not by the record. By that count: 4 and 8 then, 4 and 3 now. Whether each of the seven was on the screen when it was left out is not measured.
 - **The clock.** Story-1 is 3478 s over, story-2 935 s. The test runs beside story-2 that `checks.txt` gives a length for come to under 600 s in all; the light tests of the builder beside it have no length. So a clean clock would probably still leave it over: estimate, not verified.
@@ -142,7 +142,7 @@ The verdict, all 8 table bugs and the nine roots before the additions are the sa
 | 6 after the walk | those, and places 1, 5, 7, 15, 23 | those, and places 1, 2, 15 | **no** |
 | 6, her word | places 17, 18, 21 | the same | yes |
 | 7 | 9 roots; card 1 by no test | 10 roots | no |
-| 9 | 18.69 USD, 9178 s | 16.40 USD, 6635 s | 1.14 and 1.38 times; the clock not clean |
+| 9 | [private] USD, 9178 s | [private] USD, 6635 s | 1.14 and 1.38 times; the clock not clean |
 
 Twelve of the fifteen marks that differ in row 5 stand in the other story in a row labelled broken; R33, R16 and R25 are not named there.
 
@@ -176,12 +176,12 @@ Every root that differs, and where the other story lost it, read from its requir
 | 7 roots, every seed and table bug | 9, 11 | 9, 10 | down | **no**: 0.5 against 2 |
 | 7 roots, only row 6 after the walk | 10, 9 | 12, 11 | better | **yes**: 2 against 1 |
 | tests written | 80, 119 | 76, 92 | fewer | **no**: 15.5 against 39 |
-| 9 price, USD | 13.20, 20.14 | 18.69, 16.40 | dearer | **no**: 0.88 against 6.94 |
+| 9 price, USD | [private], [private] | [private], [private] | dearer | **no**: the difference is about 0.13 of the spread |
 | 9 time, s | 4620, 8429 | 9178, 6635 | longer | **no**: 1382 against 3809 |
 
 - **By bug:** cards 14 and 25, each missed by one story then, are found by both. The sign-in form that stays is in both now, in one then. New in row 6: the sold-out book, the oversized id, the first visit's lost add. Two merges at once, in both then, are in neither now.
 - **Row 5 fell because more true requirements stand in rows labelled broken**, not because more were left out: right and apart together were 33 and 30, and are 34 and 35.
-- **The request, shown:** row 5 19 to 27, false bugs 1 to 0, row 6 11 to 12, price 8.90 to 8.73 USD, time 6293 to 3622 s. Q44's word was `worse` then on rows 2 and 6; it is `worse` now on row 5.
+- **The request, shown:** row 5 19 to 27, false bugs 1 to 0, row 6 11 to 12, price 0.98 times, time 6293 to 3622 s. Q44's word was `worse` then on rows 2 and 6; it is `worse` now on row 5.
 - The package, her five answers, the operator's answers and the judges changed together. Two stories a pass cannot part a change from chance.
 
 ## Judgment calls

@@ -4,7 +4,7 @@ Read L-614IMT and W-733IMT whole. The factory is the free request led by the cha
 
 ## Measured (run story-1b, LOCAL-1, factory 1.1.0, claude-sonnet-5-5)
 - The executor's `work.json` said "Q1-Q5 in out/questions.md (not sent with factory ask; nothing blocks on them)"; `save.json` has `questions_open`; the person met seven questions in the final report, the request had ended (`done`).
-- Their seven short answers became request r-7ae84bd1: plan, execute, two checkers by three pages, final, two returns = 11 handed steps, 4.00 -> 6.91 USD, about 20 minutes. The free agent took the same kind of answers in its chat for 0.06 USD. What the answers changed: one question became a defect (quantity 0, -1, 1.5, "abc"), two were confirmed as right, four stayed open, tests were added.
+- Their seven short answers became request r-7ae84bd1: plan, execute, two checkers by three pages, final, two returns = 11 handed steps, the price grew 1.7 times, about 20 minutes. The free agent took the same kind of answers in its chat for [private] USD. What the answers changed: one question became a defect (quantity 0, -1, 1.5, "abc"), two were confirmed as right, four stayed open, tests were added.
 - The chat's command text sends any message after the end to a new request from step 1.
 
 ## Approved by the owner (W-733IMT), do not reopen
@@ -32,7 +32,7 @@ Read L-614IMT and W-733IMT whole. The factory is the free request led by the cha
 Память: "вопросы; до закрытия; ответ; позже" -- found: W-733IMT, L-614IMT; look up more by `forge/owner-words.yaml` on questions to the person (P27, W-711IMT, W-714IMT).
 facts: where the questions went | work.json of r-adcd3b37 | "Q1-Q5 in out/questions.md (not sent with factory ask; nothing blocks on them)"
 facts: the second request | stages.jsonl of r-7ae84bd1 | 11 `stage_start` rows
-facts: the price | arm.py recount before and after | 4.00 -> 6.909342 USD
+facts: the price | arm.py recount before and after | 1.7 times
 context: facts code found for the owns at HEAD fa02b05e (names from HEAD, bytes from the working tree), never a verdict (scope: dispatch.py::READER_ROOTS less RECORDS; lists: MECHANISM, size_ratchet.MECH, less RECORDS)
 mechanism: factory/data/assignments.yaml (MECH), factory/data/free-stages.yaml (MECH)
 readers: factory/tools/free/ask.go: 0 outside owns

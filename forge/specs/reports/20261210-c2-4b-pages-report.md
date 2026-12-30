@@ -48,10 +48,10 @@ project differs: stand safe marking, account, data strategy, capture command, ma
 Card nonblank code lines: 0 (text and data only: 102 nonblank page lines, 44 yaml lines); estimate: none; count command `grep -c . <file>`.
 
 similar: `rg -il "second route|safe seeded|first available" /home/user/forge-for-qafactory/ai-packages/qa-factory/agents` -> automator, runner carry the same craft; each: differs: the source is read-only and not the factory's, the pages are the new homes. Positive control: same command finds qa-automator.md. In this repo `Glob factory/craft/*` -> only my three pages, no other page holds the problem.
-friction: Read/Grep/Write by this builder: ~30 calls, 0 refusals, 1 retry (a Read returned a 37k-token spec line; narrowed with offset). No tool a role calls was changed.
+friction: Read/Grep/Write by this builder: ~30 calls, 0 refusals, 1 retry (a Read returned a [private]-token spec line; narrowed with offset). No tool a role calls was changed.
 carry: C2-4 -> exploration.md, deep-look.md, stand.md (second half); test-code.md and manual-pass.md are the sibling builder's; per-row B15 inventory not done as the dispatch says, each row inherits its theme verdict.
 carry: FR-19 and the other carry ids on my entry line -> n/a to these pages (worker rules, not page content) | not done -- no row of these ids addresses exploration, stand or deep-look text.
-snag: spec part6 A26 is 60k+ bytes in 5 lines -> readers burn 37k tokens on one Read -> split its carry table (rows L1-L59) to a file of its own.
+snag: spec part6 A26 is 60k+ bytes in 5 lines -> readers burn [private] tokens on one Read -> split its carry table (rows L1-L59) to a file of its own.
 
 Opened beyond the given basket: forge/specs/20261126-forge2-light-factory-spec-part4-2.md (A9), part4-3 (A36), part8 (A28, A29), part10 (A32-A35), the references environments.md, common-rules.md, explore-charter.md, artifact-contract.md, agents qa-runner/automator/test-strategist/failure-analyst/code-critic, forge/tools/size_ratchet.py, forge/mechanisms.json.
 Loops left running: none. Cyrillic: none in my four files (checked by the witness); commit message English.

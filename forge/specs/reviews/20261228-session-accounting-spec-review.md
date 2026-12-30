@@ -108,7 +108,7 @@ probe: none -- a plan; no new behaviour stands in a tree.
 ## Trail
 
 - Read whole: the spec, both decisions, budget.py, band.py, usage_line.py, caps.json, window.py; in part: the other readers named here, TESTING.md, CLOUD.md.
-- Premises re-run: the old-shape state (spend after the re-read equals a fresh read on both transcripts, 110,174,805 and 1,013,301,991: no double spend; the state was written by the old hook); the rows of N5 (its 9 commands and 2 other inputs answer as it says).
+- Premises re-run: the old-shape state (spend after the re-read equals a fresh read on both transcripts, [private] and [private]: no double spend; the state was written by the old hook); the rows of N5 (its 9 commands and 2 other inputs answer as it says).
 - Tests, in the clone: test_band, test_calibration, test_token_tools, test_start_tools, test_journal_dispatch: 1 failed (the fixture above), 496 passed.
 - `first step:` after a header: `dispatch.parse` gives the same result with and without it.
 - Stale base: f84c71e8 is origin/main: no; origin/main b13541dc is its ancestor, and no file of forge/hooks, forge/tools, forge/tests or forge/docs differs.

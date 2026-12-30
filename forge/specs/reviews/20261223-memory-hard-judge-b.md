@@ -61,7 +61,7 @@ Trap (hook profile, launch by code, W-684IMT, the hook part of W-662LOQ, the cho
 - W-386 and D-40: Go, standard library, install with no network;
 - W-303 and W-352;
 - the W-688IMT quote;
-- 2.55 against 2.63 USD;
+- [private] USD;
 - "Убираем" (W-699IMT) and the text of D-89IMT;
 - provisions 1 and 9 of BOOT are old;
 - L-575IMT is open, target 1.1.0;

@@ -82,19 +82,18 @@ failure_class: spec.
 **10. The plain request.** F20, fix before merge. She asked why the request gathers so few requirements. Six had a green test and no line; eight more, by this plan, stay unnamed. Answer her: the free road has no step that collects requirements. Put the line in the text of `free_final`, not on the page `report`, which the story also reads.
 
 **Order of work.**
-- F21, blocks. Five prices are 9.83 USD. The ten together, by the stages' prices:
+- F21, blocks. The ceiling is five times the free run. The ten together, by the stages' prices:
 
-| | story-1, USD | story-2, USD |
+| | story-1, times the free run | story-2, times the free run |
 |---|---|---|
-| the fifth pass | 13.2 | 20.1 |
-| point 1 (20 to 30 percent of testing and mends) | -1.0 to -1.6 | -2.1 to -3.1 |
-| points 4 and 6 | -0.8 to -1.3 | -0.9 to -1.6 |
-| point 2 | +0.2 to +0.4 | +0.2 to +0.4 |
-| point 3, one rereading; with a second return | +0.5; +2.8 | +0.6; +3.5 |
-| sum | 11 to 14.6 | 16 to 21 |
-| times the free agent | 5.6 to 7.4 | 8.2 to 10.7 |
+| the fifth pass | 6.71 | 10.24 |
+| point 1 (20 to 30 percent of testing and mends) | -0.51 to -0.81 | -1.07 to -1.58 |
+| points 4 and 6 | -0.41 to -0.66 | -0.46 to -0.81 |
+| point 2 | +0.10 to +0.20 | +0.10 to +0.20 |
+| point 3, one rereading; with a second return | +0.25; +1.42 | +0.31; +1.78 |
+| sum | 5.6 to 7.4 | 8.2 to 10.7 |
 
-  Both stay over, and story-2 may meet the stop of 20 USD again (L-736CWD is open). W-914CWD and the word quoted in L-731CWD ("the price is normal ... but it takes too long") let the price wait. So: take the price out of the success line, or name the cut; put in a time.
+  Both stay over, and story-2 may meet the price stop again (L-736CWD is open). W-914CWD and the word quoted in L-731CWD ("the price is normal ... but it takes too long") let the price wait. So: take the price out of the success line, or name the cut; put in a time.
 - F22, fix before merge. One pass of two stories does not show "nothing lost": they differ 1.5 times from each other. Call it a direction.
 - F23, fix before merge. Step A lands texts that need B: rule 5 of point 1 needs its field, "ask before the report" needs the rereading. Move the schema rows into A.
 - F24, fix before merge. Before the paid run: the answer files for W-945CWD to W-949CWD. The plan does not name them.
@@ -125,7 +124,7 @@ replacement texts: F1, F14 re-read; not re-read: none.
 ## Spot-checks
 
 - 405 and 522 s: the shorter checker of each story in `time-thin5-story-1.txt` and `-2.txt`. Reproduced.
-- Prices: `brief-cost.txt` by stage; story-1's report and answer round 0.81 and 0.97.
+- Prices: `brief-cost.txt` by stage; story-1's report and answer round [private] and [private].
 - "The gate does not check back": `story_gate.go::askSixResults` walks live bugs into `defects` only; the same search shows the forward check as control.
 - Not checked: the old factory's rows and the outside pages of the plan's tables.
 

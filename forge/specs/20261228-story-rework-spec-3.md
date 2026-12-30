@@ -120,7 +120,7 @@ Net code lines: 0 in the program; tests about +10.
 
 **Needs a live run:** what the critic changes and whether it was right, against the key; the behaviours of item 7; a row it invented; its price and time.
 
-**Price** (estimate): two pages, the sources, the change and the record once in a fresh context, with the leading agent's share, 0.5 to 0.9 USD a story, 0.25 to 0.45 times the free agent (the cheapest fresh step measured cost 0.51). The person's correction at the stop costs what it did: another step takes it.
+**Price** (estimate): two pages, the sources, the change and the record once in a fresh context, with the leading agent's share, 0.5 to 0.9 USD a story (the cheapest fresh step measured cost [private]). The person's correction at the stop costs what it did: another step takes it.
 
 ## 5. Readers and trail
 

@@ -56,6 +56,6 @@ F4 (fix of this round; capture.go `end` and capture.go `records`, outside owns).
 - Read: the diff; transcript.go (add, tools, request, keep); page.go (timelines, active, activeCell, partly, tokenTotal, stageRow, add, stageRows, stageTable, harnessCell); capture.go (records, before, end, noCounts site); data/hosts/claude-code.yaml transcript form; data/dashboard.yaml; page_test.go (TestPageWait, TestStageHarnessDuration, the new tests); factory/RULES.md whole; the after screenshot.
 - `go test ./tools/dashboard/ ./tools/host_adapter/ -count=1` in the worktree: `ok factory/tools/dashboard 2.621s`, `ok factory/tools/host_adapter 1.253s`; the two new tests pass on -run.
 - Scripts: /tmp/claude-0/s/381213511738/scratchpad/t-10736LOQ-1/indep.py (output: per-file unions above, `ALL union 0:11:49.087000`, overlaps 0 in every file).
-- Re-render: /tmp/claude-0/s/381213511738/scratchpad/t-10736LOQ-2/page.html (`free_check|2|6|61|4.12M|7m6s|7m6s|...`, `Sum|5|11|107|6.26M|11m49s|11m26s|...`).
+- Re-render: /tmp/claude-0/s/381213511738/scratchpad/t-10736LOQ-2/page.html (`free_check|2|6|61|[private]|7m6s|7m6s|...`, `Sum|5|11|107|[private]|11m49s|11m26s|...`).
 - F1 witness: scratch-only test t-10736LOQ-2/factory/tools/dashboard/zz_critic_test.go (output quoted in F1).
 - probe: M1 killed, M2 killed (above).

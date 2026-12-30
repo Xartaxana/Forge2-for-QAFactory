@@ -142,7 +142,7 @@ Ruled (the brief, fourth addition): a critic of the plan stands before the perso
 
 ## 5. Price of these items
 
-Estimates, not verified, USD a story: item 6 -0.2 to 0 (31 tests fewer went with 0.17 less, measured, one pair; no number is aimed at); item 7 +0.15 to 0.35 (more targets, real overlap); item 11 +0.1 to 0.25 (the page on cases in the critic's context, a line a test, joins made in the return, less by T11.4); item 12 in part three. The sum with part one stands there, item 10.
+Estimates, not verified, USD a story: item 6 -0.2 to 0 (31 tests fewer went with a slightly lower price, measured, one pair; no number is aimed at); item 7 +0.15 to 0.35 (more targets, real overlap); item 11 +0.1 to 0.25 (the page on cases in the critic's context, a line a test, joins made in the return, less by T11.4); item 12 in part three. The sum with part one stands there, item 10.
 
 ## 6. Where it is built
 

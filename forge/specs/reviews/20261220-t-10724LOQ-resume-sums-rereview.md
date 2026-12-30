@@ -4,7 +4,7 @@ Diff `1744790d..4ccc76e6` (commits 49654cec, 4ccc76e6) in /home/user/wt/t-10724L
 
 verdict: fit_with_fixes -- 0 blocking; fixes R1-R4 (none blocks the merge, all are fixed before it)
 
-F1 money tier: fit -- the transcript side is priced per request. A launch-side sum of several requests over the lowest prompt_over prints `unmeasured: prompt tier of a summed session`. A one-request launch is priced as before. The control value USD 0.0024074 reproduces (empirics 1).
+F1 money tier: fit -- the transcript side is priced per request. A launch-side sum of several requests over the lowest prompt_over prints `unmeasured: prompt tier of a summed session`. A one-request launch is priced as before. The control value USD [private] reproduces (empirics 1).
 F2 kind a launch lacks: fit -- S15 names `cache_write_1h (launch 2 of 2 gave none)`. Probe 1 is now killed by S15, which is the class probe 2 of t-10725LOQ left alive.
 F3 duplication: fit -- journal.SumLaunches is the one sum, called by Spend and by capture `verdict`. sessionCounts, eventCounts, launchSums and sumKind are removed.
 F4 harness row: fit_with_fixes -- the profile row `usage_scope`, its one reader (Launch.tokens), the carrier journal.Tokens.ScopeLaunch and the commit's harness answer are all there. R1 and R2 are open.
@@ -42,10 +42,10 @@ R5 (code quality; fix before merge, not blocking; journal.go:298-305). The nesti
 
 1. Money empirics (scratch TestRRHaiku: claude-haiku-5-5, shipped rates.yaml, the README's 3 launches and 4 requests):
    - H1, exact: `agree`.
-   - H2, launch 3 off by one `out`: `differs: out from 84 to 83; money unmeasured: prompt tier of a summed session`. The launches' prompts sum to 102060 > 100000.
-   - H3, launch 3 with cache_read 40000 (sum 91069, under the tier): `money from USD 0.00229747 to USD 0.0024074`. The transcript side equals the per-request control USD 0.0024074, not the wrong summed-as-one USD 0.012037.
-   - H4, one launch carrying requests 3+4 (prompt 51158): `from USD 0.000569455 to USD 0.000568955`, equal to q3 0.000299005 + q4 0.00026995.
-   - H5, one launch of one request: `from USD 0.00157784 to USD 0.00157734`, priced as before (E1, E5).
+   - H2, launch 3 off by one `out`: `differs: out from [private] to [private]; money unmeasured: prompt tier of a summed session`. The launches' prompts sum to [private] > 100000.
+   - H3, launch 3 with cache_read 40000 (sum [private], under the tier): `money from USD [private] to USD [private]`. The transcript side equals the per-request control USD [private], not the wrong summed-as-one USD [private].
+   - H4, one launch carrying requests 3+4 (prompt [private]): `from USD [private] to USD [private]`, equal to q3 [private] + q4 [private].
+   - H5, one launch of one request: `from USD [private] to USD [private]`, priced as before (E1, E5).
    - H6, one launch of 4 requests over the tier: `unmeasured: prompt tier of a summed session` (E2).
    - H7, the second launch unscoped: `not measured: usage scope of launch 2 of 2 unknown`.
    - H8, one unscoped launch: priced as H5 (E4).

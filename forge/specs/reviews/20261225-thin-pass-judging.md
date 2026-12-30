@@ -180,22 +180,22 @@ Carriers: `report.md`, `record.yaml`, `save.json`, the bug files. The record hol
 
 Row 9 (`cost.txt`, `money.price` and `wall_s`):
 
-| run | price, USD | time, s | against the free run: price, time | against the request: price, time |
-|---|---|---|---|---|
-| thin-story-1 | 6.1368 | 1944.2 | 4.93, 4.60 | 0.90, 0.57 |
-| thin-story-2 | 5.5111 | 1666.8 | 4.43, 3.94 | 0.81, 0.49 |
-| thin-free-1 | 1.2439 | 422.5 | 1 | - |
-| thin-request-1 | 6.8184 | 3403.0 | 5.48, 8.05 (shown, no ceiling here) | 1 |
+| run | time, s | against the free run: price, time | against the request: price, time |
+|---|---|---|---|
+| thin-story-1 | 1944.2 | 4.93, 4.60 | 0.90, 0.57 |
+| thin-story-2 | 1666.8 | 4.43, 3.94 | 0.81, 0.49 |
+| thin-free-1 | 422.5 | 1 | - |
+| thin-request-1 | 3403.0 | 5.48, 8.05 (shown, no ceiling here) | 1 |
 
-| stage | thin-story-1: s, USD | thin-story-2: s, USD |
+| stage | thin-story-1: s | thin-story-2: s |
 |---|---|---|
-| sources | 95.7, 0.3312 | 99.7, 0.3703 |
-| product | 76.8, 0.2759 | 77.8, 0.2677 |
-| plan | 72.9, 0.2785 | 182.4, 0.3385 |
-| tests | 993.3, 3.0227 | 888.3, 2.7037 |
-| reds | 526.2, 1.3168 | 152.7, 0.5200 |
-| report | 147.2, 0.5915 | 211.1, 0.9086 |
-| the leading agent | -, 0.3203 | -, 0.4022 |
+| sources | 95.7 | 99.7 |
+| product | 76.8 | 77.8 |
+| plan | 72.9 | 182.4 |
+| tests | 993.3 | 888.3 |
+| reds | 526.2 | 152.7 |
+| report | 147.2 | 211.1 |
+| the leading agent | - | - |
 
 The stage rows sum to the price of `recount` in both. The request per stage: not measured, `cost.txt` holds no `stage_cost` output for it; the bar is read on whole runs, so no clause hangs on it. The stories were answered while they ran (31 s and 50 s for the two bug-or-not questions of story-1, 21 s for the one of story-2, `questions.md`); nothing is subtracted.
 

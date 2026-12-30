@@ -46,7 +46,7 @@ Items 3 and 5 need a little code: one field that ties an expected result to its 
 | L-712CWD; stops closed by the leading agent; no tie of `requirements` and `then` | hold: reply 3 to the list came after the last report brief, which held two; the code raised questions 2 and 4 and waited; `Trace` prints the check's whole list beside each result |
 | a requirement may rest on an assumption alone | not today: the schema needs `sources` |
 | the story's steps carry the acts that wait for the person | holds: `part_safety`, in 15 of 15 briefs of story-2; it names no shared tool of the machine |
-| fewer tests lower the price | **weakly**: 96 against 65 tests, the test stage 4.58 against 4.41 USD |
+| fewer tests lower the price | **weakly**: 96 against 65 tests, the test stage 1.04 times the price |
 
 ## 3. The rulings
 
@@ -99,7 +99,7 @@ Ways a stop closes with no reply of the person to it:
 
 Forms weighed (Z4):
 
-- Split a requirement after a bug broke one part: three calls or more in the tester's largest context (262 to 297 thousand tokens), again after each round, 0.1 to 0.3 USD (estimate); checks are replaced, numbers move, the approved list grows unseen. No.
+- Split a requirement after a bug broke one part: three calls or more in the tester's largest context ([private] tokens), again after each round, 0.1 to 0.3 USD (estimate); checks are replaced, numbers move, the approved list grows unseen. No.
 - The report's author names the parts: no turn, no number moves, but the word is judged by hand and nothing says which result proves what. No: the owner asks for a trace.
 - **Chosen: one fact a requirement from the start; each expected result names what it proves; code counts the word.** No turn of its own (a field in rows written anyway), no number moves.
 
@@ -197,17 +197,17 @@ Ruling: `part_safety` reaches every step and covers a file rewritten in a shared
 
 | item | change | why |
 |---|---|---|
-| 1, 8, 9 | 0 | a plain request no longer costs a story: about 11 against 7.13 (measured, third pass) |
+| 1, 8, 9 | 0 | a plain request no longer costs a story, which is about 1.55 times its price (measured) |
 | 2 | +0.02 to 0.05 | one more turn |
 | 3 | +0.1 to 0.25 | more, shorter requirements; `proves`; a row a case |
 | 4 | +0.05 to 0.15 | words in source rows; the critic opens sources |
 | 5 | +0.1 to 0.3 | other ways tried; cases and tests of what is blocked |
 | 6, 7, 11 | +0.05 to 0.6 | part two, section 5 |
 | 12 | +0.55 to 1.0 | the critic of the plan with its share of the leading agent 0.5 to 0.9, the question at the end (TP2) 0.03 to 0.1 |
-| F2 (a) | -1.1 to -0.4 | of the round after the last answers the second report falls away for sure (0.51 and 0.55, measured); the tester's turn in it (1.03 and 1.04) only in part, for new bugs and changed tests are made all the same, in the return; the critic's own answer turn comes in |
+| F2 (a) | -1.1 to -0.4 | of the round after the last answers the second report falls away for sure ([private], measured); the tester's turn in it ([private]) only in part, for new bugs and changed tests are made all the same, in the return; the critic's own answer turn comes in |
 | together | **-0.2 to +2.0** | |
 
-A story of 11.1 comes to about 10.9 to 13.1 USD, **5.5 to 6.7 times** the free agent (about 1.97 USD, 11.08 / 5.63): still over the ceiling of five, which is no reason to cut a step (W-914CWD: quality first). The saving of F2 holds when every question the report would raise was asked before it; one that comes up while the report is written still costs a round. No other cut was found that takes out no part of the trace, the checks or the critics.
+A story comes to more than five times the free agent: still over the ceiling of five, which is no reason to cut a step (W-914CWD: quality first). The saving of F2 holds when every question the report would raise was asked before it; one that comes up while the report is written still costs a round. No other cut was found that takes out no part of the trace, the checks or the critics.
 
 ## 4. The nodes
 

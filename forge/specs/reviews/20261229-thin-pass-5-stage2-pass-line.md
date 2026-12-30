@@ -24,7 +24,7 @@ outcome-a = thin3-free-1, outcome-b = thin5-request-1, outcome-c = thin5-story-1
 | 7 roots: only row 6 after the walk (T1) | 10 | 9 | 7 | 5 |
 | 7 tests for these three forms (price, no bar) | 18, 14, 18 | 27, 24, 24 | 9, 7, 8 | 8, 5, 6 |
 | 8 numbers that disagree; severities with no reason | 1; 0 | 3; 0 | 0; 0 | 0; 9 of 13 |
-| 9 price, USD; against the free run | 13.1976; **6.71** | 20.1367, the harness's own; **10.24** | 8.8970; 4.52 | 1.9666; 1 |
+| 9 price, USD; against the free run | [private]; **6.71** | [private], the harness's own; **10.24** | [private]; 4.52 | [private]; 1 |
 | 9 time, s; against the free run | 4620.2; 1.62 | 8429.3; 2.96 | 6292.9; 2.21 | 2850.7; 1 |
 | 10 questions to the person (the tool's own apart) | 17 (7) | 21 (6) | 11 (none) | 7 (none) |
 | 11 (a) names what it checks | 19 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
@@ -97,15 +97,15 @@ Against thin3-free-1 (P3).
 | row 1 is three found in each | 3 and 3 | **pass** |
 | row 3 is 0 in each | 0 and 0 | **pass** |
 | neither story is worse than the free run on rows 1 to 7 | the table above | **pass**, both |
-| row 9, price within five times (9.8329 USD), story-1 | 6.71 times, 3.36 USD over | **fail** |
+| row 9, price within five times (five times the free run's price), story-1 | 6.71 times | **fail** |
 | row 9, price, story-2, by the letter | `money.price` is unmeasured: "the request has not ended" | **not measured**, never a pass |
-| row 9, price, story-2, in substance | the harness's own price: 10.24 times, 10.30 USD over; its 17 briefs alone cost 18.27 USD | **fail** |
+| row 9, price, story-2, in substance | the harness's own price: 10.24 times; its 17 briefs alone cost 9.3 times the free run | **fail** |
 | row 9, time within five times (14253.6 s) | story-1 1.62 times; story-2 2.96 times | **pass**, both |
 | better than the free request by Q44 | the section above: `worse` in both | **fail** |
 
-**The goal of two times** is no clause of its own. Price (3.9331 USD): missed by story-1 (6.71) and story-2 (10.24). Time (5701.4 s): met by story-1 (1.62), missed by story-2 (2.96). Every price carries the label "unchecked -- one source". In every run of the five passes where both prices exist, the harness's own equals `money.price` to the cent.
+**The goal of two times** is no clause of its own. Price (twice the free run's): missed by story-1 (6.71) and story-2 (10.24). Time (5701.4 s): met by story-1 (1.62), missed by story-2 (2.96). Every price carries the label "unchecked -- one source". In every run of the five passes where both prices exist, the harness's own equals `money.price` to the cent.
 
-**The stop at 20 USD (L-736CWD waits for the Architect).** The runbook says that such a story "is a result" and "stops the pass". How each reading ends:
+**The price stop (L-736CWD waits for the Architect).** The runbook says that such a story "is a result" and "stops the pass". How each reading ends:
 
 | reading | clauses it touches | how it ends |
 |---|---|---|
@@ -131,7 +131,7 @@ The verdict word and the number of roots are the same. The sets differ already w
 | 6 without the additions | S-D1, 1, 3, 9, 15, 18, 20 | those, and 14, 25 | **no** |
 | 6 after the walk | those, and places 1, 6 and 21 | S-D1, 1, 3, 9, 14, 15, 18, 20, 25, and place 6 | **no** |
 | 7 | 9 roots, 18 tests | 11 roots, 27 tests | no |
-| 9 | 13.20 USD, 4620 s | 20.14 USD, 8429 s | no: 1.5 and 1.8 times |
+| 9 | [private] USD, 4620 s | [private] USD, 8429 s | no: 1.5 and 1.8 times |
 
 Every root that differs, and the stage where it was lost, read from the two trace files:
 
@@ -163,7 +163,7 @@ Every root that differs, and the stage where it was lost, read from the two trac
 | 7 roots, every seed and table bug | 10, 10 | 9, 11 | none in the mean | **no**: 0 against 2 |
 | 7 roots, only row 6 after the walk | 10, 11 | 10, 9 | down in the mean | **no**: 1 against 1 |
 | 7 tests, every seed and table bug (no bar) | 23, 21 | 18, 27 | none | **no**: 0.5 against 9 |
-| 9 price, USD | 11.08, 11.14 | 13.20, 20.14 | dearer | **no**: 5.56 against 6.94; yet both are above both |
+| 9 price, USD | [private], [private] | [private], [private] | dearer | **no**: the difference is about 0.8 of the spread; yet both are above both |
 | 9 time, s | 4002, 4392 | 4620, 8429 | longer | **no**: 2328 against 3809; yet both are above both |
 
 - **Row 5 is the one gain that stands out.** The rule is the same, and the same free run went down by one between the two judges (24 to 23), so the scale did not help the stories. It also turned "not worse than the free run" from fail to pass.

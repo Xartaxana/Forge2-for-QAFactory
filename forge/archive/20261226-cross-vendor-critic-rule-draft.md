@@ -104,7 +104,7 @@ text from a commit, a spec path and a dispatch text (a tool card of its own, wit
 - the run where its absence hurt: t-11115JHC, accepted 26.12.2026 after two reviews of ours with the resume defect in
   it (`defect_found` line of 26.12.2026, record L-687VTL). No release has been hurt: for a release, `none -- prediction`.
 - cost per use and who pays: the owner's Codex subscription, 5 to 7 points of a five-hour window and under 1 point of
-  the weekly one per session of the measured size (the weekly window stood at 60 % on 26.12.2026); a large piece or a
+  the weekly one per session of the measured size (the weekly window stood at [private] % on 26.12.2026); a large piece or a
   release takes several sessions (how many: estimate, not verified), and they share the exam's home and windows, so
   they can pause an exam; the Lead, the tree and task (about ten minutes by hand a session) and the reading of every
   finding at its source (3 of 11 were false or taste); wall time about 3 minutes a session; only on the owner's
@@ -121,7 +121,7 @@ text from a commit, a spec path and a dispatch text (a tool card of its own, wit
 - F1. What the control shows: (a) the rule as written, the other vendor at three planned places (recommended: four real
   points neither of our two passes named, the reproduced defect among them, at a price counted in minutes); (b) (a)
   plus a planned second pass of our own critic at the same three places (the control named 4 real points of 8 and
-  claimed nine more; its price is our own tokens, 1.2 to 5.2 million tokens a review, mostly cached); (c) no rule, the
+  claimed nine more; its price is our own tokens, [private] tokens a review, mostly cached); (c) no rule, the
   measurement kept as a record.
 - F2. "A large piece": (a) a spec or plan cut into more than four nodes, an idea's or not (recommended, the plan
   critic's fix: the count Critic gate already uses, and a large piece with no `idea` record is covered); (b) the work

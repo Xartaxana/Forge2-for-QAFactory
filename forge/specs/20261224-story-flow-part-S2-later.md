@@ -188,6 +188,6 @@ Edge: a doubt whether it is critical is asked the same way.
 | a silent critic | once more, then named |
 | an unknown `critic` or `stop` name in a stage row | package defect, naming the row |
 
-**Cost.** Four critic reads about 900 s and 2.6 USD, a fix round 250 s and 0.7 USD, free words at a stop one turn, 150 s and 0.4 USD; a stop answered by a word costs nothing. The critics alone take near half of the ceiling. Proposal: switch them on one at a time, the tests' critic first, and keep each by what it caught.
+**Cost.** Four critic reads about 900 s and the price of two steps, a fix round 250 s, free words at a stop one turn, 150 s and 0.4 USD; a stop answered by a word costs nothing. The critics alone take near half of the ceiling. Proposal: switch them on one at a time, the tests' critic first, and keep each by what it caught.
 
 **Small choice closed:** the leader, not the executor, writes the timeout question (N10).

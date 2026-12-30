@@ -89,5 +89,5 @@ check.
 
 The change of behaviour is proved only by a live run. Owed: one free request with the factory on the seeded MyBooks stand
 (the task and the answers table of thin pass 3), read by row 7 by roots, row 11 sign (c), K18 and the count of tests.
-Price of the last such run: 7.13 USD and 58 minutes, judging apart; the new checking step and the pages read add to it
+Price of the last such run: [private] USD and 58 minutes, judging apart; the new checking step and the pages read add to it
 (estimate, not verified: about 1 USD). It is not started: it needs the owner's word.

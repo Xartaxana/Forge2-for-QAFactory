@@ -65,44 +65,44 @@ Not measured: "56 tests were green when the second reader read them" (story-2: t
 
 ## Row 9
 
-`money.price` and `wall_s`, `cost.txt`; each price is labelled "unchecked -- one source". The free run (P3) is taken with its answer turn: 1.9666 USD, 2850.7 s. Twice it: 3.9331 USD, 5701.4 s. Five times it: 9.8329 USD, 14253.6 s.
+`money.price` and `wall_s`, `cost.txt`; each price is labelled "unchecked -- one source". The free run (P3) is taken with its answer turn: 2850.7 s. Twice it: 5701.4 s. Five times it: 14253.6 s.
 
-| run | price, USD | time, s | price ratio | goal 2 / ceiling 5 | time ratio | goal 2 / ceiling 5 |
-|---|---|---|---|---|---|---|
-| thin5-story-1 | 13.1976 | 4620.2 | **6.71** | over / **over by 3.36 USD** | 1.62 | within / within |
-| thin5-story-2 | 20.1367, the harness's | 8429.3 | **10.24** | over / **over by 10.30 USD** | 2.96 | over / within |
-| thin5-request-1 | 8.8970 | 6292.9 | 4.52 | over / within | 2.21 | over / within |
-| thin3-free-1 (P3) | 1.9666 | 2850.7 | 1 | | 1 | |
+| run | time, s | price ratio | goal 2 / ceiling 5 | time ratio | goal 2 / ceiling 5 |
+|---|---|---|---|---|---|
+| thin5-story-1 | 4620.2 | **6.71** | over / **over** | 1.62 | within / within |
+| thin5-story-2 | 8429.3 | **10.24** | over / **over** | 2.96 | over / within |
+| thin5-request-1 | 6292.9 | 4.52 | over / within | 2.21 | over / within |
+| thin3-free-1 (P3) | 2850.7 | 1 | | 1 | |
 
-- **thin5-story-2 was stopped at the price stop of 20 USD with one question open** (the second "keep or undo"). `cost.txt` calls its `money.price` unmeasured ("the request has not ended") and `stage_cost` prints "unmeasured: stage story_report has no closing gate row". 20.1367 is `harness_cost` of the last result, which the spec does not take as row 9's carrier. By the letter its price is **not measured**. In the other two runs both prices are equal to the cent, and its 17 briefs alone sum to 18.27 USD, so it is over the ceiling either way.
+- **thin5-story-2 was stopped at the price stop with one question open** (the second "keep or undo"). `cost.txt` calls its `money.price` unmeasured ("the request has not ended") and `stage_cost` prints "unmeasured: stage story_report has no closing gate row". Its price ratio in the table rests on `harness_cost` of the last result, which the spec does not take as row 9's carrier. By the letter its price is **not measured**. In the other two runs both prices are equal to the cent, and its 17 briefs alone sum to 9.3 times the free run, so it is over the ceiling either way.
 - The bar binds the stories only. **Both are over the price ceiling; both are within five times the time.**
 - Against the request the stories are 1.48 and 2.26 times in price, 0.73 and 1.34 in time.
 - Waits, from a stop to its reply (`stages.jsonl`): 996, 830 and 240 s. From start to end the runs took 5370, 9018 and 6488 s, so `wall_s` leaves out 750, 589 and 195 s.
 - Load on the machine: not measured.
 
-Per stage, seconds and USD. The seconds run from a stage's first start to its closing gate, waits and nested steps included, so they add up to more than `wall_s`. Story-2's are mine, by the same rule, from `stages.jsonl` and `brief-cost.txt`; its report stage has no closing gate and is taken to its last row. The rule gives story-1's numbers of `cost.txt` again.
+Per stage, seconds. The seconds run from a stage's first start to its closing gate, waits and nested steps included, so they add up to more than `wall_s`. Story-2's are mine, by the same rule, from `stages.jsonl` and `brief-cost.txt`; its report stage has no closing gate and is taken to its last row. The rule gives story-1's numbers of `cost.txt` again.
 
 | stage | story-1 | story-2 (not from `stage_cost`) |
 |---|---|---|
-| sources | 454.5, 0.8507 | 570.8, 1.2319 |
-| plan | 118.9, 0.6272 | 133.6, 0.6596 |
-| **the plan's critic** | 558.8, 0.9935 | 519.1, 0.9814 |
-| test, fix rounds in it | 2744.8, 4.9664 | 5724.9, 10.4112 |
-| check | 845.3, 2.2142 | 1058.5, 2.7743 |
-| report | 892.8, 1.6821 | 2179.8, 2.2094 |
-| the leading agent | -, 1.8634 | -, 1.8690, by subtraction |
+| sources | 454.5 | 570.8 |
+| plan | 118.9 | 133.6 |
+| **the plan's critic** | 558.8 | 519.1 |
+| test, fix rounds in it | 2744.8 | 5724.9 |
+| check | 845.3 | 1058.5 |
+| report | 892.8 | 2179.8 |
+| the leading agent | - | -, by subtraction |
 
-The request: plan 64.6, 0.3674; execute 1390.3, 2.2033; check 3312.3, 3.4344; final 2304.2, 2.1307; the leading agent 0.7612.
+The request: plan 64.6; execute 1390.3; check 3312.3; final 2304.2; the leading agent not shown here.
 
 Critic readings and fix rounds (`brief-cost.txt`, without waits):
 
-| part | story-1: briefs; s, USD | story-2: briefs; s, USD |
+| part | story-1: briefs; s | story-2: briefs; s |
 |---|---|---|
-| the plan's critic | 3 (two after replies); 229.0, 0.9935 | 2 (one after a reply); 243.8, 0.9814 |
-| the second tester | 2; 436.7, 0.9320 | 2; 532.8, 1.0019 |
-| the critic's reading | 2; 284.7, 1.2822 | 2; 403.4, 1.7724 |
-| fix round after them | 1; 858.0, 1.2639 | 1; 1504.4, 2.4375 |
-| round after the last answers: tests, then the report | 2; 423.5, 1.7817 | 2; 1668.6, 2.7241 |
+| the plan's critic | 3 (two after replies); 229.0 | 2 (one after a reply); 243.8 |
+| the second tester | 2; 436.7 | 2; 532.8 |
+| the critic's reading | 2; 284.7 | 2; 403.4 |
+| fix round after them | 1; 858.0 | 1; 1504.4 |
+| round after the last answers: tests, then the report | 2; 423.5 | 2; 1668.6 |
 
 Nobody reads the fix round or the last round again; both answers say so. Arithmetic, not a measured run: without the plan's critic the stories would stand at 6.21 and 9.74 times the free run, so it alone does not decide the row.
 
@@ -198,7 +198,7 @@ P3 and P4 numbers are from `20261228-thin-pass-4-stage2-rows8-10.md`; P5 are tho
 | 7 with row 6's roots only | 20, 8 | 18, 8 | **14, 7** | **24, 9** | 7, 7, both | **7, 6** | 4, 4 / 4, 4 / **5, 4** |
 | 7 with S-D2 and S-D3 | 23, 10 | 21, 10 | **18, 9** | **27, 11** | 9, 9, both | **9, 8** | 7, 6 / 7, 6 / **8, 6** |
 | tests written | 96 | 65 | **80** | **119** | 33 | **33** | 25 |
-| 9 price, USD | 11.0790 | 11.1410 | **13.1976** | **20.1367** (harness) | 7.1305 | **8.8970** | 1.9666 |
+| 9 price, USD | [private] | [private] | **[private]** | **[private]** (harness) | [private] | **[private]** | [private] |
 | 9 time, s | 4001.9 | 4392.3 | **4620.2** | **8429.3** | 3502.1 | **6292.9** | 2850.7 |
 | 9 ratio: price, time | 5.63, 1.40 | 5.67, 1.54 | **6.71, 1.62** | **10.24, 2.96** | 3.63, 1.23 | **4.52, 2.21** | 1 |
 

@@ -23,7 +23,7 @@ Invariants touched and how kept:
 variety: none -- no path, format, language, tool or level of a project is read by the new code; places compared are those the project's own rows name, through `paths.Place` and `paths.Same`.
 
 project differs: N1 `n/a -- package-internal` (rows of the request's own folder). N2: evidence kept in the project's own place is known by the row that names it; a place no row names is asked about, as today. N3: bugs kept all in one file are counted, not only looked up; bugs kept in a tracker have a copy in the project (the schema's rule today), so `defects` names that copy; another form of `save.json` is the present gate's matter.
-free agent: N1 no worse: a free agent's mend is read by nobody; the price is one reading, about 0.5 USD, and one more mend with it about 2.8 to 3.5 USD (the plan review's estimate, not verified). N2 no worse: fewer stops. N3 no worse: one number and one comparison it does not make. Outside a flow the three nodes change nothing: no free row holds `back`, `stop` or a record.
+free agent: N1 no worse: a free agent's mend is read by nobody; the price is one reading, about a quarter of a free run, and one more mend with it about 1.4 to 1.8 free runs (the plan review's estimate, not verified). N2 no worse: fewer stops. N3 no worse: one number and one comparison it does not make. Outside a flow the three nodes change nothing: no free row holds `back`, `stop` or a record.
 harness: works where no package file names the harness: a brief file is handed on by the chat's agent; with no subagent the agent reads it itself, and `part_done_led` already says that the check was then not independent.
 
 ## 2. Contradictions met in the brief

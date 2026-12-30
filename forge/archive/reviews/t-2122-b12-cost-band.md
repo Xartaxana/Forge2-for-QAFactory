@@ -1,4 +1,4 @@
-verdict: blocker -- the counter is right and its price matches a hand computation on the live session (90.59896113 USD both ways). Two findings block: the pane draws data={} when band.py exits with empty stdout, and band.py crashes on a state entry or transcript field of the wrong type, where the card says "never a crash". Two mutants survived (no row prices a 1h write; no row for the sticky ttl). failure_class: capability
+verdict: blocker -- the counter is right and its price matches a hand computation on the live session ([private] USD both ways). Two findings block: the pane draws data={} when band.py exits with empty stdout, and band.py crashes on a state entry or transcript field of the wrong type, where the card says "never a crash". Two mutants survived (no row prices a 1h write; no row for the sticky ttl). failure_class: capability
 
 187f5a8 forge/tools/band.py: blocker -- the counting, bucket and money paths fit K1-K5; the type guards at the outside-input surface are missing (finding 2); nesting is over 3 (finding 5); the root named is not the root searched (finding 6); the stamp ignores whether price.py was importable (finding 4)
 187f5a8 forge/mods/cost-band (register.js, plugin.json, hooks.json): blocker -- every figure is band.py's and the labels match the card; but the exit code is never read (finding 1)
@@ -48,7 +48,7 @@ probe: 3 mutants via mutate_once.py --root C:/QAFactory/forge2-wt/t-2122 (byte c
 - An empty rates file (the header only) shows `unknown_rate` for every model, not `no_rates`. That is consistent with price.py's header ("With no rows every price reads unmeasured: no rate").
 
 ## Spot-checks
-- Money, empirical: band.report on the live session 0e4776ae... with PR 18's rates.yaml (6 rows) gave 90.59896113 USD, tariff 2026-12-01. I computed it by hand from the by_bucket tokens in the state file times the row values, five kinds over four models: 90.59896113. Equal.
+- Money, empirical: band.report on the live session 0e4776ae... with PR 18's rates.yaml (6 rows) gave [private] USD, tariff 2026-12-01. I computed it by hand from the by_bucket tokens in the state file times the row values, five kinds over four models: [private]. Equal.
 - K5 grep `[0-9]+\.[0-9]+|1\.25|2x|usd|eur|\$|opus|sonnet|haiku|per million|1e6` (case-insensitive) over band.py and forge/mods/cost-band. Hits: plugin.json "0.2.0" (version) and register.js:20 (1e9/1e6 token formatting). Neither is a rate. Positive control, the same grep on tally.mjs: rates at lines 8, 10, 12.
 - Duplicate reader search: grep `cache_read_input_tokens|ephemeral_1h|subagents` over *.py/js/tsx/mjs gave budget.py, test_hooks.py, band.py and test_band.py (finding 9).
 - Carried rules against tally.mjs: dedup by `m.id ?? requestId ?? uuid`, `<synthetic>` skipped, TTL-split fallback, 16 MiB chunks, SEEN 5000, ttl from main. All match.

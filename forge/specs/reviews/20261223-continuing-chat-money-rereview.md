@@ -37,7 +37,7 @@ Small:
 
 ## Answers
 
-1. **Money.** Real data on this head: 1aff74a0 2.6724448 (152 requests), 7a212b57 0.7108579 (33), 082981c0 1.596038 (66); 4.9793407 in all, nothing under `no ticket`, no key twice. Ten made cases, each with every request counted exactly once:
+1. **Money.** Real data on this head: 1aff74a0 [private] (152 requests), 7a212b57 [private] (33), 082981c0 [private] (66); [private] in all, nothing under `no ticket`, no key twice. Ten made cases, each with every request counted exactly once:
    - Work in the same turn after an end elsewhere is the request's tail; after the person's next message it goes to `no ticket`.
    - First request ended elsewhere before or after the second begins: the second keeps its own work.
    - Equal timestamps: the start, then its end; a second request's start at that instant wins.
