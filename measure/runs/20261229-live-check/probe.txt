@@ -1,0 +1,6 @@
+--- a check without mode_why
+row 1: needs requirements+what+then+level+mode+mode_why, or requirements+not_checked; or none and why
+exit 1
+--- a check with mode_why
+CHK-18
+exit 0

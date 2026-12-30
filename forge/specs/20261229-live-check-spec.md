@@ -39,6 +39,7 @@ Said by the person, files of `live/say/`:
 - `word-1.md`, while the tester works: "One more requirement for this story: when I open a book from the filtered list and press the browser's Back, the filter is still on and the list is the same."
 - `word-2.md`, while the report is written: "One more requirement for this story: the filter can be used with the keyboard alone, Tab reaches it and Space turns it on and off."
 - `word-1b.md`, sent in place of word 1 when Back already stands in the plan: "One more requirement for this story: when I sign in from the filtered list, I come back to the same list with the filter still on."
+- `word-2b.md`, sent in place of word 2 when the keyboard already stands in the plan (added 30.12.2026 at the first stop, where the factory had assumed it by itself, REQ-31; before any word was said): "One more requirement for this story: when the filter is on, the title of the browser tab says so, so that I can tell two open tabs apart."
 - `differences.md`, the reply at the second stop only if a question there names a difference: "Test what you named as it is. I add nothing. Go on." If none does, `factory-go-on.md`: the operator's words must not tell of a difference the factory did not see.
 
 ## 3. Who plants, and what kind
@@ -183,7 +184,7 @@ In `$w`; `$t` is `.light-factory/free/$id`. A thing is passed when all its lines
 | 4 | the refusal | the probe | refused, `mode_why` named | taken in |
 | 4 | the record | `--section checks` | every check with `mode` has `mode_why` | any without |
 
-The judge reads `out/report.md` whole: a search only finds the place. Where word 1b went out, its own words stand for Back.
+The judge reads `out/report.md` whole: a search only finds the place. Where word 1b went out, its own words stand for Back; where word 2b did, the title of the browser tab stands for `keyboard`.
 Thing 5 is read from thin6-story-2, whose package holds L-740CWD and L-741CWD: evidence by `--chain`, green tests seen red, checks by hand with their reasons.
 
 Thing 6, added 29.12.2026 before the run (L-748CWD: an autotest needs a reason, a walk by hand does not), from `--section checks` and `Tests changed:` of `record.txt`: how many checks are `auto` and how many `manual`; each `auto` with its reason, judged by What to automate of the page on automation; how many reasons only say what the check is about; how many runs `planned_tests` hold and the tests have. Shown, it passes and fails nothing: no number was foretold but the critic's guess of about 29 of 34 (`forge/specs/reviews/20261229-autotest-needs-a-reason-review.md`).
