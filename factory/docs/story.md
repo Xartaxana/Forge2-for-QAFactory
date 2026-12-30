@@ -32,7 +32,7 @@ A request started as a flow that the installed package no longer has is refused 
 | the second reading of the plan (`story_plan_check`) | a second reader, who did not write the plan, holds each source against the requirements and the plan against the code, joins tests that can be one, judging the runs and not the names, puts right what would let a failure through, and records each change with why |
 | testing (`story_test`) | a tester walks and writes the tests, runs them and records runs, evidence, results, causes of failures and bugs |
 | checking (`story_check`) | two checkers in turn, a second tester on the product and a critic of the work, record findings |
-| the report (`story_report`) | the report writer brings the results together and gives one verdict; it may add a bug it found while reading, and changes no other step's |
+| the report (`story_report`) | the report writer brings the results together and gives one verdict; it may add a bug it found while reading, and a requirement you added when the testing was over: it looks at it once on the product and says that nobody else did and that no test holds it; it changes no other step's rows |
 
 Every step's brief tells its performer the aim of the whole work and what the step is for.
 
@@ -53,7 +53,7 @@ You answer a stop in one of two ways.
 - **You agree and add nothing:** `factory free said --task <id> --question <n> --option go_on`, then `next`.
 - **Anything else:** your words, with `--file <file>` in place of `--option go_on`, then `next`. They go back to the step that stopped, it takes them in, and you are shown what changed, and the work goes on.
 
-Your agreement holds for what you were shown. When, before the work goes past the stop, a row you saw gets other words or is ended, or a new row appears in those parts, other than your own answer taken in as a source, the program shows the new rows, each with the row it stands in place of, and the ended ones, and goes on without waiting; what you say while a step works is passed to it at once where your harness allows, and otherwise before that step is closed. A row that only names another source is not shown again; one that became an assumption, or is one no more, is. A later step can still change such a row, for example a requirement, and that opens no stop. An older stop that was asked again is no longer answered: the refusal names the new number. Words said after `go_on`, before the work goes past the stop, take the agreement back. Words said after it has gone past open no stop again: the step at work takes them in, and every later brief carries them.
+Your agreement holds for what you were shown. When, before the work goes past the stop, a row you saw gets other words or is ended, or a new row appears in those parts, other than your own answer taken in as a source, the program shows the new rows, each with the row it stands in place of, and the ended ones, and goes on without waiting; what you say while a step works is passed to it at once where your harness allows, and otherwise before that step is closed. A row that only names another source is not shown again; one that became an assumption, or is one no more, is. A later step can still change such a row, for example a requirement, and that opens no stop. An older stop that was asked again is no longer answered: the refusal names the new number. Words said after `go_on`, before the work goes past the stop, take the agreement back. Words said after it has gone past open no stop again: the step at work takes them in, and every later brief carries them. A requirement you add while the report is written gets one look by the report's author, and the list of open questions then offers to have it tested in full. An older requirement it goes against, or one you take back, is named as such and does not weigh in the verdict.
 
 As for any question, `factory free resume --task <id> --choice without` goes on with no answer, and you are not asked at the second stop or by a later step either; `--choice stop` ends the request. In the `comparison` and `night` modes nobody is asked: the stop is written to the record folder and carried along.
 
@@ -78,7 +78,7 @@ The gates hold the record to form and not to meaning. After the sources the step
 | requirements | the report step | `results/requirements.md` in the request's folder |
 | cases | the tester | `results/cases.md`, cases with steps |
 | autotests | the tester | none: the project's own tests, else a reason why there are none |
-| bugs | the tester, one file a cause | `results/bugs/` |
+| bugs | the tester, one file a cause, named by what goes wrong; the record alone numbers the bugs | `results/bugs/` |
 | questions | the report step | `results/questions.md` |
 | report with one verdict | the report step | `results/report.md` |
 
