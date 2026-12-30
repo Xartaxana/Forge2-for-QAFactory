@@ -154,3 +154,36 @@ The Lead puts in the three texts and has the critic of N1 read them as rule text
 | defects found by the other vendor's critic after our accept (5 on 28.12) | that review exists to find them; fixed the same day |
 
 Not touched, each with an owner already: L-725SKE (the owner adds the permission for the reading tool), L-730SKE (the cloud trial starts in a turn she writes on the computer), the list of the operator's answers of the fourth pass, shown to her by the Lead who ran it.
+
+## Landed, row by row (the Lead, 30.12.2026)
+
+Every node was read by a critic and landed by its own pull request after green CI. The third column says where the work differs from the row above and what was dropped, with its reason.
+
+| rows | landed | differs, dropped |
+|---|---|---|
+| F1 to F7, F11 to F13 | PR 429, eb1a91ee7 | F7: the fact line on file modes dropped, 0 of 37 failed runs fell on a real file's mode; nothing to widen in the complexity clause, no path lacks it. F13 is shorter than drafted, by the byte ceiling |
+| F8 | PR 426, 11062b84c | |
+| F9 | PR 428, fad667f9d | a repeat of a question under other words is not seen: known |
+| F10 | PR 433, e0f975e26 | the clause on `K18:`, `K19:`, `K25:` is in it |
+| F14 to F19, F23 | PR 432, 09f253575 | |
+| F20, F25 | PR 430, 390d23557 | the closed cards of the docs sweep go with the records (F21, F25, F26) |
+| F21, F24, F26 | the records' pull request | F24: two reviews of another vendor's critic read and marked, their fixes made. Dropped knowingly: a pack edited by hand, ten names in one second |
+| F22 | this computer | three worktrees of the other host removed; their commits stay as `refs/archive/w/t-9292`, `-9294`, `-9295` |
+| F27 | PR 427, e0705985d | |
+| F28 | PR 435, a2a5fc959 | |
+| F29 | PR 434, 14ee7a294 | |
+| F30 | PR 436, 91931a33d | the row's words "the app's start note carries the id" are not so: the end note carries it, and `missing` reads that one |
+| F31 | PR 437, 483bfe2d2 | the check's own record is PR 431, 6fdf6ca34, landed as one commit because a sum stood in a message of its branch. Not measured: the sign-in with the seven names dropped, and the detached start line, on a real cloud host |
+| F32 | PR 438, 869737149 | |
+| F33 | PR 441, ec5efcd57 (sending and cutting); PR 442, e8d00ac33 (the exam's tools); PR 443, 17715cdc9 (`measure/`); PR 444, 60683aaed (the check in CI); PR 445, 6b5334fdc (specs, archive, retro pages) | below |
+| F34 | PR 439, 4b7616088 | the refusal names the page and the line's number; the line itself only when it is a heading's words: the Architect agreed |
+| F35 | PR 440, ca34bf5c9 | |
+
+Row F33, what is so now:
+- No tracked file but the journals and the two registries is known to hold a sum of a real run. "No tracked file" is not met there, by the owner's word (W-999EIN). The history of the repository is not rewritten.
+- Every file was sent whole to the owner's private repository and read back before it was cut; the originals of `forge/CLOUD.md`, one row of `forge/mechanisms.json` and one test fixture stand in git history alone.
+- The check in CI reads `measure/` alone, by the forms the tool knows. A sum with no unit beside it, or one on a page of `forge/specs`, `forge/archive` or `logs/retro`, is found by a reader: three readings of these pages found what the script had not.
+- The spec wanted a sentence on the project's page of the coordinator. Its byte ceiling had no room and is not raised: the page names the job, the job's red line says what to do.
+- `forge/project/refs.json` keeps one amount: it quotes a work-list text that stays as history.
+
+Found on the way, outside the rows: the CI job `install-smoke-windows` was red twice on a rename of a fresh folder (WinError 5), green on a rerun: a record of the work list.
