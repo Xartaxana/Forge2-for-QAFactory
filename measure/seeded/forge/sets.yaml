@@ -1417,6 +1417,7 @@
         "scout/T6/T6-1"
       ]
     },
-    "canary": {"folders": ["builder"], "tasks": ["builder/T1"]}
+    "canary": {"folders": ["builder"], "tasks": ["builder/T1"]},
+    "cloud-check": {"folders": ["designer"], "tasks": ["designer/T8"]}
   }
 }

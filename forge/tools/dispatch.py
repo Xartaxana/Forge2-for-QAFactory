@@ -2,7 +2,7 @@
 """Print a dispatch's header lines checked, or check a header already written (cards C1-4, B5).
 
 dispatch.py [--root D] new --role R [--task T] --given P... --owns P... --non-goals X --handoff X --edges X --dod CMD
-                           --siblings X [--docs X] [--test X] [--unknowns X] [--otherwise X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
+                           --siblings X [--docs X] [--test X] [--unknowns X] [--otherwise X] [--memory X] [--session S] [--seed-from D] [--worktree-base D] [--card C] [--carry-skip R]
                                                         issue the id (no --task), check the header and the owns, write one
                                                         `prepare` line; exit 0 only when check passes and the line is written
 dispatch.py [--root D] header <task>                    print again the header `new` stored for the task (writes nothing, no id):
@@ -20,6 +20,8 @@ that runs them against main (a fact, no refusal).
 fact lines; a fault of that module is one line, never a refusal.
 `new --work L-n | "none -- <why>"` ties the task to the card it moves (field `work` of the prepare line). Where the root's work list holds
 a live queued card the flag is owed, or the task's earlier value; a card that is absent, held, done or dropped is refused (exit 2).
+`new` of a designer needs --memory (exit 2 without a sound one, with both forms, the search command and BRIEF_MINIMUM); the header holds it
+as `memory line:`.
 --non-goals, --edges, --siblings and --test take several values and may be repeated: values and their lines are joined by `; ` (F2 of 28.12.2026). A repeat of a single-value flag (ONCE) is refused, exit 2.
 `new` of a builder with no --docs whose owns hold product code prints one `docs line:` naming the pages the map named by the key `docs_data` gives
 them and the owns it has no page for, or, for any owns, why that file could not be used (no refusal).
@@ -62,10 +64,10 @@ import ratchets  # noqa: E402 -- is_test, the tree's names, the one json reader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ROLES = ("scout", "builder", "critic", "designer")
-NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "docs", "test", "carry", "duties", "unknowns", "otherwise")
+NAMES = ("task", "role", "caps", "given", "owns", "non-goals", "handoff", "edges", "DoD", "siblings", "docs", "test", "carry", "duties", "unknowns", "otherwise", "memory line")
 PATHS = ("given", "owns")
 # the single-value flags of `new` whose repeat is refused: argparse's own store silently kept the last
-ONCE = ("role", "task", "handoff", "dod", "docs", "card", "carry-skip", "worktree-base", "session", "seed-from", "work")
+ONCE = ("role", "task", "handoff", "dod", "docs", "card", "carry-skip", "worktree-base", "session", "seed-from", "work", "memory")
 FLAGS_MAX = 5  # ready `--work` flags in the refusal of a launch that names no card
 # retro sweep F2: a second value of these was an argparse error, a repeated flag silently kept the last
 JOINED = ("non_goals", "edges", "siblings", "test")
@@ -91,16 +93,21 @@ MECH_CLAUSE = ("; a commit on a mechanism path carries `axis 1: covered | queued
 # four builders of 24.12.2026 signed by a Co-Authored-By line typed into the dispatch prose while their own reminder named another model
 SIGN_CLAUSE = ("; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, "
                "and with none when it gave none; never copy one from the dispatch")
+ORDER_ASK = "what comes first, what if two come at once, what if one never comes"  # the critic's clause, the minimum, the builder's line
 ROLE_CLAUSES = {
     # 5666bce8, bd3b7f8f, 9cf18f42: states of a file left out, "who else orders this row" not asked
     "designer": ("; for each file, store or answer a node reads or writes the edges name its states (absent, empty, cut, busy, gone between "
                  "two calls); for each row, word or text a node orders you say who else writes or orders the same, a person included"),
     # 1e5c3234, 024e3060: pre-commit refused a verdict's probe value and a secret variable's name; "exact" with no condition
     "critic": ("; in the verdict mask a probe value shaped like a secret and name the AWS secret key variable in words, not by its literal name "
-               "(pre-commit refuses both); a count or a match you call exact carries the condition under which it is"),
+               "(pre-commit refuses both); a count or a match you call exact carries the condition under which it is; "
+               # calibration 4: silent orders of events cost spec rejects; no verdict of five gave the builder's check in words
+               "on a plan or a spec walk the order of events: " + ORDER_ASK + "; "
+               "on a diff the Tests line says in words whether the builder's check would have shown the claimed effect failing"),
     # 9cf18f42, de1888d4: one side of a boundary untested; a process of another session stopped
     "builder": ("; a limit or condition you add on outside input has a test row on each side of it, a row over the test budget reported as not "
-                "written; stop only a process you started, by its pid")}
+                "written; stop only a process you started, by its pid; "
+               "hand back three lines: the effect you claim, the least check that could refute it, what it leaves unproven")}
 # retro sweep F10: the cloud host's environment was typed into each dispatch by hand
 CLOUD_CLAUSE = ("; cloud host: every python, git commit and git push command starts with PATH=$HOME/.forge-venv312/bin:$PATH "
                 "(forge/CLOUD.md)")
@@ -122,10 +129,24 @@ KEYS_OF = {"new": ("product_root", "product_rules", "docs_data", "code", "measur
            "check": ("product_root", "product_rules", "carry_ledgers"),
            "context": ("product_root", "product_rules", "code", "measure_root")}
 TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file name: no slash or dot, so no way out of the folder
+ORDER_WORDS = ("first", "before", "after", "while", "until", "then", "order", "twice", "at once", "never comes")
+ORDER = re.compile(r"\b(?:%s)\b" % "|".join(ORDER_WORDS), re.I)
+# a minimum, never a limit (the owner's word of 30.12.2026); the one copy
+BRIEF_MINIMUM = (
+    "a designer's brief holds at least, in any order and form (a minimum, never a limit; only --memory is checked):",
+    "  - the goal and its measure",
+    "  - the facts with their commands",
+    "  - the memory line, the same text as --memory: what the search found, or `not searched: <why>`",
+    "  - the readers of every touched file",
+    "  - the forks already ruled",
+    "  - the order of events: " + ORDER_ASK,
+    "  - the edges with their invariants",
+    "  - the non-goals",
+)
 # what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does (the edges line: advice, nothing counts), its number a constant's
 # every line here is ASCII and under 200 characters: test_dispatch_paths.py refuses another
 REQUIREMENTS = (
-    "requirements of `dispatch.py new`, before the first attempt (`not judged`: `new` does not check it):",
+    "requirements of `dispatch.py new` (`not judged`: `new` does not check it):",
     "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings",
     "- --non-goals, --edges, --siblings, --test take several values and lines, joined by `; `; others hold no newline",
     "- given once, a repeat is refused: " + ", ".join("--" + f for f in ONCE),
@@ -135,9 +156,9 @@ REQUIREMENTS = (
     "- a given entry that is absolute or holds a slash must exist (outside the checkout: its absolute path); `path::symbol` is legal",
     "- a builder needs --test, at least one --owns, and, where the project keeps carry ledgers, --card <id> or --carry-skip \"<reason>\"",
     "- a designer, and a builder owning paths of the product, needs --otherwise `<choice> -> <what happens>` or `none -- <why>`",
-    "- a builder owning paths of the product or forge/tools/ names changed values by --changes <name>... (absent: a fact line, no refusal)",
-    "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
-    "- a builder owning product code (the map of the key docs_data, code) names --docs; absent: a fact line, no refusal",
+    "- a builder owning paths of the product or forge/tools/ names changed values by --changes <name>... (absent: a fact line)",
+    "- a designer needs --memory and --unknowns `<property> | <how to measure>` or `none -- <why>`; the least a brief holds: `new --help`",
+    "- a builder owning product code (the map of the key docs_data, code) names --docs; absent: a fact line",
     "- not judged: a result that is a text takes --test \"none -- a text\" and the --dod of .claude/skills/text-result/SKILL.md, sending",
     "- not judged: state a defect class by its cause, not by its symptom",
     "- not judged: state what is protected as a rule with its allowed error direction, never as a list of forms; "
@@ -309,7 +330,7 @@ def problems(n, h, role, bases, root, own):
     if n == "otherwise":
         return otherwise_problems(h, role, bases, own)
     if n not in h:
-        return ["missing: " + n] if role == {"test": "builder", "carry": "builder", "unknowns": "designer", "docs": None}.get(n, role) else []
+        return ["missing: " + n] if role == {"test": "builder", "carry": "builder", "unknowns": "designer", "docs": None, "memory line": None}.get(n, role) else []
     v, paths = h[n]
     if n == "carry":
         return carry_problems(v, root, own["carry_ledgers"])
@@ -594,7 +615,7 @@ def form_problems(a):
     """The problems (a list) of the flags of `new`, every one of the call (L-464WAS, the model of worklist.py's L-458WAS)."""
     bad = [] if a.role in ROLES else ["unknown role %r; roles: %s" % (a.role, ", ".join(ROLES))]
     flags = {"task": a.task, "handoff": a.handoff, "dod": a.dod, "docs": getattr(a, "docs", None), "worktree-base": a.worktree_base,
-             "carry-skip": getattr(a, "carry_skip", None), "work": getattr(a, "work", None)}
+             "carry-skip": getattr(a, "carry_skip", None), "work": getattr(a, "work", None), "memory": getattr(a, "memory", None)}
     bad += ["--%s holds a newline; a one-line value takes none" % f
             for f, v in list(flags.items()) + [("given", " ".join(a.given)), ("owns", " ".join(a.owns))] if v and re.search(r"[\r\n]", v)]
     bad += ["--%s holds a newline; an entry is one line" % f for f in ("unknowns", "otherwise", "changes") if any(re.search(r"[\r\n]", x) for x in getattr(a, f, None) or [])]
@@ -617,6 +638,48 @@ def unknowns_problems(a):
         return ["missing: unknowns -- name each unmeasured property as `<property> | <how to measure>`, or `none -- <why>`"]
     none = bool(re.match(r"none\b", got[0], re.I)) and not any("|" in u for u in got)
     return ["--unknowns `none` needs a reason: `none -- <why>`"] if none and not re.fullmatch(r"none -- \S.*", got[0], re.I) else []
+
+
+def memory_text(a):
+    """(line, sound) of --memory. The word goes before `not searched`: the draft carries the line and journal.py::memory_verdict looks
+    for the word at the start of a line; forge/CLOUD.md asks for that form."""
+    text = (getattr(a, "memory", None) or "").strip()
+    body = text.removeprefix(MEMORY_WORD).strip()
+    if re.match(r"not searched\b", body, re.I):
+        return MEMORY_WORD + " " + body, bool(re.match(r"not searched:\s*\S", body, re.I))
+    return text, text.startswith(MEMORY_WORD) and bool(body)
+
+
+def memory_rows(a):
+    line = memory_text(a)[0]
+    return ["memory line: " + line] if line else []
+
+
+def memory_problems(a):  # a designer is not launched with no word on what was already said
+    if a.role != "designer" or memory_text(a)[1]:
+        return []
+    lang, both = a.project["chat_language"], 'find --ru "<term>; <term>" --en "<term>; <term>"'
+    command, label = {"ru": (both, "<ru> / <en> -- <found | ничего>"),
+                      "en": ('find --ru none --en "<term>; <term>"', "none / <en> -- <found | nothing>")}.get(
+        lang, (both + "` (--ru takes the terms in the chat language, %s)" % lang, "<%s> / <en> -- <found | nothing>" % lang))
+    tick = "" if command.endswith(")") else "`"  # the note of another language stands after the command's backtick
+    head = "--memory is neither of its two forms" if (a.memory or "").strip() else "missing: memory"
+    return ['%s -- before the draft the LEAD runs `python -B forge/tools/memory.py %s%s and gives what it found as --memory "%s %s", '
+            'or --memory "%s not searched: <why>"; the same line stands in the brief\'s facts' % (head, command, tick, MEMORY_WORD, label, MEMORY_WORD)]
+
+
+def header_gaps(a, bases):
+    """What `check` would say of the header at the next attempt, so a designer's call hears it all at once; unknowns_problems has
+    already said `unknowns` in better words."""
+    a.module_duty, task = "", "(not issued: refused)"
+    h = parse(header(a, task, owns_forms(a, task, bases)[0], a.dod, None))[0]
+    return [p for n in NAMES if n != "unknowns" for p in problems(n, h, a.role, bases, a.root, a.project)] + reach(h, a.root, bases)[1]
+
+
+def refused_text(a, bad, soft, bases):
+    designer = a.role == "designer" and a.project
+    text = refusal_text(bad + soft + (header_gaps(a, bases) if designer else [])) + a.flags
+    return "\n".join([text, *BRIEF_MINIMUM]) if designer else text
 
 
 def catalogue(root):
@@ -660,12 +723,6 @@ def battery_lines(a):
 def refusal_text(items):
     from words import refusal_text as text  # late, as journal.py does: the one all-problems-at-once text (L-458WAS)
     return text(items)
-
-
-def refusal(a):
-    """The text refusing the flags of `new` before the journal is touched (exit 2), else None."""
-    bad = form_problems(a)
-    return refusal_text(bad) + a.flags if bad else None
 
 
 def joined(values):
@@ -736,6 +793,7 @@ def header(a, task, owns, dod, carry, rels=None):  # rels: the repo-relative own
         rows.append("unknowns: " + "; ".join(u.strip() for u in a.unknowns))
     if getattr(a, "otherwise", None):
         rows.append("otherwise: " + "; ".join(x.strip().replace(";", ",") for x in a.otherwise))
+    rows += memory_rows(a)
     if (getattr(a, "docs", None) or "").strip():
         rows.append("docs: " + a.docs.strip())
     rows.append(duties(a, owns, rels))
@@ -1121,16 +1179,20 @@ def unknowns_lines(a):  # S1: an entry that is neither `<property> | <how>` nor 
             if u and not re.search(r"\S\s*\|\s*\S", u) and not re.match(r"none -- \S", u, re.I)] if a.role == "designer" else []
 
 
-def memory_lines(a):  # L-97 R8 (c): a fact, nothing is refused
+MEMORY_WORD = "Память:"  # opens the draft's memory note; journal.py looks for it at the return
+
+
+def memory_lines(a):  # after a designer's issued header, before the launch
     if a.role != "designer":
         return []
-    lang, both = a.project["chat_language"], 'find --ru "<term>; <term>" --en "<term>; <term>"'
-    command, label = {"ru": (both, "<ru> / <en> -- <found | ничего>"),
-                      "en": ('find --ru none --en "<term>; <term>"', "none / <en> -- <found | nothing>")}.get(
-        lang, (both + "` (--ru takes the terms in the chat language, %s)" % lang, "<%s> / <en> -- <found | nothing>" % lang))
-    tick = "" if command.endswith(")") else "`"  # the note of another language stands after the command's backtick
-    return ["memory: before the draft the LEAD runs `python -B forge/tools/memory.py %s%s and puts `Память: %s` in the brief's facts; "
-            "the draft carries that line" % (command, tick, label)]
+    return ["the draft carries the text of `memory line:` above at the start of a line of its own (journal.py looks for `%s` there at the return)"
+            % MEMORY_WORD, *BRIEF_MINIMUM]
+
+
+def order_lines(a):  # the words looked for are named, so an order said otherwise costs one line, never a refusal
+    if a.role != "builder" or not (a.edges or "").strip() or ORDER.search(a.edges):
+        return []
+    return ["order of events: the edges hold none of the words %s -- do they say %s? (a fact, nothing is refused)" % (", ".join(ORDER_WORDS), ORDER_ASK)]
 
 
 def product_owns(root, rels, code):  # [(path, directory flag)] of the owns that are product code; code: what product_docs.code_of gives
@@ -1170,7 +1232,7 @@ def docs_lines(a, rels):  # L-686DJU: t-11169JHC changed product code and no pag
 
 def fact_lines(a, dod, rels, bases):
     return (memory_lines(a) + changes_lines(a, rels, bases) + none_named(a, rels) + battery_lines(a) + unknowns_lines(a) + ci_only_lines(a, dod, rels)
-            + docs_lines(a, rels))
+            + docs_lines(a, rels) + order_lines(a))
 
 
 def hit(q, e, isdir):  # `.` matches every entry; a `/` entry is a prefix; a file a glob of equal depth, a directory an entry's literal head
@@ -1386,18 +1448,20 @@ def new(a):
     except project.Broken as exc:  # named beside the other problems of the call (L-464WAS); exit 2
         a.project = None
         bad += str(exc).split("\n")
+    if a.project:  # the ask needs chat_language
+        bad += memory_problems(a)
     carry = carry_line(a) if a.project else None  # card B15: produced, or refused, before the journal is touched (a refusal writes nothing)
     soft = [carry] if carry and not carry.startswith("carry:") else []
     bases = worktrees(a.root)  # one git worktree list per new (t-2133 N4); the context is built before the lock is taken
     # L-138, F3 (AR-9): an empty entry, ./, x/.. and the root itself store '.', the whole repo: never legal
     if any(not o.strip() for o in a.owns) or any(r == "." for r in owns_forms(a, "", bases)[0]):
         soft.append("--owns holds an empty entry; give a path or leave --owns out")
+    if a.dod and not TICKS.search(a.dod):  # before the refusal: header_gaps would call a plain DoD missing
+        a.dod = "`%s`" % a.dod
     if bad or soft:
-        print(refusal_text(bad + soft) + a.flags)
+        print(refused_text(a, bad, soft, bases))
         return 2 if bad else 1
     ctx = context_of(a, bases)
-    if a.dod and not TICKS.search(a.dod):
-        a.dod = "`%s`" % a.dod
     a.dod = with_ci_run(a, a.dod)
     a.module_duty, said = project_words(a, a.dod, owns_forms(a, "", bases)[0])  # before the lock: a module that hangs holds no other session
     lock = os.path.join(journal.jdir(a.root), ".lock")
@@ -1437,7 +1501,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", default=ROOT)
     sub = p.add_subparsers(dest="cmd", required=True)
-    n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS), formatter_class=argparse.RawDescriptionHelpFormatter)
+    n = sub.add_parser("new", epilog="\n".join(REQUIREMENTS + BRIEF_MINIMUM), formatter_class=argparse.RawDescriptionHelpFormatter)
     n.add_argument("--role", required=True, action=Once, help="one of: " + ", ".join(ROLES))
     for f in ONCE[1:]:
         n.add_argument("--" + f, action=Once)

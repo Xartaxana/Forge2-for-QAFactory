@@ -299,6 +299,19 @@ def load_arms(root):
         check_row(row, i)
     check_rows(rows)
     one_model(rows)
+    return placed(root, doc)
+
+
+def placed(root, doc):
+    """This host's places: `copies_root` is a template (arm.resolve); a relative `repo` is read from the checkout that holds
+    this arms.yaml, an absolute one stays (os.path.join)."""
+    types(doc, {"copies_root": str}, ARMS_REL)
+    copies = arm.resolve(doc["copies_root"])
+    if copies is None:
+        raise Refuse("%s copies_root %s: does not resolve; set the variable it names" % (ARMS_REL, doc["copies_root"]))
+    doc["copies_root"] = copies
+    for src in [doc["export"]] + [r["source"] for r in doc["arms"]]:
+        src["repo"] = os.path.join(root, src["repo"])
     return doc
 
 
@@ -413,7 +426,7 @@ def fill(path, role):
 
 def check_source(src, where):
     if git(src["repo"], "cat-file", "-e", src["sha"] + "^{commit}").returncode:
-        raise Refuse("%s: frozen sha %s unreachable in %s" % (where, src["sha"], src["repo"]))
+        raise Refuse("%s: frozen sha %s unreachable in %s; a shallow clone lacks it: git fetch --unshallow origin" % (where, src["sha"], src["repo"]))
 
 
 def blob(src, path):
@@ -577,7 +590,8 @@ def inside_repo(path):
 
 def check_copies(doc):
     if not os.path.isabs(doc["copies_root"]) or inside_repo(doc["copies_root"]):
-        raise Refuse("%s copies_root %s: must be an absolute path outside every repo (C0-2)" % (ARMS_REL, doc["copies_root"]))
+        raise Refuse("%s copies_root %s: must be an absolute path outside every repo (C0-2); on another host set the variable its template "
+                     "in arms.yaml names (EXAMS.md 10.5)" % (ARMS_REL, doc["copies_root"]))
 
 
 def check_packets(root, tasks):
