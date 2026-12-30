@@ -129,7 +129,7 @@ TASK_WORD = re.compile(r"[A-Za-z0-9_-]{1,64}")  # a task word usable as a file n
 # what a first `new` trips on, told before the attempt (`form`, `new --help`); each line is what the code does (the edges line: advice, nothing counts), its number a constant's
 # every line here is ASCII and under 200 characters: test_dispatch_paths.py refuses another
 REQUIREMENTS = (
-    "requirements of `dispatch.py new`, before the first attempt:",
+    "requirements of `dispatch.py new`, before the first attempt (`not judged`: `new` does not check it):",
     "- every dispatch needs --session <id> (or FORGE_SESSION), --non-goals, --handoff, --edges, --dod and --siblings",
     "- --non-goals, --edges, --siblings, --test take several values and lines, joined by `; `; others hold no newline",
     "- given once, a repeat is refused: " + ", ".join("--" + f for f in ONCE),
@@ -153,8 +153,8 @@ REQUIREMENTS = (
     "a pointer to a file with them counts in retro.py as no header",
     "- a builder header: at most 18 edges, advice `new` does not count (19 to 21 cut two builders at their cap): "
     "split by owns or seams first; send no new edge to a running builder",
-    "- not judged: no attribution line (Co-Authored-By and the like) in the dispatch: the builder's duties line rules it",
-    "- journal.py: --note at most %d characters; a reject needs --cause, an accept --by, and --run when a builder was dispatched" % journal.NOTE_MAX,
+    "- not judged: write no attribution line (Co-Authored-By and the like) in it: the builder's duties line rules it",
+    "- journal.py: --note at most %d characters; --event reject needs --cause, --event accept --by, and after a builder --run" % journal.NOTE_MAX,
     "- journal.py: a builder's task with a card also needs --done <ids> or --left \"<what is left, at most %d>\"" % journal.LEFT_MAX,
 )
 BUDGET = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "budget.py")
