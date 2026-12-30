@@ -1,12 +1,14 @@
 # LOCAL-1: the free agent against the published factory 1.1.0, two runs each (L-251JGZ, W-717IMT)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 One story of MyBooks ("Add to Cart" and every other way into the cart), one machine, `claude-sonnet-5-5` in every arm. Kit and the scoring set before the runs: `measure/free-path/LOCAL-1/runbook.md`. Judging: `forge/specs/reviews/20261223-local-1-blind-judging.md` (a critic, no arm named; blinding was weakened, it says how). Two pairs are a direction, not a proof.
 
 Letters of the judging: T = free 1 (`story-1/free`), M = free 2 (`story-2/free`), K = factory 1 (`story-1b/free+factory`), R = factory 2 (`story-2/free+factory`).
 
 | | free 1 | free 2 | factory 1 | factory 2 |
 |---|---|---|---|---|
-| price with the answers, USD | [private] | [private] | [private] | [private] |
+| price with the answers, free run of the pair = 1 | 1 | 1 | 7.1 times | 3.6 times |
 | wall time of the turns, s | 362 | 457 | 2930 | 2458 |
 | bugs of the table found, of 6 | 0 | 0 | 3 | 4 |
 | of them called working (false pass) | 1 | 2 | 0 | 1 |
@@ -18,7 +20,7 @@ Price and time: `run.json` of each run, `measure/tools/arm.py recount`. Tests: t
 
 Harness: the six runs recorded no harness version; their raw streams read claude_code_version 2.1.322 (the `claude_code_version` field of `C:/QAFactory/mybooks-runs/story-*/*/harness/raw-*.jsonl`, outside the repository; the npm install, visible only in the desktop app's shells). The owner's own terminal resolved `.local/bin/claude.exe`, 2.1.357 by `claude --version` with no shell (L-653CWD).
 
-Averages: price [private] USD, 5.1 times; time 2694 against 410 s, 6.6 times. Both are over the ceiling of five times. Factory 1 paid [private] of its [private] for a second whole request started by seven short answers (L-614IMT); its first request with the wait for them was [private]. Without that one the price would be about 3.8 times: an estimate, not a measurement.
+Averages: price 5.1 times; time 2694 against 410 s, 6.6 times. Both are over the ceiling of five times. Factory 1 paid for a second whole request started by seven short answers (L-614IMT), at 0.73 times the price of its first request with the wait for them. Without that one the price would be about 3.8 times: an estimate, not a measurement.
 
 ## Where the factory's time went
 

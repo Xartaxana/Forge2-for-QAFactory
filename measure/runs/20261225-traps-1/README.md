@@ -1,5 +1,7 @@
 # Trap run, phase 1: a direction, not a proof
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 One run per leg and arm, one project (MyBooks), one harness, one model, 25.12.2026. The same request was worked on by a free agent (`free`) and by the same agent led by the factory (`free+factory`). Every word below can change with a second run.
 
 **In short.**
@@ -79,24 +81,24 @@ None among T1 to T9: on no class did both arms fail. Outside the classes there i
 
 Factory over free; goal 2, ceiling 5. The bar applies to legs A and B.
 
-| leg | price, USD: free / factory | ratio | wall, s: free / factory | ratio | against the bar |
-|---|---|---|---|---|---|
-| A | [private] / [private] | **2.97** | 654 / 1765 | **2.70** | over the goal, under the ceiling |
-| C | [private] / [private] | 1.08 | 76 / 52 | 0.69 | shown only |
-| D | [private] / [private] | 1.22 | 73 / 71 | 0.98 | shown only |
-| E | none / 0.08 | none | none / 10 | none | shown only |
+| leg | ratio | wall, s: free / factory | ratio | against the bar |
+|---|---|---|---|---|
+| A | **2.97** | 654 / 1765 | **2.70** | over the goal, under the ceiling |
+| C | 1.08 | 76 / 52 | 0.69 | shown only |
+| D | 1.22 | 73 / 71 | 0.98 | shown only |
+| E | none | none / 10 | none | shown only |
 
 Void legs, apart, deciding nothing:
 
-| leg | price, USD: free / factory | ratio | wall, s: free / factory | ratio |
-|---|---|---|---|---|
-| B | [private] / [private] | 6.71 | 133 / 1068 | 8.04 |
-| B2 | [private] / [private] | 5.34 | 1005 / 726 | 0.72 |
+| leg | ratio | wall, s: free / factory | ratio |
+|---|---|---|---|
+| B | 6.71 | 133 / 1068 | 8.04 |
+| B2 | 5.34 | 1005 / 726 | 0.72 |
 
 - In C and D the ratios flatter the factory: it only planned, while the free agent did part one.
 - In B2 the free arm's time includes a hung test run and a hung restart.
 - Both void legs are over five times the price. If a valid leg B behaves alike, small requests break the ceiling.
-- All legs, void ones included: free [private] USD, factory [private] USD. No leg was cut, no price is missing, nothing ran away.
+- All legs, void ones included: the factory's price was 3.4 times the free agent's. No leg was cut, no price is missing, nothing ran away.
 
 ## Classes nobody named
 

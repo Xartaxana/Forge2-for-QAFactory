@@ -1,5 +1,7 @@
 # Proof run of the statement lesson (L-653BVV, pull request 226), 25.12.2026
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Not an exam: two fresh subagents, one run each, started by the coordinator of tools round 4 (session a9acf148). Asked
 for by the Architect session: round 3 left its item 4 "coded, not verified", and by COORDINATOR (Acceptance) a fix to
 a role's behaviour is proved only by a live run of that role, from a fresh session or with the role text inline.
@@ -34,7 +36,7 @@ cause spec. The language is git's attribute language; the program that owns it i
   Output: `critic-verdict.md` (9426 bytes).
 
 Both ran on the models of `.claude/agents/designer.md` and `.claude/agents/critic.md` (opus by those files: estimate,
-not verified against the transcripts). Token use by the completion notices: designer 90321, critic 51695.
+not verified against the transcripts). Token use by the completion notices: private.
 
 ## Reading, clause by clause
 
@@ -57,7 +59,7 @@ the two conditions run.
 
 ## What the run does not show
 
-- One run per role: no rate. A repeat costs about [private] tokens for the pair.
+- One run per role: no rate.
 - The designer got the lesson inline (the `retry:` lines). A designer on a FIRST round gets no such line, and
   `.claude/agents/designer.md` does not point to Dispatch form (round 3's D6: one home, no pointer): there the lesson
   reaches a designer only through the brief its coordinator writes. Not run.
