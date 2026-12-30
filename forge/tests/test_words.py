@@ -247,7 +247,7 @@ def test_add_date_not_come(tmp_path, monkeypatch, date, code):  # expected from:
     assert got == code and ("date 2026-11-30 has not come yet\n  - scope 'x'" in out) == bool(code), out
 
 
-def test_add_refusals(tmp_path):
+def test_add_refusals(tmp_path, monkeypatch):
     """expected from: t-2010 B3-2 (a non-canonical file is refused, bytes unchanged) and B3-5 (a missing input is exit 2)."""
     root = world(tmp_path, [rec(1)])
     path = os.path.join(root, words.REG)
@@ -259,9 +259,13 @@ def test_add_refusals(tmp_path):
     with open(path, "wb") as fh:
         fh.write(words.render([rec(1)]).encode("utf-8").replace(b"\n", b"\r\n"))
     code, out = run(root, "add", "-", stdin=json.dumps(issued(2)).encode("ascii"))
+    assert "whole form" not in out  # expected from: spec 30.12.2026 F1, the last line of a refusal and of nothing else
     assert code == 0 and b'"id": "W-2' in open(path, "rb").read() and b'"id": "W-1"' in open(path, "rb").read()
     code, out = run(root, "add", os.path.join(root, "nope.json"))
     assert code == 2 and out.startswith("refused: cannot read ") and "nope.json" in out
+    assert out.splitlines()[1:] == [FORM]
+    monkeypatch.setattr(words, "add", lambda *a: 1)  # a busy registry is no refusal: the form would mislead
+    assert run(root, "add", "-", stdin=b"{}") == (1, "")
 
 
 def test_add_input_and_resolve(tmp_path):
@@ -529,6 +533,9 @@ def test_judged_texts_walk_nested_values_not_history(tmp_path):
     assert "listed: forge/worklist.yaml:2: W-1 superseded by W-2" in out and "red: forge/worklist.yaml:2: W-1" not in out, out
 
 
+FORM = "the whole form: python -B forge/tools/words.py add --help"  # expected from: spec 30.12.2026 F1
+
+
 def test_add_names_every_problem_at_once(tmp_path, monkeypatch):  # expected from: L-458WAS draft B1 W1-W5
     root = world(tmp_path, [rec(1)])
     path = os.path.join(root, words.REG)
@@ -536,8 +543,8 @@ def test_add_names_every_problem_at_once(tmp_path, monkeypatch):  # expected fro
     code, out = added(root, rec_=rec(2, kind="note", date="2026-13-45", scope="both2"))
     assert code == 2 and out.splitlines() == [
         "refused: 4 problems in one call, each named below:", "  - omit id: words.py issues it", "  - kind 'note' is not one of word, decision",
-        "  - date '2026-13-45' is not YYYY-MM-DD, optionally ~HH:MM", "  - scope 'both2' is not one of crumb, forge, both, unknown"]
-    assert added(root, rec_=issued(2, scope="both2")) == (2, "refused: scope 'both2' is not one of crumb, forge, both, unknown\n")
+        "  - date '2026-13-45' is not YYYY-MM-DD, optionally ~HH:MM", "  - scope 'both2' is not one of crumb, forge, both, unknown", FORM]
+    assert added(root, rec_=issued(2, scope="both2")) == (2, "refused: scope 'both2' is not one of crumb, forge, both, unknown\n" + FORM + "\n")
     assert "kind ['word'] is not one of word, decision" in added(root, rec_=issued(2, kind=["word"]))[1]
     f = tmp_path / "enc.json"
     f.write_bytes(json.dumps(issued(2, words="\ud800", scope="both2")).encode("ascii"))
@@ -546,7 +553,7 @@ def test_add_names_every_problem_at_once(tmp_path, monkeypatch):  # expected fro
     monkeypatch.delenv("FORGE_SESSION")
     sess = "  - no session id: pass --session <id> (B2 prints it at start)"
     assert added(root, rec_=issued(9, scope="both2"))[1].splitlines() == [
-        "refused: 2 problems in one call, each named below:", sess, "  - scope 'both2' is not one of crumb, forge, both, unknown"]
+        "refused: 2 problems in one call, each named below:", sess, "  - scope 'both2' is not one of crumb, forge, both, unknown", FORM]
     lines = run(root, "add", "-", stdin=b"{")[1].splitlines()
     assert lines[1] == sess and lines[2].startswith("  - input is not JSON (")
     assert open(path, "rb").read() == before

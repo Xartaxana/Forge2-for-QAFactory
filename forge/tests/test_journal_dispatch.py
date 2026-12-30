@@ -341,7 +341,7 @@ def test_return_of_a_critic_with_a_blocker_says_what_follows(tmp_path, capsys, r
     (tmp_path / "logs" / "journal" / (sid + ".jsonl")).write_text(
         "".join(json.dumps({"ts": "2000-01-01T00:00:00Z", "task": "t-1", **o}) + "\n" for o in lines))
     assert journal.main(["--root", str(tmp_path), "--session", "s1", "--event", "return", "--task", "t-1", "--note", note]) == 0
-    assert capsys.readouterr().out.count("blocker: the reviewed task gets a reject with its cause") == hit
+    assert capsys.readouterr().out.count("its fix round owes a critic re-review; a patch from the critic is a fix too: another critic reads it") == hit
 
 
 def data_root(root, text, ids=b""):

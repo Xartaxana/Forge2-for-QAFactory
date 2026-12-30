@@ -31,6 +31,7 @@ Read by the Lead or the Architect of a cloud session after `forge/BOOT.md`, when
 - `forge/tools/memory.py find` has no conversations to read (no memory archive beside the checkout): the `Память:` line of a designer brief says `not searched: cloud host`.
 - The Architect session on the owner's computer cannot be messaged: what it needs to land a pull request stands in that pull request's text, and a Lead's question to it is a work-list record `--for architect` (COORDINATOR). The owner's machine paths named in notes and rules (`C:/...`) do not exist here.
 - Three of five retros of 24.12.2026 stood only on their session branches: `git ls-remote --heads origin` lists the branches, then `git fetch origin <branch>` and `git show origin/<branch>:<path>`.
+- Which model a cloud session ran on: the `session_model` lines of its journal; for a session older than them, the line `requests by role and model` of its retro file, where it has one.
 
 ## Work list and pull requests
 - GitHub cannot merge `forge/worklist.yaml` or `forge/owner-words.yaml` (their merge driver is local, `.gitattributes`): a pull request that touches a store can turn conflicting as soon as main's store moves. Merge `origin/main` into its branch locally, once more right before landing is asked.

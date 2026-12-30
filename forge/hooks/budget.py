@@ -111,8 +111,17 @@ WAIT_LOOP = re.compile(r"\b(while|until)\b[^\n]*\bsleep\b")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
 DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
 COORD = re.compile(r"(?:^|[\\/])forge[\\/]+COORDINATOR\.md$", re.I)  # the general page alone, not the project's
-REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
-          "before a dispatch, accept or reject. This is a reminder, not a refusal")
+REMIND = ("reminder: forge/COORDINATOR.md not read since the session's start, a compaction or a clear; read it "
+          "before a dispatch, accept or reject")
+# the moves the reminder speaks of, read from the command's text alone: a mention costs one line, a miss gets what it got before
+ACT = re.compile(r"dispatch\.py|journal\.py|\bgit\b[^\n;&|]*\bcommit\b")
+# a shell command that prints the page whole or from its first line is a read too: Codex has no Read tool; a peek, a count, a
+# copy or a mention is none (this machine's transcripts replayed: 5 such prints)
+PAGE_READ = re.compile(r"(?:^|[\n;&|]\s*)(?:cat|type|gc|get-content|head\s+-(?:n\s*)?\d{2,}|sed\s+-n\s+[\"']?1,\d{2,}p)\b[^\n;&|<>]*"
+                       r"\bforge[\\/]+COORDINATOR\.md\b(?!\.\w)(?![^\n;&]*(?:\|\s*(?:wc|grep|select-string|measure-object)\b|(?<!2)>))", re.I)
+# all 5 prints reached the model as their first 2 KB: Claude Code saves a longer output to a file (30.12.2026)
+PRINT_CUT = ("reminder: a shell print of forge/COORDINATOR.md can be cut by the host (Claude Code shows about 2 KB of an output over "
+             "30,000 characters); if it was cut, read the page whole with the Read tool before a dispatch, accept or reject")
 NEW_RUN = re.compile(r"dispatch\.py\b[\s\S]*?\bnew\b")  # the cheap test: dispatch.py is loaded only past it
 FORM_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
 ASTRAY = ("model: this cloud session was started for a Lead's track (role: lead in its brief) and runs on %s, the Architect's "
@@ -397,15 +406,22 @@ def norm(p, cwd):
 
 
 def coordinator_line(st, payload):
-    """main only (wl-21): the reminder, once, at the first shell or Agent/Task call that comes before any Read of
-    forge/COORDINATOR.md, whatever the command says (a test of its text missed a journal call through a shell variable and a
-    dispatch from a script file); session_start.py clears both marks on compact and clear. A print, never a refusal."""
+    """main only (wl-21): until forge/COORDINATOR.md is read (the Read tool or a shell PAGE_READ), the reminder at every
+    Agent/Task call, at every shell call whose command names ACT, and once at the first other shell call (one print alone came
+    before the wrong move, retro 30.12.2026); session_start.py clears both marks on compact and clear. A print, never a refusal."""
     tool, ti = call_of(payload)
-    if "coord_read" in st["said"] or "coord_told" in st["said"]:
+    if "coord_read" in st["said"]:
         return []
-    if tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
+    cmd = ti.get("command")
+    shell = cmd if tool in SHELLS and isinstance(cmd, str) else ""
+    act = tool in DISPATCHERS or ACT.search(shell)
+    printed = not act and "<<" not in shell and PAGE_READ.search(shell)
+    if printed or tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
         st["said"].append("coord_read")
-    elif tool in SHELLS + DISPATCHERS:
+        return [PRINT_CUT] if printed else []
+    if act:
+        return [REMIND]
+    if tool in SHELLS and "coord_told" not in st["said"]:
         st["said"].append("coord_told")
         return [REMIND]
     return []

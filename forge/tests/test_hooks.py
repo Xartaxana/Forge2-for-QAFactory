@@ -1046,12 +1046,15 @@ def test_session_start_old_processes(tmp_path, monkeypatch):  # K6
     full, short = sst.old_text(root, now, wt)
     assert full.startswith("old processes: 4 started from this tree, older than 7200 s: 17 2h31m parent 3 node D:\\wt\\other\\z.js; ")
     assert "; 12 2h13m parent gone python.exe forge/tools/b.py --root " in full and "; 15 2h01m parent 3 " in full
-    assert "; 11 2h00m parent gone python " in full and full.endswith(" (1 rows unreadable)")
+    do = " -- parent gone: read its command, then stop it by pid or name it to the owner; a live parent: leave it"  # spec F3
+    assert "; 11 2h00m parent gone python " in full and full.endswith(" (1 rows unreadable)" + do)
     assert all(" %d " % p not in full for p in (me, 2, 10, 16))
-    assert short == "old processes: 4 started from this tree, older than 7200 s [cut: 4 rows; ps -eo pid,ppid,etime,args] (1 rows unreadable)"
+    assert short == "old processes: 4 started from this tree, older than 7200 s [cut: 4 rows; ps -eo pid,ppid,etime,args] (1 rows unreadable)" + do
+    monkeypatch.setattr(sst, "process_list", lambda now_s: ([], 0, ""))
+    assert sst.old_text(root, now, wt)[0].endswith(" older than 7200 s")
     for n, more in ((5, False), (6, True)):
         monkeypatch.setattr(sst, "process_list", lambda now_s: ([(100 + i, 1, now - 7300 - i, "x " + root) for i in range(n)], 0, ""))
-        assert sst.old_text(root, now, wt)[0].endswith(" and 1 more") == more
+        assert (" and 1 more" + do in sst.old_text(root, now, wt)[0]) == more
     monkeypatch.setattr(sst, "process_list", lambda now_s: (None, 0, "process list slower than 5 s"))
     assert sst.old_text(root, now, wt)[0] == "old processes: ? (process list slower than 5 s)"
 
@@ -1684,7 +1687,7 @@ def test_run_steps_order_code_and_names():
 def test_reset_survives_a_reader_holding_the_file(tmp_path, monkeypatch):
     """t-2032 N4: on Windows os.replace loses to a reader; the mark is still cleared and no temporary file stays (F3: one writer)."""
     root, tp = fx(tmp_path)
-    call(root, tp, "Bash", agent=None, command="python -B forge/tools/journal.py --event dispatch --task t-1")
+    call(root, tp, "Bash", agent=None, command="ls")
     real, fails = os.replace, [1, 2]
 
     def flaky(a, b):
@@ -1703,17 +1706,30 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     seen = lambda c: "reminder: forge/COORDINATOR.md" in c  # noqa: E731
     assert not seen("".join(call(root, tp, "Read", agent=None, file_path=p)[1] for p in ("x/forge/BOOT.md", "x/forge/project/COORDINATOR.md", "x/forge/specs/n9-coordinator.md")))
     assert not seen(call(root, tp, "Grep", agent=None)[1])
-    assert seen(call(root, tp, "Bash", agent=None, command="$J --event dispatch")[1]) and not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
+    def ask(c):
+        return seen(call(root, tp, "Bash", agent=None, command=c)[1])
+    # expected from: spec 30.12.2026 F4: the first other shell call once, every act each time, until the Read
+    assert [ask(c) for c in ("$J x", "ls", 7, jr, jr, "git -C x commit", "cd y && git commit -m z")] == [True, False, False] + [True] * 4
+    assert seen(call(root, tp, "Agent", agent=None)[1])
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "resume")  # only compact and clear forget
-    assert not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
+    assert not ask("ls")
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
-    assert not seen(call(root, tp, "Read", agent=None, file_path="x/forge/COORDINATOR.md")[1])  # read first: never reminded
+    assert "COORDINATOR.md" not in call(root, tp, "Read", agent=None, file_path="x/forge/COORDINATOR.md")[1]  # read first: never reminded
     assert not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "clear")
     assert seen(call(root, tp, "Agent", agent=None, prompt="x")[1])  # a dispatch with no shell call
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
     assert seen(call(root, tp, "Task", agent=None)[1])
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
+    # expected from: verdict 20261230-n1-batch-review.md finding 2: a mention or a write is no read, a shell print of the page is
+    assert ask("grep -n x forge/COORDINATOR.md; " + jr) and ask("cat a > forge/COORDINATOR.md; " + jr)
+    for c in ("cat forge/COORDINATOR.md | wc -c", "cat forge/COORDINATOR.md > x", "sed -n 27p forge/COORDINATOR.md",
+              "git commit -m 'a; type of forge/COORDINATOR.md'", "cat > f <<E\ncat forge/COORDINATOR.md\nE"):
+        ask(c)
+        assert ask(jr), c
+    # expected from: verdict 20261230-n1-batch-rereview-2.md finding E: the host may cut the print, so it is said once
+    out = call(root, tp, "Bash", agent=None, command="cd x && sed -n 1,149p forge/COORDINATOR.md")[1]
+    assert "can be cut by the host" in out and not seen(out) and not ask(jr)
 
 
 # expected from: spec 20261224-rules-round-statements "Node A, fix round 1", its edges paragraph
