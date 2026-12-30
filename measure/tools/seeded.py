@@ -88,6 +88,8 @@ STEP_KEY = re.compile(r"([a-z0-9_-]+)/([^/\s]+)/([^/\s]+)")
 HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
+HOST_PAGES = ("role_page", "coordinator_page")  # the project's own rule pages (L-715ZSB); optional in host_paths
+PUT = ("instructions", "role") + HOST_PAGES
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort", "effort_levels")  # effort and its levels required: W-363, no silent default
 LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints", "denials_key", "limit_exit")  # session folders, the judge's own model, per-model gateway rows, the harness's list of denied calls, its exit on a limit; optional
 LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list, "endpoints": dict, "denials_key": str}  # a list crashed after scoring (critic t-2126 review 2 E)
@@ -178,22 +180,27 @@ def is_path(p):
     return isinstance(p, str) and bool(p)
 
 
-def check_paths(row, where):
-    if set(row["put"]) - {"instructions", "role"}:
-        raise Refuse("%s: put keys are instructions and role (settings and skills stay excluded)" % where)
+def check_paths(row, where, hosts):
+    if set(row["put"]) - set(PUT):
+        raise Refuse("%s: put keys are %s (settings and skills stay excluded)" % (where, ", ".join(PUT)))
+    unnamed = sorted(set(row["put"]) - set(hosts))
+    if unnamed:
+        raise Refuse("%s: put %s: host_paths does not name it" % (where, unnamed[0]))
+    if "coordinator_page" in row["put"] and not row.get("role_from"):
+        raise Refuse("%s: put coordinator_page needs role_from: only a role it names gets the page" % where)
     froms = list(row.get("role_from", {}).values())  # a role built from a rule file (the Lead has no agent file)
     if not all(is_path(p) for p in list(row["put"].values()) + row["remove"] + row["closure"] + froms):
         raise Refuse("%s: put, remove, closure and role_from hold non-empty paths" % where)
 
 
-def check_row(row, i):
+def check_row(row, i, hosts):
     where = "%s row %s" % (ARMS_REL, row.get("id", i) if isinstance(row, dict) else i)
     fields(row, ROW, ROW[:7], where)
     types(row, ROW_TYPES, where)
     fields(row["source"], SOURCE, SOURCE, where + " source")
     if row["kind"] not in KINDS:
         raise Refuse("%s: unknown kind %s" % (where, row["kind"]))
-    check_paths(row, where)
+    check_paths(row, where, hosts)
     if "as_role" in row and not (SET_RE.fullmatch(row["as_role"]) and row["as_role"] in row.get("role_from", {})):
         raise Refuse("%s: as_role %s needs a role_from row of that name" % (where, row["as_role"]))
 
@@ -285,7 +292,7 @@ def check_limit_exit(row, where):
 
 def load_arms(root):
     doc = fields(read_doc(os.path.join(root, ARMS_REL), ARMS_REL), HEADER, HEADER_REQ, ARMS_REL)
-    for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
+    for name, allowed, need in (("host_paths", HOST + HOST_PAGES, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
         fields(doc[name], allowed, need, "%s %s" % (ARMS_REL, name))
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
     check_limit_exit(doc["launch"], ARMS_REL + " launch")
@@ -300,7 +307,7 @@ def load_arms(root):
     check_shapes(doc)
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
     for i, row in enumerate(rows):
-        check_row(row, i)
+        check_row(row, i, doc["host_paths"])
     check_rows(rows)
     one_model(rows)
     return placed(root, doc)
@@ -449,6 +456,8 @@ def always(doc):
 def targets(doc, row, role):
     """[(host path, source path)]: put keys through host_paths, closure files at their own path (F2)."""
     put = dict(row["put"], **({"role": row["role_from"][role]} if role in row.get("role_from", {}) else {}))
+    if role not in row.get("role_from", {}):
+        put.pop("coordinator_page", None)  # owed only to a role built from the coordinator's rule file
     want = [(fill(doc["host_paths"][k], role), fill(v, role)) for k, v in sorted(put.items())]
     return want + [(fill(p, role), fill(p, role)) for p in row["closure"]]
 
@@ -462,13 +471,15 @@ def wanted(doc, row, role):
 
 
 def overlay(doc, row, role):
-    """{host path: bytes}; a source missing at the frozen sha is refused naming it (an arm short of a rule file hides
+    """{host path: bytes}; every source missing at the frozen sha is refused by name (an arm short of a rule file hides
     losses, I9)."""
-    files = {}
+    files, missing = {}, []
     for host, src in wanted(doc, row, role):
         files[host] = blob(row["source"], src)
         if files[host] is None:
-            raise Refuse("%s row %s: put source %s missing at %s" % (ARMS_REL, row["id"], src, row["source"]["sha"]))
+            missing.append(src)
+    if missing:
+        raise Refuse("%s row %s: put source %s missing at %s" % (ARMS_REL, row["id"], ", ".join(missing), row["source"]["sha"]))
     return files
 
 
