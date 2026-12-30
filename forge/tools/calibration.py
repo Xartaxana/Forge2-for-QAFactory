@@ -69,13 +69,14 @@ def next_move(rows, r):
 
 
 def mark(rows, second):
-    if note(second).startswith("converging"):
+    text = note(second).lstrip().lower()  # as journal.vet_reject reads a mark
+    if text.startswith("converging"):
         return "converging"
-    if "last round" in note(second):
+    if "last round" in text:
         return "last round"
     if next_move(rows, second) == "escalated":
         return "escalated after"
-    return "escalating:" if note(second).startswith("escalating:") else "none"  # a promise with no `escalated` line after it
+    return "escalating:" if journal.escalating(note(second)) else "none"  # a promise with no `escalated` line after it
 
 
 def missed(rows, counted):

@@ -55,7 +55,7 @@ def test_second_reject_marks_and_spec_rejects_by_role(tmp_path, capsys):
     # reject is no attempt; a spec reject counts for the role of the dispatch it closed)
     rows = []
     for task, second, after in (("t-1", "converging: x", None), ("t-2", "last round", None), ("t-3", "no", "escalated"),
-                                ("t-4", "no", None), ("t-6", "no", "dispatch"), ("t-7", "escalating: x", None)):
+                                ("t-4", "no", None), ("t-6", "no", "dispatch"), ("t-7", " Escalating: x", None)):
         rows += [line("dispatch", task, "role:builder"), line("reject", task, "first", cause="spec"),
                  line("dispatch", task, "role:designer"), line("reject", task, second, cause="capability")]
         rows += [line("reject", task, "x", cause="tooling")] if after == "escalated" else []
