@@ -9,10 +9,10 @@ The money and the token counts are right. What is wrong is what the page says ar
 
 ## Control numbers
 
-- 46 files, 1079 requests: `in` + `out` + `cache_read` + `cache_write` = 50,695,510 = the sum of `total_tokens`, equal in each file. 0 unread lines, 0 unknown among these four kinds, 28 person messages, active time 15,526 s (15,523 in the plan review).
+- 46 files, 1079 requests: `in` + `out` + `cache_read` + `cache_write` = [private] = the sum of `total_tokens`, equal in each file. 0 unread lines, 0 unknown among these four kinds, 28 person messages, active time 15,526 s (15,523 in the plan review).
 - 18 main files found from the 46 ids, 46 files read; spawn calls equal spawned children in every session, 0 "file absent", the reviewer Codex started itself answers none.
-- walk14-codex, with a scratch rates file dated 2026-12-01: 12,144,267 tokens = the root and its six children; LOCAL-1 $0.65, LOCAL-2 $8.79, each by stage.
-- Claude Code pages, old binary against new: byte for byte the same on walk11, walk12, walk13 and forms1 (7,709 requests, $635.39). forms2 is the same when both are built in one moment; its session is being written now.
+- walk14-codex, with a scratch rates file dated 2026-12-01: [private] tokens = the root and its six children; LOCAL-1 [private], LOCAL-2 [private], each by stage.
+- Claude Code pages, old binary against new: byte for byte the same on walk11, walk12, walk13 and forms1 (7,709 requests, [private]). forms2 is the same when both are built in one moment; its session is being written now.
 
 ## Findings
 
@@ -83,5 +83,5 @@ No pull request and no CI run exist for this branch (`gh pr list --head`, `gh ru
 
 - Read: the diff whole; `transcript.go` whole; `capture.go` 60-760; `price.go` 60-400; the composition, tools and warnings parts of `page.go`; `profile_check_test.go` 25-130; both profiles; the spec and the plan review; RULES.md, Universality.
 - `go test ./tools/host_adapter ./tools/dashboard`, the branch: dashboard ok; host_adapter fails only `TestProfileNotRegular` (no symlink right), as at 3c980367. With the patch: the same, and `./cmd/factory` ok. Three link rows of `TestTranscript` skip here for the same reason: CI is their only run.
-- Patch, last run: walk11, walk12, walk13 pages equal to the old binary's byte for byte; walk14-codex keeps $0.65, $8.79, $9.44.
+- Patch, last run: walk11, walk12, walk13 pages equal to the old binary's byte for byte; walk14-codex keeps [private], [private], [private].
 - Scripts `count.py`, `dup.py`, `w14.py`, `page.sh` and the patch are in the scratch folder named above.

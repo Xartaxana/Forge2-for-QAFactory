@@ -51,7 +51,7 @@ One-target scope; routes without a checker (work); the answer route; who holds t
 
 ## Verification (spec part N2)
 
-Three full U3 runs on the new build in the n7-14..n7-16 set-up (`measure/runs/20261217-plan-test-field/series.sh`, new ids). Per run: the list with weights; looks per target for the executor and each checker; listed targets with no look and the reason; targets added beyond the plan; gate returns; U-D1, U-D3, U-D4; cost and time against 2.45 USD and 760 s. Main measure: the share of listed targets with at least one look with evidence, read by the Lead from the rows. Expected price told to the owner: about 6-7.5 USD for the three runs (estimate, not verified).
+Three full U3 runs on the new build in the n7-14..n7-16 set-up (`measure/runs/20261217-plan-test-field/series.sh`, new ids). Per run: the list with weights; looks per target for the executor and each checker; listed targets with no look and the reason; targets added beyond the plan; gate returns; U-D1, U-D3, U-D4; cost and time against five times the free run's price and 760 s. Main measure: the share of listed targets with at least one look with evidence, read by the Lead from the rows. Expected price told to the owner: about 6-7.5 USD for the three runs (estimate, not verified).
 
 ## Non-goals
 

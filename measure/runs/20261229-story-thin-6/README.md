@@ -1,5 +1,7 @@
 # The sixth pass: the story in main after the fixes of the fifth, twice, and the plain request (L-698CWD, W-957CWD), 29.12.2026
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 **Result: not pass.** Held: three seeds, all 8 bugs of the table in both stories, no false bug in any run, the right verdict, neither story worse than the free agent (story 1 with no margin, 23 to 23 requirements), time within five times. Failed: the price, 9.5 and 8.3 times the free run against five; the two stories do not confirm the same set of roots (14 and 12, 11 shared); too many tests, 76 and 92 against about 45 and 55, 17 and 22 % of them not needed; both longer than 5700 s; the report and the record disagree on one open question and on bug numbers; and each story reads worse than the plain request on one row, requirements named right (23 and 24 against 27). The last judge, clause by clause: `forge/specs/reviews/20261230-thin-pass-6-stage2-pass-line.md`.
 
 **Read this first.** Ordered by W-957CWD: the fixes and the documentation in, the story merged into main, one more experiment on a fresh main, and by its results the talk about release 2.0.0. No new free agent: the free arm is thin3-free-1 of the third pass, as in the fourth and the fifth. Two stories and one request are a direction, not a proof.
@@ -10,13 +12,13 @@ Runbook: `measure/mybooks/seeded/runbook.md`, "The sixth pass". Runs, one at a t
 
 **Who wrote the replies (D-169CWD):** the Lead ran the pass and worded no reply. Every reply that is judgment was written by a fresh worker with no history, who may not read the seeds, another run or earlier results; its file was sent unchanged (`answers/`, sorted in `questions.md`). One exception: the last reply to thin6-story-1 ("keep", and the build's name) was taken by the Lead from the fixed files.
 
-**Price and time** (`cost.txt`, `brief-cost.txt`; the free baseline thin3-free-1: 1.967 USD, 2851 s)
+**Price and time** (`cost.txt`, `brief-cost.txt`; the free baseline thin3-free-1: 2851 s)
 
-| run | price, USD | wall, s | times the free run: price, time |
-|---|---|---|---|
-| thin6-story-1 | 18.688 | 9178 | 9.5, 3.2 |
-| thin6-story-2 | 16.399 | 6635 | 8.3, 2.3 |
-| thin6-request-1 | 8.727 | 3622 | 4.4, 1.3 |
+| run | wall, s | times the free run: price, time |
+|---|---|---|
+| thin6-story-1 | 9178 | 9.5, 3.2 |
+| thin6-story-2 | 6635 | 8.3, 2.3 |
+| thin6-request-1 | 3622 | 4.4, 1.3 |
 
 **The time of the stories is not clean:** beside the tests, the check and the report of story 1, and beside part of the tests of story 2, builders, critics and test runs of the operator worked on the same computer. How many seconds that added was not measured. Prices are not touched by it.
 
@@ -53,7 +55,7 @@ Row 5 by its rule: eight true requirements in each story stand in a row labelled
 None differs because of an answer of the operator.
 
 **What the runbook asks to look at beside the scores** (from the runs' own files; no score)
-1. The critic's second reading. Story 1: 12 findings sent back, 11 of the first reading closed at the second with what shows it, one new fault of the repair sent back again, and nobody read that last repair. Story 2: 9 sent back, all 9 closed. Among them real bugs the tester had missed: a book added while the order is placed is lost, a first visitor's add is lost, the checkout page breaks above $100,000. In the fifth pass nobody read a repair.
+1. The critic's second reading. Story 1: 12 findings sent back, 11 of the first reading closed at the second with what shows it, one new fault of the repair sent back again, and nobody read that last repair. Story 2: 9 sent back, all 9 closed. Among them real bugs the tester had missed: a book added while the order is placed is lost, a first visitor's add is lost, the checkout page breaks above 100,000 in the total. In the fifth pass nobody read a repair.
 2. Changes shown again at a stop: each story showed its corrected list twice and went on by itself, no turn of the person was spent (the fifth pass spent up to five replies before testing, here two).
 3. One test for the same steps by several roles: held by the judge of the tests' need, `20261230-thin-pass-6-tests-needed.md`.
 4. Files left in the computer's shared folder: one by story 1, none by story 2 and the request; 13 and 12 in the fifth pass (L-743CWD).

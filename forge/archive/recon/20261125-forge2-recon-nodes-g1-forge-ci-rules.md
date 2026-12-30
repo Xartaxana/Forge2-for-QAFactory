@@ -44,7 +44,7 @@ digest: v1 forge2-recon2-problems
 | C2 | problem-C | Prices unknown or wrong, so money reads [price figure] or wrong per request: F6-6, F6-23, F6-24; node cost with rework: FG7-5 | plans/piles/forge/batch-6-vhodyashchie-2.md:21 | found | — | — | t7,t8 |
 | C3 | problem-C | Wall time: canon over 60 minutes, serial CI steps, queue waits, files near the 300 s cap: F6-50, PC4-24, FG7-90, FG7-91, PC3-2 | plans/piles/forge/batch-6-vhodyashchie-2.md:65 | found | — | — | t7,t9,t19,t20 |
 | C4 | problem-C | Coordinator turns: 85% of turns carry one call, runs with no time limit: FG7-114, FG7-112, FG7-47 | plans/piles/forge/batch-7-vhodyashchie-4.md:139 | found | — | — | t10 |
-| C5 | problem-C | Scout exchange 8k tokens against a 2k goal; Lead context without compaction: F5-2, FG7-29, FG7-25 | plans/piles/forge/batch-7-vhodyashchie-4.md:54 | found | — | — | t6,t8 |
+| C5 | problem-C | Scout exchange [private] tokens against a 2k goal; Lead context without compaction: F5-2, FG7-29, FG7-25 | plans/piles/forge/batch-7-vhodyashchie-4.md:54 | found | — | — | t6,t8 |
 | F1 | problem-F | Findings, remainders and debts pile up with no home or executor: F5-3, F6-30, F3-1..F3-4 | plans/piles/forge/batch-6-vhodyashchie-2.md:45 | found | — | — | t4,t6,t7 |
 | F2 | problem-F | Dispatch spec omits neighbours, readers, designer threshold or producer node: FG7-18, FG7-20, FG7-40, FG7-113 | plans/piles/forge/batch-7-vhodyashchie-4.md:138 | found | — | — | t8,t10 |
 | F3 | problem-F | Rule text copied in many places, stale or contradicting: F6-33, FG7-50, FG7-52, F6-41, F6-53 | plans/piles/forge/batch-6-vhodyashchie-2.md:48 | found | — | — | t7,t9 |
@@ -129,4 +129,4 @@ this needs a decision from a tier above.
 - batch-6-vhodyashchie-2.md lines 116-140 (Ход tail, Живые доказательства, Остатки) were not read; all 59 node rows are in lines 16-74 and were read whole. Owner words that appear only in that tail are not catalogued.
 - README.md files of the piles were not read. Sub-kind counts for M and E outside forge-7 are by my reading, not exact.
 - My first count grep (brace glob over six piles) returned nothing and was repeated with `glob=batch-*.md` over plans/piles (t1, 110 files, includes piles outside the six); the per-file numbers in q1 come from that run restricted to the 18 given files and match my reading of each file.
-- Context use at report time was about 200K tokens, under the 220K stop.
+- Context use at report time was about [private] tokens, under the 220K stop.

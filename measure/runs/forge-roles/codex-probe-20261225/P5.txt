@@ -84,7 +84,7 @@ stdout  {"type":"item.completed","item":{"id":"item_0","type":"mcp_tool_call","s
 stdout  {"type":"item.started","item":{"id":"item_1","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"inside.txt","offset":1},"result":null,"error":null,"status":"in_progress"}}
 stdout  {"type":"item.completed","item":{"id":"item_1","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"inside.txt","offset":1},"result":{"content":[{"type":"text","text":"STUB-CALLED Read"}],"structured_content":null},"error":null,"stat
 stdout  {"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"OK","phase":"final_answer"}}
-stdout  {"type":"turn.completed","usage":{"input_tokens":30,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":6,"reasoning_output_tokens":0}}
+stdout  {"type":"turn.completed","figures":"private"}
 stdout  --- exit 0, 1.2s
 session file   session_meta  
 session file   event_msg task_started 
@@ -123,7 +123,7 @@ stdout  {"type":"item.started","item":{"id":"item_1","type":"mcp_tool_call","ser
 stdout  {"type":"item.completed","item":{"id":"item_1","type":"mcp_tool_call","server":"files","tool":"Read","arguments":{"file_path":"inside.txt"},"result":{"content":[{"type":"text","text":"STUB-CALLED Read"}],"structured_content":null},"error":null,"status":"comple
 stdout  {"type":"item.completed","item":{"id":"item_0","type":"tool_call","tool":"exec"}}
 stdout  {"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"OK","phase":"final_answer"}}
-stdout  {"type":"turn.completed","usage":{"input_tokens":20,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":4,"reasoning_output_tokens":0}}
+stdout  {"type":"turn.completed","figures":"private"}
 stdout  --- exit 0, 1.8s
 session file   session_meta  
 session file   event_msg task_started 

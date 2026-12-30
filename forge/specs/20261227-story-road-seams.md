@@ -85,7 +85,7 @@ Sections (B rules their fields; a field stays only with a named reader: a later 
 
 ## S9. Price
 
-The ceiling is five prices of the free agent. On the third pass's figures (free run 1.97 USD, `measure/runs/20261226-story-thin-3/cost.txt`) that is 9.8 USD. The budget the parts design to, USD: sources 0.6, check planning 0.8, testing 3.9, check 2.2, return 0.5, report 0.8, the leading agent 0.7; together 9.5. It is an estimate, not verified. C keeps the table and grounds each line in `brief-cost.txt`; A and B name what their part adds or saves in turns and in tokens loaded. What cuts the price: no critic rounds at plan and report (6.8 USD of 15.9 went to critics and their fix rounds in the first story), pages in portions, one row for many expected results, one worker for the whole of testing.
+The ceiling is five prices of the free agent. On the third pass's figures (free run [private] USD, `measure/runs/20261226-story-thin-3/cost.txt`) that is five times that price. The budget the parts design to, USD: sources 0.6, check planning 0.8, testing 3.9, check 2.2, return 0.5, report 0.8, the leading agent 0.7; together 9.5. It is an estimate, not verified. C keeps the table and grounds each line in `brief-cost.txt`; A and B name what their part adds or saves in turns and in tokens loaded. What cuts the price: no critic rounds at plan and report (43% of the first story's price went to critics and their fix rounds), pages in portions, one row for many expected results, one worker for the whole of testing.
 
 ## S10. Little code
 

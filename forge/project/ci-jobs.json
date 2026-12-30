@@ -23,5 +23,6 @@
   {"id": "tlc", "command": "python -B forge/tools/tlc.py", "card": "L-677NVY", "state": "built", "local": false, "setup": []},
   {"id": "release-tree", "command": "python -B forge/tools/forge_build.py prove", "card": "L-705ZSB", "state": "built", "local": false, "setup": ["pip"]},
   {"id": "release-tree-core", "command": "python -B forge/tools/forge_build.py prove --without api --without other-vendor", "card": "L-705ZSB", "state": "built", "local": false, "setup": ["pip"]},
-  {"id": "release-tree-windows", "command": "python -B forge/tools/forge_build.py prove --no-tests", "card": "L-705ZSB", "state": "built", "local": false, "runner": "windows-latest", "setup": ["pip"]}
+  {"id": "release-tree-windows", "command": "python -B forge/tools/forge_build.py prove --no-tests", "card": "L-705ZSB", "state": "built", "local": false, "runner": "windows-latest", "setup": ["pip"]},
+  {"id": "run-sums", "command": "python -B measure/tools/run_share.py check", "card": "L-739ZSB", "state": "built", "group": "quick-a", "setup": []}
 ]

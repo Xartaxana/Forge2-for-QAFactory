@@ -29,10 +29,10 @@ Input: a copy of `roads1-launched`, page built by this head:
 
     free_execute | 2 | 0 | 0 | 0 | 0s | 2m45s | none | (check)
     free_check   | 6 | 0 | 0 | 0 | 0s | 5m41s | none | (check)
-    Sum          | 11 | 0 | 12 | 416.2k | ... | $0.21 | (check)
+    Sum          | 11 | 0 | 12 | [private] | ... | [private] | (check)
     The rows add up to the total | agree
 
-The same project's journal holds 11 launches with 5,471,758 tokens (free_execute 1,619,916, free_check 2,798,768). None of them is on the page, and the warnings do not mention them. By ticket, Summary and Project spend all show $0.21 as whole, and the three groupings "agree". `roads2-launched`: 160.1k shown, 6,211,380 launched.
+The same project's journal holds 11 launches with [private] tokens (free_execute [private], free_check [private]). None of them is on the page, and the warnings do not mention them. By ticket, Summary and Project spend all show [private] as whole, and the three groupings "agree". `roads2-launched`: [private] shown, [private] launched.
 Smallest fix: no reader comes back. `stages.jsonl` itself holds the `stage_session` rows (11 here). When a record has one, `stages` adds one `Unmeasured{Request: id, Why: "launches of version 1.0.0 are not read", Agent: "subagent"}`. The existing machinery then marks every stage row, the ticket, the sums and the check (seen working on an absent child file). One test row.
 
 **F2. Work done in a second session gives a stage a known 0. Blocks.** page.go::stageRows, capture.go::callerUnit.

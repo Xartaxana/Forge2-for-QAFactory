@@ -19,7 +19,7 @@ F1-F9 are closed. Three new findings, none blocking. Do not drop N1.
 ## New findings
 
 **N1. A torn 1.0.0 record still shows the F1 picture.** capture.go:615-625. Does not block; fix this round.
-Input: the roads1 copy with one torn line appended. Output: Spend $0.21, 416.2k tokens, Sum subagents `0`, Data complete, `agree`. The record's launches (5,471,758 tokens by the first review) are missing. The warning says only `stage record unreadable: line 62 is not a JSON object`, not that spend is missing.
+Input: the roads1 copy with one torn line appended. Output: Spend [private], [private] tokens, Sum subagents `0`, Data complete, `agree`. The record's launches ([private] tokens by the first review) are missing. The warning says only `stage record unreadable: line 62 is not a JSON object`, not that spend is missing.
 Smallest fix (not run): StageRows returns the rows before the bad line, and `launched` is computed before the `bad > 0` return. One test row. A missing, oversized or folder record keeps only the warning: its version cannot be known.
 
 **N2. The page contradicts itself on F2.** page.go:859-861. Does not block.

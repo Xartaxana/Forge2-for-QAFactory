@@ -23,7 +23,7 @@ Full rewrite (section 1 axis 8 changes; every card touched); r2's list is in git
 - N6 (t-10582LOQ) owns `knowledge.go`, `assignments.yaml`, `golden.json` -> N1, NH order lines.
 
 Nodes: N6 (safety, not this spec) -> N1 (one writing list per row) -> N3 (every asking stage writes its own answer rows) -> NH (the last stage gone `without` keeps her answers' rows); serial by shared files (S6). N1 alone makes the duplicate impossible.
-Proof run (N1, N3): an R1 rerun on MyBooks (`measure/free-path/R1/card-pk.yaml`, `arm.py prepare --arm free+factory`, `launch`, `answer` rounds); success = 0 duplicate pairs among its rows (the Lead's reading), 0 rows citing one `answer:<req>/<n>` from two lists (python read of `stages.jsonl`, `questions/<n>.json`, the closing files). Cost 19.4 USD (pk-r1-1 notes.md; estimate, not verified). NH: its tests (a dead final is not reproducible on demand).
+Proof run (N1, N3): an R1 rerun on MyBooks (`measure/free-path/R1/card-pk.yaml`, `arm.py prepare --arm free+factory`, `launch`, `answer` rounds); success = 0 duplicate pairs among its rows (the Lead's reading), 0 rows citing one `answer:<req>/<n>` from two lists (python read of `stages.jsonl`, `questions/<n>.json`, the closing files). Cost [private] USD (pk-r1-1 notes.md; estimate, not verified). NH: its tests (a dead final is not reproducible on demand).
 
 ## 0. What happened (r1, replayed by both critics)
 

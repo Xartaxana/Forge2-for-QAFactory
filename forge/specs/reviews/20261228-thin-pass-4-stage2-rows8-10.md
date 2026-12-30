@@ -63,40 +63,40 @@ Not measured: numbers about single walks other than the double clicks above ("5 
 
 ## Row 9
 
-`money.price` and `wall_s`, `cost.txt`; each price is labelled "unchecked -- one source". The free run is taken with its answer turn, as the third pass did: 1.9666 USD, 2850.7 s. Twice it: 3.9331 USD, 5701.4 s. Five times it: 9.8329 USD, 14253.6 s.
+`money.price` and `wall_s`, `cost.txt`; each price is labelled "unchecked -- one source". The free run is taken with its answer turn, as the third pass did: 2850.7 s. Twice it: 5701.4 s. Five times it: 14253.6 s.
 
-| run | price, USD | time, s | price ratio | goal 2 / ceiling 5 | time ratio | goal 2 / ceiling 5 |
-|---|---|---|---|---|---|---|
-| thin4-story-1 | 11.0790 | 4001.9 | **5.63** | over / **over by 1.25 USD** | 1.40 | within / within |
-| thin4-story-2 | 11.1410 | 4392.3 | **5.67** | over / **over by 1.31 USD** | 1.54 | within / within |
-| thin3-request-1 (P3) | 7.1305 | 3502.1 | 3.63 | over / within | 1.23 | within / within |
-| thin3-free-1 (P3) | 1.9666 | 2850.7 | 1 | | 1 | |
+| run | time, s | price ratio | goal 2 / ceiling 5 | time ratio | goal 2 / ceiling 5 |
+|---|---|---|---|---|---|
+| thin4-story-1 | 4001.9 | **5.63** | over / **over** | 1.40 | within / within |
+| thin4-story-2 | 4392.3 | **5.67** | over / **over** | 1.54 | within / within |
+| thin3-request-1 (P3) | 3502.1 | 3.63 | over / within | 1.23 | within / within |
+| thin3-free-1 (P3) | 2850.7 | 1 | | 1 | |
 
 - The bar binds the stories only. **Both are over the price ceiling and within the time goal.**
 - Against the request (P3) the stories are 1.55 and 1.56 times in price, 1.14 and 1.25 in time.
-- **Void, counted nowhere:** thin4-request-1, 0.906 USD, 193.6 s; thin4-request-1b, 0.838 USD, 186.8 s. `money.price` is unmeasured for both, since the request did not end; the two prices are `harness_cost`.
+- **Void, counted nowhere:** thin4-request-1, [private] USD, 193.6 s; thin4-request-1b, [private] USD, 186.8 s. `money.price` is unmeasured for both, since the request did not end; the two prices are `harness_cost`.
 - Waits, from a stop to its reply: 612 s and 582 s in all. From start to end the runs took 4423 and 4799 s, so `wall_s` leaves out 421 and 407 s. How the rest splits between waiting and work is not measured.
 - Load on the machine: `checks.txt` says nothing of it; not measured.
 
-Per stage, seconds and USD. The seconds of a stage run from its first start to its closing gate, waits and nested steps included, so they add up to more than `wall_s`. The prices add up.
+Per stage, seconds. The seconds of a stage run from its first start to its closing gate, waits and nested steps included, so they add up to more than `wall_s`.
 
 | stage | story-1 | story-2 |
 |---|---|---|
-| sources | 384.3, 0.7762 | 354.6, 0.8044 |
-| plan | 343.6, 0.7934 | 388.7, 0.9116 |
-| test | 2378.7, 4.5848 | 2701.8, 4.4105 |
-| check | 676.5, 1.7238 | 842.9, 1.8841 |
-| report | 864.3, 1.3809 | 949.9, 1.4375 |
-| the leading agent | -, 1.8200 | -, 1.6928 |
+| sources | 384.3 | 354.6 |
+| plan | 343.6 | 388.7 |
+| test | 2378.7 | 2701.8 |
+| check | 676.5 | 842.9 |
+| report | 864.3 | 949.9 |
+| the leading agent | - | - |
 
 Critic readings and fix rounds (`stages.jsonl`, `brief-cost.txt`; the same count in both stories):
 
-| part | how often | story-1: s, USD | story-2: s, USD |
+| part | how often | story-1: s | story-2: s |
 |---|---|---|---|
-| the second tester's look and walk | 1, in two briefs | 498.7, 0.9023 | 638.2, 0.9534 |
-| the critic's reading | 1 | 177.8, 0.8214 | 204.6, 0.9307 |
-| fix round after them (10 and 12 findings) | 1 | 491.4, 0.9211 | 507.8, 1.0605 |
-| round after the last answers: tests, then the report again | 1 | 399.1, 1.5378 | 575.6, 1.5852 |
+| the second tester's look and walk | 1, in two briefs | 498.7 | 638.2 |
+| the critic's reading | 1 | 177.8 | 204.6 |
+| fix round after them (10 and 12 findings) | 1 | 491.4 | 507.8 |
+| round after the last answers: tests, then the report again | 1 | 399.1 | 575.6 |
 
 Nobody reads the fix round or the last round again; both answers say so. Arithmetic on these rows, not a measured run, the leading agent's share left in: without the last round the stories would stand at 4.85 and 4.86 times the free run; without both checkers and the fix round, at 4.29 and 4.17.
 
@@ -194,7 +194,7 @@ P3 numbers are from the third pass's rows 8 to 10 file. Row 2 is found / called 
 | 7 with row 6's roots only | 20, 7 | 23, 6 | **20, 8** | **18, 8** | 7, 7; P4 7, 7 | 4, 4; P4 4, 4 |
 | 7 with every seed and table bug | 26, 9 | 29, 8 | **23, 10** | **21, 10** | 9, 9; P4 9, 9 | 7, 6; P4 7, 6 |
 | tests written | 101 | 97 | 96 | 65 | 33 | 25 |
-| 9 price, USD | 15.9442 | 15.7134 | **11.0790** | **11.1410** | 7.1305 | 1.9666 |
+| 9 price, USD | [private] | [private] | **[private]** | **[private]** | [private] | [private] |
 | 9 time, s | 6973.4 | 8177.0 | **4001.9** | **4392.3** | 3502.1 | 2850.7 |
 | 9 ratio: price, time | 8.11, 2.45 | 7.99, 2.87 | **5.63, 1.40** | **5.67, 1.54** | 3.63, 1.23 | 1 |
 

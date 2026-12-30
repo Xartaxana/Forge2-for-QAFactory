@@ -33,7 +33,7 @@ probe: none -- a plan gate, no new behaviour
 - N2 fixed: R4 names `inFlight`, `askingStage` and the stopped request.
 - N3 fixed: R10; S1 item 8; P item 1.
 - N4 fixed: fork row D-F1; section 8, item 4.
-- N5 fixed otherwise: the sums are right (2900/410 = 7.1, 3050/410 = 7.4; 8.0/1.1 = 7.3, 8.7/1.1 = 7.9), but the added words "which no draft priced" are false (F4).
+- N5 fixed otherwise: the sums are right (2900/410 = 7.1, 3050/410 = 7.4; the price over seven times), but the added words "which no draft priced" are false (F4).
 - N6 fixed: R8, both rows.
 - N7 fixed: R1.
 - N8 fixed: R6; P item 1.
@@ -58,7 +58,7 @@ Beside it: N4 (step 3) adds the flag `--bug`, and `ask`'s flags stand in `free/f
 
 **F3, not blocking. A dead end in a group does not remember its group.** R3 stops the request there, and in live mode the person may answer `retry`. `run.go::deadEnd` writes a row with the stage and no group, and `next.go::lead` restarts at `pos{i, 0}`, "a stage with no group". No draft says what `leadStory` does. The thin pass runs in comparison mode and does not meet it. Add to R3: "The `dead_end` row keeps the group, and `retry` hands that group again"; and to S1's list, item 3.
 
-**F4, not blocking. Section 7: "the second return, the deep look and D's documents, which no draft priced" is false.** S1, section 8: the deep look 460 to 700 s, 1.3 to 2 USD. S2, section 8: the second return "the same again", 150 s and 0.4 USD. D, section 11: 230 s to 470 s and 0.6 to 1.1 USD with the later nodes, so about 240 s and 0.5 USD more. Put these figures in place of the clause.
+**F4, not blocking. Section 7: "the second return, the deep look and D's documents, which no draft priced" is false.** S1, section 8: the deep look 460 to 700 s, one step to one and a half. S2, section 8: the second return "the same again", 150 s and 0.4 USD. D, section 11: 230 s to 470 s with the later nodes, so about 240 s and 0.5 USD more. Put these figures in place of the clause.
 
 **F5, not blocking. Section 8 does not name the provision that item 4 touches.** Item 3 keeps lever (b) hers because it changes provision 1. BOOT, provision 4: "a gate checks the record at stage exit"; by R1 the last gate does not. The registry's note on W-789CWD excludes a change of a provision from what was handed over. The ruling is taken as given; add to item 4 "(provision 4 read this way: told to her with the forecast)", so that she can undo it knowingly. Also, "so the thin pass does not differ" holds for the two checks of the stage 6 row only: FACTORY.md's row for the exit of any stage asks rows in each required section, and `report` now requires none. Say "does not differ in these two".
 

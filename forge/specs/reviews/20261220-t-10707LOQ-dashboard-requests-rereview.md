@@ -35,7 +35,7 @@ N1 (fix before merge, not blocking; capability -- residual of my own F4 class wa
 
 ## Spot-checks
 
-- Demo (page.html in scratchpad t-10707LOQ-2): Tokens card `6261043` = 228+75398+5890068+0+295349 = 6261043 (python); summary `Tokens total` 6261043; ticket card `LOCAL-1 list price` / `$2.5248388`; Requests `5 stages, 11 launches`; no `stage open` row in this demo (grep 0), so F1 is witnessed by the test only; screenshot top.png read: large values fit, no long class needed here.
+- Demo (page.html in scratchpad t-10707LOQ-2): Tokens card `[private]` = [private]+[private]+[private]+0+[private] = [private] (python); summary `Tokens total` [private]; ticket card `LOCAL-1 list price` / `$[private]`; Requests `5 stages, 11 launches`; no `stage open` row in this demo (grep 0), so F1 is witnessed by the test only; screenshot top.png read: large values fit, no long class needed here.
 - Builder witness re-run: matches.
 
 ## Trail

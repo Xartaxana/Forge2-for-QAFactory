@@ -20,6 +20,8 @@ seeded.py live [--root D]   builder rejects by cause per builder accept over the
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
 Results: measure/runs/forge-roles/<set>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt or cut.txt, resumed.txt after --resume}; raw logs in copies_root.
+No row there holds a sum or a token count (run_share.py): the full run rows stand in <copies_root>/forge-roles/<set>/<stamp>/
+runs.jsonl, sent to the owner's private repository when a step ends; a send that fails is one line and changes no exit.
 Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch; 3 `run`
 was cut by a limit (`limit_exit`) and wrote cut.txt in place of finished.txt, or `run`/`judge` hit it at the model probe (no folder).
 Processes: git (the tree export), a key's `run` command, and arm.py for every harness session (I7, C2-6 K6: the draft's
@@ -51,6 +53,8 @@ import journal  # noqa: E402  (live reads the journal only through journal.load,
 from retro import ROLE  # noqa: E402  (the dispatch note's role:<role>: one pattern, not a second copy, t-2096 Q6)
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(HERE)), "forge", "hooks"))
 from hio import io as HIO  # genv: the one environment for a git child
+import run_share  # (what a tracked row keeps, and the send of the full rows)
+import spend_share  # (on_cloud: there the full rows die with the session)
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ARM = os.path.join(HERE, "arm.py")
@@ -830,11 +834,11 @@ def prior_rows(base):
     return runs, scores
 
 
-def append(path, rows):
+def append(path, rows, full=False):
+    """`full`: the row as it came, for the copies root only; else what run_share keeps, the one form of a tracked row."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     # N4 (D-3): a last row without its line feed gets one first, never two rows on one line
-    # N2: the collected row's allow-list (price, rate_rows ...) passes; any other money key is still dropped (C0-4 K2)
-    journal.append_bytes(path, "".join(json.dumps(arm.drop_money(r, keep=arm.MONEY_KEEP)) + "\n" for r in rows).encode("utf-8"))
+    journal.append_bytes(path, "".join(json.dumps(r if full else run_share.row(r)[0]) + "\n" for r in rows).encode("utf-8"))
 
 
 def record(ex, run_rows, scores):
@@ -842,7 +846,9 @@ def record(ex, run_rows, scores):
     with ROWS_LOCK:
         ids = {r["run"] for r in run_rows} - ex.here
         ex.here |= ids
-        append(os.path.join(ex.out, "runs.jsonl"), [r for r in run_rows if r["run"] in ids])
+        new = [r for r in run_rows if r["run"] in ids]
+        append(os.path.join(ex.copies, "runs.jsonl"), new, full=True)  # first: a kill must not leave a price nowhere
+        append(os.path.join(ex.out, "runs.jsonl"), new)
         append(os.path.join(ex.out, "scores.jsonl"), [s for s in scores if s["run"] in ids])
 
 
@@ -1225,8 +1231,7 @@ def score_rows(key, task, run_row, verdicts, role=None, head=HEAD_DIGEST):
     return [{"task": task, "item": i, "ledger_row": ledger, "kind": kind, "judged_by": by, "arm": run_row["arm"],
              "run": run_row["run"], "rep": run_row.get("rep"), "fingerprint": run_row.get("fingerprint", {}),
              "catch": verdicts[i][0], "judge": verdicts[i][1], **({"reason": verdicts[i][2]} if len(verdicts[i]) > 2 else {}),
-             "tokens": run_row.get("tokens", {}),
-             **{k: run_row[k] for k in ("price", "agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s"),
+             **{k: run_row[k] for k in ("agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s"),
              "key": key_digest(key), "head": head, **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
 
 
@@ -1584,6 +1589,23 @@ def run(a):
     return close(ex, ex.limits)
 
 
+def send_prices(ex):
+    """The full rows to the owner's private repository. Whatever goes wrong is one line and changes no exit: the step is
+    paid for. A fault that is no refusal is named by its type only, since its words may quote the setting file."""
+    file = os.path.join(ex.copies, "runs.jsonl")
+    rel = "%s/%s/%s/runs.jsonl" % (RUNS_REL, ex.name, os.path.basename(ex.out))
+    try:
+        why = "the file is absent or empty" if run_share.send(ex.root, file, rel) else None
+    except Exception as exc:
+        why = " ".join(str(exc).split()) if isinstance(exc, run_share.memory.Refuse) else type(exc).__name__
+        why = why.removesuffix("; " + spend_share.AGAIN)  # no later step sends this file
+    if why:
+        gone = " before this session ends, or they are gone" if spend_share.on_cloud() else ""
+        file = file.replace("\\", "/")  # quoted and with `/`, the command runs in PowerShell and in bash
+        print('prices not sent (%s): they stand only in %s; run python -B measure/tools/run_share.py send "%s" --as %s%s'
+              % (why, file, file, rel, gone))
+
+
 def close(ex, codes):
     """finished.txt and `written:`, or for a step a limit cut (G12) cut.txt and exit 3: score, the table and the drivers
     read finished.txt alone, so they take no such folder."""
@@ -1593,6 +1615,7 @@ def close(ex, codes):
     lines = [ex.stamp] + ["%s %s %s" % k for k in sorted((t, arm, rep[1]) for t, arm, rep in cut)]  # a live limit row has a rep
     put_file(ex.out, CUT if cut else FINISHED, "".join(ln + "\n" for ln in lines).encode("utf-8"))  # D-16 G: after the loop
     cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
+    send_prices(ex)
     where = os.path.relpath(ex.out, ex.root).replace("\\", "/")
     again = " -- this step resumed %s/%s: a second cut stops the queue (G12)" % (ex.name, ex.resumed) if ex.resumed else ""
     print("cut by a limit: %s holds %d cut repetition(s), listed in %s; go on with --resume %s after the reset%s"

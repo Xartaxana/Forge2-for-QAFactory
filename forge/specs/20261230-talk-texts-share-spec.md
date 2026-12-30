@@ -130,7 +130,7 @@ A session's subagents (the reading tool gives none; the memory leaves them out e
 
 ## State on 30.12.2026: what is left and how to go on
 
-N1 and N2 are landed. Two past sessions of the 40 are taken; the other 38 and one cloud trial are left.
+N1 and N2 are landed. Two past sessions of the 40 are taken; the other 38 are left. The cloud trial ran on 30.12.2026 and passed.
 
 The 38 past sessions (L-725SKE). The owner allowed the reading, by one scripted run of light agents, in the chat of 30.12.2026. The app's own permission check refused all four agents of that run; the script stopped itself and no other road was tried. The rule that allows `mcp__claude-code-remote__list_events` is added to the settings by the owner, never by a session. Then:
 - one scripted run (Workflow): the ids of `talk_share.py missing`, four sessions at a time, per session a chain of light agents, each ten pages of `limit` 100 from the `first` id the one before it returned; a refused call stops the run. The script of the refused run: `page-past-cloud-sessions-wf_750f0038-cba.js` in the folder `workflows/scripts` of session 3ddd721b's transcripts;
@@ -139,8 +139,12 @@ The 38 past sessions (L-725SKE). The owner allowed the reading, by one scripted 
 Measured on the two (24 pages and 49 pages, the second read at `limit` 30 for its later part):
 - `limit` 100 reads three hours of a session in 18 calls, `limit` 30 forty-five minutes in 35: a page's size budget is the same, so 100 it is, though more rows are cut;
 - of 159 spoken messages 9 are cut; 276 rows marked `tool output or message to Claude, start only` are left out, a long message may be among them;
-- an agent starts at 54K tokens and grows by about 12K a page; the four together cost under one dollar at list prices. A prompt over 100K tokens costs five times as much a token;
+- an agent starts at [private] tokens and grows by about [private] a page; the four together cost [private] at list prices. A prompt over 100K tokens costs five times as much a token;
 - estimate, not verified: about 1650 pages and 15 to 30 dollars for the 38, by the time between their commits; two of them are far longer than the rest.
 A call of the main session with another `limit` and no `before_id` begins a new chain: `take` then asks for the page before it.
 
-The cloud trial (L-730SKE, goals 1 and 2). The owner allowed it in the chat of 30.12.2026; the app refuses a cloud start while the owner works over Remote Control, so it is started in a turn written on the computer. Environment `Default`, a light brief, reading only: `add_repo` for the repository the setting names, `talk_share.py find` with one phrase, then the found session's short id, date and line, compared with `memory.py find` here. The phrase is one that stands in the sent texts and nowhere in this repository (`git grep` over origin/main finds nothing); it is written in no file here.
+The cloud trial (L-730SKE, goals 1 and 2), run on 30.12.2026 in a turn the owner wrote on the computer. One cloud session, environment by default, reading only, started by the Architect's session f8fc2e00 with a brief that named a phrase standing in the sent texts and nowhere in this repository.
+- Goal 1 holds. The host had `~/.forge/spend/setting.json` (keys `device` and `repository`, written by the environment's setup script). `add_repo` with `read` access was accepted; `push` was not needed. `talk_share.py find --ru none --en "<the phrase>" --limit 3` exited 0 with nothing on stderr and named the conversation of 23.12.2026 from the owner's computer: the same short id, date and line as `memory.py find` on the computer. It also named the cloud session's own talk, whose brief quotes the phrase. 65 texts came from the branch.
+- Goal 2 holds, checked on the computer the same day: `memory.py find` with a phrase of the first message of a taken cloud session (27.12.2026) names that session and its line; `git grep` over origin/main finds the phrase nowhere.
+- Seen and not established: one `memory.py find` call with a phrase of that text answered `nothing found`, and the same phrase was found by the next calls a minute later. Read again if a miss of this kind returns.
+- The start call's model was ignored by the app: the session ran on the Architect's model under `role: lead`, as `forge/CLOUD.md`, Before the start, says it may. The session ended with no close, so its own text was not sent (a session that ends without a close is not sent).

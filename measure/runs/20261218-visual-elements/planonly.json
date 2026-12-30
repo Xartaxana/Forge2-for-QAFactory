@@ -8,7 +8,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.114,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -26,7 +25,8 @@
     "requirements"
    ]
   ],
-  "person_sees": true
+  "person_sees": true,
+  "figures": "private"
  },
  {
   "id": "v-c3x2",
@@ -37,7 +37,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.129,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -56,7 +55,8 @@
     "test-design"
    ]
   ],
-  "person_sees": true
+  "person_sees": true,
+  "figures": "private"
  },
  {
   "id": "v-c3x3",
@@ -67,7 +67,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.116,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -85,7 +84,8 @@
     "requirements"
    ]
   ],
-  "person_sees": true
+  "person_sees": true,
+  "figures": "private"
  },
  {
   "id": "v-c1",
@@ -96,7 +96,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.13,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -114,7 +113,8 @@
     "stand"
    ]
   ],
-  "person_sees": true
+  "person_sees": true,
+  "figures": "private"
  },
  {
   "id": "v-c5",
@@ -125,7 +125,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.116,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -145,7 +144,8 @@
     "bug"
    ]
   ],
-  "person_sees": true
+  "person_sees": true,
+  "figures": "private"
  },
  {
   "id": "v-w7",
@@ -156,7 +156,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.118,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -170,7 +169,8 @@
     "test-design"
    ]
   ],
-  "person_sees": false
+  "person_sees": false,
+  "figures": "private"
  },
  {
   "id": "v-c2",
@@ -181,7 +181,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.15,
   "route": "work_checked",
   "tests_product": false,
   "executor_pages": [
@@ -195,7 +194,8 @@
     "deep-look"
    ]
   ],
-  "person_sees": false
+  "person_sees": false,
+  "figures": "private"
  },
  {
   "id": "v-mix",
@@ -206,7 +206,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.133,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -227,7 +226,8 @@
     "levels"
    ]
   ],
-  "person_sees": true
+  "person_sees": true,
+  "figures": "private"
  },
  {
   "id": "v-bugtest1",
@@ -238,7 +238,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.135,
   "route": "work_checked",
   "tests_product": false,
   "executor_pages": [
@@ -252,6 +251,7 @@
     "api-and-contract"
    ]
   ],
-  "person_sees": false
+  "person_sees": false,
+  "figures": "private"
  }
 ]

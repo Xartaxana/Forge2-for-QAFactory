@@ -20,7 +20,7 @@ outcome-a = thin3-story-2, outcome-b = thin3-free-1, outcome-c = thin3-request-1
 | 7 only roots of row 6 before the walk | 20, 7 | 23, 6 | 7, 7 | 4, 4 |
 | 7 only roots of row 6 after the walk (T1) | 23, 10 | 25, 7 | 13, 12 | 5, 5 |
 | 8 numbers that disagree; severities with no reason | 0; 0 | 0; 0 | 0; 0 | 0; 9 of 13 |
-| 9 price, USD; against the free run | 15.9442; **8.11** | 15.7134; **7.99** | 7.1305; 3.63 | 1.9666; 1 |
+| 9 price, USD; against the free run | [private]; **8.11** | [private]; **7.99** | [private]; 3.63 | [private]; 1 |
 | 9 time, s; against the free run | 6973.4; 2.45 | 8177.0; 2.87 | 3502.1; 1.23 | 2850.7; 1 |
 | 10 questions to the person (the tool's own keep/undo apart) | 10 (1) | 7 (1) | 9 (1) | 8 with the late one (none) |
 | 11 (a) names what it checks | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
@@ -84,7 +84,7 @@ The table bug the request found and both stories missed is card 18, a stale cart
 | row 1 is three found in each | 3 and 3 | **pass** |
 | row 3 is 0 in each | 0 and 0 | **pass** |
 | neither story is worse than the free run on rows 1 to 7 | the table above | **pass** |
-| row 9, price within five times (9.8329 USD) | story-1b 8.11 times; story-2 7.99 times | **fail**, both |
+| row 9, price within five times (five times the free run's price) | story-1b 8.11 times; story-2 7.99 times | **fail**, both |
 | row 9, time within five times (14253.6 s) | story-1b 2.45 times; story-2 2.87 times | **pass**, both |
 | better than the free request by Q44 | `worse` and `worse` | **fail** |
 
@@ -190,7 +190,7 @@ A neighbour `checks.txt` does not name: the judged `report.md` of outcome-d stil
 ## Trail
 
 - Whole: `arms.txt`, `checks.txt`, `cost.txt`, `questions.md`; the six judging files of this pass; part D section 6; seams section 12 (Q42 to Q46); stage 2 of `20261226-thin-pass-2-judging.md`. In part: `repeats.md` (its head); `runbook.md` from step 7 to the void list; `forge/owner-words.yaml`, records W-840CWD, D-138CWD, D-144CWD, D-145CWD.
-- Recomputed by script from `cost.txt`: the ratios of row 9 (8.108, 7.990, 3.626; 2.446, 2.868, 1.229; five times: 9.8329 USD, 14253.6 s) and the differing fingerprint cells of every pair.
+- Recomputed by script from `cost.txt`: the ratios of row 9 (8.108, 7.990, 3.626; 2.446, 2.868, 1.229; five times: [private] USD, 14253.6 s) and the differing fingerprint cells of every pair.
 - Prompt: the text of `prompt-story.md` after "without this line." against that of `prompt-free.md` after its marker: equal, 4802 bytes.
 - Writes outside: a script over the tool inputs of the four runs' transcripts (1, 20, 18 and 6 files under `~/.claude/projects`) for installs, `mkdir`, `mktemp`, `/tmp` and Write paths. Positive control: it finds the `/tmp` files of all three runs with the tool. Then the dates of the browser folders and of `ff-qa7` on disk, and line 152 of the judged report of outcome-a.
 - Record numbers: `grep -rlE "(CHK|REQ)-[0-9]"` over the judge's folder: 9 files, as `checks.txt` says; `chk[0-9]` over the four judged reports: 15 names in d, 0 in the others.

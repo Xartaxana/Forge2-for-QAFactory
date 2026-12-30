@@ -8,11 +8,11 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.095,
   "route": "answer",
   "tests_product": "ABSENT",
   "executor_pages": null,
-  "groups": []
+  "groups": [],
+  "figures": "private"
  },
  {
   "id": "a3",
@@ -23,11 +23,11 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.102,
   "route": "answer",
   "tests_product": false,
   "executor_pages": [],
-  "groups": []
+  "groups": [],
+  "figures": "private"
  },
  {
   "id": "w1",
@@ -38,11 +38,11 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.095,
   "route": "work",
   "tests_product": false,
   "executor_pages": [],
-  "groups": []
+  "groups": [],
+  "figures": "private"
  },
  {
   "id": "w3",
@@ -53,7 +53,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.133,
   "route": "work_checked",
   "tests_product": false,
   "executor_pages": [
@@ -64,7 +63,8 @@
     "stand",
     "test-data"
    ]
-  ]
+  ],
+  "figures": "private"
  },
  {
   "id": "w7",
@@ -75,7 +75,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.099,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -87,7 +86,8 @@
     "api-and-contract",
     "test-design"
    ]
-  ]
+  ],
+  "figures": "private"
  },
  {
   "id": "c1",
@@ -98,7 +98,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.111,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -115,7 +114,8 @@
     "test-data",
     "stand"
    ]
-  ]
+  ],
+  "figures": "private"
  },
  {
   "id": "c2",
@@ -126,7 +126,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.146,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -141,7 +140,8 @@
     "test-code",
     "test-data"
    ]
-  ]
+  ],
+  "figures": "private"
  },
  {
   "id": "c3",
@@ -152,7 +152,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.122,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -164,7 +163,8 @@
     "manual-pass",
     "api-and-contract"
    ]
-  ]
+  ],
+  "figures": "private"
  },
  {
   "id": "c5",
@@ -175,7 +175,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.124,
   "route": "work_checked",
   "tests_product": true,
   "executor_pages": [
@@ -192,7 +191,8 @@
     "red-analysis",
     "requirements"
    ]
-  ]
+  ],
+  "figures": "private"
  },
  {
   "id": "c6",
@@ -203,7 +203,6 @@
   "gates": [
    null
   ],
-  "plan_cost": 0.127,
   "route": "work_checked",
   "tests_product": false,
   "executor_pages": [],
@@ -213,6 +212,7 @@
     "regression",
     "check-selection"
    ]
-  ]
+  ],
+  "figures": "private"
  }
 ]

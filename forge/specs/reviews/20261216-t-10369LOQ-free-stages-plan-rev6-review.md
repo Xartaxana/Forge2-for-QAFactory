@@ -66,7 +66,7 @@ Rulings 1-8 of fix brief 3: 1 followed (3a, C5, section 10 readers); 2 (no `craf
      - (b): a named brief literal, as `MAX_PAGES` is.
      - (d): the walk refuses a table with no grouped row.
 4. **major.** Section 6 lists S4 "one checker" as a saving still to be measured. W-610LOQ: "Оставляем двух проверяющих". The notebook series r48-r50 (one checker) caught all three defects in 0 of 2 counted runs. The plan cites neither. Fix: drop S4 and cite W-610LOQ and r48-r50.
-5. **major.** Section 6 measures R1 at 1.09-1.47 USD against 0.16-0.22 and R2 at 1.70-1.77 against 0.16-0.18. That is about 5-11 times the free agent. BOOT says "over five times its time and cost: the change is not accepted", and FACTORY.md section 15 item 11 sets the same ceiling.
+5. **major.** Section 6 measures R1 at 5-9 times and R2 at 9-11 times the free agent. That is about 5-11 times the free agent. BOOT says "over five times its time and cost: the change is not accepted", and FACTORY.md section 15 item 11 sets the same ceiling.
    - The mechanism runs on every free request routed `work_checked`, so a requirements request pays this price. Section 0 has no line for it.
    - W-609LOQ ("достаточно что фабрика не мешает") speaks of the requirements result, not of cost.
    - Fix: add a C8 that names both lines, plus an owner question (or the Lead's citation of an owner word) before part B. The decision is the owner's.

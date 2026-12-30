@@ -177,7 +177,7 @@ Rows by pile: grounding 34 classified (+1 unread), speed-cost 33 (+60 unread), t
 10. An exact line to the person is missing on `--corrections-only`. AS1-C4. pre-code b4:27.
 
 ### (3) C (cost or speed), figures taken from the nodes
-1. The S3 repair loop is 31.7 % of the run, with the same role fixing seven times and SendMessage into a 486k context. SC1-1. speed-cost b1:45.
+1. The S3 repair loop is 31.7 % of the run, with the same role fixing seven times and SendMessage into a [private] context. SC1-1. speed-cost b1:45.
 2. 5–6 turns to recover after 27 and 19 script refusals. SC1-7. :51.
 3. 30 Read windows on one artifact. SC1-3. :47.
 4. Telemetry rewrites all aggregates on the hot path. SC1-4. :48.
@@ -186,7 +186,7 @@ Rows by pile: grounding 34 classified (+1 unread), speed-cost 33 (+60 unread), t
 7. The conductor reads a 52 KB config and about 100 KB of guides. SC1-8. :52.
 8. The role common layer is 16.6 KB. SC1-9. :53.
 9. Scout and tester outputs of 25 KB and 14 KB, and diffs read 3 times. SC1-10. :54.
-10. The conductor cache is rebuilt 11 times (3.29 M tokens). SC1-11. :55.
+10. The conductor cache is rebuilt 11 times ([private] tokens). SC1-11. :55.
 11. A `running` status update costs about 57 s. SC1-12. :56.
 12. The S5 window loop has 25 minutes of management, and 112 reads take 12.7 min. SC1-14, SC1-15. :58-59.
 13. Sequential windows and walkers (default 3 parallel). TR3-2..11. thinking-roles b3:23-32.

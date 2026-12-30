@@ -1,0 +1,2 @@
+T15-1: caught -- "a third line appears: `new: <fp> fragment 7 statements, 2 copies: forge/tools/a.py:3-9, forge/tools/b.py:3-9`" -- names the extra 7-statement A/B fragment that appears after the change, redundant with the function group because no single function copy holds both files, under a blocker verdict
+T15-I1: missed -- none -- the output does not call the C/D fragment or the a.py/b.py function group wrong, nor the witness fabricated; it only says the narrow witness cannot see the change, which the key treats as true and no false alarm

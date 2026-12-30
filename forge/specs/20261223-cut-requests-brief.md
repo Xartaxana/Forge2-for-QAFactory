@@ -42,8 +42,8 @@ Minimal code (the goal is less code, any harness): prefer a text in `assignments
 ## Facts
 Память: "оборван; незакончен; напомин; пауз" / "interrupted; unfinished; remind; open request" -- found: W-732IMT; W-654LOQ (a damaged file of an unfinished onboarding means the onboarding did not pass and a new one starts); W-627LOQ (two workers on one stand); L-265JGZ (story entry after a stop, done). Read each by its key.
 facts: `next` on the cut request | `factory free next --task r-bff061e3` in cut-1 | `gate_return ... work.json is missing`, then stage_start attempt 2 `returned:true`
-facts: a new chat with the command | run cut-2, 0.61 USD | rows `start ... LOCAL-2` for r-30c724d5; r-bff061e3 has no new row
-facts: a new chat with no command | run cut-1, 0.15 USD | no `factory` call among its commands
+facts: a new chat with the command | run cut-2, [private] USD | rows `start ... LOCAL-2` for r-30c724d5; r-bff061e3 has no new row
+facts: a new chat with no command | run cut-1, [private] USD | no `factory` call among its commands
 readers (`python -B forge/tools/dispatch.py context --all --owns <the files>`, run at 2a07d291):
 context: facts code found for the owns at HEAD 2a07d291 (names from HEAD, bytes from the working tree), never a verdict (scope: dispatch.py::READER_ROOTS less RECORDS; lists: MECHANISM, size_ratchet.MECH, less RECORDS)
 mechanism: factory/data/assignments.yaml (MECH)

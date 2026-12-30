@@ -60,7 +60,7 @@ Fix: R3 and R5.
 
 **F6 (fix before merge). A cloud session that proposes work for records the owner's computer holds is not named.** It cannot see those takes, and its own do not reach main before landing. Fix: last sentence of R3.
 
-**F7 (fix before merge). The case's number.** The cloud retro (97c093c4, branch `claude/friendly-bohr-y5t9ea`) gives 315K tokens as the Lead's own use before the first line of code and names 246K for the critic separately. "A spec and a plan critic, about 315K" merges the two. Fix: in R2.
+**F7 (fix before merge). The case's number.** The cloud retro (97c093c4, branch `claude/friendly-bohr-y5t9ea`) gives [private] tokens as the Lead's own use before the first line of code and names [private] for the critic separately. "A spec and a plan critic, about [private]" merges the two. Fix: in R2.
 
 ## Replacement texts
 
@@ -76,7 +76,7 @@ R1, first bullet, up to its brackets:
 
 R2, replaces the second bullet:
 
-> - A cloud session sees only the work list pushed to `origin/main` before its clone. So before the start call or the card, in the main checkout, the starter: (1) takes every record of the brief, `python -B forge/tools/worklist.py set <id> --state in_work --note "cloud: <name of the session or card>"`; a refusal means another session holds the record: it leaves the brief; (2) commits the two stores and pushes `main`, and makes no start call and no card before the push is through; (3) writes that name and the record ids into the brief, or `records: none`. After the push nobody on the owner's computer changes these records until the cloud branch has landed, and the starter does not free them: a state or a `note_ru` changed on both sides stops the stores' merge. (discipline; detector: the cloud session's check, First command; none for a brief with no name) (case: L-700VTL, 27.12.2026: a card proposed at night for two records was started after a local Lead had taken both; the cloud Lead used about 315K tokens and its plan critic 246K, by its retro, before the clash was seen; L-684YTF, the same day: `state: changed on both sides`)
+> - A cloud session sees only the work list pushed to `origin/main` before its clone. So before the start call or the card, in the main checkout, the starter: (1) takes every record of the brief, `python -B forge/tools/worklist.py set <id> --state in_work --note "cloud: <name of the session or card>"`; a refusal means another session holds the record: it leaves the brief; (2) commits the two stores and pushes `main`, and makes no start call and no card before the push is through; (3) writes that name and the record ids into the brief, or `records: none`. After the push nobody on the owner's computer changes these records until the cloud branch has landed, and the starter does not free them: a state or a `note_ru` changed on both sides stops the stores' merge. (discipline; detector: the cloud session's check, First command; none for a brief with no name) (case: L-700VTL, 27.12.2026: a card proposed at night for two records was started after a local Lead had taken both; the cloud Lead used about [private] tokens and its plan critic [private], by its retro, before the clash was seen; L-684YTF, the same day: `state: changed on both sides`)
 
 R3, a new bullet after it:
 
@@ -99,7 +99,7 @@ replacement texts: R0, R1, R2, R3, R4, R5, R6 re-read; not re-read: none. Traced
 ## Seam and class notes
 
 - Local sibling: a local session shares the main checkout's store and `worklist.py` refuses a linked worktree, so its first take is refused before money is spent (Parallel writers (2)). CLOUD.md hides nothing a local starter owes.
-- Cost: per start, one `set` per record, one commit and one push, paid by the starter; per cloud session, one `show` and one `set` per record. Small against the recorded loss of about 560K tokens.
+- Cost: per start, one `set` per record, one commit and one push, paid by the starter; per cloud session, one `show` and one `set` per record. Small against the recorded loss of about [private] tokens.
 - PR 332 needs a hand decision on L-684YTF's `state` and `note_ru`; no wording here changes that. Its landing is the coordinator's present work.
 
 ## Spot-checks

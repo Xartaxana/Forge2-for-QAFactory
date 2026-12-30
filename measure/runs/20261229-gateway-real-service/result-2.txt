@@ -7,12 +7,12 @@ Claude Code doesn't recognize the model "subq-savant-1.5", so it assumes a conte
 
 out.txt: 41
 ['event', 'sha', 'upstream', 'port']
-{'model': 'subq-savant-1.5', 'usage': {'prompt': 13342, 'completion': 167, 'reasoning': 60, 'cached': 13312}, 'served': 'subq-savant-1.5', 'status': 200}
-{'model': 'subq-savant-1.4', 'usage': {'prompt': 1447, 'completion': 76, 'reasoning': 0, 'cached': 0}, 'served': 'subq-savant-1.4', 'status': 200}
-{'model': 'subq-savant-1.4', 'usage': {'prompt': 1546, 'completion': 55, 'reasoning': 0, 'cached': 0}, 'served': 'subq-savant-1.4', 'status': 200}
-{'model': 'subq-savant-1.5', 'usage': {'prompt': 13765, 'completion': 120, 'reasoning': 0, 'cached': 13312}, 'served': 'subq-savant-1.5', 'status': 200}
-{'model': 'subq-savant-1.5', 'usage': {'prompt': 1628, 'completion': 127, 'reasoning': 34, 'cached': 0}, 'served': 'subq-savant-1.5', 'status': 200}
-{'model': 'subq-savant-1.5', 'usage': {'prompt': 1824, 'completion': 47, 'reasoning': 0, 'cached': 1536}, 'served': 'subq-savant-1.5', 'status': 200}
-{'model': 'subq-savant-1.5', 'usage': {'prompt': 14132, 'completion': 102, 'reasoning': 26, 'cached': 13696}, 'served': 'subq-savant-1.5', 'status': 200}
-{'model': 'subq-savant-1.5', 'usage': {'prompt': 14251, 'completion': 49, 'reasoning': 0, 'cached': 14080}, 'served': 'subq-savant-1.5', 'status': 200}
+{'model': 'subq-savant-1.5', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.5', 'status': 200}
+{'model': 'subq-savant-1.4', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.4', 'status': 200}
+{'model': 'subq-savant-1.4', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.4', 'status': 200}
+{'model': 'subq-savant-1.5', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.5', 'status': 200}
+{'model': 'subq-savant-1.5', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.5', 'status': 200}
+{'model': 'subq-savant-1.5', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.5', 'status': 200}
+{'model': 'subq-savant-1.5', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.5', 'status': 200}
+{'model': 'subq-savant-1.5', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.5', 'status': 200}
 the key in the log: 0

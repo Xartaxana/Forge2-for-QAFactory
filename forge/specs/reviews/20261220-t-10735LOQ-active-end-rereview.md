@@ -28,7 +28,7 @@ W1 (does not block; page_test.go TestActiveRunsToLastRecord; commit text). The w
 - Seams: capture.go changes are additive: one helper, one append in records, one call in end. Nothing is reordered. The sort is still by parsed time.
 
 ## Spot-checks
-1. Demo control: the re-render t-10735LOQ-3/page.html shows `free_check|2|6|61|4.12M|7m6s|7m6s|...`, Summary `Active time|11m49s`, and `Sum|5|11|107|6.26M|11m49s|11m26s|...`. Diffing it against my e86a488f render t-10736LOQ-2/page.html gives only the `built` line. The screenshot shows the same figures and Waiting 0s. No `open, until` appears in the demo, so F4's until is pinned only by the test row.
+1. Demo control: the re-render t-10735LOQ-3/page.html shows `free_check|2|6|61|[private]|7m6s|7m6s|...`, Summary `Active time|11m49s`, and `Sum|5|11|107|[private]|11m49s|11m26s|...`. Diffing it against my e86a488f render t-10736LOQ-2/page.html gives only the `built` line. The screenshot shows the same figures and Waiting 0s. No `open, until` appears in the demo, so F4's until is pinned only by the test row.
 2. Trace of the F4 row: the timeline is [:00 human, :02 a.At, :22 a.End, :30 b]. `before(:30)` returns :22. Without the End append it would return :02, so the row kills that mutant by trace.
 
 ## Probes (forge/tools/mutate_once.py --root /home/user/wt/t-10735LOQ)

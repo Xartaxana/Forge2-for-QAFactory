@@ -1,5 +1,7 @@
 # Claude Code: does one agent's own session transcript give usage per model request, with time and the commands it ran? (L-440AMX, L-430PKP)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Measured 2026-12-13 by the Architect session 5c534ac3 on its own transcript (Claude Code cloud session, Linux). One Python read of `/root/.claude/projects/*/$CLAUDE_CODE_SESSION_ID.jsonl`; requests deduplicated by `requestId` (else `uuid`), as the old factory's `cost_capture.py::scan_file` does.
 
 | what was read | result |
@@ -7,7 +9,7 @@ Measured 2026-12-13 by the Architect session 5c534ac3 on its own transcript (Cla
 | transcript named by `CLAUDE_CODE_SESSION_ID` | found: 1 file |
 | records in it | 361 |
 | model requests carrying `message.usage` | 35, each with a `timestamp` (35 of 35) |
-| usage summed over them | input 71, output 29,072, cache read 5,931,100, cache write 161,591 |
+| usage summed over them | input [private], output [private], cache read [private], cache write [private] |
 | a Bash command the session ran, searched by its text | found in a `tool_use` record with its timestamp |
 | child agent files in `<session>/subagents/*.jsonl` | 1 (the scout t-10248AMX) |
 

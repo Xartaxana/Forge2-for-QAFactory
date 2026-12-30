@@ -8,10 +8,10 @@ Control numbers: the five problem cards, the hand-ins and every problem line agr
 
 ## Findings
 
-F1. **Blocks. The red "Marathon agents" card counts agents that are not the factory's.** `factory.go:296 marathons`. On live17, All shows red "3 / general chat, 88 requests, $2.15". Those three files (88, 88, 86 requests) are other workers of the same chat, from 21-22 Dec; the only request starts 24 Dec 02:18:52, and none of the three has a model request after it. The request's own tab names "general chat, 36 requests" as the longest, also no stage agent. The spec's words ("counted by session file in the captured rows") allow this, so the spec changes too.
+F1. **Blocks. The red "Marathon agents" card counts agents that are not the factory's.** `factory.go:296 marathons`. On live17, All shows red "3 / general chat, 88 requests, [private]". Those three files (88, 88, 86 requests) are other workers of the same chat, from 21-22 Dec; the only request starts 24 Dec 02:18:52, and none of the three has a model request after it. The request's own tab names "general chat, 36 requests" as the longest, also no stage agent. The spec's words ("counted by session file in the captured rows") allow this, so the spec changes too.
 Fix, spec card 6: "only a file that holds a request of some stage". Code, after the loop that fills `files`:
 `maps.DeleteFunc(files, func(_ string, rs []Row) bool { return !slices.ContainsFunc(rs, func(r Row) bool { return r.Stage != "" }) })`
-Tried in a scratch copy: package tests green; live17 then reads green "0 / free_execute, 12 requests, $0.97" on both tabs. Test row: a subagent of 81 requests outside every stage gives "not measured".
+Tried in a scratch copy: package tests green; live17 then reads green "0 / free_execute, 12 requests, [private]" on both tabs. Test row: a subagent of 81 requests outside every stage gives "not measured".
 
 F2. Fix before merge. **Three mutants of the rules survive `factory_test.go`.**
 - `gateKey` without the group (`:65`): every test row has group 0. Two checkers are groups 1 and 2 of one stage, so the first one's gap would vanish. Row: gate check/1 `["a"]`, stage_start check/2, gate check/2 `[]` -> let through 1.

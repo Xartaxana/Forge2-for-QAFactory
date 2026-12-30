@@ -153,3 +153,8 @@ thread), plus about 23 s of build. On the four runners seen that is 99, 101, 153
 116, 164 and 139 s (run 51840046229: `tools/free` 102.0 s, `tools/knowledge` 95.1 s; go-windows there `tools/free`
 51.2 s). Under 150 s in three runs of four, over it on the slowest runner; the means left is `tools/free` in a job
 of its own (the decisions file, Findings handed on).
+
+The red runs of the speed probes, read on 30.12.2026 (row F21 of the retro sweep): 51741878448, 51741894122 (sha a27f4dd1b)
+and 51744802536 (sha 6896cb0af) are defects of tests met under load, none of the probe itself, and each is mended in main:
+`test_scan_one_process_for_odd_blobs` (a broken pipe) by f40c79cf4 (L-663XHI); two tests that met git's `maintenance.lock`
+and one that read a start time left by an earlier test by L-662XHI.

@@ -3,7 +3,7 @@
 Task: a request taken up by another chat shows that chat's spend and time on the Cost page as its own.
 
 ## Fact (live check cut-3, 23.12.2026, 1.2.0 candidate)
-Request r-bff061e3 was begun by session A, taken up by session B (two checkers and the last stage ran there) and ended by session C. The journal holds two lines: `free_start` of A and `path_end` of C. Session B stands nowhere, so the page says "no model request found in the hand-outs of free_check" and "... of free_final", 1.60 USD for the request; the chats' own result lines say 3.38 for B and C together.
+Request r-bff061e3 was begun by session A, taken up by session B (two checkers and the last stage ran there) and ended by session C. The journal holds two lines: `free_start` of A and `path_end` of C. Session B stands nowhere, so the page says "no model request found in the hand-outs of free_check" and "... of free_final", [private] USD for the request; the chats' own result lines say 2.1 times that for B and C together.
 `dashboard/capture.go::units` reads only sessions the journal names; `callerUnit` makes a bound that starts a label only of `free_start`.
 
 ## Change

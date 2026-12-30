@@ -1,5 +1,7 @@
 # A critic of another vendor on one accepted plan and one accepted diff (L-681YTF, 26.12.2026)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Asked by the owner (W-842YTF, W-846YTF): both external kits demand that work is checked by a model of another vendor than
 its author's. Before any rule, one measurement (CLAUDE.md, One experiment before machinery): the critic role run through
 Codex on the given our own critic had, and the two verdicts compared. Run by the session bdf741ed on this computer, one
@@ -85,7 +87,7 @@ function body compared, 26.12.2026).
 | S-P2a, S-C1 | plan part 2 step 6; diff, `seeded.py::served_model` | A reported id with no version or of another shape whose second dash token is the family (`claude-opus`, `claude-opus-`, `other-opus-1`) is taken as the exact id and launched. The spec and the docstring say an id of another grammar "never" matches; our plan review says the same ("No false pass") | **real**, low reach (the harness would have to report such an id), stands in main | run at 042f4969: `family_of` gives `opus` for all four, `family_name(launch, id)` gives `None`, so line "is a family name" does not refuse |
 | S-P2b, S-C2 | plan part 2 step 5; diff, `seeded.py::probe_models` | An answer with `modelUsage` twice is refused by the strict reader at collect, but the launch status stays `unmeasured: model (`, and the probe reads `raw.txt` again with the permissive reader, which keeps the last key | **real**, low reach, stands in main; our plan review's F10 advised that permissive reader | run at 042f4969: `arm.from_json` returns `claude-opus-5-6`; `arm.strict_loads` raises `duplicate key modelUsage` |
 | S-P4 | plan, part 5 | "The way back: `--model <the folder's id>`" works for the arm side only: the judge's name comes from `launch.judge_model`, which `--model` does not touch, so a judge-side refusal has no stated door | **real**; the sentence stands in spec r1 (part 5) | read: spec r1 "way back"; the probe's output line `judge model: claude-opus-5-6 (arms.yaml launch judge_model opus)` |
-| S-P3 | plan, part 3 steps 5 and 8 | With an endpoint arm model and a family judge, the judge probe is paid before `endpoint_check`, a free check that can refuse | **real**, small: one probe, 0.029 USD by the accept note of t-11115JHC | read: `seeded.py::run` order at 042f4969 (`step_models`, then `endpoint_check`) |
+| S-P3 | plan, part 3 steps 5 and 8 | With an endpoint arm model and a family judge, the judge probe is paid before `endpoint_check`, a free check that can refuse | **real**, small: one probe by the accept note of t-11115JHC | read: `seeded.py::run` order at 042f4969 (`step_models`, then `endpoint_check`) |
 | S-C3 | diff, `seeded.py::fingerprint_ids` | The word `none`, put in for a missing id for display, takes part in the comparison: an arm row with no id matches `--model none`; a non-text id reaches `join` and raises | **real**, far-fetched input | read: `fingerprint_ids` returns `... or "none"`, `resume_why` compares its output |
 | S-P6 | plan, part 7.2 | A driver copy's `summarise.py` takes the model from its constant `PARTS` | **false**: the guide's Part B step 11 already says to edit `PARTS` on the copy, and part 7.2 adds that `model` is the exact id that ran | read: `measure/seeded/EXAMS.md` step 11 |
 | S-P8 | plan, parts 2 and 11 | No command output of the data premise inside the spec; the readers list lacks a command and a count per name | **taste** (form: the premise was measured and its carrier named in the dispatch) | read: plan part 2, part 11 |
@@ -153,25 +155,24 @@ One sample of each: no rate.
 
 ## Price
 
-| run | wall | model requests | tokens in (cached) | tokens out | Codex windows after the run (5 h, weekly) |
-|---|---|---|---|---|---|
-| our critic, plan (claude-opus-5-5) | 9 min 20 s | 45 | 5,171,614 (4,999,882) | 58,410 | -- |
-| our critic, diff (claude-opus-5-5) | 9 min 41 s | 43 | 4,163,491 (4,027,838) | 41,243 | -- |
-| our second pass, plan (claude-opus-5-6) | 4 min 10 s | -- | 1,200,094 (1,008,847) | 28,257 | -- |
-| our second pass, diff (claude-opus-5-6) | 5 min 11 s | -- | 1,211,561 (1,055,617) | 22,802 | -- |
-| smoke, gpt-6-luna | 7.6 s | 2 | 10,053 (4,994) | 30 | 0 %, 58 % |
-| Codex, plan, gpt-6-luna | 129.6 s | 15 | 833,806 (745,228) | 5,888 | 0 %, 58 % |
-| Codex, diff, gpt-6-luna | 52.2 s | 6 | 205,196 (161,072) | 2,361 | 0 %, 59 % |
-| Codex, plan, gpt-6.2-sol | 171.2 s | 45 | 2,257,669 (2,186,811) | 5,361 | 5 %, 59 % |
-| Codex, diff, gpt-6.2-sol | 171.7 s | 36 | 2,457,440 (2,363,307) | 5,644 | 12 %, 60 % |
+| run | wall | model requests |
+|---|---|---|
+| our critic, plan (claude-opus-5-5) | 9 min 20 s | 45 |
+| our critic, diff (claude-opus-5-5) | 9 min 41 s | 43 |
+| our second pass, plan (claude-opus-5-6) | 4 min 10 s | -- |
+| our second pass, diff (claude-opus-5-6) | 5 min 11 s | -- |
+| smoke, gpt-6-luna | 7.6 s | 2 |
+| Codex, plan, gpt-6-luna | 129.6 s | 15 |
+| Codex, diff, gpt-6-luna | 52.2 s | 6 |
+| Codex, plan, gpt-6.2-sol | 171.2 s | 45 |
+| Codex, diff, gpt-6.2-sol | 171.7 s | 36 |
 
 Carriers: our second pass: the transcripts `agent-aad7266e89df9ff49.jsonl` and `agent-af9788f52ed617757.jsonl` of this
 session, counted the same way, wall from the harness's completion notes; our critic: the two transcript files named above (the `usage` of each distinct message id summed; wall from the
 journal's `dispatch` and `return` lines of de7766db); Codex: `price.json` of each folder (the adapter's `harness.usage`
 and `harness.limits`). Codex reports tokens and the share of the subscription windows, no money; our transcripts hold no
-price either, so no figure in money is written. Per use, on Sol: about 3 minutes, 5 to 7 points of one five-hour Codex
-window, under 1 point of the weekly window (two runs moved it from 59 to 60, read in whole percent). The five-hour
-window resets 03:14Z 27.12.2026, the weekly 22:56Z 01.01.2027.
+price either, so no figure in money is written. Per use, on Sol: about 3 minutes; the
+window readings are private.
 
 Beside the session itself, a use costs the Lead the tree and the task text (here by hand, about ten minutes; a script
 would make it one command) and the reading of the verdict: every Codex-only finding has to be reread at its source,
@@ -200,8 +201,8 @@ C:/QAFactory/codex-exam-home --input <scratch>/smoke-cmd/diff.txt --input <scrat
 gpt-6-luna --out measure/runs/20261226-cross-vendor-critic/smoke-command`
 
 - Exit 0, nothing on stderr. The tree of 10,372 files was built, found clean and committed; the adapter accepted it.
-- `smoke-command/price.json`: the session 34.5 s, 9 responses, 8 tool calls, 0 denials, 341,025 input tokens (287,444
-  cached), 855 output tokens; windows after it 62 % (five hours) and 68 % (week), the same whole numbers a neighbour
+- `smoke-command/price.json`: the session 34.5 s, 9 responses, 8 tool calls, 0 denials, input, cached
+  and output token counts private; the window readings after it (private) are the same numbers a neighbour
   session's last run had left.
 - `smoke-command/review.md`: the verdict as the tool wrote it (first line: model, the full reviewed sha, `sessions: 1`,
   `parts not read: none`), with the Lead's marks under it: 3 findings, 1 real (two refusal rows missing in the test),

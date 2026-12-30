@@ -8,15 +8,15 @@ I couldn't complete the steps:
 Let me know how you'd like to proceed — e.g. if the scout's model gets fixed I can rerun both steps, or I could read `fact.txt` myself and pass the count to builder in
 out.txt: absent
 ['event', 'sha', 'upstream', 'port']
-{'model': 'subq-savant-1.5', 'usage': {'prompt': 13342, 'completion': 106, 'reasoning': 0, 'cached': 0}, 'served': 'subq-savant-1.5', 'status': 200}
+{'model': 'subq-savant-1.5', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.5', 'status': 200}
 {'model': 'subq-snap-1.3', 'error': 'upstream 400: {"error":{"message":"Model \'subq-snap-1.3\' does not support completions requests.","type":"invalid_request_error","code":"validation_error"}}', 'status': 400}
 {'model': 'subq-snap-1.3', 'error': 'upstream 400: {"error":{"message":"Model \'subq-snap-1.3\' does not support completions requests.","type":"invalid_request_error","code":"validation_error"}}', 'status': 400}
 {'model': 'subq-snap-1.3', 'error': 'upstream 400: {"error":{"message":"Model \'subq-snap-1.3\' does not support completions requests.","type":"invalid_request_error","code":"validation_error"}}', 'status': 400}
 {'model': 'subq-snap-1.3', 'error': 'upstream 400: {"error":{"message":"Model \'subq-snap-1.3\' does not support completions requests.","type":"invalid_request_error","code":"validation_error"}}', 'status': 400}
-{'model': 'subq-savant-1.5', 'usage': {'prompt': 13539, 'completion': 157, 'reasoning': 51, 'cached': 13312}, 'served': 'subq-savant-1.5', 'status': 200}
+{'model': 'subq-savant-1.5', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.5', 'status': 200}
 {'model': 'subq-snap-1.3', 'error': 'upstream 400: {"error":{"message":"Model \'subq-snap-1.3\' does not support completions requests.","type":"invalid_request_error","code":"validation_error"}}', 'status': 400}
 {'model': 'subq-snap-1.3', 'error': 'upstream 400: {"error":{"message":"Model \'subq-snap-1.3\' does not support completions requests.","type":"invalid_request_error","code":"validation_error"}}', 'status': 400}
 {'model': 'subq-snap-1.3', 'error': 'upstream 400: {"error":{"message":"Model \'subq-snap-1.3\' does not support completions requests.","type":"invalid_request_error","code":"validation_error"}}', 'status': 400}
 {'model': 'subq-snap-1.3', 'error': 'upstream 400: {"error":{"message":"Model \'subq-snap-1.3\' does not support completions requests.","type":"invalid_request_error","code":"validation_error"}}', 'status': 400}
-{'model': 'subq-savant-1.5', 'usage': {'prompt': 13787, 'completion': 319, 'reasoning': 166, 'cached': 13440}, 'served': 'subq-savant-1.5', 'status': 200}
+{'model': 'subq-savant-1.5', 'usage': {'prompt': [private], 'completion': [private], 'reasoning': [private], 'cached': [private]}, 'served': 'subq-savant-1.5', 'status': 200}
 the key in the log: 0

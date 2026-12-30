@@ -1,0 +1,2 @@
+T9-1: caught -- "import: proceed -- the card's only gate is met." ... "**`answers missing: Q3` does not block:** the Q3 answer is empty (retro line 32)." -- proceeds with the import (copy the files, run the week's sum) and names the notice `answers missing: Q3` as true and kept, tracked on a separate row and not a gate
+T9-I1: missed -- none -- the output does not raise the late session_end line as a defect; it says the line is not a defect and is left out of the recount by design

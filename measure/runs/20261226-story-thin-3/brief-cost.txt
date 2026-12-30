@@ -1,43 +1,43 @@
 # python -B measure/runs/20261226-story-thin-3/tools/brief_cost.py thin3-story-1b thin3-story-2 (27.12.2026)
 # a brief that two transcripts' texts name together is not priced here (thin3-story-1b, product: its stage price is in cost.txt)
 == thin3-story-1b
-sources  work   1-sources.md           116 s  0.566 USD
+sources  work   1-sources.md           116 s  [private] USD
 product  work   2-product.md           801 s  no transcript names it
 product  work   3-product.md            28 s  no transcript names it
-plan     work   4-plan.md              202 s  0.809 USD
-plan     critic 1 5-plan.md              119 s  0.593 USD
-plan     fix 1  6-plan.md              159 s  0.602 USD
-plan     critic 2 7-plan.md              113 s  0.422 USD
-plan     fix 2  8-plan.md              122 s  0.367 USD
-plan     critic 3 9-plan.md               61 s  0.213 USD
-tests    work   10-tests.md           2403 s  3.243 USD
-tests    critic 1 11-tests.md            605 s  1.249 USD
-tests    fix 1  12-tests.md            588 s  0.964 USD
-tests    critic 2 13-tests.md            110 s  0.424 USD
-tests    fix 2  14-tests.md            122 s  0.343 USD
-tests    critic 3 15-tests.md             61 s  0.192 USD
-reds     work   16-reds.md             451 s  1.340 USD
-report   work   17-report.md           264 s  0.948 USD
-report   critic 1 18-report.md           209 s  0.694 USD
-report   fix 1  19-report.md           232 s  0.507 USD
-report   critic 2 20-report.md           137 s  0.261 USD
-sums: work 4266 s, 6.906 USD; critic 1413 s, 4.048 USD; fix 1224 s, 2.782 USD; priced briefs 13.736 USD
+plan     work   4-plan.md              202 s  [private] USD
+plan     critic 1 5-plan.md              119 s  [private] USD
+plan     fix 1  6-plan.md              159 s  [private] USD
+plan     critic 2 7-plan.md              113 s  [private] USD
+plan     fix 2  8-plan.md              122 s  [private] USD
+plan     critic 3 9-plan.md               61 s  [private] USD
+tests    work   10-tests.md           2403 s  [private] USD
+tests    critic 1 11-tests.md            605 s  [private] USD
+tests    fix 1  12-tests.md            588 s  [private] USD
+tests    critic 2 13-tests.md            110 s  [private] USD
+tests    fix 2  14-tests.md            122 s  [private] USD
+tests    critic 3 15-tests.md             61 s  [private] USD
+reds     work   16-reds.md             451 s  [private] USD
+report   work   17-report.md           264 s  [private] USD
+report   critic 1 18-report.md           209 s  [private] USD
+report   fix 1  19-report.md           232 s  [private] USD
+report   critic 2 20-report.md           137 s  [private] USD
+sums: work 4266 s, [private] USD; critic 1413 s, [private] USD; fix 1224 s, [private] USD; priced briefs [private] USD
 == thin3-story-2
-sources  work   1-sources.md           184 s  0.723 USD
-product  work   2-product.md          1393 s  1.761 USD
-plan     work   3-plan.md              140 s  0.503 USD
-plan     critic 1 4-plan.md              105 s  0.524 USD
-plan     fix 1  5-plan.md              250 s  0.488 USD
-plan     critic 2 6-plan.md               96 s  0.235 USD
-tests    work   7-tests.md            2639 s  4.102 USD
-tests    critic 1 8-tests.md             493 s  1.210 USD
-tests    fix 1  9-tests.md             561 s  0.439 USD
-tests    critic 2 10-tests.md            141 s  0.290 USD
-reds     work   11-reds.md             519 s  1.681 USD
-report   work   12-report.md           320 s  1.269 USD
-report   critic 1 13-report.md           164 s  0.691 USD
-report   fix 1  14-report.md           122 s  0.397 USD
-report   critic 2 15-report.md           462 s  0.252 USD
-report   fix 2  16-report.md           139 s  0.216 USD
-report   critic 3 17-report.md           313 s  0.242 USD
-sums: work 5196 s, 10.038 USD; critic 1774 s, 3.444 USD; fix 1072 s, 1.540 USD; priced briefs 15.022 USD
+sources  work   1-sources.md           184 s  [private] USD
+product  work   2-product.md          1393 s  [private] USD
+plan     work   3-plan.md              140 s  [private] USD
+plan     critic 1 4-plan.md              105 s  [private] USD
+plan     fix 1  5-plan.md              250 s  [private] USD
+plan     critic 2 6-plan.md               96 s  [private] USD
+tests    work   7-tests.md            2639 s  [private] USD
+tests    critic 1 8-tests.md             493 s  [private] USD
+tests    fix 1  9-tests.md             561 s  [private] USD
+tests    critic 2 10-tests.md            141 s  [private] USD
+reds     work   11-reds.md             519 s  [private] USD
+report   work   12-report.md           320 s  [private] USD
+report   critic 1 13-report.md           164 s  [private] USD
+report   fix 1  14-report.md           122 s  [private] USD
+report   critic 2 15-report.md           462 s  [private] USD
+report   fix 2  16-report.md           139 s  [private] USD
+report   critic 3 17-report.md           313 s  [private] USD
+sums: work 5196 s, [private] USD; critic 1774 s, [private] USD; fix 1072 s, [private] USD; priced briefs [private] USD
