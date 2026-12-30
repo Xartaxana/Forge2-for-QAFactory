@@ -138,20 +138,19 @@ REQUIREMENTS = (
     "- a builder owning paths of the product or forge/tools/ names changed values by --changes <name>... (absent: a fact line, no refusal)",
     "- a designer needs --unknowns `<property> | <how to measure>` or `none -- <why>`",
     "- a builder owning product code (the map of the key docs_data, code) names --docs; absent: a fact line, no refusal",
-    "- not judged by `new`: a result that is a text takes --test \"none -- a text\" and the --dod of .claude/skills/text-result/SKILL.md, sending",
-    "- not judged by `new`: state a defect class by its cause, not by its symptom",
-    "- not judged by `new`: state what is protected as a rule with its allowed error direction, never as a list of forms; "
+    "- not judged: a result that is a text takes --test \"none -- a text\" and the --dod of .claude/skills/text-result/SKILL.md, sending",
+    "- not judged: state a defect class by its cause, not by its symptom",
+    "- not judged: state what is protected as a rule with its allowed error direction, never as a list of forms; "
     "it also covers text that an earlier step of ours changed",
-    "- not judged by `new`: work that rests on another branch names that branch and its commit",
-    "- not judged by `new`: for a stop, a hold or a state this change sets, the edges say what lifts it, who does it and what then goes on",
+    "- not judged: work that rests on another branch names that branch and its commit",
+    "- not judged: for a stop, a hold or a state this change sets, the edges say what lifts it, who does it and what then goes on",
     "- outside input takes --input <kind>; the kinds are the keys of forge/batteries.json",
     "- the header prints once (`dispatch.py header <task>` prints it again); its lines go into the launch text itself: "
     "a pointer to a file with them counts in retro.py as no header",
-    "- a builder header: at most 18 edges, advice `new` does not count (19 to 21 cut two builders at their cap, retro 01ef0c08): "
+    "- a builder header: at most 18 edges, advice `new` does not count (19 to 21 cut two builders at their cap): "
     "split by owns or seams first; send no new edge to a running builder",
-    "- not judged by `new`: write no attribution line (Co-Authored-By and the like) in the dispatch; the builder's duties line rules it",
-    "- journal.py: --note at most %d characters; --event reject needs --cause" % journal.NOTE_MAX,
-    "- journal.py: --event accept needs --by, and --run when a builder was dispatched",
+    "- not judged: no attribution line (Co-Authored-By and the like) in the dispatch: the builder's duties line rules it",
+    "- journal.py: --note at most %d characters; a reject needs --cause, an accept --by, and --run when a builder was dispatched" % journal.NOTE_MAX,
     "- journal.py: a builder's task with a card also needs --done <ids> or --left \"<what is left, at most %d>\"" % journal.LEFT_MAX,
 )
 BUDGET = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hooks", "budget.py")
