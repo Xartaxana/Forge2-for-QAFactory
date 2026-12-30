@@ -108,20 +108,21 @@ ABSENT, UNSOUND = "missing: memory -- ", "--memory is neither of its two forms -
     *[("designer", v, 2, UNSOUND) for v in (P, "not searched", "not searched:", P + " not searched:", P.lower() + " a / b -- c", "a / b -- c")],
     ("designer", P + " a\nb", 2, "--memory holds a newline"),
     *[("designer", v, 0, "memory line: " + w) for v, w in ((P + " a / b -- c",) * 2, ("not searched: cloud host", P + " not searched: cloud host"), (P + " not searched: x",) * 2)],
-    ("builder", "anything", 0, "memory line: anything"), ("builder", None, 0, None)])
+    ("builder", "anything", 0, "memory line: anything"), ("builder", None, 0, None),
+    ("builder", "a\nb", 2, "--memory holds a newline")])
 def test_memory_flag(tpl, tmp_path, capsys, role, value, want, said):
     code, out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x"] + ([] if value is None else ["--memory", value]), role=role, memory=())
     assert code == want and (said in out if said else "memory line:" not in out), out
     assert (tmp_path / "r" / "logs" / "journal" / "s1.jsonl").exists() == (want == 0)
     if want:
-        assert out.count("the LEAD runs") == (said in (ABSENT, UNSOUND)) and all(x in out for x in dispatch.BRIEF_MINIMUM), out
+        assert out.count("the LEAD runs") == (said in (ABSENT, UNSOUND)) and {x in out for x in dispatch.BRIEF_MINIMUM} == {role == "designer"}, out
 
 
 def test_a_designer_hears_everything_at_once(tpl, tmp_path, capsys, monkeypatch):  # expected from: the brief, Edges
     k, e = BASE.index("--otherwise"), BASE.index("--edges")
     monkeypatch.setattr("test_dispatch_checks.BASE", [x for i, x in enumerate(BASE) if i not in (k, k + 1, e, e + 1)])
     code, out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x", "--edges", ""], role="designer", memory=())
-    assert code == 2 and all("missing: " + n in out for n in ("memory", "otherwise", "edges")), out
+    assert code == 2 and all("missing: " + n in out for n in ("memory", "otherwise", "edges")) and "missing: DoD" not in out, out
 
 
 @pytest.mark.parametrize("role,edges,want", [  # expected from: F28 (c), spec 2.3: whole words, in any case
