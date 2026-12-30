@@ -36,6 +36,15 @@
             "command": "python \"$CLAUDE_PROJECT_DIR/forge/hooks/dispatch_line.py\""
           }
         ]
+      },
+      {
+        "matcher": "AskUserQuestion|mcp__ccd_turn__wrap_up",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/forge/hooks/ask_line.py\""
+          }
+        ]
       }
     ],
     "SessionStart": [
