@@ -424,9 +424,13 @@ SAY, USE, OUT = {"type": "text", "text": "raw said"}, {"type": "tool_use", "name
     ([(None, NEWER), ("f2", raw("f3", ("assistant", told(SAY)), more=False))], 0, "taken: 2 messages", ["raw said", "newer"]),
     ([(None, NEWER), ("f2", raw(None, more=False))], 0, "taken: 1 messages", ["newer"]),
     # a cut text is kept as far as it stands, broken off at an escape too; a cut call, a part, an event of no known kind are counted
-    ([(None, raw("f1", ("assistant", {"cut": '{"message":{"content":[{"text":"long <task>\\nsaid\\u04'}),
+    ([(None, raw("f1", ("assistant", {"cut": '{"message":{"content":[{"text":"long <wake>\\nsaid\\u04'}),
                  ("user", {"cut": '{"isSynthetic":true, "message":{"content":"asked \\'}), more=False))],
-     0, "left out: none", ["long <task>\nsaid\n[start only]", "asked \n[start only]"]),
+     0, "left out: none", ["long <wake>\nsaid\n[start only]", "asked \n[start only]"]),
+    # a line that ends in `<` is no tag, and `<<\EOF` keeps its own backslash, in a cut text too
+    ([(None, raw("f1", ("user", {"message": {"content": "a <\nmost b <<\\EOF c"}}),
+                 ("user", {"cut": '{"message":{"content":"a <\\nmost b <<\\\\EOF c'}), more=False))],
+     0, "taken: 2 messages", ["a <\nmost b <<\\EOF c", "a <\nmost b <<\\EOF c\n[start only]"]),
     ([(None, raw("f1", ("assistant", {"cut": '{"message":{"content":[{"caller":{"type":"text'}), ("assistant", told({"type": "image"})),
                  ("assistant", told()), ("system", told(SAY)), ("user", {"message": {"content": "asked"}}), more=False))],
      0, "left out: raw events not read 4", ["asked"]),
@@ -453,7 +457,7 @@ def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
     quoted = page("q", row("Claude", "quoted"))
     rows = [row("message to Claude", "see this:", *quoted.split("\n"), "### 7 2026-12-01T10:11 user"),
             row("message to Claude", "<\\system-reminder>", "host", "<\\/system-reminder>"),
-            row("message to Claude", "<\\system-reminder>x<\\/system-reminder> walnut <\\w+>"),
+            row("message to Claude", "<\\system-reminder>x<\\/system-reminder> walnut <\\w+>", "[\\Subagent hand-back] [\\Subagent", "[\\w]"),
             row("Claude calls Bash", "ls"), row("tool output", "o"), row("turn ended", "t"), row("tool error", "e"),
             row("turn stopped or failed"),
             row("tool output or message to Claude, start only", "u"),
@@ -470,7 +474,7 @@ def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
     got = list(talk_share.memory.blocks_in((a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")))
     assert [role for _, _, role, _ in got] == ["user", "user", "assistant", "assistant"]
     assert got[0][3].startswith("see this:\n" + talk_share.PAGE) and got[0][3].endswith("\n ### 7 2026-12-01T10:11 user")
-    assert got[1][3] == "<system-reminder>x</system-reminder> walnut <\\w+>" and got[2][3] == "cut\n[start only]"
+    assert got[1][3] == "<system-reminder>x</system-reminder> walnut <\\w+>\n[Subagent hand-back] [\\Subagent\n[\\w]" and got[2][3] == "cut\n[start only]"
     # the taken text is memory's own form: it is sent and found
     assert run(capsys, root, a, "send")[1].startswith("sent: 1 texts;") and held(url) == ["text/session_01Ab.txt"]
     assert "session_01Ab.txt:" in run(capsys, root, a, "find", "--ru", "none", "--en", "walnut")[1]

@@ -92,10 +92,14 @@ KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool 
 LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|turn stopped or failed|tool error"
                   r"|raw events not read)(, start only)?")
 ESCAPED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])")  # the page shows `<tag>` as `<\tag>`; `<\w+>` is a message's own
+BRACKET = re.compile(r"^\[\\(?=(?:Subagent|harness)\b)", re.M)  # so is `[Subagent` at the head of a line: these two words alone (2,576 lines)
 # the same tool gives a page with some events in a raw form (measured 30.12.2026): the preamble, a tag, a description, one JSON object
-# with `<tag>` as `<\tag>` and a line break in it, the closing tag. An event over about 900 characters is `cut`: the head of its JSON text
+# with the host's own tags as `<\tag>` and a line break in it, the closing tag. A long event is `cut`: the head of its JSON text, 900 to
+# 1,900 characters measured, less on a longer page
 RAW = re.compile(r'^( *)(\{"ccr":.*)\n *<\\/other-session\b[^\n]*\Z', re.S | re.M)
 CUT = re.compile(r'\{(?:"isSynthetic":true, *)?"message":\{"content":(?:\[\{"text":)?("(?:[^"\\]|\\u[0-9a-fA-F]{4}|\\[^u])*)')
+# there `<\n`, `<\t`, `<\u001b` are the JSON's own: of the ten tags the page marks (4,171 answers, 30.12.2026) two begin with t, none with b f n r u
+MARKED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])(?!(?!tool_use_error)[bfnrtu]\w*[\s/>])")
 SPOKEN = {"assistant": "Claude", "user": "message to Claude"}
 UNREAD = "raw events not read"
 OFF = "not shared: talks are not switched on"
@@ -500,8 +504,8 @@ def page_of(content):
 
 
 def json_of(text):
-    """The value of a JSON text as the page shows it: the backslash of `<\\tag>` is the page's, text_of takes it away."""
-    return json.loads(ESCAPED.sub(lambda _: "<" + 2 * "\\", text), strict=False)
+    """The value of a JSON text as the page shows it, without the page's backslash in `<\\tag>`; a message's own one is doubled there."""
+    return json.loads(MARKED.sub("<", text), strict=False)
 
 
 def raw_page(content):
@@ -526,7 +530,7 @@ def raw_rows(event):
     held = memory.obj(memory.obj(event.get(who)).get("internal_anthropic_catchall"))
     start = CUT.match(str(held.get("cut")))
     if start:  # only a message's text opens so; a tool call or its output that is cut is not read
-        return [[SPOKEN[who] + ", start only", stamp, [json_of(start[1] + '"')]]]
+        return [[SPOKEN[who] + ", start only", stamp, [json.loads(start[1] + '"', strict=False)]]]
     content = memory.obj(held.get("message")).get("content")
     parts = content if isinstance(content, list) and content else [{"type": "text", "text": content}]
     return [part_row(who, stamp, memory.obj(part)) for part in parts]
@@ -614,8 +618,7 @@ def worth(page, link):
     """Of the answers to one call the greatest is read. The latest page is the last asked for: the session may have grown. Below
     it a page does not change, so one in the page form stands before a raw one, and a short raw one before a long one, which cuts
     more. A fork's copy of a call may lack the answer."""
-    whole = page["body"] is not None
-    return whole and link is not None, -page.get("raw", 0) if link else 0, page["when"], whole
+    return -page.get("raw", 0) if link else 0, page["when"], page["body"] is not None
 
 
 def chain(pages):
@@ -657,7 +660,10 @@ def text_of(pages):
     blocks, left = [], collections.Counter()
     for page in chain(pages):
         for kind, stamp, lines in rows_of(page):
-            said = ESCAPED.sub("<", "\n".join(lines)).replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
+            said = "\n".join(lines)
+            if "rows" not in page:
+                said = BRACKET.sub("[", ESCAPED.sub("<", said))
+            said = said.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
             if kind not in KEPT:
                 left["calls" if " calls " in kind else LEFT.fullmatch(kind)[1]] += 1
                 continue
