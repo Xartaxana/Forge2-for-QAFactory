@@ -10,8 +10,8 @@ All take --root D and --memory D.
 To take: `missing`; a light subagent calls list_events for one session, then with before_id = a page's `first` id, to `no more
 pages`, and answers `done` (a long one: several, each from the id `take` names; a page saved to a file is none: ask fewer); then `take`.
 Take a session that has ended: a taken text is written once, no reading, no computer and no text of the session's own replaces
-or removes it. `missing` may name one that still runs: the app's note tells only that a turn ended. It does not name a session that
-went on after its `send` or its `take`, nor one with neither such a commit message nor an ended turn.
+or removes it. `missing` may name one that still runs: the app's note tells only that a turn ended. Not named: a session that went on
+after its `send` or its `take`, and one whose id stands neither in such a commit message nor in such a note (a turn can end without one).
 
 A computer sends only with "talks": true in `~/.forge/spend/setting.json`, a cloud host only when the branch is already there.
 The repository and the test that it is private are the counts' (spend_share.py); the clone `talks/`, its lock and its branch are
