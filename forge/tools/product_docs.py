@@ -30,6 +30,7 @@ import json
 import os
 import posixpath
 import re
+import stat
 import subprocess
 import sys
 
@@ -95,6 +96,18 @@ def there(root, rel):
     except (OSError, ValueError) as exc:
         raise ratchets.Refuse("%s: %s" % (rel, ratchets.describe(exc)))
     return True
+
+
+def file_there(root, rel):
+    """True when a file stands at the path. A folder or a link to nothing is none; a target that cannot be asked is a refusal."""
+    if not there(root, rel):
+        return False
+    try:
+        return stat.S_ISREG(os.stat(os.path.join(root, rel)).st_mode)
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise ratchets.Refuse("%s: %s" % (rel, ratchets.describe(exc)))
 
 
 def text_of(root, rel):
@@ -499,7 +512,7 @@ def record_texts(root, row):
             documents.setdefault(prefix + path, []).append(cell(record.get(ident)) or "no id")
         else:
             none += 1
-    answers = [(path, "yes" if there(root, path) and os.path.isfile(os.path.join(root, path)) else "no") for path in sorted(documents)]  # all asked before a line stands
+    answers = [(path, "yes" if file_there(root, path) else "no") for path in sorted(documents)]  # all asked before a line stands
     print("records of %s: %d live of %d, %d documents, %d live name none that fits %s"
           % (file, count, len(records), len(documents), none, match))
     for path, answer in answers:

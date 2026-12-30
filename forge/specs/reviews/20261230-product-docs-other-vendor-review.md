@@ -42,14 +42,14 @@ Also read the relevant sections of the later standalone dispatch spec, `ratchets
 
 ## Marks of the Lead (30.12.2026, each finding reread at its source)
 
-1. taste: one landing would have to delete a page and a later one bring it back, both inside one reading of a week; the reading is a count for a person, and the landing that deleted the page stands in `git log` of it.
+1. real as a text (corrected after our critic, `20261230-other-vendor-fixes-review.md`, F7): the tool's spec lists its accepted quiet goods and this one was not there; it is now. No code is owed for a weekly count. My first mark, taste: one landing would have to delete a page and a later one bring it back, both inside one reading of a week; the reading is a count for a person, and the landing that deleted the page stands in `git log` of it.
 2. taste: only a page named `none` meets it; no project named one, and the answer is a line `miss` that a person reads.
 3. false: `dispatch.py::hit` of a directory `src/ui` against the entry `src/ui/` compares `"src/ui/".startswith("src/ui" + "/")`, which is true; the page is named.
 4. real: the overview's own folder joins the path after the link form was checked. `relink` now refuses a path that cannot be written as a link, with the door; a test row (red before).
 5. real: the page of the data file calls `systems` a path, the code took one folder name. The path is compared by its parts; a test row (red before).
-6. real for the records of `inventory`: a folder at the document's path was answered `yes`. It is `no` now; a test row (red before). An entry of `pages.files` that names a folder: taste, `blocks` then says that a placed block is missing.
+6. (With F1 of our critic: a target that cannot be asked is a refusal, not `no`.) Real for the records of `inventory`: a folder at the document's path was answered `yes`. It is `no` now; a test row (red before). An entry of `pages.files` that names a folder: taste, `blocks` then says that a placed block is missing.
 7. real in its second half: the skill now says that a line of the overview needs a new package first (the publishing steps said it). First half: taste, the skill says in C that nothing is written while one block cannot be judged, and the line `cannot judge` stands above.
-8. taste: a merge that takes one parent's files whole changes nothing those files' own commits do not tell, and those are listed.
+8. real (corrected after our critic, F5): a side branch cut before a released change, merged with its side of the file, undoes the change, and the log of step 5 shows neither the merge nor its line; shown in a scratch repository. The publishing steps now name the second command.
 
 The contract of the older dispatch spec (a fixed path of the map): a spec of a built node, its later spec replaces it by name; no edit.
-Of eight findings: 4 real (three code places, one sentence), 1 false, 3 taste.
+Of eight findings: 6 real (three code places, three texts), 1 false, 1 taste.

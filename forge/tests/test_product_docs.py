@@ -94,8 +94,8 @@ ROWS = [
     ("out elsewhere", RELEASE, SHIP, README.replace("rel/README.md", "out.md"), 2, ["name a file beside the package folder"], []),
     ("unknown placeholder", {**RELEASE, "release": {**RELEASE["release"], "start": ["{verison}"]}}, SHIP, README, 2, ["{verison} has no value"], []),
     ("overview with no title", RELEASE, {**SHIP, "rel/package/README.md": "text"}, README, 2, ["README.md: its first line is no title"], []),
-    ("systems in a nested folder", {**RELEASE, "release": {**RELEASE["release"], "systems": "dist/bin", "start": ["{systems} {verison}"]}},  # the first word has its value
-     {**SHIP, "rel/package/dist/bin/z-1/p": ""}, README, 2, ["{verison} has no value"], []),
+    ("systems in a nested folder", {**RELEASE, "release": {**RELEASE["release"], "systems": "dist/bin", "start": ["[s]({systems}.md)"]}},  # the refusal shows the value
+     {**SHIP, "rel/package/dist/bin/z-1/p": ""}, README, 2, ["the package holds no z-1.md"], []),
     ("overview in a folder no link can name", {**RELEASE, "release": {**RELEASE["release"], "overview": "a b/README.md"}},
      {**SHIP, "rel/package/a b/README.md": "# O\n\n[a](a.md)\n", "rel/package/a b/a.md": "a"}, README, 2, ["package/a b/a.md cannot be written as a link"], []),
     ("no release key", data(), SHIP, README, 2, ["key release is missing"], []),
@@ -259,6 +259,15 @@ CHANGES = {**data(), "code": {"roots": ["src/"], "except": "_test\\.go$", "map":
 ONE = [("edited\n\ndocs: none", "src/a/x", "docs/p.md"), ("why\n\ndocs: none -- a rename, p.md stays", "src/a/x"), ("named\n\ndocs: p.md", "src/a/x"), ("bare", "src/a/x"),
        ("quoted\n\n> docs: none -- x", "src/a/x"), ("empty\n\nDocs: none", "src/a/x"), ("tests", "src/a/x_test.go"), ("stray", "src/c/c.go")]
 TWO = [("two\n\ndocs: p.md, `q.md` -- both", "src/a/x", "src/b/b.go", "docs/p.md"), ("both\n\ndocs: p.md -- x\ndocs: none -- tests only", "src/a/x")]
+
+
+def test_a_document_that_cannot_be_asked_is_refused(tmp_path, monkeypatch):
+    def refuse(path, *_, **__):
+        raise PermissionError(13, "no", str(path))
+    (tmp_path / "far.md").write_text("x")
+    monkeypatch.setattr(product_docs.os, "stat", refuse)
+    with pytest.raises(product_docs.ratchets.Refuse, match="far.md"):
+        product_docs.file_there(str(tmp_path), "far.md")
 
 
 def git(root, *args, date="2026-03-01T12:00:00Z"):

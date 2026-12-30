@@ -173,6 +173,7 @@ def test_requests_ranked(tmp_path, capsys):
     # expected from: phase 4 spec section 4 items 1 to 3, E13, E14
     bad = [asked("x", price=[("USD", v, "1")]) for v in (0.1, "sNaN", "NaN", "Infinity", "-1", "1e5", "1\n")]
     bad += [asked("x", [("s", True, 1, 0)]), asked("x", [("s", 1, 1.5, 0)]), asked("x", returns=-1), asked("x", returns=2 ** 63)]
+    bad += [asked("x", request="hidden"), asked("x", price=[("", "1", "1")])]
     later = asked("work_checked", [("free_plan", 2, 3600, 0)], 1, [("USD", "1.0", "1.0")])
     other = asked("work_checked", [("free_plan", 4, 123, 1), ("free_execute", 1, 5, 0)], 2,
                   [("USD", "0.2345", "0.2345"), ("EUR", "0.5", "0.7")], ["unmeasured", "later_word"])
@@ -180,7 +181,7 @@ def test_requests_ranked(tmp_path, capsys):
              "3.json": pack(B, requests=[other, asked("answer", gaps=["no_rates"], request="r-00000002")]),
              "4.json": pack(C), "5.json": pack(C, requests=bad), "6.json": pack(C, requests="x")}
     out = rank(capsys, tmp_path, packs)[1]
-    assert "rows not read: 11 in 5.json (requests)\n" in out and "requests of 6.json: not a list, not read\n" in out
+    assert "rows not read: 13 in 5.json (requests)\n" in out and "requests of 6.json: not a list, not read\n" in out
     assert out.split("REQUESTS\n")[1] == (
         "  work_checked: 2 of 3 projects, 2 requests, 1 not whole; returns 3; "
         "price EUR 0.5 to 0.7 (known part), USD 1.2345 (known part); gaps: later_word 1, unmeasured 1\n"
@@ -188,6 +189,13 @@ def test_requests_ranked(tmp_path, capsys):
         "  answer: 1 of 3 projects, 1 requests, 1 not whole; returns 0; gaps: no_rates 1\n"
         "  not counted in 3 packs\n")  # 4: no section; 6: no list; 5: every row refused (spec section 4, words of 30.12.2026)
     assert "  and 1 more (--top 0 shows all)\n  not counted" in rank(capsys, tmp_path, {}, "--top", "1")[1]
+
+
+def test_refused_rows_are_no_empty_block(tmp_path, capsys):
+    # expected from: spec b, Output: `none` is said of a clean empty section alone
+    refused = "  none read, rows refused: see above"
+    out = rank(capsys, tmp_path, {"1.json": pack(findings=[7], paths=[1]), "2.json": pack(B, words=[])})[1].split("\n")
+    assert [out[out.index(block) + 1] for block in ("FINDINGS", "MISSING", "OTHER ACTIONS", "WORDS", "DOUBTS")] == [refused] * 3 + ["  none"] * 2
 
 
 def test_hostile_text(tmp_path, capsys):
