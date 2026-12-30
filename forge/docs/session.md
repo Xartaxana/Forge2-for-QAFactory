@@ -36,7 +36,7 @@ Long lists are shortened to keep the text under 9,500 bytes, and a `[cut: ...]` 
 
 ## What the session must read itself
 
-The last line names `forge/BOOT.md`, `forge/COORDINATOR.md` (the rules of the coordinating session, called the Lead or the Architect) and, where it exists, `forge/project/COORDINATOR.md`. Reading them is a rule. Code only helps: until `forge/COORDINATOR.md` is read, a reminder is printed at the first shell command, at each worker launch, and at each shell command that names `dispatch.py`, `journal.py` or a git commit. The last section of `forge/COORDINATOR.md`, about launching workers, is printed by a hook when the session first runs `dispatch.py new`, the command that issues a task.
+The last line names `forge/BOOT.md`, `forge/COORDINATOR.md` (the rules of the coordinating session, called the Lead or the Architect) and, where it exists, `forge/project/COORDINATOR.md`. Reading them is a rule. Code only helps: until `forge/COORDINATOR.md` is read, a reminder is printed at the first shell command, at each worker launch, and at each shell command that names `dispatch.py`, `journal.py` or a git commit. A shell command that prints the page counts as reading it, and one line then says that the host may have cut the print. The last section of `forge/COORDINATOR.md`, about launching workers, is printed by a hook when the session first runs `dispatch.py new`, the command that issues a task.
 
 The snapshot is named, and its contents are not printed. If no start text appears, or it says `session_start not checked`, the rules say to read `forge/BOOT.md` and `forge/COORDINATOR.md` by hand.
 

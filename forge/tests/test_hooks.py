@@ -1727,7 +1727,9 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
               "git commit -m 'a; type of forge/COORDINATOR.md'", "cat > f <<E\ncat forge/COORDINATOR.md\nE"):
         ask(c)
         assert ask(jr), c
-    assert not ask("cd x && sed -n 1,149p forge/COORDINATOR.md") and not ask(jr)
+    # expected from: verdict 20261230-n1-batch-rereview-2.md finding E: the host may cut the print, so it is said once
+    out = call(root, tp, "Bash", agent=None, command="cd x && sed -n 1,149p forge/COORDINATOR.md")[1]
+    assert "can be cut by the host" in out and not seen(out) and not ask(jr)
 
 
 # expected from: spec 20261224-rules-round-statements "Node A, fix round 1", its edges paragraph
