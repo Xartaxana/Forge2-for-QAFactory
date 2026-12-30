@@ -31,10 +31,13 @@ SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL", re.I)
 OWN_PATTERNS = [re.compile(x) for x in (
     r"(?:(?<![A-Za-z0-9])|(?<=\\[nrt])|(?<=\\u[0-9A-Fa-f]{4})|(?<=%[0-9A-Fa-f]{2})|(?<=[0-9]m))sk-[A-Za-z0-9_-]{20,}",  # after a letter: only an escape
     r"AIza[A-Za-z0-9_-]{35,}",
+    r"hf_[A-Za-z0-9]{30,}|glpat-[A-Za-z0-9_-]{20,}|[A-Za-z0-9_.~]{3}[0-9]Q~[A-Za-z0-9_.~-]{31,}",  # letters alone; short; cut by . and ~
     r"[A-Za-z][A-Za-z0-9+.-]{0,30}://[^\s/?#:\"<>]*:[^\s/?#\"<>]+@")]  # scheme://name:password@
-# a run that looks random is hidden whatever stands around it; the hosts' own ids are left, a reader looks conversations up by them
+# a run that looks random is hidden whatever stands around it; the hosts' own ids are left, a reader looks conversations up by
+# them, and a commit or a digest (40 or 64 signs of hex), but not after `_` or `x.`: so a service's key begins (sbp_, dop_v1_)
 RUN = re.compile(r"[A-Za-z0-9_+/-]{20,}")
-HOST_ID = re.compile(r"(?:session|cse|toolu|msg|req|agent|env|trig)_01[A-Za-z0-9]+")
+ID = re.compile(r"(?:session|cse|toolu|msg|req|agent|env|trig)_01[A-Za-z0-9]+"
+                r"|(?<![A-Za-z0-9_])(?<![A-Za-z0-9]\.)(?:[0-9a-f]{40}|[0-9a-f]{64})(?![A-Za-z0-9])")
 VALUE = r"[A-Za-z0-9_./+=~:!@#$%^&?-]"
 LETTER_AND_DIGIT = r"(?=%s{0,100}[0-9])(?=%s{0,100}[A-Za-z])" % (VALUE, VALUE)  # asked before the match: a word is passed over
 NAME = r"(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|ключ|токен|парол|секрет)[\w-]{0,60}"
@@ -83,13 +86,12 @@ def key_end(text, found):
 
 
 def random_part(part):
-    """Whether a run of letters and digits looks random: all three kinds of sign in 10, or letters and digits in 24, but no
-    commit or digest (40 or 64 signs of hex)."""
+    """Whether a run of letters and digits looks random: all three kinds of sign in 10, or letters and digits in 24."""
     if not re.search("[0-9]", part) or not re.search("[A-Za-z]", part):
         return False
     if len(part) >= 10 and re.search("[a-z]", part) and re.search("[A-Z]", part):
         return True
-    return len(part) >= 24 and not re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", part)
+    return len(part) >= 24
 
 
 def places(text, values, rows):
@@ -106,7 +108,8 @@ def places(text, values, rows):
     got += [(m.start(), key_end(text, m)) for m in KEY_HEAD.finditer(text)]
     got += [m.span() for rx in OWN_PATTERNS for m in rx.finditer(text)]
     got += [m.span(1) for rx in NAMED for m in rx.finditer(text)]
-    got += [m.span() for m in RUN.finditer(text) if any(map(random_part, re.split("[^A-Za-z0-9]", HOST_ID.sub("", m[0]))))]
+    bare = ID.sub(lambda m: " " * len(m[0]), text)
+    got += [m.span() for m in RUN.finditer(text) if any(map(random_part, re.split("[^A-Za-z0-9]", bare[m.start():m.end()])))]
     merged = []
     for start, end in sorted(got):
         if merged and start <= merged[-1][1]:
