@@ -200,7 +200,7 @@ def request_rows(work):
     files = sorted(Path(work, arm.PKG, "free").glob("*/stages.jsonl"))
     if len(files) != 1:
         raise Unmeasured("no stages.jsonl" if not files else "%d requests in one run" % len(files))
-    return [arm.doc_of(l) or {} for l in files[0].read_text(encoding="utf-8", errors="replace").split("\n") if l.strip()]
+    return [r or {} for r in arm.log_rows(files[0])]
 
 
 def measured(arm_dir, work, briefs=False):
