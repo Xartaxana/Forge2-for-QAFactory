@@ -1,4 +1,7 @@
 # card: A27
+
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 # The thin pass of the story flow on the seeded MyBooks (forge/specs/20261224-story-flow-part-D.md, sections 5 and 6;
 # forge/specs/20261224-story-flow-seams.md, Q42 to Q46). Four runs, three cards.
 
@@ -208,6 +211,7 @@ Each question is a line of `$res/questions.md`: run, stage, its number `n`, the 
 - `README.md` (four runs are a direction, not a proof), `questions.md`, `answers/`, `arms.txt`, `cost.txt`, `repeats.md` (row 3), `checks.txt` with the `compare` outputs,
   the cells of story against free and against request, `factory_mode` of each and the prompt sha256. The judge's dispatch is written by the Architect with the paths
   of the key and the check; the judge first compares the files with `seeds.sha256`.
+- Before the run folder is committed, after `cost.txt` and `checks.txt` are written: `python -B measure/tools/run_share.py strip $res` sends every file it is to cut whole to the private repository and then cuts; commit on exit 0 only (exit 1 names a file to cut by hand after `run_share.py send <file> --as <its path from the root>`; exit 3: nothing was cut and the line says why).
 - `repeats.md`: for each bug the judge lists, still blind, as neither a seed's root nor in the truth table, the operator walks its own steps on both builds
   and writes seen or not seen, with evidence, and no opinion.
   The seeded build comes back by the block "Switch to the seeded build", the unseeded one by the `apply -R` line above; `& $check` prints the build's word before each walk.
@@ -218,7 +222,7 @@ Runs, in this order, all on claude-sonnet-5-6 with the package built from `w/sto
 The free run and the request are made again because the model changed (the owner's word W-839CWD); the runs of the passes of 25.12.2026 are shown beside them as another model's.
 Beside the steps above the operator writes into the README, per story: the price and time of every critic reading and fix round (the `critic` and `fix` fields of `stages.jsonl`,
 `stage_cost.py`); the distinct group names of the stage `tests` (one per stand is the aim); the planned checks left with no result of their own; the price of the stage `product`
-against the repeated pass's [private] and [private] USD; row 11's sample files. Carriers of these asks: `forge/specs/20261226-story-finish-lead-decisions.md` (LD-9, LD-17, LD-19, LD-26).
+against the repeated pass's two figures (private); row 11's sample files. Carriers of these asks: `forge/specs/20261226-story-finish-lead-decisions.md` (LD-9, LD-17, LD-19, LD-26).
 
 ## The fourth pass (L-698CWD): the story on the request's road
 Runs, one at a time, in this order: thin4-story-1, thin4-story-2, thin4-request-1; model and stand of the third pass; results in `measure/runs/<date>-story-thin-4/`. Started by the owner's word W-888CWD, once the story is built.
@@ -226,7 +230,7 @@ Rulings of the Architect for this pass (28.12.2026), the first one also in the r
 1. The free agent's run is not made again: prompt, model and stand are those of the third pass, so thin3-free-1 is the free baseline. After thin4-request-1 `arm.py compare` is run on thin3-free-1 and thin4-request-1; if it refuses on a cell that the story's package does not explain, thin4-free-1 is made then, last.
 2. The owner is not waited for: where the answers table holds no word of hers the operator answers from the product's own logic, marks the answer as the operator's, and the list is shown to her after the pass (W-808CWD). So precondition 1 does not ask that she be reachable.
 3. A void run is made once more under a new name; a second void of the same run goes to the Architect.
-4. A story that cost over 20 USD, read after the run or at one of its stops, bars every further story of the pass and is told to the Architect (the owner's word W-889CWD): it is a result, and no second story starts without a ruling; the runs of the pass that are not a story (the plain request, the free run) go on. An operator who reads a price over 20 USD at a stop ends the story there, never between two stops; the README then names the stop, counts the unanswered question as unanswered and the request as not closed, and the price is the one the harness shows there (the Architect's reading of 30.12.2026, forge/specs/reviews/20261230-architect-queue.md). The bar of row 9 does not move with it: a story over [private] USD fails that row, and the README says so.
+4. A story that cost over 20 USD, read after the run or at one of its stops, bars every further story of the pass and is told to the Architect (the owner's word W-889CWD): it is a result, and no second story starts without a ruling; the runs of the pass that are not a story (the plain request, the free run) go on. An operator who reads a price over 20 USD at a stop ends the story there, never between two stops; the README then names the stop, counts the unanswered question as unanswered and the request as not closed, and the price is the one the harness shows there (the Architect's reading of 30.12.2026, forge/specs/reviews/20261230-architect-queue.md). The bar of row 9 does not move with it: a story over five times the free run fails that row, and the README says so.
 Who operates (D-169CWD). The Lead runs the pass and words no reply: he had read parts of two runs of the third pass (the plan and the checkers' words of thin3-request-1, two briefs of thin3-story-1b). His part is mechanical: every numbered step of "Per run",
 the trace, the costs, `checks.txt`; and the factory's own questions that have a fixed file (`factory-go-on.md`, `factory-tests-allow.md`, `factory-changes-keep.md`), which he sends himself.
 Every reply that is judgment, a stop of a story and any other question of any run, is written by a fresh worker with no history, one worker a stop or a question, in the background, on the Lead's level of model, with a dispatch line in the journal.
