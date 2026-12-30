@@ -2025,12 +2025,15 @@ def transcript_calls(files, met=None):
     return calls, None
 
 
+def log_rows(path):
+    """The rows of one stages.jsonl; an unreadable line reads as None."""
+    # errors="replace": a file cut inside a character is a torn line, not a traceback
+    return [doc_of(line) for line in path.read_text(encoding="utf-8", errors="replace").split("\n") if line.strip()]
+
+
 def stage_logs(work):
     """(the rows of every stages.jsonl, whether a line was unreadable); an unreadable one reads as {}."""
-    logs = []
-    for f in Path(work, PKG, "free").glob("*/stages.jsonl"):
-        # errors="replace": a file cut inside a character is a torn line, not a traceback
-        logs.append([doc_of(line) for line in f.read_text(encoding="utf-8", errors="replace").split("\n") if line.strip()])
+    logs = [log_rows(f) for f in Path(work, PKG, "free").glob("*/stages.jsonl")]
     torn = any(r is None for log in logs for r in log)
     return [[r or {} for r in log] for log in logs], torn
 
