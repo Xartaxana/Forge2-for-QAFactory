@@ -15,6 +15,7 @@ forge/TESTING.md, Layer-3 functions of the project's own tools (the same rule: o
 - `replay.trace_problems`: a trace object by step kind, key set, the exit field, a stored name's reference, sessions per root and the base count; rows by those combinations. (case: L-677NVY)
 - `talk_share.mask`: a text by the source that matches it, its place among the block headers and the environment's values; rows by those combinations.
 - `talk_share.beats`: two versions of a text by form, number of messages and whether this machine has its source; rows by those combinations.
+- `run_share.cut`: one file's text by its kind, the place of a number (a field, a unit before or after it, a table's column or first cell, a limit line) and what stays by name; rows by those combinations.
 
 ## First command
 
