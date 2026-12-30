@@ -20,7 +20,7 @@ An **estimate**: the turns and the growth of the tester's context are taken from
 | check: second tester and critic | about the same |
 | return after the check | several times above it by the tester who did the work; from below it to above it by a fresh one |
 | report | from below it to above it |
-| leading agent | the same or a little above |
+| leading agent | about the same or a little above it |
 | together | above it from end to end; with a fresh worker for the return from below it to above it |
 
 What moves it, most first:
