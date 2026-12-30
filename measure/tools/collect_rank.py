@@ -120,7 +120,7 @@ def request_rows(counted, name, notes):
     good = [r for r in counted if request_form(r)]
     if len(good) < len(counted):
         notes.append("rows not read: %d in %s (requests)" % (len(counted) - len(good), name))
-    return good
+    return good if good or not counted else None  # every row refused: not counted, which is not the pack's own empty list
 
 
 def read_pack(path):

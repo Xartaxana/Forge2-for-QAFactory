@@ -95,9 +95,9 @@ A top-level list after `return`, one object per free request, in journal order. 
 | field | meaning | when not known whole |
 |---|---|---|
 | `request` | the request's id, only of the factory's form (`journal.ValidRequest`: `r-` and 8 hex) | a row with another id is left out and counted on the print line (2.3) |
-| `route` | a read plan (`free/<id>/plan.json`): its route when a string in the first row's `runs_on` of `free-stages.yaml`; a string outside it `other`; no route string `unknown`; no plan read: for an onboarding request (start row `onboard: true`) the onboarding rows' `runs_on` word when exactly one, else `unknown` | `unknown`; `other` (a planner's word may hold project text: RULES Every choice has an otherwise) |
+| `route` | the request's own flow word when a flow of the table bears it, a flow the table does not know `other` (since the flows of `free-stages.yaml`); with no flow, a read plan (`free/<id>/plan.json`): its route when a string in the first row's `runs_on` of `free-stages.yaml`; a string outside it `other`; no route string `unknown`; no plan read: for an onboarding request (start row `onboard: true`) the onboarding rows' `runs_on` word when exactly one, else `unknown` | `unknown`; `other` (a planner's word may hold project text: RULES Every choice has an otherwise) |
 | `stages` | per stage in first hand-out order (`stageRows`): `handed`, `seconds` of the ended hand-outs (rounded), `open` those with no end | a stage id not in `free-stages.yaml` is `other`; record not read: `stage_record_unread` |
-| `returns` | the `gate_return` rows of the stage record (Q1), `len(b.found(sp).returns)` | record not read whole: the rows read, and the gap |
+| `returns` | the `gate_return` and `check_return` rows of the stage record (Q1; the second kind came with a story's check, a return with nothing handed in), `len(b.found(sp).returns)` | record not read whole: the rows read, and the gap |
 | `price` | per currency, the known part, decimals as `dashboard.Amount` writes them: `from` off-peak or 5-minute writes, `to` the other end (the page's range) | `[]` with gaps: nothing could be priced; never 0 |
 | `gaps` | a closed list: `no_rates`, `rates_uncorrected`, `unmeasured`, `price_incomplete`, `stage_record_unread`, `stage_open`, `journal_partly_read` | `[]`: the row is whole |
 
@@ -170,18 +170,18 @@ otherwise:
 | amount text | `Amount`'s decimal form | the `Money` dropped, `price_incomplete` |
 | rate list | read; absent; broken; correction unreadable or a link | price `[]` + `no_rates`, or the list alone + the note + `rates_uncorrected`; never refused |
 | session | found and read | `unmeasured`, the known part kept |
-| stage record | read; missing; torn; out of order | `stage_record_unread`, the rows read kept |
+| stage record | read; missing; torn; out of order | `stage_record_unread`; the rows read give the count of returns, and no stage time is given: with a line missing the end of a hand-out is not known (words of 30.12.2026, as the code does) |
 | journal | absent; read; lines invalid with requests; lines invalid and none read; unreadable | `[]`; rows; `journal_partly_read`; section left out with its cause; section left out with its cause |
 | counter | wired | left out, `Requests: not counted (no counter in this program).` |
 
 ## 4. Card P4B: the reader
 
-owns: `measure/tools/collect_rank.py`, `forge/tests/test_collect_rank.py`
+owns: `measure/tools/collect_rank.py`, `measure/tests/test_collect_rank.py`
 given: this spec sections 2 and 4; `collect_rank.py`; `test_collect_rank.py`; the fixture of P4A (on the same branch)
-test target: `python -B -m pytest forge/tests/test_collect_rank.py -q`
+test target: `python -B -m pytest measure/tests/test_collect_rank.py -q`
 estimate: 65 nonblank lines (`estimate, not verified`).
 
-1. `KNOWN` takes `requests`. `read_pack` keeps `pack["requests"]`: `None` when absent or null; not a list -> one note `requests of <file>: not a list, not read` and `None`; a row of the right form is a dict with `request`, `route` of `type(v) is str`; `stages` a list of dicts with `stage` a str and `handed`, `seconds`, `open` each passing `type(v) is int and 0 <= v < 2 ** 63` (`true`, a float, a negative and a count of `2 ** 63` or more fail: the writer's int64, so every sum prints; a bare `NaN` or `Infinity` never reaches a row: the file is not JSON, `parse_constant=int`); `returns` the same; `price` a list of dicts with `currency` a str and `from`, `to` str passing `re.fullmatch(r"[0-9]+(\.[0-9]+)?", v)` (`Amount`'s form; `$` would let a newline through), only then `decimal.Decimal` (`sNaN`, `NaN`, `Infinity`, `-1`, `1e5`, a JSON number fail); `gaps` a list of str; other rows -> `rows not read: <n> in <file> (requests)`.
+1. `KNOWN` takes `requests`. `read_pack` keeps `pack["requests"]`: `None` when absent or null, and when every row of a list that is not empty was refused (the note stands, the pack is counted as `not counted`, never as `none`); not a list -> one note `requests of <file>: not a list, not read` and `None`; a row of the right form is a dict with `request`, `route` of `type(v) is str`; `stages` a list of dicts with `stage` a str and `handed`, `seconds`, `open` each passing `type(v) is int and 0 <= v < 2 ** 63` (`true`, a float, a negative and a count of `2 ** 63` or more fail: the writer's int64, so every sum prints; a bare `NaN` or `Infinity` never reaches a row: the file is not JSON, `parse_constant=int`); `returns` the same; `price` a list of dicts with `currency` a str and `from`, `to` str passing `re.fullmatch(r"[0-9]+(\.[0-9]+)?", v)` (`Amount`'s form; `$` would let a newline through), only then `decimal.Decimal` (`sNaN`, `NaN`, `Infinity`, `-1`, `1e5`, a JSON number fail); `gaps` a list of str; other rows -> `rows not read: <n> in <file> (requests)`.
 2. Count: packs in name order (the name begins with its stamp); a row counts once by (joined project, `request`), the later pack's row replacing the earlier (an open request may have ended by then). A row with gaps is counted and marked not whole. `records:` of the head line keeps counting the five kinds alone.
 3. Print, a block `REQUESTS` after `WORDS` (last of `BLOCKS`, so every other block keeps its place):
 
@@ -232,7 +232,7 @@ Battery rows. record-file: stage record absent, torn, out of order (E7); plan.js
 | file | who else reads it, and the answer |
 |---|---|
 | `collect/pack.go` | `collect.go::Run` calls `pack`: unchanged; `pack_test.go`: changes in P4A (T1; `TestPack`'s line checks stand: the new line comes second, `File:` and the last line keep their places); `hide.go` (`newHider` takes `ownWords`): unchanged code, a longer keep list; `dashboard` (blocks.go, factory.go) imports `collect` for `Findings`/`Found`: unchanged; `cmd/factory/main.go`: wires `Requests` in P4A |
-| `collect/testdata/pack.json` | `TestPackShape`: changes in P4A; `forge/tests/test_collect_rank.py::test_reads_the_shipped_shape`: changes in P4B |
+| `collect/testdata/pack.json` | `TestPackShape`: changes in P4A; `measure/tests/test_collect_rank.py::test_reads_the_shipped_shape`: changes in P4B |
 | `dashboard/capture.go` (`Captured`) | `page.go`, `archive.go::shownPart` (copies the struct whole), `factory.go`, `testing.go`, `trends.go`, `capture_test.go`: unchanged, the two fields are read by `numbers.go` alone |
 | `dashboard/page.go` (`rateList`) | `Build` alone: unchanged behaviour; `page_test.go`: unchanged |
 | `dashboard/factory.go` (`onboarding`) | `factoryTab`: calls it, same result; `factory_test.go`: unchanged |

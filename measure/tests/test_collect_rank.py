@@ -186,7 +186,7 @@ def test_requests_ranked(tmp_path, capsys):
         "price EUR 0.5 to 0.7 (known part), USD 1.2345 (known part); gaps: later_word 1, unmeasured 1\n"
         "    - free_plan: 6 hand-outs, 1:02:03, 1 open\n    - free_execute: 1 hand-outs, 0:00:05, 0 open\n"
         "  answer: 1 of 3 projects, 1 requests, 1 not whole; returns 0; gaps: no_rates 1\n"
-        "  not counted in 2 packs\n")
+        "  not counted in 3 packs\n")  # 4: no section; 6: no list; 5: every row refused (spec section 4, words of 30.12.2026)
     assert "  and 1 more (--top 0 shows all)\n  not counted" in rank(capsys, tmp_path, {}, "--top", "1")[1]
 
 
