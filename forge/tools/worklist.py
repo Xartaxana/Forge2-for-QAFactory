@@ -89,6 +89,7 @@ WHENS, OPT_STR, OPT_MAX = ("now", "later", "decision"), ("pro", "con", "recommen
 Q_KEYS = ("text", "context", "when", "related", "options", "resolved")
 PRIORITY_RULE = ("a live %s card needs a priority; door: %s, by importance, never urgency or a milestone: "
                  "P1 -- without it the goal is not reached; P2 -- noticeably better, the product works without it; P3 -- desirable; "
+                 "an idea the owner asked to look for is rated by what she asked it for, not by its size; "
                  "cannot judge: give your best and tell the Lead, who asks the owner")
 PRIORITY_FLAG = "--priority P1|P2|P3"
 HER_PRIORITY = "her value stands (%s): the Lead asks her, then worklist.py owner-set %s --priority P1|P2|P3 --word W-<n>"

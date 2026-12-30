@@ -18,6 +18,8 @@ trail.py, the file names of its Trail that its transcript never shows (L-437PKP;
 A return on a task whose prepared owns hold a text of the key `results` prints its page and how to accept it (dispatch.result_lines).
 A return whose note says `blocker` or `blockers` (not `no blocker`, `0 blockers`, `non-blocker`, `blocker: none`), on a task
 this session prepared for a critic, prints one `blocker: ...` line: the reject and the re-review that follow. It refuses nothing.
+A return on a designer's task prints `memory line: present | absent in <file> | not judged: <why>`; a reject whose note begins
+`escalating:` prints the owed `escalated` line. Neither refuses.
 
 Exit: 0 done, 1 journal busy / an unparsable line (never skipped), 2 refused input (event, task, note, session).
 The closed event list lives here and nowhere else; hooks of later cards import load() and open_tasks().
@@ -512,6 +514,7 @@ SECOND_DOOR = ("a second non-tooling reject of %s since its last accept or escal
 THIRD_DOOR = ("a third or later non-tooling reject of %s since its last accept or escalation: only one mark is open, begin the note "
               "with `escalating:` (the work goes one tier up, an `escalated` line follows); nothing written")
 HANDLE = re.compile(r"handle:\S+")
+OWED_LINE = 'owed: python -B forge/tools/journal.py --session %s --event escalated --task %s --note "<role>: <reason>"'
 REPEAT_LINE = ("repeat dispatch: %s had an open %s dispatch with no accept, reject or escalated line since, so a returned attempt is not counted. "
                "Work returned for fixes: write its reject, re-prepare with `dispatch.py new --task %s`, write this dispatch line again. "
                "A dead worker's replacement carries replaces:<old handle> (a hint, the line is written)")
@@ -844,6 +847,60 @@ def acceptance_lines(root, task, entries):
         return ["text result: not judged: %s" % exc]
 
 
+def memory_line(root, task, entries):
+    """[the line] at a return on a designer's task (its latest prepare): does the draft hold the memory note `dispatch.py new` asks
+    for. An unknown is never read as absent, and a fault is one line: the return is stored."""
+    preps = [o for o in (e[4] or {} for e in entries) if o.get("task") == task and o.get("event") == "prepare"]
+    if not preps or preps[-1].get("role") != "designer":
+        return []
+    try:
+        return ["memory line: %s" % memory_verdict(root, task, preps[-1].get("owns"))]
+    except Exception as exc:  # the return is stored whatever happens
+        return ["memory line: not judged: %s" % exc]
+
+
+def memory_verdict(root, task, owns):
+    """`present` or `absent in <files>` of the draft at the prepared owns, else at the path of the stored header's handoff; raise when
+    no file is known or one that could hold the line is not read."""
+    import dispatch  # late: dispatch.py imports this module
+    if not owns:
+        with open(dispatch.header_path(root, task), encoding="utf-8") as fh:
+            owns = [dispatch.candidate(dispatch.parse(fh.read())[0]["handoff"][0])[0]]
+    paths = [dispatch.NEW.sub("", p) for p in owns]
+    try:
+        trees = [task_tree(root, task), root]
+    except Refused:  # git cannot name the task's tree: the root is still read
+        trees = [root]
+    unread = []
+    for path in paths:
+        found = next((f for f in (os.path.join(t, path) for t in trees) if os.path.exists(f)), None)
+        try:
+            with open(found or os.path.join(root, path), encoding="utf-8-sig") as fh:
+                if any(line.startswith(dispatch.MEMORY_WORD) for line in fh):
+                    return "present"
+        except (OSError, UnicodeError) as exc:
+            unread.append("%s (%s)" % (path, getattr(exc, "strerror", None) or type(exc).__name__))
+    if unread:
+        raise Refused("unread: %s" % ", ".join(unread))
+    return "absent in %s (no line opens with the word)" % ", ".join(paths)
+
+
+def return_report(a, task, session):
+    """What a written return prints after its line."""
+    entries = load(a.root)[0]  # critic t-9693 F8: read once, the journal is large
+    for x in (trail_lines(a.root, task, entries) + blocker_lines(entries, task, session, a.note)
+              + acceptance_lines(a.root, task, entries) + memory_line(a.root, task, entries)):
+        print(x)
+    state = states(entries).get(task)
+    if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
+        print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open (--note at most %d characters)" % (task, NOTE_MAX))
+    elif state == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
+        print(LATE_RETURN % task if last_close(entries, task) else
+              "return on prepared %s: no dispatch line after its last prepare; the line is stored and changes no state. "
+              "A return of the round before is written before the next header of the task; a launch that was not recorded: "
+              "record the dispatch, then write this return again" % task, file=sys.stderr)
+
+
 def mechanism_line(root, task, diff=None):  # the mechanism paths of the branch diff by dispatch.mechanism_paths: a fact, whatever breaks
     try:
         base, out = diff or changed(root, task)
@@ -950,10 +1007,14 @@ def repeat_line(a, entries):
     return REPEAT_LINE % (a.task, role, a.task) if role and not twice else ""
 
 
+def escalating(note):
+    return note.lstrip().lower().startswith("escalating:")
+
+
 def vet_reject(a, entries):
     """Raise Refused for a non-tooling reject that repeats one and whose note does not begin with a mark open to it."""
     note = a.note.lstrip().lower()
-    if a.event != "reject" or a.cause == "tooling" or note.startswith("escalating:"):
+    if a.event != "reject" or a.cause == "tooling" or escalating(a.note):
         return
     n = open_rejects(entries, a.task)
     marked = note.startswith(SECOND_MARKS) and not note.startswith("converging void")  # void: counts as an ordinary reject
@@ -1198,17 +1259,9 @@ def write(a, held=False, issued=None):
     if tail:
         print(tail)
     elif a.event == "return":
-        entries = load(a.root)[0]  # critic t-9693 F8: read once, the journal is large
-        for x in trail_lines(a.root, task, entries) + blocker_lines(entries, task, session, a.note) + acceptance_lines(a.root, task, entries):
-            print(x)
-        state = states(entries).get(task)
-        if state == "pending":  # retro 339087cb: returned tasks were left with no accept line, nothing told the Lead at the return
-            print("next: accept or reject %s, or it stays RESULT PENDING in journal.py open (--note at most %d characters)" % (task, NOTE_MAX))
-        elif state == "prepared":  # walk t-9681 item 4: a prepared task's return is ignored by states(); say so, exit stays 0
-            print(LATE_RETURN % task if last_close(entries, task) else
-                  "return on prepared %s: no dispatch line after its last prepare; the line is stored and changes no state. "
-                  "A return of the round before is written before the next header of the task; a launch that was not recorded: "
-                  "record the dispatch, then write this return again" % task, file=sys.stderr)
+        return_report(a, task, session)
+    if a.event == "reject" and escalating(a.note):  # calibration 4: four tasks went a tier up with no line of it
+        print(OWED_LINE % (session, task))
     return 0
 
 

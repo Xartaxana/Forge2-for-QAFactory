@@ -712,7 +712,7 @@ def stored_counts(block):
     c = Counter()
     for line in block:
         if line.startswith(TX_REQ):
-            c.update({"txreq:" + k: int(v) for k, v in GIT_PAIR.findall(line[len(TX_REQ):])})
+            c.update({"txreq:" + k: int(v) for k, v in REQ_ITEM.findall(line[len(TX_REQ):])})
         elif line.startswith(TX_ONE):
             for role, one, turns in ONE_PAIR.findall(line[len(TX_ONE):]):
                 c.update({"txone:" + role: int(one), "txturn:" + role: int(turns)})
@@ -749,6 +749,7 @@ TX_LINE = re.compile("(%s): (\\d+)" % "|".join(re.escape(l) for l, k in NAMES if
 TX_KEY = {l: k for l, k in NAMES if k in TX_KEYS}
 GIT_LINE = "refuse (git hooks): "
 GIT_PAIR = re.compile(r"([^\s=]+)=(\d+)")
+REQ_ITEM = re.compile(r"(\S.*?)=(\d+)(?!\S)")  # an item of the requests line: a model written in words holds spaces and brackets
 GIT_SHARED = "; shared file, not split by session: "  # the one carrier of the shared part's mark: render, check and sum read it
 # the session's own transcript counts (session_counts_tx): their labels, and the header lines of a dispatch prompt
 TX_REQ, TX_ONE, TX_PROSE = "requests by role and model: ", "one-call turns: ", "dispatch prose lines after the header: median "
