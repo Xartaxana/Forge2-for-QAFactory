@@ -16,3 +16,4 @@ def no_real_home(tmp_path_factory, monkeypatch):
     home = str(tmp_path_factory.mktemp("home"))
     monkeypatch.setenv("HOME", home)
     monkeypatch.setenv("USERPROFILE", home)
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)  # git reads it before HOME
