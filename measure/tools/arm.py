@@ -91,6 +91,8 @@ ENTRY_MARK = "(light-factory entry)"  # the end of the entry line register --pri
 PKG = ".light-factory"
 # plan decision 4 names these three; a wider regex dropped GIT_CONFIG_KEY_n and broke git (t-10350PGG review F1)
 SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
+# the names that aim a git child at the caller's repository; GIT_CONFIG_* stay (t-10350PGG F1)
+GIT_AIM = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX")
 ENV_KEEP = ("FACTORY_MODE",)
 EFFORT_ENV = ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")  # W-363: the --effort flag is the only effort source
 FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `knowledge list` (spec F4)
@@ -350,7 +352,7 @@ def child_env(spec):
             return None, why
         values[name] = value
     gone = {n.upper() for n in spec["unset"]}
-    return {**{k: v for k, v in os.environ.items() if k.upper() not in gone}, **values}, None
+    return {**{k: v for k, v in HIO.genv().items() if k.upper() not in gone}, **values}, None
 
 
 def shape_why(shape):
@@ -408,9 +410,9 @@ def effort_why(launch):
 
 
 def run_cmd(argv, cwd, env=None):
-    """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's (version, judge)."""
+    """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's less GIT_* (version, judge, an arm with no `env`)."""
     try:
-        env = without_effort(os.environ if env is None else env)
+        env = without_effort(HIO.genv() if env is None else env)
         done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
     except OSError as exc:
         return None, "cannot start (%s)" % (exc.strerror or type(exc).__name__)
@@ -737,7 +739,8 @@ def collect(a):
 # --- prepare (C0-4, thin pass: arms `free` and `free+factory`) ---
 def git(args, cwd):
     # an inherited GIT_DIR or GIT_INDEX_FILE aims the command at the caller's repository
-    done = subprocess.run(["git", "-c", "user.name=prepare", "-c", "user.email=prepare@local"] + args, cwd=cwd,
+    # no detached maintenance after a commit: it writes in .git while the copy is read, packed or deleted (t-11066XHI)
+    done = subprocess.run(["git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "user.name=prepare", "-c", "user.email=prepare@local"] + args, cwd=cwd,
                           capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv())
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
@@ -772,8 +775,8 @@ def tree_sha(path):
 
 
 def arm_env(environ):
-    """(env, dropped names): exactly the names of SECRETISH are dropped (plan decision 4), every other variable passes."""
-    keep = {k: v for k, v in environ.items() if k not in SECRETISH}
+    """(env, dropped names): exactly the names of SECRETISH (plan decision 4) and GIT_AIM are dropped, every other variable passes."""
+    keep = {k: v for k, v in environ.items() if k not in SECRETISH + GIT_AIM}
     return keep, sorted(set(environ) - set(keep))
 
 

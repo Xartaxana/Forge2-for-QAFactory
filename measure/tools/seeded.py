@@ -531,7 +531,8 @@ def copy_task(task_dir, dest):
 def snapshot(dest):
     """A fresh one-commit repo: the export carries no history (c2: history carries keys). Added with -f: a file of the
     arm that an ignore rule covers is part of the tree."""
-    commit = ("-c", "user.name=seeded", "-c", "user.email=seeded@invalid", "-c", "commit.gpgsign=false", "commit", "-q",
+    commit = ("-c", "user.name=seeded", "-c", "user.email=seeded@invalid", "-c", "commit.gpgsign=false",
+              "-c", "maintenance.auto=false", "-c", "gc.auto=0", "commit", "-q",
               "--no-verify", "--allow-empty", "-m", "arm tree")
     for args in (("init", "-q"), ("add", "-A", "-f"), commit):
         if git(dest, *args).returncode:
@@ -668,19 +669,27 @@ def fingerprint_ids(rows):
     return sorted({r.get("fingerprint", {}).get("model") or "none" for r in rows})
 
 
+def resumed_name(folder):
+    """The folder name in `folder`'s resumed.txt; None: it resumed none; "": the file names no result folder."""
+    here = os.path.join(folder, RESUMED)
+    if not os.path.lexists(here):
+        return None
+    try:
+        name = raw(here).decode("utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return name if DAY.fullmatch(name) else ""
+
+
 def resume_chain(base, folder):
     """(the cut folder and every folder it resumed, by resumed.txt, to the first one; why a link is unreadable or None).
     A name is a day folder of `base` or nothing is read."""
     links = [folder]
     while True:
-        here = os.path.join(links[-1], RESUMED)
-        if not os.path.lexists(here):
+        name = resumed_name(links[-1])
+        if name is None:
             return links, None
-        try:
-            name = raw(here).decode("utf-8").strip()
-        except (OSError, UnicodeDecodeError):
-            name = ""
-        why = ("names no result folder" if not DAY.fullmatch(name)
+        why = ("names no result folder" if not name
                else "names %s: a loop" % name if name in [os.path.basename(f) for f in links]
                else None if os.path.isfile(os.path.join(base, name, "runs.jsonl"))
                else "names %s, which is gone or holds no runs.jsonl" % name)
@@ -710,8 +719,11 @@ def resume_why(base, folder, models, roles, judge):
     row with no fingerprint is not counted: its run is never reused anyway. An earlier resume is read from resumed.txt: a resumed folder may have given no new run to the one that resumed it."""
     own = os.path.basename(folder)
     for day in days_of(base):
-        if day != own and text_at(os.path.join(base, day, RESUMED)).strip() == own:
+        name = resumed_name(os.path.join(base, day)) if day != own else None
+        if name == own:
             return "already resumed in %s/%s" % (os.path.basename(base), day)
+        if name == "":
+            return "perhaps already resumed: %s/%s/%s names no result folder; restore it" % (os.path.basename(base), day, RESUMED)
     runs = read_jsonl(os.path.join(folder, "runs.jsonl"))
     armed = fingerprint_ids(r for r in runs if r["arm"] != "judge")
     if set(armed) - set(models) \
@@ -738,6 +750,19 @@ def resume_runs(root, name, value, doc, role, model, arms):
     if why:
         raise Refuse("--resume %r: %s; without --resume every new run is launched" % (value, why))
     return tuple(r["run"] for r in read_jsonl(os.path.join(folder, "runs.jsonl"))), os.path.basename(folder)
+
+
+def check_drift(ex, value, model):
+    """--resume: when no finished new run has this step's harness, effort, launch, tree and endpoint, all would be launched
+    again with no word: refused before any launch. A mixed folder (the harness updated mid-step) and a task's own fields are
+    arm_rows' line."""
+    spec = spec_for(ex, model, "resume", CANDIDATE, {"tree": ex.doc["export"]["sha"], "task": "", "rules_bundle": ""}, "command")
+    step = arm.fingerprint(spec, arm.harness_version(spec, ex.root))
+    fields = [arm.compare(r["fingerprint"], step, ("task", "rules_bundle")) for r in (ex.prior[0][rid] for rid in ex.resume)
+              if r["arm"] == CANDIDATE and r["status"] == "measured"]
+    if fields and None not in fields:
+        raise Refuse("--resume %r: its finished new runs have another %s than this step: all would be launched again; without --resume every new run is launched"
+                     % (value, " and ".join(sorted(set(fields)))))
 
 
 def limit_exit(launch, model):
@@ -1299,7 +1324,12 @@ def arm_rows(ex, task, row):
     built = fresh(ex, task, row)
     probe = call_arm(spec_for(ex, row["model"], built[0], row["id"], built[2], "command", built_role(row, ex.role)), built[1],
                      side(ex, "probe", built[0]), dry=True)
-    return reuse(ex, task, row, probe.get("fingerprint")) or run_once(ex, task, row, built)
+    kept = reuse(ex, task, row, probe.get("fingerprint"))
+    lost = [] if kept or row["id"] != CANDIDATE else [r for r in (ex.prior[0][rid] for rid in ex.resume)
+                                                      if (r["arm"], r.get("task"), r["status"]) == (CANDIDATE, task, "measured")]
+    if lost:
+        print("resume: %s: %d finished new run(s) not taken (their fingerprint, key or judge head differs, or a judge failed): launched again" % (task, len(lost)))
+    return kept or run_once(ex, task, row, built)
 
 
 def repeated(ex, task, row, scores):
@@ -1519,6 +1549,8 @@ def run(a):
     ex.resume, ex.resumed = resume_runs(a.root, name, a.resume, doc, role, model, [r["id"] for r in rows])
     ex.limits = limit_exit(doc["launch"], model)
     ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
+    if ex.resumed:
+        check_drift(ex, a.resume, model)
     ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)

@@ -1869,6 +1869,8 @@ def test_git_children_drop_the_callers_git_variables(world, monkeypatch, tmp_pat
     repo = world[1]["export"]["repo"]
     assert seeded.git(repo, "rev-parse", "HEAD").returncode == seeded.arm.git(["rev-parse", "HEAD"], repo)[0] == 0
     assert seeded.arm.sh(["git", "rev-parse", "HEAD"], repo)[0] == 0 and seeded.run_check(["git", "rev-parse", "HEAD"], repo) == "missed"
+    assert seeded.arm.run_cmd(["git", "rev-parse", "HEAD"], repo)[0] == 0 and "GIT_DIR" in seeded.arm.arm_env(os.environ)[1]
+    assert "GIT_DIR" not in seeded.arm.child_env({"env": {}, "unset": []})[0]
 
 
 def test_snapshot_commits_an_ignored_file(tmp_path):  # expected from: edge 8
@@ -1885,3 +1887,22 @@ def test_a_dated_id_and_a_chain_of_two_judges(tmp_path):  # expected from: edges
     rows = "".join(json.dumps({"arm": "judge", "fingerprint": {"model": m}}) + "\n" for m in ("a", "b"))
     seeded.put_file(str(tmp_path), "runs.jsonl", rows.encode())
     assert "judge_model" not in seeded.judge_why(str(tmp_path), str(tmp_path), "b")
+    seeded.put_file(str(tmp_path), "runs.jsonl", b'{"arm": "judge"}\n')  # a judge row with no id is not counted (F5)
+    assert seeded.judge_why(str(tmp_path), str(tmp_path), "b") is None
+
+
+@pytest.mark.parametrize("name,word,code,said", [  # expected from: L-687VTL's class, no carried run is launched again with no word
+    ("harness", None, 2, "have another harness than this step"), ("effort", None, 2, "have another effort than this step"),
+    ("key", None, 0, "resume: critic/T1: 2 finished new run(s) not taken"), ("other", b"\xff", 2, "names no result folder; restore it")])
+def test_resume_says_what_it_would_launch_again(world, monkeypatch, capsys, name, word, code, said):
+    root, cut = cut_run(world, monkeypatch, "resume drift " + name)
+    launch = dict(world[1]["launch"], **({"effort": "high"} if name == "effort" else {}))
+    lay(world[0], dict(world[1], launch=launch), key=dict(KEY, canary=KEY["canary"] + "x") if name == "key" else KEY, name="resume drift " + name)
+    if name == "harness":
+        monkeypatch.setattr(arm, "run_cmd", lambda argv, cwd, env=None: (0, "fixture 2") if "-c" in argv else fake_cmd(argv, cwd))
+    if word:
+        shutil.copytree(cut, cut + "-7")
+        seeded.put_file(cut + "-7", "resumed.txt", word)
+    capsys.readouterr()
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut]) == code
+    assert said in capsys.readouterr().out
