@@ -16,7 +16,8 @@ after its `send` or its `take`, and one whose id stands neither in such a commit
 A computer sends only with "talks": true in `~/.forge/spend/setting.json`, a cloud host only when the branch is already there.
 The repository and the test that it is private are the counts' (spend_share.py); the clone `talks/`, its lock and its branch are
 this tool's own. Every text is masked before it is written into the clone and scanned before the commit: the scan proves that the
-mask ran, not that no secret is left. No line on screen holds a value or the address.
+mask ran, not that no secret is left. No line on screen holds a value or the address; of a page's line it does not know `take`
+shows the number, and the line itself only when it is a head whose kind is words.
 Exit 0: done, or not switched on; 1: `take` lacks a page; 3: nothing sent or taken, the line says why. `find` exits as memory.py does.
 """
 import argparse
@@ -84,7 +85,7 @@ FOOT = re.compile(r"\[(more|no more) pages \u00b7 first (\S+) \u00b7 last \S+\]"
 EMPTY = "[no messages on this page]"
 ROW = re.compile(r"\[(.+?) (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC(, start only)?\]")
 KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool call, start only": "assistant"}
-LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|tool error)(, start only)?")
+LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|turn stopped or failed|tool error)(, start only)?")
 ESCAPED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])")  # the page shows `<tag>` as `<\tag>`; `<\w+>` is a message's own
 OFF = "not shared: talks are not switched on"
 STANDS = "its text stands here: a taken text is written once"
@@ -93,6 +94,10 @@ NOT_OURS = "the branch forge-talks of %s holds other files: nothing was sent. Na
 
 class Off(Exception):
     pass
+
+
+class Unknown(Exception):
+    """A line of a page has no known form; its arguments: the line, its number on the page, the page's before_id."""
 
 
 def secrets_of(environ):
@@ -380,8 +385,8 @@ def unaddressed(exc, url, path):
     """A refusal of the counts' clone, on one line and without the address it names. git's words are cut at 200 characters and
     a host names its pages, so any address goes, a part of one too."""
     words = re.sub(r"(?:[A-Za-z][\w+.-]*://|[\w.-]+@)[^\s'\")]+", "the repository", str(exc).replace(url, "the repository"))
-    for name in (path, path.removesuffix(".git")):
-        words = words.replace(name, "the repository")
+    for name in (path, path.removesuffix(".git")):  # with its host, and in any case: hosts take a path in either
+        words = re.sub(r"(?i)(?:[\w.-]{1,100}(?::\d+)?[/:])?" + re.escape(name), "the repository", words)
     return "; ".join(words.splitlines())
 
 
@@ -569,10 +574,10 @@ def chain(pages):
     return got[::-1]
 
 
-def rows_of(body):
+def rows_of(page):
     """[[kind, stamp, lines]] of one page. Only a head at the margin opens a row; another line there puts the page in doubt."""
     got = []
-    for line in body:
+    for at, line in enumerate(page["body"], 2):  # line 1 of a page is its preamble
         head = ROW.fullmatch(line)
         kind = head[1] + (head[4] or "") if head else ""
         if kind in KEPT or LEFT.fullmatch(kind):
@@ -580,7 +585,7 @@ def rows_of(body):
         elif got and (line.startswith("  ") or not line.strip()):
             got[-1][2].append(line[2:])
         else:
-            raise memory.Refuse("a line of a page has no known form")
+            raise Unknown(line, at, page["before"])
     return got
 
 
@@ -588,7 +593,7 @@ def text_of(pages):
     """(text in memory's form, "" with no message; its messages; Counter of the rows left out)."""
     blocks, left = [], collections.Counter()
     for page in chain(pages):
-        for kind, stamp, lines in rows_of(page["body"]):
+        for kind, stamp, lines in rows_of(page):
             said = ESCAPED.sub("<", "\n".join(lines)).replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
             if kind not in KEPT:
                 left["calls" if " calls " in kind else LEFT.fullmatch(kind)[1]] += 1
@@ -603,13 +608,30 @@ def text_of(pages):
     return memory.FORM_LINE + "".join(blocks) if blocks else "", len(blocks), left
 
 
-def take_one(folder, sid, pages, left):
+def unknown_form(root, line, at, before):
+    """The refusal that names an unknown line by its number and its page. Only a head is shown, so that its kind can be learned,
+    and only one whose kind is words, which no address is; any other line may be a part of a secret that began above it or on
+    another page, which no mask can know. With no mask, no line."""
+    shown = ""
+    try:
+        head = ROW.fullmatch(mask(line, secrets_of(os.environ), table(root))[0])
+        if head and re.fullmatch("[A-Za-z ,_-]{1,80}", head[1]):
+            shown = ': "%s"' % head[0]
+    except memory.Refuse:
+        pass
+    page = "the page before_id %s" % before if before else "the latest page"
+    return "a line of a page has no known form%s (line %d of %s)" % (shown, at, page)
+
+
+def take_one(root, folder, sid, pages, left):
     """(exit code, the line) of one session; its text is written only from a whole chain."""
     try:
         text, count, dropped = text_of(pages)
     except Gap as gap:
         asked = "before_id %s" % gap.args[0] if gap.args[0] else "no before_id"
         return 1, "a page is missing: call list_events with %s, then take again; nothing was written" % asked
+    except Unknown as exc:
+        return 3, "%s: nothing was written" % unknown_form(root, *exc.args)
     except memory.Refuse as exc:
         return 3, "%s: nothing was written" % exc
     path = memory.text_path(folder, sid)
@@ -633,7 +655,7 @@ def take(a, ids):
     pages = pages_of([sid for sid in ids if sid not in why])
     code, left = 0, collections.Counter()
     for sid in dict.fromkeys(ids):
-        got, line = why.get(sid) or take_one(folder, sid, pages[sid], left)
+        got, line = why.get(sid) or take_one(a.root, folder, sid, pages[sid], left)
         code = max(code, got)
         print("%s: %s" % (sid, line))
     print("left out: %s" % (", ".join("%s %d" % kv for kv in sorted(left.items())) or "none"))
