@@ -77,6 +77,7 @@ KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool 
 LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|tool error)(, start only)?")
 ESCAPED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])")  # the page shows `<tag>` as `<\tag>`; `<\w+>` is a message's own
 OFF = "not shared: talks are not switched on"
+STANDS = "its text stands here: a taken text is written once"
 NOT_OURS = "the branch forge-talks of %s holds other files: nothing was sent. Name another repository in %s"
 
 
@@ -219,19 +220,15 @@ class Talks(spend_share.Clone):
         self.found = super().take()
         return self.found
 
-    def files(self, name):
-        """{file name: content} of one folder of the clone."""
+    def texts(self):
         try:
-            return {os.path.basename(p): read(p) for p in glob.glob(os.path.join(glob.escape(self.shared), name, "*"))}
+            return {os.path.basename(p)[:-4]: read(p) for p in glob.glob(os.path.join(glob.escape(self.shared), "text", "*.txt"))}
         except UnicodeDecodeError:
             raise memory.Refuse("a text of the branch is not UTF-8: nothing was sent")
 
-    def texts(self):
-        return {name[:-4]: text for name, text in self.files("text").items()}
-
     def named(self):
-        """{session id: uuid} of the cloud/ files: whose own text a cloud session has sent."""
-        return {sid: uuid.strip() for sid, uuid in self.files("cloud").items()}
+        """The session ids of the cloud/ files: whose own text a cloud session has sent."""
+        return {os.path.basename(p) for p in glob.glob(os.path.join(glob.escape(self.shared), "cloud", "*"))}
 
     def write(self, rel, text):
         path = os.path.join(self.shared, *rel.split("/"))
@@ -452,29 +449,30 @@ def missing(a):
     if code is None:
         raise memory.Refuse("the commit messages of origin/main cannot be read in %s" % main)
     with fetched(home) as (clone, _):
-        held = set(clone.named()) | set(clone.texts())
+        held = clone.named() | set(clone.texts())
     for sid in dict.fromkeys(LINK.findall(log)):
         if sid not in held and not os.path.exists(memory.text_path(folder, sid)):
             print(sid)
     return 0
 
 
-def page_of(content, asked, when):
-    """One answer of list_events as a page of the chain, or None: a refused or failed call has another form."""
+def page_of(content):
+    """What one answer of list_events shows, or {}: a refused or failed call has another form."""
     if isinstance(content, list):
         content = "\n".join(str(memory.obj(part).get("text", "")) for part in content)
     lines = str(content).rstrip().split("\n")
     foot = FOOT.fullmatch(lines[-1])
     if not foot or not lines[0].startswith(PAGE):
-        return None
+        return {}
     body = lines[1:-1]
     while body and body[-1] in ("", EMPTY):  # a page with no message says it, then a blank line
         body.pop()
-    return {"before": asked.get("before_id"), "when": when, "end": foot[1] == "no more", "first": foot[2], "body": body}
+    return {"end": foot[1] == "no more", "first": foot[2], "body": body}
 
 
 def pages_in(path, pages):
-    """Adds to `pages`, {session id: [page]}, the pages of one transcript: the answers of its own list_events calls."""
+    """Adds to `pages`, {session id: [page]}, the list_events calls of one transcript, each with its answer: `body` is None when
+    the answer is no page, or has not come (the call still runs, its session was killed)."""
     calls = {}
     for _, row in memory.rows({"path": path, "archived": False}):
         content = memory.obj(row.get("message")).get("content")
@@ -482,11 +480,11 @@ def pages_in(path, pages):
             asked = memory.obj(part.get("input"))
             if part.get("type") == "tool_use" and str(part.get("name")).endswith("remote__list_events"):
                 if str(asked.get("session_id")) in pages and not asked.get("after_id"):
-                    calls[str(part.get("id"))] = asked, str(row.get("timestamp") or "")
+                    page = {"before": asked.get("before_id"), "when": str(row.get("timestamp") or ""), "body": None}
+                    calls[str(part.get("id"))] = page
+                    pages[str(asked["session_id"])].append(page)
             elif part.get("type") == "tool_result" and str(part.get("tool_use_id")) in calls:
-                asked, when = calls[str(part["tool_use_id"])]
-                page = page_of(part.get("content"), asked, when) or {"before": asked.get("before_id"), "when": when, "body": None}
-                pages[asked["session_id"]].append(page)
+                calls[str(part["tool_use_id"])].update(page_of(part.get("content")))
 
 
 def pages_of(ids):
@@ -509,12 +507,12 @@ class Gap(Exception):
 
 
 def chain(pages):
-    """The pages from the latest call with no before_id down to `no more pages`, oldest first. When that call's answer is no
-    page (refused, saved to a file), an earlier one does not stand for it: the session may have grown."""
+    """The pages from the latest call with no before_id down to `no more pages`, oldest first. When that call got no
+    page (refused, saved to a file, no answer yet), an earlier one does not stand for it: the session may have grown."""
     got, link, seen = [], None, set()
     while not got or not got[-1]["end"]:
         found = [page for page in pages if page["before"] == link and (link is None or page["body"] is not None)]
-        page = max(found, key=lambda page: page["when"], default=None)
+        page = max(found, key=lambda page: (page["when"], page["body"] is not None), default=None)  # a fork's copy may lack the answer
         if page is None or page["body"] is None:
             raise Gap(link)
         got.append(page)
@@ -568,8 +566,10 @@ def take_one(folder, sid, pages, left):
         return 1, "a page is missing: call list_events with %s, then take again; nothing was written" % asked
     except memory.Refuse as exc:
         return 3, "%s: nothing was written" % exc
-    left.update(dropped)
     path = memory.text_path(folder, sid)
+    if os.path.lexists(path):  # a parallel run wrote it while the pages were read
+        return 0, STANDS
+    left.update(dropped)
     if not text:
         return 0, "no message: nothing was written"
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -581,9 +581,9 @@ def take(a, ids):
         raise memory.Refuse("take reads an id of the form session_... only: nothing was written")
     _, folder, home = archive_of(a)
     with fetched(home) as (clone, _):
-        why = dict.fromkeys(clone.texts(), (0, "its text stands in the branch, `send` brings it: a taken text is written once"))
+        why = dict.fromkeys(clone.texts(), (0, "its text stands in the branch, a `send` that is switched on brings it: a taken text is written once"))
         why.update(dict.fromkeys(clone.named(), (3, "the branch holds its cloud/ file: the session sends its own text")))
-    why.update((sid, (0, "its text stands here: a taken text is written once")) for sid in ids if os.path.lexists(memory.text_path(folder, sid)))
+    why.update((sid, (0, STANDS)) for sid in ids if os.path.lexists(memory.text_path(folder, sid)))
     pages = pages_of([sid for sid in ids if sid not in why])
     code, left = 0, collections.Counter()
     for sid in dict.fromkeys(ids):

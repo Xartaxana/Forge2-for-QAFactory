@@ -346,7 +346,7 @@ def row(kind, *lines):
 
 
 def paged(at, name, *calls):
-    """A transcript that made these calls of the tool: (before_id or an input's keys, the answer), the later one later."""
+    """A transcript that made these calls of the tool: (before_id or an input's keys, the answer or None), the later one later."""
     lines = [{"message": None}, {"message": "s"}, {"message": {"content": ["list_events", None, {"type": "tool_use", "input": None}]}}]
     for n, (asked, answer) in enumerate(calls):
         asked = asked if isinstance(asked, dict) else {"before_id": asked} if asked else {}
@@ -354,7 +354,7 @@ def paged(at, name, *calls):
         use = {"type": "tool_use", "id": ident, "name": "mcp__claude-code-remote__list_events",
                "input": dict(asked, session_id="session_01Ab")}
         lines += [{"type": "assistant", "timestamp": "2026-12-02T10:%02d:00Z" % n, "message": {"content": [use]}},
-                  {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": ident, "content": answer}]}}]
+                  {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": ident, "content": answer}]}}][:2 if answer else 1]
     session(at, name, *lines)
 
 
@@ -373,6 +373,7 @@ NEWER, OLDER = page("f2", row("Claude", "newer")), page("f9", row("message to Cl
     ([(None, NEWER), ("f2", OLDER), (None, page("f7", row("Claude", "grown")))], 1, "with before_id f7, then", None),
     # the latest first page was refused or saved to a file: an earlier one does not stand for it
     ([(None, page("f1", row("Claude", "only"), more=False)), (None, "Output has been saved")], 1, "with no before_id, then", None),
+    ([(None, page("f1", row("Claude", "only"), more=False)), (None, None)], 1, "with no before_id, then", None),  # not answered yet
     ([(None, page("f1", "a line at the margin", more=False))], 3, "a line of a page has no known form", None),
     ([(None, page("f1", row("Claude says", "x"), more=False))], 3, "a line of a page has no known form", None),
     ([(None, page("f1", row("Claude", "x")))], 1, "with before_id f1, then", None),
@@ -424,6 +425,16 @@ def test_a_taken_text_is_written_once(tmp_path, monkeypatch, capsys, world):
     assert lines == [(0, "session_01Ab: no message: nothing was written"), (0, "session_01Ab: taken: 1 messages"),
                      (0, "session_01Ab: its text stands here: a taken text is written once")]
     assert "a long walnut" in (a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")
+
+
+def test_a_text_written_while_the_pages_are_read_stays(tmp_path, monkeypatch, capsys, world):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    paged(a, "lead", (None, page("f1", row("Claude", "a"), more=False)))
+    path, real = a / "memory" / "text" / "session_01Ab.txt", talk_share.pages_of
+    monkeypatch.setattr(talk_share, "pages_of", lambda ids: (real(ids), lay(path, version(2)))[0])
+    assert "its text stands here" in run(capsys, root, a, "take", "session_01Ab")[1]
+    assert path.read_text(encoding="utf-8") == version(2)
 
 
 def lay(path, text):
