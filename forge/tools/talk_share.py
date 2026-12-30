@@ -3,15 +3,21 @@
 
 talk_share.py send [--dry]          mask this machine's own texts, send them to the branch forge-talks; on a computer, take the others'
 talk_share.py find <memory.py find flags>      memory.py find; with no archive here, or on a cloud host, over the fetched branch
-Both take --root D and --memory D.
+talk_share.py missing               the cloud sessions of origin/main's commit messages whose text is not here, newest first
+talk_share.py take <session_id>...   the text of a cloud session from the pages `list_events` showed this computer
+All take --root D and --memory D.
+To take: `missing`; a light subagent calls list_events for one session, then with before_id = a page's `first` id, to `no more
+pages`, and answers `done` (a long one: several, each from the id `take` names; a page saved to a file is none: ask fewer); then `take`.
 
 A computer sends only with "talks": true in `~/.forge/spend/setting.json`, a cloud host only when the branch is already there.
 The repository and the test that it is private are the counts' (spend_share.py); the clone `talks/`, its lock and its branch are
 this tool's own. Every text is masked before it is written into the clone and scanned before the commit: the scan proves that the
 mask ran, not that no secret is left. No line on screen holds a value or the address.
-Exit 0: done, or not switched on; 3: nothing sent, the line says why. `find` exits as memory.py does.
+Exit 0: done, or not switched on; 1: `take` lacks a page; 3: nothing sent or taken, the line says why. `find` exits as memory.py does.
 """
 import argparse
+import collections
+import contextlib
 import glob
 import os
 import re
@@ -20,6 +26,7 @@ import time
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [TOOLS, os.path.join(os.path.dirname(TOOLS), "hooks")]
+import band  # config_base: where the host keeps the transcripts
 import memory
 import secret_scan
 import spend_counts
@@ -57,6 +64,16 @@ HEADER = re.compile("^%s$" % memory.BLOCK.pattern, re.M)
 KEY_END = re.compile(r"-{4,5} ?END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)? ?-{4,5}")
 SID = re.compile(r"[A-Za-z0-9_-]+")
 HELD = re.compile(r"text/[A-Za-z0-9_-]+\.txt|cloud/[A-Za-z0-9_-]+")
+CLOUD_ID = re.compile(r"session_[A-Za-z0-9]+")
+LINK = re.compile(r"claude\.ai/code/(session_[A-Za-z0-9]+)")
+# the reading tool's page (measured 30.12.2026): a line of preamble, rows (a head at the margin, the text indented by two), a footer
+PAGE = "The transcript below is verbatim content from another session"
+FOOT = re.compile(r"\[(more|no more) pages \u00b7 first (\S+) \u00b7 last \S+\]")
+EMPTY = "[no messages on this page]"
+ROW = re.compile(r"\[(.+?) (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC(, start only)?\]")
+KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool call, start only": "assistant"}
+LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|tool error)(, start only)?")
+ESCAPED = re.compile(r"<\\(?=/?[A-Za-z])")  # the page shows `<tag` as `<\tag`
 OFF = "not shared: talks are not switched on"
 NOT_OURS = "the branch forge-talks of %s holds other files: nothing was sent. Name another repository in %s"
 
@@ -200,11 +217,19 @@ class Talks(spend_share.Clone):
         self.found = super().take()
         return self.found
 
-    def texts(self):
+    def files(self, name):
+        """{file name: content} of one folder of the clone."""
         try:
-            return {os.path.basename(p)[:-4]: read(p) for p in glob.glob(os.path.join(glob.escape(self.shared), "text", "*.txt"))}
+            return {os.path.basename(p): read(p) for p in glob.glob(os.path.join(glob.escape(self.shared), name, "*"))}
         except UnicodeDecodeError:
             raise memory.Refuse("a text of the branch is not UTF-8: nothing was sent")
+
+    def texts(self):
+        return {name[:-4]: text for name, text in self.files("text").items()}
+
+    def named(self):
+        """{session id: uuid} of the cloud/ files: whose own text a cloud session has sent."""
+        return {sid: uuid.strip() for sid, uuid in self.files("cloud").items()}
 
     def write(self, rel, text):
         path = os.path.join(self.shared, *rel.split("/"))
@@ -212,9 +237,20 @@ class Talks(spend_share.Clone):
         if not memory.write_atomic(path, text):
             raise spend_share.Fault("%s is not written" % rel)
 
+    def superseded(self, mark, coming):
+        """({session id: uuid}, the session ids whose taken text goes): the session's own text is in the branch or about to be."""
+        named = dict(self.named(), **dict([mark] if mark else []))
+        return named, {sid for sid, uuid in named.items() if uuid in coming}
+
+    def remove(self, gone, branch):
+        for sid in gone & set(branch):
+            os.remove(os.path.join(self.shared, "text", sid + ".txt"))
+            del branch[sid]
+
     def send(self, own, mark):
-        """((own texts sent, places per masked text, whether a standing text was masked, the branch's texts), None or git's
-        words on a refused push). own: {sid: (masked text, its places, has a source here)}; mark: (session id, uuid) or None."""
+        """((own texts sent, places per masked text, whether a standing text was masked, the branch's texts, {session id: uuid}
+        of the cloud/ files), None or git's words on a refused push). own: {sid: (masked text, its places, has a source here)};
+        mark: (session id, uuid) or None."""
         if not self.found and spend_share.on_cloud():
             raise Off()
         sent, counts, old, branch = 0, [], False, {}
@@ -224,7 +260,10 @@ class Talks(spend_share.Clone):
                 old = True
                 counts.append(found)
                 self.write("text/%s.txt" % sid, branch[sid])
+        named, gone = self.superseded(mark, set(branch) | set(own))
         for sid, (text, found, source) in own.items():
+            if sid in gone:
+                continue
             there, less = branch.get(sid), False
             if there:
                 text, less = carried(text, there)
@@ -238,9 +277,10 @@ class Talks(spend_share.Clone):
                 counts.append(found)
         if mark and mark[1] in branch:
             self.write("cloud/" + mark[0], mark[1] + "\n")
+        self.remove(gone, branch)
         if any(places(text, self.values, self.rows) for text in branch.values()):
             raise memory.Refuse("the scan still finds a match: nothing was sent")
-        got = sent, [n for n in counts if n], old, branch
+        got = sent, [n for n in counts if n], old, branch, named
         self.must("add", "-A", "-f")
         if self.dry or not self.must("diff", "--cached", "--quiet", ok=(0, 1))[0]:
             return got, None
@@ -326,6 +366,15 @@ def take_back(folder, branch, sources):
     return taken
 
 
+def drop_taken(folder, named):
+    """A taken text leaves the memory folder once its session's own text stands there."""
+    for sid, uuid in named.items():
+        path = memory.text_path(folder, sid)
+        if memory.kept(memory.text_path(folder, uuid)):
+            with contextlib.suppress(OSError):  # absent, or held by another program: the next send tries again
+                os.remove(path)
+
+
 def main_of(root):
     main, why = HIO.main_checkout(root)
     if main is None:
@@ -367,8 +416,11 @@ def send(a):
         try:
             clone = Talks(home, url, path, time.monotonic() + spend_share.WAIT)
             clone.values, clone.rows, clone.dry = values, rows, a.dry
-            sent, counts, old, branch = spend_share.rounds(clone, own, mark)
-            taken = 0 if cloud or a.dry else take_back(folder, branch, sources)
+            sent, counts, old, branch, named = spend_share.rounds(clone, own, mark)
+            taken = 0
+            if not (cloud or a.dry):
+                taken = take_back(folder, branch, sources)
+                drop_taken(folder, named)
         finally:
             spend_share.journal.release_lock(held)
     except memory.Refuse as exc:
@@ -381,8 +433,9 @@ def send(a):
         "would send" if a.dry else "sent", sent, taken, sum(counts), len(counts)))
 
 
-def fetch(home, into):
-    """The branch's texts written into `into`/text, only those that differ."""
+@contextlib.contextmanager
+def fetched(home):
+    """(clone, whether there is a branch): the clone made equal to the branch, under talks.lock; no refusal names the address."""
     file = spend_share.setting_file()
     if not os.path.exists(file):
         raise memory.Refuse("no setting at %s" % file)
@@ -392,16 +445,179 @@ def fetch(home, into):
         try:
             clone = Talks(home, url, path, time.monotonic() + spend_share.NET_WAIT)
             clone.check_address()
-            if not clone.take():
-                raise memory.Refuse("there is no branch forge-talks yet")
-            for sid, text in clone.texts().items():
-                dest = memory.text_path(into, sid)
-                if memory.kept(dest) != text:
-                    memory.write_atomic(dest, text)
+            yield clone, clone.take()
         finally:
             spend_share.journal.release_lock(held)
     except (memory.Refuse, spend_share.Fault) as exc:
         raise memory.Refuse(unaddressed(exc, url, path))
+
+
+def fetch(home, into):
+    """The branch's texts written into `into`/text, only those that differ."""
+    with fetched(home) as (clone, there):
+        if not there:
+            raise memory.Refuse("there is no branch forge-talks yet")
+        for sid, text in clone.texts().items():
+            dest = memory.text_path(into, sid)
+            if memory.kept(dest) != text:
+                memory.write_atomic(dest, text)
+
+
+def archive_of(a):
+    """(main checkout, memory folder, the tool's home) of `missing` and `take`."""
+    main = main_of(a.root)
+    return main, memory.memory_dir(a.memory, main), spend_counts.folder(main)
+
+
+def missing(a):
+    main, folder, home = archive_of(a)
+    code, log, _ = spend_share.journal.git_rc(main, ["log", "--format=%B", "origin/main", "--"], spend_share.NET_WAIT)
+    if code is None:
+        raise memory.Refuse("the commit messages of origin/main cannot be read in %s" % main)
+    with fetched(home) as (clone, _):
+        named = clone.named()
+    for sid in dict.fromkeys(LINK.findall(log)):
+        if sid not in named and not os.path.exists(memory.text_path(folder, sid)):
+            print(sid)
+    return 0
+
+
+def page_of(content, asked, when):
+    """One answer of list_events as a page of the chain, or None: a refused or failed call has another form."""
+    if isinstance(content, list):
+        content = "\n".join(str(memory.obj(part).get("text", "")) for part in content)
+    lines = str(content).rstrip().split("\n")
+    foot = FOOT.fullmatch(lines[-1])
+    if not foot or not lines[0].startswith(PAGE):
+        return None
+    body = lines[1:-1]
+    while body and body[-1] in ("", EMPTY):  # a page with no message says it, then a blank line
+        body.pop()
+    return {"before": asked.get("before_id"), "when": when, "end": foot[1] == "no more", "first": foot[2], "body": body}
+
+
+def pages_in(path, pages):
+    """Adds to `pages`, {session id: [page]}, the pages of one transcript: the answers of its own list_events calls."""
+    calls = {}
+    for _, row in memory.rows({"path": path, "archived": False}):
+        content = memory.obj(row.get("message")).get("content")
+        for part in map(memory.obj, content if isinstance(content, list) else []):
+            asked = memory.obj(part.get("input"))
+            if part.get("type") == "tool_use" and str(part.get("name")).endswith("remote__list_events"):
+                if str(asked.get("session_id")) in pages and not asked.get("after_id"):
+                    calls[str(part.get("id"))] = asked, str(row.get("timestamp") or "")
+            elif part.get("type") == "tool_result" and str(part.get("tool_use_id")) in calls:
+                asked, when = calls[str(part["tool_use_id"])]
+                page = page_of(part.get("content"), asked, when)
+                if page:
+                    pages[asked["session_id"]].append(page)
+
+
+def pages_of(ids):
+    """{session id: [page]} over this computer's transcripts and their subagents'; a file that lacks every id is not parsed."""
+    pages = {sid: [] for sid in ids}
+    wanted = [sid.encode() for sid in ids]
+    for path in glob.glob(os.path.join(glob.escape(band.config_base()), "projects", "**", "*.jsonl"), recursive=True):
+        try:
+            with open(memory.lp(path), "rb") as fh:
+                blob = fh.read()
+            if b"list_events" in blob and any(sid in blob for sid in wanted):  # gigabytes: a file with no call is not parsed
+                pages_in(path, pages)
+        except memory.BAD_FILE:
+            skip("a transcript cannot be read")
+    return pages
+
+
+class Gap(Exception):
+    """A page of the chain is missing; its argument is the before_id to call with, None for the first."""
+
+
+def chain(pages):
+    """The pages from the latest call with no before_id down to `no more pages`, oldest first."""
+    got, link, seen = [], None, set()
+    while not got or not got[-1]["end"]:
+        found = [page for page in pages if page["before"] == link]
+        if not found:
+            raise Gap(link)
+        got.append(max(found, key=lambda page: page["when"]))
+        link = got[-1]["first"]
+        if link in seen:
+            raise memory.Refuse("the pages lead in a circle")
+        seen.add(link)
+    return got[::-1]
+
+
+def rows_of(body):
+    """[[kind, stamp, lines]] of one page. Only a head at the margin opens a row; another line there puts the page in doubt."""
+    got = []
+    for line in body:
+        head = ROW.fullmatch(line)
+        kind = head[1] + (head[4] or "") if head else ""
+        if kind in KEPT or LEFT.fullmatch(kind):
+            got.append([kind, "%sT%s" % (head[2], head[3]), []])
+        elif got and (line.startswith("  ") or not line.strip()):
+            got[-1][2].append(line[2:])
+        else:
+            raise memory.Refuse("a line of a page has no known form")
+    return got
+
+
+def text_of(pages):
+    """(text in memory's form, "" with no message; its messages; Counter of the rows left out)."""
+    blocks, left = [], collections.Counter()
+    for page in chain(pages):
+        for kind, stamp, lines in rows_of(page["body"]):
+            said = ESCAPED.sub("<", "\n".join(lines)).replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
+            if kind not in KEPT:
+                left["calls" if " calls " in kind else LEFT.fullmatch(kind)[1]] += 1
+                continue
+            if not said.strip() or kind == "message to Claude" and memory.HOST_TEXT.fullmatch(said):
+                left["host text"] += 1
+                continue
+            said = "\n".join(" " + x if memory.BLOCK.fullmatch(x) else x for x in said.split("\n"))
+            if kind.endswith("start only"):
+                said += "\n[start only]"
+            blocks.append("### %d %s %s\n%s\n\n" % (len(blocks) + 1, stamp, KEPT[kind], said))
+    return memory.FORM_LINE + "".join(blocks) if blocks else "", len(blocks), left
+
+
+def take_one(folder, sid, pages, left):
+    """(exit code, the line) of one session; its text is written only from a whole chain."""
+    try:
+        text, count, dropped = text_of(pages)
+    except Gap as gap:
+        asked = "before_id %s" % gap.args[0] if gap.args[0] else "no before_id"
+        return 1, "a page is missing: call list_events with %s, then take again; nothing was written" % asked
+    except memory.Refuse as exc:
+        return 3, "%s: nothing was written" % exc
+    left.update(dropped)
+    path = memory.text_path(folder, sid)
+    old = memory.kept(path)
+    if old is None:
+        return 3, "the text here cannot be read: nothing was written"
+    if not text:
+        return 0, "no message: nothing was written"
+    if not beats(text, old or None, True):
+        return 0, "the text here stays: it is the same or holds more messages"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    return (0, "taken: %d messages" % count) if memory.write_atomic(path, text) else (3, "not written")
+
+
+def take(a, ids):
+    if not all(CLOUD_ID.fullmatch(sid) for sid in ids):
+        raise memory.Refuse("take reads an id of the form session_... only: nothing was written")
+    _, folder, home = archive_of(a)
+    with fetched(home) as (clone, _):
+        named = clone.named()
+    pages = pages_of([sid for sid in ids if sid not in named])
+    code, left = 0, collections.Counter()
+    for sid in dict.fromkeys(ids):
+        got, line = (3, "the branch holds its cloud/ file: the session sends its own text") if sid in named else (
+            take_one(folder, sid, pages[sid], left))
+        code = max(code, got)
+        print("%s: %s" % (sid, line))
+    print("left out: %s" % (", ".join("%s %d" % kv for kv in sorted(left.items())) or "none"))
+    return code
 
 
 def find(a, rest):
@@ -423,21 +639,28 @@ def find(a, rest):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="talk_share.py", description=__doc__, allow_abbrev=False,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("send", "find"))
+    ap.add_argument("cmd", choices=("send", "find", "missing", "take"))
     ap.add_argument("--root", default=os.path.dirname(os.path.dirname(TOOLS)))
     ap.add_argument("--memory")
     ap.add_argument("--dry", action="store_true")
     a, rest = ap.parse_known_args(argv)
     if a.cmd == "find":
         return find(a, rest)
-    if rest:
+    if a.cmd == "take" and not rest:
+        ap.error("take needs a session id")
+    if a.cmd != "take" and rest:
         ap.error("unrecognized arguments: %s" % " ".join(rest))
     try:
+        if a.cmd == "take":
+            return take(a, rest)
+        if a.cmd == "missing":
+            return missing(a)
         send(a)
     except Off:
         print(OFF)
-    except memory.Refuse as exc:
-        print("talks: not shared: %s" % "; ".join(str(exc).splitlines()), file=sys.stderr)
+    except (memory.Refuse, OSError) as exc:
+        print("talks: not %s: %s" % ({"send": "shared", "take": "taken", "missing": "listed"}[a.cmd], "; ".join(str(exc).splitlines())),
+              file=sys.stderr)
         return 3
     return 0
 

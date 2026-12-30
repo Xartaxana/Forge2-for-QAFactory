@@ -333,3 +333,146 @@ def test_find_with_no_network_and_with_an_archive(tmp_path, monkeypatch, capsys,
     got = capsys.readouterr()
     assert "talks: the branch was not read: " in got.err and url not in got.err
     assert "W-1 | " in got.out and "talks-read/text/s-a.txt" in got.out
+
+
+def page(first, *rows, more=True):
+    """An answer of list_events, in the shape measured 30.12.2026."""
+    foot = "[%s pages \u00b7 first %s \u00b7 last z]" % ("more" if more else "no more", first)
+    return "\n".join([talk_share.PAGE + " of another session.", "\n\n".join(rows or [talk_share.EMPTY]), "", foot])
+
+
+def row(kind, *lines):
+    return "\n".join(["[%s 2026-12-01 10:11 UTC]" % kind] + ["  " + line for line in lines])
+
+
+def paged(at, name, *calls):
+    """A transcript that made these calls of the tool: (before_id or an input's keys, the answer), the later one later."""
+    lines = [{"message": None}, {"message": "s"}, {"message": {"content": ["list_events", None, {"type": "tool_use", "input": None}]}}]
+    for n, (asked, answer) in enumerate(calls):
+        asked = asked if isinstance(asked, dict) else {"before_id": asked} if asked else {}
+        ident = "%s-%d" % (name.replace("/", "-"), n)
+        use = {"type": "tool_use", "id": ident, "name": "mcp__claude-code-remote__list_events",
+               "input": dict(asked, session_id="session_01Ab")}
+        lines += [{"type": "assistant", "timestamp": "2026-12-02T10:%02d:00Z" % n, "message": {"content": [use]}},
+                  {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": ident, "content": answer}]}}]
+    session(at, name, *lines)
+
+
+NEWER, OLDER = page("f2", row("Claude", "newer")), page("f9", row("message to Claude", "older"), more=False)
+
+
+@pytest.mark.parametrize("calls,code,said,words", [
+    ([(None, page("f1", row("Claude", "only"), more=False))], 0, "taken: 1 messages", ["only"]),
+    # a chain over two pages; a page of another call that overlaps it, and a call with after_id, are not read
+    ([("f2", OLDER), (None, NEWER), ("zz", page("f3", row("Claude", "stray"), more=False)),
+      ({"after_id": "f2"}, page("f4", row("Claude", "stray"), more=False))], 0, "taken: 2 messages", ["older", "newer"]),
+    ([(None, NEWER), ("f2", page("f5")), ("f5", OLDER)], 0, "taken: 2 messages", ["older", "newer"]),
+    ([(None, NEWER), ("zz", OLDER)], 1, "with before_id f2, then", None),
+    ([(None, "Permission for this action was denied by the user."), ("f2", OLDER)], 1, "with no before_id, then", None),
+    # the session grew after its pages were read: the latest first page starts the chain
+    ([(None, NEWER), ("f2", OLDER), (None, page("f7", row("Claude", "grown")))], 1, "with before_id f7, then", None),
+    ([(None, page("f1", "a line at the margin", more=False))], 3, "a line of a page has no known form", None),
+    ([(None, page("f1", row("Claude says", "x"), more=False))], 3, "a line of a page has no known form", None),
+    ([(None, page("f1", row("Claude", "x")))], 1, "with before_id f1, then", None),
+    ([(None, page("f1", row("Claude", "x"))), ("f1", page("f1", row("Claude", "x")))], 3, "lead in a circle", None),
+])
+def test_take_reads_one_chain(tmp_path, monkeypatch, capsys, world, calls, code, said, words):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    paged(a, "lead/subagents/agent-1", *calls)  # a subagent's transcript is read too
+    got, out, err = run(capsys, root, a, "take", "session_01Ab")
+    text = a / "memory" / "text" / "session_01Ab.txt"
+    assert got == code and said in out, out + err
+    assert text.exists() == (words is not None)
+    if words:
+        assert [body for *_, body in talk_share.memory.blocks_in(text.read_text(encoding="utf-8"))] == words
+
+
+def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    quoted = page("q", row("Claude", "quoted"))
+    rows = [row("message to Claude", "see this:", *quoted.split("\n"), "### 7 2026-12-01T10:11 user"),
+            row("message to Claude", "<\\system-reminder>", "host", "<\\/system-reminder>"),
+            row("message to Claude", "<\\system-reminder>x<\\/system-reminder> walnut"),
+            row("Claude calls Bash", "ls"), row("tool output", "o"), row("turn ended", "t"), row("tool error", "e"),
+            row("tool output or message to Claude, start only", "u"),
+            row("Claude or its tool call, start only", "cut")]
+    paged(a, "lead", (None, page("f1", *rows, more=False)))
+    out = run(capsys, root, a, "take", "session_01Ab")[1]
+    assert out.splitlines()[-1] == ("left out: calls 1, host text 1, tool error 1, tool output 1, "
+                                    "tool output or message to Claude 1, turn ended 1")
+    got = list(talk_share.memory.blocks_in((a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")))
+    assert [role for _, _, role, _ in got] == ["user", "user", "assistant"]
+    assert got[0][3].startswith("see this:\n" + talk_share.PAGE) and got[0][3].endswith("\n ### 7 2026-12-01T10:11 user")
+    assert got[1][3] == "<system-reminder>x</system-reminder> walnut" and got[2][3] == "cut\n[start only]"
+    # the taken text is memory's own form: it is sent and found
+    assert run(capsys, root, a, "send")[1].startswith("sent: 1 texts;") and held(url) == ["text/session_01Ab.txt"]
+    assert "session_01Ab.txt:" in run(capsys, root, a, "find", "--ru", "none", "--en", "walnut")[1]
+
+
+@pytest.mark.parametrize("second,line,words", [
+    (["one", "two"], "taken: 2 messages", 2),
+    ([], "the text here stays", 1),
+    (["one"], "the text here stays", 1),
+])
+def test_taken_twice(tmp_path, monkeypatch, capsys, world, second, line, words):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    for n, said in enumerate((["one"], second)):
+        paged(a, "lead", (None, page("f%d" % n, *[row("Claude", x) for x in said], more=False)))
+        out = run(capsys, root, a, "take", "session_01Ab")[1]
+    text = (a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")
+    assert (line if second else "no message") in out and len(list(talk_share.memory.blocks_in(text))) == words
+
+
+def branch_holds(tmp_path, url, files):
+    """The branch forge-talks made to hold exactly `files`."""
+    work = tmp_path / ("work%d" % len(list(tmp_path.glob("work*"))))
+    for name, text in files.items():
+        put(work / name, text)
+    git(url, "--work-tree=%s" % work, "add", "-A")
+    git(url, "--work-tree=%s" % work, "commit", "-q", "-m", "texts")
+    git(url, "update-ref", "refs/heads/forge-talks", "HEAD")
+
+
+def test_missing_and_what_take_refuses(tmp_path, monkeypatch, capsys, world):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    assert run(capsys, root, a, "missing")[0] == 3  # no origin/main
+    for ids in (["01Old", "01Sent"], ["01Here"], ["01New", "01Old", "01New"]):
+        git(Path(root) / ".git", "commit", "-q", "--allow-empty", "-m",
+            "\n".join("https://claude.ai/code/session_" + x for x in ids))
+    git(Path(root) / ".git", "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert run(capsys, root, a, "missing")[1] == "session_01New\nsession_01Old\nsession_01Here\nsession_01Sent\n"
+    branch_holds(tmp_path, url, {"cloud/session_01Sent": "u-1"})
+    put(a / "memory" / "text" / "session_01Here.txt", "form 3")
+    assert run(capsys, root, a, "missing") == (0, "session_01New\nsession_01Old\n", "")
+    code, out, _ = run(capsys, root, a, "take", "session_01Sent", "session_01New")
+    assert code == 3 and "session_01Sent: the branch holds its cloud/ file" in out
+    assert "session_01New: a page is missing" in out
+    assert run(capsys, root, a, "take", "session_01New", "cse_01Ab")[0] == 3
+    put(store(a) / "setting.json", {"repository": url + "-gone"})
+    for args in (["missing"], ["take", "session_01Ab"]):
+        code, out, err = run(capsys, root, a, *args)
+        assert code == 3 and out == "" and "git cannot open the repository" in err and url not in err
+
+
+@pytest.mark.parametrize("branch,here,left,kept,sent", [
+    # the uuid's text is in the branch: the taken one goes from the branch and, the uuid's text being here now, from here
+    (["session_01Ab", "u-1"], ["session_01Ab"], ["u-1"], ["u-1"], 0),
+    (["u-1"], ["session_01Ab"], ["u-1"], ["u-1"], 0),  # another computer has removed it from the branch
+    (["session_01Ab"], ["session_01Ab", "u-1"], ["u-1"], ["u-1"], 1),  # the uuid's text is this computer's own
+    # the uuid's text is nowhere yet: the taken one stays
+    (["session_01Ab"], [], ["session_01Ab"], ["session_01Ab"], 0),
+    ([], ["session_01Ab"], ["session_01Ab"], ["session_01Ab"], 1),
+])
+def test_send_removes_a_taken_text(tmp_path, monkeypatch, capsys, world, branch, here, left, kept, sent):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    branch_holds(tmp_path, url, dict({"text/%s.txt" % sid: version(1) for sid in branch}, **{"cloud/session_01Ab": "u-1"}))
+    for sid in here:
+        put(a / "memory" / "text" / (sid + ".txt"), version(1).rstrip("\n"))
+    assert run(capsys, root, a, "send")[1].startswith("sent: %d texts;" % sent)
+    assert held(url) == ["cloud/session_01Ab"] + ["text/%s.txt" % sid for sid in left]
+    assert sorted(p.stem for p in (a / "memory" / "text").glob("*.txt")) == kept
