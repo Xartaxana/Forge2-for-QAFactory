@@ -2,6 +2,10 @@
 """Read-only status of the running exam: per result folder the model, arm runs, spend, harness, unmeasured; the total spend."""
 import json, os, sys, collections
 BASE = "C:/QAFactory/forge2-wt/single-exam/measure/runs/forge-roles/all"
+ROOT = os.path.abspath(os.path.join(BASE, "..", "..", "..", ".."))  # BASE is <root>/measure/runs/forge-roles/<set>
+sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
+import run_share, seeded  # a tracked row holds no price: it stands in the full rows under this computer's copies root
+PRICES = run_share.prices(seeded.load_arms(ROOT)["copies_root"], os.path.basename(BASE))
 def rd(f, n):
     p = os.path.join(f, n)
     if not os.path.isfile(p): return []
@@ -10,16 +14,15 @@ def rd(f, n):
         try: out.append(json.loads(l))
         except Exception: pass
     return out
-def num(v):
-    try: return float(v)
-    except Exception: return 0.0
-total, seen = 0.0, set()
+total, seen, launched, figures, none = 0.0, set(), 0, 0, 0
 for d in sorted(os.listdir(BASE)):
     f = os.path.join(BASE, d)
     r = rd(f, "runs.jsonl"); s = rd(f, "scores.jsonl")
     fresh = [x for x in r if x.get("run") not in seen]
     seen.update(x.get("run") for x in r)
-    usd = sum(num(x.get("price")) for x in fresh); total += usd
+    usd = sum(PRICES.get(x.get("run"), 0.0) for x in fresh); total += usd
+    launched += len(fresh); figures += sum(x.get("run") in PRICES for x in fresh)
+    none += sum(x.get("status") == "measured" and x.get("run") not in PRICES for x in fresh)
     a = [x for x in r if x.get("arm") != "judge"]
     if not a: print(d, "no arm rows yet"); continue
     arms = collections.Counter(x.get("arm") for x in a)
@@ -29,4 +32,7 @@ for d in sorted(os.listdir(BASE)):
           "bad catch %d" % sum(1 for x in s if x.get("catch") not in ("caught", "missed")),
           "finished" if os.path.isfile(os.path.join(f, "finished.txt")) else "running")
 print("TOTAL USD %.2f" % total)
-if len(sys.argv) > 1: sys.exit(0 if total < float(sys.argv[1]) else 9)
+print("measured runs with no figure: %d" % none)
+if len(sys.argv) > 1:
+    if launched and not figures: print("cap not judged"); sys.exit(9)  # an unknown price never passes a cap
+    sys.exit(0 if total < float(sys.argv[1]) else 9)

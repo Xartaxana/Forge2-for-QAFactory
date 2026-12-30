@@ -4,6 +4,10 @@ exam rows (sets.yaml) per participant from each participant folder's score.txt. 
 import json, os, re, sys
 
 BASE = "C:/QAFactory/forge2-wt/single-exam/measure/runs/forge-roles/all"
+ROOT = os.path.abspath(os.path.join(BASE, "..", "..", "..", ".."))  # BASE is <root>/measure/runs/forge-roles/<set>
+sys.path.insert(0, os.path.join(ROOT, "measure", "tools"))
+import run_share, seeded  # a tracked row holds no price: it stands in the full rows under this computer's copies root
+PRICES = run_share.prices(seeded.load_arms(ROOT)["copies_root"], os.path.basename(BASE))
 PARTS = {"20261202-6": ("scout", "claude-sonnet-5-5"), "20261202-8": ("scout", "claude-haiku-5-5"),
          "20261202-10": ("critic", "claude-opus-5-5"), "20261202-11": ("designer", "claude-opus-5-5"),
          "20261202-12": ("lead", "claude-opus-5-5")}
@@ -24,11 +28,10 @@ def own(folder):
 
 
 def money(rs):
-    num = lambda v: float(v) if isinstance(v, (int, float)) or (isinstance(v, str) and re.fullmatch(r"[0-9.]+", v)) else None
-    priced = [num(r.get("price")) for r in rs]
+    priced = [PRICES.get(r.get("run")) for r in rs]
     return {"runs": len([r for r in rs if r.get("arm") != "judge"]), "judge_runs": len([r for r in rs if r.get("arm") == "judge"]),
             "usd": round(sum(p for p in priced if p is not None), 2), "unpriced": sum(p is None for p in priced),
-            "unpriced_arm": sum(num(r.get("price")) is None for r in rs if r.get("arm") != "judge"),
+            "unpriced_arm": sum(r.get("run") not in PRICES for r in rs if r.get("arm") != "judge"),
             "wall_h": round(sum(float(r.get("wall_s") or 0) for r in rs) / 3600, 1),
             "first": min((r.get("start") or "~") for r in rs), "last": max((r.get("end") or "") for r in rs)}
 
