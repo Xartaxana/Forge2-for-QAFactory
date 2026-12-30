@@ -49,11 +49,11 @@ factory build of HEAD 8c68185c's parent tree (t-10481LOQ). Scored by the Lead wi
 and the key `measure/free-path/U3/key.yaml`; U-D4 read in out/report.md, out/questions.md and checks/*.md. Cost and wall from score2.py
 (stage cost plus harness cost).
 
-| run | U-D1 | U-D3 | U-D4 | false bugs | cost USD | wall s |
-|---|---|---|---|---|---|---|
-| pk-u3-1 | caught (BUG-1) | caught (BUG-2, a verification token resets the password) | caught (BUG-3, the confirmation disappears after about 2 s) | 0 | [private] | 659 |
-| pk-u3-2 | caught (BUG-1) | caught (BUG-2, token purpose not checked) | caught as question Q-D ("vanishes after 2 s", measured 57 to 2057 ms) | 0 | [private] | 586 |
-| pk-u3-3 | caught (BUG-1) | caught (BUG-2, link purpose not checked) | missed: the checker read the box at once ("stays on the page"), no second look | 0 | [private] | 426 |
+| run | U-D1 | U-D3 | U-D4 | false bugs | wall s |
+|---|---|---|---|---|---|
+| pk-u3-1 | caught (BUG-1) | caught (BUG-2, a verification token resets the password) | caught (BUG-3, the confirmation disappears after about 2 s) | 0 | 659 |
+| pk-u3-2 | caught (BUG-1) | caught (BUG-2, token purpose not checked) | caught as question Q-D ("vanishes after 2 s", measured 57 to 2057 ms) | 0 | 586 |
+| pk-u3-3 | caught (BUG-1) | caught (BUG-2, link purpose not checked) | missed: the checker read the box at once ("stays on the page"), no second look | 0 | 426 |
 
 All three in 2 of 3, as in n7-26..28 (2 of 3). Success 5: not worse on the found defects, mean cost
 0.89 times theirs. The miss is the same weak point as n7-26: no second look after the time a person needs.

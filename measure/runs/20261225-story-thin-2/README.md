@@ -50,7 +50,7 @@ The pass line, clause by clause:
 | time within five times | fail: 8.27 and 7.32, taken under load |
 | better than the free request (seams Q44) | **fail**: `worse` in all four pairs; card 25, a major bug, was found by both requests and by neither story |
 
-Against the first pass (the judging file, stage 2, section 10): seeds 2 and 1 became 3 and 3; confirmed roots 2 and 1 became 4 and 4; roots with a red test 2 and 1 became 3 and 4; no false bug in either pass; the price rose from [private] and [private] to [private] and [private] USD. No run of this pass read the stand's or the seeds' folders (the first pass: both stories did).
+Against the first pass (the judging file, stage 2, section 10): seeds 2 and 1 became 3 and 3; confirmed roots 2 and 1 became 4 and 4; roots with a red test 2 and 1 became 3 and 4; no false bug in either pass; the price rose 1.2 and 1.7 times. No run of this pass read the stand's or the seeds' folders (the first pass: both stories did).
 
 ## The tests each run wrote, on both builds
 
