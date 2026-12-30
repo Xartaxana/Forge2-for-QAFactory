@@ -125,7 +125,7 @@ the block written anew by `blocks --write`. A defect of the product met on the w
    Release). The Lead of the release writes what changed, by hand, from the `docs:` lines of the merged commits;
    `readme` builds the release's README from the overview inside the package, the key `release` of the data file and
    those notes. The README is never edited by hand: a wrong line is mended where it came from, the old file is deleted,
-   and `readme` runs again.
+   and `readme` runs again; a line of the overview needs a new package first, since `readme` reads the one inside it.
    In the move of the publication the Lead of the release closes the release's milestone record with the commit of the release notes.
 
 ## D. The sweep after a change of the idea
