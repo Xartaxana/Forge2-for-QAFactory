@@ -8,6 +8,7 @@ talk_share.py take <session_id>...   the text of a cloud session from the pages 
 All take --root D and --memory D.
 To take: `missing`; a light subagent calls list_events for one session, then with before_id = a page's `first` id, to `no more
 pages`, and answers `done` (a long one: several, each from the id `take` names; a page saved to a file is none: ask fewer); then `take`.
+Take a session that has ended: `missing` does not name one that went on after its `send` or its `take`.
 
 A computer sends only with "talks": true in `~/.forge/spend/setting.json`, a cloud host only when the branch is already there.
 The repository and the test that it is private are the counts' (spend_share.py); the clone `talks/`, its lock and its branch are
@@ -73,7 +74,8 @@ EMPTY = "[no messages on this page]"
 ROW = re.compile(r"\[(.+?) (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC(, start only)?\]")
 KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool call, start only": "assistant"}
 LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|tool error)(, start only)?")
-ESCAPED = re.compile(r"<\\(?=/?[A-Za-z])")  # the page shows `<tag` as `<\tag`
+ESCAPED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])")  # the page shows `<tag>` as `<\tag>`; `<\w+>` is a message's own
+CUT = "\n[start only]"
 OFF = "not shared: talks are not switched on"
 NOT_OURS = "the branch forge-talks of %s holds other files: nothing was sent. Name another repository in %s"
 
@@ -170,9 +172,21 @@ def version(text):
     return int(form[1]) if form else 0, sum(1 for _ in memory.blocks_in(text))
 
 
+def cuts(new, old):
+    """Whether `new` shows only the start of a message that `old` holds whole: the reading tool's page cut it."""
+    whole = [(stamp, role, body) for _, stamp, role, body in memory.blocks_in(old) if not body.endswith(CUT)]
+    return any(body.endswith(CUT) and any((stamp, role) == was[:2] and was[2].startswith(body[:-len(CUT)]) for was in whole)
+               for _, stamp, role, body in memory.blocks_in(new))
+
+
+def last(text):
+    """The time of a text's newest message, "" with none."""
+    return max((stamp for _, stamp, _, _ in memory.blocks_in(text)), default="")
+
+
 def beats(new, old, tie):
     """Whether `new` replaces `old` (None: there is none); `tie`: at one form and number `new` stands."""
-    return old is None or new != old and (version(new) > version(old) or tie and version(new) == version(old))
+    return old is None or new != old and not cuts(new, old) and (version(new) > version(old) or tie and version(new) == version(old))
 
 
 def messages(text):
@@ -237,10 +251,12 @@ class Talks(spend_share.Clone):
         if not memory.write_atomic(path, text):
             raise spend_share.Fault("%s is not written" % rel)
 
-    def superseded(self, mark, coming):
-        """({session id: uuid}, the session ids whose taken text goes): the session's own text is in the branch or about to be."""
+    def superseded(self, mark, *held):
+        """({session id: uuid}, the session ids whose taken text goes): the session's own text is in the branch or about to be, and
+        ends no earlier. held: {sid: text} of the branch and of this machine."""
         named = dict(self.named(), **dict([mark] if mark else []))
-        return named, {sid for sid, uuid in named.items() if uuid in coming}
+        ends = {sid: max(last(texts.get(sid, "")) for texts in held) for pair in named.items() for sid in pair}
+        return named, {sid for sid, uuid in named.items() if ends[uuid] and ends[uuid] >= ends[sid]}
 
     def remove(self, gone, branch):
         for sid in gone & set(branch):
@@ -260,7 +276,7 @@ class Talks(spend_share.Clone):
                 old = True
                 counts.append(found)
                 self.write("text/%s.txt" % sid, branch[sid])
-        named, gone = self.superseded(mark, set(branch) | set(own))
+        named, gone = self.superseded(mark, branch, {sid: text for sid, (text, _, _) in own.items()})
         for sid, (text, found, source) in own.items():
             if sid in gone:
                 continue
@@ -367,10 +383,11 @@ def take_back(folder, branch, sources):
 
 
 def drop_taken(folder, named):
-    """A taken text leaves the memory folder once its session's own text stands there."""
+    """A taken text leaves the memory folder once its session's own text stands there and ends no earlier."""
     for sid, uuid in named.items():
         path = memory.text_path(folder, sid)
-        if memory.kept(memory.text_path(folder, uuid)):
+        taken, own = memory.kept(path), memory.kept(memory.text_path(folder, uuid))
+        if taken and own and last(own) >= last(taken):
             with contextlib.suppress(OSError):  # absent, or held by another program: the next send tries again
                 os.remove(path)
 
@@ -461,6 +478,7 @@ def fetch(home, into):
             dest = memory.text_path(into, sid)
             if memory.kept(dest) != text:
                 memory.write_atomic(dest, text)
+        drop_taken(into, clone.named())
 
 
 def archive_of(a):
@@ -508,9 +526,8 @@ def pages_in(path, pages):
                     calls[str(part.get("id"))] = asked, str(row.get("timestamp") or "")
             elif part.get("type") == "tool_result" and str(part.get("tool_use_id")) in calls:
                 asked, when = calls[str(part["tool_use_id"])]
-                page = page_of(part.get("content"), asked, when)
-                if page:
-                    pages[asked["session_id"]].append(page)
+                page = page_of(part.get("content"), asked, when) or {"before": asked.get("before_id"), "when": when, "body": None}
+                pages[asked["session_id"]].append(page)
 
 
 def pages_of(ids):
@@ -533,13 +550,15 @@ class Gap(Exception):
 
 
 def chain(pages):
-    """The pages from the latest call with no before_id down to `no more pages`, oldest first."""
+    """The pages from the latest call with no before_id down to `no more pages`, oldest first. When that call's answer is no
+    page (refused, saved to a file), an earlier one does not stand for it: the session may have grown."""
     got, link, seen = [], None, set()
     while not got or not got[-1]["end"]:
-        found = [page for page in pages if page["before"] == link]
-        if not found:
+        found = [page for page in pages if page["before"] == link and (link is None or page["body"] is not None)]
+        page = max(found, key=lambda page: page["when"], default=None)
+        if page is None or page["body"] is None:
             raise Gap(link)
-        got.append(max(found, key=lambda page: page["when"]))
+        got.append(page)
         link = got[-1]["first"]
         if link in seen:
             raise memory.Refuse("the pages lead in a circle")
@@ -576,7 +595,7 @@ def text_of(pages):
                 continue
             said = "\n".join(" " + x if memory.BLOCK.fullmatch(x) else x for x in said.split("\n"))
             if kind.endswith("start only"):
-                said += "\n[start only]"
+                said += CUT
             blocks.append("### %d %s %s\n%s\n\n" % (len(blocks) + 1, stamp, KEPT[kind], said))
     return memory.FORM_LINE + "".join(blocks) if blocks else "", len(blocks), left
 
@@ -598,7 +617,7 @@ def take_one(folder, sid, pages, left):
     if not text:
         return 0, "no message: nothing was written"
     if not beats(text, old or None, True):
-        return 0, "the text here stays: it is the same or holds more messages"
+        return 0, "the text here stays: it is the same, or holds more"
     os.makedirs(os.path.dirname(path), exist_ok=True)
     return (0, "taken: %d messages" % count) if memory.write_atomic(path, text) else (3, "not written")
 

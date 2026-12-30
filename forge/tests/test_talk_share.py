@@ -371,6 +371,8 @@ NEWER, OLDER = page("f2", row("Claude", "newer")), page("f9", row("message to Cl
     ([(None, "Permission for this action was denied by the user."), ("f2", OLDER)], 1, "with no before_id, then", None),
     # the session grew after its pages were read: the latest first page starts the chain
     ([(None, NEWER), ("f2", OLDER), (None, page("f7", row("Claude", "grown")))], 1, "with before_id f7, then", None),
+    # the latest first page was refused or saved to a file: an earlier one does not stand for it
+    ([(None, page("f1", row("Claude", "only"), more=False)), (None, "Output has been saved")], 1, "with no before_id, then", None),
     ([(None, page("f1", "a line at the margin", more=False))], 3, "a line of a page has no known form", None),
     ([(None, page("f1", row("Claude says", "x"), more=False))], 3, "a line of a page has no known form", None),
     ([(None, page("f1", row("Claude", "x")))], 1, "with before_id f1, then", None),
@@ -394,18 +396,18 @@ def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
     quoted = page("q", row("Claude", "quoted"))
     rows = [row("message to Claude", "see this:", *quoted.split("\n"), "### 7 2026-12-01T10:11 user"),
             row("message to Claude", "<\\system-reminder>", "host", "<\\/system-reminder>"),
-            row("message to Claude", "<\\system-reminder>x<\\/system-reminder> walnut"),
+            row("message to Claude", "<\\system-reminder>x<\\/system-reminder> walnut <\\w+>"),
             row("Claude calls Bash", "ls"), row("tool output", "o"), row("turn ended", "t"), row("tool error", "e"),
             row("tool output or message to Claude, start only", "u"),
-            row("Claude or its tool call, start only", "cut")]
+            row("Claude or its tool call, start only", "cut"), row("Claude", "<\\system-reminder>x<\\/system-reminder>")]
     paged(a, "lead", (None, page("f1", *rows, more=False)))
     out = run(capsys, root, a, "take", "session_01Ab")[1]
     assert out.splitlines()[-1] == ("left out: calls 1, host text 1, tool error 1, tool output 1, "
                                     "tool output or message to Claude 1, turn ended 1")
     got = list(talk_share.memory.blocks_in((a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")))
-    assert [role for _, _, role, _ in got] == ["user", "user", "assistant"]
+    assert [role for _, _, role, _ in got] == ["user", "user", "assistant", "assistant"]
     assert got[0][3].startswith("see this:\n" + talk_share.PAGE) and got[0][3].endswith("\n ### 7 2026-12-01T10:11 user")
-    assert got[1][3] == "<system-reminder>x</system-reminder> walnut" and got[2][3] == "cut\n[start only]"
+    assert got[1][3] == "<system-reminder>x</system-reminder> walnut <\\w+>" and got[2][3] == "cut\n[start only]"
     # the taken text is memory's own form: it is sent and found
     assert run(capsys, root, a, "send")[1].startswith("sent: 1 texts;") and held(url) == ["text/session_01Ab.txt"]
     assert "session_01Ab.txt:" in run(capsys, root, a, "find", "--ru", "none", "--en", "walnut")[1]
@@ -426,11 +428,28 @@ def test_taken_twice(tmp_path, monkeypatch, capsys, world, second, line, words):
     assert (line if second else "no message") in out and len(list(talk_share.memory.blocks_in(text))) == words
 
 
+def test_a_cut_page_does_not_replace_a_whole_message(tmp_path, monkeypatch, capsys, world):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    cut = "Claude or its tool call, start only"
+    for rows in ([row("Claude", "a long walnut")], [row(cut, "a long"), row(cut, "ls")]):  # the call counts as a message
+        paged(a, "lead", (None, page("f1", *rows, more=False)))
+        out = run(capsys, root, a, "take", "session_01Ab")[1]
+    text = (a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")
+    assert "the text here stays" in out and "a long walnut" in text and not talk_share.beats(text.replace(" walnut", "\n[start only]"), text, True)
+
+
+def lay(path, text):
+    """`put` ends a line as the computer does; a text of the memory has LF alone, else its headers are not seen."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def branch_holds(tmp_path, url, files):
     """The branch forge-talks made to hold exactly `files`."""
     work = tmp_path / ("work%d" % len(list(tmp_path.glob("work*"))))
     for name, text in files.items():
-        put(work / name, text)
+        lay(work / name, text)
     git(url, "--work-tree=%s" % work, "add", "-A")
     git(url, "--work-tree=%s" % work, "commit", "-q", "-m", "texts")
     git(url, "update-ref", "refs/heads/forge-talks", "HEAD")
@@ -472,7 +491,20 @@ def test_send_removes_a_taken_text(tmp_path, monkeypatch, capsys, world, branch,
     a = joins(tmp_path, monkeypatch, "a", url)
     branch_holds(tmp_path, url, dict({"text/%s.txt" % sid: version(1) for sid in branch}, **{"cloud/session_01Ab": "u-1"}))
     for sid in here:
-        put(a / "memory" / "text" / (sid + ".txt"), version(1).rstrip("\n"))
+        lay(a / "memory" / "text" / (sid + ".txt"), version(1))
     assert run(capsys, root, a, "send")[1].startswith("sent: %d texts;" % sent)
     assert held(url) == ["cloud/session_01Ab"] + ["text/%s.txt" % sid for sid in left]
     assert sorted(p.stem for p in (a / "memory" / "text").glob("*.txt")) == kept
+
+
+def test_a_taken_text_that_ends_later_stays(tmp_path, monkeypatch, capsys, world):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    later = version(1, word="walnut") + "### 1 2026-12-01T12:00 user\nlate\n\n"
+    lay(a / "memory" / "text" / "session_01Ab.txt", later)
+    for own, there in ((version(1), True), (later, False)):
+        branch_holds(tmp_path, url, {"text/session_01Ab.txt": later, "text/u-1.txt": own, "text/o.txt": version(1), "cloud/session_01Ab": "u-1"})
+        talk_share.main(["find", "--root", root, "--ru", "none", "--en", "walnut"])  # the folder of `find` is cleared too
+        assert (store(a) / "talks-read" / "text" / "session_01Ab.txt").exists() == there
+        run(capsys, root, a, "send")
+        assert ("text/session_01Ab.txt" in held(url), (a / "memory" / "text" / "session_01Ab.txt").exists()) == (there, there)
