@@ -2056,6 +2056,7 @@ def test_project_pages(world):  # expected from: dispatch t-11783RLO, edges E1-E
     assert len({x[2] for x in lead}) == 3 and critic[0][2] == critic[1][2] != critic[2][2] and critic[0][0]["r"] == b""
     assert [seeded.rules_of(doc, r, "critic") for r in base["arms"][1:]] == [seeded.rules_of(base, r, "critic") for r in base["arms"][1:]]
     seeded.preflight(doc, [new[2]], "critic")
-    with pytest.raises(seeded.Refuse, match="row new: put source c, r missing at " + src[3]["sha"]):
-        seeded.preflight(doc, [new[3]], "architect")
+    for row, role, names in ((new[3], "architect", "c, r"), (new[2], "lead", "c"), (new[3], "critic", "r")):
+        with pytest.raises(seeded.Refuse, match="row new: put source %s missing at %s" % (names, row["source"]["sha"])):
+            seeded.preflight(doc, [row], role)
     assert seeded.main(["run", "--set", "critic", "--arm", "bare", "--root", lay(tmp, doc, name="pages")]) == 0
