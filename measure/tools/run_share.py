@@ -75,6 +75,9 @@ GONE = ("tokens", "usage", "limits", "finding", "peak_context", "reset", "money"
 COUNTS = ("unpriced", "unpriced_arm")  # counts of runs that arm.MONEY matches
 COUNTED = re.compile(r"token|context|usage|percent|reset|cache|^(?:in|out|input|output|prompt|completion)$", re.I)  # a number under another such name: named, never guessed
 MARK = "[private]"
+DOOR = ("door: python -B measure/tools/run_share.py strip <folder or file>; a file it still names: `send <file> --as <its path>` by the same tool, then "
+        "`[private]` by hand for each sum; a stop or a made-up number, no sum of a run: a row in STOPS or KEEP of run_share.py. This check reads the files "
+        "as they stand here, never the commits: commit the cut, and rebuild the branch so that none of its commits holds the sums, before the push")
 
 NUM = r"(?<![\w.,])\d+(?:[ \u00a0\u202f]\d{3}(?!\d))*(?:[.,]\d+)*"
 SIZE = r"(?:\s?(?:[kKMкМ](?![^\W\d_])|thousand|million|тыс\w*\.?|млн\.?|миллион\w*))?"
@@ -100,10 +103,11 @@ READINGS = [re.compile(x, re.I) for x in (
     r"(?:used_percent|resets_at)\\?[\"']?\s*[:=]?\s*\\?[\"']?(" + NUM + r")",
     r"\bresets?(?:\s+at)?\s*[:=]?\s*(" + TIME + r")")]
 ROW = re.compile(r"(\ufeff?\s*(?:[^\s{]+\s*)?)(\{.*\})(\s*)")  # one JSON object, a byte order mark or one word before it
+KEPT = [tree_tools.glob_match(one, False) for one, _ in KEEP]
 
 
 def kept(rel):
-    return any(tree_tools.glob_match(one, False)(rel) for one, _ in KEEP)
+    return any(one(rel) for one in KEPT)
 
 
 def kind_of(rel):
@@ -199,6 +203,8 @@ def cells_of(line, heads):
 
 def spans(line, heads):
     """[(start, end, kind)] of the amounts and limit readings of one line of text; `heads`: its table's column headings."""
+    if not re.search(r"\d", line):  # most lines
+        return []
     got = [(*m.span(1), "amount") for rx in AMOUNTS for m in rx.finditer(line)]
     if LIMIT.search(line):
         got += [(*m.span(1), "limit") for rx in READINGS for m in rx.finditer(line)]
@@ -519,6 +525,8 @@ def main(argv=None):
             return fetch(a.root)
         changed, left, counts = scan(a.root, listed(a.root, ["measure"], False))
         report(counts)
+        if changed or left:
+            print(DOOR)
         return 1 if changed or left else 0
     except (memory.Refuse, OSError) as exc:
         print("runs: nothing was cut: %s" % "; ".join(str(exc).splitlines()), file=sys.stderr)

@@ -20,4 +20,4 @@ Read whole with forge/COORDINATOR.md.
 ## Release
 - The old repository is frozen since 25.11.2026 and is not pushed any more.
 - A release copy equals the package with deletions mirrored; the release fingerprint is checked last; no package update while a request's step runs (discipline; no detector; between steps a request continues on the new package, factory/RULES.md Universality across projects).
-- Public repository: no sum of the owner's usage or spend (tokens, money, limit readings) in a tracked file, commit or PR; shares and request counts may (W-931ZSB).
+- Public repo: no sum of the owner's spend (tokens, money, limit readings) in a file, commit or PR; shares and request counts may (W-931ZSB; measure/: CI `run-sums`).

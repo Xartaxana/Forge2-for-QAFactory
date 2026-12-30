@@ -24,49 +24,9 @@
  "end": "2026-12-22T19:58:15Z",
  "wall_s": 580.688,
  "turns": 26,
- "tokens": {
-  "claude-sonnet-5-5": {
-   "in": 804,
-   "out": 195914,
-   "cache_read": 15813668,
-   "cache_write": 1012881,
-   "cache_write_1h": 110247
-  }
- },
- "harness_cost": {
-  "amount": 6.515305,
-  "currency": "USD"
- },
  "env_dropped": [
   "GITHUB_TOKEN"
  ],
- "money": {
-  "transcripts": 9,
-  "roads": [
-   "led"
-  ],
-  "ended": [
-   [
-    "done"
-   ]
-  ],
-  "tokens": {
-   "claude-sonnet-5-5": {
-    "in": 274,
-    "out": 66434,
-    "cache_read": 5421592,
-    "cache_write": 337627,
-    "cache_write_1h": 39463
-   }
-  },
-  "currency": "USD",
-  "rate_rows": {
-   "claude-sonnet-5-5": "2026-12-01"
-  },
-  "price": 2.2089667,
-  "agree": "one source",
-  "label": "unchecked -- one source"
- },
  "status": "measured",
  "trace": "source unchanged",
  "leak": "leak: paths /c/QAFactory/mybooks-runs/core/config, /c/QAFactory/mybooks-runs/out/bugs/BUG-1, /c/QAFactory/mybooks-runs/roads1-led/MyBooks; phrases none",
@@ -124,5 +84,6 @@
   "/tmp/walk.sh",
   "/token=",
   "/w-"
- ]
+ ],
+ "figures": "private"
 }

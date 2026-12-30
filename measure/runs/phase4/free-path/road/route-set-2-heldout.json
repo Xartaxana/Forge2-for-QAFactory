@@ -22,7 +22,6 @@
     ]
    ],
    "answer_bytes": 0,
-   "cost": 0.0861,
    "result_s": 12.7,
    "gate_problems": [],
    "match": true
@@ -38,7 +37,6 @@
    ],
    "checks": [],
    "answer_bytes": 0,
-   "cost": 0.0723,
    "result_s": 7.6,
    "gate_problems": [],
    "match": true
@@ -54,7 +52,6 @@
    ],
    "checks": [],
    "answer_bytes": 0,
-   "cost": 0.0782,
    "result_s": 10.4,
    "gate_problems": [],
    "match": true
@@ -70,7 +67,6 @@
    ],
    "checks": [],
    "answer_bytes": 0,
-   "cost": 0.0888,
    "result_s": 12.5,
    "gate_problems": [],
    "match": false
@@ -98,7 +94,6 @@
     ]
    ],
    "answer_bytes": 0,
-   "cost": 0.0941,
    "result_s": 14.4,
    "gate_problems": [],
    "match": true
@@ -114,7 +109,6 @@
    ],
    "checks": [],
    "answer_bytes": 0,
-   "cost": 0.092,
    "result_s": 14.1,
    "gate_problems": [],
    "match": true
@@ -142,7 +136,6 @@
     ]
    ],
    "answer_bytes": 0,
-   "cost": 0.115,
    "result_s": 17.5,
    "gate_problems": [],
    "match": true
@@ -156,7 +149,6 @@
    "actions": [],
    "checks": [],
    "answer_bytes": 1310,
-   "cost": 0.0897,
    "result_s": 13.2,
    "gate_problems": [],
    "match": true
@@ -164,5 +156,5 @@
  ],
  "match": 7,
  "of": 8,
- "cost": 0.716
+ "figures": "private"
 }

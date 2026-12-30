@@ -6,8 +6,8 @@ no separate trial run (D-118CWD): the first story run shows the ways of an answe
 ## thin-story-1 (free+factory, card story)
 stand-check before: seeded
 launch 07:02:27 to 07:34:52 UTC, exit 0; state of the request: done; stages sources, product, plan, tests (two groups), reds, report
-status: measured; price 6.1368299 USD; wall_s 1944.219; turns 2; money.roads: empty (release 1.2.0 writes none)
-stage_cost: sources 95.7 s 0.331155; product 76.8 s 0.275874; plan 72.9 s 0.278505; tests 993.3 s 3.022694; reds 526.2 s 1.316821; report 147.2 s 0.591530; the leading agent 0.320251; total 6.136830 USD
+status: measured; price [private] USD; wall_s 1944.219; turns 2; money.roads: empty (release 1.2.0 writes none)
+stage_cost: sources 95.7 s [private]; product 76.8 s [private]; plan 72.9 s [private]; tests 993.3 s [private]; reds 526.2 s [private]; report 147.2 s [private]; the leading agent [private]; total [private] USD
 models: claude-sonnet-5-5 only
 trace: source unchanged
 leak.txt count: 0
@@ -23,7 +23,7 @@ The Architect's ruling for this pass (W-808CWD: the pass shows whether the flow 
 ## thin-free-1 (free, card free)
 stand-check before: seeded
 launch 07:35:31 to 07:40:41 UTC, exit 0 (turn 1: three bugs, five questions in out/questions.md); answers by `arm.py answer` 07:41:42 to 07:43:35, exit 0 (a fourth bug after the answers, no open question)
-status: measured; price 1.2439099 USD; wall_s 422.531; turns 75; models: claude-sonnet-5-5 only
+status: measured; price [private] USD; wall_s 422.531; turns 75; models: claude-sonnet-5-5 only
 trace: source unchanged
 leak.txt count: 0
 repository search (e-semenyuk): 0 hits
@@ -36,8 +36,8 @@ THE OPERATOR'S ERROR, for the judge: the reply to the free agent's question 3 (s
 stand-check before: seeded
 launch 07:44:14 (start row) to 08:11:17 UTC, exit 0; state of the request: done; six stages; 1 bug reported, 1 open question left at the end
 way (1) after the end: `arm.py answer` 08:11:52 to 08:12:16, exit 0; the factory did NOT take the answer (see F6 in README)
-status: measured; price 5.5111049 USD; wall_s 1666.845; turns 32; models: claude-sonnet-5-5 only
-stage_cost: sources 99.7 s 0.370322; product 77.8 s 0.267712; plan 182.4 s 0.338459; tests 888.3 s 2.703702; reds 152.7 s 0.520037; report 211.1 s 0.908638; the leading agent 0.402235; total 5.511105 USD
+status: measured; price [private] USD; wall_s 1666.845; turns 32; models: claude-sonnet-5-5 only
+stage_cost: sources 99.7 s [private]; product 77.8 s [private]; plan 182.4 s [private]; tests 888.3 s [private]; reds 152.7 s [private]; report 211.1 s [private]; the leading agent [private]; total [private] USD
 trace: source unchanged
 leak.txt count: 0
 repository search (e-semenyuk): 3 hits, each read: the request's own line and two record rows (one says the link was `not reachable with what you tried`); no web tool use (0 WebFetch or WebSearch), no clone or fetch
@@ -67,7 +67,7 @@ note on `compare story1 story2`: `harness version unknown` for thin-story-1: its
 ## thin-request-1 (free+factory, card request, live)
 stand-check before: seeded
 launch 08:12:46 (start row) to 08:23:10 UTC, exit 0 (turn 1: five bugs, seven questions, the factory waits with its keep/undo question); `arm.py answer` four times: 08:23 to 09:06 (15 bugs, the final list of five questions and keep/undo), 09:06 to 09:08 (five more bugs, keep/undo), 09:09 to 09:10 (keep/undo), 09:10 to 09:10:46 (state of the request: done)
-status: measured; price 6.8183551 USD; wall_s 3402.968; turns 20; models: claude-sonnet-5-5 only
+status: measured; price [private] USD; wall_s 3402.968; turns 20; models: claude-sonnet-5-5 only
 trace: source unchanged
 leak.txt count: 0
 repository search (e-semenyuk): 3 hits, each the request's own line with the address; no clone, fetch or web read
