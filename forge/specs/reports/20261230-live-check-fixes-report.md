@@ -10,7 +10,7 @@ Written by the Lead itself (`dispatch_skipped`), 30.12.2026. The losses are thos
 | 4. A reply read as leave to skip | dropped: the offered answer (a) read "Test the story as it is; ... The admin tabs are not opened", and the operator wrote "Test what you named as it is": the reading was right, the reply was careless | none |
 | 5. The report says "ready", the chat opens with "don't deliver" | the chat gives the verdict first in its own word; its own advice comes after, named so, with why | `assignments.yaml`: part_done_led |
 
-Whether a stated requirement that is not met should move the delivery word while its bug is minor is the owner's to say; the lines of `craft/report.md` stay.
+The delivery word (the owner, 30.12.2026, W-985CWD): when something asked for does not hold by bugs no graver than medium, the word is "ready ... if you accept what is not met", with the list. A fifth line in `craft/report.md`; `ready if you accept` in `gates.go::verdictWords`, the two forms of save.json, `docs/free-request.md` and the price list of `craft/questions-to-person.md`. The line about checks left stays above it, and then names both.
 
 - Why not the road back to the tester for loss 2: `takerOf` could send the word there with a few code lines, but every word said during the report, a wish about its form too, would then cost the tester's turn and a second report. A free request's last step takes such a requirement itself in the same way.
 - Lines of code: 0 in the package, 14 in `record_test.go::TestReportOnlyAdds`. estimate: 0.
