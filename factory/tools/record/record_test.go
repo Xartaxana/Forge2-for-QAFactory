@@ -340,6 +340,17 @@ func TestReportOnlyAdds(t *testing.T) {
 	refused(t, err, "BUG-1 is a row of story_test", "only adds here")
 	_, _, err = Stale(s, "r-1", report, []string{"BUG-1"}, "x")
 	refused(t, err, "only adds here")
+	// a requirement the person added when the testing was over (the live check of 30.12.2026) comes whole, by hand and with no test
+	src := must(t, s, report, row("sources", f{"what": "w", "where": "question 4", "read": "whole"}))[0]
+	req := must(t, s, report, row("requirements", f{"text": "late", "sources": src}))[0]
+	chk := must(t, s, report, row("checks", f{"requirements": req, "what": "w", "then": []any{"seen"}, "level": "e2e", "mode": "manual", "mode_why": "by hand"}))[0]
+	evd := must(t, s, report, row("evidence", f{"files": "full.log", "shows": "x", "stand": "a", "build": "b"}),
+		row("links", f{"expected": chk + ".1", "why": "after the testing"}), row("cases", f{"checks": chk, "why": "after the testing"}))[0]
+	must(t, s, report, row("results", f{"expected": chk + ".1", "result": "passed", "evidence": evd}))
+	_, err = Revise(s, "r-1", report, []Change{{ID: "REQ-1", Fields: f{"text": "weaker"}}})
+	refused(t, err, "only adds here")
+	_, err = Add(s, "r-1", report, []Draft{row("tests", f{"name": "n", "files": "full.log", "origin": "new"})})
+	refused(t, err, "tests")
 }
 
 // expected from: part B sections 4 and 6 (Init, Load, one lock, one rename, the 8 MiB bound).

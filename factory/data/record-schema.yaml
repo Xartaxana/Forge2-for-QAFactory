@@ -1,5 +1,5 @@
 {"schema": "record-schema/1", "sections": {
-  "sources": {"prefix": "SRC", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test"], "needs": [["what", "where", "read"]], "fields": {
+  "sources": {"prefix": "SRC", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test", "story_report"], "add_only": ["story_report"], "needs": [["what", "where", "read"]], "fields": {
     "what": {"type": "text", "says": "what it is, what in it matters here, and `left out:` what it states and no requirement takes, with why", "shown": true},
     "where": {"type": "text", "says": "its address or path", "shown": true},
     "read": {"type": "text", "says": "how it was read; or not reached, and each way tried", "shown": true}
@@ -8,7 +8,7 @@
     "text": {"type": "text", "says": "the goal and what changes for whom", "shown": true},
     "touches": {"type": "list", "says": "what else the change can reach", "shown": true}
   }},
-  "requirements": {"prefix": "REQ", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test"], "needs": [["text", "sources"], ["text", "assumption"]], "fields": {
+  "requirements": {"prefix": "REQ", "steps": ["story_sources", "story_plan", "story_plan_check", "story_test", "story_report"], "add_only": ["story_report"], "needs": [["text", "sources"], ["text", "assumption"]], "fields": {
     "text": {"type": "text", "says": "one behaviour that can be checked, one fact: what needs an `and` is two rows", "shown": true},
     "sources": {"type": "refs:sources", "says": "what says so", "shown": true},
     "assumption": {"type": "refs:assumptions", "says": "when no source says so: the common logic it rests on; it is shown as an assumption everywhere", "shown": true},
@@ -45,7 +45,7 @@
     "path": {"type": "place", "says": "its file or folder; several rows may name one doc", "shown": true},
     "why": {"type": "text", "says": "why there is none", "shown": true}
   }},
-  "checks": {"prefix": "CHK", "steps": ["story_plan", "story_plan_check", "story_test"], "needs": [["requirements", "what", "then", "level", "mode", "mode_why"], ["requirements", "not_checked"]], "fields": {
+  "checks": {"prefix": "CHK", "steps": ["story_plan", "story_plan_check", "story_test", "story_report"], "add_only": ["story_report"], "needs": [["requirements", "what", "then", "level", "mode", "mode_why"], ["requirements", "not_checked"]], "fields": {
     "requirements": {"type": "refs:requirements", "says": "what it checks, one or more"},
     "what": {"type": "text", "says": "setup and action in a line", "shown": true},
     "then": {"type": "list", "says": "expected results, each one observable thing", "shown": true},
@@ -68,14 +68,14 @@
     "sha256": {"type": "text", "writer": "tool"},
     "bytes": {"type": "count", "writer": "tool"}
   }},
-  "evidence": {"prefix": "EVD", "steps": ["story_test"], "needs": [["files", "shows", "run"], ["files", "shows", "stand", "build"]], "fields": {
+  "evidence": {"prefix": "EVD", "steps": ["story_test", "story_report"], "add_only": ["story_report"], "needs": [["files", "shows", "run"], ["files", "shows", "stand", "build"]], "fields": {
     "files": {"type": "files", "says": "screens, answers, logs; one or more"},
     "shows": {"type": "text", "says": "what they show"},
     "run": {"type": "ref:runs", "says": "the launch they come from"},
     "stand": {"type": "text", "says": "for a look by hand: the stand's name, and how to bring it up when this work did; or none and why"},
     "build": {"type": "text", "says": "for a look by hand: the build and where it was read; or unknown and what was tried"}
   }},
-  "cases": {"prefix": "CASE", "steps": ["story_test"], "needs": [["checks", "path"], ["checks", "why"]], "fields": {
+  "cases": {"prefix": "CASE", "steps": ["story_test", "story_report"], "add_only": ["story_report"], "needs": [["checks", "path"], ["checks", "why"]], "fields": {
     "checks": {"type": "refs:checks", "says": "the checks this file describes"},
     "name": {"type": "text", "says": "the case's title or number in that file; one row a case"},
     "path": {"type": "file", "says": "the case file, in the project's form"},
@@ -87,13 +87,13 @@
     "origin": {"type": "text", "says": "what this work did to it", "known": ["new", "changed", "existing"]},
     "doubles": {"type": "text", "says": "what stands in for a real part, and what that leaves unproven"}
   }},
-  "links": {"prefix": "LNK", "steps": ["story_test"], "needs": [["expected", "test", "assert"], ["expected", "why"]], "fields": {
+  "links": {"prefix": "LNK", "steps": ["story_test", "story_report"], "add_only": ["story_report"], "needs": [["expected", "test", "assert"], ["expected", "why"]], "fields": {
     "expected": {"type": "expected", "says": "what the assert proves"},
     "test": {"type": "ref:tests", "says": "the test that holds the assert"},
     "assert": {"type": "text", "says": "the file, the group or title as the file writes it, the words of the check, and its value, role or place; never a line number"},
     "why": {"type": "text", "says": "why no test proves them"}
   }},
-  "results": {"prefix": "RES", "steps": ["story_test"], "needs": [["expected", "result"]], "fields": {
+  "results": {"prefix": "RES", "steps": ["story_test", "story_report"], "add_only": ["story_report"], "needs": [["expected", "result"]], "fields": {
     "expected": {"type": "expected", "says": "those that got this outcome in this run"},
     "result": {"type": "text", "says": "`unknown` takes every other case, with `why`", "one_of": ["passed", "failed", "blocked", "not run", "unknown"]},
     "blocked_by": {"type": "expected", "says": "for blocked: the failed expected result that stops the way to these"},
