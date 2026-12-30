@@ -3,6 +3,8 @@
 By the Architect's ruling of 27.12.2026 (session 2cf7c849). The case: builder t-11169JHC changed 16 files under `factory/tools/free` and no page
 under `factory/docs`; its dispatch had no `docs:` line and no rule file named one. One node, one builder.
 
+other-vendor: skipped -- the built work was read by the other vendor on 29.12.2026 in `forge/specs/reviews/20261229-forge-pages-against-code-other-vendor-review.md`, which opened `dispatch.py` and `product_docs.py` and spoke of the `docs:` line (the Architect's ruling on row F24 of `forge/specs/20261230-retro-sweep-decisions.md`)
+
 ## The form (exists, not invented here)
 
 `docs: <page path> -- <what changes on it>` or `docs: none -- <why no page changes>`, the same in the dispatch and in the commit message: what
