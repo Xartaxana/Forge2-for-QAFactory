@@ -106,9 +106,9 @@ requirement with no plan item or no check, a check that names no requirement or 
 changed while its criterion stayed old. Each is a finding; none blocks unrelated work. Links that agree prove neither
 coverage nor a passing run.
 
-A worker already running on the old statement: decide at once, do not wait for its review. If the delta undoes what it is
-writing, stop it now and take its hand-back as done and not done. If the delta only adds, let it finish and send the delta
-as the next round.
+A worker already running on the old statement: decide at once, not when its work is reviewed. If the delta undoes what it
+is writing, tell it to stop and hand back done and not done. If the delta only adds, let it finish and send the delta as
+the next round; a critic reads the work only after that round.
 
 ## Before a critic reads the work
 

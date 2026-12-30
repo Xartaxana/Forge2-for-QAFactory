@@ -9,7 +9,7 @@ Where a rule goes: as on 28.12.2026, a lesson goes where it is met (the text a t
 | # | class | what was measured | fix | node |
 |---|---|---|---|---|
 | F1 | the form of a registry record is found by refusals: 24 refusals of `words.py` in 3ddd721b, 2 in de7766db, 1 in fd592104 | a refusal names the fields at fault; the whole form stands only in `add --help` (`words.py::add_help`) | every refusal of `add` ends with one line: `the whole form: python -B forge/tools/words.py add --help` | N1 |
-| F2 | `ci.py --local` red on another session's record: `red: L-707ZSB: named by W-927ZSB of this change` does not say whose record it is | `worklist.py::named_and_left`; the id's last letters are the tag of the session that wrote it | the door line of that check says so: `the letters that end an id are its session's tag: a record of another session is its own to settle` | N1 |
+| F2 | `ci.py --local` red on another session's record: `red: L-707ZSB: named by W-927ZSB of this change` does not say whose record it is | `worklist.py::named_and_left`; the id's last letters are the tag of the session that wrote it | the door line of that check says so: `the tag that ends the W- id is its writer's session: not yours -> that session settles it; yours -> look at the card, whatever its own tag` (the first wording, by the card's tag, sent a session away from its own red: critic t-11718QAK) | N1 |
 | F3 | two processes lived 3.6 and 15.9 hours; the start print showed `old processes: 2` and was not acted on | `session_start.py::old_text`: the row carries no word on what to do unless it is cut; the `hung?:` row of the budget hook does | a row with a count above zero ends with the rule's own words: `parent gone: read its command, then stop it by pid or name it to the owner; a live parent: leave it` | N1 |
 | F4 | 19 times a dispatch, an accept or a commit came before the rule files were read again after a compaction | `budget.py::coordinator_line` says its reminder once, at the first shell or Agent call after the compaction, which is rarely the move it speaks of; then it is silent | the reminder also comes at every Agent or Task call, and at a shell call whose command names `dispatch.py`, `journal.py` or `git commit`, until `forge/COORDINATOR.md` is read. The first print stays. Never a refusal. Error direction: a reminder too many costs one line; a command the text test misses gets what it gets today | N1 |
 | F5 | a blocker closed by the critic's own patch with no further critic, twice in two nights (L-733ZSB, L-750ZSB; D-177EIN) | `journal.py` prints what is owed at a critic's `blocker` return and is silent on a patch the critic wrote | that print gains: `a patch from the critic is a fix too: another critic reads it` | N1 |
@@ -24,11 +24,11 @@ Where a rule goes: as on 28.12.2026, a lesson goes where it is met (the text a t
 
 ### F7, measured (the Lead, 30.12.2026)
 
-`gh run list --status failure` over 27 to 30.12.2026: 40 failed runs, 37 of the workflow `ci`. Their failed rows, read in the logs of the failed jobs: `tests` red in 8 runs, `crap` in 16, `go-dead` 9, `go-cover` 10, `vulture` 3, `release-tree` 6 (each through a failed test).
+`gh run list --status failure` over 27 to 30.12.2026: 40 failed runs, 37 of the workflow `ci`. Their failed rows, read in the logs of the failed jobs: `tests` red in 9 runs, `crap` in 16, `go-dead` 9, `go-crap` 10 (in the job `go-cover`), `vulture` 3, `release-tree` 6 (each through a failed test).
 
 - File mode: 0 runs red on the mode of a real file. The words `M mode` stand in one log only, inside a failed test over a made-up repository. Fewer than two: the fact line is dropped.
 - The complexity clause: `code_owns` covers every `.py` under `forge/tools`, `forge/hooks`, `forge/board` and `measure/tools`, tests aside, so no path lacks it. Nothing to widen.
-- `crap`: 7 of the 16 are exit 3, not judged because the tests failed. The other 9 are a clause that says too little. It asks for a complexity not above 20 without coverage; CI adds coverage. 4 of the 9 runs fell on a complexity of exactly 20 with a few lines uncovered (`words.py::merge3`, `session_start.py::dirty_text`, `chat_gateway.py::read_stream`, `budget.py::evaluate`, `journal.py::write`), 5 on a function that no in-process test runs or half runs (complexity 5 to 17, coverage 0 to 50%). So the clause says what CI adds. Decided by the Lead inside the row's class.
+- `crap`: 7 of the 16 are exit 3, not judged because the tests failed. The other 9 are a clause that says too little. It asks for a complexity not above 20 without coverage; CI adds coverage. 4 of the 9 runs fell on a complexity of exactly 20 with a few lines uncovered (`words.py::merge3`, `session_start.py::dirty_text`, `chat_gateway.py::read_stream`, `budget.py::evaluate`, `journal.py::write`), 5 on a function that no in-process test runs or that one half runs (complexity 5 to 19, coverage 0 to 85.2%). So the clause says what CI adds. Decided by the Lead inside the row's class.
 
 ### Added by the weekly calibration of the same day (`forge/specs/reports/20261230-calibration-4.md`), all into N1
 
@@ -65,15 +65,15 @@ Row F10 (N4) gains a clause, sent as a delta after its plan critic returns: the 
 
 F11, `forge/CLOUD.md`, where it speaks of what a cloud session leaves:
 
-> Which model a cloud session ran on: the `session_model` lines of its journal; for a session older than them, the line `requests by role and model` of its retro file.
+> Which model a cloud session ran on: the `session_model` lines of its journal; for a session older than them, the line `requests by role and model` of its retro file, where it has one.
 
 F12, `.claude/skills/evidence/SKILL.md`, at the end of "A requirement changed mid-work":
 
-> A worker already running on the old statement: decide at once, do not wait for its review. If the delta undoes what it is writing, stop it now and take its hand-back as done and not done. If the delta only adds, let it finish and send the delta as the next round.
+> A worker already running on the old statement: decide at once, not when its work is reviewed. If the delta undoes what it is writing, tell it to stop and hand back done and not done. If the delta only adds, let it finish and send the delta as the next round; a critic reads the work only after that round.
 
-F13, `forge/project/COORDINATOR.md`, Release:
+F13, `forge/project/COORDINATOR.md`, Release (shortened by the Lead to its byte ceiling):
 
-> This repository is public: no sum of the owner's usage or spend (tokens, money, the readings of her plan's limit) goes into a tracked file, a commit message or a pull request; shares and counts of requests may (W-931ZSB).
+> Public repository: no sum of the owner's usage or spend (tokens, money, limit readings) in a tracked file, commit or PR; shares and request counts may (W-931ZSB).
 
 ## Nodes
 
