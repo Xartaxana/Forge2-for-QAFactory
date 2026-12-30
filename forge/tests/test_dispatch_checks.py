@@ -31,7 +31,7 @@ def tpl(tmp_path_factory):
     return r
 
 
-def go(tpl, tmp_path, capsys, args, role="builder", owns=("bakery/own.go",), drop=(), keys=None):
+def go(tpl, tmp_path, capsys, args, role="builder", owns=("bakery/own.go",), drop=(), keys=None, memory=("--memory", "not searched: a test")):
     root = tmp_path / "r"
     shutil.copytree(tpl, root)
     seeded(root)
@@ -40,7 +40,7 @@ def go(tpl, tmp_path, capsys, args, role="builder", owns=("bakery/own.go",), dro
     base = BASE[3:]
     if "--dod" in args:  # a repeated single-value flag is refused
         del base[(i := base.index("--dod")):i + 2]
-    argv = ["--root", str(root), "new", "--role", role] + base + args + ["--owns", *owns]
+    argv = ["--root", str(root), "new", "--role", role] + base + args + [*memory * (role == "designer"), "--owns", *owns]
     code = dispatch.main(argv)
     return code, capsys.readouterr().out
 
@@ -93,11 +93,44 @@ def test_fact_lines(tpl, tmp_path, capsys, role, owns, extra, frags, source, cat
     assert code == want and [out.count(f) for f, _ in frags] == [n for _, n in frags], out
 
 
-def test_memory_line_is_for_a_designer(tpl, tmp_path, capsys):  # L-97 R8 (c): one fact line, no refusal; who runs it and what the draft carries
+def test_memory_line_is_for_a_designer(tpl, tmp_path, capsys):  # expected from: spec 2.3, 2.4: after a sound header, P2 and the minimum
     for role, want in (("designer", 1), ("builder", 0)):
         code, out = go(tpl, tmp_path / role, capsys, ["--unknowns", "none -- x"], role=role)
-        assert code == 0 and out.count("python -B forge/tools/memory.py find --ru") == want
-        assert out.count("the LEAD runs") == out.count("`Память: <ru> / <en> -- <found | ничего>` in the brief's facts") == want
+        assert code == 0 and [out.count(x + "\n") for x in ("journal.py looks for `Память:` there at the return)", *dispatch.BRIEF_MINIMUM)] == [want] * 10, out
+
+
+P = "Память:"
+ABSENT, UNSOUND = "missing: memory -- ", "--memory is neither of its two forms -- "
+
+
+@pytest.mark.parametrize("role,value,want,said", [  # expected from: spec 2.6; said: how the refusal opens, or the row printed
+    ("designer", None, 2, ABSENT), ("designer", "", 2, ABSENT),
+    *[("designer", v, 2, UNSOUND) for v in (P, "not searched", "not searched:", P + " not searched:", P.lower() + " a / b -- c", "a / b -- c")],
+    ("designer", P + " a\nb", 2, "--memory holds a newline"),
+    *[("designer", v, 0, "memory line: " + w) for v, w in ((P + " a / b -- c",) * 2, ("not searched: cloud host", P + " not searched: cloud host"), (P + " not searched: x",) * 2)],
+    ("builder", "anything", 0, "memory line: anything"), ("builder", None, 0, None),
+    ("builder", "a\nb", 2, "--memory holds a newline")])
+def test_memory_flag(tpl, tmp_path, capsys, role, value, want, said):
+    code, out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x"] + ([] if value is None else ["--memory", value]), role=role, memory=())
+    assert code == want and (said in out if said else "memory line:" not in out), out
+    assert (tmp_path / "r" / "logs" / "journal" / "s1.jsonl").exists() == (want == 0)
+    if want:
+        assert out.count("the LEAD runs") == (said in (ABSENT, UNSOUND)) and {x in out for x in dispatch.BRIEF_MINIMUM} == {role == "designer"}, out
+
+
+def test_a_designer_hears_everything_at_once(tpl, tmp_path, capsys, monkeypatch):  # expected from: the brief, Edges
+    k, e = BASE.index("--otherwise"), BASE.index("--edges")
+    monkeypatch.setattr("test_dispatch_checks.BASE", [x for i, x in enumerate(BASE) if i not in (k, k + 1, e, e + 1)])
+    code, out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x", "--edges", ""], role="designer", memory=())
+    assert code == 2 and all("missing: " + n in out for n in ("memory", "otherwise", "edges")) and "missing: DoD" not in out, out
+
+
+@pytest.mark.parametrize("role,edges,want", [  # expected from: F28 (c), spec 2.3: whole words, in any case
+    ("builder", [], 1), ("builder", ["two at once"], 0), ("builder", ["BEFORE the lock"], 0), ("builder", ["reorder"], 1), ("critic", [], 0)])
+def test_order_of_events_line(tpl, tmp_path, capsys, role, edges, want):
+    out = go(tpl, tmp_path, capsys, ["--edges", *edges] if edges else [], role=role)[1]
+    assert out.count("order of events: the edges hold none of the words first, before, after, while, until, then, order, twice, at once, never comes -- "
+                     "do they say what comes first, what if two come at once, what if one never comes? (a fact, nothing is refused)\n") == want, out
 
 
 def test_changes_none_named_is_for_a_builder(tpl, tmp_path, capsys):  # spec item 1: absent for another role
@@ -152,7 +185,7 @@ def test_check_names_unknowns_missing_for_a_designer_only(tmp_path, capsys):  # 
     keyed(tmp_path)
     for role, want in (("designer", True), ("critic", False)):
         dispatch.check("task: t-1\nrole: %s\ngiven:\nowns:\nnon-goals: n\nhandoff: h\nedges: e\nDoD: `x`\nsiblings: s\n" % role, str(tmp_path), [])
-        assert ("missing: unknowns" in capsys.readouterr().out) == want
+        assert ("missing: unknowns" in (out := capsys.readouterr().out)) == want and "memory" not in out
 
 
 GOCHECKS = " and ".join("`python -B forge/tools/oven.py %s`" % i[5:] for i in IDS[1:])
@@ -300,7 +333,7 @@ def test_role_section_follows_the_header(tpl, tmp_path, capsys, role, data, want
     shutil.copytree(tpl, root)
     seeded(root)
     data is None or put(root, "forge/project/ROLES.md", data if isinstance(data, bytes) else data.encode())
-    out = said(root, capsys, ["new", "--role", role, *BASE[3:], "--unknowns", "none -- x", "--owns", "bakery/own.go"])[1]
+    out = said(root, capsys, ["new", "--role", role, *BASE[3:], "--unknowns", "none -- x", "--memory", "not searched: x", "--owns", "bakery/own.go"])[1]
     assert out.split("\nduties: ")[1].split("\n", 1)[1].split("context: facts")[0] == "".join(x + "\n" for x in want), out
     task = re.search(r"(?m)^task: (\S+)", out).group(1)
     assert "role rules" not in said(root, capsys, ["header", task])[1]
@@ -335,9 +368,9 @@ def test_no_documentation_map_no_docs_line(tpl, tmp_path, capsys):
     assert code == 0 and "docs line" not in out, out
 
 
-LEAD = "memory: before the draft the LEAD runs `python -B forge/tools/memory.py find "
+LEAD = "missing: memory -- before the draft the LEAD runs `python -B forge/tools/memory.py find "
 BOTH = '--ru "<term>; <term>" --en "<term>; <term>"`'
-TAIL = "` in the brief's facts; the draft carries that line"
+TAIL = ', or --memory "Память: not searched: <why>"; the same line stands in the brief\'s facts'
 
 
 @pytest.mark.parametrize("lang,command,label", [
@@ -345,8 +378,8 @@ TAIL = "` in the brief's facts; the draft carries that line"
     ("en", '--ru none --en "<term>; <term>"`', "none / <en> -- <found | nothing>"),
     ("de", BOTH + " (--ru takes the terms in the chat language, de)", "<de> / <en> -- <found | nothing>")])
 def test_memory_line_in_the_chat_language(tpl, tmp_path, capsys, lang, command, label):
-    out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x"], role="designer", keys={"chat_language": lang})[1]
-    assert LEAD + command + " and puts `\u041f\u0430\u043c\u044f\u0442\u044c: " + label + TAIL in out.splitlines(), out
+    out = go(tpl, tmp_path, capsys, ["--unknowns", "none -- x"], role="designer", keys={"chat_language": lang}, memory=())[1]
+    assert LEAD + command + ' and gives what it found as --memory "Память: ' + label + '"' + TAIL in out.splitlines(), out
 
 
 @pytest.mark.parametrize("args,line", [
