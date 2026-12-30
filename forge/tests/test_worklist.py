@@ -1597,6 +1597,8 @@ def test_priority_required(box, setup, args, code, said, stored):
     before = open(os.path.join(box.root, wl.LIST), "rb").read() if setup != "none" else b""
     got, out = box(*(["--session", "s"] if setup != "none" else []), *args.format(id=i).split())
     assert (got, said.format(id=i) in out, out.count("red:")) == (code, True, int(code == 1)), out
+    asked = "an idea the owner asked to look for is rated by what she asked it for, not by its size"  # expected from: spec 20261230 F15
+    assert out.count(asked) == int("needs a priority" in said), out
     assert setup == "none" or box.store()["records"][0].get("priority") == stored  # a refused add leaves no record to read
     assert code != 2 or setup == "none" or open(os.path.join(box.root, wl.LIST), "rb").read() == before  # I2
 

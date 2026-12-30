@@ -135,6 +135,20 @@ def rejects(w):
     return out
 
 
+VERDICT_PATH = re.compile(r"(?:^|/)reviews/(?:[^/]+/)*[^/]+\.\w+$")
+VERDICT_DIRS = ("forge/specs/reviews", "forge/archive/reviews")
+
+
+def names_verdict(root, text):
+    """Does a word of an accept note name a verdict file: a path under a reviews folder, or a bare name that stands in one of
+    VERDICT_DIRS. A wrong no lists the accept to be read by hand; a wrong yes would hide one."""
+    for word in re.split(r"[\s,;()\[\]<>`'\"=]+", text.replace(chr(92), "/")):
+        word = re.sub(r"(#.*|:\d+)?[.:!?]*$", "", word)
+        if VERDICT_PATH.search(word) or "/" not in word and any(os.path.isfile(os.path.join(root, d, word)) for d in VERDICT_DIRS):
+            return True
+    return False
+
+
 def acceptances(w):
     acc = w.of("accept")
     open_ = []
@@ -144,10 +158,10 @@ def acceptances(w):
             open_.append("   %s %s %s %s" % (t, rs[last]["_ts"][:10], rs[last]["_s"][:8], role_of(rs[last])))
     bacc = [r for r in acc if "builder" in w.roles.get(r.get("task"), [])]
     no_wit = [r for r in bacc if not r.get("witness")]
-    no_crit = [r for r in bacc if "critic" not in w.roles[r["task"]] and "critic" not in note(r)]
+    no_crit = [r for r in bacc if "critic" not in w.roles[r["task"]] and "critic" not in note(r) and not names_verdict(w.root, note(r))]
     out = ["row 6: tasks whose last dispatch has no accept or reject: %d" % len(open_)] + open_
     out.append("rows 6, 18: accepts: %d | on tasks with a builder dispatch: %d | of them without a stored witness: %d | with no "
-               "critic dispatch on the task and no 'critic' in the note (a critic that ran under its own task id: name it in the "
+               "critic dispatch on the task and no 'critic' or verdict file in the note (a critic that ran under its own task id: name it in the "
                "accept note): %d" % (len(acc), len(bacc), len(no_wit), len(no_crit)))
     out += ["   no %s: %s %s %s" % (what, r["task"], r["_ts"][:10], r["_s"][:8])
             for what, rs in (("witness", no_wit), ("critic", no_crit)) for r in rs[:40]]

@@ -207,3 +207,15 @@ def test_a_date_only_since_starts_at_midnight(tmp_path, capsys):
     commit(tmp_path, "a.py", 1, "just after midnight")
     origin_main(tmp_path)
     assert "since 2026-12-16T00:00:00Z: 1\n" in run(tmp_path, capsys, "git", "2026-12-16")
+
+
+def test_an_accept_naming_a_verdict_file_has_a_critic(tmp_path, capsys):
+    # expected from: spec 20261230 F17: a path under a reviews folder or a bare name standing there counts, a made-up name does not
+    notes = ["see forge/specs/reviews/a.md.", "verdict (b-review.md)", "old-review.md", "made-up-review.md"]
+    for folder, name in (("specs", "b-review.md"), ("archive", "old-review.md")):
+        (tmp_path / "forge" / folder / "reviews").mkdir(parents=True)
+        (tmp_path / "forge" / folder / "reviews" / name).write_text("v")
+    journals(tmp_path, s=[line(e, "t-%d" % i, "role:builder" if e == "dispatch" else n)
+                          for i, n in enumerate(notes) for e in ("dispatch", "accept")])
+    out = run(tmp_path, capsys, "journal")
+    assert "(a critic that ran under its own task id: name it in the accept note): 1\n" in out and "no critic: t-3 " in out
