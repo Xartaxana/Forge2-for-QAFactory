@@ -646,7 +646,6 @@ def test_journal_refuse(tmp_path, capsys, sid, jrnl):
         assert '"event": "refuse"' in open(path, encoding="utf-8").read()
 
 
-# expected from: t-2140 edges and review F1/F2/F5 (a line for a linked worktree lands in main's journal and nowhere else; a
 # expected from: spec 20261230-notes-into-rules section 3 (row F32): only a passed commit on `main` of the main checkout is told
 def test_commit_on_main_names_the_next_check(tmp_path):
     r = mkrepo(tmp_path / "g")
@@ -670,6 +669,7 @@ def test_commit_on_main_names_the_next_check(tmp_path):
     assert pc.after_commit() == []  # the cwd holds no .git: silence, not a fault
 
 
+# expected from: t-2140 edges and review F1/F2/F5 (a line for a linked worktree lands in main's journal and nowhere else; a
 # --separate-git-dir main checkout keeps its line, now test_main_checkout_path[3]; git absent: journal.py's `worktree not judged:` is told, AR-27)
 @pytest.mark.parametrize("where,nogit,line_in,told", [("wt", False, "main", False), ("wt", True, "wt", True),
                                                       ("main", False, "main", False)])
