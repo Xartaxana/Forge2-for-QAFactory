@@ -6,9 +6,9 @@ answer (N2), still find what the factory of `main` finds on the same story, and 
 `runbook.md` (session ca8be048, agreed 30.12.2026) and changes nothing in it. PowerShell on the owner's Windows computer.
 
 **Allowed by the owner on 30.12.2026 (W-986EZU)**: one onboarding and one story, 20 USD at most each, after the pass. A third paid
-run, the repeat of a void one too, needs her word first. The price of the onboarding is
-read from `ao3-onboard-1`. No amount or token count of a run stands in this repository (W-997EIN): in every text the price of a run
-is a multiple of `$main`'s; a stop somebody set, as the 20 USD, may stand.
+run, the repeat of a void one too, needs her word first. The price of the
+onboarding is read against that of `ao3-onboard-1`. No amount or token count of a run stands in this repository (W-997EIN): in every
+text the price of a run is a multiple of the pass's own; a stop somebody set, as this one, may stand.
 
 ## Before
 1. The pass is over and judged. Its `README.md` under `measure/runs/` names the commit and the digest of its package and its store.
