@@ -10,7 +10,7 @@ A free request takes any task and lets a planning step choose how much of the wo
 
 `factory free start --request-file <file> --flow story [--ticket <n>] [--new]`
 
-In chat, call the command `qa-story` (see [Setting up the chat command](install.md)). Nothing else starts a story: a request through `qa-factory` is a free request, whatever it asks for. Where your agent's program has no commands, begin your message with `qa-story:`.
+In chat, call the command `qa-story` (see [Setting up the chat command](install.md)); where your agent's program has no commands, begin your message with `qa-story:`. A request through `qa-factory` is a free request, whatever it asks for.
 
 The request is created as a free request is, with the same record folder and the same rules about unfinished requests, the ticket name and git. The program also creates the story's record, `record.yaml`, in that folder. The word after `--flow` stays with the request: `next` and `status` take the same commands as for a free request.
 
@@ -46,7 +46,7 @@ If the record cannot be read, `next` refuses and writes nothing. Restore the fil
 
 ## The two stops
 
-The story is designed to stop for you twice: after the sources, and after the check plan has been read a second time. A stop is a question of the request. It shows, part by part, what the step recorded; a part with nothing in it says so. The second stop does not repeat what you agreed to at the first: of the requirements and assumptions it shows those that are new, changed or ended since. With each check it shows the autotests proposed; the tester may join them further and records why. It names what the gate still found missing, if anything, and the path of the record, where you can read it all. If the step also asked you a question and you have not answered it yet, you get both in one message. An answer given before the stop goes to the step first; while another question of the step is still open, it may reach the step only after the stop. Your words at the second stop go to that reader. A doubt about something you agreed to comes to you as a question.
+The story is designed to stop for you twice: after the sources, and after the check plan has been read a second time. A stop is a question of the request. It shows, part by part, what the step recorded; a part with nothing in it says so. The second stop does not repeat what you agreed to at the first: of the requirements and assumptions it shows those that are new, changed or ended since. With each check it shows the autotests proposed; the tester may join them further and records why. It names what the gate still found missing, if anything, and the path of the record, where you can read it all. If the step also asked you a question and you have not answered it yet, you get both in one message. An answer given before the stop goes to the step first; while another question of the step is still open, it may reach the step only after the stop. Your words at the second stop go to that reader. You see the plan as that reader left it; what was changed in it, and why, stands in the record. A doubt about something you agreed to comes to you as a question.
 
 You answer a stop in one of two ways.
 

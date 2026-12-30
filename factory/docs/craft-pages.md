@@ -106,7 +106,7 @@ If a listed page file cannot be read, the start is refused with a message that b
 
 In an ordinary request the planner, an agent, chooses the pages. Its brief tells it which pages the step that does the work gets whole and how to group pages for up to two checkers. The text tells the agent to give a checker about 3 pages; the program does not count them.
 
-**In a story** no planner runs. Each step is handed the pages of its row of the stages table, whole: the report step, for one, gets the page `report`. The check plan step and its second reader can also add a page for a later step to the story's record with `factory record add` (section `added_pages`), and the second stop lists what they added. [The story](story.md) says how the pages come in parts.
+**In a story** no planner runs. A step gets the pages of its row of the stages table, whole, when it is first handed out: the report step, for one, gets the page `report`. When the gate gives the step back, its brief names the files of these pages instead. The check plan step and its second reader can also add a page for a later step to the story's record with `factory record add` (section `added_pages`), and the second stop lists what they added. [The story](story.md) says how the pages come in parts.
 
 ```mermaid
 flowchart TD
@@ -123,7 +123,7 @@ In an ordinary request a checker's pages come one at a time. After a page, `fact
 
 - `next` while a reply is missing: "free: checker 1 page 1 has no reply yet", followed by the command that passes it;
 - a reply for a page the plan does not give that checker: "said: checker 1 page 3 is not in the plan";
-- a page copy gone from the record when a brief needs it: "brief: page ... of ...: is missing"; when the missing page is the one due to a checker as its second or later page, the message begins "feed: page"; for a checker of a story it begins "brief: page".
+- a page copy gone from the record when a brief needs it: "brief: page ... of ...: is missing"; when the missing page is the one due to a checker as its second or later page, the message begins "feed: page"; in a story it begins "brief: page".
 
 The numbers in these messages are examples.
 
@@ -153,7 +153,7 @@ In an ordinary request one stop can come from pages. If the plan's form still fa
 | `factory/data/craft-pages.yaml` | the table of actions and pages, and of the chat commands' texts |
 | `free/<id>/pages/`, `free/<id>/index.md` | one request's copy of the pages and their index |
 | `free/<id>/briefs/` | the briefs, with the page text they handed over |
-| `free/<id>/checks/<n>.said.md` | a checker's replies, page by page |
+| `free/<id>/checks/<n>.said.md` | a checker's replies, page by page; the replies of a story's step are in `checks/<step>.said.md` |
 | `collect/paths/` | notes about finished requests: the actions, and the pages handed over whole; a request answered in the planning step leaves none |
 
 ## Your project's own practice

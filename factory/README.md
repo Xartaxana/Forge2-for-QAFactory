@@ -147,7 +147,7 @@ Paths are relative to the project root. Some files appear only once they are nee
 | `.light-factory/collect/` | your words and notes about faults of the factory, and records the requests leave there; `pack/` holds the files that `factory collect pack` makes; `project.txt` holds a random code that stands for this project in those files; when the program writes a record there and finds no `.gitignore` in the folder, or an empty one, it writes one with the line `*`, and git then leaves out every file of the folder that it does not already track; a `.gitignore` with other text is kept as it is |
 | `.light-factory/dashboard/` | the dashboard page `index.html`, its stored weeks and archive choices, build messages, and your optional `rates.yaml` |
 
-What the request itself makes (a report, bug files, tests) goes where the request, you or the project say; evidence with no named place goes to `evidence/` in the request record.
+What the request itself makes (a report, bug files, tests) goes where the request, you or the project say. In a story, a result with no such place goes to `results/` in the request record; in an ordinary request, evidence with no named place goes to `evidence/` there.
 
 A *ticket* here is a name that groups requests. You can give it with `--ticket`; otherwise the program assigns one. No tracker is contacted.
 
@@ -159,7 +159,7 @@ A *ticket* here is a name that groups requests. You can give it with `--ticket`;
 - The program starts no agent, runs no test and does not touch your product. It does not check whether the steps were really run by separate agents.
 - The gates check form, not meaning: that files exist, are complete and point to things that exist.
 - Some texts are checked against the shipped secret patterns, and against one pattern of your own if one is on record from your answer to a question and the knowledge file can be read. A request or a knowledge row that holds a match is refused. Text sent to `factory collect words` or `factory collect finding` is stored with each match, and each mail address the program recognises, masked, and is refused for a match only if one still stands after that. Your name and folder paths are not masked at that point; the pack replaces your user name and the project and home folder paths later, within the limits [docs/collect.md](docs/collect.md) names. Questions and answers are masked when the program prints them. Files are not cleaned: your answer to a question is stored as you gave it, in `questions/` of the request record and in the brief that passes it on, and so is whatever the agents write. A pattern-based check can only find what its patterns describe.
-- The dashboard is no bill: it shows list price, and a model with no rate shows `unmeasured`.
+- The dashboard is no bill: it shows list price. A model with no rate shows `unmeasured`; a total with such a model in it shows the part that has a price, marked `incomplete`.
 - A story sends nothing out on its own, only on your word, and after the check it has at most two returns to the tester.
 
 ## Commands
