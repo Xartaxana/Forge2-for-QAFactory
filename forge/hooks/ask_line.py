@@ -8,7 +8,8 @@ ask_line.py [--root D]   the tool call JSON arrives on the input. The note holds
 it: the journal is public and a question may name a sum, an address or a path, so a token of that form is dropped. The slug's
 residuals: a repeat under other words is not seen; a sum in words, a person's name or a password of letters only passes.
 A question still standing is shown again at the end of a later turn; each showing is a line and counts as a repeat.
-A session closed by `session_end` gets no line: its journal is committed, and one line more would show it as alive.
+A session closed by `session_end` gets no line: its journal is committed, and one line more would show it as alive;
+the told word gives the hand door for a session that goes on, and after that line the hook writes again.
 """
 import os
 import re
@@ -21,7 +22,7 @@ from hio import io as HIO
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WRAP, ASK = "mcp__ccd_turn__wrap_up", "AskUserQuestion"
 WORDS_MAX, SLUG_MAX = 6, 80
-ADDRESS = re.compile(r"[@/\\=_]|\w\.\w")  # a mail or web address, a path, key=value, a file name
+ADDRESS = re.compile(r"[@/\\=_]|(?<!\.)\.\w|\w:\w")  # a mail or web address, a path, key=value, key:value, a file name
 DOOR = "write it yourself: python -B forge/tools/journal.py --event ask_owner --session %s --by lead --note=\"q:%s\""
 
 
@@ -75,7 +76,7 @@ def closed(root, sid):
 def write(root, sid, question, tool):
     """Write one journal line; return what to tell the Lead, written or not."""
     if closed(root, sid):
-        return "ask_owner line NOT written: the session is closed (session_end)"
+        return "ask_owner line NOT written: the session is closed (session_end); if it goes on with new work, " + DOOR % (sid, slug(question))
     s = slug(question)
     why = HIO.journal(root, "ask_owner", "lead", sid, "q:%s written by the hook, tool %s" % (s, tool))
     if not why:

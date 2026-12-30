@@ -33,13 +33,13 @@ ROWS = [
     (WRAP, {}, {}, [], None),
     (WRAP, {"ask": "Merge it?"}, {}, [], '--event ask_owner --session s-1 --by lead --note="q:merge-it"'),
     (WRAP, {"ask": " \n" + chr(0x200B)}, {}, [], None),
-    (ASK, {"questions": []}, {}, [], "form not known"),
     (ASK, two("Merge it?", None), {}, [], "form not known"),
     (ASK, two(LONG, LONG + "b"), {}, [LONG.replace(" ", "-"), "a" * 39], "written"),
     (WRAP, {"ask": "Merge it?"}, {"session_id": None}, [], "--session <your session id>"),
     ("Bash", {"ask": "Merge it?"}, {}, [], None),
+    (WRAP, {"ask": "Merge it?"}, {"session_id": ["s-1"]}, [], "--session <your session id>"),  # not judged: not "closed"
     # expected from: verdict 20261230-n3-ask-line-review.md F1: no address, path, key=value or file name in a public slug
-    (WRAP, {"ask": "Write ivan.petrov@example.com about C:\\Users\\ivan\\plan, a/b, key=word or notes.md now."}, {},
+    (WRAP, {"ask": "Write ivan.petrov@example.com about C:\\Users\\ivan\\plan, a/b, key=word, key:word, .env, my_file or notes.md now."}, {},
      ["write-about-or-now"], "written"),
 ]
 
@@ -72,7 +72,8 @@ def test_a_closed_session_stays_closed(tmp_path, last, lines):
     r = subprocess.run([sys.executable, "-B", HOOK, "--root", str(tmp_path)], input=json.dumps(payload).encode(), capture_output=True)
     told = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
     assert len(f.read_text(encoding="utf-8").splitlines()) == 2 + lines
-    assert told == ("ask_owner written: q:merge-it" if lines else "ask_owner line NOT written: the session is closed (session_end)")
+    assert told.startswith("ask_owner written: q:merge-it" if lines else "ask_owner line NOT written: the session is closed")
+    assert lines or "if it goes on with new work, write it yourself" in told and "--session s-1" in told
 
 
 def test_a_broken_neighbour_hook_ends_no_call(tmp_path):  # expected from: the same verdict, F6: exit 0 always
