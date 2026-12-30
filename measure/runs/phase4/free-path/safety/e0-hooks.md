@@ -1,5 +1,7 @@
 # E0 spike: host hook properties, measured (L-343JGZ, task t-10585LOQ, 19.12.2026)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Node: E0 of `forge/specs/20261219-free-road-safety-draft.md` plus (12), (13) of the Architect's ruling
 (`forge/specs/reviews/20261219-architect-queue-2.md`, L-343JGZ item 2). A measurement record, no code.
 

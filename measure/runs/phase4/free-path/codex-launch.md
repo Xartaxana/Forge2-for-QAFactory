@@ -1,5 +1,7 @@
 # Codex as a launched harness: one trial launch (L-562IMT, the Lead, 22.12.2026)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Codex CLI of the desktop app, Windows 11, an empty temporary git folder, no trust flag, prompt on stdin:
 
 `codex.exe exec --json -s workspace-write --skip-git-repo-check -`, prompt: create `ok.txt`, then answer DONE.

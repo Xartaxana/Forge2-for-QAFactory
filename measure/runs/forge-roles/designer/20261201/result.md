@@ -1,5 +1,7 @@
 # The designer set, exam of 02.12.2026 (run folder 20261201, dated in UTC)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 Question (measure/seeded/EXAMS.md): do the designer's forge 2 rules make the role do better than no rules (arm `bare`), on the role's own model? One ruler for every model (the owner's word W-255): items solved, false alarms on intact passages, net.
 
 ## Verdict
@@ -16,8 +18,8 @@ Question (measure/seeded/EXAMS.md): do the designer's forge 2 rules make the rol
 - arms: `new` = forge 2 rules at 1d371b221831ef2d02b50e39146f479b09163548, `bare` = the role body with no rules; no `old` arm in this run (the reference is `bare`); the export snapshot is ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe.
 - model in both arms: claude-opus-5-5; judge: claude-opus-5-5 (read from `fingerprint.model` of the 36 arm rows and 36 judge rows of `runs.jsonl`).
 - command: `python -B measure/tools/seeded.py run --set designer --model claude-opus-5-5 --arm new --arm bare --repeat 2`; score: `python -B measure/tools/seeded.py score --set designer --date 20261201`.
-- rows: 72 run rows (measured 72); first started 2026-12-01T23:26:37Z, last ended 2026-12-02T00:43:31Z; [private] output tokens and 4202 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
-- price: [private] USD over the 72 priced run rows ([private] of it judges), computed by `measure/tools/arm.py`; 0 rows carry no price (`none`); `agree: yes` on 72 of 72 rows (carrier: `runs.jsonl`, fields `price`, `agree`).
+- rows: 72 run rows (measured 72); first started 2026-12-01T23:26:37Z, last ended 2026-12-02T00:43:31Z; 4202 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
+- price: private; over the 72 priced run rows, judges included, computed by `measure/tools/arm.py`; 0 rows carry no price (`none`); `agree: yes` on 72 of 72 rows (carrier: `runs.jsonl`, fields `price`, `agree`).
 
 ## Per item
 

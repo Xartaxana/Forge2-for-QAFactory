@@ -176,13 +176,13 @@ B (resume): <exe> exec --json -C <tree> -s read-only --skip-git-repo-check -m gp
   1x response_item/message/assistant kinds=['unknown'] md=yes
   1x event_msg/task_complete kinds=None md=no
 turn_context: 3 [('gpt-6-luna', 'medium'), ('gpt-6-luna', 'medium'), ('gpt-6-luna', 'medium')]
-usage: [private] {'gpt-6-luna'} thread ids {'01a2aadc-2220'} session ids {'01a2aadc-2220'} response ids distinct 19
+usage records 19 {'gpt-6-luna'} thread ids {'01a2aadc-2220'} session ids {'01a2aadc-2220'} response ids distinct 19
 rate_limits line 65 {"primary": {"used_percent": [private], "window_minutes": 300, "resets_at": [private]}, "secondary": {"used_percent": [private], "window_minutes": 10080, "resets_at": [private]}}
 world_state line 70 {"full": false, "state": {"environments": {"environments": {"local": {"cwd": "C:\\Users\\i_mas\\AppData\\Local\\Temp\\claude\\s\\236103067267\\scratchpad\\t-11036JHC-1\\tree2"}}, "filesystem": "<filesystem><workspace_roots><root>C:\\Users\\
 rate_limits line 119 {"primary": {"used_percent": [private], "window_minutes": 300, "resets_at": [private]}, "secondary": {"used_percent": [private], "window_minutes": 10080, "resets_at": [private]}}
 
 == sums
-  stdout turn.completed input_tokens: run 2 47687 = its 9 usage records; run 3 101976 = 47687 + 54289 (run 3's 9 records).
+  stdout turn.completed input_tokens: run 2 [private] = its 9 usage records; run 3 [private] = [private] + [private] (run 3's 9 records).
   run 1's one record (4979) is in neither.
   tools/call received by the stub: run1 1, run2 8, run3 8; function_call records in the one session file: 17.
 
