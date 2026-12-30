@@ -144,11 +144,12 @@ def drop(path):
 
 
 class Clone:
-    """The disposable clone `shared/` of one repository."""
+    """The disposable clone `shared/` of one repository. A second use names its own branch, folder and `check_held`."""
+    ref, folder = REF, "shared"
 
     def __init__(self, home, url, path, deadline):
         self.home, self.url, self.path, self.deadline = home, url, path, deadline
-        self.shared = os.path.join(home, "shared")
+        self.shared = os.path.join(home, self.folder)
 
     def left(self):
         return max(1, min(NET_WAIT, self.deadline - time.monotonic()))
@@ -192,21 +193,26 @@ class Clone:
         if verdict != "private":
             raise memory.Refuse(UNKNOWN % (self.url, words, ATTACH if on_cloud() else AGAIN))
 
+    def check_held(self, held):
+        """Refuses a branch that holds a file this tool did not put there."""
+        if not all("/" in name and name.split("/")[0] + "/device.json" in held for name in held):
+            raise memory.Refuse(NOT_OURS % (self.url, setting_file()))
+
     def take(self):
-        """The clone made equal to the branch, or empty when there is none yet."""
-        rc, out, _ = self.git("ls-remote", self.url, REF, network=True)
+        """The clone made equal to the branch, or empty when there is none yet; whether there is one."""
+        rc, out, _ = self.git("ls-remote", self.url, self.ref, network=True)
         if rc is None:
             raise memory.Refuse(SHUT % (self.url, self.url))
         if not out.strip():
             drop(self.shared)  # a shallow clone of another repository cannot be pushed into an empty one
             self.init()
-            return
-        self.must("fetch", "-q", "--depth", "1", self.url, REF, network=True)
+            return False
+        self.must("fetch", "-q", "--depth", "1", self.url, self.ref, network=True)
         held = set(self.must("ls-tree", "-r", "-z", "--name-only", "FETCH_HEAD")[1].split("\0")) - {""}
-        if not all("/" in name and name.split("/")[0] + "/device.json" in held for name in held):
-            raise memory.Refuse(NOT_OURS % (self.url, setting_file()))
+        self.check_held(held)
         self.must("reset", "-q", "--hard", "FETCH_HEAD")
         self.must("clean", "-ffdxq")  # a stray file is never staged
+        return True
 
     def send(self, name, mine):
         """(counts files copied, None or git's words on a refused push): this computer's folder committed and pushed."""
@@ -223,7 +229,7 @@ class Clone:
         self.must("add", "-A", "-f", "--", name)
         if self.must("diff", "--cached", "--quiet", ok=(0, 1))[0]:  # nothing to commit is no fault
             self.must("commit", "-q", "-m", "counts")
-        rc, _, why = self.git("push", "-q", self.url, "HEAD:" + REF, network=True)
+        rc, _, why = self.git("push", "-q", self.url, "HEAD:" + self.ref, network=True)
         return copied, None if rc is not None else why
 
 

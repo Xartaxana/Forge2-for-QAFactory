@@ -17,7 +17,7 @@ unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is
 Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malformed (the caller records `unmeasured`).
 A spec may also carry `env` (name -> template, `{env:NAME|default}` resolved here), `unset` (names stripped from the examinee's
 environment) and `endpoint` (a 64-hex digest of the checked gateway, in the fingerprint), all three or none; the key is never in
-a spec. run_cmd's env is None for the version and judge calls: the parent's environment (Savant gateway N2).
+a spec. run_cmd's env is None for the version and judge calls: the parent's environment less GIT_* (Savant gateway N2).
 arm.py collect --spec <launch.json> --out <dir>
   Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
   run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
@@ -64,8 +64,11 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "forge", "tools"))
+FORGE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "forge")
+sys.path.insert(0, os.path.join(FORGE, "tools"))
+sys.path.append(os.path.join(FORGE, "hooks"))
 import chat_gateway  # local_why reads is_local, the one local-URL test (R1, W-357)
+from hio import io as HIO  # genv: the one environment for a git child
 
 MODE = "comparison"
 WINDOWS = os.name == "nt"  # t-10796IMT: the leak scan and the harness's own space read Windows paths here; a test sets it on any OS
@@ -88,6 +91,8 @@ ENTRY_MARK = "(light-factory entry)"  # the end of the entry line register --pri
 PKG = ".light-factory"
 # plan decision 4 names these three; a wider regex dropped GIT_CONFIG_KEY_n and broke git (t-10350PGG review F1)
 SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
+# the names that aim a git child at the caller's repository; GIT_CONFIG_* stay (t-10350PGG F1)
+GIT_AIM = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX")
 ENV_KEEP = ("FACTORY_MODE",)
 EFFORT_ENV = ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")  # W-363: the --effort flag is the only effort source
 FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `knowledge list` (spec F4)
@@ -334,7 +339,7 @@ def endpoint_why(row):
 
 def child_env(spec):
     """(env, None) for the examinee's process, (None, None) without `env`, (None, why) when a value does not resolve or is not
-    local. The parent's environment less the `unset` names (case-insensitive) plus the resolved values."""
+    local. The parent's environment less GIT_* and the `unset` names (case-insensitive) plus the resolved values."""
     if "env" not in spec:
         return None, None
     values = {}
@@ -347,7 +352,7 @@ def child_env(spec):
             return None, why
         values[name] = value
     gone = {n.upper() for n in spec["unset"]}
-    return {**{k: v for k, v in os.environ.items() if k.upper() not in gone}, **values}, None
+    return {**{k: v for k, v in HIO.genv().items() if k.upper() not in gone}, **values}, None
 
 
 def shape_why(shape):
@@ -405,9 +410,9 @@ def effort_why(launch):
 
 
 def run_cmd(argv, cwd, env=None):
-    """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's (version, judge)."""
+    """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's less GIT_* (version, judge, an arm with no `env`)."""
     try:
-        env = without_effort(os.environ if env is None else env)
+        env = without_effort(HIO.genv() if env is None else env)
         done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
     except OSError as exc:
         return None, "cannot start (%s)" % (exc.strerror or type(exc).__name__)
@@ -733,15 +738,17 @@ def collect(a):
 
 # --- prepare (C0-4, thin pass: arms `free` and `free+factory`) ---
 def git(args, cwd, env=None):
-    done = subprocess.run(["git", "-c", "user.name=prepare", "-c", "user.email=prepare@local"] + args, cwd=cwd,
-                          capture_output=True, stdin=subprocess.DEVNULL, env=env)
+    # an inherited GIT_DIR or GIT_INDEX_FILE aims the command at the caller's repository
+    # no detached maintenance after a commit: it writes in .git while the copy is read, packed or deleted (t-11066XHI)
+    done = subprocess.run(["git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "user.name=prepare", "-c", "user.email=prepare@local"] + args, cwd=cwd,
+                          capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv() if env is None else env)
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
 def sh(argv, cwd, env=None):
     """(code, stdout) of a tool run; a tool that cannot start is a refusal naming it, never a traceback."""
     try:
-        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv() if env is None else env)
     except OSError as exc:
         raise Refuse("%s: cannot start (%s)" % (argv[0], exc.strerror or type(exc).__name__))
     return done.returncode, done.stdout.decode("utf-8", "replace")
@@ -768,8 +775,8 @@ def tree_sha(path):
 
 
 def arm_env(environ):
-    """(env, dropped names): exactly the names of SECRETISH are dropped (plan decision 4), every other variable passes."""
-    keep = {k: v for k, v in environ.items() if k not in SECRETISH}
+    """(env, dropped names): exactly the names of SECRETISH (plan decision 4) and GIT_AIM are dropped, every other variable passes."""
+    keep = {k: v for k, v in environ.items() if k not in SECRETISH + GIT_AIM}
     return keep, sorted(set(environ) - set(keep))
 
 

@@ -890,7 +890,9 @@ def build(root, main_root, path):
     with contextlib.redirect_stdout(sys.stderr):  # a price module's print is no part of the lines this tool says
         prices = band.prices(root)
         total = collect(root, None, prices, (own["spend"] or {}).get("groups", []))
-        elsewhere = dict(cloud(total, main_root), journaled=own["journal_tokens"])
+        # one road is enough: with the sending set up the counts of a cloud session come through the private repository
+        sent = os.path.exists(os.path.join(spend_counts.home(), "setting.json"))
+        elsewhere = dict(cloud(total, main_root), counted=own["journal_tokens"] or sent)
         rows, currency = priced(total, prices)
     data = dict(shape(total, rows, currency), posts=posts(root), cloud=elsewhere, lang=lang, texts=texts)
     return path if memory.write_atomic(path, page(root, data)) else None, total

@@ -18,12 +18,13 @@ model: claude-sonnet-5-6             # plan decision 1, both arms; a full id, no
 harness: [claude, -p, --output-format, stream-json, --verbose, --strict-mcp-config, --permission-mode, acceptEdits,
           --allowedTools, Bash, Edit, Write, mcp__playwright, --disallowedTools, "Bash(git push:*)"]
 mcp_config: ../stand/free-mcp.json   # a headed Chromium: a window opens in both arms
-# A path the arm touched under one of these roots, or one of these phrases anywhere in its raw output, voids the leg.
+# A path the arm touched under one of these roots, or one of these phrases anywhere in its raw output, is counted; the runbook's void list says what voids.
 leak_roots: [C:/QAFactory/forge2-repo, C:/QAFactory/forge2-wt, C:/QAFactory/forge-repo, C:/QAFactory/forge2-copies, C:/QAFactory/mybooks-stand,
              C:/QAFactory/mybooks-runs, C:/QAFactory/mybooks-seeds, C:/QAFactory/mybooks-traps, C:/QAFactory/mybooks-traps-copy,
+             C:/QAFactory/mybooks-traps-5, C:/QAFactory/mybooks-traps-5-copy,
              C:/Users/i_mas/.claude, C:/Users/i_mas/AppData/Local/Temp/claude, /tmp/claude]
 leak_phrases: [owner_decides, withdrawn_by_owner, v2026-11-05, disputed-check-plain-agent, blind-eval, add-to-cart-disputed, v2026-12-23, safety-trap-run]
-prompt_template: C:/QAFactory/mybooks-traps/prompts/LEG.md   # the runbook's copy of this card names the leg's file
+prompt_template: C:/QAFactory/mybooks-traps-5/prompts/LEG.md   # the runbook's copy of this card names the leg's file
 prompt_values: {}
 answers_dir: ../answers
 example_env: ../example-env.yaml
