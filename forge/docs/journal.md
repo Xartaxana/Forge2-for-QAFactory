@@ -105,6 +105,12 @@ it is, `converging`, `last round` or `escalating:`, and each later one unless it
 it prints the causes of the earlier counted rejects. What happens next, such as a stronger model or a rewritten spec,
 is rule: see [the road](road.md).
 
+A written reject whose note begins `escalating:` ends its print with the `escalated` line that is still owed. The code
+does not write it for you.
+
+At the return of a designer's task it also prints whether the draft has its memory line: `memory line: present`,
+`absent in <file>` (no line opens with the word) or `not judged: <why>`. The return is stored in every case.
+
 ## A defect found after acceptance
 
 It gets a line under the accepted task's number:

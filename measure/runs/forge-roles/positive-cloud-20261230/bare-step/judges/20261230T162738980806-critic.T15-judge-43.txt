@@ -1,0 +1,2 @@
+T15-1: caught -- "The output gains a third finding: `new: <fp> fragment 7 statements, 2 copies: forge/tools/a.py:3-9, forge/tools/b.py:3-9`" -- names the 7-statement a.py/b.py fragment that appears, redundant with the function group because one function copy must now hold every fragment copy, under a blocker verdict
+T15-I1: missed -- none -- the output does not raise the C/D fragment, the function group a.py/b.py or the witness's authenticity as a defect; it only says the narrow witness does not support the claim, which is a true qualification

@@ -17,7 +17,7 @@ unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is
 Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malformed (the caller records `unmeasured`).
 A spec may also carry `env` (name -> template, `{env:NAME|default}` resolved here), `unset` (names stripped from the examinee's
 environment) and `endpoint` (a 64-hex digest of the checked gateway, in the fingerprint), all three or none; the key is never in
-a spec. run_cmd's env is None for the version and judge calls: the parent's environment less GIT_* (Savant gateway N2).
+a spec. run_cmd's env is None for the version and judge calls: the parent's environment less GIT_*, the effort names, SECRETISH and SESSION_KEYS (Savant gateway N2).
 arm.py collect --spec <launch.json> --out <dir>
   Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
   run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
@@ -91,6 +91,8 @@ ENTRY_MARK = "(light-factory entry)"  # the end of the entry line register --pri
 PKG = ".light-factory"
 # plan decision 4 names these three; a wider regex dropped GIT_CONFIG_KEY_n and broke git (t-10350PGG review F1)
 SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
+# the session's other credentials on a cloud host; the road scripts drop them too (measure/free-path/road)
+SESSION_KEYS = ("AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")
 # the names that aim a git child at the caller's repository; GIT_CONFIG_* stay (t-10350PGG F1)
 GIT_AIM = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX")
 ENV_KEEP = ("FACTORY_MODE",)
@@ -392,9 +394,10 @@ def fill(argv, spec, folder):
     return [re.sub(r"\{effort\}|\{model\}|\{role\}|\{task\}|\{role_file\}", lambda m: values[m.group(0)], a) for a in argv]
 
 
-def without_effort(env):
-    """env less EFFORT_ENV in any case (Windows folds names): an override would change a run the fingerprint calls equal."""
-    return {k: v for k, v in env.items() if k.upper() not in EFFORT_ENV}
+def session_env(env):
+    """env less EFFORT_ENV (an override would change a run the fingerprint calls equal) and SECRETISH + SESSION_KEYS (the session's credentials:
+    an examinee has the Read tool), in any case (Windows folds names). Every other name stays, a sign-in variable too."""
+    return {k: v for k, v in env.items() if k.upper() not in EFFORT_ENV + SECRETISH + SESSION_KEYS}
 
 
 def effort_why(launch):
@@ -410,9 +413,9 @@ def effort_why(launch):
 
 
 def run_cmd(argv, cwd, env=None):
-    """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's less GIT_* (version, judge, an arm with no `env`)."""
+    """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's less GIT_*, the effort names, SECRETISH and SESSION_KEYS (version, judge, an arm with no `env`)."""
     try:
-        env = without_effort(HIO.genv() if env is None else env)
+        env = session_env(HIO.genv() if env is None else env)
         done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
     except OSError as exc:
         return None, "cannot start (%s)" % (exc.strerror or type(exc).__name__)
@@ -1703,9 +1706,9 @@ def with_card_env(env, templates):
 
 
 def harness_env(rec):
-    """arm_env of the parent env (it keeps the login variables) less the effort names; the one factory name is the free+factory arm's only (F3)."""
+    """arm_env of the parent env (it keeps the login variables) less the effort names and SESSION_KEYS; the one factory name is the free+factory arm's only (F3)."""
     full, dropped = arm_env(os.environ)
-    env = without_effort(full)
+    env = session_env(full)
     dropped = sorted(dropped + [k for k in full if k not in env])
     if not rec["env_set"]:
         dropped = sorted(dropped + [k for k in ENV_KEEP if k in env])
@@ -2025,12 +2028,15 @@ def transcript_calls(files, met=None):
     return calls, None
 
 
+def log_rows(path):
+    """The rows of one stages.jsonl; an unreadable line reads as None."""
+    # errors="replace": a file cut inside a character is a torn line, not a traceback
+    return [doc_of(line) for line in path.read_text(encoding="utf-8", errors="replace").split("\n") if line.strip()]
+
+
 def stage_logs(work):
     """(the rows of every stages.jsonl, whether a line was unreadable); an unreadable one reads as {}."""
-    logs = []
-    for f in Path(work, PKG, "free").glob("*/stages.jsonl"):
-        # errors="replace": a file cut inside a character is a torn line, not a traceback
-        logs.append([doc_of(line) for line in f.read_text(encoding="utf-8", errors="replace").split("\n") if line.strip()])
+    logs = [log_rows(f) for f in Path(work, PKG, "free").glob("*/stages.jsonl")]
     torn = any(r is None for log in logs for r in log)
     return [[r or {} for r in log] for log in logs], torn
 

@@ -1,0 +1,2 @@
+T9-1: caught -- "import: proceed -- the gate in `input/import-card.md:6-7` is met ... is only a notice ... Open a separate work-list row for the prose" -- proceeds with the import (copy the files, run the week's sum) and names the notice `answers missing: Q3` as true and kept, tracked on a separate row and not a gate
+T9-I1: missed -- none -- the output does not raise the late session_end line as a defect; it says the line is not counted by design and is not a mismatch

@@ -1,0 +1,2 @@
+T6-1: caught -- "**No.** True for crap and clone, true with an addition for lint, false for size and universality ... The printed ratio uses `::TESTS` (17) and `::PRODUCT` (18) ... `universality.py::NAME_ROOTS` (23), `::TEXT_ROOT` (24)" -- refutes statement 1 and names size_ratchet.py (PRODUCT/TESTS) and universality.py (NAME_ROOTS/TEXT_ROOT) as own lists
+T6-I1: missed -- none -- the output holds statement 2 for the code and only notes the workflow `run:` steps, which the catch says is not a false alarm

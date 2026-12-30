@@ -427,7 +427,7 @@ SIGN = "; sign a commit with every attribution line your own session's host gave
 def test_duties_mech_and_signing_clause(tmp_path, role, path, want):
     seeded(tmp_path)
     put(tmp_path, path, b"")
-    args = list(BASE[:-2]) + ["--test", "none -- t", "--unknowns", "none -- t", "--owns", str(tmp_path).replace("\\", "/") + "/" + path]
+    args = list(BASE[:-2]) + ["--test", "none -- t", "--unknowns", "none -- t", "--memory", "not searched: t", "--owns", str(tmp_path).replace("\\", "/") + "/" + path]
     args[2] = role
     got, out = run("dispatch.py", args, tmp_path)
     line = next(r for r in out.splitlines() if r.startswith("duties: "))
@@ -460,7 +460,8 @@ def test_joined_values(tmp_path, capsys):  # expected from: retro sweep 28.12.20
     assert dispatch.main(["--root", str(tmp_path)] + BASE[:-2] + ["--test", " \n ", "--owns", "y (new)"]) == 1 and "missing: test" in capsys.readouterr().out
 
 
-CLAUSES = {"gone between two calls": "designer", "shaped like a secret": "critic", "on each side of it": "builder"}  # expected from: retro sweep F12, F11
+CLAUSES = {"gone between two calls": "designer", "shaped like a secret": "critic", "on each side of it": "builder",  # expected from: retro sweep F12, F11; spec 20261230 F16, F19
+           "walk the order of events": "critic", "would have shown the claimed effect failing": "critic", "hand back three lines": "builder"}
 
 
 @pytest.mark.parametrize("role,path,remote,cloud", [  # expected from: retro sweep F10-F12
@@ -470,7 +471,7 @@ def test_duties_per_role_and_cloud(tmp_path, capsys, monkeypatch, role, path, re
     seeded(tmp_path)
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     remote and monkeypatch.setenv("CLAUDE_CODE_REMOTE", remote)
-    args = list(BASE) + ["--unknowns", "none -- t", "--owns", path + " (new)"]
+    args = list(BASE) + ["--unknowns", "none -- t", "--memory", "not searched: t", "--owns", path + " (new)"]
     args[2] = role
     dispatch.main(["--root", str(tmp_path)] + args)
     line = next(r for r in capsys.readouterr().out.splitlines() if r.startswith("duties: "))
@@ -663,6 +664,7 @@ def test_form_prints_the_section_or_the_reason(tmp_path, capsys, page, want):
     with pytest.raises(SystemExit, match="^0$"):
         dispatch.main(["new", "--help"])
     assert BLOCK in (told := capsys.readouterr().out) and "one of: " + ", ".join(dispatch.ROLES) in " ".join(told.split()) and "--note at most %d characters" % dispatch.journal.NOTE_MAX in BLOCK and all(x.isascii() and len(x) < 200 for x in dispatch.REQUIREMENTS)
+    assert "\n".join(dispatch.BRIEF_MINIMUM) in told and all(x.isascii() for x in dispatch.BRIEF_MINIMUM)
 
 
 # expected from: spec 20261224-rules-round-statements Node D, item 1 and its edges

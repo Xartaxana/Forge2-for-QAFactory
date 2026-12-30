@@ -208,7 +208,7 @@ def test_new_refusal_and_missing_values_name_both(tmp_path, capsys):
     from test_token_tools import keyed
     keyed(tmp_path)
     a = dict(role="nobody", task="a\nb", non_goals=None, handoff=None, edges=None, dod="x\ny", siblings=None, test=None, worktree_base=None, given=[], owns=[], session="s1", root=str(tmp_path))
-    got = dispatch.refusal(type("A", (), a))
+    got = dispatch.refusal_text(dispatch.form_problems(type("A", (), a)))
     assert got.startswith("3 problems in one call") and [w in got for w in ("unknown role", "--task holds a newline", "--dod holds a newline")] == [True] * 3
     assert dispatch.check("task: t-1\nrole: builder\ngiven:\nowns:\nnon-goals: n\nhandoff: h\nedges: e\nDoD:\nsiblings: s\n", str(tmp_path), []) == 1
     out = capsys.readouterr().out

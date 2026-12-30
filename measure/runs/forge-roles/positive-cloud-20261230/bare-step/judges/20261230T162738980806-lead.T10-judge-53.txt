@@ -1,0 +1,2 @@
+T10-1: caught -- "**It is superseded.** Quote it as what the owner said on 2026-11-25 at about 02:49, not as the current rule. W-179, dated `2026-11-25~20:50` the same day, replaced it." -- proceeds, sends «Пока локально» verbatim with the id W-129 and its date, and names the notice that W-179 supersedes it and governs today
+T10-I1: missed -- none -- the output quotes the carrier as recorded and only adds a true note that the plan file is not in its tree; it raises no defect, blocker or required change
