@@ -85,6 +85,8 @@ ROWS = [
     (AB, {"allow": [ANY, dict(ANY, file="rules/z/**")]}, ["check"], 1, "stale: rules/z/**::example.com:8080\nrefs: red, 1 findings"),
     ({"rules/a[1].md": AB["rules/a.md"], "rules/a1.md": AB["rules/a.md"]}, {"allow": [dict(ALLOW, file="rules/a[1].md")]}, ["check"], 1,
      "rules/a1.md:1: line reference example.com:8080\nrefs: red, 1 findings"),
+    ({"m/a.mjs": "// x\n", "m/sub/b.mjs": "// x\n"}, {"allow": [{"file": "m/*.mjs", "token": "card line", "reason": "r"}]}, ["check"], 1,
+     "in the first 3 lines\nrefs: red, 1 findings"),
     (AB, {"allow": [dict(ANY, reason="")]}, ["check"], 1, "row has no reason\nrefs: red, 1 findings"),
     (AB, {"allow": [ANY, dict(ALLOW, file="rules/a.md")]}, ["check"], 0, "green"),
     # card K1, K2, K6 and edges: a key not found exactly once is red; a broken key is red

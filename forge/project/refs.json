@@ -151,9 +151,9 @@
    "reason": "L-626IMT names a metric of the old factory by its number there, not a card; a record's text has no tool road to change"
   },
   {
-   "file": "measure/runs/*/outcome-*/**",
+   "file": "measure/runs/*/outcome-[a-z]/**",
    "token": "card line",
-   "reason": "examinee output under measure/runs/*/outcome-*/, kept byte for byte as the judge read it (L-646CWD, L-698CWD, card A27): a card line would break the copy"
+   "reason": "examinee output under measure/runs/*/outcome-[a-z]/, kept byte for byte as the judge read it (L-646CWD, L-698CWD, card A27): a card line would break the copy"
   }
  ],
  "legacy": [
