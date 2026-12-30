@@ -148,3 +148,11 @@ The cloud trial (L-730SKE, goals 1 and 2), run on 30.12.2026 in a turn the owner
 - Goal 2 holds, checked on the computer the same day: `memory.py find` with a phrase of the first message of a taken cloud session (27.12.2026) names that session and its line; `git grep` over origin/main finds the phrase nowhere.
 - Seen and not established: one `memory.py find` call with a phrase of that text answered `nothing found`, and the same phrase was found by the next calls a minute later. Read again if a miss of this kind returns.
 - The start call's model was ignored by the app: the session ran on the Architect's model under `role: lead`, as `forge/CLOUD.md`, Before the start, says it may. The session ended with no close, so its own text was not sent (a session that ends without a close is not sent).
+
+## State on 30.12.2026, night: the 38 past sessions
+
+Read by scripted runs of light agents under task t-11728EIN; the owner said to read the two longest to their start (journal, `ask_owner`, slug `read-two-longest-cloud-sessions`). 37 of the 38 are taken and sent. The carrier of each count below is `talk_share.py take <id>` and `talk_share.py missing`, run on the owner's computer on 30.12.2026.
+- The longest two are read to `no more pages`. The first is taken, 2534 messages.
+- The 38th, `session_01RoMLtwWqGgN4tYryhEgarG`, is not taken. Its chain is whole on both sides of one event: 455 pages from the latest call down to it, 571 pages from it to the session's start. A page that holds that event comes from the reading tool in a raw form (a JSON object with `first_id` and `has_more`), at `limit` 100, 49, 16, 8, 4, 2 and 1, and `take` reads only the page form. Measured by a walk of the 98 events around it in pages of 1 to 16: every other page came in the page form. The event is a tool call, a kind `take` leaves out. The bug is L-757EIN; after its fix `take` and `send` are run for this id and L-725SKE is closed.
+- A reading agent that gets a raw page goes on from its `first_id`, so the read does not stop there; only `take` does.
+- After `talk_share.py` learned to read the app's notes that came while an agent worked, `missing` names 13 more sessions started from this project's transcripts. They are not part of the 38; some may still run. Whether they are read now or by a regular pull is asked of the owner (the reading spends her plan).

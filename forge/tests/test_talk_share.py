@@ -5,6 +5,7 @@ expected from: forge/specs/20261230-talk-texts-share-spec.md (The mask, `send` 1
 findings of forge/specs/reviews/20261230-talk-texts-share-plan-review.md, F1 and F2."""
 import json
 import lzma
+import re
 import shutil
 from pathlib import Path
 
@@ -395,6 +396,55 @@ def test_take_reads_one_chain(tmp_path, monkeypatch, capsys, world, calls, code,
     assert text.exists() == (words is not None)
     if words:
         assert [body for *_, body in talk_share.memory.blocks_in(text.read_text(encoding="utf-8"))] == words
+
+
+def raw(first, *events, more=True):
+    """The raw answer of the same tool, in the shape measured 30.12.2026: a line break of a text cuts the JSON, the rest is indented."""
+    data = ", ".join(json.dumps({"created_at": "2026-12-01T10:11:12.345678Z", who: {"uuid": "u", "internal_anthropic_catchall": held}}
+                                if who else held, ensure_ascii=False) for who, held in events)
+    ccr = '{"ccr":{"data":[%s], "has_more":%s, "first_id":%s, "last_id":"z"}}' % (data, json.dumps(more), json.dumps(first))
+    shown = re.sub(r"<(?=/?[A-Za-z][\w-]+[\s/>])", r"<\\", ccr).replace("\u2028", "\n")
+    lines = ['<\\other-session nonce="0" untrusted="true">', "A record (JSON).", *("    " + x for x in shown.split("\n")), '<\\/other-session nonce="0">']
+    return "\n".join([talk_share.PAGE + " of another session."] + ["  " + x for x in lines])
+
+
+def told(*parts):
+    return {"message": {"content": list(parts)}}
+
+
+SAY, USE, OUT = {"type": "text", "text": "raw said"}, {"type": "tool_use", "name": "Bash", "input": {}}, {"type": "tool_result", "content": "o"}
+
+
+@pytest.mark.parametrize("calls,code,said,words", [
+    # a raw page is a link; its texts keep a tag, a line break and a quote; two parts of one event are two rows
+    ([(None, NEWER), ("f2", raw("f3", ("user", {"message": {"content": '<task-notification> "a"\n<\\w+> b\u2028c </task>'}}),
+                                ("assistant", told(SAY, USE)), ("user", told(OUT)))), ("f3", OLDER)],
+     0, "left out: calls 1, tool output 1", ["older", '<task-notification> "a"\n<\\w+> b\nc </task>', "raw said", "newer"]),
+    # has_more false ends the chain, with no message too
+    ([(None, NEWER), ("f2", raw("f3", ("assistant", told(SAY)), more=False))], 0, "taken: 2 messages", ["raw said", "newer"]),
+    ([(None, NEWER), ("f2", raw(None, more=False))], 0, "taken: 1 messages", ["newer"]),
+    # a cut text is kept as far as it stands, broken off at an escape too; a cut call, a part, an event of no known kind are counted
+    ([(None, raw("f1", ("assistant", {"cut": '{"message":{"content":[{"text":"long <task>\\nsaid\\u04'}),
+                 ("user", {"cut": '{"isSynthetic":true, "message":{"content":"asked \\'}), more=False))],
+     0, "left out: none", ["long <task>\nsaid\n[start only]", "asked \n[start only]"]),
+    ([(None, raw("f1", ("assistant", {"cut": '{"message":{"content":[{"caller":{"type":"text'}), ("assistant", told({"type": "image"})),
+                 ("assistant", told()), ("system", told(SAY)), ("user", {"message": {"content": "asked"}}), more=False))],
+     0, "left out: raw events not read 4", ["asked"]),
+    # below the latest page: the page form before a later raw one, a short raw one before a longer and later one
+    ([(None, NEWER), ("f2", OLDER), ("f2", raw("f3", ("assistant", told(SAY))))], 0, "taken: 2 messages", ["older", "newer"]),
+    ([(None, NEWER), ("f2", raw("f3", ("assistant", told(SAY)))), ("f2", raw("f4", ("assistant", told(SAY)), ("assistant", told(SAY)))),
+      ("f3", OLDER)], 0, "taken: 3 messages", ["older", "raw said", "newer"]),
+    ([(None, NEWER), ("f2", OLDER), ("f2", None)], 0, "taken: 2 messages", ["older", "newer"]),
+    ([(None, page("f1", row("Claude", "x"), more=False)), (None, raw("f5", ("assistant", told(SAY))))], 1, "with before_id f5, then", None),
+    # a raw page that cannot be read whole is a missing one
+    ([(None, NEWER), ("f2", raw("f3", (None, {"assistant": told(SAY)})))], 1, "with before_id f2, then", None),
+    ([(None, NEWER), ("f2", raw("f3", (None, {"created_at": "today", "assistant": told(SAY)})))], 1, "with before_id f2, then", None),
+    ([(None, NEWER), ("f2", raw(None, ("assistant", told(SAY))))], 1, "with before_id f2, then", None),
+    ([(None, NEWER), ("f2", raw("f3", more=None))], 1, "with before_id f2, then", None),
+    ([(None, NEWER), ("f2", raw("f3", more=False).replace('"data":[', '"data":['+ "["))], 1, "with before_id f2, then", None),
+])
+def test_take_reads_a_raw_page(tmp_path, monkeypatch, capsys, world, calls, code, said, words):
+    test_take_reads_one_chain(tmp_path, monkeypatch, capsys, world, calls, code, said, words)
 
 
 def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
