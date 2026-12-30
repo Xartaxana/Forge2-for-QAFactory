@@ -192,10 +192,10 @@ def test_requests_ranked(tmp_path, capsys):
 
 
 def test_refused_rows_are_no_empty_block(tmp_path, capsys):
-    # expected from: spec b, Output: `none` is said of a clean empty section alone
-    refused = "  none read, rows refused: see above"
-    out = rank(capsys, tmp_path, {"1.json": pack(findings=[7], paths=[1]), "2.json": pack(B, words=[])})[1].split("\n")
-    assert [out[out.index(block) + 1] for block in ("FINDINGS", "MISSING", "OTHER ACTIONS", "WORDS", "DOUBTS")] == [refused] * 3 + ["  none"] * 2
+    # expected from: spec b, Output: a block whose rows were refused says so, and no other block does
+    for kind, said in (("paths", ["MISSING", "PATHS", "OTHER ACTIONS"]), ("return", ["RETURNS"]), ("findings", ["FINDINGS"]), ("doubt", ["DOUBTS"]), ("words", ["WORDS"])):
+        out = rank(capsys, tmp_path, {"1.json": pack(**{kind: [7]})})[1].split("\n")
+        assert [b for b in collect_rank.BLOCKS if out[out.index(b) + 1] == "  none read, rows refused: see above"] == said
 
 
 def test_hostile_text(tmp_path, capsys):

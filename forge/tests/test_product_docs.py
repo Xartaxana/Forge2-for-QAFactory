@@ -261,13 +261,19 @@ ONE = [("edited\n\ndocs: none", "src/a/x", "docs/p.md"), ("why\n\ndocs: none -- 
 TWO = [("two\n\ndocs: p.md, `q.md` -- both", "src/a/x", "src/b/b.go", "docs/p.md"), ("both\n\ndocs: p.md -- x\ndocs: none -- tests only", "src/a/x")]
 
 
-def test_a_document_that_cannot_be_asked_is_refused(tmp_path, monkeypatch):
-    def refuse(path, *_, **__):
-        raise PermissionError(13, "no", str(path))
-    (tmp_path / "far.md").write_text("x")
+def test_a_document_that_cannot_be_asked_is_refused(tmp_path, capsys, monkeypatch):
+    real, row = os.stat, {"file": "w.json", "list": "r", "id": "id", "state": "s", "live": ["open"], "doc": "doc", "match": "docs/*.md"}
+    def refuse(path, *args, **kwargs):
+        if str(path).endswith("far.md"):
+            raise PermissionError(13, "no", str(path))
+        return real(path, *args, **kwargs)
+    (tmp_path / "docs").mkdir()
+    for rel, text in {"docs/far.md": "x", "screens.md": "- x\n", "w.json": json.dumps({"r": [{"id": "A", "s": "open", "doc": "docs/far.md"}]}),
+                      "d.json": json.dumps({**data(ROLE), "texts": {"files": [], "records": [row]}})}.items():
+        (tmp_path / rel).write_text(text)
     monkeypatch.setattr(product_docs.os, "stat", refuse)
-    with pytest.raises(product_docs.ratchets.Refuse, match="far.md"):
-        product_docs.file_there(str(tmp_path), "far.md")
+    assert product_docs.main(["inventory", "--root", str(tmp_path), "--data", "d.json"]) == 2
+    assert "cannot judge: texts.records: docs/far.md: PermissionError" in capsys.readouterr().out
 
 
 def git(root, *args, date="2026-03-01T12:00:00Z"):

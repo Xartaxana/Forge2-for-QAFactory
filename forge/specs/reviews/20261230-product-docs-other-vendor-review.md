@@ -48,7 +48,7 @@ Also read the relevant sections of the later standalone dispatch spec, `ratchets
 4. real: the overview's own folder joins the path after the link form was checked. `relink` now refuses a path that cannot be written as a link, with the door; a test row (red before).
 5. real: the page of the data file calls `systems` a path, the code took one folder name. The path is compared by its parts; a test row (red before).
 6. (With F1 of our critic: a target that cannot be asked is a refusal, not `no`.) Real for the records of `inventory`: a folder at the document's path was answered `yes`. It is `no` now; a test row (red before). An entry of `pages.files` that names a folder: taste, `blocks` then says that a placed block is missing.
-7. real in its second half: the skill now says that a line of the overview needs a new package first (the publishing steps said it). First half: taste, the skill says in C that nothing is written while one block cannot be judged, and the line `cannot judge` stands above.
+7. real in its second half: the skill now says that a line of the overview needs a new package first (the publishing steps said it). First half: taste, the skill says in A, How a page is written, that nothing is written while one block cannot be judged, and the line `cannot judge` stands above.
 8. real (corrected after our critic, F5): a side branch cut before a released change, merged with its side of the file, undoes the change, and the log of step 5 shows neither the merge nor its line; shown in a scratch repository. The publishing steps now name the second command.
 
 The contract of the older dispatch spec (a fixed path of the map): a spec of a built node, its later spec replaces it by name; no edit.
