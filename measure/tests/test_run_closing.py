@@ -95,6 +95,24 @@ def test_every_loss_is_named(tmp_path, capsys):
         'README.md has no line "K18:"', 'README.md has no line "K19:"']
 
 
+def test_a_lost_reply_or_outcome_is_named(tmp_path, capsys):
+    res, judge, argv = whole(tmp_path)
+    jsonl(tmp_path / "work" / ".light-factory" / "free" / "r-1" / "stages.jsonl", LOG[:-1])  # cut after `without`: 4 is not answered
+    edit(res / "questions.md", "| factory 1, 2 |", "| factory 1 to 2 |")
+    edit(res / "questions.md", "answers/s-2.md", "none -- lost")
+    put(res / "questions.md", (res / "questions.md").read_text(encoding="utf-8") + row("factory 2", "answers/s-1.md"))
+    edit(res / "README.md", "K18: 0 plans read", "K18:")
+    edit(judge / "outcome-c" / "questions-answers.md", "who answered: x\nno\n", "who answered: x\n\n")
+    put(judge / "outcome-d" / "answer.md", "x\n")
+    assert reds(capsys, argv + ["--free", "a"]) == [
+        "s1: closed without an answer, and its row names a reply: 4", "s1: answered, and its row says none: dead_end story_check",
+        "s1: outcome-c holds 1 groups of questions, questions.md has 3 rows for the judge",
+        "README.md does not hold this line: s1: 3 stops, 5 questions, 3 answered; without an answer: 4, 5; carried, nobody asked: 3",
+        "s1: questions.md, line 9: names the reply file of another row: answers/s-1.md", "s1: has two rows in questions.md: 2",
+        "outcome-d: named by no --run and no --free", "outcome-a: named by --free, the judge's folder has none",
+        'README.md has no line "K18:"']
+
+
 def test_a_whole_hand_over_is_green(tmp_path, capsys):
     code, got = run(capsys, whole(tmp_path)[2])
     lines = got.out.splitlines()

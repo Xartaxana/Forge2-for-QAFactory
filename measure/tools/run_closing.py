@@ -75,8 +75,10 @@ def walk(run, rows):
             stop = row["open"] if kind == "waiting" else [dead_name(ends, row.get("stage"))]
             log["stops"] += 1
             asked.update(dict.fromkeys(stop, False))
-        elif kind == "resumed":
-            stop = resume(stop, row.get("choice"), k < closes, asked)
+        elif kind == "resumed":  # any other choice (`handed`: the step is given back) leaves the stop open
+            if stop and (isinstance(stop[0], str) or row.get("choice") == "answered" or (row.get("choice") == "without" and k < closes)):
+                asked.update(dict.fromkeys(stop, True))
+                stop = []
         elif kind == "stopped":
             stop = []
         elif kind == "carried":
@@ -90,16 +92,6 @@ def walk(run, rows):
     asked.update(dict.fromkeys(carried & asked.keys(), False))
     log["nobody"] = carried - asked.keys()
     return log
-
-
-def resume(stop, choice, gone_on, asked):
-    """The stop still open after a `resumed` row; answers what the choice answers."""
-    dead = bool(stop) and isinstance(stop[0], str)
-    if dead or choice == "answered" or (choice == "without" and gone_on):
-        asked.update(dict.fromkeys(stop, True))
-    elif choice != "without":
-        return stop  # `handed`: the step is given back and the stop stays open
-    return []
 
 
 def numbers(cell):
@@ -174,15 +166,15 @@ def held_by(rows):
 def check_log(run, log, lines, red):
     """R1 to R3, R13, R14: what the log and the README say of one run."""
     if not log["rows"]:
-        red(1, "%s: stages.jsonl has no row" % run)
+        red(run, 1, "%s: stages.jsonl has no row" % run)
     elif not log["stops"]:
-        red(3, "%s: no stop in stages.jsonl" % run)
+        red(run, 3, "%s: no stop in stages.jsonl" % run)
     if log["broken"]:
-        red(2, "%s: stages.jsonl, broken line(s): %s" % (run, ", ".join(map(str, log["broken"]))))
+        red(run, 2, "%s: stages.jsonl, broken line(s): %s" % (run, ", ".join(map(str, log["broken"]))))
     for kind, n in log["unknown"].items():
-        red(14, "%s: %d row(s) of a kind this tool does not know: %s" % (run, n, kind))
+        red(run, 14, "%s: %d row(s) of a kind this tool does not know: %s" % (run, n, kind))
     if count_line(run, log) not in lines:
-        red(13, "README.md does not hold this line: %s" % count_line(run, log))
+        red(run, 13, "README.md does not hold this line: %s" % count_line(run, log))
 
 
 def check_rows(run, log, rows, red):
@@ -196,27 +188,20 @@ def check_rows(run, log, rows, red):
             (9, [q for q in asked if asked[q] and not held.get(q, True)], "answered, and its row says none"),
             (16, twice, "has two rows in questions.md")):
         if found:
-            red(rid, "%s: %s: %s" % (run, text, shown(found)))
+            red(run, rid, "%s: %s: %s" % (run, text, shown(found)))
 
 
 def check_reply(results, row, seen, red):
     """R7 and R15 of one row."""
-    path = next((p for p in (results / row["sent"], Path(row["sent"])) if p.is_file()), None)
-    if row["why"]:
+    if row["why"]:  # before the path: a long reason is no file name
         return
+    path = next((p for p in (results / row["sent"], Path(row["sent"])) if p.is_file()), None)
     if row["none"] or path is None or not read(path).strip():
-        red(7, "%s: questions.md, line %d: no reply file, or an empty one: %s" % (row["run"], row["line"], row["sent"]))
+        red(row["run"], 7, "%s: questions.md, line %d: no reply file, or an empty one: %s" % (row["run"], row["line"], row["sent"]))
     elif results.resolve() in path.resolve().parents:  # the fixed files of measure/mybooks/answers/ are shared lawfully
         if path.resolve() in seen:
-            red(15, "%s: questions.md, line %d: names the reply file of another row: %s" % (row["run"], row["line"], row["sent"]))
+            red(row["run"], 15, "%s: questions.md, line %d: names the reply file of another row: %s" % (row["run"], row["line"], row["sent"]))
         seen.add(path.resolve())
-
-
-def check_table(run, log, rows, results, seen, red):
-    """What the rows of questions.md say of one run."""
-    check_rows(run, log, rows, red)
-    for row in rows:
-        check_reply(results, row, seen, red)
 
 
 def groups(text):
@@ -236,26 +221,34 @@ def check_groups(judge, letter, run, rows, red):
     r = sum(not (row["quiet"] or row["why"]) for row in rows)
     if g is None or g != r or (not g and rows):
         holds = "no questions-answers.md" if g is None else "%d groups of questions" % g
-        red(11, "%s: outcome-%s holds %s, questions.md has %d rows for the judge" % (run, letter, holds, r))
+        red(run, 11, "%s: outcome-%s holds %s, questions.md has %d rows for the judge" % (run, letter, holds, r))
 
 
-def check_folders(results, judge, letters, red):
-    """R12, R17."""
+def check_folders(results, judge, runs, free, red):
+    """R12, and R17 both ways: an outcome nobody named, a free one that is not there."""
     def refuse(error):
         raise error
     for top in filter(None, (results, judge)):
         for root, dirs, files in os.walk(top, onerror=refuse):
             if not dirs and not files:
-                red(12, "empty folder: %s" % root)
+                red(None, 12, "empty folder: %s" % root)
     for p in sorted(judge.iterdir()) if judge else []:
-        if p.is_dir() and p.name.startswith("outcome-") and p.name[8:] not in letters:
-            red(17, "%s: named by no --run and no --free" % p.name)
+        if p.is_dir() and p.name.startswith("outcome-") and p.name[8:] not in runs + free:
+            red(None, 17, "%s: named by no --run and no --free" % p.name)
+    for x in free if judge else []:
+        if not (judge / ("outcome-" + x)).is_dir():
+            red(None, 17, "outcome-%s: named by --free, the judge's folder has none" % x)
+
+
+def said(lines, key):
+    """Whether a line begins with the key and says something after it: a bare `K18:` is a zero."""
+    return any(line.startswith(key) and line != key for line in lines)
 
 
 def check_readme(lines, logs, judged, red, notes):
     """R18, R19."""
     for key in ("K18:", "K19:"):
-        if not any(line.startswith(key) for line in lines):
+        if not said(lines, key):
             red(None, 18, 'README.md has no line "%s"' % key)
     started = {run: log["start"].get("flow") for run, log in logs.items() if log["start"]}
     if None not in started.values():  # no plain request beside the stories
@@ -264,7 +257,7 @@ def check_readme(lines, logs, judged, red, notes):
     if stories and not judged:
         notes.append("K25 is asked for after the judge, by --judged")
     for run in stories if judged else []:
-        if not any(line.startswith("K25: %s;" % run) for line in lines):
+        if not said(lines, "K25: %s;" % run):
             red(run, 19, '%s: README.md has no line "K25: %s;"' % (run, run))
 
 
@@ -293,15 +286,16 @@ def check(a):
 
     notes = [n for log in logs.values() for n in log["notes"]]
     for letter, run, _ in a.run:
-        here = lambda rid, text: red(run, rid, text)
-        check_log(run, logs[run], lines, here)
+        check_log(run, logs[run], lines, red)
         if header:
             mine = [row for row in rows if row["run"] == run]
-            check_table(run, logs[run], mine, results, seen, here)
+            check_rows(run, logs[run], mine, red)
+            for row in mine:
+                check_reply(results, row, seen, red)
             if judge:
-                check_groups(judge, letter, run, mine, here)
+                check_groups(judge, letter, run, mine, red)
     check_form(bad, rows, logs, red)
-    check_folders(results, judge, [r[0] for r in a.run] + a.free, lambda rid, text: red(None, rid, text))
+    check_folders(results, judge, [r[0] for r in a.run], a.free, red)
     check_readme(lines, logs, a.judged, red, notes)
     if not header:
         notes.append("questions.md was not read, no question was compared")

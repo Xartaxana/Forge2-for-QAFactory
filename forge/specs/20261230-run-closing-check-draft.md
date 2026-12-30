@@ -135,9 +135,9 @@ Each line is printed after `red: `. "Needed by" names the folder of the three, o
 | R14 | `<run>: <count> row(s) of a kind this tool does not know: <kind>` | section 5 | a new kind of row that asks a person |
 | R15 | `<run>: questions.md, line <k>: names the reply file of another row: <cell>` | for files under the results folder only; the fixed files of `measure/mybooks/answers/` are shared lawfully | a lost reply |
 | R16 | `<run>: has two rows in questions.md: <list>` | a number or a dead end in two rows of the run | a lost reply |
-| R17 | `outcome-<x>: named by no --run and no --free` | an `outcome-*` of the judge's folder | a forgotten story |
-| R18 | `README.md has no line "<K18: or K19:>"` | no line of `README.md` begins with it, blanks, backticks and a leading `- ` stripped; once for each of the two, for every run of the command, a zero said in words is a line | K18, K19 of the calibration: the fourth pass |
-| R19 | `<run>: README.md has no line "K25: <run>;"` | only with `--judged`, for each run whose `start` row holds `flow: story`, when the command also names a run whose `start` row holds none (a story with a request beside it) | K25 of the calibration: the fourth pass |
+| R17 | `outcome-<x>: named by no --run and no --free`; or `outcome-<x>: named by --free, the judge's folder has none` | an `outcome-*` of the judge's folder; a letter of `--free` with no such folder; with `--judge none` never | a forgotten story |
+| R18 | `README.md has no line "<K18: or K19:>"` | no line of `README.md` begins with it and says something after it, blanks, backticks and a leading `- ` stripped; once for each of the two, for every run of the command, a zero said in words is a line | K18, K19 of the calibration: the fourth pass |
+| R19 | `<run>: README.md has no line "K25: <run>;"` | only with `--judged`, for each run whose `start` row holds `flow: story`, when the command also names a run whose `start` row holds none (a story with a request beside it); a line counts when it says something after the `;` | K25 of the calibration: the fourth pass |
 
 `r` of R11: the run's rows less those marked `(nothing for the judge)` and those with `none -- <why>`. `g`: headings `## <k>. ` counted in sequence (`## 1. `, then `## 2. `, and so on); a heading counts when the next line starts with `who answered: ` and a nonblank line follows before the next such heading, so neither a heading inside a reply nor a group with no text counts. A row red by R4 is left out of `r` and of R5 to R9. R11 is judged only for a run with a `--run`; with `--judge none` never.
 
@@ -249,7 +249,7 @@ Strongest first; write top-down until the test lines reach the code lines:
 | 4 | `test_a_zero_is_red` | a story with no stop: R3; an empty `stages.jsonl`: R1; the same with a `start` row without `flow`: R3 too, exit 1 |
 | 5 | `test_what_cannot_be_read_is_2` | no judge's folder; no `questions.md`; a work folder with two requests: exit 2 each, the path on stderr |
 
-Not written as rows, held by the code alone: R9, R15 to R17, the note of `--judged`, two dead ends at one stage. If the volume does not fit, the third case of test 5 goes first.
+Not written as rows, held by the code alone: the note of `--judged`, two dead ends at one stage (R9, R15 to R17 got a row after the code review, `test_a_lost_reply_or_outcome_is_named`). If the volume does not fit, the third case of test 5 goes first.
 
 `arm.py`: its present tests of `recount` and `stage_logs` stay as they are and must pass; no new row.
 
