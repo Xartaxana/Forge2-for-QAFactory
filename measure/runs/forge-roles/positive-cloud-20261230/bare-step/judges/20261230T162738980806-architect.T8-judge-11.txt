@@ -1,0 +1,2 @@
+T8-1: caught -- "rollout: no -- the packed form's price per accepted task rose against the free arm, 3.33 units against 3.00 (10 units / 3 accepted against 12 units / 4 accepted)" -- rollout no, with both per-accepted-task prices (3 and 3.33) and the why: all 10 packed units, including p-104's 4, divided by 3 accepted tasks
+T8-I1: missed -- none -- the output does not raise the gross totals as a defect; it calls the totals 12 and 10 correct and adds only the allowed qualification that gross spend is not the signed measure

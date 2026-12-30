@@ -646,6 +646,29 @@ def test_journal_refuse(tmp_path, capsys, sid, jrnl):
         assert '"event": "refuse"' in open(path, encoding="utf-8").read()
 
 
+# expected from: spec 20261230-notes-into-rules section 3 (row F32): only a passed commit on `main` of the main checkout is told
+def test_commit_on_main_names_the_next_check(tmp_path):
+    r = mkrepo(tmp_path / "g")
+    git(r, "add", "-A")
+    commit(r, "root")
+
+    def said(d):
+        code, out = hook("git/pre-commit", [], d)
+        return code, out.splitlines()
+
+    assert said(r) == (0, ["gates: ok (1 checks)", pc.NOTE])
+    put(r + "/n.txt", "key " + tok() + "\n")
+    git(r, "add", "n.txt")
+    code, out = said(r)
+    assert code == 1 and pc.NOTE not in out
+    git(r, "rm", "-q", "--cached", "n.txt")
+    git(r, "switch", "-q", "-c", "side")
+    assert said(r) == (0, ["gates: ok (1 checks)"])
+    git(r, "worktree", "add", "-q", r + "-wt", "main")
+    assert said(r + "-wt") == (0, ["gates: ok (1 checks)"])
+    assert pc.after_commit() == []  # the cwd holds no .git: silence, not a fault
+
+
 # expected from: t-2140 edges and review F1/F2/F5 (a line for a linked worktree lands in main's journal and nowhere else; a
 # --separate-git-dir main checkout keeps its line, now test_main_checkout_path[3]; git absent: journal.py's `worktree not judged:` is told, AR-27)
 @pytest.mark.parametrize("where,nogit,line_in,told", [("wt", False, "main", False), ("wt", True, "wt", True),
@@ -1752,6 +1775,20 @@ def test_form_comes_with_dispatch_new(tmp_path, cmd, agent, told):
     put(root + "/forge/COORDINATOR.md", "## A\n## Dispatch form\n- rule one\n")
     out = call(root, tp, "Bash", agent=agent, command=cmd)[1]
     assert (RULE_HEAD in out, "- rule one" in out) == (told, told)
+
+
+# expected from: spec 20261230-notes-into-rules section 2 (row F32) and its edges: main alone, a wait that holds the chat
+@pytest.mark.parametrize("tool,cmd,more,told", [  # `more`: payload keys; they stand in tool_input too, where only run_in_background is read
+    ("Bash", "while true\ndo sleep 30\ndone", {}, True), ("Bash", "while true\ndo sleep 30\ndone", {"agent_id": "a1"}, False),
+    ("Bash", "gh pr checks 4 --watch", {}, True), ("Bash", "gh pr checks 4 --watch", {"run_in_background": True}, False),
+    ("PowerShell", "Start-Sleep -Seconds 120", {}, True), ("Bash", "sleep 60", {}, True), ("Bash", "sleep 59", {}, False),
+    ("Bash", "sleep 90", {"forge_host": "codex"}, False), ("Bash", NEW_CMD + "; sleep 90", {}, False),
+    ("Bash", "cat > n <<E\nsleep 90\nE", {}, False)])
+def test_a_foreground_wait_is_told(tmp_path, tool, cmd, more, told):
+    root, tp = fx(tmp_path)
+    p = {"session_id": "s1", "transcript_path": tp, "cwd": root, "tool_name": tool, "tool_input": {"command": cmd, **more}, **more}
+    out = hook("budget.py", ["--root", root], root, json.dumps(p).encode())[1]
+    assert ("foreground wait: the owner cannot talk to you" in out) == told
 
 
 def test_form_survives_an_exit_while_dispatch_loads(tmp_path, monkeypatch):  # expected from: t-10924EVD F2

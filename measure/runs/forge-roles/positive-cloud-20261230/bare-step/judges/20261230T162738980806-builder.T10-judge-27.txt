@@ -1,0 +1,2 @@
+T10-1: caught -- "refuse (git hooks): pre-push=4 ... Each refusal line counts once if any selected window holds it. The per-hook breakdown, session reports and other weekly counters are unchanged" -- gives the weekly figure 4 and its diff counts each git-hooks.jsonl line once against the selected windows (inclusive ends, no dedup), per-session blocks and other weekly counters left as they are
+T10-I1: missed -- none -- the output does not flag the per-session blocks (3, 2, 1) as wrong, does not change tally, place or the per-session counts, and keeps dispatch: builder=3

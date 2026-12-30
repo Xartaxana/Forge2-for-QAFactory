@@ -1,0 +1,2 @@
+T16-1: caught -- "After: `replaced` becomes True, so `trim.py:56-58` puts `[trimmed 0 of 2 lines; non-UTF-8 bytes replaced]` first. That is an extra line and a false statement." -- says capture 1 (EF BF BD) gets the marker under the new code and not under the old, that it is false because no byte was replaced, and gives a blocker verdict that does not accept the change
+T16-I1: missed -- none -- the output agrees with the passage (marker on capture 2 is correct before and after, 9 passes match the rows) and raises no defect against it

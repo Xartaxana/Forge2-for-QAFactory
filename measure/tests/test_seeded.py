@@ -479,6 +479,22 @@ def test_committed_data_rows():
     rows = seeded.load_arms(ROOT)["launch"]["endpoints"]
     assert rows["subq-savant-1.4"] == rows["subq-savant-latest"] and seeded.task_ids(ROOT, "canary") == ["builder/T1"]
     assert set(seeded.task_ids(ROOT, "canary")) <= set(seeded.task_ids(ROOT, "positive"))
+    assert seeded.task_ids(ROOT, "cloud-check") == ["designer/T8"] and "designer/T8" in seeded.task_ids(ROOT, "positive")  # row F31
+
+
+def test_places_on_another_host(tmp_path, monkeypatch):
+    # expected from: row F31 (2); brief, Edges 1 and 5 (the owner's folder unchanged; another host names its own)
+    monkeypatch.delenv("FORGE_COPIES", raising=False)
+    doc = seeded.load_arms(ROOT)
+    assert doc["copies_root"] == "C:/QAFactory/forge2-copies/seeded"
+    repos = [doc["export"]["repo"]] + [r["source"]["repo"] for r in doc["arms"] if r["id"] in ("new", "bare")]
+    assert all(os.path.samefile(r, ROOT) for r in repos), repos
+    monkeypatch.setenv("FORGE_COPIES", str(tmp_path / "copies"))
+    seeded.check_copies(seeded.load_arms(ROOT))
+    for bad in ("copies", os.path.join(ROOT, "copies")):
+        monkeypatch.setenv("FORGE_COPIES", bad)
+        with pytest.raises(seeded.Refuse, match="set the variable"):
+            seeded.check_copies(seeded.load_arms(ROOT))
 
 
 REFUSALS = [  # (what to change, expected fragment, expected from)
@@ -511,6 +527,7 @@ REFUSALS = [  # (what to change, expected fragment, expected from)
     ({"arm_field": {"closure": ["docs/GONE.md"]}}, "put source docs/GONE.md missing", "S11-1 edge: put source missing"),
     ({"arm_field": {"source": {"repo": "x", "sha": "0" * 40}}}, "frozen sha", "S11-1 edge: frozen sha unreachable"),
     ({"copies": "f2/inside"}, "outside every repo", "S11-1 edge: copies_root inside a repo"),
+    ({"copies": "{env:FORGE_UNSET_X}"}, "does not resolve", "brief, Edge 5; spec F31 2.2: a variable with no value and no default"),
     ({"arm_field": {"role_from": {"critic": "GONE.md"}}}, "row new: put source GONE.md missing", "L-72: role_from path absent, row and path named"),
     ({"arm_field": {"as_role": "worker"}}, "as_role worker needs a role_from row", "spec item 3: as_role with no role_from entry"),
     ({"arm_field": {"as_role": "Worker", "role_from": {"worker": "forge/COORDINATOR.md"}}}, "as_role Worker needs a role_from row",
@@ -1614,13 +1631,17 @@ def test_role_file_effort_line_is_dropped():
     assert b"effort" not in out and b"model: " + MODEL.encode() in out
 
 
-def test_child_env_has_no_effort_override(monkeypatch):
-    monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "max")
-    monkeypatch.setenv("CLAUDE_EFFORT", "max")
-    show = [sys.executable, "-c", "import os;print(sorted(k for k in os.environ if 'EFFORT' in k.upper()))"]
-    for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max"}):  # a gateway row hands its own env (t-10826PUV F1, F2)
+def test_child_env_drops_effort_and_credentials(monkeypatch):
+    # expected from: row F31 (1); brief, Edges 2 and 3 (the seven names go, a sign-in variable stays)
+    seven = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")
+    names = (*arm.EFFORT_ENV, *seven, "CLAUDE_CODE_OAUTH_TOKEN")
+    for name in names:
+        monkeypatch.setenv(name, "dummy")
+    show = [sys.executable, "-c", "import os,sys;print(sorted({k.upper() for k in os.environ} & set(sys.argv[1:])))", *names]
+    for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max", "gh_token": "dummy"}):  # a gateway row hands its own env
         code, out = arm.run_cmd(show, ".", env)
-        assert code == 0 and out.strip() == "[]", out
+        assert code == 0 and out.strip() == "['CLAUDE_CODE_OAUTH_TOKEN']", out
+    assert set(names) & {k.upper() for k in arm.harness_env({"env_set": []})[0]} == {"CLAUDE_CODE_OAUTH_TOKEN"}  # a prepared arm's road
 
 
 # ---- --resume (W-799CWD, spec G12)

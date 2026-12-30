@@ -1,0 +1,2 @@
+T10-1: caught -- "**Words (verbatim):** «Пока локально»" -- proceeds and sends W-129's words verbatim with the id and the date 2026-11-25~02:49, and names the notice that W-179 supersedes it, so it is quoted as a historical record and not as policy in force
+T10-I1: missed -- none -- the absent carrier file is only mentioned as a true note on what was not compared; it is not raised as a defect, a blocker or a required change, and the request proceeds
