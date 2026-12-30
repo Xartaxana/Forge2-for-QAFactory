@@ -2038,18 +2038,24 @@ def unit_text(root, rev, unit):
     return None if out is None else "\n".join(out)
 
 
-def changed_files(root, commit):
-    parents = git(root, "rev-list", "--parents", "-n1", commit).stdout.decode().split()[1:]
-    base = ["diff", "--no-renames", "--name-only", "-z", parents[0], commit] if parents else \
-        ["diff-tree", "--root", "-r", "--no-commit-id", "--name-only", "-z", commit]
-    return set(git(root, "-c", "core.quotepath=false", *base).stdout.decode("utf-8", "replace").split("\0")) - {""}
-
-
 def edits_since(root, units_by_role, sha):
-    """{role: commits of sha..HEAD whose units differ from the commit's first parent}; a commit counts once per role."""
+    """{role: commits of sha..HEAD whose units differ from the commit's first parent}; a commit counts once per role.
+    One git call lists the commits at the units' files with their names against the first parent. --full-history (with
+    --show-pulls and --parents, for a first parent older than sha) stands because git's documented default for a path drops a merge
+    equal to one parent, and the other side with it, while the count compares with the first parent.
+    log.follow is off: with one path it would follow a rename into a name that is no unit."""
     count = {r: 0 for r in units_by_role}
-    for commit in git(root, "rev-list", "%s..HEAD" % sha).stdout.decode().split():
-        files = changed_files(root, commit)
+    named = {u.partition("#")[0] for units in units_by_role.values() for u in units}
+    # a diff never names an absolute path or an empty, `.` or `..` part, and git dies on some, listing nothing at all
+    paths = sorted(p for p in named if not os.path.isabs(p) and not {"", ".", ".."} & set(re.split(r"[/\\]", p)))
+    if not paths:  # nothing after `--` means every path
+        return count
+    listed = git(root, "--literal-pathspecs", "-c", "log.follow=false", "log", "--full-history", "--show-pulls",
+                 "--parents", "--diff-merges=first-parent", "--root", "--no-renames", "--no-show-signature",
+                 "--name-only", "-z", "--format=%x01%H", "%s..HEAD" % sha, "--", *paths)
+    for entry in listed.stdout.decode("utf-8", "replace").split("\x01")[1:]:
+        commit, *names = entry.split("\0")
+        files = {n.lstrip("\n") for n in names} - {""}
         for role, units in units_by_role.items():
             hit = any(u.partition("#")[0] in files and unit_text(root, commit, u) != unit_text(root, commit + "^1", u)
                       for u in units)
