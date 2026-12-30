@@ -83,7 +83,8 @@ DUTY_UNKNOWNS = ("; a node that rests on an `unknowns:` property is drafted as i
 # L-100: journal.py::beyond reached complexity 24 over crap_limit 20 unseen until the pre-push crap job (02.12.2026)
 CRAP_CLAUSE = ("; report the complexity of every function you touched from python -B forge/tools/crap_ratchet.py --local --list, "
                "none above crap_limit; CI adds coverage: c * c * (1 - covered)^3 + c above crap_limit is red there (c the complexity); "
-               "a test covers a function by running this checkout's own file, in pytest or in a child it starts, never a scratch copy")
+               "a test covers a function by running this checkout's own file, in pytest or in a child that keeps its environment "
+               "and ends by itself, never a scratch copy")
 # calibration 1 finding 1: 37 of 94 mechanism-path commits carried no axis line, 12 of them builders'
 MECH_CLAUSE = ("; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or "
                "`axes: not a mechanism (<why>)`, and `tier: builder`")

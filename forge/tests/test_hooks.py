@@ -1723,6 +1723,10 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
     # expected from: verdict 20261230-n1-batch-review.md finding 2: a mention or a write is no read, a shell print of the page is
     assert ask("grep -n x forge/COORDINATOR.md; " + jr) and ask("cat a > forge/COORDINATOR.md; " + jr)
+    for c in ("cat forge/COORDINATOR.md | wc -c", "cat forge/COORDINATOR.md > x", "sed -n 27p forge/COORDINATOR.md",
+              "git commit -m 'a; type of forge/COORDINATOR.md'", "cat > f <<E\ncat forge/COORDINATOR.md\nE"):
+        ask(c)
+        assert ask(jr), c
     assert not ask("cd x && sed -n 1,149p forge/COORDINATOR.md") and not ask(jr)
 
 

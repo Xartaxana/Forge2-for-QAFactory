@@ -28,7 +28,7 @@ Where a rule goes: as on 28.12.2026, a lesson goes where it is met (the text a t
 
 - File mode: 0 runs red on the mode of a real file. The words `M mode` stand in one log only, inside a failed test over a made-up repository. Fewer than two: the fact line is dropped.
 - The complexity clause: `code_owns` covers every `.py` under `forge/tools`, `forge/hooks`, `forge/board` and `measure/tools`, tests aside, so no path lacks it. Nothing to widen.
-- `crap`: 7 of the 16 are exit 3, not judged because the tests failed. The other 9 are a clause that says too little. It asks for a complexity not above 20 without coverage; CI adds coverage. 4 of the 9 runs fell on a complexity of exactly 20 with a few lines uncovered (`words.py::merge3`, `session_start.py::dirty_text`, `chat_gateway.py::read_stream`, `budget.py::evaluate`, `journal.py::write`), 5 on a function that no in-process test runs or that one half runs (complexity 5 to 19, coverage 0 to 85.2%). So the clause says what CI adds. Decided by the Lead inside the row's class.
+- `crap`: 7 of the 16 are exit 3, not judged because the tests failed. The other 9 are a clause that says too little. It asks for a complexity not above 20 without coverage; CI adds coverage. 4 of the 9 runs fell on a complexity of exactly 20 with a few lines uncovered (`words.py::merge3`, `session_start.py::dirty_text`, `chat_gateway.py::read_stream`, `budget.py::evaluate`, `journal.py::write`), 5 on a function that no test runs from this checkout's own file, or that one half runs (complexity 5 to 19, coverage 0 to 85.2%). So the clause says what CI adds. Decided by the Lead inside the row's class.
 
 ### Added by the weekly calibration of the same day (`forge/specs/reports/20261230-calibration-4.md`), all into N1
 
