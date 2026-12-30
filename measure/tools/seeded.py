@@ -1598,9 +1598,11 @@ def send_prices(ex):
         why = "the file is absent or empty" if run_share.send(ex.root, file, rel) else None
     except Exception as exc:
         why = " ".join(str(exc).split()) if isinstance(exc, run_share.memory.Refuse) else type(exc).__name__
+        why = why.removesuffix("; " + spend_share.AGAIN)  # no later step sends this file
     if why:
         gone = " before this session ends, or they are gone" if spend_share.on_cloud() else ""
-        print("prices not sent (%s): they stand only in %s; run python -B measure/tools/run_share.py send %s --as %s%s"
+        file = file.replace("\\", "/")  # quoted and with `/`, the command runs in PowerShell and in bash
+        print('prices not sent (%s): they stand only in %s; run python -B measure/tools/run_share.py send "%s" --as %s%s'
               % (why, file, file, rel, gone))
 
 

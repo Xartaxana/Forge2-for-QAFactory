@@ -8,6 +8,7 @@ import glob
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -2004,7 +2005,8 @@ def test_a_priced_step_ends_the_same_with_or_without_the_send(world, monkeypatch
     assert [r["price"] for r in seeded.read_jsonl(file)] == [0.5] * len(rows)
     said = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("prices not sent")]
     rel = "measure/runs/forge-roles/critic/%s/runs.jsonl" % os.path.basename(folder)
-    tail = "): they stand only in %s; run python -B measure/tools/run_share.py send %s --as %s" % (file, file, rel)
+    file = file.replace("\\", "/")
+    tail = '): they stand only in %s; run python -B measure/tools/run_share.py send "%s" --as %s' % (file, file, rel)
     tail += " before this session ends, or they are gone" if cloud else ""
     assert [ln.startswith("prices not sent (" + why) and ln.endswith(tail) and "held" not in ln for ln in said] == [True] * bool(why), said
 
@@ -2022,3 +2024,20 @@ def test_rows_in_the_cut_form_are_reused_and_resumed(world, monkeypatch):  # exp
         before, after = runs_of(first, who), runs_of(folders(root)[-1], who)
         assert {r["figures"] for r in before} == {"private"}
         assert len(before) == 2 and [r["run"] for r in after] == [r["run"] for r in before], (who, before, after)
+
+
+@pytest.mark.parametrize("mine, code, said", [  # expected from: spec 20261230-exam-prices-private, N2 does 5
+    ([None, None], 9, "cap not judged"), ([2.0, None], 0, "measured with no figure: 1"), ([5.0, 5.0], 9, "TOTAL USD 10.00")])
+def test_the_cap_judges_the_runs_of_this_exam_alone(tmp_path, mine, code, said):
+    base = tmp_path / "forge-roles" / "s"
+    for stamp, sums in (("20260101T0", [7.0]), ("20260202T0", mine)):
+        rows = [{"run": "%s-T-bare-%d" % (stamp, i), "arm": "bare", "status": "measured", "price": p} for i, p in enumerate(sums)]
+        seeded.append(str(tmp_path / "copies" / "forge-roles" / "s" / stamp / "runs.jsonl"), rows, full=True)
+        seeded.append(str(base / stamp[:8] / "runs.jsonl"), rows)
+    text = seeded.text_at(os.path.join(seeded.ROOT, "measure", "runs", "forge-roles", "all-20261202", "status.py"))
+    for name, value in (("BASE", str(base)), ("SINCE", "20260202"), ("ROOT", seeded.ROOT)):
+        text = re.sub(r"(?m)^%s = .*" % name, lambda _: "%s = %r" % (name, value), text)
+    (tmp_path / "status.py").write_text(text, encoding="utf-8")
+    got = subprocess.run([sys.executable, "-B", str(tmp_path / "status.py"), "9"], capture_output=True, text=True,
+                         env=dict(os.environ, FORGE_COPIES=str(tmp_path / "copies")))
+    assert (got.returncode, said in got.stdout) == (code, True), got
