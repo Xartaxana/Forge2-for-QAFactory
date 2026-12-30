@@ -83,7 +83,7 @@ Place: `measure/tools/`, because its reader is the weekly reading beside `measur
 3. **Records.** For each of the five kinds a list of objects, each with a text `name`. A row counts once by (joined project, kind, name, the row's content as JSON with sorted keys). An absent or null kind is empty; a kind that is no list, and a row without its form (`text`; `steps` a list of objects; `request_masked`; `stage` and a list `problems`), is counted in `rows not read: <n> in <file> (<kind>)` and the rest goes on. A `left_out` that is no whole number from 0 is named and not added; absent or null is 0. `left out by the packers` adds, over project numbers, the greatest `left_out` of a number's packs: a later pack of one folder names the same entries again. Any other top-level key but those of section 2 is ignored and named: `section <key> of <file>: unknown to this reader, ignored`.
 4. **Order everywhere**: projects down, records down, then the key's text. A row shows `<p> of <M> projects, <r> records`, `M` being all joined projects among the packs read, empty packs too. Within a record a key counts once. Cut lists end with `and <n> more (--top 0 shows all)`.
 
-Output, in this order, each block with `none` when empty:
+Output, in this order, each block with `none` when empty, or `none read, rows refused: see above` when a pack's rows for it were refused and none was read:
 
 | block | key | shows |
 |---|---|---|
