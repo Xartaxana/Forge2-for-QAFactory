@@ -4,6 +4,7 @@
 expected from: forge/specs/20261230-talk-texts-share-spec.md (The mask, `send` 1-8, `find`, Edges); the mask's rows are the
 findings of forge/specs/reviews/20261230-talk-texts-share-plan-review.md, F1 and F2."""
 import json
+import lzma
 import shutil
 from pathlib import Path
 
@@ -507,3 +508,30 @@ def test_take_reads_no_page_of_a_text_in_the_branch(tmp_path, monkeypatch, capsy
     paged(a, "lead", (None, page("f1", row("Claude", "x"), more=False)))
     assert "stands in the branch" in run(capsys, root, a, "take", "session_01Ab")[1]
     assert not (a / "memory" / "text" / "session_01Ab.txt").exists()
+
+
+def test_missing_names_what_the_app_said_this_project_started(tmp_path, monkeypatch, capsys, world):
+    root, url = world
+    a = joins(tmp_path, monkeypatch, "a", url)
+    git(Path(root) / ".git", "commit", "-q", "--allow-empty", "-m", "https://claude.ai/code/session_01Both")
+    git(Path(root) / ".git", "update-ref", "refs/remotes/origin/main", "HEAD")
+    note = lambda sid: ('<system-reminder>\nThe cloud session for task task_1 ("a (b)") ended its first turn. That does not mean '
+                        "the task is done. list_events takes session_id session_%s; if not.\n</system-reminder>" % sid)
+    late = "2026-12-02T10:11:00Z"
+    queued = {"type": "queued_command", "origin": {"kind": "human"}, "prompt": [{"type": "text", "text": note("01Queued")}]}
+    session(a, "s-a", *talk(root, note("01Old") + "\n" + note("01Both") + "\nher words"),
+            {"type": "attachment", "cwd": root, "timestamp": late, "attachment": queued},
+            *talk(root, "she quotes " + note("01Quoted")), *talk(root, note("01Summary"), isCompactSummary=True),
+            *talk(root, note("01Meta"), isMeta=True),
+            *talk(root, [{"type": "tool_result", "content": note("01Tool")}]),
+            {"type": "assistant", "message": {"role": "assistant", "content": note("01Said")}})
+    session(a, "s-else", *talk(str(tmp_path.parent), note("01Else")))
+    kept = a / "memory" / "claude-projects" / "p"  # the archive's copies of transcripts the host no longer has, one cut
+    kept.mkdir(parents=True)
+    packed = lzma.compress("\n".join(map(json.dumps, talk(root, note("01Archived"), timestamp="2026-11-30T10:11:00Z"))).encode())
+    (kept / "s-gone.jsonl.xz").write_bytes(packed)
+    (kept / "s-cut.jsonl.xz").write_bytes(packed[:20])
+    put(a / "memory" / "manifest.jsonl", "\n".join(
+        json.dumps({"store": "claude-projects", "rel": "p/%s.jsonl" % name, "size": 1, "mtime": 1}) for name in ("s-cut", "s-gone")))
+    assert run(capsys, root, a, "missing") == (0, "session_01Both\nsession_01Queued\nsession_01Old\nsession_01Archived\n",
+                                                "talks: a text is skipped: a transcript cannot be read\n")

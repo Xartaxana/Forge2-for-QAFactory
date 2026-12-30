@@ -3,7 +3,8 @@
 
 talk_share.py send [--dry]          mask this machine's own texts, send them to the branch forge-talks; on a computer, take the others'
 talk_share.py find <memory.py find flags>      memory.py find; with no archive here, or on a cloud host, over the fetched branch
-talk_share.py missing               the cloud sessions of origin/main's commit messages whose text is not here, newest first
+talk_share.py missing               the cloud sessions whose text is not here: origin/main's commit messages' ids, newest first,
+                                    then those the app's note says were started from this project's transcripts, newest first
 talk_share.py take <session_id>...   the text of a cloud session from the pages `list_events` showed this computer
 All take --root D and --memory D.
 To take: `missing`; a light subagent calls list_events for one session, then with before_id = a page's `first` id, to `no more
@@ -21,6 +22,7 @@ import argparse
 import collections
 import contextlib
 import glob
+import lzma
 import os
 import re
 import sys
@@ -68,6 +70,11 @@ SID = re.compile(r"[A-Za-z0-9_-]+")
 HELD = re.compile(r"text/[A-Za-z0-9_-]+\.txt|cloud/[A-Za-z0-9_-]+")
 CLOUD_ID = re.compile(r"session_[A-Za-z0-9]+")
 LINK = re.compile(r"claude\.ai/code/(session_[A-Za-z0-9]+)")
+# the app's note on a session started from this one (measured 30.12.2026). It is a host block that leads a user's message; the
+# same words further on are quoted.
+NOTE = re.compile(r'<system-reminder>\nThe cloud session for task task_\w+ \("[^\n]*"\) ended its first turn\.'
+                  r"(?:(?!</system-reminder>).)*?list_events takes session_id (session_[A-Za-z0-9]+)", re.S)
+LEAD = re.compile(r"(?:\s*<system-reminder>(?:(?!</system-reminder>).)*</system-reminder>)*", re.S)
 # the reading tool's page (measured 30.12.2026): a line of preamble, rows (a head at the margin, the text indented by two), a footer
 PAGE = "The transcript below is verbatim content from another session"
 FOOT = re.compile(r"\[(more|no more) pages \u00b7 first (\S+) \u00b7 last \S+\]")
@@ -450,7 +457,7 @@ def missing(a):
         raise memory.Refuse("the commit messages of origin/main cannot be read in %s" % main)
     with fetched(home) as (clone, _):
         held = clone.named() | set(clone.texts())
-    for sid in dict.fromkeys(LINK.findall(log)):
+    for sid in dict.fromkeys(LINK.findall(log) + started(os.path.dirname(os.path.abspath(main)), folder)):
         if sid not in held and not os.path.exists(memory.text_path(folder, sid)):
             print(sid)
     return 0
@@ -487,19 +494,55 @@ def pages_in(path, pages):
                 calls[str(part["tool_use_id"])].update(page_of(part.get("content")))
 
 
+def each(sources, has, take):
+    """Calls `take` on each source whose bytes `has` passes: transcripts are gigabytes in sum, no other one is parsed. One
+    that cannot be read is skipped and hides no other."""
+    for source in sources:
+        try:
+            with (lzma.open if source["archived"] else open)(memory.lp(source["path"]), "rb") as fh:
+                blob = fh.read()
+            if has(blob):
+                take(source)
+        except memory.BAD_FILE:
+            skip("a transcript cannot be read")
+
+
 def pages_of(ids):
     """{session id: [page]} over this computer's transcripts and their subagents'; a file that lacks every id is not parsed."""
     pages = {sid: [] for sid in ids}
     wanted = [sid.encode() for sid in ids]
-    for path in glob.glob(os.path.join(glob.escape(band.config_base()), "projects", "**", "*.jsonl"), recursive=True):
-        try:
-            with open(memory.lp(path), "rb") as fh:
-                blob = fh.read()
-            if b"list_events" in blob and any(sid in blob for sid in wanted):  # gigabytes: a file with no call is not parsed
-                pages_in(path, pages)
-        except memory.BAD_FILE:
-            skip("a transcript cannot be read")
+    paths = glob.glob(os.path.join(glob.escape(band.config_base()), "projects", "**", "*.jsonl"), recursive=True)
+    each(({"path": path, "archived": False} for path in paths),
+         lambda blob: b"list_events" in blob and any(sid in blob for sid in wanted),
+         lambda source: pages_in(source["path"], pages))
     return pages
+
+
+def noted(row):
+    """The session ids of the app's notes in one row, if it is a user's message."""
+    if row.get("isMeta") or row.get("isCompactSummary") or row.get("isSidechain"):
+        return []
+    msg = memory.carrier(row, "claude")  # a note that came while the agent worked stands in a queued_command attachment
+    if msg.get("role") != "user":
+        return []
+    content = msg.get("content")
+    texts = [content] if isinstance(content, str) else [
+        part.get("text") for part in map(memory.obj, content if isinstance(content, list) else []) if part.get("type") == "text"]
+    return [sid for text in texts for sid in NOTE.findall(LEAD.match(str(text))[0])]
+
+
+def started(parent, folder):
+    """The ids of the notes in this project's main transcripts, the newest note first; memory.why_out says whose one is."""
+    got = []
+
+    def take(source):
+        if memory.why_out(memory.head_of(source), parent, folder) is None:
+            got.extend((str(row.get("timestamp") or ""), sid) for _, row in memory.rows(source) for sid in noted(row))
+
+    live = memory.live_sources()
+    each((s for s in live + memory.archived_sources(folder, live) if s["host"] == "claude"),
+         lambda blob: b"ended its first turn" in blob, take)
+    return [sid for _, sid in sorted(got, key=lambda pair: pair[0], reverse=True)]
 
 
 class Gap(Exception):
