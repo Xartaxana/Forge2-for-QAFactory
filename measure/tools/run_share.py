@@ -121,6 +121,13 @@ def figure(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def private_key(key, beside):
+    """Whether a field of the object `beside` goes by its name."""
+    if key in ("from", "to", "currency") and "agree" in beside:
+        return True
+    return key in GONE or bool(arm.MONEY.search(key)) and key not in COUNTS
+
+
 def walk(value, found):
     """`value` less every field that goes; adds (key, kind) to `found`, kind `field` (cut) or `unknown key` (left)."""
     if isinstance(value, list):
@@ -131,8 +138,7 @@ def walk(value, found):
         return value
     out = {}
     for key, inner in value.items():
-        goes = key in GONE or bool(arm.MONEY.search(key)) and key not in COUNTS
-        goes = goes or key in ("from", "to", "currency") and "agree" in value
+        goes = private_key(key, value)
         if goes and (key == "currency" or figure(inner)):
             found.append((key, "field"))
             continue
