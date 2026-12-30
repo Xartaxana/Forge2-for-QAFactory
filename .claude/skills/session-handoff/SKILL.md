@@ -31,6 +31,7 @@ start reads, the close-out verifies. The outcome is a short report against point
 ## 3. What only this chat knows
 
 - The trigger question is answered: "is everything only I know now written down in a file?"; each item is in its carrier (forge/carriers.json or its twin in forge/project/), the state line of forge/BOOT.md is current. (partner: forge/COORDINATOR.md, Journal, sessions and retro, the "On a trigger" line)
+- Every note this session saved in the app's own memory names its carrier in the repository (a record id or a file), or holds only machine paths and local processes; a note with neither gets its carrier now. (discipline; no detector) (partner: forge/COORDINATOR.md, Journal, sessions and retro, the "Knowledge lives in repo files" line)
 
 ## 4. Size and the boot chain
 

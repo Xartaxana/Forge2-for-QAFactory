@@ -8,6 +8,7 @@ The matched value is never printed; a refusal that knows its repository root is 
 logs/journal/<FORGE_SESSION>.jsonl (no session id: no line, said on stderr). A
 crash refusal and one with no known root (git absent) write no line, only stderr (named residual: `crash refusals of git
 hooks journaled best-effort | node: B17`). The index judged is GIT_INDEX_FILE's when git sets it (`commit -a`, `commit <path>`).
+F32: a passed commit on `main` of the main checkout also prints the next check to run.
 """
 import os
 import sys
@@ -18,6 +19,9 @@ from hio import io as HIO  # noqa: E402
 
 DOORS = {"found": "a staged secret leaves the commit; patterns change only by a reviewed commit of the table the key secret_patterns names",
          "git": "git must run to judge the commit; fix git, then commit", **ss.KIND_DOORS}
+
+NOTE = ("main checkout: when this commit, or the last of a series, stands, run `python -B forge/tools/ci.py --local --head HEAD` in the "
+        "background and read its exit: the next push of any session carries it, and a red commit holds that push")
 
 
 def step_body(_v, _n):
@@ -36,8 +40,19 @@ def body(_v, _n):
     """B17 (b): the one step, in its own process with its timeout; GIT_INDEX_FILE and its twins stay (`commit -a`)."""
     code, out = HIO.run_steps([("scan", [sys.executable, "-B", os.path.abspath(__file__), "--step"], "refuse", 120)], "", [],
                               keep=ss.KEEP)
+    out += [] if code else after_commit()
     print("\n".join(out), file=sys.stderr if code else sys.stdout)
     return code
+
+
+def after_commit():
+    """[NOTE] for a commit on `main` of the main checkout, else [] (row F32). One small file is read, no process runs: no commit
+    is slowed. A linked worktree's `.git` is a file; that, another branch, a loose head and any fault print nothing."""
+    try:
+        with open(os.path.join(".git", "HEAD"), encoding="utf-8") as fh:
+            return [NOTE] if fh.read().strip() == "ref: refs/heads/main" else []
+    except Exception:  # noqa: BLE001 -- a hint never stops a commit
+        return []
 
 
 if __name__ == "__main__":
