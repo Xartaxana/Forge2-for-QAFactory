@@ -413,30 +413,17 @@ def test_which_rows_are_kept(tmp_path, monkeypatch, capsys, world):
     assert "session_01Ab.txt:" in run(capsys, root, a, "find", "--ru", "none", "--en", "walnut")[1]
 
 
-@pytest.mark.parametrize("second,line,words", [
-    (["one", "two"], "taken: 2 messages", 2),
-    ([], "the text here stays", 1),
-    (["one"], "the text here stays", 1),
-])
-def test_taken_twice(tmp_path, monkeypatch, capsys, world, second, line, words):
+def test_a_taken_text_is_written_once(tmp_path, monkeypatch, capsys, world):
     root, url = world
     a = joins(tmp_path, monkeypatch, "a", url)
-    for n, said in enumerate((["one"], second)):
-        paged(a, "lead", (None, page("f%d" % n, *[row("Claude", x) for x in said], more=False)))
-        out = run(capsys, root, a, "take", "session_01Ab")[1]
-    text = (a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")
-    assert (line if second else "no message") in out and len(list(talk_share.memory.blocks_in(text))) == words
-
-
-def test_a_cut_page_does_not_replace_a_whole_message(tmp_path, monkeypatch, capsys, world):
-    root, url = world
-    a = joins(tmp_path, monkeypatch, "a", url)
-    cut = "Claude or its tool call, start only"
-    for rows in ([row("Claude", "a long walnut")], [row(cut, "a long"), row(cut, "ls")]):  # the call counts as a message
-        paged(a, "lead", (None, page("f1", *rows, more=False)))
-        out = run(capsys, root, a, "take", "session_01Ab")[1]
-    text = (a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")
-    assert "the text here stays" in out and "a long walnut" in text and not talk_share.beats(text.replace(" walnut", "\n[start only]"), text, True)
+    lines = []
+    for n, rows in enumerate(([], [row("Claude", "a long walnut")], [row("Claude", "a"), row("Claude", "more")])):
+        paged(a, "lead", (None, page("f%d" % n, *rows, more=False)))
+        code, out, _ = run(capsys, root, a, "take", "session_01Ab")
+        lines.append((code, out.splitlines()[0]))
+    assert lines == [(0, "session_01Ab: no message: nothing was written"), (0, "session_01Ab: taken: 1 messages"),
+                     (0, "session_01Ab: its text stands here: a taken text is written once")]
+    assert "a long walnut" in (a / "memory" / "text" / "session_01Ab.txt").read_text(encoding="utf-8")
 
 
 def lay(path, text):
@@ -477,34 +464,35 @@ def test_missing_and_what_take_refuses(tmp_path, monkeypatch, capsys, world):
         assert code == 3 and out == "" and "git cannot open the repository" in err and url not in err
 
 
-@pytest.mark.parametrize("branch,here,left,kept,sent", [
-    # the uuid's text is in the branch: the taken one goes from the branch and, the uuid's text being here now, from here
-    (["session_01Ab", "u-1"], ["session_01Ab"], ["u-1"], ["u-1"], 0),
-    (["u-1"], ["session_01Ab"], ["u-1"], ["u-1"], 0),  # another computer has removed it from the branch
-    (["session_01Ab"], ["session_01Ab", "u-1"], ["u-1"], ["u-1"], 1),  # the uuid's text is this computer's own
-    # the uuid's text is nowhere yet: the taken one stays
-    (["session_01Ab"], [], ["session_01Ab"], ["session_01Ab"], 0),
-    ([], ["session_01Ab"], ["session_01Ab"], ["session_01Ab"], 1),
+@pytest.mark.parametrize("branch,here,sent,left,kept", [
+    ({}, "one", 1, "one", "one"),
+    ({"session_01Ab": "one"}, None, 0, "one", "one"),  # another computer took it
+    ({"session_01Ab": "one"}, "one two three", 0, "one", "one two three"),  # both took it: each keeps its own
+    ({"session_01Ab": "one two three"}, "one", 0, "one two three", "one"),
+    ({"session_01Ab": "one", "u-1": "one two"}, "one", 0, "one", "one"),  # the session has sent its own text since
 ])
-def test_send_removes_a_taken_text(tmp_path, monkeypatch, capsys, world, branch, here, left, kept, sent):
+def test_nothing_replaces_or_removes_a_taken_text(tmp_path, monkeypatch, capsys, world, branch, here, sent, left, kept):
     root, url = world
     a = joins(tmp_path, monkeypatch, "a", url)
-    branch_holds(tmp_path, url, dict({"text/%s.txt" % sid: version(1) for sid in branch}, **{"cloud/session_01Ab": "u-1"}))
-    for sid in here:
-        lay(a / "memory" / "text" / (sid + ".txt"), version(1))
-    assert run(capsys, root, a, "send")[1].startswith("sent: %d texts;" % sent)
-    assert held(url) == ["cloud/session_01Ab"] + ["text/%s.txt" % sid for sid in left]
-    assert sorted(p.stem for p in (a / "memory" / "text").glob("*.txt")) == kept
+    texts = {sid: version(len(said.split())) for sid, said in branch.items()}
+    if branch:
+        branch_holds(tmp_path, url, dict({"text/%s.txt" % sid: text for sid, text in texts.items()}, **{"cloud/session_01Ab": "u-1"}))
+    path = a / "memory" / "text" / "session_01Ab.txt"
+    if here:
+        lay(path, version(len(here.split())))
+    for _ in range(2):
+        out = run(capsys, root, a, "send")[1]
+        assert out.startswith("sent: %d texts;" % sent)
+        sent = 0
+    count = lambda text: len(list(talk_share.memory.blocks_in(text)))
+    assert count(shown(url, "session_01Ab") + "\n") == len(left.split())
+    assert count(path.read_text(encoding="utf-8")) == len(kept.split())
 
 
-def test_a_taken_text_that_ends_later_stays(tmp_path, monkeypatch, capsys, world):
+def test_take_reads_no_page_of_a_text_in_the_branch(tmp_path, monkeypatch, capsys, world):
     root, url = world
     a = joins(tmp_path, monkeypatch, "a", url)
-    later = version(1, word="walnut") + "### 1 2026-12-01T12:00 user\nlate\n\n"
-    lay(a / "memory" / "text" / "session_01Ab.txt", later)
-    for own, there in ((version(1), True), (later, False)):
-        branch_holds(tmp_path, url, {"text/session_01Ab.txt": later, "text/u-1.txt": own, "text/o.txt": version(1), "cloud/session_01Ab": "u-1"})
-        talk_share.main(["find", "--root", root, "--ru", "none", "--en", "walnut"])  # the folder of `find` is cleared too
-        assert (store(a) / "talks-read" / "text" / "session_01Ab.txt").exists() == there
-        run(capsys, root, a, "send")
-        assert ("text/session_01Ab.txt" in held(url), (a / "memory" / "text" / "session_01Ab.txt").exists()) == (there, there)
+    branch_holds(tmp_path, url, {"text/session_01Ab.txt": version(1)})
+    paged(a, "lead", (None, page("f1", row("Claude", "x"), more=False)))
+    assert "stands in the branch" in run(capsys, root, a, "take", "session_01Ab")[1]
+    assert not (a / "memory" / "text" / "session_01Ab.txt").exists()

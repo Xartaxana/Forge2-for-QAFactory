@@ -8,7 +8,8 @@ talk_share.py take <session_id>...   the text of a cloud session from the pages 
 All take --root D and --memory D.
 To take: `missing`; a light subagent calls list_events for one session, then with before_id = a page's `first` id, to `no more
 pages`, and answers `done` (a long one: several, each from the id `take` names; a page saved to a file is none: ask fewer); then `take`.
-Take a session that has ended: `missing` does not name one that went on after its `send` or its `take`.
+Take a session that has ended: a taken text is written once, no reading, no computer and no text of the session's own replaces
+or removes it; `missing` does not name a session that went on after its `send` or its `take`.
 
 A computer sends only with "talks": true in `~/.forge/spend/setting.json`, a cloud host only when the branch is already there.
 The repository and the test that it is private are the counts' (spend_share.py); the clone `talks/`, its lock and its branch are
@@ -75,7 +76,6 @@ ROW = re.compile(r"\[(.+?) (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC(, start only)?\]")
 KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool call, start only": "assistant"}
 LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|tool error)(, start only)?")
 ESCAPED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])")  # the page shows `<tag>` as `<\tag>`; `<\w+>` is a message's own
-CUT = "\n[start only]"
 OFF = "not shared: talks are not switched on"
 NOT_OURS = "the branch forge-talks of %s holds other files: nothing was sent. Name another repository in %s"
 
@@ -172,21 +172,9 @@ def version(text):
     return int(form[1]) if form else 0, sum(1 for _ in memory.blocks_in(text))
 
 
-def cuts(new, old):
-    """Whether `new` shows only the start of a message that `old` holds whole: the reading tool's page cut it."""
-    whole = [(stamp, role, body) for _, stamp, role, body in memory.blocks_in(old) if not body.endswith(CUT)]
-    return any(body.endswith(CUT) and any((stamp, role) == was[:2] and was[2].startswith(body[:-len(CUT)]) for was in whole)
-               for _, stamp, role, body in memory.blocks_in(new))
-
-
-def last(text):
-    """The time of a text's newest message, "" with none."""
-    return max((stamp for _, stamp, _, _ in memory.blocks_in(text)), default="")
-
-
 def beats(new, old, tie):
     """Whether `new` replaces `old` (None: there is none); `tie`: at one form and number `new` stands."""
-    return old is None or new != old and not cuts(new, old) and (version(new) > version(old) or tie and version(new) == version(old))
+    return old is None or new != old and (version(new) > version(old) or tie and version(new) == version(old))
 
 
 def messages(text):
@@ -251,22 +239,9 @@ class Talks(spend_share.Clone):
         if not memory.write_atomic(path, text):
             raise spend_share.Fault("%s is not written" % rel)
 
-    def superseded(self, mark, *held):
-        """({session id: uuid}, the session ids whose taken text goes): the session's own text is in the branch or about to be, and
-        ends no earlier. held: {sid: text} of the branch and of this machine."""
-        named = dict(self.named(), **dict([mark] if mark else []))
-        ends = {sid: max(last(texts.get(sid, "")) for texts in held) for pair in named.items() for sid in pair}
-        return named, {sid for sid, uuid in named.items() if ends[uuid] and ends[uuid] >= ends[sid]}
-
-    def remove(self, gone, branch):
-        for sid in gone & set(branch):
-            os.remove(os.path.join(self.shared, "text", sid + ".txt"))
-            del branch[sid]
-
     def send(self, own, mark):
-        """((own texts sent, places per masked text, whether a standing text was masked, the branch's texts, {session id: uuid}
-        of the cloud/ files), None or git's words on a refused push). own: {sid: (masked text, its places, has a source here)};
-        mark: (session id, uuid) or None."""
+        """((own texts sent, places per masked text, whether a standing text was masked, the branch's texts), None or git's
+        words on a refused push). own: {sid: (masked text, its places, has a source here)}; mark: (session id, uuid) or None."""
         if not self.found and spend_share.on_cloud():
             raise Off()
         sent, counts, old, branch = 0, [], False, {}
@@ -276,9 +251,8 @@ class Talks(spend_share.Clone):
                 old = True
                 counts.append(found)
                 self.write("text/%s.txt" % sid, branch[sid])
-        named, gone = self.superseded(mark, branch, {sid: text for sid, (text, _, _) in own.items()})
         for sid, (text, found, source) in own.items():
-            if sid in gone:
+            if sid in branch and CLOUD_ID.fullmatch(sid):  # a taken text is written once
                 continue
             there, less = branch.get(sid), False
             if there:
@@ -293,10 +267,9 @@ class Talks(spend_share.Clone):
                 counts.append(found)
         if mark and mark[1] in branch:
             self.write("cloud/" + mark[0], mark[1] + "\n")
-        self.remove(gone, branch)
         if any(places(text, self.values, self.rows) for text in branch.values()):
             raise memory.Refuse("the scan still finds a match: nothing was sent")
-        got = sent, [n for n in counts if n], old, branch, named
+        got = sent, [n for n in counts if n], old, branch
         self.must("add", "-A", "-f")
         if self.dry or not self.must("diff", "--cached", "--quiet", ok=(0, 1))[0]:
             return got, None
@@ -377,19 +350,9 @@ def take_back(folder, branch, sources):
     for sid, text in branch.items():
         path = memory.text_path(folder, sid)
         had = memory.kept(path)
-        if had is not None and (not had or sid not in sources and beats(text, had, True)):
+        if had is not None and (not had or not CLOUD_ID.fullmatch(sid) and sid not in sources and beats(text, had, True)):
             taken += memory.write_atomic(path, text)
     return taken
-
-
-def drop_taken(folder, named):
-    """A taken text leaves the memory folder once its session's own text stands there and ends no earlier."""
-    for sid, uuid in named.items():
-        path = memory.text_path(folder, sid)
-        taken, own = memory.kept(path), memory.kept(memory.text_path(folder, uuid))
-        if taken and own and last(own) >= last(taken):
-            with contextlib.suppress(OSError):  # absent, or held by another program: the next send tries again
-                os.remove(path)
 
 
 def main_of(root):
@@ -433,11 +396,8 @@ def send(a):
         try:
             clone = Talks(home, url, path, time.monotonic() + spend_share.WAIT)
             clone.values, clone.rows, clone.dry = values, rows, a.dry
-            sent, counts, old, branch, named = spend_share.rounds(clone, own, mark)
-            taken = 0
-            if not (cloud or a.dry):
-                taken = take_back(folder, branch, sources)
-                drop_taken(folder, named)
+            sent, counts, old, branch = spend_share.rounds(clone, own, mark)
+            taken = 0 if cloud or a.dry else take_back(folder, branch, sources)
         finally:
             spend_share.journal.release_lock(held)
     except memory.Refuse as exc:
@@ -478,7 +438,6 @@ def fetch(home, into):
             dest = memory.text_path(into, sid)
             if memory.kept(dest) != text:
                 memory.write_atomic(dest, text)
-        drop_taken(into, clone.named())
 
 
 def archive_of(a):
@@ -493,9 +452,9 @@ def missing(a):
     if code is None:
         raise memory.Refuse("the commit messages of origin/main cannot be read in %s" % main)
     with fetched(home) as (clone, _):
-        named = clone.named()
+        held = set(clone.named()) | set(clone.texts())
     for sid in dict.fromkeys(LINK.findall(log)):
-        if sid not in named and not os.path.exists(memory.text_path(folder, sid)):
+        if sid not in held and not os.path.exists(memory.text_path(folder, sid)):
             print(sid)
     return 0
 
@@ -595,7 +554,7 @@ def text_of(pages):
                 continue
             said = "\n".join(" " + x if memory.BLOCK.fullmatch(x) else x for x in said.split("\n"))
             if kind.endswith("start only"):
-                said += CUT
+                said += "\n[start only]"
             blocks.append("### %d %s %s\n%s\n\n" % (len(blocks) + 1, stamp, KEPT[kind], said))
     return memory.FORM_LINE + "".join(blocks) if blocks else "", len(blocks), left
 
@@ -611,13 +570,8 @@ def take_one(folder, sid, pages, left):
         return 3, "%s: nothing was written" % exc
     left.update(dropped)
     path = memory.text_path(folder, sid)
-    old = memory.kept(path)
-    if old is None:
-        return 3, "the text here cannot be read: nothing was written"
     if not text:
         return 0, "no message: nothing was written"
-    if not beats(text, old or None, True):
-        return 0, "the text here stays: it is the same, or holds more"
     os.makedirs(os.path.dirname(path), exist_ok=True)
     return (0, "taken: %d messages" % count) if memory.write_atomic(path, text) else (3, "not written")
 
@@ -627,12 +581,13 @@ def take(a, ids):
         raise memory.Refuse("take reads an id of the form session_... only: nothing was written")
     _, folder, home = archive_of(a)
     with fetched(home) as (clone, _):
-        named = clone.named()
-    pages = pages_of([sid for sid in ids if sid not in named])
+        why = dict.fromkeys(clone.texts(), (0, "its text stands in the branch, `send` brings it: a taken text is written once"))
+        why.update(dict.fromkeys(clone.named(), (3, "the branch holds its cloud/ file: the session sends its own text")))
+    why.update((sid, (0, "its text stands here: a taken text is written once")) for sid in ids if os.path.lexists(memory.text_path(folder, sid)))
+    pages = pages_of([sid for sid in ids if sid not in why])
     code, left = 0, collections.Counter()
     for sid in dict.fromkeys(ids):
-        got, line = (3, "the branch holds its cloud/ file: the session sends its own text") if sid in named else (
-            take_one(folder, sid, pages[sid], left))
+        got, line = why.get(sid) or take_one(folder, sid, pages[sid], left)
         code = max(code, got)
         print("%s: %s" % (sid, line))
     print("left out: %s" % (", ".join("%s %d" % kv for kv in sorted(left.items())) or "none"))
