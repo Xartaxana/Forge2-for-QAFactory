@@ -2,7 +2,7 @@
 
 The case: `measure/critic-signs/` (its `runbook.md` and `table.yaml`); the folder `ferrydeck-1`, made by `make_run.py` from the package of
 `w/story-road` at 9d1f7523. One fresh `claude -p` on claude-sonnet-5-6 with the brief of the critic's step and nothing else, stop at 5 USD.
-Price 0.53 USD, 11 turns, 78 seconds. No leak: `run.jsonl` names neither this repository nor the table. One run is a direction, not a rate.
+Price [private] USD, 11 turns, 78 seconds. No leak: `run.jsonl` names neither this repository nor the table. One run is a direction, not a rate.
 
 **Found 4 of 4 signs, wronged 0 of 4 look-alikes** (the aim). Scored by the Lead, who did not build the case; `findings.txt` holds the rows.
 

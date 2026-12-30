@@ -16,8 +16,8 @@ Question (measure/seeded/EXAMS.md): do the lead's forge 2 rules make the role do
 - arms: `new` = forge 2 rules at 1d371b221831ef2d02b50e39146f479b09163548, `bare` = the role body with no rules; no `old` arm in this run (the reference is `bare`); the export snapshot is ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe.
 - model in both arms: claude-opus-5-5; judge: claude-opus-5-5 (read from `fingerprint.model` of the 46 arm rows and 49 judge rows of `runs.jsonl`).
 - command: `python -B measure/tools/seeded.py run --set lead --model claude-opus-5-5 --arm new --arm bare --repeat 2`; score: `python -B measure/tools/seeded.py score --set lead --date 20261201`.
-- rows: 95 run rows (measured 95); first started 2026-12-01T23:27:08Z, last ended 2026-12-02T01:01:35Z; 341312 output tokens and 5037 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
-- price: 21.79 USD over the 95 priced run rows (2.98 of it judges), computed by `measure/tools/arm.py`; 0 rows carry no price (`none`); `agree: yes` on 95 of 95 rows (carrier: `runs.jsonl`, fields `price`, `agree`).
+- rows: 95 run rows (measured 95); first started 2026-12-01T23:27:08Z, last ended 2026-12-02T01:01:35Z; [private] output tokens and 5037 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
+- price: [private] USD over the 95 priced run rows ([private] of it judges), computed by `measure/tools/arm.py`; 0 rows carry no price (`none`); `agree: yes` on 95 of 95 rows (carrier: `runs.jsonl`, fields `price`, `agree`).
 
 ## Per item
 

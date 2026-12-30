@@ -14,8 +14,8 @@ Asked by the owner (W-254): one run of the scout set by the new Haiku model, the
 - arm `new` only = forge 2 rules at 2491407d93296a78a9df09e85cd33fe98327f5ea; export snapshot ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe; rows in `measure/seeded/arms.yaml` at a7353cd.
 - model `claude-haiku-5-5` in the arm and in the judge, read from `fingerprint.model` of all 26 run rows; harness `2.1.328 (Claude Code)`; launch tools Read, Glob, Grep.
 - command: `python -B measure/tools/seeded.py run --set scout --arm new`; score: `python -B measure/tools/seeded.py score --set scout --date 20261201-2`.
-- rows: 26 run rows (12 arm sessions, 14 judge sessions), all `measured`; 36 score rows; 140,572 output tokens; first row started 2026-12-01T17:15:01Z, last ended 2026-12-01T17:29:10Z (carrier: `runs.jsonl`).
-- cost: `arm.py` prices these rows `unmeasured: no per-call usage for tiered model claude-haiku-5-5` (the model's rate rows are tiered by prompt size and the harness output carries no per-call usage). The harness's own figure, field `harness_cost`: 0.0122 USD per arm run, 0.17 USD for the 26 rows. The Sonnet rules arm: 0.1211 USD per arm run by the same field -- about ten times more.
+- rows: 26 run rows (12 arm sessions, 14 judge sessions), all `measured`; 36 score rows; [private] output tokens; first row started 2026-12-01T17:15:01Z, last ended 2026-12-01T17:29:10Z (carrier: `runs.jsonl`).
+- cost: `arm.py` prices these rows `unmeasured: no per-call usage for tiered model claude-haiku-5-5` (the model's rate rows are tiered by prompt size and the harness output carries no per-call usage). The harness's own figure, field `harness_cost`: [private] USD per arm run, [private] USD for the 26 rows. The Sonnet rules arm: [private] USD per arm run by the same field -- about ten times more.
 - wall time per arm run: 56 s on Haiku, 39 s on Sonnet (carrier: `runs.jsonl`, field `wall_s`).
 
 ## Per item (arm new)

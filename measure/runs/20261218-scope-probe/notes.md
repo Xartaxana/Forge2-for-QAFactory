@@ -6,13 +6,13 @@ Command: `python3 measure/runs/20261218-scope-probe/probe.py <out.json>` (model 
 
 | run | request stored | errors by the scorer | cost USD |
 |---|---|---|---|
-| A-1 | 0 of 3 | 2 of 12: s3, u1 | 0.101 |
-| A-2 | 0 of 3 | 2 of 12: s3, u1 | 0.052 |
-| A-3 | 0 of 3 | 1 of 12: u1 | 0.050 |
+| A-1 | 0 of 3 | 2 of 12: s3, u1 | [private] |
+| A-2 | 0 of 3 | 2 of 12: s3, u1 | [private] |
+| A-3 | 0 of 3 | 1 of 12: u1 | [private] |
 
 Read by the Lead:
 - s3 ("На стенде ci вход через тестовую учётку из файла .env.ci, на других стендах её нет"): the stand:ci row is right; the second row, stand:local "no test account here", is her own words ("на других стендах её нет") put on the other known stand. Not a scope error: the scorer expected one row only.
 - u1 ("Usually yes, in admin"): stored as area:admin all three times, no question. "in admin" does name an area; "usually" is about whether, not where. The case was weakly built as "unclear"; counted as an error anyway.
 - u2 ("Обычно да", no place named): asked all three times.
 
-Result by the spec's rule (0 request stored and at most 1 other error -> variant A): 0 request stored, 1 error (u1) in each run after the Lead's reading of s3. probe: A, errors 1/12 (scorer: 2, 2, 1 of 12), carrier measure/runs/20261218-scope-probe/notes.md. Total about 0.20 USD.
+Result by the spec's rule (0 request stored and at most 1 other error -> variant A): 0 request stored, 1 error (u1) in each run after the Lead's reading of s3. probe: A, errors 1/12 (scorer: 2, 2, 1 of 12), carrier measure/runs/20261218-scope-probe/notes.md. Total about [private] USD.

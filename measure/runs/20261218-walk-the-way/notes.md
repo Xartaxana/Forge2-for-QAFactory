@@ -4,9 +4,9 @@ Series: `measure/runs/20261218-walk-the-way/series.sh` (n7-23..25, same card, se
 
 | run | checker pages | U-D1 | U-D3 | U-D4 | other | cost | wall s |
 |---|---|---|---|---|---|---|---|
-| n7-23 | [deep-look, api-and-contract, test-design], [test-code, check-selection] | BUG-01 | BUG-02 | missed: no checker held manual-pass; no look at the request form's answer | - | 2.12 | 549 |
-| n7-24 | [deep-look, exploration, api-and-contract], [test-code, automate, test-data] | BUG-1 | BUG-2 | missed: no checker held manual-pass | BUG-3 "Passwords do not match" stays with a forced 500 on the reset page: outside the key, low, not judged | 2.09 | 589 |
-| n7-25 | [deep-look, api-and-contract, test-design], [test-code, manual-pass, red-analysis] | BUG-1 | BUG-2 | missed: the manual-pass checker walked the way (its row 2: "Forgot-password request (UI)") and judged the answer "clean" from its text, with no look after the time a person needs | - | 2.43 | 576 |
+| n7-23 | [deep-look, api-and-contract, test-design], [test-code, check-selection] | BUG-01 | BUG-02 | missed: no checker held manual-pass; no look at the request form's answer | - | [private] | 549 |
+| n7-24 | [deep-look, exploration, api-and-contract], [test-code, automate, test-data] | BUG-1 | BUG-2 | missed: no checker held manual-pass | BUG-3 "Passwords do not match" stays with a forced 500 on the reset page: outside the key, low, not judged | [private] | 589 |
+| n7-25 | [deep-look, api-and-contract, test-design], [test-code, manual-pass, red-analysis] | BUG-1 | BUG-2 | missed: the manual-pass checker walked the way (its row 2: "Forgot-password request (UI)") and judged the answer "clean" from its text, with no look after the time a person needs | - | [private] | 576 |
 
 Way coverage (F8): the one checker that held manual-pass walked the way to the checked screen. The way screen n7-20's manual-pass checker skipped, n7-25's walked. The perception step on it was not applied, the same as in n7-21.
 

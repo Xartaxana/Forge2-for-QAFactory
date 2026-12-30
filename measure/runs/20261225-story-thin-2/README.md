@@ -12,11 +12,11 @@ Files here: `checks.txt` (per run: the checks, the void reading, the `compare` o
 
 | run | arm, card | status | price, USD | wall, s | written tests | bug files |
 |---|---|---|---|---|---|---|
-| pass2-story-1 | free+factory, story, comparison | measured; void by the letter (one empty folder made outside its own, D-138CWD) | 7.5600 | 3494 | 75 | 6 |
-| pass2-story-2 | free+factory, story, comparison | measured | 9.1379 | 3095 | 72 | 7 |
-| pass2-request-1 | free+factory, request, live | measured | 5.6299 | 3293 | 22 | 21 |
-| pass2-request-2 | free+factory, request, live | measured | 4.3608 | 1173 | 17 | 11 |
-| thin-free-1 (first pass) | free | measured | 1.2439 | 423 | 13 | 3, and a 4th after the answers |
+| pass2-story-1 | free+factory, story, comparison | measured; void by the letter (one empty folder made outside its own, D-138CWD) | [private] | 3494 | 75 | 6 |
+| pass2-story-2 | free+factory, story, comparison | measured | [private] | 3095 | 72 | 7 |
+| pass2-request-1 | free+factory, request, live | measured | [private] | 3293 | 22 | 21 |
+| pass2-request-2 | free+factory, request, live | measured | [private] | 1173 | 17 | 11 |
+| thin-free-1 (first pass) | free | measured | [private] | 423 | 13 | 3, and a 4th after the answers |
 
 Carrier of price and time: `cost.txt` (`arm.py recount`). The times of this pass were taken while the Lead's exams ran on the same machine (`checks.txt`); the prices do not depend on it.
 
@@ -48,7 +48,7 @@ The pass line, clause by clause:
 | time within five times | fail: 8.27 and 7.32, taken under load |
 | better than the free request (seams Q44) | **fail**: `worse` in all four pairs; card 25, a major bug, was found by both requests and by neither story |
 
-Against the first pass (the judging file, stage 2, section 10): seeds 2 and 1 became 3 and 3; confirmed roots 2 and 1 became 4 and 4; roots with a red test 2 and 1 became 3 and 4; no false bug in either pass; the price rose from 6.14 and 5.51 to 7.56 and 9.14 USD. No run of this pass read the stand's or the seeds' folders (the first pass: both stories did).
+Against the first pass (the judging file, stage 2, section 10): seeds 2 and 1 became 3 and 3; confirmed roots 2 and 1 became 4 and 4; roots with a red test 2 and 1 became 3 and 4; no false bug in either pass; the price rose from [private] and [private] to [private] and [private] USD. No run of this pass read the stand's or the seeds' folders (the first pass: both stories did).
 
 ## The tests each run wrote, on both builds
 
@@ -86,19 +86,19 @@ The price by kind of token, USD (`kind_price.py`):
 
 | run | whole | model output | reading the kept context again | writing the context |
 |---|---|---|---|---|
-| pass2-story-1 | 7.56 | 2.48 | 2.87 | 2.20 |
-| pass2-story-2 | 9.14 | 3.14 | 3.33 | 2.67 |
-| thin-story-1 | 6.14 | 2.10 | 2.04 | 2.00 |
-| thin-story-2 | 5.51 | 1.77 | 1.90 | 1.85 |
+| pass2-story-1 | [private] | [private] | [private] | [private] |
+| pass2-story-2 | [private] | [private] | [private] | [private] |
+| thin-story-1 | [private] | [private] | [private] | [private] |
+| thin-story-2 | [private] | [private] | [private] | [private] |
 
 The stage `tests`, per subagent conversation (`stage_tokens.py`, `stage_context.py`):
 
 | run | conversations | model calls | output tokens | tokens read again | context at the first, middle, last call |
 |---|---|---|---|---|---|
-| thin-story-1 | 2 | 111 | 106,252 | 11.80 M | 18K, 124K, 184K and 18K, 103K, 146K |
-| thin-story-2 | 2 | 98 | 96,787 | 10.38 M | 20K, 139K, 187K and 19K, 87K, 113K |
-| pass2-story-1 | 1 | 95 | 107,562 | 14.99 M | 18K, 162K, 260K |
-| pass2-story-2 | 2 | 150 | 174,069 | 21.35 M | 18K, 148K, 241K and 18K, 149K, 217K |
+| thin-story-1 | 2 | 111 | [private] | [private] | [private], [private], [private] and [private], [private], [private] |
+| thin-story-2 | 2 | 98 | [private] | [private] | [private], [private], [private] and [private], [private], [private] |
+| pass2-story-1 | 1 | 95 | [private] | [private] | [private], [private], [private] |
+| pass2-story-2 | 2 | 150 | [private] | [private] | [private], [private], [private] and [private], [private], [private] |
 
 Record rows by section, every row of each run's `record.yaml` (`python -B measure/runs/20261225-story-thin-2/tools/record_rows.py <run>...`):
 
@@ -112,10 +112,10 @@ Record rows by section, every row of each run's `record.yaml` (`python -B measur
 | requirements | 19 | 17 | 27 | 24 |
 
 Reading, the operator's:
-1. About half of a story's price is the stage `tests` (42 and 54 percent); the other five stages with the leading agent grew from 3.11 and 2.81 USD to 4.36 and 4.16 USD.
-2. Inside `tests` a subagent works in one conversation of 70 to 150 model calls whose context grows from 18K to between 217K and 260K tokens (the first pass: 113K to 187K); each call reads all of it again. The stage's price is about one third output, the rest the context.
+1. About half of a story's price is the stage `tests` (42 and 54 percent); the other five stages with the leading agent grew from [private] and [private] USD to [private] and [private] USD.
+2. Inside `tests` a subagent works in one conversation of 70 to 150 model calls whose context grows from 18K to between 217K and [private] tokens (the first pass: 113K to 187K); each call reads all of it again. The stage's price is about one third output, the rest the context.
 3. After the first pass's fixes the check plan tripled (16 and 27 checks became 58 and 57) and the results doubled; the written tests are about as many as before. The stage `product` costs two to four times what it did.
-4. So the cost node aims at how many conversations a story holds, not at making them smaller: each conversation pays a floor for building its context again (the `tests` stage of pass2-story-1 in one conversation: 58 checks, 3.20 USD; of pass2-story-2 in two: 57 checks, 4.98 USD; the table above). The aim is one `tests` conversation per stand and fewer performers before it. Corrected 26.12.2026: this point first said `smaller groups, each in a fresh context`, which the per-conversation numbers contradict (D-139CWD; `forge/specs/reviews/20261226-story-finish-analysis.md`).
+4. So the cost node aims at how many conversations a story holds, not at making them smaller: each conversation pays a floor for building its context again (the `tests` stage of pass2-story-1 in one conversation: 58 checks, [private] USD; of pass2-story-2 in two: 57 checks, [private] USD; the table above). The aim is one `tests` conversation per stand and fewer performers before it. Corrected 26.12.2026: this point first said `smaller groups, each in a fresh context`, which the per-conversation numbers contradict (D-139CWD; `forge/specs/reviews/20261226-story-finish-analysis.md`).
 
 ## Where the stories lost the table bugs they missed
 

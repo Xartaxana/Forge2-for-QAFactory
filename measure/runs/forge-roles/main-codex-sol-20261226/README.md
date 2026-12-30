@@ -8,23 +8,23 @@ In main the exam's result folders (`measure/runs/forge-roles/main/20261225-9`, t
 
 | step | from | to | runs |
 |---|---|---|---|
-| bare 1 | 23:23:52Z | 23:37:05Z | cut by the five-hour limit (100 %), `20261225-10` |
+| bare 1 | 23:23:52Z | 23:37:05Z | cut by the five-hour limit ([private] %), `20261225-10` |
 | bare 2 | 00:07:05Z | 00:08:34Z | cut, `20261226`; STOP 7 (refused.json), see below |
 | wait | 00:09:35Z | 03:58:53Z | for the reset the readings named (03:56:53Z) |
 | bare 3 | 03:58:53Z | 04:13:55Z | done, `20261226-2`: the 72 measured runs of the cuts reused, 75 launched, 147 measured, unmeasured share 0.000; the rerun step `20261226-3` launched 0 |
-| scout participant 1 | 04:14:38Z | 04:18:34Z | cut by the five-hour limit (99 %), `20261226-4` |
+| scout participant 1 | 04:14:38Z | 04:18:34Z | cut by the five-hour limit ([private] %), `20261226-4` |
 | scout participant 2 | 09:01:24Z | 09:15:24Z | resume of `-4`, cut, `20261226-5`; STOP 7 at 93 %, see below |
 | scout participant 3 | 14:05:16Z | 14:17:56Z | resume of `-5`, done, `20261226-7` (finished.txt); `20261226-6` is the driver's bare check, 0 launched |
 
 Active time about 62 min over four five-hour windows; with the waits about 15 h (23:22Z to 14:18Z).
 
-Limits (carrier `limits.log`): before 36 % (5 h) and 6 % (weekly); window 1 reached 100 % at 23:36Z; window 2 went from 29 % at 04:04Z to 99 % at 04:25Z; window 3 read 72 % at 09:11Z and 93 % at the cut, the limit mark written 6 s before; window 4 ended at 70 %, weekly 58 % (resets 22:56Z 01.01). So the exam took about 333 points of five-hour windows (64 + 99 + about 100 + 70, estimate from the readings, not verified) and 52 of a weekly one: one Sol exam needs about three and a half five-hour windows, against Terra's one and a bit. A cut step's measured runs are reused by the next step, so no measured run was spent twice. The quarter lines of `limits.log` between 00:24Z and 02:40Z with "no reading yet" counted the Savant exam's runs in the shared copies folder, not Codex.
+Limits (carrier `limits.log`): before [private] % (5 h) and [private] % (weekly); window 1 reached [private] % at 23:36Z; window 2 went from [private] % at 04:04Z to [private] % at 04:25Z; window 3 read [private] % at 09:11Z and [private] % at the cut, the limit mark written 6 s before; window 4 ended at [private] %, weekly [private] % (resets [private]). So the exam took about 333 points of five-hour windows (64 + 99 + about 100 + 70, estimate from the readings, not verified) and 52 of a weekly one: one Sol exam needs about three and a half five-hour windows, against Terra's one and a bit. A cut step's measured runs are reused by the next step, so no measured run was spent twice. The quarter lines of `limits.log` between 00:24Z and 02:40Z with "no reading yet" counted the Savant exam's runs in the shared copies folder, not Codex.
 
-Known behaviour, for the next exam: STOP 7 (refused.json after two Codex exits 1 in a row) fell twice, both times as the five-hour limit closed: at 00:08Z at a full window, at 09:15Z with the reading at 93 % lagging the burst and the adapter's limit mark written 6 s before. The driver now counts a refusal written at a full window, or within 120 s after the limit mark, as the limit and moves it aside (`refused-*.json` here); `paused-*.json` are the adapter's limit marks the driver moved at each resume. The guard's first STOP at 23:23Z was false (it read the Luna refusals of 25.12) and was fixed before the bare step.
+Known behaviour, for the next exam: STOP 7 (refused.json after two Codex exits 1 in a row) fell twice, both times as the five-hour limit closed: at 00:08Z at a full window, at 09:15Z with the reading at [private] % lagging the burst and the adapter's limit mark written 6 s before. The driver now counts a refusal written at a full window, or within 120 s after the limit mark, as the limit and moves it aside (`refused-*.json` here); `paused-*.json` are the adapter's limit marks the driver moved at each resume. The guard's first STOP at 23:23Z was false (it read the Luna refusals of [private]) and was fixed before the bare step.
 
 ## Tokens
 
-Carrier `tokens.txt` (`python -B tok_sum.py measure/runs/forge-roles/main C:/QAFactory/forge2-copies/seeded/forge-roles/main` in the worktree): `harness.usage` of the arm runs' raw.txt, each run id once over every folder. Sol: bare 147 runs with usage, input 34,504,178 (31,680,295 cached), output 190,186 (31,786 reasoning); scout 107 runs with usage, input 49,969,145 (46,426,563 cached), output 155,578 (25,436 reasoning). The run ids with no usage (104 bare, 124 scout) are the unmeasured runs of the cuts: 97 bare and 117 scout exit 23 (the adapter refused before Codex was asked), 7 and 7 exit 15 (Codex exit 1 at the limit); every measured run has usage.
+Carrier `tokens.txt` (`python -B tok_sum.py measure/runs/forge-roles/main C:/QAFactory/forge2-copies/seeded/forge-roles/main` in the worktree): `harness.usage` of the arm runs' raw.txt, each run id once over every folder. Sol: bare 147 runs with usage, input [private] ([private] cached), output [private] ([private] reasoning); scout 107 runs with usage, input [private] ([private] cached), output [private] ([private] reasoning). The run ids with no usage (104 bare, 124 scout) are the unmeasured runs of the cuts: 97 bare and 117 scout exit 23 (the adapter refused before Codex was asked), 7 and 7 exit 15 (Codex exit 1 at the limit); every measured run has usage.
 
 ## Scores
 

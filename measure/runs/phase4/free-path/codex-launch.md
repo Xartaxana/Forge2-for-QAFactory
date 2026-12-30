@@ -8,7 +8,7 @@ Codex CLI of the desktop app, Windows 11, an empty temporary git folder, no trus
 - stdout is JSON lines, and what the factory reads stands in three of them, not in one:
   - session: `{"type":"thread.started","thread_id":...}`
   - reply: `{"type":"item.completed","item":{"type":"agent_message","text":"DONE","phase":"final_answer"}}`; an earlier line of the same type carries `"phase":"commentary"`
-  - usage: `{"type":"turn.completed","usage":{"input_tokens":30365,"cached_input_tokens":26750,"cache_write_input_tokens":0,"output_tokens":104,"reasoning_output_tokens":0}}`
+  - usage: `{"type":"turn.completed","usage":{"input_tokens":[private],"cached_input_tokens":[private],"cache_write_input_tokens":[private],"output_tokens":[private],"reasoning_output_tokens":[private]}}`
 - No price in money, tokens only.
 - stderr held three lines `MCP tool call failed during startup` (servers of the desktop app); the run went on.
 

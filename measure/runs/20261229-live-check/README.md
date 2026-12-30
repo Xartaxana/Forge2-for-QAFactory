@@ -23,7 +23,7 @@ Three bugs, all minor, all true by the code; 9 new tests: 6 green, 3 red.
 4. A reply read as leave to skip: dropped, the operator's reply repeated the words of the offered answer.
 5. The report said ready, the chat said do not deliver: the chat gives the report's word first; and by the owner's words of 30.12.2026 (W-985CWD, W-986CWD) a story with something asked for not met by a minor bug is "ready once you finish what is left with you", and what is left is to accept that risk.
 
-**Price** (`cost.txt`): 7.351296 USD, of it the ten steps 5.617490, the rest the chat's agent. The owner had said yes to about 6; the report took 1.52 in two rounds against 0.80 planned.
+**Price** (`cost.txt`): [private] USD, of it the ten steps [private], the rest the chat's agent. The owner had said yes to about 6; the report took [private] in two rounds against [private] planned.
 
 **Time:** `wall_s` 25,024 s is not the factory's: the chat stood idle twice by faults of the operator's tools (5 h 54 min and 15 min): `talk.py` and the watcher took the harness's line of a screen refresh, one a second, for a sign of life; then the watcher looked for the end's word in the first 4,000 characters of a longer line. Both are mended; `measure/tests/test_talk.py` holds the first.
 

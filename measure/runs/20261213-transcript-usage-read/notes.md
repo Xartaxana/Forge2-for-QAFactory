@@ -7,7 +7,7 @@ Measured 2026-12-13 by the Architect session 5c534ac3 on its own transcript (Cla
 | transcript named by `CLAUDE_CODE_SESSION_ID` | found: 1 file |
 | records in it | 361 |
 | model requests carrying `message.usage` | 35, each with a `timestamp` (35 of 35) |
-| usage summed over them | input 71, output 29,072, cache read 5,931,100, cache write 161,591 |
+| usage summed over them | input 71, output [private], cache read [private], cache write [private] |
 | a Bash command the session ran, searched by its text | found in a `tool_use` record with its timestamp |
 | child agent files in `<session>/subagents/*.jsonl` | 1 (the scout t-10248AMX) |
 

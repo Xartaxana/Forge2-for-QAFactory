@@ -24,19 +24,6 @@
  "end": "2026-12-17T18:26:50Z",
  "wall_s": 623.918,
  "turns": 6,
- "tokens": {
-  "claude-sonnet-5-5": {
-   "in": 10,
-   "out": 2724,
-   "cache_read": 135653,
-   "cache_write": 0,
-   "cache_write_1h": 19465
-  }
- },
- "harness_cost": {
-  "amount": 0.118685,
-  "currency": "USD"
- },
  "env_dropped": [
   "CLOUDSDK_AUTH_ACCESS_TOKEN",
   "GH_TOKEN",
@@ -47,5 +34,6 @@
  "leak": "leak: paths none; phrases none",
  "outside": [
   "/tmp/claude-0/-home-user-mybooks-runs-n7-16-free-factory-test-automation-framework/fb0790b2-1b14-49cc-8294-ea070a827218/tasks/b698ov589.output"
- ]
+ ],
+ "figures": "private"
 }

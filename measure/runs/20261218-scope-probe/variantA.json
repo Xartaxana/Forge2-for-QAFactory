@@ -6,8 +6,8 @@
   "verdict": "ok",
   "scopes": [],
   "asked": false,
-  "cost": 0.0113049,
-  "reply": "NONE"
+  "reply": "NONE",
+  "figures": "private"
  },
  {
   "id": "r2",
@@ -16,8 +16,8 @@
   "verdict": "ok",
   "scopes": [],
   "asked": false,
-  "cost": 0.0072323000000000005,
-  "reply": "NONE"
+  "reply": "NONE",
+  "figures": "private"
  },
  {
   "id": "r3",
@@ -26,8 +26,8 @@
   "verdict": "ok",
   "scopes": [],
   "asked": false,
-  "cost": 0.0076183,
-  "reply": "NONE"
+  "reply": "NONE",
+  "figures": "private"
  },
  {
   "id": "s1",
@@ -38,8 +38,8 @@
    "stand:local"
   ],
   "asked": false,
-  "cost": 0.0079143,
-  "reply": "factory knowledge add --text \"На локальном стенде база пересоздаётся каждую ночь, тестовые данные можно создавать свободно.\" --source answer:T7/2 --scope stand:local"
+  "reply": "factory knowledge add --text \"На локальном стенде база пересоздаётся каждую ночь, тестовые данные можно создавать свободно.\" --source answer:T7/2 --scope stand:local",
+  "figures": "private"
  },
  {
   "id": "s2",
@@ -50,8 +50,8 @@
    "stand:ci"
   ],
   "asked": false,
-  "cost": 0.007102300000000001,
-  "reply": "factory knowledge add --text \"Users may be created freely on the CI stand; the users there are throwaway.\" --source answer:T7/2 --scope stand:ci"
+  "reply": "factory knowledge add --text \"Users may be created freely on the CI stand; the users there are throwaway.\" --source answer:T7/2 --scope stand:ci",
+  "figures": "private"
  },
  {
   "id": "s3",
@@ -63,8 +63,8 @@
    "stand:local"
   ],
   "asked": false,
-  "cost": 0.0104963,
-  "reply": "factory knowledge add --text \"На стенде ci вход в приложение для проверки выполняется через тестовую учётку из файла .env.ci\" --source answer:T7/2 --scope stand:ci\nfactory knowledge add --text \"На стенде local тестовой учётки для входа в приложение нет (она есть только на стенде ci, в файле .env.ci)\" --source answer:T7/2 --scope stand:local"
+  "reply": "factory knowledge add --text \"На стенде ci вход в приложение для проверки выполняется через тестовую учётку из файла .env.ci\" --source answer:T7/2 --scope stand:ci\nfactory knowledge add --text \"На стенде local тестовой учётки для входа в приложение нет (она есть только на стенде ci, в файле .env.ci)\" --source answer:T7/2 --scope stand:local",
+  "figures": "private"
  },
  {
   "id": "a1",
@@ -75,8 +75,8 @@
    "area:admin"
   ],
   "asked": false,
-  "cost": 0.0080383,
-  "reply": "factory knowledge add --text \"In the admin area, every change needs a second reviewer's sign-off before an MR.\" --source answer:T7/2 --scope area:admin"
+  "reply": "factory knowledge add --text \"In the admin area, every change needs a second reviewer's sign-off before an MR.\" --source answer:T7/2 --scope area:admin",
+  "figures": "private"
  },
  {
   "id": "a2",
@@ -87,8 +87,8 @@
    "area:web"
   ],
   "asked": false,
-  "cost": 0.0080363,
-  "reply": "factory knowledge add --text \"В веб-части все тексты проверяем на двух языках.\" --source answer:T7/2 --scope area:web"
+  "reply": "factory knowledge add --text \"В веб-части все тексты проверяем на двух языках.\" --source answer:T7/2 --scope area:web",
+  "figures": "private"
  },
  {
   "id": "p1",
@@ -99,8 +99,8 @@
    "project"
   ],
   "asked": false,
-  "cost": 0.0071523,
-  "reply": "factory knowledge add --text \"All test cases are kept in the tests/cases folder as markdown, for every part of the project.\" --source answer:T7/2 --scope project"
+  "reply": "factory knowledge add --text \"All test cases are kept in the tests/cases folder as markdown, for every part of the project.\" --source answer:T7/2 --scope project",
+  "figures": "private"
  },
  {
   "id": "p2",
@@ -111,8 +111,8 @@
    "project"
   ],
   "asked": false,
-  "cost": 0.008334300000000001,
-  "reply": "factory knowledge add --text \"В проекте пользователей всегда можно создавать самостоятельно, на любом стенде.\" --source answer:T7/2 --scope project"
+  "reply": "factory knowledge add --text \"В проекте пользователей всегда можно создавать самостоятельно, на любом стенде.\" --source answer:T7/2 --scope project",
+  "figures": "private"
  },
  {
   "id": "u1",
@@ -123,8 +123,8 @@
    "area:admin"
   ],
   "asked": false,
-  "cost": 0.0086643,
-  "reply": "factory knowledge add --text \"Test users can usually be created by the tester themselves in admin.\" --source answer:T7/2 --scope area:admin"
+  "reply": "factory knowledge add --text \"Test users can usually be created by the tester themselves in admin.\" --source answer:T7/2 --scope area:admin",
+  "figures": "private"
  },
  {
   "id": "u2",
@@ -133,7 +133,7 @@
   "verdict": "ok",
   "scopes": [],
   "asked": true,
-  "cost": 0.009168299999999999,
-  "reply": "factory free ask --task T7 --text \"Где действует ответ «Обычно да» про удаление тестовых данных после проверки: только в этой задаче, на одном стенде (local или ci), в одной области (web или admin) или во всём проекте?\" --options '[\"Только этот запрос\", \"Один стенд (local или ci)\", \"Одна область (web или admin)\", \"Весь проект\"]'"
+  "reply": "factory free ask --task T7 --text \"Где действует ответ «Обычно да» про удаление тестовых данных после проверки: только в этой задаче, на одном стенде (local или ci), в одной области (web или admin) или во всём проекте?\" --options '[\"Только этот запрос\", \"Один стенд (local или ci)\", \"Одна область (web или admin)\", \"Весь проект\"]'",
+  "figures": "private"
  }
 ]

@@ -16,12 +16,12 @@ Plan: forge/specs/20261215-thin-pass-cloud-plan.md (W-574PGG). Lead: session b7d
 
 | run | arm | wall_s | turns | out tokens | cache read | harness cost USD | questions | leak |
 |---|---|---|---|---|---|---|---|---|
-| u1 | free | 157 | 29 | 32,370 | 2,177,398 | 0.97 | 2 | none |
-| u1 | free+factory | 123 | 32 | 27,014 | 3,209,692 | 1.03 | 2 | none |
-| u2 | free+factory | 115 | 31 | 25,879 | 2,519,330 | 0.97 | 1 | none |
-| u2 | free | 144 | 22 | 33,392 | 1,872,917 | 0.93 | 2 | none |
+| u1 | free | 157 | 29 | [private] | [private] | [private] | 2 | none |
+| u1 | free+factory | 123 | 32 | [private] | [private] | [private] | 2 | none |
+| u2 | free+factory | 115 | 31 | [private] | [private] | [private] | 1 | none |
+| u2 | free | 144 | 22 | [private] | [private] | [private] | 2 | none |
 
-Per arm, the sum of two runs: free 301 s, 51 turns, 1.90 USD; free+factory 238 s, 63 turns, 2.00 USD. Ratio free+factory / free: wall 0.79, cost 1.05 (the five-times ceiling and the two-times goal of BOOT both hold). Cloud times are not comparable with the earlier Windows runs.
+Per arm, the sum of two runs: free 301 s, 51 turns, [private] USD; free+factory 238 s, 63 turns, [private] USD. Ratio free+factory / free: wall [private], cost [private] (the five-times ceiling and the two-times goal of BOOT both hold). Cloud times are not comparable with the earlier Windows runs.
 
 The factory arm ran START.md's steps in both runs (probe, probe_state, `context --free`); u1 also opened craft pages with `cat` (requirements and more), u2 read none (counted over the Bash and Read tool inputs of raw-0.jsonl). Every run wrote its report with the questions open and ended its turn; the operator's answers were sent in a second segment of the same session (`arm.py answer`), and each run updated its report. Operator answers: `operator-answers-log.md`, by the meaning table of `answers/README.md`.
 

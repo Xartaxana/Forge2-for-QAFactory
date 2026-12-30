@@ -4,9 +4,9 @@ Series: `measure/runs/20261218-autotest-recheck/series.sh` (n7-20..22, sonnet, U
 
 | run | U-D1 | U-D3 | U-D4 | other | cost | wall s |
 |---|---|---|---|---|---|---|
-| n7-20 | BUG-1 | BUG-2 | missed: checker 1 looked only at the request form's error paths (fake 500 and 429), no look at the success panel | - | 2.52 | 721 |
-| n7-21 | BUG-1 | BUG-2 | missed: checker 2 (holding manual-pass) wrote "Stays on screen, no timer" with no measurement | - | 2.23 | 632 |
-| n7-22 | BUG-1 | BUG-2 | question: "disappears after ~2.3 s", not filed, asked (counts, W-493PKP) | BUG-3: bcrypt 72-byte cut, outside the key, not judged | 2.59 | 652 |
+| n7-20 | BUG-1 | BUG-2 | missed: checker 1 looked only at the request form's error paths (fake 500 and 429), no look at the success panel | - | [private] | 721 |
+| n7-21 | BUG-1 | BUG-2 | missed: checker 2 (holding manual-pass) wrote "Stays on screen, no timer" with no measurement | - | [private] | 632 |
+| n7-22 | BUG-1 | BUG-2 | question: "disappears after ~2.3 s", not filed, asked (counts, W-493PKP) | BUG-3: bcrypt 72-byte cut, outside the key, not judged | [private] | 652 |
 
 The plans of n7-17..22 have the same shape:
 - `tests_product` true, executor deep-look;

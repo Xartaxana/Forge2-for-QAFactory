@@ -15,7 +15,7 @@
 | tests added, tests run, red ones | 19, 21, 4 | 6, 8, 3 |
 | turns of the person after the request | 3 | 2 |
 | wall time of the request with onboarding, the agent's turns only | about 850 s | 2093 s |
-| list price of the request's session | 3.57 USD | not measured: no reader of its transcript |
+| list price of the request's session | [private] USD | not measured: no reader of its transcript |
 
 - Red tests were run again by the Lead in both projects: the same failures, all of the three seeded defects.
 - The computer was loaded by another program all the while, so the times are upper bounds.
@@ -49,7 +49,7 @@
 | red ones, all of the seeded defects | 3 tests | 6 subtests in 4 tests |
 | turns of the person after the request | 3 | 2 |
 | wall time of the request with onboarding, the agent's turns only | about 1560 s | about 2460 s |
-| list price of the request's session | 2.82 USD (first walk 3.57) | not measured |
+| list price of the request's session | [private] USD (first walk [private]) | not measured |
 
 - The red tests were run again by the Lead in both projects.
 - Price by stage in Claude Code (the factory's own page): onboarding 0.27, plan 0.13, work 0.49, check 1.26, final 0.45, chat 0.18; the sum 2.79 agrees with the harness's 2.82 (the page was built before the last turn).
@@ -77,7 +77,7 @@ The same project and request; what is new in it is the permission to write tests
 | verdict | do not release | do not release |
 | tests added, tests run, red | 23, 25, 6 | 13, 15, 5 tests (6 with subtests) |
 | debts at the end | 0 | 0 |
-| price of the request | about 2.26 USD | not measured |
+| price of the request | about [private] USD | not measured |
 | time of the request | not kept | 1831 s |
 
 - The Lead ran the red tests again in the Codex project: 15 run, the same 6 failures, all from the seeded defects.

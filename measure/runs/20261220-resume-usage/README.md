@@ -11,18 +11,18 @@ Result lines (usage and total_cost_usd, verbatim numbers):
 
 | line | num_turns | input | cache_creation | cache_read | output | total_cost_usd |
 |---|---|---|---|---|---|---|
-| r1.json | 1 | 2 | 11490 | 13939 | 3 | 0.00243909 |
-| r2.json | 1 | 2 | 41 | 25428 | 3 | 0.0027032700000000002 |
-| r3.json | 2 | 4 | 161 | 50993 | 77 | 0.0032843000000000004 |
+| r1.json | 1 | [private] | [private] | [private] | [private] | [private] |
+| r2.json | 1 | [private] | [private] | [private] | [private] | [private] |
+| r3.json | 2 | [private] | [private] | [private] | [private] | [private] |
 
 Transcript of the same session (one row per assistant message id, usage verbatim):
 
 | request | input | cache_creation | cache_read | output |
 |---|---|---|---|---|
-| 1 (launch 1) | 2 | 11490 | 13939 | 3 |
-| 2 (launch 2) | 2 | 41 | 25428 | 3 |
-| 3 (launch 3, tool call) | 2 | 57 | 25468 | 74 |
-| 4 (launch 3, reply) | 2 | 104 | 25525 | 3 |
+| 1 (launch 1) | [private] | [private] | [private] | [private] |
+| 2 (launch 2) | [private] | [private] | [private] | [private] |
+| 3 (launch 3, tool call) | [private] | [private] | [private] | [private] |
+| 4 (launch 3, reply) | [private] | [private] | [private] | [private] |
 
 Findings:
 - Token usage in a result line is the launch's OWN requests, not a running total: launch 2 equals request 2; launch 3 equals requests 3 + 4 (4, 161, 50993, 77).

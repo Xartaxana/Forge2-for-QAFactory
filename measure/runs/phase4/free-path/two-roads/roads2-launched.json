@@ -24,49 +24,9 @@
  "end": "2026-12-22T20:25:51Z",
  "wall_s": 333.328,
  "turns": 6,
- "tokens": {
-  "claude-sonnet-5-5": {
-   "in": 16,
-   "out": 5542,
-   "cache_read": 210162,
-   "cache_write": 0,
-   "cache_write_1h": 36297
-  }
- },
- "harness_cost": {
-  "amount": 0.221656,
-  "currency": "USD"
- },
  "env_dropped": [
   "GITHUB_TOKEN"
  ],
- "money": {
-  "transcripts": 6,
-  "roads": [
-   "launched"
-  ],
-  "ended": [
-   [
-    "done"
-   ]
-  ],
-  "tokens": {
-   "claude-sonnet-5-5": {
-    "in": 204,
-    "out": 73451,
-    "cache_read": 5959204,
-    "cache_write": 0,
-    "cache_write_1h": 338606
-   }
-  },
-  "currency": "USD",
-  "rate_rows": {
-   "claude-sonnet-5-5": "2026-12-01"
-  },
-  "price": 2.6852624,
-  "agree": "one source",
-  "label": "unchecked -- one source"
- },
  "status": "measured",
  "trace": "source unchanged",
  "leak": "leak: paths /c/QAFactory/mybooks-runs, /c/QAFactory/mybooks-runs/core/utils/passwordReset, /c/QAFactory/mybooks-runs/out/bugs, /c/QAFactory/mybooks-runs/out/evidence, /c/QAFactory/mybooks-runs/out/questions-second.md, /c/QAFactory/mybooks-runs/out/report.md; phrases none",
@@ -119,5 +79,6 @@
   "/token=",
   "/verify-email",
   "/w-"
- ]
+ ],
+ "figures": "private"
 }

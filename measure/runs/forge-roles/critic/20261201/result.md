@@ -17,8 +17,8 @@ Question (measure/seeded/EXAMS.md): do the critic's forge 2 rules make a critic 
 - model `claude-opus-5-5` (the critic's bound model) in every arm and in the judge, read from `fingerprint.model` of all 73 run rows; harness `2.1.328 (Claude Code)`; launch tools Read, Glob, Grep.
 - command: `python -B measure/tools/seeded.py run --set critic`; score: `python -B measure/tools/seeded.py score --set critic --date 20261201`.
 - keys before the first run row: the set's last commit cc37e2e (authored 2026-12-01T03:37:00+01:00); first run row started 2026-12-01T16:20:06Z, last ended 2026-12-01T17:03:50Z. Key reviews: `forge/specs/reviews/t-2132-critic-set-keys.md`, `-2.md`, `-3.md`, `-4.md`.
-- rows: 73 run rows (36 arm sessions, 37 judge sessions), all `measured`; 108 score rows; 192,209 output tokens and 2,545 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
-- price: 11.76 USD over the 73 run rows (2.38 of it judges), computed by `measure/tools/arm.py`; `agree: yes` with the harness's own figure on every row (carrier: `runs.jsonl`, fields `price`, `agree`).
+- rows: 73 run rows (36 arm sessions, 37 judge sessions), all `measured`; 108 score rows; [private] output tokens and 2,545 s of session wall time (carrier: `runs.jsonl`, fields `tokens`, `wall_s`).
+- price: [private] USD over the 73 run rows ([private] of it judges), computed by `measure/tools/arm.py`; `agree: yes` with the harness's own figure on every row (carrier: `runs.jsonl`, fields `price`, `agree`).
 
 ## Per item
 

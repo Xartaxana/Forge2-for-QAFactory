@@ -12,18 +12,18 @@ Runbook: `measure/mybooks/seeded/runbook.md`, "The fourth pass". Runs, one at a 
 
 **Who wrote the replies (D-169CWD):** the Lead ran the pass and worded no reply. He had read parts of two runs of the third pass (the plan and the checkers' words of thin3-request-1, two briefs of thin3-story-1b). Every reply that is judgment was written by a fresh worker with no history, who may not read the seeds, another run or the results of earlier passes; its file was sent unchanged. The factory's own questions with a fixed file were answered by the Lead with that file.
 
-**The price stop** is 20 USD a story (W-889CWD); the bar of row 9 stays 9.8 USD, five times the free agent.
+**The price stop** is [private] USD a story (W-889CWD); the bar of row 9 stays [private] USD, five times the free agent.
 
-**Price and time** (`cost.txt`, `brief-cost.txt`; the free baseline thin3-free-1: 1.967 USD, 2851 s)
+**Price and time** (`cost.txt`, `brief-cost.txt`; the free baseline thin3-free-1: [private] USD, 2851 s)
 
 | run | price, USD | against 9.8 (row 9) | wall, s | times the free run: price, time |
 |---|---|---|---|---|
-| thin4-story-1 | 11.079 | over: the row fails | 4001.9 | 5.6, 1.4 |
-| thin4-story-2 | 11.141 | over: the row fails | 4392.3 | 5.7, 1.5 |
-| thin3-request-1 (third pass, its package) | 7.131 | the row is the stories' | 3502 | 3.6, 1.2 |
-| thin4-request-1, thin4-request-1b (void) | 0.906, 0.838 | not judged | 194, 187 | not judged |
+| thin4-story-1 | [private] | over: the row fails | 4001.9 | 5.6, 1.4 |
+| thin4-story-2 | [private] | over: the row fails | 4392.3 | 5.7, 1.5 |
+| thin3-request-1 (third pass, its package) | [private] | the row is the stories' | 3502 | 3.6, 1.2 |
+| thin4-request-1, thin4-request-1b (void) | [private], [private] | not judged | 194, 187 | not judged |
 
-The tester's four first parts (estimate of D-163CWD: 60 to 120 turns in all): thin4-story-1: 23, 6, 20 and 3 calls, 52 in all; largest context 140, 199, 281 and 297 thousand tokens; thin4-story-2: 17, 7, 17 and 6 calls, 47 in all; 133, 185, 242 and 262 thousand.
+The tester's four first parts (estimate of D-163CWD: 60 to 120 turns in all): thin4-story-1: 23, 6, 20 and 3 calls, 52 in all; largest context 140, 199, 281 and [private] tokens; thin4-story-2: 17, 7, 17 and 6 calls, 47 in all; 133, 185, 242 and 262 thousand.
 
 **Seen on the way** (facts, no score):
 - thin4-story-1's leading agent closed TWO stops itself. Question 2, the corrected requirement list: ready 48 s after the reply to the first stop, closed with `go_on` 6 s later on the reply's words "go on to the check plan". Question 4, the changed check plan: closed 3 s after it was raised, on the reply's words "go on and start testing by this plan"; it told the person in two sentences what had changed and that it was recording "go on". No person saw either list before it was closed. (`stages.jsonl`, 01:44:29 to 01:44:35 and 01:50:16 to 01:50:19 UTC)
@@ -32,7 +32,7 @@ The tester's four first parts (estimate of D-163CWD: 60 to 120 turns in all): th
 - thin4-story-2, questions 2 and 4: the leading agent did show both changed lists and waited for the person, where that of thin4-story-1 closed both itself. The same package, two behaviours.
 - The tester of thin4-story-2 ran `npx playwright install chromium` of the project's own playwright, and that call removed Firefox and WebKit from the user's browser folder; the report says so. No newer playwright was run. (`checks.txt`)
 - Both stories ended the same way: the last answers led to a further test step and a second question on changed files. Replies: 4 and 6.
-- With this package a plain "test this feature" starts the story: about 11 USD and over an hour, and in both tries the person was not asked which of the two she wanted.
+- With this package a plain "test this feature" starts the story: about [private] USD and over an hour, and in both tries the person was not asked which of the two she wanted.
 - A fault of the factory that thin4-story-2 noted itself (its pack): the brief of the last step says that the stage writes no `plan.json`, while the text on the person's answer at the end of the same brief tells the performer to write lasting facts into `plan.json`.
 
 **Tests the runs wrote** (letters as the judge sees them; `checks.txt`)

@@ -8,15 +8,15 @@ Rule `all` (an item is solved only when every repetition caught it; an intact pa
 
 | participant | model | solved of 88 | false alarms of 61 | USD of its own runs |
 |---|---|---|---|---|
-| designer, rules | claude-opus-5-5 | 72 (73) | 7 | 52.38 |
-| bare | claude-fable-5-2 | 70 (74) | 7 | 183.64 |
-| critic, rules | claude-opus-5-5 | 69 (71) | 6 | 50.59 |
-| lead, rules | claude-opus-5-5 | 68 (71) | 8 | 48.08 |
-| bare | claude-opus-5-5 | 68 (74) | 6 | 75.48 |
-| scout, rules | claude-sonnet-5-5 | 62 (67) | 6 | 25.19 |
+| designer, rules | claude-opus-5-5 | 72 (73) | 7 | [private] |
+| bare | claude-fable-5-2 | 70 (74) | 7 | [private] |
+| critic, rules | claude-opus-5-5 | 69 (71) | 6 | [private] |
+| lead, rules | claude-opus-5-5 | 68 (71) | 8 | [private] |
+| bare | claude-opus-5-5 | 68 (74) | 6 | [private] |
+| scout, rules | claude-sonnet-5-5 | 62 (67) | 6 | [private] |
 | scout, rules | claude-haiku-5-5 | 60 (64) | 7 | 8.41, judges only |
 | bare | claude-haiku-5-5 | 54 (62) | 5 | 11.47, judges only |
-| bare | claude-sonnet-5-5 | 51 (63) | 6 | 32.45 |
+| bare | claude-sonnet-5-5 | 51 (63) | 6 | [private] |
 
 LOSS and GAIN against the model's own bare arm (each participant's `score.txt`, `python -B measure/tools/seeded.py score --set all --date <folder>`): scout Sonnet LOSS 5, GAIN 16; scout Haiku LOSS 6, GAIN 10; critic LOSS 6, GAIN 7; designer LOSS 4, GAIN 7; lead LOSS 8, GAIN 6. Rank: none for every participant (no old arm, the reference is bare).
 
@@ -36,7 +36,7 @@ What it says, read by the Lead:
 - Participants: scout on claude-sonnet-5-5 and on claude-haiku-5-5; critic, designer and lead on claude-opus-5-5. The Architect participant (claude-fable-5-2 with rules) was not run: the Fable usage limits do not cover it (W-320); Fable ran the bare step only, and its driver was stopped by the Lead after that step (`claude-fable-5-2.driver.log`); open as L-115.
 - Result folders under `measure/runs/forge-roles/all/`: bare 20261202 (Sonnet), 20261202-2 (Haiku), 20261202-3 (Fable), 20261202-4 (Opus); confirming reruns 20261202-5, -7, -9, -13 (0 runs launched each); participants 20261202-6 (scout Sonnet), -8 (scout Haiku), -10 (critic), -11 (designer), -12 (lead).
 - Rows: 1,432 arm runs (744 bare, 688 with rules) and their judge runs; 0 unmeasured runs, 0 unmeasured catches. Time: 2026-12-02 07:40:17Z to 16:20:43Z. Carrier of the counts and prices: `summary.json` here (`summarise.py`, read-only over each folder's own runs by the stamp in `finished.txt`).
-- Price: 487.69 USD in all, computed by `measure/tools/arm.py` per run row. The Haiku arm runs carry no price (the tool has no per-call usage for that model: `unpriced_arm` in `summary.json`); the Haiku figures above are the judge runs only.
+- Price: [private] USD in all, computed by `measure/tools/arm.py` per run row. The Haiku arm runs carry no price (the tool has no per-call usage for that model: `unpriced_arm` in `summary.json`); the Haiku figures above are the judge runs only.
 
 ## What the exam does not show
 

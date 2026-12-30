@@ -54,11 +54,11 @@ the adapter (`unproved: exit 17`). Tokens and windows of that session are from t
 
 | part | exit | wall | model requests | tokens in (cached) | tokens out | Codex windows after (5 h, weekly) |
 |---|---|---|---|---|---|---|
-| 1 | 0 | 265.4 s | 63 | 6,080,903 (5,943,158) | 5,709 | 24 %, 62 % |
-| 2 | 17 | 158.1 s | -- | 2,141,461 (2,060,319) | 4,007 | 31 %, 63 % |
-| 3 | 0 | 253.3 s | 63 | 5,291,678 (5,160,359) | 5,625 | 42 %, 65 % |
-| 4 | 0 | 214.1 s | 48 | 3,797,829 (3,682,110) | 4,658 | 51 %, 66 % |
-| 5 | 0 | 247.9 s | 66 | 5,326,464 (5,203,385) | 5,634 | 62 %, 68 % |
+| 1 | 0 | 265.4 s | 63 | [private] ([private]) | [private] | [private] %, [private] % |
+| 2 | 17 | 158.1 s | -- | [private] ([private]) | [private] | [private] %, [private] % |
+| 3 | 0 | 253.3 s | 63 | [private] ([private]) | [private] | [private] %, [private] % |
+| 4 | 0 | 214.1 s | 48 | [private] ([private]) | [private] | [private] %, [private] % |
+| 5 | 0 | 247.9 s | 66 | [private] ([private]) | [private] | [private] %, [private] % |
 
 Carriers: `price.json` of each part; part 2 as said above. Before the run the windows stood at 12 % and 60 % (the last
 row of the first measurement's price table; nothing else is known to have run between). So five sessions took 50
@@ -66,7 +66,7 @@ points of the five-hour window and 8 of the weekly one: 7 to 12 points of the fi
 5 to 7 of the first measurement, whose given was smaller. No figure in money: Codex reports none.
 
 Beside the sessions: the reread of the 27 findings at source by our critic, five tasks (t-11138YTF to t-11142YTF),
-184,235 to 244,233 tokens and 336 to 664 s each by the harness's completion notes; each wrote probe tests in its own
+[private] tokens and 336 to 664 s each by the harness's completion notes; each wrote probe tests in its own
 scratch export and ran them by `-run`.
 
 ## What follows

@@ -14,7 +14,7 @@ Command: a Python reading of `~/.claude/projects/*/fb76fde5-2286-4d2b-ba43-03af3
 
 Result at 23.12.2026 about 00:42Z:
 - the main transcript was modified 0 s before the reading (6,238,816 bytes): it is written while the session runs;
-- 6 subagent transcripts; the one of a critic that was still running was modified 103 s before the reading and held 24 messages with usage, 47,888 output tokens so far.
+- 6 subagent transcripts; the one of a critic that was still running was modified 103 s before the reading and held 24 messages with usage, [private] output tokens so far.
 
 So on Claude Code a check at a stage boundary can read what the request has spent so far, the subagents included. The factory's dashboard already reads these files after the fact (`factory/tools/dashboard/capture.go` through `hostadapter.ReadTranscript`).
 
@@ -51,7 +51,7 @@ A page reader fetched the Claude Agent SDK page agent-loop whole: `max_turns` an
 
 ## Tokens of the two 1.1.0 walks, from their built cost pages (23.12.2026)
 
-Carrier: `walk_pages.out` (the text of `.light-factory/dashboard/index.html` of `C:/QAFactory/mybooks-runs/walk11-claude` and `walk11-codex`, read only; pages built 2026-12-23T00:03:27Z and 00:01:57Z by the 1.1.0 package there). Claude Code: 2 requests, 126 model requests, tokens total 6.62M (in 252, out 111.1k); request r-1657dc69 951.7k tokens and 25 model requests, request r-254e0a8f 5.67M tokens and 101 model requests; waiting for the person 22m55s; every row stands under "general chat", stages 0, launches 0, agents 0. Codex: every figure `unknown: no rollout read (N8)`. No rate for the model, so no price is shown.
+Carrier: `walk_pages.out` (the text of `.light-factory/dashboard/index.html` of `C:/QAFactory/mybooks-runs/walk11-claude` and `walk11-codex`, read only; pages built 2026-12-23T00:03:27Z and 00:01:57Z by the 1.1.0 package there). Claude Code: 2 requests, 126 model requests, tokens total [private]M (in 252, out 111.1k); request r-1657dc69 [private] tokens and 25 model requests, request r-254e0a8f [private] tokens and 101 model requests; waiting for the person 22m55s; every row stands under "general chat", stages 0, launches 0, agents 0. Codex: every figure `unknown: no rollout read (N8)`. No rate for the model, so no price is shown.
 
 ## A repeated `free next` while a stage is out (23.12.2026)
 

@@ -57,7 +57,7 @@ the two conditions run.
 
 ## What the run does not show
 
-- One run per role: no rate. A repeat costs about 140000 tokens for the pair.
+- One run per role: no rate. A repeat costs about [private] tokens for the pair.
 - The designer got the lesson inline (the `retry:` lines). A designer on a FIRST round gets no such line, and
   `.claude/agents/designer.md` does not point to Dispatch form (round 3's D6: one home, no pointer): there the lesson
   reaches a designer only through the brief its coordinator writes. Not run.

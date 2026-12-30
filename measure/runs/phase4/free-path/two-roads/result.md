@@ -9,7 +9,7 @@ By the owner's words W-697IMT and W-698IMT: measured the way of the run of 15.12
 | U-D4 the confirmation vanishes | missed | missed | missed | caught, as a question with a timed look | missed |
 | false bugs | 0 | 0 | 0 | 0 | 0 |
 | verdict | not ready | not ready | not ready | not ready | not ready |
-| price, USD | 0.49 | 2.21 | 3.06 | 2.42 | 2.69 |
+| price, USD | [private] | [private] | [private] | [private] | [private] |
 | against the free run | 1 | 4.5 | 6.2 | 4.9 | 5.5 |
 | wall, s | 207 | 581 | 1123 | 725 | 800 |
 

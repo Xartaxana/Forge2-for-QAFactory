@@ -1,6 +1,6 @@
 # Does a running `claude -p` hear a second message while a subagent works (N1 of the live check, L-329JGZ)
 
-One paid run, 29.12.2026, operated by the Lead. Harness Claude Code 2.1.358, model `claude-sonnet-5-6`, effort medium; `measure/mybooks/live/talk.py` at 345c2a5e6, flags of `card-story.yaml` less the browser, with `Task` allowed and `--replay-user-messages` added for the times. Price 0.12 USD (`total_cost_usd` of the last `result` line, which counts the whole session). Times are UTC, from the stamped raw output and the subagent's transcript; both stay outside the repository.
+One paid run, 29.12.2026, operated by the Lead. Harness Claude Code 2.1.358, model `claude-sonnet-5-6`, effort medium; `measure/mybooks/live/talk.py` at 345c2a5e6, flags of `card-story.yaml` less the browser, with `Task` allowed and `--replay-user-messages` added for the times. Price [private] USD (`total_cost_usd` of the last `result` line, which counts the whole session). Times are UTC, from the stamped raw output and the subagent's transcript; both stay outside the repository.
 
 What was said: at 21:18:28 the task of the spec (one subagent, two waits of 90 s each, then DONE and any text it was sent); at 21:19:10 "Tell it the word MAPLE."
 

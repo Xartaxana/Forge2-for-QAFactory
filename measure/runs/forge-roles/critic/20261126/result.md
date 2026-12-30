@@ -16,7 +16,7 @@ Question (draft t-2037): does the forge 2 wording of a critic rule still make a 
 - model `claude-opus-5-5` in every arm and in the judge; harness `2.1.328 (Claude Code)`; launch tools Read, Glob, Grep.
 - command: `python -B measure/tools/seeded.py run --set critic`; score: `python -B measure/tools/seeded.py score --set critic --date 20261126`.
 - keys before the first run row: the set d0f1d68 (authored 2026-11-26T22:58:34Z) and the key review's fixes 1c8110f (authored 2026-11-26T23:13:52Z); first run row started 2026-11-26T23:15:47Z. Key review: verdict blocker on the severity sentence of every catch (it would have given a false LOSS), fixed in 1c8110f before any run row.
-- rows: 44 run rows (22 arm sessions, 22 judge sessions), all `measured`; 66 score rows; 120,878 output tokens (carrier: `runs.jsonl`, field `tokens`).
+- rows: 44 run rows (22 arm sessions, 22 judge sessions), all `measured`; 66 score rows; [private] output tokens (carrier: `runs.jsonl`, field `tokens`).
 
 ## Per item (this folder, the exam of record)
 
@@ -39,7 +39,7 @@ Classes: LOSS = old caught, new missed; GAIN = the reverse; NOISE = neither rule
 
 ## The second folder, `20261126-2`: an accidental second launch
 
-The run command was started twice, 25 seconds apart, by the Architect's mistake (a first command the shell gate reported as refused had started all the same). The second run is kept as a replicate, not as a second exam. It is cut at its very end: the third repetition of T6 in arm `new` was judged once (T6-1 caught, T6-2 unsure) and the process was stopped before the second judge and the score rows, so T6 `new` stands at 2 of 2 there. 51 run rows, 75 score rows, 130,152 output tokens.
+The run command was started twice, 25 seconds apart, by the Architect's mistake (a first command the shell gate reported as refused had started all the same). The second run is kept as a replicate, not as a second exam. It is cut at its very end: the third repetition of T6 in arm `new` was judged once (T6-1 caught, T6-2 unsure) and the process was stopped before the second judge and the score rows, so T6 `new` stands at 2 of 2 there. 51 run rows, 75 score rows, [private] output tokens.
 
 - same classes as above, except: T3-2 GAIN again (old 1/3, new 3/3, bare 0/1); T6-2 GAIN instead of held (old 0/3, new 2/2, bare 0/1); T6-1 old 3/3, new 2/2.
 - its rank line: `does not rank (1 discriminating, 0 unmeasured; LOSS 0, GAIN 2)`.

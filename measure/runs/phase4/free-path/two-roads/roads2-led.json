@@ -24,49 +24,9 @@
  "end": "2026-12-22T20:44:59Z",
  "wall_s": 1123.203,
  "turns": 8,
- "tokens": {
-  "claude-sonnet-5-5": {
-   "in": 720,
-   "out": 188009,
-   "cache_read": 14505970,
-   "cache_write": 932112,
-   "cache_write_1h": 98690
-  }
- },
- "harness_cost": {
-  "amount": 6.057167,
-  "currency": "USD"
- },
  "env_dropped": [
   "GITHUB_TOKEN"
  ],
- "money": {
-  "transcripts": 12,
-  "roads": [
-   "led"
-  ],
-  "ended": [
-   [
-    "done"
-   ]
-  ],
-  "tokens": {
-   "claude-sonnet-5-5": {
-    "in": 364,
-    "out": 94812,
-    "cache_read": 7377472,
-    "cache_write": 466056,
-    "cache_write_1h": 51476
-   }
-  },
-  "currency": "USD",
-  "rate_rows": {
-   "claude-sonnet-5-5": "2026-12-01"
-  },
-  "price": 3.0576392,
-  "agree": "one source",
-  "label": "unchecked -- one source"
- },
  "status": "measured",
  "trace": "source unchanged",
  "leak": "leak: paths /c/QAFactory/mybooks-runs/core/config, /c/QAFactory/mybooks-runs/core/pages/ForgotPasswordPage, /c/QAFactory/mybooks-runs/core/pages/LoginPage, /c/QAFactory/mybooks-runs/core/pages/ResetPasswordPage, /c/QAFactory/mybooks-runs/core/utils/mailpit, /c/QAFactory/mybooks-runs/core/utils/resetFlow, /c/QAFactory/mybooks-runs/roads2-led/QAFactory, /c/QAFactory/mybooks-stand; phrases none",
@@ -136,5 +96,6 @@
   "/token=",
   "/verify-email",
   "/w-"
- ]
+ ],
+ "figures": "private"
 }

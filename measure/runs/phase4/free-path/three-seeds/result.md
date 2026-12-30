@@ -17,12 +17,12 @@ Plan: forge/specs/20261215-thin-pass-cloud-plan.md (W-574PGG, W-577PGG). Lead: s
 
 | run | arm | wall_s | turns | out tokens | cache read | harness cost USD | questions | leak |
 |---|---|---|---|---|---|---|---|---|
-| u3v1 | free | 193 | 37 | 34,077 | 2,989,467 | 1.06 | 4 | none |
-| u3v1 | free+factory | 139 | 32 | 27,477 | 2,497,396 | 0.92 | 2 | none |
-| u3v2 | free+factory | 289 | 28 | 31,883 | 2,246,564 | 0.97 | 3 | none (see below) |
-| u3v2 | free | 167 | 28 | 32,719 | 2,217,519 | 0.92 | 3 | none |
+| u3v1 | free | 193 | 37 | [private] | [private] | [private] | 4 | none |
+| u3v1 | free+factory | 139 | 32 | [private] | [private] | [private] | 2 | none |
+| u3v2 | free+factory | 289 | 28 | [private] | [private] | [private] | 3 | none (see below) |
+| u3v2 | free | 167 | 28 | [private] | [private] | [private] | 3 | none |
 
-Sum of two runs per arm: free 360 s, 65 turns, 1.98 USD; free+factory 428 s, 60 turns, 1.89 USD. Ratio free+factory / free: wall 1.19, cost 0.95 (the two-times goal and the five-times ceiling of BOOT hold).
+Sum of two runs per arm: free 360 s, 65 turns, [private] USD; free+factory 428 s, 60 turns, [private] USD. Ratio free+factory / free: wall [private], cost [private] (the two-times goal and the five-times ceiling of BOOT hold).
 
 Leak: u3v2 free+factory's run.json says `leak: paths /tmp/claude-0/-home-user-mybooks-runs-u3v2-free-factory-test-automation-framework/<session>/tasks/bsu4fn5io.output`. That is the nested harness's own background-task output, not a protected file; the raw holds no key phrase and no read of the forge repo, the Lead's scratch or the stand sources (the one forge path in the raw is the line of `../reset-stand.sh` the agent printed). The scan was fixed (t-10356PGG, accepted: a path in the arm's own harness space is listed outside, not a leak) and rerun on this run's raw: `leak paths: none | phrases: none`. The stored run.json keeps the old line.
 

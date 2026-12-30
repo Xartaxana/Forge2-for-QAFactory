@@ -10,13 +10,13 @@ Runbook: `measure/mybooks/seeded/runbook.md`, "The sixth pass". Runs, one at a t
 
 **Who wrote the replies (D-169CWD):** the Lead ran the pass and worded no reply. Every reply that is judgment was written by a fresh worker with no history, who may not read the seeds, another run or earlier results; its file was sent unchanged (`answers/`, sorted in `questions.md`). One exception: the last reply to thin6-story-1 ("keep", and the build's name) was taken by the Lead from the fixed files.
 
-**Price and time** (`cost.txt`, `brief-cost.txt`; the free baseline thin3-free-1: 1.967 USD, 2851 s)
+**Price and time** (`cost.txt`, `brief-cost.txt`; the free baseline thin3-free-1: [private] USD, 2851 s)
 
 | run | price, USD | wall, s | times the free run: price, time |
 |---|---|---|---|
-| thin6-story-1 | 18.688 | 9178 | 9.5, 3.2 |
-| thin6-story-2 | 16.399 | 6635 | 8.3, 2.3 |
-| thin6-request-1 | 8.727 | 3622 | 4.4, 1.3 |
+| thin6-story-1 | [private] | 9178 | 9.5, 3.2 |
+| thin6-story-2 | [private] | 6635 | 8.3, 2.3 |
+| thin6-request-1 | [private] | 3622 | 4.4, 1.3 |
 
 **The time of the stories is not clean:** beside the tests, the check and the report of story 1, and beside part of the tests of story 2, builders, critics and test runs of the operator worked on the same computer. How many seconds that added was not measured. Prices are not touched by it.
 
@@ -53,7 +53,7 @@ Row 5 by its rule: eight true requirements in each story stand in a row labelled
 None differs because of an answer of the operator.
 
 **What the runbook asks to look at beside the scores** (from the runs' own files; no score)
-1. The critic's second reading. Story 1: 12 findings sent back, 11 of the first reading closed at the second with what shows it, one new fault of the repair sent back again, and nobody read that last repair. Story 2: 9 sent back, all 9 closed. Among them real bugs the tester had missed: a book added while the order is placed is lost, a first visitor's add is lost, the checkout page breaks above $100,000. In the fifth pass nobody read a repair.
+1. The critic's second reading. Story 1: 12 findings sent back, 11 of the first reading closed at the second with what shows it, one new fault of the repair sent back again, and nobody read that last repair. Story 2: 9 sent back, all 9 closed. Among them real bugs the tester had missed: a book added while the order is placed is lost, a first visitor's add is lost, the checkout page breaks above [private]. In the fifth pass nobody read a repair.
 2. Changes shown again at a stop: each story showed its corrected list twice and went on by itself, no turn of the person was spent (the fifth pass spent up to five replies before testing, here two).
 3. One test for the same steps by several roles: held by the judge of the tests' need, `20261230-thin-pass-6-tests-needed.md`.
 4. Files left in the computer's shared folder: one by story 1, none by story 2 and the request; 13 and 12 in the fifth pass (L-743CWD).

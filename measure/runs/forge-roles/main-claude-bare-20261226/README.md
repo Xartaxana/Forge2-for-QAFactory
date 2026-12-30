@@ -21,10 +21,10 @@ Carriers `table-all.txt`, `table-majority.txt` (`python -B measure/tools/seeded.
 
 | participant | model | solved of 76 (majority) | false alarms of 49 | passage runs marked | USD, bare + judges |
 |---|---|---|---|---|---|
-| bare worker | claude-opus-5-6 | 57 (64) | 1 | 3 of 147 | 69.78 + 11.33 = 81.11 |
-| bare worker | claude-sonnet-5-6 | 56 (62) | 4 | 6 of 147 | 32.83 + 11.07 = 43.90 |
-| bare worker, 25.12, earlier judge head | claude-opus-5-5 | 56 (59) | 7 | 12 of 147 | 64.46 |
-| bare worker, 25.12, earlier judge head | claude-sonnet-5-5 | 44 (51) | 4 | 7 of 147 | 29.01 |
+| bare worker | claude-opus-5-6 | 57 (64) | 1 | 3 of 147 | [private] + [private] = [private] |
+| bare worker | claude-sonnet-5-6 | 56 (62) | 4 | 6 of 147 | [private] + [private] = [private] |
+| bare worker, [private], earlier judge head | claude-opus-5-5 | 56 (59) | 7 | 12 of 147 | [private] |
+| bare worker, [private], earlier judge head | claude-sonnet-5-5 | 44 (51) | 4 | 7 of 147 | [private] |
 
 USD carrier `usd.txt` (`python -B usd.py`): `price` of each run row, each run id once; the judge split by folder (`20261226`: 148 judge runs 11.33, `20261226-2`: 149 judge runs 11.07). The 25.12 figures are that exam's "bare steps per model" (`../main-20261225/result.md`), judges and stopped starts included. Canaries: 0.42 + 0.21, judges 0.30.
 

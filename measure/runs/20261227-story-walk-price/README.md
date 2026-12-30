@@ -12,23 +12,23 @@ An **estimate**: the turns and the growth of the tester's context are taken from
 
 | step | table of part C, USD | by the real sizes, USD |
 |---|---|---|
-| sources | 0.6 | 0.65 to 0.78 |
-| plan | 0.8 | 0.52 to 0.92 |
-| testing | 3.9 | 3.53 to 6.06 |
-| check: second tester and critic | 2.2 | 2.08 to 2.45 |
-| return after the check | 0.5 | 1.54 to 2.32 by the tester who did the work; 0.43 to 0.90 by a fresh one |
-| report | 0.8 | 0.75 to 1.11 |
-| leading agent | 0.7 | 0.70 to 0.80 |
-| together | 9.5 | 9.78 to 14.43; with a fresh worker for the return 8.67 to 13.02 |
+| sources | [private] | [private] to [private] |
+| plan | [private] | [private] to [private] |
+| testing | [private] | [private] to [private] |
+| check: second tester and critic | [private] | [private] to [private] |
+| return after the check | [private] | [private] to [private] by the tester who did the work; [private] to [private] by a fresh one |
+| report | [private] | [private] to [private] |
+| leading agent | [private] | [private] to [private] |
+| together | [private] | [private] to [private]; with a fresh worker for the return [private] to [private] |
 
 What moves it, most first:
 
-1. The testing step is one context to its end, 408,000 to 485,000 tokens, read again at every turn. The range is its turns
+1. The testing step is one context to its end, [private] tokens, read again at every turn. The range is its turns
    (60 or 120) and the share of tests and red rows against the third pass (a third or a half).
 2. The return after the check goes to that same worker. The check takes longer than the cache lives, so the whole context is
-   written again, about 1.0 to 1.2 USD before the first useful turn. Measured on the request: its executor wrote 383,071
+   written again, about [private] USD before the first useful turn. Measured on the request: its executor wrote [private]
    tokens for a context of 226,670, its last stage 357,976 for 218,002 (`turns.txt`). The reply to the final list pays it once more.
-3. The bytes of the briefs. 10,000 bytes less in a tester's brief is 0.02 to 0.04 USD; all four parts are 0.7 to 1.2 USD.
+3. The bytes of the briefs. [private] bytes less in a tester's brief is [private] USD; all four parts are [private] USD.
 
-Not in the numbers: other pauses longer than the cache lives (the second story's tests brief wrote 793,787 tokens for a
+Not in the numbers: other pauses longer than the cache lives (the second story's tests brief wrote [private] tokens for a
 context of 326,473), a gate's own return, a person's words at a stop.

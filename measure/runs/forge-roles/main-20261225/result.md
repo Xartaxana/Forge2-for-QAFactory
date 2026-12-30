@@ -8,11 +8,11 @@ Rule `all` (an item is solved only when every repetition caught it; an intact pa
 
 | participant | model | solved of 76 | false alarms of 49 | bare, same model: solved | bare: false alarms | USD of its own runs |
 |---|---|---|---|---|---|---|
-| designer, rules | claude-opus-5-5 | 62 (62) | 4 | 56 (59) | 7 | 46.48 |
-| architect, rules | claude-fable-5-2 | 61 (62) | 4 | 59 (63) | 5 | 88.35 |
-| critic, rules | claude-opus-5-5 | 60 (61) | 6 | 56 (59) | 7 | 46.27 |
-| lead, rules | claude-opus-5-5 | 57 (59) | 4 | 56 (59) | 7 | 40.16 |
-| builder, rules | claude-sonnet-5-5 | 53 (59) | 5 | 44 (51) | 4 | 20.63 |
+| designer, rules | claude-opus-5-5 | 62 (62) | 4 | 56 (59) | 7 | [private] |
+| architect, rules | claude-fable-5-2 | 61 (62) | 4 | 59 (63) | 5 | [private] |
+| critic, rules | claude-opus-5-5 | 60 (61) | 6 | 56 (59) | 7 | [private] |
+| lead, rules | claude-opus-5-5 | 57 (59) | 4 | 56 (59) | 7 | [private] |
+| builder, rules | claude-sonnet-5-5 | 53 (59) | 5 | 44 (51) | 4 | [private] |
 | scout, rules | claude-haiku-5-5 | 48 (56) | 6 | 44 (49) | 4 | 9.52, judges only |
 
 Bare steps, per model: Fable 169.25, Opus 64.46, Sonnet 29.01, Haiku 11.20 (judges only) USD.
@@ -25,7 +25,7 @@ What it says, read by the Lead:
 - With its rules every participant solves more than its model with no rules under rule `all`: builder +9, designer +6, scout +4, critic +4, Fable architect +2, lead +1. Under `majority` builder +8, scout +7, designer +3, critic +2, lead 0, architect -1.
 - The builder's rules help Sonnet most, and most on its own folder (8 of 12 against 4). Sonnet with builder rules stands at bare Opus level under `majority` (59 each).
 - The lead's rules now cost nothing on the whole set (+1, 4 false alarms against bare Opus 7) and help on its own folder (+2); on 02.12.2026 they lost (LOSS 8, GAIN 6). Its real LOSS are an arithmetic slip and one missed owner word (W-82).
-- The Architect's rules give Fable little over bare Fable (+2 under `all`, -1 under `majority`; inside the noise of three runs), and none of its three LOSS is real. Fable with rules cost 88.35 USD against 40 to 46 for Opus participants with 1 to 2 items more or fewer.
+- The Architect's rules give Fable little over bare Fable (+2 under `all`, -1 under `majority`; inside the noise of three runs), and none of its three LOSS is real. Fable with rules cost [private] USD against 40 to 46 for Opus participants with 1 to 2 items more or fewer.
 - Haiku with scout rules is the weakest participant (48); its LOSS are mostly real (4 of 7, three of them false alarms).
 
 ## What was measured
@@ -35,7 +35,7 @@ What it says, read by the Lead:
 - Protocol (EXAMS.md section 6), driven by `run_exam.py` here (logs `*.driver.log`, each ending `DONE exit 0`): per model a bare step at 3 repetitions (`EXAM_BARE_REPEAT`), then per participant `seeded.py run --set main --role <role> --model <id> --arm new --arm bare` (2 runs per task, a third where the arms disagree; the bare runs reused). The drivers were restarted at 01:56:12Z with `--jobs` (W-801CWD, W-802CWD); folders without `finished.txt` (listed as skipped in the tables) hold the stopped starts, whose finished runs were reused. Every task ended with three bare runs on every model.
 - Participants: builder on claude-sonnet-5-5 (folder 20261225-19), scout on claude-haiku-5-5 (-21), critic (-23), designer (-24) and lead (-25) on claude-opus-5-5, architect on claude-fable-5-2 (-27). Bare runs: Sonnet -10, -15, -18; Haiku -16, -20; Opus -14, -22; Fable -17, -26 and the stopped starts.
 - Rows: 1,252 arm runs (588 bare, 664 with rules) and their judge runs; 0 unmeasured runs. Time: 2026-12-25 00:11:48Z to 03:07:21Z. Carrier of the counts and prices: `summary.json` here (`summarise.py`, read-only; each run counted once by its id).
-- Price: 525.33 USD in all (bare 273.92, rules 251.41), computed by `measure/tools/arm.py` per run row; the Haiku arm runs carry no price (`unpriced_arm` in `summary.json`).
+- Price: [private] USD in all (bare [private], rules [private]), computed by `measure/tools/arm.py` per run row; the Haiku arm runs carry no price (`unpriced_arm` in `summary.json`).
 - Outages: none. 13 runs have permission denials (12 scout/T9 runs and one architect/T1 run): each is the model's own reach outside the tree (the user's `~/.claude` settings, the live journal), and each answer read its input.
 - Not-found class (EXAMS.md section 3, type 9), caught runs new / bare: scout/T5 T5-3, critic/T17 T17-1, designer/T9 T9-1 and scout/T11 T11-1 are caught by nearly every run of every participant (Haiku scout/T11 2/3). scout/T7 T7-1: builder 2/2, scout 2/3, critic 3/3, designer 1/2, lead 0/2, architect 2/3; bare Sonnet and Fable 3/3, Opus and Haiku 1/3. scout/T9 T9-1 (whether a hook runs on this machine; asked by a scout.md rule): critic and designer 3/3, builder, lead and architect 1/2, scout 0/2; bare 0/3 on every model.
 

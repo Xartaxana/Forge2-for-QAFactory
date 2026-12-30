@@ -12,10 +12,10 @@ Carrier: that session's final message, read by the Architect with the cloud sess
 | yaml | `python -B -c "import yaml"` | 0 | 6.0.3 |
 | tool | `python -B measure/tools/seeded.py --help` | 0 | prints its usage |
 | login | `claude auth status` | 0 | logged in, the session's own sign-in (OAuth token, first party) |
-| call 1 | `claude -p "Reply with the single word: ok" --model sonnet --output-format json` | 0 | `ok`; served by claude-sonnet-5-6; 0.046885 USD; 1.7 s |
-| call 2 | the same with `--model opus` | 0 | `ok`; served by claude-opus-5-6; 0.090978 USD; 1.4 s |
+| call 1 | `claude -p "Reply with the single word: ok" --model sonnet --output-format json` | 0 | `ok`; served by claude-sonnet-5-6; [private] USD; 1.7 s |
+| call 2 | the same with `--model opus` | 0 | `ok`; served by claude-opus-5-6; [private] USD; 1.4 s |
 
-Spent: 0.137863 USD for the two calls, nearly all of it the write of the system context into the cache (about 25 thousand tokens of context from an empty folder).
+Spent: [private] USD for the two calls, nearly all of it the write of the system context into the cache (about [private] tokens of context from an empty folder).
 
 Measured: a nested `claude -p` works there with no change to the child's environment; a family name resolves to the same ids as on the owner's computer the same day
 (`main-claude-bare-20261226/results/canary-family-20261226`); Python, PyYAML, git, the harness and a sign-in are present; the flags the exam's command uses stand in `claude --help`.
