@@ -59,9 +59,9 @@ ROWS = [
     ("live texts", {**data(ROLE), "texts": {"files": ["docs/*.md", "nothing/*.md"], "except": "skip", "elsewhere": ["the site"],
                                            "records": [{"file": "w.json", "list": "r", "id": "id", "state": "s", "live": ["open"], "doc": "doc", "prefix": "docs/", "match": "docs/*.md"}]}},
      {"screens.md": "- x\n", "docs/a.md": "t", "docs/skip.md": "t", "w.json": json.dumps({"r": [
-         {"id": i, "s": s, "doc": d} for i, s, d in (("A", "open", "a.md"), (7, "open", "a.md"), ("C", "open", None), ("D", "open", "sub/d.md"), (None, "open", "gone.md"), ("F", "done", "f.md"))]})},
+         {"id": i, "s": s, "doc": d} for i, s, d in (("A", "open", "a.md"), (7, "open", "a.md"), ("C", "open", None), ("D", "open", "sub/d.md"), (None, "open", "gone.md"), ("G", "open", "dir.md"), ("F", "done", "f.md"))]}), "docs/dir.md/x": ""},
      "inventory", 0, ["text: docs/*.md: yes, 1 files", "text: nothing/*.md: no, 0 files", "texts: 1 files\n  docs/a.md\n", "a role reads: the site",
-                      "records of w.json: 5 live of 6, 2 documents, 2 live name none that fits docs/*.md", "docs/a.md: yes (A, 7)", "docs/gone.md: no (no id)"], []),
+                      "records of w.json: 6 live of 7, 3 documents, 2 live name none that fits docs/*.md", "docs/a.md: yes (A, 7)", "docs/gone.md: no (no id)", "docs/dir.md: no (G)"], []),
     ("no records file", {**data(ROLE), "texts": {"files": [], "elsewhere": ["the site"], "records": [{"file": "w.json", "list": "r", "id": "id", "state": "s", "live": [], "doc": "d", "match": "*"}]}},
      {"screens.md": "- x\n"}, "inventory", 2, ["cannot judge: texts.records: w.json: absent", "a role reads: the site"], []),
     ("one snapshot for two blocks", {**data({**CLI, "command": [sys.executable, "count.py"]}), "blocks": {"cli": {"kind": "cli"}, "two": {"kind": "cli"}}},
@@ -94,6 +94,10 @@ ROWS = [
     ("out elsewhere", RELEASE, SHIP, README.replace("rel/README.md", "out.md"), 2, ["name a file beside the package folder"], []),
     ("unknown placeholder", {**RELEASE, "release": {**RELEASE["release"], "start": ["{verison}"]}}, SHIP, README, 2, ["{verison} has no value"], []),
     ("overview with no title", RELEASE, {**SHIP, "rel/package/README.md": "text"}, README, 2, ["README.md: its first line is no title"], []),
+    ("systems in a nested folder", {**RELEASE, "release": {**RELEASE["release"], "systems": "dist/bin", "start": ["{systems} {verison}"]}},  # the first word has its value
+     {**SHIP, "rel/package/dist/bin/z-1/p": ""}, README, 2, ["{verison} has no value"], []),
+    ("overview in a folder no link can name", {**RELEASE, "release": {**RELEASE["release"], "overview": "a b/README.md"}},
+     {**SHIP, "rel/package/a b/README.md": "# O\n\n[a](a.md)\n", "rel/package/a b/a.md": "a"}, README, 2, ["package/a b/a.md cannot be written as a link"], []),
     ("no release key", data(), SHIP, README, 2, ["key release is missing"], []),
     ("notes of another version", RELEASE, SHIP, README + " --version 2.1", 2, ["n.md: the notes are of version 2.0, --version is 2.1"], []),
     ("overview outside the package", {**RELEASE, "release": {**RELEASE["release"], "overview": "../overview.md"}}, {**SHIP, "rel/overview.md": "# O\n\nText.\n"}, README, 2, ["../overview.md: release.overview is no file of the package"], []),
