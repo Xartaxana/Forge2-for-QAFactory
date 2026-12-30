@@ -6,7 +6,7 @@ Drafted by the Lead (designer skipped: the node extends accepted views N4/N4b, t
 
 ## Measured facts
 
-- Launch rows repeat: `capture.go::stageAt` labels a row with the stage name of the first journal stage event whose `At` is not before the row's time; `page.go::launchKey` is `request|stage|session`, so every journal stage event of one stage in one session (a resumed session: free_plan x2, free_execute x2, free_check x3 in two sessions) reads the same group. Demo: three free_check rows of session 526997d5 each show 33 requests and $0.826244; the summary's 107 / $2.5248388 is right.
+- Launch rows repeat: `capture.go::stageAt` labels a row with the stage name of the first journal stage event whose `At` is not before the row's time; `page.go::launchKey` is `request|stage|session`, so every journal stage event of one stage in one session (a resumed session: free_plan x2, free_execute x2, free_check x3 in two sessions) reads the same group. Demo: three free_check rows of session 526997d5 each show 33 requests and [private]; the summary's 107 / [private] is right.
 - Old look: `qafactory/qa-factory/scripts/factory_dashboard.py` (repo Xartaxana/QAFactory, the CSS block of `main`'s page string, `<style>` of "Test Factory Metrics"); a clone is at `/home/user/qafactory`. A render of it on its own fixture: `/tmp/claude-0/s/381213511738/scratchpad/dash-old/old.html` and `old-0.png`..`old-2.png` (Testing, Cost, Factory).
 - The new page: `factory/tools/dashboard/page.go::pageTemplate`; demo render `/tmp/claude-0/s/381213511738/scratchpad/dash-demo/taf/.light-factory/dashboard/index.html`.
 

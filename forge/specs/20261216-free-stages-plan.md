@@ -132,7 +132,7 @@ One folder per request through `factory/tools/paths`: `.light-factory/free/<work
 
 ## 6. Cost
 
-U3: r38-r43 (two series, 2 of 3 each) 1.91-2.21 USD against the free agent's 0.49, 521-618 s against 152 (result.md section 3); r44, r46, r47 1.73-2.04 USD, 449-507 s (notes, r47); under the 5x ceiling; the 2x goal (BOOT, The yardstick) unmet, not claimed. Requirements tasks: R1 1.09-1.47 USD against 0.16-0.22, no key row gained; R2 1.70-1.77 against 0.16-0.18, all nine in 1 of 3 against 0 of 3 (notes, R1, R2): above the ceiling (C8, Fork G). Baseline model `claude-sonnet-5-5`; another model needs its own.
+U3: r38-r43 (two series, 2 of 3 each) 3.9-4.5 times the free agent's cost, 521-618 s against 152 (result.md section 3); r44, r46, r47 3.5-4.2 times, 449-507 s (notes, r47); under the 5x ceiling; the 2x goal (BOOT, The yardstick) unmet, not claimed. Requirements tasks: R1 5-9 times the free agent's cost, no key row gained; R2 9-11 times, all nine in 1 of 3 against 0 of 3 (notes, R1, R2): above the ceiling (C8, Fork G). Baseline model `claude-sonnet-5-5`; another model needs its own.
 
 Spend is the journal's sessions (E8): largest cost per session, summed per request and ticket; `unknown` where none. Savings, each measured: S1 routing on the route set (N8) and N9; S2 knowledge carried (W-601LOQ), N7b (the hang cost 390-719 s in four of six runs, notes r31-r36); S3 stage split, `estimate, not verified` (rows outside the repo; the Lead sums the largest `cost` per session by `stage`); the feed is not cut (cause of U-D4). No one-checker saving: W-610LOQ "Оставляем двух проверяющих"; r48-r50 all three in 0 of 2 counted (notes). A saving is accepted only by a U3 series of three keeping all three defects in 2 of 3 at lower cost (W-586LOQ).
 

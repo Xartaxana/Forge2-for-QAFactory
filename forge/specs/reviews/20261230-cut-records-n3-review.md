@@ -27,7 +27,7 @@ failure_class: capability
 
 **F9. A count lost:** `pause_at_bare_end.py`, how many bare runs were done at the reading. Fix before merge.
 
-**For the Architect, no text, does not block.** `20261228-story-thin-5/README.md` says that story-2 reached the public stop of 20 and cost 10.2 times the free run. The two together give a lower bound of the free run's price, close to it if the overshoot was small. It is a bound, not a sum, and both facts carry the pass's result, so I propose to leave them.
+**For the Architect, no text, does not block.** `20261228-story-thin-5/README.md` says that story-2 reached the public stop of 20 and cost 10.2 times the free run. The two together give a lower bound of the free run's price. It is a bound, not a sum, and both facts carry the pass's result, so I propose to leave them.
 
 **For N5, a condition of every ratio here.** All ratios of the passes stand against one free run. One public figure of that run, or of the bar of row 9 (five times it), opens them all. Part C, section 7, still states the bar.
 
@@ -98,8 +98,8 @@ Replace in `measure/runs/20261227-story-walk-price/README.md`:
 | check: second tester and critic | 0.95 to 1.11 times |
 | return after the check | 3.08 to 4.64 times by the tester who did the work; 0.86 to 1.80 times by a fresh one |
 | report | 0.94 to 1.39 times |
-| leading agent | 1.00 to 1.14 times |
-| together | 1.03 to 1.52 times; with a fresh worker for the return 0.91 to 1.37 times |
+| leading agent | [private] times |
+| together | [private] times; with a fresh worker for the return [private] times |
 
 ````
 with:
@@ -256,6 +256,6 @@ replacement texts: F1 to F9 re-read. Applied together in memory: each old text s
 ## Trail
 
 Read: the dispatch, the spec, the N1 re-review, `run_share.py`, the changed lines of `n3-hand.diff` whole, and parts of twelve pages for their sense. Not opened: `~/.forge`; nothing sent; nothing written in the worktree.
-Over the soft token limit at the end (253 of 250 thousand); no part of the ask was left out.
+Over the soft token limit at the end ([private] of 250 thousand); no part of the ask was left out.
 `python -B measure/tools/run_share.py check`: `text: read 1149, cut 1, left 0, kept 0`, the one file being `EXAMS.md`.
 probe: none -- data, no new behaviour.

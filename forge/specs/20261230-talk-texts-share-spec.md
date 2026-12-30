@@ -139,7 +139,7 @@ The 38 past sessions (L-725SKE). The owner allowed the reading, by one scripted 
 Measured on the two (24 pages and 49 pages, the second read at `limit` 30 for its later part):
 - `limit` 100 reads three hours of a session in 18 calls, `limit` 30 forty-five minutes in 35: a page's size budget is the same, so 100 it is, though more rows are cut;
 - of 159 spoken messages 9 are cut; 276 rows marked `tool output or message to Claude, start only` are left out, a long message may be among them;
-- an agent starts at 54K tokens and grows by about 12K a page; the four together cost under one dollar at list prices. A prompt over 100K tokens costs five times as much a token;
+- an agent starts at [private] tokens and grows by about [private] a page; the four together cost [private] at list prices. A prompt over 100K tokens costs five times as much a token;
 - estimate, not verified: about 1650 pages and 15 to 30 dollars for the 38, by the time between their commits; two of them are far longer than the rest.
 A call of the main session with another `limit` and no `before_id` begins a new chain: `take` then asks for the page before it.
 

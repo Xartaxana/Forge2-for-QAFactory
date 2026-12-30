@@ -11,7 +11,7 @@ FLAG critic 0e4776ae t-9163 7 ['d-re-runner-2.txt']
 NOTRAIL critic 0e4776ae t-9173 'p = "C:/QAFactory/forge2-wt/t-9173/forge/specs/reviews/t-9173-local-ci.md"\nt = o'
 NOTRAIL critic 4a36c8e4 t-9230 'carrier: forge-roles\npart: 2 of 3\nroot: C:/QAFactory/forge-repo\nglob: .claude/ag'
 FLAG critic 5666bce8 t-10853VHO 23 ['blind.py', 'row.json', 'stream.jsonl']
-NOTRAIL scout 81c55668 t-10763IMT "PARTIAL REPORT. The scout's token budget was reached (cap warning: 250368 of 250"
+NOTRAIL scout 81c55668 t-10763IMT "PARTIAL REPORT. The scout's token budget was reached (cap warning: [private] of 250"
 NOTRAIL scout 81c55668 t-10815IMT '| path::symbol | what is limited | harness | why it stands there | what breaks i'
 NOTRAIL critic 81c55668 t-10816IMT 'The full baseline run of `./tools/free/` on the untouched copy at 7ff5468d has n'
 NOTRAIL critic 81c55668 t-10889IMT ''

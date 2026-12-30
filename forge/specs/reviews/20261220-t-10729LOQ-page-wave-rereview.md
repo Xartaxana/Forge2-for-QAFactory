@@ -22,7 +22,7 @@ Fix diff `f32bec36..3b6adf43` (one commit, page.go and page_test.go) in /home/us
 
 class completeness: I walked the surface "a figure shown to a person", in two parts.
 - Encoding: 0x1f in a model id and in a tool name, with the struct removing the class (every cell has two fields, so no separator can be forged). A `"` in a model id is still covered by TestPageViews `m&#34;1`.
-- Magnitude: 999,994,999, 999,995,000 and 1e12. 1e12 gives `1000.00B`. The Lead's spec says "from 999,995,000 as B" and sets no upper bound, so this follows the spec as written. It is not reachable in practice (the demo has 6.26M tokens for 107 requests), so it is not a finding.
+- Magnitude: 999,994,999, 999,995,000 and 1e12. 1e12 gives `1000.00B`. The Lead's spec says "from 999,995,000 as B" and sets no upper bound, so this follows the spec as written. It is not reachable in practice (the demo has [private] tokens for 107 requests), so it is not a finding.
 - Neighbours walked: cards (requests, spend, ticket, tokens, wait, same), summary, stageTable with its check row, by_ticket with its tail, by_model, by_day, composition and ring, top_tools, wait, warnings.
 
 probe: P1 killed, P2 killed (below).
@@ -47,21 +47,21 @@ Seen and accepted, not findings:
 
 - Demo page /tmp/claude-0/s/381213511738/scratchpad/t-10729LOQ-3/page.html. It was built from page.go with sha256 54852f6a..., which equals HEAD 3b6adf43's page.go. Counts:
   - `<td>107</td>`: 7
-  - `title="$2.5248388">$2.52`: 9
-  - `107, $2.52`: 3
-  - `title="6261043">6.26M`: 4
+  - `title="$[private]">$[private]`: 9
+  - `107, $[private]`: 3
+  - `title="[private]">[private]`: 4
   - `<th>Data</th>`: 6
-  - composition `cache_read</td><td title="5890068">5.89M — 94.1%`
+  - composition `cache_read</td><td title="[private]">[private] — 94.1%`
   - raw 0x1f: 0; `.00B`: 0; CR: 0
 
   The first card shows `1`. That is the free-request card (spans), not the 107 model requests. These match the controls the dispatch gave.
-- Screenshot dashboard-full.png: the cards read 1, $2.52, $2.52 with `Data: ✅`, 6.26M, 0s and agree. The stage table Sum row reads 107 / 6.26M / $2.52 ✅. The ring is at 95.2%. The composition shows shares beside the ring, which is the one wholeTotal rule visibly agreeing with itself.
+- Screenshot dashboard-full.png: the cards read 1, $[private], $[private] with `Data: ✅`, [private], 0s and agree. The stage table Sum row reads 107 / [private] / $[private] ✅. The ring is at 95.2%. The composition shows shares beside the ring, which is the one wholeTotal rule visibly agreeing with itself.
 - The B branch, worked by hand: 999,995,000 + 5,000,000 = 1,004,995,000, and /1e7 = 100, which prints `1.00B`. For 999,994,999 the k branch is skipped (k = 9,999,950 >= 10000), and m = (999,994,999 + 5000)/10000 = 99,999, which prints `999.99M`. Both agree with the rows.
-- The TestPageLargeTokens share: (6261031*2000/6261043 + 1)/2 = (1999 + 1)/2 = 1000, which prints `100.0%`, as the row says.
+- The TestPageLargeTokens share: ([private]*2000/[private] + 1)/2 = (1999 + 1)/2 = 1000, which prints `100.0%`, as the row says.
 
 ## Probes (forge/tools/mutate_once.py --root /home/user/wt/t-10729LOQ; `git status --porcelain` empty before and after each)
 
-- P1 (F4b, the token title): `return fig(tok(n), fmt.Sprint(n))` -> `return fig(tok(n), "")` in tokenTotal, `--package tools/dashboard --test TestPageLargeTokens`. Control: `--- PASS: TestPageLargeTokens`. Mutant: `page_test.go:940: page lacks "title=\"6261043\">6.26M</td>"`, `--- FAIL`. outcome: killed.
+- P1 (F4b, the token title): `return fig(tok(n), fmt.Sprint(n))` -> `return fig(tok(n), "")` in tokenTotal, `--package tools/dashboard --test TestPageLargeTokens`. Control: `--- PASS: TestPageLargeTokens`. Mutant: `page_test.go:940: page lacks "title=\"[private]\">[private]</td>"`, `--- FAIL`. outcome: killed.
 - P2 (F2, the one share rule): `return total, len(unknown) == 0 && len(all.why) == 0 && total > 0` -> `return total, len(unknown) == 0 && total > 0` in wholeTotal, `--test TestPageViews`. Control: `--- PASS: TestPageViews`. Mutant: `page_test.go:121: view token_composition lacks "<td>out</td><td>10</td>"` (and the `cache_write_1h` row), `--- FAIL`. outcome: killed.
 
 ## Trail

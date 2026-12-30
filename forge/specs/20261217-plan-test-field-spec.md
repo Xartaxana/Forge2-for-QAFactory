@@ -138,7 +138,7 @@ test: (strongest first; the builder writes them top down until its test lines re
 
 owns: `measure/runs/20261217-plan-test-field/notes.md` (new). Behaviour is accepted only by these runs (BOOT); the brief's section "Check by measurement" is the plan:
 1. Cheap: the planner alone on each request of `measure/free-path/route-set/`: per request the route, `tests_product`, `executor_pages`, the groups, T1 return or not, and whether the return was fixed. Read: field answered as the request reads; no page forced on a request the planner calls non-testing; a return fires on a missing page and the planner fixes it.
-2. Three full U3 runs as n7-11..n7-13 on the new build: field value, `executor_pages`, groups, T1 return, U-D1/U-D3/U-D4, cost per session plus chat, time; against 2.45 USD and 760 s (brief). Each number carries its carrier (file or command).
+2. Three full U3 runs as n7-11..n7-13 on the new build: field value, `executor_pages`, groups, T1 return, U-D1/U-D3/U-D4, cost per session plus chat, time; against five times the free run's price and 760 s (brief). Each number carries its carrier (file or command).
 
 ## 4. Readers of every touched file
 

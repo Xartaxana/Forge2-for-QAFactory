@@ -41,7 +41,7 @@ probe: none -- plan gate, no new behaviour to mutate
 5. **major**: N7 cannot be compared with its baseline.
    - The mock ran with `--model claude-sonnet-5-5` and `--mcp-config` (the browser), with credential variables stripped from the environment. The plan's `launch` object lists only argv, prompt channel, resume, result fields and cap.
    - U-D4 is found only by checkers in the browser (result.md section 3).
-   - RULES, Writing factory code: "the yardstick is the free agent on that same model". N7 must state the model and use a 0.49 USD / 152 s baseline taken on that same model.
+   - RULES, Writing factory code: "the yardstick is the free agent on that same model". N7 must state the model and use a [private] USD / 152 s baseline taken on that same model.
    - RULES, Measurement and money: "spend is the sessions its own journal names". The runner should name its sessions in the journal; `stages.jsonl` should not be a second carrier.
 6. **major**: the road for a host with no launch.
    - Section 8 says "on a host without launch it gets the same briefs and gates through `next`". By C2 this is today's default road on every host. One agent running the stages as passes is the variant that result.md section 4 measured as finding no more than the free agent, and `free agent:` must say so.

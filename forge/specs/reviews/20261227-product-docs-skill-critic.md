@@ -128,7 +128,7 @@ Replacement:
 
 ## Spot-checks
 
-- Sweep numbers: 336 places in the list's head, as the skill says. 409,520 tokens: in the notes, as the row says.
+- Sweep numbers: 336 places in the list's head, as the skill says. [private] tokens: in the notes, as the row says.
 - "K24 for code folders outside the map" in the data-file row holds only under `code.roots`; F5's text of C.5 closes it.
 - `docs: none` with a reason on a code-only commit: good 1 of 1. Control, the same commit with the copied page line: good 0 of 1.
 - No refusal in install: `grep -rn "running\|refus" factory/tools/install/*.go` finds refusals of arguments, links and digests, none for a running step.

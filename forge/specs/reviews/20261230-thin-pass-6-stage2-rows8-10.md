@@ -69,43 +69,43 @@ Its files are numbered 1 to 27, the record and `save.json` say BUG-20 to BUG-47.
 
 ## Row 9
 
-`money.price` and `wall_s` of `cost.txt`. The free run (P3): 1.9666 USD, 2850.7 s. Twice it: 3.9331 USD, 5701.4 s. Five times it: 9.8329 USD, 14253.6 s.
+`money.price` and `wall_s` of `cost.txt`. The free run (P3): 2850.7 s. Twice it: 5701.4 s. Five times it: 14253.6 s.
 
-| run | price, USD | time, s | price ratio | goal 2 / ceiling 5 | time ratio | goal 2 / ceiling 5 |
-|---|---|---|---|---|---|---|
-| thin6-story-1 | 18.6880 | 9178.3 | **9.50** | over / **over by 8.86 USD** | 3.22 | over / within |
-| thin6-story-2 | 16.3991 | 6634.7 | **8.34** | over / **over by 6.57 USD** | 2.33 | over / within |
-| thin6-request-1 | 8.7271 | 3621.8 | 4.44 | over / within | 1.27 | within / within |
-| thin3-free-1 (P3) | 1.9666 | 2850.7 | 1 | | 1 | |
+| run | time, s | price ratio | goal 2 / ceiling 5 | time ratio | goal 2 / ceiling 5 |
+|---|---|---|---|---|---|
+| thin6-story-1 | 9178.3 | **9.50** | over / **over** | 3.22 | over / within |
+| thin6-story-2 | 6634.7 | **8.34** | over / **over** | 2.33 | over / within |
+| thin6-request-1 | 3621.8 | 4.44 | over / within | 1.27 | within / within |
+| thin3-free-1 (P3) | 2850.7 | 1 | | 1 | |
 
 - The bar binds the stories only. **Both are over the price ceiling; both are within five times the time.**
 - Against the request the stories are 2.14 and 1.88 times in price, 2.53 and 1.83 in time.
 - Waits, from a stop to its reply (`stages.jsonl`): 641, 654 and 256 s. From start to end: 9621, 7071 and 3798 s.
 
-Per stage, seconds and USD (`cost.txt`). The seconds hold the waits.
+Per stage, seconds (`cost.txt`). The seconds hold the waits.
 
 | stage | story-1 | story-2 |
 |---|---|---|
-| sources | 599.1, 1.0956 | 356.8, 0.9588 |
-| plan | 215.5, 0.8291 | 205.4, 0.7950 |
-| **the plan's critic** | 418.8, 1.0191 | 507.2, 1.1601 |
-| test, fix rounds in it | 6602.8, 9.3417 | 3853.9, 6.7277 |
-| check | 1362.5, 3.1087 | 1644.9, 3.4003 |
-| report | 457.5, 1.3376 | 825.2, 1.3770 |
-| the leading agent | -, 1.9564 | -, 1.9803 |
+| sources | 599.1 | 356.8 |
+| plan | 215.5 | 205.4 |
+| **the plan's critic** | 418.8 | 507.2 |
+| test, fix rounds in it | 6602.8 | 3853.9 |
+| check | 1362.5 | 1644.9 |
+| report | 457.5 | 825.2 |
+| the leading agent | - | - |
 
-The request: plan 70.4, 0.3049; execute 1502.2, 2.9735; check 1085.4, 2.4742; final 1433.6, 2.0871; the leading agent 0.8873.
+The request: plan 70.4; execute 1502.2; check 1085.4; final 1433.6; the leading agent not shown here.
 
 Critic readings and fix rounds (`brief-cost.txt`, without waits):
 
-| part | story-1: briefs; s, USD | story-2: briefs; s, USD |
+| part | story-1: briefs; s | story-2: briefs; s |
 |---|---|---|
-| the plan's critic | 2 (one after a reply); 240.9, 1.0191 | 2 (one after a reply); 288.0, 1.1601 |
-| testing itself | 4; 5273.8, 7.0254 | 4; 2895.2, 4.7953 |
-| the second tester | 2; 718.3, 1.1849 | 2; 969.5, 1.4338 |
-| the critic's reading | 3 (one after a reply, one after the fix); 516.8, 1.9237 | 3 (the same); 548.0, 1.9665 |
-| fix rounds after it | 2; 1288.4, 2.0641 | 1; 631.3, 1.1679 |
-| round after the last answers: tests, then the report | 2; 116.6, 0.6187 | 2; 429.3, 1.1761 |
+| the plan's critic | 2 (one after a reply); 240.9 | 2 (one after a reply); 288.0 |
+| testing itself | 4; 5273.8 | 4; 2895.2 |
+| the second tester | 2; 718.3 | 2; 969.5 |
+| the critic's reading | 3 (one after a reply, one after the fix); 516.8 | 3 (the same); 548.0 |
+| fix rounds after it | 2; 1288.4 | 1; 631.3 |
+| round after the last answers: tests, then the report | 2; 116.6 | 2; 429.3 |
 
 The critic now reads the first fix round again, which nobody did in the fifth pass. Nobody reads story-1's second fix round, nor either last round. Arithmetic, not a run: without the plan's critic the stories would stand at 8.98 and 7.75, so it does not decide the row.
 
@@ -203,7 +203,7 @@ P5 numbers are from `20261229-thin-pass-5-stage2-rows8-10.md`; P6 are the stage 
 | 7 with row 6's roots only | 14, 7 | 24, 9 | **23, 7** | **25 or 26, 8** | 7, 6 | **5, 5** | 5, 4 / **5, 4** |
 | 7 with S-D2 and S-D3 | 18, 9 | 27, 11 | **26, 9** | **28 or 29, 10** | 9, 8 | **7, 7** | 8, 6 / **8, 6** |
 | tests written | 80 | 119 | **76** | **92** | 33 | **32** | 25 |
-| 9 price, USD | 13.1976 | 20.1367 (harness) | **18.6880** | **16.3991** | 8.8970 | **8.7271** | 1.9666 |
+| 9 price, USD | [private] | [private] (harness) | **[private]** | **[private]** | [private] | **[private]** | [private] |
 | 9 time, s | 4620.2 | 8429.3 | **9178.3** | **6634.7** | 6292.9 | **3621.8** | 2850.7 |
 | 9 ratio: price, time | 6.71, 1.62 | 10.24, 2.96 | **9.50, 3.22** | **8.34, 2.33** | 4.52, 2.21 | **4.44, 1.27** | 1 |
 

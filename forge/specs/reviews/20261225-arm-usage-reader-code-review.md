@@ -51,7 +51,7 @@ Sonnet 5.5 at 2 and 10 USD per million. Good message B = 1000 x 2e-6 + 100 x 10e
 
 Extra rows, all as wanted: a cache write of 100,000 for 5 minutes 0.253, for 1 hour 0.403; U+2029, CRLF, blank lines, a bad byte 0.006; NUL padding, a list as message or id, no key, changed model or speed, bad or absent counts, half-written last line: U. Only the two rows of finding 1 differ from wanted.
 
-**Real transcripts.** Frozen copy, 17 files, 877 usage lines, 278 calls: old and new agree on every token sum per model, on the whole price (34.7828318 USD) and on each file alone; `why` is None. Live files: 283 calls, five equal sums.
+**Real transcripts.** Frozen copy, 17 files, 877 usage lines, 278 calls: old and new agree on every token sum per model, on the whole price ([private] USD) and on each file alone; `why` is None. Live files: 283 calls, five equal sums.
 
 ## Loader variants (copy of the tree)
 

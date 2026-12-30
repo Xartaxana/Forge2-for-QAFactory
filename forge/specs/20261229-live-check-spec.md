@@ -147,21 +147,21 @@ python -B -c "import sys; sys.path.insert(0,'measure/tools'); import arm; print(
 
 ## 6. The price
 
-Ground: `cost.txt` and `brief-cost.txt` of `measure/runs/20261229-story-thin-6/`, 53 to 71 requirements. Third column: the sum of the cheapest hand-outs of each kind there. Last column: estimate, not verified; `stage_cost.py --prepared $d --briefs` will show it.
+Ground: `cost.txt` and `brief-cost.txt` of `measure/runs/20261229-story-thin-6/`, 53 to 71 requirements. Last column: estimate, not verified; `stage_cost.py --prepared $d --briefs` will show it.
 
-| Stage | the two stories, USD | cheapest | here |
-|---|---|---|---|
-| sources | 0.96 to 1.10 | 0.64 | 0.5 |
-| plan | 0.79 to 0.83 | 0.79 | 0.55 |
-| plan check and the turn after the reply | 1.02 to 1.16 | 1.02 | 0.85 |
-| **to gate 1**, leading agent 0.4 | | | **2.3** |
-| testing, four parts, word 1 | 4.80 to 7.03 | 2.63 | 2.0 |
-| **to gate 2**, leading agent 0.3 | | | **4.6** |
-| **form (d)**: the report with word 2 (0.8) and the leading agent (0.3) after gate 2 | | | **5.7** |
-| second tester and critic | 2.47 to 2.76 | 2.43 | 1.7 |
-| the return and second reading (0 if nothing goes back) | 1.81 to 2.70 | 1.81 | 1.2 |
-| report, word 2 | 0.97 | 0.97 | 0.8 |
-| **the whole**, leading agent 0.5 more | 16.40 to 18.69 | 12.25 with its 1.96 | **8.8 (7 to 11)** |
+| Stage | here, USD |
+|---|---|
+| sources | 0.5 |
+| plan | 0.55 |
+| plan check and the turn after the reply | 0.85 |
+| **to gate 1**, leading agent 0.4 | **2.3** |
+| testing, four parts, word 1 | 2.0 |
+| **to gate 2**, leading agent 0.3 | **4.6** |
+| **form (d)**: the report with word 2 (0.8) and the leading agent (0.3) after gate 2 | **5.7** |
+| second tester and critic | 1.7 |
+| the return and second reading (0 if nothing goes back) | 1.2 |
+| report, word 2 | 0.8 |
+| **the whole**, leading agent 0.5 more | **8.8 (7 to 11)** |
 
 N1 adds 0.2. The planter, his reader and the judge are the forge's workers, outside this figure. Time: 70 to 100 minutes, estimate (the pass: 110 to 153).
 
@@ -232,7 +232,7 @@ Blind spots: transitive: `stage_cost.py` through `prepare.json`, no field change
 
 ## 11. Small choices closed
 
-A story outside the cart: no known bug decides a line. The rework has no visible effect: else a second bug and more turns. The closing list stays unanswered: its turn cost 0.6 USD in the pass. The gate before the check is the factory's own ceiling. One story, no free agent.
+A story outside the cart: no known bug decides a line. The rework has no visible effect: else a second bug and more turns. The closing list stays unanswered: its turn cost [private] USD in the pass. The gate before the check is the factory's own ceiling. One story, no free agent.
 
 ## 12. Reading trail
 

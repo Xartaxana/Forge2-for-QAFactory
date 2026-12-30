@@ -22,7 +22,7 @@ Plan gate at a3bc204a. Code read on `origin/w/story-flow` at 70f772a5. "Seams" i
 
 1. done as ruled -- C3 later, `project_base` without a key, no `severity_why` debt, `bugs.red_test` by R9.
 2. done as ruled -- the `cases` sentence waits for S1-8; paths by R10. The texts themselves need F2, F4 to F6.
-3. done as ruled -- the basis is the seams' own (410 s and 1.1 USD; 460 s and 1.3 USD); the rate is P's section 8 (3,000 to 5,000 tokens at 60 to 120 s, 0.2 to 0.5 USD). Recomputed: 6,000 to 12,000 tokens give 120 to 288 s and 0.4 to 1.2 USD; the sum 3020 to 3340 s and 8.4 to 9.9 USD holds. Marked `estimate, not verified` twice.
+3. done as ruled -- the basis is the seams' own (410 s and [private] USD; 460 s and [private] USD); the rate is P's section 8 (3,000 to 5,000 tokens at 60 to 120 s, 0.2 to 0.5 USD). Recomputed: 6,000 to 12,000 tokens give 120 to 288 s and 0.4 to 1.2 USD; the sum 3020 to 3340 s and its price hold. Marked `estimate, not verified` twice.
 4. done as ruled -- C-F1 to C-F4, the placements of R8 and the one signature match.
 
 ## Findings

@@ -196,17 +196,17 @@ D: thin D-1 (0 code beyond S1), D-2 (0), D-3 (seeds; key about 90 lines of data)
 
 **7. Cost (all estimates, not verified)**
 
-S1 §8: basis 1.2.0 full request 2314 s, 6.46 USD over five steps (about 460 s and 1.3 USD a step); derived free agent about 410 s and 1.1 USD; ceiling about 2050 s and 5.5 USD. Thin six steps: 2800 s, 7.8 USD (about seven times the free agent). Each more group +460 s, +1.3 USD. Later case returns +500 s, +1.4 USD. Later deep look +460 to 700 s, +1.3 to 2 USD.
+S1 §8: basis 1.2.0 full request 2314 s, [private] USD over five steps (about 460 s and [private] USD a step); derived free agent about 410 s and [private] USD; ceiling about 2050 s and [private] USD. Thin six steps: 2800 s (about seven times the free agent's time). Each more group +460 s and one step's price. Later case returns +500 s. Later deep look +460 to 700 s and the price of one step to one and a half.
 
-S2 §8 (same basis): thin gate and one return 150 s, 0.4 USD; second return the same. Critics (plan, two groups, report) 4 reads at half a step, about 900 s, 2.6 USD. Fix round about 250 s, 0.7 USD each. Stops one turn about 150 s, 0.4 USD.
+S2 §8 (same basis): thin gate and one return 150 s, 0.4 USD; second return the same. Critics (plan, two groups, report) 4 reads at half a step, about 900 s, the price of two steps. Fix round about 250 s each. Stops one turn about 150 s, 0.4 USD.
 
-P §8: tool calls about 10 per story; tokens 3,000 to 5,000 written and about 600 read per stage; time 60 to 120 s (3 to 5 percent of 2314 s); money 0.2 to 0.5 USD (against 6.46).
+P §8: tool calls about 10 per story; tokens 3,000 to 5,000 written and about 600 read per stage; time 60 to 120 s (3 to 5 percent of 2314 s); money 0.2 to 0.5 USD (against [private]).
 
 C §9: rows 6,000 to 12,000 output tokens; brief about 350 tokens; returns 5,000 to 15,000 tokens; a critic about 10,000 tokens. Time and USD not measured.
 
-D §11 (basis: last stage 230 s over two LOCAL-1 runs): thin report 115 to 230 s, 0.3 to 0.6 USD (inside S1's six steps, not to be added twice); one return 60 s, 0.2 USD; late-answer turn 60 to 120 s, 0.2 to 0.4 USD; understanding and plan 60 to 90 s, 0.2 USD each; manual pass 60 s, 0.1 USD. Draft's own sum: 230 s and 0.6 USD thin; 470 s and 1.1 USD with later nodes.
+D §11 (basis: last stage 230 s over two LOCAL-1 runs): thin report 115 to 230 s (inside S1's six steps, not to be added twice); one return 60 s, 0.2 USD; late-answer turn 60 to 120 s, 0.2 to 0.4 USD; understanding and plan 60 to 90 s, 0.2 USD each; manual pass 60 s, 0.1 USD. Draft's own sum: 230 s thin; 470 s with later nodes.
 
-Arithmetic, not netted: thin story = S1 base 2800 s + S2 return 150 s + P calls 90 s = about 3040 s; 7.8 + 0.4 + 0.35 = about 8.5 USD; against 410 s and 1.1 USD that is about 7.4 times time and 7.8 times price, over the 5x ceiling on both. Whole flow: base plus every later figure gives several thousand seconds and well over 10 USD, mainly critics, case returns and deep look; overlaps not checked.
+Arithmetic, not netted: thin story = S1 base 2800 s + S2 return 150 s + P calls 90 s = about 3040 s; about 7.4 times the free agent's time and over seven times its price, over the 5x ceiling on both. Whole flow: base plus every later figure gives several thousand seconds and well over 10 USD, mainly critics, case returns and deep look; overlaps not checked.
 
 **8. Findings about existing code, each once**
 

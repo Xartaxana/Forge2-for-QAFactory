@@ -262,7 +262,7 @@ At the end of 10.2, under the heading W-365's record already names:
 > - cut twice in the same participant step: stop the queue and tell the owner the share one step needs.
 > - a weekly limit, if there is one: the same, with its own reset.
 >
-> Budget, estimate from Part B step 2's judge-only figures (Haiku): 9 USD of judge runs per bare model, 7 per participant, 71 for the queue. Codex runs have no price.
+> Budget, estimate from Part B step 2's judge-only figures (Haiku): [private] USD of judge runs per bare model, [private] per participant, [private] for the queue. Codex runs have no price.
 >
 > Scoring (W-797CWD): every Codex row is marked "requested model, serving not reported" and stands in a table of its own, headed with that mark. It is never merged into the table of Claude runs, whose serving is proven by `modelUsage`. A comparison across the two tables names that difference in the same sentence.
 >

@@ -65,7 +65,7 @@ task t-11128VTL, critic. Reviewed: `forge/specs/20261226-cross-vendor-critic-rul
 - (d) Fork F4 (a) gives the step to the local Lead, yet the skip clause lets every cloud Lead skip ("not signed in on any machine the Lead reaches"). Recommend F4 (b).
 - (e) A release has no "plan"; its file is `forge/specs/<date>-<version>-release-notes.md`.
 
-**F8. Fix, not blocking. Fork F1 (b) and section 5 cost.** "1.2 million a review" is the second pass only; the README's first pass took 5.2 and 4.2 million. Write "1.2 to 5.2 million tokens a review, mostly cached". The cost line should add that a large piece or a release takes several sessions (F3), and that they share the exam's home and windows, so they can pause an exam.
+**F8. Fix, not blocking. Fork F1 (b) and section 5 cost.** "[private] a review" is the second pass only; the README's first pass took [private] and [private]. Write "[private] tokens a review, mostly cached". The cost line should add that a large piece or a release takes several sessions (F3), and that they share the exam's home and windows, so they can pause an exam.
 
 **F9. Fix, not blocking. Section 5, axis 1, "no second Codex road is added".** `run_codex_critic.py` is a second caller of the adapter with its own copies of the program and home paths. Say: "axis 1: covered once the command of section 4 is built; until then the measurement's launcher is used as it stands."
 
@@ -94,7 +94,7 @@ class completeness: surface = a duty placed at a moment and a detector that read
 1. S-C4, `real`: holds. At 042f4969 `resume_why` builds `judged` only from the cut folder's own `runs.jsonl` rows with arm `judge`; `judged_now` looks the judge parts up in `ex.prior`, all folders of the base. A folder with carried runs and no judge row gives an empty set, so no refusal, and `reusable` then drops the runs. `resume_why` is identical at HEAD (diff empty). The `defect_found` line stands in the journal. The stored probe was read, not re-run; it lays the second folder by hand, in the shape `reuse` and `record` write.
 2. S-P6, `false`: holds. `EXAMS.md` at eaf574d1, Part B step 11, already says "edit `BASE`, `PARTS`, `BARE`, `SHA` on the copy", and plan part 7.2 makes `model` the exact id that ran. The Sol text is true only of a copy left unedited.
 3. S-P2a, the behaviour: `family_of` run at 042f4969 gives `opus` for `claude-opus`, `claude-opus-`, `claude-opus-latest`, `other-opus-1`.
-4. Rows counted by hand: Codex-only table 11 (8 real, 1 false, 2 taste), agrees; "only our critic" 8 of 12 and 5 of 5, agrees; Sol blocking 8 + 4 of 13, agrees; windows 0, 5, 12 % and 59, 60 %, agree with `price.json`.
+4. Rows counted by hand: Codex-only table 11 (8 real, 1 false, 2 taste), agrees; "only our critic" 8 of 12 and 5 of 5, agrees; Sol blocking 8 + 4 of 13, agrees; the window readings agree with `price.json`.
 5. Negative claim "S-C4, S-P7, S-P2b, S-C3 are in neither control review": both files read whole; the same reading found S-P1, S-P3, S-P4 and S-P2a.
 
 probe: none -- plan gate, no new behaviour

@@ -25,7 +25,7 @@ Other files
 |---|---|---|---|
 | 11 | `CLAUDE.md`: a scout's digest has no cap | fit | retros fb76fde5 Q1 and 5c534ac3 (accept): scouts ran into the 2,000 characters; see "The uncapped digest" |
 | 12 | `product-docs`, D.3: a digest is rows and its trail | fit_with_fixes (F9) | retro dadaf881, cap_warning main=1; `.claude/agents/scout.md` also requires `Not done` |
-| 13 | `product-docs`, D.6: several critics, split by groups of files | fit_with_fixes (F10) | retro dadaf881, cap_warning critic=1: 302 places and three whole files, 257K tokens against 250K |
+| 13 | `product-docs`, D.6: several critics, split by groups of files | fit_with_fixes (F10) | retro dadaf881, cap_warning critic=1: 302 places and three whole files, [private] tokens against 250K |
 | 14 | `EXAMS.md`, section 9: a key with several caveats | fit_with_fixes (F11) | retro d1c7bbbe, reject 1 and 2; the key's field is `catch`, no key has a field `caught` or `missed` |
 
 ## Findings and exact texts

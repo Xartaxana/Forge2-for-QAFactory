@@ -33,7 +33,7 @@ live-check spec: blocker -- lines of section 7 can read falsely, gate 1 cannot r
 
 9. Small:
  - Step 11 uses `$check` and `$s`, set in the runbook after `NO_PROXY`, where step 1 stops: set both in step 1.
- - Section 6, "opened with 130,000 to 200,000 tokens": that column is the largest context; two hand-outs had 58,345 and 69,166. Strike it.
+ - Section 6, "opened with [private] tokens": that column is the largest context; two hand-outs had [private] and [private]. Strike it.
  - Section 7, the probe: all 38 checks had a reason at stop 2; five in the final record have none (CHK-48, 49, 51, 52, 55). The run may meet the refusal: search its transcripts for `mode_why`.
 
 ## What to drop

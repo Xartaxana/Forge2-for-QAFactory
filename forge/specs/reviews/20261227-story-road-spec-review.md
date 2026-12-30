@@ -42,7 +42,7 @@ Fix: see R1.
 Fix: "when the row, or each of its checkers, has `asks`". Give the A2 road test a row with two checkers.
 
 **F4. Each stop's whole text is loaded into every later brief. A section 4, slot `said`; nodes A2, A3.**
-`askedText` prints the text of every question. A stop's text is all rows it showed: the checks alone are about 36 KB by B section 10. The tester's four parts, both checkers, the return and the report would each carry both stops, roughly 12,000 tokens a brief (estimate). An answer turn carries the text twice (`partAnswer`). `status` and the print at `done` hold it too. The price has a slack of 0.3 USD.
+`askedText` prints the text of every question. A stop's text is all rows it showed: the checks alone are about 36 KB by B section 10. The tester's four parts, both checkers, the return and the report would each carry both stops, roughly 12,000 tokens a brief (estimate). An answer turn carries the text twice (`partAnswer`). `status` and the print at `done` hold it too. The price has a small slack.
 Fix: see R2.
 
 **F5. The tester's permission to write tests comes after all its parts. A section 4; C 2.2, 2.3 and `part_stop` / `story_plan`; node C1.**

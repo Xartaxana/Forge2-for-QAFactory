@@ -31,7 +31,7 @@ Owner's words, read each through `python -B forge/tools/words.py` or in `forge/o
 ## Facts (claim | carrier | value)
 
 - The measured mechanism delivers all three seeded defects of U3 in 2 of 3 runs, four series in a row | `measure/runs/phase4/free-path/road/result.md` section 3 | r31-r33, r34-r36, r38-r40, r41-r43: 2 of 3 each.
-- Cost and time of the last seven runs are under the 5x ceiling | the same table | 1.85-2.21 USD against 0.49; 498-618 s against 152.
+- Cost and time of the last seven runs are under the 5x ceiling | the same table | 3.8-4.5 times the free agent's cost; 498-618 s against 152.
 - A checker given the stage brief with the record pointer, knowledge, time allowance and unmade list found the third defect in 0 of 3 probes where the second tester's brief found it in 3 of 3 | `measure/runs/phase4/free-path/road/notes.md`, entries "Итог пробы причины" and "Итог пробы «k»" | 0 of 3 and 3 of 3.
 - The last stage lost a checker's finding when it read the checker's file with cut lines | notes.md, entry on r28 | r28.
 - The led executor costs 6.1-6.7x the free agent | result.md section 4 | r17, r19, r20.

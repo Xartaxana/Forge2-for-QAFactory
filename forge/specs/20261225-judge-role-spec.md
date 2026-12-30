@@ -132,7 +132,7 @@ Not changed: `READER` (parse_marks, fold, quote_in, checked, settle), `JUDGE_HEA
 
 - `HEAD_DIGEST` keeps its value; rows judged without the section (every bare row, every row of a marker-less key) stay reusable. `ROLE_DIGEST` is new, for a rules row on a marker key (`new` is never reused anyway).
 - Marker keys today: 0 (Grep `judge's role section`, -i, count, over measure/seeded; control of the same shape, `another role`: 40 lines in 25 files). Card A alone changes no prompt. After card B: 3 (lead/T6, scout/T8, architect/T1), whose digests card B changes anyway; the other 20 ANOTHER ROLE keys keep prompt and reuse (R7).
-- Under F3 = a the next exam would rerun every bare step (273.92 USD on 25.12.2026, result.md).
+- Under F3 = a the next exam would rerun every bare step ([private] USD on 25.12.2026, result.md).
 
 ### 2.4 Tests (forge/tests/test_seeded.py)
 
@@ -297,7 +297,7 @@ Blind spots (critic.md, Review form and plan gate): transitive -- drivers call t
 ## 8. Estimates
 
 - Card A (estimate, not verified): seeded.py about 50 added diff lines (19 new, about 31 changed signatures, calls, check_set, docstrings); tests about 37 (row 1 ~24, row 2 ~10 net of reuse_ex, the two Ex fields 2); row 3 ~3 only if it fits. Fits D-108CWD; the builder lists what does not.
-- Card B: 3 spans, 0 code, 0 tests; next exam reruns 3 tasks x 4 bare models x 3 runs = 36 bare runs, about 17 USD (273.92 USD / 588 bare runs, result.md).
+- Card B: 3 spans, 0 code, 0 tests; next exam reruns 3 tasks x 4 bare models x 3 runs = 36 bare runs, about [private] USD ([private] USD / 588 bare runs, result.md).
 - Next exam (estimate, the live judge decides): lead/T6 T6-1 5 to 8 runs (8 if Haiku scout new-195 and new-203, folder 20261225-21, read alike) and scout/T8 T8-1 10 runs go missed -> `unmeasured: role refused`; builder/T8 T8-1 waits for node R.
 - Node K: 33 files, 87 lines walked; 1 arms.yaml line; key edits as found.
 

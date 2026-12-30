@@ -252,17 +252,17 @@ def test_main_runs_each_command(tmp_path, monkeypatch, capsys, argv, edit, code,
         assert price.read_rows(p)[-1]["model"] == "m-new"
 
 
-# --- arm.py collect (draft t-9121 N1; C0-4 as B4 amends it). The fixtures copy the shape of a real harness raw.txt (T1-judge-2).
+# --- arm.py collect (draft t-9121 N1; C0-4 as B4 amends it). The fixtures copy the shape of a real harness raw.txt; their numbers are made up.
 OPUS, HAIKU, U, DEL = "claude-opus-5-5", "claude-haiku-5-5", "unmeasured: ", object()
 OP = '- {"model": "%s", "in": 4, "out": 20, "cache_read": 0.20, "cache_write": 5, "cache_write_1h": 8, "currency": "USD", "tariff_date": "%s", "source": "s", "basis": "list_price"}\n'
-USAGE = {"inputTokens": 2, "outputTokens": 228, "cacheReadInputTokens": 649, "cacheCreationInputTokens": 5621, "webSearchRequests": 0, "costUSD": 0.0496658,
-         "contextWindow": 1000000, "maxOutputTokens": 128000, "thinkingTokens": 202, "cacheCreationEphemeral5mInputTokens": 0,
-         "cacheCreationEphemeral1hInputTokens": 5621, "canonicalModel": OPUS, "provider": "firstParty", "costBasis": "list"}
-RAW = {"total_cost_usd": 0.0496658, "usage": {"service_tier": "standard", "inference_geo": "global", "speed": "standard", "fallback_credit": None,
+USAGE = {"inputTokens": 3, "outputTokens": 200, "cacheReadInputTokens": 1000, "cacheCreationInputTokens": 4000, "webSearchRequests": 0, "costUSD": 0.036212,
+         "contextWindow": 1000000, "maxOutputTokens": 128000, "thinkingTokens": 150, "cacheCreationEphemeral5mInputTokens": 0,
+         "cacheCreationEphemeral1hInputTokens": 4000, "canonicalModel": OPUS, "provider": "firstParty", "costBasis": "list"}
+RAW = {"total_cost_usd": 0.036212, "usage": {"service_tier": "standard", "inference_geo": "global", "speed": "standard", "fallback_credit": None,
                  "server_tool_use": {"web_search_requests": 0}},
        "fast_mode_state": "off", "modelUsage": {OPUS: USAGE}}
 RUN = {"run": "r1", "arm": "a", "mode": "comparison", "fingerprint": {"harness": "h"}, "start": "2026-11-26T23:14:57Z", "end": "2026-11-26T23:15:03Z",
-       "wall_s": 5.5, "tokens": {OPUS: {"inputTokens": 2}}, "status": "measured"}
+       "wall_s": 5.5, "tokens": {OPUS: {"inputTokens": 3}}, "status": "measured"}
 SHAPE = json.load(open(os.path.join(os.path.dirname(os.path.dirname(price.__file__)), "seeded", "arms.yaml"), encoding="utf-8"))["shapes"]["modelUsage"]  # the data row, D-20 Q3 (b)
 SPEC = dict.fromkeys(arm.SPEC_FIELDS, "x") | {"run": "r1", "model": OPUS, "models_key": "modelUsage", "shape": SHAPE}
 MU = ("modelUsage", OPUS)
@@ -306,17 +306,17 @@ def cx(tmp_path, monkeypatch, capsys):
 
 @pytest.mark.parametrize("dated", ["2026-11-01", "2026-12-01"])  # before the run; after it: the earliest row (rates spec section 3)
 def test_real_shape_prices_and_agrees(cx, dated):
-    # expected from: draft 1.1 hand arithmetic 2x4 + 228x20 + 649x0.20 + 5621x8 = 49665.8 per million = 0.0496658 = the harness's total_cost_usd (B4 two sources)
+    # expected from: hand arithmetic 3x4 + 200x20 + 1000x0.20 + 4000x8 = 36212 per million = 0.036212 = the harness's total_cost_usd (B4 two sources)
     code, out, row, _ = cx(rate=OP % (OPUS, dated))
     assert code == 0 and json.loads(out.splitlines()[-1]) == row
-    assert row["tokens"] == {OPUS: {"in": 2, "out": 228, "cache_read": 649, "cache_write": 0, "cache_write_1h": 5621}}
-    assert (row["price"], row["agree"], row["rate_rows"], row["harness_cost"]) == (0.0496658, "yes", {OPUS: dated}, {"amount": 0.0496658, "currency": "USD"})
+    assert row["tokens"] == {OPUS: {"in": 3, "out": 200, "cache_read": 1000, "cache_write": 0, "cache_write_1h": 4000}}
+    assert (row["price"], row["agree"], row["rate_rows"], row["harness_cost"]) == (0.036212, "yes", {OPUS: dated}, {"amount": 0.036212, "currency": "USD"})
     bad = cx(raw=edited(RAW, (("total_cost_usd",), 0.06)))[2]
-    assert (bad["agree"], bad["from"], bad["to"], "price" in bad, bool(bad["finding"])) == ("no", 0.0496658, 0.06, False, True)
+    assert (bad["agree"], bad["from"], bad["to"], "price" in bad, bool(bad["finding"])) == ("no", 0.036212, 0.06, False, True)
 
 
 CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price alike. expected from: draft N1 rules 3-7, each text verbatim
-    ({"rate": OP % (OPUS, "2026-12-01")}, "harness_cost", {"amount": 0.0496658, "currency": "USD"}),
+    ({"rate": OP % (OPUS, "2026-12-01")}, "harness_cost", {"amount": 0.036212, "currency": "USD"}),
     (N((("start",), "x")), "price", U + "no run start date (start 'x')"),
     (N((("start",), DEL), (("status",), U + "harness version unknown")), "*", U + "no harness session"),
     (N((("status",), U + "harness exit 1")), "price", U + "run unmeasured"),
@@ -329,7 +329,7 @@ CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price 
     (R((("total_cost_usd",), DEL)), "harness_cost", U + "no total_cost_usd in raw.txt"),
     (R((("total_cost_usd",), "0.05")), "harness_cost", U + "total_cost_usd '0.05' is not a finite number"),
     (R((("total_cost_usd",), True)), "harness_cost", U + "total_cost_usd True is not a finite number"),
-    ({"raw": json.dumps(RAW).replace("0.0496658", "1E400").encode()}, "harness_cost", U + "total_cost_usd inf is not a finite number"),
+    ({"raw": json.dumps(RAW).replace("0.036212", "1E400").encode()}, "harness_cost", U + "total_cost_usd inf is not a finite number"),
     (R((("total_cost_usd",), -1)), "harness_cost", U + "total_cost_usd is negative"),
     (U_("costBasis", "subscription"), "harness_cost", U + "cost basis subscription of claude-opus-5-5, not list"),
     (U_("newTokens", 5), "price", U + "tokens: unknown usage key newTokens of claude-opus-5-5"),
@@ -339,7 +339,7 @@ CASES = [  # (cx kwargs, field, expected); "*" = tokens, harness_cost and price 
     (U_("inputTokens", True), "price", U + "tokens: inputTokens of claude-opus-5-5 is not a whole number"),
     (U_("inputTokens", -1), "price", U + "tokens: inputTokens of claude-opus-5-5 is negative"),
     (U_("inputTokens", 10**12 + 1), "price", U + "tokens: inputTokens of claude-opus-5-5 is over 1000000000000"),
-    (U_("cacheCreationInputTokens", 5), "price", U + "tokens: cache write total 5 of claude-opus-5-5 is not 5m 0 + 1h 5621"),
+    (U_("cacheCreationInputTokens", 5), "price", U + "tokens: cache write total 5 of claude-opus-5-5 is not 5m 0 + 1h 4000"),
     (U_("cacheCreationEphemeral1hInputTokens", DEL), "price", U + "tokens: no cacheCreationEphemeral1hInputTokens for claude-opus-5-5"),
     (U_("canonicalModel", "x"), "price", U + "tokens: canonicalModel of claude-opus-5-5 is x, expected claude-opus-5-5"),
     (U_("provider", "bedrock"), "price", U + "tokens: provider of claude-opus-5-5 is bedrock, expected firstParty"),
@@ -398,7 +398,7 @@ def test_limits_models_and_counts(cx, mu, take, want):
 def test_start_must_be_a_calendar_day(cx, start, priced):
     # expected from: verdict finding 4 (2026-02-29 has no leap day, 2026-13-01 no month; 2028 is a leap year)
     price_ = cx(run=edited(RUN, (("start",), start)), rate=OP % (OPUS, "2026-11-01"))[2]["price"]
-    assert price_ == (0.0496658 if priced else U + "no run start date (start %r)" % start)
+    assert price_ == (0.036212 if priced else U + "no run start date (start %r)" % start)
 
 
 def test_write_failure_leaves_nothing(cx, monkeypatch):
@@ -416,7 +416,7 @@ def test_caps_at_and_beyond(cx, tmp_path, target, extra):
     if target == "run" and extra:
         assert (code, row, out.strip()) == (2, False, "refused: run row %s: over 16777216 bytes" % (d / "run.json"))
     else:
-        assert code == 0 and row["price"] == (U + "raw.txt over 16777216 bytes" if extra else 0.0496658)
+        assert code == 0 and row["price"] == (U + "raw.txt over 16777216 bytes" if extra else 0.036212)
 
 
 def test_twice_same_bytes_and_evidence_untouched(cx):

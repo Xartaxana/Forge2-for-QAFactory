@@ -15,11 +15,11 @@ One live session was copied to a home folder of my own (main file 200,861,481 by
 | request: rows (caller + subagent) | 570 (407 + 163) | 707 (407 + 300) |
 | no ticket: rows (caller + subagent) | 7251 (2196 + 5055) | 7114 (2196 + 4918) |
 | all rows | 7821 | 7821 |
-| request, USD | 57.4472 | 68.8435 |
-| no ticket, USD | 589.0498 | 577.6534 |
-| all, USD (exact fraction) | 129299387957/200000000 | the same fraction |
-| all tokens: in / out / cache read | 15810 / 9782359 / 1298541555 | the same |
-| all tokens: cache write / 1h write | 33227151 / 13976268 | the same |
+| request, USD | 1 | 1.2 times |
+| no ticket, USD | 1 | 0.98 times |
+| all, USD (exact fraction) | [private] | the same fraction |
+| all tokens: in / out / cache read | [private] / [private] / [private] | the same |
+| all tokens: cache write / 1h write | [private] / [private] | the same |
 | tool calls; waits (request, no ticket) | 11735; 65 (9, 56) | the same |
 | records with no usable time | 9335 | 0 |
 | warnings | 72 | 0 |

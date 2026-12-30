@@ -109,7 +109,7 @@ Answer: a rule, no code. The start call is the host's tool, so no check of the r
   meanwhile is not worked on. Taking such a record back, and a card nobody started at a session's end, have
   their own lines (the same section; `.claude/skills/session-handoff/SKILL.md`, section 5).
 - Protects: one piece of work done twice by a cloud and a local session. Origin: 27.12.2026, records L-689YTF and
-  L-691YTF, about 315K tokens of the cloud Lead and 246K of its plan critic by its retro. Cost: one `set` per
+  L-691YTF, about [private] tokens of the cloud Lead and [private] of its plan critic by its retro. Cost: one `set` per
   record and one landing per cloud start, paid by the starter; one `show` and one `set` per record, paid by the
   cloud session. Detector: the cloud session's check at its first command; none for a brief that names no
   session. Skip: discipline at the start call; the pointer stands in COORDINATOR (Tiers and roles).

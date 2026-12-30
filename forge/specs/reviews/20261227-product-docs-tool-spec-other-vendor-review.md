@@ -68,4 +68,4 @@ Not a critic input in the sense of Acceptance; the severity words above are the 
 - F8: real, small. `product_docs.py::wanted` calls `items_of` once per block, so two blocks of one command kind would run the program twice and could compare two snapshots, while the mechanism row prices one run. Today one block reads the command kind. Fix in node N3, which needs the same lists for `--write`: one list per kind per call.
 - F9: real, in the spec's text only. Sections 5.7 and 11 expect exactly 24 commands; main holds 25 since the collect skill landed (`inventory` on b94ef4f4). Fix in the spec amendment of node N3: the number is tied to the commit it was measured at.
 
-Price: 1 session, 138.6 s, 1,301,498 input tokens (1,222,521 cached), 4,814 output; windows after it 4 % (five hours) and 1 % (week), as the tool printed.
+Price: 1 session, 138.6 s, [private] input tokens ([private] cached), [private] output; windows after it [private] (five hours) and [private] (week), as the tool printed.
