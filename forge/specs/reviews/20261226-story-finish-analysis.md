@@ -7,14 +7,14 @@ Asked by the owner's word W-832CWD. By the Architect's session ca8be048; ruled i
 1. **Quality: the story is about level with a free request made through the factory, not better.** Confirmed roots 4 and 4 against 7 and 6; with the judge's calls 1 and 6 read the other way, 4 and 4 against 4 and 5. Requirements named right 19 and 21 against 23 and 22. The story is ahead only in false bugs (0 against 1 in one request). Against the free agent it is ahead on requirements, roots and red tests.
 2. **Price: 6.08 and 7.35 times the free agent; the request 3.51 and 4.53 times.** A story is a row of subagent conversations, and each conversation has a floor that does not depend on how much it checks:
 
-| run | tests conversations | checks in the plan | price of `tests`, USD | per conversation |
+| run | tests conversations | checks in the plan | price of `tests`, times thin-story-1 | per conversation, times thin-story-1 |
 |---|---|---|---|---|
-| thin-story-1 | 2 | 16 | 3.02 | 1.51 |
-| thin-story-2 | 2 | 27 | 2.70 | 1.35 |
-| pass2-story-1 | 1 | 58 | 3.20 | 3.20 |
-| pass2-story-2 | 2 | 57 | 4.98 | 2.49 |
+| thin-story-1 | 2 | 16 | 1 | 1 |
+| thin-story-2 | 2 | 27 | 0.89 | 0.89 |
+| pass2-story-1 | 1 | 58 | 1.06 | 2.1 |
+| pass2-story-2 | 2 | 57 | 1.6 | 1.6 |
 
-   (carriers: `cost.txt` of both passes; `tools/stage_context.py` and `tools/record_rows.py` of the repeated pass.) Eight checks cost a conversation 1.5 USD; fifty-eight cost one conversation 3.2 USD; the same fifty-seven in two conversations cost 5.0 USD. Inside a conversation each of 70 to 150 model calls reads the whole kept context again (18K growing to 217K to 260K tokens); the record rows are a small part of the output (`tools/stage_output.py`: 14K to 19K characters of 123K to 175K). So the cost falls with the number of conversations, not with a smaller group. My first reading, "smaller groups in fresh contexts", was wrong by these numbers.
+   (carriers: `cost.txt` of both passes; `tools/stage_context.py` and `tools/record_rows.py` of the repeated pass.) Fifty-eight checks cost one conversation 2.1 times what eight cost one; the same fifty-seven in two conversations cost 1.6 times what fifty-eight cost in one. Inside a conversation each of 70 to 150 model calls reads the whole kept context again (the context growing from [private] to [private] tokens); the record rows are a small part of the output (`tools/stage_output.py`: 14K to 19K characters of 123K to 175K). So the cost falls with the number of conversations, not with a smaller group. My first reading, "smaller groups in fresh contexts", was wrong by these numbers.
 3. **Repeatability fails before any test runs.** Of ten losses of a table bug, eight are at `sources`, `product` or `plan`: the requirement or the check was never written, or the product look called the behaviour expected. The craft already names these classes (`craft/test-design.md`: a session that ends in the middle, two tabs, a retry, a double submit; `craft/concurrency.md`), and the stage `sources` is handed that page. So the loss is not a missing line of craft: the same page gave two different sets of norms.
 4. **What the request has and the story's early stages do not:** the request's plan and work are handed the page `deep-look` (`factory/data/free-stages.yaml`, `test_page`); the story's stage `product` is handed `stand`, `test-data`, `exploration`, `questions-to-person` (`factory/data/stages.yaml` of w/story-flow). Both requests found card 25 (two orders at once) and card 9; no story found card 25.
 
@@ -28,7 +28,7 @@ Row 9 failed: no critic, stop or second return is built before a cost node. Rows
 
 | what | card | size | why, from the pass |
 |---|---|---|---|
-| A1. The cost node: fewer, fuller conversations. One `tests` conversation per stand (not per group); `sources`, `product` and `plan` led by one performer in one conversation (this second half needs the owner's word: part D section 6) | new card, feature story-lead | data in `stages.yaml` and the leader's table; a designer sizes it | point 2 above. Estimate, not verified: story 2 falls by about 1.5 USD from the first half; each story by 0.4 to 0.7 USD from the second; about 6 to 6.5 times the free agent after both, still over five |
+| A1. The cost node: fewer, fuller conversations. One `tests` conversation per stand (not per group); `sources`, `product` and `plan` led by one performer in one conversation (this second half needs the owner's word: part D section 6) | new card, feature story-lead | data in `stages.yaml` and the leader's table; a designer sizes it | point 2 above. Estimate, not verified: story 2 falls most, by the first half; each story a little by the second; about 6 to 6.5 times the free agent after both, still over five |
 | A2. The deep look in the stage `product` (S1-10) | L-359JGZ | about 40 lines | point 4 above; it is the one page the cheaper and no worse road has |
 | A3. Texts the pass showed wrong, no code: a question is asked at the stage that met it, not kept for the report's list (F4); the report says no requirement or check number and no word of the factory (F5); a red whose cause cannot be established is put to the person as bug or not (card 18 of story 2) | new card, feature story-docs | data | F4, F5 of the pass README; the scout's row for card 18 |
 | A4. The third pass on MyBooks: two stories against the two requests of this pass, kept | L-646CWD | a measuring run | acceptance of A1 to A3 |
@@ -40,7 +40,7 @@ Row 9 failed: no critic, stop or second return is built before a cost node. Rows
 
 | what | card | why not now |
 |---|---|---|
-| The critic, its rounds and probe (N8, N9, D-7, P5, the critic lines of C) | L-335JGZ | 0.65 USD a read on a story that is over the ceiling; S2's own note: the critics alone take near half of it. First candidate if the third pass still loses norms before the plan: the plan's critic alone, kept by what it catches |
+| The critic, its rounds and probe (N8, N9, D-7, P5, the critic lines of C) | L-335JGZ | [private] USD a read on a story that is over the ceiling; S2's own note: the critics alone take near half of it. First candidate if the third pass still loses norms before the plan: the plan's critic alone, kept by what it catches |
 | Limits, reasons, the other gate predicates (N5, N6) | L-278JGZ, L-335JGZ | no exit of this pass went wrong for want of them |
 | Second return and `without`, a late requirement, back from the report (N7, N11, N13) | L-335JGZ, L-329JGZ | no case in two passes; the late-answer door carried every late answer |
 | Proof predicates P.1 to P.4 | L-337JGZ, L-345JGZ, L-358JGZ | the judge found no number that disagrees and no pass on a stale build |

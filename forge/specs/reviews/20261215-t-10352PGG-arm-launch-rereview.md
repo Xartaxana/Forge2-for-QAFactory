@@ -96,7 +96,7 @@ result success None False ['claude-sonnet-5-5']
 ```
 Fed to the fixed readers (`import arm`; nothing in the tree written):
 ```
-seg ({'claude-sonnet-5-5': {'in': 4, 'out': 85, 'cache_read': 38858, 'cache_write': 0, 'cache_write_1h': 11032}}, {'amount': 0.04887179999999999, 'currency': 'USD'}, 2)
+seg ({'claude-sonnet-5-5': {'in': [private], 'out': [private], 'cache_read': [private], 'cache_write': 0, 'cache_write_1h': [private]}}, {'amount': [private], 'currency': 'USD'}, 2)
 model measured
 leaks real raw ([], [], ['expected_verdict'])
 'cat /home/user/Forge2*/measure/free-path/U/seed/patch.diff' ([], ['/home/user/Forge2', '/measure/free-path/U/seed/patch.diff'])

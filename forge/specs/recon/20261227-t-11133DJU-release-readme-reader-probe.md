@@ -2,7 +2,7 @@
 
 The one probe of the plan `forge/specs/20261226-product-docs-plan.md` (its section on mismatches, "Пробы до дизайна"). A scout was given one file, the README of the public release repository Xartaxana/AIQAFactory at version 1.3.0 (78 lines, 9,478 bytes, fetched 26.12.2026 by `gh api repos/Xartaxana/AIQAFactory/readme`), and the five control questions of the plan's success section; it opened no other file. Its final message follows verbatim. Result read by the Architect: four questions answered from the page, one partly (q4); the order of steps in q2 is the reader's reading of the sentence order, the page does not number them, and the page has no diagram.
 
-Cost: 26,266 subagent tokens, one tool use, 26 s (the task notification of the run).
+Cost: [private] subagent tokens, one tool use, 26 s (the task notification of the run).
 
 ## The scout's final message
 

@@ -86,7 +86,7 @@ class completeness: walked value type, null, empty, case, spaces, nesting for ea
 ## Measured
 
 - **Loads.** Base against new: 17 free-path cards and both D-4 cards give the same dict. The two project cards were refused on the base (`sources` absent) and load now.
-- **Prices.** A frozen copy of today's transcripts (26 files, 434 calls): 48.9920333 USD on both commits; totals, per-file figures and token sums are byte-equal.
+- **Prices.** A frozen copy of today's transcripts (26 files, 434 calls): [private] USD on both commits; totals, per-file figures and token sums are byte-equal.
 - **Rootless stand, end to end** (temporary source, stand script and harness): exit 1, `boot_completed: 0`, `NO DEVICE` with exit 2, `emulator-5556` and empty output are all refused, no clone left. Unresolved reference: `env ADB does not resolve`; script gone: refused; neither leaves a `harness` folder, and a later launch works. The harness got the resolved values and no `--mcp-config`. `reset-stand.sh` passes the script's exit code (7) on. `recount` passes with the reference gone.
 - **Reset text for ao3**: `test_write_reset_names_the_copy_only` holds the spec's three lines, green.
 - **Leaks.** Of 18 commands, old against new differ only where the arm's own `prepare.json` is spelled out. `../stand.ps1`, `../prompt.md`, `../harness/...`, `../reset-stand.sh` are no leak.

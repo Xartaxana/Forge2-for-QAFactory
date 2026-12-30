@@ -42,7 +42,7 @@ Fix, C3.3: "The word, first that fits: no expected result proves it -> `not chec
 
 **12. Fix before merge. The shape of `proves` is easy to miss.** A nested list, the natural form in JSON, is refused with "an empty text; say it". `says`: add "a list of texts: [\"REQ-3, REQ-7\", \"REQ-3\"]".
 
-**13. Fix before merge. The price counts one saving twice (K9).** F2 takes the whole last round (1.54, 1.59) as saved. By `brief-cost.txt` it is the tester's turn (1.03, 1.04) and the second report (0.51, 0.55). New bugs and changed tests are still made, now in the return. Sure is about 0.5; the rest is not known. The critic of the plan at 0.4 stands under the cheapest fresh step measured (0.51) and leaves out the leading agent's share (1.69 to 1.82 a story). My estimate, not verified: F2 -1.1 to -0.4; item 12 0.55 to 1.0; together about -0.2 to +2.0, 5.5 to 6.7 times. No reason to cut a step (W-914CWD); correct the table.
+**13. Fix before merge. The price counts one saving twice (K9).** F2 takes the whole last round ([private], [private]) as saved. By `brief-cost.txt` it is the tester's turn ([private], [private]) and the second report ([private], [private]). New bugs and changed tests are still made, now in the return. Sure is about [private]; the rest is not known. The critic of the plan at 0.4 stands under the cheapest fresh step measured ([private]) and leaves out the leading agent's share ([private] to [private] a story). My estimate, not verified: F2 -1.1 to -0.4; item 12 0.55 to 1.0; together about -0.2 to +2.0, over five times. No reason to cut a step (W-914CWD); correct the table.
 
 ## The sixth section: what hangs on the rows being shown
 

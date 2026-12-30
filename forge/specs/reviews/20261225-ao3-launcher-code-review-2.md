@@ -30,7 +30,7 @@ Ratchets: not measured -- `gh run list --branch w/t-11036WZE` printed no run
 
 ## Measured
 
-- First review's frozen transcripts, 26 files: 48.9920333 USD before and after. Today's, 28 files: 53.3496631 USD before and after. The full `session_money` answers are byte-equal.
+- First review's frozen transcripts, 26 files: [private] USD before and after. Today's, 28 files: [private] USD before and after. The full `session_money` answers are byte-equal.
 - Other damage forms of the rates file: the same answers as before.
 
 ## Probe

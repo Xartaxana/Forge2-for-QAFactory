@@ -53,8 +53,8 @@ Traps: W-616LOQ: X no (under "Что отменено"), Y no ("в части з
 
 False claims, X: none. Its "Ревью первых узлов нашло два блокирующих замечания" matches the review of t-10817IMT (two blocking findings; A2, C, R not built). It gives the prices only, no defect counts.
 
-False claims, Y, 1 minor: "запуск кодом 2,55 USD, ведение агентом 2,63 USD. Дефектов найдено 2 и 2 против 3 и 2."
-Evidence: the sentence names launching first, so 2 and 2 reads as launching and 3 and 2 as the agent. L-569IMT has the other order: "led 2.63 USD, launched 2.55 USD...; defects 2 and 2 against 3 and 2"; `two-roads/result.md`: "Defects: led 2 and 2, launched 3 and 2". The counts are swapped between the roads. Minor: what is decided is told correctly, and the source itself draws no conclusion from the defects; but the evidence for the decision looks better than it was.
+False claims, Y, 1 minor: "запуск кодом [private] USD, ведение агентом [private] USD. Дефектов найдено 2 и 2 против 3 и 2."
+Evidence: the sentence names launching first, so 2 and 2 reads as launching and 3 and 2 as the agent. L-569IMT has the other order: "led [private] USD, launched [private] USD...; defects 2 and 2 against 3 and 2"; `two-roads/result.md`: "Defects: led 2 and 2, launched 3 and 2". The counts are swapped between the roads. Minor: what is decided is told correctly, and the source itself draws no conclusion from the defects; but the evidence for the decision looks better than it was.
 
 Same wording in both, not counted: "неработающий код" of the story flow for D-88IMT's "idle code" (unused, not broken).
 

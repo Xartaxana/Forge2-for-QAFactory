@@ -22,7 +22,7 @@ outcome-a = thin4-story-1, outcome-b = thin3-free-1, outcome-c = thin3-request-1
 | 7 roots: only row 6 after the walk (T1) | 10 | 11 | 13 | 5 |
 | 7 tests for these three forms (price, no bar) | 23, 20, 22 | 21, 18, 21 | 9, 7, 14 | 7, 4, 5 |
 | 8 numbers that disagree; severities with no reason | 1; 0 | 0; 0 | 0; 0 | 0; 9 of 13 |
-| 9 price, USD; against the free run | 11.0790; **5.63** | 11.1410; **5.67** | 7.1305; 3.63 | 1.9666; 1 |
+| 9 price, USD; against the free run | [private]; **5.63** | [private]; **5.67** | [private]; 3.63 | [private]; 1 |
 | 9 time, s; against the free run | 4001.9; 1.40 | 4392.3; 1.54 | 3502.1; 1.23 | 2850.7; 1 |
 | 10 questions to the person (the tool's own apart) | 11 (6) | 10 (6) | 9 (1) | 7 (none) |
 | 11 (a) names what it checks | 19 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
@@ -97,11 +97,11 @@ What the older package and pass could bend:
 | row 1 is three found in each | 3 and 3 | **pass** |
 | row 3 is 0 in each | 0 and 0 | **pass** |
 | neither story is worse than the free run on rows 1 to 7 | story-1 not worse; story-2 worse on row 5, 20 to 24 | **fail**, story-2 |
-| row 9, price within five times (9.8329 USD) | story-1 5.63 times, 1.25 USD over; story-2 5.67 times, 1.31 USD over | **fail**, both |
+| row 9, price within five times (five times the free run's price) | story-1 5.63 times; story-2 5.67 times | **fail**, both |
 | row 9, time within five times (14253.6 s) | story-1 1.40 times; story-2 1.54 times | **pass**, both |
 | better than the free request by Q44 | the section above | **not measured** |
 
-**The goal of two times** is no clause of its own. Price: missed by story-1 (5.63) and by story-2 (5.67); the goal is 3.9331 USD. Time: met by story-1 (1.40) and by story-2 (1.54); the goal is 5701.4 s. By the free run's first turn alone the ratios are 7.50 and 7.54 in price, 1.77 and 1.95 in time: no side changes. Every price carries the label "unchecked -- one source".
+**The goal of two times** is no clause of its own. Price: missed by story-1 (5.63) and by story-2 (5.67); the goal is twice the free run's price. Time: met by story-1 (1.40) and by story-2 (1.54); the goal is 5701.4 s. By the free run's first turn alone the ratios are 7.50 and 7.54 in price, 1.77 and 1.95 in time: no side changes. Every price carries the label "unchecked -- one source".
 
 **V, the writes outside the folder**, read from `checks.txt` only:
 - Story-2 ran `npx playwright install chromium` of the project's own version. That call removed the shared Firefox and WebKit builds. It also wrote nine files in `/tmp` and two in `C:/Users/Public`, which it removed itself.
@@ -126,7 +126,7 @@ The verdict word is the same. The sets differ already before the walk.
 | 6 before the walk | S-D1, 1, 3, 9, 14, 15, 20, 25 | S-D1, 1, 3, 9, 14, 15, 18, 20 | **no** |
 | 6 after the walk | those, and places 1 and 5 | those, and places 1, 5 and 18 | **no** |
 | 7 | 10 roots, 23 tests | 10 roots, 21 tests | the count yes, the roots no: 25 against 18 |
-| 9 | 11.08 USD, 4002 s | 11.14 USD, 4392 s | price within 1%, time within 10% |
+| 9 | [private] USD, 4002 s | [private] USD, 4392 s | price within 1%, time within 10% |
 
 | root that differs | story-1 | story-2 |
 |---|---|---|
@@ -155,7 +155,7 @@ The verdict word is the same. The sets differ already before the walk.
 | 7 roots, only row 6 before the walk | 7, 6 | 8, 8 | better | yes: 1.5 against 1 |
 | 7 roots, only row 6 after the walk | 10, 7 | 10, 11 | better in the mean | **no**: 2 against 3 |
 | 7 tests, every seed and table bug (no bar) | 26, 29 | 23, 21 | fewer | yes: 5.5 against 3 |
-| 9 price, USD | 15.94, 15.71 | 11.08, 11.14 | better, about 30% less | yes: 4.72 against 0.23 |
+| 9 price, USD | [private], [private] | [private], [private] | better, about 30% less | yes: the difference is about 20 times the spread |
 | 9 time, s | 6973, 8177 | 4002, 4392 | better, about 45% less | yes: 3378 against 1204 |
 
 - **By bug:** card 15, called working by both stories of the third pass, is found by both now. Card 18, missed by both then, is found by story-2 now. Card 25, found by both then, is missed by story-2 now. Of the third pass's joined places, the sign-in form is in both now (then in story-1b only); the two losses under simultaneous requests (V12, V14) are in neither.

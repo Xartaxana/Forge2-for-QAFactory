@@ -68,7 +68,7 @@ Row numbers in forge/worklist.yaml: L-642XKW, L-707ZSB, L-710CWD, L-724SKE, L-72
 
 ## Q5. forge/CLOUD.md and the retro line
 
-- forge/CLOUD.md does not say it. Grep `requests by role and model` on forge/CLOUD.md: "No matches found". Positive control, same file and tool, pattern `(?i)requests by role|by role and model|retro`: matched line 33 ("Three of five retros of 24.12.2026 stood only on their session branches: ...") and line 7 ("...its plan critic 246K, by its retro, before the clash was seen").
+- forge/CLOUD.md does not say it. Grep `requests by role and model` on forge/CLOUD.md: "No matches found". Positive control, same file and tool, pattern `(?i)requests by role|by role and model|retro`: matched line 33 ("Three of five retros of 24.12.2026 stood only on their session branches: ...") and line 7 ("...its plan critic [private], by its retro, before the clash was seen").
 - The string stands elsewhere: forge/tools/retro.py contains `TX_REQ, TX_ONE, TX_PROSE = "requests by role and model: ", "one-call turns: ", ...`. Grep (positive control: the same pattern matched in retro.py) also finds it in logs/retro/fd592104-3956-41da-8897-e856c5e4a36c.md and other logs/retro files, and in forge/calibration.md.
 
 ## Q6. Private numbers
@@ -78,7 +78,7 @@ Row numbers in forge/worklist.yaml: L-642XKW, L-707ZSB, L-710CWD, L-724SKE, L-72
   - forge/COORDINATOR.md: one hit, quoted: "- Usage limits roll back on Monday evening." It gives no number. Positive control: the same grep matched "Usage" here.
   - CLAUDE.md: one hit, the word in "since fewer turns spend fewer tokens" (a Worker duties bullet). Not a rule on numbers.
   - forge/project/COORDINATOR.md: no match.
-- What stands about numbers: forge/CLOUD.md line 7 states "the cloud Lead used about 315K tokens and its plan critic 246K, by its retro" (a case note). A token-usage search with the regex `\b\d[\d,.]*\s?K\b...tokens` found only that line in the four files. No rule in those four files forbids such numbers.
+- What stands about numbers: forge/CLOUD.md line 7 states "the cloud Lead used about [private] tokens and its plan critic [private], by its retro" (a case note). A token-usage search with the regex `\b\d[\d,.]*\s?K\b...tokens` found only that line in the four files. No rule in those four files forbids such numbers.
 - Pre-commit checks in forge/tools (Grep `(?i)private|spend`, -o): spend.py module docstring: "The page holds conversation titles and the owner's spend, so it is written only where memory.py writes: never inside a git work tree." memory.py refusal: "memory folder %s lies inside the git work tree %s: the texts are private, move it out". project.py: `"spend": (_spend, True, "the token spend page: the project groups by session folder")`. spend-texts.json holds "spend" and "private" as text. No check in forge/tools was found that scans commits for numbers. Grep `(?i)pre.?commit` over forge found about 30 files (for example forge/tools/journal.py, dispatch.py, hooks/session_start.py), none read in full.
 - owner-words.yaml: Grep `(?i)private|spend|usage` → 41 lines (positive control: Grep `(?i)forge` on the same file → 784 lines). Not all opened.
 - forge/owner-words.yaml::W-931ZSB (kind word; no `text` key; cut to 400 chars across the fields):

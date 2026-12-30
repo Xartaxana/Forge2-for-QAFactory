@@ -440,20 +440,20 @@ One writer each; the record names the files, never repeats them. Files in the pe
 
 From `brief-cost.txt` and `cost.txt` of `measure/runs/20261226-story-thin-3/`. Turns are an **estimate**: no file holds a subagent's turns before node M2.
 
-| step | USD | the third pass, USD | why it may hold | hand-outs; turns |
-|---|---|---|---|---|
-| sources | 0.6 | 0.566, 0.723 | the same work | 1; 20 |
-| plan | 0.8 | first briefs 0.809, 0.503 | no critic; more pages | 1; 25 |
-| testing | 3.9 | request's executor 2.09; story's product, first tests and reds 5.99, 7.54 | fewer tests, one context, a third of the rows | 4; 120 |
-| check | 2.2 | request's checkers 2.16; tests critic, first reading 1.249, 1.210 | two pages, five questions | 3; 60 |
-| return | 0.5 | first fix of tests 0.964, 0.439 | only what is sent back | 0 or 1; 15 |
-| report | 0.8 | first briefs 0.948, 1.269 | the trace, not the record | 1; 20 |
-| leading agent | 0.7 | 0.803 (42 turns), 0.692 | 11 hand-outs against 16 and 17 | 34 |
-| together | 9.5 | 15.94, 15.71 | ceiling 9.8: slack 0.3 | |
+| step | USD | why it may hold | hand-outs; turns |
+|---|---|---|---|
+| sources | 0.6 | the same work | 1; 20 |
+| plan | 0.8 | no critic; more pages | 1; 25 |
+| testing | 3.9 | fewer tests, one context, a third of the rows | 4; 120 |
+| check | 2.2 | two pages, five questions | 3; 60 |
+| return | 0.5 | only what is sent back | 0 or 1; 15 |
+| report | 0.8 | the trace, not the record | 1; 20 |
+| leading agent | 0.7 | 11 hand-outs against 16 and 17 | 34 |
+| together | 9.5 | ceiling: five times the free run | |
 
-**The weak line is testing**: its reasons are not measured on this road, and the first tests brief is priced whole (3.243, 4.102). Measuring step: M2 prints each hand-out, so the four parts show looks, writing, runs and bugs apart; until then the tester's text is not cut for price (part M).
+**The weak line is testing**: its reasons are not measured on this road, and the first tests brief is priced whole. Measuring step: M2 prints each hand-out, so the four parts show looks, writing, runs and bugs apart; until then the tester's text is not cut for price (part M).
 
-The critic loads `checks` and `results` whole since W-882JHC, about 13,000 tokens (estimate): M2 shows his hand-out apart. With A6, when the walk-through test gives the real size of every brief, the new total goes into this table beside the ceiling of 9.8 USD, with the command that counts it; above 9.8 it goes to the Architect before the fourth pass is proposed to the owner: the Architect decides what the critic stops reading.
+The critic loads `checks` and `results` whole since W-882JHC, about 13,000 tokens (estimate): M2 shows his hand-out apart. With A6, when the walk-through test gives the real size of every brief, the new total goes into this table beside the ceiling of five times the free run, with the command that counts it; above it, it goes to the Architect before the fourth pass is proposed to the owner: the Architect decides what the critic stops reading.
 
 **By the real sizes of the briefs** (27.12.2026, node A6): an **estimate**, its carrier `measure/runs/20261227-story-walk-price/README.md`; `python -B measure/runs/20261227-story-walk-price/price.py` counts it.
 
@@ -465,12 +465,12 @@ The critic loads `checks` and `results` whole since W-882JHC, about 13,000 token
 | check | 2.2 | 2.08 to 2.45 |
 | return after the check, by a fresh worker | 0.5 | 0.43 to 0.90 |
 | report | 0.8 | 0.75 to 1.11 |
-| leading agent | 0.7 | 0.70 to 0.80 |
-| together | 9.5 | 8.67 to 13.02; the ceiling stays 9.8 |
+| leading agent | 0.7 | as in the third pass |
+| together | 9.5 | from under the ceiling to over it; the ceiling stays five times the free run |
 
-D-163CWD: the return after the check, and the work after the person's reply to the final list, go to a fresh worker (node A6's fixes); the same one would pay his whole context again, together 9.78 to 14.43. The testing step stays as it is: the fourth pass shows the tester's turns and context at each of its four parts (`stage_cost.py --briefs`, part M). A measured story over the ceiling is not accepted; then the testing step is cut between writing and running, the second half by a fresh worker: a route row, decided, not built.
+D-163CWD: the return after the check, and the work after the person's reply to the final list, go to a fresh worker (node A6's fixes); the same one would pay his whole context again, and that return would cost 2.6 to 3.6 times as much. The testing step stays as it is: the fourth pass shows the tester's turns and context at each of its four parts (`stage_cost.py --briefs`, part M). A measured story over the ceiling is not accepted; then the testing step is cut between writing and running, the second half by a fresh worker: a route row, decided, not built.
 
-**Over 9.8** the pass line fails. Cut first, in the step most over its line: (1) `test-data` and `levels` go to the planner's choice; (2) the critic breaks one green test and does not load `sources`; (3) `second_walk` goes; (4) `first_run` and `first_bug` become one part. Never: the source step, the red-analysis and bug pages, the five questions, the second tester's look. Not enough: the owner gets the table.
+**Over the ceiling** the pass line fails. Cut first, in the step most over its line: (1) `test-data` and `levels` go to the planner's choice; (2) the critic breaks one green test and does not load `sources`; (3) `second_walk` goes; (4) `first_run` and `first_bug` become one part. Never: the source step, the red-analysis and bug pages, the five questions, the second tester's look. Not enough: the owner gets the table.
 
 ## 8. The fourth pass
 

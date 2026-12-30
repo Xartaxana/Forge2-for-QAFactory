@@ -82,7 +82,7 @@ No readers list came with the brief. A Grep for `stages\.yaml|routes\.yaml|recor
 
 ### 8. What it costs
 
-Section 7 of the seams file sums it, the later nodes too. S1's thin share, at 460 s and 1.3 USD a step: six steps, 2800 s and 7.8 USD, **about seven times the free agent, over the ceiling** (F-S1-5); a further group is one step more.
+Section 7 of the seams file sums it, the later nodes too. S1's thin share, at 460 s and [private] USD a step: six steps, 2800 s and six times that price, **about seven times the free agent, over the ceiling** (F-S1-5); a further group is one step more.
 
 ### 9. Forks, the small choices closed
 

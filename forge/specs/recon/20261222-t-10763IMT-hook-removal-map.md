@@ -2,7 +2,7 @@
 
 Saved by the Architect from the scout's final message; the scout was cut at its token cap, so the digest is done and not done as it says. The tree read: the main checkout with the hook command merged.
 
-PARTIAL REPORT. The scout's token budget was reached (cap warning: 250368 of 250000), so this is done/not-done. Nothing was written, removed or decided. Sections 1-8 and 11 are done. Section 9 is partly done. Section 10 is done for forge/tools, forge/tests, CI, mechanisms, universality and FACTORY.md. Line numbers are omitted on purpose; each item is named by path::symbol.
+PARTIAL REPORT. The scout's token budget was reached (cap warning: [private] of 250000), so this is done/not-done. Nothing was written, removed or decided. Sections 1-8 and 11 are done. Section 9 is partly done. Section 10 is done for forge/tools, forge/tests, CI, mechanisms, universality and FACTORY.md. Line numbers are omitted on purpose; each item is named by path::symbol.
 
 Notation: only-hook = no caller outside the hook's own code and tests. shared = a non-hook reader, named.
 

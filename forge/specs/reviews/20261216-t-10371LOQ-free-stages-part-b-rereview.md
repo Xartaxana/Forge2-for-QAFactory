@@ -14,7 +14,7 @@ fix 10: fixed: N4a (test-binary stub, modes up front, `os.Executable` + `Start`)
 fix 11: fixed: Common Paths, N4a, NG (root-based T2/T4, subfolder row), NB (`Record.Rel`) -- see N8
 fix 12: fixed: Common, R1, NL
 fix 13: fixed: R1 (0 refused, absent ungrouped; seam 5)
-fix 14: fixed: N7 (2.45 USD, 760 s)
+fix 14: fixed: N7 (five times the free run's price, 760 s)
 fix 15: fixed: NE (every row, `verbs_test.go` owned) -- see N6
 fix 16: fixed: NC (`s.RedactText`), NS (`knowledge_written`/`knowledge_not_written` rows, `wait` print), NB (`Slots` signature); the TESTING rule 2 item is the Lead's (seam 7)
 fix 17: fixed: NL (`Launch.Call` with cap, first reply, summed durations, largest cost), N4a calls it; NM named in C section 7

@@ -53,7 +53,7 @@ B9 classes (read through 2026-12-30; reading 1: forge/specs/reports/20261208-cal
 - `escalating:` in a reject note with no `escalated` line after it (reading 4: four tasks of one Lead; 6 of 108 second rejects with no line next, reading 3: 27 of 73) -- fix: row F14 of that sweep
 - the form of a registry record is found by refusals (3 files: 24, 2 and 1 refusals of `words.py`) -- fix: row F1 of that sweep
 - a dispatch, an accept or a commit before the rule files are read again after a compaction (19 times in one session) -- fix: row F4 of that sweep, the reminder at the move it speaks of; a gate only if the leak outlives it
-- a designer's cap warning at nearly every launch (31 at 29 launches; median peak 275K against the warn of 250K) -- fix: row F6 of that sweep
+- a designer's cap warning at nearly every launch (31 at 29 launches; median peak [private] against the warn of 250K) -- fix: row F6 of that sweep
 - a question asked through the app's window leaves no `ask_owner` line (2 files; dropped on 28.12.2026, taken back) -- fix: row F9 of that sweep
 - an idea the owner asked to look for is rated by its size (reading 4, PR1: three of three moved by her from P3 to P1) -- fix: row F15 of that sweep
 - a builder's hand-back without the claimed effect, its refuting check or what stays unproven, and a verdict silent on that check (reading 4, K15: 3 of 5) -- fix: row F19 of that sweep

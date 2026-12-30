@@ -128,6 +128,16 @@ def test_whole_files_leave_then_the_tree_is_cut_once(tmp_path, world, capsys):
     assert [run_share.read(os.path.join(copy, n)) for n in (notes, mine)] == [first[notes], first[other]]
 
 
+def test_the_branch_holds_files_of_the_named_folders_alone(tmp_path, world):  # expected from: row F33, node N5
+    root, url, _ = world
+    page = root / "forge/specs/a.md"
+    put(page, "cost 2 USD\n")
+    assert [run(root, "send", str(page), "--as", rel) for rel in ("forge/specs/a.md", "logs/a.md")] == [0, 3]
+    assert git(url, "ls-tree", "-r", "--name-only", "forge-runs") == "forge/specs/a.md"
+    theirs(tmp_path, url, "logs/a.md", "other")
+    assert run(root, "strip", "measure") == 3
+
+
 def test_what_the_tool_does_not_know_is_left(world, capsys, monkeypatch):
     root, _, _ = world
     late = root / "measure/runs/x/notes.md"

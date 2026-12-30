@@ -478,7 +478,7 @@ Notes for other nodes: N4: the line in `_push68`. N5: removes both bridges, turn
 - By Glob: no `*.yaml` in `forge/tools`, `forge/hooks`, `measure/tools`, `factory/tools`; nothing in `factory/hooks`, `factory/tests`; no `*.py` in `factory/tools`, `factory/data`; Go files only under `factory/tools` and `factory/cmd`. Section 7 checks all of it again.
 - Not read: the bodies of the tests that reach the bridge (`test_dispatch_paths`, `test_token_tools`) beyond the lines Grep showed; the texts of the rows `ci:tests` and `lint_ratchet.py` in `mechanisms.json`; rulings D-162ZSB, D-165ZSB, W-887ZSB (taken from the brief).
 
-- Written at the token warning (253,573 of 250,000): not re-read against the code afterwards.
+- Written at the token warning ([private] of 250,000): not re-read against the code afterwards.
 
 similar: `project.rows` reads a `null` table as "born"; a fixture that copies one tool file breaks at that tool's next import (`_push68`).
 friction: `dispatch.py` reads two constants this node removes and was not in `given`: the readers list names files, not constants.

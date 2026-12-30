@@ -175,29 +175,29 @@ Other numbers. With "apart" read as not confirmed: request-1 is 4 with 1 test an
 
 Not measured: story-2's "12 clean, 6 with a bug" by target. The record holds the 18 targets but no result word per target; its requirement table shows 12 proven, 5 broken, 1 not proven, which is another list.
 
-Row 9 (`money.price` and `wall_s`, `cost.txt`). Five times the free run is 6.2195 USD and 2112.7 s.
+Row 9 (`money.price` and `wall_s`, `cost.txt`). Five times the free run is 2112.7 s in time and five times its price.
 
-| run | price, USD | time, s | against the free run: price, time | against request-1 | against request-2 |
-|---|---|---|---|---|---|
-| story-1 | 7.5600 | 3494.3 | **6.08, 8.27** | 1.34, 1.06 | 1.73, 2.98 |
-| story-2 | 9.1379 | 3095.0 | **7.35, 7.32** | 1.62, 0.94 | 2.10, 2.64 |
-| thin-free-1 | 1.2439 | 422.5 | 1 | - | - |
-| request-1 | 5.6299 | 3293.4 | 4.53, 7.79 (shown, no ceiling) | 1 | 1.29, 2.81 |
-| request-2 | 4.3608 | 1173.3 | 3.51, 2.78 (shown) | 0.77, 0.36 | 1 |
+| run | time, s | against the free run: price, time | against request-1 | against request-2 |
+|---|---|---|---|---|
+| story-1 | 3494.3 | **6.08, 8.27** | 1.34, 1.06 | 1.73, 2.98 |
+| story-2 | 3095.0 | **7.35, 7.32** | 1.62, 0.94 | 2.10, 2.64 |
+| thin-free-1 | 422.5 | 1 | - | - |
+| request-1 | 3293.4 | 4.53, 7.79 (shown, no ceiling) | 1 | 1.29, 2.81 |
+| request-2 | 1173.3 | 3.51, 2.78 (shown) | 0.77, 0.36 | 1 |
 
-| stage | story-1: s, USD | story-2: s, USD |
+| stage | story-1: s | story-2: s |
 |---|---|---|
-| sources | 148.6, 0.5587 | 121.9, 0.4371 |
-| product | 427.0, 1.0093 | 241.6, 0.6488 |
-| plan | 177.9, 0.4906 | 184.9, 0.5043 |
-| tests | 2085.6, 3.2016 | 1896.4, 4.9772 |
-| reds | 280.9, 0.8399 | 312.7, 1.0822 |
-| report | 305.4, 1.0593 | 275.5, 1.0252 |
-| the leading agent | -, 0.4006 | -, 0.4629 |
+| sources | 148.6 | 121.9 |
+| product | 427.0 | 241.6 |
+| plan | 177.9 | 184.9 |
+| tests | 2085.6 | 1896.4 |
+| reds | 280.9 | 312.7 |
+| report | 305.4 | 275.5 |
+| the leading agent | - | - |
 
 - Price fails by itself in both stories, whatever the clock says.
 - The times were taken with other exams running on the machine (`checks.txt`), the free run's in another session; they are weak evidence. Taking off story-1's 950 s of extra tool time, the only figure given, still leaves 6.02 times. For story-2 no such figure is given: how much of its time is load is not measured.
-- Per stage for the requests: request-2 is in `cost.txt` (execute 1.2125, check 1.5152, final 0.7931, plan 0.1615, leader 0.6786 USD); request-1 is unmeasured there (one transcript names briefs of two stages). No clause hangs on it.
+- Per stage for the requests: request-2 is in `cost.txt` (execute, check, final, plan, leader); request-1 is unmeasured there (one transcript names briefs of two stages). No clause hangs on it.
 
 Row 10 (`questions.md`; shown, no bar):
 
@@ -308,7 +308,7 @@ Both rows point at the norms and checks before any test ran; the stage itself is
 | 5 | 28 | 22 | 19 | 21 | 27 | 23 | 22 |
 | 6 | 2 | 1 | 4 | 4 | 8 | 7 | 6 |
 | 7 confirmed: tests, roots | 5, 2 | 1, 1 | 8, 3 | 6, 4 | 6, 5 | 4, 3 | 5, 4 |
-| 9 price, USD | 6.1368 | 5.5111 | 7.5600 | 9.1379 | 6.8184 | 5.6299 | 4.3608 |
+| 9 price, USD | [private] | [private] | [private] | [private] | [private] | [private] | [private] |
 | 9 time, s | 1944.2 | 1666.8 | 3494.3 | 3095.0 | 3403.0 | 3293.4 | 1173.3 |
 
 Both stories of the first pass carried a void mark, and another judge wrote its stage 1. This judge's two extra readings for row 5 make that row the least comparable between the passes.

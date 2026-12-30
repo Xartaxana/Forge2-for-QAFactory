@@ -44,12 +44,12 @@ Small:
 
 | Chat | Page | Harness |
 |---|---|---|
-| 1aff74a0 | 2.6724448, 152 requests | 2.6724448 |
-| 7a212b57 | 0.7108579, 33 requests | 0.7108579 |
-| both | 3.3833027 | 3.3833027 |
+| 1aff74a0 | [private], 152 requests | [private] |
+| 7a212b57 | [private], 33 requests | [private] |
+| both | [private] | [private] |
 
 No model request of the two chats stands outside; no key is counted twice. Without the lines, 32 requests of 7a212b57 were under `no ticket` and 1aff74a0 was not read.
-The dispatch's premise on 082981c0 does not hold: its transcript is found. The profile's place is `~/.claude/projects/*/{session}.jsonl`, any folder, by session id; it lies under the `story-1` folder. It adds 1.596038, all from 11:14 to 11:25 of this request. The page says $4.98, "agree", and no "no model request found".
+The dispatch's premise on 082981c0 does not hold: its transcript is found. The profile's place is `~/.claude/projects/*/{session}.jsonl`, any folder, by session id; it lies under the `story-1` folder. It adds [private], all from 11:14 to 11:25 of this request. The page says [private], "agree", and no "no model request found".
 
 2. **Labels.**
 - Person between `status` and `next`: the `status` request stays under `no ticket` (the spec's non-goal).
@@ -59,7 +59,7 @@ The dispatch's premise on 082981c0 does not hold: its transcript is found. The p
 
 3. **Placing and locks.** `goOn` never runs inside the request's lock; `PathEnd` takes the journal's lock inside it, and nothing takes them the other way, so there is no deadlock. Twelve parallel `next` and one `stop` finished in 2.1 s. A stale lock holds each command 10 s, then it works and names the file to delete. Accepted commands that write none: `status`, `ask` (as the spec says).
 
-4. **1.1.0** (81d98702, installed in a throwaway project): `journal tickets` and `refile` print "invalid line 2 skipped", "invalid line 3 skipped" and work, exit 0. The page is built with $1.60 and the warning "invalid journal lines [2 3] skipped". The request stays `open`.
+4. **1.1.0** (81d98702, installed in a throwaway project): `journal tickets` and `refile` print "invalid line 2 skipped", "invalid line 3 skipped" and work, exit 0. The page is built with [private] and the warning "invalid journal lines [2 3] skipped". The request stays `open`.
 
 ## Standing questions
 

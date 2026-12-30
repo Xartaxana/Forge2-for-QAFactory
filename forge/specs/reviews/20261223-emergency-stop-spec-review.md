@@ -48,7 +48,7 @@ Owner's words otherwise: per request only, no self-extension, ten times the larg
 
 Harmful stop of a normal request: none found on the measured ones; on a big project 12 steps of 30 minutes each, the time the brief itself names (`rows.STAGE_MINUTES`), reach 21600 s and get the question. That is the lower edge she accepted ("we will see if it hinders").
 Runaway: finding 1; loops with no hand-out: finding 9; loops of new requests: finding 10.
-Before 110 steps: request r-254e0a8f spent 5.67M tokens over 10 steps, so about 0.57M a step and about 62M tokens (estimate from one request, cache reads included). The spec gives no such figure; put it beside the Limit.
+Before 110 steps: request r-254e0a8f spent [private] tokens over 10 steps, so about [private] a step and about [private] tokens (estimate from one request, cache reads included). The spec gives no such figure; put it beside the Limit.
 
 ## Same place after go_on (traced through `lead` with item 9)
 

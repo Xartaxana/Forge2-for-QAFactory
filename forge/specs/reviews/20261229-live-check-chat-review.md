@@ -6,7 +6,7 @@ spec, revised passages: blocker -- finding 1; findings 2 to 5 before the run
 
 ## Findings
 
-1. **Blocks. Steps 7 and 8, "The chat": `money.price` is not a price at a stop.** `arm.py::session_money` gives a price only when the request is `done` or `stopped`. Run on thin6-story-1 and thin6-story-2 with their rows cut at the second stop, it returns `unmeasured: the request has not ended` for both; uncut, 18.69 and 16.40. In PowerShell `"unmeasured: ..." -gt 4.0` is `True`: a script would stop the run at gate 1 with 2 to 3 USD spent, and a reader has no number. The earlier plan review proposed this field (its finding 2) and was wrong. `harness_cost.amount` of the same file is a number after every segment of both stories (second stop: 3.25 and 3.26) and ended 0.6 % above `money.price`.
+1. **Blocks. Steps 7 and 8, "The chat": `money.price` is not a price at a stop.** `arm.py::session_money` gives a price only when the request is `done` or `stopped`. Run on thin6-story-1 and thin6-story-2 with their rows cut at the second stop, it returns `unmeasured: the request has not ended` for both; uncut, [private] and [private]. In PowerShell `"unmeasured: ..." -gt 4.0` is `True`: a script would stop the run at gate 1 with 2 to 3 USD spent, and a reader has no number. The earlier plan review proposed this field (its finding 2) and was wrong. `harness_cost.amount` of the same file is a number after every segment of both stories (second stop: [private] and [private]) and ended 0.6 % above `money.price`.
    - Step 7, in place of the command: "`(Get-Content $d/run.json -Raw | ConvertFrom-Json).harness_cost.amount` (the harness's own sum; `money.price` is `unmeasured` until the request has ended). When it is not a number, the run waits and the Lead is told"
    - Step 8, in place of "and the price is read from `run.json`": "and when `segments.json` has its new row the price is read as at gate 1"
    - The chat, in place of "`run.json` the price of all so far": "`run.json` the price of all so far in `harness_cost`"
@@ -56,7 +56,7 @@ spec, revised passages: blocker -- finding 1; findings 2 to 5 before the run
 
 ## Spot-checks
 
-- N1's times (say-measure.md) against its raw file: 21:18:30, 21:19:13, 21:21:35 `result`; 0.12 USD: agree.
+- N1's times (say-measure.md) against its raw file: 21:18:30, 21:19:13, 21:21:35 `result`; [private] USD: agree.
 - "`run.json` the price of all so far": false (finding 1).
 
 ## Trail

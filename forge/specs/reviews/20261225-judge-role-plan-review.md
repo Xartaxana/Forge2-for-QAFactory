@@ -99,7 +99,7 @@ F2 (a): agree, with R5's gate and B1 fix. F3 (b): agree; J1 holds row by row (wa
 ## Seam and class notes
 
 - Estimates against D-108CWD (estimate, not verified): code about 33 added lines after R3, tests about 25 after R1, R2 and R4; it fits, and row 3 stays "if it fits".
-- Card B's 36 bare runs, about 17 USD: the per-run mean of 273.92 / 588 already weighs Fable's 169.25. Sane.
+- Card B's 36 bare runs, about [private] USD: the per-run mean of [private] / 588 already weighs Fable's [private]. Sane.
 
 ## Spot-checks
 

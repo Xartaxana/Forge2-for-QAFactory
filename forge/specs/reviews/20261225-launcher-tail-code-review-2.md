@@ -38,7 +38,7 @@ class completeness: walked encoding, cut character, BOM, line ends, empty, absen
 
 ## Measured before the close read
 
-- Prices: a frozen copy of 33 transcripts (nested ones included), 61.002811 USD on both commits; the total and all 33 single-file results byte-equal.
+- Prices: a frozen copy of 33 transcripts (nested ones included), [private] USD on both commits; the total and all 33 single-file results byte-equal.
 - Cards: 21 load, to the same dicts on both commits.
 - `prepare`, 14 cases on both commits: the eight with a broken input of fixes 1 to 3 changed their answer, the other six did not.
 

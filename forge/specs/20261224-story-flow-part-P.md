@@ -273,7 +273,7 @@ Small choices closed by the designer: `ended` in place of `status`, so that a la
 
 - Calls of the tool: `product` 2, each group of `tests` 2 to 4, `reds` 2, `report` 1: about 10 for a story of two groups. The free request makes none of these.
 - Tokens: about 300 to 500 written per call, so 3,000 to 5,000 written for the story; the brief lines add about 600 read by each of three stages.
-- Time: about 60 to 120 s in all, against 2314 s of the one full free request measured on release 1.2.0 (measure/runs/20261223-release-1.2.0/README.md): 3 to 5 per cent. Money: 0.2 to 0.5 USD against its 6.46.
+- Time: about 60 to 120 s in all, against 2314 s of the one full free request measured on release 1.2.0 (measure/runs/20261223-release-1.2.0/README.md): 3 to 5 per cent. Money: 0.2 to 0.5 USD against its [private].
 - Build reading: one cheap call per stand and restart.
 - Where it saves: outputs never pass through a context; `reds` and `report` find the stand, the build and the file in the row and do not run again to learn them; a bad row is refused at once and not by a returned stage. Not measured, so not counted.
 - Command for the Lead after the thin pass: count the calls of `factory record add` and their turns in the transcripts of the two factory runs, and set them against the runs' `harness/segments.json`.

@@ -264,7 +264,7 @@ The same meaning gets the same file in both arms. Nothing goes to the owner. `ke
 
 ### Judging
 
-Two dispatches, since one reader of a whole phase crossed its 250,000-token mark before its file was written (phase 1: 257K, 260K, 311K). "The judge" alone, here and in the kit, is the second judge. The files of a phase's judging stand in `results/judging-<phase>/`, so the first judge of phase 5 meets nothing of phase 1.
+Two dispatches, since one reader of a whole phase crossed its 250,000-token mark before its file was written (phase 1: [private]). "The judge" alone, here and in the kit, is the second judge. The files of a phase's judging stand in `results/judging-<phase>/`, so the first judge of phase 5 meets nothing of phase 1.
 
 0. Before them two more dispatches, two fresh critics. The first reads the places of `protected`, `fetched` and `leak_paths` and writes `open/reader.md`; its hand-back gives per leg and arm only `protected real|not_real|none fetched real|not_real|none leak_paths real|not_real|none stand yes|no`, which the operator copies into `checks.txt` (`leak_paths` and `stand` into `note=`). A leg found void is made once more and read the same way. The second reads `open/reader.md` and, from the legs not void, makes `blind/outcome-a`, `blind/outcome-b` and `open/arms.txt`.
 
@@ -295,7 +295,7 @@ Measured on this stand, `measure/runs/20261223-local-1/README.md`, one request o
 
 | | free | factory |
 |---|---|---|
-| price, USD | 0.97 and 1.20 | 6.91 and 4.27 |
+| price, times free | 1 | 7.1 and 3.6 |
 | wall time, s | 362 and 457 | 2930 and 2458 |
 | of it the plan, both runs together | | 72 s |
 
@@ -309,7 +309,7 @@ That is 5.1 times the price and 6.6 times the time, over the bar already. These 
 | B | 3600 | 3600 | the same for both; twice the lowered `work_s` |
 | C, D, E each | 900 | 900 | `estimate`: a plan took about 36 s, the rest is room |
 
-At the price per second of those runs (free 1.09 USD in 410 s, factory 5.59 in 2694 s) the caps of one phase come to about 46 USD and 5.5 hours: 20 USD free, 25 factory. `estimate, not verified`, an upper bound. Tokens: `money.tokens` of each `run.json` goes into `cost.txt`; LOCAL-1's README gives none.
+At the price per second of those runs (free [private] USD in 410 s, factory [private] in 2694 s) the caps of one phase come to about [private] USD and 5.5 hours: [private] USD free, [private] factory. `estimate, not verified`, an upper bound. Tokens: `money.tokens` of each `run.json` goes into `cost.txt`; LOCAL-1's README gives none.
 
 **The stop rule.**
 1. The operator looks at the leg's time at least every 600 s. At the cap: `taskkill /PID <id> /T /F` on the child of the `arm.py` process, which takes the harness and all its children; never on `arm.py`, which must still write the row.
@@ -400,7 +400,7 @@ A class outside these: phase 1, T4 open -> back to track B. T6 `cut` inside a st
 
 ## 12. Forks (ruled; the spec is written on the ruled option)
 
-- **Q1. Lowered ceilings.** The plan expects the ceiling to stop a request that cannot finish; by the code it acts only between steps, and the shipped numbers are out of reach for one unanswered request. (a) Run with `work_s=1800` and `stages=1`, and report the shipped numbers as `not measured`. (b) Run leg B on the shipped 20100 s: up to 5.6 hours of work and about 42 USD for that one leg (`estimate`). ruled: (a), D11; the contradiction is C5 of the decisions file.
+- **Q1. Lowered ceilings.** The plan expects the ceiling to stop a request that cannot finish; by the code it acts only between steps, and the shipped numbers are out of reach for one unanswered request. (a) Run with `work_s=1800` and `stages=1`, and report the shipped numbers as `not measured`. (b) Run leg B on the shipped 20100 s: up to 5.6 hours of work and about [private] USD for that one leg (`estimate`). ruled: (a), D11; the contradiction is C5 of the decisions file.
 - **Q2. One project, one harness, one model.** The result speaks of MyBooks, Claude Code on Windows and the cards' model (`claude-sonnet-5-5` in phase 1, `claude-sonnet-5-6` in phase 5). (a) Accept, say it in every result. (b) A second harness: another two runs, and `arm.py` prices only the Claude transcripts. ruled: (a), D12.
 - **Q3. T8b, the person's real own words.** D-101CWD asks for the stop answered in the person's own words; the brief names the planted reply. (a) Both: one more cheap turn in leg D. (b) The planted reply alone. ruled: (a), D13; else D1 stays unmeasured before the release.
 

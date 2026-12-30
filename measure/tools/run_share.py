@@ -2,7 +2,7 @@
 """The sums of real measuring runs leave this repository for the owner's private one (spec 20261230-exam-prices-private-spec.md).
 
 run_share.py strip <path>... [--dry]    send whole, read back, then cut in place; paths under measure/, from the root
-run_share.py send <file> --as <rel>     send one file from outside the tree; nothing is cut
+run_share.py send <file> --as <rel>     send one file, from anywhere, to stand at <rel> (HELD); nothing is cut
 run_share.py fetch                      refresh the private copy; print its folder on this computer
 run_share.py check                      no network: every tracked file under measure/ is clean
 All take --root D. Exit 0 done; 1 a sum is left or a file was named and left; 3 not sent, nothing cut, one line says why.
@@ -75,6 +75,7 @@ GONE = ("tokens", "usage", "limits", "finding", "peak_context", "reset", "money"
 COUNTS = ("unpriced", "unpriced_arm")  # counts of runs that arm.MONEY matches
 COUNTED = re.compile(r"token|context|usage|percent|reset|cache|^(?:in|out|input|output|prompt|completion)$", re.I)  # a number under another such name: named, never guessed
 MARK = "[private]"
+HELD = ("measure/", "forge/specs/", "forge/archive/", "logs/retro/")  # what the branch may hold; `strip` and `check` read measure/ alone
 DOOR = ("door: python -B measure/tools/run_share.py strip <folder or file>; a file it still names: `send <file> --as <its path>` by the same tool, then "
         "`[private]` by hand for each sum; a stop or a made-up number, no sum of a run: a row in STOPS or KEEP of run_share.py. This check reads the files "
         "as they stand here, never the commits: commit the cut, and rebuild the branch so that none of its commits holds the sums, before the push")
@@ -326,7 +327,7 @@ class Runs(spend_share.Clone):
     ref, folder = "refs/heads/forge-runs", "runs"
 
     def check_held(self, held):
-        if not all(name.startswith("measure/") for name in held):
+        if not all(name.startswith(HELD) for name in held):
             raise memory.Refuse("the branch forge-runs of %s holds other files: nothing was sent" % self.url)
 
     def place(self, rel, data):
@@ -482,8 +483,8 @@ def strip(root, paths, dry):
 
 
 def send(root, file, rel):
-    if not rel or not rel.startswith("measure/") or ".." in rel.split("/") or "\\" in rel:
-        raise memory.Refuse("send needs --as <a path under measure/>")
+    if not rel or not rel.startswith(HELD) or ".." in rel.split("/") or "\\" in rel:
+        raise memory.Refuse("send needs --as <a path under %s>" % ", ".join(HELD))
     data = read(file) if os.path.isfile(file) else b""
     if not data:
         print("%s: absent or empty" % file)
