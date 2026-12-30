@@ -2,7 +2,7 @@
 
 A technical check, not an exam record: it compares hosts and judges no role. No folder of it stands under a result base, so no table and no `score` reads it.
 
-Operator: one cloud session on the default cloud environment, started for a Lead's track; it ran on claude-fable-5-2 (its session data), the Architect's model.
+Operator: one cloud session on the default cloud environment, started for a Lead's track; by its session data it ran on the Architect's model, not the Lead's (the exact id stands in the session's final message: the host keeps a session's own model id out of pushed files).
 
 ## What was asked and what changed on the way
 
