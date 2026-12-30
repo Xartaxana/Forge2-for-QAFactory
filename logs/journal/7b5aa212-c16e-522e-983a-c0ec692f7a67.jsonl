@@ -1,0 +1,4 @@
+{"ts": "2026-12-30T06:19:23Z", "task": "", "event": "session_model", "by": "budget", "note": "role:main model:claude-opus-5-6"}
+{"ts": "2026-12-30T06:20:38Z", "task": "", "event": "refuse", "by": "pre-push", "note": "pre-push: ci.py is green before a push; fix the red job, then push"}
+{"ts": "2026-12-30T06:33:15Z", "task": "L-646VET", "event": "dispatch_skipped", "by": "lead", "note": "builder: three insertions whose exact texts stand in section 4 of the spec, whose executor is the Lead by record L-646VET; a dispatch would cost more"}
+{"ts": "2026-12-30T06:33:16Z", "task": "L-646VET", "event": "dispatch_skipped", "by": "lead", "note": "designer: the runbook and two cards repeat the kit of the ao3-wrapper pass with the package, the store and one answer changed; the design is section 7 of the spec"}
