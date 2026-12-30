@@ -1633,14 +1633,15 @@ def test_role_file_effort_line_is_dropped():
 
 def test_child_env_drops_effort_and_credentials(monkeypatch):
     # expected from: row F31 (1); brief, Edges 2 and 3 (the seven names go, a sign-in variable stays)
-    names = (*arm.EFFORT_ENV, *arm.SECRETISH, *arm.SESSION_KEYS, "CLAUDE_CODE_OAUTH_TOKEN")
-    assert len(set(arm.SECRETISH + arm.SESSION_KEYS)) == 7
+    seven = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")
+    names = (*arm.EFFORT_ENV, *seven, "CLAUDE_CODE_OAUTH_TOKEN")
     for name in names:
         monkeypatch.setenv(name, "dummy")
     show = [sys.executable, "-c", "import os,sys;print(sorted({k.upper() for k in os.environ} & set(sys.argv[1:])))", *names]
     for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max", "gh_token": "dummy"}):  # a gateway row hands its own env
         code, out = arm.run_cmd(show, ".", env)
         assert code == 0 and out.strip() == "['CLAUDE_CODE_OAUTH_TOKEN']", out
+    assert set(names) & {k.upper() for k in arm.harness_env({"env_set": []})[0]} == {"CLAUDE_CODE_OAUTH_TOKEN"}  # a prepared arm's road
 
 
 # ---- --resume (W-799CWD, spec G12)
