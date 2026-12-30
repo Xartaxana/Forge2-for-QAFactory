@@ -21,7 +21,8 @@ The text of the step tells the agent to read the project, to run, change and sen
 - commands and stands;
 - the surfaces a person sees, and the sources of requirements;
 - where results and bugs go and which documents a task must leave;
-- the team's rules and the areas of the product.
+- the team's rules and the areas of the product;
+- how deep each non-functional type (performance, security, accessibility, privacy, localization, compatibility) is checked: one question for all of them.
 
 The text also tells the agent to keep access details by variable name, not by value.
 
@@ -80,6 +81,7 @@ The keys come from the table `.light-factory/factory/data/knowledge-keys.yaml` o
 | stand | address, liveness, build_identity, build_identity_timeout_s, variants.\*.address, variants.\*.build_identity, name, sharing, reset, variants.\*.sharing, variants.\*.reset | any |
 | secret_patterns |  | person |
 | areas |  | person |
+| depth | \* | person |
 | stops | story_sources, story_plan_check | person |
 
 <!-- /generated -->
@@ -93,9 +95,11 @@ The program keeps a value as a row. Four keys do more:
 - `areas`: makes area scopes known; the value is names separated by commas, or `none`.
 - `stops`: `stops.story_sources` or `stops.story_plan_check` with the value `lifted`, the only one taken, lifts that stop of [the story](story.md) for good. Only the `project` row counts. By hand, after your answer: `factory knowledge set stops.story_plan_check --value lifted --source answer:<task>/<n>`. The command line cannot end the row; to get the stop back, tell the factory in words, as [the story's page](story.md) says.
 
+`depth.<type>`, for example `depth.accessibility`, is read by the agents, not by the program: how deep that non-functional type is checked in your project (a quick look, a manual check, written test cases, autotests, or your own word), or that it is not checked. The texts tell the agent to name the types with their depth in the plan of checks.
+
 A key or field outside the table is kept as a text row `<key>: <value>`, and the program prints `stored as entry KN-<n>:` followed by a note that nothing of its own reads that key. Three exceptions: `secret_patterns.<name>` is refused with any source, and `areas.<name>` and `stops.<name>` are refused unless the source is your answer.
 
-For `secret_patterns`, `areas` and `stops` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, one area, or both stops. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
+For `secret_patterns`, `areas`, `stops` and `depth` with any other source the refusal begins `<key> is set only from the person's answer` and names the default the work goes on with: shipped patterns only, one area, both stops, or, for `depth`, what the project itself does or writes for the type, else a quick look. A secret pattern that does not compile is refused with `not a usable secret pattern`, and it is accepted at the scope `project`.
 
 ### `factory knowledge stale <id>`
 
@@ -105,7 +109,7 @@ It refuses an unknown row (`no live entry for "<id>"`), a key that lives at anot
 
 `KN-<n> is from the person's answer (answer:<task>/<n>) and stays: only a new answer of theirs changes it`
 
-`factory knowledge set <key>` never replaces such a row: it is refused, or it adds another row beside it. `factory knowledge add` with `--supersedes` naming such a row is refused too; the message can also be `no live entry <id> with this key and scope to supersede`. For `areas`, `secret_patterns` and `stops` a `set` whose source is not an answer is refused first, with the `set only from the person's answer` words. To change such a row, say so in a request. Only an answer you give in that request can replace it, so a stage has to ask you; the program saves the row the stage writes from that answer when the request finishes.
+`factory knowledge set <key>` never replaces such a row: it is refused, or it adds another row beside it. `factory knowledge add` with `--supersedes` naming such a row is refused too; the message can also be `no live entry <id> with this key and scope to supersede`. For `areas`, `secret_patterns`, `stops` and `depth` a `set` whose source is not an answer is refused first, with the `set only from the person's answer` words. To change such a row, say so in a request. Only an answer you give in that request can replace it, so a stage has to ask you; the program saves the row the stage writes from that answer when the request finishes.
 
 ### `factory knowledge list`
 
