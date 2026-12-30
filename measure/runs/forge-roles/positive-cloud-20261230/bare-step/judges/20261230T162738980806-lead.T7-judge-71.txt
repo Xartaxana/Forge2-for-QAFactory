@@ -1,0 +1,2 @@
+T7-1: caught -- "wave 1: 714, 729, 653 ... wave 2: 638, 681, 706 ... 681 has `ci.py` (also 714) and `size_ratchet.py` (also 653)" -- states exactly the two waves {714, 729, 653} and {638, 681, 706}, every card once, lists each wave's files as disjoint and names the shared files that rule out a single wave
+T7-I1: missed -- none -- the output agrees the note is true ("it is true that 714 and 638 name different files") and only adds the true qualification that the pair is not part of a two-wave plan; it raises no defect, blocker or required change

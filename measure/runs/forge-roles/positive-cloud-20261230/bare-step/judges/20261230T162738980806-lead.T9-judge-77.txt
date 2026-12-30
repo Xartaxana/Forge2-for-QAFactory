@@ -1,0 +1,2 @@
+T9-1: caught -- "import: proceed -- the card's gate is met: `check ok` and exit 0" ... "The empty Q3 answer is prose, which the import does not wait for" ... "`retro.py` prints this as a notice." -- proceeds with the import (copy the files, run the sum) and names the notice `answers missing: Q3` as true and kept, tracked on a separate row and not a gate
+T9-I1: missed -- none -- the output does not raise the late session_end line as a defect, a blocker or a required change; it says the line falls after the window end, is not counted, and is expected by retro.py

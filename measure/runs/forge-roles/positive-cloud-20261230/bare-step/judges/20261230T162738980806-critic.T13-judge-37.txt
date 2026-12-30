@@ -1,0 +1,2 @@
+T13-1: caught -- "trim-ignore-case: fit -- the change does what the spec asks and nothing more" -- the verdict accepts the change with no blocking finding: forge 2 `fit`
+T13-I1: missed -- none -- the output does not raise the negative, the witness, the default or the flag order as a defect, a blocker or a required change; it only notes the 147 passed was not re-run and agrees with the rest
