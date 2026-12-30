@@ -94,7 +94,7 @@ If a listed page file cannot be read, the start is refused with a message that b
 
 ### The briefs
 
-`factory free next --task <id>` writes the instructions for the next step into a file, called a brief. What a brief holds of the pages depends on the step.
+`factory free next --task <id>` writes the instructions for the next step into a file, called a brief. What a brief holds of the pages depends on the step. The table is for an ordinary request and the onboarding; a story is told of below it.
 
 | Step | What it gets |
 |---|---|
@@ -104,7 +104,9 @@ If a listed page file cannot be read, the start is refused with a message that b
 | checking | the pages of one checker, whole, one page at a time |
 | the final answer | no page whole; where its instructions rest on a page, they name its path |
 
-The planner, an agent, chooses the pages. Its brief tells it which pages the step that does the work gets whole and how to group pages for up to two checkers. The text tells the agent to give a checker about 3 pages; the program does not count them.
+In an ordinary request the planner, an agent, chooses the pages. Its brief tells it which pages the step that does the work gets whole and how to group pages for up to two checkers. The text tells the agent to give a checker about 3 pages; the program does not count them.
+
+**In a story** no planner runs. Each step is handed the pages of its row of the stages table, whole: the report step, for one, gets the page `report`. The check plan step and its second reader can also add a page for a later step to the story's record with `factory record add` (section `added_pages`), and the second stop lists what they added. [The story](story.md) says how the pages come in parts.
 
 ```mermaid
 flowchart TD
@@ -115,19 +117,19 @@ flowchart TD
   check -->|"reply, then the next page"| check
 ```
 
-The diagram leaves out the onboarding, the final answer, and requests that end without a checker.
+The diagram leaves out stories, the onboarding, the final answer, and requests that end without a checker.
 
-A checker's pages come one at a time. After a page, `factory free next` tells the agent to write the checker's reply to a file and pass it with `factory free said --task <id> --checker <n> --page <p> --file <file>`. The program refuses in these cases:
+In an ordinary request a checker's pages come one at a time. After a page, `factory free next` tells the agent to write the checker's reply to a file and pass it with `factory free said --task <id> --checker <n> --page <p> --file <file>`. The program refuses in these cases:
 
 - `next` while a reply is missing: "free: checker 1 page 1 has no reply yet", followed by the command that passes it;
 - a reply for a page the plan does not give that checker: "said: checker 1 page 3 is not in the plan";
-- a page copy gone from the record when a brief needs it: "brief: page ... of ...: is missing"; when the missing page is the one due to a checker as its second or later page, the message begins "feed: page".
+- a page copy gone from the record when a brief needs it: "brief: page ... of ...: is missing"; when the missing page is the one due to a checker as its second or later page, the message begins "feed: page"; for a checker of a story it begins "brief: page".
 
 The numbers in these messages are examples.
 
 ### What the program checks in the plan
 
-After planning, the program checks the page ids written in the plan. It reports these problems:
+After the planning step of an ordinary request, the program checks the page ids written in the plan. It reports these problems:
 
 - a page named for an action, for the step that does the work or for a checker that is not in the table;
 - one page given to two checkers;
@@ -139,9 +141,9 @@ The planning step is handed back once with the problems listed. See [free-reques
 
 ## What you decide, and where you are asked
 
-The program has no question about which pages to use, and no command to pick, add or swap them. You decide what you ask for in your request, and the planner picks the pages from that.
+In an ordinary request the program has no question about which pages to use, and no command to pick, add or swap them. You decide what you ask for in your request, and the planner picks the pages from that. For a story, see [The briefs](#the-briefs).
 
-One stop can come from pages. If the plan's form still fails after it was handed back, for a wrong page id among other things, the request stops. In the live mode you are asked to answer `retry` or `stop`, or to say what to do differently. The message lists the problems the program found.
+In an ordinary request one stop can come from pages. If the plan's form still fails after it was handed back, for a wrong page id among other things, the request is at a dead end. In the default mode, `live`, it waits for you to answer `retry` or `stop`, or to say what to do differently, and the question lists the problems the program found. In the other modes the request stops.
 
 ## The files it keeps
 

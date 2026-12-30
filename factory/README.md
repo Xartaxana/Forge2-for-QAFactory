@@ -102,7 +102,7 @@ The onboarding's instructions tell the agent to ask its numbered questions in on
 
 Questions are asked in the default mode, `live`. The environment variable `FACTORY_MODE` can set `comparison` or `night`, in which nobody is asked: a dead end stops the request, and in `night` a ceiling still waits for your word.
 
-You can also act without being asked: `factory free status` shows where requests stand, `factory free resume --task <id> --choice stop` ends one, and `factory stop` stops the factory in this project until `factory stop --lift`. While stopped, only `version`, `install`, `stop`, `free status` and `journal tickets` run.
+You can also act without being asked: `factory free status` shows where requests stand, `factory free resume --task <id> --choice stop` ends one, and `factory stop` stops the factory in this project until `factory stop --lift`. While stopped, only `version`, `install`, `stop`, `free status`, `journal tickets` and `record load` run.
 
 ### Diagram: where you stand
 
