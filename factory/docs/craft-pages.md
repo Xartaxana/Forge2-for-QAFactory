@@ -106,7 +106,7 @@ If a listed page file cannot be read, the start is refused with a message that b
 
 In an ordinary request the planner, an agent, chooses the pages. Its brief tells it which pages the step that does the work gets whole and how to group pages for up to two checkers. The text tells the agent to give a checker about 3 pages; the program does not count them.
 
-**In a story** no planner runs. A step gets the pages of its row of the stages table, whole, when it is first handed out: the report step, for one, gets the page `report`. When the gate gives the step back, its brief names the files of these pages instead. The check plan step and its second reader can also add a page for a later step to the story's record with `factory record add` (section `added_pages`), and the second stop lists what they added. [The story](story.md) says how the pages come in parts.
+**In a story** no planner runs. A step gets the pages of its row of the stages table, whole: the report step, for one, gets the page `report`. Where the row has several parts, each part brings its own pages. When the step is given back, its brief names the files of the pages it already had instead. The check plan step and its second reader can also add a page for a later step to the story's record with `factory record add` (section `added_pages`), and the second stop lists what they added. [The story](story.md) says how the pages come in parts.
 
 ```mermaid
 flowchart TD
