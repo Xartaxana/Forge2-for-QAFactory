@@ -636,6 +636,22 @@ def test_due_unit_not_a_blob(tmp_path, capsys, unit):
             "N1 unit %r" % unit, unit)
 
 
+def test_due_walk_opens_unit_commits_only(tmp_path, monkeypatch):
+    """F27; expected from: the first-parent rule by hand: s's edit, its merge, t's edit, old's merge; the `ours` merge 0."""
+    root, opened, real = str(tmp_path), set(), seeded.git
+    repo(root, {"u": b"0"})
+    for step in ("branch -M main/branch old/n:1/tag exam/checkout -b s/u:1/checkout main/n:2/merge --no-ff --no-edit s/"
+                 "checkout -b t/u:2/checkout main/n:3/merge --no-edit -s ours t/checkout old/merge --no-ff --no-edit main").split("/"):
+        if ":" in step:
+            seeded.put_file(root, step[0], step[2:].encode())
+            step = "add -A;commit -qm " + step
+        for cmd in step.split(";"):
+            git(root, *cmd.split())
+    monkeypatch.setattr(seeded, "git", lambda r, *a: opened.update(x.split("^")[0].split(":")[0] for x in a) or real(r, *a))
+    assert seeded.edits_since(root, {"r": ["u"], "x": ["../u"]}, "exam") == {"r": 4, "x": 0}
+    assert not opened & set(seeded.git(root, "log", "--all", "--grep=^n:", "--grep=branch 't'", "--format=%H").stdout.decode().split())
+
+
 def due_run(tmp_path, capsys, edits, exam, agents, expected, src, solo="b.md", bound="opus"):
     root = str(tmp_path)
     files = {"rules.md": SECT.encode(), "b.md": b"b\n", "d/x.md": b"x\n"}
