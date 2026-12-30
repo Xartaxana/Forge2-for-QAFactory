@@ -36,7 +36,7 @@ Long lists are shortened to keep the text under 9,500 bytes, and a `[cut: ...]` 
 
 ## What the session must read itself
 
-The last line names `forge/BOOT.md`, `forge/COORDINATOR.md` (the rules of the coordinating session, called the Lead or the Architect) and, where it exists, `forge/project/COORDINATOR.md`. Reading them is a rule. Code only helps: if `forge/COORDINATOR.md` has not been read by the first shell command or worker launch, a reminder is printed. The last section of `forge/COORDINATOR.md`, about launching workers, is printed by a hook when the session first runs `dispatch.py new`, the command that issues a task.
+The last line names `forge/BOOT.md`, `forge/COORDINATOR.md` (the rules of the coordinating session, called the Lead or the Architect) and, where it exists, `forge/project/COORDINATOR.md`. Reading them is a rule. Code only helps: until `forge/COORDINATOR.md` is read, a reminder is printed at the first shell command, at each worker launch, and at each shell command that names `dispatch.py`, `journal.py` or a git commit. A shell command that prints the page counts as reading it, and one line then says that the host may have cut the print. The last section of `forge/COORDINATOR.md`, about launching workers, is printed by a hook when the session first runs `dispatch.py new`, the command that issues a task.
 
 The snapshot is named, and its contents are not printed. If no start text appears, or it says `session_start not checked`, the rules say to read `forge/BOOT.md` and `forge/COORDINATOR.md` by hand.
 
@@ -44,7 +44,7 @@ The snapshot is named, and its contents are not printed. If no start text appear
 
 - An open task was issued and is not yet accepted or rejected. `RESULT PENDING` means the worker's return is journaled and nobody has judged it. `PREPARED` means an id was issued and no launch is recorded.
 - Other sessions are those whose journal does not end with a `session_end` line. Those active in the last 24 hours get a row with their open tasks, five rows by default (`rows_max` in `forge/hooks/limits.json`); the rest are counted.
-- An old process is one whose command names a folder of the project and that is more than two hours old (by default; `forge/hooks/limits.json`). The start lists them and stops nothing.
+- An old process is one whose command names a folder of the project and that is more than two hours old (by default; `forge/hooks/limits.json`). The start lists them, says what to do about them, and stops nothing.
 - During the work, in Claude Code and in the Codex app on Windows, a hook looks from time to time for a command of the session (in the Codex app, of any of its chats) that has run for more than an hour (`hung_after_s` in the same file) and names it in a line `hung?:`. It stops nothing; by rule the session looks at the process and then ends it or says why it stays.
 
 ## What the start changes on disk
@@ -55,7 +55,7 @@ The start also points git at the forge's commit and push checks when no hooks pa
 
 ## Limits
 
-The session you talk to is never cut off. At 300,000 tokens of context it is told to keep a snapshot current and to tell you it can compact, and is told again as the context grows. A worker has two limits, on context tokens and on time: by default a warning at 250,000 tokens or 48 minutes, and a cut at 400,000 tokens or 60 minutes (`forge/caps.json`). After the cut it can still hand back, write its report file and run a plain git command: add, commit, status or diff --stat. Time is checked when it calls a tool.
+The session you talk to is never cut off. At 300,000 tokens of context it is told to keep a snapshot current and to tell you it can compact, and is told again as the context grows. A worker has two limits, on context tokens and on time: by default a warning at 250,000 tokens (a designer at 330,000) or 48 minutes, and a cut at 400,000 tokens or 60 minutes (`forge/caps.json`). After the cut it can still hand back, write its report file and run a plain git command: add, commit, status or diff --stat. Time is checked when it calls a tool.
 
 In Claude Code, when several replies in a row each carried a single read-only call, the hook says so once and asks for the next reads in one message; the number of replies is in `forge/caps.json`.
 

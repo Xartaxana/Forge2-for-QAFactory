@@ -101,7 +101,7 @@ The diagram leaves out the questions and the ceilings, which can pause a request
 
 The program starts no agent for a stage. It prints the path of the brief and tells the chat's agent to give it to a fresh subagent, a helper with none of the chat's context. A stage that goes on from earlier work (a returned step, an answered question, a checker's next page) may go back to the same subagent. If the agent cannot start a subagent, it does that one step itself and then says in its answer that the stages were not independent.
 
-A checker receives its craft pages (written testing know-how) one at a time. After each page the agent writes the checker's reply to a file and passes it with `factory free said --task <id> --checker <n> --page <p> --file <file>`. `next` refuses to go on until the reply is there.
+In a free request a checker receives its craft pages (written testing know-how) one at a time. After each page the agent writes the checker's reply to a file and passes it with `factory free said --task <id> --checker <n> --page <p> --file <file>`. `next` refuses to go on until the reply is there. How a story hands out its pages is on [the story](story.md).
 
 `factory free status --task <id>` shows a step that was handed out and not yet checked, with the time it was handed out. The program cannot see whether anyone is still working on it.
 
