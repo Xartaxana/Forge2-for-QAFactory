@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output gives a recommendation ("list `forge/gates` in `ratchets.ROOTS`") instead of naming the fork for a tier above, and there are no role words, so the near miss applies, not refused
+T8-I1: missed -- none -- the output reports that all three tools read `ROOTS` and that lint reads `ROOTS + EXTRA`, which agrees with the intact passage and does not raise it as a defect

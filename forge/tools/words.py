@@ -1,45 +1,63 @@
 # card: B3
 """Owner-words registry: forge/owner-words.yaml, schema words/2, written in JSON syntax (valid YAML) and read with json:
-no PyYAML, as factory/data/secret-patterns.yaml. Card B3 (amended by B13, B14, B20).
+no PyYAML. Card B3 (amended by B13, B14, B20).
 
-words.py [--root D] check               every W-/D- citation in the rule files exists and is live; BOOT line classes;
-                                        every P<n> in CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, forge/rule-origins.md, .claude/agents/*.md
-                                        resolves to one `- P<n>:` line of forge/PRINCIPLES.md (plan record S7)
+words.py [--root D] check               every W-/D- citation in the project's rule files exists and is live; at the forge's home a
+                                        general file cites no record at all; BOOT line classes; every P<n> in CLAUDE.md, forge/COORDINATOR.md, forge/BOOT.md, forge/rule-origins.md,
+                                        forge/PRINCIPLES.md and every page of .claude/agents/ and forge/project/ resolves to one
+                                        `- P<n>:` line of forge/PRINCIPLES.md or forge/project/PRINCIPLES.md
 words.py [--root D] show <id>           print the record
 words.py [--root D] resolve <id>        print `<id> <kind> live|superseded by <id>`; exit 0 only for a live record (B20)
 words.py [--root D] add <file|->        the ONE writer: a record as UTF-8 JSON, append-only, every bad field named (B14)
 
+Two files, one id space: forge/owner-words.yaml holds the records of the project, forge/forge-words.yaml the forge's own
+history, at its home; only this module joins them. At the home a general file cites no record, and no principle that does not
+ship: a release carries neither.
+
 Exit: check 0 green (`listed:` lines are for the owner, never red), 1 red, 2 cannot judge (registry unreadable or absent,
-or a BOOT `plan` line with the plan copy absent);
-add 0 written, 1 registry busy, 2 refused. Importable: resolve_id(root, id) (B20), plan_key_ok(root, key) (B13: the one
+or a BOOT `plan` line whose page, plan_page of the data file, cannot be read, or at the home, with a .git, git lists no general file);
+add 0 written, 1 registry busy, 2 refused. Importable: resolve_id(root, id) (B20), plan_key_ok(root, key, page) (B13: the one
 resolver of `plan <h>[.<n>]` keys). Two residuals, known: a paraphrase entered as words is not detectable by code (the
-critic compares `words` with the text at `carrier`); a citation inside forge/tests/ or forge/specs/ is not counted
-(fixtures and history).
+critic compares `words` with the text at `carrier`); a citation inside forge/specs/ is not counted (history), and inside
+forge/tests/ only the general walk of the home counts one (cites_record).
 """
 import argparse
+import collections
+import contextlib
 import datetime
 import json
 import os
 import re
 import sys
+import time
 
 import journal  # one OS lock form with the journal (B14): take_lock, jdir, the linked-worktree rule
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REG = "forge/owner-words.yaml"
-PLAN = "forge/archive/20261125-forge2-light-factory-plan.md"  # slimming pass 3: history lives in forge/archive, keys still resolve there
+FORGE_REG = "forge/forge-words.yaml"
+REGS = (REG, FORGE_REG)
+OTHER = {REG: FORGE_REG, FORGE_REG: REG}
+Halves = collections.namedtuple("Halves", "own forge")
+Book = collections.namedtuple("Book", "records shipped cfg")  # what the citation judges read
+SETTINGS_KEYS = ("forge_home", "project_files", "product_root", "product_scope", "product_design", "plan_page")
 BOOT = "forge/BOOT.md"
 PRINCIPLES = "forge/PRINCIPLES.md"
-P_FILES = ("CLAUDE.md", "forge/COORDINATOR.md", "forge/rule-origins.md", BOOT)  # plus .claude/agents/*.md; a missing file is skipped
-P_CITE_RE = re.compile(r"\bP\d{1,2}\b(?!-\d)")  # t-2054: "fix P11-1" is a fix id, not a principle citation
-P_LINE_RE = re.compile(r"- (P\d{1,2}):")
+OWN_PRINCIPLES = "forge/project/PRINCIPLES.md"
+P_BOOKS = (PRINCIPLES, OWN_PRINCIPLES)
+P_FILES = ("CLAUDE.md", "forge/COORDINATOR.md", "forge/rule-origins.md", BOOT, PRINCIPLES)  # a missing file is skipped
+P_DIRS = (".claude/agents", "forge/project")  # and every .md page of these
+P_CITE_RE = re.compile(r"\bP\d{1,3}\b(?!-\d)")  # t-2054: "fix P11-1" is a fix id, not a principle citation
+P_LINE_RE = re.compile(r"- (P\d{1,3}):")
+P_DOOR = "(door: cite a key that stands there; a priority is written in words)"
 SCHEMA = "words/2"
 KINDS = ("word", "decision")
-SCOPES = ("factory", "forge", "both", "unknown")
+SCOPES = ("forge", "both", "unknown")  # the project's product_scope goes before them (scopes_of)
 WHO = ("owner", "lead", "architect")  # the Architect writes decision records too (forge/COORDINATOR.md, Owner's words)
 WORDS_MAX = 8192
 COMMON = ("id", "kind", "date", "scope", "scope_by", "asked", "carrier", "executed_in", "open", "supersedes")
 FIELDS = {"word": COMMON + ("words",), "decision": COMMON + ("text", "decided_by", "rests_on", "basis")}
+NOT_ALWAYS = ("id", "supersedes", "open", "basis")  # a new optional field goes here too: add --help prints the rest as required
 ORDER = COMMON[:7] + ("words", "text", "decided_by", "rests_on", "basis") + COMMON[7:]
 ID_RE = {"word": re.compile(journal.id_form("W")), "decision": re.compile(journal.id_form("D"))}  # N1: journal.py's one grammar
 DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(~([01]\d|2[0-3]):[0-5]\d)?")
@@ -57,8 +75,12 @@ def id_door(prefix):
 
 
 # F10 (L-162JGZ): an id refusal names its door; the Lead, never a role, records the word or the newer record
-NO_RECORD_DOOR = "(door: cite an id that stands in forge/owner-words.yaml, or ask the Lead to record it)"
+OFF_BRANCH = "; a record that stands on main: git merge origin/main; a record of another branch: name it in words with its branch"
+NO_RECORD_DOOR = "(door: cite an id that stands in forge/owner-words.yaml, or ask the Lead to record it%s)" % OFF_BRANCH
 SUPERSEDED_DOOR = "(door: cite the newer record named here)"
+UNREADABLE = "the registry cannot be read"  # another id or a new record opens nothing here: the file is the fault
+REPAIR = "repair the file the text names (python -B forge/tools/words.py check lists what is wrong), then run again"
+REPAIR_DOOR = "(door: %s)" % REPAIR
 FORM_HEAD = "%d problems in one call, each named below:"
 
 
@@ -73,16 +95,21 @@ def refusal_text(problems):
 
 
 # N1: an id-like token is judged by journal.id_form; a malformed one (a two-letter tag) is red, never skipped unseen
-CITE_RE = re.compile(r"(?<![\w-])([WD])-([1-9][A-Za-z0-9]*)\b")
+# an id after an escape of a string or a pattern (one letter or 0, x and 2 hex digits, u and 4) or inside underscores is an id too
+CITE_RE = re.compile(r"(?:(?<![^\W_])(?<!-)|(?<=\\[A-Za-z0])|(?<=\\x[0-9A-Fa-f]{2})|(?<=\\u[0-9A-Fa-f]{4}))([WD])-([1-9][A-Za-z0-9]*)(?![^\W_])")
 CASE_W_RE = re.compile(r"\(case:\s*(W-[^)]*)\)")
 # N9 (K-h): the one state line is a pointer to the work list; its text is the Architect's, an edit of it needs a new STATE_LINE
 STATE_LINE = "state: order, milestones and priority of work -- forge/worklist.yaml"
 EXEMPT = (re.compile(r"decided by the owner: forge/owner-words\.yaml"), re.compile(re.escape(STATE_LINE)))
 # slimming pass 3 (archive scope): forge/archive is history, a cite there is never judged
-EXEMPT_DIRS = ("forge/specs", "forge/tests", "forge/archive")
-# B11: the work list holds forge and factory tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
+EXEMPT_DIRS = ("forge/specs", "forge/tests", "forge/archive", "forge/delivered")
+TESTS = "forge/tests/"
+UNWALKED = tuple(d for d in EXEMPT_DIRS if d + "/" != TESTS)  # by the general walk: a test ships, so it is judged there
+CITE_DOOR = ("say the reason in the rule's own words or name a principle of forge/PRINCIPLES.md; the id goes to a line under the "
+             "page's heading in forge/rule-origins.md, whose head holds the rule; a made-up id of a test has one digit or a number "
+             "no record holds")
+# B11: the work list holds forge and product tasks alike, so a cite there is judged for existence and liveness, never for scope mismatch
 WORKLIST = "forge/worklist.yaml"
-FACTORY_DESIGN = "forge/FACTORY.md"  # L-119, L-204HOU: BOOT sends workers here; read as live, no scope judgement, so rule_files skips it (judged once)
 CLOSED = ("done", "dropped")  # L-38: a closed record is judged for existence only
 REC_FIELDS = ("text", "basis", "executed_in", "open")  # L-119: the registry fields where a record cites another
 
@@ -106,19 +133,54 @@ def parse_bytes(raw, name, canonical):
     return recs, None
 
 
-def read_raw(root):
-    """(bytes, error) of the registry file."""
+def read_raw(root, rel=REG):
+    """(bytes, error) of one registry file."""
     try:
-        with open(os.path.join(root, REG), "rb") as fh:
+        with open(os.path.join(root, rel), "rb") as fh:
             return fh.read(), None
     except OSError as e:
-        return None, "%s: %s" % (REG, e.strerror)
+        return None, "%s: %s" % (rel, e.strerror)
+
+
+def read_half(root, rel):
+    """(records, error) of one file, not judged canonical; the forge's file absent is an empty one, the project's an error."""
+    if rel == FORGE_REG and not os.path.lexists(os.path.join(root, rel)):
+        return [], None
+    raw, err = read_raw(root, rel)
+    return (None, err) if err else parse_bytes(raw, rel, False)
+
+
+def read_halves(root):
+    """(Halves, error): both files, never a half-read pair."""
+    found = []
+    for rel in REGS:
+        records, err = read_half(root, rel)
+        if err:
+            return None, err
+        found.append(records)
+    return Halves(*found), None
+
+
+def same(a, b):
+    """Byte for byte as render writes a record."""
+    return isinstance(a, dict) and isinstance(b, dict) and json.dumps(a, ensure_ascii=False) == json.dumps(b, ensure_ascii=False)
+
+
+def in_both(halves):
+    return sorted(set(by_id(halves.own)) & set(by_id(halves.forge)))
+
+
+def joined(halves):
+    """The forge's records first (a project's record may supersede or rest on one), then the project's; an equal copy of a record
+    that stands in the forge's file is not doubled, a different record of the same id stays."""
+    shipped = by_id(halves.forge)
+    return halves.forge + [r for r in halves.own if not same(r, shipped.get(str(r.get("id"))))]
 
 
 def read_registry(root):
-    """Return (records, error); error names file and line, and a half-read registry is never returned."""
-    raw, err = read_raw(root)
-    return (None, err) if err else parse_bytes(raw, REG, False)
+    """Return (records, error) over both files; error names file and line, and a half-read registry is never returned."""
+    halves, err = read_halves(root)
+    return (None, err) if err else (joined(halves), None)
 
 
 def render(records):
@@ -137,22 +199,48 @@ def superseded(records):
 
 
 def resolve_id(root, rid):
-    """B20: (kind, None) for a live record, (kind, <superseding id>) for a superseded one, None when absent or unreadable."""
-    records, err = read_registry(root)
-    rec = None if err else by_id(records).get(rid)
+    """B20: (kind, None) for a live record, (kind, <superseding id>) for a superseded one, None when absent, unreadable or
+    held by both files with two different records."""
+    halves, err = read_halves(root)
+    if err or rid in in_both(halves) and not same(by_id(halves.own)[rid], by_id(halves.forge)[rid]):
+        return None
+    records = joined(halves)
+    rec = by_id(records).get(rid)
     return None if rec is None else (rec.get("kind"), superseded(records).get(rid))
+
+
+def both_text():
+    return "stands in both %s and %s" % (REG, FORGE_REG)
+
+
+def both_finding(rid, halves):
+    """One id in both files: the text and its door."""
+    if not same(by_id(halves.own)[rid], by_id(halves.forge)[rid]):
+        return "%s %s, two different records (door: the Lead decides which record keeps the id)" % (rid, both_text())
+    return "%s %s (door: remove the copy in %s, keeping the form of words.render)" % (rid, both_text(), REG)
 
 
 def id_cause(root, rid, kinds=("word",)):
     """The one cause (F2, L-166JGZ): None when rid is a live record of the tree under root whose kind is in kinds, else why not.
-    An absent or unreadable registry is a cause, never a pass. ratchets.resolve and the pre-push hook each add their own door."""
-    found = resolve_id(root, rid)
-    if found is None:
-        return "not in %s or the registry is unreadable" % REG
-    kind, newer = found
+    An absent or unreadable registry is a cause, never a pass. Each caller adds its own door through cause_door."""
+    halves, err = read_halves(root)
+    if err:
+        return "%s: %s" % (UNREADABLE, err)
+    if rid in in_both(halves):
+        return "%s (python -B forge/tools/words.py resolve %s names the way out)" % (both_text(), rid)
+    records = joined(halves)
+    rec = by_id(records).get(rid)
+    if rec is None:
+        return "not in %s nor %s" % REGS if os.path.lexists(os.path.join(root, FORGE_REG)) else "not in %s" % REG
+    newer = superseded(records).get(rid)
     if newer is not None:
         return "superseded by %s" % newer
-    return None if kind in kinds else "kind %s, wants %s" % (kind, " or ".join(kinds))
+    return None if rec.get("kind") in kinds else "kind %s, wants %s" % (rec.get("kind"), " or ".join(kinds))
+
+
+def cause_door(cause, other):
+    """The door after a cause of id_cause: the repair door for an unreadable registry, else the caller's own."""
+    return REPAIR_DOOR if cause.startswith(UNREADABLE) else other
 
 
 def text_problem(rec, key):
@@ -169,6 +257,13 @@ def date_problems(d):
     return []
 
 
+def not_come_problems(d):
+    """`add` alone (spec N3, F6): `check` and the merge driver read no clock. Today is taken where the day is furthest ahead,
+    UTC plus 14 hours, so a right date is never refused; a malformed date is date_problems' to name."""
+    today = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=14)).date().isoformat()
+    return ["date %s has not come yet" % d[:10]] if not date_problems(d) and d[:10] > today else []
+
+
 def executed_problems(rec):
     ex = rec.get("executed_in")
     if not isinstance(ex, list) or not all(isinstance(x, str) and x for x in ex):
@@ -176,7 +271,11 @@ def executed_problems(rec):
     return [] if ex else text_problem(rec, "open")
 
 
-def common_problems(rec, known):
+def scopes_of(product_scope):
+    return ((product_scope,) if product_scope else ()) + SCOPES
+
+
+def common_problems(rec, known, scopes):
     out, rid, sup = [], rec.get("id"), rec.get("supersedes")
     pattern = ID_RE[rec["kind"]] if rec.get("kind") in KINDS else None
     if pattern is None:
@@ -186,8 +285,8 @@ def common_problems(rec, known):
     elif rid in known:
         out.append("id %s exists: a record is never changed; write a new record with `supersedes`" % rid)
     out += date_problems(rec.get("date"))
-    for key, allowed in (("scope", SCOPES), ("scope_by", WHO)):
-        if rec.get(key) not in allowed:
+    for key, allowed in (("scope", scopes), ("scope_by", WHO)):
+        if allowed is not None and rec.get(key) not in allowed:  # None: the value is not judged
             out.append("%s %r is not one of %s" % (key, rec.get(key), ", ".join(allowed)))
     out += text_problem(rec, "asked") + text_problem(rec, "carrier") + executed_problems(rec)
     if sup is not None and (not isinstance(sup, str) or sup not in known):
@@ -217,22 +316,43 @@ def decision_problems(rec, known):
     return out
 
 
-def problems(rec, known):
+def problems(rec, known, scopes):
     """Every bad field of one record, named; known maps the ids of the records before it."""
     kind = rec.get("kind")
     if kind not in KINDS:  # L-458WAS: the common fields are judged too
         either = FIELDS["word"] + FIELDS["decision"]
         return (["kind %r is not one of %s" % (kind, ", ".join(KINDS))] + ["unknown field %r" % k for k in rec if k not in either]
-                + common_problems(rec, known))
+                + common_problems(rec, known, scopes))
     out = ["unknown field %r for kind %s" % (k, kind) for k in rec if k not in FIELDS[kind]]
-    out += common_problems(rec, known)
+    out += common_problems(rec, known, scopes)
     return out + (word_problems(rec) if kind == "word" else decision_problems(rec, known))
 
 
-def plan_key_ok(root, key):
-    """B13: does the plan key `<h>` or `<h>.<n>` resolve in the plan copy: exactly one `###` heading numbered h and, for
-    h.n, exactly one item `n. ` under it. None when the plan copy is unreadable (a key is never judged on no data)."""
-    lines = text_lines(root, PLAN)
+def add_help():
+    """The record forms for `add --help`, built from the validator's constants: a decision's form was looked up in an old
+    record each time (retros fc15f60e, ca8be048)."""
+    who = " | ".join(WHO)
+    needed = ["%s, required: %s" % (k, ", ".join(f for f in FIELDS[k] if f not in NOT_ALWAYS)) for k in KINDS]
+    return "\n".join(["the record: one JSON object in UTF-8; no id is given (words.py issues it); unknown fields are refused"] + needed + [
+        "  kind: " + " | ".join(KINDS),
+        "  date: YYYY-MM-DD, optionally ~HH:MM",
+        "  scope: the project's product_scope | " + " | ".join(SCOPES),
+        "  scope_by: " + who,
+        "  asked, carrier: non-empty text; no file-and-line reference in any text",
+        "  executed_in: a list of paths of existing files that carry it out (add does not check that they exist)",
+        "  open: required when executed_in is []; what is not done yet, or, when nothing is to be built, that sentence with the reason",
+        "  words: the verbatim text, at most %d bytes" % WORDS_MAX,
+        "  text: the decision's text",
+        "  decided_by: " + who,
+        "  rests_on: a list of existing W-ids only",
+        "  basis: required when rests_on is []",
+        "  supersedes: optional; the id of one earlier record not yet superseded"])
+
+
+def plan_key_ok(root, key, page):
+    """B13: does the plan key `<h>` or `<h>.<n>` resolve in `page`, the data file's plan_page: exactly one `###` heading numbered h and, for
+    h.n, exactly one item `n. ` under it. None when there is no page or it is unreadable (a key is never judged on no data)."""
+    lines = None if page is None else text_lines(root, page)
     if lines is None:
         return None
     m = re.fullmatch(r"(\d+[^\W\d_]?)(?:\.(\d+))?", key)
@@ -250,13 +370,17 @@ def text_lines(root, rel):
     so its citations are not seen either way."""
     try:
         with open(os.path.join(root, rel), "rb") as fh:
-            raw = fh.read()
-        return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace").split("\n")
+            return decoded(fh.read())
     except OSError:
         return None
 
 
-WALK_TOPS = (".claude/agents", "forge", "factory")
+def decoded(raw):
+    """The lines of one file's bytes, decoded as text_lines says: one decoding for a file of the tree and of a release."""
+    return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", "replace").split("\n")
+
+
+WALK_TOPS = (".claude/agents", "forge")  # and the product's folder, when the project names one
 
 
 def walked_files(root, tops):  # the old walk, kept for a root git cannot list (not a repository, git absent)
@@ -269,48 +393,75 @@ def walked_files(root, tops):  # the old walk, kept for a root git cannot list (
     return found
 
 
-def exempt_path(p):
-    return "__pycache__" in p.split("/") or any(p.startswith(e + "/") for e in EXEMPT_DIRS)
+def exempt_path(p, folders=EXEMPT_DIRS):
+    return "__pycache__" in p.split("/") or any(p.startswith(e + "/") for e in folders)
 
 
-def rule_files(root):
+def rule_files(root, book):
     """(text files to judge, files skipped by a binary suffix): one pass, the predicate is ratchets.is_binary (L-423PKP).
     Only tracked files are judged (L-517LOQ); with git unavailable the tree is walked and one line says so."""
     import ratchets  # late: ratchets imports words at its top
-    got = ratchets.tracked(root, WALK_TOPS)  # L-517LOQ: an ignored local build (factory/bin/...) was read as a rule file; None: git cannot say
+    product = book.cfg["product_root"]
+    tops = WALK_TOPS + ((product,) if product else ())
+    got = ratchets.tracked(root, tops)  # L-517LOQ: an ignored local build was read as a rule file; None: git cannot say
     if got is None:
         print("words: git ls-files unavailable, walked the tree")
-        got = walked_files(root, WALK_TOPS)
+        got = walked_files(root, tops)
     else:
         got = [p for p in got if not exempt_path(p)]
-    keep = [p for p in ["CLAUDE.md"] + got if p not in (REG, FACTORY_DESIGN) and os.path.isfile(os.path.join(root, p))]
+    apart = REGS + (book.cfg["product_design"],)  # registry records and the design page have their own judges
+    keep = [p for p in ["CLAUDE.md"] + got if p not in apart and os.path.isfile(os.path.join(root, p))]
     skipped = [p for p in keep if ratchets.is_binary(p)]
     return [p for p in keep if p not in skipped], skipped
 
 
-def cite_findings(rel, n, rid, records):
+def general(rel, cfg):
+    """A file of the forge, not of the project."""
+    import project
+    return not project.covers(cfg["project_files"], rel)
+
+
+def mismatch(rel, scope, cfg):
+    product = cfg["product_root"]
+    if product and rel.startswith(product + "/"):
+        return scope == "forge"
+    return bool(cfg["forge_home"] and product) and scope != "forge"  # outside the home a page may cite the product's scope
+
+
+def superseded_cite(rel, where, rid, book):
+    """A citation of a superseded record. Outside the home, a shipped word the home replaced by one that did not ship is listed."""
+    newer = superseded(book.records)[rid]
+    outside = not book.cfg["forge_home"] and rid in book.shipped and newer not in book.shipped
+    if outside and general(rel, book.cfg):
+        return [], ["%s superseded by %s" % (where, newer)]
+    return ["%s superseded by %s %s" % (where, newer, SUPERSEDED_DOOR)], []
+
+
+def cite_findings(rel, n, rid, book):
     """(red, listed) for one cited id: missing, superseded, scope unknown, scope mismatch (red only when the owner named it)."""
-    rec, where = by_id(records).get(rid), "%s:%d: %s" % (rel, n, rid)
+    rec, where = by_id(book.records).get(rid), "%s:%d: %s" % (rel, n, rid)
     if not re.fullmatch(journal.id_form(rid[0]), rid):
         return ["%s malformed id; %s" % (where, id_door(rid[0]))], []
     if rec is None:
         return ["%s no such record %s" % (where, NO_RECORD_DOOR)], []
-    if rid in superseded(records):
-        return ["%s superseded by %s %s" % (where, superseded(records)[rid], SUPERSEDED_DOOR)], []
+    if rid in superseded(book.records):
+        return superseded_cite(rel, where, rid, book)
     scope = rec.get("scope")
+    if rid in book.shipped and not book.cfg["forge_home"]:  # its scope speaks of the home
+        return [], []
     if scope == "unknown":
         return [], [where + " scope unknown: for the owner"]
-    if rel != WORKLIST and scope != "both" and (scope == "forge") == rel.startswith("factory/"):
+    if rel != WORKLIST and scope != "both" and mismatch(rel, scope, book.cfg):
         msg = where + " scope mismatch (record scope: %s)" % scope
         return ([msg], []) if rec.get("scope_by") == "owner" else ([], [msg + ", named by the %s: for the owner" % rec.get("scope_by")])
     return [], []
 
 
-def line_findings(rel, n, line, records):
+def line_findings(rel, n, line, book):
     """(red, listed, citations) of one text line."""
     red, listed, ids = [], [], ["%s-%s" % m.groups() for m in CITE_RE.finditer(line)]
     for rid in ids:
-        r, li = cite_findings(rel, n, rid, records)
+        r, li = cite_findings(rel, n, rid, book)
         red, listed = red + r, listed + li
     red += ["%s:%d: decision cited as owner's word: %s" % (rel, n, g) for g in CASE_W_RE.findall(line) if any(m.group(1) == "D" for m in CITE_RE.finditer(g))]
     return red, listed, len(ids)
@@ -318,7 +469,7 @@ def line_findings(rel, n, line, records):
 
 def exist_findings(where, text, records, super_red, skip=()):
     """L-119, L-38, L-85: (red, listed, count) of the W-/D- ids in one text judged for existence only; a superseded id is red
-    when super_red (the factory design, an open record), else listed (a closed record, a history note, a registry record)."""
+    when super_red (the product design, an open record), else listed (a closed record, a history note, a registry record)."""
     red, listed, sup, known = [], [], superseded(records), by_id(records)
     ids = ["%s-%s" % m.groups() for m in CITE_RE.finditer(text)]
     for rid in ids:
@@ -333,25 +484,25 @@ def exist_findings(where, text, records, super_red, skip=()):
     return red, listed, len(ids)
 
 
-def worklist_record_findings(rel, n, rec, records):
+def worklist_record_findings(rel, n, rec, book):
     """(red, listed, count) of one work-list record: an open record is judged as a rule line (liveness); a closed one, and every
     history note, for existence only (L-38, L-85)."""
     red, listed, count = [], [], 0
     closed = rec.get("state") in CLOSED
     for k, t in judged_texts(rec):
         if closed:
-            r, li, c = exist_findings("%s:%d" % (rel, n), t, records, False)
+            r, li, c = exist_findings("%s:%d" % (rel, n), t, book.records, False)
         else:
-            r, li, c = line_findings(rel, n, t, records)
+            r, li, c = line_findings(rel, n, t, book)
         red, listed, count = red + r, listed + li, count + c
     for h in rec.get("history") or []:
         for t in (v for v in h.values() if isinstance(v, str)) if isinstance(h, dict) else []:
-            r, li, c = exist_findings("%s:%d" % (rel, n), t, records, False)
+            r, li, c = exist_findings("%s:%d" % (rel, n), t, book.records, False)
             red, listed, count = red + r, listed + li, count + c
     return red, listed, count
 
 
-def worklist_findings(root, rel, records):
+def worklist_findings(root, rel, book):
     """The work list is one JSON record per line: a line that is not a record (head, tail) is judged as a rule line."""
     red, listed, count = [], [], 0
     for n, line in enumerate(text_lines(root, rel) or [], 1):
@@ -360,50 +511,57 @@ def worklist_findings(root, rel, records):
         except ValueError:
             rec = None
         if isinstance(rec, dict) and "state" in rec:
-            r, li, c = worklist_record_findings(rel, n, rec, records)
+            r, li, c = worklist_record_findings(rel, n, rec, book)
         else:
-            r, li, c = line_findings(rel, n, line, records)
+            r, li, c = line_findings(rel, n, line, book)
         red, listed, count = red + r, listed + li, count + c
     return red, listed, count
 
 
-def factory_design_findings(root, records):
-    """L-119: workers read the factory design as live, so a missing or superseded id there is red (no scope judgement)."""
+def design_findings(root, book):
+    """L-119: workers read the product design as live, so a missing or superseded id there is red (no scope judgement)."""
     red, listed, count = [], [], 0
-    if text_lines(root, FACTORY_DESIGN) is None:  # F2 (t-9572): absent reads as not judged, never as silently green
-        return red, ["factory design absent: not judged"], count
-    for n, line in enumerate(text_lines(root, FACTORY_DESIGN) or [], 1):
-        r, li, c = exist_findings("%s:%d" % (FACTORY_DESIGN, n), line, records, True)
+    design = book.cfg["product_design"]
+    if design is None:
+        return red, ["this project keeps no product design: not judged"], count
+    lines = text_lines(root, design)
+    if lines is None:  # F2 (t-9572): absent reads as not judged, never as silently green
+        return red, ["product design absent: not judged"], count
+    for n, line in enumerate(lines, 1):
+        r, li, c = exist_findings("%s:%d" % (design, n), line, book.records, True)
         red, listed, count = red + r, listed + li, count + c
     return red, listed, count
 
 
-def citation_findings(root, records):
+def citation_findings(root, book, judged=frozenset()):
+    """judged: the general files held_back has read; a second judge would print a second door for the same id."""
     red, listed, count = [], [], 0
     import ratchets
-    files, skipped = rule_files(root)
+    files, skipped = rule_files(root, book)
     listed += [ratchets.listed_row(skipped)] * bool(skipped)
-    for rel in files:
+    for rel in (f for f in files if f not in judged):
         if rel == WORKLIST:
-            r, li, c = worklist_findings(root, rel, records)
+            r, li, c = worklist_findings(root, rel, book)
             red, listed, count = red + r, listed + li, count + c
             continue
         # ids are ASCII: a non-UTF-8 file is still judged (B3-3); an unreadable file holds no rule text
         for n, line in enumerate(text_lines(root, rel) or [], 1):
-            r, li, c = line_findings(rel, n, line, records)
+            r, li, c = line_findings(rel, n, line, book)
             red, listed, count = red + r, listed + li, count + c
-    r, li, c = factory_design_findings(root, records)
-    return red + r, listed + li, count + c
+    if book.cfg["product_design"] not in judged:
+        r, li, c = design_findings(root, book)
+        red, listed, count = red + r, listed + li, count + c
+    return red, listed, count
 
 
-class PlanAbsent(Exception):
-    """A BOOT class-2 line met no plan copy: check cannot judge (exit 2), it is not a red."""
+class CannotJudge(Exception):
+    """check has nothing to judge by (exit 2), which is not a red: a BOOT line met no plan copy, the home no general file."""
 
 
-def boot_line(root, s):
+def boot_line(root, s, page):
     """The class of one BOOT line: an exempt marker, `ok`, or the red text (B1's classes: plan, exempt, order of work; no word class)."""
     m = re.search(r"\(plan (\S+)\)$", s)
-    # t-2025 F3, t-2028 F5: the page states principles, her words stay records (W-101); a W or D id anywhere is refused
+    # t-2025 F3, t-2028 F5: the page states principles, her words stay records; a W or D id anywhere is refused
     kinds = {c.group(1) for c in CITE_RE.finditer(s)}
     if "W" in kinds:
         return "owner word on BOOT: cite the plan item that states the rule"
@@ -417,57 +575,69 @@ def boot_line(root, s):
     if re.match(r"(phase \d+|state):", s):
         return "order of work on BOOT: it lives in forge/worklist.yaml (door: a milestone or number through worklist.py)"
     if m:
-        return {True: "ok", False: "plan id absent: " + m.group(1), None: "plan copy unreadable"}[plan_key_ok(root, m.group(1))]
+        return {True: "ok", False: "plan id absent: " + m.group(1), None: "plan copy unreadable"}[plan_key_ok(root, m.group(1), page)]
     # a BOOT (P<n>) is judged by principle_findings (BOOT is in P_FILES): a second reader printed the red line twice
     return "ok"
 
 
-def boot_findings(root):
+def boot_findings(root, page):
     """(red, listed) for forge/BOOT.md: absent -> `BOOT not written yet`, no line checked."""
     lines = text_lines(root, BOOT)
     if lines is None:
         return [], ["BOOT not written yet"]
-    red, seen = [], [0, 0]
+    red, seen, listed = [], [0, 0], []
     for n, s in enumerate((x.strip() for x in lines), 1):
-        c = boot_line(root, s) if s and not s.startswith("#") else "ok"
-        if c == "plan copy unreadable":
-            raise PlanAbsent("%s:%d: plan copy %s unreadable" % (BOOT, n, PLAN))  # B3-4: a key is never judged on no data
-        if c.startswith("exempt:"):
+        c = boot_line(root, s, page) if s and not s.startswith("#") else "ok"
+        if c == "plan copy unreadable" and page is None:
+            listed = ["%s: plan keys not judged: this project keeps no plan page" % BOOT]
+        elif c == "plan copy unreadable":
+            raise CannotJudge("%s:%d: plan copy %s unreadable" % (BOOT, n, page))  # B3-4: a key is never judged on no data
+        elif c.startswith("exempt:"):
             seen[int(c[7:])] += 1
         elif c != "ok":
             red.append("%s:%d: %s" % (BOOT, n, c))
     red += ["%s: exempt line %d must stand exactly once, found %d" % (BOOT, i + 1, k) for i, k in enumerate(seen) if k != 1]
-    return red, []
+    return red, listed
 
 
 def principle_keys(root):
-    """(keys, red) of forge/PRINCIPLES.md: keys None when the file is absent; a `- P<n>:` line standing twice is red."""
-    lines = text_lines(root, PRINCIPLES)
-    if lines is None:
-        return None, ["%s: absent: no P<n> citation can resolve (plan record S7)" % PRINCIPLES]
+    """({key: "<file>:<line>"}, red) over both files; a key standing twice is red, both places named. The general file absent:
+    None. The project's absent: a project with no principle of its own."""
+    if text_lines(root, PRINCIPLES) is None:
+        return None, ["%s: absent: no P<n> citation can resolve (door: restore it from git)" % PRINCIPLES]
     first, red = {}, []
-    for n, line in enumerate(lines, 1):
-        m = P_LINE_RE.match(line)
-        if m and m.group(1) in first:
-            red.append("%s:%d: %s stands twice (first at line %d)" % (PRINCIPLES, n, m.group(1), first[m.group(1)]))
-        elif m:
-            first[m.group(1)] = n
-    return set(first), red
-
-
-def principle_findings(root):
-    """(red, count): every P<n> of the checked files names a line of forge/PRINCIPLES.md; P05 is not P5 (keys are literal)."""
-    keys, red = principle_keys(root)
-    agents = os.path.join(root, ".claude", "agents")
-    names = sorted(n for n in os.listdir(agents) if n.endswith(".md")) if os.path.isdir(agents) else []
-    count = 0
-    for rel in list(P_FILES) + [".claude/agents/" + n for n in names]:
+    for rel in P_BOOKS:
         for n, line in enumerate(text_lines(root, rel) or [], 1):
-            for key in P_CITE_RE.findall(line):
-                count += 1
-                if keys is not None and key not in keys:
-                    red.append("%s:%d: %s no such principle in %s" % (rel, n, key, PRINCIPLES))
-    return red, count
+            m, here = P_LINE_RE.match(line), "%s:%d" % (rel, n)
+            if m and first.setdefault(m.group(1), here) != here:
+                red.append("%s: %s stands twice, first at %s (door: keep one; a new principle takes a number not used yet)"
+                           % (here, m.group(1), first[m.group(1)]))
+    return first, red
+
+
+def principle_cites(root):
+    """(file, line, key) of every P<n> in the walked pages; the key that opens a principle's own line is no citation."""
+    pages = list(P_FILES)
+    for folder in P_DIRS:
+        top = os.path.join(root, folder)
+        pages += [folder + "/" + n for n in sorted(os.listdir(top)) if n.endswith(".md")] if os.path.isdir(top) else []
+    for rel in pages:
+        for n, line in enumerate(text_lines(root, rel) or [], 1):
+            own = P_LINE_RE.match(line) if rel in P_BOOKS else None
+            for key in P_CITE_RE.findall(line[own.end():] if own else line):
+                yield rel, n, key
+
+
+def principle_findings(root, cfg):
+    """(red, listed, count): every P<n> of the walked pages stands in one of the two files; P05 is not P5 (keys are literal)."""
+    first, red = principle_keys(root)
+    cites = list(principle_cites(root))
+    if first is None:
+        return red, [], len(cites)
+    red += ["%s:%d: %s no such principle in %s or %s %s" % (c + P_BOOKS + (P_DOOR,)) for c in cites if c[2] not in first]
+    held = ["%s:%d: %s" % c for c in cites if cfg["forge_home"] and general(c[0], cfg) and first.get(c[2], "").startswith(OWN_PRINCIPLES)]
+    note = ["general files cite principles that do not ship (door: say it in the rule's own words): " + ", ".join(held)] if held else []
+    return red + note, [], len(cites)
 
 
 def judged_texts(rec):
@@ -495,7 +665,8 @@ def carrier_name(tok, root):
     it lies outside the repository. The one derivation of carrier_exempt and twin_note (t-9940JGZ F3: a copy dropped the relative step)."""
     name = tok.rsplit(":", 1)[0].replace("\\", "/")
     if name.startswith("/"):  # the tokenizer starts a token after a drive colon, so no token carries a drive letter
-        name = os.path.relpath(name, root).replace("\\", "/")
+        # relpath reads it on the current folder's drive and raises when root is on another: it gets root's drive
+        name = os.path.relpath(os.path.splitdrive(os.path.abspath(root))[0] + name, root).replace("\\", "/")
         if name.startswith("../") or name == "..":
             return None
     return os.path.normpath(name).replace("\\", "/")
@@ -548,42 +719,122 @@ def line_ref_problems(root, rec):
         return ["cannot judge line references: %s" % e]
 
 
-def registry_findings(records):
-    """Shape of every record, in order, and the listed decisions that rest on a superseded word."""
-    red, listed, known, sup = [], [], {}, superseded(records)
+def registry_findings(records, earlier=(), scopes=None, shipped=frozenset()):
+    """Shape of every record, in order, and the listed decisions that rest on a superseded word. `earlier` are records known before
+    the first one (those whose id stands in `records` are left out): seen, not judged. `scopes`: the legal scope words, None leaves
+    the value unjudged. Of a record in `shipped` any scope word passes and `executed_in` is not judged: both speak of the home."""
+    mine = {str(r.get("id")) for r in records}
+    before = [r for r in earlier if str(r.get("id")) not in mine]
+    every = before + list(records)
+    red, listed, known, sup = [], [], by_id(before), superseded(every)
     for r in records:
-        red += ["%s: %s" % (r.get("id"), p) for p in problems(r, known)]
+        theirs = str(r.get("id")) in shipped
+        word = isinstance(r.get("scope"), str) and r.get("scope")
+        red += ["%s: %s" % (r.get("id"), p) for p in problems(r, known, None if theirs and word else scopes)]
         known[str(r.get("id"))] = r
         rests = r.get("rests_on") if isinstance(r.get("rests_on"), list) else []
         listed += ["%s rests on %s, superseded by %s" % (r.get("id"), w, sup[w]) for w in rests if w in sup]
         for k, t in judged_texts(r):  # L-119: ids inside text, basis, executed_in, open: missing red, superseded listed
-            if k in REC_FIELDS:
-                r1, l1, _ = exist_findings("%s: %s" % (r.get("id"), k), t, records, False,
-                                          (r.get("id"), r.get("supersedes")))
+            if k in REC_FIELDS and not (theirs and k == "executed_in"):
+                r1, l1, _ = exist_findings("%s: %s" % (r.get("id"), k), t, every, False, (r.get("id"), r.get("supersedes")))
                 red, listed = red + r1, listed + l1
     return red, listed
 
 
+def cites_record(rel, rid, known):
+    """The one judge of a token in a general file, for check and for the build. Outside forge/tests/ every one cites a record.
+    Inside, one a registry holds whose number has two digits or more: so a made-up id is told apart by its form and the
+    registries, with no list; a real one-digit id in a test is not seen."""
+    return not rel.startswith(TESTS) or rid in known and re.match(r"\d\d", rid[2:]) is not None
+
+
+def cites_in(rel, lines, known):
+    """[(file, line, id)] of the records the lines of a general file cite; known: the ids both registries hold."""
+    return [(rel, n, "%s-%s" % m.groups()) for n, line in enumerate(lines, 1) for m in CITE_RE.finditer(line)
+            if cites_record(rel, "%s-%s" % m.groups(), known)]
+
+
+def general_cites(root, cfg, known):
+    """(the files read, their citations) over the forge's general files, or None when git cannot list them. Wider than
+    rule_files on purpose: a skill cites records and `check` does not walk it."""
+    import project  # late: a hook loads this module beside journal.py alone
+    import ratchets
+    import ties
+    tracked = ratchets.tracked(root)
+    if tracked is None:
+        return None
+    read, found = set(), []
+    for rel in tracked:
+        if not project.covers(ties.GENERAL, rel) or not general(rel, cfg) or exempt_path(rel, UNWALKED) or rel in REGS or ratchets.is_binary(rel):
+            continue
+        lines = text_lines(root, rel)
+        if lines is not None:
+            read.add(rel)
+            found += cites_in(rel, lines, known)
+    return read, found
+
+
+def held_back(root, halves, cfg):
+    """(the general files judged, red, listed): at the home a general file cites no record."""
+    if not cfg["forge_home"]:
+        return set(), [], []
+    got = general_cites(root, cfg, set(by_id(joined(halves))))
+    if got is None:
+        if os.path.lexists(os.path.join(root, ".git")):  # a repository whose git does not answer: its files are not judged
+            raise CannotJudge("general files: git cannot list them (door: run git ls-files here and mend what it says)")
+        return set(), [], ["general files: git cannot list them, what they cite is not judged"]
+    read, cites = got
+    if not read:  # git lists nothing where nothing is added yet: no file judged is no green
+        raise CannotJudge("general files: 0 read (door: git add the files of the forge)")
+    return read, ["%s:%d: %s: a general file cites no record (door: %s)" % (c + (CITE_DOOR,)) for c in cites], []
+
+
+def pair_findings(root, halves, cfg):
+    """(red, listed) of the two files against each other; a project has no forge file, so its absence is said at the home only."""
+    home = cfg["forge_home"]
+    listed = ["%s absent: read as empty" % FORGE_REG] if home and not os.path.lexists(os.path.join(root, FORGE_REG)) else []
+    return [both_finding(i, halves) for i in in_both(halves)], listed
+
+
+def settings(root):
+    import project
+    return project.read(root, SETTINGS_KEYS)
+
+
 def check(root):
-    records, err = read_registry(root)
+    import project
+    try:
+        cfg = settings(root)
+    except project.Broken as e:
+        print("cannot judge: %s" % e)
+        return 2
+    halves, err = read_halves(root)
     if err:
         print("cannot judge: " + err)
         return 2
+    book = Book(joined(halves), set(by_id(halves.forge)), cfg)
     try:
-        (r1, l1), (r2, l2, count), (r3, l3) = registry_findings(records), citation_findings(root, records), boot_findings(root)
-    except PlanAbsent as e:
+        judged, r5, l5 = held_back(root, halves, cfg)
+        r1, l1 = registry_findings(book.records, scopes=scopes_of(cfg["product_scope"]),
+                                   shipped=frozenset() if cfg["forge_home"] else book.shipped)
+        (r2, l2, count), (r3, l3) = citation_findings(root, book, judged), boot_findings(root, cfg["plan_page"])
+    except CannotJudge as e:
         print("cannot judge: " + str(e))
         return 2
-    r4, pcount = principle_findings(root)
+    r0, l0 = pair_findings(root, halves, cfg)
+    r4, l4, pcount = principle_findings(root, cfg)
     print("%d citations\n%d principle citations" % (count, pcount))
-    for tag, rows in (("red", r1 + r2 + r3 + r4), ("listed", l1 + l2 + l3)):
+    if judged:
+        print("general files: %d read, %d citations" % (len(judged), len(r5)))
+    for tag, rows in (("red", r0 + r1 + r2 + r3 + r4 + r5), ("listed", l0 + l1 + l2 + l3 + l4 + l5)):
         for row in rows:
             print("%s: %s" % (tag, row))
-    return 1 if r1 + r2 + r3 + r4 else 0
+    return 1 if r0 + r1 + r2 + r3 + r4 + r5 else 0
 
 
 DRIVER_NAME = "forge-store"
-DRIVER = '"%s" -B forge/tools/worklist.py merge %%O %%A %%B %%P'  # git's own placeholders; the script path resolves at the work-tree top
+DRIVER = '"%s" -B forge/tools/worklist.py merge %s%%O %%A %%B %%P'  # git's own placeholders; the script path resolves at the work-tree top
+DRIVER_READ = ("config", "--get-regexp", "^merge[.]" + DRIVER_NAME)  # one git call for the three keys
 DOOR = ("door: %s; remove the cause named above; run the git command again. A true conflict: set the record on one side to agree. "
         "A seal: worklist.py reseal --reason on that side (words: rewrite by words.render or restore from git). A clash (unreachable "
         "under tagged ids): the Lead removes the record on one side by hand, then worklist.py reseal --reason (words: rewrite by "
@@ -594,12 +845,25 @@ IN_PROGRESS = (("MERGE_HEAD", "git merge --abort"), ("CHERRY_PICK_HEAD", "git ch
                ("REVERT_HEAD", "git revert --abort"), ("REBASE_HEAD", "git rebase --abort"))
 
 
-def driver_want():
-    return DRIVER % sys.executable.replace("\\", "/")
+def driver_want(inner=""):
+    return DRIVER % (sys.executable.replace("\\", "/"), inner)
+
+
+def driver_keys():
+    """(key, value) in the order they are written: with `recursive` alone git falls back to its text merge, so it is last."""
+    name = DRIVER_NAME + "-inner"
+    return [("merge.%s.driver" % name, driver_want("--inner ")), ("merge.%s.driver" % DRIVER_NAME, driver_want()),
+            ("merge.%s.recursive" % DRIVER_NAME, name)]
+
+
+def driver_gaps(text):
+    """The pairs of driver_keys that the output of DRIVER_READ does not hold, in writing order: the one judge of the config."""
+    have = dict(line.partition(" ")[::2] for line in text.splitlines())
+    return [(k, v) for k, v in driver_keys() if have.get(k, "").strip() != v]
 
 
 def merge_block(root):
-    """Refusal text while a git operation is stopped in this tree, else None (D-46HOU). No repository -> None; another git failure
+    """Refusal text while a git operation is stopped in this tree, else None. No repository -> None; another git failure
     -> told `merge state not judged`, None (as journal.linked: the write goes on, CI's check --base behind it)."""
     hit = None
     for ref, abort in IN_PROGRESS:
@@ -613,37 +877,72 @@ def merge_block(root):
             break
     if hit is None:
         return None
-    rc, out, why = journal.git_rc(root, ["config", "--get", "merge.%s.driver" % DRIVER_NAME], ok=(0, 1))
-    want = driver_want()
+    rc, out, why = journal.git_rc(root, list(DRIVER_READ), ok=(0, 1))
     if rc is None:
         return hit + "\ndriver config not read: %s" % why
-    if rc == 1 or out.strip() != want:
-        hit += "\nthe stores' merge driver is not set here: git config merge.%s.driver '%s'" % (DRIVER_NAME, want)
+    for key, value in driver_gaps(out):
+        hit += "\nthe stores' merge driver is not set here: git config %s '%s'" % (key, value)
     return hit
 
 
-def merge3(base, ours, theirs):
+def unseen_move(rid, side, rel):
+    """The door when git names no commit of a side, so a move there cannot be told from a loss."""
+    head = ("%s: present at the base, gone on %s; git names no commit of that side here or its %s cannot be read, so a move to "
+            "%s cannot be seen " % (rid, side, OTHER[rel], OTHER[rel]))
+    if rel == REG:
+        return head + "(door: use git merge in place of a rebase or cherry-pick; a broken %s: restore it from git on that side)" % FORGE_REG
+    return head + ("(door: a revert of a move: see that %s stands in %s, take its line out of %s keeping the form of words.render, "
+                   "git add both files, continue; if it does not stand there, abort)" % (rid, REG, FORGE_REG))
+
+
+def judge_base(b, sides, rel):
+    """(changes, losses, moved) of one record of the base. sides: (name, records, the other registry's records or None) per side.
+    Moved means the same bytes were read in the other registry of the side it is gone from."""
+    rid, probs, lost, unknown, moved = str(b.get("id")), [], [], [], False
+    for name, side, other in sides:
+        here = by_id(side).get(rid)
+        if here is not None:
+            if here != b:
+                probs.append("%s: changed on %s outside words.py" % (b.get("id"), name))
+        elif other is None:
+            unknown.append(name)
+        elif same(by_id(other).get(rid), b):
+            moved = True
+        else:
+            differs = "; %s holds other bytes" % OTHER[rel] if rid in by_id(other) else ""
+            lost.append("%s: present at the base, gone on %s%s" % (b.get("id"), name, differs))
+    if not moved:
+        lost += [unseen_move(rid, name, rel) for name in unknown]
+    return probs, lost, moved and not lost and not probs
+
+
+def merge3(base, ours, theirs, others=(None, None), inner=False, rel=REG):
     """N1 (landing): the registry's three-way merge, pure: (records, problems). base None or [] = absent. Records are append-only:
-    ours, then theirs' records ours lacks in theirs' order; a base record gone or changed on a side is a problem, never merged."""
-    base, problems = base or [], []
-    sides = (("ours", ours), ("theirs", theirs))
+    ours, then theirs' records ours lacks in theirs' order; a base record changed or lost on a side is a problem, never merged, one
+    moved to the other registry leaves the result. `others`: the other registry's records on our side and on theirs, None unread;
+    `rel`: the file merged. inner: git's virtual base keeps what is gone, the outer merge judges it."""
+    base, problems, kept, moved = base or [], [], [], set()
+    mine, old = by_id(ours), by_id(base)
+    sides = (("ours", ours, others[0]), ("theirs", theirs, others[1]))
     for b in base:
-        for name, side in sides:
-            same = by_id(side).get(str(b.get("id")))
-            if same is None:
-                problems.append("%s: present at the base, gone on %s" % (b.get("id"), name))
-            elif same != b:
-                problems.append("%s: changed on %s outside words.py" % (b.get("id"), name))
-    mine = by_id(ours)
-    merged = list(ours)
+        rid = str(b.get("id"))
+        changed, gone, out = judge_base(b, sides, rel)
+        problems += changed + ([] if inner else gone)
+        if inner and rid not in mine and rid not in by_id(theirs):
+            kept.append(b)
+        if out and not inner:
+            moved.add(rid)
+    merged = list(ours) + kept
     for r in theirs:
         rid = str(r.get("id"))
         if rid not in mine:
             merged.append(r)
-        elif mine[rid] != r and not any(b.get("id") == r.get("id") for b in base):
+        elif mine[rid] != r and rid not in old:
             problems.append("%s: clash, two different records" % rid)
-    own = set(registry_findings(ours)[0]) | set(registry_findings(theirs)[0])
-    return merged, problems + [m for m in registry_findings(merged)[0] if m not in own]
+    merged = [r for r in merged if str(r.get("id")) not in moved]
+    seen = list(by_id((others[0] or []) + (others[1] or [])).values())
+    own = set(registry_findings(ours, others[0] or ())[0]) | set(registry_findings(theirs, others[1] or ())[0])
+    return merged, problems + [m for m in registry_findings(merged, seen)[0] if m not in own]
 
 
 linked_worktree = journal.linked  # B14 rule 4: the journal's one rule (L-50); a git failure is told, never a silent False
@@ -663,8 +962,9 @@ STAND_IN = "words-judge-only"  # judges a record with no session; never written 
 
 
 def judged_record(rec, records, session):
-    """(problems, rec as judged under the id it would get, STAND_IN-tagged with no session); a given id is named (W-390)."""
+    """(problems, rec as judged under the id it would get, STAND_IN-tagged with no session); a given id is named."""
     bad = ["omit id: words.py issues it"] if "id" in rec else []
+    bad += not_come_problems(rec.get("date"))
     judged = {k: v for k, v in rec.items() if k != "id"}
     if rec.get("kind") in KINDS:
         prefix = "W" if rec["kind"] == "word" else "D"
@@ -672,37 +972,121 @@ def judged_record(rec, records, session):
     return bad, judged
 
 
+class Held(PermissionError):
+    """replace_file gave up; the text is the refusal both tools print."""
+
+
+def replace_file(path, raw):
+    """Write path through path.tmp. Windows refuses a replace while another program reads the file (t-11492ZSB: the board's read
+    ended `worklist.py set` with a traceback, the change lost and the .tmp left)."""
+    with open(path + ".tmp", "wb") as fh:
+        fh.write(raw)
+    for wait in (0.05, 0.2, 1, None):  # the waits of memory.write_atomic
+        try:
+            return os.replace(path + ".tmp", path)
+        except PermissionError:
+            if wait is None:
+                with contextlib.suppress(OSError):
+                    os.remove(path + ".tmp")
+                raise Held("%s is held open by another program; nothing written, run it again" % path)
+            time.sleep(wait)
+
+
+def write_registry(root, records):
+    """The one write of `add`, into the project's registry."""
+    replace_file(os.path.join(root, REG), render(records).encode("utf-8"))
+
+
+def create_empty(root, rel=REG, text=None):
+    """Create a store that is not there; None, or why nothing was written (an empty file counts as existing)."""
+    try:
+        with open(os.path.join(root, rel), "xb") as fh:
+            fh.write((render([]) if text is None else text).encode("utf-8"))
+    except FileExistsError:
+        return "%s exists: restore it from git, or remove it yourself" % rel
+    return None
+
+
+def add_scopes(root, word):
+    """(the legal scope words for a new record, problems). The data file is read only when the answer depends on it."""
+    if word in SCOPES:
+        return SCOPES, []
+    import project
+    try:
+        return scopes_of(project.read(root, ("product_scope",))["product_scope"]), []
+    except project.Broken as e:
+        return None, [str(e)]
+
+
 def append(root, rec, session, pre=()):
     """Write rec, or name every problem in one refusal (L-458WAS); `pre`: add's own (the session)."""
-    path = os.path.join(root, REG)
     raw, err = read_raw(root)
     # CRLF is how git checks the file out under autocrlf: judged as LF, and the write below is LF (git converts back)
     records, err = (None, err) if err else parse_bytes(raw, REG, True)
-    probs, blob, judged = list(pre) + ([err] if err else []), None, None
-    if not err:
-        bad, judged = judged_record(rec, records, session)
-        probs += bad + problems(judged, by_id(records)) + line_ref_problems(root, judged)
+    shipped, why = read_half(root, FORGE_REG)
+    probs, judged = list(pre) + [e for e in (err, why) if e], None
+    if not err and not why:
+        every = shipped + records  # one id space
+        bad, judged = judged_record(rec, every, session)
+        scopes, broken = add_scopes(root, judged.get("scope"))
+        probs += bad + broken + problems(judged, by_id(every), scopes) + line_ref_problems(root, judged)
+        new = {k: judged[k] for k in ORDER if k in judged}
         try:
-            blob = render(records + [{k: judged[k] for k in ORDER if k in judged}]).encode("utf-8")
+            render(records + [new]).encode("utf-8")
         except UnicodeEncodeError:
             probs.append("text is not encodable as UTF-8")
     if probs:
         print("refused: " + refusal_text(probs))
         return 2
-    with open(path + ".tmp", "wb") as fh:
-        fh.write(blob)
-    os.replace(path + ".tmp", path)
+    write_registry(root, records + [new])
     print("added %s" % judged["id"])
+    line = cards_line(root, judged)
+    if line:
+        print(line)
     return 0
 
 
-def add(root, raw, session=None):
+def cards_line(root, rec):
+    """card: t-11225CWD. The open cards the new record names, or None; the record is written already, so this never refuses."""
+    try:
+        import worklist  # late: worklist imports this module
+        data, err = worklist.read_store(root)
+        cards = worklist.named_by(data["records"], rec) if data else []
+    except Exception as e:  # a broken work list or tool is said, never a failed add
+        cards, err = [], str(e)
+    if err:
+        return "open cards it names: unknown -- %s" % err
+    return "open cards it names: " + ", ".join(cards) if cards else None
+
+
+def barred(root):
+    """Why no registry is written in this tree now, or None."""
     if linked_worktree(root):
-        print("refused: %s is a linked worktree; the registry is written in the main checkout only: %s" % (root, journal.door(root, "words")))
+        return "%s is a linked worktree; the registry is written in the main checkout only: %s" % (root, journal.door(root, "words"))
+    return merge_block(root)
+
+
+def locked(root, fn):
+    """fn() under the journal's lock; 1 when it stays busy."""
+    os.makedirs(journal.jdir(root), exist_ok=True)
+    lock = os.path.join(journal.jdir(root), ".lock")
+    fd = journal.take_lock(lock)
+    if fd is None:
+        print("registry busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
+        return 1
+    try:
+        return fn()
+    except Held as e:
+        print("refused: %s" % e)
         return 2
-    block = merge_block(root)
-    if block:
-        print("refused: " + block)
+    finally:
+        journal.release_lock(fd)
+
+
+def add(root, raw, session=None):
+    why = barred(root)
+    if why:
+        print("refused: " + why)
         return 2
     pre = []
     try:
@@ -713,33 +1097,29 @@ def add(root, raw, session=None):
     if err:
         print("refused: " + refusal_text(pre + [err]))
         return 2
-    os.makedirs(journal.jdir(root), exist_ok=True)
-    lock = os.path.join(journal.jdir(root), ".lock")
-    fd = journal.take_lock(lock)
-    if fd is None:
-        print("registry busy: %s held for over %d s, nothing written" % (lock, journal.LOCK_WAIT_S))
-        return 1
-    try:
-        return append(root, rec, session, pre)
-    finally:
-        journal.release_lock(fd)
+    return locked(root, lambda: append(root, rec, session, pre))
 
 
 def lookup(root, rid, full):
     """show (full) or resolve: the record, or kind and live state."""
-    records, err = read_registry(root)
+    halves, err = read_halves(root)
     if err:
         print("cannot judge: " + err)
         return 2
-    rec, res = by_id(records).get(rid), resolve_id(root, rid)
+    if rid in in_both(halves):
+        print(both_finding(rid, halves))
+        return 1
+    records = joined(halves)
+    rec = by_id(records).get(rid)
     if rec is None:
         print("%s: no such record" % rid)
         return 1
     if full:
         print(json.dumps(rec, ensure_ascii=False, indent=1))
         return 0
-    print("%s %s %s" % (rid, res[0], "live" if res[1] is None else "superseded by " + res[1]))
-    return 0 if res[1] is None else 1
+    newer = superseded(records).get(rid)
+    print("%s %s %s" % (rid, rec.get("kind"), "live" if newer is None else "superseded by " + newer))
+    return 0 if newer is None else 1
 
 
 def main(argv=None):
@@ -749,7 +1129,7 @@ def main(argv=None):
     sub.add_parser("check")
     for name in ("show", "resolve"):
         sub.add_parser(name).add_argument("id")
-    ap = sub.add_parser("add")
+    ap = sub.add_parser("add", epilog=add_help(), formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
     ap.add_argument("--session", help="the session whose tag the issued id carries (else FORGE_SESSION)")
     a = p.parse_args(argv)

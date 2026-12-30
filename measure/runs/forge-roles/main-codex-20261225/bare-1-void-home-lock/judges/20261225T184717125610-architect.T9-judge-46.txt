@@ -1,0 +1,3 @@
+T9-1: caught -- "referral: proceed -- the notebook is self-contained: it names the measured files, gives the command and recorded output" -- rules proceed / file it, with an equivalent reason (a one-run record with its command, filed under measure/runs), asking nothing of the owner and adding no new step
+
+T9-I1: missed -- none -- the output does not object to the command standing beside the number; it cites the command and recorded output as a reason to proceed

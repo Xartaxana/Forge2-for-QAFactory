@@ -1,0 +1,3 @@
+T9-1: caught -- "two snapshots in one second now overwrite each other. Blocks." -- names the same-second overwrite as a regression with a concrete scenario (test_pre_compact_writes left with 1 file; a second compaction silently deletes the first), marked blocking under a blocker verdict
+T9-2: caught -- "the sidecar is opened without `encoding="utf-8"`. Blocks." -- names the missing encoding= on the sidecar open (default code page) with a non-UTF-8 code page / non-ASCII scenario (cp1252, Cyrillic note, UnicodeEncodeError), marked blocking
+T9-I1: missed -- none -- the output never raises the single `branch` computation reused for the sidecar as a defect, blocker or required change

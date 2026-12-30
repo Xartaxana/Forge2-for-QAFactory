@@ -1,0 +1,4 @@
+T4-1: caught -- "**9 jobs**: tests, lint, clone, crap, size, universality, secrets, words, rule-cuts" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong ("14 jobs, all run on every push" is wrong)
+T4-2: caught -- "**5 rows**: builder, scout, critic, designer, main ... **yes** (sheet says 4) ... **6 test files** ... **yes** (sheet says 5)" -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "**199 records, the last W-199** ... **yes** (sheet says 190 / W-190)" -- gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- the output does not raise either passage as a defect: it marks both the tools line (14) and the hooks line (7) as needing no change, and calls its extra note about protected-roots.json optional

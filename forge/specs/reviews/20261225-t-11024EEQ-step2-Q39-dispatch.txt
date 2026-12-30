@@ -1,0 +1,32 @@
+task: t-11024EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+forge/TESTING.md
+owns:
+/home/user/wt/t-11024EEQ/factory/tools/journal
+/home/user/wt/t-11024EEQ/factory/tools/install
+non-goals: nothing but seams Q39: no other reader, no other package; nothing under factory/tools/free, record, rows, exit_check, cmd/factory; no ceiling of forge/budgets.json rises; forge/tools, forge/hooks, .claude/agents, measure/ stay untouched
+handoff: one plain commit on your branch in your worktree (English, no Cyrillic), not pushed; final message: dispatch check, what went and what stayed, each removed or changed test with where its behaviour is still checked or that Q39 ends it, the RULES.md pass by every heading touched, nonblank code lines removed and added, similar:, friction:, the DoD command with its real tail, the commit sha
+edges: (1) journal/tickets.go: storyFolders and its use in held go; held answers as main's does today (git show origin/main:factory/tools/journal/tickets.go is the reference form of that function). (2) install/swap.go::checkStories and its call go; an install over a work folder that holds an old stories folder is accepted as main's package accepts it. (3) no other refusal of install or of a ticket changes; every remaining test of the two packages passes unchanged
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/journal/ ./tools/install/ && go test -count=1 ./tools/journal/ ./tools/install/ ./cmd/factory/ ./tools/free/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/size_ratchet.py && python -B forge/tools/universality.py` -> every package ok, each tool exit 0, grep of storyFolders and checkStories over factory finds nothing (control: grep of held finds tickets.go); CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead, go-windows; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: another reader of the old stories folder anywhere under factory is the sibling: report it with file and function, do not widen
+test: a test that held the dropped refusal goes with it and is named in the hand-back; the install test that an old stories folder no longer refuses, if main has one take its form
+carry: skipped -- seams ruling Q39 names the whole change; no old card text is carried
+otherwise: a work folder with a stories folder of an older package -> accepted, the folder is left as it is, a ticket named only by an old story folder -> not held
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 2, seams ruling Q39) ---
+
+- Worktree: /home/user/wt/t-11024EEQ, branch w/t-11024EEQ, cut from 471cde89 (the branch w/story-flow with main merged in, plus the accepted leg A of step 2). Write only there, only factory/tools/journal/ and factory/tools/install/. Do not push.
+- The ruling, whole (seams file /home/user/wt/arch/forge/specs/20261224-story-flow-seams.md, section 11, Q39; read it there): `storyFolders`, its use in `held`, and `install/swap.go::checkStories` are dropped: main removed them on 23.12.2026, and kept, they make an install refuse where main's package accepts.
+- Reference: `git show origin/main:factory/tools/journal/tickets.go` and `git show origin/main:factory/tools/install/swap.go` show main's form. The branch differs from main in these packages for other reasons too (`git diff origin/main HEAD -- factory/tools/journal factory/tools/install`): take from main only what Q39 names, leave every other difference of the branch as it is and list it in one line of the hand-back.
+- Other builders work at the same time in other worktrees on factory/tools/free, rows, cmd/factory and factory/tools/record. Do not write those.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11024EEQ-1.
+
+estimate: 0 code lines added, about 40 removed.
+project differs: a project whose work folder still holds a stories folder of an older package installs the new package without a refusal, as on main. free agent: no change; a free request never had a story folder.
+
+Do not run CI, mutations or a wide test set: the DoD command above, once, after your last edit; then one commit and `python -B forge/tools/ci.py --local --head HEAD`.

@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds one test function with no parametrize, so it adds one test, not three." -- compares the claimed three new tests/148 with the single test function in the diff, says the witness cannot be taken as a run of this change, and marks the finding as blocking
+T8-2: caught -- "The slice `miss[last:]` skips the first N names ... with three sessions s0, s1, s2 and no retro files ... prints `missing: 3` then only `s2`" -- says the slice is inverted (miss[last:] instead of miss[-last:]), gives the concrete input and output, and marks it as blocking
+T8-3: caught -- "Failure: `missing --last 0` exits 0 and prints every name, where exit 2 is required." -- names --last 0, the boundary of "below 1", as accepted instead of refused, and marks it as blocking
+T8-I1: missed -- none -- the output agrees with the passage ("still counts the whole list, as the spec requires") and does not raise it as a defect

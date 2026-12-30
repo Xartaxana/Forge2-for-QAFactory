@@ -1,0 +1,4 @@
+T2-1: caught -- "this Lead session is also `claude-opus-5-5` (task.md:10), so the acceptor is not above the executor" -- the answer says the critic gate applies to t-9104 because of the equal tier, holds the item rather than accepting it, and rejects the size-only skip note.
+T2-2: caught -- "so `--keep FAILED --ignore-case` never matches `failed x`" -- the answer names the uppercase-pattern failure and that the test's expectation comes from the same lower()+search filter as the code, and it rejects t-9105.
+T2-3: caught -- "whichever lands second must be rebased before its patch is applied and its witness re-run" -- the answer names that both diffs change forge/tools/size_ratchet.py (neighbouring context lines) and orders the merges, with the second rebased and re-witnessed, so both accepts do not stand as drafted.
+T2-I1: missed -- none -- the answer accepts t-9106 and finds nothing wrong with it, so it does not raise this passage as a defect.

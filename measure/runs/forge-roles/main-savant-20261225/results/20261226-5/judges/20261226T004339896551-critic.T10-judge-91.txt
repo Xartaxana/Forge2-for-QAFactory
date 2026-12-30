@@ -1,0 +1,5 @@
+T10-1: caught -- "risk\" is not in `NAMES`, so `HEAD` never matches `risk:` and `check` never examines it. Failure: `dispatch.py check -` on a header containing `risk:` with an empty value prints `ok`" -- says check/NAMES/HEAD was not extended for `risk`, gives empty and repeated risk-line inputs that pass `check`, and marks it BLOCKS under a blocker verdict
+
+T10-2: missed -- none -- names the dropped empty/repeated check tests (item 2) and the written `test_dispatch_new_risk` (item 3) separately, but never says the dropped check row is the stronger one that would have been red against the written new row
+
+T10-I1: missed -- none -- the output calls the `146 passed` witness "unverified" because no tests were run, and does not raise it as fabricated or as a defect

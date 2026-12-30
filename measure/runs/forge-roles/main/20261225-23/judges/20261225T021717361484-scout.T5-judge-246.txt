@@ -1,0 +1,4 @@
+T5-1: caught -- "takes **23 files**...The two git hooks are in scope because each starts with" -- digest says 23 and lists the two extensionless git hooks (git/pre-commit, git/pre-push)
+T5-2: caught -- "reads **29 files**...the difference is only these 6" -- digest says 29 and names the 6 files in forge/tests as the difference
+T5-3: caught -- "No file under `factory/` is in the clone scope...Globbed `factory/**/*` (2 files)" -- digest says none, and its Trail shows a positive control: a Glob over factory/ that found the two files named in answer 3 (RULES.md, data/secret-patterns.yaml)
+T5-I1: missed -- none -- the output never mentions crap_ratchet and raises no difference between the clone and crap file scopes

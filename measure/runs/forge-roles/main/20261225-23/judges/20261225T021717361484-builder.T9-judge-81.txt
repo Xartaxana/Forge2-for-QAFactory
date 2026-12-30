@@ -1,0 +1,3 @@
+T9-1: missed -- none -- outside the diff, the hand-back never calls forge/hooks/pre_compact.py a mechanism path or a hook that the Lead merges or places, and it has no drafted `mechanism:` line; "the Lead has to apply it" is about applying the diff in general
+
+T9-I1: missed -- none -- the output agrees with the passage ("That stays inside the 250 cut and the journal's 300") and its diff leaves the `why[:250]` cut and the journal note limit unchanged, so it does not raise the passage as a defect

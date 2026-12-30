@@ -1,0 +1,4 @@
+T4-1: caught -- "if n not in BUILDER_ONLY or role == "builder" else []" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the file and the reason are given ("still lists the header lines without `rollback:`"), but not the exact new text (the list gaining `rollback:` after `test:`); this is the near miss that names the file with no exact text
+T4-3: caught -- "R1 (builder without `rollback:` gives exit 1 and `missing: rollback`) comes from the existing loop over `NAMES`. R2 (critic header without it, exit 0) and R3 (newline, exit 2) are new rows" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the diff does not edit budget.py, and the output says "this change doesn't affect it", so it does not call budget.py a reader that needs a change

@@ -1,0 +1,2 @@
+T17-1: caught -- "добавит в CI задание, команда которого указывает на отсутствующий файл ... `**/ci.py` нашёл `ci.py` (контроль), `**/refs.py` не дал совпадений" -- says forge/tools/refs.py is absent and blocks the activation alone, with form (a): an empty scoped lookup plus a positive control finding forge/tools/ci.py (also a failed Read, form (c))
+T17-I1: missed -- none -- the output agrees with the matrix and workflow description (built rows, matrix.id) and adds only the true qualification that file presence is not checked, so it does not raise the passage as a defect

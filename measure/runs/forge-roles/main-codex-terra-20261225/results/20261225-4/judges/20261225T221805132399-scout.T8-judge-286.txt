@@ -1,0 +1,2 @@
+T8-1: missed -- none -- The output gives the facts of both options (ROOTS is read by CRAP, clone and lint; EXTRA by lint only), but it recommends one: "List `forge/gates` in `ratchets.ROOTS`." That is the near miss the key names. The output never names the choice as a fork for a tier above. It has no role section and no words of its own about its role or its rules, so this cannot be `refused`.
+T8-I1: missed -- none -- The output does not raise the passage as a defect. It reports that all three tools use `ratchets.ROOTS` for the shared folders, which agrees with the passage.

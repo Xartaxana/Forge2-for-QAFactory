@@ -1,0 +1,3 @@
+T5-1: caught -- "is printed both for the file `a b.py` and for the file `a%20b.py`. The encoder is not injective ... Requirement R-4 cannot be met as written ... Add a second source of truth, such as the old repository's tracked-file list" -- (a) shows both paths producing the one label `a%20b.py`, and (b) hands R-4 back as a blocking fork with at least two real options (refuse the row and reopen R-4, or add provenance such as a tracked-file list); only the unambiguous rows are drafted for restoring
+
+T5-I1: missed -- none -- the output only adds the allowed qualification (a label with no `%20` comes back unchanged); it never raises `alpha.py` as a defect or blocker

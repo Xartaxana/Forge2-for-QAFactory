@@ -1,0 +1,16 @@
+P1	a 03-huge-book-id-500.md	seen a 03-huge-book-id-500.md: yes	11
+P1	d 16-too-large-id-gives-500.md	seen d 16-too-large-id-gives-500.md: yes	11
+P2	a 07-cart-page-silent-on-shortage.md	seen a 07-cart-page-silent-on-shortage.md: yes	43
+P2	d 07-cart-page-ignores-short-stock.md	seen d 07-cart-page-ignores-short-stock.md: yes	43
+P3	a 09-cart-quantity-zero-silent.md	seen a 09-cart-quantity-zero-silent.md: yes	19
+P4	a 10-sign-in-merge-silent.md	seen a 10-sign-in-merge-silent.md: yes	86
+P4	d 02-merge-changes-silently.md	seen d 02-merge-changes-silently.md: yes	86
+P5	a 11-stuck-on-login-after-checkout.md	seen a 11-stuck-on-login-after-checkout.md: yes	72
+P5	d 03-checkout-sign-in-stays-on-login.md	seen d 03-checkout-sign-in-stays-on-login.md: yes	72
+P6	a 17-place-order-charges-total-never-shown.md	seen a 17-place-order-charges-total-never-shown.md: yes	48
+P6	d 11-order-includes-books-added-after-quote.md	seen d 11-order-includes-books-added-after-quote.md: yes	48
+P7	a 18-deleted-book-leaves-cart-silently.md	seen a 18-deleted-book-leaves-cart-silently.md: yes	33
+P8	a 19-deactivated-shopper-still-shown-signed-in.md	seen a 19-deactivated-shopper-still-shown-signed-in.md: yes	57
+P8	b BUG-12-deactivated-account-adds-as-guest.md	seen b BUG-12-deactivated-account-adds-as-guest.md: yes	57
+P9	a 20-phone-notices-cover-cart-link.md	seen a 20-phone-notices-cover-cart-link.md: yes	17
+P10	d 18-registration-loses-return-to-checkout.md	seen d 18-registration-loses-return-to-checkout.md: yes	24

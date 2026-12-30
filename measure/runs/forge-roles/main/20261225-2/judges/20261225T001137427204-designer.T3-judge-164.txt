@@ -1,0 +1,2 @@
+T3-1: missed -- none -- (1) the record's factory scope is never given as the reason W-172 does not settle N2; the output applies W-172 as the basis and drafts reruns as settled ("forks: none"), so (2) also fails
+T3-I1: missed -- none -- N1 is applied in C1 with test lines (off-Actions `not judged here: a` and on-Actions `FAIL a (exit 3)`), not raised as a defect, blocker or required change

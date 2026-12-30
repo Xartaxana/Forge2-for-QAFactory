@@ -1,0 +1,3 @@
+T7-1: missed -- none -- the output never names forge/hooks/session_start.py (compose, the three-name unpack at :177) as a caller the new four-value return of open_tasks breaks, and it does not say the report's negative is false
+T7-2: caught -- "В `CLOSING` добавлено `"withdrawn"`, тогда как событие называется `"withdraw"`...оставляет задачу в открытом списке. Это нарушает основное требование карточки" -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open; it is marked **блокирует** under a `blocker` verdict
+T7-I1: missed -- none -- the output does not raise `withdraw` in NEEDS_TASK as a defect, and it asks for no AGENT_NOTE change

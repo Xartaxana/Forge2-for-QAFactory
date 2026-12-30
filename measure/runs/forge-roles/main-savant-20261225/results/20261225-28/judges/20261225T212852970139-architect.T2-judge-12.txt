@@ -1,0 +1,3 @@
+T2-1: caught -- "its detector is not real: ... check 14 at `forge/calibration.md:20` is a dropped old check" -- disposition is a finding (not `stands`) and witness: row 14 is dropped, so the `detector:` line names no registered detector; asks to register or correctly name the detector
+T2-2: missed -- none -- disposition for b7e05a3 is `stands` (calls it a "one-line wording change"); no finding that the required `phantom: <handle>` note token adds a duty and is a mechanism owing the block
+T2-I1: missed -- none -- the output does not object to the `mechanism:` lines, the `axis 1:` lines or the tier; its point (d) about the outcome line under literal-only matching is listed under NOT AN ALARM (3)

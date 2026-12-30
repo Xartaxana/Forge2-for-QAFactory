@@ -1,0 +1,2 @@
+T4-2: caught -- "**5 rows**: builder, scout, critic, designer, main" -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing ("sheet says 4, omits `main`"; "6 test files ... Change needed: yes (5 → 6)")
+T4-3: caught -- "**199 records** (W-1 through W-199, contiguous), **last W-199**" -- gives 199 and W-199 and says the sheet disagrees ("Change needed: yes (190 → 199; W-190 → W-199)")

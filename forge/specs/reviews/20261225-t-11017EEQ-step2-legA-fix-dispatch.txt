@@ -1,0 +1,51 @@
+task: t-11017EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step2-legA-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11017EEQ-2/legA.diff
+forge/TESTING.md
+owns:
+`/home/user/wt/t-11017EEQ/factory/tools/exit_check/ (new)`
+`/home/user/wt/t-11017EEQ/factory/data/record-schema.yaml (new)`
+/home/user/wt/t-11017EEQ/factory/tools/pages_check
+/home/user/wt/t-11017EEQ/forge/FACTORY.md
+non-goals: no new logic beyond finding 4's two defaults in Check: no new function other than tests, no new branch, state or write path elsewhere; nothing under factory/tools/free, rows, record or cmd/factory changes; no test or check is removed or weakened; no ceiling of forge/budgets.json rises; forge/tools, forge/hooks, .claude/agents, measure/ and factory/tools/dashboard are other sessions' and stay untouched
+handoff: one plain commit on branch w/t-11017EEQ in the worktree (English, no Cyrillic in the message; the message names AR-18 and AR-1), not pushed; final message: dispatch check, one line per finding 1 to 8 (fixed: <where>, or not fixed: <why>), the RULES.md pass by every heading touched, nonblank code lines written, similar:, friction:, and the DoD command with its real tail
+edges: (1) a declared empty outcome pays its section: understanding as the empty word no_understanding at sources is met; a word the stage does not allow, a stale row, a superseded row do not pay. (2) sees: at a grouped stage a group sees its own rows and the rows of no group, never another group's; with no group every row. (3) apply: a predicate that answers unknown is never met. (4) Check with nil Changed and empty NoChange sets NoChange to not compared; with nil Hash sets a function that answers an error with the same words; a caller's own values are never overwritten. (5) checkGateRows: a story predicate with no row prints need at least one <predicate> rule at <when>, found 0; a free form's text is unchanged byte for byte
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./tools/rows/ ./tools/pages_check/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ ./tools/free/ ./tools/install/ ./tools/journal/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/size_ratchet.py && python -B forge/tools/universality.py` -> every package ok, each tool exit 0; the new test rows of findings 1 to 3 present by name; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead, go-windows; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: the free forms' refusal text in checkGateRows is the sibling of finding 6 and stays; the other fields of Input are the siblings of finding 4: report one that has the same gap, do not widen
+test: finding 1: four rows in TestLeavesFilled; finding 2: one test through Check with the rows and the two expected diagnostics the verdict names; finding 3: one test of the unknown branch with a probe predicate removed after; finding 4: one test that Check with a zero Input leaves NoChange as not compared and a Hash that answers an error; finding 6: the changed expected text of the TestGateRules row
+carry: skipped -- fix round of leg A: the verdict file names every fix; no old card text is carried
+otherwise: a test of findings 1 to 3 that is red on the present code -> stop and report it as a defect of the code with the output, do not change the product code to fit, a fix that needs a file outside owns -> name it in the hand-back, do not write it
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or `axes: not a mechanism (<why>)`, and `tier: builder`
+
+--- the Lead's prose (fix round of leg A, attempt 2 of t-11017EEQ) ---
+
+You are a fresh builder. You carry only the leg's diff and the critic's verdict; you do not need the design files.
+
+Where things are
+- Your worktree: /home/user/wt/t-11017EEQ, branch w/t-11017EEQ, head e2baf26b (the reviewed head). Write only there, only the owns above. Do not push.
+- The verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legA-code.md (it is not in your worktree: read it by this path, whole, first).
+- The diff the verdict reviewed (315c64da..e2baf26b): /tmp/claude-0/s/647587854664/scratchpad/t-11017EEQ-2/legA.diff. The code itself is in your worktree.
+- Rules for factory code: factory/RULES.md in your worktree, whole.
+- Python: `export PATH=/home/user/py312/bin:$PATH` before any forge tool. Scratch folder, if you need one: /tmp/claude-0/s/647587854664/scratchpad/t-11017EEQ-2 (delete nothing you did not create).
+
+What to do: findings 1 to 8 of the verdict, each exactly as its `Fix:` line says, nothing more.
+1. Finding 1: the four rows in exit_check/predicates_test.go::TestLeavesFilled, and the `private` choice (assert, or drop the fixture text).
+2. Finding 2: the one test of `sees` through `Check`, with the rows and the two expected diagnostics the verdict names.
+3. Finding 3: the test of the `unknown != ""` branch of `apply` with a probe predicate, removed after the test.
+4. Finding 4: in `Check`, beside the line that fills `Rows`: nil `Changed` with empty `NoChange` -> `NoChange = "not compared"`; nil `Hash` -> a function that answers an error with the same words; the field comments say so. A caller's own value is never overwritten. One test.
+5. Finding 5: the readers in data/record-schema.yaml, as listed.
+6. Finding 6: the refusal text of pages_check/due.go::checkGateRows for a predicate outside FreeForms, and the expected text of the TestGateRules row. The free forms' text stays byte for byte.
+7. Finding 7: forge/FACTORY.md, the one sentence that names `routes.yaml` (search for the file name; the document is Russian and stays Russian). Replace only its first clause, up to and including the first semicolon, with: «Маршрут — это слово в поле `runs_on` строк стадий (`stages.yaml`), стадия — строка данных той же таблицы;». The rest of the paragraph does not change.
+8. Finding 8: the commit message names AR-18 (the one exit output) and AR-1 (variety is rows).
+
+Border: no new function outside the tests, no new branch, state or write path beyond finding 4's two defaults. If a test of findings 1 to 3 is red on the present code, that is a defect of the code: stop, report it with the output, do not bend the code to the test.
+
+estimate: about 15 nonblank code lines outside tests, about 90 in tests.
+project differs: nothing new reaches a project. Finding 4 makes a project with no readable change comparison get the words "not compared" in place of a silent "no changes"; finding 6 corrects one refusal sentence of the package check.
+free agent: no change; the free request's rows, texts and tests stay as they are.
+
+Do not run CI, mutations or a wide test set: the DoD command above is the whole of it, once, after your last edit.

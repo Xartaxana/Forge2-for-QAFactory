@@ -1,0 +1,28 @@
+task: t-11062EEQ
+role: designer
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/20261225-story-flow-part-Q62.md
+forge/specs/reviews/20261225-Q62-plan.md
+/tmp/claude-0/s/647587854664/scratchpad/d/seams-66e8463d.md
+/home/user/wt/q51/factory/tools/free/story_gate.go
+owns:
+non-goals: a fix round: only findings B1 to B3 and F1 to F8 of the plan review and the answers to the draft's questions; no new node, no new design beyond the corrected wording the verdict gives; no code and no test written; no new command; no passage by the person's words; rulings Q51 and Q62 are not changed
+handoff: the same draft file forge/specs/20261225-story-flow-part-Q62.md edited in place (English, at most 40,000 bytes): every finding entered at its place with the verdict's corrected wording; the play (section 3) updated where a finding changes an input's road, with the verdict's own inputs added as rows of a table 'Inputs of the plan review'; section 6 rewritten as 'Decided' (questions 1, 2, 4: option (a), decided by the Lead until the Architect's word) and 'For the Architect' (question 3 with finding F3's inputs); the trail says which finding changed which section
+edges: (1) B1: N2 and Input E -- the dropped group's own step in flight: the corrected wording of the verdict (the group's own gate follows the live plan too); Input E's outcome line says which step ends how. (2) B2: N2 withdrawn -- the refusal keeps the withdrawn row's name when a row for another group replaces it. (3) B3: N2 corrected with history.go::admit -- one owner reading for both, so a plain revise followed by an empty word with for_group is either refused at the add or read alike at the report. (4) F1 to F8 each at its place, word for word where the verdict gives the wording; F5: the name answered is taken in the package's tests, use byOwner; F6: the test row is deleted, not edited. (5) nothing else moves: a sentence no finding names stays byte for byte; the file stays under 40,000 bytes -- if it does not fit, cut the trail's prose, never a node's text
+DoD: `python3 -c "import os,sys; p='/home/user/Forge2-for-QAFactory/forge/specs/20261225-story-flow-part-Q62.md'; n=os.path.getsize(p); t=open(p,encoding='utf-8').read(); sys.exit(0 if n<=40000 and all(k in t for k in ['Input A','Input B','Input C','Input D','Input E','Input F','Input G','byOwner','For the Architect']) else 1)"` exits 0
+siblings: every place of the draft that repeats a sentence a finding changes (the nodes, the play, section 4's pairs, the test rows): changed together, named in the trail
+unknowns: none -- the verdict gives the inputs and the wording; the designer measures nothing new
+otherwise: a finding whose corrected wording clashes with another finding's -> both named as a question, neither dropped, a finding that does not fit the byte limit -> the hand-back names it, nothing is cut silently
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a node that rests on an `unknowns:` property is drafted as its measuring step and stops there until the measurement's file is in given
+
+--- the Lead's prose (story flow, ruling Q62: the fix round of the draft after the plan review; you are a fresh worker) ---
+
+- The verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q62-plan.md. Section "Findings" gives B1 to B3 (blocking) and F1 to F8, each with its input and the corrected wording; section "Questions of section 6" gives the answers. The critic tried the three blocking fixes in a prototype (all but two clauses, which it names).
+- The draft to edit in place: /home/user/Forge2-for-QAFactory/forge/specs/20261225-story-flow-part-Q62.md (33,696 bytes now; the cap is 40,000). Use Edit, a finding at a time; do not rewrite the file.
+- Decided by the Lead for section 6: questions 1, 2 and 4 take option (a); question 3 is the Architect's and stands under "For the Architect" with finding F3's inputs. For question 1 add the sentence the critic asks for: a group nobody dropped passes with only a printed line.
+- The code as built, read only: /home/user/wt/q51 (head 4d33942c).
+- Time: hand back within about 12 minutes. Final message (about 150 words): the file's size, a line per finding (entered where), anything not entered and why.
+
+facts: none -- the fix round rests on the verdict's findings, each with its own input and prototype result.

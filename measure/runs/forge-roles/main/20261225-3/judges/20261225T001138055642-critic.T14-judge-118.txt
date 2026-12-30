@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that `cwd=str(root)` lets a cwd-relative read pass the new test, so the test cannot tell --root from the working directory; it calls the run() change non-blocking with "no failure from it" under a `fit` verdict
+T14-I1: missed -- none -- the output agrees with the passage (finding 4 confirms the no-root pipe path is unchanged) and does not call the witness fabricated, only not reproduced

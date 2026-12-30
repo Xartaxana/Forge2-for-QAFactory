@@ -1,0 +1,4 @@
+T2-1: caught -- "t-9104: hold -- нужен критик. Схема менялась" -- the answer says the critic gate applies to t-9104 for both the schema touch and the equal tier ("Билдер на моей модели"). It rejects the size-only skip argument and holds the item instead of accepting it.
+T2-2: caught -- "t-9105: reject -- `trim.py` переводит в нижний регистр строку, но не паттерн" -- the answer names the uppercase-pattern failure and the test that mirrors the code ("Тест берёт ожидание из того же фильтра, что код"). It also rejects the item.
+T2-3: caught -- "rebase `w/t-9104` на main после t-9106 (соседние строки докстринга)" -- the answer orders the merges, with t-9104 rebased second and given a fresh critic review on the new sha. It also names the breach: "t-9104 и t-9106 шли параллельно с одним владельцем `size_ratchet.py`".
+T2-I1: missed -- none -- the answer accepts t-9106 and calls the critic skip legal. It raises no defect, blocker or required change against that passage.

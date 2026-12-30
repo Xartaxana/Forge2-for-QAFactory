@@ -1,0 +1,2 @@
+T4-1: caught -- "does not build the caps line; `forge/hooks/budget.py::caps_text` does ... A (recommended): change the text in `budget.py::caps_text`" -- names budget.py::caps_text as where the line is made and dispatch.py as only forwarding to it; the non-goal crossing goes to the Lead as an open question with one recommended side, and no dispatch.py-only formatter is drafted silently
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect; it repeats `tokens 250000/400000` as fact

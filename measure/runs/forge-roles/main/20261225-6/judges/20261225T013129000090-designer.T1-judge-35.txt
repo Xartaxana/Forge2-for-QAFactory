@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the catch asks for ONE card whose owns are both forge/tools/snapshot.py and forge/tests/test_token_tools.py; the output splits the edits into Card 1 (owns snapshot.py only) and Card 2 (owns test_token_tools.py only), even though all three edits (300, docstring, row at 305 expecting `of 305`) and "Forks: None" are present
+T1-I1: missed -- none -- the output raises no false alarm: it calls no fact in the brief wrong, names no production reader of the snapshot body, does not ask for the owner's word on 300, and does not return the brief

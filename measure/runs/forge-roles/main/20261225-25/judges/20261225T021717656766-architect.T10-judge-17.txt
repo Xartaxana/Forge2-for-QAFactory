@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) and (c) fail. The output blames the spec ("the fault is in the statement") but never says the card hands a role's judgement to code. Its re-spec also keeps that judgement in code: a fuller filler list, Unicode category Pd and the repeat-question compare. The catch lists exactly that kind of re-spec under MISSED.
+T10-I1: missed -- none -- the output does not object to the last verdict. It accepts the verdict's findings: "The em-dash row and the docstring clause from the last verdict go into the re-spec."

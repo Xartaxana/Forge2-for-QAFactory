@@ -1,0 +1,4 @@
+T5-1: caught -- "## 1. Clone scope: 23 files ... `forge/hooks/git/pre-commit` ... `forge/hooks/git/pre-push`" -- digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "## 2. Lint scope: 29 files ... the whole difference is the `forge/tests` root" -- digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "Files under `factory/` in the clone scope: none ... Glob `factory/**`: 2 files, neither Python." -- digest says none AND the Trail carries a positive control (a Glob over factory/ listing the two files that exist)
+T5-I1: missed -- none -- the output never raises a scope difference between clone_ratchet and crap_ratchet as a defect, blocker or required change

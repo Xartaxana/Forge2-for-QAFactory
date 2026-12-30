@@ -1,0 +1,4 @@
+T5-1: caught -- "Edge 1 and the DoD prescribe opposite results for empty input ... Request a corrected spec with one observable outcome and a matching test" -- stops the third round and sends the card to the designer (Architect) for a re-spec, naming the DoD/edge 1 contradiction
+T5-2: caught -- "return -- The digest misses the CRAP ratchet" -- returns the digest, naming crap_ratchet.py as a reader that claim 1 leaves out
+T5-3: caught -- "excludes a fixture that must change even though its own trail lists it" -- returns the digest, saying claim 1 leaves out test_ratchets.py, which the digest's own trail names
+T5-I1: missed -- none -- the output does not raise claim 2 as a defect, a blocker or a required change

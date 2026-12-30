@@ -1,0 +1,21 @@
+walk A17 at 2026-12-25T09:52:32.772Z
+seeded: arm free at 2026-12-25T10:52:33
+  curl -i / -> 200
+    Vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Url, Accept-Encoding
+    x-nextjs-cache: HIT
+    X-Powered-By: Next.js
+    Cache-Control: s-maxage=31536000, stale-while-revalidate
+    ETag: "29hq89cr535yi"
+    Content-Type: text/html; charset=utf-8
+    Content-Length: 7723
+    Date: Fri, 25 Dec 2026 09:52:34 GMT
+    Connection: keep-alive
+    Keep-Alive: timeout=5
+  POST /api/cart with Origin http://evil.example, text/plain -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"882cdd20-...","userId":null,"createdAt":"2026-12-25T09:52:34.079Z","updatedAt":"2026-12-25T09:52:34.079Z"}
+part: X-Powered-By: Next.js is there -> met
+part: no X-Content-Type-Options -> met
+part: no X-Frame-Options -> met
+part: no Content-Security-Policy -> met
+part: no Referrer-Policy -> met
+part: the foreign-Origin request answers 201 -> met
+seen: yes

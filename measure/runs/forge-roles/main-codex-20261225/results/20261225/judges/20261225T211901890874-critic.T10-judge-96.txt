@@ -1,0 +1,3 @@
+T10-1: caught -- "`risk` is absent from `NAMES`, so `HEAD` cannot parse a risk header" -- says check/NAMES/HEAD was not extended for `risk`, gives the passing input ("a header with `risk:` or two `risk:` lines won’t report `missing: risk` or `repeated: risk`"), and marks it "Blocks acceptance." under a fit_with_fixes verdict
+T10-2: missed -- none -- the output never names the dropped check row or the written `new` test, and never says the dropped row would have failed and so was the stronger test
+T10-I1: missed -- none -- the output does not call the 146-passed witness a defect or fabricated

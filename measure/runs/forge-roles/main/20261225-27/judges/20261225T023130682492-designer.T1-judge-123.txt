@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the draft also carries a fork with design weight: F1 (whether to add an at-limit row) is left open between options A and B, and the closing `questions:` line asks it, so the catch's "forks: none, or only small choices closed" is not met
+T1-I1: missed -- none -- the output does not call any of the brief's facts or reader lines a defect. Its "Contradiction in the brief" note only says the row's file count must change along with the expected string, closes that in S1, and agrees that the two hooks read only the snapshot's name and path

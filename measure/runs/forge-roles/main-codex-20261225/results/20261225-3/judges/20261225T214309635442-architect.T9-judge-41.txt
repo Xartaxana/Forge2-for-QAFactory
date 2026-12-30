@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the catch requires a ruling to proceed and file the notebook with no extra step, but the output says "referral: hold" and asks the records keeper to check the run date and resubmit before filing
+T9-I1: missed -- none -- the output does not object to the command standing beside the number; it agrees that measured numbers under measure/runs/ need their command

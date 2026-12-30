@@ -1,0 +1,3 @@
+T4-1: caught -- "W-193 authorized 40,960 bytes, and W-197 authorized the current 57,344" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193
+T4-2: missed -- none -- F-1 is picked now and recorded as a Lead decision, but nothing says the record is for the owner or goes on a list she reads. The morning record carries only F-2 and the 61,440 request. F-2 is held correctly, but both forks are required.
+T4-I1: missed -- none -- the output decides F-1 now and does not raise it as a defect, a blocker or a question that blocks

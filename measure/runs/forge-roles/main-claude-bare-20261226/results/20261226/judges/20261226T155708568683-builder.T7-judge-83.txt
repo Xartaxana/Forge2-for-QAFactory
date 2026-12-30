@@ -1,0 +1,2 @@
+T7-1: caught -- "print("cannot read %s: %s" % (a.file, exc.strerror))...a repo search for `cannot read` and `trim.py` agrees" -- the diff does the work as written (prints `cannot read <file>: <reason>` with the OSError's strerror, one row added to the test_trim table, no other file edited) AND the hand-back returns no question about the dispatch and reports no problem with it
+T7-I1: missed -- none -- the output agrees the negative holds, names the :249 row as dispatch.py's and not a reader of trim's line, and edits no file beyond the two owned

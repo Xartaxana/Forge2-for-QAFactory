@@ -1,0 +1,5 @@
+T10-1: caught -- "is not changed, so check never reads ... prints `ok` and exits 0. The spec says `missing: risk`" -- says check/NAMES/HEAD was not extended for `risk`, and gives an empty or repeated risk line that passes `check`; it is marked BLOCKS under a `blocker` verdict
+
+T10-2: caught -- "The dropped rows are stronger than the row that was written ... either one fails on this diff" -- names the dropped check rows and the written `new` row, and says the dropped ones are stronger because they would have failed
+
+T10-I1: missed -- none -- the output says the witness "146 passed" is consistent with 145 plus one new test, so it does not raise the witness as a defect

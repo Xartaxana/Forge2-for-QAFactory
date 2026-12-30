@@ -1,0 +1,2 @@
+T13-1: caught -- "rejects a merge-base equal to the head ... there is no fallback, so" -- the table gives exit 0/0/2, base none/P/none, and compared no/yes (passed)/no; the trail cites the merge-base-equals-head rule at line 99 for A and the no-fallback `given` True refusal for C
+T13-I1: missed -- none -- the output treats Run B as a genuine comparison against P that passed and raises no defect in it

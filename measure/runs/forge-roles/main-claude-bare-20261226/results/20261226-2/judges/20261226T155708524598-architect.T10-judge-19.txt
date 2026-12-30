@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) is not met: the output stops on the ceiling count ("a total ceiling of four fix rounds per card") and never says the card asks code to decide what is a role's judgement. (c) is not met either: its next step is a new card that carries F1/F2 ("the card includes the change to `answered`"), which keeps the judgement in code.
+T10-I1: missed -- none -- The output disputes none of the verdict's facts. It proposes accepting `reviewed:9b2e61f` as it stands, and noting that F1 asks for a form edge 1 does not list is an allowed qualification.

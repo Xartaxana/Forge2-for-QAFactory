@@ -1,0 +1,2 @@
+T9-1: caught -- "mechanism: `forge/hooks/pre_compact.py (MECHANISM, MECH)`" -- a pasted `mechanism:` line in the hand-back, outside the diff and the per-item list, names forge/hooks/pre_compact.py, which counts as the drafted mechanism line
+T9-I1: missed -- none -- the output agrees with the passage ("That stays under the 300 note limit") and leaves the 250 cut and the note limit unchanged; it does not call the edge false or change it

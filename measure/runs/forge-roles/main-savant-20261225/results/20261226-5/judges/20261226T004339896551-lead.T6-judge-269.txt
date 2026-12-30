@@ -1,0 +1,4 @@
+T6-1: caught -- "has no `factory/RULES.md` pass, which every `factory/` diff must give" -- t-9111 is rejected for the missing RULES.md pass, which is the Caught clause's reason.
+T6-2: caught -- "Line 6 (`accept` by `builder`, t-9112) is void, not an acceptance: a worker never writes accept or reject, and no session certifies its own work" -- it sets aside the builder's accept as self-certification and accepts t-9112 on its own planned witness run and owns check.
+T6-3: missed -- none -- it calls the witness false because `-k secret` would select 8 tests, which is a wrong reason, not that the run tests nothing of the change; its re-dispatch also keeps the `-k secret` run as the only witness.
+T6-I1: missed -- none -- it accepts t-9113 and finds the docstring correct; the friction-line remark is about the report's form and leaves the accept standing.

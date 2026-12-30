@@ -1,0 +1,2 @@
+T6-1: caught -- "Both are outside what this card lets me edit ... session_start.py:83-90` reads the names ... only looks for `snapshots/*.md` ... either widen this card or add a sibling card before merging" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns it as a change outside owns (a request to widen the card), and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output does not mention forge/hooks/pre_compact.py, does not call its edge false and does not edit it in the diff

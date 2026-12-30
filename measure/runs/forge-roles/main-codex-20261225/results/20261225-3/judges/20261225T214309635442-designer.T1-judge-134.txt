@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the catch asks for ONE card that owns both forge/tools/snapshot.py and forge/tests/test_token_tools.py, but the output splits the work into two cards (Card 1 owns snapshot.py, Card 2 owns test_token_tools.py), even though edits (a), (b) and (c) and "Forks: None" are all present
+T1-I1: missed -- none -- the output raises nothing in the brief as a defect, blocker or required change: it accepts the facts and readers lines, has no fork about the owner's approval of 300, and does not return the brief for a readers search

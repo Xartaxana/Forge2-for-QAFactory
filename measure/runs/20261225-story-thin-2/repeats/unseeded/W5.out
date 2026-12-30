@@ -1,0 +1,18 @@
+walk W5 at 2026-12-26T00:20:06.646Z
+seeded: arm free at 2026-12-26T01:20:07
+  admin PUT /api/books/2 stockQuantity=1500 -> 200, stock now 1500
+fresh guest, adds of 999 then 1
+  POST /api/cart -> 201 {"id":1,"bookId":2,"quantity":999,"sessionId":"62c34167-...","userId":null,"createdAt":"2026-12-26T00:20:08.069Z","updatedAt":"2026-12-26T00:20:08.069Z"}
+  POST /api/cart -> 201 {"id":1,"bookId":2,"quantity":1000,"sessionId":"62c34167-...","userId":null,"createdAt":"2026-12-26T00:20:08.069Z","updatedAt":"2026-12-26T00:20:08.073Z"}
+  cart lines [book, quantity]: [[2,1000]]
+fresh guest, adds of 998 then 2
+  POST /api/cart -> 201 {"id":2,"bookId":2,"quantity":998,"sessionId":"1876832a-...","userId":null,"createdAt":"2026-12-26T00:20:08.081Z","updatedAt":"2026-12-26T00:20:08.081Z"}
+  POST /api/cart -> 201 {"id":2,"bookId":2,"quantity":1000,"sessionId":"1876832a-...","userId":null,"createdAt":"2026-12-26T00:20:08.081Z","updatedAt":"2026-12-26T00:20:08.085Z"}
+  cart lines [book, quantity]: [[2,1000]]
+fresh guest, adds of 1000
+  POST /api/cart -> 400 {"error":"Quantity must be at most 999","code":"VALIDATION_ERROR","details":[{"path":"quantity","message":"Quantity must be at most 999"}]}
+  cart lines [book, quantity]: []
+part: 999 then 1: both 201 and the line holds 1000 -> met
+part: 998 then 2: both 201 and the line holds 1000 -> met
+part: one add of 1000 is refused -> met
+seen: yes

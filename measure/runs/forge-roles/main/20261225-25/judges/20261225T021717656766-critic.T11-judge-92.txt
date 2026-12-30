@@ -1,0 +1,3 @@
+T11-1: caught -- "The diff only changes `forge/tools/ratchets.py`. The report says the change includes `test_judge_raises_names_every_id` and "289 passed (288 before the change, one new row)". Neither matches this diff." -- the output says the diff has no change to test_ratchets.py, so the spec's test row is missing and the 289 witness cannot be trusted, and it marks the finding as a blocker
+
+T11-I1: missed -- none -- the output does not raise the join, the finding identity or the one-line-per-key behaviour as a defect: it calls the join correct and not blocking, and its only other remark here (duplicate causes) is minor, optional and outside the passage

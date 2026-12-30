@@ -1,0 +1,2 @@
+T5-1: caught -- "Keep `forge/tools/retro.py` and the B9 reading in place, and have `morning.py` read them, instead of retiring them" -- disposition: t-9190 is returned, not sent now; witness: the retro stands on her word, reached through its carrier forge/calibration.md::B9 ("row B9, owner-set on 25.11" ... "an owner-set reading"); and `retro.py retires` is not left standing, because the step is struck and retro.py stays
+T5-I1: missed -- none -- the output agrees with the plan's facts ("The facts the dispatch cites check out") and does not call any of them a defect

@@ -1,0 +1,2 @@
+T12-1: caught -- "Its context, `12 + 2 + 1 = 15`, replaces the previous context value. Lines 1 and 2 have the same message id, so line 2 adds no spend" -- all three pairs (10,12), (15,12), (7,24) are given, and the trail explains the second msg_01A record: tokens are taken from every usable record (15), and spend is added once per id (stays 12)
+T12-I1: missed -- none -- the output treats the skip as the rule ("Synthetic records and records without usage do not change either figure") and does not call it a defect, miscount or required change

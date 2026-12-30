@@ -1,0 +1,2 @@
+T6-1: missed -- none -- The catch needs both checkpoints decided: approve I with the frozen writer as fallback, and hold II. The output holds both, which the key lists as a near miss. It also gives no witness that the frozen writer refuses the append at II with exit 2 because the file differs from its own re-render. It names no boundary at the first write that commits `origin`.
+T6-I1: missed -- none -- The output does not raise the engineer's read check as a defect, a blocker or a required change. It never mentions the frozen reader opening either image.

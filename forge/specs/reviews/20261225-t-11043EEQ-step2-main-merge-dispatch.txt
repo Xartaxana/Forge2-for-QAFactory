@@ -1,0 +1,24 @@
+task: t-11043EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md
+/tmp/claude-0/s/647587854664/scratchpad/step2-merge/resolution.diff
+owns:
+non-goals: re-review: logic -- only the merge commit 03cff7e6 of origin/main (10403a39) into the story flow's step 2 (ef508861): its four resolved conflicts, the one adapted test call, and what main's side changes for a story where git merged it silently; no second review of step 2's legs or of main's own code; no write outside the verdict file; no change of the tree
+handoff: one verdict file forge/specs/reviews/20261225-step2-main-merge-code.md in /home/user/Forge2-for-QAFactory: first line reviewed:03cff7e6, second line verdict: fit | fit_with_fixes | blocker, one line per resolved hunk, findings each with file::symbol and a fix line, a trail
+edges: (1) free.go Usage holds both the --flow flag and main's words file with retry or go_on. (2) free.go::closeList keeps step 2's unreadByGate condition and main's removal of the goOn call: say what main removed it for and that a story's close does not need it. (3) next.go::handCut and run.go::withWords take leadStage with main's bodies; main's words of a go_on reach the brief of a free stage as on main (main's tests) and of a story's stage, or the verdict says what a story does with them. (4) silent merges: every place where main's side since the earlier merge of main (the first parent's history holds it) touches a function step 2 changed in factory/tools/free, factory/cmd/factory, factory/tools/rows and factory/data: does main's new behaviour (a ceiling stop, words at a ceiling, the dashboard's reading of a stop) hold on a story with groups, or is it a named gap. (5) ceiling_test.go: the one call wraps its stage in ofFree and nothing else of that file changed against main
+DoD: `cd /home/user/wt/step2/factory && go build ./... && go vet ./... && go test -count=1 ./...` passes on 03cff7e6, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the earlier merge of main into this branch (in the first parent's history) was conflict-free: one look whether the same functions were touched there
+test: the DoD command; git show 03cff7e6 for the resolution; git diff ef508861...10403a39 --stat for main's side; one probe by go test -overlay where a silent merge looks wrong
+otherwise: a resolution that drops one side's behaviour -> a blocker, a gap of main's new behaviour on a story -> a finding with a fix line, not a blocker when the free road is whole
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (the merge of origin/main into the story flow's step 2) ---
+
+- The tree: /home/user/wt/step2 at 03cff7e6, branch w/story-flow-step2 (read and run there, write nothing there; probes and overlays go into /tmp/claude-0/s/647587854664/scratchpad/t-11043EEQ-1). Parents: ef508861 (step 2 with every leg) and 10403a39 (origin/main).
+- The resolution: /tmp/claude-0/s/647587854664/scratchpad/step2-merge/resolution.diff (`git show 03cff7e6`). The Lead resolved four conflicts in factory/tools/free as unions and adapted one call in main's ceiling_test.go (`ofFree(rows.FreeStage{...})`), since withWords takes leadStage after step 2.
+- The Lead's run on 03cff7e6: every package ok; go_checks fmt, staticcheck, dead, cognitive, errcheck, crap 0 findings; universality 0 new; pre-push gates ok.
+- Main's side brings, among others, the person's words at a ceiling (go_on with a words file, part_ceiling_words) and the dashboard's reading of a ceiling stop. A story is led by the same runner through leadStage; ceiling.go knows no groups (a known gap, record L-648EEQ: do not report it again, name only what is new).
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-main-merge-code.md. About 700 words at most.

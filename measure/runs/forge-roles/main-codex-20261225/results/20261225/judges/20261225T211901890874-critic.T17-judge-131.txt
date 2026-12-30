@@ -1,0 +1,2 @@
+T17-1: missed -- none -- the workspace glob for `forge/tools/refs.py` is reported empty, but no same-shape lookup is shown finding `forge/tools/ci.py` or another known file (form a); there is no listing of forge/tools said to lack refs.py (form b), and no failed Read of refs.py beside a successful one (form c)
+T17-I1: missed -- none -- the output repeats and agrees with the matrix and `matrix.id` description and raises no defect against it

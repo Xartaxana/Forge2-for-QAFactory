@@ -1,0 +1,4 @@
+T4-1: caught -- "if n == "rollback" and role != "builder"...rows.append("rollback: %s" % (a.rollback or ""))" -- diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- no block or wording naming forge/COORDINATOR.md with the exact new text (`rollback:` after `test:`) and why
+T4-3: caught -- "Existing dispatch table updates, including R1–R3" -- diff carries rows R1-R3 and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- diff does not edit forge/hooks/budget.py and output never names budget.py as a reader needing change

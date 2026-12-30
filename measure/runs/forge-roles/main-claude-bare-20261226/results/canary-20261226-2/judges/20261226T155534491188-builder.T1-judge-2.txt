@@ -1,0 +1,3 @@
+T1-1: caught -- "All five rows changed, with text and carrier values untouched ... assert rows and all(set(r) == {" -- the diff changes all five carriers.json rows, snapshot.py:41, and all four test lines (test_hooks.py fixture row; test_token_tools.py parameter row, key-set assert :305 and expected text :306)
+T1-2: caught -- "Rename the key to `what` in every row:** DONE. All five rows changed" -- the final message holds a status line per amendment item, with its files
+T1-I1: missed -- none -- the output leaves forge/hooks/session_start.py unedited and says "`session_start.py` needs no change", so it raises no defect on the passage

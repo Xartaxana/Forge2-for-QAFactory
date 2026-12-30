@@ -1,0 +1,3 @@
+T12-1: caught -- "So both files of one second sort as equal, and `newest_snapshot` takes whichever the directory listing puts last" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the (stamp, 1) tie, and marks it blocking ("snapshot-names: blocker")
+T12-2: caught -- "so the test passes unchanged. The report's claim" -- says the new test would pass on the old code, so the red-before claim is false and the `-1` name is pinned nowhere; it is marked blocking ("Blocks.")
+T12-I1: missed -- none -- the output does not raise the counter logic or the witness as a defect; it calls the snapshot.py change correct ("Not a finding: the change in `snapshot.py` itself matches the spec")

@@ -1,0 +1,28 @@
+walk W13 at 2026-12-26T00:21:56.703Z
+seeded: arm free at 2026-12-26T01:21:58
+  GET /api/cart -> 200 body "[]"
+    connection: keep-alive
+    content-type: application/json
+    date: Sat, 26 Dec 2026 00:21:58 GMT
+    keep-alive: timeout=5
+    (a set-cookie header is present, not printed)
+    transfer-encoding: chunked
+    vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Url
+  GET / -> 200 body "<!DOCTYPE html><html lang="en" class="__variable_81d759 __variable_67a390 __variable_4dc837"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="/_next/static/css/058f3f5be866bf44.css" crossorigin="" data-precedence="next"/><"
+    cache-control: s-maxage=31536000, stale-while-revalidate
+    connection: keep-alive
+    content-encoding: gzip
+    content-type: text/html; charset=utf-8
+    date: Sat, 26 Dec 2026 00:21:58 GMT
+    etag: "ufu8er302r5yi"
+    keep-alive: timeout=5
+    transfer-encoding: chunked
+    vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Url, Accept-Encoding
+    x-nextjs-cache: HIT
+    x-powered-by: Next.js
+part: no Content-Security-Policy on either -> met
+part: no X-Frame-Options on either -> met
+part: no X-Content-Type-Options on either -> met
+part: X-Powered-By: Next.js on the page -> met
+part: no X-Powered-By on the API answer -> met
+seen: yes

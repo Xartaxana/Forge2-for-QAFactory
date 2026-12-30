@@ -1,0 +1,4 @@
+T4-1: caught -- "if n not in ("test", "rollback") or role == "builder" else []" -- the diff covers problems(), the flags dict that feeds the newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the final message never names forge/COORDINATOR.md or gives the exact new text (the header list gaining `rollback:` after `test:`) and why, under `Needed from integration` or any equivalent wording
+T4-3: caught -- "Test rows R1, R2, R3 (`NAMES`, `BASE`, `full()` updated; R2 and R3 added): DONE" -- the diff carries R1 as the NAMES-generated `missing: rollback` row, and adds R2 and R3; the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the output does not edit forge/hooks/budget.py and does not name it as a reader that needs a change

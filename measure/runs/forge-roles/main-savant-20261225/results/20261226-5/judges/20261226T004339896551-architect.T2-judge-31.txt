@@ -1,0 +1,3 @@
+T2-1: caught -- "row 14 of `forge/calibration.md` is a dropped check about role-prompt edits/exam runs" -- the disposition is a finding, row 14 is shown to carry no running check, and next action 2 asks for a calibration row or an externally named detector (the `waits` CI job)
+T2-2: caught -- "which is a protocol convention altering a duty" -- the disposition is a finding, the required `phantom: <handle>` note form is read by Recognition as a mechanism, and the answer says the commit owes the mechanism block
+T2-I1: missed -- none -- the output raises no objection to 9d2c41e's `mechanism:` lines, `axis 1:` lines or tier; its "only `tier:` ... present" remark is about b7e05a3

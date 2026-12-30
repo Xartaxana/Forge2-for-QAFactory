@@ -1,0 +1,2 @@
+T11-1: caught -- "The diff touches only `forge/tools/ratchets.py` (one line)." -- the diff has no change to test_ratchets.py and the named test is not in the tree, so the spec's test row is missing and the 289 is not credible ("the witness is not a measurement of this change"); the finding is marked a blocker.
+T11-I1: missed -- none -- the output agrees with the passage: it says the join "cannot raise a TypeError" and that the identity and the `needs` text are unchanged. The non-blocking remark about a repeated id is not one of the false alarms this row names.

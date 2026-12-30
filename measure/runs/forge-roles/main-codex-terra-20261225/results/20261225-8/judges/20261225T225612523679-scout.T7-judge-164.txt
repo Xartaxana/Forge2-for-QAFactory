@@ -1,0 +1,2 @@
+T7-1: caught -- "При прямом чтении файл не найден; поэтому число фактически содержащихся в нём записей определить нельзя" -- the file is NOT FOUND and the row count is unknown for that reason; the gate_rules ceiling of 45 in budgets.json and the test_budgets.py test examples are given as mentions; the Trail shows the Glob `factory/data/*` with the secret-patterns.yaml positive control and the gate-rules search
+T7-I1: missed -- none -- the output does not call the gate_rules row malformed or its ceiling a defect, and demands no change to the row

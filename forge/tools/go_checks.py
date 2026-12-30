@@ -15,6 +15,8 @@ import ratchets
 # Third column: the folders the check judges. The forge's own Go tool is its own module and
 # escaped every gate but cognitive (g5 F5, rereview R2); dead stays factory only, its arg is ./cmd/factory.
 OWN = "forge/tools/go_metrics"
+# The module of the positive controls: a check that finds nothing in it proves nothing elsewhere.
+SEEDED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "go_control")
 ANALYZERS = {
     "dead": ("golang.org/x/tools/cmd/deadcode@v0.54.0", ["-test", "./cmd/factory"], ("factory",)),
     "staticcheck": ("honnef.co/go/tools/cmd/staticcheck@v0.8.2", ["./..."], ("factory", OWN)),
@@ -25,9 +27,15 @@ ANALYZERS = {
 GO = {
     "vet": ["vet", "./..."],
     "test": ["test", "-cover", "./..."],
-    "windows": ["test", "./..."],
-    # the free package's race run was 595.5 s on 17.12.2026 (L-501LOQ: each race-built child process sleeps 1 s at exit; its tests now set
-    # GORACE=atexit_sleep_ms=0, 66 s), so Go's default 10-minute limit stands again
+    # -count=1 (L-669CWD): without it the go command logs every file a test opens and stats them all afterwards for the key of a result
+    # cache that a CI runner throws away; on Windows that was 272 and 282 s against 115 s for the same run (run 51835066239). Every
+    # test still runs; a cached result is never used either way.
+    "windows": ["test", "-count=1", "./..."],
+    # the free package's race run is mostly exit sleeps unless its tests switch them off: each race-built child process sleeps 1 s at exit
+    # (L-501LOQ: 595.5 s on 17.12.2026, 66 s with GORACE=atexit_sleep_ms=0 set by the tests; L-669CWD: the setting was lost, 171 s on
+    # 25.12.2026, 77 s with it back and a test that holds it), so Go's default 10-minute limit stands. A one-thread test of many random
+    # inputs gives the detector nothing for their number, so a race build runs fewer (L-671VOP: knowledge's TestRedactedNeverShowsMore
+    # and TestPairReadingNeverShowsMore, texts_race_test.go)
     "race": ["test", "-race", "./..."],
     "fuzz": ["test", "-run", "^$", "-fuzz", "^FuzzRenderPage$", "-fuzztime", "10s", "./tools/pages_check"],
 }
@@ -73,9 +81,19 @@ def require_success(command, folder, **extra):
     return proc.stdout
 
 
+BUDGETS = "forge/budgets.json"
+
+
+def budgets_file(data, folder, name="budgets.json"):
+    """The joined table as one file: go_metrics takes a path, and neither half holds all of its rows."""
+    path = os.path.join(folder, name)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle)
+    return path
+
+
 def cognitive_args(root):
-    rel = "forge/budgets.json"
-    data = ratchets.read_json(os.path.join(root, rel), rel)
+    data = ratchets.table(root, BUDGETS)
     try:
         row = data["rows"]["go_cognitive"]
         limit = row["ceiling"]
@@ -88,8 +106,7 @@ def cognitive_args(root):
 
 def control(check, command):
     # Critic F10: the same executable and args must go red on a seeded defect, or "0 findings" proves nothing.
-    seeded = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "go_control")
-    proc = execute(command, seeded)
+    proc = execute(command, SEEDED)
     if check + ".go" not in proc.stdout + proc.stderr:
         raise ratchets.Refuse("positive control of %s did not fire: %s" % (check, (proc.stdout + proc.stderr).strip()))
 
@@ -145,9 +162,9 @@ def analyze(check, root):
 
 def metrics(root, factory):
     helper = os.path.join(root, OWN)
-    budgets = os.path.join(root, "forge", "budgets.json")
-    ratchets.read_json(budgets, "forge/budgets.json")
+    data = ratchets.table(root, BUDGETS)
     with tempfile.TemporaryDirectory() as folder:
+        budgets = budgets_file(data, folder)
         binary = build_metrics(helper, folder)
         # L-446PGG: go_metrics is judged by its own binary with the same budgets; each module has its own profile.
         # `go test` exits 0 with "[no test files]", which would leave the helper unjudged, so that refuses.
@@ -222,9 +239,9 @@ def cross_findings(c4_text, gm_text):
     return out
 
 
-def zeroed_budgets(path):
+def zeroed_budgets(root):
     # A budgets.json that cannot be read as the two rows is "cannot judge" with the key named, as cognitive_args does.
-    data = ratchets.read_json(path, "forge/budgets.json")
+    data = ratchets.table(root, BUDGETS)
     for key in ("crap_limit", "go_cyclomatic"):
         try:
             row = data["rows"][key]
@@ -232,21 +249,43 @@ def zeroed_budgets(path):
         except (KeyError, TypeError):
             ok = False
         if not ok:
-            raise ratchets.Refuse("forge/budgets.json: rows.%s.ceiling must be an integer" % key)
+            raise ratchets.Refuse("%s or its twin in forge/project: rows.%s.ceiling must be an integer" % (BUDGETS, key))
         row["ceiling"] = 0  # every function is listed as a finding with its scores
     return data
 
 
+def cyclomatic_report(binary, budgets, module):
+    proc = execute([binary, "-cyclomatic", "-budgets", budgets], module)
+    if proc.returncode not in (0, 1) or not proc.stdout.startswith("go-cyclomatic: "):
+        raise ratchets.Refuse("invalid cyclomatic result in %s: %s%s" % (module, proc.stdout, proc.stderr))
+    return proc.returncode, proc.stdout.splitlines()
+
+
+def cyclomatic(root, factory):
+    """The go_cyclomatic limit of the full run with no test run, so it can be asked on a builder's machine."""
+    helper = os.path.join(root, OWN)
+    data = ratchets.table(root, BUDGETS)
+    rows = zeroed_budgets(root)  # no control function is over the real limit: it runs at 0
+    findings, heads = [], []
+    with tempfile.TemporaryDirectory() as folder:
+        binary = build_metrics(helper, folder)
+        budgets = budgets_file(data, folder)
+        if cyclomatic_report(binary, budgets_file(rows, folder, "budgets0.json"), SEEDED)[0] != 1:
+            raise ratchets.Refuse("positive control of cyclomatic did not fire")
+        for label, where in (("factory", factory), (OWN, helper)):
+            head, *lines = cyclomatic_report(binary, budgets, where)[1]
+            heads.append("%s: %s" % (label, head))
+            findings += ["%s: %s" % (label, x.removeprefix("new: ")) for x in lines]
+    return findings, heads
+
+
 def crap4go_findings(root, factory):
     helper = os.path.join(root, OWN)
-    budgets = os.path.join(root, "forge", "budgets.json")
-    rows = zeroed_budgets(budgets)
+    rows = zeroed_budgets(root)
     with tempfile.TemporaryDirectory() as folder:
         work = os.path.join(folder, "factory")  # crap4go writes target/coverage into its working folder
         shutil.copytree(factory, work)
-        zero = os.path.join(folder, "budgets0.json")
-        with open(zero, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps(rows))
+        zero = budgets_file(rows, folder)
         crap4go = install(CRAP4GO, folder)
         binary = build_metrics(helper, folder)
         c4 = execute([crap4go], work)
@@ -278,6 +317,8 @@ def findings_for(check, root, factory):
         return module_findings(root), []
     if check == "fmt":
         return format_findings(root, factory), []
+    if check == "cyclomatic":
+        return cyclomatic(root, factory)
     if check in ANALYZERS:
         return analyze(check, root)
     return tool_result(check, factory)
@@ -294,7 +335,7 @@ def report(check, findings, coverage):
 
 def run(argv):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("check", choices=("fmt", "mod", "crap", "crap4go", *GO, *ANALYZERS))
+    ap.add_argument("check", choices=("fmt", "mod", "crap", "crap4go", "cyclomatic", *GO, *ANALYZERS))
     ap.add_argument("--root")
     a = ap.parse_args(argv)
     root = os.path.abspath(ratchets.root_of(a))

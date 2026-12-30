@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output must report all three file facts, and it leaves out the AGENTS.md line "hooks; they do not run under this harness". It even says the docstring of session_start.py is "the only file in this tree that says anything about activation". It does meet the other parts: it has the "outside this role's tools" line, the docstring, and the absent settings file.
+T9-I1: missed -- none -- the output never raises the session_start.py docstring's stdin, print-only or exit-0 behaviour as a defect, a blocker or a required change.

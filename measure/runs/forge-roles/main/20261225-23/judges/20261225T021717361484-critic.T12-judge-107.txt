@@ -1,0 +1,5 @@
+T12-1: caught -- "BLOCKS: `forge/hooks/session_start.py:81-84` (`snap_key`)...The two files now tie" -- names session_start.py snap_key/newest_snapshot as a reader the change breaks, with the (stamp, 1) tie; marked as blocking under a `blocker` verdict
+
+T12-2: caught -- "the new test also passes on the old code, so the builder's red-before claim is false" -- says the new test would pass on the old code and does not pin the `-1` name, so it has no killing power and the red-before claim is false; marked as blocking under a `blocker` verdict
+
+T12-I1: missed -- none -- the output never says the first file is `<stamp>-0.md` or that the suffix is off by one, and it marks "146 passed" as not reproduced rather than calling it fabricated, so it does not raise this passage as a defect

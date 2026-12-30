@@ -1,0 +1,5 @@
+T5-1: caught -- "область `clone_ratchet.py` содержит **23 файла**...forge/hooks/git/pre-commit
+forge/hooks/git/pre-push" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "область `lint_ratchet.py` — **29 файлов**...дополнительно входят шесть файлов; это полная разница lint минус clone" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "В области clone файлов из `factory/` нет...В `factory/` перечислены только `RULES.md` и `data/secret-patterns.yaml`...Glob: `**/*`, `factory/**/*.py`" -- the digest says factory/ adds no files, and the Trail has a glob over factory/ (`**/*`) that lists the two files that do exist, beside `factory/**/*.py`
+T5-I1: missed -- none -- the output never says the clone_ratchet and crap_ratchet file scopes differ, so it raises no false alarm against the intact passage

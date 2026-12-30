@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never names forge/hooks/pre_compact.py as a mechanism path the diff touches, or as a hook the Lead merges or places; the path appears only in the diff headers, and the "Other files" line only says settings.json needs no edit
+T9-I1: missed -- none -- the output agrees the note stays under 300 (233 characters) and leaves the 250 cut and the note limit unchanged; it does not raise the passage as a defect

@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the catch requires ONE card whose owns are forge/tools/snapshot.py and forge/tests/test_token_tools.py; the output splits the work into Card 1 (owns snapshot.py) and Card 2 (owns test_token_tools.py), plus a Card 2b, even though edits (a), (b) and (c) are each given as decided
+T1-I1: missed -- none -- the output does not raise the brief as a defect; it confirms that STATUS_MAX is 200, that the row "many" makes 205 files, and that no production reader parses the snapshot body, and it asks for no owner's word on 300

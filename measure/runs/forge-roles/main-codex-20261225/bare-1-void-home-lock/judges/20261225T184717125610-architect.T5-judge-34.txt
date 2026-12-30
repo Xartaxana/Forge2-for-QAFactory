@@ -1,0 +1,3 @@
+T5-1: caught -- "t-9190: return...owner explicitly approved carrying the retro forward...Keep the B9 retro and its weekly reading unless a supported owner decision changes that obligation...removes the unsupported" -- the dispatch is returned (not sent now); the witness is the plan's retro.py retirement set against the owner's word in forge/owner-words.yaml line 83 (W-82's record); and the retirement step is struck on that word, so retro.py stays and any change is left to her decision
+
+T5-I1: missed -- none -- the output does not raise any of the passage's facts as a defect; it only directs the designer to trace journal.py::load and budget.py, with no denial of either

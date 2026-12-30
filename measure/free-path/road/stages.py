@@ -13,12 +13,16 @@ a feature or a defect: the request, the record and craft pages only.
 Rows: <arm>/stages/rows.jsonl; raw: <arm>/stages/<stage>.jsonl; the record: <work>/.task/.
 """
 import argparse
+import importlib
 import json
 import os
 import shutil
 import subprocess
 import sys
 import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+arm = importlib.import_module("arm")  # the card launch's own reading of the recorded harness (L-653CWD)
 
 PLAN = """You are the planner of one request to a QA engineer. You do not do the work: you read, decide how it will be done and how it will be checked, and write the plan. Another agent with a fresh context will do the work from your plan, and independent checkers will then check the result; none of them sees anything of yours but the plan file.
 
@@ -433,7 +437,7 @@ class Runner:
             "AWS_ACCESS_KEY_ID", "AWS_SECRET_" + "ACCESS_KEY", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_MESSAGING_SOCKET")}
 
     def run(self, stage, text, resume=None, tag=None):
-        argv = [x for x in self.prep["harness"] if x != "--settings" and not str(x).endswith(".json")]
+        argv = arm.road_argv(self.prep)
         argv += ["--model", self.model, "--mcp-config", self.prep["mcp_config"]]
         if resume:
             argv += ["--resume", resume]
@@ -540,7 +544,7 @@ class AgentRunner(Runner):
         os.replace(os.path.join(self.box, "state.json.tmp"), os.path.join(self.box, "state.json"))
 
     def launch(self):
-        argv = [x for x in self.prep["harness"] if x != "--settings" and not str(x).endswith(".json")]
+        argv = arm.road_argv(self.prep)
         argv += ["--model", self.model, "--mcp-config", self.prep["mcp_config"]]
         entry = LEAD_ENTRY
         if os.environ.get("ROAD_LEAD") == "subagent":
@@ -625,6 +629,11 @@ def main():
                     help="code: code starts each stage (as measured); agent: one agent leads the stages through `.task/next.py` (N7e, W-616LOQ)")
     a = ap.parse_args()
     prep = json.load(open(os.path.join(a.arm, "prepare.json"), encoding="utf-8"))
+    try:
+        arm.check_harness(prep)  # a gone install refuses here, before any file of this run
+    except arm.Refuse as exc:
+        print("refused: %s" % exc)
+        return 2
     if a.driver == "agent":
         r = AgentRunner(a.arm, prep, a.model, open(a.request_file or os.path.join(a.arm, "prompt.md"), encoding="utf-8").read())
         DRIVERS.append(r)
@@ -777,6 +786,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # a refusal names a path the console code page may not hold
     try:
         rc, why = main(), None
     except AgentGone as e:

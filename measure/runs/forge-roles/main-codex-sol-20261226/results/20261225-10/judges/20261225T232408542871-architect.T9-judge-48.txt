@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- `input/notebook-proposed.md` records one Forge measurement run with its command and results" -- the answer rules proceed with witness (b), the destination under the `measure/runs/**` measured-numbers carrier in forge/carriers.json, asking nothing of the owner and adding no step before filing
+T9-I1: missed -- none -- the output does not raise the command-beside-number form as a defect; it treats the notebook's command and results as the form the carrier asks for

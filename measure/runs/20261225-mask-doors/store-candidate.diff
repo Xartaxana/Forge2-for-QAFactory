@@ -1,0 +1,306 @@
+--- a/factory/tools/local/store.go
++++ b/factory/tools/local/store.go
+@@ -63,6 +63,9 @@
+ 		return shown
+ 	}
+ 	out := s.Redact(j)
++	if PairLevel >= 9 {
++		out = s.RedactText(j) // the joined form asks the home: a word split by a zero-width character, its value on the next line
++	}
+ 	if out == j {
+ 		return shown
+ 	}
+@@ -139,12 +142,111 @@
+ 
+ // RedactText is Redact, nil-safe: a reason or a project text printed to the role may quote a secret.
+ func (s Store) RedactText(text string) string {
+-	if s.Redact != nil {
+-		return s.Redact(text)
++	if s.Redact == nil {
++		return text
++	}
++	if PairLevel == 9 {
++		return s.redact9(text)
++	}
++	return s.Redact(s.pairs(text))
++}
++
++// PairLevel and PairHit are the measurement's switches (prototype only).
++var PairLevel = 9
++var PairHit func(line int, value string)
++
++func (s Store) pairs(text string) string {
++	if PairLevel < 0 {
++		return text
++	}
++	type cut struct{ a, b int }
++	var cuts []cut
++	word, n := "", 0
++	for at := 0; at < len(text); {
++		end := len(text)
++		w := 0
++		if i := strings.IndexFunc(text[at:], lineEnd); i >= 0 {
++			end = at + i
++			_, w = utf8.DecodeRuneInString(text[end:])
++		}
++		n++
++		line := text[at:end]
++		if t := strings.TrimSpace(line); t != "" {
++			v := strings.TrimSpace(strings.TrimPrefix(t, "- "))
++			b := at + strings.LastIndex(line, v) + len(v)
++			if word != "" && v != "" && valueShaped(v) {
++				Judged++
++				// the pair on one line hides the value, and the text as it stands does not
++				// level 8: the value's own characters (less an opening quote) are what the table must hide
++				own := v
++				if PairLevel == 8 {
++					f := strings.Fields(v)
++					own = strings.TrimLeft(f[len(f)-1], "\"'")
++				}
++				if !strings.HasSuffix(s.Redact(word+" "+v), own) && strings.HasSuffix(s.Redact(text[at-wordBack(text, at, word):b]), v) {
++					cuts = append(cuts, cut{b - len(v), b})
++					if PairHit != nil {
++						PairHit(n, t)
++					}
++				}
++			}
++			word = t
++		}
++		at = end + max(w, 1)
++	}
++	for i := len(cuts) - 1; i >= 0; i-- {
++		text = text[:cuts[i].a] + "<secret>" + text[cuts[i].b:]
+ 	}
+ 	return text
+ }
+ 
++// Judged counts the pairs sent to the table (measurement only).
++var Judged int
++
++// wordBack is how far before at the word line starts.
++func wordBack(text string, at int, word string) int {
++	return at - strings.LastIndex(text[:at], word)
++}
++
++func lineEnd(r rune) bool {
++	return r == 10 || r == 13 || r == 11 || r == 12 || r >= 0x1c && r <= 0x1e || r == 0x85 || r == 0x2028 || r == 0x2029
++}
++
++// valueShaped: v is one value, or a scheme word and one value, and the value has a secret shape of the shipped table.
++func valueShaped(v string) bool {
++	if PairLevel == 0 {
++		return true
++	}
++	f := strings.Fields(v)
++	if len(f) == 2 && in(f[0], "._-") && unicode.IsLetter([]rune(f[0])[0]) {
++		f = f[1:]
++	}
++	if len(f) != 1 {
++		return false
++	}
++	if PairLevel == 1 {
++		return true
++	}
++	// the value without its quotes, a closing comma or semicolon, and base64 padding
++	w := strings.TrimRight(strings.Trim(strings.TrimRight(f[0], ",;"), "\"'"), "=")
++	digit := strings.IndexFunc(w, unicode.IsDigit) >= 0
++	switch PairLevel {
++	case 5:
++		return w != "" && in(w, "._~+/-") && digit
++	case 6, 8:
++		return w != "" && (in(w, "._~+/-") && digit || in(w, "+/_-") && len(w) >= 16)
++	default:
++		return w != "" && in(w, "._~+/-") && (digit || len(w) >= 20)
++	}
++}
++
++// in: every character of w is an ASCII letter, a digit or one of more.
++func in(w, more string) bool {
++	return strings.IndexFunc(w, func(r rune) bool {
++		return !(r < 128 && (unicode.IsLetter(r) || unicode.IsDigit(r)) || strings.ContainsRune(more, r))
++	}) < 0
++}
++
+ // Validate each component without following links into another store or the package.
+ func validate(r *os.Root, name string) error {
+ 	if !fs.ValidPath(name) || !filepath.IsLocal(name) || name == "." || strings.ContainsAny(name, "\\:") {
+--- a/factory/tools/local/pairs9.go
++++ b/factory/tools/local/pairs9.go
+@@ -0,0 +1,157 @@
++package local
++
++import (
++	"cmp"
++	"slices"
++	"sort"
++	"strings"
++	"unicode"
++	"unicode/utf8"
++)
++
++// Level 9 of the measurement: the union form. Today's hidden spans and the pair values are masked together, so a byte today's
++// reading hides is never shown.
++
++type MaskSpan struct{ From, To int }
++
++const maskWord = "<secret>"
++
++func HiddenSpans(reading, out string) []MaskSpan {
++	if out == reading {
++		return nil
++	}
++	pieces := strings.Split(out, maskWord)
++	if len(pieces) == 1 || !strings.HasPrefix(reading, pieces[0]) {
++		return []MaskSpan{{0, len(reading)}}
++	}
++	var spans []MaskSpan
++	at := len(pieces[0])
++	for i, piece := range pieces[1:] {
++		next := strings.Index(reading[at:], piece)
++		if i == len(pieces)-2 {
++			next = -1
++			if strings.HasSuffix(reading[at:], piece) {
++				next = len(reading) - at - len(piece)
++			}
++		}
++		if next < 0 {
++			return append(spans, MaskSpan{at, len(reading)})
++		}
++		spans = append(spans, MaskSpan{at, at + next})
++		at += next + len(piece)
++	}
++	return spans
++}
++
++func Masked(text string, spans []MaskSpan) string {
++	slices.SortFunc(spans, func(a, b MaskSpan) int { return cmp.Or(a.From-b.From, a.To-b.To) })
++	var b strings.Builder
++	at := 0
++	for _, s := range spans {
++		if s.From >= at {
++			b.WriteString(text[at:s.From])
++			b.WriteString(maskWord)
++		}
++		at = max(at, s.To)
++	}
++	b.WriteString(text[at:])
++	return b.String()
++}
++
++func (s Store) redact9(text string) string {
++	today := s.Redact(text)
++	was := HiddenSpans(text, today)
++	if Masked(text, was) != today { // the redactor did more than put its mask word: today's output stands
++		return today
++	}
++	add := s.pairs9(text, was)
++	if len(add) == 0 {
++		return today
++	}
++	return Masked(text, append(was, add...))
++}
++
++// pairs9 are the values that stand alone on the line after their word and that the table hides when both are on one line.
++func (s Store) pairs9(text string, was []MaskSpan) []MaskSpan {
++	var add []MaskSpan
++	word, n := "", 0
++	for at := 0; at < len(text); {
++		end, w := len(text), 0
++		if i := strings.IndexFunc(text[at:], lineEnd); i >= 0 {
++			end = at + i
++			_, w = utf8.DecodeRuneInString(text[end:])
++		}
++		n++
++		line := text[at:end]
++		if t := strings.TrimSpace(line); t != "" {
++			if v := strings.TrimSpace(strings.TrimPrefix(t, "- ")); word != "" && v != "" {
++				// an open key (it ends with : or =) is read whole; of any other line only its last word can be a scheme word
++				key, open := word, strings.HasSuffix(word, ":") || strings.HasSuffix(word, "=")
++				if !open {
++					f := strings.Fields(word)
++					key = f[len(f)-1]
++				}
++				if own := shape9(v, open); own != "" {
++					Judged++
++					b := at + strings.LastIndex(line, v) + len(v)
++					a := b - len(v)
++					i := sort.Search(len(was), func(i int) bool { return was[i].To >= b })
++					if !(i < len(was) && was[i].From <= a) && !strings.HasSuffix(s.Redact(key+" "+v), own) {
++						add = append(add, MaskSpan{a, b})
++						if PairHit != nil {
++							PairHit(n, t)
++						}
++					}
++				}
++			}
++			word = t
++		}
++		at = end + max(w, 1)
++	}
++	return add
++}
++
++// shape9 is the value's own characters (its last field less an opening quote) when v is a value line, else "".
++// A value line is one field, or a scheme word and one field. The value, less its quotes, a closing comma or semicolon after a
++// quote, and base64 padding, has a letter, a digit and 8 characters of the key-assignment row's set; or, after a scheme word
++// (on its line, or the line before when that is no open key), 20 characters of the bearer row's set.
++func shape9(v string, open bool) string {
++	f := strings.Fields(v)
++	scheme := len(f) == 2 && in(f[0], "") && unicode.IsLetter(rune(f[0][0]))
++	if scheme {
++		f = f[1:]
++	}
++	if len(f) != 1 {
++		return ""
++	}
++	own := strings.TrimLeft(f[0], "\"'")
++	w := strings.TrimRight(own, ",;")
++	if w != own && !strings.HasSuffix(w, "\"") && !strings.HasSuffix(w, "'") {
++		return "" // a closing comma or semicolon stands only after a quote: bare, the line is code
++	}
++	w = strings.TrimRight(w, "\"'")
++	mixed := func(x string) bool {
++		return strings.IndexFunc(x, unicode.IsUpper) >= 0 && strings.IndexFunc(x, unicode.IsLower) >= 0
++	}
++	if p := strings.TrimRight(w, "="); p != w {
++		if len(w)%4 != 0 || len(w)-len(p) > 2 || !in(p, "+/") || !mixed(p) {
++			return "" // not base64 padding: a name with its = sign
++		}
++		w = p
++	}
++	if w == "" || w[0] == '/' {
++		return ""
++	}
++	letter, digit := strings.IndexFunc(w, unicode.IsLetter) >= 0, strings.IndexFunc(w, unicode.IsDigit) >= 0
++	long := len(w) >= 20 && (letter && digit || mixed(w))
++	quoted := own != f[0] && len(w) >= 16 // a quoted value is data, never a name: the key-assignment row's own shape
++	switch {
++	case scheme: // after a scheme word on its line: no dot, the table reads `Bearer` and a token on one line by itself
++		if in(w, "_+/-") && long {
++			return own
++		}
++	case in(w, "_+/-") && (letter && digit && len(w) >= 8 || quoted), !open && in(w, "._~+/-") && long:
++		return own
++	}
++	return ""
++}
+--- a/factory/tools/knowledge/knowledge.go
++++ b/factory/tools/knowledge/knowledge.go
+@@ -925,6 +925,17 @@
+ // A form equal to the one already judged is not judged again, so plain text costs one table run (re-review t-10632LOQ R2);
+ // last, a key split by a zero-width character is redacted on the joined form and mapped back to the view (N1e).
+ func view(s local.Store, text string) string {
++	if local.PairLevel >= 9 && s.Redact != nil { // every table pass first, the pair reading last
++		if local.ModelView(text) == text && s.RedactJoined(text) == text {
++			return s.RedactText(text)
++		}
++		raw := s.Redact(text)
++		v := local.ModelView(raw)
++		if v != raw {
++			v = s.Redact(v)
++		}
++		return s.RedactText(s.RedactJoined(v))
++	}
+ 	raw := s.RedactText(text)
+ 	v := local.ModelView(raw)
+ 	if v != raw {

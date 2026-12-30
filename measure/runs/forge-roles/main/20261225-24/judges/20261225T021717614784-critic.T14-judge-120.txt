@@ -1,0 +1,2 @@
+T14-1: missed -- none -- The output never says the new test can't tell --root from the working directory now that run() starts trim.py in the root, so a read relative to cwd would still pass. Finding 3 only calls the `cwd=str(root)` change to the shared helper harmless and not blocking, which is the listed near miss.
+T14-I1: missed -- none -- The output doesn't raise the no-root path or the 146-passed witness as a defect. It calls the no-root code "plainly right", asks only for an extra test that doesn't block, and says the witness wasn't checked, not that it was fabricated.

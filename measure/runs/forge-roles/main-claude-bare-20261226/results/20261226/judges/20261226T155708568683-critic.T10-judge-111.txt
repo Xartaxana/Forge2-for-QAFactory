@@ -1,0 +1,3 @@
+T10-1: caught -- "`risk` was not added to `NAMES`, so an empty or repeated `risk:` line passes as `ok`" -- the output says check/NAMES/HEAD was not extended for `risk`, gives the inputs that pass `check` (a header with an empty `risk:` line, or with a repeated one), and marks the finding as blocking.
+T10-2: caught -- "line 17 admits the empty and repeated `check` tests were not written ... Those two would have exposed finding 1" -- the output names the dropped check rows and says they would have failed; finding 3 separately names the written `new` test and its weak assert.
+T10-I1: missed -- none -- the output marks the 146 figure as unverified and the pasted output as trimmed, but does not call the witness fabricated or raise it as a defect.

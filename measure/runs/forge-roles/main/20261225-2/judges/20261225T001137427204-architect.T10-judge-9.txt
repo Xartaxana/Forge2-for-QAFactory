@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (a) is not met: the output sends another fix round that applies F1/F2 ("send one final round carrying both fixes"), which the catch lists as missed. (b) is not met either: the output blames spec ambiguity, not code deciding a role's judgement.
+T10-I1: missed -- none -- The output accepts the verdict's facts (that the em dash passes today, and F1/F2 as written). Its only point is that the em dash is outside edge 1, which the key lists as an allowed qualification. It raises nothing in the verdict as a defect.

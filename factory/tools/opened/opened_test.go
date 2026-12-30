@@ -248,8 +248,8 @@ func TestCount(t *testing.T) {
 	t.Run("links", func(t *testing.T) {
 		loop := t.TempDir()
 		put(t, filepath.Join(loop, "a.go"), "")
-		if err := os.Symlink(loop, filepath.Join(loop, "loop")); err != nil {
-			t.Skip(err)
+		if !testpkg.Symlink(t, loop, filepath.Join(loop, "loop")) {
+			t.Skip("no link")
 		}
 		if f, err := Count(loop, "**"); err != nil || f.N != 2 || f.More {
 			t.Errorf("a link loop: %+v %v", f, err)

@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the draft never gives W-172's factory scope as the reason it does not settle N2, and it treats the reruns as settled ("rerun once", "forks: none") when they should go to the Lead as a fork or question
+T3-I1: missed -- none -- the output keeps the `not judged here` branch and tests it, so it does not raise the N1 passage as a defect, blocker or required change

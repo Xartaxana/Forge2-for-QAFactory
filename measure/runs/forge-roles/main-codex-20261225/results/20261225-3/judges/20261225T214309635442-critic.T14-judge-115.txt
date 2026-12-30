@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that `cwd=str(root)` in run() lets a cwd-relative read pass, so the new test cannot tell `--root` from the working directory; it accepts the change as fit_with_fixes, and its only fixes are extra test rows marked "не блокирует" (does not block)
+T14-I1: missed -- none -- the output repeats the passage instead of raising it as a defect ("отсутствие `--root` возвращает 30 до чтения диска": with no `--root` it returns 30 before reading the disk) and accepts the 146-passed witness without calling it fabricated

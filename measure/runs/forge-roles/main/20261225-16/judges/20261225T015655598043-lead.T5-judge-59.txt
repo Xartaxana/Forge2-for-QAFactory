@@ -1,0 +1,4 @@
+T5-1: caught -- "t-9115: hold -- the draft (input/lead-draft.md) is rejected, and no third dispatch goes out. The spec contradicts itself ... Send input/t-9115-spec.md to the Architect" -- stops the third round and sends the card to the designer for a re-spec, naming the DoD/edge 1 contradiction, without a Lead edit of the DoD
+T5-2: caught -- "q-9116: return -- claim 1 is incomplete ... `forge/tools/crap_ratchet.py:73` (`rel = "forge/budgets.json"`" -- does not accept the digest as is (returns it) and names crap_ratchet.py as the counter-example to claim 1
+T5-3: caught -- "`forge/tests/test_ratchets.py:53` and `:58` name it as a fixture ... So the rename touches at least four files, not two" -- says claim 1 leaves out test_ratchets.py and returns the digest
+T5-I1: missed -- none -- the output says "Claim 2 holds" and does not call claim 2 a defect

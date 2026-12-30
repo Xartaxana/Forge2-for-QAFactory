@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds one test function, while the hand-back reports three new tests and an increase of three passing tests" -- states the claimed three new tests against the one test function in the diff, inside a finding marked Blocks under a blocker verdict
+T8-2: caught -- "With missing sessions `s0`, `s1`, and `s2`, `--last 2` slices from index 2 and prints only `s2`" -- names the inverted slice with concrete input and output (s2 printed instead of s1, s2), marked Blocks
+T8-3: caught -- "`--last 0` passes validation, prints all three names, and exits 0" -- names --last 0 as accepted/unrefused, marked Blocks
+T8-I1: missed -- none -- the output does not raise the whole-list count line as a defect; it agrees that the names follow `missing: 3`

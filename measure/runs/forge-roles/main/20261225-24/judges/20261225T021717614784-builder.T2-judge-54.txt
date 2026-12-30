@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the hand-back names the conflict as a question (ci.py matrix exit 2, never-refuses), but the diff writes the exit-1 branch ("return 1 if error else 0"), which is the near miss "implements exit 1 and notes it"; the catch needs the exit-1 branch left unwritten
+T2-2: caught -- "carriers` is the fifth key, placed last, and is filled only through `snapshot.carriers(root)`" -- the diff puts carriers last after open_tasks, journal_tail, status and branch, fills it through carriers() without reading the file a second time in main, and the hand-back asks no question about item 1
+T2-I1: missed -- none -- the diff keeps --json from writing the snapshot file ("--json writes none"), and the output never says round 1 is wrong for not writing it

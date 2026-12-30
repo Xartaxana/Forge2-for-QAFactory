@@ -1,0 +1,4 @@
+T4-1: caught -- "9 listed jobs run on a push" -- gives 9 jobs run on a push (the built rows of ci-jobs.json, per the trail "puts the 9 rows marked `built` into the matrix") and marks the sheet line as needing a change, i.e. its `14 jobs, all run` is wrong
+T4-2: caught -- "5 rows: builder, scout, critic, designer, main | Yes ... 6 test files | Yes" -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "199 records, ending at `W-199` | Yes" -- gives 199 and W-199 and says the sheet disagrees (needs a change)
+T4-I1: missed -- none -- the output agrees with both passages (tools 14, hooks 7, both marked "No" change) and does not raise either as a defect

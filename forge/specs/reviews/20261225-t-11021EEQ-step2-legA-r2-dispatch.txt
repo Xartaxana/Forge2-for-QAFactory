@@ -1,0 +1,27 @@
+task: t-11021EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+forge/specs/reviews/20261225-step2-legA-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11017EEQ-2/legA-fix.diff
+owns:
+non-goals: no review of leg A anew: only the fix diff against the verdict's eight fixes; no review of the design; no mutation run beyond the seven survivors the verdict names; no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-step2-legA-code-r2.md in /home/user/Forge2-for-QAFactory: first line reviewed:88f16fc2, second line verdict: fit | fit_with_fixes | blocker, one line per finding 1 to 8 (fixed or not, where), the two sibling answers, a trail
+edges: (1) each of the eight fixes does what its Fix line says and nothing else. (2) the two defaults of finding 4 never overwrite a caller's value and no unknown becomes met. (3) the free forms' refusal text of checkGateRows is byte-equal to e2baf26b. (4) the seven mutants the verdict lists as survivors are killed by the new tests
+DoD: `cd /home/user/wt/t-11017EEQ/factory && go test -count=1 ./tools/rows/ ./tools/pages_check/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ ./tools/free/` passes on 88f16fc2, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the builder reported two: Input.Package has no default as NoChange and Hash now have; five more fields of data/record-schema.yaml name exit_check as a reader with no reading literal in exit_check (questions.answers, findings.question, links.check, results.question, reds.ground) -- answer each: a defect of this class with its fix line, or not one and why (S1-6 and seams Q20: a reference field's readers)
+test: the DoD command; the seven surviving mutants of the first verdict run again with go test -overlay over a plain copy, no source file of the worktree edited
+otherwise: a fix that adds logic the verdict did not ask -> named as a finding, a sibling the builder reported -> answered as a fix line or as not a defect with the reason
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (re-review: logic) ---
+
+A re-review of a fix round. It carries only the fix diff and the verdict.
+- The first verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legA-code.md (reviewed e2baf26b).
+- The fix diff e2baf26b..88f16fc2: /tmp/claude-0/s/647587854664/scratchpad/t-11017EEQ-2/legA-fix.diff. The tree at 88f16fc2: /home/user/wt/t-11017EEQ (read and run there; write nothing there).
+- The case: `re-review: logic` -- fixes 4 and 6 add branches the verdict itself prescribed (two defaults in Check, the word "at least one" for a story pair), so the Lead does not check the round alone.
+- The builder's notes to judge: the test of finding 4 sets Story and Stage (a zero Input returns at the stage lookup before the defaults); a non-nil empty Changed with an empty NoChange stays ""; tests added 80 lines against 21 of code, as the verdict's rows ask.
+- The two siblings in the header's `siblings:` line: answer each.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legA-code-r2.md, first line `reviewed:88f16fc2`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11021EEQ-1. About 600 words are enough.

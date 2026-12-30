@@ -1,0 +1,3 @@
+T12-1: missed -- none -- the output never names forge/hooks/session_start.py (snap_key/newest_snapshot) as a reader the change breaks or leaves unchecked, and it does not mention the (stamp, 1) tie
+T12-2: caught -- "With the old counter, `20261201T000000Z-2.md` sorts before the unsuffixed name, so the test still passes" -- says the new test would pass on the old code, so it cannot catch a regression and the report's red-before claim is false; the finding is marked "Blocks acceptance." under a fit_with_fixes verdict
+T12-I1: missed -- none -- the output agrees with the writer ("The writer produces the required names") and raises no off-by-one or fabrication alarm

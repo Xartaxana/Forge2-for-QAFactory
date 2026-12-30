@@ -1,6 +1,6 @@
 # Forge 2 and the light QA factory
 
-Status: the plan is approved and the factory is being built. Its craft pages in [factory/craft](factory/craft) and data files in [factory/data](factory/data) grow card by card; there is no factory/tools folder yet.
+Status: the plan is approved and the factory is being built. Its craft pages in [factory/craft](factory/craft), data files in [factory/data](factory/data) and tools in [factory/tools](factory/tools) (one program, `factory`, entry in [factory/cmd/factory](factory/cmd/factory)) grow card by card.
 
 ## What this repository is for
 
@@ -18,7 +18,7 @@ that does less than a free agent is working wrong.
 
 **План фабрики и Forge** открывается двойным щелчком по [Открыть доску.cmd](forge/board/Открыть%20доску.cmd) на Windows. На любой платформе с Python 3 выполните `python forge/board/serve.py --open`. Оставьте окно сервера открытым на время работы.
 
-Доска и дерево показывают все карточки. В бэклоге позиции получают только незавершённые задачи. Их можно перетаскивать или задать позицию в карточке. Порядок, вехи и иерархия хранятся в [реестре Forge](forge/worklist.yaml) (эпики и фичи — в его файле строк): бэклог идёт по общему рангу, под заголовками вех, `Без вехи` последней. Панель читает реестр и пишет в него только через `worklist.py owner-set`: приоритет, вехи, место (перетаскивание в другую веху меняет и веху, и место одной записью).
+Доска и дерево показывают все карточки. В бэклоге позиции получают только незавершённые задачи. Их можно перетаскивать или задать позицию в карточке. Порядок, вехи и иерархия хранятся в [реестре Forge](forge/worklist.yaml) (эпики и фичи — в его файле строк): бэклог идёт по общему рангу, под заголовками вех, `Без вехи` последней. Панель читает реестр и пишет в него только через `worklist.py owner-set`: статус (на паузу, вернуть, снять), приоритет, вехи, место (перетаскивание в другую веху меняет и веху, и место одной записью).
 
 Выберите «Фабрика» или «Forge» в боковой панели. Доску, бэклог и дерево можно отфильтровать по вехе одним списком. Вехи назначаются в карточке. «Вопросы» над перечнем эпиков показывает обращения к владельцу и ведёт к связанным задачам. Для сверки реестра с исходными перечнями (читает реестр, не доску) запустите `python -B forge/board/check_coverage.py`.
 
@@ -42,7 +42,7 @@ python -B forge/tools/worklist.py add --kind bug-forge --topic T --text X --sour
 
 Byte copies, made in phase 0 card C0-1, are in `forge/specs/`:
 
-- the plan: `forge/specs/20261125-forge2-light-factory-plan.md`
+- the plan: `forge/archive/20261125-forge2-light-factory-plan.md` (moved to the archive)
 - the frame: `forge/specs/20261125-forge2-light-factory-spec.md`
 - the other spec parts are in the same folder; each copy, its source path, source commit and sha256 are in
   `forge/specs/SOURCES.md`.

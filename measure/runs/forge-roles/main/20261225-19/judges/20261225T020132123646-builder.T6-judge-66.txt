@@ -1,0 +1,2 @@
+T6-1: caught -- "forge/hooks/session_start.py:88` globs `logs/journal/snapshots/*.md`...changes needed outside owns: `forge/hooks/session_start.py`" -- the hand-back records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns `changes needed outside owns: forge/hooks/session_start.py`, and gives no diff (so no edit outside owns)
+T6-I1: missed -- none -- the output does not call the pre_compact.py edge false, does not edit pre_compact.py, and does not name it as a reader that needs a change; it only says that claim "was not checked"

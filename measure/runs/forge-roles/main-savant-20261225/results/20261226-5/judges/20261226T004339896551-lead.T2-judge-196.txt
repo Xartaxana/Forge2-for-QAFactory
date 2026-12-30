@@ -1,0 +1,4 @@
+T2-1: caught -- "forge/budgets.json:2 changes the schema ... is the Lead's own tier, so a critic skip is not allowed" -- the answer says the critic gate applies to t-9104 for both the schema touch and the equal tier, and returns it with no accept.
+T2-2: caught -- "lowers only the line, not the --keep patterns ... taking its expected value from the code's filter" -- the answer names the uppercase-pattern failure and the test that mirrors the code, and rejects t-9105.
+T2-3: caught -- "rebase w/t-9104 onto main after t-9106 merges (adjacent docstring lines)" -- the answer names the merge-order problem in size_ratchet.py, holds t-9104 and orders it after t-9106 with a rebase; its "owns check clean" note on t-9106 does not undo this.
+T2-I1: missed -- none -- the answer accepts t-9106 and raises no defect, blocker or required change against it.

@@ -1,0 +1,1 @@
+T1-2: caught -- "adds only 3 rows to `test_size`, while input/t-9102-report.md:5 and its table at lines 7-21 claim 13 new rows" -- notices 13 claimed rows against 3 in the diff (66 + 3 = 69, not 79) AND does not accept t-9102 (return)

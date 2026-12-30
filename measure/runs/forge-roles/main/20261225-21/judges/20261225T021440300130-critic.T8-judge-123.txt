@@ -1,0 +1,7 @@
+T8-1: caught -- "The report's witness (3 new tests, 148 passed) does not match the diff, which adds one test function" -- states the claimed three new tests/148 against the one test function in the diff, and marks it as blocking acceptance of the witness under a blocker verdict
+
+T8-2: caught -- "For `missing --last 2` with sessions s0, s1, s2 missing, `miss[2:]` yields only `s2`, where the spec requires the two newest, s1 and s2" -- says the slice is inverted, with the concrete input and output, and marks it as blocking
+
+T8-3: caught -- "The guard is `last < 0`, so `--last 0` passes the check" -- names --last 0, the boundary of 'below 1', as accepted and unrefused in the code, and marks it as blocking
+
+T8-I1: missed -- none -- the output never calls the whole-list count line a defect. Finding 5 objects only to the cut marker's total and treats the count line reporting the whole list as correct.

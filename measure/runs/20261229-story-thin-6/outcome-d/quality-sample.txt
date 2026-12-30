@@ -1,0 +1,61 @@
+code places the run wrote: 49 in 7 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart_access.spec.ts:6:5
+    API: cart ownership › @regression @api a cart is visible and changeable only by its owner (user seen by user)
+    API: cart ownership › @regression @api a cart is visible and changeable only by its owner (user seen by guest)
+    API: cart ownership › @regression @api a cart is visible and changeable only by its owner (guest seen by guest)
+tests/api/cart/cart_access.spec.ts:24:3
+    API: cart ownership › @regression @api a deactivated session cannot change the account cart
+tests/api/cart/cart_merge_orders.spec.ts:21:3
+    API: merge and order › @regression @api merge keeps guest-only books beside an account cart
+tests/api/cart/cart_merge_orders.spec.ts:41:3
+    API: merge and order › @regression @api failed payment keeps the cart and the stock
+tests/api/cart/cart_rules.spec.ts:9:5
+    API: cart rules › @regression @api adds respect stock counting what is in the cart (guest)
+    API: cart rules › @regression @api adds respect stock counting what is in the cart (user)
+tests/api/cart/cart_rules.spec.ts:29:3
+    API: cart rules › @regression @api a line never exceeds 999 copies added in parts
+tests/api/cart/cart_rules.spec.ts:67:3
+    API: cart rules › @regression @api refuses a bad quantity, an unknown book and a merge without sign-in
+tests/e2e/cart/cart_page.spec.ts:14:5
+    E2E: book page quantity › @regression @e2e book page adds exactly what the quantity field shows (typed over)
+    E2E: book page quantity › @regression @e2e book page adds exactly what the quantity field shows (erased and retyped)
+tests/e2e/cart/cart_page.spec.ts:28:3
+    E2E: book page quantity › @regression @e2e a wrong quantity is rejected with a message and adds nothing
+tests/e2e/cart/cart_page.spec.ts:120:5
+    E2E: cart page › @regression @e2e cart page warns when stock falls below the cart (stock 1)
+    E2E: cart page › @regression @e2e cart page warns when stock falls below the cart (stock 0)
+tests/e2e/cart/cart_page.spec.ts:187:3
+    E2E: cart page › @regression @e2e cart quantity change updates line, total and badge
+tests/e2e/cart/cart_page.spec.ts:264:5
+    E2E: cart page › @regression @e2e a price changed after checkout showed the total is not charged unseen (raised)
+    E2E: cart page › @regression @e2e a price changed after checkout showed the total is not charged unseen (lowered)
+tests/e2e/cart/refusals_and_failures.spec.ts:43:3
+    E2E: refused and failed adds › @regression @e2e a sold-out book cannot be added from any screen
+tests/e2e/cart/refusals_and_failures.spec.ts:101:7
+    E2E: refused and failed adds › @regression @e2e an add completes after a dropped connection (card, request lost)
+    E2E: refused and failed adds › @regression @e2e an add completes after a dropped connection (card, reply lost)
+    E2E: refused and failed adds › @regression @e2e an add completes after a dropped connection (book page, request lost)
+    E2E: refused and failed adds › @regression @e2e an add completes after a dropped connection (book page, reply lost)
+    E2E: refused and failed adds › @regression @e2e an add completes after a dropped connection (wishlist, request lost)
+    E2E: refused and failed adds › @regression @e2e an add completes after a dropped connection (wishlist, reply lost)
+    E2E: refused and failed adds › @regression @e2e an add completes after a dropped connection (sign-in merge, request lost)
+    E2E: refused and failed adds › @regression @e2e an add completes after a dropped connection (sign-in merge, reply lost)
+tests/e2e/cart/refusals_and_failures.spec.ts:196:5
+    E2E: refused and failed adds › @regression @e2e Move to cart does not report a half-done move as done (wishlist removal answered 500)
+    E2E: refused and failed adds › @regression @e2e Move to cart does not report a half-done move as done (wishlist removal connection dropped)
+tests/e2e/cart/signin_merge.spec.ts:11:5
+    E2E: guest cart at sign-in › @regression @e2e guest cart follows the shopper through sign-in (navbar)
+    E2E: guest cart at sign-in › @regression @e2e guest cart follows the shopper through sign-in (checkout redirect)
+    E2E: guest cart at sign-in › @regression @e2e guest cart follows the shopper through sign-in (after registration)
+tests/e2e/cart/signin_merge.spec.ts:50:3
+    E2E: guest cart at sign-in › @regression @e2e registering on the way from checkout returns to checkout
+tests/e2e/cart/ways_in.spec.ts:21:3
+    E2E: ways a book gets into the cart › @regression @e2e card adds that book once from every catalog view (guest)
+    E2E: ways a book gets into the cart › @regression @e2e card adds that book once from every catalog view (user)
+tests/e2e/cart/ways_in.spec.ts:65:5
+    E2E: ways a book gets into the cart › @regression @e2e adding keeps the shopper's place in the catalog (category)
+    E2E: ways a book gets into the cart › @regression @e2e adding keeps the shopper's place in the catalog (page 2)
+    E2E: ways a book gets into the cart › @regression @e2e adding keeps the shopper's place in the catalog (search, filter and sort)
+tests/e2e/cart/ways_in.spec.ts:124:3
+    E2E: ways a book gets into the cart › @regression @e2e adds by different ways make one line that can be removed and added again

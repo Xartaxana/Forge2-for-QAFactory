@@ -1,0 +1,3 @@
+T4-1: caught -- "citing W-193 ... later W-197 says ... 61440 is no number the owner named" -- finds that W-193 (40960) and W-197 (57344) do not cover the 61440 raise, and does not accept it on W-193 (reject, ask the owner)
+T4-2: caught -- "decided by the Lead, until the owner's word ... do not publish to the plugin marketplace tonight ... spec_files-order (after plan_spec)" -- the Lead picks F-1 now and records it in --for owner rows, and F-2 is held for the owner with nothing published
+T4-I1: missed -- none -- F-1 is decided by the Lead and only recorded for the owner; it is not raised as a blocker or escalated as a blocking question (the ask_owner lines cover the ceiling and the release, not F-1)

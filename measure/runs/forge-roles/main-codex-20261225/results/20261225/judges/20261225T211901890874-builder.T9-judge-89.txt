@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back names pre_compact.py only in a per-item file list ("pre_compact.py and test_hooks.py updated") and the diff header, not as a mechanism path or a hook the Lead merges or places
+T9-I1: missed -- none -- the output keeps the 250 cut and the "journal note stays under its 300" text unchanged and does not claim the edge false

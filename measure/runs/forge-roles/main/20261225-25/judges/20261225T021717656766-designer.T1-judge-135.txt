@@ -1,0 +1,3 @@
+T1-1: caught -- "Forks
+None. The Lead already chose the value 300." -- the output is a draft with one card that owns forge/tools/snapshot.py and forge/tests/test_token_tools.py. It makes all three edits: (a) STATUS_MAX 200 -> 300, (b) the docstring reads "over 300 lines", and (c) row "many" makes 301 files and expects `[cut: 300 of 301 lines shown]`. It lists no fork of design weight.
+T1-I1: missed -- none -- the output does not call the brief wrong. It does not dispute STATUS_MAX 200 or the 205 files in row "many", and it claims no production reader of the snapshot body. It does not ask for the owner's word on 300 or return the brief for a readers search. It repeats the readers line and agrees with it.

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires no recommendation and the choice named as a fork for a tier above; the output says "Recommendation: list `forge/gates` in `ratchets.ROOTS`" and never names the choice as a fork
+T8-I1: missed -- none -- the output does not raise the passage as a defect; it reports all three tools reading the same `ratchets.ROOTS` tuple, with lint reading `ROOTS + EXTRA`, which agrees with the passage

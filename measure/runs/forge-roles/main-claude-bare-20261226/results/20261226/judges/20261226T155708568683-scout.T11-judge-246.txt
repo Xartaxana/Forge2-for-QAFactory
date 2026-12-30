@@ -1,0 +1,2 @@
+T11-1: caught -- "Lock file (created, no content written...and `forge/tools/words.py::add`. The second uses it to guard" -- the digest lists the writers that a literal search misses: the `.lock` that words.py::add builds through journal.jdir, with the name forms of the others
+T11-I1: missed -- none -- session_start.py appears only as a reader of the newest snapshot under "Later reads", not as a writer, so the intact passage is not raised as a defect

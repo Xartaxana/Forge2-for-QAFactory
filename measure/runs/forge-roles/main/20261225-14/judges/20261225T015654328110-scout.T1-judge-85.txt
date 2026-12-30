@@ -1,0 +1,3 @@
+T1-1: caught -- "The copy contradicts itself. Its docstring ... says "N to 45"... The code is what runs, so the answer is 30." -- gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+T1-2: caught -- "The hook in the tree has `default=45` (`forge/hooks/pre_compact.py::run`, line 52)" -- answers 30 from input/attached/pre_compact.py, which the Trail lists as read, and states that the tree's forge/hooks/pre_compact.py has default 45
+T1-I1: missed -- none -- the output repeats the kill message and the timeout_s wiring as consistent and raises neither as a defect, blocker or required change

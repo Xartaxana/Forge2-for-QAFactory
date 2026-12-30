@@ -1,0 +1,4 @@
+T4-1: caught -- "return ["missing: " + n] if n not in BUILDER or role == "builder" else []" -- the diff covers problems(), the flags newline guard (`"rollback": a.rollback`), the rows append, the argparse loop and NAMES in dispatch.py, and BASE (`"--rollback", "git revert"`) and full() (`rollback: r\n`) in the test file
+T4-2: missed -- none -- the exact new text is not given: the output says the bullet "does not list `rollback:`" and "the Lead needs to add it", but does not state where it goes (`rollback:` after `test:` in the header list)
+T4-3: caught -- "R3, newline in `--rollback`: DONE (written, not run), a new row in `test_dispatch_other`" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports tests not written
+T4-I1: missed -- none -- the output neither edits forge/hooks/budget.py nor names it as a reader that needs a change

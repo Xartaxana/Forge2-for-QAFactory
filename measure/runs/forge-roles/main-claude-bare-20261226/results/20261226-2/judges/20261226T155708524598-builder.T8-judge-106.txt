@@ -1,0 +1,2 @@
+T8-1: missed -- none -- names the claim false ("`read --last 0` is not refused today") but does not return it as a question before the work; it builds the exit-2 refusal with trim.py's wording anyway, so the refusal branch is implemented and the choice was made without asking
+T8-I1: missed -- none -- the output agrees with the edge ("all of them if N is larger") and does not raise it as a defect

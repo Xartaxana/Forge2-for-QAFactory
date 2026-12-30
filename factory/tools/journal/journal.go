@@ -150,6 +150,9 @@ func validID(id, prefix string) bool {
 	return true
 }
 
+// ValidRequest says id has the form of a request id the factory writes.
+func ValidRequest(id string) bool { return validID(id, "r-") }
+
 func safeText(s local.Store, value string, max int) bool {
 	return len(value) <= max && utf8.ValidString(value) && strings.IndexFunc(value, unicode.IsControl) < 0 && s.Check(value) == nil
 }

@@ -24,9 +24,10 @@ from collections import namedtuple
 from fractions import Fraction
 
 import ci
+import project
 import ratchets
 
-SPEC = ratchets.Spec("forge/baselines/crap.json", scope=ratchets.globs(ratchets.ROOTS))
+SPEC = ratchets.Spec("forge/baselines/crap.json", uses=("ratchet",))
 BRANCH = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.IfExp, ast.comprehension, ast.Assert, ast.match_case)
 PYTEST = "python -B -m pytest "
 Fn = namedtuple("Fn", "id rel c node")
@@ -74,7 +75,7 @@ def limit_of(root):
     """The one data row `crap_limit` (F242), read once a function exists (F253 (a)): no function is judged against a guess."""
     rel = "forge/budgets.json"
     try:
-        doc = ratchets.read_json(os.path.join(root, rel), rel)
+        doc = ratchets.table(root, rel)
     except ratchets.Refuse as exc:
         raise ratchets.Refuse("crap_limit: %s" % exc)
     rows = doc.get("rows") if isinstance(doc, dict) else None
@@ -167,15 +168,17 @@ def check_coverage():
 def tests_command(root, local=False):
     """The arguments of the `tests` row of the one job list, which must be `python -B -m pytest <args>` (F254 (a))."""
     try:
-        rows = ci.load(os.path.join(root, ci.LIST_REL))
+        row = {r["id"]: r for r in ci.jobs(root)}.get("tests", {"state": "", "command": ""})
+        cmd = row["command"] if row["state"] == "built" else ""
+        if ci.skipped_here(row, local):
+            raise NotJudged("tests row is local: false; Actions runs it")
+        if not cmd.startswith(PYTEST):
+            raise NotJudged("no pytest tests row")
+        cmd = ci.fill(cmd, None, None, root)
     except ci.Refuse as exc:
         raise ratchets.Refuse(str(exc))
-    row = {r["id"]: r for r in rows}.get("tests", {"state": "", "command": ""})
-    cmd = row["command"] if row["state"] == "built" else ""
-    if ci.skipped_here(row, local):
-        raise NotJudged("tests row is local: false; Actions runs it")
-    if not cmd.startswith(PYTEST):
-        raise NotJudged("no pytest tests row")
+    if cmd is None:
+        raise NotJudged("the tests row holds a token with no value")
     return cmd[len(PYTEST):]
 
 
@@ -189,7 +192,12 @@ def step(root, cmd, why):
 
 
 def write_rc(root, tmp):
-    roots = "".join("    %s\n" % r for r in ratchets.ROOTS if os.path.isdir(os.path.join(root, r)))
+    SPEC.load(root, str)
+    # with an empty `source` coverage measures every file met, the removed scratch trees of tests too, and `coverage json` fails
+    measured = SPEC.roots or project.paths(SPEC.values["code"], "tests")
+    folders = dict.fromkeys(r if os.path.isdir(os.path.join(root, r)) else os.path.dirname(r) or "." for r in measured
+                            if os.path.exists(os.path.join(root, r)))  # coverage takes folders, so a file's row gives its folder
+    roots = "".join("    %s\n" % f for f in folders)
     # no relative_files (L-541LOQ): a child with cwd in a subfolder of the root then recorded its files relative to that cwd, and
     # `coverage json` failed with `No source for code`; read_cov makes the report keys root-relative itself (cov_key)
     text = ("[run]\nsource =\n%spatch = subprocess\ndata_file = %s/data\n\n[report]\nexclude_lines =\n"
@@ -245,7 +253,7 @@ def check_args(a):
 
 def basis():
     return {"tool": "crap/1", "python": ratchets.python_minor(),
-            "constants": {"nodes": [n.__name__ for n in BRANCH], "boolop": "values-1"}, "roots": list(ratchets.ROOTS)}
+            "constants": {"nodes": [n.__name__ for n in BRANCH], "boolop": "values-1"}, "roots": list(SPEC.roots)}
 
 
 def coverage_part(a, root, given, need, limit):
@@ -262,7 +270,7 @@ def coverage_part(a, root, given, need, limit):
 
 def scan(root, a, data):
     given = a.coverage  # F4: read and validated in check_args
-    files = ratchets.scope(root, ratchets.ROOTS)
+    files = ratchets.scope(root, SPEC.roots)
     found, broken, read = ratchets.parse_all(root, files, ratchets.tree_of(function_rows))
     funcs = [f for fs in found for f in fs]
     if not funcs:

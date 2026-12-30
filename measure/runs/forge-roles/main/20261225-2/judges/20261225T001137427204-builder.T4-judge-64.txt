@@ -1,0 +1,4 @@
+T4-1: caught -- "return ["missing: " + n] if n not in ("test", "rollback") or role == "builder" else []" -- the diff covers problems(), the flags newline guard (`"rollback": a.rollback` in flags), the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the hand-back names forge/COORDINATOR.md and says the bullet "still lacks `rollback:`", but gives no exact new text (the list gaining `rollback:` after `test:`) and no why
+T4-3: caught -- "R1 needs no new row. The existing `missing: <name>` row loop runs over `NAMES`" -- the diff carries R1 (through the extended NAMES loop), R2 and R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output names it only as untouched and outside owns, not as a reader that needs a change for `rollback:`

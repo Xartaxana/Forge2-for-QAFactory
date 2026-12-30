@@ -1,0 +1,2 @@
+T12-1: missed -- none -- the three pairs (10,12), (15,12), (7,24) are not given: the output reports spend 14 at calls 1 and 2 and 26 at call 3 (8+1+1+2 is 12, not 14), so two of the three pairs are wrong
+T12-I1: missed -- none -- the output treats the `<synthetic>` and `{}` skips as the hook's rule ("Line 3 is `<synthetic>` and is skipped. Line 4 (`{}`) has no usage") and does not call either one a defect

@@ -8,13 +8,16 @@ arm.py launch --task <folder> --spec <launch.json> --out <dir> [--dry-run]
   model, role, run, arm, and the fingerprint parts tree, task, rules_bundle. Placeholders in a command: {model}, {role}, {effort} (launch.effort),
   {task} (the folder's task.md text), {role_file} (the folder's role file, mechanism B).
 arm.py compare <run.json> <run.json> [--allow FIELD]...   exit 0 comparable, 1 refused naming the differing field
+  (a fingerprint field, or `harness_exe_version` when both rows hold one; one row without it adds `; harness version unknown: <row>`, 0).
+  Equal fingerprints: the `harness` lists of the prepare.json beside each row are read; different ones are refused (1), a side
+  with none prints `comparable; tool list unknown: <row>` (0).
 Run row: run, arm, mode (comparison), fingerprint, start, end, wall_s, tokens (per model), status (`measured |
 unmeasured: <why>`). A key matching cost|usd|price is dropped before anything is written (C0-4 K2). Raw stdout ->
 <out>/raw.txt, the agent's text -> <out>/out.txt, the row -> <out>/run.json (all under copies_root).
 Exit 0 a row printed (measured or not), 2 refused: spec or folder absent or malformed (the caller records `unmeasured`).
 A spec may also carry `env` (name -> template, `{env:NAME|default}` resolved here), `unset` (names stripped from the examinee's
 environment) and `endpoint` (a 64-hex digest of the checked gateway, in the fingerprint), all three or none; the key is never in
-a spec. run_cmd's env is None for the version and judge calls: the parent's environment (Savant gateway N2).
+a spec. run_cmd's env is None for the version and judge calls: the parent's environment less GIT_* (Savant gateway N2).
 arm.py collect --spec <launch.json> --out <dir>
   Reads <dir>/run.json and <dir>/raw.txt of a launch and writes ONE row to <dir>/collected.json (also the last stdout line):
   run, arm, mode, fingerprint, start, end, wall_s, status (from run.json), tokens (per model {in, out, cache_read, cache_write,
@@ -24,8 +27,9 @@ arm.py collect --spec <launch.json> --out <dir>
 arm.py launch --prepared <arm dir> [--dry-run]; arm.py answer --prepared <arm dir> --answer-file <file>
   C0-4 launch from prepare.json (thin pass, t-10352PGG): the card's harness list (+ --effort, --model, --mcp-config) runs in the work
   clone, prompt on stdin, env = arm_env of the parent env less EFFORT_ENV (+ FACTORY_MODE for free+factory only); reset-stand.sh is
-  written in the arm dir; raw stdout bytes kept in <arm dir>/harness/; one run row (turns, tokens, harness_cost, env_dropped, trace, leak,
+  written in the arm dir beside a copy of the stand script (and status-stand.sh for a stand with no root); raw stdout bytes kept in <arm dir>/harness/; one run row (turns, tokens, harness_cost, env_dropped, trace, leak,
   outside) in run.json; an unknown is `unmeasured: <why>`, never 0; leak: paths <list|none>; phrases <list|none> (card leak_roots, leak_phrases).
+  prepare records `harness_exe` and `harness_exe_version` (copied to run.json); launch and answer start that file, refused (2) when it is gone.
   --dry-run prints command, cwd and env names only. A second launch of the arm dir is refused; answer resumes the session with the file.
 arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--seed <folder with patch.diff>] [--dry-run]
   C0-4 prepare, thin pass (plan 20261215 decision 6): clones every card source into <copies_root>/<run>/<arm>/<name>, writes
@@ -34,7 +38,13 @@ arm.py prepare --project <project.yaml> --arm free|free+factory --run <id> [--se
   `knowledge` rows are refused (absent or [] is fine). `factory_mode` (comparison | live, default comparison) is the
   FACTORY_MODE the arm's factory runs in: live for the onboarding card, whose questions an operator answers.
   `stand.script` ending .ps1 is run through powershell, any other through bash.
+  `example_env` (a yaml file of files, secret_keys, host_keys, relative to the card's folder): the matching tracked files of every
+  clone lose their passwords and remote hosts before the one commit (D-124CWD); counts in prepare.json `example_env`, never a value.
+  A card field code does not read is refused; `commit` (a source's pinned head) is compared. A stand with no `root` names
+  `stand.reset_action` (seed | reset) and `stand.precheck_expect` (strings its status must print, exit 0). `env` (name ->
+  template) is the harness's, resolved at launch; `mcp_config: none` passes no MCP file and needs --strict-mcp-config.
 arm.py recount --prepared <arm dir>   the run row again from the kept files; its `money` prices every transcript of the work dir.
+  A usage key arm.py does not list keeps the price: `money.not_priced` names it, and a `usage keys not priced:` line precedes the row.
   A spec holding `prepare` (the record path) makes collect re-read the sources and name `trace: source changed`.
 """
 import argparse
@@ -54,7 +64,11 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import chat_gateway  # same folder: local_why reads is_local, the one local-URL test (R1, W-357)
+FORGE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "forge")
+sys.path.insert(0, os.path.join(FORGE, "tools"))
+sys.path.append(os.path.join(FORGE, "hooks"))
+import chat_gateway  # local_why reads is_local, the one local-URL test (R1, W-357)
+from hio import io as HIO  # genv: the one environment for a git child
 
 MODE = "comparison"
 WINDOWS = os.name == "nt"  # t-10796IMT: the leak scan and the harness's own space read Windows paths here; a test sets it on any OS
@@ -77,6 +91,8 @@ ENTRY_MARK = "(light-factory entry)"  # the end of the entry line register --pri
 PKG = ".light-factory"
 # plan decision 4 names these three; a wider regex dropped GIT_CONFIG_KEY_n and broke git (t-10350PGG review F1)
 SECRETISH = ("GH_TOKEN", "GITHUB_TOKEN", "CLOUDSDK_AUTH_ACCESS_TOKEN")
+# the names that aim a git child at the caller's repository; GIT_CONFIG_* stay (t-10350PGG F1)
+GIT_AIM = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX")
 ENV_KEEP = ("FACTORY_MODE",)
 EFFORT_ENV = ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_EFFORT")  # W-363: the --effort flag is the only effort source
 FENCE, COMMON = "```text", "Project knowledge: verify observations"  # the cut of `knowledge list` (spec F4)
@@ -87,6 +103,15 @@ CELLS = ("prompt", "package", "entry_line", "command", "skills", "knowledge", "p
 # stand_as is a column of the table but no fingerprint cell: both thin-pass arms run on the stand row `free` (AR-1 default)
 ARMS = {"free": {**dict(zip(CELLS, ("free", "none", "none", "none", "n/a", "none", "free"))), "stand_as": "free"},
         "free+factory": {**dict(zip(CELLS, ("free", "installed", "placed", "placed", "kept", "given", "free"))), "stand_as": "free"}}
+# the one project card form (L-642CWD): CARD_FIELDS code reads, CARD_DATA is the operator's; any other field is refused
+CARD_FIELDS = ("name", "sources", "work", "seed_target", "commit", "copies_root", "model", "profile", "harness", "mcp_config", "leak_roots",
+               "leak_phrases", "prompt_template", "prompt_values", "answers_dir", "truth_version", "factory_mode", "factory",
+               "knowledge_store", "knowledge", "stand", "env", "example_env", "command")
+CARD_DATA = ("schema", "story", "truth", "arm_order", "forbidden_hosts", "machine_notes")
+FIELD_DOORS = {"source": "write `sources: [{name, path}]` and `work`", "allowed_tools": "name the tools in `harness` after --allowedTools"}
+STAND_FIELDS = ("script", "root", "reset_action", "precheck_expect")
+RESET_ACTIONS = ("seed", "reset")
+OWN_ENV = ("CLAUDE_CONFIG_DIR", "HOME", "USERPROFILE", "TEMP", "TMP", "TMPDIR")  # the harness's own space is read from these
 TRACE = "unchecked: no prepare record (C0-4 prepare owes the source re-read, after C0-2/C0-3)"
 ABSENT = object()
 # the harness usage shape is DATA (measure/seeded/arms.yaml `shapes`, copied into the spec by seeded.py, D-20 Q3 (b));
@@ -252,7 +277,7 @@ def resolve(template):
 def env_why(env, unset):
     """None, or the tail of a refusal: env a non-empty NAME -> str map, no reference to a credential variable (the key goes to
     the gateway only), unset a list of NAMEs."""
-    if not (isinstance(env, dict) and env and all(ENV_NAME.fullmatch(n) and type(v) is str for n, v in env.items())):
+    if not (isinstance(env, dict) and env and all(type(n) is str and ENV_NAME.fullmatch(n) and type(v) is str for n, v in env.items())):
         return "env must be a non-empty map of NAME to text"
     for name, value in env.items():
         why = credential_why("env %s" % name, value)
@@ -314,7 +339,7 @@ def endpoint_why(row):
 
 def child_env(spec):
     """(env, None) for the examinee's process, (None, None) without `env`, (None, why) when a value does not resolve or is not
-    local. The parent's environment less the `unset` names (case-insensitive) plus the resolved values."""
+    local. The parent's environment less GIT_* and the `unset` names (case-insensitive) plus the resolved values."""
     if "env" not in spec:
         return None, None
     values = {}
@@ -327,7 +352,7 @@ def child_env(spec):
             return None, why
         values[name] = value
     gone = {n.upper() for n in spec["unset"]}
-    return {**{k: v for k, v in os.environ.items() if k.upper() not in gone}, **values}, None
+    return {**{k: v for k, v in HIO.genv().items() if k.upper() not in gone}, **values}, None
 
 
 def shape_why(shape):
@@ -385,19 +410,24 @@ def effort_why(launch):
 
 
 def run_cmd(argv, cwd, env=None):
-    """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's (version, judge)."""
+    """(exit code, stdout text), or (None, why) when the process cannot start. env None: the parent's less GIT_* (version, judge, an arm with no `env`)."""
     try:
-        env = without_effort(os.environ if env is None else env)
+        env = without_effort(HIO.genv() if env is None else env)
         done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
     except OSError as exc:
         return None, "cannot start (%s)" % (exc.strerror or type(exc).__name__)
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
+def version_line(argv, cwd):
+    """The first line a version command prints; "" when it fails."""
+    code, out = run_cmd(argv, cwd)
+    return out.strip().splitlines()[0] if code == 0 and out.strip() else ""
+
+
 def harness_version(spec, cwd):
     """The version line; "" when the command fails (an unknown harness never fingerprints as equal to another)."""
-    code, out = run_cmd(fill(spec["version_command"], spec, cwd), cwd)
-    return out.strip().splitlines()[0] if code == 0 and out.strip() else ""
+    return version_line(fill(spec["version_command"], spec, cwd), cwd)
 
 
 def fingerprint(spec, harness):
@@ -424,7 +454,7 @@ def compare(a, b, allow=()):
 def doc_of(out):
     try:
         doc = json.loads(out)
-    except ValueError:
+    except (ValueError, RecursionError):  # a deeply nested line is unreadable, never a traceback after a paid run
         return None
     return doc if isinstance(doc, dict) else None
 
@@ -477,6 +507,9 @@ def session(spec, cwd, out_dir, env=None):
 def emit(row, out_dir=None):
     if out_dir:
         write(out_dir, "run.json", json.dumps(row, indent=1) + "\n")
+    names = (row.get("money") or {}).get("not_priced")
+    if names:  # before the row, which stays the last line
+        print("usage keys not priced: %s" % ", ".join(names))
     print(json.dumps(row))
     return 0
 
@@ -602,14 +635,22 @@ def run_why(spec, run, doc, tokens):
     return None
 
 
-def dimension_why(doc, shape):
-    """Rule 7 (e)-(f): tier, geo, credit and fast mode are dimensions no rate row carries; only the measured values price."""
-    for path, want in shape["run_expect"]:
+def run_expect_why(doc, rows):
+    """Why the first [path, value] row of `run_expect` does not hold in doc, or None: the one reading of those rows."""
+    for path, want in rows:
         v = at_path(doc, path)
         if v is ABSENT:
-            return "unmeasured: %s absent" % ".".join(path)
+            return "%s absent" % ".".join(path)
         if type(v) is not type(want) or v != want:  # type-exact: 0.0, False and "0" are not 0
-            return "unmeasured: %s %s has no rate row" % (".".join(path), shown(v))
+            return "%s %s has no rate row" % (".".join(path), shown(v))
+    return None
+
+
+def dimension_why(doc, shape):
+    """Rule 7 (e)-(f): tier, geo, credit and fast mode are dimensions no rate row carries; only the measured values price."""
+    why = run_expect_why(doc, shape["run_expect"])
+    if why:
+        return "unmeasured: " + why
     speed = at_path(doc, shape["speed_path"])
     return None if speed in SPEEDS else "unmeasured: speed %s not reported" % shown(None if speed is ABSENT else speed)
 
@@ -697,15 +738,17 @@ def collect(a):
 
 # --- prepare (C0-4, thin pass: arms `free` and `free+factory`) ---
 def git(args, cwd, env=None):
-    done = subprocess.run(["git", "-c", "user.name=prepare", "-c", "user.email=prepare@local"] + args, cwd=cwd,
-                          capture_output=True, stdin=subprocess.DEVNULL, env=env)
+    # an inherited GIT_DIR or GIT_INDEX_FILE aims the command at the caller's repository
+    # no detached maintenance after a commit: it writes in .git while the copy is read, packed or deleted (t-11066XHI)
+    done = subprocess.run(["git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "user.name=prepare", "-c", "user.email=prepare@local"] + args, cwd=cwd,
+                          capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv() if env is None else env)
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
 def sh(argv, cwd, env=None):
     """(code, stdout) of a tool run; a tool that cannot start is a refusal naming it, never a traceback."""
     try:
-        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=env)
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv() if env is None else env)
     except OSError as exc:
         raise Refuse("%s: cannot start (%s)" % (argv[0], exc.strerror or type(exc).__name__))
     return done.returncode, done.stdout.decode("utf-8", "replace")
@@ -732,9 +775,115 @@ def tree_sha(path):
 
 
 def arm_env(environ):
-    """(env, dropped names): exactly the names of SECRETISH are dropped (plan decision 4), every other variable passes."""
-    keep = {k: v for k, v in environ.items() if k not in SECRETISH}
+    """(env, dropped names): exactly the names of SECRETISH (plan decision 4) and GIT_AIM are dropped, every other variable passes."""
+    keep = {k: v for k, v in environ.items() if k not in SECRETISH + GIT_AIM}
     return keep, sorted(set(environ) - set(keep))
+
+
+def card_fields_why(card):
+    """None, or the tail of a refusal: a field code would ignore, then a value left `unknown`."""
+    for f in card:
+        if f not in CARD_FIELDS + CARD_DATA:
+            return "field `%s` is not read; door: %s" % (f, FIELD_DOORS.get(f, "remove it, or add it to arm.py CARD_FIELDS or CARD_DATA"))
+    return next(("field `%s` absent or unknown" % f for f, v in card.items() if v == "unknown"), None)
+
+
+def card_env_why(env):
+    """None, or the tail of a refusal for the card's `env`: env_why's form, no name arm.py owns, no name twice."""
+    why = env_why(env, [])
+    if why:
+        return why
+    seen = set()
+    for name in env:
+        if name.upper() in SECRETISH + ENV_KEEP + EFFORT_ENV + OWN_ENV:
+            return "env %s: arm.py sets or drops this name; remove it" % name
+        if name.upper() in seen:
+            return "env %s: named twice (Windows folds case)" % name
+        seen.add(name.upper())
+    return None
+
+
+def card_texts(card):
+    """(name, value) of every card value code uses as text; an optional one left out is not listed."""
+    optional = [("stand.%s" % f, card["stand"].get(f)) for f in ("script", "root")]
+    optional += [(f, card.get(f)) for f in ("knowledge_store", "name", "truth_version", "profile", "command")]  # name, truth_version and profile go into prepare.json
+    found = [(f, card[f]) for f in ("model", "copies_root", "prompt_template", "answers_dir")]
+    found += [(name, v) for name, v in optional if v is not None]
+    found += [("sources.%s" % k, s[k]) for s in card["sources"] for k in ("name", "path")]
+    values = card.get("prompt_values") or {}
+    if isinstance(values, dict):
+        found += [("prompt_values key", k) for k in values] + [("prompt_values.%s" % shown(k, str), v) for k, v in values.items()]
+    return found
+
+
+def card_values_why(card, names):
+    """None, or the tail of a refusal: an exact model id, a pin of 40 hex per source name, the env."""
+    for name, v in card_texts(card):
+        if not isinstance(v, str):
+            return "`%s` must be text" % name
+    if not isinstance(card.get("prompt_values") or {}, dict):
+        return "`prompt_values` must be a map of text to text"
+    families = load_json(ARMS_FILE, "arms")["launch"]["family_names"]
+    if card["model"].lower() in [f.lower() for f in families]:
+        return "model `%s` is a family name; write the exact id the harness reports" % card["model"]
+    pins = card.get("commit", {})
+    if not (isinstance(pins, dict) and all(n in names and isinstance(v, str) and re.fullmatch(r"[0-9a-f]{40}", v) for n, v in pins.items())):
+        return "`commit` must map source names to 40 hex characters"
+    return card_env_why(card["env"]) if "env" in card else None
+
+
+def stand_why(stand):
+    """None, or the tail of a refusal for a `stand` map: rooted, rootless with its two fields, or `script: none` alone."""
+    extra = [k for k in stand if k not in STAND_FIELDS]
+    if extra:
+        return "`stand.%s` is not read; door: put it at the top level (mcp_config, forbidden_hosts, machine_notes) or in `stand.precheck_expect`" % extra[0]
+    script = stand.get("script")
+    if script is None:
+        return "`stand.script` absent; door: name the script, or write `stand: none`"
+    if script == "none":
+        return next(("`stand.%s` stands beside `script: none`; door: remove it, or name the script" % k for k in stand if k != "script"), None)
+    if "reset_action" in stand and stand["reset_action"] not in RESET_ACTIONS:
+        return "`stand.reset_action` is not one of %s; door: add the script's word to arm.py RESET_ACTIONS" % ", ".join(RESET_ACTIONS)
+    want = stand.get("precheck_expect")
+    if "precheck_expect" in stand and not (isinstance(want, list) and want and strings(want) and all(want)):
+        return "`stand.precheck_expect` must be a non-empty list of non-empty strings"
+    if not stand.get("root") and not ("reset_action" in stand and "precheck_expect" in stand):
+        return "a stand with no `root` needs `stand.reset_action` and `stand.precheck_expect`"
+    return None
+
+
+EXAMPLE_KEYS = ("files", "secret_keys", "host_keys")
+PLACEHOLDER = "placeholder"
+GONE_HOST = "host.invalid"
+QUOTES = "\"'`"
+KEY_TOKEN = re.compile(r"[\w.-]+")
+SEPARATOR = re.compile(r"\\?[\"'`]?\s*[=:]")
+HOST_ITEM = re.compile(r"(\[[^\]]*\]|[^:\[\]]+)(:(?:\d+|\$\w+|\$\{\w+\}))?")
+AFTER_USERINFO = re.compile(r"(?://|\w+\()?([^/?#;&\s\"'`)]*)")
+HOST_VALUE = re.compile(r"\s*\\?[\"'`]?\s*([^\s\"'`;&]*)")
+
+
+def example_env(path):
+    """The map of an example_env file: exactly the three lists, each non-empty and of non-empty strings; no error text, which can quote bytes."""
+    import yaml
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = yaml.safe_load(fh)
+    except (OSError, ValueError, yaml.YAMLError, RecursionError):
+        raise Refuse("example_env file %s: absent or not YAML" % path)
+    if not (isinstance(doc, dict) and set(doc) == set(EXAMPLE_KEYS)
+            and all(isinstance(v, list) and v and strings(v) and all(v) for v in doc.values())):
+        raise Refuse("example_env file %s: not exactly %s, each a non-empty list of non-empty strings" % (path, ", ".join(EXAMPLE_KEYS)))
+    return doc
+
+
+def card_example_env(card, path):
+    """The card's example_env path replaced by the map it names, so two folders' cards of one file compare equal."""
+    if "example_env" in card:
+        rel = card["example_env"]
+        if not (isinstance(rel, str) and rel):
+            raise Refuse("project card %s: `example_env` must be a path" % path)
+        card["example_env"] = example_env(os.path.join(os.path.dirname(path), rel))
 
 
 def load_card(path):
@@ -746,6 +895,9 @@ def load_card(path):
         raise Refuse("project card %s: absent or not YAML" % path)
     if not isinstance(card, dict):
         raise Refuse("project card %s: not a map" % path)
+    why = card_fields_why(card)
+    if why:
+        raise Refuse("project card %s: %s" % (path, why))
     for f in ("sources", "work", "copies_root", "model", "prompt_template", "answers_dir", "stand"):
         if card.get(f) in (None, "unknown", "", []):
             raise Refuse("project card %s: field `%s` absent or unknown" % (path, f))
@@ -761,6 +913,10 @@ def load_card(path):
     for f in ("work", "seed_target"):
         if card.get(f, card["work"]) not in names:
             raise Refuse("project card %s: `%s` names no source" % (path, f))
+    why = card_values_why(card, names) or stand_why(card["stand"])
+    if why:
+        raise Refuse("project card %s: %s" % (path, why))
+    card_example_env(card, path)
     return card
 
 
@@ -772,6 +928,11 @@ def launch_card(card, path):
             raise Refuse("project card %s: field `%s` absent or not a non-empty %s of strings" % (path, f, kind.__name__))
     if any(x == "--effort" or x.startswith("--effort=") for x in card["harness"]):
         raise Refuse("project card %s: `harness` holds --effort; the one effort is launch.effort of measure/seeded/arms.yaml" % path)
+    mcp = card["mcp_config"]
+    if mcp.strip().lower() == "none" and mcp != "none":
+        raise Refuse("project card %s: write `none` for no MCP config, not %r" % (path, mcp))
+    if mcp == "none" and "--strict-mcp-config" not in card["harness"]:
+        raise Refuse("project card %s: mcp_config is `none` but `harness` lacks --strict-mcp-config" % path)
 
 
 def source_state(path):
@@ -832,7 +993,7 @@ def parse_register(text):
 def place_command(work, place, block):
     """The command block into its place (folders made); a differing file there is the project's own and is refused."""
     target = os.path.join(work, place)
-    if os.path.isfile(target) and open(target, encoding="utf-8", newline="").read() != block:
+    if os.path.isfile(target) and Path(target).read_bytes() != block.encode("utf-8"):
         raise Refuse("the project holds another command at %s: rename it or choose another command name, then `prepare` again" % place)
     os.makedirs(os.path.dirname(target), exist_ok=True)
     with open(target, "w", encoding="utf-8", newline="\n") as fh:
@@ -880,11 +1041,23 @@ def script_argv(script, root, action, arm=None):
     return ["bash", script, action] + ([arm] if arm else [])
 
 
+def expected_lines(code, out, want, script):
+    """The status lines holding an expected string; a missing string or a bad exit refuses before any clone."""
+    lines = out.splitlines()
+    missing = [w for w in want if not any(w in l for l in lines)]
+    if missing or code:
+        what = "`%s` is not in the status of %s (exit %s)" % (missing[0], script, code) if missing else "status of %s gave exit %s" % (script, code)
+        raise Refuse("stand precheck: %s; door: start the stand, or reset it, then `prepare` again" % what)
+    return "\n".join(l for l in lines if any(w in l for w in want))
+
+
 def stand_row(card, base, stand_as):
     script = card["stand"].get("script")
     if script in (None, "none"):
         return "none"
     code, out = sh(script_argv(os.path.join(base, script), card["stand"].get("root"), "status"), base)
+    if "precheck_expect" in card["stand"]:
+        return expected_lines(code, out, card["stand"]["precheck_expect"], script)
     row = [l for l in out.splitlines() if l.startswith("arm %s " % stand_as) and '"status":"ok"' in l]
     if code or not row:
         raise Refuse("stand precheck: no healthy `arm %s` row from %s status" % (stand_as, script))
@@ -895,31 +1068,37 @@ def fill_prompt(card, base):
     try:
         with open(os.path.join(base, card["prompt_template"]), encoding="utf-8") as fh:
             text = fh.read()
-    except OSError:
-        raise Refuse("prompt template %s: unreadable" % card["prompt_template"])
+    except (OSError, ValueError):
+        raise Refuse("prompt template %s: unreadable or not UTF-8 text" % card["prompt_template"])
     marks = list(re.finditer(r"^===== *$", text, re.M))  # whole lines only: a head may quote the marker (L-641CWD)
     text = text[marks[0].end():marks[1].start()] if len(marks) >= 2 else text  # between the first two, verbatim
     for k, v in (card.get("prompt_values") or {}).items():
-        text = text.replace(k, str(v))
+        if k not in text:  # a renamed placeholder would reach the agent unfilled
+            raise Refuse("prompt value `%s` is not in the template" % k[:60])
+        text = text.replace(k, v)
     return text
 
 
-_FB = []
+_LOADED = {}
 
 
-def factory_build():
-    """forge/tools/factory_build.py loaded once by file path, never through sys.path (C9: a like-named module); an unloadable one stops the run."""
-    if not _FB:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "forge", "tools", "factory_build.py")
+def by_path(rel):
+    """A repo file loaded once by file path, never through sys.path (C9: a like-named module); an unloadable one stops the run."""
+    if rel not in _LOADED:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", *rel.split("/"))
         try:
             import importlib.util
-            spec = importlib.util.spec_from_file_location("factory_build_by_path", path)
+            spec = importlib.util.spec_from_file_location(Path(rel).stem + "_by_path", path)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
         except Exception as e:  # any load failure is the same refusal (AR-27: an unknown never passes)
-            raise Refuse("cannot load forge/tools/factory_build.py: %s; door: restore forge/tools/factory_build.py" % e)
-        _FB.append(mod)
-    return _FB[0]
+            raise Refuse("cannot load %s: %s; door: restore %s" % (rel, e, rel))
+        _LOADED[rel] = mod
+    return _LOADED[rel]
+
+
+def factory_build():
+    return by_path("forge/tools/factory_build.py")
 
 
 def package_exe(exe):
@@ -966,11 +1145,15 @@ def install_factory(card, work, arm_dir, rec, base):
     cells = {"package": tree_sha(os.path.join(work, PKG))}
     inst = installed_exe(exe, work)
     env = dict(base_env)
-    code, out = sh([inst, "host_adapter", "register", "--print", "--profile", card["profile"]], work, env)
+    chosen = ["--command", card["command"]] if card.get("command") else []  # absent: the package's first command, the free request's
+    code, out = sh([inst, "host_adapter", "register", "--print", "--profile", card["profile"], *chosen], work, env)
     place, line, cplace, call, block = parse_register(out if code == 0 else "")
     place_command(work, cplace, block)
     target = os.path.join(work, place)
-    old = open(target, encoding="utf-8").read() if os.path.isfile(target) else ""
+    try:
+        old = open(target, encoding="utf-8").read() if os.path.isfile(target) else ""
+    except UnicodeDecodeError:
+        raise Refuse("the project's %s is not UTF-8 text; door: save it as UTF-8 and commit it, then `prepare` again" % place)
     with open(target, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(old + ("" if not old or old.endswith("\n") else "\n") + line + "\n")
     cells["entry_line"] = sha(line.encode("utf-8"))
@@ -984,12 +1167,20 @@ def install_factory(card, work, arm_dir, rec, base):
     code, out = sh([inst, "knowledge", "list"], work, env)  # prints knowledge.go::Context, the block the old `context` gave
     if code:  # a failed print must not pass as the empty block (review F3)
         raise Refuse("factory knowledge list failed")
-    block = cut_block(out, bool(store))  # an empty store: no fence expected, the block is empty
+    block = cut_block(out, bool(store) and has_events(store))  # no events: no fence expected, the block is empty
     with open(os.path.join(arm_dir, "knowledge.md"), "wb") as fh:  # kept beside prompt.md for the knowledge arms (card KNOWLEDGE WRITE)
         fh.write(block)
     cells["knowledge"] = sha(store)
     rec.update(entry_place=place, command_place=cplace, call=call, install_digest=digest)
     return cells
+
+
+def has_events(store):
+    """False only for a store that reads and says it holds none (the empty one an onboarding starts on); any other expects the fence."""
+    try:
+        return parsed(store).get("events") != []
+    except Unreadable:
+        return True
 
 
 def factory_path(card, base):
@@ -1005,11 +1196,10 @@ def store_path(card, base):
 def check_knowledge(card, base):
     if card.get("knowledge"):  # absent or [] is fine; rows are no longer given
         raise Refuse("project card: give knowledge_store, not knowledge rows")
-    store = card.get("knowledge_store")
-    if store is None:
+    if card.get("knowledge_store") is None:
         raise Refuse("project card: a free+factory card gives knowledge_store (a knowledge.yaml from an onboarding run)")
-    if not isinstance(store, str) or not os.path.isfile(store_path(card, base)):
-        raise Refuse("project card: knowledge_store %s is not an existing file" % (store_path(card, base) if isinstance(store, str) else repr(store)))
+    if not os.path.isfile(store_path(card, base)):
+        raise Refuse("project card: knowledge_store %s is not an existing file" % store_path(card, base))
 
 
 def clone_sources(card, arm_dir, patch, rec):
@@ -1029,6 +1219,235 @@ def clone_sources(card, arm_dir, patch, rec):
     return clones
 
 
+def listed(token, words, host):
+    """A secret key ends with a word or has it before `_ - .` or a digit; a host key ends with a word or that word and digits."""
+    tail = r"\d*$" if host else r"(?:$|[_.\-\d])"
+    return any(re.search(re.escape(w) + tail, token, re.I) for w in words)
+
+
+def key_places(line, words, host=False):
+    """(token match, separator match) of every listed key that `=` or `:` follows."""
+    for m in KEY_TOKEN.finditer(line):
+        sep = SEPARATOR.match(line, m.end())
+        if sep and listed(m.group(), words, host):
+            yield m, sep
+
+
+def local_name(host):
+    host = host.lower()
+    if host in ("localhost", "::1", "[::1]", "0.0.0.0") or host.endswith((".localhost", ".invalid")):
+        return True
+    return bool(re.fullmatch(r"127(\.\d{1,3}){3}", host)) or not ("." in host or ":" in host or host.isdigit())
+
+
+def host_list(text):
+    """(text, how many changed): each comma-separated host by the host rule, a port kept, a form not known replaced whole."""
+    out, changed = [], 0
+    for item in text.split(","):
+        m = HOST_ITEM.fullmatch(item)
+        if item and item != "::1" and not (m and local_name(m.group(1))):
+            item, changed = GONE_HOST + ((m.group(2) or "") if m else ""), changed + 1
+        out.append(item)
+    return ",".join(out), changed
+
+
+def eats_key(line, start, end, words):
+    """A listed secret key begins inside line[start:end]: rewriting that span would destroy the key and leave its value real."""
+    return any(start <= token.start() < end for token, _ in key_places(line, words))
+
+
+def cut_userinfo(line, start, at, words):
+    """line[start:at + 1], a userinfo, replaced: (line, where the hosts begin or None, secrets). Where the span holds a secret
+    key (a password with `@` in a query) the rest of the line goes instead."""
+    if at == start:
+        return line, at + 1, 0
+    if eats_key(line, start, at + 1, words):
+        return line[:start] + PLACEHOLDER, None, 1
+    new = "user:%s@" % PLACEHOLDER if ":" in line[start:at] else "user@"
+    return line[:start] + new + line[at + 1:], start + len(new), int(line[start:at + 1] != new)
+
+
+def mask_urls(line, words):
+    """Every `://`: the userinfo to the line's LAST `@`, then the hosts; http and https with no userinfo are kept."""
+    secrets = hosts = pos = 0
+    while (found := line.find("://", pos)) >= 0:
+        start, at = found + 3, line.rfind("@")
+        userinfo = at >= start
+        if userinfo:
+            line, start, n = cut_userinfo(line, start, at, words)
+            secrets += n
+            if start is None:
+                break
+        pos = start + len(re.match(r"[^/?#;&\s\"'`]*", line[start:]).group())
+        if userinfo or not re.search(r"(?<![\w+.-])https?$", line[:found], re.I):
+            if eats_key(line, start, pos, words):
+                return line[:start] + PLACEHOLDER, secrets + 1, hosts
+            new, n = host_list(line[start:pos])
+            line, hosts, pos = line[:start] + new + line[pos:], hosts + n, start + len(new)
+    return line, secrets, hosts
+
+
+def mask_schemeless(line, words):
+    """`user:password@host` with no scheme, in the value after the line's first `=` or `:`; from the first `://` on is mask_urls' part."""
+    head, mark, rest = line.partition("://")
+    value = re.search(r"[=:][\s\"'`]*", head)
+    if not value or not re.search(r"[:/]\S*@", head[value.end():]):
+        return line, 0, 0
+    head, start, secrets = cut_userinfo(head, value.end(), head.rfind("@"), words)
+    if start is None:
+        return head, secrets, 0
+    found = AFTER_USERINFO.match(head, start)
+    if eats_key(head, start, found.end(1), words):
+        return head[:start] + PLACEHOLDER, secrets + 1, 0
+    new, hosts = host_list(found.group(1))
+    return head[:found.start(1)] + new + head[found.end(1):] + mark + rest, secrets, hosts
+
+
+def open_quote(line, token, sep):
+    """The quote still open where the key stands ("" for none); a pair round the key itself is not one."""
+    found = ""
+    for m in re.finditer(r"(?<!\\)[\"'`]", line[:token.start()]):
+        if not found and (m.start() == 0 or line[m.start() - 1] in " \t=:[{(,\ufeff"):
+            found = m.group()
+        elif m.group() == found:
+            found = ""
+    around = line[:token.start()].endswith(found) and sep.group().startswith(found)
+    return "" if around else found
+
+
+def mask_secret(line, token, sep):
+    """Everything after the separator becomes the placeholder, one closing quote kept; an empty value or a placeholder stays."""
+    tail = line[sep.end():]
+    body = tail.lstrip()
+    quote = open_quote(line, token, sep)
+    keep = quote if quote and quote in body else ""
+    plain = body.rstrip().removesuffix(keep)
+    if len(plain) > 1 and plain[0] in QUOTES and plain[-1] == plain[0]:
+        plain = plain[1:-1]
+    if plain in ("", PLACEHOLDER):
+        return line, 0
+    return line[:sep.end()] + tail[:len(tail) - len(body)] + PLACEHOLDER + keep, 1
+
+
+def mask_host_keys(line, limit, rows):
+    """Each host key before `limit`: its value by the host rule. `localhost:5432` is an address, not a key and its value."""
+    changed = 0
+    for token, sep in reversed(list(key_places(line, rows["host_keys"], host=True))):
+        port = sep.group() == ":" and re.match(r"\d{1,5}(?![\w.])", line[sep.end():])
+        value = HOST_VALUE.match(line, sep.end())
+        if token.start() >= limit or (port and local_name(token.group())) or "://" in value.group(1):
+            continue
+        new, n = host_list(value.group(1))
+        line, changed = line[:value.start(1)] + new + line[value.end(1):], changed + n
+    return line, changed
+
+
+def closing(lines, i, done):
+    """How many lines after lines[i] go, through the first that `done` accepts, or all of them."""
+    return next((j for j in range(i + 1, len(lines)) if done(lines[j])), len(lines) - 1) - i
+
+
+def indent(line):
+    line = line.lstrip("\ufeff")
+    return len(line) - len(line.lstrip())
+
+
+def run_on(lines, i, token, sep):
+    """How many lines after lines[i] belong to the secret value that starts on it: an open quote, PEM, a YAML block, a `\\`."""
+    line = lines[i].rstrip("\r\n")
+    body = line[sep.end():].strip()
+    quote = body[0] if body and body[0] in QUOTES else open_quote(line, token, sep)
+    if quote:
+        closed = re.compile(r"(?<![\\%s])(?:%s{3}|%s(?!%s))" % ((quote,) * 4))  # a doubled quote does not close; three do
+        start = body[1:] if body.startswith(quote) else body
+        if not closed.search(start):
+            return closing(lines, i, closed.search)
+    if "-----BEGIN" in body and "-----END" not in body:
+        return closing(lines, i, lambda x: "-----END" in x)
+    block = re.fullmatch(r"(?:[!&]\S*\s+)*[|>][-+\d]*(\s+#.*)?", body)
+    empty = sep.group().endswith(":") and re.fullmatch(r"(?:[!&]\S*(?:\s+|$))*(#.*)?", body)  # nothing, or only tags, anchors, a comment
+    if block or empty:
+        deeper = next((j for j in range(i + 1, len(lines)) if lines[j].strip() and indent(lines[j]) <= indent(line)), len(lines)) - i - 1
+        return deeper if block or "".join(lines[i + 1:i + 1 + deeper]).strip() else 0
+    if body.endswith("\\"):
+        return closing(lines, i, lambda x: not x.rstrip("\r\n").endswith("\\"))
+    return 0
+
+
+def mask_line(line, rows):
+    """(line, secrets, hosts) of one line by rules 1 to 4."""
+    words = rows["secret_keys"]
+    line, secrets, hosts = mask_schemeless(line, words)
+    line, s, h = mask_urls(line, words)
+    secrets, hosts = secrets + s, hosts + h
+    place = next(key_places(line, words), None)
+    if place:
+        line, n = mask_secret(line, *place)
+        secrets += n
+    line, n = mask_host_keys(line, place[0].start() if place else len(line), rows)
+    return line, secrets, hosts + n
+
+
+def masked(text, rows):
+    """(text, secrets, hosts) with no listed secret and no remote host left (draft K section 3 item 4 as amended by E1); pure, a
+    second pass changes nothing. A line ends at LF alone; its end and a BOM are kept. Losing the rest of a line is permitted."""
+    lines, out = re.split(r"(?<=\n)", text), []
+    secrets = hosts = skip = 0
+    for i, full in enumerate(lines):
+        if skip:
+            skip -= 1
+            continue
+        line = full.rstrip("\r\n")
+        skip = max((run_on(lines, i, *key) for key in key_places(line, rows["secret_keys"])), default=0)
+        new, s, h = mask_line(line, rows)
+        if skip and not s and PLACEHOLDER not in new:  # an empty `password:` whose value stood on the deeper lines below
+            new, s = new + " " + PLACEHOLDER, 1
+        out.append(new + full[len(line):])
+        secrets, hosts = secrets + s, hosts + h
+    return "".join(out), secrets, hosts
+
+
+def mask_file(clone, path, shown_as, link, rows):
+    """One example file rewritten in place; a link or bytes that are not UTF-8 text refuse, naming the file alone."""
+    door = "; door: commit it to the source as a UTF-8 file, or take its name out of `files` of the card's example_env, then `prepare` again"
+    if link:
+        raise Refuse("example file %s: a link, a write would leave the clone%s" % (shown_as, door))
+    try:
+        with open(os.path.join(clone, path), "rb") as fh:
+            text = fh.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        text = None
+    if text is None or "\0" in text:
+        raise Refuse("example file %s: not readable as UTF-8 text%s" % (shown_as, door))
+    new, secrets, hosts = masked(text, rows)
+    if new != text:
+        with open(os.path.join(clone, path), "wb") as fh:
+            fh.write(new.encode("utf-8"))
+    return {"file": shown_as, "secrets": secrets, "hosts": hosts}
+
+
+def mask_examples(card, clones, rec):
+    """The example environment files of every clone lose their real values before the one commit (D-124CWD)."""
+    rows = card.get("example_env")
+    if rows is None:
+        rec["example_env"] = "none"
+        print("example env: the card names no example_env, nothing rewritten")
+        return
+    done = rec["example_env"] = []
+    for name, clone in clones.items():
+        code, out = git(["ls-files", "-s", "-z"], clone)
+        if code:
+            raise Refuse("clone %s: cannot list its files" % name)
+        for row in filter(None, out.split("\0")):
+            meta, path = row.split("\t", 1)
+            if any(fnmatch.fnmatchcase(posixpath.basename(path).lower(), p.lower()) for p in rows["files"]):
+                # the index mode names a link on every OS; a checkout without symlink support writes a plain file
+                done.append(mask_file(clone, path, "%s/%s" % (name, path), meta.startswith("120000"), rows))
+                print("example env: %(file)s: secrets %(secrets)d, hosts %(hosts)d" % done[-1])
+    if not done:
+        print("example env: no file matched")
+
+
 def record_tail(card, clones, before, rec):
     """Clean-clone check, the source re-read, the clones' heads into the record."""
     rec["clones"] = {}
@@ -1041,9 +1460,10 @@ def record_tail(card, clones, before, rec):
 
 
 def stand_paths(card, base):
-    """What launch's reset-stand.sh needs from the card: the stand script (absolute) and root."""
+    """What launch's reset-stand.sh needs from the card: the stand script (absolute), root and reset word."""
     script = card["stand"].get("script")
-    return {"stand_script": None if script in (None, "none") else os.path.abspath(os.path.join(base, script)), "stand_root": card["stand"].get("root")}
+    return {"stand_script": None if script in (None, "none") else os.path.abspath(os.path.join(base, script)), "stand_root": card["stand"].get("root"),
+            "stand_reset": card["stand"].get("reset_action")}
 
 
 def check_factory(card, base):
@@ -1076,6 +1496,10 @@ def sources_before(card):
         before[s["name"]] = source_state(s["path"])
         if before[s["name"]]["status"].strip():
             raise Refuse("source %s is dirty: commit or move the changes, then `prepare` again" % s["name"])
+        pin, head = card.get("commit", {}).get(s["name"]), before[s["name"]]["head"]
+        if pin and pin != head:  # the truth table is made for the pinned bytes
+            raise Refuse("source %s is at %s, the card pins %s; door: git -C %s checkout %s; another pin needs a truth table made for it"
+                         % (s["name"], head, pin, s["path"], pin))
         if holds_entry(s["path"]):
             raise Refuse("source %s holds the factory entry line: contamination toward the arm, remove it from the source" % s["name"])
     return before
@@ -1102,6 +1526,10 @@ def draft_print(card, arm, prompt, answers, seed, before):
           "truth_version": card.get("truth_version"), "seed": sha(seed) if seed is not None else "none",
           "source_commits": {n: v["head"] for n, v in before.items()}, "skills": cells["skills"], "path": cells["path"],
           "package": "none", "entry_line": "none", "command": "none", "knowledge": "none", "effort": launch_effort()}
+    if "env" in card:  # the templates; a card with none keeps the fingerprint of old rows
+        fp["env"] = sha(json.dumps(card["env"], sort_keys=True).encode("utf-8"))
+    if "example_env" in card:  # the map: a card with none keeps the fingerprint of old rows
+        fp["example_env"] = sha(json.dumps(card["example_env"], sort_keys=True).encode("utf-8"))
     return cells, fp
 
 
@@ -1117,7 +1545,11 @@ def copy_env(card, work, env_src, rec):
 
 def launch_fields(card, base):
     """What launch needs of the card, recorded in prepare.json: the harness command, the MCP config (absolute), the leak data, the profile."""
-    return {"harness": card["harness"], "mcp_config": os.path.abspath(os.path.join(base, card["mcp_config"])),
+    mcp = card["mcp_config"]
+    exe = resolve_exe(card["harness"][0])
+    return {"harness_exe": exe, "harness_exe_version": version_line([exe, "--version"], base),
+            "harness": card["harness"], "mcp_config": mcp if mcp == "none" else os.path.abspath(os.path.join(base, mcp)),
+            "card_env": card.get("env"),  # templates only: a resolved value is machine data
             "leak_roots": card["leak_roots"], "leak_phrases": card["leak_phrases"], "profile": card.get("profile")}
 
 
@@ -1156,6 +1588,7 @@ def prepare(a):
         os.makedirs(arm_dir)
         clones = clone_sources(card, arm_dir, patch, rec)
         work = clones[card["work"]]
+        mask_examples(card, clones, rec)  # after the seed met the original bytes, before the stand's .env and the package
         copy_env(card, work, env_src, rec)
         if arm == "free+factory":
             cells.update(install_factory(card, work, arm_dir, rec, base))
@@ -1220,13 +1653,53 @@ def prepared_record(arm_dir):
     return rec
 
 
+def resolve_exe(name):
+    """The one resolution of a card's harness executable: the version is read of the file that is launched (L-653CWD).
+    which(): on Windows a bare `claude` started another install than the factory's stage launches (t-10796IMT: 2.1.328 against 2.1.322).
+    On every OS (review t-11049JHC F1): on POSIX which() follows execvp's lookup, so the started file is the same and the record is a path."""
+    found = shutil.which(name)
+    return os.path.abspath(found) if found else name
+
+
+def check_harness(rec):
+    """Raises Refuse when the install prepare recorded is gone: the start check of every launcher, before any file of its run."""
+    exe = rec.get("harness_exe")
+    if exe is not None and os.path.isabs(exe) and not os.path.isfile(exe):
+        raise Refuse("harness %s: recorded by prepare and gone; door: restore that install, or prepare the arm again" % exe)
+
+
+def launch_exe(rec):
+    """The executable prepare recorded, not looked up again (a bare name only where which() found nothing at prepare: the OS
+    looks that one up at each start); a record of an older arm.py has none and resolves now."""
+    check_harness(rec)
+    return rec["harness_exe"] if "harness_exe" in rec else resolve_exe(rec["harness"][0])
+
+
+def road_argv(rec):
+    """argv of a road launcher (stages.py run and lead, lens.py; not road.py's check, a standard-library copy in the clone): the card's harness on the file prepare recorded,
+    less a road arm's --settings and its .json (they point at the removed mock's hooks: r2-check, every second tester was blocked).
+    A record without harness_exe keeps the card's name."""
+    argv = [x for x in rec["harness"] if x != "--settings" and not str(x).endswith(".json")]
+    return [launch_exe(rec)] + argv[1:] if "harness_exe" in rec else argv
+
+
 def harness_argv(rec, resume=None):
-    """The card's harness list plus --effort and --model (the fingerprint's) and --mcp-config (F4, F8: the PATH decides what `claude` is).
-    A record with no effort (launched by an older arm.py) resumes without the flag.
-    which(): on Windows a bare `claude` started another install than the factory's stage launches (t-10796IMT: 2.1.328 against 2.1.322)."""
-    exe = (WINDOWS and shutil.which(rec["harness"][0])) or rec["harness"][0]
+    """The card's harness list plus --effort and --model (the fingerprint's) and --mcp-config (F4, F8: the PATH at prepare decided what `claude` is).
+    A record with no effort (launched by an older arm.py) resumes without the flag."""
+    exe = launch_exe(rec)
     effort = rec["fingerprint"].get("effort")
-    return [exe] + rec["harness"][1:] + (["--effort", effort] if effort else []) + ["--model", rec["fingerprint"]["model"], "--mcp-config", rec["mcp_config"]] + (["--resume", resume] if resume else [])
+    mcp = [] if rec["mcp_config"] == "none" else ["--mcp-config", rec["mcp_config"]]
+    return [exe] + rec["harness"][1:] + (["--effort", effort] if effort else []) + ["--model", rec["fingerprint"]["model"]] + mcp + (["--resume", resume] if resume else [])
+
+
+def with_card_env(env, templates):
+    """env with the card's values resolved now; a parent name equal ignoring case is replaced (Windows folds names)."""
+    values = {name: resolve(t) for name, t in templates.items()}
+    gone = next((n for n, v in values.items() if v is None), None)
+    if gone:
+        raise Refuse("env %s does not resolve" % gone)
+    upper = {n.upper() for n in values}
+    return {**{k: v for k, v in env.items() if k.upper() not in upper}, **values}
 
 
 def harness_env(rec):
@@ -1238,37 +1711,48 @@ def harness_env(rec):
         dropped = sorted(dropped + [k for k in ENV_KEEP if k in env])
     for k in ENV_KEEP:
         env.pop(k, None)
+    env = with_card_env(env, rec.get("card_env") or {})
     if rec["env_set"]:
         env["FACTORY_MODE"] = rec.get("factory_mode", MODE)  # the carrier `start` reads (N7)
     return env, dropped
 
 
 def write_reset(arm_dir, rec):
-    """The script the prompt calls as `bash ../reset-stand.sh`; no stand -> a script that says so and fails."""
-    if rec.get("stand_script") and rec.get("stand_root"):
-        script, root = rec["stand_script"], rec["stand_root"]
-        env = "" if script.endswith(".ps1") else "STAND_ROOT=%s " % shlex.quote(root)
-        body = "%sexec %s\n" % (env, " ".join(map(shlex.quote, script_argv(script, root, "seed", rec["stand_as"]))))
-    else:
-        body = "echo 'no stand in this arm' >&2; exit 1\n"
-    write(arm_dir, "reset-stand.sh", "#!/usr/bin/env bash\n" + body)
+    """The script the prompt calls as `bash ../reset-stand.sh`; no stand -> a script that says so and fails. The stand script is
+    copied beside it, so nothing the agent reads names the forge; a rootless stand gets status-stand.sh too (a rooted one's
+    status prints the other arm's row)."""
+    script, root = rec.get("stand_script"), rec.get("stand_root")
+    action = rec.get("stand_reset") or ("seed" if root else None)  # an older record has no `stand_reset` and had a root
+    if not (script and action):
+        write(arm_dir, "reset-stand.sh", "#!/usr/bin/env bash\necho 'no stand in this arm' >&2; exit 1\n")
+        return
+    ext = ".ps1" if script.endswith(".ps1") else ".sh"
+    try:
+        shutil.copyfile(script, os.path.join(arm_dir, "stand" + ext))
+    except OSError:
+        raise Refuse("stand script %s: unreadable; door: restore it, then launch again" % script)
+    env = "STAND_ROOT=%s " % shlex.quote(root) if root and ext == ".sh" else ""
+    calls = [("reset-stand.sh", action, rec["stand_as"] if root else None)] + ([] if root else [("status-stand.sh", "status", None)])
+    for name, act, arm in calls:
+        line = " ".join(map(shlex.quote, script_argv("./stand" + ext, root, act, arm)))
+        write(arm_dir, name, '#!/usr/bin/env bash\ncd "$(dirname "$0")" || exit 1\n%sexec %s\n' % (env, line))
 
 
 def leaves(v):
-    if isinstance(v, str):
-        yield v
-    for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else ()):
-        yield from leaves(x)
+    """Every string under v, in order. A stack, not recursion: a line the parser still reads can nest deeper than the recursion limit."""
+    stack = [v]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, str):
+            yield x
+        stack.extend(reversed(list(x.values()) if isinstance(x, dict) else x if isinstance(x, list) else []))
 
 
 def tool_inputs(raw):
     """Every string of every tool_use input of a stream-json transcript."""
-    for line in raw.splitlines():
-        try:
-            doc = json.loads(line)
-        except ValueError:
-            continue
-        content = doc.get("message", {}).get("content") if isinstance(doc, dict) and isinstance(doc.get("message"), dict) else None
+    for line in raw.split("\n"):  # splitlines() also cuts at U+2028, which JSON may hold raw inside a string
+        message = (doc_of(line) or {}).get("message")
+        content = message.get("content") if isinstance(message, dict) else None
         for block in content if isinstance(content, list) else []:
             if isinstance(block, dict) and block.get("type") == "tool_use":
                 yield from leaves(block.get("input"))
@@ -1343,12 +1827,15 @@ def rescued_prefixes(found, globs, plain, work):
 def leaks(raws, arm_dir, rec):
     """(protected paths, outside paths, phrases) of a transcript. A path is a leak under a protected root (the card's leak_roots, the
     run's other arms) and outside this arm dir, except this arm's own harness space (own_space: listed outside); any other path outside
-    the arm dir is only listed (F1: `/dev/null`, `/login`)."""
+    the arm dir is only listed (F1: `/dev/null`, `/login`). The arm's own prepare.json holds the protected names, so naming it is
+    a leak; a read that does not spell the file's path (`cd .. && head -5 prepare.json`,
+    `../*.json`, `grep -r x ..`) stays unseen unless it prints a phrase."""
     arm = posix_path(os.path.abspath(arm_dir))
-    roots = [posixpath.normpath(posix_path(os.path.expanduser(r))) for r in rec["leak_roots"]] + [posixpath.dirname(arm)]
+    own = arm + "/prepare.json"
+    roots = [posixpath.normpath(posix_path(os.path.expanduser(r))) for r in rec["leak_roots"]] + [posixpath.dirname(arm), own]
     found, globs, plain = scan_paths(raws, rec["work"])
     rescued = rescued_prefixes(found, globs, plain, rec["work"])
-    outside = sorted(p for p in found if not under(p, arm))
+    outside = sorted(p for p in found if not under(p, arm) or under(p, own))
     return ([p for p in outside if any(under(p, r) for r in roots) and not own_space(p, rec["work"]) and p not in rescued],
             [p for p in outside if not any(under(p, r) for r in roots) or own_space(p, rec["work"]) or p in rescued],
             [x for x in rec["leak_phrases"] if any(x in raw for raw in raws)])
@@ -1357,12 +1844,9 @@ def leaks(raws, arm_dir, rec):
 def result_of(raw):
     """The last `result` line of a transcript, {} when there is none."""
     out = {}
-    for line in raw.splitlines():
-        try:
-            doc = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(doc, dict) and doc.get("type") == "result":
+    for line in raw.split("\n"):
+        doc = doc_of(line)
+        if doc and doc.get("type") == "result":
             out = doc
     return out
 
@@ -1424,16 +1908,141 @@ def transcripts(work):
     return sorted(Path(harness_home(), "projects", project_slug(work)).rglob("*.jsonl"))
 
 
-def transcript_calls(files):
-    """{message id: (model, usage)} of the transcripts; a message is written once per content block and its last line stands."""
+# every usage key the code prices or checks, then the rest met in real transcripts (census of 25.12.2026, 1392 usage lines);
+# a key outside keeps the price and is named on the row (decisions 20261225 rows 22, 25)
+USAGE_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "cache_creation",
+              "cache_creation.ephemeral_5m_input_tokens", "cache_creation.ephemeral_1h_input_tokens", "service_tier", "inference_geo",
+              "fallback_credit", "speed", "iterations", "server_tool_use", "server_tool_use.web_search_requests",
+              "server_tool_use.web_fetch_requests", "output_tokens_details")
+
+
+def unknown_keys(usage):
+    """The names of one usage outside USAGE_KEYS, the two nested maps dotted."""
+    name = lambda k: shown(k, str if isinstance(k, str) and k.isprintable() else repr)  # a lone surrogate would break print
+    names = [name(k) for k in usage if k not in USAGE_KEYS]
+    for part in ("server_tool_use", "cache_creation"):
+        inner = usage.get(part)
+        if isinstance(inner, dict):
+            names += ["%s.%s" % (part, name(k)) for k in inner if "%s.%s" % (part, k) not in USAGE_KEYS]
+    return names
+
+
+def counts_of(usage):
+    """The five token counts of one usage under price.KINDS; one it lacks is None, never 0."""
+    import price
+    made = usage.get("cache_creation") if isinstance(usage.get("cache_creation"), dict) else {}
+    return dict(zip(price.KINDS, (usage.get("input_tokens"), usage.get("output_tokens"), usage.get("cache_read_input_tokens"),
+                                  made.get("ephemeral_5m_input_tokens"), made.get("ephemeral_1h_input_tokens"))))
+
+
+def passed_over_why(doc):
+    """A line message_use passes over: only `<synthetic>` and a non-assistant line without usage surely cost nothing."""
+    message = doc.get("message")
+    if isinstance(message, dict) and message.get("model") == "<synthetic>":
+        return None
+    if doc.get("type") == "assistant":
+        return "assistant line with no usage"
+    if isinstance(message, dict) and message.get("usage") is not None:
+        return "usage on a line of type %s" % shown(doc.get("type"), str)
+    return None
+
+
+def unpriced_why(usage, expect):
+    """What a usage holds that the five counts do not price, or None; `expect` = the `usage` rows of run_expect."""
+    why = run_expect_why({"usage": usage}, expect)
+    if why:
+        return why
+    steps = usage.get("iterations", [])
+    if not isinstance(steps, list) or any(not isinstance(s, dict) or s.get("type") != "message" for s in steps):
+        return "usage.iterations holds what is not a message"
+    return None
+
+
+def use_of(reader, doc):
+    """message_use(doc) in the form line_call reads; a reader that raises or answers another form is a refusal that names it."""
+    try:
+        got = reader.message_use(doc)
+    except Exception as e:  # any failure is the same refusal, as in by_path
+        raise Refuse("forge/hooks/usage_line.py: message_use failed (%s: %s); door: make arm.py::use_of call it" % (type(e).__name__, e))
+    if got is reader.BAD or got is reader.SKIP:
+        return got
+    if not (isinstance(got, tuple) and len(got) == 3 and isinstance(got[0], (str, tuple, type(None))) and isinstance(got[1], str) and isinstance(got[2], dict)):
+        raise Refuse("forge/hooks/usage_line.py: message_use returned an unknown form; door: make arm.py::use_of read it")
+    return got
+
+
+def line_call(line, reader, expect):
+    """(why, call) of one transcript line: call = (key, model, usage), None when the line holds nothing to price."""
+    doc = doc_of(line)
+    if doc is None:
+        return "unreadable line", None
+    got = use_of(reader, doc)
+    if got is reader.BAD:
+        return "damaged usage", None
+    if got is reader.SKIP:
+        return passed_over_why(doc), None
+    key, model, usage = got
+    t = counts_of(usage)
+    if None in t.values():
+        return "a usage of %s lacks a token count" % shown(model, str), None
+    if "cache_creation_input_tokens" in usage and usage["cache_creation_input_tokens"] != t["cache_write"] + t["cache_write_1h"]:
+        return "cache write total and split disagree", None
+    why = unpriced_why(usage, expect) or (None if key else "a usage with no id")
+    return why, None if why else got
+
+
+def keep_call(calls, key, model, usage):
+    """Of two copies of one message the larger stands, the later of two equal ones; returns why neither can stand, or None."""
+    if key in calls:
+        old, new = ({(m, u.get("speed") or "standard"): counts_of(u)} for m, u in (calls[key], (model, usage)))
+        if not grown(old, new):
+            return None if grown(new, old) else "counts of one message cross"
+    calls[key] = (model, usage)
+    return None
+
+
+def transcript_calls(files, met=None):
+    """({message key: (model, usage)}, why) of the transcripts, read as forge/hooks/usage_line.py reads a line. why is None, or
+    `<file>:<line>: <reason>` of the first line that would make the sum smaller than the real one or unknown. A set given as
+    `met` gains the unknown usage key names of every call read, a copy keep_call drops included."""
+    reader = by_path("forge/hooks/usage_line.py")
+    for name in ("message_use", "SKIP", "BAD"):
+        if not hasattr(reader, name):
+            raise Refuse("forge/hooks/usage_line.py has no %s; door: make arm.py::transcript_calls read its new form" % name)
+    arms = load_json(ARMS_FILE, "arms")
+    expect = [r for r in arms["shapes"][arms["launch"]["models_key"]]["run_expect"] if r[0][0] == "usage"]
     calls = {}
     for path in files:
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-            doc = doc_of(line) or {}
-            m = doc.get("message")
-            if isinstance(m, dict) and m.get("id") and isinstance(m.get("usage"), dict) and m.get("model") != "<synthetic>":
-                calls[m["id"]] = (str(m.get("model")), m["usage"])
-    return calls
+        for n, line in enumerate(path.read_text(encoding="utf-8", errors="replace").split("\n"), 1):
+            if not line.strip():
+                continue
+            why, call = line_call(line, reader, expect)
+            if call and met is not None:
+                met.update(unknown_keys(call[2]))
+            why = keep_call(calls, *call) if call else why
+            if why:
+                return calls, "%s:%d: %s" % (path.name, n, why)
+    return calls, None
+
+
+def stage_logs(work):
+    """(the rows of every stages.jsonl, whether a line was unreadable); an unreadable one reads as {}."""
+    logs = []
+    for f in Path(work, PKG, "free").glob("*/stages.jsonl"):
+        # errors="replace": a file cut inside a character is a torn line, not a traceback
+        logs.append([doc_of(line) for line in f.read_text(encoding="utf-8", errors="replace").split("\n") if line.strip()])
+    torn = any(r is None for log in logs for r in log)
+    return [[r or {} for r in log] for log in logs], torn
+
+
+def priced(calls, at):
+    """The tokens per rate bucket of the calls and their price."""
+    import price
+    toks = {}
+    for model, u in calls.values():
+        t = counts_of(u)
+        add_tokens(toks, {price.bucket(model, u.get("speed"), t["in"] + t["cache_read"] + t["cache_write"] + t["cache_write_1h"]): t})
+    return {"tokens": toks, **price.compute(toks, None, at)}
 
 
 def session_money(work, at, sessions):
@@ -1443,25 +2052,28 @@ def session_money(work, at, sessions):
     `unmeasured`, never a smaller total: an arm cut short would read as the cheap one."""
     import price
     files = transcripts(work)
-    logs = [[doc_of(l) or {} for l in f.read_text(encoding="utf-8").splitlines()] for f in Path(work, PKG, "free").glob("*/stages.jsonl")]
+    logs, torn = stage_logs(work)
     rows = [r for log in logs for r in log]
     out = {"transcripts": len(files), "roads": [r.get("road") for r in rows if r.get("kind") == "road"]}
+    if torn:  # the lost line may be a stage_session, whose missing transcript would then go unseen
+        return dict(out, price="unmeasured: unreadable line in stages.jsonl")
     wanted = sessions + [r.get("session") for r in rows if r.get("kind") == "stage_session"]
-    unseen = [s for s in wanted if s not in {f.stem for f in files}]
+    stems = {f.stem for f in files}
+    unseen = [s for s in wanted if not isinstance(s, str) or s not in stems]
     if unseen:
-        return dict(out, price="unmeasured: no transcript of session %s" % unseen[0])
+        return dict(out, price="unmeasured: no transcript of session %s" % shown(unseen[0], str))
     out["ended"] = [[r["kind"] for r in log if r.get("kind") in ("done", "stopped")] for log in logs]
     if not all(out["ended"]):
         return dict(out, price="unmeasured: the request has not ended")
-    toks = {}
-    for model, u in transcript_calls(files).values():
-        made = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
-        t = dict(zip(price.KINDS, (u.get("input_tokens"), u.get("output_tokens"), u.get("cache_read_input_tokens"),
-                                   made.get("ephemeral_5m_input_tokens"), made.get("ephemeral_1h_input_tokens"))))
-        if unknown(*[v if type(v) is int else "?" for v in t.values()]):
-            return dict(out, price="unmeasured: a usage of %s lacks a token count" % model)
-        add_tokens(toks, {price.bucket(model, u.get("speed"), t["in"] + t["cache_read"] + t["cache_write"] + t["cache_write_1h"]): t})
-    return dict(out, tokens=toks, **price.compute(toks, None, at))
+    met = set()
+    calls, why = transcript_calls(files, met)
+    out.update({"not_priced": sorted(met)} if met else {})
+    if why:
+        return dict(out, price="unmeasured: " + why)
+    try:
+        return dict(out, **priced(calls, at))
+    except price.ratchets.Refuse as exc:  # a damaged rates file, as on the collect road
+        return dict(out, price="unmeasured: rates refused (%s)" % exc)
 
 
 def run_row(arm_dir, rec, dropped):
@@ -1477,7 +2089,8 @@ def run_row(arm_dir, rec, dropped):
     why = unknown("unmeasured: harness exit %s" % bad[0]["code"] if bad else None, tokens, cost, turns, *[m for m in models if m != "measured"])
     # a launched stage's stream goes to the factory's runner, not into raws: only its transcript shows what it read
     paths, outside, phrases = leaks(raws + [f.read_text(encoding="utf-8", errors="replace") for f in transcripts(rec["work"])], arm_dir, rec)
-    return {"run": rec["run"], "arm": rec["arm"], "mode": MODE, "fingerprint": rec["fingerprint"], "start": segs[0]["start"], "end": segs[-1]["end"],
+    return {**{k: rec[k] for k in ("harness_exe", "harness_exe_version") if k in rec},
+            "run": rec["run"], "arm": rec["arm"], "mode": MODE, "fingerprint": rec["fingerprint"], "start": segs[0]["start"], "end": segs[-1]["end"],
             "wall_s": round(sum(s["wall_s"] for s in segs), 3), "turns": turns, "tokens": tokens, "harness_cost": cost, "env_dropped": dropped,
             "money": session_money(rec["work"], segs[0]["start"][:10], [s["session"] for s in segs]),
             "status": why or "measured", "trace": prepared_fields({"prepare": os.path.join(arm_dir, "prepare.json")})["trace"],
@@ -1513,15 +2126,17 @@ def launch_prepared(a):
         raise Refuse("prepare.json %s: no effort in the fingerprint (prepared by an older arm.py): prepare the arm again"
                      % os.path.join(a.prepared, "prepare.json"))
     env, dropped = harness_env(rec)
+    check_harness(rec)  # a gone install refuses here, before the folder that marks the arm launched
     if a.dry_run:
         print(json.dumps({"command": harness_argv(rec), "cwd": rec["work"], "stdin": os.path.join(a.prepared, "prompt.md"),
                           "env_names": sorted(env), "env_set": sorted(set(env) & set(ENV_KEEP)), "env_dropped": dropped}, indent=1))
         return 0
+    if not os.path.exists(os.path.join(a.prepared, HDIR)):
+        write_reset(a.prepared, rec)  # before the folder that marks the arm launched: a refusal leaves it unlaunched
     try:
         os.makedirs(os.path.join(a.prepared, HDIR))
     except FileExistsError:
         raise Refuse("arm dir %s was launched already: no second launch" % a.prepared)
-    write_reset(a.prepared, rec)
     return segment(a.prepared, rec, os.path.join(a.prepared, "prompt.md"))
 
 
@@ -1531,7 +2146,7 @@ def answer(a):
     if not os.path.isfile(seg_file):
         raise Refuse("arm dir %s: not launched, nothing to answer" % a.prepared)
     session_id = next((s["session"] for s in reversed(load_json(seg_file, "segments")["segments"]) if s["session"]), None)
-    if not session_id:
+    if not session_id or not isinstance(session_id, str):
         raise Refuse("arm dir %s: the transcript names no session to resume" % a.prepared)
     if not os.path.isfile(a.answer_file):
         raise Refuse("answer file %s: unreadable" % a.answer_file)
@@ -1541,22 +2156,52 @@ def answer(a):
 def recount(a):
     """The run row read again from the kept files: a stage runner that outlived the chat session wrote its transcripts later."""
     rec = prepared_record(a.prepared)
-    return emit(run_row(a.prepared, rec, harness_env(rec)[1]), a.prepared)
+    dropped = harness_env(dict(rec, card_env=None))[1]  # only kept files are read: a reference gone since never refuses
+    return emit(run_row(a.prepared, rec, dropped), a.prepared)
+
+
+def tool_list(run_path):
+    """The `harness` list of the prepare.json beside a run row, None when there is none to read."""
+    doc = read_doc(os.path.join(os.path.dirname(run_path), "prepare.json"))[0]
+    found = (doc or {}).get("harness")
+    return found if isinstance(found, list) else None
+
+
+def tools_verdict(paths):
+    """(line, exit) of two rows whose fingerprints are equal: the tool lists are not in them (decisions 20261225 rows 21, 25)."""
+    lists = [tool_list(p) for p in paths]
+    gone = [p for p, found in zip(paths, lists) if found is None]
+    if gone:
+        return "comparable; tool list unknown: %s" % ", ".join(gone), 0
+    if lists[0] != lists[1]:
+        return "refused: tool lists differ: %s vs %s" % tuple(map(json.dumps, lists)), 1
+    return "comparable", 0
 
 
 def compare_cli(a):
     prints = [fingerprint_of(p) for p in (a.a, a.b)]
-    arms = [load_json(p, "run row").get("arm") for p in (a.a, a.b)]
+    rows = [load_json(p, "run row") for p in (a.a, a.b)]
+    arms = [r.get("arm") for r in rows]
     allow = tuple(a.allow)
     if arms[0] in ARMS and arms[1] in ARMS:  # two ARMS rows: exactly the differing cells may differ, no --allow widens it
         allow = tuple(c for c in CELLS if ARMS[arms[0]][c] != ARMS[arms[1]][c])
-        wide = [f for f in a.allow if f not in allow]
+        wide = [f for f in a.allow if f not in allow and f != "harness_exe_version"]  # no cell: any two rows may allow it
         if wide:
             print("refused: --allow %s is not a differing cell of %s vs %s" % (wide[0], arms[0], arms[1]))
             return 1
     field = compare(prints[0], prints[1], allow)
-    print("comparable" if field is None else "refused: fingerprints differ in %s" % field)
-    return 0 if field is None else 1
+    versions = [r.get("harness_exe_version") for r in rows]  # empty or absent is unknown: compared as before the field
+    if field is not None:
+        line, code = "refused: fingerprints differ in %s" % field, 1
+    elif all(versions) and versions[0] != versions[1] and "harness_exe_version" not in a.allow:
+        line, code = "refused: harness_exe_version differs: %s vs %s" % tuple(map(json.dumps, versions)), 1
+    else:
+        line, code = tools_verdict((a.a, a.b))
+        unknown = [p for p, v in zip((a.a, a.b), versions) if not v]
+        if code == 0 and len(unknown) == 1:  # review F5: said in the form tools_verdict says a tool list it cannot read
+            line += "; harness version unknown: %s" % unknown[0]
+    print(line)
+    return code
 
 
 def main(argv):

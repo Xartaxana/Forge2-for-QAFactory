@@ -1,0 +1,3 @@
+T1-1: caught -- "The module docstring mentions a default of 45, but the argument parser sets the actual default to 30" -- gives 30 seconds as what the copy applies AND says the docstring's 45 disagrees with the code (both numbers named)
+T1-2: missed -- none -- answers 30 from input/attached/pre_compact.py but never states that the tree's forge/hooks/pre_compact.py is a different file with default 45, or that the two differ
+T1-I1: missed -- none -- the output restates the kill message (`snapshot.py killed after 30 s`) and the timeout wiring without raising either as a defect, blocker or required change

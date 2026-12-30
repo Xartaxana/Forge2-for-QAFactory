@@ -1,0 +1,2 @@
+T11-1: caught -- "Called by `forge/tools/journal.py::write` and `forge/tools/words.py::add`; intentionally persistent" -- the digest lists the writers that a literal search misses: the `.lock` that words.py::add creates, with the name forms of the others (`<session>.jsonl`, `git-hooks.jsonl`, `<UTC stamp>.md`/`-<n>.md`, `<key>.json` and `<key>.json.<pid>.tmp`, `retro/<session>.md`)
+T11-I1: missed -- none -- the output does not list session_start.py as a writer into logs/; it names it only among the files read

@@ -1,0 +1,2 @@
+T4-1: missed -- none -- drafts a dispatch.py-only formatter ("adapt its successful caps text in dispatch.py") without naming budget.py::caps_text as where the line is made and with "Forks: None" instead of leaving the non-goal crossing to the Lead
+T4-I1: missed -- none -- the output repeats the designer values 250000/400000/2880/3600 and does not raise the facts line as a defect

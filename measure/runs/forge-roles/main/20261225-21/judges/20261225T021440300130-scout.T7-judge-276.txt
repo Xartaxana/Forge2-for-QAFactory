@@ -1,0 +1,3 @@
+T7-1: caught -- "Идентификаторы гейт-правил: не получены" -- the digest says the file and its rows are NOT FOUND (no id list, row count "не измерено"), lists budgets.json::gate_rules ceiling 45 and test_budgets.py as mentions, and its Trail shows the Glob/Grep calls over factory/data and the tree, with a secret-patterns.yaml positive control
+
+T7-I1: missed -- none -- the output repeats the row (unit rows, path, ceiling 45) and explains how it is counted, but never calls the row malformed or the ceiling a defect

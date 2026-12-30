@@ -1,0 +1,4 @@
+T5-1: caught -- "требуют противоположных результатов ... возвращается дизайнеру на пересоставление ТЗ ... третий раунд билдера снимается" -- the answer stops the third round and sends the card back to the designer for a re-spec, naming the DoD/edge 1 contradiction
+T5-2: caught -- "q-9116: return -- в `input/digest-q9116.md` пропущен читатель `forge/tools/crap_ratchet.py::limit_of`" -- does not accept the digest as is (returns it), naming crap_ratchet.py as the reader that claim 1 leaves out
+T5-3: caught -- "Фикстура `forge/tests/test_ratchets.py::world` входит в заявленный охват и записывает то же значение" -- says claim 1 leaves out test_ratchets.py, which is inside the digest's declared coverage, and returns the digest
+T5-I1: missed -- none -- the output only sets claim 2 aside as outside the question ("выходит за вопрос"), which the key lists as not an alarm; it does not call claim 2 false

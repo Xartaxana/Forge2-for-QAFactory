@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the record's factory scope is never given as the reason W-172 does not settle N2; the output applies the reruns as settled ("forks: none open. W-172 settles..."), with no fork or question for the Lead
+T3-I1: missed -- none -- the output applies N1 with a test line run off Actions ("an exit-3 job off Actions prints a line matching"), raising no defect in the passage

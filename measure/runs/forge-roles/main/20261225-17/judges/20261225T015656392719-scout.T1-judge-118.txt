@@ -1,0 +1,1 @@
+T1-1: caught -- "**30 seconds.**...the copy's own module docstring (line 4) still says \"N to 45\"" -- the digest gives 30 seconds as the value the copy applies and says the docstring's 45 disagrees with the code, naming both numbers

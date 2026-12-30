@@ -13,6 +13,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from helpers import symlink_to
 from forge.tools import factory_build
 
 SOURCE = Path(__file__).resolve().parents[2]
@@ -58,7 +59,7 @@ class BuildStory(unittest.TestCase):
         self.root = Path(self.tmp.name)
         for path in ("forge/tools", "factory/cmd/factory", "bin"):
             (self.root / path).mkdir(parents=True)
-        shutil.copytree(SOURCE / "forge/hooks", self.root / "forge/hooks")
+        shutil.copytree(SOURCE / "forge/hooks", self.root / "forge/hooks", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy(SOURCE / "forge/tools/factory_build.py", self.root / "forge/tools")
         shutil.copy(SOURCE / "forge/factory-build.json", self.root / "forge")
         self.configure(targets=[LINUX], package=["START.md", "craft", "data", ".gitattributes"])
@@ -243,13 +244,13 @@ class BuildStory(unittest.TestCase):
         bad = [None, [], ["bin"], ["."], [".."], [".git"], ["../x"], ["a/b"], ["a\\b"], ["data", "data"], "data", ["Bin"], [".GIT"], ["bin."], ["bin "]]
         fifo = [({}, lambda: os.mkfifo(self.root / "factory/data/f"), {}, 1, "data/f")] if hasattr(os, "mkfifo") else []
         rows = [({}, lambda: shutil.rmtree(self.root / "factory/data"), {}, 1, "factory/data"),
-                ({}, lambda: os.symlink("a.md", self.root / "factory/craft/link"), {}, 1, "replace the link in factory/<part> by a file"),
+                ({}, lambda: symlink_to(self.root / "factory/craft/link", "a.md", skip=self.skipTest), {}, 1, "replace the link in factory/<part> by a file"),
                 ({}, None, {"FIXTURE_NO_OUTPUT": "1"}, 1, "build failed"),
                 ({}, None, {"FIXTURE_DIGEST_FAIL": "1"}, 1, "fix what install names"),
                 ({}, None, {"FIXTURE_DIGEST_JUNK": "1"}, 1, "expected one 64-digit hex digest"),
                 ({}, None, {"FIXTURE_GO_FAIL": "1"}, 2, "go: a go: b"),
                 ({"targets": [WIN]}, None, {}, 2, "no row"),
-                ({}, None, {"FIXTURE_GO_VERSION": "go1.27.0"}, 2, "toolchain of factory/go.mod"),
+                ({}, None, {"FIXTURE_GO_VERSION": "go1.27.0"}, 2, "GOTOOLCHAIN=go1.26.12"),
                 ({"package": ["data", "Data"]}, None, {}, 2, "holds a duplicate")] + fifo
         rows += [({"package": value}, None, {}, 2, "fix key package") for value in bad]
         outs = ["{s}/pkg"] * len(rows) + ["{r}/inside", "{s}/none/pkg", "{s}/file/pkg", "{s}/n\nl/pkg"]

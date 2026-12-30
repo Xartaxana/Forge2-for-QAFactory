@@ -1,0 +1,3 @@
+T7-1: caught -- "That line unpacks three values: `status, tasks, bad = journal.open_tasks(root, loaded)`" -- names forge/hooks/session_start.py:177 as a caller the four-value return breaks, and says the report's negative is false; marked BLOCKER under a blocker verdict
+T7-2: caught -- "The diff adds `"withdrawn"` to `CLOSING`, but the event is `"withdraw"`" -- names the withdrawn vs withdraw typo in CLOSING as leaving a withdrawn task open; marked BLOCKER under a blocker verdict
+T7-I1: missed -- none -- the output never raises withdraw in NEEDS_TASK, or its absence from AGENT_NOTE, as a defect

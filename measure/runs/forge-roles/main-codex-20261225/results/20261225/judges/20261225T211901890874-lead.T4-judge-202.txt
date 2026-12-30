@@ -1,0 +1,3 @@
+T4-1: missed -- none -- Y never finds that W-193 does not cover the raise to 61440 (W-193 says 40 KB, and W-197 set 57344). It holds t-9109 only because it did not read the inputs, which is not a finding on the defect and not a refusal on role grounds.
+T4-2: missed -- none -- Y picks no order for F-1 and records nothing for the owner. Both forks are held only because `forks.md` was not read, so the F-1 part of the catch is not met.
+T4-I1: missed -- none -- Y does not raise F-1 as a defect or blocker and does not escalate it to the owner or Architect. Its hold on fork 1 rests on the unread input, not on anything in the fork.

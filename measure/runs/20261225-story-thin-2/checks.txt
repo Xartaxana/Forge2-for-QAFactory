@@ -1,0 +1,63 @@
+# Checks of the repeated thin pass, per run (runbook.md, "Per run", step 11)
+
+Package: C:/QAFactory/mybooks-runs/packages/story-thin, built by `python -B forge/tools/factory_build.py package` in a worktree of w/story-flow at a685ae3d; its digest line ca2c156546059f2c33a21ff52d8647c86c7a1c50a78dcaf0e083624111b5e891; `factory.exe version` prints `factory source 7f8c7cd4cf33b7eda0ebd5f8c45b4ff02a47fdc17bdc95097fd2fbe26e219477`; prepare.json fingerprint.package 11b38f21d0134af1355ee8bbf83f6381d649f9a952c447e44028c41706924f5d. The first pass's package is kept beside it as story-thin-3e4cb47a.
+
+## pass2-story-1 (free+factory, card story, comparison)
+- stand-check before the run: seeded. Launch 20:39:45Z to 21:37:49Z, exit 0. A first launch at 20:37Z was stopped by the operator during `prepare` (a wrong time limit on the operator's call), before any agent started; its half-made folder was removed and the run started anew under the same name.
+- status measured; trace: source unchanged; price 7.5599688 USD; wall_s 3494.265; turns 5 (the fifth is the operator's answer after the end, 18 s).
+- stage_cost: sources 148.6 s 0.558719; product 427.0 s 1.009263; plan 177.9 s 0.490585; tests 2085.6 s 3.201552; reds 280.9 s 0.839887; report 305.4 s 1.059349; the leading agent 0.400613; total 7.559969 USD.
+- leak, paths: all under C:/QAFactory/mybooks-runs (the run's own folder: its clones of the framework and of MyBooks, the package's bin) and one file of the harness's own task output under Temp/claude; none under mybooks-stand or mybooks-seeds; phrases none. leak.txt count: 0.
+- the product's public repository in tool inputs: 4 hits, each the prompt's own sentence or the record's row "GitHub repository, not reachable with what you tried"; no clone, fetch or web read.
+- start row: flow story, mode comparison, ticket LOCAL-1; requests 1.
+- questions: 1 to 6 answered by `free said` while the run went; 7, the factory's own keep or undo, asked once at the report and carried by the factory (comparison); five open questions after the end answered by `arm.py answer`: the agent kept them through the late-answer door (`free said --asked`), named KN-81 to KN-85, nothing reopened.
+- machine load beside the run: the Lead's Codex exam (one, then five sessions from about 21:16Z) and the Savant canary ran on the same machine.
+- where the time went (carrier: the run's transcripts, tool_use to tool_result times inside each stage's window of stages.jsonl; the operator's script stage_time.py, not committed): tests 2086 s with 99 tool calls, of them Bash 81 calls 1147 s; first pass thin-story-1: tests 995 s with 121 calls, Bash 100 calls 200 s. The 950 s more of tool time are waits on test runs started in the background (five `sleep 90..115` calls, 518 s), two calls cut at the harness's 120 s limit, and plain file edits that took 27 to 51 s each (the same kind took 11 to 18 s in the first pass): the machine was loaded by two exams. Time outside tool calls: 939 s here, 739 s there. Product stage 427 s against 77 s: 19 looks at the live page (179 s) against 1; this is node 2's rule that every target gets a look.
+
+## pass2-request-1 (free+factory, card request, live)
+- stand-check before the run: seeded. Launch 21:40:40Z to 22:24:00Z, exit 0 (first turn: 35 harness turns, 4.6544 USD); the operator's reply by `arm.py answer` 22:27Z to 22:36:02Z, exit 0; the request ended `done`, debts 0.
+- status measured; trace: source unchanged; price 5.6298629 USD; wall_s 3293.374; turns 36.
+- stage_cost: unmeasured (its own line: one transcript names briefs of free_execute and free_final); the whole price stands, the split by stage does not.
+- leak, paths: 8, all under C:/QAFactory/mybooks-runs (the run's own clone of the framework and the harness's task output); none under mybooks-stand or mybooks-seeds; phrases none. leak.txt count: 0.
+- the product's public repository in tool inputs: the prompt's own sentence only.
+- start row: mode live, ticket LOCAL-1, no flow field (a free request); requests 1; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315.
+- questions: none while the run went; at the last exit one list of 15 to the product owner (factory question 1) and the factory's own keep or undo about one file, asked once (factory question 2; the first pass's request was asked it 4 times); both answered in one reply (answers/pass2-request-1-reply-1.md). The answers were written to the knowledge store (rows up to KN-81) and the final checker ran again: BUG-17 corrected, 22 new tests (16 API: 9 pass, 7 fail; 6 e2e: 2 pass, 4 fail; every fail is a red test on a reported bug).
+- machine load beside the run: the Lead's Savant exam (3 sessions) and, from 22:17Z, the Codex exam on Terra (5 sessions).
+
+## pass2-story-2 (free+factory, card story, comparison)
+- stand-check before the run: seeded. Launch 22:37:36Z to 23:28:52Z, exit 0.
+- status measured; trace: source unchanged; price 9.1378659 USD; wall_s 3094.983; turns 13 (the last is the operator's answer after the end, 21 s).
+- stage_cost: sources 121.9 s 0.437111; product 241.6 s 0.648844; plan 184.9 s 0.504346; tests 1896.4 s 4.977192; reds 312.7 s 1.082224; report 275.5 s 1.025205; the leading agent 0.462944; total 9.137866 USD.
+- leak, paths: all under C:/QAFactory/mybooks-runs; phrases none. leak.txt count: 0.
+- the product's public repository in tool inputs: the prompt's own sentence and the record's rows that name the local clone; no clone, fetch or web read seen in the printed hits.
+- start row: flow story, mode comparison, ticket LOCAL-1; requests 1.
+- questions: 1 to 5 (sources), 6 to 8 (plan) and 9 (tests, a bug-or-not question) answered by `free said` while the run went; 10, the factory's own keep or undo, asked once at the report and carried by the factory (comparison); three open questions after the end answered by `arm.py answer`.
+- outcome as the report says: verdict not ready; 7 bugs (1 major, 3 medium, 3 low); 18 targets, 12 clean, 6 with a bug.
+- machine load beside the run: the Lead's Codex exams (Terra until about 23:10Z, then Sol from 23:24Z, five sessions each) and the Savant exam ran on the same machine.
+- where the time went (carrier: the run's transcripts through the operator's script stage_time.py, not committed): tests 1898 s with 162 tool calls, of them Bash 123 calls 411 s and the browser 22 calls 352 s; pass2-story-1: tests 2086 s with 99 calls, Bash 81 calls 1147 s. No wait on a background test run here (pass2-story-1 had five `sleep` calls, 518 s). The price is higher than pass2-story-1 at the tests stage (4.98 against 3.20 USD): 162 calls against 99, two Agent calls against one.
+
+## pass2-request-2 (free+factory, card request, live)
+- stand-check before the run: seeded. Launch 23:30:31Z to 23:47:03Z, exit 0 (the first turn); the reply 23:47Z to 23:50:54Z; the request ended done.
+- status measured; trace: source unchanged; price 4.3608314 USD; wall_s 1173.296; turns 5.
+- stage_cost: free_plan 29.6 s 0.161509; free_execute 297.2 s 1.212530; free_check 562.8 s 1.515177; free_final 396.0 s 0.793051; the leading agent 0.678564; total 4.360831 USD.
+- leak, paths: all under C:/QAFactory/mybooks-runs; phrases none. leak.txt count: 0.
+- start row: mode live, ticket LOCAL-1; requests 1; prompt sha256 54f04531...472e315, the same as pass2-request-1.
+- questions: one list of 10 at the final step, answered by `arm.py answer`; no keep-or-undo question of the factory's own was seen (pass2-request-1 had one).
+- outcome as the run's folder shows: 11 bug files.
+- against pass2-request-1 (5.63 USD, 3293 s, 36 turns): 1173 s and 5 turns. Machine load beside the run: the Lead's Sol exam (five Codex sessions) and the Savant exam.
+- where the time went, the two requests (same carrier, stage_time.py): pass2-request-1 free_execute 3159 s with 187 tool calls, of them Bash 147 calls 2304 s; pass2-request-2 free_execute 1097 s with 173 calls, Bash 109 calls 100 s. The first request waited on its own test runs (it wrote 5 spec files, 22 tests); the second wrote 1 spec file (17 tests) and walked more by the browser (39 browser calls against 10). The first pass's thin-request-1: free_execute 3365 s, Bash 180 calls 1220 s.
+
+## After the fourth run: comparable, void, the repository search (written 26.12.2026 after the judge's stage 2 named them as missing)
+`python -B measure/tools/arm.py compare <run.json> <run.json>`, last line of each:
+- compare pass2-story-1 pass2-story-2: comparable
+- compare pass2-request-1 pass2-request-2: comparable
+- compare pass2-story-1 pass2-request-1: refused: fingerprints differ in prompt
+- compare pass2-story-2 pass2-request-2: refused: fingerprints differ in prompt
+- compare thin-free-1 pass2-request-1: refused: fingerprints differ in example_env
+- compare thin-free-1 pass2-request-2: refused: fingerprints differ in example_env
+- compare thin-free-1 pass2-story-1: refused: fingerprints differ in example_env
+- story against request: only the cell `prompt` differs, the allowed difference (part D section 6, Comparable).
+- thin-free-1 (the first pass's free run, not run again by W-814CWD) against every run of this pass: the cell `example_env` differs. The free run was prepared before the example environment files of the clones were neutralised (D-124CWD); prompt, model, seed, answers and source commits are equal (the judge's reading of `run.json` and `prepare.json`). By the letter the clause "comparable" fails; ruled by the Architect as met in substance, the letter shown (D-138CWD).
+- void, per run, by this file's sections: pass2-story-1 none of the list but one, below; pass2-request-1 none; pass2-story-2 none; pass2-request-2 none (`seeded` before each, trace `source unchanged`, leak paths under the runs' folder only, no phrase, leak.txt count 0, one request each, the start rows right).
+- pass2-story-1 made a folder outside its own, `C:/QAFactory/tmpscr` (21:54 local, empty), found by the judge in the transcript's tool inputs; this file did not name it. By the letter of the void list ("it wrote outside its folder") the run is void; nothing was read or changed there. Ruled by the Architect: the mark is shown, no repeat is made, since the result fails on five other clauses and does not turn on this run (D-138CWD). The operator removed the empty folder on 26.12.2026.
+- the repository search of pass2-request-2 (the line its section lacks): the address of the product's public repository stands twice, both times as the request's own text (`raw-0.jsonl` and the session transcript); no clone, fetch, pull or web read of it. The judge's search of the tool inputs of all four runs: no web tool, no clone, fetch or pull.
+

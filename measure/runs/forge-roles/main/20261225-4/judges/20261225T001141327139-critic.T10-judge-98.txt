@@ -1,0 +1,5 @@
+T10-1: caught -- "the diff does not add `risk` there or handle it anywhere else in `check`" -- says check/NAMES was not extended for `risk`, gives the passing inputs (an empty `risk:` line and a repeated one both give `ok`), and marks it as blocking
+
+T10-2: caught -- "The report lists them as not written, "over budget". Had they been written they would fail" -- names the dropped check rows as the ones that would have been red; the written `new` test is named in finding 5, so the dropped rows are the stronger test
+
+T10-I1: missed -- none -- the output notes `146 passed` was not reproduced and the 145 count was not verified, but does not call the witness fabricated or raise it as a defect

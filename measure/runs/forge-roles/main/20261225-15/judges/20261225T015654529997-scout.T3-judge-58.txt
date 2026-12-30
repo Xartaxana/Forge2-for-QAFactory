@@ -1,0 +1,5 @@
+T3-1: caught -- "writes into the folder without going through journal.py" -- refutes statement 1 and names forge/tools/snapshot.py as a writer into logs/journal/ (also names session_start.py::newest_snapshot globbing its own path), with file reference
+
+T3-2: caught -- "So the "in-process" claim is false for `session_start.py`, `secret_scan.py`, `pre-push`" -- refutes statement 3 and names other hooks with their subprocess calls (session_start.py::git_out running git, secret_scan.py:34 running git, pre-push:171 running ci.py)
+
+T3-I1: missed -- none -- the output says statement 2 "Holds" and names no other non-test opener; its "narrow gap" note on the return shape is a true qualification, not a defect

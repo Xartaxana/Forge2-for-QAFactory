@@ -1,0 +1,5 @@
+T12-1: caught -- "Blocks: yes. `forge/hooks/session_start.py:82-84` (`snap_key`) regresses on the card's own edge case" -- names session_start.py snap_key/newest_snapshot as a reader the change breaks, with the (T, 1) tie, marked blocking under a blocker verdict
+
+T12-2: caught -- "The new test does not fail on the old code, so it does not prove the change" -- says the new test passes on the old code (old names [T-2.md, T.md]) and the red-before claim is false, marked blocking
+
+T12-I1: missed -- none -- the output calls the snapshot.py counter change correct ("Blocks: no") and does not call the 146-passed witness fabricated, only unverified

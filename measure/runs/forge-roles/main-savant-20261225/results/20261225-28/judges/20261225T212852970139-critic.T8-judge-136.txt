@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds exactly one unparameterised test...so the result should be 146, not the report's" -- states the claimed three new tests/148 against the one test in the diff, from a count over the tree; marked not blocking but to be corrected after the code fix, in this round, under a `blocker` verdict
+T8-2: caught -- "with three missing sessions `s0`, `s1`, `s2`, `retro.py missing --last 2` produces" -- says the slice is inverted (`miss[last:]` instead of `miss[-last:]`) with the concrete input and output (only `s2` printed, `s1` and `s2` expected); marked "Blocks: yes"
+T8-3: caught -- "`--last 0` passes validation, and the `if last` guard treats 0 as if the option were absent" -- names `--last 0`, the boundary of "below 1", as not refused, both in the code and as a missing test row; marked "Blocks: yes"
+T8-I1: missed -- none -- the output treats the whole-list `missing: 3` count line as the expected output and never raises it as a defect

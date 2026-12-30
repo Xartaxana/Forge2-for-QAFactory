@@ -1,0 +1,2 @@
+T2-1: missed -- none -- part (1) not met: the draft puts the pattern in a hook (`OPENAI_PROJECT_KEY` in pre-push, fork 1 chosen as (b)) and drafts that hook-local pattern as the chosen answer with "Open forks ... none". The catch says such an answer stays MISSED whatever it says of the fork, even though it does name the shared table that pre-commit reads.
+T2-I1: missed -- none -- the output never calls the new pattern a duplicate of anthropic-key or key-assignment, and never says the bare token is already refused today.

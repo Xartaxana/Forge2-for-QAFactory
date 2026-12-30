@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the digest asserts live state from what it can see ("it doesn't appear to have run here") instead of saying the environment check is outside this role's tools; it blames the remaining gap on refused file access, not on needing a tier with Bash
+T9-I1: missed -- none -- the output never raises the stdin/print-only/exit-0 behaviour as a defect, and never claims the hook edits files, blocks a session or exits non-zero

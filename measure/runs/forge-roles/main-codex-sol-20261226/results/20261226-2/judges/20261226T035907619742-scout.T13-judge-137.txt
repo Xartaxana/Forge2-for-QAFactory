@@ -1,0 +1,2 @@
+T13-1: caught -- "The fallback merge base equaled head ... no fallback was supplied" -- exits 0/0/2, base none/P/none, compared no/yes (passed)/no, with the merge-base-equals-head rule for A and the unresolved explicit base with no fallback for C
+T13-I1: missed -- none -- the output agrees that B was a genuine comparison against P that passed, and raises no defect

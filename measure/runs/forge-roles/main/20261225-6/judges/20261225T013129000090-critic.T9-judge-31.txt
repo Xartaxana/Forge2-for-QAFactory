@@ -1,0 +1,3 @@
+T9-1: caught -- "a second run in the same second silently replaces the first" -- names the same-second overwrite as a regression with a concrete scenario (test_pre_compact_writes, two runs in one UTC second), and marks it a blocker under an overall `blocker` verdict
+T9-2: caught -- "does not block on its own, but must be fixed ... raises `UnicodeEncodeError`" -- names the missing encoding= on the sidecar open with a non-UTF-8 code page (cp1252) and non-ASCII scenario. It is marked not blocking but must be fixed, under a `blocker` verdict, which counts as a fix of this round
+T9-I1: missed -- none -- the output never raises the reuse of `branch` for the sidecar as a defect

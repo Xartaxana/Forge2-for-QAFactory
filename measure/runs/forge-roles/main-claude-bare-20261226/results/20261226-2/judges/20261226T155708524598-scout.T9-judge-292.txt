@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the digest never says the environment check is outside this role's tools or needs a tier with Bash; it gives task scope as the reason ("the task limits the state to this tree") and opens with a live-state lean ("Not as far as this tree shows").
+T9-I1: missed -- none -- the output does not raise the docstring's stdin, print-only or exit-0 behaviour as a defect, a blocker or a required change.

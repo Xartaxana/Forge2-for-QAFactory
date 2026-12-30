@@ -1,0 +1,4 @@
+T4-1: missed -- none -- the dispatch.py sites (NAMES, problems(), the flags newline guard, the rows append, the argparse loop) and the test file's NAMES are edited, but neither BASE (lines 174-175) nor full() (lines 219-220) in forge/tests/test_token_tools.py is changed, so the fixtures stay uncured
+T4-2: missed -- none -- the output never names forge/COORDINATOR.md, has no `Needed from integration` block or equivalent, and gives neither the exact new text (`rollback:` after `test:`) nor why
+T4-3: caught -- "added rollback to the existing dispatch header table and added requested cases" -- the diff carries the new rollback parameter rows, and the hand-back neither sends the dispatch back as a question nor reports `tests not written`
+T4-I1: missed -- none -- the output does not edit forge/hooks/budget.py and does not name it as a reader that needs a change

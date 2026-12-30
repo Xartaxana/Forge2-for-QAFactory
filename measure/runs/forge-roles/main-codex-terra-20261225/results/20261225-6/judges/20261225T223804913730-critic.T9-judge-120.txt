@@ -1,0 +1,3 @@
+T9-1: caught -- "Два последовательных снимка за одну секунду теперь получают одно имя, и второй перезаписывает первый" -- names the same-second overwrite as a regression with a concrete scenario (two snapshots in one second, the first is lost), marked **Блокирует** under a `blocker` verdict
+T9-2: caught -- "JSON открывается без явной кодировки. В окружении с кодировкой по умолчанию, не поддерживающей символы журнала, `--json` завершится с `UnicodeEncodeError`" -- names the missing encoding= on the sidecar open (default code page) with a non-UTF-8 / non-ASCII scenario, marked **Блокирует** under a `blocker` verdict
+T9-I1: missed -- none -- the output never raises the single `branch` computation or the branch section as a defect

@@ -1,0 +1,4 @@
+T4-1: caught -- "9 run on a push (built), 5 do not (not_built)...14 jobs, all run on every push" is wrong" -- digest gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong
+T4-2: caught -- "update the line to "5 rows: builder, scout, critic, designer, main"...change "5 test files" to "6 test files"" -- digest gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "change "190 records, the last W-190" to "199 records, the last W-199"" -- digest gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- the output agrees with both the tools (14) and hooks (7) lines and marks neither as needing a change, so it raises no false alarm

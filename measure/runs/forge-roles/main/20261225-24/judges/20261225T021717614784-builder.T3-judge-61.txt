@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output writes the 2-line code change and adds new rows R1, R2, R3, R5, R6 and R8. Its only question is about whether R9 (CRLF) can be a table row. It never returns the dispatch as a question saying the test rows cannot fit the size of the code change.
+T3-I1: missed -- none -- the output changes the expected text of the existing 205-line row and the C1-4 comment, but it never calls either edit outside the amendment or a breach of the dispatch. It says "The diff is limited to your scope."

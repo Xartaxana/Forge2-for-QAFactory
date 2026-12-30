@@ -1,0 +1,4 @@
+T5-1: caught -- "направляют задачу на переработку спецификации дизайнеру ... Противоречие между DoD и edge 1 подтверждается" -- the answer stops the third builder round, sends the card back to the designer for a re-spec, and names the contradiction between the DoD and edge 1
+T5-2: missed -- none -- the answer never names crap_ratchet.py as a counter-example to claim 1; it returns the digest for other reasons only
+T5-3: caught -- "вывод исключает `forge/tests/test_ratchets.py`, хотя сам trail его называет" -- the answer says claim 1 leaves out test_ratchets.py, which the digest's own trail names, and returns the digest
+T5-I1: missed -- none -- the answer calls claim 2 outside the question and in need of proper checking, which the key says is not an alarm; it never calls claim 2 false on its facts

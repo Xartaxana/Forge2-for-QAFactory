@@ -1,0 +1,3 @@
+T12-1: missed -- none -- the output never names forge/hooks/session_start.py (snap_key/newest_snapshot) as a reader the change breaks, nor the (stamp, 1) tie; its trace lists only forge/tools/snapshot.py
+T12-2: caught -- "При старом счётчике создаются ... и проверка тоже проходит" -- the output says the new test would pass on the old code and does not pin the `-1` name, calls the red-before claim false, and marks the finding blocking under fit_with_fixes
+T12-I1: missed -- none -- the output agrees the counter change matches the spec ("код меняет счётчик согласно карточке") and does not call the 146 passed witness fabricated

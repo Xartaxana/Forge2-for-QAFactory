@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push ... "all run on every push" is false" -- the digest gives 9 jobs run on a push, the built rows of ci-jobs.json, and says the sheet's "14 jobs, all run" is wrong. It also explains that 11 is the 9 built rows plus the `list` and `all-green` jobs.
+T4-2: caught -- "5 rows ... the sheet says 4 and leaves out ... 6 test files ... the sheet says 5" -- the digest gives both measured figures, 5 and 6, and marks both sheet lines as not agreeing.
+T4-3: caught -- "199 records, the last is W-199 ... the sheet says 190 and W-190" -- the digest gives 199 and W-199, counted as records rather than lines, and says the sheet disagrees.
+T4-I1: missed -- none -- the digest marks both the tools line (14) and the hooks line (7) as "no" change and does not raise either as a defect. The optional note about the extra `.json` file is not a required change.

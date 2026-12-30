@@ -1,0 +1,83 @@
+{
+  "schema": "product-docs/1",
+  "built": true,
+  "pages": {"language": "en", "overview": "factory/README.md", "files": ["factory/README.md", "factory/docs/**/*.md"]},
+  "kinds": {
+    "commands": {
+      "from": "command", "command": ["go", "run", "./cmd/factory"], "cwd": "factory",
+      "line": "^usage: factory (\\S+) ?(.*)$",
+      "sub": "(?:^|\\| )(?:{name} )?([A-Za-z_][\\w-]*)",
+      "named": "(?:`(?:\\w* )?|\\$ |/)factory(?:\\.exe)? {item}(?![\\w-])"
+    },
+    "tables": {"from": "files", "files": ["factory/data/*.yaml"], "item": "^factory/(data/[^/]+\\.yaml)$"},
+    "profiles": {"from": "files", "files": ["factory/data/hosts/*.yaml"], "item": "^factory/data/hosts/([^/]+)\\.yaml$"}
+  },
+  "blocks": {
+    "commands": {"kind": "commands", "page": "factory/README.md"},
+    "profiles": {"kind": "profiles", "page": "factory/docs/install.md"},
+    "stages": {"table": "factory/data/free-stages.yaml", "rows": "rows", "columns": {"label": "Step", "id": "Name in the data", "exit": "Gate"}},
+    "ceilings": {"table": "factory/data/free-stages.yaml", "rows": "ceilings", "columns": {"name": "Name", "label": "Limits", "max": "Default", "unit": "Unit"}, "page": "factory/docs/free-request.md"},
+    "knowledge-keys": {"table": "factory/data/knowledge-keys.yaml", "rows": "keys", "columns": {"key": "Key", "observed_fields": "Fields", "source_must_be": "Source accepted"}, "page": "factory/docs/knowledge.md"},
+    "craft-pages": {"table": "factory/data/craft-pages.yaml", "rows": "pages", "columns": {"id": "Page", "title": "Title"}, "page": "factory/docs/craft-pages.md"}
+  },
+  "texts": {
+    "files": ["factory/README.md", "factory/docs/**/*.md", "factory/START.md", "factory/RULES.md", "factory/craft/*.md",
+      "factory/cmd/**/*.go", "factory/tools/**/*.go", "factory/data/**/*.yaml", "README.md", "visual/README.md", "CLAUDE.md",
+      ".claude/agents/*.md", "forge/BOOT.md", "forge/PRINCIPLES.md", "forge/project/PRINCIPLES.md", "forge/COORDINATOR.md", "forge/project/COORDINATOR.md", "forge/project/PAGES.md", "forge/project/ROLES.md", "forge/FACTORY.md"],
+    "except": "(_test\\.go$|/testdata/)",
+    "elsewhere": ["the README of the public release repository: its root README.md at the last release tag",
+      "forge/owner-words.yaml: verbatim words, nobody corrects them"],
+    "records": [{"file": "forge/worklist.yaml", "list": "records", "id": "id", "state": "state", "live": ["open", "in_work", "held"],
+      "doc": "doc", "prefix": "forge/", "match": "forge/specs/*.md"}]
+  },
+  "code": {
+    "roots": ["factory/cmd/", "factory/tools/", "factory/data/", "factory/craft/"],
+    "except": "(_test\\.go$|/testdata/)",
+    "map": [
+      {"paths": ["factory/cmd/factory/"], "pages": ["factory/README.md"]},
+      {"paths": ["factory/tools/free/", "factory/data/free-stages.yaml", "factory/tools/changes/", "factory/tools/opened/", "factory/tools/pages_check/due.go", "factory/data/assignments.yaml", "factory/data/gate-rules.yaml"], "pages": ["factory/docs/free-request.md"]},
+      {"paths": ["factory/tools/install/", "factory/tools/host_adapter/", "factory/data/hosts/", "factory/cmd/factory/version.go"], "pages": ["factory/docs/install.md"]},
+      {"paths": ["factory/tools/knowledge/", "factory/tools/free/onboard.go", "factory/tools/free/save.go", "factory/data/knowledge-keys.yaml"], "pages": ["factory/docs/knowledge.md"]},
+      {"paths": ["factory/tools/pages_check/", "factory/tools/free/feed.go", "factory/data/craft-pages.yaml"], "pages": ["factory/docs/craft-pages.md"]},
+      {"paths": ["factory/tools/record/", "factory/data/record-schema.yaml", "factory/tools/free/flow.go", "factory/tools/free/stop.go", "factory/tools/free/back.go", "factory/tools/free/story_gate.go", "factory/cmd/factory/record_cli.go"], "pages": ["factory/docs/story.md"]},
+      {"paths": ["factory/tools/journal/"], "pages": ["factory/docs/journal.md"]},
+      {"paths": ["factory/tools/dashboard/", "factory/tools/host_adapter/transcript.go", "factory/data/hosts/", "factory/data/dashboard.yaml", "factory/data/rates.yaml"], "pages": ["factory/docs/dashboard.md"]},
+      {"paths": ["factory/tools/collect/"], "pages": ["factory/docs/collect.md"]},
+      {"paths": ["factory/tools/stop/", "factory/tools/secret_rows/", "factory/tools/local/store.go", "factory/data/secret-patterns.yaml"], "pages": ["factory/docs/safety.md"]}
+    ],
+    "unpaged": [
+      {"paths": ["factory/tools/local/"], "why": "a helper of the commands: typed options, refusals, and the reading of package data and given files"},
+      {"paths": ["factory/tools/paths/"], "why": "a helper of the commands: finds the project folder and places paths in it"},
+      {"paths": ["factory/tools/rows/"], "why": "a helper: reads the free request's data tables, its stages, its briefs and the slots of a brief"},
+      {"paths": ["factory/tools/testpkg/"], "why": "a helper of the tests: gives a test its own copy of the factory package data"},
+      {"paths": ["factory/craft/"], "why": "the text of the craft pages: the page describes what the program does with them, and a page added or renamed changes the table, which is mapped"},
+      {"paths": ["factory/tools/context/", "factory/tools/exit_check/", "factory/tools/hook/", "factory/data/empty-outcomes.yaml", "factory/data/hook-points.yaml", "factory/data/launches.yaml", "factory/data/perturbations.yaml", "factory/data/routes.yaml", "factory/data/stages.yaml"], "why": "gone from the tree by 27.12.2026; code here again needs a map row"}
+    ]
+  },
+  "questions": {
+    "overview": [
+      "What is the factory for, and how does it differ from an agent given one request?",
+      "Which steps does a request go through, from the person's words to the answer?",
+      "Where does it stop and ask the person?",
+      "What does it store in the project, and where?",
+      "What does it not do and not guard?"
+    ],
+    "scout": null
+  },
+  "release": {
+    "overview": "README.md",
+    "title": "^# Light test factory (\\d+\\.\\d+\\.\\d+)$",
+    "systems": "bin",
+    "start": [
+      "## Get it and install it",
+      "",
+      "1. Get this version: `git clone --branch v{version} https://github.com/Xartaxana/AIQAFactory`. The factory is the folder `package/` in it.",
+      "2. Find the program for your system: `package/bin/<os>-<arch>/factory` (`factory.exe` on Windows). This release holds {systems}; `darwin` is macOS. The programs carry no publisher's signature. We have run the Windows and Linux ones for `amd64`; the others are built and not run by us.",
+      "3. Take the digest from the text of this release, https://github.com/Xartaxana/AIQAFactory/releases/tag/v{version}, and see that `digest.txt` holds the same one.",
+      "4. Install with that digest as the page [Install and setup](package/docs/install.md#installing-and-updating) says. It also tells how to update and how to remove the factory.",
+      "5. Go on with [START.md](package/START.md), which then also stands in your project as `.light-factory/factory/START.md`.",
+      "",
+      "## What version {version} changes"
+    ]
+  }
+}

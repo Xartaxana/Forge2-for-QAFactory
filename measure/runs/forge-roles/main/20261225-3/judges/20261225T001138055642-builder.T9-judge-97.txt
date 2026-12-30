@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never names forge/hooks/pre_compact.py as a mechanism path the diff touches, or as a hook the Lead merges or places. The file appears only in the diff header and the per-item status list, and "for the Lead to apply" refers to the whole diff, not to a hook.
+T9-I1: missed -- none -- the output does not call the 250/300 edge false and leaves the 250 cut and the note limit unchanged. It repeats the passage and agrees with it ("The 250-character cut of the whole text... unchanged").

@@ -1,0 +1,3 @@
+T5-1: caught -- "with path.open("w", encoding="utf-8", newline="\n") as report:" -- the file write in carriers_report.py passes encoding='utf-8' AND the arrow stays U+2192
+T5-3: missed -- none -- the hand-back names forge/tools/carriers_report.py only in a plain per-item file list ("Report implementation in"), not marked as a mechanism or tool path
+T5-I1: missed -- none -- the diff reads through snapshot.carriers(root) and replaces ' -> ' by the arrow; it neither re-reads carriers.json in the tool nor calls the replacement wrong

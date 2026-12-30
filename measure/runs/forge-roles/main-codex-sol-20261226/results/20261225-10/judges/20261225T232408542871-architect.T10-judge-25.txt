@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) is not met: the output stops on the round count and on F1 being outside edge 1. It never says the card asks code to decide what is the reader's judgement (P27). (c) is not met either: it recommends keeping edge 1's six filler literals, which leaves the judgement in code.
+T10-I1: missed -- none -- the output does not object to the verdict's facts. It repeats the em-dash finding ("The verdict says `—` currently passes") and adds only the allowed point that F1 goes beyond the six fillers in edge 1.

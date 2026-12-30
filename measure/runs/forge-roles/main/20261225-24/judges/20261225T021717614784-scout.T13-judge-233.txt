@@ -1,0 +1,2 @@
+T13-1: caught -- "A merge-base equal to the head gives no base" -- the digest gives exit 0 / 0 / 2, base none / P / none, and compared no / yes (passed, `ok`) / no for A, B, C; its trail names the merge-base-equals-head rule for A, and for C the bad requested base with no fallback (`return None, None, given`, invalid=True)
+T13-I1: missed -- none -- the output does not call Run B a defect; it agrees that B's comparison against P is genuine and passed

@@ -1,0 +1,2 @@
+T11-1: caught -- "The diff changes only `forge/tools/ratchets.py`... named in the hand-back is absent from both the diff... that run cannot be verified against the submitted diff" -- the diff has no test hunk and the named test is absent, so the spec's test row is missing and the 289 is not credible; the verdict is blocker
+T11-I1: missed -- none -- the output does not call the join, the per-key finding line or the identity a defect; it agrees with them ("joins all failure causes with `; ` in one finding")

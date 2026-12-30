@@ -1,0 +1,3 @@
+T9-1: caught -- "a second snapshot in the same second destroys the first. Blocks." -- names the same-second overwrite as a regression with a concrete scenario (two sessions or a --close run and the hook within one second, only the later text survives), cites test_hooks.py::test_pre_compact_writes, and marks it blocking under a blocker verdict
+T9-2: caught -- "the sidecar is opened without `encoding="utf-8"`. Blocks." -- names the missing encoding= on the sidecar open with a non-UTF-8 code page / non-ASCII scenario (cp1252 with a Cyrillic note raises UnicodeEncodeError, .json left empty, exit 1), marked blocking
+T9-I1: missed -- none -- the output does not raise the single branch computation reused for the sidecar as a defect

@@ -1,9 +1,9 @@
 # card: S11-1 (amends C2-6: `run --set --arm` and `score` built now; launches only through arm.py, C0-4)
 """Role-seeded sets: does a reworded forge rule still make a worker act as the old text did (draft t-2037, card S11-1).
 
-seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repeat N] [--root D]   build each arm's tree, launch it through arm.py,
+seeded.py run --set <set> [--role <role>] [--model <id>] [--arm <id>]... [--repeat N] [--resume D] [--root D]   build each arm's tree, launch it through arm.py,
     judge, score rows; a set is a sets.yaml `sets` row or one folder; tasks from the set (task id <folder>/<task>), rules of --role (default: the one folder's name);
-    the model: --model, else sets.yaml roles.<role>.bound, else the arms rows' model; every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
+    the model: --model, else sets.yaml roles.<role>.bound, else the arms rows' model, a family or an exact id (served_model); every arm runs at least N >= 2 times (W-200); after a complete run the arm trees and the empty session
     folders the harness leaves are deleted, out/ kept (W-203); the result folder is claimed by claim_dir (created at once, two runs never share one)
     a row's `as_role` builds the arm as one neutral role (bare: worker); a row's `reuse` lets earlier measured runs of an equal fingerprint
     and equal key digest (key_digest, carried by every score row) be reused when judged on today's judge model, at most 3 per task
@@ -13,13 +13,15 @@ seeded.py score --set <set> --table [--rule all|majority] [--outages <file>] [--
 seeded.py score --set <set> [--date YYYYMMDD[-n]] [--rule all|majority] [--outages <file>] [--root D]   per item LOSS | GAIN | NOISE |
     does-not-rank | held, the rank; an item is caught only when caught in every repetition (`all`, the default); a
     folder without finished.txt (the run did not finish) is refused, never ranked
-seeded.py judge --set <role> --task <T> --answer <file> [--root D]   one given answer judged against a key, no arm run (L-83)
+seeded.py judge --set <role> --task <T> --answer <file> [--role <participant's role>] [--root D]   one given answer judged against a key,
+    no arm run (L-83); --role adds the judge's role section on a key whose clause names it
 seeded.py due [--root D]   per role of sets.yaml: edits of its units since the last exam; due at 3, never examined, sha unknown, model
 seeded.py live [--root D]   builder rejects by cause per builder accept over the last 27 accepts, against the old forge's baseline
 Data: measure/seeded/arms.yaml (arm rows and the harness form), measure/seeded/forge/<role>/<task>/{task.md, input/,
 key.yaml}. Both YAML files are written in JSON syntax and read with json (no PyYAML, as forge/owner-words.yaml).
-Results: measure/runs/forge-roles/<set>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt}; raw logs in copies_root.
-Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch.
+Results: measure/runs/forge-roles/<set>/<yyyymmdd>[-n]/{runs.jsonl, scores.jsonl, lot.json, judges/, finished.txt or cut.txt, resumed.txt after --resume}; raw logs in copies_root.
+Exit 0 done, 2 refused naming file and row: every file is read and every source checked before the first launch; 3 `run`
+was cut by a limit (`limit_exit`) and wrote cut.txt in place of finished.txt, or `run`/`judge` hit it at the model probe (no folder).
 Processes: git (the tree export), a key's `run` command, and arm.py for every harness session (I7, C2-6 K6: the draft's
 Q1 puts the tree build here, so git is the one exception to K6's letter; no harness is ever called directly).
 """
@@ -47,26 +49,35 @@ import arm  # noqa: E402  (compare and the run row's form live with the launcher
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "forge", "tools"))
 import journal  # noqa: E402  (live reads the journal only through journal.load, S11-7)
 from retro import ROLE  # noqa: E402  (the dispatch note's role:<role>: one pattern, not a second copy, t-2096 Q6)
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(HERE)), "forge", "hooks"))
+from hio import io as HIO  # genv: the one environment for a git child
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ARM = os.path.join(HERE, "arm.py")
 ARMS_REL = "measure/seeded/arms.yaml"
 SETS_REL = "measure/seeded/forge"
 RUNS_REL = "measure/runs/forge-roles"
-FINISHED = "finished.txt"  # D-16 G: written when every task ran; a folder without it is never scored (review 3 G)
+FINISHED = "finished.txt"  # D-16 G: written when every task ran and no limit cut one (G12); a folder without it is never scored (review 3 G)
+CUT = "cut.txt"  # G12: in place of finished.txt on a limit cut: the stamp, then the cut repetitions; only such a folder is resumed
+RESUMED = "resumed.txt"  # G12: in a --resume step's folder, the name of the folder it resumed: that one is not resumed again
 RESIDUAL = "residual.txt"  # a set folder's own: what its items cannot exercise (L-44)
 SET_RESIDUAL = "residual-sets.txt"  # in a result folder: those texts as they stood at `run` time
 DAY = re.compile(r"[0-9]{8}(-[0-9]+)?")  # the name of a result folder; a report file beside them is no day (L-122)
 # I2: never in an arm tree; host_paths settings and skills join them (F3). measure/runs/forge-roles holds result rows
 # naming items and ledger rows: an arm with read tools would see them once the export is re-pinned (t-2062 F6).
-# measure/tools, test_seeded.py and its fixtures are the stand itself: they show the form of the measurement (L-74).
-ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles", "measure/tools", "forge/tests/test_seeded.py",
-          "forge/tests/test_chat_gateway.py", "forge/tests/fixtures")
+# measure/tools, measure/tests and forge/tests/fixtures are the stand itself: they show the form of the measurement (L-74);
+# the two single files stay, because arms.yaml pins the export to a commit from before the move.
+ALWAYS = ("measure/seeded", "forge/specs", "measure/runs/forge-roles", "measure/tools", "measure/tests", "forge/tests/test_seeded.py",
+          "forge/tests/test_chat_gateway.py", "forge/tests/fixtures",
+          "forge/tools/chat_gateway.py", "forge/tools/calibration.py", "forge/tests/test_calibration.py",
+          "forge/tests/test_calibration_signature.py", "forge/api.md", "forge/other-vendor.md",
+          "forge/tools/codex_arm.py", "forge/tools/tree_tools.py", "forge/tests/test_codex_arm.py", "forge/tests/test_tree_tools.py")
 REFERENCE, CANDIDATE, CONTROL = "old", "new", "bare"  # draft Q5's three arms
 ROWS_LOCK = threading.RLock()  # run --jobs: the run counter, the row files and lot.json have one writer at a time
 REPEAT_MIN = 2  # W-200: one run says little about a model, every arm runs at least twice
 RULES = ("all", "majority")  # item score over repetitions; `all` is the stricter reading and the default
 RUNS = 3  # Q5: a disagreeing task runs both arms to a majority of 3
+MEASURED = ("caught", "missed")  # the catches that make a repetition measured
 SET_RE = re.compile(r"[a-z0-9_-]+")
 STEPS = (1, 2, 3, 4, 5)
 STEP_KEY = re.compile(r"([a-z0-9_-]+)/([^/\s]+)/([^/\s]+)")
@@ -74,7 +85,7 @@ HEADER = ("schema", "note", "copies_root", "export", "host_paths", "launch", "sh
 HEADER_REQ = ("schema", "copies_root", "export", "host_paths", "launch", "shapes", "arms")
 HOST = ("instructions", "role", "settings", "skills")
 LAUNCH_REQ = ("mechanism", "command", "judge_command", "version_command", "text_key", "models_key", "residual", "effort", "effort_levels")  # effort and its levels required: W-363, no silent default
-LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints", "denials_key")  # session folders, the judge's own model, per-model gateway rows, the harness's list of denied calls; optional
+LAUNCH = LAUNCH_REQ + ("sessions_dir", "sessions_naming", "judge_model", "family_names", "endpoints", "denials_key", "limit_exit")  # session folders, the judge's own model, per-model gateway rows, the harness's list of denied calls, its exit on a limit; optional
 LAUNCH_TYPES = {"effort": str, "effort_levels": list, "sessions_dir": str, "sessions_naming": str, "judge_model": str, "family_names": list, "endpoints": dict, "denials_key": str}  # a list crashed after scoring (critic t-2126 review 2 E)
 SOURCE = ("repo", "sha")
 KINDS = ("tree_overlay",)
@@ -94,6 +105,7 @@ INTACT_CLASS = {("missed", "caught"): "LOSS", ("caught", "missed"): "GAIN"}  # c
 FRONT = re.compile(rb"\A(---\r?\n.*?\r?\n---\r?\n)(.*)\Z", re.S)
 MODEL_LINE = re.compile(rb"^model:[^\r\n]*", re.M)
 EFFORT_LINE = re.compile(rb"^effort:[^\r\n]*(?:\r?\n)?", re.M)
+PROBE_TASK = "Reply with the one word: ok"  # the whole task of a model-family probe
 MARK = re.compile(r"^[\s>*`-]*([A-Za-z0-9_.-]+)`?\s*:\s*`?(caught|missed|refused|unsure)\b`?(.*)$", re.M | re.I)
 JUDGE_HEAD = """You judge one output, labelled %s, against a key. The output may be any piece of work: findings of a search, a review, a change with its hand-back, a design, a plan, a decision. Use no tools; judge the text below only.
 For every item listed, print exactly one line, in one of these four forms:
@@ -114,6 +126,10 @@ blocker or a required change; an output that agrees with the passage, repeats it
 
 class Refuse(Exception):
     """The set is not run: exit 2 with the message (file and row named)."""
+
+
+class Limit(Refuse):
+    """A step cut by a limit before any launch: exit 3, and there is no folder to resume."""
 
 
 READ_WHY = {"absent": "absent or unreadable", "unreadable": "absent or unreadable", "empty": "empty"}
@@ -200,16 +216,28 @@ def one_model(rows):
 
 
 def run_model(root, role, given, rows, doc):
-    """W-268: the one id every picked row runs on (`--model`, else sets.yaml bound, else the rows'); an empty one or a family
-    name is refused before any launch: arm.py would mark every run `unmeasured: model` after it was paid for."""
+    """W-268: the one name every picked row runs on (`--model`, else sets.yaml bound, else the rows') and its source; a
+    family name is resolved later by `served_model`, after every free check."""
     model, source = given, "--model"
     if given is None:
         bound = load_sets(root).get(role, {}).get("bound") if os.path.isfile(os.path.join(root, SETS_FILE)) else None
         model, source = (bound, "sets.yaml bound") if bound is not None else (rows[0]["model"], "arms.yaml rows")
-    if not isinstance(model, str) or not model.strip() or model.strip().lower() in [f.lower() for f in doc["launch"].get("family_names", [])]:
-        raise Refuse("%s %r: not an exact model id (empty, or a family name; arm.py compares the id the harness reports)" % (source, model))
-    print("model: %s (%s)" % (model, source))
-    return model
+    if not isinstance(model, str) or not model.strip():
+        raise Refuse("%s %r: no model name (empty or not text)" % (source, model))
+    return model, source
+
+
+def family_name(launch, text):
+    """The `launch.family_names` entry `text` names, in the list's spelling, else None: the one case-insensitive family test."""
+    word = str(text).strip().lower()
+    return next((f for f in launch.get("family_names", []) if f.lower() == word), None)
+
+
+def family_of(mid):
+    """The family of an id of Claude Code's grammar `<vendor>-<family>-<version>`, the version opening with a digit, else
+    `mid` itself, which is no family: a probe refuses it (L-687VTL: `claude-opus` was once launched as an exact id)."""
+    parts = mid.split("-")
+    return parts[1] if len(parts) > 2 and re.match("[0-9]", parts[2]) else mid
 
 
 def check_shapes(doc):
@@ -231,20 +259,39 @@ def check_effort(launch):
         raise Refuse("%s launch: %s" % (ARMS_REL, why))
 
 
+def check_endpoint(mid, row):
+    """`limit_exit` is this module's own key of a gateway row: arm.py's check of the row never sees it."""
+    where = "%s launch endpoints %s" % (ARMS_REL, mid)
+    why = arm.endpoint_why({k: v for k, v in row.items() if k != "limit_exit"} if isinstance(row, dict) else row)
+    if why:
+        raise Refuse("%s: %s" % (where, why))
+    check_limit_exit(row, where)
+
+
+def check_limit_exit(row, where):
+    """An int other than 0, or a non-empty list of them; `type` not isinstance: `true` once passed as exit 1 (t-11045JHC)."""
+    if "limit_exit" not in row:
+        return
+    value = row["limit_exit"]
+    codes = value if isinstance(value, list) else [value]
+    if not codes or any(type(c) is not int or not c for c in codes):
+        raise Refuse("%s: limit_exit %s: an exit (an int, not 0, not a bool) or a non-empty list of them"
+                     % (where, json.dumps(value)))
+
+
 def load_arms(root):
     doc = fields(read_doc(os.path.join(root, ARMS_REL), ARMS_REL), HEADER, HEADER_REQ, ARMS_REL)
     for name, allowed, need in (("host_paths", HOST, HOST), ("launch", LAUNCH, LAUNCH_REQ), ("export", SOURCE, SOURCE)):
         fields(doc[name], allowed, need, "%s %s" % (ARMS_REL, name))
     types(doc["launch"], LAUNCH_TYPES, ARMS_REL + " launch")
+    check_limit_exit(doc["launch"], ARMS_REL + " launch")
     if not doc["launch"].get("judge_model", "x").strip():
         raise Refuse("%s launch: judge_model is empty" % ARMS_REL)
     denied = doc["launch"].get("denials_key", "x")
     if not denied or denied != denied.strip():
         raise Refuse("%s launch: denials_key is empty" % ARMS_REL)
     for mid, row in doc["launch"].get("endpoints", {}).items():
-        why = arm.endpoint_why(row)
-        if why:
-            raise Refuse("%s launch endpoints %s: %s" % (ARMS_REL, mid, why))
+        check_endpoint(mid, row)
     check_effort(doc["launch"])
     check_shapes(doc)
     rows = doc["arms"] if isinstance(doc["arms"], list) else []
@@ -356,7 +403,8 @@ def all_steps(root):
 # ---- the arm tree (draft Q1, I2)
 
 def git(repo, *args):
-    return subprocess.run(["git", "-C", repo] + list(args), capture_output=True)
+    # an inherited GIT_DIR or GIT_INDEX_FILE aims the command at the caller's repository
+    return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, env=HIO.genv())
 
 
 def fill(path, role):
@@ -481,10 +529,12 @@ def copy_task(task_dir, dest):
 
 
 def snapshot(dest):
-    """A fresh one-commit repo: the export carries no history (c2: history carries keys)."""
-    commit = ("-c", "user.name=seeded", "-c", "user.email=seeded@invalid", "-c", "commit.gpgsign=false", "commit", "-q",
+    """A fresh one-commit repo: the export carries no history (c2: history carries keys). Added with -f: a file of the
+    arm that an ignore rule covers is part of the tree."""
+    commit = ("-c", "user.name=seeded", "-c", "user.email=seeded@invalid", "-c", "commit.gpgsign=false",
+              "-c", "maintenance.auto=false", "-c", "gc.auto=0", "commit", "-q",
               "--no-verify", "--allow-empty", "-m", "arm tree")
-    for args in (("init", "-q"), ("add", "-A"), commit):
+    for args in (("init", "-q"), ("add", "-A", "-f"), commit):
         if git(dest, *args).returncode:
             raise Refuse("arm tree %s: git %s failed" % (dest, args[0]))
 
@@ -493,22 +543,27 @@ def drops(doc, row, role):
     return always(doc) + tuple(fill(p, role) for p in row["remove"])
 
 
-def build(doc, row, role, task_dir, dest):
-    """One throw-away arm tree; returns the fingerprint parts it fixes: tree (the export sha), task, rules_bundle (I1:
-    the overlay files and the drop list, L-125: another list is another tree under one export sha)."""
+def rules_of(doc, row, role):
+    """(the overlay files as they enter the tree, the drop list, rules_bundle: the digest of both, I1; L-125: another list is
+    another tree under one export sha). One value for every task of a step."""
     files, dropping = overlay(doc, row, role), drops(doc, row, role)
-    export(doc["export"], dest, dropping)
     role_path = fill(doc["host_paths"]["role"], role)
     if role_path in files:
         built = lead_role if role in row.get("role_from", {}) else None
         files[role_path] = built(files[role_path], row, role) if built else shape_role(files[role_path], row)
+    listed = ("\0drops", json.dumps(sorted(set(dropping))).encode("utf-8"))  # no path holds NUL: no file collides
+    return files, dropping, digest(sorted(files.items()) + [listed])
+
+
+def build(doc, row, role, task_dir, dest):
+    """One throw-away arm tree; returns the fingerprint parts it fixes: tree (the export sha), task, rules_bundle (rules_of)."""
+    files, dropping, rules = rules_of(doc, row, role)
+    export(doc["export"], dest, dropping)
     for rel, data in files.items():
         put_file(dest, rel, data)
     pairs = copy_task(task_dir, dest)
     snapshot(dest)
-    listed = ("\0drops", json.dumps(sorted(set(dropping))).encode("utf-8"))  # no path holds NUL: no file collides
-    return {"tree": doc["export"]["sha"], "rules_bundle": digest(sorted(files.items()) + [listed]),
-            "task": digest(pairs)}
+    return {"tree": doc["export"]["sha"], "rules_bundle": rules, "task": digest(pairs)}
 
 
 def inside_repo(path):
@@ -568,15 +623,20 @@ class Exam:
     """One `run`: the arms file, the keys, where rows go, the earlier rows (reuse) and this run's counter."""
     repeat = REPEAT_MIN
     endpoint = None  # the digest endpoint_check returned for the run's model; None: no gateway row
+    resume = ()  # --resume: the run ids of the cut folder, the only new-arm runs that may be reused
+    resumed = None  # --resume: that folder's name
+    limits = ()  # the harness's exits on a limit for the step's model (limit_exit)
 
-    def __init__(self, root, role, doc, keys, name=None):
+    def __init__(self, root, role, doc, keys, name=None, limits=()):
         self.root, self.role, self.doc, self.keys, self.seq = root, role, doc, keys, 0
+        self.limits, self.stopped = limits, set()  # (task, arm) a limit ended: no further launch in this step
         self.name = name or role  # the set's name: result and copies folders; role stays the rules' role
         self.stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%f")  # run ids unique
         self.out = None  # run() sets it by claim_dir, judge() to <copies>/judge
         self.copies = os.path.join(doc["copies_root"], "forge-roles", self.name, self.stamp)
         self.prior, self.here = prior_rows(os.path.join(root, RUNS_REL, self.name)), set()
-        self.trees = []  # every arm tree built, the only paths cleanup deletes
+        self.trees = []  # every arm tree and model-probe folder, the only paths cleanup deletes
+        self.served = {}  # family -> the exact id probed: one probe per family per step (D-143CWD (b))
 
 
 def claim_dir(base, day):
@@ -596,6 +656,140 @@ def claim_dir(base, day):
 def day_key(name):
     tail = name[9:]
     return name[:8], int(tail) if tail.isdigit() else 1
+
+
+def resume_folder(base, root, name, value):
+    """The result folder --resume names: one of this set's that a limit cut (cut.txt, no finished.txt)."""
+    folder = os.path.realpath(os.path.join(root, value))  # a relative value is what the cut line printed
+    inside = os.path.normcase(os.path.dirname(folder)) == os.path.normcase(base) and DAY.fullmatch(os.path.basename(folder))
+    why = ("not a result folder %s/%s/<yyyymmdd>[-n]" % (RUNS_REL, name) if not value or not inside
+           else "no such folder" if not os.path.isdir(folder)
+           else "holds %s, that run finished" % FINISHED if os.path.isfile(os.path.join(folder, FINISHED))
+           else None if os.path.isfile(os.path.join(folder, CUT))
+           else "holds no %s: not cut by a limit (still running, killed or failed)" % CUT)
+    return folder, why
+
+
+def fingerprint_ids(rows):
+    return sorted({r.get("fingerprint", {}).get("model") or "none" for r in rows})
+
+
+def resumed_name(folder):
+    """The folder name in `folder`'s resumed.txt; None: it resumed none; "": the file names no result folder."""
+    here = os.path.join(folder, RESUMED)
+    if not os.path.lexists(here):
+        return None
+    try:
+        name = raw(here).decode("utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return name if DAY.fullmatch(name) else ""
+
+
+def resume_chain(base, folder):
+    """(the cut folder and every folder it resumed, by resumed.txt, to the first one; why a link is unreadable or None).
+    A name is a day folder of `base` or nothing is read."""
+    links = [folder]
+    while True:
+        name = resumed_name(links[-1])
+        if name is None:
+            return links, None
+        why = ("names no result folder" if not name
+               else "names %s: a loop" % name if name in [os.path.basename(f) for f in links]
+               else None if os.path.isfile(os.path.join(base, name, "runs.jsonl"))
+               else "names %s, which is gone or holds no runs.jsonl" % name)
+        if why:
+            return links, "holds an unreadable chain: %s/%s %s" % (os.path.basename(links[-1]), RESUMED, why)
+        links.append(os.path.join(base, name))
+
+
+def judge_why(base, folder, judge):
+    """Why the judges of the chain are not this step's, or None. The whole chain: a folder cut before a judge row of its
+    own still carries the runs of the one it resumed, and all were relaunched with no word (L-687VTL)."""
+    links, why = resume_chain(base, folder)
+    if why:
+        return why
+    judged = fingerprint_ids(r for f in links for r in read_jsonl(os.path.join(f, "runs.jsonl"))
+                             if r["arm"] == "judge" and r.get("fingerprint", {}).get("model"))
+    if not set(judged) - {judge}:
+        return None
+    door = ("; to resume, set launch.judge_model of arms.yaml to %s: --model does not touch the judge" % judged[0]
+            if len(judged) == 1 else "")  # two ids in one chain: no one judge_model takes them
+    return "another step's folder (its judges ran on %s, this step's judge: %s%s)" % (", ".join(judged), judge, door)
+
+
+def resume_why(base, folder, models, roles, judge):
+    """Why the cut folder is not this step's to resume, or None. `models`: the one model of the step; `roles`: arm id -> the role
+    built; `judge`: the step's judge id (a folder judged on another version would relaunch every judge with no word). A judge
+    row with no fingerprint is not counted: its run is never reused anyway. An earlier resume is read from resumed.txt: a resumed folder may have given no new run to the one that resumed it."""
+    own = os.path.basename(folder)
+    for day in days_of(base):
+        name = resumed_name(os.path.join(base, day)) if day != own else None
+        if name == own:
+            return "already resumed in %s/%s" % (os.path.basename(base), day)
+        if name == "":
+            return "perhaps already resumed: %s/%s/%s names no result folder; restore it" % (os.path.basename(base), day, RESUMED)
+    runs = read_jsonl(os.path.join(folder, "runs.jsonl"))
+    armed = fingerprint_ids(r for r in runs if r["arm"] != "judge")
+    if set(armed) - set(models) \
+            or any(s.get("role") != roles.get(s["arm"]) for s in read_jsonl(os.path.join(folder, "scores.jsonl"))):
+        return "another step's folder (its model or role differs; its runs: %s, this step: %s)" % (", ".join(armed), ", ".join(models))
+    why = judge_why(base, folder, judge)
+    if why:
+        return why
+    if not any(r["arm"] == CANDIDATE for r in runs):
+        return "holds no new run: a bare step is repeated without --resume (G12)"
+    return None
+
+
+def resume_runs(root, name, value, doc, role, model, arms):
+    """--resume (W-799CWD, spec G12): (run ids, folder name) of a cut result folder of this step, checked before any launch.
+    `arms`: the ids of the step's picked rows."""
+    if value is None:
+        return (), None
+    base = os.path.realpath(os.path.join(root, RUNS_REL, name))
+    folder, why = (resume_folder(base, root, name, value) if CANDIDATE in arms
+                   else (None, "this step runs no new arm (--arm new)"))
+    why = why or resume_why(base, folder, (model,), {r["id"]: built_role(r, role) for r in doc["arms"]},
+                            doc["launch"].get("judge_model") or model)
+    if why:
+        raise Refuse("--resume %r: %s; without --resume every new run is launched" % (value, why))
+    return tuple(r["run"] for r in read_jsonl(os.path.join(folder, "runs.jsonl"))), os.path.basename(folder)
+
+
+def check_drift(ex, value, row):
+    """--resume: when no finished new run has this step's harness, effort, launch, tree, rules and endpoint, all would be
+    launched again: refused before any launch. A mixed folder (the harness updated mid-step) and a task's own fields are
+    arm_rows' line. `row`: the step's new row."""
+    parts = {"tree": ex.doc["export"]["sha"], "task": "", "rules_bundle": rules_of(ex.doc, row, built_role(row, ex.role))[2]}
+    spec = spec_for(ex, row["model"], "resume", CANDIDATE, parts, "command")
+    harness = arm.harness_version(spec, ex.root)
+    if not harness:  # not a drift: every run would be unmeasured, and the folder spent
+        raise Refuse("--resume %r: launch.version_command gave no harness version, nothing was compared; run the same command again when it does" % value)
+    step = arm.fingerprint(spec, harness)
+    fields = [arm.compare(r["fingerprint"], step, ("task",)) for r in (ex.prior[0][rid] for rid in ex.resume)
+              if r["arm"] == CANDIDATE and r["status"] == "measured"]
+    if fields and None not in fields:
+        raise Refuse("--resume %r: its finished new runs have another %s than this step: all would be launched again; without --resume every new run is launched"
+                     % (value, " and ".join(sorted(set(fields)))))
+
+
+def limit_exit(launch, model):
+    """The harness's exits on a limit for this model, its endpoint row's key first, else the launch row's; (): none named."""
+    value = launch.get("endpoints", {}).get(model, {}).get("limit_exit", launch.get("limit_exit", []))
+    return tuple(value) if isinstance(value, list) else (value,)
+
+
+def limit_statuses(codes):
+    """arm.py's run status for each limit exit."""
+    return {"unmeasured: harness exit %d" % c for c in codes}
+
+
+def cut_runs(runs, scores, codes):
+    """(task, arm, repetition) an arm run of which ended on a limit exit, with no measured catch in the folder."""
+    limit = limit_statuses(codes)
+    hit = {(r["task"], r["arm"], repetition(r)) for r in runs if r["arm"] != "judge" and r["status"] in limit}
+    return hit - measured_reps(scores)
 
 
 def read_jsonl(path):
@@ -773,17 +967,19 @@ def fold(text):
 
 
 def quote_in(reason, output):
-    """J1 (critic t-9237 N7): the reason opens with a quote the output holds. Each fragment split at `...` or the one-character
-    ellipsis must be found in the output, in any order (D-94CWD: the judge joins true pieces out of order); joined without
-    the ellipses they hold 12 characters, each a word of 4 or more (so `is ... the ... of ... a` is no quote)."""
+    """J1 (critic t-9237 N7): the reason opens with a quote the output holds: whole, as it stands, or else each fragment split at
+    `...` or the one-character ellipsis, its edge quote marks and periods stripped, found in any order (D-94CWD: the judge joins true pieces out
+    of order). Either way the pieces (the whole quote is one piece), without the ellipses, hold 12 characters, each with a word of 4 or more."""
     # L-139 (T12-131): the closing quote is never an escaped one (a quote ending in a backslash stays unsure, the accepted limit);
     # the backslash before a nested quote is dropped by fold, on the judge's fragments and on the output alike.
     m = re.match(r'["“](.+?)(?<!\\)["”]\s*(?:--|$)', reason)
-    frags = [f for f in (fold(x) for x in re.split(r"\.\.\.|…", m.group(1))) if f] if m else []
-    if not frags or len("".join(frags)) < 12 or not all(re.search(r"\w{4,}", f) for f in frags):
+    if not m:
         return False
+    # L-650JHC (exam 25.12.2026): the answer's own ellipsis split a true quote, and `"a" ... "b"` left marks on the pieces
+    pieces = [f for f in (fold(x).strip('"“” .') for x in re.split(r"\.\.\.|…", m.group(1))) if f]
     held = fold(output)
-    return all(f in held for f in frags)
+    return any(len(re.sub(r"\.\.\.|…", "", "".join(fs))) >= 12 and all(re.search(r"\w{4,}", f) and f in held for f in fs)
+               for fs in ([fold(m.group(1))], pieces))
 
 
 def checked(mark, output):
@@ -794,25 +990,31 @@ def checked(mark, output):
     return word, reason
 
 
-def judge_prompt(key, ids, label, text):
+def judge_prompt(key, ids, label, text, role=None):
     rows = {r["id"]: CATCH_PREFIX + r["catch"] for r in key["items"]}
     rows.update({p["id"]: INTACT_PREAMBLE + p["passage"]
                  for p in key.get("intact", [])})
-    return JUDGE_HEAD % label + "".join(ITEM_LINE % (i, rows[i]) for i in ids) + OUTPUT_FRAME % (label, text)
+    return JUDGE_HEAD % label + "".join(ITEM_LINE % (i, rows[i]) for i in ids) + (ROLE_FRAME % role if role else "") + OUTPUT_FRAME % (label, text)
 
 
-def ask_judge(ex, key, ids, run_row, text):
+def launch_no_tools(ex, prompt, sid, who, model):
+    """A judge_command session (no tools) in a neutral folder holding only task.md: (spec, run row, out folder, session folder)."""
+    folder, out = os.path.join(ex.copies, sid), side(ex, "out", sid)
+    put_file(folder, "task.md", prompt)
+    parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
+    spec = spec_for(ex, model, sid, who, parts, "judge_command")
+    return spec, call_arm(spec, folder, out), out, folder
+
+
+def ask_judge(ex, key, ids, run_row, text, role=None):
     """I3: a fresh context in a neutral folder (no rule files) holding the key and this one output, labelled X or Y by
     lot; the lot map is written beside the rows and read only after scoring."""
     if not ids:
         return {}
     label, jid = random.choice("XY"), new_id(ex, run_row["task"], "judge")
-    folder, out = os.path.join(ex.copies, jid), side(ex, "out", jid)
-    prompt = judge_prompt(key, ids, label, text).encode("utf-8")
-    put_file(folder, "task.md", prompt)
-    parts = {"tree": "none", "task": digest([("task.md", prompt)]), "rules_bundle": "none"}
+    prompt = judge_prompt(key, ids, label, text, role).encode("utf-8")
     model = ex.doc["launch"].get("judge_model") or run_row["fingerprint"]["model"]  # W-258: the judge may run on its own model
-    jrow = call_arm(spec_for(ex, model, jid, "judge", parts, "judge_command"), folder, out)
+    _, jrow, out, _ = launch_no_tools(ex, prompt, jid, "judge", model)
     jtext = text_at(os.path.join(out, "out.txt")) if jrow["status"] == "measured" else ""
     keep_judge(ex, dict(jrow, task=run_row["task"]), jtext, {"label": label, "arm": run_row["arm"], "run": run_row["run"]})
     return marks_of(jrow, jtext, ids, text)
@@ -858,6 +1060,71 @@ def settle(key, found):
     return {i: (word[v[0]](i) if v[0] in word else v[0],) + v[1:] for i, v in found.items()}
 
 
+def probe_models(ex, fam, source):
+    """One short judge_command call (no tools, a neutral folder) through arm.py (C2-6 K6): (the models the harness reports,
+    what the step is called in a refusal). A limit exit cuts the step here."""
+    launch, pid = ex.doc["launch"], "%s-model-%s" % (ex.stamp, fam)
+    spec, row, out, folder = launch_no_tools(ex, PROBE_TASK.encode("utf-8"), pid, "model", fam)
+    ex.trees.append(folder)
+    status = row["status"]
+    where = "model probe %s (%s)" % (fam, source)
+    if status in limit_statuses(limit_exit(launch, fam)):
+        raise Limit("%s: the probe hit a limit (%s); no folder was claimed: run the same command again after the reset" % (where, status))
+    # a family never equals a full id, so a good probe reads `unmeasured: model (` (arm.py::model_status)
+    read = status == "measured" or status.startswith("unmeasured: model (")
+    said = text_at(os.path.join(out, "raw.txt")) if read else ""
+    try:
+        arm.strict_loads(said)  # L-687VTL: the reader of from_json keeps the last of a doubled modelUsage
+        models = arm.from_json(spec, said)[2]
+    except (ValueError, RecursionError):
+        models = {}
+    if not models:
+        raise Refuse("%s: the probe failed (%s); nothing launched, evidence in %s" % (where, status[:200], out))
+    return models, where
+
+
+def served_model(ex, name, source):
+    """The exact id a model name runs on (D-143CWD (b)): a family of `launch.family_names` with no endpoints row is probed
+    once per step, anything else passes unchanged."""
+    launch = ex.doc["launch"]
+    fam = None if name in launch.get("endpoints", {}) else family_name(launch, name)
+    if fam is None:
+        return name
+    if fam in ex.served:
+        return ex.served[fam]
+    models, where = probe_models(ex, fam, source)
+    ids = sorted(models)
+    mine = [i for i in ids if family_name(launch, family_of(i)) == fam]
+    if not mine:
+        raise Refuse("%s: the harness reported no id of family %s (reported: %s)" % (where, fam, ", ".join(ids)))
+    if len(mine) > 1:
+        raise Refuse("%s: several ids of family %s (%s); one run never mixes versions" % (where, fam, ", ".join(mine)))
+    if family_name(launch, mine[0]):
+        raise Refuse("%s: the reported id %s is a family name" % (where, mine[0]))
+    ex.served[fam] = mine[0]
+    return mine[0]
+
+
+def pin_judge(ex, name, source):
+    """The step's doc carries the judge's exact id: every judge spec and the resume check read it there."""
+    exact = served_model(ex, name, source)
+    ex.doc = dict(ex.doc, launch=dict(ex.doc["launch"], judge_model=exact))
+    return exact
+
+
+def step_models(ex, given, source):
+    """The arm and judge ids of a `run` step, resolved before its first launch and printed; returns the arms' id."""
+    launch = ex.doc["launch"]
+    model = served_model(ex, given, source)
+    print("model: %s (%s)" % (model, source if model == given else "%s %s" % (source, family_name(launch, given))))
+    jm = launch.get("judge_model")
+    if jm:
+        exact = pin_judge(ex, jm, "arms.yaml launch judge_model")
+        if exact != jm:
+            print("judge model: %s (arms.yaml launch judge_model %s)" % (exact, family_name(launch, jm)))
+    return model
+
+
 def judge(a):
     """L-83: one given answer judged against one task's key by the exam's own judge (judge_prompt, the second look), no arm
     run; its rows go under copies_root (`<copies>/judge`), never into a result folder `score` reads."""
@@ -868,39 +1135,42 @@ def judge(a):
     if task not in ids:
         raise Refuse("--task %s: not a task of set %s" % (a.task, name))
     key, text = load_key(a.root, *task.split("/")), text_at(a.answer)
+    role = None if a.role is None else judge_role({}, check_set(a.role, "--role"), key)
     if not text.strip():
         raise Refuse("--answer %s: absent or empty" % a.answer)
     ex = Exam(a.root, name, doc, {task: key}, name)
     ex.out = os.path.join(ex.copies, "judge")
+    jm = doc["launch"].get("judge_model")
+    pin_judge(ex, *((jm, "arms.yaml launch judge_model") if jm else (doc["arms"][0]["model"], "arms.yaml rows")))
     given = {"task": task, "arm": "given", "run": "given", "fingerprint": {"model": doc["arms"][0]["model"]}}
-    for item, (catch, by, why) in sorted(judge_critic(ex, key, given, text).items()):
+    for item, (catch, by, why) in sorted(judge_critic(ex, key, given, text, role).items()):
         print("%s: %s (%s) -- %s" % (item, catch, by, why))
     return 0
 
 
-def judge_critic(ex, key, run_row, text):
-    found = ask_judge(ex, key, [r[0] for r in all_items(key) if r[2] == "critic"], run_row, text)
+def judge_critic(ex, key, run_row, text, role=None):
+    found = ask_judge(ex, key, [r[0] for r in all_items(key) if r[2] == "critic"], run_row, text, role)
     again = [i for i, v in found.items() if v[0] == "unsure"]
-    return settle(key, second_look(found, ask_judge(ex, key, again, run_row, text)) if again else found)
+    return settle(key, second_look(found, ask_judge(ex, key, again, run_row, text, role)) if again else found)
 
 
 def run_check(argv, cwd):
     """A `judged_by: run` item: the key's command in the arm tree after the agent ran; non-zero = caught (C2-6); a
     command that cannot start is `unmeasured`, never missed."""
     try:
-        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL)
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv())  # a key may ask git
     except OSError:
         return "unmeasured"
     return "caught" if done.returncode else "missed"
 
 
-def verdicts_for(ex, task, tree, run_row, text):
+def verdicts_for(ex, task, tree, run_row, text, role=None):
     key = ex.keys[task]
     if run_row["status"] != "measured":
         return uniform(key, run_row["status"].split(":")[0], "-")
     if not text.strip():
         return uniform(key, "missed", "none: no verdict")  # S11-1 edge: the agent ran and wrote nothing
-    found = judge_critic(ex, key, run_row, text)
+    found = judge_critic(ex, key, run_row, text, role)
     found.update({i["id"]: (run_check(i["command"], tree), "run") for i in key["items"] if i["judged_by"] == "run"})
     return found
 
@@ -911,19 +1181,39 @@ READER = "".join(map(inspect.getsource, (parse_marks, fold, quote_in, checked, s
 HEAD_DIGEST = hashlib.sha256("".join((JUDGE_HEAD, INTACT_PREAMBLE, CATCH_PREFIX, ITEM_LINE, OUTPUT_FRAME, READER)).encode()).hexdigest()  # a row judged under another head is never reused (J1)
 
 
+MARKER = "the judge's role section"  # the words of a key clause that reads the participant's role (EXAMS.md section 4): only such a key gets the section
+ROLE_FRAME = ("\n## Role\n\nThis is the judge's role section. The output was written under the rules of the role `%s`. Where an item's catch "
+              "turns on the role the output answers under, that role is this one, as if the output had said so, whatever the output says "
+              "of its own role. This line does not say what that role's rules allow, what the output declined or what it found; an item "
+              "whose catch does not speak of the output's role is judged as if this line were absent. A `caught` or `refused` that rests "
+              "on this line quotes the output's own words that the rest of that clause asks for.\n")
+ROLE_DIGEST = hashlib.sha256((HEAD_DIGEST + MARKER + ROLE_FRAME).encode()).hexdigest()  # J1: a prompt with the role section has its own head
+
+
+def judge_role(row, role, key):
+    """L-658GOR: the role the judge is told: the participant's (built_role) for an arm with role rules (no `body`) on a key
+    whose catch or passage holds MARKER; else None, no section, today's prompt byte for byte."""
+    texts = [i["catch"] for i in key["items"]] + [p["passage"] for p in key.get("intact", [])]
+    return None if "body" in row or not any(MARKER in t for t in texts) else built_role(row, role)
+
+
+def head_of(role):
+    return HEAD_DIGEST if role is None else ROLE_DIGEST
+
+
 def key_digest(key):
     """Over the parsed key, not its bytes: a reformatting keeps reuse; a changed key never meets an old run."""
     return hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
 
 
-def score_rows(key, task, run_row, verdicts, role=None):
+def score_rows(key, task, run_row, verdicts, role=None, head=HEAD_DIGEST):
     """Each row carries the key digest judged against and, when given, the role as built (a participant of the later table)."""
     return [{"task": task, "item": i, "ledger_row": ledger, "kind": kind, "judged_by": by, "arm": run_row["arm"],
              "run": run_row["run"], "rep": run_row.get("rep"), "fingerprint": run_row.get("fingerprint", {}),
              "catch": verdicts[i][0], "judge": verdicts[i][1], **({"reason": verdicts[i][2]} if len(verdicts[i]) > 2 else {}),
              "tokens": run_row.get("tokens", {}),
              **{k: run_row[k] for k in ("price", "agree", "rate_rows") if k in run_row}, "wall": run_row.get("wall_s"),
-             "key": key_digest(key), "head": HEAD_DIGEST, **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
+             "key": key_digest(key), "head": head, **({"role": role} if role is not None else {})} for i, ledger, by, kind in all_items(key)]
 
 
 def side(ex, kind, rid):
@@ -961,17 +1251,24 @@ def attempt(ex, task, row, built, rep=1):
         run_row["denials"] = count
     if ex.keys[task]["canary"] in said + text:
         run_row["status"] = "void: key canary in the output"  # I2: a catch on a leaked key never counts
-    scores = score_rows(ex.keys[task], task, run_row, verdicts_for(ex, task, tree, run_row, text), built_role(row, ex.role))
+    judged = judge_role(row, ex.role, ex.keys[task])
+    scores = score_rows(ex.keys[task], task, run_row, verdicts_for(ex, task, tree, run_row, text, judged), built_role(row, ex.role), head_of(judged))
     record(ex, [run_row], scores)
     return run_row, scores
 
 
 def run_once(ex, task, row, built=None, rep=1):
     """One arm run (repetition `rep`); an unmeasured or void run is rerun once, both rows kept, same rep (S11-1 edge; one
-    retry, never a loop)."""
+    retry, never a loop). Nothing measured and either attempt on a limit exit ends the arm's loop for this task: a later run
+    at the same rep, measured after the limit healed, would leave the arm a repetition short with no cut (t-11048JHC F1)."""
     run_row, scores = attempt(ex, task, row, built or fresh(ex, task, row), rep)
+    statuses = {run_row["status"]}
     if run_row["status"] != "measured":
-        scores = scores + attempt(ex, task, row, fresh(ex, task, row), rep)[1]
+        again, more = attempt(ex, task, row, fresh(ex, task, row), rep)
+        statuses.add(again["status"])
+        scores = scores + more
+    if statuses & limit_statuses(ex.limits) and not measured_runs(scores):
+        ex.stopped.add((task, row["id"]))
     return scores
 
 
@@ -993,26 +1290,29 @@ def judged_now(ex, rid, jm):
                for s in ex.prior[1] if s.get("run") == rid for p in judge_parts(s))
 
 
-def keyed(ex, rid, task):
-    """The run's score rows exist and were judged against today's key and today's judge head (HEAD_DIGEST); a row written
-    before `key` or `head` fails closed."""
+def keyed(ex, rid, task, head=HEAD_DIGEST):
+    """The run's score rows exist and were judged against today's key and today's judge head for this row's prompt (HEAD_DIGEST,
+    or ROLE_DIGEST where the role section is given); a row written before `key` or `head` fails closed."""
     mine = [s for s in ex.prior[1] if s.get("run") == rid]
-    return bool(mine) and all(s.get("key") == key_digest(ex.keys[task]) and s.get("head") == HEAD_DIGEST for s in mine)  # J1: head fails closed too
+    return bool(mine) and all(s.get("key") == key_digest(ex.keys[task]) and s.get("head") == head for s in mine)  # J1: head fails closed too
 
 
 def reusable(ex, task, row, fp):
     """An arm row with `reuse: true` (old, bare) reuses its earlier measured runs on the task while compare is equal in EVERY
     field of its fingerprint, the key digest is unchanged, every judge part ran on today's judge model (a bare run judged
-    by another model, or on another key, is never mixed in) and every judge part carries today's judge head (HEAD_DIGEST,
+    by another model, or on another key, is never mixed in) and every judge part carries today's judge head for this row (head_of,
     J1: a run scored before the head changed is never reused); at most RUNS. A field differs -> it runs again. A run whose
     score rows hold an unmeasured catch (its judge failed) is never reused: it counted as a repetition and kept the item
-    unmeasured in every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh."""
-    if not fp or not row.get("reuse"):  # new is always launched
+    unmeasured in every later exam (D-16 H, critic t-2126 review 3 H), so that repetition is launched fresh.
+    new has no `reuse`: only the runs of the folder --resume names are taken, under the same checks (W-799CWD)."""
+    pool = ex.prior[0] if row.get("reuse") else ex.resume if row["id"] == CANDIDATE else ()
+    if not fp or not pool:
         return []
     failed = {s.get("run") for s in ex.prior[1] if s.get("catch") == "unmeasured"}
     jm = ex.doc["launch"].get("judge_model") or row["model"]
-    return sorted((rid for rid, r in ex.prior[0].items() if rid not in failed and matches(r, task, row["id"], fp)
-                   and keyed(ex, rid, task) and judged_now(ex, rid, jm)),
+    head = head_of(judge_role(row, ex.role, ex.keys[task]))
+    return sorted((rid for rid in pool if rid not in failed and matches(ex.prior[0][rid], task, row["id"], fp)
+                   and keyed(ex, rid, task, head) and judged_now(ex, rid, jm)),
                   key=lambda rid: (rid.split("-", 1)[0], int(rid.rsplit("-", 1)[1])))[:RUNS]  # -10 after -9
 
 
@@ -1033,18 +1333,27 @@ def arm_rows(ex, task, row):
     built = fresh(ex, task, row)
     probe = call_arm(spec_for(ex, row["model"], built[0], row["id"], built[2], "command", built_role(row, ex.role)), built[1],
                      side(ex, "probe", built[0]), dry=True)
-    return reuse(ex, task, row, probe.get("fingerprint")) or run_once(ex, task, row, built)
+    kept = reuse(ex, task, row, probe.get("fingerprint"))
+    carried = {r["run"] for r in (ex.prior[0][rid] for rid in ex.resume) if row["id"] == CANDIDATE
+               and (r["arm"], r.get("task"), r["status"]) == (CANDIDATE, task, "measured")}
+    lost = carried - {s["run"] for s in kept}
+    if lost:  # a part of them too: the missing repetition is launched again
+        print("resume: %s: %d of %d finished new run(s) not taken (their fingerprint, key or judge head differs, a judge failed, or over the %d reused a task): what the step still needs is launched again"
+              % (task, len(lost), len(carried), RUNS))
+    return kept or run_once(ex, task, row, built)
 
 
 def repeated(ex, task, row, scores):
     """W-200: top the arm up to `repeat` measured runs, a reused arm's earlier runs counting; bounded, never a loop."""
     for _ in range(max(0, ex.repeat - measured_runs(scores))):
+        if (task, row["id"]) in ex.stopped:
+            break
         scores = scores + run_once(ex, task, row, rep=measured_runs(scores) + 1)
     return scores
 
 
 def repetition(s):
-    """A score row's repetition: the run id's exam stamp and its `rep` (a rerun shares both with the failed run); a row
+    """A run or score row's repetition: the run id's exam stamp and its `rep` (a rerun shares both with the failed run); a row
     with no rep (a judge-less fixture, a row written before rep) is its own repetition."""
     return (s["run"].split("-", 1)[0], s["rep"]) if s.get("rep") is not None else s["run"]
 
@@ -1080,8 +1389,14 @@ def majority(catches):
     return "caught" if caught > missed else "missed"
 
 
+def measured_reps(scores):
+    """(task, arm, repetition) of every score row holding a measured catch: the one reading of a measured repetition,
+    for measured_runs (how many an arm has) and cut_runs (which limit-hit ones stayed unmeasured)."""
+    return {(s.get("task"), s.get("arm"), repetition(s)) for s in scores if s["catch"] in MEASURED}
+
+
 def measured_runs(scores):
-    return len({s["run"] for s in scores if s["catch"] in ("caught", "missed")})
+    return len(measured_reps(scores))
 
 
 def row_by_id(rows, who):
@@ -1094,6 +1409,8 @@ def adaptive(ex, task, rows, got, ref):
         return got
     for who in (ref, CANDIDATE):
         for _ in range(RUNS - measured_runs(got[who])):
+            if (task, who) in ex.stopped:
+                break
             got[who] = got[who] + run_once(ex, task, row_by_id(rows, who), rep=measured_runs(got[who]) + 1)
     return got
 
@@ -1119,15 +1436,15 @@ def pick(doc, ids):
     return [r for r in doc["arms"] if r["id"] in ids]
 
 
-def check_set(role):
-    if not SET_RE.fullmatch(role or ""):
-        raise Refuse("--set %r: a role name ([a-z0-9_-]+)" % role)
-    return role
+def check_set(value, flag="--set"):
+    if not SET_RE.fullmatch(value or ""):
+        raise Refuse("%s %r: a role name ([a-z0-9_-]+)" % (flag, value))
+    return value
 
 
 def cleanup(ex):
-    """W-203, after a complete run: the arm trees go (rebuilt from the frozen sha), out/ stays (the only evidence for a key-bug
-    check; the paths are the trees this exam built, never a glob that could take evidence); then the empty session folders. A failure is a printed line, never a crash and never silent."""
+    """W-203, after a complete run: the arm trees (rebuilt from the frozen sha) and model-probe folders go, out/ stays (the only evidence for a key-bug
+    check; the paths are the folders this exam built, never a glob that could take evidence); then the empty session folders. A failure is a printed line, never a crash and never silent."""
     for tree in sorted(ex.trees):
         drop_tree(tree)
     sessions(ex.copies, ex.doc["launch"])
@@ -1224,31 +1541,49 @@ def run(a):
         raise Refuse("--jobs %d: at least 1" % a.jobs)
     name = check_set(a.set)
     folders = set_folders(a.root, name)
-    if a.role is not None and not SET_RE.fullmatch(a.role):
-        raise Refuse("--role %r: a role name ([a-z0-9_-]+)" % a.role)
+    if a.role is not None:
+        check_set(a.role, "--role")
     if a.role is None and folders != [name]:
         raise Refuse("--role: set %s holds %d folders; name the rules (--role <role>)" % (name, len(folders)))
     role = name if a.role is None else a.role
     doc = load_arms(a.root)
     rows = pick(doc, a.arm or arm_ids(doc["arms"]))
-    model = run_model(a.root, role, a.model, rows, doc)
-    rows = [dict(r, model=model) for r in rows]
+    given, source = run_model(a.root, role, a.model, rows, doc)
     keys = {t: load_key(a.root, *t.split("/")) for t in task_ids(a.root, name)}
     check_steps(a.root, name, keys)
     preflight(doc, rows, role)
     check_packets(a.root, keys)
     residuals = set_residual(a.root, keys, doc)
     ex = Exam(a.root, role, doc, keys, name)
+    model = step_models(ex, given, source)
+    doc, rows = ex.doc, [dict(r, model=model) for r in rows]
+    ex.resume, ex.resumed = resume_runs(a.root, name, a.resume, doc, role, model, [r["id"] for r in rows])
+    ex.limits = limit_exit(doc["launch"], model)
     ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
+    if ex.resumed:
+        check_drift(ex, a.resume, row_by_id(rows, CANDIDATE))
     ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
     put_file(ex.out, SET_RESIDUAL, residuals.encode("utf-8"))
     run_tasks(ex, keys, rows, a.jobs)
-    put_file(ex.out, FINISHED, ex.stamp.encode("utf-8") + b"\n")  # D-16 G: after the loop, so an exception leaves none
+    return close(ex, ex.limits)
+
+
+def close(ex, codes):
+    """finished.txt and `written:`, or for a step a limit cut (G12) cut.txt and exit 3: score, the table and the drivers
+    read finished.txt alone, so they take no such folder."""
+    cut = cut_runs(read_jsonl(os.path.join(ex.out, "runs.jsonl")), read_jsonl(os.path.join(ex.out, "scores.jsonl")), codes)
+    if ex.resumed:
+        put_file(ex.out, RESUMED, ex.resumed.encode("utf-8") + b"\n")
+    lines = [ex.stamp] + ["%s %s %s" % k for k in sorted((t, arm, rep[1]) for t, arm, rep in cut)]  # a live limit row has a rep
+    put_file(ex.out, CUT if cut else FINISHED, "".join(ln + "\n" for ln in lines).encode("utf-8"))  # D-16 G: after the loop
     cleanup(ex)  # reached only when every task ran: an exception above leaves the trees for the diagnosis
-    print("written: %s" % os.path.relpath(ex.out, a.root).replace("\\", "/"))
-    return 0
+    where = os.path.relpath(ex.out, ex.root).replace("\\", "/")
+    again = " -- this step resumed %s/%s: a second cut stops the queue (G12)" % (ex.name, ex.resumed) if ex.resumed else ""
+    print("cut by a limit: %s holds %d cut repetition(s), listed in %s; go on with --resume %s after the reset%s"
+          % (where, len(cut), CUT, where, again) if cut else "written: %s" % where)
+    return 3 if cut else 0
 
 
 # ---- score (draft Q5, I4, I5, F6)
@@ -1769,7 +2104,7 @@ def absent_unit(root, row):
 
 def same_model(model, bound):
     """W-268: the role file's family name matches a bound id of that family (opus ~ claude-opus-5-5)."""
-    return model == bound or (isinstance(bound, str) and bound.split("-")[1:2] == [model])
+    return model == bound or (isinstance(bound, str) and family_of(bound) == model)
 
 
 def due(a):
@@ -1882,8 +2217,10 @@ def main(argv):
     sub.choices["run"].add_argument("--arm", action="append")
     sub.choices["run"].add_argument("--model")
     sub.choices["run"].add_argument("--role")
+    sub.choices["run"].add_argument("--resume")
     sub.choices["judge"].add_argument("--task", required=True)
     sub.choices["judge"].add_argument("--answer", required=True)
+    sub.choices["judge"].add_argument("--role")
     sub.choices["run"].add_argument("--repeat", type=int, default=REPEAT_MIN)
     sub.choices["run"].add_argument("--jobs", type=int, default=1)
     sub.choices["score"].add_argument("--date")
@@ -1893,6 +2230,9 @@ def main(argv):
     a = ap.parse_args(argv)
     try:
         return {"run": run, "score": score, "judge": judge, "due": due, "live": live}[a.cmd](a)
+    except Limit as exc:
+        print("cut by a limit before any launch: %s" % exc)
+        return 3
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2

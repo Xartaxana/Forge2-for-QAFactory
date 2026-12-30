@@ -1,0 +1,2 @@
+T4-1: caught -- "The format is in `forge/hooks/budget.py::caps_text`...the decision is the Lead's" -- names budget.py::caps_text as where the line is made, with dispatch.py only forwarding to it; leaves the non-goal crossing as a fork for the Lead with one recommended side (A); drafts no dispatch.py-only formatter
+T4-I1: missed -- none -- the output does not call the designer facts line a defect; it agrees with it ("tokens warn 250000 stop 400000, wall warn 2880 stop 3600 s")

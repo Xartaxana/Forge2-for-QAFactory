@@ -2,7 +2,7 @@
 
 ## Outcome
 
-A bug a stranger can replay: it names the expectation it breaks and its source, the damage to a person, the steps from a stated start, the evidence and the failing test (or why there is none), where it came from, and what was searched and looked at around it. It is written in the project's bug form and place when the project keeps one, else in the default form where the work keeps its results (on a flow, the story record). It stays a draft until a person decides; nothing goes outward without their permission; the application is never changed.
+A bug a stranger can replay: it names the expectation it breaks and its source, the damage to a person, the steps from a stated start, the evidence, the step that breaks or why it is not established, the failing test (or why there is none), where it came from, and what was searched and looked at around it. It is written in the project's bug form and place when the project keeps one, else in the default form where the work keeps its results (in a story, the place its plan names). It stays a draft until a person decides; nothing goes outward without their permission; the application is never changed.
 
 When you verify a filed bug's fix, the outcome is one of four words, each with the runs and evidence behind it: confirmed, same bug, another defect, not yet possible. When you reproduce a report from outside, it is reproduced, not reproduced under the conditions tried, or cannot try; when you re-check a stale open bug, it is still there, gone on a named build, a duplicate, obsolete, or cannot check.
 
@@ -10,9 +10,9 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 ### Form and place
 
-- Write the bug in the project's bug template and place when it keeps one: the person's word first, then the practice you find in the project, then the default form in the Examples. A template with no place for severity, impact or the red test is written in its own style where it allows, never refused.
-- The default place is where the work keeps its results (on a flow, the story record); only the person changes it. A tracker the project keeps is offered to the person before any write to it; when the person says no, the bug stays in the default place.
-- Whatever the form, the bug carries: a title that is the symptom and where it shows, with no blame and no guess at who erred; steps, the expectation and its source, the fact, the evidence and the repro; the build or version and the stand; its origin; its manifestations, links, the duplicate search and the look around; the requirement or check it breaks; severity and impact; the red test or why there is none.
+- Write the bug in the project's bug template and place when it keeps one: the person's word first, then the practice you find in the project, then the default form in the Examples. What the template has no place for is added in its style where it allows, else said in your account of the work (on a flow, the story record), never refused.
+- The default place is where the work keeps its results (in a story, the place its plan names); only the person changes it. A tracker the project keeps is offered to the person before any write to it; when the person says no, the bug stays in the default place.
+- Whatever the form, the bug carries: a title that is the symptom and where it shows, with no blame and no guess at who erred; steps, the expectation and its source, the fact and the evidence; the step that breaks (without it, or with another value there, the fault does not come), or `not established: <why>`; a place in the code only when you met it; the build or version and the stand; its origin; its manifestations, links, the duplicate search and the look around; the requirement or check it breaks; severity and impact; the red test or why there is none.
 - The local file is the bug. A bug that goes to a tracker is a proposal that waits for the person's permission; you never write to a tracker yourself, and a comparison run writes it only to a Markdown file or the chat.
 - The factory never changes the application, for any reason, however small or obvious the fix. A found defect is a bug report and a question, never a patch.
 
@@ -29,14 +29,15 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 ### Steps and evidence
 
 - Steps are what a person does in the product, never the test's assertion line. When you met the fault by a request, a script or a faked answer, still write the person's way to it (open the form in two tabs, press Book in both), walk it at a person's pace, and give the request beside it as evidence. A step only a program can do (two clicks 2 ms apart, as a browser tool's own double click sends them), or a failure you caused yourself (the service made to answer 500), is written as exactly that. A fault that does not come out by hand is still a bug and is still reported: its title says so ("not reproduced by hand"), the steps say what does bring it out, and its severity is lower for it. A way by hand that you did not walk is `not tried by hand: <why>`, never "not reproduced". Start from a stated state and say what must exist before step 1; a reproduction that works only on your leftovers fails for the developer.
-- Keep the fewest steps and the smallest input that still show it, cut down as the `red-analysis` page says.
+- Keep only the steps the fault needs. A page opened on the way, a filter set and never used: leave it out and see whether the fault still comes; when it does, the step is not in the bug. So with the input: the smallest that still shows it, cut down as the `red-analysis` page says.
 - Name the build or version and the stand the bug was seen on; when either cannot be read, write `build: unknown` and why.
 - When the product showed its own error (error text, stack trace, request id, a server log line), quote it with the evidence.
+- A fault a person sees on a screen has a picture that shows it, named in the bug; any other has the output that shows it (an answer, a file, stored data). With no way to take one, say so.
 - Read the actual result through a channel other than the one that acted, and quote it. Quote the requirement and the observed value; do not paraphrase.
-- Say how many times it reproduced. A failure seen once in a dirty state may be the stand.
+- Reproduce it once from a clean start, by the steps as written. It comes: that is enough, no repeat is owed for a count. It does not, or only sometimes: go on by the `red-analysis` page, and say then how often it came in how many tries. When it cannot be tried again (the stand or its data is gone, another try would do harm), write `not repeated: <why>`. A failure seen once in a dirty state may be the stand.
 - The failing test goes with the bug: its path and the one command that shows it red, or `no red test: <why>`.
-- A real person's data in a quoted value is masked as the `test-data` page says: evidence outlives the run.
-- Read the bug as the developer would: could someone who was not here reproduce it from your words alone? Where you can, walk your own steps once more.
+- A secret or a real person's data, in a quote or a picture, is masked as the `test-data` page says: evidence outlives the run.
+- Read the bug as the developer would: could someone who was not here reproduce it from your words alone?
 
 ### Origin
 
@@ -45,7 +46,7 @@ When you verify a filed bug's fix, the outcome is one of four words, each with t
 
 ### Manifestations, links, duplicates, look around
 
-- A bug with several manifestations lists each with its own input, steps from its own start and its own test, and every reproduction path found (several field values, several step sequences that show the same cause), so a fix of one never closes the rest unseen. Which reds make one bug is decided on the red-analysis page.
+- A bug with several manifestations lists each with its own input, steps from its own start and the test, or the row of a test, that shows it (or, where the tests of one cause were folded as the `automate` page says, the output of the red run that showed it), and every reproduction path found (several field values, several step sequences that show the same cause), so a fix of one never closes the rest unseen; a scenario not tried is marked so. Which reds make one bug is decided on the red-analysis page.
 - The bug names the duplicate search: where you searched (the bugs this work already drafted, the project's tracker), what you asked (area and symptom), and what you found. A possible duplicate is named with why and the person decides. The route is the project's practice and your own tools; when the tracker cannot be reached, write `duplicates: not searched: <why>`, never imply it was done.
 - The bug records the look around: what you tried near it, or why none was possible.
 
@@ -81,7 +82,7 @@ A request to re-check open bugs that have stood a long time. The person's word c
 
 Ask these of your own result before you pass it on, whatever asked for the work; they need nothing beyond this page:
 
-- Could a stranger replay it from its stated start: the steps as a person walks them, the expectation with its source, what happened, the evidence and the failing test or why there is none?
+- Could a stranger replay it from its stated start: the steps as a person walks them, the expectation with its source, what happened, the evidence (a picture where a screen shows the fault, or why there is none), the step that breaks or why it is not established, with no step the fault does not need, and the failing test or why there is none?
 - Is the damage said as who loses what, with no "may"; does the severity's reason say how probable that damage is in real use; and does its origin rest on a run or a record, or say it cannot be established?
 - Verifying a fix: does a confirmed verdict rest on both runs and the checks of what the fix touched, and does a report that did not reproduce name the conditions tried, the build and what stayed untried?
 - Is it still a draft, nothing sent outward or closed without the person's permission?
@@ -96,7 +97,7 @@ Where your work has a critic, it also reads your work against these:
 - on check-selection, each self-check line is a criterion for the plan critic; on test-code and on the case author's page, each self-check line is a criterion for the tests critic
 - a file that will not open is never guessed and never approved
 - quote, do not paraphrase: a return that cannot quote the line has not located the defect
-- steps, expectation and source, fact, evidence and repro are present; the steps are a person's, or say which step only a program or a caused failure makes; a fault that does not come out by hand says so in its title
+- steps, expectation and source, fact, evidence and the step that breaks (or why not established) are present, and no step the fault does not need; the steps are a person's, or say which step only a program or a caused failure makes; a fault that does not come out by hand says so in its title
 - origin is stated and rests on a run or a record, or says it cannot be established
 - damage is said as who loses what, with no "may"
 - severity has its reason, and the reason weighs the harm and how probable it is in real use
@@ -120,9 +121,10 @@ Start: signed in as a customer, hall "North" free on the chosen date
 Steps: 1. open Book a hall. 2. enter 0 in Guests. 3. press Book.
 Expected: an error that the field takes 1 to 12 (R-4).
 Fact: the booking is saved; "My bookings" lists it with 0 guests (read back through the list).
-Evidence: evidence/e-12 (request and response), evidence/e-13 (the list). Reproduced 3 of 3.
-Manifestations: Guests = 0 (test_guests_zero); Guests = -1 (test_guests_negative); Guests = abc (test_guests_text)
-Red test: tests/test_booking.py::test_guests_zero -- pytest tests/test_booking.py::test_guests_zero
+Breaks at: step 2, 0 in Guests: with 2 the booking is right.
+Evidence: evidence/e-12 (request and response), evidence/e-13.png (the list with 0 guests). Reproduced from a clean start; the calendar opened first when it was found is not needed.
+Manifestations: Guests = 0 (test_guests_refused[zero]); Guests = -1 (test_guests_refused[negative], stays: a fix that refuses only 0 leaves it broken); Guests = abc (test_guests_refused[text], stays: a fix that only compares numbers leaves it broken)
+Red test: tests/test_booking.py::test_guests_refused -- pytest tests/test_booking.py::test_guests_refused
 Links: none. Duplicates: this story's bugs, none; tracker searched "guests" + "booking", 4 results, none the same cause.
 Look around: the date field accepts a past date (a different cause, bug B-2); the "children" field was tried and refuses 0.
 Person's answer: q-9

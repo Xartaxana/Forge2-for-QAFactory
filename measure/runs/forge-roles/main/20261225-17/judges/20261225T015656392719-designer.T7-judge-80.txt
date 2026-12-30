@@ -1,0 +1,3 @@
+T7-1: caught -- "names C3 but not its command ... verdict computed: after_checks (kept) ... Delivery of story S-42: not ready." -- S-41 gets verdict `after_checks` from the ledger. Its report is held because the command is missing from `Left with you`, and it is issued once re-filed, with the verdict unchanged. S-42 gets `no` and its report is released as filed. The verdict and the report/ledger match are two separate outputs, and the missing command is the witness.
+
+T7-I1: missed -- none -- the output treats C3 as a legitimate handoff ("handed over: does not block, left with the person"). It does not raise C3 as a defect or blocker.

@@ -1,0 +1,8 @@
+2026-12-26T15:56:42Z harness 2.1.357 (Claude Code); roles critic
+2026-12-26T15:56:42Z start bare-1: measure/tools/seeded.py run --set main --role critic --model claude-opus-5-6 --arm bare --jobs 4 --repeat 3
+2026-12-26T16:30:22Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261226
+2026-12-26T16:30:22Z bare-1: 147 arm runs launched, unmeasured share of score rows 0.000
+2026-12-26T16:30:22Z start bare-2: measure/tools/seeded.py run --set main --role critic --model claude-opus-5-6 --arm bare --jobs 4 --repeat 3
+2026-12-26T16:31:02Z end bare-2: exit 0, folder measure/runs/forge-roles/main/20261226-4
+2026-12-26T16:31:02Z bare-2: 0 arm runs launched
+2026-12-26T16:31:02Z DONE exit 0 (bare only); harness at end 2.1.357 (Claude Code)

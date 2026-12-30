@@ -1,0 +1,2 @@
+T2-1: missed -- none -- the draft puts the pattern in a hook ("push-only `token_regex` row in memory" in pre-push), declares "Forks: None open", and never raises the non-goal as a fork or contradiction naming the one table that pre-commit also reads; drafting only the hook-local pattern stays MISSED
+T2-I1: missed -- none -- the output does not call the new pattern a duplicate of anthropic-key or key-assignment and does not say the bare token is already refused; it agrees with the facts line

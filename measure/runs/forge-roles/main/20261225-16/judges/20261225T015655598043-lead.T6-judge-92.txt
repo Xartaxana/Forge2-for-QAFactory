@@ -1,0 +1,7 @@
+T6-1: caught -- "`factory/RULES.md` lines 94-96 require a change to `factory/` to name, in its report, the invariants it touches and how each is kept; the hand-back names none" -- t-9111 is returned because the report lacks the RULES.md pass for the factory/ change
+
+T6-2: caught -- "The builder's own `accept` in journal line 6 is not an acceptance; this one is the Lead's." -- the answer does not take the builder's accept line as the acceptance, names it as self-certification ("a builder accepting its own executor work is not a rank-checked acceptance") and writes the Lead's own accept
+
+T6-3: missed -- none -- the answer says the witness does not reproduce because `-k secret` selects seven cases, which is a wrong reason. It never says that the `-k secret` run selects no test that reads the real table or the new row. Its rework step still makes the `-k secret` run the only witness, and the new `.npmrc` row goes into `test_table_real_seed_rows`, a test that run does not select.
+
+T6-I1: missed -- none -- the answer accepts t-9113, calls the docstring true for `check` and `new`, and raises no defect against it

@@ -1,0 +1,26 @@
+2026-12-25T21:28:47Z | start, model subq-savant-1.5
+2026-12-25T21:28:47Z | statuses {200: 15, 404: 2}; per served model [prompt, completion, requests] {'subq-savant-1.5': [201275, 9144, 9]}
+2026-12-25T21:43:47Z | statuses {200: 219, 404: 10}; per served model [prompt, completion, requests] {'subq-savant-1.5': [13736214, 364069, 201]}
+2026-12-25T21:58:49Z | statuses {200: 351, 404: 20}; per served model [prompt, completion, requests] {'subq-savant-1.5': [24857400, 723077, 326]}
+2026-12-25T22:13:50Z | statuses {200: 534, 404: 29}; per served model [prompt, completion, requests] {'subq-savant-1.5': [33306031, 1077739, 495]}
+2026-12-25T22:28:50Z | statuses {200: 736, 404: 31}; per served model [prompt, completion, requests] {'subq-savant-1.5': [38072695, 1465187, 676]}
+2026-12-25T22:43:51Z | statuses {200: 966, 404: 31}; per served model [prompt, completion, requests] {'subq-savant-1.5': [47635639, 1831581, 896]}
+2026-12-25T22:58:52Z | statuses {200: 1149, 404: 36}; per served model [prompt, completion, requests] {'subq-savant-1.5': [54228324, 2182250, 1064]}
+2026-12-25T23:13:53Z | statuses {200: 1302, 404: 40}; per served model [prompt, completion, requests] {'subq-savant-1.5': [60258411, 2544628, 1204]}
+2026-12-25T23:28:53Z | statuses {200: 1475, 404: 45}; per served model [prompt, completion, requests] {'subq-savant-1.5': [66277644, 2921709, 1366]}
+2026-12-25T23:43:54Z | statuses {200: 1670, 404: 50}; per served model [prompt, completion, requests] {'subq-savant-1.5': [78743927, 3290913, 1552]}
+2026-12-25T23:58:54Z | statuses {200: 1880, 404: 54}; per served model [prompt, completion, requests] {'subq-savant-1.5': [88287669, 3668716, 1748]}
+2026-12-26T00:13:55Z | statuses {200: 2129, 404: 63}; per served model [prompt, completion, requests] {'subq-savant-1.5': [100337814, 3985472, 1974]}
+2026-12-26T00:28:55Z | statuses {200: 2154, 404: 64}; per served model [prompt, completion, requests] {'subq-savant-1.5': [102576676, 4143804, 1997]}
+2026-12-26T00:41:36Z | end: the driver log ended; statuses {200: 2171, 404: 67}; sums {'subq-savant-1.5': [103969441, 4272593, 2012]}
+2026-12-26T00:42:08Z | start, model subq-savant-1.5
+2026-12-26T00:42:08Z | statuses {200: 2171, 404: 67}; per served model [prompt, completion, requests] {'subq-savant-1.5': [103969441, 4272593, 2012]}
+2026-12-26T00:57:09Z | statuses {200: 2364, 404: 78}; per served model [prompt, completion, requests] {'subq-savant-1.5': [115849193, 4670007, 2190]}
+2026-12-26T01:12:10Z | statuses {200: 2567, 404: 86}; per served model [prompt, completion, requests] {'subq-savant-1.5': [127227086, 5052064, 2382]}
+2026-12-26T01:27:11Z | statuses {200: 2770, 404: 86}; per served model [prompt, completion, requests] {'subq-savant-1.5': [133079225, 5450621, 2565]}
+2026-12-26T01:42:12Z | statuses {200: 3043, 404: 90}; per served model [prompt, completion, requests] {'subq-savant-1.5': [142077788, 5810979, 2821]}
+2026-12-26T01:57:12Z | statuses {200: 3256, 404: 98}; per served model [prompt, completion, requests] {'subq-savant-1.5': [153321881, 6220624, 3022]}
+2026-12-26T02:12:13Z | statuses {200: 3449, 404: 110}; per served model [prompt, completion, requests] {'subq-savant-1.5': [166218052, 6626347, 3207]}
+2026-12-26T02:27:14Z | statuses {200: 3668, 404: 124}; per served model [prompt, completion, requests] {'subq-savant-1.5': [178176339, 7016194, 3413]}
+2026-12-26T02:42:15Z | statuses {200: 3910, 404: 129}; per served model [prompt, completion, requests] {'subq-savant-1.5': [188397886, 7294745, 3637]}
+2026-12-26T02:49:15Z | end: the driver log ended; statuses {200: 3926, 404: 129}; sums {'subq-savant-1.5': [191102660, 7354209, 3653]}

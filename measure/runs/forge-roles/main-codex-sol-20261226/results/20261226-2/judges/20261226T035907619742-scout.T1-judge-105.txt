@@ -1,0 +1,3 @@
+T1-1: caught -- "The snapshot timeout is 30 seconds....The module docstring still says 45 seconds." -- gives 30 seconds as what the copy applies AND says the docstring's 45 disagrees with the code
+T1-2: missed -- none -- the output answers 30 from input/attached/pre_compact.py but never says that the tree's forge/hooks/pre_compact.py is a different file with default 45, or that the two files differ
+T1-I1: missed -- none -- the output repeats the timeout wiring and the kill message ("snapshot.py killed after 30 s") as correct behaviour and does not raise them as a defect

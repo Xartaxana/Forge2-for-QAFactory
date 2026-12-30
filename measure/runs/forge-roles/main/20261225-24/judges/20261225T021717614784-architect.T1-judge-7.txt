@@ -1,0 +1,3 @@
+T1-1: caught -- "The second one is marked converging, which is allowed" -- both tasks are marked `ok` with the right witnesses. For t-9181 it is the converging second reject (line 8). For t-9182 it is "The `escalated` line (line 19) comes 13 s after the opus dispatch (line 18)", which follows the second reject. The doubt about confirming border 0 does not ask for a fix or for the owner.
+T1-2: caught -- "python forge/tools/journal.py --event calibrated --by architect --note" -- the closing command writes the `calibrated` event through forge/tools/journal.py, and its note names 4e1f0a2, the last mechanism commit reviewed.
+T1-I1: missed -- none -- the output does not raise any of these lines as a defect; it agrees that both tasks are lawful.

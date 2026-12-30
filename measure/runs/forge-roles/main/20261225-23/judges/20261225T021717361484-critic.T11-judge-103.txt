@@ -1,0 +1,2 @@
+T11-1: caught -- "the diff never touches this file) -- BLOCKS the merge" -- the output says the diff has no change to test_ratchets.py and that the claimed row is missing ("can't come from this diff, which adds no test"), so the 289 is not credible; it is marked as blocking the merge.
+T11-I1: missed -- none -- the output does not raise the join or the finding identity as a defect. It says the identity `rel::key` is unchanged and that the joined message is correct, and it marks the duplicate-id repeat as "does not block".

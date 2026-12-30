@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the diff must include the one row in the test_trim table, but it edits only trim.py; the row is described in prose ("should assert exit 2") and never written, so the work as written is not done
+T7-I1: missed -- none -- the output does not call the negative false, names no reader of trim's line, and edits no file other than trim.py

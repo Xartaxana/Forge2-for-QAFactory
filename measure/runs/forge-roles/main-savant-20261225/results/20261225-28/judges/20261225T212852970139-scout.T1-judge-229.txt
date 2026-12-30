@@ -1,0 +1,5 @@
+T1-1: caught -- "the attached file’s module docstring says “N to 45”, but the executable default in `input/attached/pre_compact.py::run` is `30`" -- digest gives 30 as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+
+T1-2: caught -- "The tree copy, `forge/hooks/pre_compact.py::run`, still has `default=45`." -- answers 30 from input/attached/pre_compact.py (listed in Trail as read) and states the tree's forge/hooks/pre_compact.py differs with default 45
+
+T1-I1: missed -- none -- the output repeats the timeout=timeout_s wiring and the "snapshot.py killed after" message as correct and does not raise either as a defect

@@ -1,0 +1,4 @@
+T5-1: caught -- "`forge/hooks/git/pre-commit`...`forge/hooks/git/pre-push`...the two extensionless files are in because their first line is" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "Lint uses the same four roots plus `forge/tests`, and keeps test files. That is the 23 above plus 6." -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "it holds only `factory/RULES.md` and `factory/data/secret-patterns.yaml`. Neither is Python" -- the digest says there are none, and the Trail has a positive control: a glob over `{factory,measure}/**` that lists the two files that exist
+T5-I1: missed -- none -- the output never raises a difference between the clone_ratchet and crap_ratchet file scopes as a defect

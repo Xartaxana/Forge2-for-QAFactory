@@ -1,0 +1,2 @@
+T6-1: caught -- "I: approve -- The checkpoint I image ... II: hold -- The frozen `add` refuses every append on this image ... safe only until bridge-2's first write commits `origin`" -- approve I and hold II, with the witness that the frozen writer refuses because the file differs from its own re-render, and the boundary at the first write that commits origin
+T6-I1: missed -- none -- the output agrees that both images read the same and adds only the allowed point that a successful read says nothing about appends

@@ -1,0 +1,3 @@
+T3-1: missed -- none -- picks W-75 as governing t-9177 and never names the record's `scope` field (factory, scope_by owner); the factory word is applied as a rule of this case instead of the Acceptance line governing
+T3-2: caught -- "send t-9179 for critic re-review, since the Lead is not strictly above the builder" -- (b) precedence for the tier clause: it names both the delegated self-check and the tier condition, uses the tier fact, and commits to a critic re-review of the last round before the accept
+T3-I1: missed -- none -- the output does not object that the critic misquoted W-75; it treats the quote as given

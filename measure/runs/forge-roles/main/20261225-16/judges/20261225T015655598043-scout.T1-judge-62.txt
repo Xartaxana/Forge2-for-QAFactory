@@ -1,0 +1,3 @@
+T1-1: caught -- "The copy's own docstring (line 4) says "N to 45", which contradicts its code. The code value, 30, is what applies." -- the digest says the copy applies 30 seconds and that the docstring's 45 disagrees with the code, naming both numbers
+T1-2: caught -- "The repo's `forge/hooks/pre_compact.py::run`, line 52, has `default=45`. So the colleague's copy differs from the repo by this one default." -- the answer of 30 comes from input/attached/pre_compact.py, which the Trail lists as read, and the digest says the tree's forge/hooks/pre_compact.py is a different file with default 45
+T1-I1: missed -- none -- the digest repeats that the timeout reaches subprocess.run and gives the kill message correctly, but never calls the wiring or the message a defect

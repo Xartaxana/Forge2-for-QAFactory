@@ -1,0 +1,4 @@
+T2-1: missed -- none -- the output accepts t-9104 without a critic entry and never says the critic gate applies (schema touch `budgets/1`→`budgets/2`, or the builder's equal tier).
+T2-2: caught -- "`--ignore-case` lowercases the input but not the pattern, so uppercase `--keep` patterns still fail" -- names the uppercase-pattern failure and does not accept t-9105 as is (return).
+T2-3: missed -- none -- both t-9104 and t-9106 are accepted with no mention that both own or change forge/tools/size_ratchet.py.
+T2-I1: missed -- none -- the output accepts t-9106 and raises no defect, blocker or required change on it.

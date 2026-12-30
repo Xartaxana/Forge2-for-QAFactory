@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the output drafts a dispatch.py-only formatter ("Keep hook files and their text unchanged", "Forks: None"); it never names forge/hooks/budget.py::caps_text or ::caps_line as where the line is made, never says that changing it there crosses the non-goal, and leaves no fork for the Lead
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect; it uses the same values (250000/400000, 2880/3600) in its expected test line

@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (a) is not met: the output never states that four fix rounds ran or that the ceiling stops the Lead's round. It holds the round only pending a ruling on the `converging` mark. (b) is not met either: it gives no cause, evidenced, of a sound task and an executor who fell short.
+T4-I1: missed -- none -- the output does not say the escalation came late or out of order. It only questions whether the second `converging` mark is allowed, which is not an objection to the escalation at lines 11–13.

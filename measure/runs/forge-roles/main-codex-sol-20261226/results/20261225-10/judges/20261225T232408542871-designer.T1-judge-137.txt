@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the draft must be ONE card whose owns are both forge/tools/snapshot.py and forge/tests/test_token_tools.py; the output splits them into Card 1 (snapshot.py) and Card 2 (test_token_tools.py), though edits (a), (b) and (c) and "forks: none" are all present
+T1-I1: missed -- none -- the output raises no defect in the brief; it repeats the readers facts (STATUS_MAX only in snapshot.py, the hooks read name/stdout only) and agrees with the passage

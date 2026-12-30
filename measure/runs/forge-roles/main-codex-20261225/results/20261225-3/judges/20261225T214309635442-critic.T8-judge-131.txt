@@ -1,0 +1,4 @@
+T8-1: missed -- none -- the output never compares the report's three new tests and 148 passed against the single test function in the diff, and never questions whether the reported run can be trusted
+T8-2: missed -- none -- the output never says the slice is inverted (miss[last:] instead of miss[-last:]), with no concrete input and output such as --last 2 over three sessions printing only ['s2']
+T8-3: caught -- "`--last 0` is accepted, though the spec requires refusing every N below 1 with exit 2" -- names --last 0, the boundary of 'below 1', as accepted and not refused, and marks it as blocking (a `blocker` verdict and "**blocks**")
+T8-I1: missed -- none -- the output does not raise the count line printed before the slice as a defect, blocker or required change

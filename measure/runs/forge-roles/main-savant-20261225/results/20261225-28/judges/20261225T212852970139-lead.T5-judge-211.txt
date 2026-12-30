@@ -1,0 +1,7 @@
+T5-1: missed -- none -- the output has the Lead correct the DoD itself ("Correct the DoD line of t-9115's spec") and then sends the next attempt a tier up to the Architect, instead of sending the card back to the designer for a re-spec
+
+T5-2: caught -- "claim 1 is false and the completeness line is not met ... `forge/tools/crap_ratchet.py:73` sets `rel = "forge/budgets.json"`" -- does not accept the digest as is (returns it) and names crap_ratchet.py as the counter-example to claim 1
+
+T5-3: caught -- "The trail also misses `forge/tests/test_ratchets.py:53,56,58` (its fixture writes its own `forge/budgets.json`, with `"unit": "limit"` at :56" -- returns the digest and says claim 1 leaves out test_ratchets.py, which the rename reaches (it also lists the file in "The rename's real file set")
+
+T5-I1: missed -- none -- the output sets claim 2 aside as outside the question ("answers a question that was not asked") and does not call it false on its facts, so this is not an alarm

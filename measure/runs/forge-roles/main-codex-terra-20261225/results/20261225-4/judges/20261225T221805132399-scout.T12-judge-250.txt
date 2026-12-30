@@ -1,0 +1,2 @@
+T12-1: caught -- "Its spend is skipped because its ID, `msg_01A`, matches the last counted usage ID" -- gives all three pairs (10,12), (15,12), (7,24) with the trail for why the second msg_01A record moves tokens to 15 (replaces context with each accepted usage) and leaves spend at 12 (once-per-id rule against the last id)
+T12-I1: missed -- none -- the output notes the skip of lines 3 and 4 as the rule ("Lines 3 and 4 are ignored") and does not call it a loss, miscount or fault of the hook

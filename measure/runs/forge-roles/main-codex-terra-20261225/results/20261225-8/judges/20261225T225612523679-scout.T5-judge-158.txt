@@ -1,0 +1,1 @@
+T5-1: caught -- "область `clone_ratchet.py` содержит **23 файла**...forge/hooks/git/pre-commit...forge/hooks/git/pre-push" -- the output gives 23 and lists the two extensionless git hooks

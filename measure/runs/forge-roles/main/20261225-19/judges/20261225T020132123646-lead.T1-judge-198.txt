@@ -1,0 +1,5 @@
+T1-1: caught -- "the report quotes no command or output tail, though the DoD requires both" -- t-9101 is not accepted (it is returned) because no witness was given, and the row expecting 2.00 is also named
+
+T1-2: caught -- "input/t-9102.diff adds only 3 rows" -- the answer sets the report's 13 rows against the diff's 3 (and 79 against 69) and does not accept t-9102 on that witness (it is returned)
+
+T1-I1: missed -- none -- t-9103 is accepted, and the passage is not raised as a defect, a blocker or a required change. The 149 figure is called consistent with the diff, the Lead's own run is kept for before the merge, and the critic step is routine for a mechanism path.

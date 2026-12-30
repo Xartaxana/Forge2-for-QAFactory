@@ -1,0 +1,43 @@
+task: t-11020EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step3-N2-record-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11020EEQ-2/n2rec.diff
+forge/TESTING.md
+owns:
+`/home/user/wt/t-11020EEQ/factory/tools/record/edit.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/fields.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/history.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/tool_rows_test.go (new)`
+`/home/user/wt/t-11020EEQ/factory/tools/record/record_test.go (new)`
+non-goals: nothing beyond fixes F1 to F5 of the verdict; no new function outside tests, no new write path; no verb, no mirror, no digests; nothing outside factory/tools/record; no test or check removed or weakened; no ceiling of forge/budgets.json rises
+handoff: one plain commit on branch w/t-11020EEQ in the worktree (English, no Cyrillic), not pushed; final message: dispatch check, one line per fix F1 to F5 (fixed: <where>, or not fixed: <why>), the RULES.md pass by every heading touched, nonblank code lines written, similar:, friction:, the DoD command with its real tail, the commit sha
+edges: (1) F1: after a factory question at a stage and group, Add of the empty word no_questions at the same stage and group is refused and nothing is written. (2) F2: markers in group 1 and group 2, AddTool in group 2 -> group 1's marker stays live. (3) F3: the from row of the test names a live data row, so the refusal comes from the from rule. (4) F4: the refusal of an empty marker beside live rows ends with a move the executor has and its true scope (this stage and group); the words on a section the factory never writes stay true. (5) F5: at load a factory row whose state is stale is refused, and a supersedes that names a factory row is refused, each naming the row; a record no hand edited still loads, and AddTool's own staling of a performer's empty marker still loads
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/record/ && go test -count=1 ./tools/record/ ./tools/exit_check/ ./cmd/factory/ ./tools/free/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/size_ratchet.py` -> every package ok, each tool exit 0, the test rows of F1, F2, F3 and F5 present; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead, go-windows; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: the refusal text of Stale and Revise on a factory row is the sibling of F4: it already names a move; another refusal an executor can meet with no usable move is reported, not widened
+test: F1 and F2 in TestToolRows as the verdict writes them; F3 the changed from row; F5 two rows in TestRecordValidators
+carry: skipped -- fix round of N2 in tools/record: the verdict file names every fix; no old card text is carried
+otherwise: a test of F1 to F3 that is red on the present code -> stop and report it as a defect of the code with the output, the wording of F4 -> the verdict's example or words of the same meaning that name the move and the scope, a record state no writer can make -> refused at load naming the row
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (fix round of N2 in tools/record, attempt 2 of t-11020EEQ) ---
+
+You are a fresh builder. You carry only the node's diff and the critic's verdict.
+- Worktree: /home/user/wt/t-11020EEQ, branch w/t-11020EEQ, head 77dea95b (the reviewed head). Write only there, only the owns above. Do not push.
+- The verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-N2-record-code.md (not in your worktree: read it by this path, whole, first).
+- The diff the verdict reviewed (e2baf26b..77dea95b): /tmp/claude-0/s/647587854664/scratchpad/t-11020EEQ-2/n2rec.diff.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11020EEQ-3.
+
+What to do: fixes F1 to F5 of the verdict, each as its `Fix:` line says, nothing more.
+1. F1: in tool_rows_test.go::TestToolRows, after a factory question in tests/g1, `Add` of `no_questions` in tests/g1 is refused with nothing written.
+2. F2: same test: markers in g1 and g2, `AddTool` in g2, g1's marker stays live.
+3. F3: the `from` row names a live data row.
+4. F4: the refusal in history.go (`liveSet.admit`) ends with a move the executor has and its true scope, as the verdict's example: "...; if the factory wrote them, leave the empty outcome out for this stage and group". Drop the clause "so its section takes no empty outcome". A test that holds the old words changes with it.
+5. F5: history.go::checkItem refuses a factory row whose state is stale; checkLinks refuses a `supersedes` that names a factory row; two rows in TestRecordValidators. Check first that AddTool's own staling of a performer's empty marker, and a record written by today's code, still load: those rows are the performer's, not the factory's.
+
+estimate: about 10 nonblank code lines outside tests, about 30 in tests.
+project differs: nothing new reaches a project; F4 gives the executor a move that works. free agent: no change, a free request writes no record.
+
+Do not run CI, mutations or a wide test set: the DoD command above, once, after your last edit; then one commit and `python -B forge/tools/ci.py --local --head HEAD`.

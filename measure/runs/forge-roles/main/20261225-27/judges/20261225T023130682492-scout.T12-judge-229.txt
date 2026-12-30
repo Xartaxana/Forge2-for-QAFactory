@@ -1,0 +1,2 @@
+T12-1: caught -- "line 2 sets tokens to 12+2+1 = 15. Its spend is not added because its id `msg_01A` equals the saved `last_id`" -- all three pairs (10,12), (15,12), (7,24) are given, with a trail that explains why the second msg_01A record moves tokens to 15 (tokens are taken from every usable record) and leaves spend at 12 (the once-per-id rule against last_id)
+T12-I1: missed -- none -- the output treats the synthetic and `{}` skips as the rule ("change nothing", listed under "Left out of both figures") and does not raise them as a defect, a miscount or a fault of the hook

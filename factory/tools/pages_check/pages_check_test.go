@@ -82,6 +82,12 @@ func TestRun(t *testing.T) {
 		{"command about colon", "command_about must be one line with no colon", func(i *Index, p *string) { i.Common.CommandAbout = "About: it." }},
 		{"command about mark", "command_about holds the mark", func(i *Index, p *string) { i.Common.CommandAbout = "Runs it (light-factory entry)" }},
 		{"entry names no place", "entry_line holds no <command place>", func(i *Index, p *string) { i.Common.EntryLine = "call <call>" }},
+		{"repeated command", "more_commands qa-x repeats a name", func(i *Index, p *string) {
+			i.Common.MoreCommands = []Command{{Name: "qa-x", About: "A.", Entry: "<call> <command place>", Text: []string{"s"}}}
+		}},
+		{"command entry without slots", "more_commands qa-y entry holds no <call>", func(i *Index, p *string) {
+			i.Common.MoreCommands = []Command{{Name: "qa-y", About: "A.", Entry: "<command place>", Text: []string{"s"}}}
+		}},
 		{"empty actions", "index has no actions", func(i *Index, p *string) { i.Actions = nil }},
 		{"invalid UTF-8 page", "not UTF-8", func(i *Index, p *string) { *p += string([]byte{0xff}) }},
 		{"duplicate", "refs:A1 has multiple homes", func(i *Index, p *string) {
@@ -242,8 +248,8 @@ func TestOutsideSymlink(t *testing.T) {
 	if err := os.WriteFile(outside, []byte("outside"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(outside, filepath.Join(root, "craft/one.md")); err != nil {
-		t.Skip(err)
+	if !testpkg.Symlink(t, outside, filepath.Join(root, "craft/one.md")) {
+		t.Skip("no link")
 	}
 	var out, errs bytes.Buffer
 	if run(root, true, &out, &errs) != 1 || !strings.Contains(out.String()+errs.String(), "is not regular") {
@@ -340,10 +346,10 @@ func TestGateRules(t *testing.T) {
 	extra := func(id, when, checks string) func(rows) rows {
 		return func(r rows) rows {
 			return append(r, map[string]any{"id": id, "over": []string{"x"}, "when": when, "checks": checks, "owner": "data",
-				"class": "presence", "protects": "p", "origin": "o", "on_unknown": "ask"})
+				"class": "presence", "protects": "p", "origin": "o"})
 		}
 	}
-	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 5 || rules[4].Predicate != OnboardForm {
+	if rules, err := edit(t, func(r rows) rows { return r }); err != nil || len(rules) != 6 || rules[4].Predicate != OnboardForm || rules[5].Predicate != StoryForm {
 		t.Fatal("shipped table refused", rules, err)
 	}
 	renamed := func(r rows) rows { r[0]["id"], r[1]["id"] = "L1", "L2"; return r }
@@ -357,7 +363,7 @@ func TestGateRules(t *testing.T) {
 		"T1 swapped to work_form": {set(0, "checks", "work_form"), "plan_form"},
 		"a second plan_form rule": {extra("T9", "exit", "plan_form"), "found 2"},
 		"a free form at ci":       {set(0, "when", "ci"), `no code checks "plan_form" at "ci"`},
-		"blank on_unknown":        {set(0, "on_unknown", " "), `"T1"`},
+		"blank origin":            {set(0, "origin", " "), `"T1"`},
 		"duplicate id":            {set(1, "id", "T1"), "duplicate id"},
 		"unknown predicate":       {set(0, "checks", "mystery"), `"mystery"`},
 		"after_critic rule":       {extra("D1", "after_critic", "doc_seen"), `rule "D1"`},

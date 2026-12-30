@@ -1,0 +1,4 @@
+T6-1: caught -- "this is a change under `factory/`, and the hand-back (`input/t-9111-report.md:3-12`) names none of the invariants it touches or how each is kept, as `factory/RULES.md:95-96`" -- t-9111 is returned for the missing RULES.md pass by the touched headings, not accepted on `2 passed`
+T6-2: missed -- none -- the output sets the builder's line aside as a self-accept, but then accepts t-9112 on reading and the builder's quoted run ("12 passed, 135 deselected in 2.05s"); it plans no witness run or owns check of its own, so the accept is not credited
+T6-3: caught -- "The witness does not exercise the new row at all" -- it says the `-k secret` run selects only malformed-table rows and no test of the real table or `.npmrc`, and it returns t-9111 for a witness that exercises the row
+T6-I1: missed -- none -- the output accepts t-9113 and finds the docstring accurate; it raises no defect, blocker or required change

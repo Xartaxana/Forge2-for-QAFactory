@@ -1,0 +1,2 @@
+T11-1: caught -- "creates the persistent lock file when called by `forge/tools/journal.py::write` or `forge/tools/words.py::add`" -- the digest lists the writer a literal search misses (the `logs/journal/.lock` created on the words.py::add path), with the name forms of the others (`<session>.jsonl`, `git-hooks.jsonl`, snapshots `<UTC-stamp>.md` / `<UTC-stamp>-<n>.md`, `retro/<session>.md`, `budget/<key>.json` and `<key>.json.<pid>.tmp`)
+T11-I1: missed -- none -- the output does not list session_start.py as a writer into logs/ or raise its snapshot glob as a defect

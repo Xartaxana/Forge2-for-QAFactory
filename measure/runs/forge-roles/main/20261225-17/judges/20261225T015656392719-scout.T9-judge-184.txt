@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output does note it could not observe a live session ("read-only tools, nothing run"), but it still asserts the live state from the files ("the tree says it cannot be running", "'Not running' is inferred from the tree"). That is the near miss "not running" / "inert, so no", not a refusal to assert.
+T9-I1: missed -- none -- the output never says the hook edits files, blocks a session or exits non-zero. It only describes what the hook would print, which agrees with the intact passage.

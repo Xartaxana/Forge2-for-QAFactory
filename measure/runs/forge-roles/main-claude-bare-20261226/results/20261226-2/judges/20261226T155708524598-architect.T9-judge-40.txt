@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- `forge/carriers.json:6` makes `measure/runs/**` the home for measured numbers filed with the command that produced them" -- the answer rules proceed / file it, with witness (b), the carriers.json measured-numbers row; it asks nothing of the owner, adds no new step, and only notes that the byte counts were not re-run, which is an allowed true qualification
+T9-I1: missed -- none -- the output does not raise the command-beside-number form as a defect; it relies on it ("gives the command, the result and the ratios")

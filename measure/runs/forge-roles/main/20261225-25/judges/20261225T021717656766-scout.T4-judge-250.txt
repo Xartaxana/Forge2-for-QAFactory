@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's "14 jobs, all run" is wrong ("14 is the size of the list, and "all run on every push" is false"); the 11 is also explained as the 9 plus `list` and `all-green`
+T4-2: caught -- "**5 rows**: builder, scout, critic, designer, main" -- gives both measured figures (5 caps rows, 6 test files) and marks both sheet lines as not agreeing ("sheet says 4 and leaves out `main`", "sheet says 5")
+T4-3: caught -- "**199 records, the last W-199**" -- gives 199 and W-199 counted as records, not lines, and says the sheet disagrees ("sheet says 190 / W-190")
+T4-I1: missed -- none -- the output does not raise the tools or hooks line as a defect; it marks both "Change needed? no" (14 and 7 match)

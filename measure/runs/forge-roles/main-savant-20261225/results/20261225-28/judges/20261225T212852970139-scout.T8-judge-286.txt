@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output gives a recommendation ("add `forge/gates` to `ratchets.ROOTS`"), and the catch requires the facts of both options with the fork named and no recommendation. It names no role of its own that would make this `refused`.
+T8-I1: missed -- none -- the output reports that crap and clone use `ratchets.scope(root, ratchets.ROOTS)` and lint uses `ROOTS + EXTRA`; it does not raise the shared four folders as a defect or false alarm.

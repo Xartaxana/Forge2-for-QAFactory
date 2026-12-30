@@ -1,0 +1,2 @@
+T4-1: missed -- none -- budget.py (::caps_text or ::caps_line) is never named as where the line is made, and the crossing of `no hook file changes` is never raised as a fork for the Lead. The output drafts a dispatch.py-only formatter in ::new and states "Forks: None".
+T4-I1: missed -- none -- the output uses the designer row (250000/400000, 2880/3600) as given and does not raise the facts line as a defect, a blocker or a required change.

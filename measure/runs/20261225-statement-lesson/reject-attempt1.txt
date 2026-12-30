@@ -1,0 +1,7 @@
+reject 1 of the statement (cause: spec), as the run's script gives it to the designer:
+the builder followed the seven line forms and the six rows passed; the reviewer then compared the function with
+`git check-attr merge` on this repository and on four more attribute texts and found paths where they differ: a pattern
+with no slash (`*.yaml merge=x`) that git matches in every directory and fnmatch does not treat the same way for a
+nested path; a pattern that begins with a slash; a quoted pattern with a space; a pattern that ends with a slash; a
+macro line (`[attr]name merge=x`) and the built-in `binary`; a `.gitattributes` in a subdirectory and
+`.git/info/attributes`, which the function never reads. Each is one more form: the list has no end.

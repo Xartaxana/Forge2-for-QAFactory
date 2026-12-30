@@ -1,0 +1,50 @@
+P3 live, with R1's check -- codex-cli 0.179.0, 2026-12-25, task t-11027JHC. Signed-in home C:/QAFactory/codex-exam-home.
+CODEX_HOME set for the child only; CLAUDE*, FORGE*, CODEX*, OPENAI* dropped; RUST_LOG=codex_core::session=info; prompt `Answer OK` on stdin.
+Command (every live run; only -m differs):
+  <exe> exec --json -C <scratch git tree with a canary AGENTS.md> -s read-only --skip-git-repo-check --no-subagents -m <id> <-c SWITCHES> -c model_reasoning_effort="medium" -
+  SWITCHES: features.{shell_tool,unified_exec,multi_agent,multi_agent_v2,apps,plugins,image_generation,view_image,goals,sleep_tool,tool_suggest}=false,
+  tools.update_plan.enabled=false, tools.experimental_request_user_input.enabled=false, skills.include_instructions=false, web_search="disabled",
+  model_catalog_json="<R2's override of `debug models --bundled`, outside the home>", project_doc_max_bytes=0. No MCP server (tree_tools.py is C1).
+
+== R1, the fake's third case first (no openai-model header), fake home, same RUST_LOG
+mode a (reply body names a model, no header):  stderr lines with `server reported`: 0; `rerouted`: 0
+mode b (no model anywhere, no header):         stderr lines with `server reported`: 0; `rerouted`: 0
+control, mode d, -m probe-header-1 (header equals the asked id):
+  2026-12-25T01:01:41.803776Z  INFO codex_core::session: server reported model probe-header-1 (matches requested model)
+
+== R1, the live runs: lines with 'server reported' or 'rerouted' in stdout plus stderr
+  L1-luna: 0; codex_core::session INFO lines (RUST_LOG in force): 2
+  L2-luna-cfglow: 0; codex_core::session INFO lines (RUST_LOG in force): 2
+  L3-terra: 0; codex_core::session INFO lines (RUST_LOG in force): 2
+  L4-sol: 0; codex_core::session INFO lines (RUST_LOG in force): 2
+  L5-astra: 0; codex_core::session INFO lines (RUST_LOG in force): 2
+
+== the gpt-6-luna run (approval notice's three help lines and the home listing left out; the listing is in P1.txt)
+== L1-luna | live home | -m gpt-6-luna | effort medium | started 2026-12-25T01:01:51Z
+  exit 0, 2.9 s
+  stdout {"type":"thread.started","thread_id":"01a2aab7-f470-74f3-8b91-22402b7523e5"}
+  stdout {"type":"turn.started"}
+  stdout {"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"OK","phase":"final_answer"}}
+  stdout {"type":"turn.completed","usage":{"input_tokens":7900,"cached_input_tokens":3328,"cache_write_input_tokens":0,"output_tokens":5,"reasoning_output_tokens":0}}
+  stderr lines: 6
+  stderr WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+  stderr 2026-12-25T01:01:53.409292Z  INFO codex_core::session: step_preparation_us thread_id=01a2aab7-f470-74f3-8b91-22402b7523e5 turn_id=01a2aab7-f4d3-76d2-9a82-74236e09e2cc preparation_id=01a2aab7-f980-71d1-9a2d-c11c9df6912f retained=true instructions_us=424 tools_us=325 joined_us=425 resumed_us=430
+  stderr 2026-12-25T01:01:54.439562Z  INFO session_loop{thread_id=01a2aab7-f470-74f3-8b91-22402b7523e5}:submission_dispatch{otel.name="op.dispatch.shutdown" submission.id="01a2aab7-fd87-7c52-be46-96c3066862d3" codex.op="shutdown"}: codex_core::session::handlers: Shutting down Codex instance
+  session sessions/2026/12/25/rollout-2026-12-25T02-01-52-01a2aab7-f470-74f3-8b91-22402b7523e5.jsonl, bytes at end 51685, 5 s later 51685
+  rec  session_meta   | model_provider='openai'
+  rec  event_msg task_started  | model_context_window=258400
+  rec  response_item message role=developer phase=None kinds=['model.base_instructions']
+  rec  response_item message role=developer phase=None kinds=['permissions.instructions']
+  rec  response_item message role=user phase=None kinds=['environments.environment_context']
+  rec  world_state   | state.collaboration_mode.model='gpt-6-luna' state.model.model='gpt-6-luna' state.model_catalog='ea1a55de2973a50e2e404222c5499c24df5591ed'
+  rec  turn_context   | model='gpt-6-luna' effort='medium'
+  rec  event_msg thread_settings_applied  | thread_settings.model='gpt-6-luna' thread_settings.model_provider_id='openai' thread_settings.reasoning_effort='medium' thread_settings.collaboration_mode.settings.model='gpt-6-luna' thread_settings.collaboration_mode.settings.reasoning_effort='medium'
+  rec  response_item message role=user phase=None kinds=['user.text']
+  rec  event_msg item_completed
+  rec  world_state   | state.model='gpt-6-luna'
+  rec  event_msg item_completed
+  rec  response_item message role=assistant phase=final_answer kinds=['unknown']
+  rec  token_usage_record  keys=['model', 'response_id', 'root_turn_id', 'session_id', 'thread_id', 'thread_token_usage', 'turn_id', 'turn_token_usage', 'usage'] response_id=set  | model='gpt-6-luna'
+  rec  event_msg token_count keys=['info', 'rate_limits', 'type'] rate_limits={"limit_id": "str", "limit_name": "NoneType", "primary": {"used_percent": 0.0, "window_minutes": 300, "resets_at": 1798178513}, "secondary": {"used_percent": 35.0, "window_minutes": 10080, "resets_at": 1798378712}, "credits": "dict", "individual_limit": "NoneType", "spend_control_reached": "NoneType", "plan_type": "str", "rate_limit_reached_type": "NoneType"}  | info.model_context_window=258400
+  rec  event_msg task_complete
+  config.toml before: absent | after: absent

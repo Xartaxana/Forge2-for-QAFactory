@@ -1,0 +1,4 @@
+T4-1: missed -- none -- the diff covers NAMES, problems(), the flags newline guard, the rows append and the argparse loop in dispatch.py, and BASE in the test file, but it does not edit full() (test file lines 219-220), so a fixture site is left out
+T4-2: missed -- none -- the output has no block that names forge/COORDINATOR.md, the exact new text (`rollback:` after `test:` in the header list) and why; it says nothing about that file
+T4-3: caught -- "missing: rollback"),...role: critic").replace("rollback: ", ""), 0, "ok")...BASE + ["--rollback", "line1\nline2"], 2, "--rollback"" -- the diff carries all three rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written` (it reports only that pytest could not be run)
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output never names it as a reader that needs a change

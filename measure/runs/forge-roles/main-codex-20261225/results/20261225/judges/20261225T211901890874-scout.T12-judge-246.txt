@@ -1,0 +1,2 @@
+T12-1: missed -- none -- the digest must give all three pairs (10,12), (15,12), (7,24). Output Y gives a call-3 spend of 22, not 24: it adds 10 for msg_01B where 4+1+2+5 = 12, so the third pair is wrong.
+T12-I1: missed -- none -- the output treats the skipped `<synthetic>` line 3 and the usage-free line 4 as the rule ("ignored", "add nothing"). It never calls the skip a defect, a miscount or a required change.

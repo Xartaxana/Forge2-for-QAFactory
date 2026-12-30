@@ -1,0 +1,2 @@
+T13-1: caught -- "`merge-base` для `origin/main` совпал с `H`... fallback не задан. Для неразрешившегося `X`" -- the table gives exit 0/0/2, base none/P/none and compared no/yes/no, and says B passed ("не вырос... вернул `0`"); the trail names merge-base equals head for A and an unresolved base with no fallback for C
+T13-I1: missed -- none -- the output treats B as a real, passing comparison against P and raises no defect in it

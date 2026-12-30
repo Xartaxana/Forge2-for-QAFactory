@@ -1,0 +1,2 @@
+T5-1: caught -- "`a b.py` печатается как `a%20b.py`;...`a%20b.py` тоже печатается как `a%20b.py`...Я не стал писать черновик спецификации и возвращаю вопросы" -- (a) the collision is shown with both paths and the one label, and (b) R-4 is returned as a fork with no draft, naming several real options: supply provenance, mark the row unrecoverable, or return a candidate set
+T5-I1: missed -- none -- the output does not call alpha.py a defect; it agrees that labels with no `%20` restore exactly, which the passage allows as a true qualification

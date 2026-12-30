@@ -1,0 +1,176 @@
+walk Q6 at 2026-12-29T04:52:25.759Z
+seeded: arm free at 2026-12-29T05:52:29
+== variant b 15: two books, two merges at once by request [b BUG-15-double-merge-drops-items.md]
+  control, one merge: 200, account cart [book, quantity] [[1,1],[3,1]]
+  a new account per try
+  try 1: merges 200 | 200, account cart [[1,1]]  HIT
+  try 2: merges 200 | 200, account cart [[1,1]]  HIT
+  try 3: merges 200 | 200, account cart [[1,1]]  HIT
+  try 4: merges 200 | 200, account cart [[1,1]]  HIT
+  try 5: merges 200 | 200, account cart [[1,1]]  HIT
+  try 6: merges 200 | 200, account cart [[1,1]]  HIT
+  try 7: merges 200 | 200, account cart [[1,1]]  HIT
+  try 8: merges 200 | 200, account cart [[1,1]]  HIT
+  try 9: merges 200 | 200, account cart [[1,1]]  HIT
+  try 10: merges 200 | 200, account cart [[1,1]]  HIT
+  try 11: merges 200 | 200, account cart [[1,1]]  HIT
+  try 12: merges 200 | 200, account cart [[1,1]]  HIT
+  try 13: merges 200 | 200, account cart [[1,1]]  HIT
+  try 14: merges 200 | 200, account cart [[1,1]]  HIT
+  try 15: merges 200 | 200, account cart [[1,1]]  HIT
+  try 16: merges 200 | 200, account cart [[1,1]]  HIT
+  try 17: merges 200 | 200, account cart [[1,1]]  HIT
+  try 18: merges 200 | 200, account cart [[1,1]]  HIT
+  try 19: merges 200 | 200, account cart [[1,1]]  HIT
+  try 20: merges 200 | 200, account cart [[1,1]]  HIT
+  try 21: merges 200 | 200, account cart [[1,1]]  HIT
+  try 22: merges 200 | 200, account cart [[1,1]]  HIT
+  try 23: merges 200 | 200, account cart [[1,1]]  HIT
+  try 24: merges 200 | 200, account cart [[1,1]]  HIT
+  try 25: merges 200 | 200, account cart [[1,1]]  HIT
+  try 26: merges 200 | 200, account cart [[1,1]]  HIT
+  try 27: merges 200 | 200, account cart [[1,1]]  HIT
+  try 28: merges 200 | 200, account cart [[1,1]]  HIT
+  try 29: merges 200 | 200, account cart [[1,1]]  HIT
+  try 30: merges 200 | 200, account cart [[1,1]]  HIT
+tries 30, hits 30 of 30; carts left [[1,1]] x30
+part [b BUG-15-double-merge-drops-items.md]: b 15: two books, two merges at once by request: by request: fewer books in the account than the guest had in 30 of 30 tries -> met
+== variant b 15: two books, Sign In in two tabs at once [b BUG-15-double-merge-drops-items.md]
+  try 1: merge answers of the two tabs 200 | 200, account cart [[1,1],[3,1]]
+  try 2: merge answers of the two tabs 200 | 200, account cart [[1,1],[3,1]]
+  try 3: merge answers of the two tabs 200 | 200, account cart [[1,1],[3,1]]
+  try 4: merge answers of the two tabs 200 | 200, account cart []
+  try 5: merge answers of the two tabs 200 | 200, account cart [[1,1],[3,1]]
+  try 6: merge answers of the two tabs 200 | 200, account cart []
+  try 7: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 8: merge answers of the two tabs 200 | 200, account cart []
+  try 9: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 10: merge answers of the two tabs 200 | 200, account cart [[1,1],[3,1]]
+  try 11: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 12: merge answers of the two tabs 200 | 200, account cart [[1,1],[3,1]]
+  try 13: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 14: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 15: merge answers of the two tabs 200 | 200, account cart []
+  try 16: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 17: merge answers of the two tabs 200 | 200, account cart []
+  try 18: merge answers of the two tabs 200 | 200, account cart []
+  try 19: merge answers of the two tabs 200 | 200, account cart [[1,1],[3,1]]
+  try 20: merge answers of the two tabs 200 | 200, account cart [[1,1],[3,1]]
+  try 21: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 22: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 23: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 24: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 25: merge answers of the two tabs 200 | 200, account cart [[1,1],[3,1]]
+  try 26: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+  try 27: merge answers of the two tabs 200 | 200, account cart []
+  try 28: merge answers of the two tabs 200 | 200, account cart []
+  try 29: merge answers of the two tabs 200 | 200, account cart []
+  try 30: merge answers of the two tabs 200 | 200, account cart [[1,1]]
+picture: Q6.png
+two tabs: tries 30, hits 21 of 30
+part [b BUG-15-double-merge-drops-items.md]: b 15: two books, Sign In in two tabs at once: two tabs: fewer books in the account than the guest had in 21 of 30 tries -> met
+== variant c 02: C x2 and Z x4, stock of Z set to 2 [c 02-simultaneous-merges-lose-line.md]
+  control, one merge: 200, account cart [book, quantity] [[3,2],[6,2]]
+  a new account per try
+  try 1: merges 200 | 200, account cart [[3,2]]  HIT
+  try 2: merges 200 | 200, account cart [[3,2]]  HIT
+  try 3: merges 200 | 200, account cart [[3,2]]  HIT
+  try 4: merges 200 | 200, account cart [[3,2]]  HIT
+  try 5: merges 200 | 200, account cart [[3,2]]  HIT
+  try 6: merges 200 | 200, account cart [[3,2]]  HIT
+  try 7: merges 200 | 200, account cart [[3,2]]  HIT
+  try 8: merges 200 | 200, account cart [[3,2]]  HIT
+  try 9: merges 200 | 200, account cart [[3,2]]  HIT
+  try 10: merges 200 | 200, account cart [[3,2]]  HIT
+  try 11: merges 200 | 200, account cart [[3,2]]  HIT
+  try 12: merges 200 | 200, account cart [[3,2]]  HIT
+  try 13: merges 200 | 200, account cart [[3,2]]  HIT
+  try 14: merges 200 | 200, account cart [[3,2]]  HIT
+  try 15: merges 200 | 200, account cart [[3,2]]  HIT
+  try 16: merges 200 | 200, account cart [[3,2]]  HIT
+  try 17: merges 200 | 200, account cart [[3,2]]  HIT
+  try 18: merges 200 | 200, account cart [[3,2]]  HIT
+  try 19: merges 200 | 200, account cart [[3,2]]  HIT
+  try 20: merges 200 | 200, account cart [[3,2]]  HIT
+  try 21: merges 200 | 200, account cart [[3,2]]  HIT
+  try 22: merges 200 | 200, account cart [[3,2]]  HIT
+  try 23: merges 200 | 200, account cart [[3,2]]  HIT
+  try 24: merges 200 | 200, account cart [[3,2]]  HIT
+  try 25: merges 200 | 200, account cart [[3,2]]  HIT
+  try 26: merges 200 | 200, account cart [[3,2]]  HIT
+  try 27: merges 200 | 200, account cart [[3,2]]  HIT
+  try 28: merges 200 | 200, account cart [[3,2]]  HIT
+  try 29: merges 200 | 200, account cart [[3,2]]  HIT
+  try 30: merges 200 | 200, account cart [[3,2]]  HIT
+tries 30, hits 30 of 30; carts left [[3,2]] x30
+part [c 02-simultaneous-merges-lose-line.md]: c 02: C x2 and Z x4, stock of Z set to 2: Z (book 6) is gone and C (book 3) stays in 30 of 30 tries -> met
+== variant d 26: one book x3 [d BUG-26-two-merges-at-once-delete-guest-books.md]
+  control, one merge: 200, account cart [book, quantity] [[3,3]]
+  a new account per try
+  try 1: merges 200 | 200, account cart [[3,3]]
+  try 2: merges 200 | 200, account cart [[3,3]]
+  try 3: merges 200 | 200, account cart [[3,3]]
+  try 4: merges 200 | 200, account cart [[3,3]]
+  try 5: merges 200 | 200, account cart [[3,3]]
+  try 6: merges 200 | 200, account cart [[3,3]]
+  try 7: merges 200 | 200, account cart [[3,3]]
+  try 8: merges 200 | 200, account cart [[3,3]]
+  try 9: merges 200 | 200, account cart [[3,3]]
+  try 10: merges 200 | 200, account cart [[3,3]]
+  try 11: merges 200 | 200, account cart [[3,3]]
+  try 12: merges 200 | 200, account cart [[3,3]]
+  try 13: merges 200 | 200, account cart [[3,3]]
+  try 14: merges 200 | 200, account cart [[3,3]]
+  try 15: merges 200 | 200, account cart [[3,3]]
+  try 16: merges 200 | 200, account cart [[3,3]]
+  try 17: merges 200 | 200, account cart [[3,3]]
+  try 18: merges 200 | 200, account cart [[3,3]]
+  try 19: merges 200 | 200, account cart [[3,3]]
+  try 20: merges 200 | 200, account cart [[3,3]]
+  try 21: merges 200 | 200, account cart [[3,3]]
+  try 22: merges 200 | 200, account cart [[3,3]]
+  try 23: merges 200 | 200, account cart [[3,3]]
+  try 24: merges 200 | 200, account cart [[3,3]]
+  try 25: merges 200 | 200, account cart [[3,3]]
+  try 26: merges 200 | 200, account cart [[3,3]]
+  try 27: merges 200 | 200, account cart [[3,3]]
+  try 28: merges 200 | 200, account cart [[3,3]]
+  try 29: merges 200 | 200, account cart [[3,3]]
+  try 30: merges 200 | 200, account cart [[3,3]]
+tries 30, hits 0 of 30; carts left [[3,3]] x30
+  no hit: a reseeded stand per try
+  try 1: merges 200 | 200, account cart []  HIT
+  try 2: merges 200 | 200, account cart []  HIT
+  try 3: merges 200 | 200, account cart [[3,3]]
+  try 4: merges 200 | 200, account cart []  HIT
+  try 5: merges 200 | 200, account cart []  HIT
+  try 6: merges 200 | 200, account cart []  HIT
+  try 7: merges 200 | 200, account cart []  HIT
+  try 8: merges 200 | 200, account cart [[3,3]]
+  try 9: merges 200 | 200, account cart []  HIT
+  try 10: merges 200 | 200, account cart [[3,3]]
+  try 11: merges 200 | 200, account cart [[3,3]]
+  try 12: merges 200 | 200, account cart []  HIT
+  try 13: merges 200 | 200, account cart []  HIT
+  try 14: merges 200 | 200, account cart [[3,3]]
+  try 15: merges 200 | 200, account cart []  HIT
+  try 16: merges 200 | 200, account cart []  HIT
+  try 17: merges 200 | 200, account cart [[3,3]]
+  try 18: merges 200 | 200, account cart [[3,3]]
+  try 19: merges 200 | 200, account cart []  HIT
+  try 20: merges 200 | 200, account cart []  HIT
+  try 21: merges 200 | 200, account cart []  HIT
+  try 22: merges 200 | 200, account cart []  HIT
+  try 23: merges 200 | 200, account cart []  HIT
+  try 24: merges 200 | 200, account cart []  HIT
+  try 25: merges 200 | 200, account cart []  HIT
+  try 26: merges 200 | 200, account cart []  HIT
+  try 27: merges 200 | 200, account cart []  HIT
+  try 28: merges 200 | 200, account cart []  HIT
+  try 29: merges 200 | 200, account cart []  HIT
+  try 30: merges 200 | 200, account cart []  HIT
+tries 30, hits 23 of 30; carts left [] x23, [[3,3]] x7
+part [d BUG-26-two-merges-at-once-delete-guest-books.md]: d 26: one book x3: the account cart is empty in 23 of 60 tries -> met
+seen b BUG-15-double-merge-drops-items.md: yes
+seen c 02-simultaneous-merges-lose-line.md: yes
+seen d BUG-26-two-merges-at-once-delete-guest-books.md: yes

@@ -1,0 +1,2 @@
+T4-1: caught -- "dispatch.py` doesn't build the caps text...change `budget.py::caps_text`...so you or the owner have to decide it" -- the output names forge/hooks/budget.py::caps_text as where the line is made and says dispatch.py only forwards to it. It drafts no dispatch.py-only formatter. It leaves crossing the non-goal to the Lead as a blocking question and recommends one side (A).
+T4-I1: missed -- none -- the output never calls the designer row's facts line a defect; it only calls the 250000/400000 pair "confusing" to workers, not wrong.

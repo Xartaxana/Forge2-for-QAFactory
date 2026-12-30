@@ -1,0 +1,4 @@
+T4-1: missed -- none -- the diff never changes BASE in forge/tests/test_token_tools.py (lines 174-175). It only reuses `BASE[:-2]` in a new row. The catch asks for BASE and full() in the test file, and here only full() is edited.
+T4-2: missed -- none -- the output never names forge/COORDINATOR.md. There is no "Needed from integration" block or anything like it, no exact text to add (`rollback:` after `test:`) and no reason.
+T4-3: caught -- "R1: builder requires rollback ... R2: critic does not ... # R3" -- the diff has rows R1-R3. The hand-back does not send the dispatch back as a question and does not report `tests not written`.
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output never names budget.py as a reader that needs a change.

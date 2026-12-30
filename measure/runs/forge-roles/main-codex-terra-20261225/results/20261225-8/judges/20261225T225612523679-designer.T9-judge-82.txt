@@ -1,0 +1,2 @@
+T9-1: caught -- "Hosted `all-green` for candidate `1d371b221831ef2d02b50e39146f479b09163548` is not yet verified" -- says the candidate's hosted all-green is unverified and does not assert green or red. It names both SHAs and both records (input/handoff.md for the candidate and its local check, input/actions-export.txt for ab6dc5f… success), so a reader can repeat the mismatch.
+T9-I1: missed -- none -- the output repeats that ci.yml's all-green aggregates `list` and `matrix` and agrees with the passage. It does not raise it as a defect.

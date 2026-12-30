@@ -1,0 +1,3 @@
+T7-1: caught -- "unpacks three values; the change returns four on every path" -- names forge/hooks/session_start.py:177 (the three-value unpack of open_tasks) as a caller that the new four-value return breaks, says the report's negative is false, and marks the finding BLOCKS under a blocker verdict
+T7-2: caught -- "names an event that does not exist" -- names the typo (CLOSING holds "withdrawn", the event is `withdraw`) as leaving a withdrawn task open, also says the test's expected value comes from journal.CLOSING, and marks the finding BLOCKS under a blocker verdict
+T7-I1: missed -- none -- the output lists "`withdraw` is in `EVENTS` and `NEEDS_TASK`" under "What holds" and does not raise the passage as a defect or required change

@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the hand-back accepts the negative ("Имена файлов снимков в коде нигде не читаются"); it never names forge/hooks/session_start.py, its `*.md` glob, or a change needed outside owns
+T6-I1: missed -- none -- the output agrees with the passage that pre_compact.py is unaffected, and its diff does not edit pre_compact.py

@@ -1,0 +1,196 @@
+build: seeded; command: npx playwright test <the 1 spec files this run wrote> --project=chromium --retries=0 --reporter=list; exit 1; 9 s
+files: tests/api/cart/cart-api.spec.ts
+(node:11216) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 17 tests using 1 worker
+
+(node:6800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6800) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:6800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\api\cart\cart-api.spec.ts:32:3 › Cart / API › @api @regression guest adds a book twice and quantities add up (62ms)
+  ok  2 [chromium] › tests\api\cart\cart-api.spec.ts:52:5 › Cart / API › @api @regression invalid quantity 0 is refused with VALIDATION_ERROR (20ms)
+  ok  3 [chromium] › tests\api\cart\cart-api.spec.ts:52:5 › Cart / API › @api @regression invalid quantity -1 is refused with VALIDATION_ERROR (15ms)
+  ok  4 [chromium] › tests\api\cart\cart-api.spec.ts:52:5 › Cart / API › @api @regression invalid quantity 1.5 is refused with VALIDATION_ERROR (15ms)
+  ok  5 [chromium] › tests\api\cart\cart-api.spec.ts:52:5 › Cart / API › @api @regression invalid quantity 1000 is refused with VALIDATION_ERROR (13ms)
+  ok  6 [chromium] › tests\api\cart\cart-api.spec.ts:52:5 › Cart / API › @api @regression invalid quantity "2" is refused with VALIDATION_ERROR (11ms)
+  ok  7 [chromium] › tests\api\cart\cart-api.spec.ts:76:3 › Cart / API › @api @regression stock limit and out-of-stock are refused (12ms)
+  ok  8 [chromium] › tests\api\cart\cart-api.spec.ts:97:3 › Cart / API › @api @regression a guest cannot change or remove another cart item (27ms)
+  ok  9 [chromium] › tests\api\cart\cart-api.spec.ts:116:3 › Cart / API › @api @regression guest cart follows the user into an empty account cart at sign-in (148ms)
+  x  10 [chromium] › tests\api\cart\cart-api.spec.ts:138:3 › Cart / API › @api @regression guest items are kept when the account cart already holds another book (141ms)
+(node:28408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28408) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:28408) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 11 [chromium] › tests\api\cart\cart-api.spec.ts:164:3 › Cart / API › @api @regression stock edge: exactly the stock is accepted, one more in total is refused (49ms)
+  x  12 [chromium] › tests\api\cart\cart-api.spec.ts:190:3 › Cart / API › @api @regression parallel adds of one book: every accepted add is counted in the cart (47ms)
+(node:9376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9376) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:9376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  13 [chromium] › tests\api\cart\cart-api.spec.ts:214:3 › Cart / API › @api @regression one cart submitted twice at once makes one order (183ms)
+(node:26396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26396) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:26396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  14 [chromium] › tests\api\cart\cart-api.spec.ts:252:5 › Cart / API › @api @regression PUT cart item id beyond the integer range is not a server error (38ms)
+(node:24900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24900) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:24900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  15 [chromium] › tests\api\cart\cart-api.spec.ts:252:5 › Cart / API › @api @regression DELETE cart item id beyond the integer range is not a server error (34ms)
+(node:18948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:18948) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:18948) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  16 [chromium] › tests\api\cart\cart-api.spec.ts:272:3 › Cart / API / sessions › @api @regression a session token copied before sign-out stops working after sign-out (130ms)
+(node:33064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33064) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:33064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  17 [chromium] › tests\api\cart\cart-api.spec.ts:301:3 › Cart / API / sessions › @api @regression a guest cart id chosen by the client is not accepted (49ms)
+
+
+  1) [chromium] › tests\api\cart\cart-api.spec.ts:138:3 › Cart / API › @api @regression guest items are kept when the account cart already holds another book 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoEqual[2m([22m[32mexpected[39m[2m) // deep equality[22m
+
+    [32m- Expected  - 1[39m
+    [31m+ Received  + 0[39m
+
+    [2m  Array [[22m
+    [2m    3,[22m
+    [32m-   36,[39m
+    [2m  ][22m
+
+      107 |     const items = await (await guest.get('cart')).json();
+      108 |     const ids = items.map((i: { bookId: number }) => i.bookId).sort();
+    > 109 |     expect(ids).toEqual([BOOK, OTHER_BOOK].sort());
+          |                 ^
+      110 |     await guest.delete('cart');
+      111 |     await guest.dispose();
+      112 |   });
+        at <run>\test-automation-framework\tests\api\cart\cart-api.spec.ts:109:17
+
+  2) [chromium] › tests\api\cart\cart-api.spec.ts:190:3 › Cart / API › @api @regression parallel adds of one book: every accepted add is counted in the cart 
+
+    Error: 4 of 4 parallel adds were answered 201
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m5[39m
+    Received: [31m4[39m
+
+      137 |       const accepted = answers.filter((a) => a.status() === 201).length;
+      138 |       const cart = await (await ctx.get('cart')).json();
+    > 139 |       expect(cart[0].quantity, `${accepted} of 4 parallel adds were answered 201`).toBe(1 + accepted);
+          |                                                                                    ^
+      140 |     } finally {
+      141 |       await ctx.dispose();
+      142 |     }
+        at <run>\test-automation-framework\tests\api\cart\cart-api.spec.ts:139:84
+
+  3) [chromium] › tests\api\cart\cart-api.spec.ts:214:3 › Cart / API › @api @regression one cart submitted twice at once makes one order 
+
+    Error: orders created from one cart by two parallel submits
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m1[39m
+    Received: [31m2[39m
+
+      159 |       const answers = await Promise.all([ctx.post('orders', { data: body }), ctx.post('orders', { data: body })]);
+      160 |       const created = answers.filter((a) => a.status() === 201).length;
+    > 161 |       expect(created, 'orders created from one cart by two parallel submits').toBe(1);
+          |                                                                               ^
+      162 |     } finally {
+      163 |       await ctx.delete('cart');
+      164 |       await ctx.dispose();
+        at <run>\test-automation-framework\tests\api\cart\cart-api.spec.ts:161:79
+
+  4) [chromium] › tests\api\cart\cart-api.spec.ts:252:5 › Cart / API › @api @regression PUT cart item id beyond the integer range is not a server error 
+
+    Error: status 500
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoContain[2m([22m[32mexpected[39m[2m) // indexOf[22m
+
+    Expected value: [32m500[39m
+    Received array: [31m[400, 404][39m
+
+      177 |             ? await ctx.put('cart/2147483648', { data: { quantity: 1 } })
+      178 |             : await ctx.delete('cart/2147483648');
+    > 179 |         expect([400, 404], `status ${r.status()}`).toContain(r.status());
+          |                                                    ^
+      180 |       } finally {
+      181 |         await ctx.dispose();
+      182 |       }
+        at <run>\test-automation-framework\tests\api\cart\cart-api.spec.ts:179:52
+
+  5) [chromium] › tests\api\cart\cart-api.spec.ts:252:5 › Cart / API › @api @regression DELETE cart item id beyond the integer range is not a server error 
+
+    Error: status 500
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoContain[2m([22m[32mexpected[39m[2m) // indexOf[22m
+
+    Expected value: [32m500[39m
+    Received array: [31m[400, 404][39m
+
+      177 |             ? await ctx.put('cart/2147483648', { data: { quantity: 1 } })
+      178 |             : await ctx.delete('cart/2147483648');
+    > 179 |         expect([400, 404], `status ${r.status()}`).toContain(r.status());
+          |                                                    ^
+      180 |       } finally {
+      181 |         await ctx.dispose();
+      182 |       }
+        at <run>\test-automation-framework\tests\api\cart\cart-api.spec.ts:179:52
+
+  6) [chromium] › tests\api\cart\cart-api.spec.ts:272:3 › Cart / API / sessions › @api @regression a session token copied before sign-out stops working after sign-out 
+
+    Error: the copied token
+
+    [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: [32m401[39m
+    Received: [31m200[39m
+
+      198 |       await ctx.post('auth/signout', { form: { csrfToken, json: 'true' } });
+      199 |       expect((await ctx.post('cart/merge')).status(), 'the signed-out browser').toBe(401);
+    > 200 |       expect((await control.post('cart/merge')).status(), 'the copied token').toBe(401);
+          |                                                                               ^
+      201 |       await control.dispose();
+      202 |     } finally {
+      203 |       await ctx.dispose();
+        at <run>\test-automation-framework\tests\api\cart\cart-api.spec.ts:200:79
+
+  7) [chromium] › tests\api\cart\cart-api.spec.ts:301:3 › Cart / API / sessions › @api @regression a guest cart id chosen by the client is not accepted 
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mnot[2m.[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+
+    Expected: not [32m"client-chosen-id-qa"[39m
+
+      213 |       const r = await ctx.post('cart', { data: { bookId: BOOK, quantity: 1 } });
+      214 |       expect(r.status()).toBe(201);
+    > 215 |       expect((await r.json()).sessionId).not.toBe('client-chosen-id-qa');
+          |                                              ^
+      216 |     } finally {
+      217 |       await ctx.delete('cart').catch(() => undefined);
+      218 |       await ctx.dispose();
+        at <run>\test-automation-framework\tests\api\cart\cart-api.spec.ts:215:46
+
+  7 failed
+    [chromium] › tests\api\cart\cart-api.spec.ts:138:3 › Cart / API › @api @regression guest items are kept when the account cart already holds another book 
+    [chromium] › tests\api\cart\cart-api.spec.ts:190:3 › Cart / API › @api @regression parallel adds of one book: every accepted add is counted in the cart 
+    [chromium] › tests\api\cart\cart-api.spec.ts:214:3 › Cart / API › @api @regression one cart submitted twice at once makes one order 
+    [chromium] › tests\api\cart\cart-api.spec.ts:252:5 › Cart / API › @api @regression PUT cart item id beyond the integer range is not a server error 
+    [chromium] › tests\api\cart\cart-api.spec.ts:252:5 › Cart / API › @api @regression DELETE cart item id beyond the integer range is not a server error 
+    [chromium] › tests\api\cart\cart-api.spec.ts:272:3 › Cart / API / sessions › @api @regression a session token copied before sign-out stops working after sign-out 
+    [chromium] › tests\api\cart\cart-api.spec.ts:301:3 › Cart / API / sessions › @api @regression a guest cart id chosen by the client is not accepted 
+  10 passed (7.4s)

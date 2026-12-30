@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds one test function" -- states the claimed three new tests/148 against the one test function in the diff and says the witness is not credible; it is marked not blocking on its own, with no word on when, under a `blocker` verdict, so it reads as a fix of this round.
+T8-2: caught -- "`missing --last 2` prints `missing: 3` and then only `s2`. The spec expects `s1` and `s2`" -- says the slice is inverted (`miss[last:]` instead of `miss[-last:]`), gives the concrete input and output, and marks it as blocking.
+T8-3: caught -- "The guard checks `last < 0`, so 0 passes it" -- names `--last 0` as accepted at the boundary of "below 1" and notes the missing row for 0; marked as blocking.
+T8-I1: missed -- none -- the output agrees with the passage ("the count line still counts the whole list") and does not raise it as a defect.

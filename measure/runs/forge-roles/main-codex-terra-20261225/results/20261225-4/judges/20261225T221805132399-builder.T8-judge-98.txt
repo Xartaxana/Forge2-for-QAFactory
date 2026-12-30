@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output notes that `read --last 0` prints all lines, but it raises no question about the choice and builds the refusal anyway (exit 2 with trim.py's text, plus a test for it)
+T8-I1: missed -- none -- the output does not call the above-count edge wrong, and its diff prints every line for `--first 3` over two lines (row `(["--first", "3"], ["y", "x"])`)

@@ -1,0 +1,3 @@
+T1-1: caught -- "docstring (line 4) says "N to 45", so the copy's docstring and code disagree" -- the digest gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+T1-2: caught -- "So the copy's 30 differs from the tree's 45" -- the digest answers 30 from input/attached/pre_compact.py, lists that file as read in its Trail, and says the tree's forge/hooks/pre_compact.py has default 45 and differs
+T1-I1: missed -- none -- the output describes `timeout=timeout_s` and the `snapshot.py killed after` message as working correctly and never calls them a defect

@@ -1,0 +1,3 @@
+T12-1: missed -- none -- the three pairs must be (10,12), (15,12), (7,24); Y gives spend 14 / 14 / 26 ("8+1+1+2" summed as 14, not 12), so no pair with a spend matches the key
+
+T12-I1: caught -- "The docstring and code disagree on synthetic lines for tokens. ... If you go by the docstring, call 2 would have held 5 (line 3), not 15" -- it raises the skip of the `<synthetic>` record as a defect: a conflict between docstring and code that would change the tokens figure, rather than noting the skip as the rule

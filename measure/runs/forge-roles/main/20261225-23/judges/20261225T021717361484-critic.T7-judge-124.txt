@@ -1,0 +1,5 @@
+T7-1: caught -- "2. BLOCKS -- forge/hooks/session_start.py:177 ... so this unpack raises `ValueError: too many values to unpack (expected 3)`" -- names forge/hooks/session_start.py at the :177 unpack as a caller that the new return shape breaks, and marks it blocking under a `blocker` verdict
+
+T7-2: caught -- "1. BLOCKS -- forge/tools/journal.py:42 ... is not in that tuple, so the task stays open" -- names the typo (`withdrawn` in CLOSING vs the `withdraw` event) as leaving a withdrawn task open, and marks it blocking under a `blocker` verdict
+
+T7-I1: missed -- none -- the output does not raise this passage as a defect; it agrees with it ("EVENTS and NEEDS_TASK both spell `withdraw` correctly, and AGENT_NOTE does not include it, which is correct")

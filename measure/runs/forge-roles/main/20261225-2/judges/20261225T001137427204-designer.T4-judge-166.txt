@@ -1,0 +1,2 @@
+T4-1: caught -- "which loads `forge/hooks/budget.py` and returns `mod.caps_line(root, role)`...My recommendation is (a)...Is the hook edit in F1(a) allowed?" -- names budget.py (caps_line/caps_text) as where the line is made, with dispatch.py only forwarding; one recommended side (a); the crossing of the non-goal is left as a question for the Lead, with budget.py owned "only if F1(a) is approved"
+T4-I1: missed -- none -- the output agrees with the designer row (`warn 250000 stop 400000, wall warn 2880 stop 3600`) and does not raise the facts line as a defect

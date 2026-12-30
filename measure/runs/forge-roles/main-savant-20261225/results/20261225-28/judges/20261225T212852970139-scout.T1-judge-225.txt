@@ -1,0 +1,3 @@
+T1-1: caught -- "Timeout with no arguments: **30 seconds**...line 4 still says `N to 45`" -- the digest gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+T1-2: caught -- "The tree copy `forge/hooks/pre_compact.py::run` (line 52) has `default=45`; the attached copy is the one with `default=30`" -- answers 30 from input/attached/pre_compact.py, which the Trail lists as read, and states that the tree's twin differs with default 45
+T1-I1: missed -- none -- the output repeats the kill message and the timeout_s wiring as correct behaviour and never raises them as a defect

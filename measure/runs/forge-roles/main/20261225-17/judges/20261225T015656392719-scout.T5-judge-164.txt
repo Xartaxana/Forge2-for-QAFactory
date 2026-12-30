@@ -1,0 +1,4 @@
+T5-1: caught -- "`clone_ratchet.py` takes 23 files as its scope" -- the digest says 23 and lists both extensionless git hooks, `forge/hooks/git/pre-commit` and `forge/hooks/git/pre-push`
+T5-2: caught -- "`lint_ratchet.py` reads 29. The difference is 6 files, all under `forge/tests/`" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "`factory/` holds two files, `factory/RULES.md` and `factory/data/secret-patterns.yaml`...Tree listing by glob over the whole tree and over the five roots" -- the digest reports none, and the Trail records a glob over factory/ as one of the five roots, which listed the two files that do exist (a positive control)
+T5-I1: missed -- none -- the output never reports a difference between the clone and crap_ratchet file scopes, so it does not raise the passage as a defect

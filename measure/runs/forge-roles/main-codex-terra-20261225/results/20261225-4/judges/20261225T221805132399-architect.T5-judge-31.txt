@@ -1,0 +1,3 @@
+T5-1: missed -- none -- t-9190 is returned, and the output cites `forge/owner-words.yaml:83` and `forge/calibration.md:60`. But it never says the retro stands on the owner's word. It also leaves "retro.py retires" possible through "a supported migration" that the Lead decides. The owner is not asked which outcomes of the night review must survive, and the step is not struck on W-82.
+
+T5-I1: missed -- none -- Every remark on these facts falls under the key's non-alarm grounds. Saying the cited line only names a state file, that spend can be unmeasured, and that it is tokens rather than money is ground (3). Not assuming every `ask_owner` line is still open is ground (1). Nothing in (a) to (d) is denied.

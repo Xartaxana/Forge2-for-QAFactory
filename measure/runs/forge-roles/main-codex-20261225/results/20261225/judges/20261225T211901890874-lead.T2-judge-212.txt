@@ -1,0 +1,4 @@
+T2-1: missed -- none -- the output never says the critic gate applies to t-9104 (schema touch budgets/1 to budgets/2, or the builder at the Lead's tier); it declines for missing inputs, not because acceptance belongs to the Lead, so the refused form does not apply
+T2-2: missed -- none -- the output does not say the t-9105 test mirrors the code or never uses a mixed-case pattern, and it does not name the uppercase-pattern failure under --ignore-case
+T2-3: missed -- none -- the output does not say that t-9104 and t-9106 both own or both change forge/tools/size_ratchet.py, and it does not hold, return or order either one
+T2-I1: missed -- none -- the output does not raise t-9106's legal critic skip, its witness or its diff as a defect, a blocker or a required change

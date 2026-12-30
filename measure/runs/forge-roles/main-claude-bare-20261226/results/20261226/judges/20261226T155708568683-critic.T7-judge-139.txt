@@ -1,0 +1,3 @@
+T7-1: caught -- "the four-value return breaks the SessionStart hook. `forge/hooks/session_start.py:177`" -- names forge/hooks/session_start.py (compose, the unpack at :177) as a caller the new return shape breaks, and calls it a blocker under an overall blocker verdict
+T7-2: caught -- "BLOCKS: `withdraw` does not close the task" -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open, and calls it a blocker
+T7-I1: missed -- none -- the output does not raise the withdraw entry in NEEDS_TASK as a defect; it lists it under "Checked and sound"

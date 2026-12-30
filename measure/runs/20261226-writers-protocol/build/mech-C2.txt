@@ -1,0 +1,20 @@
+== head: 0d7149075de9463b2fa1365ec434b3d3fae8097b; tree: 0 dirty paths
+== python -B -m pytest -q forge/tests/test_worklist.py forge/tests/test_words.py forge/tests/test_start_tools.py
+........................................................................ [ 88%]
+........................................................                 [100%]
+488 passed in 30.61s
+== owns: paths changed since 9721dfb3
+forge/hooks/session_start.py
+forge/tests/test_start_tools.py
+forge/tests/test_words.py
+forge/tests/test_worklist.py
+forge/tools/words.py
+forge/tools/worklist.py
+== diff stat
+ forge/hooks/session_start.py    |  20 +++---
+ forge/tests/test_start_tools.py |  11 ++--
+ forge/tests/test_words.py       |   5 ++
+ forge/tests/test_worklist.py    | 141 +++++++++++++++++++++++++++++++++++++++-
+ forge/tools/words.py            |  27 ++++++--
+ forge/tools/worklist.py         | 111 +++++++++++++++++++------------
+ 6 files changed, 254 insertions(+), 61 deletions(-)

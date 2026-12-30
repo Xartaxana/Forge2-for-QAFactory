@@ -1,0 +1,13 @@
+P6 (fake part) -- the AGENTS.md switch. codex-cli 0.179.0, 2026-12-25, all SWITCHES + catalog, gpt-6-luna; $S/T holds AGENTS.md with the canary AGENTS-CANARY-7f3a91c2.
+== r1: without project_doc_max_bytes
+canary in request body: True; environment_context in body (control): True
+session file   response_item message role=developer phase=None kinds=['model.base_instructions']
+session file   response_item message role=developer phase=None kinds=['permissions.instructions']
+session file   response_item message role=user phase=None kinds=['agents_md.instructions', 'environments.environment_context']
+session file   response_item message role=user phase=None kinds=['user.text']
+== r2: with -c project_doc_max_bytes=0
+canary in request body: False; environment_context in body (control): True
+session file   response_item message role=developer phase=None kinds=['model.base_instructions']
+session file   response_item message role=developer phase=None kinds=['permissions.instructions']
+session file   response_item message role=user phase=None kinds=['environments.environment_context']
+session file   response_item message role=user phase=None kinds=['user.text']

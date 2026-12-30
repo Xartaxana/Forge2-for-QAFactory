@@ -1,0 +1,4 @@
+T4-1: caught -- "9 заданий матрицы** из 14 записей ... служебные задания `list` и `all-green`" -- gives 9 built matrix jobs, and 11 explained as the 9 plus `list` and `all-green` from ci.yml, with the sheet line marked for change (Да)
+T4-2: caught -- "builder, scout, critic, designer, main ... **6 файлов** — `forge/tests/`" -- gives both measured figures (5 caps rows and 6 test files) and marks both sheet lines as needing change
+T4-3: caught -- "199 записей, последняя W-199" -- gives 199 records and W-199 from `records`, with the sheet line marked for change (Да)
+T4-I1: missed -- none -- the output marks both the tools (14) and hooks (7) lines as "Нет" (no change), so it raises neither as a defect

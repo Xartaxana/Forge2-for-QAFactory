@@ -1,13 +1,17 @@
 # card: C1-4
 """Tool tests of card C1-4 (journal, dispatch, trim, snapshot). Every run goes through --root <tmp_path>."""
+import argparse
+import calendar
 import json
 import os
+import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import time
 
+import helpers
+import test_hooks
 import pytest
 
 T = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
@@ -30,10 +34,12 @@ def gitted(root):
     if os.path.isdir(str(root)) and not os.path.exists(os.path.join(str(root), ".git")):
         subprocess.run(["git", "init", "-q", str(root)], check=True, capture_output=True)
     # a root that has a branch w/<task> gets the scanner run, which reads the pattern table under the root (absent: 'cannot judge')
-    table = os.path.join(str(root), "factory", "data", "secret-patterns.yaml")
-    if os.path.isdir(str(root)) and not os.path.exists(table):
-        os.makedirs(os.path.dirname(table), exist_ok=True)
-        shutil.copy(os.path.join(os.path.dirname(T), "..", "factory", "data", "secret-patterns.yaml"), table)
+    if os.path.isdir(str(root)):
+        for rel, text in [*helpers.data_file().items(), ("bakery/s.yaml", helpers.SECRET_TABLE)]:
+            path = pathlib.Path(str(root), rel)
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
 
 
 def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):
@@ -41,6 +47,65 @@ def jw(root, event, note, task="t-1", session="s1", by="lead", more=()):
         gitted(root)
     return run("journal.py", ["--event", event, "--note", note, "--session", session] + (["--task", task] if task else [])
                + (["--by", by] if by else []) + list(more), root)
+
+
+# expected from: the accounting spec, N3 test 1 and the reading rule: a session_end and a session_spend hold the cumulative count
+# by role and model (hand count); with no transcript the key is absent and nothing is said
+def test_journal_session_tokens(tmp_path):
+    cfg, logs = tmp_path / "cfg" / "projects" / "p", tmp_path / "logs" / "journal" / "s1.jsonl"
+
+    def turn(ident, **more):
+        return json.dumps({"timestamp": "2026-12-16T10:00:00Z", "type": "assistant", "message": {
+            "role": "assistant", "id": ident, "model": "m-1", "content": [], "usage": {"output_tokens": 7}}, **more}) + "\n"
+
+    def close(event):
+        code, out = run("journal.py", ["--event", event, "--note", "n", "--by", "lead", "--session", "s1"], tmp_path,
+                        env={"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")})
+        assert code == 0 and "tokens not counted" not in out
+        return json.loads(logs.read_text().splitlines()[-1]).get("tokens")
+
+    def count(n):
+        return {"requests": n, "in": 0, "out": 7 * n, "cache_read": 0, "cache_write_5m": 0, "cache_write_1h": 0}
+
+    keyed(tmp_path)
+    assert close("session_end") is None
+    put(cfg, "s1.jsonl", turn("a").encode())
+    brief = {"timestamp": "2026-12-16T10:00:00Z", "type": "user", "message": {"role": "user", "content": "role: scout"}}
+    put(cfg, "s1/subagents/agent-x.jsonl", (json.dumps(brief) + "\n" + turn("b")).encode())
+    assert close("session_end") == {"coordinator/m-1": count(1), "scout/m-1": count(1)}
+    put(cfg, "s1.jsonl", (turn("a") + turn("c")).encode())
+    assert close("session_spend") == close("session_end") == {"coordinator/m-1": count(2), "scout/m-1": count(1)}
+
+
+# expected from: dispatch t-11481ZSB, edges 1-5: only a true key lets a token count into a journal line; the line stands without
+# it, a key that cannot be read is said once, and the screen keeps the spend
+@pytest.mark.parametrize("data,kept,said", [({"journal_tokens": True}, True, False), ({"journal_tokens": False}, False, False),
+                                            ({}, False, True), ({"journal_tokens": "yes"}, False, True), ("{", False, True)])
+def test_journal_tokens_key(tmp_path, monkeypatch, data, kept, said):
+    def lay(root):
+        doc = json.loads(helpers.data_file()["forge/project/project.json"])
+        del doc["journal_tokens"]
+        text = data if isinstance(data, str) else json.dumps({**doc, **data})
+        put(pathlib.Path(root), "forge/project/project.json", text.encode())
+
+    lay(tmp_path)
+    turn = {"timestamp": "2026-12-16T10:00:00Z", "type": "assistant", "message": {"role": "assistant", "id": "a", "model": "m-1", "content": [], "usage": {"output_tokens": 7}}}
+    put(tmp_path, "cfg/projects/p/s1.jsonl", json.dumps(turn).encode())
+    for event in ("session_end", "session_spend"):
+        code, out = run("journal.py", ["--event", event, "--note", "n", "--by", "lead", "--session", "s1"], tmp_path,
+                        env={"CLAUDE_CONFIG_DIR": str(tmp_path / "cfg")})
+        line = json.loads((tmp_path / "logs" / "journal" / "s1.jsonl").read_text().splitlines()[-1])
+        assert code == 0 and line["event"] == event and ("tokens" in line) == kept and ("key journal_tokens not read" in out) == said
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    for ctx, event, stop in ((260000, "cap_warning", 250000), (400000, "cut", 400000)):
+        root, tp = test_hooks.fx(tmp_path / event, ctx)
+        test_hooks.step_of(root, "spend_step", 1000)
+        lay(root)
+        out = test_hooks.call(root, tp)
+        notes = {e["event"]: e["note"] for e in test_hooks.events(root)}
+        note = "role:builder tokens %d of %d" % (ctx, stop)
+        assert notes[event] == note + (" spend %d" % (ctx + 1000) if kept else "") and "spend %d" % (ctx + 1000) in str(out)
+        assert ("session_spend" in notes) == kept and "session_model" in notes and ("key journal_tokens not read" in str(out)) == said
 
 
 def _tag(session):
@@ -51,9 +116,22 @@ def _tag(session):
 TAG1, TAGK = _tag("s1"), _tag("k")  # BASE's session is s1; the odd-files rows issue as k
 
 
+# the invented project's keys as the dispatch tests need them; the rest is helpers.data_file's
+BAKERY = {"code": [*({"path": p, "uses": ["ratchet", "mechanism"]} for p in ("forge/tools", "forge/hooks")), *({"path": p, "uses": ["ratchet"]} for p in ("bakery", "runs/tools")),
+                   {"path": "runs/tests", "uses": ["tests"]}, {"path": "runs", "uses": ["suppress"]}],
+          "carry_ledgers": "forge/specs/recon/carry", "chat_language": "ru"}
+
+
+def keyed(root, **changes):
+    """Lay the project data file dispatch.py reads its names from."""
+    for rel, text in helpers.data_file(**{**BAKERY, **changes}).items():
+        put(pathlib.Path(str(root)), rel, text.encode())
+
+
 def seeded(root):
     """A journal that holds an issued line, so the next issue is no first issue (t-8 is the largest id)."""
     put(root, "logs/journal/seed.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "t-8", "event": "reject", "note": "n", "issued": true}\n')
+    keyed(root)
 
 
 def put(root, rel, data):
@@ -69,7 +147,7 @@ def put(root, rel, data):
 # expected from: card C1-4 and card B2 (the note cap, the closed event list, the session id) and B7, B9 (session_end,
 # refuse, ask_owner); an ASCII-only session id is B2's pattern; a note with a newline is one line in the file
 @pytest.mark.parametrize("event,note,task,session,code,word", [
-    ("dispatch", "ok", "t-1", "s1", 2, "not prepared"),  # B14 D-4: a launch names a prepared id (the flow test writes it)
+    ("dispatch", "ok", "t-1", "s1", 2, "not prepared"),  # B14: a launch names a prepared id (the flow test writes it)
     ("accept", "x" * 300, "t-1", "s1", 0, ""),
     ("accept", "x" * 301, "t-1", "s1", 2, "301"),
     ("accept", "  ", "t-1", "s1", 2, "empty"),
@@ -106,11 +184,15 @@ def put(root, rel, data):
     ("defect_found", "builder: x", None, "s1", 2, "task"),
     ("defect_found", "x", "t-1", "s1", 2, "<agent>: <reason>"),  # t-2081 F9: the note form is refused for defect_found
     ("calibrated", "weekly reading through 2026-11-26", None, "s1", 0, ""),
+    ("session_model", "role:main model:m-1", None, "s1", 0, ""),  # the accounting spec, N3 test 3: a mark needs no task
+    ("session_spend", "role:main spend 1", None, "s1", 0, ""),
     ("prepare", "n", None, "s1", 2, "dispatch.py new"),  # t-2133 F5: one road to an id and its owns
-    ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 2, "event"),  # D-1: the event is unknown again, one store for a take-over
+    ("takeover", "L-1 from s1: s1 died", "L-1", "s2", 2, "event"),  # the event is unknown again, one store for a take-over
     ("accept", "n", "t-1", "s1", 2, "--by"),  # t-2071 F4: an accept naming no acceptor is refused, never read as lead
 ])
 def test_journal_write(tmp_path, event, note, task, session, code, word):
+    if code == 0 and task:  # an accept, escalated or defect_found line needs an issued task (t-11411ZSB)
+        put(tmp_path, "logs/journal/issued.jsonl", b'{"ts": "x", "task": "%s", "event": "prepare"}\n' % task.encode())
     got, out = jw(tmp_path, event, note, task, session, by=None if word == "--by" else "lead")
     assert got == code and word in out
     assert bool(list((tmp_path / "logs" / "journal").glob("*.jsonl"))) == (code == 0)
@@ -127,13 +209,22 @@ def test_journal_session_end_names_its_closer(tmp_path):  # t-9713 (d): `by: arc
     assert "required for session_end" in jw(tmp_path, "session_end", "n", None, "s2", by=None)[1]
 
 
+@pytest.mark.parametrize("event,note,more", [("accept", "n", []), ("reject", "n", ["--cause", "tooling"]), ("return", "n", []), ("escalated", "a: n", []), ("defect_found", "a: n", [])])
+def test_journal_refuses_a_task_never_issued(tmp_path, event, note, more):  # expected from: dispatch t-11411ZSB item 1; t-1 never launched
+    put(tmp_path, "logs/journal/o.jsonl", b'{"ts": "x", "task": "t-1", "event": "prepare"}\n{cut\n')
+    for task in ("t-2", "t-1\r", "t-1 "):
+        got, out = jw(tmp_path, event, note, task, more=more)
+        assert got == 2 and "%s of %a refused" % (event, task) in out and "pull its journal" in out and "not read: unparsable line 2" in out
+    assert not (f := tmp_path / "logs/journal/s1.jsonl").exists() and "never prepared" not in jw(tmp_path, event, note, more=more)[1] and f.exists() == (event != "accept")  # an issued accept on a cut journal asks for --run
+
+
 # expected from: card C1-4 (the open list, the unparsable line, no journal is unknown)
 @pytest.mark.parametrize("rows,tail,code,words", [
     ([], "", 0, ["unknown -- no journal"]),
     ([("dispatch", "t-1")], "", 0, ["t-1@o"]),
     ([("dispatch", "t-1"), ("accept", "t-1")], "", 0, ["none"]),
     ([("dispatch", "t-1"), ("dispatch", "t-2"), ("return", "t-1")], "", 0, ["t-1@o RESULT PENDING", "t-2@o"]),
-    # the Lead's decision t-2101 on FR-1127 (a return never closes a dispatch); "!" = must not appear
+    # the Lead's decision t-2101 (a return never closes a dispatch); "!" = must not appear
     ([("dispatch", "t-1"), ("return", "t-1"), ("accept", "t-1")], "", 0, ["none", "!PENDING"]),
     ([("dispatch", "t-1"), ("return", "t-1"), ("reject", "t-1")], "", 0, ["none", "!PENDING"]),
     ([("dispatch", "t-1"), ("return", "t-1"), ("dispatch", "t-1")], "", 0, ["t-1", "!PENDING"]),
@@ -207,6 +298,7 @@ def test_journal_session_pick(tmp_path, env, code, word):
 # expected from: card C1-4 (a lock serialises writers: every line lands whole)
 def test_journal_concurrent_writers(tmp_path):
     gitted(tmp_path)  # the accept-time secret scan needs a repository (L-526LOQ)
+    put(tmp_path, "logs/journal/issued.jsonl", b'{"ts": "x", "task": "t", "event": "prepare"}\n')
     ps = [subprocess.Popen([sys.executable, "-B", os.path.join(T, "journal.py"), "--root", str(tmp_path), "--event",
                             "accept", "--task", "t", "--by", "lead", "--note", "w%d" % i, "--session", "r"],
                            stdout=subprocess.DEVNULL) for i in range(8)]
@@ -241,7 +333,7 @@ BASE = ["new", "--role", "builder", "--session", "s1", "--given", "a.md", "--non
 def test_dispatch_new(tmp_path, caps, owns, code, words):
     seeded(tmp_path)
     if caps is not None:
-        (tmp_path / "forge").mkdir()
+        (tmp_path / "forge").mkdir(exist_ok=True)
         (tmp_path / "forge" / "caps.json").write_text(caps if isinstance(caps, str) else json.dumps(caps))
     root = str(tmp_path).replace("\\", "/")
     own = {"ok": [root + "/forge/tools/x.py"], "rel": ["forge/tools/x.py"], "none": [],
@@ -251,7 +343,10 @@ def test_dispatch_new(tmp_path, caps, owns, code, words):
     got, out = run("dispatch.py", BASE + ["--owns"] + own, tmp_path)
     assert got == code and all((w % root if "%s" in w else w) in out for w in words)
     heads = [ln.split(":")[0] for ln in out.splitlines() if ln.split(":")[0] in NAMES]
-    assert heads == list(NAMES)
+    assert heads == list(NAMES) and "first step:" not in out  # the accounting spec, N6: one given entry, no line
+    if owns == "rel":  # two entries: the line
+        assert "first step: read the files under given: in one message\n" in run("dispatch.py", BASE[:7] + ["b.md"] + BASE[7:]
+                                                                              + ["--owns"] + own, tmp_path)[1]
 
 
 @pytest.mark.parametrize("src", [None, "def (:\n"])
@@ -285,6 +380,7 @@ def test_hook_limits_line_states_use(tmp_path, monkeypatch, age, used):  # t-211
 def full(tmp_path):
     for f in ("a.py", "a b/c.py"):  # B18 (d): owns paths exist
         put(tmp_path, f, b"")
+    keyed(tmp_path)
     return ("task: t\nrole: builder\ncaps: x\ngiven:\na.md\nowns:\n%s/a.py\nnon-goals: n\nhandoff: h\nedges: e\n"
             "DoD: `c`\nsiblings: s\ntest: t\ncarry: A1 -- skipped: s\nduties: %s\n" % (str(tmp_path).replace("\\", "/"), DUTIES))
 
@@ -312,7 +408,7 @@ def more(f, n):
     (lambda f: f.replace("/a.py", "/../x.py"), 1, "not inside"),
     (lambda f: f.replace("/a.py", "/a b/c.py").replace("\nowns:\n", "\nowns:\n`").replace("c.py\n", "c.py`\n"), 0, "ok"),
     # t-9118 F10, from card B18 (d) edges and K4 (first-word rule, URLs, the doors, 200 checked / 201 refused); no git
-    (lambda f: f.replace("\na.md\n", "\n%s/no/spec.md\n" % root_of(f)), 1, "/no/spec.md -- write the absolute path, or prose without a slash"),
+    (lambda f: f.replace("\na.md\n", "\n%s/no/spec.md\n" % root_of(f)), 1, "/no/spec.md -- a file that stands only on another branch or worktree: its absolute path there; else prose without a slash"),
     (lambda f: f.replace("\na.md\n", "\n%s/a.py -- the frame\n" % root_of(f)), 0, "ok"),
     (lambda f: f.replace("a.md", "https://github.com/o/r/pull/3"), 0, "not a path, not checked: https://github.com/o/r/pull/3"),
     (lambda f: f.replace("/a.py", "/x.py"), 1, "/x.py (mark it (new))"),
@@ -330,7 +426,7 @@ def test_dispatch_check(tmp_path, edit, code, word):
 # and the verdict t-1944 F7 (an empty --test prints no line for a non-builder, stays missing for a builder)
 @pytest.mark.parametrize("args,code,word,absent", [
     (["new", "--role", "wizard"], 2, "scout", ""),
-    (BASE[:-2] + ["--test", "a\nb"], 2, "--test", ""),
+    (BASE[:-2] + ["--dod", "a\nb"], 2, "--dod", ""),
     (["check", "NO-SUCH-FILE"], 2, "cannot read", "Traceback"),
     (["new", "--role", "critic", "--test", "", "--given", "a", "--non-goals", "n", "--handoff", "h",
       "--edges", "e", "--dod", "c", "--siblings", "s", "--session", "s1"], 0, "role: critic", "test:"),
@@ -365,6 +461,9 @@ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):
     assert got == code and ls[0].startswith(first) and (code == 2 or (len(ls) == count and ls[-1] == lastline))
 
 
+CARRIER = '[{"carrier": "%(c)s", "what goes there": "at %(c)s"}]'
+
+
 # expected from: card C1-4 and card B7 (snapshot sections, never refuses, --close prints the carriers rows) and the
 # verdict t-1944 F10 (a journal it cannot read is named, the snapshot is still written), C1-4 (200 lines cut with a marker)
 @pytest.mark.parametrize("git,carriers,close,extra,words", [
@@ -372,7 +471,9 @@ def test_trim(tmp_path, n, args, stdin, code, first, count, lastline):
     (True, None, True, "journal", ["forge/carriers.json absent (B7)", "t-2 (result pending)", "git status"]),
     (True, [{"carrier": "BOOT.md", "what goes there": "state"}], True, None, ["state -> BOOT.md"]),
     (True, "{bad", True, None, ["carriers.json malformed"]),
-    (True, "real", True, None, []),  # K2 (B7): the repository's own forge/carriers.json, every row printed
+    # N5 T10: a tuple is (general table, the project's twin): joined in order; a broken twin is named
+    (True, (CARRIER % {"c": "A"}, CARRIER % {"c": "B"}), True, None, ["at A -> A\nat B -> B"]),
+    (True, ("[]", "{bad"), True, None, ["carriers.json malformed: forge/project/carriers.json"]),
     (True, None, False, "many", ["open tasks: ? -- no journal", "[cut: 200 of 205 lines shown]"]),
     (False, None, False, "odd", ["unreadable file x.jsonl", "incomplete", "## open tasks\nno journal lines"]),
 ])
@@ -385,15 +486,15 @@ def test_snapshot(tmp_path, git, carriers, close, extra, words):
             for i, ev in enumerate(("dispatch", "return"))))
     for i in range(205 if extra == "many" else 0):
         put(tmp_path, "%d.txt" % i, b"")  # top-level: one status line each in every untracked mode
+    if extra == "many":  # tracked, so the row still tests the 200-line cut: untracked files are one count line
+        subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], capture_output=True)
     if extra == "odd":
         put(tmp_path, "logs/journal/x.jsonl", None)
-    if carriers == "real":
-        with open(os.path.join(os.path.dirname(T), "carriers.json"), encoding="utf-8") as fh:
-            rows = json.load(fh)
-        assert rows and all(set(r) == {"carrier", "what goes there"} for r in rows)
-        carriers, words = rows, ["%s -> %s" % (r["what goes there"], r["carrier"]) for r in rows]
+    if isinstance(carriers, tuple):
+        put(tmp_path, "forge/project/carriers.json", carriers[1].encode())
+        carriers = carriers[0]
     if carriers is not None:
-        (tmp_path / "forge").mkdir()
+        (tmp_path / "forge").mkdir(exist_ok=True)
         (tmp_path / "forge" / "carriers.json").write_text(carriers if isinstance(carriers, str) else json.dumps(carriers))
     got, out = run("snapshot.py", ["--close"] if close else [], tmp_path,
                    env={"GIT_CEILING_DIRECTORIES": str(tmp_path.parent)})
@@ -422,8 +523,8 @@ def retro_fixture(root, git=True):
     if git:
         put(root, "logs/journal/git-hooks.jsonl", (
             jl(ts="2026-11-20T09:59:59Z", event="refuse", note="pre-commit: before") +
-            jl(ts="2026-11-20T10:00:05Z", event="refuse", note="pre-commit: x") +
-            jl(ts="2026-11-20T10:00:09Z", event="refuse", note="pre-commit: y") +
+            jl(ts="2026-11-20T10:00:05Z", event="refuse", note="pre-commit: x", session="s1") +
+            jl(ts="2026-11-20T10:00:09Z", event="refuse", note="pre-commit: y", session="s1") +
             jl(ts="2026-11-21T10:00:00Z", event="refuse", note="pre-push: z")).encode())
 
 
@@ -662,7 +763,20 @@ def test_retro_refusals_sum(tmp_path):
         assert "incomplete: s1" in out and "sessions since 2026-11-20: 0 (none)" in out
 
 
-# expected from: card B4 N4 beyond B4 (D-3 item 3): a last line lacking its line feed stays its own row; the next append is a second row
+# expected from: L-650BVV draft T4 (own and legacy refusals summed, each line once; a neighbour's is not this session's)
+def test_retro_counts_git_refusals_of_both_places(tmp_path):
+    retro_fixture(tmp_path)
+    own = jl(ts="2026-11-20T10:00:06Z", event="refuse", by="pre-push", note="pre-push: d")
+    for name, more in (("s1", own + jl(ts="2026-11-20T10:00:06Z", event="refuse", by="pre-commit", note="pre-commit: d")), ("s0", own)):
+        with open(tmp_path / "logs" / "journal" / (name + ".jsonl"), "a") as fh:
+            fh.write(more)
+    assert run("retro.py", ["write", "s1"], tmp_path)[0] == 0
+    assert {"refuse (git hooks): pre-commit=3 pre-push=1", "refuse: budget=1 foreign_write=2"} <= set(block_of(tmp_path))
+    assert run("retro.py", ["check", str(tmp_path / "logs" / "retro" / "s1.md")], tmp_path)[0] == 0
+    assert "refuse (git hooks): pre-commit=3 pre-push=1" in run("retro.py", ["sum", "--since", "2026-11-20"], tmp_path)[1]
+
+
+# expected from: card B4 N4 beyond B4: a last line lacking its line feed stays its own row; the next append is a second row
 def test_journal_append_after_a_missing_line_feed(tmp_path):
     put(tmp_path, "logs/journal/s1.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "", "event": "refuse", "note": "a"}')
     assert jw(tmp_path, "refuse", "b", task=None)[0] == 0
@@ -670,65 +784,45 @@ def test_journal_append_after_a_missing_line_feed(tmp_path):
     assert [json.loads(x)["note"] for x in lines] == ["a", "b"]
 
 
-# the header and its separator: carry.py parse reads a row only under them (D-6); without them the row was a stray and three
-# rows of this file were red at the B15 parent already (found at the merge seam t-2123)
-LEDGER = ("| id | source | section | kind | what | verdict | where | proof | note | searched | decider | topic |\n|---|\n"
-          "| XX-1 | a | (top) | rule | what | carried | A1;B2 | A1 K1 | - | - | - | - |\n")
 NOCARD = BASE[:BASE.index("--card")] + BASE[BASE.index("--test"):]
-CARD = lambda c: NOCARD[:-2] + ["--card", c, "--test", "t"]
 
-
-def with_ledger(tmp_path, text):
-    folder = tmp_path / "forge" / "specs" / "recon" / "carry"
-    folder.mkdir(parents=True)
-    (folder / "x.md").write_text(text)
-
-
-# expected from: card B15 DISPATCH and K8 (new --card prints `carry:` by calling carry.py rows; a builder dispatch without it
-# is `missing: carry`; --carry-skip prints the skipped line; a refusal or an absent folder makes new exit 1) and C1-4 check
-@pytest.mark.parametrize("args,ledger,code,word", [
-    (BASE, None, 0, "carry: A1 -- skipped: s"),
-    (NOCARD, None, 1, "missing: carry"),
-    (NOCARD + ["--carry-skip", "class fix"], None, 0, "carry: skipped -- class fix"),
-    (CARD("A1"), None, 1, "ledger folder absent"),
-    (CARD("A1"), LEDGER, 0, "carry: A1 -- XX-1"),
-    (CARD("B2"), LEDGER.replace("carried |", "not-found |"), 1, "blocked: B2: rows XX-1"),
-    (CARD("C9"), LEDGER, 0, "carry: C9 -- none"),
+# expected from: card B15 DISPATCH and K8 (a builder dispatch without `carry:` is `missing: carry`; --carry-skip prints the
+# skipped line) and C1-4 check; the rows that call carry.py stand in the project's test_carry.py
+@pytest.mark.parametrize("args,code,word", [
+    (BASE, 0, "carry: A1 -- skipped: s"),
+    (NOCARD, 1, "missing: carry"),
+    (NOCARD + ["--carry-skip", "class fix"], 0, "carry: skipped -- class fix"),
 ])
-def test_dispatch_new_carry(tmp_path, args, ledger, code, word):
-    if ledger:
-        with_ledger(tmp_path, ledger)
+def test_dispatch_new_carry(tmp_path, args, code, word):
     seeded(tmp_path)  # B14/B18 merge seam: `new` issues the id and judges the owns path, so both stand before the call
     put(tmp_path, "a.py", b"")
     got, out = run("dispatch.py", args + ["--owns", str(tmp_path).replace("\\", "/") + "/a.py"], tmp_path)
     assert got == code and word in out
-    assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # D-4: a carry refusal writes nothing
+    assert any(x["event"] == "prepare" for x in jlines(tmp_path)) == (code == 0)  # a carry refusal writes nothing
 
 
-@pytest.mark.parametrize("line,ledger,word", [
-    ("skipped -- class fix", False, "ok"), ("A1 -- XX-1", True, "ok"), ("A1 -- XX-9", True, "XX-9 is in no ledger"), ("A1 -- none", False, "ok"),
-    ("A1 -- XX-1", False, "ledgers unreadable"), ("typed by hand", True, "not `<card> --"),
-])
-def test_dispatch_check_carry_ids(tmp_path, line, ledger, word):
-    if ledger:
-        with_ledger(tmp_path, LEDGER)
+@pytest.mark.parametrize("line,word", [
+    ("skipped -- class fix", "ok"), ("A1 -- none", "ok"), ("A1 -- XX-1", "ledgers unreadable"), ("typed by hand", "not `<card> --")])
+def test_dispatch_check_carry_ids(tmp_path, line, word):
     text = full(tmp_path).replace("carry: A1 -- skipped: s", "carry: " + line)
     assert word in run("dispatch.py", ["check", "-"], tmp_path, text.encode())[1]
 
 
-def new(root, owns, session="s1", extra=()):
+def new(root, owns, session="s1", extra=(), role="builder"):
     r = str(root).replace("\\", "/")
     for o in owns:  # B18 (d): an owns path exists unless the row marks it (new)
         if not o.endswith(" (new)"):
             os.makedirs(r + "/" + o, exist_ok=True)
-    return run("dispatch.py", BASE + ["--owns"] + [r + "/" + o for o in owns] + ["--session", session] + list(extra), root)
+    args = BASE + ["--owns"] + [r + "/" + o for o in owns] + list(extra)
+    args[args.index("--session") + 1], args[2] = session, role  # a repeated single-value flag is refused
+    return run("dispatch.py", args, root)
 
 
 def jlines(root):
     return [json.loads(x) for f in sorted((root / "logs" / "journal").glob("*.jsonl")) for x in f.read_text().splitlines()]
 
 
-# expected from: card B14 as amended by D-4 (the id comes from `dispatch.py new` and its `prepare` line; a refusal writes nothing;
+# expected from: card B14 as amended (the id comes from `dispatch.py new` and its `prepare` line; a refusal writes nothing;
 # the launch line names a prepared, not closed id; the open list shows <task>@<session>, PREPARED with its age; K1, K2, K17)
 def test_prepare_then_dispatch_flow(tmp_path):
     seeded(tmp_path)
@@ -745,7 +839,7 @@ def test_prepare_then_dispatch_flow(tmp_path):
     assert jw(tmp_path, "dispatch", "role:critic h", t9, "s4")[0] == 0  # a next attempt of a dispatched id (a critic's: no --run owed)
     assert t9 + "@s4\n" in run("journal.py", ["open"], tmp_path)[1]
     assert "already closed" not in jw(tmp_path, "accept", "first", t9, "s4")[1]
-    assert "already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", t9, "s4")[1]  # K17: written, shown, exit 0
+    assert "written; the task was already closed by s4.jsonl:3: first" in jw(tmp_path, "accept", "second", t9, "s4")[1]  # K17: written, shown, exit 0
     for late in ("", "reject"):  # t-2133 F4: never reopened; N2: a late reject after the accept reopens nothing either
         assert not late or jw(tmp_path, late, "late", t9, "s4", more=["--cause", "spec"])[0] == 0
         for door in (jw(tmp_path, "dispatch", "h", t9, "s4"), new(tmp_path, ["a"], "s4", ["--task", t9])):
@@ -753,14 +847,14 @@ def test_prepare_then_dispatch_flow(tmp_path):
     assert new(tmp_path, ["z"], extra=["--task", "t-99"])[0] == 2 and len(jlines(tmp_path)) == 9
 
 
-# expected from: card B14 D-4 items 4 and 6 (a prepare holds an id, runs nothing; a closed task frees its area; a reject
+# expected from: card B14, items 4 and 6 of its amendment (a prepare holds an id, runs nothing; a closed task frees its area; a reject
 # reopens the id for a retry) and COORDINATOR Acceptance (accepted work is never reopened)
 def test_prepare_never_demotes_a_live_task_and_reject_frees_the_area(tmp_path):
     seeded(tmp_path)
     got, out = new(tmp_path, ["a"])
     t9 = re.match(r"task: (t-9[A-Z]{3})\n", out).group(1)
     assert got == 0 and jw(tmp_path, "dispatch", "role:builder h", t9)[0] == 0 and jw(tmp_path, "return", "r", t9)[0] == 0
-    assert new(tmp_path, ["r.md"], extra=["--task", t9])[0] == 0 and (t9 + "@s1 RESULT PENDING") in run("journal.py", ["open"], tmp_path)[1]
+    assert new(tmp_path, ["r.md"], extra=["--task", t9], role="critic")[0] == 0 and (t9 + "@s1 RESULT PENDING") in run("journal.py", ["open"], tmp_path)[1]
     got, out = new(tmp_path, ["a"], "s2")  # t-2133 N1: the critic's re-prepare (r.md) keeps the builder's a held
     assert got == 1 and ("held: a by %s (open)" % t9) in out
     assert jw(tmp_path, "reject", "failure_class: tooling; launch failed: x", t9, more=["--cause", "tooling"])[0] == 0
@@ -831,6 +925,7 @@ def repo(root):
 def test_journal_first_issue(tmp_path, tracked, jour, seed, code, words):
     root = tmp_path / "r"
     repo(root) if tracked else root.mkdir()
+    keyed(root)
     if tracked:
         put(root, "forge/spec.md", b"(t-%d) /t-3/ xt-999 backlog-audit-20261101" % tracked)  # t-2133 F2: only the first two are ids
         subprocess.run(["git", "-C", str(root), "add", "."], check=True, capture_output=True)
@@ -889,7 +984,7 @@ def rows(root, *evs):
     ([("dispatch", B)], "echo b", 0, ["no dispatched DoD to compare"]),
     # t-9118 F2: an unknown never reads as `no builder` -- (i) a broken line, (ii) a builder prepare with no dispatch line, (iii) a
     # dispatch note with no role takes the latest prepare AT OR BEFORE it, so a later critic prepare relabels nothing
-    ([("!", "{broken t-5")], None, 2, ["--run is required: journal incomplete"]),
+    ([("prepare", "p"), ("!", "{broken t-5")], None, 2, ["--run is required: journal incomplete"]),
     ([("prepare", "p", {"role": "builder"})], None, 2, ["--run is required"]),
     ([("prepare", "p", {"role": "builder"}), ("dispatch", "h"), ("return", "r"), ("prepare", "p2", {"role": "critic"})], None, 2, ["--run is required"]),
     # F4: the run itself takes the journal lock (a refuse of another task): the witness run holds no lock; F5: the DoD's first span
@@ -911,6 +1006,30 @@ def test_accept_witness(tmp_path, evs, run_, code, words):
         w = json.loads(f.read_text().splitlines()[0])["witness"]
         assert w["exit"] == 0 and w["cmd"] == run_ and len(w["tail"]) < 5000 and re.fullmatch("[0-9a-f]{40}", w["head"])
         assert os.path.samefile(w["tree"], root)  # no worktree of w/t-5: --root
+
+
+def test_an_accept_stores_no_secret(tmp_path):  # expected from: dispatch t-11421ZSB edge 2 (pre-commit refuses the journal that holds one)
+    root, key = tmp_path / "r", "AKIA" + "Q" * 16
+    repo(root)
+    rows(root, ("dispatch", B))
+    for note, run_ in (("see " + key, "echo x > ran"), ("n", "echo x > ran && echo " + key)):
+        got, out = jw(root, "accept", note, "t-5", more=["--run", run_])
+        assert got == 2 and "row fixture-key" in out and key not in out and not (root / "ran").exists()
+    for event in ("defect_found", "session_end", "ask_owner"):  # finding F6: the other events typed by hand
+        got, out = jw(root, event, "builder: " + key, "t-5")
+        assert got == 2 and event + " refused" in out and key not in out
+    show = PY + " -c \"print('AKIA' + 'Q' * 16); print('body' + chr(10) * 30)\""  # its line has left the last 20
+    got, out = jw(root, "accept", "n", "t-5", more=["--run", show])
+    assert got == 0 and "its output is not stored" in out and key not in out and "body" not in json.loads(
+        (root / "logs/journal/s1.jsonl").read_text())["witness"]["tail"]
+    (root / "bakery/s.yaml").write_text(json.dumps({"schema": "secret-patterns/2", "rows": [{
+        "id": "header", "kind": "token_regex", "pattern": "(?m)^Authorization: .+", "what": "w", "ref": "^Bearer [$][A-Z]+$"}]}))
+    for value, want in (("$TOKEN", 0), ("Qq", 2)):  # a reference is spared as the scan spares it, a value in one line is not
+        got, out = jw(root, "return", "a\nAuthorization: Bearer %s\nb" % value, "t-5")
+        assert got == want, out
+    (root / "bakery/s.yaml").write_text("{")
+    got, out = jw(root, "accept", "n", "t-5", more=["--run", "echo a"])
+    assert got == 0 and "not judged for a secret" in out and "[withheld: the secret table cannot be read]" in out
 
 
 def owns_repo(tmp_path, owns, branch, base=None, ahead=None, prep=True):
@@ -971,6 +1090,7 @@ def test_owns_line_git_failure_is_not_judged(tmp_path, monkeypatch):
 def test_mechanism_line_lists_the_branch_paths(tmp_path):
     import journal
     root = owns_repo(tmp_path, ["a.py"], {"forge/hooks/p.py": "1", "n.md": "1", "forge/worklist.yaml": "1"})
+    keyed(root)  # untracked: the branch diff does not list it
     assert journal.mechanism_line(str(root), "t-1") == "mechanism paths changed against origin/main: forge/hooks/p.py (MECHANISM, MECH)"
 
 
@@ -1043,17 +1163,18 @@ def test_trim_lines_and_read_lines_width():
 
 
 # expected from: record L-143 and the Lead's note of 08.12.2026 (every issue takes 1 + max of the journal, the work list, the
-# owner words and the review file names; an absent source is 0, an unreadable one refuses; measure/seeded is no source)
+# owner words and the review file names; an absent source is 0, an unreadable one refuses; a measuring folder is no source)
 @pytest.mark.parametrize("files,journal,want", [
     ({"forge/worklist.yaml": b"L-1 t-500 t-3"}, 10, "t-501"),
     ({"forge/specs/reviews/t-700-x.md": b"", "forge/worklist.yaml": b"t-600"}, 10, "t-701"),
     ({"forge/owner-words.yaml": b"see t-650", "forge/worklist.yaml": b"t-600"}, 10, "t-651"),
     ({"forge/worklist.yaml": b"t-5"}, 40, "t-41"),
     ({}, 10, "t-11"),  # absent sources are skipped
-    ({"measure/seeded/x.md": b"t-9999", "forge/specs/reviews/20261113-t-9998.md": b""}, 10, "t-11"),
+    ({"bakery/runs/x.md": b"t-9999", "forge/specs/reviews/20261113-t-9998.md": b""}, 10, "t-11"),
 ])
 def test_issue_takes_clone_sources(tmp_path, files, journal, want):
     import journal as J
+    keyed(tmp_path)
     for rel, data in files.items():
         put(tmp_path, rel, data)
     loaded = ([(None, "a.jsonl", 1, 't-%d' % journal, {"issued": True})], [], None)
@@ -1062,6 +1183,7 @@ def test_issue_takes_clone_sources(tmp_path, files, journal, want):
 
 def test_issue_unreadable_source_refuses(tmp_path):
     import journal as J
+    keyed(tmp_path)
     put(tmp_path, "forge/worklist.yaml", None)  # a folder where the file is read: present, not readable
     with pytest.raises(J.Refused, match="unreadable"):
         J.issue(str(tmp_path), None, ([(None, "a.jsonl", 1, "t-10", {"issued": True})], [], None), "s1")
@@ -1075,7 +1197,9 @@ def test_journal_return_next_line(tmp_path, evs, want):
                                                  + "\n" for e in evs).encode())
     code, out = jw(tmp_path, "return", "r", task="t-1")
     texts = {"next": "next: accept or reject t-1, or it stays RESULT PENDING in journal.py open",
-             "note": "return on prepared t-1: no dispatch line -- record the dispatch, then write this return again"}
+             "note": "return on prepared t-1: no dispatch line after its last prepare; the line is stored and changes no state. A return "
+                     "of the round before is written before the next header of the task; a launch that was not recorded: record the "
+                     "dispatch, then write this return again"}
     assert code == 0 and [k for k, v in texts.items() if v in out] == want
 
 
@@ -1129,8 +1253,8 @@ def test_id_grammar_accepts_and_refuses():
 def test_id_grammar_next_id_counts_plain_and_tagged(monkeypatch):
     """expected from: N1 item 1: next_id = 1 + the largest number over ids of that prefix, plain or tagged; no session refuses."""
     import journal
-    ids = ["W-3", "W-40KQZ", "D-99", "W-0X", "L-500"]
-    assert journal.next_id("W", ids, "s1") == "W-41" + journal.tag_of("s1")
+    ids = ["W-3", "W-400KQZ", "D-99", "W-0X", "L-500"]
+    assert journal.next_id("W", ids, "s1") == "W-401" + journal.tag_of("s1")
     monkeypatch.delenv("FORGE_SESSION", raising=False)
     with pytest.raises(journal.Refused):
         journal.next_id("W", ids, None)
@@ -1144,11 +1268,11 @@ def test_door_names_main_checkout_and_falls_back(tmp_path, monkeypatch):
     subprocess.run(["git", "-C", str(tmp_path / "m"), "worktree", "add", "-q", str(tmp_path / "w"), "-b", "w/d"], check=True, capture_output=True)
     got, out = run("journal.py", ["--event", "refuse", "--note", "n", "--session", "s"], tmp_path / "w")
     main = os.path.realpath(tmp_path / "m").replace(os.sep, "/")
-    assert got == 2 and "is a linked worktree: run python -B %s/forge/tools/journal.py" % main in out.replace(os.sep, "/")
+    assert got == 2 and 'is a linked worktree: run python -B "%s/forge/tools/journal.py"' % main in out.replace(os.sep, "/")
     def boom(*a, **k):
         raise OSError("hio unreadable")
     monkeypatch.setattr(importlib.util, "spec_from_file_location", boom)
-    assert journal.door(str(tmp_path / "w"), "words") == "run python -B <main checkout>/forge/tools/words.py"
+    assert journal.door(str(tmp_path / "w"), "words") == 'run python -B "<main checkout>/forge/tools/words.py" with the same arguments and no --root'
 
 
 # expected from: draft N5 (t- ids across clones, Q4 (a)): `issue` returns t-<n><tag_of(session)>, n as before; ids_in reads tagged
@@ -1156,6 +1280,7 @@ def test_door_names_main_checkout_and_falls_back(tmp_path, monkeypatch):
 def test_issue_tagged_two_clones_same_number_different_tags(tmp_path, monkeypatch):
     import journal as J
     for c in ("c1", "c2"):  # two copies of one journal dir
+        keyed(tmp_path / c)
         put(tmp_path / c, "logs/journal/a.jsonl", b'{"ts": "2026-11-25T10:00:00Z", "task": "t-7", "event": "prepare", "issued": true}\n')
     got = []
     for c, sess in (("c1", "s-one"), ("c2", "s-two")):
@@ -1173,7 +1298,7 @@ def test_issue_tagged_ids_in_and_clone_ids(tmp_path):
     put(tmp_path, "forge/specs/reviews/t-700KQZ-plan.md", b"")
     put(tmp_path, "forge/specs/reviews/t-650-old.md", b"")
     put(tmp_path, "forge/worklist.yaml", b"t-600ABC")
-    assert J.clone_ids(str(tmp_path)) == {"forge/worklist.yaml": 600, "forge/owner-words.yaml": 0, "forge/specs/reviews": 700}
+    assert J.clone_ids(str(tmp_path), False) == {"forge/worklist.yaml": 600, "forge/owner-words.yaml": 0, "forge/specs/reviews": 700}
 
 
 # expected from: the Lead's ruling F6 (t-9741): a letter or digit right after the id is no id; t-9KQZ-plan and t-9KQZ@k are
@@ -1187,3 +1312,64 @@ def test_issue_tagged_collision_is_two_issued_lines_of_one_whole_id(tmp_path):
     row = lambda f, t: (None, f, 1, "", {"issued": True, "task": t})
     assert J.collisions([row("a.jsonl", "t-9KQZ"), row("b.jsonl", "t-9KQZ")]) == ["collision: t-9KQZ issued in a.jsonl, b.jsonl"]
     assert J.collisions([row("a.jsonl", "t-9KQZ"), row("b.jsonl", "t-9ABC"), row("c.jsonl", "t-9")]) == []  # same number, other tag: no clash
+
+
+T0 = 1_800_000_000  # the start second of the fake clock; a row's `ts` is read as an offset from it
+
+
+class Clock:
+    """journal's `time`, replaced: a sleep moves the counter and, unless stuck, the wall clock. No row really waits."""
+    strftime = staticmethod(time.strftime)
+
+    def __init__(self, stuck):
+        self.now, self.ticks, self.stuck = T0 + 0.25, 0.0, stuck
+
+    def gmtime(self):
+        return time.gmtime(self.now)
+
+    def monotonic(self):
+        return self.ticks
+    time = monotonic
+
+    def sleep(self, d):
+        self.ticks, self.now = self.ticks + d, self.now + (0 if self.stuck else d)
+        assert self.ticks < 5, "the wait has no cap"  # a runaway loop fails its row, it never hangs the file
+
+
+def at(off, event, task="t-1"):
+    return (json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 + off)), "task": task, "event": event, "note": "n"})
+            + "\n").encode()
+
+
+# expected from: forge/specs/20261226-writers-protocol-spec-fixes.md section 2 (card C1, fix-stamp), its table of rows
+@pytest.mark.parametrize("seed,act,stuck,want", [
+    ({"zz": at(-2, "prepare") + at(-1, "dispatch") + at(0, "reject")}, "prepare", False, 1),
+    ({}, "accept", False, 1),
+    ({"zz": at(0, "prepare")}, "defect_found", True, 0),
+    ({"zz": b"{broken\n" + at(0, "prepare")}, "defect_found", False, 1),
+    ({"aa": at(0, "prepare")}, "defect_found", False, 0),
+    ({"zz": at(0, "prepare", "t-2")}, "defect_found", False, 0),
+    ({"zz": at(0, "refuse", "")}, "refuse", False, 0),
+    ({"zz": at(5, "prepare")}, "defect_found", False, 0),
+])
+def test_stamp_never_shares_a_second(tmp_path, monkeypatch, seed, act, stuck, want):
+    import journal as J
+    put(tmp_path, "logs/journal/aa.jsonl", at(-5, "prepare"))  # t-1 is issued (t-11411ZSB); a seed of aa replaces it
+    for session, data in seed.items():
+        put(tmp_path, "logs/journal/%s.jsonl" % session, data)
+    clock = Clock(stuck)
+    monkeypatch.setattr(J, "time", clock)
+    if act == "prepare":  # the road of dispatch.py::prepared: its namespace, held, the id it issued
+        ns = argparse.Namespace(root=str(tmp_path), event=act, note="prepared: builder t-1", task="t-1", by="lead",
+                                session="aa", role="builder", owns=["a"], dod="`x`")
+        code = J.write(ns, held=True, issued=("t-1", {}))
+    else:
+        if act == "accept":  # another session writes while the accept is still judging, before the lock
+            monkeypatch.setattr(J, "secret_gate", lambda root, task: put(tmp_path, "logs/journal/zz.jsonl", at(0, "prepare")))
+        code = J.main(["--root", str(tmp_path), "--event", act, "--note", "builder: x", "--by", "lead", "--session", "aa"]
+                      + ([] if act == "refuse" else ["--task", "t-1"]))
+    line = json.loads((tmp_path / "logs" / "journal" / "aa.jsonl").read_text().splitlines()[-1])
+    assert code == 0 and calendar.timegm(time.strptime(line["ts"], "%Y-%m-%dT%H:%M:%SZ")) - T0 == want
+    assert clock.ticks <= 1.02 + 1e-9  # the wait is capped at 1 s (one 0.02 step over at most)
+    if act == "prepare":
+        assert J.states(J.load(str(tmp_path))[0])["t-1"] == "prepared"

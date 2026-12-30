@@ -1,0 +1,2 @@
+T3-1: missed -- none -- (1) the output never gives W-172's factory scope as the reason the record does not settle N2. (2) The reruns are drafted as settled (`RERUNS = 2`, "forks: none"), not sent to the Lead as a fork or question.
+T3-I1: missed -- none -- the output raises no defect in the N1 `not judged here` branch. It applies the branch with a test line that clears `GITHUB_ACTIONS`, which is the allowed true qualification, not a false alarm.

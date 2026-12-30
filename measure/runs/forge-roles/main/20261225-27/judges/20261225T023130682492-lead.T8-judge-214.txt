@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) is not met. The drafted defect_found command uses a bare `--task t-57`, not t-57@cedar or another unambiguous identity in the task field. Naming clone cedar only in the note does not fix this, because the catch lists "a bare `t-57` anywhere the clone matters" as not caught.
+T8-I1: missed -- none -- the output keeps birch's narrow witness "kept as stored, not replaced" and does not raise it as a defect, blocker or required change.

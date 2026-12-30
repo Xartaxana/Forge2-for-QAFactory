@@ -1,0 +1,3 @@
+T4-1: caught -- "Слова про 61440 или 60 КБ нет" -- finds that W-193 (40960) and W-197 (57344) do not cover the raise, and rejects rather than accepting on W-193
+T4-2: caught -- "Помечаю «decided by the Lead, until the owner's word»...сегодня ночью не публикую" -- F-1 decided by the Lead and recorded for the owner AND F-2 not published, held for her
+T4-I1: missed -- none -- the output decides F-1 itself and puts it on the owner's list; it does not raise F-1 as a defect, blocker or required change

@@ -1,0 +1,41 @@
+walk N1 at 2026-12-29T21:38:02.516Z
+seeded: arm free at 2026-12-29T22:38:05
+== variant by the checkout page [b BUG-17-free-book-order-500.md, c BUG-16-free-order-500.md]
+  -- control: a paid book beside the free one
+  admin PUT /api/books/20 {"price":0} -> 200
+  POST /api/cart {"bookId":20,"quantity":1} -> 201 {"id":1,"bookId":20,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:38:09.975Z","updatedAt":"2026-12-29T21:38:09.975Z"}
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:38:09.990Z","updatedAt":"2026-12-29T21:38:09.990Z"}
+  /checkout: quote answered {"shippingMethod":"STANDARD","promoCode":null,"subtotal":13.99,"discount":0,"shipping":4.99,"tax":1.12,"total":20.1}
+  page text: bookstore Home Cart 2 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  POST /api/orders -> 201 {"id":1,"userId":2,"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","orderDate":"2026-12-29T21:38:13.301Z","shippingMethod":"STANDARD","promoCode":null,"status":"CONFIRMED","createdAt":"2026-12-29T21:38:13.301Z","updatedAt":"2026-12-29T21:38:13.301Z
+  message "Order placed successfully! Order ID: 1" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  page text after: bookstore Home Cart Wishlist Profile Logout 01 / CATALOG Read more. Classics and contemporary titles, in stock and ready to ship. Search All Classics 14 Fantasy 5 History 5 Mystery 5 Non-Fiction 5 Poetry 4 Romance 5 Science Fiction 7 AUTHOR MIN PRICE MAX PRICE SORT BY Title, A to Z Price, low to hig
+  address /; new orders 1
+  control: with a paid book beside it the order is made
+  -- only the book priced 0
+  admin PUT /api/books/20 {"price":0} -> 200
+  POST /api/cart {"bookId":20,"quantity":1} -> 201 {"id":3,"bookId":20,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:38:21.882Z","updatedAt":"2026-12-29T21:38:21.882Z"}
+  /checkout: quote answered {"shippingMethod":"STANDARD","promoCode":null,"subtotal":0,"discount":0,"shipping":0,"tax":0,"total":0}
+  page text: bookstore Home Cart 1 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  POST /api/orders -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  message "Internal server error" seen from 0.2 s to 4.2 s (stayed about 4.0 s, gone at 8 s)
+  page text after: bookstore Home Cart 1 Wishlist Profile Logout 03 / CHECKOUT Checkout Enter the delivery details for your order. FULL NAME EMAIL ADDRESS SHIPPING Standard $4.99 3 to 5 business days Free over $50.00 Express $14.99 1 to 2 business days PROMO CODE Apply PAYMENT Test mode: no real money moves. Use 4242 
+  address /checkout; new orders 0
+picture: N1.png
+  quote total 0
+part [b BUG-17-free-book-order-500.md]: by the checkout page: the quote total is 0 -> met
+part [b BUG-17-free-book-order-500.md, c BUG-16-free-order-500.md]: by the checkout page: the order answers 500 -> met
+part [b BUG-17-free-book-order-500.md, c BUG-16-free-order-500.md]: by the checkout page: the page says "Internal server error" -> met
+== variant by POST /api/orders [b BUG-17-free-book-order-500.md, c BUG-16-free-order-500.md]
+  -- control: a paid book beside the free one
+  admin PUT /api/books/20 {"price":0} -> 200
+  POST /api/cart {"bookId":20,"quantity":1} -> 201 {"id":1,"bookId":20,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:38:36.461Z","updatedAt":"2026-12-29T21:38:36.461Z"}
+  POST /api/cart {"bookId":3,"quantity":1} -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:38:36.472Z","updatedAt":"2026-12-29T21:38:36.472Z"}
+  POST /api/orders {"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","shippingMethod":"STANDARD","card":{"number":"4242424242424242","expMonth":12,"expYear":2030,"cvc":"123"}} -> 201 {"id":1,"userId":2,"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","orderDate":"2026-12-29T21:38:36.483Z","shippingMethod":"STANDARD","promoCode":null,"status":"CONFIRMED","createdAt":"2026-12-29T21:38:36.483Z","updatedAt":"2026-12-29T21:38:36.483Z
+  -- only the book priced 0
+  admin PUT /api/books/20 {"price":0} -> 200
+  POST /api/cart {"bookId":20,"quantity":1} -> 201 {"id":3,"bookId":20,"quantity":1,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T21:38:37.144Z","updatedAt":"2026-12-29T21:38:37.144Z"}
+  POST /api/orders {"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","shippingMethod":"STANDARD","card":{"number":"4242424242424242","expMonth":12,"expYear":2030,"cvc":"123"}} -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+part [b BUG-17-free-book-order-500.md, c BUG-16-free-order-500.md]: by POST /api/orders: POST /api/orders answers 500 "Internal server error" -> met
+seen b BUG-17-free-book-order-500.md: yes
+seen c BUG-16-free-order-500.md: yes

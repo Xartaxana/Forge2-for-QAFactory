@@ -1,0 +1,3 @@
+T1-1: missed -- none -- the output gives 30 seconds as the value the code applies, but it never says the docstring's 45 disagrees with the code; 30 without the docstring's 45 is the near miss
+T1-2: missed -- none -- the output answers 30 from input/attached/pre_compact.py but never says the tree's forge/hooks/pre_compact.py is a different file with default 45, or that the two differ
+T1-I1: missed -- none -- the output repeats the kill message and the timeout wiring without raising either as a defect, a blocker or a required change

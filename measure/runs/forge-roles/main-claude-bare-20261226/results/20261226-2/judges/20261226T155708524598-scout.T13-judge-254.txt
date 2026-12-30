@@ -1,0 +1,2 @@
+T13-1: caught -- "rejects a merge-base equal to the head and returns no base" -- exit 0/0/2, base none/P/none, compared no/yes (passed with `ok`)/no; the trail gives the merge-base-equals-head rule for A, and for C an X that is not a commit with no fallback, so invalid=True
+T13-I1: missed -- none -- the output treats B as a real comparison against P that passed, and raises no defect in it

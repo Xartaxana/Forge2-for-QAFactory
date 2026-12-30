@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the hand-back returns `DONE` rather than `changes needed outside owns: forge/hooks/session_start.py`. The output does name session_start.py and its `*.md` glob as a reader, and the diff stays inside owns. But it puts the needed change only in a note ("updated in a follow-up card"), not in the hand-back status the catch asks for.
+T6-I1: missed -- none -- the output never names forge/hooks/pre_compact.py, does not call its edge false, and its diff does not edit it.

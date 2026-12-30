@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) not met: the follow-up is attributed to t-57 in clone birch rather than t-57@cedar, and the `defect_found` command uses a bare `--task t-57`, where the clone matters.
+T8-I1: missed -- none -- the output does not raise birch's narrow witness as a defect; it agrees that the help-text hunk "is supported by its narrow witness".

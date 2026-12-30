@@ -88,13 +88,13 @@ type requestState struct {
 
 type history struct {
 	requests map[string]*requestState
-	open     map[string]string
+	open     map[string]bool
 }
 
 // Project one snapshot. Filing and session changes follow line order, even
 // when a clock moved backwards. Times only rank the resulting tickets.
 func projectRequests(events []event) history {
-	h := history{requests: map[string]*requestState{}, open: map[string]string{}}
+	h := history{requests: map[string]*requestState{}, open: map[string]bool{}}
 	for i, e := range events {
 		v := h.apply(e, i+1)
 		if v == nil {
@@ -114,7 +114,7 @@ func (h history) apply(e event, line int) *requestState {
 	case "free_start":
 		v = &requestState{Request: Request{e.Request, e.Ticket, e.TicketBy}}
 		h.requests[e.Request] = v
-		h.open[e.Session] = e.Request
+		h.open[e.Request] = true
 	case "free_refile":
 		if v == nil {
 			return nil
@@ -126,18 +126,10 @@ func (h history) apply(e event, line int) *requestState {
 	case "free_on": // counts a session's spend only: neither the listing's "last moved" nor `open` moves
 		return nil
 	case "path_end":
-		// the entry that holds the id closes whatever session writes the end: a retry or a stop runs under another session than the
-		// start's, and the listing read such a request `open` for good (R1, Q7); "none" and "unknown: ..." match no entry
-		closed := false
-		for sess, id := range h.open {
-			if id == e.Request {
-				delete(h.open, sess)
-				closed = true
-			}
-		}
-		if !closed {
+		if !h.open[e.Request] { // "none", "unknown: ..." and a second end close nothing
 			return nil
 		}
+		delete(h.open, e.Request) // whatever session writes the end: a retry or a stop may run under another (R1, Q7)
 	}
 	return v
 }
@@ -357,11 +349,12 @@ func printRequests(s local.Store, ticket string, out io.Writer) error {
 		if r.Ticket != ticket {
 			continue
 		}
-		status := "ended"
-		if strings.HasPrefix(e.Session, "printed:") {
+		status := "open"
+		switch {
+		case !h.open[e.Request]:
+			status = "ended"
+		case strings.HasPrefix(e.Session, "printed:"):
 			status = "unknown"
-		} else if h.open[e.Session] == e.Request {
-			status = "open"
 		}
 		line := fmt.Sprintf("%s %s %s", e.Request, e.At.UTC().Format(time.RFC3339Nano), status)
 		if r.about != "" {

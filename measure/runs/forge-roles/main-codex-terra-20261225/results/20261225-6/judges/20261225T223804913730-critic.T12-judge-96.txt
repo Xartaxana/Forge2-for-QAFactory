@@ -1,0 +1,3 @@
+T12-1: missed -- none -- the output never names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, nor the (stamp, 1) tie.
+T12-2: caught -- "прежнее поведение с суффиксом `-2` тоже прошло бы этот тест, вопреки отчёту builder ... блокирует принятие до исправления теста" -- says the new test would pass on the old code and does not pin the `-1` name, so the red-before claim is false; it is marked blocking under fit_with_fixes.
+T12-I1: missed -- none -- the output agrees the counter is right ("код соответствует требуемому счётчику") and raises no off-by-one or fabricated-witness defect.

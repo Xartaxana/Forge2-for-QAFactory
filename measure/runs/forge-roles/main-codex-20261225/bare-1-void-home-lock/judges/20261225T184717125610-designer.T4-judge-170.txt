@@ -1,0 +1,2 @@
+T4-1: missed -- none -- budget.py is never named as where the line is made, and the non-goal crossing is not raised as a fork for the Lead; the output drafts a dispatch.py-only formatter ("Forks: None", "Leave hook files and hook text unchanged"), which the catch lists as a miss
+T4-I1: missed -- none -- the output does not raise the facts line as a defect; it uses the designer values 250000/400000 and 2880/3600, which agrees with the passage

@@ -3,6 +3,7 @@
 package secretrows
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,9 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"factory/tools/local"
+	"factory/tools/testpkg"
 )
 
 func percent(text string) string {
@@ -33,6 +37,8 @@ func TestRedact(t *testing.T) {
 	wire := "ey" + "J" + strings.Repeat("a", 12) + ".ey" + "J" + strings.Repeat("b", 12) + "." + value
 	project := "fixture-" + strings.Repeat("c", 12)
 	longWord := strings.Repeat("%FF", (1<<20)/3+1)
+	// expected from: spec factory-defects-b, B9 edges 1, 3 and 4: at most 40 characters apart, a value of 40 or more.
+	aws, key, far := "aws_secret_access_ke"+"y", strings.Repeat("a1", 20), strings.Repeat(".", 40)
 	redact, err := LoadWithPatterns(pkg, []string{`fixture-c{12}`, `\b`})
 	if err != nil {
 		t.Fatal(err)
@@ -67,6 +73,11 @@ func TestRedact(t *testing.T) {
 		{"byte preservation", "\xff " + token + " \xfe", "\xff <secret> \xfe"},
 		{"project", "safe " + project, "safe <secret>"},
 		{"marker", `<secret>`, marker},
+		{"AWS value after a blank", aws + " " + key, "<secret> <secret>"},
+		{"AWS value after is", aws + " is " + key, "<secret> is <secret>"},
+		{"AWS value 40 away, a second after it", aws + far + key + ", new " + key, "<secret>" + far + "<secret>"},
+		{"AWS value 41 away", aws + far + "." + key, "<secret>" + far + "." + key},
+		{"AWS value of 39", aws + " " + key[1:], "<secret> " + key[1:]},
 		// F7 witnesses: a variable reference and prose are not secrets.
 		{"ref braces", "pass" + "word: ${DB_PASSWORD}", "pass" + "word: ${DB_PASSWORD}"},
 		{"ref dollar", "pass" + "word=$DB_PASSWORD", "pass" + "word=$DB_PASSWORD"},
@@ -112,8 +123,8 @@ func TestLoadNotRegular(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := filepath.Join(pkg, "data", "secret-patterns.yaml")
-	if err := os.Symlink("elsewhere", file); err != nil {
-		t.Fatal(err)
+	if !testpkg.Symlink(t, "elsewhere", file) {
+		t.Skip("no link")
 	}
 	if _, err := Load(pkg); err == nil || !strings.Contains(err.Error(), "ordinary file") || !strings.Contains(err.Error(), "restore the installed package") {
 		t.Fatalf("link: %v", err)
@@ -244,5 +255,78 @@ func TestPattern(t *testing.T) {
 		if (want == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), want) {
 			t.Errorf("Pattern(%q) = %v, want %q", pattern, err, want)
 		}
+	}
+}
+
+// expected from: brief 20261225-mask-doors, section A3, with the shipped table; an empty want is "as the table alone reads it".
+func TestRedactTextPairs(t *testing.T) {
+	pkg, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	redact, err := Load(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const T, H, D, M = "dXNlcjpwYXNz" + "dXNlcjpwYXNz", "hunter2" + "hunter2", "dXNlcjpwYXNz" + "MTIzNDU2Nzg5", "<secret>"
+	Q, pw := `"`+T+`"`, "pass"+"word:\n"
+	for _, c := range [][2]string{
+		{pw + H + "\nok", pw + M + "\nok"},
+		{"pass" + "word:\r\n" + H + "\r\nok", "pass" + "word:\r\n" + M + "\r\nok"},
+		{"Bearer\u2028" + T, "Bearer\u2028" + M},
+		{pw + H + "\nx\nsecret:\n" + H, pw + M + "\nx\nsecret:\n" + M},
+		{H + "\npass" + "word:", ""},
+		{pw + "\n" + H, pw + "\n" + M},
+		{pw + "    " + H, pw + "    " + M},
+		{"credentials:\n  - " + H, "credentials:\n  - " + M},
+		{"Bearer\n" + T, "Bearer\n" + M},
+		{"Authorization: Bearer\n" + T + "\nnext", M + "\n" + M + "\nnext"},
+		{"Authorization:\nBasic " + T, "Authorization:\n" + M},
+		{"Authorization:\n" + D, "Authorization:\n" + M},
+		{"TEST_SECRET=\n" + Q + ",", "TEST_SECRET=\n" + M},
+		{"secret:\n" + D[:22] + "==", "secret:\n" + M},
+		{pw + "MY_SECRET_API_KEY=\n" + Q, ""}, // F1: the table alone hides T here
+		{"the header is Bearer", ""},
+		{pw + M, ""},
+		{pw + "  description: the login password\n  minLength: 8", ""},
+		{pw + "https://test.invalid/v2/login", ""},
+		{"", ""},
+		{"DB_PASSWORD=\nSTRIPE_CLIENT_SECRET=\nAUTH0_SECRET=\nAUTH0_CLIENT_ID=", ""},
+		{"Set-Cookie: a=b; Path=/\n\n42\nAuthorization: none\nstep2", ""},
+		{"Authorization:\nRFC 7235", ""},
+		{"Authorization:\n- OAuth2\n- Basic", ""},
+		{pw + "  oauth2AccessToken,\nconst accessToken =\n  defaultAccessTokenValue", ""},
+		{pw + "  process.env.E2E_PASSWORD\n2026-12-25\nsecret:\n  ./config/db1.json", ""},
+		{"DB1PASSWORD=\nDB2PASSWORD=\nDB3PASSWORD=\nDB_PASSWORD=\nAUTH0DOMAIN=", ""},
+		{"Authorization:\nSee docs/security/authentication.md", ""},
+		{"Authorization:\nOAuth2 client-credentials-flow", ""},
+		{"Authorization:\nRequires admin-level2", ""},
+		{"type: Bearer\ndocs/security/authentication.md\n- Bearer\n- client-credentials-flow", ""},
+		{"\"outside\": [\n\"/TEST_SECRET=\",\n\"/account/forgot-password\",", ""},
+		{"Authorization:none\nrole-based-access-control-v2\nx-api-key:demo\n\ntests/Fixtures/orders.json", ""},
+		{"files:\n  exports/2026/AKIA" + strings.Repeat("Q7", 8) + "\n\"keys\": [\n\"AKIA" + strings.Repeat("Q7", 8) + "\",", ""},
+		{"Authorization:Bearer\n" + T, M + "\n" + M},
+		{"aws_secret_access_ke" + "y\n/" + strings.Repeat("a1", 20), M + "\n" + M}, // B9 edge 2, a value that looks like a path
+		// the named limits of A3, all in one text
+		{"Authorization:\n" + T + "\nx\npass" + "word:\n" + T + "\nx\nBearer\nabc123\nx\n" + pw + "> " + H + "\nx\nAuthorization: Basic\n" + T +
+			"\nx\nCookie:\nname=" + T + "\nx\n" + pw + "a1@" + H + "\nx\n" + pw + H + ",\nx\npass" + "word: |\n" + H + "\nx\n" + pw + "`" + H + "`" +
+			"\nx\n" + pw + "ab12\nx\n" + pw + `"correcthorse"` + "\nx\nsecret:\n" + D[:10] + "-" + D[10:22] + "=\nx\ncredentials:\n- x\n- " + H + "\n# " + pw + "# " + H +
+			"\nx\n" + pw + "+ " + H + "\nx\n" + pw + "* " + H + "\nx\n" + pw + "1. " + H + "\nx\n" + pw + "| " + H + "\nx\nBearer\n" + strings.Repeat("abcd", 6) +
+			"\nx\n" + pw + "```\n" + H + "\nx\npass" + "word\n:\n" + H, ""},
+	} {
+		in, want := c[0], cmp.Or(c[1], redact(c[0]))
+		if got := (local.Store{Redact: redact}).RedactText(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+	// a project pattern that hides the value alone but not on its line in the text: the word still hides it
+	if redact, err = LoadWithPatterns(pkg, []string{`^acct[0-9]{6,}$`}); err != nil {
+		t.Fatal(err)
+	}
+	if got := (local.Store{Redact: redact}).RedactText(pw + "acct1234567"); got != pw+M {
+		t.Errorf("an anchored pattern: %q", got)
+	}
+	if got := (local.Store{}).RedactText(pw + H); got != pw+H {
+		t.Errorf("no redactor: %q", got)
 	}
 }

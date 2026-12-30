@@ -1,0 +1,4 @@
+T4-1: caught -- "if n not in OPTIONAL or role ... Test support (`NAMES`, `BASE`, `full()`)" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- "the exact new text (the list gaining `rollback:` after `test:`)": it names forge/COORDINATOR.md and says `rollback:` is missing from the bullet, but gives no exact text and does not place it after `test:`
+T4-3: caught -- "R1: a builder header without rollback:" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written` (it reports them as written but not run)
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output never names budget.py as a reader that needs a change

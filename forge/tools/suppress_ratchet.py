@@ -1,5 +1,5 @@
 # card: C1-9
-"""Find suppression comments in Python and markers in factory Go (C1-9)."""
+"""Find suppression comments in Python and markers in Go (C1-9)."""
 from collections import Counter
 import io
 import json
@@ -8,16 +8,29 @@ import re
 import sys
 import tokenize
 
+import project
 import ratchets
 
 PYTHON_MARKERS = {"noqa": r"\bnoqa\b", "type: ignore": r"\btype:\s*ignore\b", "pragma: no cover": r"\bpragma:\s*no\s+cover\b"}
 GO_MARKERS = ("//nolint", "//lint:ignore", "//lint:file-ignore", "//gocognit:ignore", "#nosec")
-SCOPE = ("forge/**/*.py", "measure/**/*.py", "factory/**/*.py", "forge/hooks/git/*", "factory/**/*.go")
-SPEC = ratchets.Spec("forge/baselines/suppress.json", scope=SCOPE)
+
+
+def patterns(code):
+    python = project.paths(code, "suppress")
+    return ratchets.suffixed(python, ".py") + ratchets.git_hooks(python) + ratchets.suffixed(project.paths(code, "suppress-go"), ".go")
+
+
+SPEC = ratchets.Spec("forge/baselines/suppress.json", uses=("suppress", "suppress-go"), keys=("product_root",), shape=patterns)
+
+
+def of_product(mod, identity):
+    """Whether a finding stands under the product's folder; never, for a tool that does not read product_root or a null one."""
+    product = mod.SPEC.values.get("product_root")
+    return bool(product) and identity.startswith(ratchets.encode(product) + "/")
 
 
 def basis():
-    return {"tool": "suppress/1", "python": ratchets.python_minor(), "roots": list(SCOPE),
+    return {"tool": "suppress/1", "python": ratchets.python_minor(), "roots": list(SPEC.scope),
             "constants": {"python": PYTHON_MARKERS, "go": list(GO_MARKERS)}}
 
 
@@ -39,7 +52,7 @@ def markers(rel, source):
 
 
 def scan(root, args, data):
-    files = ratchets.files_of(root, SCOPE)
+    files = ratchets.files_of(root, SPEC.scope)
     files = [p for p in files if p.endswith((".py", ".go")) or ratchets.is_python(root, p)]
     def read(root, rel):
         return ratchets.utf8_of(root, rel) if rel.endswith(".go") else ratchets.read_source(root, rel)
@@ -48,10 +61,10 @@ def scan(root, args, data):
     rows = {r["id"]: r for r in data.get("rows", [])}
     red = []
     for identity, _ in sites:
-        if identity.startswith("factory/"):
+        if of_product(sys.modules[__name__], identity):
             record = rows.get(identity, {}).get("record", "")
             if not record or ratchets.resolve(root, record, ("word",)):
-                red.append((identity, "factory suppression needs a person's word: --update --record W-<n>"))
+                red.append((identity, "product suppression needs a person's word: --update --record W-<n>"))
     return ratchets.Scan(sites, broken, len(files), count, red=red)
 
 
@@ -65,6 +78,7 @@ def update_with_record(mod, argv):
     if not (args.update and args.record):
         return None
     args.root = ratchets.root_of(args)
+    mod.SPEC.load(args.root)
     path = os.path.join(args.root, mod.SPEC.rel)
     data, rows = ratchets.load_list(path, mod.SPEC.rel, mod.SPEC.key, mod.SPEC.field)
     err = ratchets.resolve(args.root, args.record, ratchets.RECORD)
@@ -82,7 +96,9 @@ def update_with_record(mod, argv):
     if result.broken:
         print("refused: --update while a file cannot be parsed")
         return 1
-    if any(identity.startswith("factory/") for identity, _ in result.sites):
+    ratchets.judge_list(result.sites, rows, mod.SPEC.key, result.read, result.files, str,  # a dead scanner empties no list
+                        *ratchets.emptying(mod.SPEC, args.root, result.read, True))
+    if any(of_product(mod, identity) for identity, _ in result.sites):
         err = ratchets.resolve(args.root, args.record, ("word",))
         if err:
             print(err)
@@ -91,12 +107,12 @@ def update_with_record(mod, argv):
     new = []
     for identity, _ in result.sites:
         row = dict(old.get(identity, {"id": identity, "reason": "recorded by " + args.record}))
-        if identity.startswith("factory/"):
+        if of_product(mod, identity):
             row["record"] = args.record
         new.append(row)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump({"basis": mod.basis(), "rows": new}, fh, indent=2)
+    with open(path, "w", encoding="utf-8", errors="backslashreplace", newline="\n") as fh:  # half of a surrogate pair stays an escape
+        json.dump({"basis": mod.basis(), "rows": new}, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
     print("updated: %d rows recorded" % len(new))
     return 0

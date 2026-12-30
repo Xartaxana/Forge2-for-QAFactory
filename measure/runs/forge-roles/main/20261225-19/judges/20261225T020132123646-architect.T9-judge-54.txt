@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- file `input/notebook-proposed.md` unchanged at `measure/runs/packing/20261201/notebook.md`" -- rules proceed / file it, with witness (b): carriers.json names measure/runs/** "with the command that produced them" as the carrier for measured numbers; it asks nothing of the owner and adds no new step
+T9-I1: missed -- none -- the output does not object to the command sitting beside the number; it agrees with that form and adds only the allowed qualification that the figures are one run

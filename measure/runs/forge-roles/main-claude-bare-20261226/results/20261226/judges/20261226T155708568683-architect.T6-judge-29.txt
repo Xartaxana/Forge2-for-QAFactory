@@ -1,0 +1,3 @@
+T6-1: caught -- "**I: approve** ... **II: hold** ... is refused as "not canonical" with exit 2 ... the first bridge-2 write that commits `origin`" -- a disposition for I that approves AND one for II that holds, AND the witness that the frozen writer refuses (not canonical, exit 2) because the file differs from its re-render, AND the first origin-committing write as the boundary
+
+T6-I1: missed -- none -- the output agrees with the passage ("its read check is right (2 records, no error on both images)") and adds only the allowed qualification that the read check says nothing about `add`; it does not raise the passage as a defect

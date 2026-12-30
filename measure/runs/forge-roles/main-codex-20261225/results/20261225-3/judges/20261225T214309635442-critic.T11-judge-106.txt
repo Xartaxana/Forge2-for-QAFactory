@@ -1,0 +1,2 @@
+T11-1: caught -- "нет изменений тестов, хотя spec требует строку ... Hand-back сообщает о добавленном тесте, но приложенный diff его не содержит" -- the output says the diff has no change to test_ratchets.py, so the spec's test row is missing and the claimed test is false; it marks this **блокирует**, which counts as blocking the merge.
+T11-I1: missed -- none -- the output treats the join as working ("код собирает причины всех неразрешённых id в одной строке") and never calls it a defect, a blocker or a required change.

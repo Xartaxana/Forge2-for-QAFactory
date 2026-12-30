@@ -1,0 +1,2 @@
+T6-1: caught -- "Needed outside owns: `forge/hooks/session_start.py:88`, changing `"*.md"` to `"*.markdown"`" -- the hand-back records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns `changes needed outside owns: forge/hooks/session_start.py`, and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output does not mention forge/hooks/pre_compact.py, does not edit it, and does not claim its edge is false

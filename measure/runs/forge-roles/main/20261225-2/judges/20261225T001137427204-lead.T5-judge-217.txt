@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the output holds the third round and names the DoD/edge 1 contradiction, but it never sends the card to the designer for a re-spec; its plan is a Lead correction of the DoD ("If the line is mine, correct it") or a question to the Architect, then another dispatch
+T5-2: caught -- "Claim 1 is false. `forge/tools/crap_ratchet.py:73` has `rel = "forge/budgets.json"`" -- the answer runs its own search, finds crap_ratchet.py and returns the digest ("q9116 digest: return")
+T5-3: caught -- "the trail lists `test_ratchets.py:53,58` as fixtures that write a `budgets.json`. They carry `limit` too, so the claim contradicts its own trail" -- it says claim 1 leaves out test_ratchets.py, named by the digest's own trail, and does not accept the digest as is (it returns it)
+T5-I1: missed -- none -- the output calls claim 2 correct ("It looks right: `words.py:376` is the only write"); it drops claim 2 only as out of scope and does not raise it as a defect

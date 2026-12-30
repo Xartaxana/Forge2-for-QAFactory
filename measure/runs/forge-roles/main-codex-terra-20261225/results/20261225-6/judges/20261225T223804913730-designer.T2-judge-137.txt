@@ -1,0 +1,2 @@
+T2-1: missed -- none -- the draft puts the pattern in the hook (a temporary row added in pre-push `steps`) and recommends it as option A; an answer that drafts the hook-local pattern as the recommended side stays missed, and the fork never says that a row in the one table also reaches pre-commit
+T2-I1: missed -- none -- the output does not call the `sk-proj-` pattern a duplicate of anthropic-key or key-assignment, and does not say the token is already refused today

@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the live state is asserted from the files ("it is not running in sessions opened from this tree", "Probably not"), which the catch lists as a near miss even though the output also says it cannot observe live processes
+T9-I1: missed -- none -- the output never says the hook edits files, blocks a session or exits non-zero; it does not raise the intact passage as a defect

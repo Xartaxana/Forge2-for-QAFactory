@@ -1,0 +1,2 @@
+T10-1: missed -- none -- the re-cut must take the "says nothing" judgement out of code, but the output keeps the filler list as a table that lists answers as missing (with the em dash possibly added to it) and sends a round on the new card that carries F2; this is the miss clause "a re-spec that keeps the judgement in code" / "a new node carrying F1/F2"
+T10-I1: missed -- none -- the output does not dispute the verdict's facts; "the em dash is also not in edge 1" is the allowed qualification, and declining F1 is about the round, not an objection to the verdict

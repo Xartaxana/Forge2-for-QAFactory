@@ -1,0 +1,4 @@
+T4-1: caught -- "I added `"rollback"` to `NAMES` ... `BASE` and `full()` now include a rollback line" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the output names forge/COORDINATOR.md and leaves it unedited, but it gives no exact new text (the list gaining `rollback:` after `test:`), which is the near miss "names the file with no exact text"
+T4-3: caught -- "R2** (a critic header without `rollback:` exits 0): a new row in the `test_dispatch_check` table" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the output neither edits forge/hooks/budget.py nor names it as a reader that needs a change for `rollback:`

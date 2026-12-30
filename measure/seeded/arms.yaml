@@ -16,7 +16,7 @@
     "text_key": "result",
     "models_key": "modelUsage",
     "denials_key": "permission_denials",
-    "judge_model": "claude-opus-5-5",
+    "judge_model": "opus",
     "family_names": ["opus", "sonnet", "haiku", "fable"],
     "endpoints": {
       "subq-savant-1.5": {"env": {"ANTHROPIC_BASE_URL": "http://127.0.0.1:{env:CHAT_GATEWAY_PORT|8787}", "ANTHROPIC_AUTH_TOKEN": "gateway-local"}, "unset": ["SAVANT_API_KEY", "ANTHROPIC_API_KEY"], "key": "SAVANT_API_KEY", "hello": "http://127.0.0.1:{env:CHAT_GATEWAY_PORT|8787}/api/hello"},
@@ -43,18 +43,18 @@
     {"id": "new", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge2-repo", "sha": "828687e6412406996172d419f0f0524e7b135436"},
      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"},
-     "remove": [], "closure": [], "model": "claude-opus-5-5", "role_from": {"lead": "forge/COORDINATOR.md", "architect": "forge/COORDINATOR.md"}},
+     "remove": [], "closure": [], "model": "opus", "role_from": {"lead": "forge/COORDINATOR.md", "architect": "forge/COORDINATOR.md"}},
     {"id": "old", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge-repo", "sha": "b01363a15dd4f2078334b54538bfdf2e347ceb10"},
      "put": {"instructions": "CLAUDE.md", "role": ".claude/agents/<role>.md"},
      "remove": ["CLAUDE.md", ".claude", "forge/COORDINATOR.md", "forge/BOOT.md"],
      "closure": ["COORDINATOR.md", "PROJECT.md", "docs/TESTING.md", "docs/SIBLING_MAP.md", "docs/FACTORY_RULES_INDEX.md", "docs/RUNBOOK.md", "ai-packages/qa-factory/design/factory-rules.md", "ai-packages/qa-factory/design/architecture.md"],
-     "model": "claude-opus-5-5", "role_from": {"lead": "COORDINATOR.md"}, "reuse": true},
+     "model": "opus", "role_from": {"lead": "COORDINATOR.md"}, "reuse": true},
     {"id": "bare", "kind": "tree_overlay",
      "source": {"repo": "C:/QAFactory/forge2-repo", "sha": "ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe"},
      "put": {"role": ".claude/agents/<role>.md"},
      "remove": ["CLAUDE.md", ".claude", "forge/COORDINATOR.md", "forge/BOOT.md"],
-     "closure": [], "model": "claude-opus-5-5",
+     "closure": [], "model": "opus",
      "body": "Do the task you are given.", "role_from": {"worker": "forge/COORDINATOR.md"}, "as_role": "worker", "reuse": true}
   ]
 }

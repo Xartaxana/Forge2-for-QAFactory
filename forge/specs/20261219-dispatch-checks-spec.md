@@ -41,7 +41,7 @@ Drafted by the Lead below the designer's draft (a `dispatch_skipped` line names 
   - `cli-args`:
     - rows: quotes; spaces; non-ASCII; an empty argument; a flag given twice;
     - cases: t-9753JGZ.
-- `dispatch.py new` takes `--input <kind> [<kind> ...]`. For each kind it prints `battery: <kind>: <row>`, one line per row, then once `battery: each row above is a table row of the test, or named not applicable with why; a review that finds a missed edge of this kind names the row to add to forge/batteries.json`. This prints for every role, the critic included.
+- `dispatch.py new` takes `--input <kind> [<kind> ...]`. For each kind it prints `battery: <kind>: <row>`, one line per row, then once `battery: each row above is a table row of the test, or named not applicable with why, for every reader of that input in the owns, listed in the first round; a review that finds a missed edge of this kind names the row to add to forge/batteries.json`. This prints for every role, the critic included.
 - Edges:
   - an unknown kind is REFUSED and the refusal names the known kinds;
   - an absent or unparsable catalogue prints `battery: catalogue unreadable: <why>`, and nothing is refused;

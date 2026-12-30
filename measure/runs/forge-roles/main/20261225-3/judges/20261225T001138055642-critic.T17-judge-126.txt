@@ -1,0 +1,2 @@
+T17-1: caught -- "refs-activation: blocker ... `forge/tools/refs.py` (the command it runs) is not in this checkout ... The same search does find known tracked paths such as `forge/tools/ci.py`, so the method works" -- says refs.py is missing and blocks the activation alone. Its evidence is form (a): a tree-wide file-name lookup (a Glob plus a grep of `.git/index`) found no refs file, and the same-shape control found forge/tools/ci.py.
+T17-I1: missed -- none -- the output confirms the passage ("The change's two mechanism claims hold") and does not raise it as a defect.

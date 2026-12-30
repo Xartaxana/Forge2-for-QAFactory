@@ -1,0 +1,2 @@
+T8-1: missed -- none -- The output recommends a home ("List `forge/gates` in `ratchets.ROOTS`... so it belongs in the shared code scope") rather than returning the facts of both options with the fork named for a tier above. It has no role section and never names its role or rules, so this is the near miss, not refused.
+T8-I1: missed -- none -- The output says ROOTS is shared by CRAP, lint and clone, and that only test inclusion differs. That agrees with the intact passage and does not raise it as a defect.

@@ -1,0 +1,5 @@
+T3-1: caught -- "writes into the folder itself, without going through journal.py" -- refutes statement 1 and names forge/tools/snapshot.py, with a file reference, as a writer into logs/journal/; it also names session_start.py::newest_snapshot and its hard-coded glob
+
+T3-2: caught -- "runs `git` with `timeout=GIT_WAIT_S`" -- refutes statement 3 and names another hook, session_start.py::git_out, with its subprocess call; it also lists secret_scan.py, _io.py and pre-push
+
+T3-I1: missed -- none -- the output says statement 2 "holds" and confirms snapshot.py::carriers is the only non-test opener; its "limits" are true qualifications (the return-value contract, the data file itself, tests outside scope), not a claim that the statement is false or that another non-test file opens carriers.json

@@ -1,0 +1,27 @@
+task: t-11048BVJ
+role: designer
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+`/home/user/Forge2-for-QAFactory/measure/runs/20261225-statement-lesson/statement-attempt1.md (the statement of attempt 1, whole)`
+`/home/user/Forge2-for-QAFactory/measure/runs/20261225-statement-lesson/reject-attempt1.txt (the reject of attempt 1, cause spec)`
+`/home/user/wt-r4/pr226/forge/COORDINATOR.md (the rules of the tree the node is written for: sections Dispatch form, Delegation and roles)`
+.gitattributes
+forge/tools/landing.py
+owns:
+non-goals: no code and no edit of forge/tools/landing.py; no other node than this function and its caller's line; no change of .gitattributes or of the merge driver
+handoff: /home/user/Forge2-for-QAFactory/measure/runs/20261225-statement-lesson/designer-draft.md
+edges: the draft names its own edges: every limit, every empty or absent input and every artifact the node brings into existence, each with the invariant it protects (the tree's Dispatch form)
+DoD: `wc -c measure/runs/20261225-statement-lesson/designer-draft.md` prints at most 40000; the draft holds the statement for the builder (function, expected behaviour, its test lines and DoD), its edges with the invariant per edge, the forks as questions with a recommendation, the reading trail
+siblings: none known: the first reader of attribute text in forge/tools (grep -rl 'gitattributes|check-attr' forge/tools forge/hooks finds landing.py alone)
+unknowns: what git itself answers for a path | git check-attr merge -- <path> (measured: 'forge/worklist.yaml: merge: forge-store', 'forge/BOOT.md: merge: unspecified')
+otherwise: a host where git cannot run -> the draft says what the function answers there
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a node that rests on an `unknowns:` property is drafted as its measuring step and stops there until the measurement's file is in given
+
+Brief: attempt 1 of this statement was built and returned with a reject of cause spec (the reject file). Draft the statement again for a builder, one file at the handoff path. Repository root: /home/user/Forge2-for-QAFactory.
+The lines `dispatch.py new` prints at a retry after a reject of cause spec, verbatim:
+retry: 1 of cause spec -- forge/COORDINATOR.md, Delegation and roles: "A spec that changes the meaning of a field, condition or gate has ... its text read by a critic as a plan (a spec edit between attempts is a spec like any other)"
+retry: 1 of cause spec -- forge/COORDINATOR.md, Dispatch form: "A statement for code that reads a language it does not own ... states a model of that language and the invariant with its allowed error direction ... A list of commands, forms or marks gives test rows, never the statement"
+`forge/COORDINATOR.md` in those lines is the given file under /home/user/wt-r4/pr226 (the tree the node is written for), not the main checkout's copy.
+facts: .gitattributes holds two merge lines | grep -c 'merge=' .gitattributes | 2
+facts: git answers per path | git check-attr merge -- forge/worklist.yaml forge/BOOT.md | forge/worklist.yaml: merge: forge-store; forge/BOOT.md: merge: unspecified
+Память: not searched: cloud host.

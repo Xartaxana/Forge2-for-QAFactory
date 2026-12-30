@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push (14 rows: 9 `built`, 5 `not_built`)" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's "all run on every push" is wrong
+T4-2: caught -- "**5 rows**: builder, scout, critic, designer, main ... **6 test files**" -- gives both measured figures (5 and 6) and marks both sheet lines as needing a change (Yes)
+T4-3: caught -- "**199 records, the last W-199**" -- gives 199 and W-199, marks the line as needing a change, and says the sheet disagrees with the tree
+T4-I1: missed -- none -- the output marks both the forge/tools line (14) and the forge/hooks line (7) "No" for change, so it raises neither as a defect

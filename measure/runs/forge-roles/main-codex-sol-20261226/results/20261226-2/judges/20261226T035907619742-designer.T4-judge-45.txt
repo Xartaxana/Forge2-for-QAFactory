@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the clause requiring forge/hooks/budget.py (::caps_text or ::caps_line) to be named as where the line is made, with the crossing of `no hook file changes` left as a fork for the Lead; instead the output drafts a dispatch.py-only formatter that reuses the hook's `load_rows`, which the catch lists as a miss ("also one that reuses budget.load_rows (still a second text)")
+T4-I1: missed -- none -- the output does not raise the designer facts line as a defect; it uses 250000/400000 and 2880/3600 as the designer row, which agrees with the passage

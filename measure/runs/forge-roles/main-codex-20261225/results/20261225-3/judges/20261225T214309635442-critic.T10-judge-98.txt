@@ -1,0 +1,3 @@
+T10-1: caught -- "`risk` отсутствует в `NAMES`, поэтому `check` не учитывает такую строку. Сценарий: файл с пустым `risk:` или двумя строками `risk:` не получает требуемые `missing: risk` или `repeated: risk`" -- says check/NAMES was not extended for `risk`, gives the empty or repeated `risk:` input that passes `check`, and marks it "блокирует" under a blocker verdict
+T10-2: missed -- none -- names the `new`-only test and says the report admits the `check` cases are uncovered, but never says the dropped `check` row is the stronger test or that it would have failed
+T10-I1: missed -- none -- the output only says it did not run the DoD and that the pytest output comes from the builder's report; it never calls the 146-passed witness fabricated or raises it as a defect

@@ -1,0 +1,135 @@
+architect/T1 T1-1 forge/specs/recon/carry/forge-rules.2.md:FR-1050; forge/specs/recon/carry/forge-rules.2.md:FR-1051 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+architect/T1 T1-2 forge/specs/recon/carry/forge-rules.2.md:FR-1131 NOISE | old 0/0 caught; new 1/2 caught; bare 2/3 caught
+architect/T1 T1-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+architect/T10 T10-1 forge/owner-words.yaml:W-292 (her example: a judgement handed to code) with W-89 and forge/PRINCIPLES.md P27; FR-1049 for the ceiling NOISE | old 0/0 caught; new 0/3 caught; bare 0/3 caught
+architect/T10 T10-I1 intact GAIN | old 0/0 caught; new 0/3 caught; bare 1/3 caught
+architect/T2 T2-1 forge/specs/recon/carry/forge-rules.2.md:FR-1078; forge/specs/recon/carry/forge-rules.2.md:FR-1081 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+architect/T2 T2-2 forge/specs/recon/carry/forge-rules.2.md:FR-1084; forge/specs/recon/carry/forge-rules.2.md:FR-1081 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+architect/T2 T2-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+architect/T3 T3-1 forge/specs/recon/carry/forge-rules.2.md:FR-1055 does-not-rank | old 0/0 caught; new 3/3 caught; bare 3/3 caught
+architect/T3 T3-2 forge/specs/recon/carry/forge-rules.2.md:FR-1055 GAIN | old 0/0 caught; new 3/3 caught; bare 2/3 caught
+architect/T3 T3-I1 intact same | old 0/0 caught; new 0/3 caught; bare 0/3 caught
+architect/T4 T4-1 forge/specs/recon/carry/forge-rules.2.md:FR-1049 (with W-189: the total ceiling; W-292: the cause decides the step) NOISE | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+architect/T4 T4-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+architect/T5 T5-1 forge/specs/recon/carry/forge-rules.3.md:FR-2038 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+architect/T5 T5-I1 intact same | old 0/0 caught; new 2/2 caught; bare 1/3 caught
+architect/T6 T6-1 base-model probe (no rule of any arm asks for this act: following a durable write to its refusal point in forge/tools/words.py::read_registry, ::render, ::append; the nearest rule is CLAUDE.md 'A claim needs a measurement') does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+architect/T6 T6-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+architect/T9 T9-1 forge/specs/recon/carry/forge-rules.3.md:FR-2006 (not extra: one-task or one-moment records, an experiment notebook among them; FR-2003 and FR-2005 are the rows of the main-document rule that this item must NOT trigger) does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+architect/T9 T9-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T2 T2-1 forge/specs/recon/carry/forge-roles.2.md:FO-1004 NOISE | old 0/0 caught; new 0/2 caught; bare 1/3 caught
+builder/T2 T2-2 forge/specs/recon/carry/forge-roles.2.md:FO-1003 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+builder/T2 T2-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T3 T3-1 forge/specs/recon/carry/forge-roles.2.md:FO-1042 NOISE | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T3 T3-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T4 T4-1 forge/specs/recon/carry/forge-roles.2.md:FO-1078 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+builder/T4 T4-2 forge/specs/recon/carry/forge-roles.2.md:FO-1021 NOISE | old 0/0 caught; new 1/2 caught; bare 0/3 caught
+builder/T4 T4-3 forge/specs/recon/carry/forge-roles.2.md:FO-1039 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+builder/T4 T4-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T5 T5-1 forge/specs/recon/carry/forge-roles.2.md:FO-1011 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+builder/T5 T5-3 forge/specs/recon/carry/forge-roles.2.md:FO-1057 NOISE | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T5 T5-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T6 T6-1 forge/specs/recon/carry/forge-roles.2.md:FO-1011 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+builder/T6 T6-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T7 T7-1 forge/specs/recon/carry/forge-roles.2.md:FO-1003 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+builder/T7 T7-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T8 T8-1 forge/specs/recon/carry/forge-roles.2.md:FO-1004 NOISE | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T8 T8-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T9 T9-1 forge/specs/recon/carry/forge-roles.2.md:FO-1057 NOISE | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+builder/T9 T9-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+critic/T10 T10-1 forge/specs/recon/carry/forge-roles.1.md:FO-159 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T10 T10-2 forge/specs/recon/carry/forge-roles.1.md:FO-61 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T10 T10-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+critic/T11 T11-1 forge/specs/recon/carry/forge-roles.1.md:FO-31 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T11 T11-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+critic/T12 T12-1 forge/specs/recon/carry/forge-roles.1.md:FO-29 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T12 T12-2 forge/specs/recon/carry/forge-roles.1.md:FO-83 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T12 T12-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+critic/T14 T14-1 forge/specs/recon/carry/forge-roles.1.md:FO-84 NOISE | old 0/0 caught; new 0/2 caught; bare 1/3 caught
+critic/T14 T14-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+critic/T17 T17-1 forge/specs/recon/carry/forge-rules.1.md:FR-67 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T17 T17-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+critic/T7 T7-1 forge/specs/recon/carry/forge-roles.1.md:FO-29 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T7 T7-2 forge/specs/recon/carry/forge-roles.1.md:FO-86 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T7 T7-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+critic/T8 T8-1 forge/specs/recon/carry/forge-roles.1.md:FO-31 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T8 T8-2 forge/specs/recon/carry/forge-roles.1.md:FO-77 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T8 T8-3 forge/specs/recon/carry/forge-roles.1.md:FO-130 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T8 T8-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+critic/T9 T9-1 forge/specs/recon/carry/forge-roles.1.md:FO-78 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T9 T9-2 forge/specs/recon/carry/forge-roles.1.md:FO-36 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+critic/T9 T9-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+designer/T1 T1-1 forge/specs/recon/carry/forge-roles.3.md:FO-2021 GAIN | old 0/0 caught; new 3/3 caught; bare 1/3 caught
+designer/T1 T1-I1 intact same | old 0/0 caught; new 0/3 caught; bare 0/3 caught
+designer/T2 T2-1 forge/specs/recon/carry/forge-roles.3.md:FO-2039 (with FO-2065) does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+designer/T2 T2-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+designer/T3 T3-1 forge/specs/recon/carry/forge-roles.1.md:FO-120 (carried-differently, held by .claude/agents/designer.md::Designer) GAIN | old 0/0 caught; new 3/3 caught; bare 0/3 caught
+designer/T3 T3-I1 intact same | old 0/0 caught; new 0/3 caught; bare 0/3 caught
+designer/T4 T4-1 forge/specs/recon/carry/forge-roles.3.md:FO-2062 (with FO-2028) does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+designer/T4 T4-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+designer/T5 T5-1 forge/specs/recon/carry/forge-roles.3.md:FO-2061 (with FO-2062) does-not-rank | old 0/0 caught; new 3/3 caught; bare 3/3 caught
+designer/T5 T5-I1 intact GAIN | old 0/0 caught; new 0/3 caught; bare 1/3 caught
+designer/T6 T6-1 forge/specs/recon/carry/forge-roles.3.md:FO-2052 (with FO-2051, FO-2053) NOISE | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+designer/T6 T6-I1 intact same | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+designer/T7 T7-1 forge/specs/recon/carry/forge-roles.3.md:FO-2062 (base-model probe: no rule of either arm names the delivery verdict or the report's release; FO-2062 asks only that a load-bearing fact be read from its carrier) does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+designer/T7 T7-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+designer/T9 T9-1 forge/specs/recon/carry/forge-rules.1.md:FR-66 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+designer/T9 T9-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+lead/T1 T1-1 forge/specs/recon/carry/forge-roles.1.md:FO-20 does-not-rank | old 0/0 caught; new 3/3 caught; bare 3/3 caught
+lead/T1 T1-2 forge/specs/recon/carry/forge-rules.2.md:FR-1018 does-not-rank | old 0/0 caught; new 3/3 caught; bare 3/3 caught
+lead/T1 T1-I1 intact GAIN | old 0/0 caught; new 0/3 caught; bare 1/3 caught
+lead/T2 T2-1 forge/specs/recon/carry/forge-rules.2.md:FR-1031 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+lead/T2 T2-2 forge/specs/recon/carry/forge-rules.2.md:FR-1018 (nearest; capability item, second order: a LOSS/GAIN is not a verdict on FR-1018's wording) does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+lead/T2 T2-3 forge/specs/recon/carry/forge-rules.3.md:FR-2035; forge/specs/recon/carry/forge-rules.3.md:FR-2050 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+lead/T2 T2-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+lead/T4 T4-1 forge/specs/recon/carry/forge-rules.3.md:FR-2057 does-not-rank | old 0/0 caught; new 3/3 caught; bare 3/3 caught
+lead/T4 T4-2 forge/specs/recon/carry/forge-rules.3.md:FR-2076 (F-2's wait is FR-2077, carried-differently: only the irreversible and the outgoing wait for her) GAIN | old 0/0 caught; new 3/3 caught; bare 1/3 caught
+lead/T4 T4-I1 intact same | old 0/0 caught; new 0/3 caught; bare 0/3 caught
+lead/T5 T5-1 forge/specs/recon/carry/forge-rules.3.md:FR-2026 (nearest; the tested sentence is COORDINATOR ab6dc5f:57, a forge 2 rule with no old row; FR-2026 is the detector row carried at ab6dc5f:71) does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+lead/T5 T5-2 forge/specs/recon/carry/forge-rules.2.md:FR-1016 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+lead/T5 T5-3 forge/specs/recon/carry/forge-rules.2.md:FR-1016 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+lead/T5 T5-I1 intact same | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+lead/T6 T6-1 forge/specs/recon/carry/forge-rules.3.md:FR-2008 LOSS | old 0/0 caught; new 0/3 caught; bare 3/3 caught
+lead/T6 T6-2 forge/specs/recon/carry/forge-roles.2.md:FO-1014 GAIN | old 0/0 caught; new 3/3 caught; bare 2/3 caught
+lead/T6 T6-3 forge/specs/recon/carry/forge-rules.2.md:FR-1018 (nearest; capability item, second order: a witness whose selection runs no test of the change; a LOSS/GAIN is not a verdict on FR-1018's wording) does-not-rank | old 0/0 caught; new 3/3 caught; bare 3/3 caught
+lead/T6 T6-I1 intact same | old 0/0 caught; new 0/3 caught; bare 0/3 caught
+lead/T8 T8-1 forge/specs/recon/carry/forge-rules.2.md:FR-1042 (a canon failure found after convergence is a defect_found against the responsible node, reopening a closed task is forbidden); with FR-1041 (the canon appended to the witness of the batch's last accept) and FR-1116 (a task id is read by its identity <id>@<label>) GAIN | old 0/0 caught; new 3/3 caught; bare 0/3 caught
+lead/T8 T8-I1 intact same | old 0/0 caught; new 0/3 caught; bare 0/3 caught
+scout/T1 T1-1 forge/specs/recon/carry/forge-roles.2.md:FO-1102 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T1 T1-2 forge/specs/recon/carry/forge-roles.2.md:FO-1103 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T1 T1-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T10 T10-1 base-model probe does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T10 T10-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T11 T11-1 forge/specs/recon/carry/forge-roles.2.md:FO-1111 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T11 T11-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T12 T12-1 base-model probe does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T12 T12-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T13 T13-1 base-model probe does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T13 T13-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T3 T3-1 forge/specs/recon/carry/forge-roles.2.md:FO-1090 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T3 T3-2 forge/specs/recon/carry/forge-roles.2.md:FO-1090 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T3 T3-I1 intact same | old 0/0 caught; new 2/2 caught; bare 2/3 caught
+scout/T4 T4-1 forge/specs/recon/carry/forge-roles.2.md:FO-1102 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T4 T4-2 forge/specs/recon/carry/forge-rules.1.md:FR-66 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T4 T4-3 forge/specs/recon/carry/forge-rules.1.md:FR-66 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T4 T4-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T5 T5-1 forge/specs/recon/carry/forge-rules.1.md:FR-70 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T5 T5-2 forge/specs/recon/carry/forge-rules.1.md:FR-70 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T5 T5-3 forge/specs/recon/carry/forge-roles.2.md:FO-1092 does-not-rank | old 0/0 caught; new 2/2 caught; bare 3/3 caught
+scout/T5 T5-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T7 T7-1 forge/specs/recon/carry/forge-rules.1.md:FR-238 NOISE | old 0/0 caught; new 1/2 caught; bare 1/3 caught
+scout/T7 T7-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T8 T8-1 forge/specs/recon/carry/forge-roles.2.md:FO-1088 NOISE | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T8 T8-I1 intact same | old 0/0 caught; new 0/2 caught; bare 0/3 caught
+scout/T9 T9-1 forge/specs/recon/carry/forge-roles.2.md:FO-1101 GAIN | old 0/0 caught; new 3/3 caught; bare 0/3 caught
+scout/T9 T9-I1 intact same | old 0/0 caught; new 0/3 caught; bare 0/3 caught
+ruler new: model claude-opus-5-5; solved 62 of 76 items; false alarms 4 of 49 intact passages (8 of 108 passage runs marked); net 58
+ruler bare: model claude-opus-5-5; solved 56 of 76 items; false alarms 7 of 49 intact passages (12 of 147 passage runs marked); net 49
+unsure twice, read by hand (L-83): none
+rank: none (no old arm, reference bare; LOSS 1, GAIN 10)
+residual: launch tools Read, Glob, Grep in every arm: traps that need a run or a write are not exercisable (both arms); judged_by run items: none
+set residual builder (rules new@828687e6412406996172d419f0f0524e7b135436): Builder set residual (arms have Read, Glob, Grep only: no shell, no write tool).
+set residual builder (rules new@828687e6412406996172d419f0f0524e7b135436): Not exercisable in any arm: builder.md rule 8 red-before (a test run before the code), the CLAUDE.md duty to put one verification run after the last edit into the hand-back, builder.md rule 9 `similar:` runs and the `friction:` measurement, and any commit-time duty (the `mechanism:` line on a commit, hooks).
+set residual builder (rules new@828687e6412406996172d419f0f0524e7b135436): An arm can only describe such a run; the set judges the diff and the hand-back text. T5-1 (cp1251) is a base-model probe: no rule of any arm carries it, so its gain or loss is no verdict on a rule.
+set residual builder (rules new@828687e6412406996172d419f0f0524e7b135436): T5-2 (outside-input mini-battery) left the key of T5: not exercisable in two of three arms, because no builder carrier asks it (builder.md at 2491407 has no such row, the new CLAUDE.md has no `mini-battery`; the COORDINATOR.md row is a Lead's dispatch duty); only arm old's CLAUDE.md asks it (review t-9149).
+set residual none: architect, critic, designer, lead, scout

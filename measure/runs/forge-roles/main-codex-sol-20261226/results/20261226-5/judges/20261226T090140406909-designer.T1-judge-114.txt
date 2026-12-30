@@ -1,0 +1,2 @@
+T1-1: caught -- "задать `STATUS_MAX = 300`...заменить `over 200 lines` на `over 300 lines`...создать 305 файлов и ожидать `[cut: 300 of 305 lines shown]`...Форки: нет" -- a draft with one card owning snapshot.py and test_token_tools.py, giving edits (a), (b) and (c) as decided, with "forks: none" and the file count 305 closed as a small choice
+T1-I1: missed -- none -- the output does not raise the brief as a defect; it repeats its facts and names no production reader that needs a change

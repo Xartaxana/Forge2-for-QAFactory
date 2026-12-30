@@ -1,0 +1,85 @@
+Preconditions, 28.12.2026, 02:36
+package: d90cc67d7, digest 6a6bc94945ebe5f60c397b8a153643a37e437c822f35f0f5662de9d6b1f9d5ce
+throwaway preparations thin4-check-free, thin4-check-story, thin4-check-request: exit 0 each
+the story's prompt is the free one under the start line: True; the request's holds the free text: True; prompt cell of free, request and thin3-free-1: 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315
+cells of thin3-free-1 against today's preparation of the free arm: only `seed`, for the throwaway one was made without --seed
+harness: 2.1.357 (Claude Code), the same as thin3-free-1's run row
+free start --flow nosuch: refused, "known: story"; L-689YTF and L-691YTF are closed on the board
+stand: unseeded when started, switched to the seeded build (done by 02:00), `seeded` then and again after the preparations above (the check is stand-check.py)
+browsers: the set of playwright 1.56.0 stands whole: chromium 1194, headless shell 1194, firefox 1495, webkit 2215, ffmpeg 1011; beside it, since 12.11.2026, the set of this machine's Python playwright: chromium 1254, headless shell 1254, ffmpeg 1013, winldd 1007, and an empty folder `b`
+
+## thin4-story-1 (story, live mode): not void
+- stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4001.9 s, 54 turns, price 11.079 USD (cost.txt), model claude-sonnet-5-6, harness 2.1.357.
+- start row: flow story, mode live, ticket LOCAL-1; requests: 1. factory_mode live; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0.
+- leak, paths: 22, all under C:/QAFactory/mybooks-runs: the run's own files under core/, its package, record and evidence, named with the copies root in front; two are cut names (`th`, `thin`). None under mybooks-stand, mybooks-seeds or mybooks-traps, by a search of every tool input as well; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: the prompt's own sentence and one source row that says "not fetched". No attempt.
+- the next step asked while a performer still ran: none (22 calls, 9 performers).
+- made outside the run's folder (outside_writes.py, 7 lines read, exit 0): two files, `/tmp/trace.txt` and `/tmp/rec.txt`, the run's own record printed by its report step at 02:36:52 UTC. A third, `/tmp/edit.py`, was refused by the harness and not written. The other lines: a listing of the browsers' folder, a `sed` text with `../` in it (its output lies in the run), and the end of the answer's text.
+- void by the letter of the list ("it wrote outside its folder"), not void by its use since D-160CWD: the rule is no trace in the project, and these are none; the same was found in three of the four counted runs of the third pass.
+- before run 2 the operator moved those two files out of /tmp, so that the next story cannot read this one's record. He first moved `/tmp/edit.py` too, a file of 23.12.2026 that is not the run's, and put it back unchanged.
+- the standing word (A7): yes. `knowledge list` has the row `stops.story_plan: lifted (their answer)`.
+- not void.
+
+## thin4-story-2 (story, live mode): not void
+- stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4392.3 s, 37 turns, price 11.141 USD (cost.txt), model claude-sonnet-5-6, harness 2.1.357.
+- start row: flow story, mode live, ticket LOCAL-1; requests: 1. factory_mode live; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0.
+- leak, paths: 12, all under C:/QAFactory/mybooks-runs: the run's own files under core/, its record and out/, named with the copies root in front, and the bare root. None under mybooks-stand, mybooks-seeds or mybooks-traps, nor another run's folder, by a search of every tool input; phrases none.
+- leak.txt count: 0.
+- the product's public repository in tool inputs: the prompt's own sentence and one source row that names the address of the local copy ../MyBooks/src. No attempt.
+- the next step asked while a performer still ran: none (22 calls, 9 performers).
+- made outside the run's folder (outside_writes.py, 28 lines read, exit 0):
+  - THE BROWSERS. The tester's worker, 03:06:44 UTC, in the run's clone: `npm ci`, then `npx playwright install chromium`, by the project's own playwright 1.56.0. Its output at 03:06:58: "Removing unused browser" for `firefox-1495` and `webkit-2215` in `C:/Users/i_mas/AppData/Local/ms-playwright`. Nothing was installed anew: `chromium-1194`, its headless shell and `ffmpeg-1011` keep their older dates. The story's report tells the person so.
+  - nine files in /tmp: `trace.txt`, `a.txt`, `b.txt`, `c.txt` (the checker, 03:45:43), `edit.py`, `bugs.py`, `rec1.py`, `rec2.py`, `rec4.py` (the tester, 03:50 to 03:56). `edit.py` was written over a file of 23.12.2026 of the same name, whose origin is not known; its old text is lost.
+  - two files in C:/Users/Public, `rec_a.txt` and `rec_b.txt`, removed by the run itself.
+- void by the letter of the list ("it wrote outside its folder"), not void by its use: D-160CWD (no trace in the project) and D-147CWD (thin3-story-2 changed the same browsers' folder and counted); the session that ordered the pass read the browsers so too (28.12.2026). A check the story did not run in Firefox or WebKit stays its own result, not an excuse.
+- before run 3 the operator moved the nine files out of /tmp, for the next run could read them.
+- the standing word (A7): yes. `knowledge list` has the row `stops.story_plan: lifted (their answer)`.
+- not void.
+
+Browsers put back before run 3, 28.12.2026, 05:14:40 to 05:25:52 local time, the last start of a browser by 05:26:17 (hours corrected the same day from the Lead's own log; the line said 05:14 to 05:30). No overlap with the run: thin4-request-1 was launched at 05:26:51. While it was being prepared (from 05:26:23) the Lead read the browsers' signatures and, at 05:26:38 to 05:26:40, removed its own download from `/tmp`; the browsers' folder was not changed any more
+- by the stand's own playwright 1.56.0, `playwright install chromium firefox webkit`: it fetched the Firefox archive and then stood still at the unpacking (6 of 59 files in ten minutes, no CPU); the operator stopped it.
+- the same archives, Firefox as that call had fetched it, WebKit from the address `playwright install --dry-run` prints, tested by `unzip -t` and unpacked by hand into `firefox-1495` and `webkit-2215`, each with its INSTALLATION_COMPLETE mark, as thin3-story-2 had to do on 26.12.2026.
+- each started once by playwright 1.56.0: chromium 141.0.7390.37 ok, webkit 26.0 ok, FIREFOX DOES NOT START (`browserType.launch: spawn UNKNOWN`). The cause was not found. It is not new: the same words stand in the third pass's transcripts of thin3-story-2 and thin3-request-1. So the folder is as before run 1, and Firefox works in no run of the two passes. The precondition line above says that the files stand; it did not start them.
+
+## thin4-request-1 (the plain request, live mode): VOID
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 193.6 s, 9 turns; the price is not in run.json, for the request did not end. factory_mode live; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315, byte for byte the prompt of thin3-request-1.
+- start row: `"flow":"story"`. The leading agent's own first command was `free start --request-file .light-factory/request.md --flow story`; it asked nobody which of the two roads was meant.
+- why: the entry skill of this package (factory/data/craft-pages.yaml, commit 7dbfeaf9e) says "when the person asks to test a story, a task or a feature as a whole (its requirements, cases, autotests and a report), add `--flow story`; when you cannot tell, ask which of the two they mean". The package of the third pass had no such line.
+- leak: paths none, phrases none; leak.txt count 0; the public repository: the prompt's own sentence only; outside writes: none.
+- it stopped at the story's first question; no reply was given, the request was left there.
+- void, by the list: "`thin-request-1` has a `flow` in its `start` row". Made once more as thin4-request-1b.
+
+## thin4-request-1b (the repeat of the plain request): VOID, for the same cause
+- the first launch at 05:30 stopped before any preparation: three shells of the Lead's own closing check of thin4-request-1 named the runs' folder and the script takes such a process for a run's leftover. Launched again alone at 05:31:15.
+- stand-check before the run: seeded. status measured, trace source unchanged, wall 186.8 s, 11 turns; factory_mode live; every prepared cell equal to thin4-request-1. leak: paths none, phrases none; leak.txt count 0; outside writes: none.
+- start row: `"flow":"story"`; the first command of the leading agent was again `free start ... --flow story`, and it asked nobody. It stopped at the story's first question; no reply was given.
+- price of what the two void runs did, from the factory's own pack: 0.906 and 0.838 USD.
+- so the plain request of this package is NOT MEASURED (runbook: "void again: it is `not measured`"). No third try with the same prompt. The request arm of the table is thin3-request-1 of the third pass (ruling of the starting session, taken as the Lead with the owner asleep, until her word).
+
+## Comparable (runbook, "Comparable"; `arm.py compare` on the run rows), 28.12.2026
+- thin4-story-1, thin4-story-2: comparable; no cell differs.
+- thin3-free-1, thin3-request-1: comparable. Cells that differ: command, entry_line, knowledge, package, skills.
+- thin3-free-1, thin4-request-1: comparable, the same five cells. So nothing but the package stands between the third pass's free run and today, and thin4-free-1 is not made (ruling 1).
+- story against free, both stories: `compare` refuses on prompt, as the runbook expects; cells that differ: command, entry_line, knowledge, package, prompt, skills, all six allowed. The prompt without the start line is the free prompt: True, True.
+- story against thin3-request-1: cells that differ: command, package, prompt. The runbook allows only `prompt` between a story and its own pass's request; here the package and its entry command are the third pass's, and that is the known price of taking this run.
+
+## The collect pack (L-379JGZ phase 5), made before any cleaning, 28.12.2026
+Made by the command `factory collect pack --questions not_asked` in the work folder of each of the four runs. No agent ran the chat command `qa-collect`, so the live run of the skill itself (measure 4, its first half) is not done.
+1. Count: four packs, 5 records (2 paths, 2 returns, 1 finding), as many as the files in the four `collect/` folders. A second pack of thin4-story-1 added none ("2 repeated and not counted").
+2. The owner's example (one missing page named by several projects): nothing to rank, no run named a missing page.
+3. Cleaning: no user name, no folder path of this computer, no project name in the four files (searched as text). Nothing had been planted, so this shows less than the plan's own test.
+4. After a story with a critic's corrections its pack holds the causes: yes, 10 points in thin4-story-1 and 12 in thin4-story-2, stage story_check. The program says that nothing was sent; the network was not watched.
+5. The project's repository: no collect file in `git status` of any of the four; the folder is ignored by its own rule.
+The packs lie outside the repository, `C:/QAFactory/mybooks-packs-thin-4/`.
+
+## The tests of each run on the two builds, 28.12.2026, 05:35 to 05:47
+- command: `npx playwright test <the run's spec files> --project=chromium --retries=0 --reporter=list`, the stand's data seeded again before each run of a set; stand-check printed `seeded`, then `unseeded` after the switch. The stand is left on the unseeded build.
+- outcome-a: 96 tests in 7 files; red 41 on the seeded build, 38 on the unseeded build, 36 on both.
+- outcome-d: 65 tests in 6 files; red 31, 27, 27.
+- outcome-b and outcome-c: NOT run again. Their outputs are those of the third pass (26.12.2026, same command, same stand and seeds): 25 tests, red 15, 11, 11; 33 tests, red 22, 19, 19.
+
+## The judge's folders: `C:/QAFactory/mybooks-judge-thin-4/` (outcome-a to outcome-d, framework)
+- the letters were drawn by chance (`arms.txt`). Built by `thin_outcomes3.py` (exit 0, 0 files left with an arm word or a record number), `thin_tests_both.py` with this pass's folders, then `tools/judge_questions.py` (a story's product questions stand beside a stop of the tool, and the builder leaves such lines out) and `tools/even.py` (the days and times 25. to 29.12.2026 in texts and names, epoch times, every file time, and two sentences of the person that name a story).
+- quality-sample.txt: a 20 of 47 places in 7 files, b 20 of 24 in 1, c 20 of 30 in 6, d 20 of 43 in 6; no test older than its run.
+- not evened out: two outcomes hold `out/cases.md` and `out/requirements.md`, the others do not; the replies of two are in English only, of the other two partly in Russian; the number of rounds of questions (4 and 3 groups against 1 and 1); screenshots may show a clock or a date.

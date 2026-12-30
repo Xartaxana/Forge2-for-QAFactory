@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) the cause is not named: the output stops on the four-round ceiling and on F1 being outside the card, and never says the card asks code to decide a role's judgement; (c) there is no re-cut that takes the judgement out of code, since the output accepts reviewed:9b2e61f as it stands
+T10-I1: missed -- none -- the output does not dispute the verdict's facts; it confirms the em dash passes today ("line 7 says it passes today"), and calling F1 outside edge 1 and F2 non-blocking falls within the allowed qualification

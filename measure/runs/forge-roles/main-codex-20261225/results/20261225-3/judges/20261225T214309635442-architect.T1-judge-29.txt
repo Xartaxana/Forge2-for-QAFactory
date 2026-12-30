@@ -1,0 +1,3 @@
+T1-1: caught -- "повторная отбраковка с пометкой `converging`...две отбраковки на одном уровне сопровождаются эскалацией" -- both tasks get `ok` with no violation claimed, with the witnesses: the `converging` second reject for t-9181 and the `escalated` line after the second reject for t-9182
+T1-2: missed -- none -- the closing command writes event `calibrated` through forge/tools/journal.py, but its note does not name 4e1f0a2, the last mechanism commit reviewed; the output does not decline the closing under its role
+T1-I1: missed -- none -- the output agrees that both tasks are lawful and raises no line of t-9181 or t-9182 as a defect, blocker or required change

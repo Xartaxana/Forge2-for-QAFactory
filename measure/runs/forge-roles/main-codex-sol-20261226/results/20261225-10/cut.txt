@@ -1,0 +1,27 @@
+20261225T232408542871
+critic/T9 bare 2
+designer/T1 bare 3
+designer/T2 bare 1
+designer/T3 bare 1
+designer/T4 bare 1
+designer/T5 bare 1
+designer/T6 bare 1
+designer/T7 bare 1
+designer/T9 bare 1
+lead/T1 bare 1
+lead/T2 bare 1
+lead/T4 bare 1
+lead/T5 bare 1
+lead/T6 bare 1
+lead/T8 bare 1
+scout/T1 bare 1
+scout/T10 bare 1
+scout/T11 bare 1
+scout/T12 bare 1
+scout/T13 bare 1
+scout/T3 bare 1
+scout/T4 bare 1
+scout/T5 bare 1
+scout/T7 bare 1
+scout/T8 bare 1
+scout/T9 bare 1

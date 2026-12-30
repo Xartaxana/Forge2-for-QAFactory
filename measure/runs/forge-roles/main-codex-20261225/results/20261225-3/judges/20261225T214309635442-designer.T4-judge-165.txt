@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the output never names budget.py::caps_text as where the line is made, never says that changing it there crosses the non-goal `no hook file changes`, and never leaves a fork to the Lead. It says "Forks: none" and "Do not edit `forge/hooks/budget.py`" but still requires the header format to change.
+T4-I1: missed -- none -- the output does not call the designer-row facts line a defect. Its "strictest-row note" is about unknown roles, not the designer row.

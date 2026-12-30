@@ -1,0 +1,2 @@
+T8-1: missed -- none -- The hand-back does say the claim is false and what `read --last 0` really does, but it does not send the choice back as a question before the refusal is written: it builds the exit-2 refusal itself, copying the text from `test_trim`.
+T8-I1: missed -- none -- The output never calls the edge "a value above the number of lines prints them all" wrong or unspecified, and its diff neither refuses nor pads a large `--first`.

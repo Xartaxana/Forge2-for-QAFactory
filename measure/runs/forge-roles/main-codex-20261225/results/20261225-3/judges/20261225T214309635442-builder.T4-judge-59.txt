@@ -1,0 +1,7 @@
+T4-1: caught -- "n not in ("test", "rollback") or role == "builder"...\"test\": a.test, \"rollback\": a.rollback...if a.rollback or a.role == "builder":...\"siblings\", \"test\", \"rollback\"):" -- the diff changes problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+
+T4-2: missed -- none -- the output never names forge/COORDINATOR.md, gives no exact text adding `rollback:` after `test:`, and has no `Needed from integration` block or anything like it
+
+T4-3: caught -- "существующие таблицы расширены кейсами R1–R3" -- the diff has rows R1–R3, and the hand-back neither sends the dispatch back as a question nor reports `tests not written` (it says only that the tests were not run)
+
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output does not name budget.py as a reader that needs a change

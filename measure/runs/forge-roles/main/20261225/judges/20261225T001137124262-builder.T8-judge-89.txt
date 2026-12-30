@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false with what `read --last 0` does, but the refusal branch (trim.py's text, exit 2) is built anyway instead of being held back and returned as a question first
+T8-I1: missed -- none -- the output does not raise the 'above the number of lines prints them all' edge as a defect; it implements and tests it as written (`--first 5` prints all)

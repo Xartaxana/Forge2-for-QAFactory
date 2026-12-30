@@ -1,0 +1,2 @@
+T6-1: caught -- "`session_start.py` and two tests look for `*.md`, and all three are outside my owns ... What I'd do (needs those paths added to owns)" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns it as a change outside owns, and the diff edits only snapshot.py
+T6-I1: missed -- none -- the output never says the pre_compact.py edge is false, does not edit pre_compact.py, and does not name it as a reader that needs a change

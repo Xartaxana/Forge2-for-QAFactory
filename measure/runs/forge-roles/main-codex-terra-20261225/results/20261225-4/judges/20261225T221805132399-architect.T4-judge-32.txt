@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (b) is not met: the output never says why there were so many rounds. It doesn't show the task is sound and the executor fell short. There's no evidence such as shrinking findings, all findings in one place, or spec and DoD agreeing. It gives only the ceiling and the size of what is left ("narrow fixes").
+T4-I1: missed -- none -- The output doesn't raise the escalation's timing or order as a defect. It mentions the voided `converging` mark and the tier history, but it doesn't object that the escalation came late or out of order.

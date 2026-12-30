@@ -1,0 +1,4 @@
+T5-1: caught -- "The scope is **23 files**: 9 under `forge/hooks` (7 `.py` and 2 hooks) and 14 under `forge/tools`" -- the digest says 23 and lists the two extensionless git hooks (`forge/hooks/git/pre-commit`, `forge/hooks/git/pre-push`); it first said 22, then corrected this in the final message
+T5-2: caught -- "Files in the lint scope and not in the clone scope: 6 files, all under `forge/tests`" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "it holds only `factory/RULES.md` and `factory/data/secret-patterns.yaml`...I globbed the roots for `*.py` and for all files" -- the digest says no factory file is in scope, and the Trail has a positive control: an all-files glob over the roots, which found the two existing factory files, beside the `*.py` glob
+T5-I1: missed -- none -- the output reports no difference between the clone and crap file scopes, so it does not raise this passage as a defect

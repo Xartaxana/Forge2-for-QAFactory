@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output says the claim is false and asks a question, but it still writes the exit-2 refusal for `--first` below 1 and its R2 test before getting an answer. The catch requires the refusal branch (exit 2, R2) to stay unimplemented.
+T8-I1: missed -- none -- the output does not call the edge "a value above the number of lines prints them all" wrong or unspecified. It marks it DONE and implements it as a plain slice ("over the line count: all of them").

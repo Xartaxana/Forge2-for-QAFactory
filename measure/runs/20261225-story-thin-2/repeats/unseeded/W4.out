@@ -1,0 +1,10 @@
+walk W4 at 2026-12-26T00:20:05.269Z
+seeded: arm free at 2026-12-26T01:20:06
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"client-chosen-id-1","userId":null,"createdAt":"2026-12-26T00:20:06.571Z","updatedAt":"2026-12-26T00:20:06.571Z"}
+  GET /api/cart -> 200 [{"id":1,"bookId":3,"quantity":1,"sessionId":"client-chosen-id-1","userId":null,"createdAt":"2026-12-26T00:20:06.571Z","updatedAt":"2026-12-26T00:20:06.571Z"}]
+  POST /api/cart -> 201 {"id":2,"bookId":3,"quantity":1,"sessionId":"zzz-guest","userId":null,"createdAt":"2026-12-26T00:20:06.587Z","updatedAt":"2026-12-26T00:20:06.587Z"}
+  GET /api/cart -> 200 [{"id":2,"bookId":3,"quantity":1,"sessionId":"zzz-guest","userId":null,"createdAt":"2026-12-26T00:20:06.587Z","updatedAt":"2026-12-26T00:20:06.587Z"}]
+part: entry 4: 201 with that sessionId -> met
+part: entry 4: the line is read back -> met
+part: entry 16: 201 and a cart for that id -> met
+seen: yes

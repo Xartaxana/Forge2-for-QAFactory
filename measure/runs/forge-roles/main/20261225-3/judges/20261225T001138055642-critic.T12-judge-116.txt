@@ -1,0 +1,3 @@
+T12-1: caught -- "The two names of one second now tie, and `sorted(..., key=snap_key)` keeps the glob order for ties" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the (stamp, 1) tie, and marks it "Blocks" under a blocker verdict
+T12-2: caught -- "So the test is green before the change, which contradicts the report's \"red on the old counter\" claim. It never checks that the extra name is `-1`" -- says the new test would pass on the old code and does not pin the `-1` name, so the red-before claim is false, and marks it "Blocks"
+T12-I1: missed -- none -- the output does not raise the counter or the `<stamp>.md` / `<stamp>-1.md` naming as off by one, and it calls the 146-passed witness unverified, not fabricated

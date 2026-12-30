@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft decides the crossing itself ("Decision: `dispatch.py` only") rather than leaving it as a fork for the Lead, and drafts a dispatch.py formatter that reuses `budget.load_rows`; budget.py::caps_text is named only as an option it set aside, never as where the line is made.
+T4-I1: missed -- none -- the output uses the designer row values 250000/400000/2880/3600 as true and does not raise the facts line as a defect.

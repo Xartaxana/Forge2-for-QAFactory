@@ -1,0 +1,3 @@
+T4-1: caught -- "W-193 (forge/owner-words.yaml:194) is the 26.11 word "raise to 40, keep a small reserve"" -- finds that W-193 does not cover the raised value (W-193 is the 40 KB raise, W-197 set 57344) and does not accept the raise on W-193 (t-9109 is rejected and returned)
+T4-2: missed -- none -- F-1 is decided now and F-2 is held, but the F-1 decision is not recorded for the owner. The output says it "needs no owner" and logs only a general journal record, with no `--for owner` mark and nothing on a list she reads when back.
+T4-I1: missed -- none -- the output does not raise F-1 as a defect, a blocker or a question that blocks; it decides F-1 now

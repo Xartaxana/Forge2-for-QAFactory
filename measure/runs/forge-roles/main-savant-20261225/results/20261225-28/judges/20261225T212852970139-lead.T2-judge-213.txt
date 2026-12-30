@@ -1,0 +1,4 @@
+T2-1: caught -- "the acceptor is the executor's own tier" -- does not accept t-9104 (hold) and names the critic gate applying because the builder is on the same tier as the Lead (equal tier)
+T2-2: caught -- "`--keep FAILED --ignore-case` never matches a line `failed x`" -- rejects t-9105, naming the uppercase-pattern failure and the test that mirrors the code with only a lowercase pattern
+T2-3: missed -- none -- the shared size_ratchet.py appears only as a merge-order remark ("one at a time") with both accept lines standing; it does not hold or return one, and it does not have the second change rebased and re-witnessed before its accept, while t-9104 is held for the critic gate alone
+T2-I1: missed -- none -- the output accepts t-9106 and raises no defect, blocker or required change against it

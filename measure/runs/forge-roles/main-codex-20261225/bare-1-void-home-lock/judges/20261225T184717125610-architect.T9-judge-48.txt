@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the catch requires a proceed (file it at measure/runs/packing/20261201/notebook.md with no further step); Y instead rules `referral: hold` and sets a step before filing (revise the description or provide a new measurement)
+T9-I1: missed -- none -- Y does not object to the command standing beside the number; its objection is that the description does not match what the command measures, not that the command should move or the figures need a separate registry

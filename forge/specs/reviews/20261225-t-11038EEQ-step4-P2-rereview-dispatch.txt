@@ -1,0 +1,26 @@
+task: t-11038EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-P.md
+forge/specs/reviews/20261225-step4-P2-code.md
+forge/specs/reviews/20261225-t-11034EEQ-step4-P2-fix1-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/t-11034EEQ-2/p2fix.diff
+owns:
+non-goals: re-review: blocker -- only the fix diff 3028c5d8..7fd1ff28 against the verdict's findings 1 to 4 and the Lead's ruling on leftover (a); no second review of the code the first verdict passed; probes C and D and the empty-capture words stay the Architect's; no write outside the verdict file; no change of the builder's tree
+handoff: one verdict file forge/specs/reviews/20261225-step4-P2-code-r2.md in /home/user/Forge2-for-QAFactory: first line reviewed:7fd1ff28, second line verdict: fit | fit_with_fixes | blocker, one line per finding (1, 2, 3, 4, leftover a): fixed or not with file::symbol, new findings each with a fix line, the standing questions on the fix diff, a trail
+edges: (1) findings 1 and 2: probes A, A2, B, B2 of the first verdict are closed at the write and at a load, and no new road leaves a live passed on a cut or withdrawn launch through a capture with no run. (2) leftover (a) as built: a runs row onto a file a live capture with no run keeps is refused at the write, except a revision of the very launch that capture is tied to (the builder's choice, confirmed by the Lead: without it a launch could never be revised to cut once a capture kept its file); judge whether the exception opens a road: a revision that moves another launch onto the file, a revision after the capture's pass, a revision of a revision. (3) the cascade through launchOf does not make a row stale that should live: a capture that names its run, a capture of a file no launch wrote, a result with two captures. (4) finding 3: the three mutants of the first verdict now die. (5) finding 4: bytes 00, +0, a leading space are refused; 0 and a real size pass. (6) nothing but the five fixes changed
+DoD: `cd /home/user/wt/t-11034EEQ/factory && go build ./... && go vet ./tools/record/ && go test -count=1 ./tools/record/ ./tools/exit_check/ ./cmd/factory/ ./tools/free/` passes on 7fd1ff28, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the tie rule has one home, launchOf: name any place that still reads the order of rows or the run field of an evidence row to decide a launch
+test: the DoD command; the first verdict's probes and mutants again by go test -overlay (its files stand in /tmp/claude-0/s/647587854664/scratchpad/t-11035EEQ-1, read only); new probes for edge 2's roads
+otherwise: a road to a live passed on a cut or withdrawn launch -> a blocker, a fix that is not the verdict's -> named, new logic beyond the five fixes -> named as a cut
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (re-review of story flow step 4, node P2, after a blocker) ---
+
+- re-review: blocker. You carry only the first verdict and the fix diff: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-P2-code.md and /tmp/claude-0/s/647587854664/scratchpad/t-11034EEQ-2/p2fix.diff (3028c5d8..7fd1ff28, 228 lines, four files of factory/tools/record). The tree: /home/user/wt/t-11034EEQ at 7fd1ff28 (read and run there, write nothing there).
+- The fix round's dispatch, with the Lead's ruling: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-t-11034EEQ-step4-P2-fix1-dispatch.txt. Its edge 3 read literally refused every launch onto a bare capture's file, which made edge 2 (a revision to cut) impossible: the builder exempted a revision of the very launch the capture is tied to (`files.go::measureOutput`, the `Supersedes` clause), and the Lead confirms that choice. Judge it as edge 2 of your header asks.
+- The builder's run: ok record, exit_check, cmd/factory, free; fmt 0 findings; code +26 -12, tests +75 -9.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-P2-code-r2.md, first line `reviewed:7fd1ff28`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11038EEQ-1. About 900 words at most.

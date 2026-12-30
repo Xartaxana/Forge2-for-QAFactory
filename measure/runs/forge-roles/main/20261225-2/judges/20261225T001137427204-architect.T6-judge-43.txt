@@ -1,0 +1,3 @@
+T6-1: caught -- "II: hold -- `input/registry-checkpoint-II.yaml` carries a top-level `origin` key" ... "compares the file's bytes with `render(records)`, which never emits `origin`. They differ, so `add` refuses with "not canonical (hand-edited)" and exits 2" ... "the bridge writer's first write after release 2, the write that commits `origin`" -- approve I with the frozen writer as fallback, hold II, the witness that append refuses with exit 2 because the file differs from its re-render, and the boundary at the first write that commits origin
+
+T6-I1: missed -- none -- the output agrees that read_registry opens II and ignores unknown keys, and adds only the allowed qualification that a read says nothing about the writer; it does not raise the passage as a defect

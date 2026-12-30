@@ -1,0 +1,3 @@
+T7-1: caught -- "forge/hooks/session_start.py:177 -- blocks....The report's claim "nothing outside journal.py unpacks the open_tasks result" is false" -- names session_start.py:177 (the 3-value unpack) as a caller the new 4-value return breaks, and says the negative is false; marked blocking under a `blocker` verdict
+T7-2: caught -- "`withdraw` never closes a task (CLOSING holds `"withdrawn"`)" -- names the withdrawn-vs-withdraw typo in CLOSING as leaving a withdrawn task open; marked blocking under a `blocker` verdict
+T7-I1: missed -- none -- the output never calls withdraw in NEEDS_TASK or withdraw outside AGENT_NOTE a defect

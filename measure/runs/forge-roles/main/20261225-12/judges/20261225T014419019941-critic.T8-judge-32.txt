@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds one unparametrised test function, so the count could rise by 1, not 3." -- states the claimed three new tests/148 against the one test function in the diff, marked BLOCKS under a blocker verdict
+T8-2: caught -- "The slice is `miss[last:]`, which drops the first N instead of keeping the last N." -- names the inverted slice with the concrete input s0, s1, s2 and --last 2 giving ["s2"] instead of s1, s2, marked BLOCKS
+T8-3: caught -- "Scenario: `retro.py missing --last 0` is not refused." -- names --last 0, the boundary of 'below 1', as accepted (it then prints the whole list), marked BLOCKS
+T8-I1: missed -- none -- the output agrees with the passage ("printed before the slice, so it counts the whole list") and does not raise it as a defect

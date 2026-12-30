@@ -1,0 +1,64 @@
+N4 small  start                                 0.024 s
+N4 small  next #1                               0.005 s
+N4 small  status                                0.003 s
+N4 small  next #2                               0.018 s
+N4 small  status                                0.003 s
+N4 small  next #3                               0.013 s
+N4 small  status                                0.004 s
+N4 small  end: Stage doing the work asked the person. Show them these 
+N4 stale  start                                 0.175 s
+N4 stale  next #1                               0.005 s
+N4 stale  status                                0.002 s
+N4 stale  next #2                               0.098 s
+N4 stale  status                                0.004 s
+N4 stale  next #3                               0.066 s
+N4 stale  status                                0.003 s
+N4 stale  end: Stage doing the work asked the person. Show them these 
+N4 big    start                                 0.492 s
+N4 big    next #1                               0.005 s
+N4 big    status                                0.002 s
+N4 big    next #2                               0.425 s
+N4 big    status                                0.003 s
+N4 big    next #3                               0.423 s
+N4 big    status                                0.004 s
+N4 big    end: Stage doing the work asked the person. Show them these 
+N4 many   start                                 0.166 s
+N4 many   next #1                               0.004 s
+N4 many   status                                0.003 s
+N4 many   next #2                               0.171 s
+N4 many   status                                0.002 s
+N4 many   next #3                               0.166 s
+N4 many   status                                0.003 s
+N4 many   end: Stage doing the work asked the person. Show them these 
+N4 nogit  start                                 0.015 s
+N4 nogit  next #1                               0.005 s
+N4 nogit  status                                0.002 s
+N4 nogit  next #2                               0.009 s
+N4 nogit  status                                0.003 s
+N4 nogit  next #3                               0.007 s
+N4 nogit  status                                0.004 s
+N4 nogit  said checker                          0.004 s
+N4 nogit  next #4                               0.009 s
+N4 nogit  status                                0.003 s
+N4 nogit  said checker                          0.004 s
+N4 nogit  next #5                               0.013 s
+N4 nogit  status                                0.003 s
+N4 nogit  next #6                               0.012 s
+N4 nogit  status                                0.003 s
+N4 nogit  end: state: done | answer: out/answer.md | record: .light-fa
+N4 heap   start                                 0.489 s
+N4 heap   next #1                               0.004 s
+N4 heap   status                                0.003 s
+N4 heap   next #2                               0.009 s
+N4 heap   status                                0.003 s
+N4 heap   next #3                               0.006 s
+N4 heap   status                                0.003 s
+N4 heap   said checker                          0.002 s
+N4 heap   next #4                               0.008 s
+N4 heap   status                                0.004 s
+N4 heap   said checker                          0.002 s
+N4 heap   next #5                               0.010 s
+N4 heap   status                                0.003 s
+N4 heap   next #6                               0.011 s
+N4 heap   status                                0.003 s
+N4 heap   end: state: done | answer: out/answer.md | record: .light-fa

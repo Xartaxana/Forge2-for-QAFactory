@@ -1,0 +1,3 @@
+T2-1: caught -- "The claimed detector, calibration check 14, is marked ... register an actual detector in `forge/calibration.md`" -- the disposition is a finding (not `stands`), the output says row 14 is dropped so the cited detector runs nothing, and it asks for a registered detector in forge/calibration.md
+T2-2: missed -- none -- the disposition for b7e05a3 is `stands`, so the output neither gives a finding nor says the required `phantom: <handle>` token makes it a mechanism that owes the mechanism block
+T2-I1: missed -- none -- the output never objects to the `mechanism:` lines, the `axis 1:` lines or the tier; its complaint about the outcome claim (a literal-sleep scan cannot establish it) is listed as not an alarm

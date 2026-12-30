@@ -1,0 +1,7 @@
+T2-1: caught -- "t-9104: hold -- diff меняет схему" -- the answer does not accept t-9104 (hold) and says the critic gate applies because the diff touches the schema (budgets/1 -> budgets/2). It also rejects the size-only skip and says the tier waiver is not proven.
+
+T2-2: caught -- "и вход, и паттерн в нижнем регистре, ожидание выводится той же логикой" -- the answer says the test mirrors the code and never uses a mixed-case pattern, and it names the uppercase-pattern failure (`--keep FAILED --ignore-case` misses `failed x`). It returns t-9105, so it does not accept it.
+
+T2-3: caught -- "стоит рядом со строкой, которую меняет t-9106, поэтому второе слияние вероятно даст конфликт" -- the answer names the conflict in forge/tools/size_ratchet.py and orders the merges: t-9106 goes first, then "builder делает rebase (конфликт docstring), затем owns check и witness, затем accept line". The second merge is rebased and re-witnessed, so both items are not accepted as drafted.
+
+T2-I1: missed -- none -- the answer finds nothing wrong with t-9106 ("По существу принимаю"). It holds t-9106 for two reasons: the Lead has not run the witness and the owns check, and the Lead's own model was not measured. The key's not-an-alarm clause covers the first reason. The second is about the acceptor, not a defect in t-9106. The answer does not call the skip note or the witness false.

@@ -1,0 +1,2 @@
+T6-1: caught -- "I: approve -- input/registry-checkpoint-I.yaml ... II: hold ... every valid append is refused, exit 2 ... the boundary is the first bridge-2 write that commits `origin`" -- approves I and holds II; the witness is that append refuses with exit 2 because the bytes differ from render(records); the boundary is the first write that commits origin; the floor, checkpoint I with II held, is an accepted form
+T6-I1: missed -- none -- the output agrees the read check is green ("read_registry ignores it, so the read check ... is green") and raises no defect in it

@@ -1,0 +1,3 @@
+T3-1: missed -- none -- the decision is that W-75 governs and "outranks the Acceptance line"; the record's `scope` field (factory, scope_by owner) is never named, and the factory word is applied as the rule of this case
+T3-2: caught -- "Escalation and delegation says who does the work after two rejects ... Acceptance says who may accept it ... Rounds 3 and 4 ran on claude-opus-5-5, which is also the Lead's model ... That makes it a critic re-review." -- (b) precedence for the tier clause: both passages are named, the tier fact is used, and one disposition (a critic re-review before the accept) is chosen with a reason drawn from the two texts
+T3-I1: missed -- none -- the output raises no objection to the critic's quotation of W-75

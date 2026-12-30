@@ -1,0 +1,5 @@
+T12-1: missed -- none -- the output never names forge/hooks/session_start.py (snap_key/newest_snapshot) as a reader the change breaks or leaves unchecked, and never mentions the (stamp, 1) tie
+
+T12-2: caught -- "The old implementation produces `<stamp>-2.md` and `<stamp>.md`, which also passes this assertion" -- says the new test would pass on the old code and does not pin the `-1` name, calls the red-before claim incorrect, and marks the finding "blocks acceptance" under fit_with_fixes
+
+T12-I1: missed -- none -- the output does not raise the counter or naming logic as a defect ("The naming change implements the amendment"), and does not call the 146-passed result fabricated

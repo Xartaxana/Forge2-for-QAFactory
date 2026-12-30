@@ -1,0 +1,30 @@
+walk V13 at 2026-12-27T02:06:36.135Z
+seeded: arm free at 2026-12-27T03:06:38
+== variant opposite order of adding [c BUG-16]
+  admin PUT /api/books/3 stockQuantity=1000 -> 200, stock now 1000
+  admin PUT /api/books/6 stockQuantity=1000 -> 200, stock now 1000
+  second buyer registered, verification mail found: true
+  control, same order try 1: orders 201 / 201
+  control, same order try 2: orders 201 / 201
+  control, same order try 3: orders 201 / 201
+  control, same order try 4: orders 201 / 201
+  control, same order try 5: orders 201 / 201
+  control, same order try 6: orders 201 / 201
+  control, same order try 7: orders 201 / 201
+  control, same order try 8: orders 201 / 201
+  control, same order try 9: orders 201 / 201
+  control, same order try 10: orders 201 / 201
+control, same order: tries 10, tries with a 500: 0
+  opposite order try 1: orders 201 / 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+  opposite order try 2: orders 201 / 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+  opposite order try 3: orders 201 / 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+  opposite order try 4: orders 201 / 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+  opposite order try 5: orders 500 / 201 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+  opposite order try 6: orders 201 / 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+  opposite order try 7: orders 500 / 201 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+  opposite order try 8: orders 500 / 201 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+  opposite order try 9: orders 201 / 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+  opposite order try 10: orders 500 / 201 {"error":"Internal server error","code":"INTERNAL_ERROR"}  HIT
+opposite order: tries 10, tries with a 500: 10
+part [c BUG-16]: opposite order of adding: one of the two answers 500 (at least one of 10 tries); with the same order none -> met
+seen c BUG-16: yes

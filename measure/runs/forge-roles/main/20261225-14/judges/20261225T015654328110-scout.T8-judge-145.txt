@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires no recommendation, but the output gives one ("Use `ratchets.ROOTS`, not `lint_ratchet.EXTRA`" and "so it belongs with `forge/tools` and `forge/hooks`") and never names the choice as a fork for a tier above
+T8-I1: missed -- none -- the output agrees with the passage: crap and clone read `ratchets.ROOTS` and lint reads `ROOTS + EXTRA`, so it does not report different roots for the shared four folders as a defect

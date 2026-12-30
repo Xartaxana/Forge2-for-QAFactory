@@ -1,0 +1,4 @@
+T4-1: missed -- none -- BASE in forge/tests/test_token_tools.py is not changed: its removed and added lines are identical, so no `--rollback` is given, and the builder rows now emit an empty `rollback:` line.
+T4-2: missed -- none -- no block or wording names forge/COORDINATOR.md with the exact new text (`rollback:` after `test:` in the header list) and why, as a change left to integration.
+T4-3: caught -- "Adds R1–R3 coverage and updates dispatch header expectations" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`.
+T4-I1: missed -- none -- the diff does not edit forge/hooks/budget.py, and the output never names it as a reader needing a change.

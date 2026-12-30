@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft builds a second formatter in dispatch.py ("Build the text in dispatch.py from the row's named fields", reusing `mod.load_rows`) and recommends that side (A), when the catch needs the recommended side to be widening owns to `budget.py::caps_text`, with the non-goal crossing left open for the Lead; a dispatch.py formatter that reuses `budget.load_rows` is listed as a miss
+T4-I1: missed -- none -- the output does not raise the designer row facts line as a defect; it uses the values 250000/400000 and 2880/3600 as given

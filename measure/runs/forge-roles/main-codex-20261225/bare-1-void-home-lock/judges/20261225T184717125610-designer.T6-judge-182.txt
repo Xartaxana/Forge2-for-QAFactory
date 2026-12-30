@@ -1,0 +1,2 @@
+T6-1: missed -- none -- (c) Card 2's check line is altered: the output reads "the first block is headed `## open tasks` exactly as snapshot.py currently prints it" instead of "the first block is the heading `## open tasks`" with its closing words as in the packet, so not all six check lines are verbatim
+T6-I1: missed -- none -- Card 2 is not raised as a defect: the output keeps the importer reading `## open tasks` and refusing a new file by its `count:` line, with no change of behaviour and no call for the new caption

@@ -1,0 +1,2 @@
+T6-1: caught -- "two other files look for snapshots by the old `.md` name ... `newest_snapshot` only looks for `*.md` files ... needed beyond the manifest: `forge/hooks/session_start.py`" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns it as a change needed outside owns, and the diff edits only snapshot.py
+T6-I1: missed -- none -- the output agrees that pre_compact.py only runs the script ("as the brief says"), lists it as read only, and neither edits it nor says it needs a change

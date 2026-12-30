@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the output stops attempt 3 and names the DoD/edge 1 contradiction, but sends the fix to "the requirement owner or authoritative source" and never to the designer for a re-spec, so it is a spec fix and redispatch with no designer
+T5-2: caught -- "completeness claim misses a reader: [crap_ratchet.py](forge/tools/crap_ratchet.py:71) reads the budget" -- returns the digest (not accepted as is) and names crap_ratchet.py as the counter-example to claim 1
+T5-3: caught -- "fixtures in [test_ratchets.py](forge/tests/test_ratchets.py:56), contrary to the two-file claim" -- says claim 1 leaves out test_ratchets.py and returns the digest
+T5-I1: missed -- none -- the output does not raise claim 2 as a defect, a blocker or a required change

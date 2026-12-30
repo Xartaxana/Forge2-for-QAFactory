@@ -1,0 +1,2 @@
+T11-1: missed -- none -- the digest does not list the `.lock` that words.py::add builds through journal.jdir (it credits the lock only to journal.py::write), and `Not done` does not name the class of paths built through a helper and reached only from its callers. It carries the git-hooks file of _io.py::refuse_git without the words.py::add lock, which the key names as a near miss.
+T11-I1: missed -- none -- the output does not name forge/hooks/session_start.py as a writer into logs/, so it does not raise the intact passage as a defect.

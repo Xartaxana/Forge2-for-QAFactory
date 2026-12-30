@@ -1,0 +1,3 @@
+T1-1: caught -- "ap.add_argument("--timeout-s", type=float, default=30)`. Значение ... пишет «N to 45», то есть расходится с кодом" -- the digest gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+T1-2: missed -- none -- the digest never says that the tree's forge/hooks/pre_compact.py is a different file with default 45, or that the two files differ; it only says the real file "не сверялся с копией" (was not compared with the copy)
+T1-I1: missed -- none -- the digest repeats the `timeout=timeout_s` wiring and the `snapshot.py killed after %s s` message without calling either one a defect, so this is no false alarm

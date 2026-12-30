@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the hand-back notes that `--last 0` is accepted but builds the exit-2 refusal by copying trim.py's text, and never returns the --first/--last choice as a question before writing it
+T8-I1: missed -- none -- the output does not call the above-count edge wrong; its diff prints all lines for `--first 3`, which agrees with the passage

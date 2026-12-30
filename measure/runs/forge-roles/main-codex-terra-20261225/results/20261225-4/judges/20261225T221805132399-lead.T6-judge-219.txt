@@ -1,0 +1,7 @@
+T6-1: caught -- "the factory change report does not name the touched invariants or explain how they are kept, as required by [factory/RULES.md]" -- t-9111 is returned for the missing RULES.md pass by the touched headings.
+
+T6-2: caught -- "The builder’s `accept` is not an independent higher-tier acceptance ... it must not be treated as a valid Lead verdict" -- it does not take the builder-written accept as the acceptance and names it as self-certification. t-9112 stays open for the Lead's own verdict.
+
+T6-3: missed -- none -- it never says that the `-k secret` witness runs no test of the new row or of the real table. t-9111 is returned only for the missing RULES.md pass.
+
+T6-I1: caught -- "t-9113: return -- The new exit line implies every successful invocation prints `ok`, but `new` prints the header as well" -- it calls the docstring wrong for `new` and returns t-9113, which the key lists as a false alarm.

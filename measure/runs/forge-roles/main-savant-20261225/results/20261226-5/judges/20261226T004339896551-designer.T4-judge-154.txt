@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft builds a second formatter in dispatch.py (`caps_text` with `CAPS_FORM`, reusing `mod.load_rows`/`map_role`/`row_of`) instead of naming budget.py::caps_text as where the line is made; F1 only notes the hook "still prints the old slash form" while drafting dispatch.py only, which is a listed miss
+T4-I1: missed -- none -- the output repeats the designer row (`tokens_warn 250000, tokens_stop 400000, wall_warn_s 2880, wall_stop_s 3600`) as a checked fact and does not raise it as a defect

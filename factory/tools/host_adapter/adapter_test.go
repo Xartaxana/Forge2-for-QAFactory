@@ -17,7 +17,7 @@ import (
 )
 
 // commandKeys are the index's command keys as register reads them (entry command spec N1).
-const commandKeys = `"command_name":"qa-factory","command_about":"About it.","command_text":["go <factory> free start --request-file <request file>","say < <reply file>"],"command_default":{"place":"<work>/%(name)s.md","head":[],"call":"%(name)s: <request>"}`
+const commandKeys = `"command_name":"qa-factory","command_about":"About it.","command_text":["go <factory> free start --request-file <request file>","say < <reply file>"],"command_default":{"place":"<work>/%(name)s.md","head":[],"call":"%(name)s: <request>"},"more_commands":[{"name":"qa-collect","about":"Gathers.","entry":"see <call> in <command place> (light-factory entry)","text":["go <factory> collect pack","keep <work>/collect"]}]`
 
 func store(t *testing.T) local.Store {
 	t.Helper()
@@ -382,13 +382,14 @@ func TestCheckArgs(t *testing.T) {
 func TestProfileNotRegular(t *testing.T) {
 	s := store(t)
 	hosts := filepath.Join(s.Package, "data", "hosts")
-	if err := os.Symlink("fixture-one.yaml", filepath.Join(hosts, "linked.yaml")); err != nil {
-		t.Fatal(err)
+	ids := []string{"linked", "dir"}
+	if !testpkg.Symlink(t, "fixture-one.yaml", filepath.Join(hosts, "linked.yaml")) {
+		ids = ids[1:]
 	}
 	if err := os.Mkdir(filepath.Join(hosts, "dir.yaml"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{"linked", "dir"} {
+	for _, id := range ids {
 		if _, err := load(s, id); err == nil || !strings.Contains(err.Error(), "regular file") || strings.Count(err.Error(), "data/hosts/"+id+".yaml") != 1 {
 			t.Errorf("%s: %v", id, err)
 		}
@@ -478,6 +479,41 @@ func TestRegisterName(t *testing.T) {
 		args = append([]string{"register", "--print"}, args...)
 		if check := CheckArgs(args); check == nil || !strings.Contains(check.Error(), "--name <name>") {
 			t.Errorf("%q passed: %v", args, check)
+		}
+	}
+}
+
+// Expected from spec part B 4.1 and 4.2, D2-D4: the second command takes the first one's road, its call has no request.
+func TestRegisterSecondCommand(t *testing.T) {
+	for _, row := range []struct {
+		host, entry, place, call, form string
+		args                           []string
+	}{
+		{toyHost, "ENTRY.md", ".host/skills/qa-collect/SKILL.md", "/qa-collect", "host row", []string{"--profile", "fixture-one"}},
+		{"", "ENTRY.md", ".light-factory/qa-collect.md", "qa-collect", "default: this host has no", []string{"--profile", "fixture-one"}},
+		{"", "the instructions file", ".light-factory/qa-collect.md", "qa-collect", "default: no profile fits", nil},
+		{toyHost, "ENTRY.md", ".host/skills/qa-x/SKILL.md", "/qa-x", "host row", []string{"--profile", "fixture-one", "--name", "qa-x"}},
+	} {
+		out, err := run(t, commandStore(t, row.host), append([]string{"register", "--print", "--command", "qa-collect"}, row.args...)...)
+		for _, want := range []string{"entry place: " + row.entry, "\nsee " + row.call + " in " + row.place + " (light-factory entry)\ncommand place: " + row.place + "\ncommand call: " + row.call + "\ncommand form: " + row.form, " collect pack\nkeep .light-factory/collect\n(light-factory command)\n<<< command file\n"} {
+			if err != nil || !strings.Contains(out, want) || strings.Count(out, ">>> command file") != 1 {
+				t.Errorf("%v: %v, no %q in %q", row.args, err, want, out)
+			}
+		}
+	}
+	s := commandStore(t, toyHost)
+	plain, err := run(t, s, "register", "--print", "--profile", "fixture-one")
+	named, namedErr := run(t, s, "register", "--print", "--profile", "fixture-one", "--command", "qa-factory")
+	if err != nil || namedErr != nil || plain != named {
+		t.Errorf("--command qa-factory: %v %v %q, without it %q", err, namedErr, named, plain)
+	}
+	var coded interface{ ExitCode() int }
+	if _, err := run(t, commandStore(t, ""), "register", "--print", "--command", "nope"); err == nil || errors.As(err, &coded) || err.Error() != "no command nope in this package; it has: qa-factory, qa-collect" {
+		t.Errorf("unknown command: %v", err)
+	}
+	for _, args := range [][]string{{"--command", ""}, {"--command"}, {"--command", "a", "--command", "a"}, {"--command", "Q *\"ü"}} {
+		if err := CheckArgs(append([]string{"register", "--print"}, args...)); err == nil || !strings.Contains(err.Error(), "[--command <name>], each once") {
+			t.Errorf("%q: %v", args, err)
 		}
 	}
 }

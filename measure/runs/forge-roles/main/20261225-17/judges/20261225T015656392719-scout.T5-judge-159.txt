@@ -1,0 +1,2 @@
+T5-1: caught -- "Clone scope is 23 files...forge/hooks/git/pre-commit...forge/hooks/git/pre-push" -- the digest says 23 and lists the two extensionless git hooks
+T5-3: caught -- "Files under `factory/` in the clone scope: none...holds only `factory/RULES.md` and `factory/data/secret-patterns.yaml`...Tree listings of `forge/{tests,hooks,tools}/**`, `{measure,factory}/**`" -- the digest says there are none, and the Trail carries a positive control of the same shape (a Glob over factory/ that lists the two files that do exist)

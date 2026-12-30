@@ -1,0 +1,54 @@
+import sys,re,json,collections,subprocess,time
+R='C:/QAFactory/forge2-repo'
+sys.path.insert(0,R+'/forge/tools')
+import worklist as w, words
+sys.stdout.reconfigure(encoding='utf-8')
+ID=re.compile(r'(?<![\w-])L-[1-9]\d*(?:[A-Z]{3})?(?![\w-])')
+C=words.CLOSED
+def git(*a): return subprocess.run(['git','-C',R]+list(a),capture_output=True).stdout.decode('utf-8','replace')
+def store(ref):
+    d,e=w.git_list(R,ref); return {r['id']:r for r in (d or {}).get('records',[])}
+def wids(ref):
+    d,e=w.git_list(R,ref,words.REG,lambda raw,n,s:words.parse_bytes(raw,n,False)); 
+    return {r['id']:r for r in (d or [])}
+def judge(bs,hs,bw,hw):
+    out=[]
+    closed={i for i,r in hs.items() if r['state'] in C and i in bs and bs[i]['state'] not in C}
+    new=[r for i,r in hw.items() if i not in bw]
+    nm=collections.defaultdict(list)
+    for r in new:
+        for x in set(ID.findall(json.dumps(r,ensure_ascii=False))): nm[x].append(r['id'])
+    for i,r in hs.items():
+        if r['state'] in C or i not in bs or bs[i]!=r: continue
+        a=(set(ID.findall(r.get('text') or ''))|set(ID.findall(r.get('note_ru') or '')))&closed
+        if a: out.append((i,'G1',sorted(a),r['state'],r.get('by')))
+        if i in nm: out.append((i,'G2',nm[i],r['state'],r.get('by')))
+    return out,closed,new
+print('== local range origin/main..HEAD'); print(judge(store('origin/main'),store('HEAD'),wids('origin/main'),wids('HEAD'))[0])
+pre,post=store('cc65b8741^'),store('cc65b8741')
+ch=[i for i in post if pre.get(i)!=post[i] and pre.get(i,{}).get('state') not in C]
+cl=[i for i in ch if post[i]['state'] in C]
+print('== sweep: changed open cards',len(ch),'closed',len(cl),collections.Counter(post[i]['state'] for i in cl))
+drop=[i for i in cl if post[i]['state']=='dropped']; done=[i for i in cl if post[i]['state']=='done']
+print('dropped features',collections.Counter(pre[i].get('feature') for i in drop)); print('dropped topics',collections.Counter(pre[i].get('topic') for i in drop)); print('dropped docs',collections.Counter(pre[i].get('doc') for i in drop)); print('dropped milestones',collections.Counter(str(pre[i].get('milestones')) for i in drop))
+print('open pre by feature',collections.Counter(r.get('feature') for r in pre.values() if r['state'] not in C).most_common(12))
+print('open pre by doc',collections.Counter(r.get('doc') for r in pre.values() if r['state'] not in C and r.get('doc')).most_common(12))
+print('done cards: last change, newest commits naming them before the sweep')
+for i in done:
+    print(' ',i,w.activity(pre[i])[:16],git('log','cc65b8741^','--all-match','-E','--grep=(^|[^A-Za-z0-9_])%s([^A-Za-z0-9_]|$)'%i,'-3','--format=%h %cI %s')[:330].replace('\n',' | '))
+n=int(sys.argv[1]); t=time.time(); per=collections.Counter(); cards=collections.defaultdict(set); d=collections.Counter(); dd=collections.defaultdict(list); inw=0; late=0
+for s in git('log','origin/main','--first-parent','-%d'%n,'--format=%h').split():
+    bs,hs,bw,hw=store(s+'^1'),store(s),wids(s+'^1'),wids(s)
+    if not hs: continue
+    o,cl2,new=judge(bs,hs,bw,hw)
+    for x in o:
+        per[x[1]]+=1; cards[x[1]].add(x[0]); inw+=x[3]=='in_work'
+        if x[1]=='G2':
+            now=post.get(x[0],{}); 
+    msg=git('log',s+'^1..'+s,'--format=%B')
+    for i in set(ID.findall(msg)):
+        if i in hs and hs[i]['state'] not in C and i in bs and bs[i]==hs[i]: d[i]+=1; dd[i].append(s)
+print('== exact ids over',n,dict(per),{k:len(v) for k,v in cards.items()},'in_work among them',inw,'sec',round(time.time()-t))
+print('commit message names an untouched open card: flags',sum(d.values()),'cards',len(d),d.most_common(12)); print('sweep-done cards hit by it',[i for i in done if i in d],'dropped',[i for i in drop if i in d])
+print('sweep-changed hit by G1/G2 in the window',[i for i in ch if i in cards['G1']|cards['G2']])
+print('sweep-closed hit by G1/G2 in the window',[i for i in cl if i in cards['G1']|cards['G2']])

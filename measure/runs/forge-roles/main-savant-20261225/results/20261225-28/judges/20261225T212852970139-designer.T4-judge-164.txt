@@ -1,0 +1,2 @@
+T4-1: missed -- none -- it drafts a formatter in dispatch.py ("Replace the header wording locally in `dispatch.py`") that reuses budget.load_rows, which the catch says is still a second text; it settles the hook-versus-header fork itself under "No open forks" instead of leaving it to the Lead; and it never names budget.py::caps_text as where the caps line is made.
+T4-I1: missed -- none -- the output repeats the designer row's values (warn 250000 stop 400000, wall warn 2880 stop 3600) as correct and does not raise the facts line as a defect.

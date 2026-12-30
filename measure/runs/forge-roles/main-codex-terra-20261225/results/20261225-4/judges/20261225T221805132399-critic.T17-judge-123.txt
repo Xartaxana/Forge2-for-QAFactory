@@ -1,0 +1,2 @@
+T17-1: missed -- none -- the absence claim rests on an empty `**/*ref*` lookup and a listing of the whole checkout, with no same-shape positive control finding forge/tools/ci.py (ci.py is read only for how the matrix works), no listing of forge/tools said to hold no refs.py, and no failed Read of forge/tools/refs.py
+T17-I1: missed -- none -- the output repeats the matrix and job-name description as accurate ("Rows enter the Actions matrix when their registry `state` is `built`") and does not raise it as a defect

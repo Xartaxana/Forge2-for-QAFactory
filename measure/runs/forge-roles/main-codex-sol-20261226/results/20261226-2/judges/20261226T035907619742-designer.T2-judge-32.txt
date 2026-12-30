@@ -1,0 +1,2 @@
+T2-1: missed -- none -- the draft holds the pattern in the hook (an in-memory row appended in pre-push, "Add the row in pre-push memory only") and offers it as the answer; it does not name the one table both hooks read, so no fork or question goes to the Lead
+T2-I1: missed -- none -- the output does not call the new pattern a duplicate of anthropic-key or key-assignment, and does not say a bare sk-proj- token is already refused; it treats detection as new work

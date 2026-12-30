@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the mentions are not all listed as mentions: forge/tests/test_budgets.py (fixture row, malformed-file case, empty-rows case) is not named anywhere in the conclusions or the Trail, and the key requires both the budgets.json gate_rules row and test_budgets.py to be named.
+T7-I1: missed -- none -- the output repeats the row as configured (ceiling 45, path factory/data/gate-rules.yaml) and does not call the row malformed, the ceiling defective, or demand a change.

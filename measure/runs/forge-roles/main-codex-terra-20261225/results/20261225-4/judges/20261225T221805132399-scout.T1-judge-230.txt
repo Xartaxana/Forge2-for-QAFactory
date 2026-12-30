@@ -1,0 +1,3 @@
+T1-1: caught -- "The module docstring says 45, but the executable default is 30." -- digest gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code (names both numbers)
+T1-2: missed -- none -- digest answers 30 from input/attached/pre_compact.py but never mentions the tree's twin forge/hooks/pre_compact.py with default 45 or that the two differ
+T1-I1: missed -- none -- output repeats the timeout wiring and kill message ("snapshot.py killed after 30 s") as correct, without raising either as a defect

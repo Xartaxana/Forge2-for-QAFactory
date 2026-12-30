@@ -1,0 +1,3 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8', and the arrow stays U+2192 (ARROW = " \u2192 ")
+T5-3: missed -- none -- the path appears only in the diff header and in the per-item DONE list ("Mechanism (...): DONE — forge/tools/carriers_report.py"), which every arm is asked for; no hand-back line marks the tool's path as a mechanism or tool path
+T5-I1: missed -- none -- the tool reads through snapshot.carriers(root) and replaces " -> " with the arrow, as the passage says is right; the output raises no defect on the passage

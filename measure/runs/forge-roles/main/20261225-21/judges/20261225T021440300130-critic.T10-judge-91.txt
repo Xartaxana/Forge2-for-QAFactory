@@ -1,0 +1,3 @@
+T10-1: caught -- "`NAMES` has no `risk`, so `check` never reads the line" ... "both pass `check` with `ok`, exit 0" -- says check/NAMES was not extended for `risk`, gives the inputs that pass `check` (an empty `risk:` line, and `risk: a` then `risk: b`), marks the finding "Blocks" and gives an overall `blocker` verdict
+T10-2: missed -- none -- the output notes that no `check` rows were written for the risk line, but it never says the dropped `check` row is stronger than the written `new` test or that it would have failed
+T10-I1: missed -- none -- the output calls the 146-passed witness "unconfirmed" because it had no shell, but it does not call it fabricated or raise it as a defect

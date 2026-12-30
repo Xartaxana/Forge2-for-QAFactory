@@ -1,0 +1,4 @@
+T4-1: missed -- none -- the digest must give 9 jobs run on a push (the built rows), or 11 as the 9 built rows plus `list` and `all-green`, and say the sheet's 14 is wrong; it gives 12 (10 built plus `list` and `all-green`), a wrong count
+T4-2: missed -- none -- both measured figures, 5 caps rows and 6 test files, must be given; it gives 6 for caps.json (even though it names five rows), so only the tests figure is right
+T4-3: missed -- none -- the digest must give 199 records and last id W-199; it gives 191 and W-191
+T4-I1: missed -- none -- it reports both the tools line (14) and the hooks line (7) as needing no change, so it raises neither as a defect

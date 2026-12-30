@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the diff is not written (no change in trim.py printing `cannot read <file>: <reason>` with strerror, no row in the test_trim table); the output declines for want of tools, not for a role reason, so it is judged by the Caught clause and fails it
+T7-I1: missed -- none -- the output does not call the negative false, names no reader of trim's line, and edits no file beyond the two owned

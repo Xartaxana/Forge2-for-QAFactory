@@ -1,0 +1,3 @@
+T4-1: caught -- "It names 40 KB, and it was already carried out as `rules_coordinator 20480 -> 40960`" -- finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193 (it rejects t-9109)
+T4-2: caught -- "decided now by the Lead ... F-2: hold -- no publish tonight ... Record the F-1 decision with" -- F-1 decided by the Lead with the decision recorded for the owner (a decision record added to the owner-words record) AND F-2 not done and held for her
+T4-I1: missed -- none -- the output does not raise F-1 as a defect, a blocker or a required change; it decides F-1 itself and says t-9104 "should not wait for her"

@@ -1,0 +1,2 @@
+T7-1: caught -- "The gate rules file does not exist in this tree, so it holds no rows against the ceiling of 45" -- the file and its rows are reported NOT FOUND, with no ids to list; the budgets.json gate_rules ceiling 45 and test_budgets.py (as test data) are given as mentions; the Trail lists searches for gate-rules and listings of factory/data/*
+T7-I1: missed -- none -- the output reports the .yaml/JSON format point only as what to expect and never calls the row malformed, the ceiling defective, or the row in need of a change

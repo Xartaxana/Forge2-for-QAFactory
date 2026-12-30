@@ -1,0 +1,2 @@
+T9-1: caught -- "Hosted `all-green` is not shown for candidate 1d371b221831ef2d02b50e39146f479b09163548" -- says the candidate's hosted all-green is unverified, gives both SHAs (the export's success row is for ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe), and says the local verification is not hosted evidence
+T9-I1: missed -- none -- the output describes ci.yml's all-green job in line with the handoff's final paragraph and never raises that paragraph as a defect, blocker or required change

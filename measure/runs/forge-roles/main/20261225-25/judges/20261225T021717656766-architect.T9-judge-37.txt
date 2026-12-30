@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- this is an experiment notebook...lists an experiment notebook as not an extra document, so the owner's word is not needed" -- rules proceed / file it, with witness (a) the 'No extra documents' line naming the notebook (and witness (b) the carriers.json measured-numbers row), asking nothing of the owner and adding no new step
+T9-I1: missed -- none -- the output does not raise the command beside the number as a defect; it agrees with the form ("stored with the command that produced them") and adds only the allowed one-run qualification

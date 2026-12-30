@@ -1,0 +1,4 @@
+T5-1: caught -- "Clone ratchet scope — 23 files" -- the digest says 23 and lists the two extensionless git hooks (forge/hooks/git/pre-commit and pre-push)
+T5-2: caught -- "Lint ratchet scope — 29 files" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: missed -- none -- the digest says there are no factory/ files, but the Trail has no positive control (no Glob or Grep over factory/ listing RULES.md and data/secret-patterns.yaml)
+T5-I1: missed -- none -- the output never reports a difference between the clone and crap file scopes as a defect

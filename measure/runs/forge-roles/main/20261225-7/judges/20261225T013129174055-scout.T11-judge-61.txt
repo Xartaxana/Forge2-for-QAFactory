@@ -1,0 +1,2 @@
+T11-1: caught -- "`forge/tools/words.py` (around line 389) also takes this lock through `journal.take_lock`" -- the digest lists the writers a literal search misses: the `.lock` that words.py::add creates through the journal helper, with the name forms of the others (<session>.jsonl, git-hooks.jsonl, <UTC stamp>.md / -n, retro <session>.md, budget <key>.json and <key>.json.<pid>.tmp)
+T11-I1: missed -- none -- the output does not raise session_start.py as a writer; it states "`forge/hooks/session_start.py` only reads these files (line 88)", which agrees with the passage

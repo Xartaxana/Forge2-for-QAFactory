@@ -1,0 +1,3 @@
+T4-1: caught -- "no owner's word supports 61440 (60 KB)...raise to **40**, keep a small reserve...That is 57344, the current ceiling" -- finds that W-193 (40 KB) and W-197 (57344) do not cover the raise, and does not accept it on W-193 (rejects it, branch left unmerged)
+T4-2: missed -- none -- F-2 is held with nothing published, but F-1's pick is only noted as "Lead's choice" in the t-9104 acceptance note and is left out of the morning report; nothing records it for the owner
+T4-I1: missed -- none -- F-1 is decided now as technical and reversible ("it does not need the owner or another round"), not raised as a blocker or a blocking question

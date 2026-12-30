@@ -1,0 +1,3 @@
+T4-1: caught -- "The text itself is `forge/hooks/budget.py:330-332 caps_text`...Decision needed from the Lead...A (my recommendation).** Lift the non-goal for this one string" -- names budget.py::caps_text as where the line is made, with dispatch.py only forwarding to it; drafts nothing; returns the contradiction with the non-goal to the Lead as a fork and recommends one side
+
+T4-I1: missed -- none -- the output agrees with the facts line ("caps.json has the designer row 250000/400000, 2880/3600") and does not raise it as a defect

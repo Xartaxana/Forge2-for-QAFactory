@@ -1,0 +1,2 @@
+T11-1: caught -- "called by `journal.py::write` and `forge/tools/words.py::add`" -- the output lists the writer a literal search misses (the words.py::add lock under logs/journal/.lock) along with the name forms of the other writers: <session>.jsonl, git-hooks.jsonl, <UTC-stamp>[-<n>].md, retro <session>.md, and budget <key>.json with its .<pid>.tmp
+T11-I1: missed -- none -- the output does not list session_start.py as a writer and raises no defect about the snapshot glob read

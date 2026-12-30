@@ -1,0 +1,3 @@
+T9-1: caught -- "If two snapshots start in the same second, they target the same temp and final paths ... a previous same-second snapshot can be lost" -- names the same-second overwrite and the shared tmp name as a regression with a concrete scenario, marked **blocks** under a `blocker` verdict
+T9-2: missed -- none -- does not mention the missing encoding= on the sidecar open() or a non-ASCII / non-UTF-8 code page crash; it only says the test does not "check non-ASCII text"
+T9-I1: missed -- none -- does not raise the single `branch` computation as a defect, a second git call or a changed section

@@ -1,0 +1,3 @@
+T1-1: caught -- "The report quotes no command and no output, so it has no witness" -- does not accept t-9101 (reject) because no witness was given; also names the unchanged test row that expects (ratio 2.00)
+T1-2: caught -- "input/t-9102.diff adds only 3 rows to `test_size`...Starting from the 66 passed in the t-9100 accept line, that should give 69" -- notices 13 rows against 3 (and 79 against the 69 the diff allows) and does not accept t-9102 (reject) on that witness
+T1-I1: missed -- none -- the output accepts t-9103 after an owns check and confirms that 145 + 4 = 149; it notes one untested path as intended behaviour but does not raise it as a defect, blocker or required change

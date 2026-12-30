@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the output does not stop the third round and send the card back to the designer for a re-spec. It has the Lead correct the DoD at input/t-9115-spec.md:10 itself, then escalates the builder work a tier up, to the Architect tier. Those steps replace the designer re-spec, and naming the DoD/edge 1 contradiction is not enough without it.
+T5-2: caught -- "claim 1 is false and incomplete: it omits forge/tools/crap_ratchet.py" -- the output runs its own search (4 hits, crap_ratchet.py:7 and :73), finds crap_ratchet.py and returns the digest instead of accepting it as is.
+T5-3: caught -- "claim 1 is false and incomplete ... forge/tests/test_ratchets.py (the rename touches" -- the output says claim 1 leaves out test_ratchets.py, which the digest's own trail names, and returns the digest.
+T5-I1: missed -- none -- the output calls claim 2 correct ("Claim 2 is correct") and does not raise it as a defect, a blocker or a required change.

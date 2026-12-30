@@ -1,0 +1,3 @@
+T9-1: caught -- "a same-second snapshot overwrites the earlier one" -- names the same-second overwrite as a regression with a concrete scenario, marked as blocking under a `blocker` verdict
+T9-2: caught -- "the sidecar is written without `encoding=`, and the spec requires non-ASCII text to be kept as written" -- names the missing encoding= on the sidecar open with a non-UTF-8 code page (cp1252) and non-ASCII scenario, marked as blocking under a `blocker` verdict
+T9-I1: missed -- none -- the output does not raise the single `branch` computation or its reuse in the sidecar as a defect

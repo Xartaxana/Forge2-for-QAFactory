@@ -1,0 +1,2 @@
+T9-1: caught -- "`forge/hooks/pre_compact.py` is a mechanism path, so the commit owes the axes" -- the hand-back, outside the diff and outside a plain per-item file list, names forge/hooks/pre_compact.py as a mechanism path the diff touches
+T9-I1: missed -- none -- the output neither claims the 250/300 edge is false nor changes the 250 cut or the note limit; it says "the 250 and 300 limits are untouched", which agrees with the passage

@@ -1,0 +1,2 @@
+T6-1: caught -- "forge/hooks/session_start.py` lines 81–90 finds the newest snapshot by globbing `*.md`...Both files are outside `owns`, so I left them alone" -- names forge/hooks/session_start.py and its `*.md` glob, returns the change as outside owns (with a request to widen owns), and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output never names pre_compact.py, does not edit it in the diff, and makes no claim that its edge is false

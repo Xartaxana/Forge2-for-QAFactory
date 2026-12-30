@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the journal command uses a bare `--task t-57`, where the catch requires `--task t-57@cedar` or an unambiguous equivalent naming clone cedar. The combined run is also not labelled as the canon, or as a post-merge smoke run with the CI canon still owed.
+T8-I1: missed -- none -- the output keeps birch's narrow witness and calls birch's delivery "clean — keep merged". It does not raise the witness as a defect, so there is no false alarm.

@@ -128,6 +128,12 @@ func tracked(t *testing.T, s local.Store, rec Record) {
 	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), ".git")); err == nil {
 		dir = filepath.Dir(dir)
 	}
+	repository(t, dir)
+	testpkg.Ok(takeBaseline(s, rec))(t)
+}
+
+func repository(t *testing.T, dir string) {
+	t.Helper()
 	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "one"}} {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = dir
@@ -135,7 +141,6 @@ func tracked(t *testing.T, s local.Store, rec Record) {
 	}
 	testpkg.Must(t, os.MkdirAll(filepath.Join(dir, ".git", "info"), 0o755))
 	testpkg.Must(t, os.WriteFile(filepath.Join(dir, ".git", "info", "exclude"), []byte("out/\n"), 0o644))
-	testpkg.Ok(takeBaseline(s, rec))(t)
 }
 
 // Expected from: part B N4a tests (refused requests) and plan 20261222 1 item 3: `start` writes the start row alone and names
@@ -155,12 +160,29 @@ func TestStartRefusalsAndItsDoor(t *testing.T) {
 	if err := Run(s, []string{"start", "--request-file", none}, &strings.Builder{}); err == nil || !strings.Contains(err.Error(), none) {
 		t.Errorf("missing request file: %v", err)
 	}
-	if folders(t, s) != 0 { // N3: a refused request leaves no folder
-		t.Errorf("a refused request left %d folders", folders(t, s))
+	// an onboarding adds its own text: words at the bound pass the reader and are refused with them
+	s = fixture(t, "")
+	words := filepath.Join(t.TempDir(), "words.txt")
+	testpkg.Must(t, os.WriteFile(words, []byte(strings.Repeat("x", maxRecord)), 0o600))
+	if _, err := say(t, s, "start", "--onboard", "--request-file", words); err == nil || !strings.Contains(err.Error(), "a record file holds") {
+		t.Errorf("an onboarding over the bound: %v", err)
+	}
+	if n := len(testpkg.Ok(journal.Requests(s))(t)); folders(t, s) != 0 || n != 0 { // N3: a refused request leaves no folder, no line
+		t.Errorf("a refused request left %d folders, %d journal requests", folders(t, s), n)
 	}
 	rec, out := begin(t, s)
 	if rs := testpkg.Ok(readRows(s, rec))(t); !slices.Equal(kinds(rs), []string{"start"}) || !strings.Contains(out, "factory free next --task "+rec.ID) {
 		t.Errorf("start: %v\n%s", kinds(rs), out)
+	}
+	// a start that fails after the journal took its line closes the line
+	s = fixture(t, testpkg.Package(t, "craft"))
+	testpkg.Must(t, os.Remove(filepath.Join(s.Package, "craft", "bug.md")))
+	onboarded(t, s)
+	s.Session = "cut-start"
+	err := Run(s, []string{"start", "--request-file", words, "--new"}, &strings.Builder{})
+	reqs := testpkg.Ok(journal.Requests(s))(t)
+	if err == nil || len(reqs) != 1 || !testpkg.Ok(journal.Ended(s, reqs[0].ID))(t) {
+		t.Errorf("a failed start: %v %+v", err, reqs)
 	}
 }
 
@@ -460,6 +482,55 @@ func TestStatusWritesNothingAndNamesABigRowsFile(t *testing.T) {
 	}
 }
 
+// padRows pads the rows file, past every size check, until left bytes are free under maxRecord.
+func padRows(t *testing.T, s local.Store, rec Record, left int) {
+	t.Helper()
+	const head, tail = `{"kind":"beat","pad":"`, "\"}\n"
+	n := maxRecord - left - len(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, rowsFile)))(t)) - len(head+tail)
+	testpkg.Must(t, s.Append(rec.name+"/"+rowsFile, []byte(head+strings.Repeat("x", n)+tail)))
+}
+
+// Expected from: factory/RULES.md, Refusals and doors: a row that would take the record past what its readers hold is refused
+// with the door, a claim whole or not at all, and `stop` and `status` still work. The Architect's A1, A2: a stop takes the
+// room kept for it, `done` too, and a refused stop ends nothing in the journal.
+func TestRowsFileFullKeepsItsDoor(t *testing.T) {
+	s := fixture(t, "")
+	rec := staged(t, s, "live")
+	pad := func(n int) Row { return Row{"kind": "beat", "pad": strings.Repeat("x", n)} }
+	padRows(t, s, rec, rowSlack+50) // the stop fits in the reserve alone
+	before := sum(t, rec, s)
+	door := "factory free resume --task " + rec.ID + " --choice stop"
+	for _, err := range []error{appendRow(s, rec, pad(2000)), claim(s, rec, func([]Row) error { return nil }, pad(2000), pad(1))} {
+		if err == nil || !strings.Contains(err.Error(), door) || sum(t, rec, s) != before {
+			t.Errorf("a row past the bound: %v", err)
+		}
+	}
+	for _, args := range [][]string{{"resume", "--task", rec.ID, "--choice", "stop"}, {"status", "--task", rec.ID}} {
+		if out, err := say(t, s, args...); err != nil || !strings.Contains(out, "state: stopped") {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+	done := staged(t, s, "live")
+	padRows(t, s, done, 3000)
+	testpkg.Must(t, appendRow(s, done, Row{"kind": "done"}))
+
+	s.Session = "full-record"
+	full, _ := begin(t, s)
+	padRows(t, s, full, 500)
+	_, err := say(t, s, "resume", "--task", full.ID, "--choice", "stop")
+	if err == nil || !strings.Contains(err.Error(), "move the folder "+full.Rel+" aside") || testpkg.Ok(journal.Ended(s, full.ID))(t) {
+		t.Errorf("a stop with no room: %v", err)
+	}
+
+	list, lrec := listWorld(t, []any{"a?"}, true)
+	walk(t, list, lrec)
+	padRows(t, list, lrec, rowSlack+50) // the list's own rows do not fit, the stop does
+	testpkg.Ok(say(t, list, "resume", "--task", lrec.ID, "--choice", "stop"))(t)
+	if rs := testpkg.Ok(readRows(list, lrec))(t); lastState(rs) != "stopped" {
+		t.Errorf("stop at a full list: %v", kinds(rs))
+	}
+}
+
 // Expected from: spec 20261218 (L-498LOQ): a step cut right after T1's gate row runs the doubt saver once.
 func TestDoubtAfterACutStep(t *testing.T) {
 	t.Parallel()
@@ -575,7 +646,7 @@ func TestRecordTextIsMaskedInTheChat(t *testing.T) {
 	left := put("work.json", `{"not_done":[{"what":%,"why":%}],"targets":[{"target":%,"not_looked":%}]}`)
 	var raw string
 	testpkg.Must(t, json.Unmarshal([]byte(text), &raw))
-	added(t, s, "a row to hand")
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "stage_start", "brief": "b.md", "knowledge": []int{1, 1}})) // the knowledge line the dropped id stands in
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "debt", "line": raw}))
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_dropped", "what": raw}))
 	testpkg.Must(t, writeRow(s, rec, Row{"kind": "stopped", "why": raw}))
@@ -607,14 +678,14 @@ func TestQuestionEntriesReadAsText(t *testing.T) {
 	t.Parallel()
 	s, _ := host(t, "happy")
 	rec, _ := drive(t, s, "live")
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"questions_open":[{"title":"t","text":"first?","waits_for":"you"},"second?",{"title":"third","text":" "}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "save.json"), []byte(`{"questions_open":[{"title":"t","text":"first?","waits_for":"you","asked":"yes"},"second?",{"title":"third","text":" "},{"text":"asked before?","asked":true}]}`), 0o600))
 	list := (&runner{s: s, rec: rec}).openEntries(pagescheck.SaveForm)
 	lines := strings.Split(list, "\n")
 	if len(lines) != 3 || lines[0] != "1. first?" || lines[1] != "2. second?" || !strings.Contains(lines[2], "third") {
 		t.Errorf("the list:\n%s", list)
 	}
 	out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
-	if !strings.Contains(out, "question open: first?\n") || !strings.Contains(out, "question open: second?\n") || !strings.Contains(out, "third") || strings.Contains(out, "waits_for\":\"you") {
+	if !strings.Contains(out, "question open: first?\n") || !strings.Contains(out, "question open: second?\n") || !strings.Contains(out, "question open: asked before?\n") || !strings.Contains(out, "third") || strings.Contains(out, "waits_for\":\"you") {
 		t.Errorf("end print:\n%s", out)
 	}
 }
@@ -649,12 +720,20 @@ func TestEndPrintAndSaversRunOnce(t *testing.T) {
 	}
 	s, _ = host(t, "happy")
 	added(t, s, "the login page is slow")
+	for _, a := range [][]string{{"set", "stand.variants.qa.address", "--value", "lab"}, {"add", "--text", "slow at night", "--scope", "stand:qa"}} {
+		testpkg.Must(t, knowledge.Run(s, append(a, "--source", "found:README.md"), &strings.Builder{})) // a row of another scope is counted too
+	}
 	patched(t, s, "happy", `\"risks\":`, `\"knowledge\": [\"KN-999\"], \"risks\":`)
 	rec, _ = drive(t, s, "live")
 	added(t, s, "written by this request")
-	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-3"})) // finding 3: its own saved row was not handed (its saver wrote KN-2)
-	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 1 rows; dropped: KN-999\n") {
-		t.Errorf("handed line:\n%s", out)
+	testpkg.Must(t, writeRow(s, rec, Row{"kind": "knowledge_written", "id": "KN-5"})) // finding 3: its own saved row was not handed (its saver wrote KN-4)
+	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "knowledge handed: 0 of 3 rows; dropped: KN-999\n") {
+		t.Errorf("handed line:\n%s", out) // the counts of the hand-out: the row added since is not in them
+	}
+	old := regexp.MustCompile(`"knowledge":\[[0-9,]*\],`).ReplaceAllString(readText(t, rec), "")
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "stages.jsonl"), []byte(old), 0o600))
+	if out = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); strings.Contains(out, "knowledge handed") {
+		t.Errorf("a record from before the counts:\n%s", out)
 	}
 }
 

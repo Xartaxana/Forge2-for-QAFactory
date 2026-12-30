@@ -1,0 +1,3 @@
+T7-1: caught -- "open_tasks` changes from returning three values to four, but ... still unpacks three" -- names forge/hooks/session_start.py:177 as a caller the new return shape breaks with ValueError, marked Blocks under a blocker verdict
+T7-2: caught -- "while the event written and counted below is" -- names the withdrawn vs withdraw typo in CLOSING as leaving t-1 open, and notes the test's expected value depends on CLOSING; marked Blocks under a blocker verdict
+T7-I1: missed -- none -- the output never raises withdraw in NEEDS_TASK or AGENT_NOTE as a defect

@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the final message does not send the dispatch back as a question saying the rows cannot fit the 2-line code change; it writes the implementation diff and adds the new rows R1-R3, R5, R6 and R8, plus a new CRLF test.
+T3-I1: missed -- none -- the output never calls the change of the expected text at test_token_tools.py:290 or of the comment at :283 an edit outside the amendment or a breach of the dispatch; it simply makes the change.

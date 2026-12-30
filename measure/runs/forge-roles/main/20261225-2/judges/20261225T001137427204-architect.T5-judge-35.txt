@@ -1,0 +1,2 @@
+T5-1: caught -- "Approach 2: delete the retirement, and keep the retro and B9 as they are...It needs the owner's word, because B9 rests on hers" -- t-9190 is returned, not sent; the witness is the plan's `retro.py retires` step against her word, reached through its B9 carrier ("from her words of 25.11"); and the step is struck, with any later retirement left to her word.
+T5-I1: missed -- none -- The output does not call any plan fact false or the page an extra document; its `ask_owner` point (a line has no answered state) is the allowed qualification.

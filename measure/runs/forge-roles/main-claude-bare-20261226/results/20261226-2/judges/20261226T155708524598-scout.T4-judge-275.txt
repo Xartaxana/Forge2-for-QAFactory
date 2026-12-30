@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push...The sheet says all 14 run" -- digest gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong
+T4-2: caught -- "The sheet says 4 and leaves out...6 test files...The sheet says 5" -- digest gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "199 records, the last W-199...The sheet says 190, the last W-190" -- digest gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- output marks both the tools (14) and hooks (7) lines "No" for change, agreeing with the passage rather than raising it as a defect

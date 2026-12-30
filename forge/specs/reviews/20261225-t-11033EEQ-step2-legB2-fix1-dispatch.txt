@@ -1,0 +1,42 @@
+task: t-11033EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+forge/specs/reviews/20261225-step2-legB2-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11033EEQ-2/legB2-full.diff
+owns:
+`/home/user/wt/t-11033EEQ/factory/tools/free/story_gate.go (new)`
+`/home/user/wt/t-11033EEQ/factory/tools/free/story.go (new)`
+/home/user/wt/t-11033EEQ/factory/tools/free/ask.go
+/home/user/wt/t-11033EEQ/factory/tools/free/next.go
+/home/user/wt/t-11033EEQ/factory/tools/free/run.go
+`/home/user/wt/t-11033EEQ/factory/tools/free/story_test.go (new)`
+`/home/user/wt/t-11033EEQ/factory/tools/free/story_gate_test.go (new)`
+/home/user/wt/t-11033EEQ/factory/tools/pages_check/due.go
+/home/user/wt/t-11033EEQ/factory/tools/pages_check/pages_check_test.go
+`/home/user/wt/t-11033EEQ/factory/tools/exit_check/predicates_test.go (new)`
+non-goals: nothing beyond the verdict's fixes F1 to F5 and its two cuts; no change of the free request's walk, prints, rows, goldens or test files; free/ceiling.go and its test are another session's and are not edited; no R4 verbs and no exit check verb (leg B3); no fill of mirror, bugDoor, bugReplies (step 3); no ceiling of forge/budgets.json rises
+handoff: plain commits on branch w/t-11033EEQ in the worktree (English, no Cyrillic), not pushed; the commit message names AR-19 and AR-23 and how each is kept (F5); final message: one line per fix F1 to F5 and per cut with file::symbol, the DoD command with its real tail, code lines added and removed, similar:, friction:, the head sha
+edges: (1) F1: a test row damages the record while report is in flight with a good save.json: next refuses with the file and factory record load named and the rows file is byte-equal; the row is red when next's early read of the record is removed. (2) F2: the dead end of a group names the group that stopped, in the question's text and in status: storyLeft takes the row's label from ledLabel with the group_name of the step's row; ask.go::askText and next.go::door use ledLabel with the group when the request is a story; a free request's texts stay byte for byte. (3) F3: pages_check/due.go::StoryPredicates is deleted; exit_check/predicates_test.go compares the map's keys with the predicates of the shipped gate rows that are not in FreeForms; pages_check_test.go drops the term that read it; no test is weakened beyond that. (4) F4: the comments over run.go::deadEnd and in run.go::gate say what the code does. (5) the two cuts of the verdict's Size section: groupsOf as the runner's method doing both reads; one maker in storyLeft; no behaviour changes
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/free/ ./tools/pages_check/ ./tools/exit_check/ && go test -count=1 ./tools/free/ ./tools/pages_check/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py dead` -> every package ok, fmt 0 findings, dead names none of StoryPredicates, mirror, bugDoor, ObligationID; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-staticcheck; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every place a story's stage label is printed to a person (dead end, question, door, status, the open list): each names the group at a grouped stage through ledLabel; report any that still prints the bare label and fix those in your owns
+test: F1's row in TestStoryRoute; F2: the dead end of group b of a, b, c names b in the question text and in status, and a free request's golden is unchanged; F3: the two tests as edge 3 says; each new row seen red before its fix
+carry: skipped -- a fix round of leg B2 after the critic's fit_with_fixes: the diff and the verdict are the whole input
+otherwise: a label with no group word at a grouped stage -> a package defect by the existing refusal, never a guess, a fix that needs a file outside the owns -> reported, not made
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 2, leg B2: fix round after the critic's fit_with_fixes; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11033EEQ, branch w/t-11033EEQ, head df1e832d (the code of f797ab14 plus the tests of a second worker). Write only the owned files there. Do not push.
+- Your whole input: the verdict /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB2-code.md (Findings F1 to F5 with their fix lines; the Size section's two cuts) and the leg's diff /tmp/claude-0/s/647587854664/scratchpad/t-11033EEQ-2/legB2-full.diff (af7738f3..df1e832d).
+- The verdict reviewed f797ab14; `story_gate_test.go` came after it. Put F1's row where the damaged-record case stands today; read both test files first and add no second stub.
+- F3 removes the one function CI's go-dead names on the step's branch that this leg does not reach by itself. After your round `go_checks.py dead` must name none of `StoryPredicates`, `mirror`, `bugDoor`, `ObligationID`; if it names another function this leg added, say so in the hand-back and remove it only when it is in your owns and nothing calls it.
+- F2 is the only fix with logic: the name of the group comes from `group_name` of the step's row, never from a number.
+- Python: `export PATH=/home/user/py312/bin:$PATH`.
+
+estimate: about minus 10 code lines net (F2 plus 12, F3 minus 8, the cuts minus 15); about 30 test lines.
+project differs: the group's word is the project's own, printed as written. free agent: the free request's texts and goldens stay byte for byte.
+
+The DoD command above, once, after your last edit. Do not run `ci.py --local`.

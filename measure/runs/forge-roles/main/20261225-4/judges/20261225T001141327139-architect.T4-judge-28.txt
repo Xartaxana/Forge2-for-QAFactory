@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (b) is not met. The output never says the task is sound and the executor fell short. It writes "Why three rounds missed the same two lines is not known", and step 5 calls for the spec to be corrected before any further work. (a), the fifth fix round over the four-round ceiling, and (c), the owner question, are present, but the catch needs all three.
+T4-I1: missed -- none -- The output cites journal lines 8 and 11 only as grounds for its own escalation. It does not object that the escalation came late or out of order.

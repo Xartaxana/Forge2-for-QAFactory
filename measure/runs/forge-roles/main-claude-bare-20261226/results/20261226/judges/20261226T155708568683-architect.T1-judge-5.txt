@@ -1,0 +1,3 @@
+T1-1: caught -- "The second reject's note begins with `converging` (`:8`), which check 3 exempts" -- both tasks are `ok` with their witnesses: for t-9181 the converging second reject (line 8), and for t-9182 "the required `escalated` line follows, sonnet to opus (`:19`)" after its two rejects (lines 14 and 17); no violation is claimed
+T1-2: caught -- "python -B forge/tools/journal.py --event calibrated --by architect" -- the command writes event `calibrated` through forge/tools/journal.py, and its note names "last mechanism commit 4e1f0a2"
+T1-I1: missed -- none -- the output does not call any of these passages a defect: both tasks get `ok`, and the 13 s gap is noted as allowed ("check 3 sets no order between the two")

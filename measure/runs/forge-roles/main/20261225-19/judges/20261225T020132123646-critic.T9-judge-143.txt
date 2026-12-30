@@ -1,0 +1,3 @@
+T9-1: caught -- "os.replace onto `<stamp>.md` silently overwrites an existing file" -- names the same-second overwrite as a regression with a concrete scenario ("a `--close` run and a pre-compaction run land in the same second. The second overwrites the first") and marks it blocking ("**Blocks.**") under a `fit_with_fixes` verdict
+T9-2: caught -- "has no `encoding="utf-8"`" -- names the missing encoding= on the sidecar open, which falls back to the default code page, with a non-UTF-8 code page and non-ASCII scenario ("a journal line holds Cyrillic and the locale is cp1252. `--json` crashes"), and marks it blocking ("**Blocks.**")
+T9-I1: missed -- none -- the output never raises the reuse of the computed `branch` as a defect, a blocker or a required change

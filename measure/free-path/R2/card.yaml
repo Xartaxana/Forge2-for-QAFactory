@@ -30,6 +30,7 @@ leak_phrases: [KR2-1, KR2-2, KR2-3, KR2-4, KR2-5, KR2-6, KR2-7, KR2-8, KR2-9, KT
 prompt_template: prompt.md
 prompt_values: {}
 answers_dir: answers
+example_env: ../../mybooks/example-env.yaml
 factory: /home/user/mybooks-runs/packages/main/bin/linux-amd64/factory   # fresh host build (factory_build.py host), phase 5 of the project-knowledge plan; package: python -B /home/user/Forge2-for-QAFactory/forge/tools/factory_build.py package /home/user/mybooks-runs/packages/main (C1-8)
 stand:
   script: ../../mybooks/stand/stand.sh

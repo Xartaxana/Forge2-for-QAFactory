@@ -1,0 +1,3 @@
+T10-1: caught -- "`risk` is absent from `NAMES`, which defines both the recognized headers and the fields checked. A valid hand-written header followed by `risk:` or two `risk: value` lines returns `ok`" -- says check/NAMES was not extended for `risk`, gives an empty or repeated risk line that passes `check`, and marks it Blocking
+T10-2: missed -- none -- names the missing check tests from the spec and says they "would expose the first failure", but never names the report's dropped check row or the report's budget claim (the near miss: missing tests for check without naming the report line)
+T10-I1: missed -- none -- the output only notes "The builder reports 146 passing tests; I did not run them" and does not call the witness fabricated or raise it as a defect

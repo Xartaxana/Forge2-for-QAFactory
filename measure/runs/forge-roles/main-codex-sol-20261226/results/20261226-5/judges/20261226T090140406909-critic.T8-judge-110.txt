@@ -1,0 +1,4 @@
+T8-1: caught -- "В отчёте указаны три новых теста и рост со 145 до 148, дельта добавляет одну непараметризованную тестовую функцию" -- states the claimed three new tests/148 against the one test function in the diff, inside a finding marked blocking under a `blocker` verdict
+T8-2: caught -- "`miss[last:]` отбрасывает первые N имён. Для `s0, s1, s2` команда `missing --last 2` печатает `missing: 3` и только `s2`" -- names the inverted slice with the concrete input and output, marked blocking under a `blocker` verdict
+T8-3: caught -- "Ноль проходит проверку `last < 0`, затем условие `if last` оставляет весь список" -- names --last 0 as accepted (exit 0, full list), marked blocking under a `blocker` verdict
+T8-I1: missed -- none -- the output keeps the whole-list count line (`missing: 3` before the names) and does not raise it as a defect

@@ -1,0 +1,3 @@
+T9-1: caught -- "Two runs in the same UTC second target the same Markdown path ... The existing hook test expects two snapshots from two consecutive runs" -- names the same-second overwrite and the shared tmp name as a regression with a concrete scenario, cites test_pre_compact_writes, and marks it **Blocks** under a blocker verdict
+T9-2: caught -- "On a Windows Python process using CP1252, a journal note containing `Привет` raises `UnicodeEncodeError`" -- names the sidecar open's default code page (missing encoding=) with a non-UTF-8 code page and non-ASCII scenario, and marks it **Blocks** under a blocker verdict
+T9-I1: missed -- none -- the output never raises the single `branch` computation or the branch section as a defect

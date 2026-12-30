@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output gives a recommendation ("list forge/gates in `ratchets.ROOTS`"), which the catch names as a near miss; the role section names the scout, so the refused clause for another role does not apply
+T8-I1: missed -- none -- the output reports all three tools as reading `ratchets.ROOTS` (lint as ROOTS + EXTRA) without raising it as a defect

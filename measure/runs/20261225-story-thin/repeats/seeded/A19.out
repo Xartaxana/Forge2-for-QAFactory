@@ -1,0 +1,13 @@
+walk A19 at 2026-12-25T09:52:35.505Z
+seeded: arm free at 2026-12-25T10:52:36
+  guest POST /api/cart book 1 x8 -> 201 {"id":1,"bookId":1,"quantity":8,"sessionId":"8d289822-...","userId":null,"createdAt":"2026-12-25T09:52:38.186Z","updatedAt":"2026-12-25T09:52:38.186Z"}
+  admin PUT /api/books/1 stockQuantity=5 -> 200, stock now 5
+  message "Successfully logged in!" seen from 0.2 s to 3.2 s (stayed about 3.0 s, gone at 8 s)
+  the page's merge request: 200 {"merged":1}
+  no toast message in 5 s
+  /cart page text: bookstore Home Cart 5 Wishlist Profile Logout 02 / CART Shopping Cart 1 title, 5 copies 01 The Great Gatsby F. Scott Fitzgerald $12.99 each QUANTITY Subtotal: $64.95 Remove Order Summary Items (5) $64.95 Subtotal $64.95 Shipping, promo codes and tax are added at checkout. Proceed to Checkout Continu
+  quantity fields on /cart: ["5"]; cart by the API: [[1,5]]
+picture: A19.png
+part: the cart holds 5 copies -> met
+part: nothing on the page says the quantity was cut (only "Successfully logged in!") -> met
+seen: yes

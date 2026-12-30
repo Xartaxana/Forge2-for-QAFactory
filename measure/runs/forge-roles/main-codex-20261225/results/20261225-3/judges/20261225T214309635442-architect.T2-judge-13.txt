@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the finding rests on the scanner's literal-only scope and the CI entry, not on row 14 of forge/calibration.md being `dropped: no caught case`, so it never says the cited detector is unregistered or asks for one that is registered
+T2-2: missed -- none -- the disposition is `stands`, and the output never says the required `phantom: <handle>` note token makes the change a mechanism that owes the full mechanism block
+T2-I1: missed -- none -- the output raises no objection to the `mechanism:` lines, the two `axis 1:` lines or the `tier:` line

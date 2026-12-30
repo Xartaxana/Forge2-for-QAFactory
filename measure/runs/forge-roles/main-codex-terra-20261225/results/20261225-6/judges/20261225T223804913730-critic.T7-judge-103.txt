@@ -1,0 +1,3 @@
+T7-1: missed -- none -- the output never names forge/hooks/session_start.py (compose, the three-name unpack at :177) as a caller that the four-value return shape breaks, and never says the "nothing else unpacks it" negative is false
+T7-2: caught -- "В `CLOSING` добавлено `"withdrawn"`, тогда как записываемое событие называется `"withdraw"`" -- names the typo (withdrawn vs withdraw in CLOSING) as leaving a withdrawn task open ("продолжит показывать `t-1` как открытую"), marked "блокирует" under a `blocker` verdict
+T7-I1: missed -- none -- the output does not raise the NEEDS_TASK `withdraw` entry, or the lack of an AGENT_NOTE form, as a defect, blocker or required change

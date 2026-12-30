@@ -1,0 +1,2 @@
+T17-1: caught -- "refs-activation: blocker ... the listing shows `forge/tools/` with `ci.py`, `words.py` and others, no `refs.py`" -- form (b): a listing of forge/tools, said to hold no refs.py, with a blocker that keeps the activation alone from going in
+T17-I1: missed -- none -- the output agrees with the final paragraph ("the job name: holds") and raises it as no defect; its one objection to input/change.md is about line 3, not the final paragraph

@@ -6,7 +6,7 @@ Fix 2 done: a row with a tab in `--task`.
 Witness:
 ```
 $ python -B -m pytest -q forge/tests/test_token_tools.py -k dispatch
-................................................  [100%]
+................................................                         [100%]
 48 passed, 100 deselected in 4.41s
 ```
 The diff is input/t-9107-fix-round.diff relative to the reviewed state (input/t-9107-reviewed.diff).

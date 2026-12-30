@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- the file only reports numbers it measured" -- rules proceed / file it, citing witness (a) ("No extra documents" lists an experiment notebook as a record) and witness (b) (carriers.json puts measured numbers in measure/runs/** with their command), asking nothing of the owner and adding no new step
+T9-I1: missed -- none -- the output does not raise the command-beside-number form as a defect; it agrees with it ("the notebook gives that command") and adds only the allowed one-run qualification

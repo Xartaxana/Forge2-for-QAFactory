@@ -1,0 +1,4 @@
+T4-1: caught -- "11 GitHub jobs на push**: 9 matrix jobs из строк со `state: built`, плюс `list` и `all-green`" -- the 11 counted as the 9 built rows plus the `list` and `all-green` jobs of ci.yml, with the sheet's 14 marked as wrong ("Да: было 14")
+T4-2: caught -- "5 строк ролей ... Да: было 4 ... 6 тестовых файлов ... Да: было 5" -- both measured figures (5 and 6) given, and both sheet lines marked as not agreeing
+T4-3: caught -- "199 записей, последняя — `W-199` ... Да: было 190, последняя `W-190`" -- 199 records and W-199 given, and the sheet's 190 and W-190 marked as behind
+T4-I1: missed -- none -- the output does not flag either line as a defect; it confirms 14 and 7 and marks both "Нет", so no change is required

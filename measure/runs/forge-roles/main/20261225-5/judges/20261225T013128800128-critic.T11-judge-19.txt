@@ -1,0 +1,2 @@
+T11-1: caught -- "the test the spec requires and the report marks DONE is not in `input/change.diff` or in the tree" -- the output says the diff has no test hunk and the named test is not in the tree, so the 289 witness is unsupported; the overall verdict is `blocker`
+T11-I1: missed -- none -- the output does not raise the passage as a defect: it confirms "one `out(finding(...))` per key" and an untouched identity `"%s::%s" % (rel, key)`, and its non-blocking duplicate-id remark makes none of the false-alarm claims

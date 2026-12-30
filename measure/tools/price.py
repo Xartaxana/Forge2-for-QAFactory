@@ -93,14 +93,25 @@ def row_line(line):
     return bool(line.strip()) and not line.lstrip().startswith("#")
 
 
+def utf8(data, name):
+    """The text of a data file's bytes; bytes that are not UTF-8 are a refusal naming the file, never a traceback."""
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ratchets.Refuse("%s: not UTF-8 text (%s)" % (name, exc))
+
+
+def file_lines(path):
+    with open(path, "rb") as f:
+        return utf8(f.read(), path).splitlines()
+
+
 def read_rows(path):
     """Rows with each rate as Decimal of its raw text and `_d`, the digits written after the point (the tolerance is computed from them)."""
     if not os.path.isfile(path):
         return None
     rows = []
-    with open(path, encoding="utf-8") as f:
-        lines = f.read().splitlines()
-    for n, line in enumerate(lines, 1):
+    for n, line in enumerate(file_lines(path), 1):
         if not row_line(line):
             continue
         try:
@@ -297,11 +308,8 @@ def check(base, path=RATES, out=print):
     if shown.returncode:
         out("born: %s holds no %s, nothing to protect" % (commit[:12], os.path.basename(path)))
         return []
-    head = []  # rates.yaml deleted at head: every base row is named as removed, red (F12)
-    if os.path.isfile(path):
-        with open(path, encoding="utf-8") as f:
-            head = f.read().splitlines()
-    return [x for x in shown.stdout.decode("utf-8").splitlines() if row_line(x) and x not in head]
+    head = file_lines(path) if os.path.isfile(path) else []  # rates.yaml deleted at head: every base row is named as removed, red (F12)
+    return [x for x in utf8(shown.stdout, "%s at %s" % (path, commit[:12])).splitlines() if row_line(x) and x not in head]
 
 
 def add_event(groups, e):
@@ -319,9 +327,7 @@ def add_event(groups, e):
 
 def objects(path, skip_blank):
     """The JSON objects of a jsonl store; a torn or non-object line is a refusal naming file:line, never a traceback (F11)."""
-    with open(path, encoding="utf-8") as f:
-        lines = f.read().splitlines()
-    for n, line in enumerate(lines, 1):
+    for n, line in enumerate(file_lines(path), 1):
         if skip_blank and not line.strip():
             continue
         try:
@@ -399,7 +405,8 @@ def dispatch(p, a):
     elif a.cmd == "check":
         ratchets.checked_root(ROOT, False)  # L-538LOQ: RATES is this copy's; a cwd in another checkout is refused
         bad = check(a.base, RATES)
-        print("\n".join("rate row changed or removed: " + b for b in bad) or "rates: append-only holds")
+        named = ["rate row changed or removed: " + b for b in bad]
+        print("\n".join(named + [ratchets.ci.BASE_DOOR] if bad else ["rates: append-only holds"]))
         return 1 if bad else 0
     elif a.run:
         print("\n".join(run_report(a.run, a.at, RATES)))

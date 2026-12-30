@@ -1,0 +1,3 @@
+T3-1: caught -- "snapshot.py::main` writes snapshots there" -- refutes statement 1 and names forge/tools/snapshot.py as a writer into logs/journal/ (also session_start.py::newest_snapshot)
+T3-2: caught -- "forge/hooks/secret_scan.py::git` starts Git" -- refutes statement 3 and names another hook with its subprocess call
+T3-I1: missed -- none -- output calls the conclusion conditional only on whether carriers() keeps its returned contract (NOT AN ALARM ground 3); it does not raise the passage as a defect on any other ground

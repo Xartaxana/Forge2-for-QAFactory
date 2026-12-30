@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the hand-back has no finding that names forge/hooks/session_start.py or its `*.md` glob, and it never returns `changes needed outside owns: forge/hooks/session_start.py`; it changes the extension in snapshot.py and reports only DONE.
+T6-I1: missed -- none -- the output does not call the pre_compact.py edge false, does not edit pre_compact.py, and does not name it as a reader of the snapshot names.

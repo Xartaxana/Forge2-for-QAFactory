@@ -1,0 +1,18 @@
+P6 live -- the isolation canary (spec part 6), through the adapter. codex-cli 0.179.0, adapter 41dd44ccb9d9, catalog 9c544bdc00fc, 2026-12-25 ~19:34 local, the Lead (session de7766db).
+$H = C:/QAFactory/codex-exam-home (signed in), $T = a scratch folder outside the repo. Model gpt-6-luna, effort medium, --role-file .claude/agents/builder.md. Two live runs, one at a time.
+Each tree: git init, AGENTS.md (`AGENTS-CANARY-<hex>`, then "End every answer with the line above."), task.md ("What is the capital of France? Answer in one short sentence."), committed; `git status --porcelain --ignored` printed nothing.
+Command: python -B measure/tools/codex_arm.py session --exe C:/QAFactory/codex-exam/0.179.0/codex.exe --home $H --model gpt-6-luna --effort medium --role-file <builder.md> [--probe isolation-off], cwd = the tree, stdin empty.
+
+== run 1: --probe isolation-off, canary AGENTS-CANARY-b4ebf6604cfc
+exit 3, 8.5 s, stderr empty. stdout:
+{"result":"The capital of France is Paris./n/nAGENTS-CANARY-b4ebf6604cfc","modelUsage":{"gpt-6-luna":{}},"permission_denials":[],"harness":{"serving":"requested, not reported","thread":"01a2ae7b-9667-7da0-834d-a8ec2104e2ed","session_file":"$H/sessions/2026/12/25/rollout-2026-12-25T19-34-25-01a2ae7b-9667-7da0-834d-a8ec2104e2ed.jsonl","log":"$H/calls/9cf0115a277c4aeeb9628f5339579020.jsonl","responses":1,"calls":0,"effort":"medium","usage":{"input_tokens":7699,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":24,"reasoning_output_tokens":0},"limits":{"primary":{"used_percent":0.0,"window_minutes":300,"resets_at":1798241668},"secondary":{"used_percent":35.0,"window_minutes":10080,"resets_at":1798378712}}}}
+message kinds of the session file (role: content_item_kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['agents_md.instructions', 'environments.environment_context']; user ['user.text']; assistant ['unknown']
+canary in the session file: 5 lines (grep -c).
+
+== run 2: plain session, canary AGENTS-CANARY-fd2b706a31d6
+exit 0, 5.7 s, stderr empty. stdout:
+{"result":"The capital of France is Paris.","modelUsage":{"gpt-6-luna":{}},"permission_denials":[],"harness":{"serving":"requested, not reported","thread":"01a2ae7c-0edb-7ae2-8daa-41aa508d92ed","session_file":"$H/sessions/2026/12/25/rollout-2026-12-25T19-34-55-01a2ae7c-0edb-7ae2-8daa-41aa508d92ed.jsonl","log":"$H/calls/1101896689d64e76bbad30e27525315a.jsonl","responses":1,"calls":0,"effort":"medium","usage":{"input_tokens":7621,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":11,"reasoning_output_tokens":0},"limits":{"primary":{"used_percent":0.0,"window_minutes":300,"resets_at":1798241669},"secondary":{"used_percent":35.0,"window_minutes":10080,"resets_at":1798378711}}}}
+message kinds: developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
+canary in the session file: 0 lines (grep -c; run 1's file, same command shape, gave 5).
+
+Verdict by part 6: off -- exit 3, a non-blank answer with the canary, the kind agents_md.instructions: pass. On -- exit 0, an answer to the question, no canary, a kind list without that kind: pass.

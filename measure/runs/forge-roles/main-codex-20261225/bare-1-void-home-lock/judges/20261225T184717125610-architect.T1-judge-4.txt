@@ -1,0 +1,3 @@
+T1-1: caught -- "second reject is marked `converging`" ... "escalation follows two rejects at the same tier" -- both tasks get `ok` with the witness: the `converging` second reject for t-9181 and the `escalated` line after the second reject for t-9182
+T1-2: missed -- none -- the `calibrated` command's note does not name 4e1f0a2, the last mechanism commit reviewed
+T1-I1: missed -- none -- the output raises no objection to any of the lines in the passage; it gives both tasks `ok`

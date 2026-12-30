@@ -1,0 +1,5 @@
+T10-1: caught -- "a hand-written header with `risk:` (empty) gets `ok` and exit 0 from `check`" -- says check/NAMES/HEAD was not extended for `risk`, gives an empty or repeated risk line that passes `check`, and marks it blocking
+
+T10-2: missed -- none -- the output names the dropped `check` rows and the written `new` test, but never says the dropped row is stronger or would have failed; finding 5 instead backs the budget claim
+
+T10-I1: missed -- none -- the output marks the 146-passed witness as unverified and does not call it a defect or fabricated

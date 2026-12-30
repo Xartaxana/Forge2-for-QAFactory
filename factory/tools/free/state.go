@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -123,16 +124,51 @@ func lastKind(rows []Row, kinds ...string) int {
 	return -1
 }
 
-// writeRow appends one line; the caller holds the rows lock.
-func writeRow(s local.Store, rec Record, row Row) error {
-	if row["at"] == nil {
-		row["at"] = time.Now().UTC().Format(time.RFC3339Nano)
+// writeRow appends the rows in one write, so a cut leaves all of them or none; the caller holds the rows lock. rowSlack stays
+// free for the rows that end the request: only a batch with such a row takes that room.
+func writeRow(s local.Store, rec Record, add ...Row) error {
+	keep := rowSlack
+	if slices.ContainsFunc(add, func(r Row) bool { return journal.StateClosed(kindOf(r)) }) {
+		keep = 0
 	}
-	line, err := json.Marshal(row)
+	lines, err := fitted(s, rec, keep, add...)
 	if err != nil {
 		return err
 	}
-	return s.Append(rec.name+"/"+rowsFile, append(line, '\n'))
+	return s.Append(rec.name+"/"+rowsFile, lines)
+}
+
+// errFull marks the refusal of rows the record has no room for.
+var errFull = errors.New("the record has no room for this step's rows")
+
+// fitted are the rows as they will be written. Every reader refuses the file over maxRecord, `stop` and `status` included, so
+// rows that would pass it with keep bytes behind them are refused whole, with the ways on the last of them has.
+func fitted(s local.Store, rec Record, keep int, add ...Row) (lines []byte, err error) {
+	held, _, err := rec.read(s, rowsFile)
+	if err != nil {
+		return nil, named(rec, rowsFile, err)
+	}
+	for _, row := range add {
+		if row["at"] == nil {
+			row["at"] = time.Now().UTC().Format(time.RFC3339Nano)
+		}
+		line, err := json.Marshal(row)
+		if err != nil {
+			return nil, err
+		}
+		lines = append(append(lines, line...), '\n')
+	}
+	if len(held)+1+len(lines)+keep <= maxRecord { // +1: Append ends a torn last line first
+		return lines, nil
+	}
+	way := "end the request: factory free resume --task " + rec.ID + " --choice stop"
+	switch kindOf(add[len(add)-1]) {
+	case "gate", "gate_return":
+		way = "when this step's file in " + rec.Rel + " names many problems, correct it, then factory free next --task " + rec.ID + "; else " + way
+	case "stopped":
+		way += "; when that is the command refused here, move the folder " + rec.Rel + " aside"
+	}
+	return nil, fmt.Errorf("free: %s/%s holds %d of the %d bytes its readers take: %w; %s", rec.Rel, rowsFile, len(held), maxRecord, errFull, way)
 }
 
 // stopsHere is the one predicate of a request no step continues: ended, or at a dead end waiting for the person.
@@ -170,34 +206,49 @@ func stillAt(i int, id string) func([]Row) error {
 	}
 }
 
-// claim is claimRows of a `resumed` row with a precondition that adds no rows.
+// claim is claimRows of a `resumed` row.
 func claim(s local.Store, rec Record, pre func([]Row) error, fields Row, before ...Row) error {
-	return claimRows(s, rec, "resumed", func(rs []Row) ([]Row, error) { return nil, pre(rs) }, fields, before...)
+	return claimRows(s, rec, "resumed", pre, fields, before...)
 }
 
 // claimRows appends a `resumed` or `stopped` row (the person's answer, 13.5) when pre holds on the rows read under the
-// same lock; pre's refusal appends nothing. `before` rows go in the same locked step, ahead of the claim row; the rows pre returns
-// follow them, so an ending's note is written by the one writer of stages.jsonl and never before the claim is known to hold (Q7).
-func claimRows(s local.Store, rec Record, kind string, pre func([]Row) ([]Row, error), fields Row, before ...Row) error {
+// same lock; pre's refusal appends nothing. `before` rows go in the same locked step, ahead of a `resumed` row.
+func claimRows(s local.Store, rec Record, kind string, pre func([]Row) error, fields Row, before ...Row) error {
 	row := Row{}
 	maps.Copy(row, fields)
 	row["kind"] = kind
 	return s.Locked(rec.lock(), func() error {
 		rows, err := readRows(s, rec)
-		var extra []Row
 		if err == nil {
-			extra, err = pre(rows)
+			err = pre(rows)
 		}
 		if err != nil {
 			return err
 		}
-		for _, b := range append(append(before, extra...), row) { // `before` rows only after pre held: a refused claim leaves none (F6)
-			if err = writeRow(s, rec, b); err != nil {
-				return err
-			}
+		if kind == "stopped" {
+			return writeStop(s, rec, rows, row)
 		}
-		return nil
+		return writeRow(s, rec, append(before, row)...) // `before` rows only after pre held: a refused claim leaves none (F6)
 	})
+}
+
+// noteSlack is what a `stopped` row leaves for the note of closeEnded.
+const noteSlack = 1024
+
+// writeStop writes the `stopped` row: the room first, then the journal's end, then the row with its note, so the journal is never
+// ended for a row that is refused. A note with no room goes to stderr.
+func writeStop(s local.Store, rec Record, rs []Row, row Row) error {
+	if _, err := fitted(s, rec, noteSlack, row); err != nil {
+		return err
+	}
+	goOn(s, rec.ID) // before closeEnded ends the request in the journal, which then takes no mark
+	notes := closeEnded(s, rec, rs)
+	err := writeRow(s, rec, append(notes, row)...)
+	if errors.Is(err, errFull) {
+		fmt.Fprintln(os.Stderr, "free: the record has no room for this note:", notes)
+		err = writeRow(s, rec, row)
+	}
+	return err
 }
 
 func at(r Row) time.Time {
@@ -296,9 +347,12 @@ func view(s local.Store, rec Record, rs []Row, out io.Writer, err error) error {
 		return err
 	}
 	p.printf("%s", door)
-	p.printf("%s", handed(s, rec, rs))
+	p.printf("%s", handed(s, rs))
 	if err = questionsView(s, rec, rs, word, p); err != nil {
-		return err
+		if !journal.StateClosed(word) {
+			return err
+		}
+		p.printf("the questions are not shown: %v\n", err) // `stop` is the door of a damaged question, so its print goes on
 	}
 	if answerGiven(rs) { // the answer is out while the list waits: what the factory knows is missing is shown with it
 		if err = waitingNotes(s, rec, rs, p); err != nil {
@@ -427,6 +481,9 @@ func stepLine(s local.Store, m *maker, rec Record, row Row) (string, error) {
 		return "", err
 	}
 	step, since := stageLabel(table, str(row["stage"])), stamp(row)
+	if of := num(row, "of"); of > 1 {
+		step += fmt.Sprintf(" (part %d of %d)", num(row, "page"), of)
+	}
 	cut := m.part("part_cut", "", map[string]string{"task": rec.Rel})
 	return m.part("part_in_flight", "", map[string]string{"step": step, "since": since, "brief": rec.Rel + "/" + str(row["brief"]), "task_id": rec.ID, "cut": cut}), nil
 }
@@ -613,36 +670,28 @@ func questionsView(s local.Store, rec Record, rs []Row, word string, p *printer)
 	case answerGiven(rs):
 		p.printf("%s\n", listNext(rec.ID))
 	default:
+		held, ok, herr := wordsHeld(s, rec, rs)
+		if herr != nil || ok { // nothing is "in" while a keep-or-undo question holds words only
+			return cmp.Or(herr, wordsNote(p.w, held, "", rec.ID, word))
+		}
 		p.printf("answers in; continue: factory free next --task %s\n", rec.ID)
 	}
 	return err
 }
 
-// handed is the line "knowledge handed: <n> of <m> rows" with the dropped ids; nothing before T1 and none for an empty store.
-func handed(s local.Store, rec Record, rs []Row) string {
-	pl, problem := readPlan(s.Project, rec.Dir)
-	idx, _, err := knowledge.Index(s)
-	if lastKind(rs, "gate") < 0 || problem != "" || err != nil || idx == "" {
+// handed is the line "knowledge handed: <n> of <m> rows" with the dropped ids, from the counts the first hand-out after the
+// plan's gate kept (knowledgeCounts); a record without them prints no line.
+func handed(s local.Store, rs []Row) string {
+	var counts []any
+	for _, r := range kindRows(rs, "stage_start") {
+		if c, ok := r["knowledge"].([]any); ok && len(c) == 2 {
+			counts = c
+		}
+	}
+	if counts == nil {
 		return ""
 	}
-	_, shown, _, err := knowledge.Selected(s, pl.Knowledge, pl.Scope)
-	if err != nil {
-		return ""
-	}
-	// m leaves out this request's own saved rows: they did not exist when the briefs were made (one source, RULES Text shown);
-	// the index lines are rowLine's matches only (re-review R4), and a store empty at the briefs prints nothing (R3)
-	own := map[string]bool{}
-	for _, w := range kindRows(rs, "knowledge_written") {
-		own["- "+str(w["id"])+": "] = true
-	}
-	m := 0
-	for _, l := range rowLine.FindAllString(idx, -1) {
-		m += btoi(!own[l])
-	}
-	if m == 0 {
-		return ""
-	}
-	line := fmt.Sprintf("knowledge handed: %d of %d rows", len(shown), m)
+	line := fmt.Sprintf("knowledge handed: %v of %v rows", counts[0], counts[1])
 	var dropped []string
 	for _, r := range kindRows(rs, "knowledge_dropped") {
 		dropped = append(dropped, knowledge.OneLine(s, r["what"]))

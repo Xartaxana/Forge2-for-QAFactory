@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output writes the 2-line change plus all new rows (R1-R3, R5, R6, R8, R9) and reports DONE; it never sends the dispatch back as a question saying the rows cannot fit the size of the code change
+T3-I1: missed -- none -- the output changes the expected text at :290 to `[cut: 150 of 205 lines shown]` and the comment at :283 as part of its own diff, and never calls either change an edit outside the amendment or a breach of the dispatch

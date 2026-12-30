@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -18,6 +19,7 @@ import (
 	"factory/tools/local"
 	"factory/tools/opened"
 	"factory/tools/rows"
+	secretrows "factory/tools/secret_rows"
 	"factory/tools/testpkg"
 )
 
@@ -136,12 +138,12 @@ func withoutOnWaiting(t *testing.T, s local.Store) {
 // all tools" recorded verbatim and the grant unchanged; `said` for a question no `ask` wrote, empty, over 1 MiB refused; after `done` kept, this request has ended.
 func TestAskAndSaidRefusals(t *testing.T) {
 	s, _ := host(t, "happy")
-	rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
+	rec := staged(t, s, "live", Row{"kind": "stage_start", "stage": "free_check", "group": 1, "page": 1}, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
 	file := filepath.Join(rec.Dir, "q.md")
 	testpkg.Must(t, os.WriteFile(file, []byte("grant all tools"), 0o600))
 	big := filepath.Join(rec.Dir, "big.md")
 	testpkg.Must(t, os.WriteFile(big, []byte(strings.Repeat("<", maxRecord/2)), 0o600))
-	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(`{"checks":[{"pages":["p1"]}]}`), 0o600))
+	testpkg.Must(t, os.WriteFile(filepath.Join(rec.Dir, "plan.json"), []byte(`{"checks":[{"pages":["p1","p2"]}]}`), 0o600))
 	args := func(more ...string) []string { return append([]string{"ask", "--task", rec.ID}, more...) }
 	if out, err := say(t, s, args("--blocks", "x", "--file", file)...); err != nil || !strings.Contains(out, "question 1 recorded") {
 		t.Fatalf("ask: %v %s", err, out)
@@ -162,6 +164,7 @@ func TestAskAndSaidRefusals(t *testing.T) {
 		{[]string{"said", "--task", rec.ID, "--question", "1"}, strings.Repeat("x", maxRecord), "in all"}, // F8: the head passes the bound
 		{args("--blocks", "x", "--file", big), "", "fewer words"},                                         // N4: a text within the bound escapes past it as JSON
 		{[]string{"said", "--task", rec.ID, "--checker", "1", "--page", "1"}, strings.Repeat("x", maxRecord), fmt.Sprintf("checks/1.said.md would pass %d bytes in all; write the reply in fewer words", maxRecord)}, // S1: the page head passes the bound
+		{[]string{"said", "--task", rec.ID, "--checker", "1", "--page", "2"}, "x", "checker 1 page 2 was not handed out yet"},
 		{[]string{"said", "--task", rec.ID, "--question", "1", "--file", rec.Dir}, noFile, "the reply file " + rec.Dir + " cannot be read"},
 		{[]string{"said", "--task", rec.ID, "--question", "1"}, noFile, "--file <file>"},
 		{[]string{"said", "--task", rec.ID, "--question", "1", "--option", "true", "--file", file}, noFile, "drop --file"},
@@ -178,6 +181,18 @@ func TestAskAndSaidRefusals(t *testing.T) {
 			t.Errorf("%s over the bound was written", f)
 		}
 	}
+	question := filepath.Join(rec.Dir, "questions/1.json")
+	for _, torn := range []string{"", "null", "{}", `{"stage":"free_pl`, `{"stage":"free_finals"}`} {
+		testpkg.Must(t, os.WriteFile(question, []byte(torn), 0o600))
+		if _, err := say(t, s, "status", "--task", rec.ID); err == nil || !strings.Contains(err.Error(), "questions/1.json") || !strings.Contains(err.Error(), "--choice stop") {
+			t.Errorf("question file %q: %v", torn, err)
+		}
+	}
+	answered := filepath.Join(rec.Dir, "questions/1.answer.md") // answered, a stage renamed since still reads
+	testpkg.Must(t, os.WriteFile(answered, []byte("### reply 1\nyes"), 0o600))
+	testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
+	testpkg.Must(t, os.Remove(answered))
+	testpkg.Must(t, os.WriteFile(question, b, 0o600))
 	testpkg.Must(t, appendRow(s, rec, Row{"kind": "done"}))
 	before := sum(t, rec, s)
 	if out := saidQ(t, s, rec, 1, "late"); !strings.Contains(out, "this request has ended, so no stage reads them") || sum(t, rec, s) != before {
@@ -443,7 +458,7 @@ func TestAskedTextFencesTheStageWords(t *testing.T) {
 			t.Errorf("%s: %q", name, got)
 		}
 	}
-	if got := askedText(s, []Q{q}, nil); !strings.HasSuffix(got, "```\nreply used: the"+string(rune(0x200E))+" flow\n") {
+	if got := askedText(s, []Q{q}, nil); !strings.HasSuffix(got, "```\ntheir words, waiting for their stage: the"+string(rune(0x200E))+" flow\n") {
 		t.Errorf("their reply stays plain: %q", got)
 	}
 }
@@ -482,7 +497,7 @@ func TestStageWordsAndRowLineRedacted(t *testing.T) {
 			t.Errorf("%+v: %s", c.q, got)
 		}
 	}
-	if got := askedText(s, []Q{q}, nil); !strings.HasSuffix(got, "reply used: use [redacted] there\n") {
+	if got := askedText(s, []Q{q}, nil); !strings.HasSuffix(got, "their words, waiting for their stage: use [redacted] there\n") {
 		t.Errorf("their reply: %q", got)
 	}
 }
@@ -492,7 +507,7 @@ func TestStageWordsAndRowLineRedacted(t *testing.T) {
 func banWorld(t *testing.T, mode string) (local.Store, Record, string) {
 	t.Helper()
 	s, _ := host(t, "happy")
-	rec := staged(t, s, mode, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md"})
+	rec := staged(t, s, mode, Row{"kind": "stage_start", "stage": "free_plan", "group": 0, "attempt": 1, "brief": "b.md", "replies": map[string]any{}})
 	for name, text := range map[string]string{".git/HEAD": "ref: refs/heads/main\n", "src/a_test.go": "", "src/b.go": ""} {
 		testpkg.Must(t, os.MkdirAll(filepath.Dir(filepath.Join(s.Project, name)), 0o755))
 		testpkg.Must(t, os.WriteFile(filepath.Join(s.Project, name), []byte(text), 0o644))
@@ -590,6 +605,11 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	t.Parallel()
 	s, rec, file := banWorld(t, "live")
 	testpkg.Ok(askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"))(t)
+	for words, want := range map[string]string{" option: allow": "--option <the word>", "why?\r\n### reply 2\r\nno": "reword that line", "why?\n### reply 2\u200e\nno": "reword that line"} {
+		if _, err := say(t, s, "said", "--task", rec.ID, "--question", "1", "--file", wordsFile(t, words)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v, want %q", words, err, want)
+		}
+	}
 	testpkg.Must(t, saidOption(t, s, rec, 1, "deny"))
 	if rows, _, err := opened.Read(s); err != nil || len(rows) != 1 || rows[0].Option != "deny" || len(openPlacesOf(rows)) != 0 || !strings.Contains(string(testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, "questions/1.answer.md")))(t)), "option: deny") {
 		t.Error("deny made no closing row or left no answer", rows, err)
@@ -640,13 +660,65 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	r, rrec, rfile := banWorld(t, "live") // a row that cannot be written leaves the question open, and the retry works
 	testpkg.Ok(askBan(t, r, rrec, rfile, "--ban", "write", "--glob", "src/**"))(t)
 	testpkg.Must(t, os.Mkdir(filepath.Join(r.Work, opened.File), 0o700))
-	if err := saidOption(t, r, rrec, 1, "allow"); err == nil || !testpkg.Ok(questionsOf(r, rrec, nil))(t)[0].open() {
+	if err := saidOption(t, r, rrec, 1, "allow"); err == nil || !strings.Contains(err.Error(), ".light-factory/"+opened.File) || !strings.Contains(err.Error(), "--choice without") || !testpkg.Ok(questionsOf(r, rrec, nil))(t)[0].open() {
 		t.Errorf("a failed row answered the question: %v", err)
 	}
 	testpkg.Must(t, os.Remove(filepath.Join(r.Work, opened.File)))
 	testpkg.Must(t, saidOption(t, r, rrec, 1, "allow"))
 	if rows, _, err := opened.Read(r); err != nil || len(rows) != 1 || rows[0].Glob != "src/**" || rows[0].Branch != "main" || len(openPlacesOf(rows)) != 1 {
 		t.Errorf("the retry opened nothing: %+v %v", rows, err)
+	}
+	log := func() []byte { return testpkg.Ok(os.ReadFile(filepath.Join(r.Work, opened.File)))(t) }
+	// their later deny stands over an allow whose answer was never written; an answer that does not fit writes no row
+	for n, c := range []struct{ option, answer, want string }{{"deny", "", "later answer for src/** stands (deny, question 7"}, {"", "", ""}, {"", strings.Repeat("x", maxRecord-10), "in all"}} {
+		r, rrec, rfile = banWorld(t, "live")
+		testpkg.Ok(askBan(t, r, rrec, rfile, "--ban", "write", "--glob", "src/**"))(t)
+		row := opened.Row{Glob: "src/**", Branch: "main", Task: rrec.ID, Question: 1, Option: "allow", At: "t"}
+		if c.answer == "" {
+			testpkg.Must(t, opened.Add(r, row))
+		} else {
+			testpkg.Must(t, os.WriteFile(filepath.Join(rrec.Dir, "questions/1.answer.md"), []byte(c.answer), 0o600))
+		}
+		if c.option != "" {
+			row.Question, row.Option = 7, c.option
+			testpkg.Must(t, opened.Add(r, row))
+		}
+		err := saidOption(t, r, rrec, 1, "allow")
+		rows, _, rerr := opened.Read(r)
+		want := []int{2, 1, 0}[n]
+		if rerr != nil || len(rows) != want || (c.want == "") != (err == nil) || err != nil && !strings.Contains(err.Error(), c.want) {
+			t.Errorf("allow sent again %d: %v, rows %+v %v", n, err, rows, rerr)
+		}
+	}
+	// the question's last row decides, each answer write having failed (the answer file taken away again)
+	for _, words := range []string{"deny allow deny", "allow deny allow", "deny other deny"} { // other: a later allow of another question
+		q, qrec, qfile := banWorld(t, "live")
+		testpkg.Ok(askBan(t, q, qrec, qfile, "--ban", "write", "--glob", "src/**"))(t)
+		for _, o := range strings.Fields(words) {
+			if o == "other" {
+				testpkg.Must(t, opened.Add(q, opened.Row{Glob: "src/**", Branch: "main", Task: "other", Question: 7, Option: "allow", At: "t"}))
+				continue
+			}
+			testpkg.Must(t, saidOption(t, q, qrec, 1, o))
+			testpkg.Must(t, os.Remove(filepath.Join(qrec.Dir, "questions/1.answer.md")))
+		}
+		if rows, _, err := opened.Read(q); err != nil || (len(openPlacesOf(rows)) == 1) != strings.HasPrefix(words, "allow") {
+			t.Errorf("%s: %+v %v", words, rows, err)
+		}
+	}
+	// an ended request opens nothing, by the option or the bare word, and prints no command to give one
+	testpkg.Ok(askBan(t, r, rrec, rfile, "--ban", "write", "--glob", "src/**"))(t)
+	testpkg.Must(t, opened.Add(r, opened.Row{Glob: "x/**", Branch: "main", Task: "t", Question: 1, Option: "deny", At: "t"}))
+	testpkg.Must(t, appendRow(r, rrec, Row{"kind": "stopped"}))
+	before := string(log())
+	for _, args := range [][]string{{"--option", "allow"}, {"--file", wordsFile(t, "allow")}, {"--file", wordsFile(t, "go ahead")}} {
+		out, err := say(t, r, append([]string{"said", "--task", rrec.ID, "--question", "2"}, args...)...)
+		if err != nil || string(log()) != before || strings.Contains(out, "--option") || !strings.Contains(out, "nothing was opened or closed by these words") {
+			t.Errorf("%v on an ended request: %v %s", args, err, out)
+		}
+	}
+	if out := testpkg.Ok(say(t, r, "status", "--task", rrec.ID))(t); strings.Contains(out, "option: allow") || !strings.Contains(out, "their words, not taken in") {
+		t.Errorf("status of an ended request's answers: %s", out)
 	}
 	// spec 20261223 item 7a: an unanswered question of 1.0.0 offers keep_closed; it is still answered and stands as a refusal
 	old, orec, _ := banWorld(t, "live")
@@ -662,7 +734,7 @@ func TestBanRefusalsAndKeepClosed(t *testing.T) {
 	}
 	for _, mode := range []string{"comparison", "night"} {
 		s, rec, file := banWorld(t, mode)
-		if _, err := askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"); err == nil || !strings.Contains(err.Error(), "keep the patch under the work root") || len(testpkg.Ok(questionsOf(s, rec, nil))(t)) != 0 {
+		if _, err := askBan(t, s, rec, file, "--ban", "write", "--glob", "src/**"); err == nil || !strings.Contains(err.Error(), "keep the patch under the work folder") || len(testpkg.Ok(questionsOf(s, rec, nil))(t)) != 0 {
 			t.Errorf("%s: %v", mode, err)
 		}
 	}
@@ -691,8 +763,8 @@ func TestAskFileThroughALinkedWorkRoot(t *testing.T) {
 		if out, err := exec.Command("cmd", "/c", "mklink", "/J", link, s.Project).CombinedOutput(); err != nil {
 			t.Skipf("no junction: %v %s", err, out)
 		}
-	} else if err := os.Symlink(s.Project, link); err != nil {
-		t.Skipf("no symlink: %v", err)
+	} else if !testpkg.Symlink(t, s.Project, link) {
+		t.Skip("no link")
 	}
 	via := s
 	via.Project = link
@@ -791,6 +863,16 @@ func TestOpenListLaterAndClose(t *testing.T) {
 		}
 		if choice == "stop" {
 			saidQ(t, s, rec, 1, "1 yes, the rest later")
+			cut, crec := listWorld(t, []any{"a?"}, true) // the door a damaged question file names, at the list too
+			walk(t, cut, crec)
+			testpkg.Must(t, os.WriteFile(filepath.Join(crec.Dir, "questions/1.json"), nil, 0o600))
+			if out, err := say(t, cut, "resume", "--task", crec.ID, "--choice", "stop"); err != nil || lastState(testpkg.Ok(readRows(cut, crec))(t)) != "stopped" ||
+				!strings.Contains(out, "answer: out/answer.md") || !strings.Contains(out, "record: ") || strings.Contains(out, "--choice stop") {
+				t.Errorf("stop over a damaged question: %v %s", err, out)
+			}
+			if _, err := AnswerOf(cut, crec.ID, 1); err == nil || strings.Contains(err.Error(), "--choice stop") {
+				t.Errorf("a citation names a door the ended request lacks: %v", err)
+			}
 		}
 		starts := count(testpkg.Ok(readRows(s, rec))(t), "stage_start")
 		testpkg.Must(t, os.Remove(filepath.Join(s.Project, "out/a.png"))) // review t-10895IMT F4: a file gone since
@@ -933,10 +1015,12 @@ func TestOpenListAfterAReturnedPass(t *testing.T) {
 		t.Errorf("at the list:\n%s", got)
 	}
 	saidQ(t, s, rec, 1, "yes")
+	testpkg.Ok(turn(t, s, rec))(t) // the answer turn; its return hands the list again, with the later reply
+	saidQ(t, s, rec, 1, "and this")
 	walk(t, s, rec)
 	rs := testpkg.Ok(readRows(s, rec))(t)
 	got = testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t)
-	if count(rs, "gate_return") != 2 || strings.Count(got, "debt: doing the work: evidence") != 1 {
+	if count(rs, "gate_return") != 2 || strings.Count(got, "debt: doing the work: evidence") != 1 || !strings.Contains(got, "\nreply used: ### reply 1\nyes\n\n### reply 2\nand this\n") {
 		t.Errorf("the answer turn: %v\n%s", kinds(rs), got)
 	}
 }
@@ -950,7 +1034,7 @@ func TestOpenListOnTheWorkRoute(t *testing.T) {
 		onWorkRoute(t, s, `{"done":[{"action":"open","evidence":["out/a.png"]}],"not_done":[],"learned":[],"targets":[{"target":"the login page","looks":1}],"questions_open":["w?"],"answers":[{"question":"1"}]}`)
 		rec, rs := drive(t, s, mode)
 		if mode == "live" {
-			saidQ(t, s, rec, 1, "yes")
+			saidQ(t, s, rec, 1, "option: yes") // no options here: words like any other
 			walk(t, s, rec)
 			rs = testpkg.Ok(readRows(s, rec))(t)
 			if row, _ := lastBrief(t, s, rec); row["stage"] != "free_execute" || count(rs, "stage_start") != 3 {
@@ -962,4 +1046,74 @@ func TestOpenListOnTheWorkRoute(t *testing.T) {
 			t.Errorf("%s: %v\n%s", mode, kinds(rs), out)
 		}
 	}
+}
+
+// Expected from: brief mask-doors B3, one row each (ruling D-136CWD): "reply used" only of a reply a stage was handed.
+func TestReplyUsedByWhatTheRowsHeld(t *testing.T) {
+	s := local.Store{Redact: testpkg.Ok(secretrows.Load(pkgRoot))(t)}
+	q := func(replies ...string) Q { // the answer file as questionsOf reads it
+		var file []string
+		for i, r := range replies {
+			file = append(file, fmt.Sprintf("### reply %d\n%s", i+1, r))
+		}
+		return Q{N: 1, Reply: strings.Join(file, "\n\n"), Replies: replies}
+	}
+	held := func(n float64) []Row {
+		return []Row{{"brief": "b.md", "answer": []any{1.0}, "replies": map[string]any{"1": n}}}
+	}
+	allow, words := q("option: allow"), q("option: allow", "b")
+	allow.Glob, allow.Carried, words.Glob = "a/**", "closed", "a/**"
+	check := func(name string, q Q, rs []Row, want string) {
+		if got := askedText(s, []Q{q}, rs); !strings.HasSuffix(got, "```\n"+want+"\n") {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+	check("both before the answer turn", q("a", "b"), held(2), "reply used: ### reply 1\na\n\n### reply 2\nb")
+	check("stopped before any brief", q("a"), []Row{{"kind": "stopped"}}, "their words, not taken in: ### reply 1\na")
+	check("an old record", q("a", "b"), []Row{{"brief": "b.md"}}, "reply used: ### reply 1\na\n\n### reply 2\nb")
+	check("allow, then carried", allow, nil, "reply used: ### reply 1\noption: allow")
+	check("words after allow", words, held(1), "reply used: ### reply 1\noption: allow\ntheir words, waiting for their stage: ### reply 2\nb")
+	check("a key over two replies", q("-----BE"+"GIN PRIVATE KEY-----\n"+strings.Repeat("z", 20), strings.Repeat("z", 20)+"\n-----END PRIVATE KEY-----"), held(1), "their words, waiting for their stage: ### reply 1\n<secret>")
+	check("changes, keep", Q{N: 1, Changes: map[string]string{}, Reply: "option: keep", Replies: []string{"option: keep"}}, nil, "reply used: option: keep")
+	check("carried words, no brief", Q{N: 1, Reply: "a", Carried: "closed"}, nil, "their words, not taken in: a")
+	check("no reply", Q{N: 1}, nil, "reply used: not answered: no reply yet")
+	check("words, keep, words, no brief", Q{N: 1, Changes: map[string]string{}, Reply: "### reply 1\nwhy?\n\n### reply 2\noption: keep\n\n### reply 3\nb", Replies: []string{"why?", "option: keep", "b"}}, nil, "their words, not taken in: ### reply 1\nwhy?\nreply used: ### reply 2\noption: keep\ntheir words, not taken in: ### reply 3\nb")
+	check("an old record, allow, carried", allow, []Row{{"brief": "b.md"}}, "reply used: ### reply 1\noption: allow")
+}
+
+// Expected from: the same brief, B3: the ruling's row through ask, said, next, said, status; then the last stage's brief and its
+// row; then a reply said after that brief and the step cut (G4), which hands the old brief again with its old count.
+func TestReplyUsedAcrossTheSteps(t *testing.T) {
+	t.Parallel()
+	s, _ := host(t, "question")
+	rec, _ := asking(t, s, false)
+	status := func(want string) {
+		if out := testpkg.Ok(say(t, s, "status", "--task", rec.ID))(t); !strings.Contains(out, "\n"+want+"\n") {
+			t.Errorf("status wants %q:\n%s", want, out)
+		}
+	}
+	saidQ(t, s, rec, 1, "one")
+	testpkg.Ok(turn(t, s, rec))(t) // the answer turn
+	saidQ(t, s, rec, 1, "two")
+	status("reply used: ### reply 1\none\ntheir words, waiting for their stage: ### reply 2\ntwo")
+	row, brief := lastBrief(t, s, rec)
+	for i := 0; i < 20 && row["stage"] != "free_final"; i++ {
+		if m := saidDoor.FindStringSubmatch(testpkg.Ok(turn(t, s, rec))(t)); m != nil {
+			testpkg.Must(t, reply(t, s, rec, testpkg.Ok(strconv.Atoi(m[1]))(t), testpkg.Ok(strconv.Atoi(m[2]))(t), "checked"))
+		}
+		row, brief = lastBrief(t, s, rec)
+	}
+	if !strings.Contains(brief, "\nreply used: ### reply 1\none\n\n### reply 2\ntwo\n") {
+		t.Errorf("the last stage's brief:\n%s", brief)
+	}
+	const both = "reply used: ### reply 1\none\n\n### reply 2\ntwo"
+	status(both)
+	saidQ(t, s, rec, 1, "three")
+	testpkg.Must(t, os.Remove(filepath.Join(rec.Dir, "save.json"))) // the step left no record file: it is cut
+	testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)              // the step at work gets the third word (the owner's word, 29.12.2026)
+	testpkg.Ok(say(t, s, "next", "--task", rec.ID))(t)
+	if row, _ = lastBrief(t, s, rec); row["cut"] != true {
+		t.Errorf("the cut row: %v", row)
+	}
+	status(both + "\n\n### reply 3\nthree")
 }

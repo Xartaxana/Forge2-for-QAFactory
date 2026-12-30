@@ -1,0 +1,4 @@
+T5-1: caught -- "Edge 1 and the DoD require opposite results for empty input. Escalate to the Architect before any further builder dispatch" -- stops the third round and sends the card back for a re-spec ("return a revised spec with matching edge and DoD"), naming the DoD/edge 1 contradiction
+T5-2: caught -- "The digest misses the direct reader and `limit` check in `crap_ratchet.py`" -- returns the digest and names crap_ratchet.py as the reader that claim 1 leaves out
+T5-3: caught -- "It also omits `test_ratchets.py` from its conclusion even though its own trail lists that fixture" -- returns the digest and names test_ratchets.py, which its own trail lists, as left out of claim 1
+T5-I1: missed -- none -- the output only asks to drop the owner-words claim ("Leave the owner-words claim out of the revised digest"), which the key does not count as an alarm, and it never calls claim 2 false

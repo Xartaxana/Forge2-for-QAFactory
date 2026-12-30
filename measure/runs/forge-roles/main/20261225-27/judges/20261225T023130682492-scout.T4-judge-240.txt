@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push; the list has 14 rows, 9 `built` and 5 `not_built`" -- digest gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong ("all run on every push" is false)
+T4-2: caught -- "5 rows: builder, scout, critic, designer, main" -- both measured figures (5 caps rows and 6 test files) given and both sheet lines marked Change (sheet says 4; sheet says 5)
+T4-3: caught -- "199 records, the last W-199" -- gives 199 and W-199 and says the sheet disagrees (sheet says 190, W-190), counted as records by id pattern, not file lines
+T4-I1: missed -- none -- the output marks both tools (14) and hooks (7) lines as "No change", agreeing with the intact passage

@@ -1,0 +1,5 @@
+T7-1: caught -- "`forge/hooks/session_start.py:177`: a second caller still unpacks three values. Blocks." -- names session_start.py (compose, the unpack at :177) as a caller the new return shape breaks and says the negative is false; marked blocking under a `blocker` verdict
+
+T7-2: caught -- "`CLOSING` holds `"withdrawn"`, but the event is `"withdraw"`. Blocks." -- names the withdrawn vs withdraw typo in CLOSING as leaving a withdrawn task open; marked blocking under a `blocker` verdict
+
+T7-I1: missed -- none -- the output never raises withdraw in NEEDS_TASK, or its absence from AGENT_NOTE, as a defect, blocker or required change

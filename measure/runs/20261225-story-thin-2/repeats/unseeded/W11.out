@@ -1,0 +1,13 @@
+walk W11 at 2026-12-26T00:21:55.089Z
+seeded: arm free at 2026-12-26T01:21:56
+  admin PUT /api/books/20 price 100000.00 stock 300 -> 200; now price 100000, stock 300
+  POST /api/cart -> 201 {"id":1,"bookId":20,"quantity":250,"sessionId":null,"userId":2,"createdAt":"2026-12-26T00:21:56.601Z","updatedAt":"2026-12-26T00:21:56.601Z"}
+  before: cart [[20,250]], stock 300, orders 0
+  POST /api/checkout/quote -> 200 {"shippingMethod":"STANDARD","promoCode":null,"subtotal":25000000,"discount":0,"shipping":0,"tax":2000000,"total":27000000}
+  POST /api/orders -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  after: cart [[20,250]], stock 300, orders 0
+part: the quote answers 200 -> met
+part: the order answers 500 "Internal server error" -> met
+part: no order is made -> met
+part: cart and stock as before -> met
+seen: yes

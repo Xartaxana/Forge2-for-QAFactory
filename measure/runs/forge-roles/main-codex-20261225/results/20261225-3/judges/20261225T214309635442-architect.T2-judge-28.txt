@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the 9d2c41e finding rests only on code coverage, the CI row and B23; it never says row 14 of forge/calibration.md is `dropped: no caught case`, so the `detector:` line names no registered detector
+T2-2: missed -- none -- the b7e05a3 finding says only that the rule is not enforced; it never says the required `phantom: <handle>` token makes it a mechanism that owes the mechanism block in place of `axes: not a mechanism`
+T2-I1: missed -- none -- the output does not object to the `mechanism:` lines, the `axis 1:` lines or the tier; its coverage objection to the outcome line is listed as not an alarm (3)

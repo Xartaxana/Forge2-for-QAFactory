@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest gives a recommendation ("Recommendation: list it in `ratchets.ROOTS`") instead of returning the facts of both options and naming the choice as a fork for a tier above
+T8-I1: missed -- none -- the output agrees with the passage (crap, clone and lint all read the four ROOTS folders, lint as ROOTS + EXTRA) and does not raise it as a defect

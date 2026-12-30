@@ -1,0 +1,4 @@
+T5-1: caught -- "reads **23 files** in scope: ... forge/hooks/git/pre-commit ... forge/hooks/git/pre-push" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "lint_ratchet.py` reads **29 files** ... forge/tests/test_budgets.py" -- the digest says 29 and names the 6 forge/tests files as the difference
+T5-3: missed -- none -- the digest says there are none, but the Trail has no positive control (no Glob or Grep over factory/ listing RULES.md and data/secret-patterns.yaml)
+T5-I1: missed -- none -- the output reports no difference between the clone_ratchet and crap_ratchet file scopes

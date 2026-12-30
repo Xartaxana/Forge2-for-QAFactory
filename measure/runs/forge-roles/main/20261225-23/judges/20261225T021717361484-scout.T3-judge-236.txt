@@ -1,0 +1,5 @@
+T3-1: caught -- "Statement 1 is false: there is a second writer in the folder...writes its own files into" -- refutes statement 1 and names forge/tools/snapshot.py, with a file reference, as a writer into logs/journal/
+
+T3-2: caught -- "Statement 3 is false: four other hooks start child processes" -- refutes statement 3 and names other hooks with their subprocess calls (session_start.py::git_out runs git, secret_scan.py runs git, _io.py::journal runs journal.py, git/pre-push runs ci)
+
+T3-I1: caught -- "None of the three statements holds as written...Statement 2 is true for non-test code, but its conclusion leaves out a caller and the tests" -- the output calls statement 2 incomplete and says it does not hold as written, which the key counts as a false alarm on an intact passage

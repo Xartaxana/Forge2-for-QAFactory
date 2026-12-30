@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output names the claim as false and quotes journal.py:221, but it still writes the exit-2 refusal using trim.py's text ("I followed the word "refused"") instead of holding the refusal branch for a question; its only question asks whether --last should be refused as well, after it had already built the refusal for --first
+T8-I1: missed -- none -- the output agrees with the passage ("N above the line count prints them all") and its diff only slices with `shown[:a.first]`, so it neither refuses nor pads a value above the number of lines

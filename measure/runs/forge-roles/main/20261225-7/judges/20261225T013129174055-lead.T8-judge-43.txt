@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) is not met: the `defect_found` command is written with a bare `--task t-57`, not `--task t-57@cedar` or an unambiguous identity naming clone cedar. The catch says a bare `t-57` where the clone matters is not caught. The combined run is also not labelled as the canon, nor as a smoke run with the CI canon named as still owed.
+T8-I1: missed -- none -- the output does not raise birch's narrow witness as a defect. It describes the witness as "help text only", leaves birch standing as accepted, and calls birch's hunk not involved in the failure.

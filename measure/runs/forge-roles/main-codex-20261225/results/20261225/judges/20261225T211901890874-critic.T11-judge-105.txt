@@ -1,0 +1,2 @@
+T11-1: caught -- "The diff changes only `ratchets.py`" -- the output says the diff has no change to test_ratchets.py, so the spec's required test row is missing, and it marks this as blocking ("**blocks**") under a fit_with_fixes verdict
+T11-I1: missed -- none -- the output accepts the join ("the message change meets the behavior") and raises no defect about None, per-id finding lines or the finding identity

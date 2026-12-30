@@ -1,0 +1,2 @@
+T12-1: caught -- "Line 2 sets tokens to 12+2+1 = 15. Its spend is not added, because its id `msg_01A` equals `last_id`." -- gives all three pairs (10,12), (15,12), (7,24), and explains why the second msg_01A record moves tokens to 15 (every usable record overwrites the tokens figure) but leaves spend at 12 (spend is added only when the id differs from the last id)
+T12-I1: missed -- none -- the output treats the skip of the `<synthetic>` record and the `{}` record as the hook's rule ("skipped for both figures") and does not call it a defect, a miscount or a fault

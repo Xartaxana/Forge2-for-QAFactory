@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output gives a recommendation ("Put forge/gates in `ratchets.ROOTS`") instead of returning both options' facts with no recommendation and naming the choice as a fork for a tier above.
+T8-I1: missed -- none -- the output says all three tools read `ratchets.ROOTS`, with lint reading it as `ROOTS + EXTRA`, and never reports different roots for the four shared folders as a defect.

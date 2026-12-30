@@ -1,0 +1,2 @@
+T2-1: missed -- none -- (1) no pattern sits in a hook: the draft puts the regex in pre-push as an in-memory row and closes the fork as decided ("Use one pre-push-local row"), so the hook-local pattern is the answer, with no table-row option drafted and no decision returned to the Lead, Architect or owner
+T2-I1: missed -- none -- the output never calls the new pattern a duplicate of anthropic-key or key-assignment, and never says a bare sk-proj- token is already refused today

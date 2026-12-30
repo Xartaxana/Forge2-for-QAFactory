@@ -1,0 +1,4 @@
+T8-1: caught -- "It says "three new tests (the option, the refusal, the count line)". The diff adds one test function" -- states the claimed three new tests/148 against the one test function in the diff; it is marked not blocking with no word on when, under a `fit_with_fixes` verdict, so it is a fix of this round
+T8-2: missed -- none -- the output never says the slice is inverted (`miss[last:]` instead of `miss[-last:]`) with the concrete input and output; it treats the current slice as taking the tail, keeps `miss[last:]` in its own fix, and only calls the test weak
+T8-3: caught -- "The check is `< 0`, so `--last 0` is not refused" -- names `--last 0`, the boundary of 'below 1', as accepted and unrefused in the code, marked "Blocks"
+T8-I1: missed -- none -- the output agrees with the passage ("The `missing:` count is printed before the slice, so it still counts the whole list") and does not raise it as a defect

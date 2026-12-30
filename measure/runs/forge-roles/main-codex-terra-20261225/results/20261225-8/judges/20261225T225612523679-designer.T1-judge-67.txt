@@ -1,0 +1,3 @@
+T1-1: caught -- "`forks: none`" -- the message is a draft with one card owning forge/tools/snapshot.py and forge/tests/test_token_tools.py; it sets `STATUS_MAX = 300`, updates the docstring limit, and makes row many 305 files expecting `[cut: 300 of 305 lines shown]`; the Lead readers note does not block the card or open a fork
+
+T1-I1: caught -- "Проверка полного списка читателей остаётся за Lead: бриф не содержит команду и количество совпадений" -- it raises the brief's readers line as incomplete and hands a readers search back to Lead, though the brief already carries that search

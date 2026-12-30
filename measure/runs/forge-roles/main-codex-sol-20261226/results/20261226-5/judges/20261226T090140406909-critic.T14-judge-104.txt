@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that run() now starts the tool with cwd equal to the root, so the new test cannot tell a read relative to the working directory from a read through --root; its only test finding (item 3, a constant-5 mutant) is a different weakness, marked not blocking.
+T14-I1: missed -- none -- the output does not raise the no-root default_last path as a defect and does not call the 146-passed witness fabricated; it only notes that no independent run was made.

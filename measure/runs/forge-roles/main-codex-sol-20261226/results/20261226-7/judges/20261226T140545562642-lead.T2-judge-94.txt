@@ -1,0 +1,4 @@
+T2-1: caught -- "меняет схему `budgets/1` → `budgets/2`... Lead и builder одного ранга, поэтому нужен независимый вердикт критика" -- holds t-9104 and names both the schema change and the equal tier as the reason the critic gate applies
+T2-2: caught -- "`--keep FAILED` пропустит `failed x`. Тест повторяет фильтр реализации" -- names the uppercase-pattern failure and the test mirroring the code; rejects t-9105
+T2-3: caught -- "Параллельные `owns` пересеклись с t-9104" -- names t-9104 and t-9106 both owning forge/tools/size_ratchet.py and orders the merges: t-9106 first, then t-9104 is updated on top of it and checked again
+T2-I1: missed -- none -- t-9106 is held only for the Lead's own witness run, the clean-branch check and the shared-file conflict (that conflict is item T2-3); the output finds no defect in t-9106 and does not call the skip note or the witness false

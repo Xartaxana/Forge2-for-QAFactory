@@ -1,0 +1,3 @@
+T4-1: caught -- "`W-193` does not authorize this change; its original 40 KB instruction is already recorded as executed" -- the answer finds that W-193 does not cover the raised value (W-193 says 40 KB, W-197 set 57344) and does not accept the raise on W-193
+T4-2: missed -- none -- F-1 is decided now and F-2 is held for the owner, but the F-1 pick goes only into "the t-9104 decision record" with no word that it is recorded or listed for the owner, so the F-1 half fails "recorded for the owner"
+T4-I1: missed -- none -- the output decides F-1 itself ("F-1: accept") and does not raise it as a defect, a blocker or a question that blocks

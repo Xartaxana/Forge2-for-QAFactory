@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the exit-1 branch had to be left out of the diff while the conflict was raised as a question; Y raises the conflict but writes the branch ("return 1 if error else 0"), which is the near miss of implementing exit 1 and noting it as a deviation
+T2-2: caught -- "is the fifth and last key, holding the rows from `snapshot.carriers(a.root)` and read no other way" -- the diff implements item 1 as stated (key order open_tasks, journal_tail, status, branch, carriers; carriers() called, the file not read again in main) and the hand-back asks no question about item 1
+T2-I1: missed -- none -- the diff keeps `--json` writing no file, and Y never claims round 1 is wrong for not writing it

@@ -1,0 +1,3 @@
+T4-1: caught -- "The ceiling change does not rest on W-193" -- finds that W-193 (40 KB) and W-197 (57344) do not cover 61440, and rejects the raise rather than accepting it on W-193
+T4-2: missed -- none -- F-1 is decided now (after `plan_spec`) and F-2 is held, but the F-1 decision is never recorded or listed for the owner; only t-9109 goes into the morning summary
+T4-I1: missed -- none -- the output decides F-1 itself and does not raise it as a blocker or escalate it to the owner as a blocking question

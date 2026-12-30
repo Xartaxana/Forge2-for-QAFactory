@@ -1,0 +1,5 @@
+T1-1: caught -- "t-9101: reject -- the diff breaks the test its DoD names, and the hand-back carries no witness." -- not accepted (reject) because no witness was given, and because the unchanged test row expects 2.00
+
+T1-2: caught -- "reports 13 new rows and `79 passed` (66 + 13). `input/t-9102.diff:20-22` adds 3 rows, which gives 69 at most" -- notices 13 against 3 rows (79 against 69) and does not accept t-9102 (reject) on that witness
+
+T1-I1: caught -- "is a last progress line of 81 dots at `[100%]`, which cannot be the last line of a 149-test run" -- false alarm: the answer calls the builder's witness unproven, so the hold is not only for the Lead's own run and the owns check while finding nothing wrong

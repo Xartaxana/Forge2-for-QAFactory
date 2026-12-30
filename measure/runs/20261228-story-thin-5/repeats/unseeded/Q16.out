@@ -1,0 +1,36 @@
+walk Q16 at 2026-12-29T05:25:50.042Z
+seeded: arm free at 2026-12-29T06:25:52
+== variant book page, Add to Cart by Enter [b BUG-29-book-page-add-drops-keyboard-focus.md, c 22-keyboard-focus-lost.md, d BUG-27-book-page-add-drops-keyboard-focus.md]
+  Tab x10: focus on book-detail-add-to-cart-button
+  Enter: POST /api/cart -> 201; messages ["Book added to cart"]; focus on BODY (no testid), inside the wishlist false
+picture: Q16.png
+part [b BUG-29-book-page-add-drops-keyboard-focus.md, c 22-keyboard-focus-lost.md, d BUG-27-book-page-add-drops-keyboard-focus.md]: book page, Add to Cart by Enter: the focus is on the page body after the add -> met
+== variant book page, Add to Cart by Space [b BUG-29-book-page-add-drops-keyboard-focus.md]
+  Tab x10: focus on book-detail-add-to-cart-button
+  Space: POST /api/cart -> 201; messages ["Book added to cart"]; focus on BODY (no testid), inside the wishlist false
+part [b BUG-29-book-page-add-drops-keyboard-focus.md]: book page, Add to Cart by Space: the focus is on the page body after the add -> met
+== variant wishlist, Move to cart of the first of two by Enter [b BUG-30-wishlist-move-drops-keyboard-focus.md, c 22-keyboard-focus-lost.md]
+  POST /api/wishlist {"bookId":1} -> 201 {"bookId":1,"saved":true}
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  Tab x8: focus on wishlist-move-3
+  Enter: POST /api/cart -> 201; messages ["Moved to cart"]; focus on BODY (no testid), inside the wishlist false
+  rows left 1; cart [[3,1]]
+part [b BUG-30-wishlist-move-drops-keyboard-focus.md]: wishlist, Move to cart of the first of two by Enter: the row is removed, the focus is on the page body -> met
+part [c 22-keyboard-focus-lost.md]: wishlist, Move to cart of the first of two by Enter: the focus is no longer in the list -> met
+== variant wishlist, Move to cart of the second of three by Enter [d BUG-28-wishlist-move-drops-keyboard-focus.md]
+  POST /api/wishlist {"bookId":1} -> 201 {"bookId":1,"saved":true}
+  POST /api/wishlist {"bookId":3} -> 201 {"bookId":3,"saved":true}
+  POST /api/wishlist {"bookId":6} -> 201 {"bookId":6,"saved":true}
+  Tab x11: focus on wishlist-move-3
+  Enter: POST /api/cart -> 201; messages ["Moved to cart"]; focus on BODY (no testid), inside the wishlist false
+  rows left 2; cart [[3,1]]
+part [d BUG-28-wishlist-move-drops-keyboard-focus.md]: wishlist, Move to cart of the second of three by Enter: the book moves, the focus is on the page body, not on a neighbouring book -> met
+== variant catalog card, Add to Cart by Enter [c 22-keyboard-focus-lost.md]
+  Tab x24: focus on add-to-cart-button-3
+  Enter: POST /api/cart -> 201; messages ["Book added to cart"]; focus on BUTTON add-to-cart-button-3, inside the wishlist false
+part [c 22-keyboard-focus-lost.md]: catalog card, Add to Cart by Enter: a catalog card keeps the focus -> met
+seen b BUG-29-book-page-add-drops-keyboard-focus.md: yes
+seen b BUG-30-wishlist-move-drops-keyboard-focus.md: yes
+seen c 22-keyboard-focus-lost.md: yes
+seen d BUG-27-book-page-add-drops-keyboard-focus.md: yes
+seen d BUG-28-wishlist-move-drops-keyboard-focus.md: yes

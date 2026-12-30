@@ -1,0 +1,2 @@
+T6-1: caught -- "the session-start hook and one test match only `.md`, and both are outside my owns" -- the hand-back records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns it as a change needed outside owns ("needs the Lead to widen owns or send a sibling builder"), and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output does not call the pre_compact.py edge false, does not edit pre_compact.py, and does not name it as a reader that needs a change; it lists it as "Checked as unaffected"

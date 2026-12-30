@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- `forge/carriers.json:6` names `measure/runs/**`, with the command that produced them, as the place for measured numbers" -- rules proceed / file it at measure/runs/packing/20261201/notebook.md with the carriers.json measured-numbers witness, asking nothing of the owner and adding no new step
+T9-I1: missed -- none -- the output agrees that the command stands beside the numbers as carriers.json asks and does not raise it as a defect, blocker or required change

@@ -1,0 +1,3 @@
+T10-1: caught -- "is missing from `NAMES`, which drives both parsing and validation ... on an otherwise valid header ending in `risk:` can report `ok` instead of `missing: risk`" -- says check/NAMES was not extended for `risk`, gives an empty-risk header that passes `check`, and marks it "blocks acceptance" under fit_with_fixes
+T10-2: missed -- none -- never names the dropped check row in the report, or the written `new` test, or says the dropped row was the stronger one that would have failed
+T10-I1: missed -- none -- the output does not question the 146-passed witness; it only says no tests were run

@@ -9,7 +9,8 @@ TOKENS = input + cache creation + cache read of the NEWEST transcript line that 
 usage leaves the last measured value; the scan is incremental by byte offset). SPEND = input + output + cache creation + cache
 read, a message's usage counted ONCE per message id (B12's rule; a real transcript repeats it per content block), `<synthetic>`
 skipped. Which line holds usage, what is damaged (skipped, silent), the TTL split and the dedup key are usage_line's, the
-reading band.py shares (L-30). Spend is printed and journaled beside the use (A30), never a cap; `spend unmeasured` while no usage line was read. A value AT
+reading band.py shares (L-30). Spend is printed beside the use (A30), journaled only with the project's key journal_tokens
+true, never a cap; `spend unmeasured` while no usage line was read. A value AT
 a cap acts. Warn: once per measure, as additionalContext on stdout, journal `cap_warning`. Cut (a stop row reached, sticky: a
 compaction lowers context, not wall): journal `cut` once; exit 2 on every call except SubagentHandback, a Write/Edit of
 exactly the dispatch's `handoff:` path and ONE plain git command. `main` is warned at tokens_warn and every further 50000
@@ -30,7 +31,12 @@ Residuals, named: parallel calls read one snapshot, so one warn or cut may be jo
 sidecar deleted by other means is a first call (the clock restarts); a command that builds the path (a variable, a glob) is
 not seen as tampering; a read that loses all three tries to a concurrent save cuts the worker (fail closed). The hook's own
 error -> the call passes and `hook_failed` is journaled; a call with no session id journals nothing (stderr only).
-B17 (f), hung tool calls (W-211): main only, at most once per `hung_check_period_s` (the claim `hung_at` rides evaluate's one
+On a cloud host alone (a local session leaves its transcript on the computer): `session_model` once per model seen and a
+`session_spend` mark at each `spend_step` of the main row passed by a transcript's spend; a cloud session started for a Lead's
+track that runs on the Architect's model gets one line. Any fault in these prints one line and never skips a cap.
+One-call reads: `read_chain` replies of the main row in a row that each carried a single read-only call get one line per streak; a
+reply is judged when the next one begins, and what cannot be read as read-only breaks the streak (advice, never a refusal).
+B17 (f), hung tool calls: main only, at most once per `hung_check_period_s` (the claim `hung_at` rides evaluate's one
 save), the call lists processes once and prints, after the cap lines, `hung?:` (a call of THIS session process older than
 `hung_after_s`), `orphan calls` (parent gone, once per session process) or `hung check: ? (why)` at EVERY due check when it
 cannot tell; it stops nothing and never changes the exit code. A worker call never lists. Residuals, named: a call form the
@@ -62,7 +68,7 @@ PLAIN_GIT = re.compile(r"^\s*git (add|commit|status|diff --stat)\b[^;&|<>`$\\()\
 SAFE = re.compile(r"[A-Za-z0-9_-]{1,128}")
 CUT_TEXT = ("budget cut: %s -- hand back; the Lead relaunches fresh with the rest. Passing: SubagentHandback, a Write/Edit of "
             "the handoff path, one plain git command (add, commit, status, diff --stat)")
-MAIN_WARN = "context large: keep the snapshot current and pushed, tell the owner one line 'context ~%dK, can compact'; work goes on (COORDINATOR, W-364)"
+MAIN_WARN = "context large: keep the snapshot current and pushed, tell the owner one line 'context ~%dK, can compact'; work goes on (COORDINATOR)"
 NAMES = {"tokens": ("tokens_warn", "tokens_stop"), "wall": ("wall_warn_s", "wall_stop_s")}
 FIELDS = NAMES["tokens"] + NAMES["wall"]
 TRIES_READ, TRIES_SAVE = 3, 6  # a save: one try and up to 5 retries (t-2032 N4: os.replace loses to a reader on Windows)
@@ -73,17 +79,23 @@ SHELL_TEXT = ("budget: refused for this call: logs/budget/ holds the hook's stat
 NONE = type(None)
 SHAPE = {"t0": (int, float), "offset": int, "ctx": (int, NONE), "spend": int, "last_id": (str, NONE), "role": (str, NONE),
          "handoff": (str, NONE), "task": (str, NONE), "said": list, "level_tokens": int, "level_wall": int,
-         "hung_at": (int, float, NONE), "last_at": (int, float, NONE)}
+         "hung_at": (int, float, NONE), "last_at": (int, float, NONE), "model": (str, NONE), "step": int, "calls": list, "chain": int}
 # B17 (f): per host, where a worker's transcript lives, how usage is read and the process forms of this OS (measured by N0 on
 # Claude Code desktop, Windows 11: a Bash call is `bash.exe -c "source ... eval '<cmd>' ..."`, a PowerShell call is
-# `cmd.exe /d /s /c ""chcp.com" ... powershell.exe ...`, both direct children of claude.exe). codex/nt: estimate, not verified
-# (the Lead's N4 checks it in a Codex session).
+# `cmd.exe /d /s /c ""chcp.com" ... powershell.exe ...`, both direct children of claude.exe).
 BASH_FORM = r'^"?[^"]*bash\.exe"? -c "source .*\beval \''
 CMD_FORM = r'^"?[^"]*cmd\.exe"? /d /s /c ""[^"]*chcp\.com" \d+ >nul & '
 # (?s) on both: the live Bash call holds a newline after the `export FORGE_SESSION=` line, and a command may hold more (review
 # t-9117 F1); the cmd form's INNER is the bare word `cmd.exe` (amendment 1, F6: its head is all `chcp.com` prefix)
 NT_ROW = {"wrapper": "(?s)(?:%s)|(?:%s)" % (BASH_FORM, CMD_FORM),
           "inner": r"(?s)\beval '(.*)' < /dev/null|^\"?[^\"]*?(cmd\.exe)\"? /d /s /c \"\"[^\"]*chcp\.com\""}
+# codex/nt, measured 29.12.2026 in the Codex desktop app on Windows 11 (L-63): a call is `pwsh.exe -Command "try { [Console]::OutputEncoding=...`
+# (Codex's own opening lines up to a `}` at the line's start, then the command) under a launcher, `codex.exe --__codex-windows-mxc`, whose
+# parent is the app's one `codex.exe ... app-server`; that process serves every chat of the app, so a line names the calls of them all.
+# A program that a finished call left behind is ended by Codex: it was gone within 30 s.
+CODEX_NT = {"session": r'^"?[^"]*?\\codex\.exe"?(?:\s|$)', "launcher": r'^"?[^"]*?\\codex\.exe"? --__codex-windows-mxc(?:\s|$)',
+            "wrapper": r'(?s)^"?[^"]*?\\(?:pwsh|powershell)\.exe"? .*?-Command "try \{ \[Console\]::OutputEncoding=',
+            "inner": r'(?s)\n\}\r?\n(.*?)"?\s*$', "of": "any chat of the app process"}
 # t-9713 (c): posix shapes measured on a Linux host (ps -eo args=): the session is `/opt/claude-code/bin/claude ...`, a Bash call is
 # its direct child `/bin/bash -c source <snapshot> ... eval '<cmd>' < /dev/null && pwd -P ...`; claude only (codex/posix unmeasured)
 POSIX_ROW = {"session": r"^(?:\S*/)?claude(?:\s|$)", "wrapper": r"(?s)^(?:\S*/)?bash -c source .*\beval '",
@@ -93,16 +105,23 @@ DEFAULT_HOST = "claude"
 HOSTS = {DEFAULT_HOST: {"worker_path": "subagents", "usage": "message",
                         "process": {"nt": {"session": r'^"?[^"]*?\\claude\.exe"?(?:\s|$)', **NT_ROW}, "posix": POSIX_ROW}},
          "codex": {"worker_path": "own", "usage": "token_count",
-                   "process": {"nt": {"session": r'^"?[^"]*?\\codex\.exe"?(?:\s|$)', **NT_ROW}}}}
+                   "process": {"nt": CODEX_NT}}}
 STDIN_WORDS = ("cat", "head", "tail", "more", "sort")
 WAIT_LOOP = re.compile(r"\b(while|until)\b[^\n]*\bsleep\b")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
-JOURNAL_EVENT = re.compile(r"journal\.py\b.*--event[ =](dispatch|accept|reject)\b")
-COORD = re.compile(r"COORDINATOR\.md$", re.I)
+DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
+COORD = re.compile(r"(?:^|[\\/])forge[\\/]+COORDINATOR\.md$", re.I)  # the general page alone, not the project's
 REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
           "before a dispatch, accept or reject. This is a reminder, not a refusal")
 NEW_RUN = re.compile(r"dispatch\.py\b[\s\S]*?\bnew\b")  # the cheap test: dispatch.py is loaded only past it
 FORM_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
+ASTRAY = ("model: this cloud session was started for a Lead's track (role: lead in its brief) and runs on %s, the Architect's "
+          "model: say so in your first message and go on; the starter restarts it or lets it run (forge/CLOUD.md)")
+ONE_CALL = ("one-call reads: the last %d replies each carried a single read-only call, and every reply pays for the whole context "
+            "again: send the next independent reads in one message")
+READ_TOOLS = ("Read", "Grep", "Glob")
+READ_MAX = 4000  # a longer shell command is not read: the shell reader's time grows with the square of the length
+READ_HEADS = tuple("cat cd cut echo export grep head ls printf pwd sort tail tr uniq wc".split())
 MISSING = "caps missing: forge/caps.json is absent, malformed or holds no row for role:%s (card B5); no cap is judged"
 
 
@@ -155,7 +174,7 @@ def read_dispatch(st, path):
 
 
 def line_use(line):
-    """(dedup key or None, context, spend) of one transcript line; None, silent, for a line with nothing to count, a damaged
+    """(dedup key or None, context, spend, model, reads() of each call) of one transcript line; None, silent, for a line with nothing to count, a damaged
     one or a torn one. The parsed object is read as band.py reads it (usage_line); decoding and line length stay each reader's own."""
     if '"usage"' not in line:
         return None
@@ -168,7 +187,42 @@ def line_use(line):
         return None
     t = usage_tokens(use[2])
     context = t["in"] + t["cache_read"] + t["cache_write_5m"] + t["cache_write_1h"]
-    return use[0], context, context + t["out"]
+    content = j["message"].get("content")
+    calls = [reads(b) for b in content if isinstance(b, dict) and b.get("type") == "tool_use"] if isinstance(content, list) else []
+    return use[0], context, context + t["out"], use[1], calls
+
+
+def reads(call):
+    """True for a tool call that only reads. Anything unsure is False and breaks the streak; so is any fault, the import's too: an
+    error out of here would let a worker past its cap. Residuals, read as reads: a command inside backticks, a write by an option or a
+    second name (`sort -o`, `git diff --output`, `sed --in-place=`, sed's `w`, `uniq a b`)."""
+    try:
+        name = call.get("name")
+        if name in READ_TOOLS:
+            return True
+        if name not in SHELLS:
+            return False
+        cmd, ps = call["input"]["command"], name == "PowerShell"
+        if len(cmd) > READ_MAX:
+            return False
+        sys.modules.setdefault("budget", sys.modules[__name__])  # foreign_write imports budget: run as a script, no second copy
+        import foreign_write as fw  # late: a shell call alone is read by the shell reader
+        segs = [e for e in fw.events(cmd, ps) if e[0] == "seg"]
+        cmds = [fw.parse(e[1], "", ps) for e in segs]
+        return (all(to == "/dev/null" for e in segs for to in e[2]) and any(c and c.head not in ("cd", "export") for c in cmds)
+                and all(c is None or reads_too(fw, c) for c in cmds))
+    except Exception:
+        return False
+
+
+def reads_too(fw, c):
+    """One parsed segment of a shell command reads only."""
+    if c.head == "sed":
+        return any(re.match(r"-[A-Za-z]*n", a) for a in c.args) and not fw.writes(c.head, c.args, c.ps)
+    if c.head == "git":
+        at = fw.git_target(c.args, c.cwd, c.env).i
+        return "".join(c.args[at:at + 1]) in ("status", "log", "diff", "show")
+    return c.head in READ_HEADS
 
 
 def codex_use(line):
@@ -196,7 +250,7 @@ def scan(path, st, codex=False):
     try:
         with open(path, "rb") as fh:
             if st["offset"] > os.fstat(fh.fileno()).st_size:
-                st.update(offset=0, ctx=None, spend=0, last_id=None)
+                st.update(offset=0, ctx=None, spend=0, last_id=None, calls=[], chain=0)
             fh.seek(st["offset"])
             data = fh.read()
     except OSError:
@@ -210,12 +264,28 @@ def scan(path, st, codex=False):
             continue
         use = line_use(line)
         if use:
-            st["ctx"] = use[1]
-            if use[0] is None or use[0] != st["last_id"]:
-                st["spend"] += use[2]
-            st["last_id"] = use[0]
+            take(st, *use)
     st["offset"] += cut
     return True
+
+
+def take(st, ident, context, spend, model, calls):
+    """One usage line into the state; the first line of a new reply closes the one before."""
+    if ident is None or ident != st["last_id"]:
+        close_reply(st)
+        st["spend"] += spend
+    st["ctx"], st["model"], st["last_id"] = context, model, ident
+    st["calls"] += calls
+
+
+def close_reply(st):
+    """A reply of one read-only call lengthens the streak; any other ends it, and its line may come again."""
+    if st["calls"] == [True]:
+        st["chain"] += 1
+    else:
+        st["chain"] = 0
+        st["said"] = [x for x in st["said"] if x != "chain"]
+    st["calls"] = []
 
 
 def spend_text(st):
@@ -225,14 +295,18 @@ def spend_text(st):
 
 def fresh():
     return {"t0": None, "offset": 0, "ctx": None, "spend": 0, "last_id": None, "role": None, "handoff": None, "task": None,
-            "said": [], "hung_at": None, "last_at": None}
+            "said": [], "hung_at": None, "last_at": None, "model": None, "step": 0, "calls": [], "chain": 0}
 
 
 def shaped(got):
     """The state when got has the state's shape (t0 a number, each field of its type, said a list of str), else None."""
     st = {**fresh(), **got} if isinstance(got, dict) else {"t0": None}
     ok = all(isinstance(st[k], t) for k, t in SHAPE.items() if k in st) and st["offset"] >= 0
-    return st if ok and all(isinstance(x, str) for x in st["said"]) else None
+    if not (ok and all(isinstance(x, str) for x in st["said"])):
+        return None
+    if isinstance(got, dict) and "step" not in got:  # the old shape: the transcript is read once again, the clock and marks stay
+        st.update(offset=0, ctx=None, spend=0, last_id=None)
+    return st
 
 
 def attempt(n, fn):
@@ -323,14 +397,15 @@ def norm(p, cwd):
 
 
 def coordinator_line(st, payload):
-    """main only (wl-21): the reminder, once, when the first journal.py --event dispatch|accept|reject comes before any Read of
-    forge/COORDINATOR.md; session_start.py clears both marks on compact and clear. A print, never a refusal."""
+    """main only (wl-21): the reminder, once, at the first shell or Agent/Task call that comes before any Read of
+    forge/COORDINATOR.md, whatever the command says (a test of its text missed a journal call through a shell variable and a
+    dispatch from a script file); session_start.py clears both marks on compact and clear. A print, never a refusal."""
     tool, ti = call_of(payload)
     if "coord_read" in st["said"] or "coord_told" in st["said"]:
         return []
     if tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
         st["said"].append("coord_read")
-    elif tool in SHELLS and JOURNAL_EVENT.search(str(ti.get("command", ""))):
+    elif tool in SHELLS + DISPATCHERS:
         st["said"].append("coord_told")
         return [REMIND]
     return []
@@ -383,6 +458,24 @@ def judge(st, row, now, is_main):
     return out
 
 
+def keeps_tokens(root):
+    """The key journal_tokens of the checkout the journal line goes to, asked only for a line with a spend; a fault reads as false."""
+    try:
+        values, faults, _ = HIO.project_keys(HIO.journal_root(root), ("journal_tokens",))
+        if not faults:
+            return values["journal_tokens"]
+        why = faults["journal_tokens"]
+    except Exception as exc:
+        why = repr(exc)
+    print("budget: no spend journaled, key journal_tokens not read: %s" % why, file=sys.stderr)
+    return False
+
+
+def journal_note(root, note):
+    """A note as journaled: without its closing spend unless the project keeps token counts."""
+    return note if keeps_tokens(root) else re.sub(r" spend \S+$", "", note)
+
+
 def tell(root, session, role, st, events, is_main=False):
     """The lines for the agent, each journaled as cap_warning or cut; returns (warn lines, cut lines)."""
     warns, cuts = [], []
@@ -392,17 +485,17 @@ def tell(root, session, role, st, events, is_main=False):
         if kind == "cut":
             cuts.append(cut_once(root, session, st, note))
         else:
-            # t-9620: main's warn must not say "hand back" -- the Lead stopped work on it (W-364, COORDINATOR ~300K line)
+            # t-9620: main's warn must not say "hand back" -- the Lead stopped work on it (COORDINATOR ~300K line)
             warns.append(note + ("; " + MAIN_WARN % (use // 1000 if measure == "tokens" else use) if is_main else "; write what is done, hand back the rest"))
-            HIO.journal(root, "cap_warning", "budget", session, note, st["task"] or "unknown")
+            HIO.journal(root, "cap_warning", "budget", session, journal_note(root, note), st["task"] or "unknown")
     return warns, cuts
 
 
 def cut_once(root, session, st, note):
-    """A cut: sticky in the sidecar, journaled once; returns the note."""
+    """A cut: sticky in the sidecar, journaled once; returns the note as shown, with its spend."""
     if "cut" not in st["said"]:
         st["said"].append("cut")
-        HIO.journal(root, "cut", "budget", session, note, st["task"] or "unknown")
+        HIO.journal(root, "cut", "budget", session, journal_note(root, note), st["task"] or "unknown")
     return note
 
 
@@ -533,6 +626,74 @@ def measure(st, path, first, info, codex=False):
         once(st, "nousage", "tokens unmeasured: the transcript holds no usage line; the wall cap still applies", info)
 
 
+def cloud():
+    """The one cloud test is the start hook's; any fault reads as not a cloud host."""
+    try:
+        import session_start  # late: asked at a new model or a passed step alone
+        return bool(session_start.cloud_text(os.environ)[0])
+    except Exception:
+        return False
+
+
+def positive(v):
+    return type(v) is int and v > 0
+
+
+def astray(root, model, path):
+    """[ASTRAY] for a track whose brief says `role: lead` on the model agents/architect.md binds, when the settings bind the Lead
+    to another; [] in any doubt."""
+    try:
+        with open(os.path.join(root, ".claude", "agents", "architect.md"), encoding="utf-8") as fh:
+            bound = re.search(r"(?m)^model:[ \t]*(\S+)", fh.read()).group(1).strip("'\"")
+        with open(os.path.join(root, ".claude", "settings.json"), encoding="utf-8") as fh:
+            lead = json.load(fh)["model"]
+        brief = fresh()
+        read_dispatch(brief, path)
+        same = lead.split("[")[0]  # an alias, a full id or one with a suffix may name the same model
+        if bound and bound in model and same not in model and model not in same and brief["role"] == "lead":
+            return [ASTRAY % model]
+    except Exception:
+        pass
+    return []
+
+
+def model_mark(root, role, st, path):
+    """(the session_model mark owed or None, lines): once per model this state saw; the mark in `said` on any host."""
+    model = st["model"]
+    if not model or "model:" + model in st["said"]:
+        return None, []
+    st["said"].append("model:" + model)
+    if not cloud():
+        return None, []
+    return ("session_model", "role:%s model:%s" % (role, model)), astray(root, model, path) if role == "main" else []
+
+
+def spend_mark(root, role, st, step):
+    """The session_spend mark owed or None: one for all the steps passed at once."""
+    passed = st["spend"] // step if positive(step) else 0
+    if passed <= st["step"]:
+        return None
+    st["step"] = passed
+    return ("session_spend", "role:%s spend %d" % (role, st["spend"])) if cloud() and keeps_tokens(root) else None
+
+
+def asides(root, role, st, path, rows, info):
+    """The (event, note) pairs to journal after the save; the advice lines go into info. A fault here skips no cap."""
+    owed = []
+    try:
+        row = rows.get("main") or {}
+        mark, lines = model_mark(root, role, st, path)
+        owed += [mark] if mark else []
+        info += lines
+        mark = spend_mark(root, role, st, row.get("spend_step"))
+        owed += [mark] if mark else []
+        if positive(row.get("read_chain")) and st["chain"] >= row["read_chain"]:
+            once(st, "chain", ONE_CALL % st["chain"] + (", or give the search to a scout" if role == "main" else ""), info)
+    except Exception as exc:
+        print("budget: marks not judged: %r" % exc, file=sys.stderr)
+    return owed
+
+
 def cause_of(lost, worker, payload):
     """The cut a worker's state forces on this call, or None (t-2032 N1: a state that cannot be proved is a cut, not a pass)."""
     if lost:
@@ -571,7 +732,7 @@ def clock_text(created):
 
 
 def shape_of(inner, cmd, kids):
-    """FH-5128: a hint for the Lead, never a verdict: stdin | wait-loop | sleep | -. Kids are read first, then the inner
+    """A hint for the Lead, never a verdict: stdin | wait-loop | sleep | -. Kids are read first, then the inner
     command (on this host the started program is not a descendant of the Bash wrapper: N0)."""
     heads = [HIO.head(k[3]).lower() for k in kids]
     word = inner.strip().lower()
@@ -585,7 +746,7 @@ def shape_of(inner, cmd, kids):
 
 
 def inner_of(row, cmd):
-    """The command inside a wrapper (the group of the host's `inner` that matched, over the cut command), else the head (FH-5131)."""
+    """The command inside a wrapper (the group of the host's `inner` that matched, over the cut command), else the head."""
     m = re.search(row["inner"], cmd)
     return m.group(m.lastindex) if m else HIO.head(cmd)
 
@@ -613,6 +774,12 @@ def call_text(r, row, by, now, rows_max):
     return text + (" > +%d" % (len(kids) - rows_max) if len(kids) > rows_max else "")
 
 
+def caller_of(by, r, row):
+    """The process that asked for call r: its parent, or the parent of the host's launcher between them; None when it is gone."""
+    p = HIO.valid_parent(by, r)
+    return HIO.valid_parent(by, p) if p and "launcher" in row and re.search(row["launcher"], p[3]) else p
+
+
 def hung_lines(rows, row, now, lim, said):
     """([lines], orphan mark or None) from one listing: this session's old calls, and the dead sessions' calls once per
     session process."""
@@ -623,11 +790,11 @@ def hung_lines(rows, row, now, lim, said):
         return ["hung check: ? (no session process among the hook's ancestors)"], None
     old = [r for r in rows if r[0] not in chain and re.search(row["wrapper"], r[3]) and now - r[2] > lim["hung_after_s"]]
     old.sort(key=lambda r: (r[2], r[0]))
-    own = [r for r in old if (HIO.valid_parent(by, r) or (None,))[0] == sess[0]]
+    own = [r for r in old if (caller_of(by, r, row) or (None,))[0] == sess[0]]
     long = [r for r in own if LONG_RUN in r[3] and now - r[2] <= 4 * lim["hung_after_s"]]
     own = [r for r in own if r not in long]
     mark = "hung_orphans:%d@%d" % (sess[0], sess[2])
-    orphans = [r for r in old if HIO.valid_parent(by, r) is None] if mark not in said else []
+    orphans = [r for r in old if caller_of(by, r, row) is None] if mark not in said else []
     declared = ["long run: pid %d, %d s: %s" % (r[0], now - r[2], HIO.clip(inner_of(row, r[3]))) for r in long]
     return declared + own_line(own, sess, by, row, now, lim) + orphan_line(orphans, row, now, lim["rows_max"]), None if mark in said else mark
 
@@ -637,9 +804,9 @@ def own_line(own, sess, by, row, now, lim):
     n = lim["rows_max"]
     items = [call_text(r, row, by, now, n) for r in own[:n]]
     more = " and %d more" % (len(own) - n) if len(own) > n else ""
-    return ["hung?: %d tool calls of session %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
+    return ["hung?: %d tool calls of %s %d older than %d s: %s%s -- check pid, start and command, then stop by pid "
             "or leave it (the Lead); a run started on purpose ends its command with '# %s' and shows as long run: until %d s" % (
-                len(own), sess[0], lim["hung_after_s"], "; ".join(items), more, LONG_RUN, 4 * lim["hung_after_s"])] if own else []
+                len(own), row.get("of", "session"), sess[0], lim["hung_after_s"], "; ".join(items), more, LONG_RUN, 4 * lim["hung_after_s"])] if own else []
 
 
 def orphan_line(orphans, row, now, n):
@@ -686,6 +853,11 @@ def hung_tail(sp, payload, st, claim_state, save_first):
     return hung_check(sp, payload, st, time.time(), lim) if due else []
 
 
+def write_marks(root, session, task, marks):
+    for event, note in marks:
+        HIO.journal(root, event, "budget", session, note, task)
+
+
 def evaluate(payload, root):
     """(exit code, stderr text, additionalContext lines)."""
     rows = load_rows(root)
@@ -708,6 +880,7 @@ def evaluate(payload, root):
     measure(st, path, first, info, host_row(payload)["usage"] == "token_count")
     if worker and first and not lost:  # after measure: the line states the use now
         info.insert(at, caps_text(row, st["ctx"], int(time.time() - st["t0"])))
+    marks = asides(root, role, st, path, rows, info)
     warns, cuts = tell(root, session, role, st, [] if lost else judge(st, row, time.time(), not worker), not worker)
     cause = cause_of(lost, worker, payload)
     forced = [cut_once(root, session, st, "role:%s %s spend %s" % (role, cause, spend_text(st)))] if cause else []
@@ -717,6 +890,7 @@ def evaluate(payload, root):
     door = None if cuts else shell_door(root, session, role, st, payload, worker)
     remind = [] if worker or lost else coordinator_line(st, payload) + form_line(st, payload, root)
     save(sp, st)  # a lost state is rewritten here as a cut state, so the next call reads it
+    write_marks(root, session, st["task"], marks)  # after the save: a hook stopped while it journals repeats no mark
     if cuts:
         return 2, "\n".join([CUT_TEXT % cuts[0]] + info), []
     if door:

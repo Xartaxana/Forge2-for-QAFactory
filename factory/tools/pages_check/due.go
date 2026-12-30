@@ -24,7 +24,6 @@ type GateRule struct {
 	Class     string   `json:"class"`
 	Protects  string   `json:"protects"`
 	Origin    string   `json:"origin"`
-	OnUnknown string   `json:"on_unknown"`
 	DefaultOf string   `json:"default_of,omitempty"`
 }
 
@@ -36,6 +35,8 @@ const (
 	SaveForm  = "save_form"
 	// OnboardForm is the onboarding stage's exit (N3 of the project-knowledge spec).
 	OnboardForm = "onboard_form"
+	// StoryForm is a story step's exit: what its row asks of the record (part B section 7). It has no free gate.
+	StoryForm = "story_form"
 )
 
 const gateFile = "data/gate-rules.yaml"
@@ -73,7 +74,7 @@ var gateID = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]*$`)
 // gatePairs is the closed list of (when, checks) the code executes. A rule
 // outside it would be shown and never checked (RULES Continuity), so it is
 // refused.
-var gatePairs = [][2]string{{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm}}
+var gatePairs = [][2]string{{"exit", PlanForm}, {"exit", WorkForm}, {"exit", CheckForm}, {"exit", SaveForm}, {"exit", OnboardForm}, {"exit", StoryForm}}
 
 // checkGateRows is the one semantic validator of the table. It errs toward
 // refusal and returns every problem, each naming its rule. The floor is by
@@ -109,7 +110,7 @@ func (r GateRule) problems() []error {
 	if !gateID.MatchString(r.ID) {
 		fail("invalid or duplicate id")
 	}
-	fields := append([]string{r.Owner, r.Class, r.Protects, r.Origin, r.OnUnknown, r.Predicate}, r.Over...)
+	fields := append([]string{r.Owner, r.Class, r.Protects, r.Origin, r.Predicate}, r.Over...)
 	for _, f := range fields {
 		if strings.TrimSpace(f) == "" || strings.ContainsAny(f, "\r\n") {
 			fail("incomplete declaration: every field needs one nonblank line")

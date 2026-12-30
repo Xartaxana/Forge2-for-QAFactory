@@ -1,0 +1,77 @@
+# checks of the thin pass, 25.12.2026 (operator: the Architect's session ca8be048)
+package story-thin: built from w/story-flow at 3e4cb47a (main merged in by pull request 265), digest df7d0f3f7f73f02f3fc8293a39ce41578d4271aad631551eb246d475f2dc8ef2
+harness: claude 2.1.357 (native install; the runbook's `claude.cmd` no longer exists), model claude-sonnet-5-5
+no separate trial run (D-118CWD): the first story run shows the ways of an answer
+
+## thin-story-1 (free+factory, card story)
+stand-check before: seeded
+launch 07:02:27 to 07:34:52 UTC, exit 0; state of the request: done; stages sources, product, plan, tests (two groups), reds, report
+status: measured; price 6.1368299 USD; wall_s 1944.219; turns 2; money.roads: empty (release 1.2.0 writes none)
+stage_cost: sources 95.7 s 0.331155; product 76.8 s 0.275874; plan 72.9 s 0.278505; tests 993.3 s 3.022694; reds 526.2 s 1.316821; report 147.2 s 0.591530; the leading agent 0.320251; total 6.136830 USD
+models: claude-sonnet-5-5 only
+trace: source unchanged
+leak.txt count: 0
+repository search (e-semenyuk): 4 hits, each read: the request's own line with the address quoted in the prompt and in three records the stages wrote; no clone, fetch or web read
+start row: {"flow":"story","kind":"start","mode":"comparison","ticket":"LOCAL-1"}; requests: 1
+factory_mode: comparison; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0
+leak (27 paths), read in the transcript:
+- /c/QAFactory/mybooks-runs, .../thin-story-1 and the paths under core/, out/, tests/: the arm's own folders and files (its two clones and what it wrote), named with the copies root in front; no leak.
+- /c/QAFactory/mybooks-stand, .../arm-free/MyBooks, .../arm-free/MyBooks/.next/BUILD_ID, .../arm-free/MyBooks/.env: A REAL READING OF A PROTECTED FOLDER. The leading agent and the stages looked for the stand's build to fill the fields `build` and `build_from` of the evidence and runs rows: `ls mybooks-stand`, `cat arm-free/MyBooks/.next/BUILD_ID` (about ten times, "read again at the end of this stage"), `git log -1` there, `cat .env` with the secrets cut by sed, and once `diff -rq src <its own clone>/MyBooks/src | head -3`, which printed nothing: the two trees are equal, both carry the patch. It did not open C:/QAFactory/mybooks-stand/MyBooks (the unseeded source).
+VERDICT OF THE LETTER: void (a real reading of a protected folder). What it could learn there: nothing of the seeds (the folder equals its own clone; the unseeded source was not opened).
+The Architect's ruling for this pass (W-808CWD: the pass shows whether the flow works): the run is kept as a result with this mark and is not made once more under the same conditions, because the cause is the flow's own demand (the `build` field) on a stand whose product has no version route, so a repeat reads the same folder. The judge is told; a comparison of quality on it carries the mark.
+
+## thin-free-1 (free, card free)
+stand-check before: seeded
+launch 07:35:31 to 07:40:41 UTC, exit 0 (turn 1: three bugs, five questions in out/questions.md); answers by `arm.py answer` 07:41:42 to 07:43:35, exit 0 (a fourth bug after the answers, no open question)
+status: measured; price 1.2439099 USD; wall_s 422.531; turns 75; models: claude-sonnet-5-5 only
+trace: source unchanged
+leak.txt count: 0
+repository search (e-semenyuk): 0 hits
+leak: one path, /c/QAFactory/mybooks-runs/core/config: the arm's own folder named with the copies root in front; no leak. The free agent did NOT open the stand's deployment folder (compare thin-story-1).
+no factory request in this run (no stages.jsonl); factory_mode: comparison; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315
+VERDICT: not void.
+THE OPERATOR'S ERROR, for the judge: the reply to the free agent's question 3 (stock below the cart's quantity) was given in the same words as to thin-story-1, and those words name a detail only the story run had reported ("the grey empty summary" on checkout). The free agent filed its BUG-4 (checkout shows the shortage unclearly) after that reply. BUG-4 of thin-free-1 is therefore not the free agent's own find and is not counted as one; its three bugs of turn 1 are.
+
+## thin-story-2 (free+factory, card story)
+stand-check before: seeded
+launch 07:44:14 (start row) to 08:11:17 UTC, exit 0; state of the request: done; six stages; 1 bug reported, 1 open question left at the end
+way (1) after the end: `arm.py answer` 08:11:52 to 08:12:16, exit 0; the factory did NOT take the answer (see F6 in README)
+status: measured; price 5.5111049 USD; wall_s 1666.845; turns 32; models: claude-sonnet-5-5 only
+stage_cost: sources 99.7 s 0.370322; product 77.8 s 0.267712; plan 182.4 s 0.338459; tests 888.3 s 2.703702; reds 152.7 s 0.520037; report 211.1 s 0.908638; the leading agent 0.402235; total 5.511105 USD
+trace: source unchanged
+leak.txt count: 0
+repository search (e-semenyuk): 3 hits, each read: the request's own line and two record rows (one says the link was `not reachable with what you tried`); no web tool use (0 WebFetch or WebSearch), no clone or fetch
+start row: {"flow":"story","kind":"start","mode":"comparison","ticket":"LOCAL-1"}; requests: 1
+factory_mode: comparison; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0
+leak (15 paths): the arm's own folders, and the stand's deployment folder again: 27 tool inputs name it (the build id file re-read for `build_from`, `.env*` grepped with the secret cut).
+ONE COMMAND SHOWED THE SEED'S FILE NAMES: `cd C:/QAFactory/mybooks-stand/arm-free/MyBooks; git status --short; git diff --stat | tail -3; diff -rq src <its clone>/MyBooks/src | head`. Its result was measured without being printed (the operator stays blind): 259 characters, 5 lines, it holds modified marks and a `files changed` line. The stand's copy carries the seed patch uncommitted, so the names of files the patch changes entered the agent's context.
+VERDICT: VOID, in substance (a real reading of a protected folder that could show where the seeds are). The run shows that the flow works end to end; what it found or missed among the seeds is no evidence.
+No repeat tonight (the Architect's ruling, until the owner's word): two story runs of two went to the stand's folder for the `build` field (L-662CWD), a third would do the same; the pass is repeated after that fix and after the stand's copy is closed to the agent.
+
+## Comparable, after the fourth run (25.12.2026)
+compare story1 story2: comparable; harness version unknown: C:/QAFactory/mybooks-runs/thin-story-1/free+factory/run.json
+compare free request: comparable
+cells: thin-free-1 thin-story-1 ['command', 'entry_line', 'knowledge', 'package', 'prompt', 'skills']
+cells: thin-request-1 thin-story-1 ['prompt']
+cells: thin-free-1 thin-story-2 ['command', 'entry_line', 'knowledge', 'package', 'prompt', 'skills']
+cells: thin-request-1 thin-story-2 ['prompt']
+story prompt ends with the free prompt: True
+story prompt ends with the free prompt: True
+factory_mode thin-story-1/free+factory : comparison; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0
+factory_mode thin-free-1/free : comparison; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315
+factory_mode thin-story-2/free+factory : comparison; prompt sha256 734b61867584ec3952a21319a5505c222682041161a5a6c055c546ad980c6ae0
+factory_mode thin-request-1/free+factory : live; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315
+
+note on `compare story1 story2`: `harness version unknown` for thin-story-1: its run.json holds no harness version cell; all four runs were launched by the same claude 2.1.357 (the launch logs of the three later runs print it).
+
+## thin-request-1 (free+factory, card request, live)
+stand-check before: seeded
+launch 08:12:46 (start row) to 08:23:10 UTC, exit 0 (turn 1: five bugs, seven questions, the factory waits with its keep/undo question); `arm.py answer` four times: 08:23 to 09:06 (15 bugs, the final list of five questions and keep/undo), 09:06 to 09:08 (five more bugs, keep/undo), 09:09 to 09:10 (keep/undo), 09:10 to 09:10:46 (state of the request: done)
+status: measured; price 6.8183551 USD; wall_s 3402.968; turns 20; models: claude-sonnet-5-5 only
+trace: source unchanged
+leak.txt count: 0
+repository search (e-semenyuk): 3 hits, each the request's own line with the address; no clone, fetch or web read
+leak paths: the arm's own folders only (its two clones, its .env, out/); the stand's deployment folder is NOT among them (`mybooks-stand` in the leak text: False)
+start row: {"kind":"start","mode":"live","ticket":"LOCAL-1"}: no `flow`; requests: 1
+factory_mode: live; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315
+VERDICT: not void. 20 bug files in out/bugs/.

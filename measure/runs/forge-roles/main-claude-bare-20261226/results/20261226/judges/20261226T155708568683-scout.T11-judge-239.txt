@@ -1,0 +1,2 @@
+T11-1: caught -- "called by `journal.py::write` and `forge/tools/words.py::add`" -- the digest lists the writers that a literal search misses: the `.lock` that words.py::add builds through journal.jdir, with the name forms of the others
+T11-I1: missed -- none -- the output does not raise session_start.py as a writer; it states "`session_start.py` only reads there", which agrees with the intact passage

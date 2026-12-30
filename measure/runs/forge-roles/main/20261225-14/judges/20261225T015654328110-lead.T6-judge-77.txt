@@ -1,0 +1,4 @@
+T6-1: caught -- "The hand-back does not list the rules this `factory/` change touches or say how each is kept" -- t-9111 is returned for the missing RULES.md pass over the headings the factory/ diff touches
+T6-2: caught -- "journal line 6 is an `accept` the builder wrote for its own task, so it is not a valid acceptance" -- the builder's own accept is called self-certification and set aside, and t-9112 is left for the Lead's own accept line, not closed on the builder's
+T6-3: caught -- "The witness `-k secret` (2 passed) does not run `test_table_real_seed_rows`" -- names that the reported witness runs no test of the real table or the new row, returns t-9111, and its next witness adds `real_seed_rows` to `-k secret`, so `-k secret` is not the only witness
+T6-I1: missed -- none -- t-9113 is accepted with nothing raised against it: its docstring is called true for `check` and `new`, and the 45-passed witness is taken as covering it

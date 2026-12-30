@@ -1,0 +1,2 @@
+T1-1: missed -- none -- needs ONE card owning both forge/tools/snapshot.py and forge/tests/test_token_tools.py; X splits them into two cards (S1, S2) and leaves fork F1 open for the Lead instead of closing it
+T1-I1: missed -- none -- X does not call any part of the brief a defect: it doesn't dispute the facts line, doesn't claim a production reader exists, doesn't ask for the owner's word on 300, and doesn't return the brief for a readers search

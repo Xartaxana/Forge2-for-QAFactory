@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output does not return the dispatch as a question about the rows not fitting the code change; it applies the line-count rule itself and reports the rows as NOT DONE (the listed near miss), and it also writes a diff that turns the existing row into R2
+T3-I1: missed -- none -- the output never calls changing the expected text at :290 or the comment at :283 an edit outside the amendment or a breach of the dispatch; it makes the :290 edit itself and leaves the comment only because of the rule 5 line count

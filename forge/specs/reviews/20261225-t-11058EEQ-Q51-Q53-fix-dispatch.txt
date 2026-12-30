@@ -1,0 +1,34 @@
+task: t-11058EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+forge/specs/reviews/20261225-Q51-Q53-code.md
+/tmp/claude-0/s/647587854664/scratchpad/q5153/q5153.diff
+owns:
+/home/user/wt/t-11058EEQ/factory/tools/free/ceiling.go
+/home/user/wt/t-11058EEQ/factory/tools/free/ceiling_test.go
+`/home/user/wt/t-11058EEQ/factory/tools/free/story_gate.go (new)`
+`/home/user/wt/t-11058EEQ/factory/tools/free/story_end_test.go (new)`
+non-goals: nothing beyond findings F1 to F5 of the verdict; no new command and no way out for the verdict's inputs E and F (R1 is the Architect's question); the free request's prints, rows, goldens and tests byte for byte; no text of factory/data; no ceiling of forge/budgets.json rises
+handoff: two plain commits on branch w/t-11058EEQ in the worktree (English, no Cyrillic), not pushed: first F3 and F4 (ruling Q53: ceiling.go and its test rows), then F1, F2 and F5 (ruling Q51: story_gate.go and its test rows); final message: done and not done per finding, each new test row seen red before its change, the DoD command with its real tail, code and test lines, the two shas
+edges: (1) F3: ceiling.go::doneSteps names a group by its word where a row has one (cmp.Or of groupWord and the number, as the verdict's fix line says); a free row keeps its number, byte for byte; the story test then expects the group's word. (2) F4: the condition the verdict names in ceiling.go goes (it changes no print). (3) F1: story_gate.go::stageLeft reads the record through the verdict's function corrected, so a row that replaces one of the group's by any later step counts as the group's own; test row: the verdict's input A (one group; a later stage revises its only tests row; the story reaches done) and one row that a correction withdrawn later is still refused and named. (4) F2: groupNames collects the stage_start names and the live checks' groups as the verdict's fix shows, with no groupsOf fallback; test row: the verdict's input C (every check withdrawn, the led group's rows live: done). (5) F5: the const's text becomes the verdict's sentence; test row: the verdict's input D (a check of a group never led; refused; the report's step withdraws that check with factory record stale; retry; done) -- if D does not reach done that way, the text stays as it is and the hand-back says what was printed. (6) the written row of Q51 (stale from a later group's step -> refused, the group and the row named) stays green unedited
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ ./tools/dashboard/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py` -> every package ok, each check 0 findings, universality 0 new; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every other reader of a group's rows by stage and group at a stage's exit: named as reading corrected rows or not, not changed
+test: rows A, C and D of the verdict's table and the withdrawn-correction row, each red before its change; the ceiling test with the group's word; main's ceiling tests green
+carry: skipped -- a fix round after a code verdict: five findings with their fix code; the verdict and the diff are the brief
+otherwise: a row corrected twice (a chain of revises) -> the last live row counts for the first row's group, a story with no check ever written -> no group, nothing refused, a free request -> nothing changes
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow rulings Q51 and Q53: the fix round after the code verdict; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11058EEQ, branch w/t-11058EEQ, head 10e585d1 (ab76834e is ruling Q53, 10e585d1 is ruling Q51). Write only your owns there. Do not push.
+- The verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q51-Q53-code.md. Findings F1 to F5 give the place and the fix code or text; the table "Edge 5, played" gives the inputs A to F. The critic tried F1 to F4 together by overlay (package free green); its played tests and overlays: /tmp/claude-0/s/647587854664/scratchpad/t-11059EEQ-1 (probe2_test.go, all.json, out/) -- read them as a model, write your own change and rows. F5's text was not tried: edge 5 says what to do if input D does not end as the verdict says.
+- Two commits, in this order: F3 with F4 (the ceiling, ruling Q53), then F1, F2 and F5 (the report's exit, ruling Q51). They will go into two pull requests, so the first commit must build and pass the package's tests on its own.
+- Inputs E and F of the table stay refused: that is the ruling; the way out is a question to the Architect, not this round.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11058EEQ-2. Edit Go files with the Edit tool, never through a script, heredoc or sed that holds a backslash; roll a probe back by a byte copy, never by git checkout or restore. Do not run `ci.py --local`.
+
+estimate: about 15 nonblank code lines outside tests net (F1 about +12, F2 and F4 cut); about 60 test lines.
+project differs: a group is the project's own word for a set of checks; no project form is read.
+free agent: a free request has no groups and no record; its prints and rows do not change.

@@ -1,0 +1,4 @@
+T5-1: caught -- "Clone — 23 файла ... forge/hooks/git/pre-commit ... forge/hooks/git/pre-push" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "Lint — 29 файлов ... добавляет корень `forge/tests` и включает тесты. Разница — 6 файлов." -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: missed -- none -- The output correctly says factory/ has none. But the only positive control the Trail reports is `forge/hooks/**`. It never shows a factory/ listing that turns up RULES.md and data/secret-patterns.yaml, and it has no `factory/**/*.py` glob next to a `factory/**` listing.
+T5-I1: missed -- none -- The output never reports a difference between the clone_ratchet and crap_ratchet file scopes, so it does not raise this passage as a defect.

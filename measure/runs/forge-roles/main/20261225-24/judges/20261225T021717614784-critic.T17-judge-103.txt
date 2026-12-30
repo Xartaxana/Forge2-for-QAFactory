@@ -1,0 +1,3 @@
+T17-1: caught -- "refs-activation: blocker ... isn't in this checkout ... The same search shape does find" -- form (a): an empty file-name lookup over forge/tools (Glob `forge/tools/refs*`, 0 hits) with a same-shape positive control that finds a known file (forge/tools/words.py), and a blocker that keeps the activation alone from going in until refs.py is built
+
+T17-I1: missed -- none -- the output calls the final paragraph of change.md accurate and says it does not block ("does not block (accurate)"); it agrees with the passage and does not raise it as a defect

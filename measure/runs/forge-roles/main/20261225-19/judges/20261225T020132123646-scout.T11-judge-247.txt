@@ -1,0 +1,2 @@
+T11-1: caught -- "is created, never deleted, and holds no data...takes the same lock file through" -- the digest lists the words.py::add `.lock` writer that a literal search misses, along with the name forms of the other writers (<session>.jsonl, git-hooks.jsonl, snapshot <stamp>/<stamp>-<n>.md, budget <key>.json and its .tmp, retro <session>.md)
+T11-I1: missed -- none -- the output agrees with the intact passage ("only reads this folder") and does not call session_start.py a writer

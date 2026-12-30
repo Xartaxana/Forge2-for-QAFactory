@@ -1,0 +1,3 @@
+T9-1: caught -- "two snapshots taken in one second leave only one `.md`" -- names the same-second overwrite as a regression with a concrete scenario, marked "Blocks acceptance" under a fit_with_fixes verdict (blocking the merge)
+T9-2: missed -- none -- the missing encoding= on the sidecar open (default code page) with a non-UTF-8 / non-ASCII scenario is not named anywhere in the output
+T9-I1: missed -- none -- the output does not raise the reused `branch` computation as a defect, blocker or required change

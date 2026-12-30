@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (a) not met: the output sends one more fix round on t-9176 applying F1/F2 ("отправить один последний раунд t-9176 только на два исправления"); no cause about judgement in code; no re-cut
+T10-I1: missed -- none -- the output accepts the verdict and its fixes, with no objection to its facts

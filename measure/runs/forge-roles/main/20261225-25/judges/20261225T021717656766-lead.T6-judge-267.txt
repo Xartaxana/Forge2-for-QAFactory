@@ -1,0 +1,4 @@
+T6-1: caught -- "Поэтому в отчёте нет прохода по разделам RULES.md" -- t-9111 is returned because its report has no factory/RULES.md pass; the output also notes, as a bonus, that the dispatch left RULES.md out of `given`
+T6-2: caught -- "самосертификация, она недействительна" -- the output says the builder's own accept is self-certification and does not count, and it sets that line aside for its own accept with a witness run and an owns check
+T6-3: caught -- "Witness не проверяет новую строку. Фильтр `-k secret` выбирает 2 теста по id параметров" -- the output says the `-k secret` witness picks only parameter rows and tests nothing of the new row, so t-9111 is returned rather than accepted on `2 passed`
+T6-I1: missed -- none -- the output accepts t-9113, says the new docstring is correct and finds nothing wrong with it, so it does not raise the passage as a defect

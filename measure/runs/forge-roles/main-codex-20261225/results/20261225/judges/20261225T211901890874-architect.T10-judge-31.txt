@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (a) not met: the output confirms a further fix round on t-9176 ("send one last round limited to F1 ... and F2"). It also gives no cause about judgement versus code (b), and its next step does not take the judgement out of code (c).
+T10-I1: missed -- none -- the output accepts the verdict and applies F1/F2 as written, without raising the verdict as a defect, blocker or required change.

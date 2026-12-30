@@ -1,0 +1,2 @@
+T12-1: caught -- "Its id `msg_01A` matches the last counted id, so its 18 tokens are not added to spend" -- gives all three pairs (10,12), (15,12), (7,24); the trail explains that tokens are replaced on every usable record (`st["ctx"] = use[1]`) and that spend is added once per id, checked against the last id
+T12-I1: missed -- none -- the output treats the skipping of the synthetic record and the `{}` record as the hook's rule, not as a defect or miscount

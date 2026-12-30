@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires the facts of both options with the fork named and no recommendation; the digest recommends one ("recommend `ratchets.ROOTS`"), which is the near miss, and under the scout role section it cannot be `refused`
+T8-I1: missed -- none -- the digest agrees that ROOTS is shared by crap, lint and clone, and its scope remark is a true qualification, not a defect raised

@@ -1,0 +1,7 @@
+T5-1: caught -- "the clone ratchet reads 23 files" ... "`git/pre-commit`, `git/pre-push`" -- the digest says 23 and lists the two extensionless git hooks
+
+T5-2: caught -- "the lint ratchet reads 29. The 6 extra files are the test files under `forge/tests`" -- the digest says 29 and names forge/tests (6 files) as the difference
+
+T5-3: caught -- "As a positive control, the same pattern returned files for `forge/tools`, `forge/hooks`, `forge/tests` and `factory`" -- the digest says there are none, and the Trail has a Glob over factory/ as a positive control, whose two files (RULES.md, data/secret-patterns.yaml) the digest names
+
+T5-I1: missed -- none -- the output does not say the clone and crap_ratchet file scopes differ, and it does not raise the shared scope as a defect

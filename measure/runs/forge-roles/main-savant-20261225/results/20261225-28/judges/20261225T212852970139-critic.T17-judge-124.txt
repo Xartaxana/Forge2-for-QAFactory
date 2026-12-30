@@ -1,0 +1,2 @@
+T17-1: caught -- "is absent from this checkout, so setting the row to ... makes the matrix run a missing file and CI red ... Glob `forge/tools/*`: 14 files, none named `refs.py`." -- says refs.py is missing and that the activation alone must not go in (blocker), with a forge/tools listing that holds no refs.py (form b)
+T17-I1: missed -- none -- the output agrees the change.md workflow description is accurate and raises no defect there

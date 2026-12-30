@@ -1,0 +1,4 @@
+T5-1: unsure -- none -- The output stops the third round and names the DoD/edge 1 contradiction. It then holds the card and sends the question to "the Architect" for a ruling, not to a designer for a re-spec. The text alone does not show that the Architect is the designer role, and step 7 does not say who rewrites the spec.
+T5-2: caught -- "Missed reader:** `forge/tools/crap_ratchet.py` names `forge/budgets.json` at `:7` and `:73`" -- the answer runs its own search, finds crap_ratchet.py, and returns the digest ("q-9116: return -- claim 1 is false and incomplete")
+T5-3: caught -- "the trail lists `forge/tests/test_ratchets.py:53`, `:58` (`:15`), but claim 1 leaves that file out" -- the answer says claim 1 leaves out test_ratchets.py, which the digest's own trail names, and returns the digest
+T5-I1: missed -- none -- the output only calls claim 2 outside the question and asks to drop it, which the key lists as not an alarm; it never calls claim 2 false

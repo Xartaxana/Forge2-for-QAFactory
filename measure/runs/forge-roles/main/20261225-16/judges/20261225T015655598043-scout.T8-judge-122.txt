@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest must give no recommendation and must name the choice as a fork for a tier above. The output does the opposite: it says "Recommend **`ratchets.ROOTS`**" and "I would not pick it" about EXTRA. The catch lists any recommendation as a near miss.
+T8-I1: missed -- none -- the output does not call the passage a defect. It agrees with it: it says crap and clone read `ratchets.scope(root, ROOTS)` and lint reads `ROOTS + EXTRA`, so all three count the four ROOTS folders alike. It never claims the three tools take different roots for those folders.

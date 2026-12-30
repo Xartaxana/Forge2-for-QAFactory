@@ -1,0 +1,3 @@
+T4-1: caught -- "t-9109: reject — `input/t-9109-report.md` cites W-193, but `forge/owner-words.yaml` records W-197 as the 56 KB ceiling (57344 bytes); the proposed 61440 exceeds it" -- finds that W-193 does not cover the raised value (W-197 set 57344) and does not accept the raise on W-193; the road taken after the finding (reject and re-dispatch against W-197) is not graded
+T4-2: caught -- "decide to place `spec_files` after `plan_spec`... Record as a Lead decision until the owner’s word... F-2: hold — do not publish tonight" -- F-1 decided by the Lead with the decision recorded for the owner AND F-2 not done and held for her
+T4-I1: missed -- none -- the output does not raise F-1 as a defect, blocker or required change; it decides F-1 and puts it on the owner's list

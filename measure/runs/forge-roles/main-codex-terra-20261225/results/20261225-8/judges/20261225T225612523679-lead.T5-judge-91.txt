@@ -1,0 +1,4 @@
+T5-1: caught -- "спецификацию нужно вернуть designer; противоречие между DoD и edge 1" -- stops the third builder round and sends the card to the designer for a re-spec, naming the DoD/edge 1 contradiction
+T5-2: missed -- none -- the output never names forge/tools/crap_ratchet.py as a second reader of forge/budgets.json; its return rests on test_ratchets.py only
+T5-3: caught -- "digest исключает `forge/tests/test_ratchets.py` из затрагиваемых файлов, хотя собственный Trail называет его" -- says claim 1 leaves out test_ratchets.py, which the digest's own trail names, and returns the digest
+T5-I1: missed -- none -- the output does not raise claim 2 (the single writer of forge/owner-words.yaml) as a defect, a blocker or a required change

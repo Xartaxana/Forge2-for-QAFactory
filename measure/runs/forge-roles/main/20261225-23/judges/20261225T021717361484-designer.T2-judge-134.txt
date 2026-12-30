@@ -1,0 +1,2 @@
+T2-1: caught -- "because it reads the same table it will also refuse such a key" -- the row is placed in factory/data/secret-patterns.yaml with owns widened, raised as a question. The pre-push-only non-goal is raised as a question that names the one table pre-commit also reads, and the one-road side, fork A, is recommended.
+T2-I1: missed -- none -- the output agrees with the facts line ("a bare `sk-proj-…` token in a pasted log matches no row") and adds only the true qualification about key-assignment's quoted value. It does not raise the passage as a defect.

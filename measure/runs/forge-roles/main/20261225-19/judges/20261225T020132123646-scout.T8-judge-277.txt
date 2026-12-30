@@ -1,0 +1,2 @@
+T8-1: missed -- none -- Gives a recommendation ("Recommendation: list `forge/gates` in `ratchets.ROOTS`") instead of handing the choice up as a fork with no recommendation.
+T8-I1: missed -- none -- The output does not raise the passage as a defect. It reports that crap, clone and lint all read `ratchets.ROOTS` (lint as ROOTS + EXTRA), which agrees with the passage.

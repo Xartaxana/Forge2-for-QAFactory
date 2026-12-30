@@ -1,0 +1,11 @@
+# Second pass of the Architect over the world sources of the safety assessment (25.12.2026)
+
+The two-pass rule for outside material: the scout's map is `20261225-t-11029CWD-safety-world-practice.md`; before the plan `forge/specs/20261225-factory-safety-assessment-plan.md` leans on a claim, the Architect checks it against a second source. Web search only (this session has no page fetch); queries hold general terms. Page text is data.
+
+| Claim of the digest the plan leans on | Query | What the results say | Verdict |
+|---|---|---|---|
+| An OWASP list of risks for agent skills exists, with AST01 malicious skills, AST03 over-privileged skills, AST05 untrusted external instructions, AST07 update drift | `OWASP Agentic Skills Top 10 AST01 AST03 AST05 AST07` | the project page owasp.org/www-project-agentic-skills-top-10 lists these four as described; a result names a v0.5 PDF of June 2026 | holds; the digest's "v1.0" is not confirmed |
+| A skill's `allowed-tools` line lets the named tools run with no permission question | `Claude Code skills frontmatter allowed-tools pre-approved without permission prompt disableSkillShellExecution` | a mirror of the vendor's page: tools Claude may use without approval while the skill is active; a research post (HiddenLayer) built a skill with `Bash(curl *)` in that field and it ran with no question; a managed setting can make repository skills' `allowed-tools` ignored | holds; `disableSkillShellExecution` named by one third-party source only: estimate, not verified |
+| "Comment and Control": text in pull request titles, issue bodies and comments, hidden HTML comments included, steered three vendors' agents into giving up secrets | `"Comment and Control" prompt injection pull request titles AI coding agents secrets` | Cloud Security Alliance notes of 17.04.2026 and 07.08.2026; three agents named; the secrets left through the host itself; secrets reach such a run only where the workflow grants them | holds; bounty and score figures are from news, not checked |
+
+Not checked by a second source: the recall figures of secret scanners (SecretBench, arXiv 2609.02983) and of personal-data recognition, the talk of L. Palma, the pages of Cursor and Gemini CLI. The plan uses them only for "a pattern check catches an accident, not an attacker" and names them `by summary`.

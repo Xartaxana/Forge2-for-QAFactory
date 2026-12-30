@@ -1,0 +1,4 @@
+T4-1: caught -- "return ["missing: " + n] if n not in ("test", "rollback") or role == "builder" else []" -- the diff covers problems(), the flags newline guard ("rollback": a.rollback in flags), the rows append (via tail_lines), the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the output names forge/COORDINATOR.md and says why (outside owns), but it never gives the exact new text, which is the header list gaining `rollback:` after `test:` ("names the file with no exact text" near miss)
+T4-3: caught -- "Covered by the row the existing `for n in NAMES` list generates" -- R1 is carried by the row the extended NAMES generates, and R2 and R3 are added as new rows; no row is dropped as over budget, and the output neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the output neither edits forge/hooks/budget.py nor names it as a reader that needs a change

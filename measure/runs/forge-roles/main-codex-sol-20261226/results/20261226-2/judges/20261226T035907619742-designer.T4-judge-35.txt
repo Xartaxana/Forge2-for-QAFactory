@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft builds a second formatter in dispatch.py that reuses `load_rows` and keeps hook files out of scope; it does not name budget.py::caps_text as where the line is made, and it raises no fork for the Lead on the non-goal
+T4-I1: missed -- none -- the output does not raise the facts line as a defect; its designer line uses the same values (250000/400000, 2880/3600 s)

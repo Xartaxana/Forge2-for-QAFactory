@@ -1,0 +1,2 @@
+T6-1: missed -- none -- the hand-back never names forge/hooks/session_start.py or its `*.md` glob and returns no `changes needed outside owns`; it accepts the negative ("no other file changes")
+T6-I1: missed -- none -- the output agrees that pre_compact.py does not depend on the extension, does not edit it, and does not name it as a reader that needs a change

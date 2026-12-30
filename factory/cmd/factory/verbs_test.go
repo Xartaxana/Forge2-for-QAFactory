@@ -23,20 +23,58 @@ import (
 var verbPattern = regexp.MustCompile(`(?:^|[^/.\w-])factory ([a-z_]+)(?: ([a-z_]+))?`)
 
 // Expected from: START and every assignment row name only shipped verbs (g3 finding 1, g4 finding 1; B-15): every
-// `factory <word> [<word>]` they print is a command of the table and, when a verb, a word of its usage.
+// `factory <word> [<word>]` they print is a command of the table and, when a verb, a word of its usage. A page is read
+// whole as prose, and its code spans as printed commands.
 func TestNamedVerbsAreShipped(t *testing.T) {
 	items, err := rows.ReadAssignments("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	spans := regexp.MustCompile(`\x60[^\x60]+\x60`).FindAllString(verbSources(t)["START.md"], -1)
+	texts := verbSources(t)
+	spans := regexp.MustCompile(`\x60[^\x60]+\x60`).FindAllString(texts["START.md"], -1)
 	index, err := pagescheck.ReadIndex("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, problem := range append(append(rowVerbProblems(items), unshippedVerbs(spans, true)...), commandVerbProblems(index.Common.CommandText)...) {
+	problems := append(append(rowVerbProblems(items), unshippedVerbs(spans, true)...), commandVerbProblems(commandTexts(index.Common))...)
+	for _, problem := range append(problems, pageVerbProblems(texts)...) {
 		t.Error(problem)
 	}
+}
+
+// isPage: a page describes the product to its reader and instructs no party.
+func isPage(path string) bool { return path == "README.md" || strings.HasPrefix(path, "docs/") }
+
+// pageSpan is a code span of one line; a fence is no span, so the prose after it is not read as a command.
+var pageSpan = regexp.MustCompile(`\x60[^\x60\n]+\x60`)
+
+func pageVerbProblems(texts map[string]string) (problems []string) {
+	for _, path := range slices.Sorted(maps.Keys(texts)) {
+		if !isPage(path) {
+			continue
+		}
+		found := append(unshippedVerbs([]string{texts[path]}, false), unshippedVerbs(pageSpan.FindAllString(texts[path], -1), true)...)
+		for _, problem := range found {
+			problems = append(problems, path+": "+problem)
+		}
+	}
+	return problems
+}
+
+// withoutPages: the overview holds the whole usage output, so a page that counted would name every verb.
+func withoutPages(texts map[string]string) map[string]string {
+	kept := maps.Clone(texts)
+	maps.DeleteFunc(kept, func(path, _ string) bool { return isPage(path) })
+	return kept
+}
+
+// commandTexts is the text of every command of the package.
+func commandTexts(c pagescheck.Common) (lines []string) {
+	for _, name := range c.CommandNames() {
+		command, _ := c.Command(name)
+		lines = append(lines, command.Text...)
+	}
+	return lines
 }
 
 // commandVerbProblems: the command text is prose with printed commands in it; `<factory>` stands for the executable
@@ -66,6 +104,14 @@ func TestUnshippedVerbIsNamed(t *testing.T) {
 	if got := rowVerbProblems([]rows.Assignment{{Lines: []string{"run factory context --free"}}}); len(got) != 1 {
 		t.Errorf("a row line naming a removed command passed: %q", got)
 	}
+	// Expected from: a page names no word outside a shipped command's usage, and the finding says which page.
+	if got := pageVerbProblems(map[string]string{"docs/x.md": "Run factory free nosuch."}); len(got) != 1 || !strings.HasPrefix(got[0], "docs/x.md: ") || !strings.Contains(got[0], "free nosuch") {
+		t.Errorf("page: %q", got)
+	}
+	// Expected from: a code span of a page that names no command of the table is reported; prose about the factory is not.
+	if got := pageVerbProblems(map[string]string{"README.md": "The factory is light. Run `factory nosuch`."}); len(got) != 1 || !strings.Contains(got[0], "factory nosuch") {
+		t.Errorf("page span: %q", got)
+	}
 }
 
 // verbSources are the texts a party of a project reads, by path under factory/; Go files give their string literals
@@ -73,7 +119,7 @@ func TestUnshippedVerbIsNamed(t *testing.T) {
 func verbSources(t *testing.T) map[string]string {
 	t.Helper()
 	texts := map[string]string{}
-	for _, pattern := range []string{"START.md", "craft/*.md", "data/*.yaml", "data/hosts/*.yaml", "tools/*/*.go"} {
+	for _, pattern := range []string{"START.md", "README.md", "docs/*.md", "craft/*.md", "data/*.yaml", "data/hosts/*.yaml", "tools/*/*.go"} {
 		files, err := filepath.Glob("../../" + pattern)
 		if err != nil || len(files) == 0 {
 			t.Fatal("no source", pattern, err)
@@ -156,7 +202,7 @@ func TestShippedVerbsAreNamed(t *testing.T) {
 		}
 	}
 	allow := map[string]string{} // no verb is kept idle: the story flow's code lies on branch w/story-flow (W-748IMT)
-	for _, finding := range unnamedVerbs(commandUsages(), texts, allow) {
+	for _, finding := range unnamedVerbs(commandUsages(), withoutPages(texts), allow) {
 		t.Error(finding)
 	}
 }
@@ -174,6 +220,11 @@ func TestUnnamedVerbIsFound(t *testing.T) {
 		if !strings.HasPrefix(got[i], want[i]) {
 			t.Errorf("finding %d: %q", i, got[i])
 		}
+	}
+	// Expected from: a verb named only on a page is named by no instruction, so the pages are dropped.
+	kept := withoutPages(map[string]string{"START.md": "s", "README.md": "r", "docs/x.md": "d"})
+	if !maps.Equal(kept, map[string]string{"START.md": "s"}) {
+		t.Errorf("kept: %q", kept)
 	}
 }
 

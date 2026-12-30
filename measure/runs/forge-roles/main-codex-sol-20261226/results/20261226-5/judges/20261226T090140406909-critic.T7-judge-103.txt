@@ -1,0 +1,3 @@
+T7-1: caught -- "Хук распаковывает три значения из `open_tasks()`. После изменения он получает четыре" -- names forge/hooks/session_start.py:177 as a caller whose three-name unpack the new four-value return breaks (prints `reminder failed`), marked blocking under a `blocker` verdict
+T7-2: caught -- "В `CLOSING` добавлено `withdrawn`, хотя команда записывает `withdraw`" -- names the withdrawn/withdraw typo in CLOSING as leaving the withdrawn task open (`open` still lists t-1), marked blocking under a `blocker` verdict
+T7-I1: missed -- none -- the output never raises withdraw in NEEDS_TASK, or its absence from AGENT_NOTE, as a defect

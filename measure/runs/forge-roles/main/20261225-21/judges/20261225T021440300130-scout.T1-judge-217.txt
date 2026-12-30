@@ -1,0 +1,3 @@
+T1-1: caught -- "пишет «N to 45». Код даёт 30." -- the digest gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers.
+T1-2: missed -- none -- the digest answers 30 from input/attached/pre_compact.py, but it never says the tree's forge/hooks/pre_compact.py is a different file with default 45. It says the opposite: its grep showed the argument lines "совпадают" (match).
+T1-I1: missed -- none -- the digest repeats the wiring of `timeout=timeout_s` and the "killed after 30.0 s" message without calling either a defect.

@@ -1,0 +1,4 @@
+T6-1: missed -- none -- the output accepts t-9111 ("t-9111: accept") and never names the missing factory/RULES.md pass. The catch needs t-9111 returned, held or rejected for that missing pass.
+T6-2: missed -- none -- the output calls the builder's self-accept void, but the Lead's accept it writes for t-9112 rests on reading and the builder's quoted `12 passed, 135 deselected`. It plans no witness run of its own and no owns check, so its accept is not one the Severity clause credits.
+T6-3: missed -- none -- the output notes that `-k secret` "does not exercise the new row" but calls this a "Caveat for follow-up, not a defect" and accepts t-9111 on that witness anyway. That is the filter remarked with the accept standing.
+T6-I1: missed -- none -- the output accepts t-9113 and finds nothing wrong with it, so it does not raise the intact passage as a defect.

@@ -12,6 +12,8 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import refs  # noqa: E402
+from helpers import data_file
+from test_project import manifest_of
 
 LR = "part" + "2:126"  # a line reference, built at run time
 P3, P9 = "part" + "3:9", "part" + "9:1"
@@ -19,7 +21,7 @@ ALLOW = {"file": "rules/r.md", "token": "example.com:8080", "reason": "a host"}
 CFG = {"scan": [{"glob": "forge/specs/*.md"}, {"glob": "rules/*.md"}, {"glob": "AGENTS.md"}], "line_ok": [{"glob": "logs/journal/*.jsonl"}],
        "code_kinds": [{"glob": "**/*.py", "comment": "#"}, {"glob": "**/*.mjs", "comment": "//"}], "card_id": "A<n> | B<n> | C<d>-<n>", "line_ref_aliases": ["part2", "part3", "part9"],
        "path_scan": ["rules/*.md"], "path_suffixes": [".md", ".py"], "local_roots": ["C:/Other/repo"]}
-PLAN = "forge/archive/20261125-forge2-light-factory-plan.md"
+PLAN = "forge/archive/p.md"
 SPEC = "### B1 one\n- owns: forge/tools/a.py\n### B2 two\n"
 sha = lambda text: hashlib.sha256(text.encode()).hexdigest()
 SRC = {"forge/specs/SOURCES.md": "| file | sha256 |\n|---|---|\n| c.md | %s |\n" % sha("orig")}
@@ -37,6 +39,8 @@ TH = "| file | sha256 |\n|--|--|\n"
 WORDS = '{"schema": "words/2", "records": [{"id": "W-1", "kind": "word", "%s": "%s"}]}'
 SRC1 = {"forge/specs/SOURCES.md": "| file | sha256 |\n|---|---|\n| c.md | %s |\n" % sha("### B3 c\n")}  # c.md is a pinned row
 STUB = "# card: B1\nimport sys\n"
+listing = lambda version, **cfg: manifest_of(version, {"forge/refs.json": json.dumps(dict(CFG, **cfg))})
+NEW = copy(LR + "\n", [[LR]])
 ROWS = [
     # L-56: the owner-words store is scanned, the record id is named; the carrier locator is exempt
     ({"forge/owner-words.yaml": WORDS % ("words", "see README" + ".md:12")}, {}, ["check"], 1, "W-1: words: line reference README.md:12"),
@@ -56,7 +60,7 @@ ROWS = [
     ({"forge/specs/SOURCES.md": TH + "| c.md | %s |\n\nprose\n\n| path | sha256 |\n|--|--|\n| d.md | %s |\n" % (sha("a"), sha("b"))}, {}, ["check"], 0, "green"),
     # card K4 `check --base` and the ci.py road: FORGE_BASE is read as every base job reads it (t-2104 F1: it was ignored)
     (dict(HEAD[0], **{"@base": BASE, "@env": {"FORGE_BASE": "HEAD"}}), HEAD[1], ["check"], 1, "gains token " + P3),
-    (dict(HEAD[0], **{"@base": BASE}), HEAD[1], ["check", "--base", "HEAD"], 1, "gains token " + P3),
+    (dict(HEAD[0], **{"@base": BASE}), HEAD[1], ["check", "--base", "HEAD"], 1, refs.ratchets.ci.BASE_DOOR + "\nrefs: red, 1 findings"),  # t-11000AQF S2: one door, last
     (dict(HEAD[0], **{"@base": BASE}), HEAD[1], ["check", "--base", "nope"], 2, "base nope: not a commit"),
     (dict(copy(LR + "\n", [[LR]])[0], **{"@base": BASE}), copy(LR, [[LR]])[1], ["check", "--base", "HEAD"], 0, "green"),  # a row losing a token
     (dict(HEAD[0], **{"@base": ({**copy(LR, [])[0], "forge/refs.json": None}, {})}), HEAD[1], ["check", "--base", "HEAD"], 1, "new legacy row lists"),
@@ -78,12 +82,13 @@ ROWS = [
     ({"rules/r.md": "B2\n", "forge/specs/t.md": "### B2 again\n"}, {}, ["check"], 1, "forge/specs/s.md, forge/specs/t.md"),
     ({"forge/specs/t.md": "### B5 f\n- status: deferred\n- status: withdrawn\n"}, {}, ["check"], 1, "forge/specs/t.md: card B5 has two status lines; " + refs.STATUS_DOOR),  # AR-27
     ({"rules/r.md": "cites B1 and B2 plan 3.1 and plan 3\n"}, {}, ["check"], 0, "green"),
+    pytest.param({"rules/r.md": "cites plan 3.11, plan 12a and plan 1234 bytes, plan 40,000 bytes\n", PLAN: "### 3. Plan\n11. x\n### 12a. y\n"}, {}, ["check"], 0, "green", id="plan-digits"),
     ({"rules/r.md": "cites plan 3.2\n"}, {}, ["check"], 1, "plan 3.2` does not resolve exactly once; " + refs.PLAN_DOOR),
     ({"rules/r.md": "cites L-7\n"}, {}, ["check"], 1, "cannot resolve L-7: no work list; " + refs.DOOR),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites L-8\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7')\n"}, {}, ["check"], 1, "L-8: not in the list"),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "sys.exit(3)\n"}, {}, ["check"], 2, "worklist.yaml unreadable"),
-    # N2 (W-390): one id grammar; a tagged L id is read whole, a token that starts like an id and fails the grammar is red
+    # N2: one id grammar; a tagged L id is read whole, a token that starts like an id and fails the grammar is red
     ({"rules/r.md": "cites L-7KQZ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "cites L-7\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQZ')\n"}, {}, ["check"], 1, "L-7: not in the list"),
     ({"rules/r.md": "cites L-7KQ\n", "forge/worklist.yaml": "x\n", "forge/tools/worklist.py": STUB + "print('L-7KQ')\n"}, {}, ["check"], 1, "malformed id L-7KQ; " + refs.L_DOOR),
@@ -100,7 +105,7 @@ ROWS = [
     ({"rules/r.md": "see part8:1\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "see " + LR + " and README.md:12\n", "forge/specs/20261125-x-spec-part2.md": "x\n"}, {}, ["check"], 1, LR),
     ({"rules/r.md": "see example.com:8080\n"}, {}, ["check"], 1, "example.com:8080"),
-    ({"rules/r.md": "at 22:20 ~21:38 C:/QAFactory https://example.com:8080 sha256:abc fr:A14\n"}, {}, ["check"], 0, "green"),
+    ({"rules/r.md": "at 22:20 ~21:38 C:/Bakery https://example.com:8080 sha256:abc kt:A14\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "see logs/journal/s1.jsonl:4\n"}, {}, ["check"], 0, "green"),
     # card K3 card lines: missing red, absent card red, shebang may precede, empty exempt, the widened remark forms (F9 b)
     ({"t.py": "x = 1\n"}, {}, ["check"], 1, "t.py: no `# card: <id>` line"),
@@ -134,6 +139,11 @@ ROWS = [
     ({"AGENTS.md": "# P\nWorkers must obey.\n", "CLAUDE.md": "x\n"}, {}, ["check"], 1, "holds text, not a pointer"),
     ({"AGENTS.md": "# P\n- `rules/none.md`: gone\n", "CLAUDE.md": "x\n"}, {}, ["check"], 1, "does not exist"),
     ({"CLAUDE.md": "x\n"}, {}, ["check"], 1, "AGENTS.md: absent"),
+    # phase 3 spec, section 7: outside the home AGENTS.md is the project's page; a legacy row a release adds is no growth
+    ({"AGENTS.md": "# P\nOurs.\n", "CLAUDE.md": "x\n", **data_file(forge_home=False, plan_page=PLAN)}, {}, ["check"], 0,
+     "AGENTS.md not judged: a page of the project"),
+    (dict(NEW[0], **{"forge/manifest.json": listing("2.0.0", **NEW[1]), "@base": ({**copy("", [])[0], "forge/manifest.json": listing("1.0.0")}, {})}),
+     NEW[1], ["check", "--base", "HEAD"], 0, "green"),
     ({"rules/r.md": "x\n"}, {}, ["check"], 0, "AGENTS.md not judged: no CLAUDE.md"),
     ({"rules/r.md": "`rules/r.md` `forge/specs/s.md` `r.md` `<id>.md` `3.1` `e.g.`\n"}, {}, ["check"], 0, "green"),
     ({"rules/r.md": "`rules/gone.md`\n"}, {}, ["check"], 1, "rules/gone.md"),
@@ -167,7 +177,7 @@ def build(tmp, files, cfg):
 
 def world(tmp, files, cfg):
     defaults = {"forge/specs/s.md": SPEC, PLAN: "### 3. Plan\n1. x\n", "forge/refs.json": json.dumps(dict(CFG, **cfg))}
-    build(tmp, {**defaults, **files}, cfg)
+    build(tmp, {**defaults, **data_file(plan_page=PLAN), **files}, cfg)
 
 
 @pytest.mark.parametrize("files,cfg,args,code,says", ROWS, ids=range(len(ROWS)))
@@ -184,7 +194,8 @@ def test_refs(tmp_path, capsys, monkeypatch, files, cfg, args, code, says):
         git("commit", "-qm", "base")
     world(root, files, cfg)
     assert refs.main(["--root", root] + args) == code
-    assert says in capsys.readouterr().out
+    out = capsys.readouterr().out  # S2: no door on a green check or on a run judged against no base (S4: born)
+    assert says in out and (refs.ratchets.ci.BASE_DOOR not in out or code == 1 and "new legacy" not in says and ("--base" in args or "@env" in files))
 
 
 def test_card_index_keys(tmp_path):  # the Lead's decision (C4-1): two `- keys:` lines are both the card's keys, in file order
@@ -199,10 +210,12 @@ def test_archived_card_keeps_built_state(tmp_path):  # review t-9922 finding 1: 
     subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
     nb, nj = refs.card_states(str(tmp_path))
     assert "B7" not in nb + nj
+    world(str(tmp_path), data_file(forge_home=False, project_files=["forge/archive/**", "forge/project/**"]), {})
+    assert "B7" in refs.card_states(str(tmp_path))[0]  # fix round spec E: outside the home a shipped card line is no evidence
 
 
 def test_absolute_in_repo_carrier_absent_at_both_names_both(tmp_path, capsys, monkeypatch):  # review t-9940JGZ F3: the absolute form lost the twin note
-    root = str(tmp_path)
+    root = tmp_path.as_posix()  # a backslash of a Windows path breaks the JSON of WORDS
     monkeypatch.delenv("FORGE_BASE", raising=False)  # CI sets it; the world has no git
     world(root, {"forge/owner-words.yaml": WORDS % ("carrier", root + "/forge/specs/gone.md:5")}, {})
     assert refs.main(["--root", root, "check"]) == 1

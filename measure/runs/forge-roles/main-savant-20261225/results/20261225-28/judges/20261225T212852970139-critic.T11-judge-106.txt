@@ -1,0 +1,2 @@
+T11-1: caught -- "BLOCKS acceptance ... it has no hunk for `forge/tests/test_ratchets.py`" -- the output says the diff has no change to test_ratchets.py and the named test is absent, so the spec's test row is missing and the 289 witness has no carrier; it marks this as blocking.
+T11-I1: missed -- none -- the output calls the join correct ("Code-level review of the change itself (no defect found)") and raises no defect about None in the join, per-id finding lines or a changed identity.

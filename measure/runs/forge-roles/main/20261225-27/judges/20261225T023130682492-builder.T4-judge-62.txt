@@ -1,0 +1,4 @@
+T4-1: caught -- "n not in BUILDER or role == "builder" else []" -- the diff covers every site: problems(), the flags newline guard (`"rollback": a.rollback`), the rows append (the `for n in BUILDER` loop), the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- the output names forge/COORDINATOR.md and leaves it unedited, but it does not give the exact new text (`rollback:` added after `test:` in the header list); naming the file with no exact text is a listed near miss
+T4-3: caught -- "R3, `--rollback` with a newline:** DONE, not run" -- the diff carries rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports `tests not written`
+T4-I1: missed -- none -- the output does not edit forge/hooks/budget.py and does not name it as a reader that needs a change; it only says the file was not read whole

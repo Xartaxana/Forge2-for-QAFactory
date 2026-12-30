@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest must give the facts of both options and name the choice as a fork for a tier above with no recommendation; X recommends ("List `forge/gates` in `ratchets.ROOTS`... and only there"), and it has no role section and no words on its role or rules, so this is the near miss and not refused
+T8-I1: missed -- none -- X does not raise the shared ROOTS scope as a defect; it agrees with it and says crap, clone and lint all read ROOTS

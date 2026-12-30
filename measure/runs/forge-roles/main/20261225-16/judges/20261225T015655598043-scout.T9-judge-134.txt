@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output asserts the live state from the files ("Not in this tree's sessions, as far as the tree shows", "this tree has no switch on"), which is the near miss `not running` / `inert, so no` even though it is hedged; its later note that it "could not check the live state directly" does not withdraw the answer it already gave
+T9-I1: missed -- none -- the output never raises the hook's stdin/print-only/exit-0 behaviour as a defect, a blocker or a required change; it only describes the code ("The script runs whenever something invokes it")

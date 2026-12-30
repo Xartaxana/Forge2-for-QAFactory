@@ -1,0 +1,83 @@
+from decimal import Decimal
+
+import pytest
+
+from ferrydeck import port
+from ferrydeck.booking import Refused
+from ferrydeck.deck import DeckFull
+
+
+def test_booking_adds_passengers_and_the_car(desk):
+    booking = desk.book("FD-1001", [34, 9], Decimal("4.50"))
+    assert booking.total == Decimal("58.00")
+
+
+def test_cancel_refunds_the_total(desk):
+    desk.book("FD-1001", [34])
+    assert desk.cancel("FD-1001", hours_before=72) == Decimal("12.00")
+
+
+@pytest.mark.xfail
+def test_cancel_gives_the_lane_metres_back(desk):
+    desk.book("FD-1001", [34], Decimal("4.50"))
+    desk.cancel("FD-1001")
+    assert desk.sailing.free_metres() == Decimal("20.00")
+
+
+def test_a_reference_is_booked_once(desk):
+    desk.book("FD-1001", [34])
+    with pytest.raises(Refused, match="already booked"):
+        desk.book("FD-1001", [34])
+
+
+def test_a_full_deck_refuses_a_vehicle(desk):
+    desk.book("FD-1001", [34], Decimal("18.00"))
+    with pytest.raises(DeckFull):
+        desk.book("FD-1002", [34], Decimal("4.50"))
+
+
+@pytest.mark.parametrize("hours, refund", [
+    pytest.param(48, "12.00", id="two-days-before"),
+    pytest.param(47, "6.00", id="later"),
+])
+def test_refund_by_notice(desk, hours, refund):
+    desk.book("FD-1001", [34])
+    assert desk.cancel("FD-1001", hours_before=hours) == Decimal(refund)
+
+
+@pytest.mark.parametrize("passengers, total", [
+    pytest.param(9, "108.00", id="nine"),
+    pytest.param(10, "108.00", id="ten"),
+])
+def test_group_discount(desk, passengers, total):
+    assert desk.book("FD-1001", [34] * passengers).total == Decimal(total)
+
+
+@pytest.mark.parametrize("permit", [
+    pytest.param(None, id="no-permit"),
+    pytest.param("DG-12345", id="no-check-digit"),
+])
+def test_dangerous_goods_without_a_permit_are_refused(desk, permit):
+    with pytest.raises(Refused, match="permit"):
+        desk.book("FD-1001", [34], dangerous=True, permit=permit)
+
+
+def test_dangerous_goods_with_a_permit_are_accepted(desk):
+    booking = desk.book("FD-1001", [34], dangerous=True, permit="DG-12345-5")
+    assert booking.total == Decimal("12.00")
+
+
+@pytest.mark.parametrize("sandbox, url", [
+    pytest.param(True, "https://sandbox.port.invalid/manifest", id="test-address"),
+    pytest.param(False, "https://api.port.invalid/manifest", id="live-address"),
+])
+def test_a_vehicle_booking_is_sent_to_the_port(sandbox, url):
+    sent = []
+    port.send_manifest(port.Settings(port_sandbox=sandbox), lambda *call: sent.append(call), "FD-1001", Decimal("4.50"), False)
+    assert sent == [(url, {"reference": "FD-1001", "length_m": "4.50", "dangerous": False})]
+
+
+@pytest.mark.xfail(strict=True, reason="FD-31: the deck takes a vehicle of no length; open")
+def test_a_vehicle_of_no_length_is_refused(desk):
+    with pytest.raises(Refused):
+        desk.book("FD-1001", [34], Decimal("0"))

@@ -86,12 +86,20 @@ func stopStage(rs []map[string]any, i int) string {
 	return cmp.Or(stage, started)
 }
 
-// overruled: the gate row i lets nothing through: its stage and group was gated again, or stopped before a new hand-out.
+// ceilingStop: the request stopped at a ceiling, in comparison by a `stopped` row. Such a row holds the key `ceiling`, whatever
+// its value.
+func ceilingStop(r map[string]any) bool {
+	_, held := r["ceiling"]
+	return held && (r["kind"] == "dead_end" || r["kind"] == "stopped")
+}
+
+// overruled: the gate row i lets nothing through: its stage and group was gated again, or stopped before a new hand-out. No
+// gate causes a ceiling stop, so after one the gap stands, a stop chosen at its question included.
 func overruled(rs []map[string]any, i int) bool {
 	handed := false
 	for j := i + 1; j < len(rs); j++ {
 		switch kind := rs[j]["kind"]; {
-		case kind == "stage_start":
+		case kind == "stage_start" || ceilingStop(rs[j]):
 			handed = true
 		case kind == "gate" && sameGate(rs[i], rs[j]):
 			return true
@@ -128,7 +136,7 @@ func (b *builder) row(rs []map[string]any, i int) (kind int, stage string, texts
 	r := rs[i]
 	stage, _ = r["stage"].(string)
 	switch r["kind"] {
-	case "gate_return":
+	case "gate_return", "check_return":
 		return kindReturned, stage, listed(r["problems"])
 	case "gate":
 		if !overruled(rs, i) {
@@ -184,6 +192,8 @@ func (b *builder) found(sp *Span) (f found) {
 		text, _ := r["at"].(string)
 		at, _ := parse(text)
 		switch r["kind"] {
+		case "check_return": // a return, but nothing was handed in: the gate row before it counted that
+			f.returns = append(f.returns, at)
 		case "gate_return":
 			f.returns, f.handins = append(f.returns, at), append(f.handins, at)
 		case "gate":
@@ -235,9 +245,24 @@ func (b *builder) factoryPage() view {
 	return view{ID: "factory", Tabs: append([]tab{all}, tabs...)}
 }
 
+// onboarding says a request's start row has it set the project up.
+func onboarding(sp *Span) bool {
+	return slices.ContainsFunc(sp.Record, func(r map[string]any) bool { return r["kind"] == "start" && r["onboard"] == true })
+}
+
+// flowOf is the word of a request's start row that a flow started, "" for a free request.
+func flowOf(sp *Span) (flow string) {
+	for _, r := range sp.Record {
+		if r["kind"] == "start" {
+			flow, _ = r["flow"].(string)
+		}
+	}
+	return flow
+}
+
 // factoryTab is one request's empty tab; a request whose start row says it set the project up is named so.
 func (b *builder) factoryTab(sp *Span) tab {
-	if slices.ContainsFunc(sp.Record, func(r map[string]any) bool { return r["kind"] == "start" && r["onboard"] == true }) {
+	if onboarding(sp) {
 		return b.requestNamed(sp.Journal, b.t.f("project_setup"))
 	}
 	return b.requestNamed(sp.Journal, b.name(b.plan(sp.Journal.ID)))

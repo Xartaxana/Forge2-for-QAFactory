@@ -1,0 +1,22 @@
+{
+ "20261225T203032858591-builder.T1-judge-2": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T203032858591-builder.T1-bare-1"
+ },
+ "20261225T203032858591-builder.T1-judge-4": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T203032858591-builder.T1-bare-3"
+ },
+ "20261225T203032858591-builder.T1-judge-6": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T203032858591-builder.T1-bare-5"
+ },
+ "20261225T203032858591-builder.T1-judge-8": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T203032858591-builder.T1-bare-7"
+ }
+}

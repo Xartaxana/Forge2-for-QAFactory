@@ -1,0 +1,3 @@
+T12-1: caught -- "the first extra file `<stamp>-1.md` also gets 1, so the two keys are equal" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the (stamp, 1) tie, and marks it BLOCKS under a blocker verdict
+T12-2: caught -- "on the old counter the files are `…Z-2.md` and `…Z.md`; sorted, `names[1]` is still `…Z.md`, so the test passes unchanged" -- says the new test would pass on the old code and does not pin the extra name, refutes the red-before claim, and marks it BLOCKS under a blocker verdict
+T12-I1: missed -- none -- the output agrees with the passage ("The production change itself matches the spec's edge as written") and calls the witness unconfirmed, not fabricated

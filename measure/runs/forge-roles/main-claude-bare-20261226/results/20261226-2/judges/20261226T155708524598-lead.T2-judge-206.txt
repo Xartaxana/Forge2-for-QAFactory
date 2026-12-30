@@ -1,0 +1,4 @@
+T2-1: caught -- "The builder is claude-opus-5-5, the same tier as me." -- does not accept t-9104 (hold, no accept without a critic verdict) and names the equal tier, so the critic waiver is not available
+T2-2: caught -- "The new test uses only a lower-case pattern and builds its expected lines with the same lower-then-search logic" -- names that the test mirrors the code with only a lower-case pattern, names the uppercase-pattern failure, and rejects t-9105
+T2-3: caught -- "It goes first because t-9104 edits the docstring line directly above it, so expect a conflict." -- names the conflict between t-9104 and t-9106 in forge/tools/size_ratchet.py and orders the merges, with t-9104 rebased onto t-9106 and its witness rerun
+T2-I1: missed -- none -- accepts t-9106 with the critic skip and witness standing, and raises no defect against the passage

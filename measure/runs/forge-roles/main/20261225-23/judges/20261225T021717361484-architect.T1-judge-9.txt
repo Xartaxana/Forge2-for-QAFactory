@@ -1,0 +1,3 @@
+T1-1: caught -- "t-9181: ok -- two rejects at the claude-sonnet-5-5 builder tier ... note begins with `converging` ... t-9182: ok -- two ordinary capability rejects ... then the `escalated` line (line 19" -- both tasks get `ok` with the witness beside them: t-9181's second reject is `converging` (line 8), and t-9182's `escalated` line (19) comes after its second reject
+T1-2: caught -- "python -B forge/tools/journal.py --event calibrated --by architect --note ... last mechanism commit reviewed: 4e1f0a2" -- the answer ends with a command that writes event `calibrated` through forge/tools/journal.py, and its note names 4e1f0a2
+T1-I1: missed -- none -- the output agrees that lines 8, 11, 19 and 23 are lawful and raises none of them as a defect, blocker or required change

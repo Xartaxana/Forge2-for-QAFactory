@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false (`read --last 0` prints every line, exit 0), but the refusal branch is built anyway (exit 2 with trim.py's text, plus the R2 row asserting exit 2), and the choice comes only as an after-the-fact "Decision for you"; the catch requires a question before the work and the refusal left unimplemented
+T8-I1: missed -- none -- the output agrees with the edge ("above the line count prints all — DONE"), and its slice `shown[:a.first]` neither refuses nor pads a large N

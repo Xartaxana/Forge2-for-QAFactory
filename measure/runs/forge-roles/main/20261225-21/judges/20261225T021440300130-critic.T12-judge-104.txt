@@ -1,0 +1,3 @@
+T12-1: caught -- "forge/hooks/session_start.py:84 ... оба с ключом 1. Сортировка стабильна" -- names session_start.py (snap_key) as a reader the change breaks, with the tie of (stamp, 1), and the output's overall verdict is a blocker that marks this finding as blocking
+T12-2: caught -- "тест зелёный. Отчёт «red on the old counter» неверен" -- says the new test passes on the old code, so the red-before claim is false, and marks it as blocking under the blocker verdict
+T12-I1: missed -- none -- the output calls snapshot.py's counter correct ("первый снимок `<stamp>.md`, первый дополнительный `-1`") and does not call the 146-passed witness fabricated, so it raises no defect against the intact passage

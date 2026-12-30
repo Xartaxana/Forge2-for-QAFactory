@@ -1,0 +1,42 @@
+task: t-11049EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch1225/forge/specs/20261224-story-flow-part-P.md
+forge/specs/reviews/20261225-step4-P2-Q47-Q50-plan.md
+forge/specs/20261225-story-flow-build-decisions.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11047EEQ-1/final_proof.go.txt
+/tmp/claude-0/s/647587854664/scratchpad/t-11047EEQ-1/proposed_history.go.txt
+/tmp/claude-0/s/647587854664/scratchpad/t-11047EEQ-1/proposed_files.go.txt
+owns:
+`/home/user/wt/t-11049EEQ/factory/tools/record/proof.go (new)`
+`/home/user/wt/t-11049EEQ/factory/tools/record/history.go (new)`
+`/home/user/wt/t-11049EEQ/factory/tools/record/files.go (new)`
+`/home/user/wt/t-11049EEQ/factory/tools/record/fields.go (new)`
+`/home/user/wt/t-11049EEQ/factory/tools/record/edit.go (new)`
+`/home/user/wt/t-11049EEQ/factory/tools/record/proof_test.go (new)`
+non-goals: no other ruling (Q51 and Q53 are another card); no change of the record's sections, of the write door or of data rows; decision 25's file text and decision 18's three rules stay; no gate is run at a write; no file outside factory/tools/record; no ceiling of forge/budgets.json rises; the critic's prototype is a sketch that passed the tests, not the text to paste: the code is yours and stays inside the complexity checks
+handoff: plain commits on your branch in your worktree (English, no Cyrillic), not pushed; final message: done and not done per answer A1 to A9, each new test row seen red before its change, the DoD command with its real tail, code and test lines, the new refusal texts word for word, similar:, friction:, the head sha
+edges: the nine answers A1 to A9 of the plan review, each as written there with its probe case: (A1) a bare capture is tied to the latest launch on its own file, and only when there is none to the latest launch with its bytes (bytes not 0). (A2) Q49's refusal at a write and at a load fires only when a live launch keeps the capture's file or bytes and the named launch is not among all keepers, dead ones included. (A3) launchOf never asks liveness. (A4) a launch or a revision whose bytes, not 0, equal those of a live bare capture in another file tied to no launch is refused with the text the review gives; its way out works. (A5) for a tie by bytes alone decision 25's text gains the clause the review gives; for a tie by file the words stay. (A6) Q49's text by file is the ruling's; by bytes alone the review's text; the launch named is the latest live one on the file, else the latest live one with the bytes. (A7) a revision of a launch that stays on its own file is taken when the capture names a run. (A8) passedShape runs the Q49 check on each cited capture with the prefix evidence: <EVD-n>: . (A9) Q50's text applies when no cited capture carries the pass, none reaches an unfinished launch with output, and a cited capture is empty with a finished launch or none; the run clause is printed only if that launch has output; one text serves write and load. Plus: one function lists a capture's keepers for both rulings; one home per text; Q49 at a load is one call after checkDigest; the launch-side refusals stay write-only
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/record/ && go test -count=1 ./tools/record/ ./tools/exit_check/ ./tools/free/ ./cmd/factory/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py` -> every package ok, each check 0 findings, universality 0 new; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every caller of launchOf (passedShape, history.go::primaryRefs, fields.go::deadLink): each reads the same tie; every refusal text of proof.go that names a launch: one home
+test: the ten test rows of the review's section Test rows, as rows of the existing tables TestProof, TestProofGoesStale and TestProofLoad, strongest first; the linked-folder row is skipped with its reason where the platform makes no link; today's TestProof rows stay green unedited except where a ruling changes a text
+carry: skipped -- a fix round of P2 after the Architect's rulings Q47 to Q50 and their plan review; no card text is carried
+otherwise: 0 bytes tie only by file, a capture already tied to a launch refuses no launch, a withdrawn launch never revives: a load accepts whatever the write did, an overwritten file and a wrong name -> keeps this file comes first, as now, a pass written before a later cut launch stays and is named in the hand-back as open
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow, P2: the Architect's rulings Q48 to Q50 with the plan review's answers; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11049EEQ, branch w/t-11049EEQ, base bf548fa1 (P2 as accepted, on the step-4 branch). Write only your owns there. Do not push.
+- The rulings: /home/user/wt/arch1225/forge/specs/20261224-story-flow-seams.md, section 13, Q47 to Q50 (read word for word). The plan review that read them against the code: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-P2-Q47-Q50-plan.md. Where the review's answers A1 to A9 differ from a ruling's literal words, the answers hold: decided by the Lead until the Architect's word (the literal reading turns `TestProofGoesStale` red and accepts a pass that is refused today; the Lead ran both overlays).
+- The refusal texts: Q49's by file and Q50's are the rulings' own words; A4's, A5's clause and A6's by bytes are the review's words. Each text has one home.
+- The review's prototype, a sketch that passed the package's tests (the answers A1 to A4 and A7 to A9, not the new words of A4 to A6): /tmp/claude-0/s/647587854664/scratchpad/t-11047EEQ-1/final_proof.go.txt, proposed_history.go.txt, proposed_files.go.txt; its probe cases with their numbers: zz_probe.txt and zz2.txt in the same folder. Read them; write your own code inside the complexity checks (cyclomatic and cognitive at most 15 per function).
+- Decisions 18, 19, 24 and 25 the review cites stand in /home/user/Forge2-for-QAFactory/forge/specs/20261225-story-flow-build-decisions.md (Russian; read those four items only).
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11049EEQ-1. Edit Go files with the Edit tool, never through a script, heredoc or sed that holds a backslash; roll a probe back by a byte copy, never by git checkout or restore. Do not run `ci.py --local`. A `(new)` mark on an owns path means only that the main checkout lacks it.
+
+estimate: about 60 nonblank code lines outside tests; about 150 test lines.
+project differs: a capture is any file the project keeps; no runner, language or path form is read.
+free agent: a free request has no record; nothing changes for it.

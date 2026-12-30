@@ -1,0 +1,5 @@
+T10-1: caught -- "`check` prints `ok` and exits 0. The edge requires exit 1 with `missing: risk` or `repeated: risk`" -- the output says check/NAMES/HEAD was not extended for `risk`, gives a header with an empty or repeated risk line that passes `check`, and marks the finding as blocking.
+
+T10-2: caught -- "The builder dropped them as "over budget". Any one of those rows would have failed and exposed item 1." -- the output names the dropped check row and says it is the stronger one because it would have failed. It also names the written new row separately (test :14) as weaker.
+
+T10-I1: missed -- none -- the output does not call the 146-passed witness fabricated. It only says the figure is the builder's and was not re-run ("Even if it is true"), so it does not raise the passage as a defect.

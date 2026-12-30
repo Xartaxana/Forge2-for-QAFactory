@@ -1,0 +1,2 @@
+T17-1: caught -- "Glob `forge/tools/*` returned 14 files with no `refs.py`; the same call listing `words.py` and `ci.py` is the positive control" -- the output says forge/tools/refs.py is absent, calls the activation a blocker until the tool exists, and backs this with a listing of forge/tools that holds no refs.py (form b) and that also finds ci.py as a positive control (form a)
+T17-I1: missed -- none -- the output agrees with the passage ("The change's other claim is correct: the workflow does build the matrix from built rows") and does not raise it as a defect

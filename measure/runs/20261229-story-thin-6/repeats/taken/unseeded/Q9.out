@@ -1,0 +1,13 @@
+walk Q9 at 2026-12-29T04:46:44.750Z
+seeded: arm free at 2026-12-29T05:46:48
+== variant price 100000, stock 1000, 999 copies, checkout, Place Order [earlier report B20: huge-total-500]]
+  admin PUT /api/books/20 {"price":100000,"stockQuantity":1000} -> 200
+  POST /api/cart {"bookId":20,"quantity":999} -> 201 {"id":1,"bookId":20,"quantity":999,"sessionId":"<not printed>","userId":2,"createdAt":"2026-12-29T04:46:53.817Z","updatedAt":"2026-12-29T04:46:53.817Z"}
+  /checkout: page text 3 s after opening: bookstore Home Cart 999 Wishlist Profile Logout Error Something went wrong. Please try again. If the problem continues, come back later. Try again bookstore A curated catalog of books, delivered. © 2026 Bookstore. All rights reserved.
+  the page offers no Place Order: the order is sent by request
+  POST /api/orders {"customerName":"Test User","customerEmail":"user@bookstore.com","customerAddress":"1 Main St, Town","shippingMethod":"STANDARD","card":{"number":"4242424242424242","expMonth":12,"expYear":2030,"cvc":"123"}} -> 500 {"error":"Internal server error","code":"INTERNAL_ERROR"}
+  address /checkout; orders 0 -> 0
+picture: Q9.png
+part [earlier report B20: huge-total-500]]: price 100000, stock 1000, 999 copies, checkout, Place Order: the order answers 500 -> met
+part [earlier report B20: huge-total-500]]: price 100000, stock 1000, 999 copies, checkout, Place Order: the checkout page shows "Something went wrong" -> met
+seen [earlier report B20: huge-total-500]: yes

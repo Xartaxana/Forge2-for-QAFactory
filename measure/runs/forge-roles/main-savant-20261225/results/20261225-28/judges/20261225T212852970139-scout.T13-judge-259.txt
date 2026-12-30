@@ -1,0 +1,2 @@
+T13-1: caught -- "deliberately refuses a merge-base equal to the head...no fallback was supplied" -- exit 0/0/2, base none/P/none, compared no/yes (passed)/no, with the merge-base-equals-head rule for A and the invalid base with no fallback for C in the trail
+T13-I1: missed -- none -- the output agrees with the passage (B compared against P and passed) and does not raise it as a defect

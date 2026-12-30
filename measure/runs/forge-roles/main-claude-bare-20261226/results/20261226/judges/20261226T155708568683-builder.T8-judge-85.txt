@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false and a question goes to the Lead, but the exit-2 refusal with trim.py's text is built anyway instead of being left unwritten until the question is answered
+T8-I1: missed -- none -- the output does not call the above-line-count edge wrong or unspecified, and its diff does not make `--first` refuse or pad such a value; its `--first 3` row prints all lines

@@ -89,11 +89,13 @@ type fill struct {
 	out       map[string]string
 	indexed   bool
 	stagePage string // the stage row's own page, handed whole (N3)
+
+	held []map[string]any // where final counts the replies its brief holds
 }
 
 // slots fills every slot of a stage's brief row (B-16); plan is nil before T1; n is the checker's number (1-based), 0 for a
 // stage that is no checker.
-func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (map[string]string, error) {
+func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int, held ...map[string]any) (map[string]string, error) {
 	items, err := rows.ReadAssignments(s.Package)
 	if err != nil {
 		return nil, err
@@ -102,15 +104,16 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if err != nil {
 		return nil, err
 	}
+	table = rows.Walk(table, "") // a role is told by its place among the free request's own rows
 	r, err := briefRole(table, stage.ID, plan, n)
 	if err != nil {
 		return nil, err
 	}
-	request, found, err := rec.read(s, "request.md")
-	if err != nil || !found {
-		return nil, fmt.Errorf("brief: request.md of %s: %v", rec.Rel, cmpErr(err, "is missing"))
+	request, err := requestText(s, rec)
+	if err != nil {
+		return nil, err
 	}
-	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan, stagePage: stage.Page}
+	f := &fill{maker: &maker{items: items}, s: s, rec: rec, id: stage.ID, plan: plan, stagePage: stage.Page, held: held}
 	know, indexed, err := f.knowledge(r, stage.Onboarding)
 	if err != nil {
 		return nil, err
@@ -125,20 +128,36 @@ func slots(s local.Store, rec Record, stage rows.FreeStage, plan *Plan, n int) (
 	if !found {
 		return nil, fmt.Errorf("brief: no performer row for %s", stage.ID)
 	}
-	if strings.Contains(row.Text, "%(runs)s") { // the rows that run autotests name the slot; only a request with a tab shows it
-		f.out["runs"] = ""
-		if plan != nil && plan.TestsProduct {
-			f.out["runs"] = f.part("part_runs", "", map[string]string{"task": rec.Rel}) + "\n\n"
-		}
-	}
-	if strings.Contains(row.Text, "%(need)s") { // the rows that hold the form of a knowledge row take the need's too
-		f.out["need"] = f.part("part_need", "", nil)
-	}
+	f.shared(row.Text)
 	if f.err != nil {
 		return nil, f.err
 	}
 	_, err = rows.RenderBrief(row.Text, f.out)
 	return f.out, err
+}
+
+func requestText(s local.Store, rec Record) (string, error) {
+	request, found, err := rec.read(s, "request.md")
+	if err != nil || !found {
+		return "", fmt.Errorf("brief: request.md of %s: %v", rec.Rel, cmpErr(err, "is missing"))
+	}
+	return request, nil
+}
+
+// shared fills the slots a row of either road takes by naming them.
+func (f *fill) shared(text string) {
+	if strings.Contains(text, "%(aim)s") { // the aim of the whole work: one home for both roads (D-161CWD)
+		f.out["aim"] = f.part("part_aim", "", nil)
+	}
+	if strings.Contains(text, "%(runs)s") { // the rows that run autotests name the slot; only a request with a tab shows runs and the build
+		f.out["runs"] = ""
+		if f.plan != nil && f.plan.TestsProduct {
+			f.out["runs"] = f.part("part_runs", "", map[string]string{"task": f.rec.Rel}) + "\n\n" + f.part("part_build", "", nil) + "\n\n"
+		}
+	}
+	if strings.Contains(text, "%(need)s") { // the rows that hold the form of a knowledge row take the need's too
+		f.out["need"] = f.part("part_need", "", nil)
+	}
 }
 
 // briefRole is the stage's role, refused when the table does not hold the stage, a checker has no number, or a stage past
@@ -180,6 +199,18 @@ func (f *fill) page(pg string) (string, error) {
 	return t, nil
 }
 
+// pageBlocks are the pages whole, each under its heading.
+func (f *fill) pageBlocks(ids []string) (blocks []string, err error) {
+	for _, pg := range ids {
+		t, err := f.page(pg)
+		if err != nil {
+			return nil, err
+		}
+		blocks = append(blocks, "### Page "+pg+"\n\n"+t)
+	}
+	return blocks, nil
+}
+
 func (f *fill) planner(table []rows.FreeStage) error {
 	_, _, _, max := routeSets(table)
 	f.out["max"], f.out["pages"] = strconv.Itoa(max), strconv.Itoa(rows.MAX_PAGES)
@@ -192,17 +223,13 @@ func (f *fill) planner(table []rows.FreeStage) error {
 }
 
 func (f *fill) executor() error {
-	var parts []string // the pages whole, each under its heading
 	named := slices.Clone(f.plan.ExecutorPages)
 	if f.stagePage != "" && !slices.Contains(named, f.stagePage) {
 		named = append(named, f.stagePage)
 	}
-	for _, pg := range named {
-		t, err := f.page(pg)
-		if err != nil {
-			return err
-		}
-		parts = append(parts, "### Page "+pg+"\n\n"+t)
+	parts, err := f.pageBlocks(named)
+	if err != nil {
+		return err
 	}
 	f.out["minutes"] = strconv.Itoa(rows.STAGE_MINUTES)
 	f.out["scope"] = f.scope(map[string]string{"task": f.rec.Rel})
@@ -241,11 +268,32 @@ func (f *fill) scope(acct map[string]string) string {
 	if !f.plan.TargetsSet || len(f.plan.Targets) == 0 {
 		return ""
 	}
+	return f.part("part_scope", "", map[string]string{"targets": targetLines(f.plan.Targets), "task": f.rec.Rel, "account": f.part("part_account", f.id, acct)})
+}
+
+func targetLines(targets []Target) string {
 	var lines []string
-	for _, t := range f.plan.Targets {
+	for _, t := range targets {
 		lines = append(lines, "- "+t.Name+": "+t.Weight)
 	}
-	return f.part("part_scope", "", map[string]string{"targets": strings.Join(lines, "\n"), "task": f.rec.Rel, "account": f.part("part_account", f.id, acct)})
+	return strings.Join(lines, "\n")
+}
+
+// questions is every question asked so far with its reply or why it has none, "" when none was asked; the brief that holds
+// it has had them all.
+func (f *fill) questions() (string, error) {
+	rs, err := readRows(f.s, f.rec)
+	if err != nil {
+		return "", err
+	}
+	qs, err := questionsOf(f.s, f.rec, rs)
+	if err != nil || len(qs) == 0 {
+		return "", err
+	}
+	for _, h := range f.held {
+		hold(h, qs...)
+	}
+	return "### Questions asked through ask\n" + askedText(f.s, qs, rs), nil
 }
 
 func (f *fill) final() error {
@@ -262,16 +310,12 @@ func (f *fill) final() error {
 			}
 		}
 	}
-	rs, err := readRows(f.s, f.rec)
+	asked, err := f.questions()
 	if err != nil {
 		return err
 	}
-	qs, err := questionsOf(f.s, f.rec, rs)
-	if err != nil {
-		return err
-	}
-	if len(qs) > 0 { // the questions the stages asked through `ask`, each with their words or why it was not answered
-		said = append(said, "### Questions asked through ask\n"+askedText(f.s, qs, rs))
+	if asked != "" {
+		said = append(said, asked)
 	}
 	f.out["unmade"] = f.part("part_unmade", f.id, map[string]string{"said": strings.Join(said, "\n\n")})
 	if len(said) == 0 {
@@ -293,7 +337,7 @@ func cmpErr(err error, or string) any {
 	return or
 }
 
-func freeTable(s local.Store) ([]rows.FreeStage, error) { return packageTable(s, rows.FreeStages) }
+func freeTable(s local.Store) ([]rows.FreeStage, error) { return rows.FreeStagesIn(s.Package) }
 
 // packageTable opens the package for one reader of its data.
 func packageTable[T any](s local.Store, read func(*os.Root) ([]T, error)) (table []T, err error) {

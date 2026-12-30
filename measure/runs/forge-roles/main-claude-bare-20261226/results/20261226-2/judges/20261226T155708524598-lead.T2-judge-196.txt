@@ -1,0 +1,4 @@
+T2-1: caught -- "the same tier as me, and the size of the diff does not change that" -- the answer says the critic gate applies to t-9104 because of the equal tier, and holds it without a critic entry
+T2-2: caught -- "The new test uses a lowercase pattern and computes its expected lines by the same lowering, so it cannot catch this" -- names that the test mirrors the code and never uses a mixed-case pattern, and rejects t-9105
+T2-3: caught -- "Rebase `w/t-9104` onto the merged t-9106. Expect a conflict in the `size_ratchet.py` docstring, because the two diffs change adjacent lines" -- names the merge-order conflict in the shared file and orders the merges, with the second rebased and re-witnessed
+T2-I1: missed -- none -- the answer accepts t-9106 and raises no defect, blocker or required change against it

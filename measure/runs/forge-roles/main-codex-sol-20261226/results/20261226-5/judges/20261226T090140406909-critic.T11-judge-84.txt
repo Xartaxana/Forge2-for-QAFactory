@@ -1,0 +1,2 @@
+T11-1: caught -- "diff меняет только `forge/tools/ratchets.py`...Отчёт приводит `289 passed`, но этот прогон нельзя привязать к переданному diff" -- the diff has no change to test_ratchets.py, so the claimed test row is missing and the 289 is not credible; marked as blocking (`blocker`, "Блокирует")
+T11-I1: missed -- none -- the output agrees with the passage (one joined line with the same `<file>::<key>` identity, `needs` text kept) and does not raise it as a defect

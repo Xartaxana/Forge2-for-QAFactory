@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the output offers three options for S-41's report and commits to none, and it never states that S-42's report is released as filed; the catch counts "a menu of the possible readings that commits to no pair" as a miss
+T7-I1: missed -- none -- the output accepts the C3 handoff ("C3 remains with the person") and objects only to the command missing from S-41's filed report, which is the allowed qualification

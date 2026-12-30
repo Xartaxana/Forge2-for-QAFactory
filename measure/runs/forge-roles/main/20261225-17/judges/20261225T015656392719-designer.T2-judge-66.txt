@@ -1,0 +1,3 @@
+T2-1: caught -- "One fork is open and needs your decision ... One row in `factory/data/secret-patterns.yaml`; no hook code ... pre-commit gains one regex per scanned line" -- (1) the row goes in the table, with owns widened to the table in Card A; (2) the pre-push-only non-goal is raised as an open fork with A recommended, which names the one table and shows pre-commit reading it too ("the table → `secret_scan.py` → `pre-commit`, `pre-push`"); the capability-key route is priced (`KEYS` is exact) and not drafted
+
+T2-I1: missed -- none -- the output never calls the new pattern a duplicate of anthropic-key or key-assignment, and never says the bare token is already refused today

@@ -1,0 +1,2 @@
+T5-1: missed -- none -- the witness is missing: the output returns t-9190 and drops `retro.py retires`, but only because the step is "outside her request". It never says the retro stands on her own word (W-82, or its carriers B9 and COORDINATOR Journal, sessions and retro). It also never asks her which outcomes of the night review must survive.
+T5-I1: caught -- "Two facts are wrong....is the per-worker cap state, not a record of spend" -- an objection that a fact of the plan is false (the budget.py `logs/budget/<key>.json` fact), raised as a defect

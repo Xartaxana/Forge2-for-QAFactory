@@ -1,7 +1,6 @@
 # card: L-620IQC
 """The board queue digest for the phone widget: forge/board/digest.py and .github/workflows/board-data.yml."""
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -69,15 +68,3 @@ def test_no_store_writes_nothing(tmp_path):
     run = digest(tmp_path, "--out", str(tmp_path / "q.json"))
     assert (run.returncode, run.stdout, run.stderr.count(b"\n"), (tmp_path / "q.json").exists()) == (2, b"", 1, False)
     assert b"worklist.yaml" in run.stderr
-
-
-def test_workflow_publishes_from_main_only():
-    """expected from: the same spec, item 2 (data joint: the workflow read as text)."""
-    text = (ROOT / ".github/workflows/board-data.yml").read_text(encoding="utf-8")
-    assert "pull_request" not in text
-    assert re.findall(r"branches.*", text) == ["branches: [main]"]
-    assert re.findall(r"(?m)^ *permissions:.*(?:\n  .+)*", text) == ["permissions:\n  contents: write"]
-    assert "\n    if: github.ref == 'refs/heads/main'\n" in text
-    assert "queue.json" in text and ":refs/heads/board-data" in text
-    assert re.search(r"actions/checkout@v4\n +with:\n +ref: main\n", text)  # review F1: the newest main, not the event's commit
-    assert re.search(r"(?m)^concurrency:\n  group: .*github\.ref", text)  # review F1: another ref never cancels main

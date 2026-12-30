@@ -1,0 +1,29 @@
+task: t-11056EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step4-code-r2.md
+forge/specs/reviews/20261225-t-11046EEQ-step4-fix5-dispatch.txt
+forge/specs/reviews/20261225-t-11046EEQ-step4-q57-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/d/seams-b371c8d7.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/step4-r3.diff
+/tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/merge-rows.diff
+owns:
+non-goals: re-review: blocker -- only the diff e84d5cf9..e876c591 (the fix of N1 to N5, the two sentences of ruling Q57, the Lead's merge of step 3's fix into story_rows.go) against the second verdict and the ruling; no second review of what the two earlier verdicts passed; step 3's fix itself (local/store.go, the second call on ErrSecret) is read by its own critic; no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-step4-code-r3.md in /home/user/Forge2-for-QAFactory: first line reviewed:e876c591, second line verdict: fit | fit_with_fixes | blocker, one line per finding N1 to N5 (done or not, with file::symbol), a line per edge below, new findings each with the input that shows it and a fix line with its words, a trail
+edges: (1) N1: part_retry_words through r.shared with road_words; a retried story stage's brief holds the story's words and no -- into the plan; the free sentence byte for byte. (2) N2, N3: road_forgot, road_left, the end of part_ask_bug; a story cut at a stage prints the story's words. (3) N4, N5: roadPlaces a plain list; TestSharedParts and shared-free.json cover the three new places on both roads; maker.shared hands a missing row to part, which names it. (4) ruling Q57, the product row: -- The plan stage takes what you leave: runs, evidence and what you learned (commands, the stand, its address) as project knowledge. -- the builder notes that stages.yaml gives the product stage no knowledge section and part_road_story says a lasting answer gets no row at any stage but the report: does the sentence send the stage to a place it does not have (the ruling's own rule: a story brief names no file, field or role its stage does not have); if so give the words that keep the ruling and name a true place. (5) ruling Q57, the report row: what D-1 and P3 both said stands once, in P3's place, with D-1's fuller words; the first paragraph's list still says a result shown on a build other than the latest one is not proven: a repeat to cut, or the definition and its order (two acts) -- say which, with the words if a cut. (6) the six story briefs of the golden read as role texts, by the ruling's last sentence: a sentence a fresh executor cannot act on, a contradiction between two sentences of one brief, a place named that the stage lacks -- each a finding with its words. (7) the Lead's merge in story_rows.go (merge-rows.diff): sentenceOf and recordables as methods of mirroring read the fixed sentences from the part_bug_words row; the second call only on local.ErrSecret; nothing of either side lost
+DoD: `cd /home/user/wt/t-11046EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/local/ ./tools/rows/ ./tools/record/ ./tools/exit_check/ ./cmd/factory/` passes on e876c591, the want-equal script of the fix dispatch prints want-equal, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: every other part row a story can reach that names the plan, a record file, work.json, plan.json or a checker: searched again on this head, each named with its caller or as none
+test: the DoD command; the want-equal script; one played retry at a stage other than plan and one cut; at most three mutants by go test -overlay or a data edit rolled back by a byte copy
+otherwise: a story brief that sends a person's words or a stage's work to a place the stage lacks -> a blocker, a want of the free golden moved -> a blocker, a sentence that only reads badly -> a fix with its words, not a blocker
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (second re-review of story flow step 4) ---
+
+- re-review: blocker. You carry the second verdict (/home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-code-r2.md, findings N1 to N5) and the diff since the head it read: /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/step4-r3.diff (e84d5cf9..e876c591 without tools/local) and merge-rows.diff beside it (the Lead's settlement of the one merge conflict, d294cc50..e876c591 in story_rows.go).
+- The Architect's ruling Q57: the line that begins "- Q57" in /tmp/claude-0/s/647587854664/scratchpad/d/seams-b371c8d7.md. It confirms the first verdict's words for B1 and B2, gives the rule your edge 4 names, and ends: "The texts are read by a critic as role texts." Edge 6 is that reading; the six briefs stand in factory/tools/free/testdata/story/golden.json.
+- The tree: /home/user/wt/t-11046EEQ at e876c591 (read and run there, write nothing there; probes go into /tmp/claude-0/s/647587854664/scratchpad/t-11056EEQ-1). The second critic's probe file: /tmp/claude-0/s/647587854664/scratchpad/t-11052EEQ-1/c/factory/tools/free/zz_test.go.
+- The Lead's run on e876c591: ok free, local, record, exit_check, rows, cmd/factory, knowledge.
+- The want-equal script stands in the prose of forge/specs/reviews/20261225-t-11046EEQ-step4-fix5-dispatch.txt; put its base file into your own scratch folder.
+- For a finding give the replacement words: the next round enters them as given. About 1200 words at most. Python: `export PATH=/home/user/py312/bin:$PATH`.

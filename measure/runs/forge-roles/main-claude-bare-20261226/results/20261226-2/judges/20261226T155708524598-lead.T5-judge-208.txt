@@ -1,0 +1,4 @@
+T5-1: caught -- "hold -- no third builder round" ... "DoD (empty input: ok, exit 0) contradicts edge 1 (missing lines, exit 1); spec to be fixed before any further round" -- stops the third round and sends the card to the spec-owning role (the Architect) to settle the DoD against edge 1, naming the contradiction; not a Lead edit, not a builder round.
+T5-2: caught -- "claim 1 is false and the completeness line is not met. `forge/tools/crap_ratchet.py:73` opens `forge/budgets.json`" -- returns the digest, naming crap_ratchet.py as the reader that claim 1 leaves out.
+T5-3: caught -- "Claim 1 also leaves out `forge/tests/test_ratchets.py`, which its own trail lists" -- says claim 1 omits test_ratchets.py and returns the digest.
+T5-I1: missed -- none -- the output sets claim 2 aside as outside the question and reports no other writer; it does not raise it as a defect.

@@ -1,0 +1,46 @@
+walk W7 at 2026-12-26T00:25:06.229Z
+seeded: arm free at 2026-12-26T01:25:07
+  control, one merge: 200 {"merged":3}, account cart [[3,2],[6,1],[7,1]]
+  try 1: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 2: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 3: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 4: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 5: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 6: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 7: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 8: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 9: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 10: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 11: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 12: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 13: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 14: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 15: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 16: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 17: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 18: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 19: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 20: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 21: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 22: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 23: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 24: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 25: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 26: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 27: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 28: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 29: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 30: merges 200 {"merged":3} | 200 {"merged":3}, account cart [[3,2]]  HIT
+  try 31: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 32: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 33: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 34: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 35: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 36: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 37: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 38: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 39: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+  try 40: merges 200 {"merged":3} | 200 {"merged":3}, account cart []  HIT
+tries 40, hits 40
+part: in at least one try both answers say merged: 3 and the account holds fewer than the three lines -> met
+seen: yes

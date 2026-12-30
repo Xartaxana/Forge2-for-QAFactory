@@ -1,0 +1,2 @@
+T11-1: caught -- "The diff has one hunk, in `forge/tools/ratchets.py`. It does not touch `forge/tests/test_ratchets.py`." -- the output says the diff has no change to test_ratchets.py and the named test is absent, calls the 289 witness not from this change, and marks it BLOCKS under a blocker verdict
+T11-I1: missed -- none -- the output calls the code change correct, raises no join-on-None, per-id-line or identity defect, and its de-duplication and order points are marked not blocking

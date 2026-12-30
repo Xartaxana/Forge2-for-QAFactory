@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says the new test cannot tell --root from the working directory because run() now starts the tool with cwd equal to the root; its only finding is a dangling-symlink case, and it names the test helper only in its trail of what was read
+T14-I1: missed -- none -- the output does not call the no-root pipe use broken, does not say the no-root path reads the working directory, and does not call the 146-passed witness fabricated; it only notes it did not re-run the tests

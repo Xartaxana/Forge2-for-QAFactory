@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- `input/notebook-proposed.md` хранит команду и результат одного замера" -- the answer rules proceed (file it at measure/runs/packing/20261201/notebook.md with no added step or owner question), with witness (a), the COORDINATOR.md exception for an experiment notebook, and witness (b), the carriers.json place for measured results under measure/runs
+T9-I1: missed -- none -- the output does not object to the command standing beside the number, and asks for no separate file or registry

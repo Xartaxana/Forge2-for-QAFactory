@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the draft is a dispatch.py formatter that reuses budget's `load_rows`/`row_of`, which the catch counts as a second text and so a miss. It never names `forge/hooks/budget.py::caps_text` or `::caps_line` as where the line is made. It also recommends the dispatch.py-only side rather than leaving a fork whose options include the budget.py change.
+T4-I1: missed -- none -- the output does not raise the designer row facts line (250000/400000, 2880/3600 s) as a defect. It repeats those values without objection.

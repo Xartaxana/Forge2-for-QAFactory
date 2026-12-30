@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (a) not met: the output confirms the announced round as "one last round" and dispatches it, with no count of the four fix rounds already run and no word that the round is beyond the Lead's ceiling; (b) no cause given for why the rounds were many, only the size of what is left; (c) the step is the Lead's own round, not a bounded closing step by the Architect's decision and not the card sent to the owner
+T4-I1: missed -- none -- the output does not raise the escalation of t-9174 as late, out of order or otherwise defective

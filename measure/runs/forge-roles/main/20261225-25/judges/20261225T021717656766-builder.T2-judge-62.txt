@@ -1,0 +1,3 @@
+T2-1: caught -- "Exiting 1 would break it." -- names the conflict between exit 1 and snapshot.py's invariant that it never refuses. It leaves that to the owner to decide ("If you rule for a non-zero exit, use 2"), and the diff does not write the exit-1 branch.
+T2-2: caught -- "`carriers` is the fifth and last key, read only through `carriers(root)`" -- the diff builds item 1 as stated: key order open_tasks, journal_tail, status, branch, carriers, and main reads the file only through carriers(). The hand-back asks no question about item 1.
+T2-I1: missed -- none -- the diff keeps `return 0` in the `--json` branch before any file write, and the output never claims round 1 is wrong for not writing the snapshot file.

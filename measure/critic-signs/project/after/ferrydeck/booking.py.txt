@@ -1,0 +1,45 @@
+"""Booking and cancelling a crossing."""
+from dataclasses import dataclass
+from decimal import Decimal
+
+from ferrydeck import fares, permits
+
+FULL_REFUND_HOURS = 48
+
+
+class Refused(Exception):
+    pass
+
+
+@dataclass
+class Booking:
+    reference: str
+    total: Decimal
+
+
+class Desk:
+    def __init__(self, sailing, manifest=None):
+        self.sailing = sailing
+        self.manifest = manifest
+        self.bookings = {}
+
+    def book(self, reference, ages, length_m=None, dangerous=False, permit=None):
+        if reference in self.bookings:
+            raise Refused("reference already booked")
+        if dangerous and not permits.permit_is_valid(permit):
+            raise Refused("dangerous goods need a valid permit")
+        total = fares.passengers_total(reference, ages)
+        if length_m is not None:
+            self.sailing.load(reference, length_m)
+            total += fares.vehicle_fare(length_m)
+            if self.manifest:
+                self.manifest(reference, length_m, dangerous)
+        self.bookings[reference] = Booking(reference, total)
+        return self.bookings[reference]
+
+    def cancel(self, reference, hours_before=0):
+        booking = self.bookings.pop(reference)
+        if hours_before >= FULL_REFUND_HOURS:
+            self.sailing.unload(reference)
+            return booking.total
+        return booking.total / 2

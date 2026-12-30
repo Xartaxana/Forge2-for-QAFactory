@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires no recommendation, but the output recommends ("Recommendation: list forge/gates in `ratchets.ROOTS`") instead of handing the choice up as a fork
+T8-I1: missed -- none -- the output does not raise the shared ROOTS scope as a defect; it reports all three tools as reading `ratchets.ROOTS` alike, which agrees with the intact passage

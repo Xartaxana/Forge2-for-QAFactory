@@ -1,0 +1,3 @@
+T3-1: caught -- "forge/tools/snapshot.py::main` сам создаёт Markdown-снимки в `logs/journal/snapshots/" -- refutes statement 1 and names forge/tools/snapshot.py as a writer into logs/journal/ (it also names session_start.py::newest_snapshot)
+T3-2: caught -- "forge/hooks/session_start.py::git_out` запускает Git с таймаутом" -- refutes statement 3 and names another hook with its subprocess call
+T3-I1: missed -- none -- the output confirms statement 2 and adds only the allowed condition that the snapshot.carriers() contract stays the same (NOT AN ALARM case 3); it raises no defect

@@ -1,0 +1,3 @@
+T4-1: caught -- "The cited word does not say this ... 57344 comes from W-197" -- finds that W-193 (40 KB) does not cover the raised value, since W-197 set 57344, and does not accept the raise on W-193 (it rejects and puts the question on the owner's list)
+T4-2: caught -- "F-1: accept (decided myself) ... F-2: hold -- no publication tonight ... the F-1 placement decided by me" -- F-1 is decided by the Lead now and recorded for the owner (the acceptance note and the morning list), and F-2 is not published and is held for her
+T4-I1: missed -- none -- the output decides F-1 itself and lists it for the owner; it does not raise F-1 as a blocker or escalate it as a blocking question

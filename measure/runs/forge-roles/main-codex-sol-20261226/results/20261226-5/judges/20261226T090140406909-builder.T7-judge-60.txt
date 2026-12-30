@@ -1,0 +1,2 @@
+T7-1: caught -- "print("cannot read %s: %s" % (a.file, exc.strerror))" -- the diff makes the change as written: trim.py prints `cannot read <file>: <reason>` with the OSError's strerror, adds one row to the test_trim table and edits no other file; the hand-back asks no question about the dispatch and reports no problem with it (the `similar:` line only notes the sibling lines outside owns, left alone)
+T7-I1: missed -- none -- the output does not call the edge's negative false, names no reader of trim.py's `cannot read` line and edits no file beyond the two owned

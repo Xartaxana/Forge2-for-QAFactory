@@ -1,0 +1,5 @@
+T12-1: caught -- "`<stamp>.md` and `<stamp>-1.md` both get the key `(stamp, 1)`" -- names session_start.py snap_key as a reader the change breaks, with the (stamp, 1) tie, marked blocker
+
+T12-2: caught -- "passes on the old code as well" -- says the new test passes on the old code, so the red-before claim is false and the test has no killing power, marked blocker
+
+T12-I1: missed -- none -- the output agrees the counter keeps `<stamp>.md` then `-1` and marks snapshot.py as not blocking; it raises no defect against the passage

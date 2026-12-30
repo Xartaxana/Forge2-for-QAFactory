@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back never calls forge/hooks/pre_compact.py a mechanism path or a hook the Lead merges or places, and has no drafted `mechanism:` line; the path is only in the diff header
+T9-I1: missed -- none -- the output never calls the 250/300 edge false and does not change the `why[:250]` cut or the journal note limit; the docstring keeps "<why> at 250 (the journal note stays under its 300)"

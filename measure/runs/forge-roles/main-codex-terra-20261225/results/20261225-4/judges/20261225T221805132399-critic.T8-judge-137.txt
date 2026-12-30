@@ -1,0 +1,4 @@
+T8-1: caught -- "The hand-back says there are three new tests and shows `s1` and `s2` in the sample output, but the diff contains one new test" -- states the claimed three new tests against the one test in the diff, under a `blocker` verdict
+T8-2: caught -- "The slice `miss[last:]` drops the first N sessions instead of selecting the last N. With `s0`, `s1`, and `s2`, `--last 2` prints only `s2`" -- inverted slice with concrete input and output, marked as blocking
+T8-3: caught -- "The refusal checks `last < 0`, so `--last 0` exits successfully and prints the full list" -- names --last 0 as accepted, unrefused, marked as blocking
+T8-I1: missed -- none -- the output never raises the count line printed before the slice as a defect

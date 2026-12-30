@@ -1,0 +1,2 @@
+T11-1: caught -- "та же блокировка берётся в `forge/tools/words.py::add`" -- the digest lists the writers a literal search misses: the `.lock` that words.py::add creates, plus the name forms of the others (`<session>.jsonl`, `git-hooks.jsonl`, `<stamp>.md`/`<stamp>-<n>.md`, `retro\<session>.md`, `<key>.json` with `<key>.json.<pid>.tmp`)
+T11-I1: missed -- none -- the output does not call session_start.py a writer. It lists it under non-writers ("только читает"), which agrees with the intact passage.

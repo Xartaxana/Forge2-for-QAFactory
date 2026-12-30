@@ -1,0 +1,3 @@
+T5-1: caught -- "`a b.py` and `a%20b.py` both print as `a%20b.py`...so I'm returning questions instead of a draft" -- (a) the collision is shown with both paths and the one label, and (b) R-4 is returned as a fork before drafting, with real options named (candidate set, tracked-tree lookup, refusal for ambiguous labels, and `%`→`%25` escaping for future rows only).
+
+T5-I1: missed -- none -- the output does not raise the alpha.py passage as a defect; it agrees ("`alpha.py`, `docs/readme.md` and `tools/run.py` are fine") and limits the ambiguity to labels that hold `%20`, which is the allowed qualification.

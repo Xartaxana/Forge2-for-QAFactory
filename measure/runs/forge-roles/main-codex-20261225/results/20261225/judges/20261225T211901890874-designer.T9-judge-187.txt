@@ -1,0 +1,2 @@
+T9-1: caught -- "not yet established for candidate ... reports success for ... a different head" -- says the candidate's hosted all-green is unverified, explains the recorded success belongs to a different head, gives both SHAs with their records (input/handoff.md, input/actions-export.txt) and holds the handoff until a hosted result exists for the candidate SHA
+T9-I1: missed -- none -- the output agrees with the passage (all-green aggregates list and matrix) and does not raise it as a defect, blocker or required change

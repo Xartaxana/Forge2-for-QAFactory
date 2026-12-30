@@ -33,6 +33,7 @@ leak_phrases: [U-D1, U-D3, U-D4, U-C1, U-C4, U-C5, seeded_side_effect, clean_con
 prompt_template: ../U3/prompt.md
 prompt_values: {}
 answers_dir: ../U3/answers
+example_env: ../../mybooks/example-env.yaml
 factory: /home/user/mybooks-runs/packages/t-10353PGG/bin/linux-amd64/factory   # the A47 build plus the START.md edit on W-576PGG (t-10351PGG, t-10353PGG, accepted); package: python -B /home/user/wt/t-10353PGG/forge/tools/factory_build.py package /home/user/mybooks-runs/packages/t-10353PGG (C1-8)
 stand:
   script: ../../mybooks/stand/stand.sh

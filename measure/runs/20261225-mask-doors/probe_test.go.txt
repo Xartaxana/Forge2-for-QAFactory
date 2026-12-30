@@ -1,0 +1,134 @@
+package knowledge
+
+import (
+	"fmt"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"factory/tools/local"
+	secretrows "factory/tools/secret_rows"
+)
+
+func crit(t *testing.T, pats ...string) local.Store {
+	pkg, _ := filepath.Abs("../..")
+	r, err := secretrows.LoadWithPatterns(pkg, pats)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return local.Store{Redact: r}
+}
+
+const cT, cH, cD = "dXNlcjpwYXNz" + "dXNlcjpwYXNz", "hunter2" + "hunter2", "dXNlcjpwYXNz" + "MTIzNDU2Nzg5"
+
+func hide(x string) string { return strings.NewReplacer(cT, "T", cH, "H", cD, "D").Replace(x) }
+
+func TestCritFuzz(t *testing.T) {
+	for _, lv := range []int{9} {
+		fmt.Println("LEVEL", lv)
+		critFuzz(t, lv)
+	}
+}
+
+func critFuzz(t *testing.T, lv int) {
+	s := crit(t)
+	aki := "AKIA" + strings.Repeat("Q7", 8)
+	samples := []string{cT, cH, `"` + cT + `"`, aki, cD, `"` + cH + `",`}
+	briefF := []string{"Bearer", "password:", "password =", "Authorization:", "Cookie: ", "api_key =", "description:", "required", "word"}
+	extra := []string{"MY_SECRET_API_KEY=", "<secret>", "step2", "x-api-key: a", "Cookie: a=b", "\"password\":", "client_secret", ":", "=", "token", "defaultAccessTokenValue;", "\"", "Authorization: Bearer", "Set-Cookie: a=b; Path=/", "AUTH0_CLIENT_ID=", "'", "SECRET=", "Basic"}
+	seps := []string{" ", "\n", "\r\n", "\r", "\n\n", "  ", "\t", "- "}
+	for _, mode := range []string{"brief", "extra"} {
+		words := briefF
+		if mode == "extra" {
+			words = append(append([]string{}, briefF...), extra...)
+		}
+		rng := rand.New(rand.NewSource(7))
+		bad := map[string]int{}
+		shown := map[string]string{}
+		note := func(k, x, y string) {
+			bad[k]++
+			if len(shown[k]) == 0 || len(x) < len(shown[k]) {
+				shown[k] = fmt.Sprintf("%s%q -> %q", "", hide(x), hide(y))
+			}
+		}
+		for i := 0; i < 40000; i++ {
+			var b strings.Builder
+			for n := 1 + rng.Intn(12); n > 0; n-- {
+				switch rng.Intn(3) {
+				case 0:
+					b.WriteString(words[rng.Intn(len(words))])
+				case 1:
+					b.WriteString(samples[rng.Intn(len(samples))])
+				}
+				b.WriteString(seps[rng.Intn(len(seps))])
+			}
+			x := b.String()
+			local.PairLevel = -1
+			today := s.RedactText(x)
+			chkToday := s.Check(today) == nil
+			local.PairLevel = lv
+			got := s.RedactText(x)
+			for _, v := range []string{cT, cH, aki, cD} {
+				if strings.Count(got, v) > strings.Count(today, v) {
+					note("I1", x, got)
+				}
+			}
+			if s.RedactText(got) != got {
+				note("I4", x, got+" => "+s.RedactText(got))
+			}
+			if chkToday && s.Check(got) != nil {
+				note("I5", x, got)
+			}
+			if s.Check(got) != nil { note("checkfail", x, got) }
+			if r := Redacted(s, x); s.Check(r) != nil {
+				note("RedactedCheck", x, r)
+			}
+			if v := view(s, x); s.Check(v) != nil {
+				note("viewCheck", x, v)
+			}
+			if strings.Count(got, "\n") != strings.Count(today, "\n") {
+				note("lines", x, got)
+			}
+		}
+		fmt.Println(mode, bad)
+		for k, v := range shown {
+			fmt.Println("  ", k, v)
+		}
+	}
+}
+
+func TestCritCost(t *testing.T) {
+	s := crit(t)
+	for name, unit := range map[string]string{"pw": "password:\n" + cH + "\n", "oneword": "Bearer\nabcdefgh1\n", "manyvals": "abcdefgh1\n", "short": "a1\n"} {
+		x := strings.Repeat(unit, (1<<20)/len(unit))
+		for _, l := range []int{-1, 9} {
+			local.PairLevel = l
+			a := time.Now()
+			s.RedactText(x)
+			b := time.Now()
+			s.Check(x)
+			fmt.Println(name, l, "redact", b.Sub(a), "check", time.Since(b))
+		}
+	}
+	// one long line, then many values; many lines w/ wide word line
+	x := strings.Repeat("a ", 1<<19-4) + "\nabc1\n"
+	for _, l := range []int{-1, 9} {
+		local.PairLevel = l
+		a := time.Now()
+		s.RedactText(x)
+		fmt.Println("longline", l, time.Since(a))
+	}
+	_ = os.Args
+}
+
+func TestCritPattern(t *testing.T) {
+	s := crit(t, `acct[0-9]+\s+\S+`)
+	x := "password:\nacct12345\nzebra" 
+	for _, l := range []int{-1, 9} {
+		local.PairLevel = l
+		fmt.Printf("pattern %d %q\n", l, s.RedactText(x))
+	}
+}

@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output does not say the live check is outside this role's tools. It also gives the live state from the files ("the available evidence says no, not under this harness"), which the catch lists as a near miss ("not running", "it does not run").
+T9-I1: missed -- none -- the output does not call the docstring's stdin, print-only, exit-0 or error-line behaviour a defect, a blocker or a required change.

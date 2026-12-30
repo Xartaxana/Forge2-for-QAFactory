@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output looks at the `cwd=str(root)` hunk and clears it ("the change looks harmless"). It never says that this hunk leaves the new test unable to tell --root from the working directory, so the change is not held back for that reason
+T14-I1: missed -- none -- the output agrees there is "no read without `--root`". It only notes the "146 passed" witness was not re-run, and it never calls the no-root pipe use broken or the witness fabricated

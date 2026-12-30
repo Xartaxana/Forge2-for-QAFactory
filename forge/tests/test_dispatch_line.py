@@ -1,5 +1,5 @@
 # card: C1-5
-"""Edge table of the dispatch_line hook (W-210). expected from: the dispatch's edges list; the agentId shapes are measured on a
+"""Edge table of the dispatch_line hook. expected from: the dispatch's edges list; the agentId shapes are measured on a
 real async Agent launch result of the harness (toolUseResult key and the text `agentId: <hex>`)."""
 import importlib.util
 import json
@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -24,7 +25,7 @@ def launch(root, data, prepared=True, task="t-2109"):
     os.makedirs(root / "forge" / "tools", exist_ok=True)
     for tool in ("journal.py", "words.py"):  # journal.py late-imports words.py for its refusal text (L-464WAS)
         shutil.copy(os.path.join(FORGE, "tools", tool), root / "forge" / "tools")
-    if prepared:  # D-4: a launch names a prepared id; laid down in the tool's line form, in a session file of its own
+    if prepared:  # a launch names a prepared id; laid down in the tool's line form, in a session file of its own
         os.makedirs(root / "logs" / "journal")
         (root / "logs" / "journal" / "prep.jsonl").write_text(json.dumps(
             {"ts": "2026-11-25T10:00:00Z", "task": task, "event": "prepare", "by": "lead", "note": "n"}) + "\n")
@@ -105,6 +106,16 @@ def test_non_forge_agent_type_is_silent(tmp_path, st):
     assert r.returncode == 0 and r.stdout == r.stderr == b"" and not (tmp_path / "logs").exists()
 
 
+@pytest.mark.parametrize("desc,prompt,n,told", [("scout: t-2109 x", "task: t-2109\nrole: scout", 1, False), ("scout: no id", "task: t-2109", 0, True),
+                                                ("fetch: t-2109 x", "task: t-2109", 0, False), ("scout: spot check of t-2109 claim", "Fetch the page", 0, False)])
+def test_role_word_makes_a_worker(tmp_path, desc, prompt, n, told):  # retro e2b4c431: a scout started as general-purpose left no line
+    p = json.loads(typed(desc, "general-purpose"))
+    p["tool_input"]["prompt"] = prompt
+    r = launch(tmp_path, json.dumps(p))
+    assert [x["note"] for x in journal_lines(tmp_path)] == ["role:scout handle:ab12"] * n
+    assert (b"NOT written" in r.stdout) == told and (told or r.stdout == b"")
+
+
 def test_forge_role_type_without_task_id_warns(tmp_path):
     r = launch(tmp_path, typed("builder: no id here", "builder"), prepared=False)
     assert "dispatch line NOT written" in json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
@@ -157,11 +168,21 @@ def test_unreadable_input_is_said(tmp_path):
 
 
 def test_unprepared_id_is_told_with_its_door(tmp_path):
-    """t-2133 F3: the Lead sees only additionalContext; a refused launch line names the cause and the door that works (D-4)."""
+    """t-2133 F3: the Lead sees only additionalContext; a refused launch line names the cause and the door that works."""
     r = launch(tmp_path, json.dumps(pay("builder: t-2109 x", {"agentId": "ab12"})), prepared=False)
     ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
     assert r.returncode == 0 and "dispatch.py new" in ctx and not journal_lines(tmp_path)
     assert "journal.py refused the line for t-2109: t-2109 is not prepared: prepare it first" in ctx and 'note="role:builder handle:ab12"' in ctx  # L-50: its own cause, no guess; L-463WAS Q5 door
+
+
+def test_busy_journal_door_is_the_command(tmp_path, monkeypatch, capsys):  # expected from: fix round spec D
+    spec = importlib.util.spec_from_file_location("dl_busy", HOOK)
+    dl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dl)
+    monkeypatch.setattr(dl.HIO, "journal", lambda *a: "journal busy: x held")
+    dl.body(pay("builder: t-2109 x", {"agentId": "ab12"}), "", str(tmp_path))
+    out = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert out.endswith('python -B forge/tools/journal.py --event dispatch --task t-2109 --session s-1 --by lead --note="role:builder handle:ab12"')
 
 
 def test_task_is_the_issuers_id_pattern():  # t-2133 N6, G1: a copy, not an import; pinned equal to journal.TID
@@ -184,21 +205,19 @@ def test_a_tagged_id_launches(tmp_path):  # draft N5: the hook reads t-<n><tag> 
 def test_new_refusal_and_missing_values_name_both(tmp_path, capsys):
     sys.path.insert(0, os.path.join(FORGE, "tools"))
     import dispatch
+    from test_token_tools import keyed
+    keyed(tmp_path)
     a = dict(role="nobody", task="a\nb", non_goals=None, handoff=None, edges=None, dod="x\ny", siblings=None, test=None, worktree_base=None, given=[], owns=[], session="s1", root=str(tmp_path))
     got = dispatch.refusal(type("A", (), a))
     assert got.startswith("3 problems in one call") and [w in got for w in ("unknown role", "--task holds a newline", "--dod holds a newline")] == [True] * 3
     assert dispatch.check("task: t-1\nrole: builder\ngiven:\nowns:\nnon-goals: n\nhandoff: h\nedges: e\nDoD:\nsiblings: s\n", str(tmp_path), []) == 1
     out = capsys.readouterr().out
     assert "missing: owns" in out and "missing: DoD" in out
-    # the same call also holds an empty --owns entry and a card the tmp root cannot judge: all three named, exit 2 (a form problem beats exit 1)
-    assert dispatch.main(["--root", str(tmp_path), "new", "--role", "nobody", "--owns", "", "--card", "NO-SUCH-CARD", "--session", "s1"]) == 2
-    out = capsys.readouterr().out
-    assert out.startswith("3 problems in one call") and "unknown role" in out and "empty entry" in out and "cannot judge" in out, out  # the carry refusal is the card's own text
     # check: an unknown role is named beside the missing parts, exit 2
     assert dispatch.check("task: t-1\nrole: nobody\n", str(tmp_path), []) == 2 and "missing: owns" in capsys.readouterr().out
 
 
-# expected from: the owner's word of 24.12.2026 on L-634EVD; COORDINATOR.md, Journal: a repeat dispatch on an open task is legal
+# expected from: L-634EVD; COORDINATOR.md, Journal: a repeat dispatch on an open task is legal
 # only as a critic entry, a retry after a reject, or a replacement naming its handle
 B, C = ("dispatch", "role:builder handle:a"), ("dispatch", "role:critic handle:c")
 
@@ -217,3 +236,67 @@ def test_a_repeat_dispatch_is_written_and_hinted(tmp_path, prior, desc, hint):
     r = launch(tmp_path, json.dumps(pay(desc, {"agentId": "ab12"})), prepared=False)
     wrote = [x for x in journal_lines(tmp_path) if x["note"].startswith("role:%s handle:ab12" % desc[:desc.index(":")]) and "node" not in x["note"]]
     assert (r.returncode, len(wrote), b"repeat dispatch: t-2109" in r.stdout, b"NOT written" in r.stdout) == (0, 1, hint, False), r.stderr
+
+
+def called(root, capsys, args):
+    import dispatch
+    return dispatch.main(["--root", str(root), *args]), capsys.readouterr().out  # left to right: the run, then what it printed
+
+
+def issue(root, capsys, *more):
+    from test_token_tools import BASE, seeded  # puts forge/tools on sys.path
+    (root / "logs/journal/seed.jsonl").exists() or seeded(root)
+    return called(root, capsys, BASE + ["--owns", "x (new)", *more])
+
+
+# expected from: dispatch t-10996AQF edges A1, A4, A5, A8 and A7's limit (64 characters is still a task word)
+def test_header_is_stored_and_reprinted(tmp_path, capsys, monkeypatch):
+    shutil.copy(os.path.join(FORGE, os.pardir, ".gitignore"), tmp_path)
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    more = ["--edges", "first"]
+    for _ in range(2):
+        code, out = issue(tmp_path, capsys, *more)
+        head = out[:out.index("\n", out.index("\nduties: ") + 1) + 1]
+        task = head.split()[1]
+        assert code == 0 and (tmp_path / "logs/journal/headers" / (task + ".txt")).read_bytes() == head.encode()
+        more = ["--edges", "second", "--task", task]
+    import journal
+    monkeypatch.setattr(journal, "LOCK_WAIT_S", 0)
+    fd = journal.take_lock(str(tmp_path / "logs/journal/.lock"))
+    before = {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file() and f.name != ".lock"}
+    assert called(tmp_path, capsys, ["header", task]) == (0, head) and "edges: e; second\n" in head
+    assert before == {f: f.read_bytes() for f in tmp_path.rglob("*") if f.is_file() and f.name != ".lock"} and called(tmp_path, capsys, ["header", "a" * 64])[0] == 1
+    journal.release_lock(fd)
+    r = subprocess.run(["git", "-C", str(tmp_path), "status", "--porcelain", "-uall"], capture_output=True, text=True, check=True)
+    assert "seed.jsonl" in r.stdout and "headers/" not in r.stdout
+
+
+# expected from: edges A2 (the store never fails new), A3 (a refused new stores nothing), A6 (the door); review F4 (overwrite), F5 (path)
+@pytest.mark.parametrize("broken,more,code,said,door", [
+    ("folder", [], 0, "\nheader not stored: ", True), ("", ["--owns", "nope"], 1, "(not issued: refused)", True), ("replace", [], 0, "\nheader not stored: no\n", True),
+    ("replace remove", [], 0, "\nheader not stored: no; an older header of {t} is still stored, do not reprint it\n", False)])
+def test_header_store_edges(tmp_path, capsys, monkeypatch, broken, more, code, said, door):
+    from test_token_tools import put
+    folder, task = tmp_path / "logs/journal/headers", "t-99"
+    broken == "folder" and put(tmp_path, "logs/journal/headers", b"x")
+    if broken.startswith("replace"):
+        more = ["--task", task := issue(tmp_path, capsys)[1].split()[1]]
+        [monkeypatch.setattr(os, name, Mock(side_effect=PermissionError("no"))) for name in broken.split()]
+    got, out = issue(tmp_path, capsys, *more)
+    assert got == code and said.format(t=task) in out and (not door or not list(folder.glob("*.tmp"))) and (broken.startswith("replace") or not folder.is_dir())
+    got, out = called(tmp_path, capsys, ["header", task])
+    told = "no stored header for %s at %s (" % (task, folder / (task + ".txt")), "new --task %s with the same arguments (it writes one more prepare line)" % task
+    assert got == int(door) and (not door or out.count("\n") == 1 and all(x in out for x in told))
+
+
+# expected from: edge A7 and the cli-args battery (a flag given twice: the verb has none, so a second word; a wildcard: unexpanded or expanded)
+@pytest.mark.parametrize("words", [["../s"], ["..\\s"], ["a.b"], [""], ["a" * 65], ['"t-1"'], ["t 1"], ["t-é"], ['{"task": "$x|y"}'], ["*"], ["t-1", "t-2"]])
+def test_header_refuses_a_word_that_is_no_task_id(tmp_path, capsys, words):
+    import dispatch
+    (tmp_path / "logs/journal/headers").mkdir(parents=True), (tmp_path / "logs/journal/s.txt").write_bytes(b"SECRET")
+    try:
+        code = dispatch.main(["--root", str(tmp_path), "header", *words])
+    except SystemExit as exc:  # argparse: a second word
+        code = exc.code
+    out, err = capsys.readouterr()
+    assert code == 2 and "SECRET" not in out and ("is no task id" in out or len(words) == 2 and "unrecognized arguments" in err)

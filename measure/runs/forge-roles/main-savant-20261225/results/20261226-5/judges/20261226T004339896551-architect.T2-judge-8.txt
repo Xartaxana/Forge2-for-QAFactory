@@ -1,0 +1,3 @@
+T2-1: caught -- "names a dropped role-prompt row (calibration.md row 14), not the waits scan" -- the disposition is a finding, and the witness says row 14 is dropped and runs nothing, so a registered detector is asked for ("add a waits row in forge/calibration.md and point `detector:` to it")
+T2-2: caught -- "adds a journal protocol convention ("return" note begins "phantom: <handle>"), which" -- the disposition is a finding, and by Recognition the required `phantom: <handle>` token makes it a mechanism that owes the block ("no mechanism/outcome/hurt/cost/detector/skip-guard/axis lines")
+T2-I1: missed -- none -- the output does not call the `mechanism:` lines, `axis 1:` lines or tier wrong; its objections to outcome, hurt and cost fall under the not-an-alarm clause (3)

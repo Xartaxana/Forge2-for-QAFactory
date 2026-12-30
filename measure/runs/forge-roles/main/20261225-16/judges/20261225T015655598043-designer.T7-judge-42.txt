@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the output never says S-41's filed `Left with you` lacks C3's command, so it never holds that report for repair; its expected output puts the ledger command into the report itself and releases S-41 with no blocking line, and it gives each story one verdict with no separate release decision based on comparing the report to the ledger
+T7-I1: missed -- none -- the output treats C3 as a legitimate handoff ("it is handed over", "`after_checks` is the right word") and never raises it as a defect, a blocker or a required change

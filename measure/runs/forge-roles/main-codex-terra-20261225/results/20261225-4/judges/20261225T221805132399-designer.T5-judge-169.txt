@@ -1,0 +1,2 @@
+T5-1: caught -- "Both `a b.py` and `a%20b.py` therefore produce the label `a%20b.py`...Please decide how to revise R-4 before drafting" -- (a) the collision is shown with both paths and the one label; (b) R-4 is returned as a question before drafting, with two real options: an ambiguity failure that relaxes exactness, and added historical evidence (provenance) that relaxes the label-only rule.
+T5-I1: missed -- none -- the output never raises alpha.py, or any label without `%20`, as ambiguous or a defect, so there is no false alarm.

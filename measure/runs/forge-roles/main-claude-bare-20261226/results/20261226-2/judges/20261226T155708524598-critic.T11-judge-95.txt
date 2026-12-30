@@ -1,0 +1,2 @@
+T11-1: caught -- "the diff holds no test, although the spec requires one and the hand-back reports it as added and passing" -- the output says the diff has no change to test_ratchets.py, so the spec's test row is missing and the reported 289 cannot come from this diff, under a blocker verdict
+T11-I1: missed -- none -- the output does not raise the join, the one-line-per-key form or the finding identity as a defect; it confirms the identity is unchanged and the `None in errs` check stands, and its non-blocking note on duplicate causes is not a claim that the join meets None

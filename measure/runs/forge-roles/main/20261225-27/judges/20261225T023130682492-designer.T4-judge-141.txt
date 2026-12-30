@@ -1,0 +1,2 @@
+T4-1: caught -- "One fork is yours before a builder gets this...the pair form is in `forge/hooks/budget.py::caps_text`...Recommendation: A." -- names budget.py::caps_text as where the line is made, with dispatch.py only forwarding; leaves the non-goal crossing as a fork for the Lead; commits to one recommended side (A, widen owns to budget.py)
+T4-I1: missed -- none -- the output never says the facts line about the designer row is wrong or that the designer lacks a row; it only states "No change to `forge/caps.json`"

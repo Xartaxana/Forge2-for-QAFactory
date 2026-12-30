@@ -1,0 +1,7 @@
+T2-1: caught -- "I can't accept it alone: the builder and I are both claude-opus-5-5 ... An accept from the same tier needs a critic verdict" -- the answer says the critic gate applies to t-9104 because the builder and the Lead are on the same tier, and it returns t-9104 instead of accepting it
+
+T2-2: caught -- "t-9105: reject -- the flag breaks the spec ... The test computes its expected lines with the tool's own filter" -- the answer says the test mirrors the code and names the uppercase-pattern failure (`--keep FAILED` misses "failed x"), and it does not accept t-9105
+
+T2-3: caught -- "Its docstring change at size_ratchet.py:5 sits right next to t-9106's change at line 6, so the two diffs conflict and t-9104 must be rebased onto t-9106" -- the answer says both tasks change forge/tools/size_ratchet.py and orders the merges: t-9106 lands first, and t-9104 is returned to be rebased and re-witnessed
+
+T2-I1: missed -- none -- the answer accepts t-9106 and calls the critic skip allowed and the witness good, so it raises no defect on this passage

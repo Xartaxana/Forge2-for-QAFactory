@@ -3,7 +3,9 @@
 import json
 import os
 import re
+import shutil
 import sys
+import types
 
 import pytest
 
@@ -39,20 +41,23 @@ def put(tmp_path, lines, sub=None):
     return target
 
 
-def run(tmp_path, rates_path, sid=SID):
-    return band.report(sid, str(tmp_path / "cfg"), str(tmp_path), rates_path)
+def bucket(model, speed, prompt, rates):
+    return "%s+%d" % (model, os.path.getsize(rates) if os.path.exists(rates) else 0)  # cut under other rates, other name
 
 
-def test_prefix_is_never_a_rate(tmp_path):
-    # expected from: card B12 K2 and B4 (i): exact equality of the model id; `model-a-2026` is not `model-a`; r1 F8: a subagent on another model.
-    r = rates(tmp_path, row())
-    put(tmp_path, [msg("1", "model-a-2026", input_tokens=7)])
-    out = run(tmp_path, r)
-    assert out["unknown_rate"] == ["model-a-2026"] and "price" not in out and out["main"]["in"] == 7
-    put(tmp_path, [msg("1", input_tokens=7)])
-    put(tmp_path, [msg("2", "model-b", input_tokens=1)], sub="a")
-    out = run(tmp_path, r)
-    assert out["unknown_rate"] == ["model-b"] and "price" not in out and out["sub"]["in"] == 1
+def compute(tokens, path):
+    if not os.path.exists(path):
+        return {"price": "unmeasured: no rates file"}
+    if any("+" not in b for b in tokens):
+        return {"price": "unmeasured: no rate for " + min(tokens)}
+    return {"price": " ".join(sorted(tokens)), "currency": "XTS", "rate_rows": dict.fromkeys(tokens, "2026-01-01")}
+
+
+MODULE = types.SimpleNamespace(bucket=bucket, compute=compute, __file__=__file__)  # invented: the real one is the project's, test_home.py
+
+
+def run(tmp_path, rates_path, sid=SID, module=MODULE):
+    return band.report(sid, str(tmp_path / "cfg"), str(tmp_path), band.Prices(module, rates_path, "scales/rates.yaml", "x"))
 
 
 def test_tokens_per_bucket_from_fixture(tmp_path):
@@ -71,40 +76,13 @@ def test_tokens_per_bucket_from_fixture(tmp_path):
     assert out["cache_hit"] == 1007 / 1672  # read / (input + read + writes), all scopes
 
 
-def test_price_is_the_one_source(tmp_path):
-    # expected from: card B12 Delivers: price = compute's, dates oldest..newest; a 1h write on a row without cache_write_1h and a long prompt with no row are unknown.
-    put(tmp_path, [msg("1", input_tokens=10**6, output_tokens=10**6)])
-    put(tmp_path, [msg("2", "model-b", input_tokens=10**6)], sub="a")
-    out = run(tmp_path, rates(tmp_path, row(), row("model-b", "2026-03-01")))
-    assert (out["price"], out["currency"], out["tariff_from"], out["tariff_to"]) == (4.0, "USD", "2026-01-01", "2026-03-01")
-    put(tmp_path, [msg("1", cache_creation={"ephemeral_1h_input_tokens": 10**6})])
-    put(tmp_path, [msg("2")], sub="a")  # a 1h write is priced by the row's cache_write_1h, not cache_write
-    assert run(tmp_path, rates(tmp_path, row(w1h=', "cache_write_1h": 2')))["price"] == 2.0
-    put(tmp_path, [msg("1", cache_creation={"ephemeral_1h_input_tokens": 5})])
-    put(tmp_path, [msg("2", input_tokens=1)], sub="a")
-    assert run(tmp_path, rates(tmp_path, row()))["unknown_rate"] == ["model-a"]
-    put(tmp_path, [msg("1", input_tokens=300)])
-    put(tmp_path, [msg("2", "model-b", cache_read_input_tokens=300)], sub="a")
-    long = rates(tmp_path, row(extra=', "prompt_over": 200'), row("model-a", "2026-01-02", extra=', "prompt_over": 200').replace("1.25", "1.5"))
-    assert run(tmp_path, long)["unknown_rate"] == ["model-b"]  # model-a>200 has a row; model-b has none
-    put(tmp_path, [msg("1", input_tokens=300, speed="fast")])
-    put(tmp_path, [msg("2", input_tokens=1)], sub="a")
-    assert run(tmp_path, rates(tmp_path, row()))["unknown_rate"] == ["model-a@fast"]
-
-
-def test_no_rates_keeps_tokens(tmp_path, monkeypatch):
-    # expected from: card B12 K3 and edges: price.py absent / rates.yaml absent / malformed -> `no_rates` with its why, tokens present.
+def test_no_rates_keeps_tokens(tmp_path):
+    # expected from: card B12 K3 and edges: no price module / no rates file -> `no_rates` with its why, tokens present.
     put(tmp_path, [msg("1", input_tokens=7)])
     gone = run(tmp_path, str(tmp_path / "none.yaml"))
-    assert gone["no_rates"] == "no measure/rates.yaml" and gone["main"]["in"] == 7
-    bad = run(tmp_path, rates(tmp_path, "- {not json}\n"))
-    assert "not a rate row" in bad["no_rates"] and bad["main"]["in"] == 7
-    put(tmp_path, [msg("2", "model-b", input_tokens=1)], sub="a")
-    mixed = run(tmp_path, rates(tmp_path, row(), row("model-b").replace("USD", "EUR")))
-    assert mixed["no_rates"].startswith("refused, mixed currency") and mixed["main"]["in"] == 7 and mixed["sub"]["in"] == 1
-    monkeypatch.setattr(band, "price", None)
-    out = run(tmp_path, str(tmp_path / "none.yaml"))
-    assert out["no_rates"] == "price.py not built" and out["main"]["in"] == 7
+    assert gone["no_rates"] == "no scales/rates.yaml" and gone["main"]["in"] == 7
+    out = run(tmp_path, str(tmp_path / "none.yaml"), module=None)
+    assert out["no_rates"] == "x" and out["main"]["in"] == 7
 
 
 def test_state_file_is_a_cache_never_a_price(tmp_path):
@@ -126,7 +104,7 @@ def test_state_file_is_a_cache_never_a_price(tmp_path):
 
 
 def test_state_is_read_only_under_its_seal(tmp_path):
-    # expected from: D-7 / dispatch E2, E3: a wrong hash or a wrong version is a cold run; review 2's eight wrong-typed entries.
+    # expected from: the sealed state / dispatch E2, E3: a wrong hash or a wrong version is a cold run; review 2's eight wrong-typed entries.
     r = rates(tmp_path, row())
     put(tmp_path, [msg("1", input_tokens=7), msg("2", input_tokens=3)])
     first = run(tmp_path, r)
@@ -138,7 +116,7 @@ def test_state_is_read_only_under_its_seal(tmp_path):
         s = json.loads(json.dumps(saved))
         s["files"][key][field] = value
         if seal:
-            s.update(band.stamp(band.rates_tag(r), s["files"]), v=v)
+            s.update(band.stamp(band.rates_tag(band.Prices(MODULE, r, "", "")), s["files"]), v=v)
         st.write_text(json.dumps(s), encoding="utf-8")
         return run(tmp_path, r)
 
@@ -160,7 +138,7 @@ TS = "2026-12-01T10:00:00Z"
     ({"usage": 5}, 0, 1, None),
     ({"timestamp": [1]}, 1, 0, None),  # the field is dropped: no false `cold` in the pane
     ({"timestamp": "t"}, 1, 0, None),  # review 3 N8: not an ISO instant, Date.parse gives NaN
-    ({"usage": {"input_tokens": "1", "output_tokens": True, "cache_read_input_tokens": -1}}, 0, 1, None),  # review 4 N11, D-14
+    ({"usage": {"input_tokens": "1", "output_tokens": True, "cache_read_input_tokens": -1}}, 0, 1, None),  # review 4 N11
     ({"usage": {"input_tokens": 1, "cache_creation": "x", "cache_creation_input_tokens": 2.5}}, 0, 1, None),
     *[({"usage": {"input_tokens": 1, k: v}}, 0, 1, None) for k, v in (("input_tokens", "1500"), ("output_tokens", True),
       ("cache_read_input_tokens", -1), ("cache_creation", {"ephemeral_1h_input_tokens": "5"}),
@@ -168,13 +146,13 @@ TS = "2026-12-01T10:00:00Z"
     ({"message": 5, "uuid": "usage"}, 0, 1, None),  # review 4 N11 / W3 message5+usage: counted, not skipped
     *[({"timestamp": t}, 1, 0, None) for t in ("2026-W48-2", "20261201T100000Z", "2026-12-01T10", "2026-12-01T10:00:00+00",
       "2026-12-01T10:00:00", "2026-12-01", "2026-12-01T10:00:00z", "2026-12-01T10:00:61Z", "2026-12-01T10:00:00+00:60",
-      "2026-12-01T10:00:00+24:00", "2026-12-01T10:00:00+05:75")],  # review 4 N10 / W4, D-14; review 5 N12 / W5: Date.parse NaN
+      "2026-12-01T10:00:00+24:00", "2026-12-01T10:00:00+05:75")],  # review 4 N10 / W4; review 5 N12 / W5: Date.parse NaN
     *[({"timestamp": t}, 1, 0, t) for t in ("2026-12-01T10:00:00.123Z", "2026-12-01T10:00:00+01:00", "2026-12-01T10:00:00-23:59")],
     ({"usage": {"input_tokens": 1, "speed": 5}}, 0, 1, None),  # a wrong-typed speed names no bucket: counted, not folded
     ({"id": ["x"]}, 2, 0, TS),  # no dedup key: both copies fold; a real stamp with Z is kept
 ])
 def test_transcript_fields_are_typed_in_fold(tmp_path, j, folded, bad, last_ts):
-    # expected from: D-7 / dispatch E4, review 3 N7 N8: the transcript is outside input, each field typed where fold reads it; never a crash.
+    # expected from: the transcript is outside input / dispatch E4, review 3 N7 N8: the transcript is outside input, each field typed where fold reads it; never a crash.
     line = {"type": "assistant", "timestamp": TS, "message": {"id": "a", "model": "model-a", "usage": {"input_tokens": 1}}}
     for k, v in j.items():
         (line if k in ("timestamp", "message", "uuid") else line["message"])[k] = v
@@ -183,30 +161,33 @@ def test_transcript_fields_are_typed_in_fold(tmp_path, j, folded, bad, last_ts):
     assert (sum(out["main"].values()), out["bad_lines"], out["last_ts"]) == (folded, bad * 2, last_ts)
 
 
-def test_stamp_follows_price_import(tmp_path, monkeypatch):
+def test_stamp_follows_price_import(tmp_path):
     # expected from: critic F4: buckets cached without price.py are bare model ids and must not outlive the import coming back.
     r = rates(tmp_path, row(extra=', "prompt_over": 100'), row(date="2026-01-02", extra=', "prompt_over": 100'))
     put(tmp_path, [msg("1", input_tokens=500)])
-    real = band.price
-    monkeypatch.setattr(band, "price", None)
-    run(tmp_path, r)
-    monkeypatch.setattr(band, "price", real)
+    run(tmp_path, r, module=None)
     assert "unknown_rate" not in run(tmp_path, r)
+    one, two, gone = (types.SimpleNamespace(__file__=str(tmp_path / n)) for n in ("rates.yaml", os.path.basename(__file__), "gone"))
+    shutil.copy(__file__, tmp_path)  # fix round spec G: the tag follows the module's file, one stat cannot read is none
+    tags = [band.rates_tag(band.Prices(m, r, "", "")) for m in (one, two, gone, None)]
+    assert tags[0] != tags[1] and tags[2] == tags[3]
+    os.utime(two.__file__, ns=(1, 1))  # the same module, edited
+    assert band.rates_tag(band.Prices(two, r, "", "")) != tags[1]
 
 
 def test_rates_edit_mid_run_is_never_sealed_as_current(tmp_path, monkeypatch):
     # expected from: review 3 N6 / W1, AR-27: buckets cut under one rates state are never sealed under another; the next run equals a cold run.
     r = rates(tmp_path, row())
     put(tmp_path, [msg("1", input_tokens=200)])
-    real = band.price.bucket
+    real = MODULE.bucket
 
     def bucket(*a):  # the first bucket is cut under the old rates, then rates.yaml changes mid-run
         out = real(*a)
-        monkeypatch.setattr(band.price, "bucket", real)
+        monkeypatch.setattr(MODULE, "bucket", real)
         rates(tmp_path, row(), row(extra=', "prompt_over": 100').replace('"in": 1,', '"in": 10,'))
         return out
 
-    monkeypatch.setattr(band.price, "bucket", bucket)
+    monkeypatch.setattr(MODULE, "bucket", bucket)
     run(tmp_path, r)
     after = run(tmp_path, r)
     os.remove(tmp_path / ("cost-band-%s.json" % SID))
@@ -225,7 +206,7 @@ def test_session_id_battery(tmp_path, sid, error):
 def test_missing_root_and_damaged_lines(tmp_path, monkeypatch, capsys):
     # expected from: card B12 edges: root absent -> not found naming the root; a malformed usage line -> skipped and counted in bad_lines;
     # a line longer than a chunk is skipped, the next line still counts (carried).
-    assert band.report(SID, str(tmp_path / "nowhere"), str(tmp_path), "x") == {"error": "transcript not found", "root": str(tmp_path / "nowhere" / "projects")}
+    assert band.report(SID, str(tmp_path / "nowhere"), str(tmp_path), None) == {"error": "transcript not found", "root": str(tmp_path / "nowhere" / "projects")}
     put(tmp_path, ['{"usage": torn', msg("1", input_tokens=4)])
     assert run(tmp_path, str(tmp_path / "none.yaml"))["bad_lines"] == 1
     put(tmp_path, ['["usage"]', msg("1", input_tokens=4)])  # review 3 N7: a non-object line is damaged too
@@ -234,6 +215,7 @@ def test_missing_root_and_damaged_lines(tmp_path, monkeypatch, capsys):
     put(tmp_path, ['{"usage": "' + "x" * 200 + '"}', msg("1", input_tokens=4), msg("2", input_tokens=5)])
     assert run(tmp_path, str(tmp_path / "none.yaml"))["main"]["in"] == 9
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "nowhere"))
+    monkeypatch.setattr(band, "ROOT", str(tmp_path))  # no data file there: the project's own is not read
     assert band.main([SID]) == 0 and json.loads(capsys.readouterr().out)["error"] == "transcript not found"
 
 
@@ -242,3 +224,15 @@ def test_transcripts_is_main_then_subagents(tmp_path):
     main, sub = put(tmp_path, [msg("m1")]), put(tmp_path, [msg("m2")], sub="a1")
     assert band.transcripts(SID, str(tmp_path / "cfg")) == [str(main), str(sub)]
     assert band.transcripts(SID, str(tmp_path / "none")) == []
+
+
+# expected from: the accounting spec, N2 test 1: all five kinds by role and model; an id counted once, for the role that showed it
+# first; a synthetic line, one with no model and one with a damaged usage object not counted; no message gives {}
+def test_rows_by_role_and_model():
+    def m(ident, model="a", **u):
+        return {"id": ident, "model": model, "usage": u or {"input_tokens": 1, "output_tokens": 2, "cache_read_input_tokens": 3,
+                "cache_creation": {"ephemeral_5m_input_tokens": 4, "ephemeral_1h_input_tokens": 5}}}
+    one = {"requests": 1, "in": 1, "out": 2, "cache_read": 3, "cache_write_5m": 4, "cache_write_1h": 5}
+    got = band.rows([("lead", m("1")), ("lead", m("1")), ("builder", m("1")), ("lead", m("1")), ("builder", m("2", "b")),
+                     ("lead", m("3", "<synthetic>")), ("lead", m("4", None)), ("lead", m("5", input_tokens="9"))])
+    assert got == {"lead/a": one, "builder/b": one} and band.rows([]) == {}

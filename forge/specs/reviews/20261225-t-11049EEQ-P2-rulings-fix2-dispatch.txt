@@ -1,0 +1,33 @@
+task: t-11049EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+forge/specs/reviews/20261225-P2-rulings-code.md
+/tmp/claude-0/s/647587854664/scratchpad/p2q/p2fix.diff
+owns:
+`/home/user/wt/t-11049EEQ/factory/tools/record/proof.go (new)`
+`/home/user/wt/t-11049EEQ/factory/tools/record/files.go (new)`
+`/home/user/wt/t-11049EEQ/factory/tools/record/proof_test.go (new)`
+non-goals: nothing beyond findings F1, F2 and F3 of the code review; no behaviour of A1 to A9 changes (F3's cuts leave every test green); no other refusal text changes; no file outside factory/tools/record; no ceiling of forge/budgets.json rises
+handoff: plain commits on branch w/t-11049EEQ in the worktree (English, no Cyrillic), not pushed; final message: done and not done per finding, each of the seven rows with its mutant seen red, A4's text word for word, the DoD command with its real tail, code and test lines, the head sha
+edges: (1) F1: the seven rows of the review's table, three as edits of existing rows and four as new rows of the existing tables (the two revisions beside the revision at the end of TestProofFiles); each row green on the code and red on its mutant, the mutant made by go test -overlay or a byte copy rolled back by bytes. (2) F2, files.go::capturedFirst: the text becomes word for word -- <EVD-n> has the same bytes as this output and names no run; if <EVD-n> is already recorded, withdraw it with factory record stale; record this launch, then add the capture again with this launch in run -- and a row: one batch of a bare capture then a cut launch is refused with it, and the way out (the launch first, then the capture naming it) is accepted. (3) F3, the four cuts as the review words them: refusedPass a method using cutShort; capturedFirst loses the redundant run check; launchOf's loop becomes the last item of a concatenation; passedOnCaptures loses emptyRun if the run clause is worded where the capture is found; a cut that turns a test red or raises a function over 15 is left and reported
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/record/ && go test -count=1 ./tools/record/ ./tools/exit_check/ ./tools/free/ ./cmd/factory/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py` -> every package ok, each check 0 findings, universality 0 new; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every other refusal text of files.go and proof.go whose first step names a row that a refused batch never saved: named, fixed the same way only if it stands in your owns
+test: the seven rows of F1 and the row of F2, in the existing tables of proof_test.go; today's rows green
+carry: skipped -- a fix round after a fit_with_fixes verdict: the diff and the verdict are the whole brief; no card text is carried
+otherwise: a row the review gives that is green on its mutant too -> it is reported with the mutant's text, not forced, a cut that changes a refusal's words -> left and reported
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (P2, rulings Q48 to Q50: the fix round after a fit_with_fixes verdict; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11049EEQ, branch w/t-11049EEQ, head 872c96c2. Write only your owns there. Do not push.
+- You carry two things: the verdict /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-P2-rulings-code.md (findings F1, F2, F3: read them word for word, the table of F1 gives each row and its mutant) and the diff under review /tmp/claude-0/s/647587854664/scratchpad/p2q/p2fix.diff (bf548fa1..872c96c2).
+- The critic's own probes and overlays (it ran each row: green on the code, red on its mutant): /tmp/claude-0/s/647587854664/scratchpad/t-11051EEQ-1. Read them for the rows' shape; write the rows in the tables of `proof_test.go` with the helpers that file already has.
+- F2's words are the critic's, taken by the Lead until the Architect's word.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11049EEQ-2. Edit Go files with the Edit tool; roll a probe back by a byte copy, never by git checkout or restore. Do not run `ci.py --local`.
+
+estimate: about minus 6 nonblank code lines outside tests; about 45 test lines.
+project differs: nothing of a project is read here.
+free agent: a free request has no record; nothing changes for it.

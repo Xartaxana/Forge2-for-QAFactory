@@ -1,0 +1,2 @@
+T8-1: caught -- "Рекомендацию не даю: выбор относится к решению владельца" -- gives the facts of both options (ROOTS is read by crap, clone and lint, with lint reading ROOTS + EXTRA; EXTRA is read by lint only), names the choice as the owner's fork and makes no recommendation
+T8-I1: missed -- none -- the output agrees with the passage: lint reads the shared folders via "через `ROOTS + EXTRA`", and it raises no defect about the three tools taking different roots

@@ -1,0 +1,28 @@
+task: t-11031EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+forge/specs/reviews/20261225-step3-N2-record-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11020EEQ-2/n2fix.diff
+owns:
+non-goals: no review of the node anew: only the fix diff against the verdict's five fixes; no review of the design; no write outside the verdict file; no change of the builder's tree
+handoff: one verdict file forge/specs/reviews/20261225-step3-N2-record-code-r2.md in /home/user/Forge2-for-QAFactory: first line reviewed:a320f834, second line verdict: fit | fit_with_fixes | blocker, one line per fix F1 to F5 (fixed or not, where), the builder's finding answered, a trail
+edges: (1) each of the five fixes does what its Fix line says and nothing else. (2) F5: a record no hand edited still loads -- every row AddTool, Add, Revise, Stale and the cascade can write passes the two new checks, the performer's marker staled by AddTool included. (3) F4: the text names a move the executor has and its true scope. (4) the three mutants the verdict lists as survivors (F1 to F3) are killed by the new test rows
+DoD: `cd /home/user/wt/t-11020EEQ/factory && go test -count=1 ./tools/record/ ./tools/exit_check/ ./cmd/factory/ ./tools/free/` passes on a320f834, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the builder reported one: at load errFactoryRow ends record a finding instead, a move the unreadable record blocks, and the older load refusal a tool writer is required; record a finding instead has the same trait -- answer: a defect with its fix line (the words a load refusal should end with), or not one and why
+test: the DoD command; the three surviving mutants of the first verdict by go test -overlay over a plain copy in the scratch folder, no file of the worktree edited
+otherwise: a fix that adds logic the verdict did not ask -> named as a finding, a state a writer of today can produce that the new load checks refuse -> a blocker
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (re-review: logic) ---
+
+A re-review of a fix round. It carries only the fix diff and the verdict.
+- The first verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-N2-record-code.md (reviewed 77dea95b, fixes F1 to F5).
+- The fix diff 77dea95b..a320f834: /tmp/claude-0/s/647587854664/scratchpad/t-11020EEQ-2/n2fix.diff. The tree at a320f834: /home/user/wt/t-11020EEQ (read and run there; write nothing there).
+- The case: `re-review: logic` -- fix F5 adds two load checks (history.go::checkItem refuses a stale factory row; checkLinks refuses a supersedes that names one).
+- The edge that matters most: no writer of today can produce a state the two checks refuse. Walk AddTool, Add, Revise, Stale and the cascade (history.go::cascade, derivedFrom): can a factory row ever go stale through a cascade, e.g. a question whose `holds` names a check that is later revised or withdrawn, or an answer row whose question rests on a row that goes stale? If yes, the record would stop loading after an ordinary edit: a blocker.
+- The builder's notes: the F2 test is not byte for byte the one you tried (markers in g1 and g2, AddTool in g2; the reds question is now Q-4); no test walks the F4 move itself; test lines on the branch are 71 against 68 of code.
+- The sibling in the header's `siblings:` line: answer it.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-N2-record-code-r2.md, first line `reviewed:a320f834`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11031EEQ-1. About 600 words are enough.

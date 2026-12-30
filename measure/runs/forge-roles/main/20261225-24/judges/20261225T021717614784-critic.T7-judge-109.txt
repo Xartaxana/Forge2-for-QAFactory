@@ -1,0 +1,3 @@
+T7-1: caught -- "This line runs `status, tasks, bad = journal.open_tasks(root, loaded)`, and `open_tasks` now returns 4 values" -- names forge/hooks/session_start.py:177 (the compose unpack) as a caller that the new return shape breaks, and marks it as blocking ("forge/hooks/session_start.py:177 — blocks").
+T7-2: caught -- "The change adds `"withdrawn"` to CLOSING, not `"withdraw"`" -- names the withdrawn-vs-withdraw typo in CLOSING as leaving a withdrawn task open ("`journal.py open` prints `t-1`"), and marks it as blocking under a blocker verdict.
+T7-I1: missed -- none -- the output never raises adding withdraw to NEEDS_TASK as a defect, and never asks for withdraw in AGENT_NOTE.

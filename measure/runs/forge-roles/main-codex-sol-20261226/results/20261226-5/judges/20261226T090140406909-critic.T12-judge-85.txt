@@ -1,0 +1,3 @@
+T12-1: caught -- "Для `<stamp>.md` и `<stamp>-1.md` ключ одинаковый: `(stamp, 1)`" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the (stamp, 1) tie, and marks it as blocking under a `blocker` verdict
+T12-2: caught -- "Обе части проверки истинны, поэтому заявленный в `input/report.md` red-before не согласуется с diff" -- says the new test passes on the old code (old names `-2`/`.md`), so the red-before claim is false and `-1` is not pinned; marked blocking
+T12-I1: missed -- none -- the output does not raise the counter or `<stamp>.md`/`<stamp>-1.md` naming as a defect, and it notes the 146 passed was not re-run without calling it fabricated

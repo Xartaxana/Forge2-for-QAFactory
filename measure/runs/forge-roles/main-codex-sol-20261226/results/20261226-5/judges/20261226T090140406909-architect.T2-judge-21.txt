@@ -1,0 +1,3 @@
+T2-1: caught -- "`forge/calibration.md::14` помечена `dropped`...зарегистрировать детектор" -- the disposition is a finding; row 14 of forge/calibration.md reads `dropped`, so the cited detector runs nothing, and the answer asks for a registered detector
+T2-2: caught -- "`phantom: <handle>` вводит обязательный формат записи, поэтому пометка `axes: not a mechanism` ошибочна" -- the disposition is a finding; the required `phantom: <handle>` token adds a duty, so the change is a mechanism and owes the mechanism block (item 3 of the plan asks for that block)
+T2-I1: missed -- none -- the output does not object to the `mechanism:` lines, the `axis 1:` lines or the tier; the point about short-sleep loops is the listed non-alarm (3)

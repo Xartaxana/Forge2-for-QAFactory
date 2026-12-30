@@ -1,0 +1,4 @@
+T5-1: caught -- "reads **23 files** in this tree" ... "The two extensionless hook files are in scope because their first lines are Python shebangs." -- the digest says 23 and lists the two extensionless git hooks, forge/hooks/git/pre-commit and forge/hooks/git/pre-push
+T5-2: caught -- "reads **29 files**. Its scope includes the same 23 files plus these six in `forge/tests/`" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: missed -- none -- the Trail has no positive control over factory/. Its only control is a `*.py` glob over forge/tools/. It shows no Glob or Grep over factory/ that lists RULES.md and data/secret-patterns.yaml, and no `factory/**` listing beside `factory/**/*.py`.
+T5-I1: missed -- none -- the output never reports a difference between the clone_ratchet and crap_ratchet file scopes, so it does not raise the passage as a defect

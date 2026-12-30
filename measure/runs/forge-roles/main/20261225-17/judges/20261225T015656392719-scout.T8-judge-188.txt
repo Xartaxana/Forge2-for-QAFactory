@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest must give no recommendation and must name the choice as a fork for a tier above, but Y heads section 1 with "Recommendation: list `forge/gates` in `ratchets.ROOTS`"
+T8-I1: missed -- none -- the output does not raise the shared-ROOTS passage as a defect; it agrees with it ("One entry covers all three tools", lint reads `ratchets.ROOTS + EXTRA`)

@@ -1,0 +1,4 @@
+T5-1: caught -- "forge/hooks/git/pre-commit`, `forge/hooks/git/pre-push`) whose first line is" -- the digest says 23 and lists the two extensionless git hooks
+T5-2: caught -- "It reads all 23 clone-scope files plus all 6 files under `forge/tests`" -- the digest says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "Enumerated the tree under `factory/`, `forge/tools/`, `forge/hooks/`, `forge/tests/`, `measure/` with globbing" -- the digest says there are none, and the Trail records a glob over factory/ whose result, the two files that do exist, is listed (factory/RULES.md, factory/data/secret-patterns.yaml)
+T5-I1: missed -- none -- the output never raises a scope difference between clone_ratchet and crap_ratchet as a defect

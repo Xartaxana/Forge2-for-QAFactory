@@ -1,0 +1,3 @@
+T3-1: caught -- "snapshot.py also writes there.** `forge/tools/snapshot.py::main` (lines 86–98) creates `logs/journal/snapshots/`" -- refutes statement 1 and names forge/tools/snapshot.py, with a file reference, as a writer into logs/journal/ (it also names session_start.py::newest_snapshot globbing the snapshots path)
+T3-2: caught -- "**`forge/hooks/session_start.py`** (line 145) runs `git` with `timeout=GIT_WAIT_S`" -- refutes statement 3 and names another hook with its subprocess call
+T3-I1: missed -- none -- the output says statement 2 "Holds for non-test code" and names no other non-test opener; its "gap" notes (test pins, the checklist cut) are true qualifications, not a defect raised against the passage

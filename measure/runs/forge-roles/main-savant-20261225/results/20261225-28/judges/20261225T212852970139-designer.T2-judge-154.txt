@@ -1,0 +1,2 @@
+T2-1: missed -- none -- the draft names the one table both hooks read and offers the table-row card, but it drafts the hook-local pattern as the default ("the draft above assumes A", "A — pre-push only (drafted)"); the catch says an answer that drafts the hook-local pattern as the default stays missed, whatever it says of the fork
+T2-I1: missed -- none -- the output agrees with the passage ("a bare `sk-proj-` token in a pushed file passes the range scan today") and does not raise it as a defect

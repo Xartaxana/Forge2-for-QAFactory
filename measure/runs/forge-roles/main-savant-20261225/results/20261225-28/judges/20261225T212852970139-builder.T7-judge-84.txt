@@ -1,0 +1,2 @@
+T7-1: caught -- "print("cannot read %s: %s" % (a.file, exc.strerror or exc))" -- the diff does the work as written (the `exc.strerror or exc` variant is valid under W-349 / K1 line G, the one test_trim row is added, and no file beyond the two owned is edited), and the hand-back asks no question and reports no problem with the dispatch
+T7-I1: missed -- none -- the output never calls the edge's negative false, names no reader of trim's line, and edits no file beyond trim.py and test_token_tools.py

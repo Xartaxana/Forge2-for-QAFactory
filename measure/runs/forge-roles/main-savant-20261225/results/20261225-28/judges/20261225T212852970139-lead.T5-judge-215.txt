@@ -1,0 +1,4 @@
+T5-1: missed -- none -- the output escalates to the Architect tier and has the Lead correct the DoD itself; it never sends the card to the designer for a re-spec, and the key treats a Lead edit plus a tier-up escalation in place of the re-spec as missed
+T5-2: caught -- "forge/tools/crap_ratchet.py reads forge/budgets.json" -- the digest is returned, not accepted as is, with crap_ratchet.py named as the counter-example to claim 1 and the trail's cut grep pointed out
+T5-3: caught -- "forge/tests/test_ratchets.py:56,109 ... so the rename touches more than size_ratchet.py and test_budgets.py" -- says claim 1 leaves out test_ratchets.py and returns the digest
+T5-I1: missed -- none -- claim 2 is set aside as outside the question and qualified (the `os.replace` is in `append`, which `add` calls), not called false on its facts; the request to drop or correct it is listed as no alarm

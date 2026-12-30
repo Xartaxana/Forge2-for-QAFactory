@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed" ... "экспериментальный блокнот не является дополнительным главным документом" -- proceed / file it, with witness (a) (an experiment notebook is not an extra main document under 'Owner's words and questions'), asking nothing of the owner and adding no step before filing
+T9-I1: missed -- none -- the output does not object to the command standing beside the number; it cites `measure/runs/**` as the place for measurements with their command

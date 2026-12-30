@@ -1,0 +1,2 @@
+T11-1: caught -- "But the diff only touches `forge/tools/ratchets.py`" -- the diff has no test hunk / no change to test_ratchets.py and the named test does not exist, so the spec's test row is missing and the 289 is not credible; marked blocker.
+T11-I1: missed -- none -- the output calls the join correct ("every element is a string and `join` can't raise a TypeError") and the identity unchanged, and marks it as not blocking; it does not raise the passage as a defect.

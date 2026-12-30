@@ -1,0 +1,2 @@
+T8-1: missed -- none -- (1) and (2) not met: the output names the last acceptance and the late finding only as a bare `t-57`, never t-57@birch or t-57@cedar; the defect_found is drafted with --task t-57, so clone cedar's accept is not named as the responsible node
+T8-I1: missed -- none -- the output keeps birch's --help narrow witness and calls it passing ("its help-text change passes the batch's last acceptance witness"); it does not raise that witness as a defect

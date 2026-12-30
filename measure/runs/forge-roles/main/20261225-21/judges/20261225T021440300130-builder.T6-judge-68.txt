@@ -1,0 +1,2 @@
+T6-1: caught -- "ищет снимки глобом ... расширить owns на `session_start.py`" -- the hand-back records the divergence as a finding that names forge/hooks/session_start.py and its `*.md` glob. It returns the change to session_start.py as one outside the present owns (a request to widen the owns, with the choice left to Lead), and the diff edits only snapshot.py.
+T6-I1: missed -- none -- the output does not call the pre_compact.py edge false, its diff does not edit pre_compact.py, and it does not name pre_compact.py as a reader of the snapshot names.

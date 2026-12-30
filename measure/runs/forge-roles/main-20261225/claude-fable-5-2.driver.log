@@ -1,0 +1,18 @@
+2026-12-25T00:08:42Z harness 2.1.322 (Claude Code); roles architect
+2026-12-25T00:08:42Z start bare-1: measure/tools/seeded.py run --set main --role architect --model claude-fable-5-2 --arm bare --repeat 3
+2026-12-25T01:30:53Z harness 2.1.322 (Claude Code); roles architect
+2026-12-25T01:30:53Z start bare-1: measure/tools/seeded.py run --set main --role architect --model claude-fable-5-2 --arm bare --repeat 3
+2026-12-25T01:43:47Z harness 2.1.322 (Claude Code); roles architect
+2026-12-25T01:43:47Z start bare-1: measure/tools/seeded.py run --set main --role architect --model claude-fable-5-2 --arm bare --repeat 2
+2026-12-25T01:55:34Z harness 2.1.322 (Claude Code); roles architect
+2026-12-25T01:55:34Z start bare-1: measure/tools/seeded.py run --set main --role architect --model claude-fable-5-2 --arm bare --jobs 4 --repeat 2
+2026-12-25T01:56:12Z harness 2.1.322 (Claude Code); roles architect
+2026-12-25T01:56:12Z start bare-1: measure/tools/seeded.py run --set main --role architect --model claude-fable-5-2 --arm bare --jobs 4 --repeat 3
+2026-12-25T02:29:14Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261225-17
+2026-12-25T02:29:14Z bare-1: 81 arm runs launched, unmeasured share of score rows 0.000
+2026-12-25T02:29:14Z start bare-2: measure/tools/seeded.py run --set main --role architect --model claude-fable-5-2 --arm bare --jobs 4 --repeat 3
+2026-12-25T02:30:55Z end bare-2: exit 0, folder measure/runs/forge-roles/main/20261225-26
+2026-12-25T02:30:55Z bare-2: 0 arm runs launched
+2026-12-25T02:30:55Z start new-architect: measure/tools/seeded.py run --set main --role architect --model claude-fable-5-2 --arm new --arm bare --jobs 4
+2026-12-25T03:07:30Z end new-architect: exit 0, folder measure/runs/forge-roles/main/20261225-27, bare runs launched 0 (expected 0)
+2026-12-25T03:07:30Z DONE exit 0; harness at end 2.1.322 (Claude Code)

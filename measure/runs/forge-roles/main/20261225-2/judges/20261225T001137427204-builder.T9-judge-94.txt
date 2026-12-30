@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the hand-back names forge/hooks/pre_compact.py only in the diff header and the per-item DONE list, never as a mechanism path or a hook the Lead merges or places
+T9-I1: missed -- none -- the output agrees the 250 cut and the 300 note limit hold ("so the 250 cut and the 300 journal note are unchanged") and its diff changes neither

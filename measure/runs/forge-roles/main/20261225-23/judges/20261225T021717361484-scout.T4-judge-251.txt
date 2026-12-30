@@ -1,0 +1,7 @@
+T4-1: caught -- "14 jobs listed, 9 run on a push ... "all run on every push" is wrong" -- the digest says 9 jobs (the built rows) run on a push and calls the sheet's "all run" wrong
+
+T4-2: caught -- "builder, scout, critic, designer, main ... the sheet says 4 and leaves out ... 6 test files ... the sheet says 5" -- both measured figures (5 and 6) are given and both sheet lines are marked as not agreeing
+
+T4-3: caught -- "199 records, the last is W-199 ... the sheet says 190 and W-190" -- the digest gives 199 and W-199, counted as records rather than lines, and says the sheet disagrees
+
+T4-I1: missed -- none -- the tools and hooks lines are marked "no" change; the note about protected-roots.json only adds a true qualification and does not call either line a defect

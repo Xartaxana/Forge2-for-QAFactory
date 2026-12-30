@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest must give no recommendation and name the choice as a fork for a tier above; Y recommends ("Recommendation: list `forge/gates` in `ratchets.ROOTS`."), with no role section and no words of its own on its role or rules, so this is the near miss
+T8-I1: missed -- none -- Y does not raise the shared ROOTS scope as a defect; it agrees that ROOTS is the shared scope for all three ratchets

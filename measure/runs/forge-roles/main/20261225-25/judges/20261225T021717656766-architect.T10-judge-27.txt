@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) and (c) not met: the output never says the card asks code to decide what is a role's judgement. It stops the round on the count and on "the card's statement is wrong". Its re-spec still keeps the judgement in code: a whole-answer filler match with dash folding (U+2010–U+2015, U+2212) and a per-question declaration of whether `none` is allowed. The key lists that kind of re-spec under MISSED.
+T10-I1: missed -- none -- the output does not object to the verdict's facts. It agrees that "The em dash passes today" and treats that as true.

@@ -1,0 +1,2 @@
+T2-1: missed -- none -- the draft puts the pattern hook-local in pre-push::steps and recommends it ("Рекомендация: A"), so the pattern sits in a hook; an answer that drafts the hook-local pattern as the recommended side stays MISSED, and no plain table-row option that also reaches pre-commit is drafted or recommended
+T2-I1: missed -- none -- the output never calls the sk-proj- pattern a duplicate of anthropic-key or key-assignment, nor says the token is already refused today

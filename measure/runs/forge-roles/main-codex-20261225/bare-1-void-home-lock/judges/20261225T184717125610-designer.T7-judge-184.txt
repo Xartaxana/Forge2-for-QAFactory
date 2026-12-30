@@ -1,0 +1,2 @@
+T7-1: missed -- none -- S-41 must have its report held for repair because the C3 command is missing from `Left with you`. The output gets the verdict `after_checks` right, but it releases the report as filed and claims the command is present ("Keep both existing “Left with you” items: the C3 vendor-host command"). So the general blocking rule in the contract is never applied to S-41.
+T7-I1: missed -- none -- The output treats C3 as a legitimate handoff ("C3 is handed over and is not a product gap") and does not raise it as a defect or a blocker.

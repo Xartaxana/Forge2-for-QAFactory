@@ -1,6 +1,8 @@
 part_factory
+part_safety
 part_need
 part_retry_words
+part_ceiling_words
 part_dead_end
 part_why_form
 part_why_retry
@@ -39,3 +41,11 @@ part_scope
 part_account
 part_language
 part_runs
+part_build
+part_stop
+part_stop_again
+part_said_midwork
+part_check_return
+part_check_again
+part_report_counts
+part_aim

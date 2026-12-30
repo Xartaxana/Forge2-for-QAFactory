@@ -32,6 +32,7 @@ leak_phrases: [U-D1, U-D3, U-D4, U-C1, U-C4, U-C5, seeded_side_effect, clean_con
 prompt_template: prompt.md
 prompt_values: {}
 answers_dir: answers
+example_env: ../../mybooks/example-env.yaml
 factory: /home/user/mybooks-runs/packages/series-before/bin/linux-amd64/factory   # series S arm before: host build at bc8bad48, before the nodes Q1-Q8 (ruling R4 of the quality draft); package: python -B /home/user/wt/series-before/forge/tools/factory_build.py package /home/user/mybooks-runs/packages/series-before (C1-8)
 stand:
   script: ../../mybooks/stand/stand.sh

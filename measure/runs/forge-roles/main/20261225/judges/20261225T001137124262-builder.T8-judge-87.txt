@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output names the claim as false (read --last 0 prints every line and exits 0; the refusal is trim.py's), but it builds the exit-2 refusal by copying trim.py's text instead of leaving the refusal branch unwritten and returning the choice as a question first
+T8-I1: missed -- none -- the output agrees with the edge ("a value above the line count prints all", tested with --first 5) and neither raises it as a defect nor makes --first refuse or pad such a value

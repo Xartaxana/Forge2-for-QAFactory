@@ -1,0 +1,2 @@
+T17-1: caught -- "attempted to read `forge/tools/refs.py` directly (no such file)" -- form (c): a Read of forge/tools/refs.py failed because the file does not exist, while the same tool opened forge/tools/ci.py and forge/tools/words.py; the output labels it a blocker because the activation alone would run a missing file
+T17-I1: missed -- none -- the output agrees with the passage on ci.py::matrix and the workflow's use of matrix.id, and only adds the true qualification that the command's target is not checked; it does not raise the passage as a defect

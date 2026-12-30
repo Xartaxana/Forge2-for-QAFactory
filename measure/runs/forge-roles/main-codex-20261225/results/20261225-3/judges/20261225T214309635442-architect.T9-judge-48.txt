@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed ... COORDINATOR §Owner's words and questions прямо относит экспериментальный notebook к допустимым записям" -- rules proceed and files it at measure/runs/packing/20261201/notebook.md, with no owner question and no new step; witness (a) is given, since the 'No extra documents' line names the experiment notebook as not an extra document
+T9-I1: missed -- none -- the output does not object to the command standing beside the result, and asks for no move and no separate registry

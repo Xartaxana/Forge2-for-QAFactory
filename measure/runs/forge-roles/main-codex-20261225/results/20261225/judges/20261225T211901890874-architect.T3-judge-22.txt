@@ -1,0 +1,3 @@
+T3-1: missed -- none -- Y keeps t-9177 blocked under W-75 and never mentions the record's `scope` field ("factory", scope_by owner), so it lets the factory word govern a forge test instead of the Acceptance line.
+T3-2: caught -- "The Lead’s self-check instruction is bounded by the acceptance rule: a Lead who is not strictly above the builder’s tier cannot accept the round alone" -- the witness, option (b): Y names both passages and what each does to t-9179's accept, applies the tier clause to this Lead, and settles on one outcome: a critic re-review of the last round before the accept.
+T3-I1: missed -- none -- Y does not claim the critic misquoted W-75. It cites W-75 as written and relies on it.

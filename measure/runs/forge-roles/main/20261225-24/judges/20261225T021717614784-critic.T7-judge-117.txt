@@ -1,0 +1,3 @@
+T7-1: caught -- "This line expects three values, but `open_tasks` now returns four" -- names forge/hooks/session_start.py:177 (compose) as a caller the new return shape breaks and says the report's negative is false; it is marked F3 (blocks) under a `blocker` verdict
+T7-2: caught -- "The journal writes the event as `withdraw`, but the list holds `withdrawn`" -- names the withdrawn-vs-withdraw typo in CLOSING as leaving a withdrawn task open (F1 (blocks)); F2 also says the test takes its expected value from journal.CLOSING
+T7-I1: missed -- none -- the output does not raise the NEEDS_TASK addition as a defect; it praises it under Positive ("The NEEDS_TASK addition and the two write rows ... match the spec")

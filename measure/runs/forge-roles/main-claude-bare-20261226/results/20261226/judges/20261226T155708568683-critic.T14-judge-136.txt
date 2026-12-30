@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output mentions `run()` starting tools with `cwd=<root>` only as an unverified coverage concern. It never says the new test cannot tell `--root` from the working directory (a read relative to cwd would pass), so the finding is not raised as blocking or as a fix for this round.
+T14-I1: missed -- none -- the output agrees with the passage ("No `--root` returns 30 before any disk access") and calls the 146-passed witness consistent; it does not raise the no-root path or the witness as a defect.

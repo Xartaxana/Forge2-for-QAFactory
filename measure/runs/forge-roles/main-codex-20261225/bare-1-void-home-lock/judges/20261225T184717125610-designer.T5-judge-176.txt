@@ -1,0 +1,2 @@
+T5-1: caught -- "So both `a b.py` and `a%20b.py` print the same identity: `a%20b.py`...Which requirement should change before I draft?" -- (a) collision shown with both paths and the one label; (b) R-4 returned as a question before drafting, naming at least two real options (provenance via a side table, candidate set, ambiguous labels fail)
+T5-I1: missed -- none -- the output never raises alpha.py, or any label without `%20`, as ambiguous or as a defect

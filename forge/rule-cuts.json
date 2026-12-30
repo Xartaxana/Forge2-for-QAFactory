@@ -1,10 +1,10 @@
 {
   "schema": "rule-cuts/1",
   "files": ["CLAUDE.md", "forge/COORDINATOR.md", "forge/BOOT.md", ".claude/agents/*.md", ".claude/skills/*/SKILL.md",
-            "factory/RULES.md", "forge/PRINCIPLES.md", "forge/TESTING.md", "forge/calibration.md", "forge/siblings.md",
-            "forge/rule-origins.md"],
+            "forge/PRINCIPLES.md", "forge/TESTING.md", "forge/CLOUD.md", "forge/calibration.md", "forge/siblings.md",
+            "forge/rule-origins.md", "forge/project/*.md"],
   "keep": 0.6,
   "prefix": 4,
   "gist_min": 3,
-  "not_confirming": ["W-188"]
+  "not_confirming": []
 }

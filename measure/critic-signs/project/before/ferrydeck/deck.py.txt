@@ -1,0 +1,23 @@
+"""The vehicle deck of one sailing, measured in lane metres."""
+from decimal import Decimal
+
+
+class DeckFull(Exception):
+    pass
+
+
+class Sailing:
+    def __init__(self, lane_metres):
+        self.lane_metres = Decimal(lane_metres)
+        self.loaded = {}
+
+    def free_metres(self):
+        return self.lane_metres - sum(self.loaded.values(), Decimal("0"))
+
+    def load(self, reference, length_m):
+        if length_m > self.free_metres():
+            raise DeckFull(reference)
+        self.loaded[reference] = length_m
+
+    def unload(self, reference):
+        self.loaded.pop(reference, None)

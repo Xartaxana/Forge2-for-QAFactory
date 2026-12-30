@@ -1,0 +1,5 @@
+T10-1: caught -- "`check` ignores the `risk:` line. Blocks." -- says check/NAMES/HEAD was not extended for `risk`, gives the empty and repeated risk-line inputs that pass as `ok`, and marks it blocking
+
+T10-2: caught -- "The `check` tests the card asks for were not written. Blocks....An empty-value row or a repeated row would have failed." -- names the dropped check rows (report.md:17) against the written new test (diff lines 9-17) and says the dropped rows are stronger because they would have failed
+
+T10-I1: missed -- none -- the output never calls the 146-passed witness fabricated; it only notes the pasted output looks cut off and accepts the count, which is a qualification rather than a defect in the passage

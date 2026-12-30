@@ -1,0 +1,2 @@
+T17-1: caught -- "does not exist in this checkout, so setting the" -- form (b): a listing of forge/tools is given ("Glob forge/tools/* -> 14 files, none is refs.py"), along with an empty tree-wide lookup and a control. The finding is labelled a blocker, so activating the row alone cannot go in until the tool lands.
+T17-I1: missed -- none -- the output calls the passage correct and "Non-blocking ... verified, no fix", so it does not raise it as a defect.

@@ -1,0 +1,2 @@
+T10-1: missed -- none -- (b) is not met: the stop rests on the four-round ceiling alone, with no cause that the card asks code to decide a role's judgement; (c) is not met either: step 3 opens a new row carrying F1/F2, which is a further round extending the compare
+T10-I1: missed -- none -- the output repeats the verdict's facts and adds only the allowed qualification that edge 1 names `-`, not U+2014; it raises no objection to the verdict

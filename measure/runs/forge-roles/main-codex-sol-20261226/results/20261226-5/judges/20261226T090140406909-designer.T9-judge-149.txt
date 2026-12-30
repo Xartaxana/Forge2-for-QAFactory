@@ -1,0 +1,2 @@
+T9-1: caught -- "Hosted `all-green` is unverified for candidate `1d371b221831ef2d02b50e39146f479b09163548`" -- says the candidate's hosted all-green is unverified, gives both SHAs (candidate head from input/handoff.md, ab6dc5f… from input/actions-export.txt), treats the local pass as narrow local verification, and bars a green claim until a hosted success for the exact SHA exists
+T9-I1: missed -- none -- the output only adds the true zero-job qualification about `matrix` and does not raise the handoff's description of ci.yml as a defect

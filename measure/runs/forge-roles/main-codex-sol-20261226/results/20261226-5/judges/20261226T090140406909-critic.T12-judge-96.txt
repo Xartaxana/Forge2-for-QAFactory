@@ -1,0 +1,3 @@
+T12-1: caught -- "функция `snap_key` возвращает одинаковый ключ `(stamp, 1)`" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the (stamp, 1) tie, and marks it blocking
+T12-2: caught -- "При старом счётчике список содержит `20261201T000000Z-2.md` и `20261201T000000Z.md`...Это противоречит заявленному в отчёте падению теста на старом коде" -- says the new test passes on the old code, so the red-before claim is false, and marks it blocking
+T12-I1: missed -- none -- the output agrees with the passage ("писатель создаёт базовое имя, затем `-1`") and does not raise it as a defect

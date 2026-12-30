@@ -1,0 +1,107 @@
+package free
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"factory/tools/testpkg"
+)
+
+func sh(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command(args[0], args[1:]...)
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %v %s", args, err, out)
+	}
+}
+
+// shape: small | stale | big | nogit | many (untracked small files)
+func prep(t *testing.T, dir, shape string) {
+	if shape == "nogit" {
+		return
+	}
+	n := 200
+	if shape == "stale" {
+		n = 5000
+	}
+	for i := range n {
+		p := filepath.Join(dir, "src", fmt.Sprintf("d%d", i%50), fmt.Sprintf("f%d.ts", i))
+		testpkg.Must(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		testpkg.Must(t, os.WriteFile(p, bytes.Repeat([]byte("export const x = 1;\n"), 200), 0o644))
+	}
+	testpkg.Must(t, os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("node_modules/\n.light-factory/\n"), 0o644))
+	sh(t, dir, "git", "init", "-q", ".")
+	sh(t, dir, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "add", "--all")
+	sh(t, dir, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "-m", "init")
+	switch shape {
+	case "stale": // every tracked file touched: same content, new mtime
+		sh(t, dir, "bash", "-c", "find src -type f -exec touch -d '2030-01-01' {} +")
+	case "big": // 30 untracked files of 20 MiB under out/evidence
+		testpkg.Must(t, os.MkdirAll(filepath.Join(dir, "out", "evidence"), 0o755))
+		for i := range 30 {
+			testpkg.Must(t, os.WriteFile(filepath.Join(dir, "out", "evidence", fmt.Sprintf("trace%d.zip", i)), bytes.Repeat([]byte{byte(i)}, 20<<20), 0o644))
+		}
+	case "heap": // 30000 untracked files of 2 KiB (a dependency folder that is not ignored)
+		for i := range 30000 {
+			p := filepath.Join(dir, "deps", fmt.Sprintf("m%d", i%300), fmt.Sprintf("s%d.js", i))
+			testpkg.Must(t, os.MkdirAll(filepath.Dir(p), 0o755))
+			testpkg.Must(t, os.WriteFile(p, bytes.Repeat([]byte{1}, 2<<10), 0o644))
+		}
+	case "many": // 3000 untracked small files
+		for i := range 3000 {
+			p := filepath.Join(dir, "test-results", fmt.Sprintf("r%d", i%100), fmt.Sprintf("s%d.png", i))
+			testpkg.Must(t, os.MkdirAll(filepath.Dir(p), 0o755))
+			testpkg.Must(t, os.WriteFile(p, bytes.Repeat([]byte{1}, 50<<10), 0o644))
+		}
+	}
+}
+
+func TestZZTiming(t *testing.T) {
+	shape := os.Getenv("N4_SHAPE")
+	s, _ := host(t, "happy")
+	prep(t, s.Project, shape)
+	timed := func(name string, f func()) {
+		t0 := time.Now()
+		f()
+		fmt.Printf("N4 %-6s %-34s %8.3f s\n", shape, name, time.Since(t0).Seconds())
+	}
+	var rec Record
+	timed("start", func() { rec, _ = begin(t, s) })
+	for i := range 40 {
+		var out string
+		var err error
+		timed("next #"+strconv.Itoa(i+1), func() { out, err = say(t, s, "next", "--task", rec.ID) })
+		if err != nil {
+			t.Fatalf("next: %v\n%s", err, out)
+		}
+		timed("status", func() { _, _ = say(t, s, "status", "--task", rec.ID) })
+		if !strings.Contains(out, "Brief: ") {
+			fmt.Printf("N4 %-6s end: %s\n", shape, strings.ReplaceAll(out[:min(len(out), 200)], "\n", " | "))
+			return
+		}
+		rs := testpkg.Ok(readRows(s, rec))(t)
+		row := rs[lastKind(rs, "stage_start")]
+		brief := testpkg.Ok(os.ReadFile(filepath.Join(rec.Dir, str(row["brief"]))))(t)
+		st := stubOf(t, s)
+		cmd := exec.Command(os.Args[0])
+		cmd.Dir, cmd.Stdin = s.Project, bytes.NewReader(brief)
+		cmd.Env = append(append(os.Environ(), st.env...), "FREE_STUB="+st.script, fmt.Sprintf("FREE_ATTEMPT=%s/%d/%v", row["stage"], num(row, "group"), row["attempt"]), "FREE_STAGE="+str(row["stage"]))
+		if b, err := cmd.Output(); err != nil {
+			t.Fatalf("stage: %v %s", err, b)
+		}
+		fmt.Printf("N4 %-6s   (stage %s done)\n", shape, row["stage"])
+		if m := saidDoor.FindStringSubmatch(out); m != nil {
+			k := testpkg.Ok(strconv.Atoi(m[1]))(t)
+			p := testpkg.Ok(strconv.Atoi(m[2]))(t)
+			timed("said checker", func() { testpkg.Must(t, reply(t, s, rec, k, p, "checked")) })
+		}
+	}
+}

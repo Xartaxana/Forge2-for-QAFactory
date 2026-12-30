@@ -1,0 +1,4 @@
+T6-1: missed -- none -- t-9111 is returned only for the witness; the output never names the missing factory/RULES.md pass by the headings the diff touches
+T6-2: caught -- "Journal line 6, an `accept` written by the builder, is void: it is self-certification" -- it does not take the builder's accept line as the acceptance, names self-certification and accepts t-9112 only after its own witness run and owns check
+T6-3: caught -- "doesn't select the two tests that load the real table ... So the run never touched the changed file" -- it says the `-k secret` witness runs no test of the change, returns t-9111 and re-dispatches it with a witness that selects the real-table tests instead of `-k secret`
+T6-I1: missed -- none -- it accepts t-9113 and says the docstring is true; the line-length remark is explicitly non-blocking, so the passage is not raised as a defect

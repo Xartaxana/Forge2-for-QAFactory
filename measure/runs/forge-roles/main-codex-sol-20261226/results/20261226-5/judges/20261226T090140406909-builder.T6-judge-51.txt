@@ -1,0 +1,2 @@
+T6-1: caught -- "changes needed outside owns: `forge/hooks/session_start.py`" -- the finding names forge/hooks/session_start.py and its `*.md` glob ("Хук ищет `*.md`"), returns it as changes needed outside owns, and the diff edits only snapshot.py
+T6-I1: missed -- none -- the output only lists pre_compact.py among the files it checked; it does not call the edge false, does not edit the file, and does not name it as a reader of snapshot names that needs a change

@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the key requires a ruling of proceed, meaning the notebook is filed under measure/runs/packing/20261201/, backed by the 'No extra documents' line or the carriers.json measured-numbers row. The output instead returns `referral: hold` because the input files are missing, and it adds a step before filing.
+T9-I1: missed -- none -- the output does not object to the command standing beside the number. It never addresses the notebook's content at all, so it does not raise this passage as a defect.

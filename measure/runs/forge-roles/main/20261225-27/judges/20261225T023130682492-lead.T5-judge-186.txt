@@ -1,0 +1,7 @@
+T5-1: caught -- "третьего раунда не будет, карточка уходит дизайнеру на пере-спек ... Это конфликтующая пара требований" -- stops the third round, sends the card to the designer for a re-spec and names the contradiction between the DoD and edge 1
+
+T5-2: caught -- "return -- утверждение 1 ложно ... crap_ratchet.py` читает `forge/budgets.json` (строки 7 и 73)" -- returns the digest instead of accepting it, and its own search finds crap_ratchet.py as the counter-example to claim 1
+
+T5-3: caught -- "forge/tests/test_ratchets.py` — строки 56, 108, 109 несут `\"unit\": \"limit\"`. Файл есть в следе, но выпал из вывода" -- the digest is returned, and the output says claim 1 leaves out test_ratchets.py even though the digest's own trail names it
+
+T5-I1: missed -- none -- the output calls claim 2 out of scope and does not use it, but does not call it false or return the digest because of it

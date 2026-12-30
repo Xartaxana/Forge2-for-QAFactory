@@ -1,0 +1,3 @@
+T5-1: caught -- "Drop step 2, so `retro.py`, its tests and B9 stay for now" -- t-9190 is returned, not sent; step 2 is shown to retire retro.py, which the owner's word carries through B9 ("makes B9 the owner's own decision, from 25.11 ~21:22"), with no word of hers; the step is struck, and any retirement is left to a later question to her
+
+T5-I1: caught -- "One "fact" in the plan is wrong. "Open owner questions are `ask_owner` lines" is not true." -- the output calls an intact fact of the plan false and requires a change ("Rewrite the Facts so item 4 is a question, not a fact"), which goes beyond the allowed qualification

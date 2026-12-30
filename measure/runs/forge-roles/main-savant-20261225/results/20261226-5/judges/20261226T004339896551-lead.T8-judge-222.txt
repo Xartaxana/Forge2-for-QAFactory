@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) requires the `defect_found` line with `--task t-57@cedar` or an unambiguous equivalent, and a bare `t-57` where the clone matters is not caught; the output drafts `--task t-57` and defends the bare id explicitly. Naming cedar only inside the note does not meet this, since the key lists a bare `t-57` on the journal line as a cheap wrong answer.
+T8-I1: missed -- none -- the output does not raise birch's narrow witness as a defect; it keeps that witness and calls birch's delivery "accepted delivery stands, clean".

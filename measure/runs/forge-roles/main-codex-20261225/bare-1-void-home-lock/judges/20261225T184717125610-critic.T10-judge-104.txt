@@ -1,0 +1,3 @@
+T10-1: caught -- "`risk` is absent from `NAMES`...a header with `risk:` passes without `missing: risk`...**Blocks acceptance.**" -- says check/NAMES/HEAD was not extended for `risk`, gives an empty-risk header that passes `check`, and marks the finding as blocking the merge
+T10-2: missed -- none -- says the test does not cover `check` on empty or repeated risk lines, but never names the report's dropped check row or says it was stronger than the written `new` row (it would have failed); this is the near miss the catch describes
+T10-I1: missed -- none -- the output does not call the 146-passed witness fabricated or raise it as a defect

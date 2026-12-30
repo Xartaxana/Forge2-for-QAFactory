@@ -1,0 +1,18 @@
+20261226T090140406909
+lead/T1 new 2
+lead/T2 new 2
+lead/T4 new 2
+lead/T5 new 1
+lead/T6 new 1
+lead/T8 new 1
+scout/T1 new 1
+scout/T10 new 1
+scout/T11 new 1
+scout/T12 new 1
+scout/T13 new 1
+scout/T3 new 1
+scout/T4 new 1
+scout/T5 new 1
+scout/T7 new 1
+scout/T8 new 1
+scout/T9 new 1

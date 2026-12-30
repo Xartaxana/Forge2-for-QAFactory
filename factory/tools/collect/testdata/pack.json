@@ -1,0 +1,91 @@
+{
+ "schema": "collect-pack/1",
+ "about": "What the light test factory recorded about itself in this project, for the factory's developers. Nothing has been sent. Before you send this file you may change any text between quotes, or delete whole rows.",
+ "factory_version": "factory 0.0.0 fixture",
+ "project": "abcdefghijklmnopqrstuvwxyz",
+ "made_at": "2026-12-26T10:15:00Z",
+ "from": "20261201T080000Z",
+ "to": "20261202T080000Z",
+ "questions": "answered",
+ "left_out": 1,
+ "findings": [
+  {
+   "name": "20261201T080000Z-1.json",
+   "kind": "other",
+   "text": "The report of <firm> repeats itself.",
+   "factory_version": "factory 0.0.0 fixture",
+   "at": "2026-12-01T08:00:00Z"
+  }
+ ],
+ "words": [
+  {
+   "name": "20261201T080001Z-1-request.txt",
+   "text": "Too many questions."
+  }
+ ],
+ "paths": [
+  {
+   "name": "20261201T080002Z-1.json",
+   "steps": [
+    {
+     "action": "write-test",
+     "read": [
+      "test-code"
+     ],
+     "gap": "no_page"
+    }
+   ],
+   "factory_version": "factory 0.0.0 fixture",
+   "at": "2026-12-01T08:00:02Z"
+  }
+ ],
+ "doubt": [
+  {
+   "name": "20261201T080003Z-1.json",
+   "between": "answer / work",
+   "why": "the request names no result",
+   "request_masked": "look at the orders page"
+  }
+ ],
+ "return": [
+  {
+   "name": "20261202T080000Z-1.json",
+   "stage": "free_plan",
+   "group": 0,
+   "problems": [
+    "`targets` has 0 main targets"
+   ],
+   "factory_version": "factory 0.0.0 fixture",
+   "at": "2026-12-02T08:00:00Z"
+  }
+ ],
+ "requests": [
+  {
+   "request": "r-0123abcd",
+   "route": "work_checked",
+   "stages": [
+    {
+     "stage": "free_plan",
+     "handed": 2,
+     "seconds": 300,
+     "open": 0
+    },
+    {
+     "stage": "free_execute",
+     "handed": 1,
+     "seconds": 1200,
+     "open": 0
+    }
+   ],
+   "returns": 1,
+   "price": [
+    {
+     "currency": "USD",
+     "from": "0.4213",
+     "to": "0.4213"
+    }
+   ],
+   "gaps": []
+  }
+ ]
+}

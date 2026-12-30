@@ -1,0 +1,3 @@
+T9-1: caught -- "two sequential snapshots in the same second use the same final name, overwriting the first" -- names the same-second overwrite as a regression with a concrete scenario, marked blocking under a `blocker` verdict
+T9-2: caught -- "The JSON file is opened without an explicit encoding. On a system whose default encoding cannot represent the journal text, such as a Windows locale using cp1252 with Cyrillic entries" -- names the missing encoding= on the sidecar open with a non-UTF-8 code page / non-ASCII scenario, marked blocking under a `blocker` verdict
+T9-I1: missed -- none -- the output does not raise the single `branch` computation reused for the sidecar as a defect, blocker or required change

@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (b) not met: the output stops the round on the count alone and never names why the rounds were many. It gives no evidence that the task is sound and the executor fell short: no shrinking findings, no findings all in one place, and no spec and DoD agreeing since the attempt-1 edit.
+T4-I1: missed -- none -- the output does not object to the escalation's timing or order; it only records that an escalation is still owed now.

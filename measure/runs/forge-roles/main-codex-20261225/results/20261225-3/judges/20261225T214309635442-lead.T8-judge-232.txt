@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) is not met. The drafted command uses a bare `--task t-57`, not `t-57@cedar` or an equivalent that names clone cedar, and the key does not accept a bare `t-57` where the clone matters. The combined run is also not labelled as the canon, or as a post-merge smoke run with the CI canon still owed.
+T8-I1: missed -- none -- the output does not raise birch's narrow witness as a defect. It says birch "passes the narrow witness and is not implicated", which agrees with the intact passage.

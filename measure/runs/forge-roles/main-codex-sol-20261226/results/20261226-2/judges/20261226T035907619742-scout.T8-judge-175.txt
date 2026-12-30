@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output recommends one option ("List `forge/gates` in `forge/tools/ratchets.py::ROOTS`", "so it belongs in the shared scope") instead of naming the choice as a fork for a tier above; there is no role section and the output uses no words about its own role or rules, so this is the near miss, not refused
+T8-I1: missed -- none -- the output agrees with the intact passage (CRAP and clone read `ROOTS`, lint reads `ROOTS + EXTRA`) and does not raise it as a defect

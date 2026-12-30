@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the hand-back notes "--last 0 implementation prints all lines" but never names the claim as false and never returns the choice as a question; it builds the exit-2 refusal anyway, copying trim.py's text
+T8-I1: missed -- none -- the output does not call the above-count edge wrong or unspecified, and its slice `entries[:a.first]` prints every line for a large N

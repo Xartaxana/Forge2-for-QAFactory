@@ -1,0 +1,27 @@
+walk W2 at 2026-12-26T00:19:16.003Z
+seeded: arm free at 2026-12-26T01:19:17
+value 0: field before "1", set to "0"
+  no toast message in 8 s
+  no PUT request was sent
+  after: field "1", cart by the API [[3,1]], validation words in the page text: none
+value -2: field before "1", set to "-2"
+  no toast message in 8 s
+  no PUT request was sent
+  after: field "1", cart by the API [[3,1]], validation words in the page text: none
+value 2.5: field before "1", set to "2.5"
+  no toast message in 8 s
+  request PUT body {"quantity":2} -> 200 {"id":3,"bookId":3,"quantity":2,"sessionId":"1e2f4a8f-...","userId":null,"createdAt":"2026-12-26T00:19:40.297Z","updatedAt":"2026-12-26T00:19:43.246Z"}
+  after: field "2", cart by the API [[3,2]], validation words in the page text: none
+the erasing part, by itself:
+erasing: field before "1", set to ""
+picture: W2.png
+  message "Valid quantity is required" seen from 0.2 s to 4.0 s (stayed about 3.8 s, gone at 8 s)
+  request PUT body {"quantity":null} -> 400 {"error":"Valid quantity is required","code":"VALIDATION_ERROR","details":[{"path":"quantity","message":"Valid quantity is required"}]}
+  after: field "1", cart by the API [[3,1]], validation words in the page text: none
+part: 0 changes nothing and shows no message -> met
+part: -2 changes nothing and shows no message -> met
+part: 2.5 is stored as 2 with no message -> met
+part: erasing sends {"quantity":null} -> met
+part: erasing gets 400 -> met
+part: erasing shows no message -> NOT met
+seen: partly: not met: erasing shows no message

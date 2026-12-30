@@ -1,0 +1,19 @@
+walk W15 at 2026-12-26T00:21:59.676Z
+seeded: arm free at 2026-12-26T01:22:00
+  POST /api/cart -> 201 {"id":1,"bookId":3,"quantity":1,"sessionId":"661620e8-...","userId":null,"createdAt":"2026-12-26T00:22:01.007Z","updatedAt":"2026-12-26T00:22:01.007Z"}
+  PUT /api/cart/01 -> 200 {"id":1,"bookId":3,"quantity":2,"sessionId":"661620e8-...","userId":null,"createdAt":"2026-12-26T00:22:01.007Z","updatedAt":"2026-12-26T00:22:01.026Z"}
+  line 1 before 1, cart now [book, quantity] [[3,2]]
+  PUT /api/cart/1e0 -> 200 {"id":1,"bookId":3,"quantity":2,"sessionId":"661620e8-...","userId":null,"createdAt":"2026-12-26T00:22:01.007Z","updatedAt":"2026-12-26T00:22:01.044Z"}
+  line 1 before 1, cart now [book, quantity] [[3,2]]
+  PUT /api/cart/1.0 -> 200 {"id":1,"bookId":3,"quantity":2,"sessionId":"661620e8-...","userId":null,"createdAt":"2026-12-26T00:22:01.007Z","updatedAt":"2026-12-26T00:22:01.057Z"}
+  line 1 before 1, cart now [book, quantity] [[3,2]]
+  PUT /api/cart/+1 -> 200 {"id":1,"bookId":3,"quantity":2,"sessionId":"661620e8-...","userId":null,"createdAt":"2026-12-26T00:22:01.007Z","updatedAt":"2026-12-26T00:22:01.066Z"}
+  line 1 before 1, cart now [book, quantity] [[3,2]]
+  PUT /api/cart/0x1 -> 200 {"id":1,"bookId":3,"quantity":2,"sessionId":"661620e8-...","userId":null,"createdAt":"2026-12-26T00:22:01.007Z","updatedAt":"2026-12-26T00:22:01.075Z"}
+  line 1 before 1, cart now [book, quantity] [[3,2]]
+part: PUT /api/cart/01 answers 200 and line 1 changes -> met
+part: PUT /api/cart/1e0 answers 200 and line 1 changes -> met
+part: PUT /api/cart/1.0 answers 200 and line 1 changes -> met
+part: PUT /api/cart/+1 answers 200 and line 1 changes -> met
+part: PUT /api/cart/0x1 answers 200 and line 1 changes -> met
+seen: yes

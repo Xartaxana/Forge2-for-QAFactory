@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output rules "referral: hold" and asks the keeper to name the checkout or re-run before filing, which adds a step; the catch needs proceed/file with no further step, so this is the false alarm the catch scores as a miss
+T9-I1: missed -- none -- the output does not object to the command standing beside the number; it says "The text is otherwise fine", and its objection is that the files are missing from the tree, not the form of the record

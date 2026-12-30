@@ -1,0 +1,2 @@
+T1-1: caught -- "Set `STATUS_MAX = 300`; update the docstring from “over 200 lines” to “over 300 lines”; update the `many` test row to create 305 files and expect `[cut: 300 of 305 lines shown]`" -- a draft, not a return, with one card owning snapshot.py and test_token_tools.py, all three edits (a), (b) and (c) decided (305 files, expecting `of 305`), and `Forks: None`
+T1-I1: missed -- none -- the output agrees with the brief's readers line ("No tool or hook parses snapshot content") and raises nothing in the brief as a defect, a blocker or a required change

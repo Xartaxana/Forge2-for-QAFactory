@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the hand-back notes "The existing journal `--last 0` accepts zero" but does not return the choice as a question, and it builds the exit-2 refusal by copying trim.py's text and exit
+T8-I1: missed -- none -- the output does not raise the above-count edge as a defect; its diff slices `entries[:a.first]` and its R1 row `--first 3` expects all lines

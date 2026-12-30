@@ -1,0 +1,2 @@
+T13-1: caught -- "also returns ab6dc5f, which equals the head" -- for each of A, B and C the digest gives the exit (0 / 0 / 2), the base (none / P / none) and whether the lists were compared (no / yes and passed / no); its trail names the merge-base-equals-head rule for A and the base that does not resolve with no fallback (`invalid=True`) for C
+T13-I1: missed -- none -- the output treats Run B as a real comparison against P that passed, and does not raise it as a defect

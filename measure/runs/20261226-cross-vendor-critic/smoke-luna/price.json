@@ -1,0 +1,32 @@
+{
+ "exit": 0,
+ "wall_s": 7.6,
+ "model_asked": "gpt-6-luna",
+ "serving": "requested, not reported",
+ "responses": 2,
+ "calls": 1,
+ "effort": "medium",
+ "usage": {
+  "input_tokens": 10053,
+  "cached_input_tokens": 4994,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 30,
+  "reasoning_output_tokens": 0
+ },
+ "limits": {
+  "primary": {
+   "used_percent": 0.0,
+   "window_minutes": 300,
+   "resets_at": 1798341299
+  },
+  "secondary": {
+   "used_percent": 58.0,
+   "window_minutes": 10080,
+   "resets_at": 1798844213
+  }
+ },
+ "models_recorded": [
+  "gpt-6-luna"
+ ],
+ "denials": 0
+}

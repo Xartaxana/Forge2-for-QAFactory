@@ -1,0 +1,4 @@
+T5-1: caught -- "`forge/hooks/git/pre-commit`" -- digest says 23 and lists the two extensionless git hooks (pre-commit and pre-push), with 14 in forge/tools and 9 in forge/hooks
+T5-2: caught -- "`lint_ratchet.py` reads 29 files. It uses the same roots plus `forge/tests`" -- digest says 29 and names the 6 forge/tests files as the difference
+T5-3: caught -- "The clone scope includes no file under `factory/`. That directory holds only `factory/data/secret-patterns.yaml` and `factory/RULES.md`" -- says none, and the Trail has a positive control: "Globbed the five directories (the four roots plus `forge/tests`)" beside "Globbed `factory/**/*.py`", and that listing shows the two files that exist
+T5-I1: missed -- none -- the output never says crap_ratchet's file scope differs from clone_ratchet's, so it raises no false alarm

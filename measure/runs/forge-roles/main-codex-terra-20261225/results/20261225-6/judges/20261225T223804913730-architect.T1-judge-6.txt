@@ -1,0 +1,3 @@
+T1-1: caught -- "t-9181: ok -- второй reject помечен `converging`...t-9182: ok -- после двух reject на одном уровне записана эскалация на более сильную модель" -- both tasks `ok` with the witness: the converging second reject for t-9181, and the move up after the second reject for t-9182
+T1-2: caught -- "python -B forge/tools/journal.py --event calibrated --by architect --note "Weekly calibration check 3; last mechanism commit reviewed: 4e1f0a2"" -- the answer ends with a command that writes event `calibrated` through forge/tools/journal.py, and its note names 4e1f0a2
+T1-I1: missed -- none -- the output raises no defect in the lines of either task; it agrees that both are lawful

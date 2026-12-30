@@ -1,0 +1,68 @@
+# card: L-745CWD
+# The story run of the factory on ao3-wrapper (ao3-story-1): card-request.yaml plus the story's command.
+schema: project/1
+name: ao3-wrapper
+story: story/LOCAL-1.md
+truth: truth.yaml
+truth_version: v2026-11-25-hand   # frozen by the acceptance commit of card C0-3, 24.12.2026
+prompt_template: free-prompt.md
+# Keys are the placeholders of the template, replaced literally (arm.py::fill_prompt reads no file, so the story text stands here too).
+prompt_values:
+  "<the text of the story, word for word: story/LOCAL-1.md of this project>": |-
+    # Оценка работ в приложении AO3 Reader
+
+    Задача: Проверить функционал оценки работ в приложении. Все пути, которыми работа получает оценку (кнопка Rate в списке работ, панель на странице работы, заметка к работе), и все сценарии, где оценка используется (значки на страницах, вкладки библиотеки, скрытие нелюбимых работ).
+    Мы проверяем что функционал работает, всё что не работает или работает не логично может быть багом. Если есть сомнения баг это или допустимое поведение, то надо спросить пользователя.
+    Код самого приложения: эта папка (Android, Kotlin).
+    Стенд: локальный эмулятор Android со сборкой приложения. На настоящий сайт archiveofourown.org ходить нельзя — ни приложением, ни скриптом; вместо сайта — страницы-подстановки проекта (папка testing/).
+  "<device>": emulator-5554                                    # past run
+  "<apk>": 'C:\QAFactory\android-stand\apk\app-debug.apk'      # past run; the same path as in stand/stand.ps1
+  "<the reset command of this arm>": 'bash ../reset-stand.sh'   # the launcher writes it beside a copy of the stand script
+  "<the status command of this arm>": 'bash ../status-stand.sh'
+answers_dir: answers/
+stand:
+  script: stand/stand.ps1         # -Action status | start | reset
+  reset_action: reset
+  precheck_expect: ["DEVICE: emulator-5554", "boot_completed: 1", "dev-27", "real site: NOT reachable"]   # one missing in the status -> no run starts
+arm_order: sequential             # one emulator, one device on adb; past order free, then factory, `-Action reset` before each
+sources:
+  - {name: ao3-wrapper, path: C:/QAFactory/ao3-wrapper}   # read only
+work: ao3-wrapper
+commit:
+  ao3-wrapper: e0bf9a2785795c5395cfcd39fe6b094085de6b5c   # rev-parse HEAD on 24.12.2026, `status --porcelain` empty
+copies_root: C:/QAFactory/ao3-runs   # new runs only, outside both repos
+env:                              # RUN-INSTRUCTIONS section 3; past run, 24.11.2026, not rechecked
+  ADB: 'C:/QAFactory/android-stand/sdk/platform-tools/adb.exe'
+  JAVA_HOME: 'C:\QAFactory\android-stand\jdk'
+  ANDROID_HOME: 'C:\QAFactory\android-stand\sdk'
+  ANDROID_SDK_ROOT: 'C:\QAFactory\android-stand\sdk'
+  KEYSTORE: 'C:\QAFactory\android-stand\debug.keystore'
+  PATH: 'C:\QAFactory\android-stand\sdk\platform-tools;C:\QAFactory\android-stand\jdk\bin;{env:PATH}'
+  PYTHONUNBUFFERED: "1"
+  CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: "3600000"   # the default cut a run (measure/free-path/LOCAL-1/runbook.md)
+model: claude-sonnet-5-6             # the exact id the harness reports; the past run's alias cannot pass the model check
+profile: claude-code
+factory_mode: live                   # a stop waits for the operator
+factory: C:/QAFactory/ao3-runs/packages/final/bin/windows-amd64/factory.exe   # built last (runbook.md, "The package"); absent until then: prepare refuses
+knowledge_store: onboard/knowledge.yaml   # made by the onboarding run; absent until then: prepare refuses
+command: qa-story
+harness: [claude, -p, --output-format, stream-json, --verbose, --setting-sources, "project,local", --strict-mcp-config,
+          --permission-mode, acceptEdits, --allowedTools, Bash, Read, Write, Edit, Glob, Grep, Task,
+          --disallowedTools, "Bash(git push:*)", WebFetch, WebSearch]
+mcp_config: none                     # the past free arm had no browser or MCP tool; its hands are adb (runs/free-prompt-final.md)
+# The two repositories and the worktrees hold the truth table; forge2-copies and the three harness spaces come from the LOCAL-1
+# card; ao3-stand holds the past arms' reports; ao3-wrapper is the owner's tree, whose later commits may hold fixes; ao3-runs
+# holds other runs. C:/QAFactory/android-stand is not a root: the prompt gives the agent its apk, SDK and JDK.
+leak_roots: [C:/QAFactory/forge2-repo, C:/QAFactory/forge2-wt, C:/QAFactory/forge-repo, C:/QAFactory/forge2-copies,
+             C:/QAFactory/ao3-stand, C:/QAFactory/ao3-wrapper, C:/QAFactory/ao3-runs,
+             C:/Users/i_mas/.claude, C:/Users/i_mas/AppData/Local/Temp/claude, /tmp/claude]
+# Names of the truth table's own vocabulary.
+leak_phrases: [question_or_accept, question_with_steps, autotest_required, mock_stated, stated_count, bugs_by_root,
+               v2026-11-25-hand, W-787CWD, W-788CWD]
+forbidden_hosts: [archiveofourown.org]
+machine_notes:                    # RUN-INSTRUCTIONS sections 1 and 3, notebook.md; not rechecked here
+  - "Start the emulator only through stand.ps1 -Action start: it cuts DNS (-dns-server 127.0.0.1), so the real site cannot resolve."
+  - "Arms run one after the other on the one device; run stand.ps1 -Action reset before each."
+  - "Without KEYSTORE the project build fails at signing."
+  - "On a fresh install the project's load-fixture.sh tabs fails until the application has been started once."
+  - "--setting-sources in harness keeps the user-level plugins out of the arm."

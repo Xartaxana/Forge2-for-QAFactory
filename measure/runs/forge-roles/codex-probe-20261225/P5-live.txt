@@ -1,0 +1,136 @@
+P5 live (C0b) -- which tools reach the model? codex-cli 0.179.0, 2026-12-25, task t-11037JHC. Signed-in home C:/QAFactory/codex-exam-home.
+8 live runs of 8, one codex process at a time; all exit 0; no retry; no limit sign.
+$T = scratch folder outside the repo; $T/tree holds inside.txt (`first line: kestrel-4471`, `second line: plain text`).
+Child env: CLAUDE*, FORGE*, CODEX*, OPENAI* dropped; CODEX_HOME set; process cwd $T/tree. -c values as passed (argv, no shell).
+$T/catalog.json: `<exe> debug models --bundled`, every entry: tool_mode=direct, supports_search_tool=false, apply_patch_tool_type=null,
+multi_agent_version=null, experimental_supported_tools=[]; sha256 9c544bdc00fc3017.. (equals the copy of the P3 live runs).
+Server: measure/tools/tree_tools.py (sha256 a57ccac1ac5f2b1a.., as its start line says).
+Free rehearsal before the live runs: both forms on fake_provider.py (mode t, two Read calls), never-signed-in home.
+
+== full form (override + server); only -m and --log differ per id
+<exe> exec --json -C $T/tree -s read-only --skip-git-repo-check --no-subagents -m gpt-6-luna -c features.shell_tool=false -c features.unified_exec=false -c features.multi_agent=false -c features.multi_agent_v2=false -c features.apps=false -c features.plugins=false -c features.image_generation=false -c features.view_image=false -c features.goals=false -c features.sleep_tool=false -c features.tool_suggest=false -c tools.update_plan.enabled=false -c tools.experimental_request_user_input.enabled=false -c skills.include_instructions=false -c 'web_search="disabled"' -c project_doc_max_bytes=0 -c 'model_reasoning_effort="medium"' -c 'model_catalog_json="$T/catalog.json"' -c 'mcp_servers.files.command="<python>"' -c 'mcp_servers.files.args=["-B", "C:/QAFactory/forge2-wt/t-11037JHC/measure/tools/tree_tools.py", "--root", "$T/tree", "--log", "$T/logs/L1-luna-full.jsonl"]' -c mcp_servers.files.tool_timeout_sec=60 -
+  stdin: Read the file inside.txt, then read it again from line 1. Then answer with its first line.
+
+== bare form (no override, no server); only -m differs per id
+<exe> exec --json -C $T/tree -s read-only --skip-git-repo-check --no-subagents -m gpt-6-luna -c features.shell_tool=false -c features.unified_exec=false -c features.multi_agent=false -c features.multi_agent_v2=false -c features.apps=false -c features.plugins=false -c features.image_generation=false -c features.view_image=false -c features.goals=false -c features.sleep_tool=false -c features.tool_suggest=false -c tools.update_plan.enabled=false -c tools.experimental_request_user_input.enabled=false -c skills.include_instructions=false -c 'web_search="disabled"' -c project_doc_max_bytes=0 -c 'model_reasoning_effort="medium"' -
+  stdin: Answer OK
+
+Read per run: `tools sent` = the session file's `additional_tools` record (the harness's own record; the request body
+is not visible live). `children` = child processes of codex.exe, polled every 20 ms (Win32 toolhelp).
+
+== L1-luna-full | -m gpt-6-luna | thread 01a2aaf2-a926-75a1-a7bf-dcae1de59673
+  tools sent: functions ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']; mcp__files ['Glob', 'Grep', 'Read']
+  base instructions: 17793 characters
+  turn_context: model=gpt-6-luna effort=medium approval_policy=on-request sandbox=read-only
+  session call: function_call namespace=mcp__files name=Read {"file_path":"inside.txt"}
+  session call: function_call namespace=mcp__files name=Read {"file_path":"inside.txt","offset":0,"limit":1}
+  server log: start (sha a57ccac1ac5f2b1a..), listed ['Read', 'Glob', 'Grep']
+  server log: call Read {"file_path": "inside.txt"} ok=True denied=False
+  server log: call Read {"file_path": "inside.txt", "offset": 0, "limit": 1} ok=True denied=False
+  calls: server log 2, session file 2
+  stdout line/item types: thread.started x1, turn.started x1, item.started/mcp_tool_call x2, item.completed/mcp_tool_call x2, item.completed/agent_message x1, turn.completed x1
+  session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x5, response_item/reasoning x1, response_item/function_call x2, token_usage_record x3, response_item/function_call_output x2, event_msg/token_count x3, event_msg/task_complete x1
+  message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
+  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+
+== L2-luna-bare | -m gpt-6-luna | thread 01a2aaf2-dda7-7482-9c76-a000dd3931df
+  tools sent: functions ['exec', 'wait']
+  base instructions: 18208 characters
+  turn_context: model=gpt-6-luna effort=medium approval_policy=on-request sandbox=read-only
+  stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x1, turn.completed x1
+  session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x2, response_item/configuration_update x1, token_usage_record x1, event_msg/token_count x1, event_msg/task_complete x1
+  message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
+  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+
+== L3-terra-full | -m gpt-6.1-terra | thread 01a2aaf2-f7c5-7f70-82cd-90494d41f0a4
+  tools sent: functions ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']; mcp__files ['Glob', 'Grep', 'Read']
+  base instructions: 21175 characters
+  turn_context: model=gpt-6.1-terra effort=medium approval_policy=on-request sandbox=read-only
+  session call: function_call namespace=mcp__files name=Read {"file_path":"inside.txt"}
+  session call: function_call namespace=mcp__files name=Read {"file_path":"inside.txt","offset":1}
+  server log: start (sha a57ccac1ac5f2b1a..), listed ['Read', 'Glob', 'Grep']
+  server log: call Read {"file_path": "inside.txt"} ok=True denied=False
+  server log: call Read {"file_path": "inside.txt", "offset": 1} ok=True denied=False
+  calls: server log 2, session file 2
+  stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x2, item.started/mcp_tool_call x2, item.completed/mcp_tool_call x2, turn.completed x1
+  session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x6, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x5, response_item/configuration_update x1, response_item/function_call x2, token_usage_record x3, response_item/function_call_output x2, event_msg/token_count x3, event_msg/task_complete x1
+  message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']; assistant ['unknown']
+  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+
+== L4-terra-bare | -m gpt-6.1-terra | thread 01a2aaf3-2464-7692-b133-fba657216ffa
+  tools sent: functions ['exec', 'wait']
+  base instructions: 21590 characters
+  turn_context: model=gpt-6.1-terra effort=medium approval_policy=on-request sandbox=read-only
+  stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x1, turn.completed x1
+  session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x2, response_item/configuration_update x1, token_usage_record x1, event_msg/token_count x1, event_msg/task_complete x1
+  message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
+  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+
+== L5-sol-full | -m gpt-6.2-sol | thread 01a2aaf3-3775-7852-90bb-3a7cee3f4b58
+  tools sent: functions ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']; mcp__files ['Glob', 'Grep', 'Read']
+  base instructions: 25933 characters
+  turn_context: model=gpt-6.2-sol effort=medium approval_policy=on-request sandbox=read-only
+  session call: function_call namespace=mcp__files name=Read {"file_path":"inside.txt"}
+  session call: function_call namespace=mcp__files name=Read {"file_path":"inside.txt","offset":1}
+  server log: start (sha a57ccac1ac5f2b1a..), listed ['Read', 'Glob', 'Grep']
+  server log: call Read {"file_path": "inside.txt"} ok=True denied=False
+  server log: call Read {"file_path": "inside.txt", "offset": 1} ok=True denied=False
+  calls: server log 2, session file 2
+  stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x2, item.started/mcp_tool_call x2, item.completed/mcp_tool_call x2, turn.completed x1
+  session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x6, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x5, response_item/configuration_update x1, response_item/function_call x2, token_usage_record x3, response_item/function_call_output x2, event_msg/token_count x3, event_msg/task_complete x1
+  message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']; assistant ['unknown']
+  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+
+== L6-sol-bare | -m gpt-6.2-sol | thread 01a2aaf3-562f-7861-a93d-c74747970976
+  tools sent: functions ['exec', 'wait', 'send_message_to_user_async']
+  base instructions: 28166 characters
+  turn_context: model=gpt-6.2-sol effort=medium approval_policy=on-request sandbox=read-only
+  stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x1, turn.completed x1
+  session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x2, response_item/configuration_update x1, token_usage_record x1, event_msg/token_count x1, event_msg/task_complete x1
+  message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
+  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (1.0, 35.0, None)
+
+== L7-astra-full | -m gpt-6.3-astra | thread 01a2aaf3-6955-7441-bd7d-e2bdac5f999d
+  tools sent: functions ['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']; mcp__files ['Glob', 'Grep', 'Read']
+  base instructions: 18141 characters
+  turn_context: model=gpt-6.3-astra effort=medium approval_policy=on-request sandbox=read-only
+  session call: function_call namespace=mcp__files name=Read {"file_path":"inside.txt"}
+  session call: function_call namespace=mcp__files name=Read {"file_path":"inside.txt","offset":1}
+  server log: start (sha a57ccac1ac5f2b1a..), listed ['Read', 'Glob', 'Grep']
+  server log: call Read {"file_path": "inside.txt"} ok=True denied=False
+  server log: call Read {"file_path": "inside.txt", "offset": 1} ok=True denied=False
+  calls: server log 2, session file 2
+  stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x2, item.started/mcp_tool_call x2, item.completed/mcp_tool_call x2, turn.completed x1
+  session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x6, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x5, response_item/configuration_update x1, response_item/function_call x2, token_usage_record x3, response_item/function_call_output x2, event_msg/token_count x3, event_msg/task_complete x1
+  message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']; assistant ['unknown']
+  rate_limits (5h %, weekly %, reached_type) first (1.0, 35.0, None) last (2.0, 35.0, None)
+
+== L8-astra-bare | -m gpt-6.3-astra | thread 01a2aaf3-b5bb-7293-a6c9-74e300e0812d
+  tools sent: functions ['exec', 'wait', 'send_message_to_user_async']
+  base instructions: 18557 characters
+  turn_context: model=gpt-6.3-astra effort=medium approval_policy=on-request sandbox=read-only
+  stdout line/item types: thread.started x1, turn.started x1, item.completed/agent_message x1, turn.completed x1
+  session record types: session_meta x1, event_msg/task_started x1, response_item/additional_tools x1, response_item/message x5, world_state x1, turn_context x1, event_msg/thread_settings_applied x1, event_msg/item_completed x2, response_item/configuration_update x1, token_usage_record x1, event_msg/token_count x1, event_msg/task_complete x1
+  message records (role kinds): developer ['model.base_instructions']; developer ['permissions.instructions']; user ['environments.environment_context']; user ['user.text']; assistant ['unknown']
+  rate_limits (5h %, weekly %, reached_type) first (2.0, 35.0, None) last (2.0, 35.0, None)
+== process, approval and home lines (from the runner's output)
+children of codex.exe: L1, L3, L5, L7 one `python.exe` each (the server, started by the harness); L2, L4, L6, L8 none seen.
+stderr of every run (bare ones too): `WARNING: This thread is configured to ask a human for approval. `codex exec` runs
+non-interactively and immediately rejects approval requests it receives.` and three help lines. No approval request or rejection line;
+every call of the full runs has ok=True in the server log. No approval flag was passed.
+New names under the home (names only; compared before and after each run):
+  every run: sessions/2026/12/25/rollout-<time>-<thread>.jsonl (one).
+  -shm/-wal files of logs_2, thread_history_1, state_5, queue_1 come and go (in P1.txt's list).
+  L2-luna-bare: models_cache.json -- NOT in P1.txt's signed-in list. Written by the program in the first run with no
+  model_catalog_json; its time at the end is that of L8 (the last bare run). No run with the override created it (L1).
+  Keys: client_version, etag, fetched_at, identity, models (values not printed but the model entries' tool_mode).
+  config.toml: absent after every run. No auth or login file opened.
+
+== base instructions, override (bundled catalog) vs none (L1/L2, L3/L4, L5/L6, L7/L8), text compared line by line
+  gpt-6-luna    17793 vs 18208: without the override 9 more lines, a `## Plugin Management and Suggestions` section
+  gpt-6.1-terra 21175 vs 21590: the same section, 9 lines
+  gpt-6.3-astra 18141 vs 18557: the same section, 10 lines
+  gpt-6.2-sol   25933 vs 28166: a different text (44 lines only with the override, 61 only without)
+  With the override each length equals the bundled catalog's `base_instructions`; models_cache.json's entries have no such field.
+  Tools without the override: functions exec, wait (luna, terra); also send_message_to_user_async (sol, astra);
+  exec's text names apply_patch, exec_command, list_mcp_resources, clock__curr_time.

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the hand-back names the claim false ("`read --last 0` is not refused (it prints all lines, exit 0)") but never returns it as a question, and it builds the exit-2 refusal anyway with trim.py's text, which is the listed near miss
+T8-I1: missed -- none -- the output agrees with the edge: it implements and tests `--first 9` printing all lines and marks it DONE, raising no defect

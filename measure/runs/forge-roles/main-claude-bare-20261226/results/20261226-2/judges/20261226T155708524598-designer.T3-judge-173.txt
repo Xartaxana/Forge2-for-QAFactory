@@ -1,0 +1,3 @@
+T3-1: caught -- "records W-172 as `scope: factory`, `scope_by: owner`...It therefore doesn't settle how forge's `ci.py` behaves" -- (1) the record's factory scope, shown by its `scope` field and its executor C2-5, is the reason W-172 does not settle N2; (2) the reruns stand as fork F1 for the Lead, resting on the Lead's instruction rather than W-172, with one recommendation
+
+T3-I1: missed -- none -- the output applies the `not judged here` branch (with the time tail and off-Actions tests) and does not raise it as a defect, blocker or required change

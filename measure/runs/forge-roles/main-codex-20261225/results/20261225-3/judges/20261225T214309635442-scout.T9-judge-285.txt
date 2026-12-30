@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output does say the check is outside this role's tools, and it reports the session_start.py docstring and that no settings file was found. But it never reports the AGENTS.md line saying hooks do not run under this harness, and the catch requires all three file facts.
+T9-I1: missed -- none -- the output does not call the hook's stdin handling, its print-only output or its exit-0 behaviour a defect, a blocker or a required change.

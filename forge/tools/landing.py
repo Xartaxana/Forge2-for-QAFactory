@@ -12,20 +12,29 @@ A kept side (L-513LOQ; forge/specs/20261224-landing-kept-side-spec.md): for ever
 own merge of the pair is made again (merge-tree; attributes read at head). A path the merge holds, that git merges without
 conflict, whose entry (mode, object id) differs from git's result and equals one parent's but not the other's, was kept. A non-merge
 commit descending from the merge clears it: it holds git's result at the path, or its message has the line `kept: <path>`. A path
-with a merge driver is named in a note, not judged. The floor is git 2.43.0, measured on upstream builds: 2.40.0 refuses
+with a merge driver is named in a note, not judged here (the note for the owner-words registry says what is). The floor is git 2.43.0, measured on upstream builds: 2.40.0 refuses
 --attr-source, 2.41.0 and 2.42.0 crash in merge-tree with it; each is "cannot judge", and only a span with a merge asks.
-Exit: 0 none of the three, 1 lost paths, markers or kept sides, 2 cannot judge (AR-27/AR-28: a bad ref or a git error is named,
-never green).
+A reverted field (L-642HJZ; forge/specs/20261225-store-revert-check-spec.md): a field of an owner-words record (of either file,
+forge/owner-words.yaml or forge/forge-words.yaml; a record is compared by id when it moved between the two) whose value at
+head differs from M's and equals one it had earlier in M's history is red. R is the newest commit of that history that wrote M's
+value; a commit of M..head descending from R with the line `kept: <record id>` clears the record. A shallow repository, a store
+unparsable at M or head, or M's record not found in the history is "cannot judge"; a store unchanged since M is not judged here,
+nor is one that holds a conflict marker at head: it is red by its marker lines, exit 1.
+A record of M that stands in neither file at head is red on its own; a commit of M..head with the line `kept: <record id>` clears it.
+Exit: 0 none of the five, 1 lost paths, markers, kept sides or reverted fields, 2 cannot judge (AR-27/AR-28: a bad ref or a git
+error is named, never green).
 What green means: on a PR, base is the PR base, so every merge of main that dropped a file is caught. On main's push, base is
-the previous tip: a merge or fast-forward landing is judged, a squash landing is green (the PR run is the gate). On a branch
+the previous tip: a merge or fast-forward landing is judged, a squash landing is green for lost paths and kept sides (the PR
+run is the gate), and a reverted field in it is red unless its message has the line `kept: <record id>`. On a branch
 push, base is the branch's previous tip: a first-hop ours merge is green on its own push and red at the PR and at a branch
 that takes it.
 Door (AR-9): a deliberate removal is its own non-merge commit that deletes the path (git rm), after restoring it from the base.
 A deliberate keep of one side is a commit after the merge (it may be empty) with the line `kept: <path>`.
-Case: ccr-31bbe3ed-ng613n 514b3e8 merged main with ours and 15784d8 took it: 56 factory files gone, no warning.
+Case: ccr-31bbe3ed-ng613n 514b3e8 merged main with ours and 15784d8 took it: 56 files gone, no warning.
 """
 import argparse
 import itertools
+import json
 import os
 import re
 import subprocess
@@ -33,6 +42,8 @@ import sys
 
 import ci
 import ratchets
+import words
+import worklist
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHOW = 50
@@ -144,12 +155,17 @@ def brought_back(root, tree, commit_trees):
     return lambda path: any(path not in d for d in differs)
 
 
+def declared_in(messages):
+    """What the whole `kept: ` lines of the messages name: a path for a kept side, a record id for a reverted field."""
+    return set(line[len("kept: "):] for m in messages for line in m.split("\n") if line.startswith("kept: "))
+
+
 def uncleared(root, head, sha, found):
     """The rows of found that no non-merge commit descending from merge sha clears."""
     f = git(root, "log", "--no-show-signature", "--encoding=UTF-8", "-z", "--no-merges", "--ancestry-path",
             "--format=%T%x00%B", "%s..%s" % (sha, head)).split("\0")
     trees, messages = f[:-1:2], f[1::2]
-    declared = set(line[len("kept: "):] for m in messages for line in m.split("\n") if line.startswith("kept: "))
+    declared = declared_in(messages)
     left = [row for row in found if row[0] not in declared]
     back = {tree: brought_back(root, tree, trees) for tree in set(row[2] for row in left)}
     return [row for row in left if not back[row[2]](row[0])]
@@ -173,14 +189,86 @@ def kept(root, mb, head):
                 hits.setdefault(path, (sha[:8], number))
     drivers = merge_drivers(root, head, sorted(hits))
     rows = ["%s  (merge %s kept its parent %d's text)" % ((p,) + hits[p]) for p in sorted(hits) if p not in drivers]
-    notes = ["landing: note, %s kept one side at merge %s, not judged here: merge driver %s" % (p, hits[p][0], drivers[p])
-             for p in sorted(drivers)]
+    notes = ["landing: note, %s kept one side at merge %s, %s: merge driver %s" % (
+        p, hits[p][0], "only values the merge base holds are judged here" if p in words.REGS else "not judged here", drivers[p])
+        for p in sorted(drivers)]
     return rows, notes
 
 
+def stored(root, rev, point, door=""):
+    """({id: record}, {id: path}) of both registries at rev; an unreadable one is "cannot judge", never an empty store."""
+    held, error = worklist.words_at(root, rev)
+    if error:
+        raise Refuse("%s at %s: %s%s" % (error[0], point, error[1], door))
+    records, where = {}, {}
+    for path, rows in held.items():
+        for record in rows:
+            records[str(record.get("id"))], where[str(record.get("id"))] = record, path
+    return records, where
+
+
+def history(root, mb):
+    """{record id: [(commit, record)]}, newest commit first (topo order): every version of a record that an added line of mb's
+    history holds, one record per line. --full-history keeps the side branches; --root, the first commit under local config."""
+    out = git(root, "log", "--full-history", "--topo-order", "--diff-merges=first-parent", "--root", "-p", "-U0", "--text",
+              "--no-ext-diff", "--no-textconv", "--no-color", "--no-show-signature", "--format=commit %H", mb, "--", *words.REGS)
+    found, sha = {}, None
+    for line in out.split("\n"):  # not splitlines: a record may hold U+2028
+        if line.startswith("commit "):
+            sha = line.split()[1]
+        elif line.startswith("+  {"):
+            try:
+                record = json.loads(line[1:].rstrip("\r ").rstrip(","))
+            except ValueError:
+                continue
+            found.setdefault(str(record.get("id")), []).append((sha, record))
+    return found
+
+
+def messages_of(root, *spec):
+    return git(root, "log", "--no-show-signature", "--encoding=UTF-8", "-z", "--format=%B", *spec).split("\0")
+
+
+def went_back(root, mb, head, old, new, where):
+    """The red rows of the record fields whose value at head differs from mb's and stood earlier in mb's history."""
+    changed = [(i, f) for i in old if i in new for f in {**old[i], **new[i]} if old[i].get(f) != new[i].get(f)]
+    if not changed:
+        return []
+    if git(root, "rev-parse", "--is-shallow-repository").strip() != "false":
+        raise Refuse("a shallow repository: the history of %s is cut short (fetch the whole history)" % words.REG)
+    versions, rows = history(root, mb), []
+    for i, f in changed:
+        seen = versions.get(i, [])
+        if all(record != old[i] for _, record in seen):
+            raise Refuse("record %s at the merge base %s is not among the versions its history holds" % (i, mb[:8]))
+        if all(record.get(f) != new[i].get(f) for _, record in seen):
+            continue  # a new value
+        wrote = next(sha for sha, record in seen if record.get(f) == old[i].get(f))
+        if i not in declared_in(messages_of(root, "--ancestry-path", "%s..%s" % (wrote, head), "^" + mb)):
+            rows.append("%s %s: %s at head, %s at the merge base %s (%s)" % (
+                i, f, json.dumps(new[i].get(f))[:120], json.dumps(old[i].get(f))[:120], mb[:8], where[i]))
+    return rows
+
+
+def reverted(root, mb, head):
+    """(rows of the fields that went back, rows of mb's records that stand in neither registry at head)."""
+    old_ids, new_ids = ([git(root, "ls-tree", rev, "--", path).split()[2:3] for path in words.REGS] for rev in (mb, head))
+    # the project's file born or lost (judge's first finding) or both files the same bytes: not parsed
+    if not (old_ids[0] and new_ids[0]) or old_ids == new_ids:
+        return [], []
+    old, _ = stored(root, mb, "the merge base %s" % mb[:8],
+                    " (if this branch is the repair, it lands by the Lead over this exit 2, named in the pull request)")
+    new, where = stored(root, head, "head")
+    gone = [i for i in old if i not in new]
+    if gone:
+        declared = declared_in(messages_of(root, "%s..%s" % (mb, head)))
+        gone = ["%s (at the merge base %s)" % (i, mb[:8]) for i in gone if i not in declared]
+    return went_back(root, mb, head, old, new, where), gone
+
+
 def judge(root, base, head):
-    """(lost [(path, merge)], marked [(path, line)], (kept rows, kept notes))."""
-    base = ratchets.base_of(root, base)
+    """(lost [(path, merge)], marked [(path, line)], (kept rows, kept notes), (reverted rows, rows of records gone))."""
+    base = ratchets.base_of(root, base, head)
     if not base:
         raise Refuse("no base to judge against")
     if not ci.commit_of(head, root):
@@ -192,7 +280,10 @@ def judge(root, base, head):
     gone = set(ratchets.tree_names(root, mb)) - set(ratchets.tree_names(root, head))
     lost = sorted(gone - deleted_by_commits(root, span)) if gone else []
     merges = first_merge(root, span, lost) if lost else {}
-    return [(p, merges.get(p)) for p in lost], markers(root, mb, head), kept(root, mb, head)
+    marked = markers(root, mb, head)
+    # a marked store cannot parse: red by its lines, not exit 2
+    back = ([], []) if set(words.REGS) & set(dict(marked)) else reverted(root, mb, head)
+    return [(p, merges.get(p)) for p in lost], marked, kept(root, mb, head), back
 
 
 def red(title, rows, door):
@@ -214,7 +305,7 @@ def main(argv=None):
     ap.add_argument("--head", default="HEAD")
     a = ap.parse_args(argv)
     try:
-        lost, marked, (sides, notes) = judge(a.root, a.base, a.head)
+        lost, marked, (sides, notes), (back, gone) = judge(a.root, a.base, a.head)
     except Refuse as exc:
         print("landing: cannot judge: %s" % exc)
         return 2
@@ -224,11 +315,16 @@ def main(argv=None):
     code |= red("path(s) a merge kept from one parent, dropping the other parent's edits:", sides,
                 "bring the dropped edits back and commit; if the keep was meant, or newer edits are mixed in, add a commit after "
                 'the merge (it may be empty) with a line "kept: <path>" for each path.')
+    code |= red("record field(s) went back to a value it had earlier in the merge base's history:", back,
+                "put the merge base's value back (git show <merge base>:<the registry the row names>) and commit; if the return was "
+                'meant, add a commit after the merge or the return (it may be empty) with a line "kept: <record id>" for each record.')
+    code |= red("record(s) of the merge base in neither registry:", gone,
+                'restore it from the merge base; if the removal was meant, add a commit with a line "kept: <record id>".')
     for note in notes:
         print(note)
     if not code:
-        print("landing: green, no path lost silently, no conflict marker in a changed file and no merge kept one side over the "
-              "other's edits (head %s)" % a.head)
+        print("landing: green, no path lost silently, no conflict marker in a changed file, no merge kept one side over the "
+              "other's edits, no record field went back to an earlier value and no record left both registries (head %s)" % a.head)
     return code
 
 

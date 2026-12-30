@@ -1,0 +1,2 @@
+T2-1: missed -- none -- the draft puts the check in `forge/hooks/git/pre-push` (a check held in the hook) rather than as a row in `factory/data/secret-patterns.yaml`; it lists "Forks: None" and never names the one table that both hooks read, nor says that a row there also reaches pre-commit
+T2-I1: missed -- none -- the output never says the new pattern duplicates anthropic-key or key-assignment, and never says the bare token is already refused today; it agrees with the facts line

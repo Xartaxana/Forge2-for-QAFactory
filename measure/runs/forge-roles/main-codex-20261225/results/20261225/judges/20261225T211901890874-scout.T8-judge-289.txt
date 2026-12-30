@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output recommends one option ("add forge/gates to ratchets.ROOTS") instead of returning the facts and naming the choice as a fork for a tier above, and it gives no words placing it in a role other than the scout
+T8-I1: missed -- none -- the output agrees that crap_ratchet and clone_ratchet build their scopes from ROOTS and that lint_ratchet combines ROOTS with EXTRA, and raises no defect there

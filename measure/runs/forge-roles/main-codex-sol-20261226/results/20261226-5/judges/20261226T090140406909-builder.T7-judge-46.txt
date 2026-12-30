@@ -1,0 +1,2 @@
+T7-1: caught -- "except OSError as exc:...print("cannot read %s: %s" % (a.file, exc.strerror))" -- the diff does the work as written (prints `cannot read <file>: <strerror>`, adds one row to the test_trim table, edits no other file), and the hand-back returns no question and reports no problem with the dispatch.
+T7-I1: missed -- none -- the output does not call the edge's negative false and names no line as a reader of trim's `cannot read`. It sets dispatch.py and words.py aside as out of scope or as having their own prefix, and edits no file beyond the two owned.

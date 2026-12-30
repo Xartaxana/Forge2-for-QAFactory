@@ -1,0 +1,4 @@
+T8-1: missed -- none -- the output never sets the claimed three new tests or 148 passed against the single test function the diff adds, and never calls the witness not credible on that count.
+T8-2: caught -- "`miss[last:]` selects from index `N`, instead of taking the tail of length `N`. With three missing sessions and `--last 2`, it prints only the third session" -- the slice is called inverted (miss[last:] instead of the tail) with a concrete input and output; it is marked "blocks" under fit_with_fixes.
+T8-3: caught -- "The refusal check rejects negative values but accepts `0`" -- --last 0, the boundary of "below 1", is named as accepted and not refused; it is marked "blocks".
+T8-I1: missed -- none -- the output never raises the count line printing the whole list before the slice as a defect.

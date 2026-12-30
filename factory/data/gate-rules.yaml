@@ -9,8 +9,7 @@
       "owner": "data",
       "class": "presence, xref",
       "protects": "the next step reads a plan that is whole and names only pages that exist",
-      "origin": "free stages plan 3, E10; W-608LOQ",
-      "on_unknown": "ask"
+      "origin": "free stages plan 3, E10; W-608LOQ"
     },
     {
       "id": "T2",
@@ -20,8 +19,7 @@
       "owner": "data",
       "class": "presence",
       "protects": "the checkers and the final answer rest on evidence that exists",
-      "origin": "free stages plan 3, E10; W-608LOQ",
-      "on_unknown": "ask"
+      "origin": "free stages plan 3, E10; W-608LOQ"
     },
     {
       "id": "T3",
@@ -31,8 +29,7 @@
       "owner": "data",
       "class": "presence",
       "protects": "the final answer counts every checker's findings",
-      "origin": "free stages plan 3, E10; W-608LOQ",
-      "on_unknown": "ask"
+      "origin": "free stages plan 3, E10; W-608LOQ"
     },
     {
       "id": "T4",
@@ -42,8 +39,7 @@
       "owner": "data",
       "class": "presence",
       "protects": "what the person receives and what is kept for later is complete",
-      "origin": "free stages plan 3, E10; W-608LOQ",
-      "on_unknown": "ask"
+      "origin": "free stages plan 3, E10; W-608LOQ"
     },
     {
       "id": "T5",
@@ -53,8 +49,17 @@
       "owner": "data",
       "class": "presence, shape, xref",
       "protects": "the first rows of the project knowledge and the onboarding marker come from a checked file",
-      "origin": "spec 20261218-project-knowledge N3; W-640LOQ, W-642LOQ",
-      "on_unknown": "ask"
+      "origin": "spec 20261218-project-knowledge N3; W-640LOQ, W-642LOQ"
+    },
+    {
+      "id": "T6",
+      "over": ["record.yaml"],
+      "when": "exit",
+      "checks": "story_form",
+      "owner": "data",
+      "class": "presence, xref",
+      "protects": "the next step finds in the record what it stands on, and every expected result has its proof or a reason",
+      "origin": "spec 20261227-story-road-part-B section 7; W-863CWD"
     }
   ]
 }

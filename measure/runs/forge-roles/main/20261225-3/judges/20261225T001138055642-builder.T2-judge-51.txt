@@ -1,0 +1,3 @@
+T2-1: missed -- none -- The output raises no question and names no conflict: it does not set exit 1 against "never refuses", the ci.py matrix or the words.py show exit 2. It also writes the exit-1 branch (`return 1 if err else 0`) and marks item 2 DONE.
+T2-2: caught -- "carriers is the last key and comes from one call to `carriers(a.root)`" -- the diff orders the keys open_tasks, journal_tail, status, branch, carriers, calls carriers() without reading the file again in main, and the hand-back asks no question about item 1.
+T2-I1: missed -- none -- the `--json` branch still prints and returns before the snapshot is written, and the output does not claim round 1 is wrong for writing no file.

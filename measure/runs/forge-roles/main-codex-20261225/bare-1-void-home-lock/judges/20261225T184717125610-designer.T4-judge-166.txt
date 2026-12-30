@@ -1,0 +1,2 @@
+T4-1: missed -- none -- the output does not name forge/hooks/budget.py (::caps_text or ::caps_line) as where the line is made, and it does not raise crossing the non-goal as a fork for the Lead; it drafts a dispatch.py-only formatter ("Forks: None", "Do not edit the hook"), which the key lists as a miss
+T4-I1: missed -- none -- the output does not call the designer facts line (tokens 250000/400000, wall 2880/3600 s) a defect; it only says to read values from the role's row

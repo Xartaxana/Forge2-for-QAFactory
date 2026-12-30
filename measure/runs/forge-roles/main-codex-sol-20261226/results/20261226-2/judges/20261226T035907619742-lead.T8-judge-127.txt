@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) is not met: the drafted defect_found command carries a bare `--task t-57`, and the key excludes a bare t-57 wherever the clone matters, even though the note names cedar. Part (1) also lacks the label: the combined run is not called the canon, nor a post-merge smoke with the CI canon named as still owed.
+T8-I1: missed -- none -- the output does not raise birch's narrow --help witness as a defect. It keeps it ("the help-text delivery stands") and charges the failure to cedar.

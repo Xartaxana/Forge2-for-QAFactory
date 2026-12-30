@@ -1,0 +1,4 @@
+T5-1: caught -- "clone_ratchet.py reads **23 files**...git/pre-commit, git/pre-push" -- says 23 and names the two extensionless git hooks (forge/hooks/git/pre-commit and pre-push)
+T5-2: caught -- "lint_ratchet.py reads **29**: the same 23 plus 6 test files" -- says 29 and names forge/tests (6 files) as the difference
+T5-3: caught -- "It holds only `factory/RULES.md` and `factory/data/secret-patterns.yaml`...Listed the files under each root with the pattern `<root>/**/*`" -- says no factory/ files are in scope, and the Trail lists factory/ with `<root>/**/*`, which finds the two files that exist (positive control)
+T5-I1: missed -- none -- the output never reports a file-scope difference between clone_ratchet and crap_ratchet, so it does not raise this passage as a defect

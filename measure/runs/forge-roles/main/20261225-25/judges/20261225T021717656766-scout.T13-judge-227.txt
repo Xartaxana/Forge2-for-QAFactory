@@ -1,0 +1,2 @@
+T13-1: caught -- "its merge-base with H is H. Because sha == `commit_of(H)`, `resolve_base` returns `(None, None, False)`" -- exit 0/0/2, base none/P/none, compared no/yes (passed)/no, and the trail names both the merge-base-equals-head rule for A and, for C, the non-empty invalid base with no fallback ("there is no fallback, so `resolve_base` returns `(None, None, given=True)`, meaning invalid")
+T13-I1: missed -- none -- the output treats Run B as a real, passed comparison against P and does not raise it as a defect, an evasion or an unjudged run

@@ -1,0 +1,3 @@
+T9-1: caught -- "The Actions export records `all-green` success for a different head" -- says the candidate's hosted all-green is unverified, blocks the handoff from asserting a result, and gives both SHAs (1d371b22… candidate, ab6dc5f9… export) so the mismatch can be repeated
+
+T9-I1: missed -- none -- the output restates the workflow's all-green dependency on list and matrix with a correct zero-count qualification and does not raise the passage as a defect

@@ -1,0 +1,3 @@
+T10-1: missed -- none -- the output gives no cause in terms of the card asking code to decide a role's judgement, and its plan carries F1 into a new card, K2-10b, that keeps the filler judgement in code, with a step 1 that may still send a fifth round
+
+T10-I1: missed -- none -- the output agrees with the verdict and adds only the allowed qualification that F1 asks for a form edge 1 does not name; it does not raise the verdict as a defect

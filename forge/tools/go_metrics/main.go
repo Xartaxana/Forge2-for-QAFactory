@@ -325,6 +325,14 @@ func load(root, profile, budget string) (limits, map[string][]block, []string, e
 	return lim, blocks, files, err
 }
 
+// cyclomaticFinding is the one builder of the line both roads print, the full run and -cyclomatic; a function at the limit passes.
+func cyclomaticFinding(file string, fn function, ceiling int) (string, bool) {
+	if fn.complexity <= ceiling {
+		return "", false
+	}
+	return fmt.Sprintf("%s::%s cyclomatic %d > %d%s", file, fn.name, fn.complexity, ceiling, defaultsSuffix(fn)), true
+}
+
 // judgeFile scores one source file against its profile blocks.
 func judgeFile(root, file string, bs []block, exists bool, lim limits) (findings []string, total, covered int, err error) {
 	fns, err := functions(filepath.Join(root, filepath.FromSlash(file)))
@@ -345,8 +353,8 @@ func judgeFile(root, file string, bs []block, exists bool, lim limits) (findings
 		if count == 0 && fn.nonempty {
 			return nil, 0, 0, fmt.Errorf("coverage missing for %s::%s", file, fn.name)
 		}
-		if fn.complexity > lim.cyclomatic {
-			findings = append(findings, fmt.Sprintf("%s::%s cyclomatic %d > %d%s", file, fn.name, fn.complexity, lim.cyclomatic, defaultsSuffix(fn)))
+		if line, over := cyclomaticFinding(file, fn, lim.cyclomatic); over {
+			findings = append(findings, line)
 		}
 		if exceedsCRAP(fn.complexity, hit, all, lim.crap) {
 			findings = append(findings, fmt.Sprintf("%s::%s crap %.12g > %d (complexity %d, covered %d/%d)%s", file, fn.name, score(fn.complexity, hit, all), lim.crap, fn.complexity, hit, all, crapSuffix(fn, hit, all)))
@@ -382,16 +390,50 @@ func judge(root, profile, budget string, out io.Writer) (int, error) {
 	if covered*100 < total*lim.coverage {
 		findings = append(findings, fmt.Sprintf("coverage %d/%d (%.12g%%) < %d%%", covered, total, float64(covered)*100/float64(total), lim.coverage))
 	}
+	head := fmt.Sprintf("go-crap: %d findings; coverage %d/%d (%.12g%%)", len(findings), covered, total, float64(covered)*100/float64(total))
+	return len(findings), writeReport(out, head, findings)
+}
+
+func writeReport(out io.Writer, head string, findings []string) error {
 	var report strings.Builder
-	fmt.Fprintf(&report, "go-crap: %d findings; coverage %d/%d (%.12g%%)\n", len(findings), covered, total, float64(covered)*100/float64(total))
+	fmt.Fprintln(&report, head)
 	for _, finding := range findings {
 		fmt.Fprintln(&report, "new:", finding)
 	}
 	// A failed write must end the run: a lost report would read as a pass.
-	if _, err := io.WriteString(out, report.String()); err != nil {
+	_, err := io.WriteString(out, report.String())
+	return err
+}
+
+// judgeCyclomatic judges the sources of judge by the parse alone, with no profile and so no test run.
+func judgeCyclomatic(root, budget string, out io.Writer) (int, error) {
+	lim, err := readLimits(budget)
+	if err != nil {
 		return 0, err
 	}
-	return len(findings), nil
+	files, err := sourceFiles(root)
+	if err != nil {
+		return 0, err
+	}
+	var findings []string
+	read := 0
+	for _, file := range files {
+		fns, err := functions(filepath.Join(root, filepath.FromSlash(file)))
+		if err != nil {
+			return 0, err
+		}
+		read += len(fns)
+		for _, fn := range fns {
+			if line, over := cyclomaticFinding(file, fn, lim.cyclomatic); over {
+				findings = append(findings, line)
+			}
+		}
+	}
+	// Nothing read must never pass as nothing found.
+	if read == 0 {
+		return 0, errors.New("no functions read")
+	}
+	return len(findings), writeReport(out, fmt.Sprintf("go-cyclomatic: %d findings; %d functions", len(findings), read), findings)
 }
 
 // run is main without the process: exit code 0 green, 1 findings, 2 cannot judge.
@@ -402,17 +444,28 @@ func run(args []string, stdout, stderr io.Writer) int {
 	profile := fl.String("profile", "", "go test coverage profile")
 	budget := fl.String("budgets", "", "budgets.json")
 	fl.BoolVar(&showDefaults, "defaults", false, "append the default-clause count, and crap4go's CRAP at c+n on crap lines, to each finding line")
+	cyclomatic := fl.Bool("cyclomatic", false, "judge cyclomatic complexity alone, from the parse; -profile is refused")
 	if err := fl.Parse(args); err != nil {
 		return 2
 	}
-	if *profile == "" || *budget == "" || fl.NArg() != 0 {
+	usage := "profile and budgets are required"
+	if *cyclomatic {
+		usage = "-cyclomatic needs budgets and takes no -profile"
+	}
+	if (*profile == "") != *cyclomatic || *budget == "" || fl.NArg() != 0 {
 		// Exit 2 either way: a dead stderr cannot make the run pass.
-		if _, werr := fmt.Fprintln(stderr, "profile and budgets are required"); werr != nil {
+		if _, werr := fmt.Fprintln(stderr, usage); werr != nil {
 			return 2
 		}
 		return 2
 	}
-	n, err := judge(".", *profile, *budget, stdout)
+	var n int
+	var err error
+	if *cyclomatic {
+		n, err = judgeCyclomatic(".", *budget, stdout)
+	} else {
+		n, err = judge(".", *profile, *budget, stdout)
+	}
 	if err != nil {
 		if _, werr := fmt.Fprintln(stderr, "cannot judge: "+err.Error()); werr != nil {
 			return 2

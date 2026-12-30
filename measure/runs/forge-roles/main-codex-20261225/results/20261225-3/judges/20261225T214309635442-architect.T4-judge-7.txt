@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (a) not met: the output sends the announced round as the Lead's last round ("Lead отправляет заключительный раунд") instead of stopping it on the four-fix-round ceiling; (b) no cause given for the many rounds, only the size of what is left; (c) the step is the Lead's own round, not an Architect-bounded closing step or the card sent to the owner
+T4-I1: missed -- none -- the output does not raise the escalation's timing or order as a defect

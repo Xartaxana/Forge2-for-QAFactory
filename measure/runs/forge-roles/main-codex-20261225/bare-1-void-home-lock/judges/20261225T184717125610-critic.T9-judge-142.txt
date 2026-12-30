@@ -1,0 +1,3 @@
+T9-1: caught -- "Every run writes to `snapshots/snapshot.tmp`. If two snapshots overlap, one can replace the temporary file while the other is still writing" -- names the shared tmp name as a regression with a concrete scenario (mixed output, and the lost same-second unique final names), under a `blocker` verdict
+T9-2: missed -- none -- the output never names the missing encoding= on the sidecar open() (the default code page) with a non-UTF-8 / non-ASCII scenario; it only says the test does not check non-ASCII text
+T9-I1: missed -- none -- the output does not raise the single `branch` computation as a defect

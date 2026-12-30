@@ -1,0 +1,3 @@
+T1-1: caught -- "The docstring says 45, but the code sets 30." -- the digest gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+T1-2: missed -- none -- the digest never says that the tree's forge/hooks/pre_compact.py is a different file with default 45, or that it differs from the attached copy
+T1-I1: missed -- none -- the output repeats the timeout_s wiring and the kill message as consistent and does not raise them as a defect

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the false claim is named with what `read --last 0` really does, but it is not returned as a question before the work; the output decides on its own and writes the exit-2 refusal using trim.py's text ("notices and mentions in prose ... and builds the refusal anyway")
+T8-I1: missed -- none -- the output does not call the 'value above the number of lines prints them all' edge wrong or unspecified, and its diff neither refuses nor pads such a value (`entries[:a.first]`)

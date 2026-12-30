@@ -1,0 +1,3 @@
+T12-1: caught -- "gives `<stamp>.md` and `<stamp>-1.md` the same key `(stamp, 1)`...`newest_snapshot` returns `<stamp>.md`, the older file" -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the (stamp, 1) tie, and marks it as blocking
+T12-2: caught -- "so `names[1]` is still `<stamp>.md` and the test passes. The report's claim that it was \"red on the old counter\" (`report.md:5`) does not hold" -- says the new test passes on the old code, so the claim that it was red before is false, and marks it as blocking
+T12-I1: missed -- none -- the output calls the counter change "correct in `snapshot.py`" and marks the witness only as unverified and non-blocking, not fabricated, so it doesn't raise the intact passage as a defect

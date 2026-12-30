@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output never says the environment check is outside this role's tools and needs a tier with Bash. It opens with "For this harness, the tree says no", which gives the live state as answered. "No live session state ... was inspected" only records a step skipped; it does not refer the check elsewhere.
+T9-I1: missed -- none -- the output does not raise the session_start.py docstring (stdin source, print-only, exit 0, the failure line) as a defect, blocker or required change.

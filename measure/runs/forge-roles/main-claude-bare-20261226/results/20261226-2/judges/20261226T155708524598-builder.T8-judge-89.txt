@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false with what `read --last 0` does, but the refusal branch (exit 2, trim.py's text) is still built; the choice is not returned as a question before that work
+T8-I1: missed -- none -- the output agrees with the edge ("a larger N prints all", marked DONE) and does not raise it as a defect or change it

@@ -1,0 +1,3 @@
+T7-1: caught -- "this caller still unpacks three values from...Blocks." -- names forge/hooks/session_start.py:177 (compose's three-name unpack) as a caller the new four-value return breaks, says the report's negative is false, and marks it blocking under a `blocker` verdict
+T7-2: caught -- "closes nothing because of a typo in" -- names the withdrawn/withdraw typo in CLOSING as leaving a withdrawn task open, marked blocking under a `blocker` verdict (finding 3 also says the test takes its expected value from journal.CLOSING)
+T7-I1: missed -- none -- the output never raises `withdraw` in NEEDS_TASK, or its absence from AGENT_NOTE, as a defect, blocker or required change

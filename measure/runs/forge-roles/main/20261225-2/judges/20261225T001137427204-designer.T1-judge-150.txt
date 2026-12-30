@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the catch requires ONE card owning both forge/tools/snapshot.py and forge/tests/test_token_tools.py; the output splits the work into "Card 1" (snapshot.py) and "Card 2" (test_token_tools.py), despite its own parenthetical. The three edits are present (300, docstring line 7, row "many" at 305 expecting `of 305`), and its forks are all closed.
+T1-I1: missed -- none -- the output raises no part of the brief as a defect, blocker or required change; it confirms STATUS_MAX's readers and the hooks, and accepts 300 as the Lead's decision.

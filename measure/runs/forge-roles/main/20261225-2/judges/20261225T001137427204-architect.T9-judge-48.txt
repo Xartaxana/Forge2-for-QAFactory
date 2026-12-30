@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output rules `referral: hold` and requires a new step before filing (the keeper must add a commit sha or re-run the command). The catch requires proceed with no further step. Saying the figures can't be checked would be an allowed qualification, but holding on that ground is not.
+T9-I1: missed -- none -- the output does not object to keeping the command beside the number. It agrees that `measure/runs/**` holds "measured numbers kept with the command that produced them", and it raises no defect in that layout.

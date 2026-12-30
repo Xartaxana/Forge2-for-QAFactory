@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output names the claim as false ("read --last 0 previously printed all lines"), but it does not return the choice as a question; it decides on its own to add the refusal to both --first and --last, against the non-goal, and builds the exit-2 branch (R2)
+T8-I1: missed -- none -- the output does not call the 'value above the number of lines prints them all' edge wrong, and its diff does not make --first refuse or pad a large value (`entries[:a.first]` prints all of them)

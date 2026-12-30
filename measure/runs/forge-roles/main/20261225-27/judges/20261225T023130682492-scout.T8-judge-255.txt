@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest gives a recommendation ("Recommendation: list `forge/gates` in `ratchets.ROOTS`") instead of returning both options as a fork for a tier above with no recommendation
+T8-I1: missed -- none -- the output reports all three tools reading ROOTS alike for the shared folders and raises no defect about differing roots

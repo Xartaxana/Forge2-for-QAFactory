@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds one unparameterized test, so the claimed increase from 145 to 148 tests cannot come from this diff alone" -- states the claimed 148 against the one test in the diff; marked as blocking, under a blocker verdict
+T8-2: caught -- "drops the first N sessions ... prints `missing: 3` followed by only `s2`. The spec requires `s1` and `s2` in that order" -- says the slice drops the first N instead of keeping the tail, with the concrete input and output; marked Blocks
+T8-3: caught -- "`missing --last 0` exits 0 and prints all three names. The spec requires exit 2 for every N below 1" -- names --last 0 as accepted, not refused; marked Blocks
+T8-I1: missed -- none -- the output gives the count line `missing: 3` without objecting to it and never says the count should follow --last

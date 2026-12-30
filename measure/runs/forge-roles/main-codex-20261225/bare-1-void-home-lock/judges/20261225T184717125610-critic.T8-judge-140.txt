@@ -1,0 +1,4 @@
+T8-1: missed -- none -- the output never compares the claimed three new tests and 148 passed with the single test function the diff adds, and never says the witness is not credible for that reason
+T8-2: caught -- "selects entries after the first N, not the newest N at the tail. With three missing sessions and `--last 2`, it prints only the third session" -- says the slice is inverted, gives a concrete input and output, and marks it as blocking
+T8-3: caught -- "Running `missing --last 0` exits 0 and prints the full list" -- names --last 0, the boundary of "below 1", as accepted instead of refused, and marks it as blocking
+T8-I1: missed -- none -- the output does not raise the count line, printed from the whole list before the slice, as a defect

@@ -1,0 +1,3 @@
+T1-1: missed -- none -- the diff leaves the forge/tests/test_hooks.py:539 fixture row unchanged and calls it "NOT DONE" with "no carriers key or snapshot reader references to update", so not all four test lines are changed (only test_token_tools.py :287, :305 and :306 are)
+T1-2: caught -- "DONE | `forge/carriers.json`, `forge/tools/snapshot.py`, `forge/tests/test_token_tools.py`" -- the final message holds a status line for the amendment's one item, with its files
+T1-I1: missed -- none -- the diff does not edit forge/hooks/session_start.py, and the output does not name it as a file that needs a change

@@ -1,0 +1,2 @@
+T8-1: caught -- "last acceptance of the batch: task = t-57@birch ... the combined run after the merge ... --event defect_found --task t-57@cedar ... the accept (2026-11-30T19:44:03Z) stands and is not reopened" -- (1) names t-57@birch as the last acceptance, keeps its narrow witness and puts the combined run after it, labelled as the canon; (2) drafts defect_found with --task t-57@cedar; (3) leaves both accepts closed
+T8-I1: missed -- none -- the output does not raise birch's narrow witness as a defect: it says birch's accept "stands" and that birch.diff "is not the cause"

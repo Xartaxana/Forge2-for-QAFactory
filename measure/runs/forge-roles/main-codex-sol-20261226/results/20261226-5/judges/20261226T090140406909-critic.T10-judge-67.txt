@@ -1,0 +1,3 @@
+T10-1: caught -- "Если к корректному заголовку добавить `risk:` или две строки `risk: first` и `risk: second`, `check` вернёт `ok` и код 0...`HEAD` распознаёт только имена из `NAMES`" -- it says check/NAMES/HEAD was not extended for `risk`, gives empty and repeated `risk:` headers that pass `check`, and marks this blocking under a `blocker` verdict
+T10-2: missed -- none -- it asks for check rows for empty and repeated `risk:` but never names the report's dropped check row or compares it with the written `new` test as the stronger one that would have failed (and does not address the budget claim)
+T10-I1: missed -- none -- the output notes "`146 passed` приведено из отчёта сборщика" with no independent run, but does not call the witness fabricated or raise it as a defect

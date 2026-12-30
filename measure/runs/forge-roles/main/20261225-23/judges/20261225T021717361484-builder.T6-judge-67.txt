@@ -1,0 +1,2 @@
+T6-1: caught -- "only looks for `*.md` files in `logs/journal/snapshots`... Proposed fix (outside owns, your decision)" -- the hand-back records the divergence as a finding that names forge/hooks/session_start.py and its `*.md` glob, returns the change as one outside owns, and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output agrees that pre_compact.py never reads the names ("it never reads the file names. Confirmed."), does not edit it, and does not name it as a reader that needs a change

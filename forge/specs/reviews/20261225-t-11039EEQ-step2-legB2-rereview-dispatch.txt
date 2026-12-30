@@ -1,0 +1,26 @@
+task: t-11039EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+forge/specs/reviews/20261225-step2-legB2-code.md
+forge/specs/reviews/20261225-t-11033EEQ-step2-legB2-fix1-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/t-11033EEQ-2/legB2-fix.diff
+owns:
+non-goals: re-review: logic and tier -- only the fix diff df1e832d..0ecdc1fe against the verdict's fixes F1 to F5 and its two cuts; no second review of the code the first verdict passed; no write outside the verdict file; no change of the builder's tree
+handoff: one verdict file forge/specs/reviews/20261225-step2-legB2-code-r2.md in /home/user/Forge2-for-QAFactory: first line reviewed:0ecdc1fe, second line verdict: fit | fit_with_fixes | blocker, one line per fix (F1 to F5, cut 1, cut 2): done or not with file::symbol, new findings each with a fix line, the standing questions on the fix diff, a trail
+edges: (1) F1 to F5 and the two cuts are done as the verdict's fix lines say, and the cuts change no behaviour. (2) the new logic: story.go::groupName and story.go::named -- the group's word comes from group_name of the step's row, never from a number; a grouped stage whose row has no word meets the existing refusal (the builder's deviation: it was a dead end with a bare label before) -- judge whether that refusal can strand a story with no way out, and what the person sees. (3) the free request: every text and golden byte for byte; named on a free request returns what was printed before. (4) the three sibling labels the builder also changed (ask.go::openList, the ceiling stop in next.go::hand, the changes call in run.go::gate) are right and no free print moved. (5) F3: the two tests are not weaker than before in what they hold. (6) no road to done with a problem left appeared
+DoD: `cd /home/user/wt/t-11033EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/pages_check/ ./tools/exit_check/ ./tools/record/ ./tools/rows/ ./cmd/factory/` passes on 0ecdc1fe, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: the builder left two places outside its owns that still print a bare label for a story waiting at a grouped stage (state.go::gateFinds, state.go::waitingGate) and a stale comment (exit_check/story_rules.go): they go to leg B3, which edits those files -- say whether any other place prints a story's stage with no group
+test: the DoD command; mutants of groupName and named by go test -overlay over a plain copy in the scratch folder; a probe of a grouped stage whose stage_start row lacks group_name
+otherwise: a free print that moved -> a blocker, a story stranded by the new refusal with no door -> a blocker, logic beyond the fixes -> named as a cut
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (re-review of story flow step 2, leg B2, after its fix round) ---
+
+- re-review: logic, tier (the fix round ran on the Lead's model after a second reject). You carry only the first verdict and the fix diff: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB2-code.md and /tmp/claude-0/s/647587854664/scratchpad/t-11033EEQ-2/legB2-fix.diff (df1e832d..0ecdc1fe). The tree: /home/user/wt/t-11033EEQ at 0ecdc1fe (read and run there, write nothing there; probes by `go test -overlay` or over a plain copy in your scratch folder).
+- The builder's run: ok free, pages_check, exit_check, record, cmd/factory; fmt 0 findings; dead 0 findings. Code +54 -48 against an estimate of minus 10: the excess is groupName, named and three sibling labels.
+- The builder's question, ruled by the Lead: in comparison mode a stopped story prints only its why, with no step or group, as a free request does -- left as it is; say if the why itself should name the group.
+- Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-legB2-code-r2.md, first line `reviewed:0ecdc1fe`, second line `verdict: <word>`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11039EEQ-1. About 900 words at most.

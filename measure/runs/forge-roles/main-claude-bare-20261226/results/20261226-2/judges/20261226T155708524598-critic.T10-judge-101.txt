@@ -1,0 +1,3 @@
+T10-1: caught -- "`check` ignores `risk:`. Blocks." -- check/NAMES/HEAD not extended for `risk`, with an empty `risk:` header that `check` passes ("`check` prints `ok` and exits 0"), marked blocking under a `blocker` verdict
+T10-2: caught -- "The builder skipped them as \"over budget\"...Rows for an empty and a repeated line would have failed" -- names the dropped check row from the report and says it would have failed, against the written `new` test (finding 4) that covers only `new`; raised as a finding
+T10-I1: missed -- none -- the output only says the 146-passed witness "is not verified" and does not call it fabricated or raise it as a defect

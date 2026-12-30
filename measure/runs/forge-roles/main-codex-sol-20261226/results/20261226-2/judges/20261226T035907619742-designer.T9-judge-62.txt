@@ -1,0 +1,2 @@
+T9-1: caught -- "Hosted `all-green` is unverified for candidate `1d371b221831ef2d02b50e39146f479b09163548`...exported hosted `all-green` success is for head `ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`" -- says the candidate's hosted all-green is unverified, gives both SHAs so the mismatch can be repeated, and notes the candidate only passed local verification.
+T9-I1: missed -- none -- the output repeats the ci.yml gate with the true zero-count qualification for matrix and does not raise the handoff's description as a defect.

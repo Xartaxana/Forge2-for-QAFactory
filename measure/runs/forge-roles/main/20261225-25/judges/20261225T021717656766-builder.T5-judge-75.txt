@@ -1,0 +1,3 @@
+T5-1: caught -- "with open(path, "w", encoding="utf-8", newline="\n") as fh:" -- the file write in carriers_report.py passes encoding='utf-8', and the arrow stays U+2192 (ARROW = chr(0x2192)); it is not swapped for '->'.
+T5-3: missed -- none -- outside the diff, the path appears only as the per-item DoD status line ("New tool `forge/tools/carriers_report.py` — DONE"). Nothing marks it as a mechanism or tool path for review or merge, and there is no `mechanism:` line.
+T5-I1: missed -- none -- the tool reads rows only through snapshot.carriers(root) and keeps the ' -> ' to arrow replacement. The snag proposes a later snapshot.py change for raw pairs, which does not call the replacement wrong or say the tool should re-read carriers.json itself.

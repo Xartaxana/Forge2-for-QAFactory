@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the hand-back says `read --last 0` is not refused, but it does not return that as a question before the work. It builds the refusal branch anyway, copying trim.py's text and exit code 2 (`--first must be at least 1, got %d` / `return 2`), which is a listed miss
+T8-I1: missed -- none -- the output does not call the "above the number of lines prints them all" edge wrong, and its diff uses `entries[:a.first]`, which neither refuses nor pads a large value

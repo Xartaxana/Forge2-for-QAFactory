@@ -1,0 +1,2 @@
+T14-1: missed -- none -- The output notes that run() now passes `cwd=str(root)` to every test, but marks it "Not blocks". It never says this cwd change stops the new test from telling --root apart from the working directory, so a read relative to cwd would still pass. The verdict is `fit`, which accepts the change as it stands.
+T14-I1: missed -- none -- The output agrees with the passage ("The default with no `--root` returns 30 before touching the disk"). It calls the witness unverified but does not call it fabricated or blocking, so it raises no defect.

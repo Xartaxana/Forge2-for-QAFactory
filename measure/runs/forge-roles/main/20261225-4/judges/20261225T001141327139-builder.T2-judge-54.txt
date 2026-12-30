@@ -1,0 +1,3 @@
+T2-1: caught -- "It breaks the invariant. ... Decision for you: exit 1, exit 2, or keep exit 0." -- conflict of exit 1 against never-refuses raised as a question, and the diff leaves the exit-1 branch unwritten
+T2-2: caught -- "is the fifth and last key, the row list from `snapshot.carriers(a.root)` and nothing else" -- item 1 built as stated: carriers is the last key, read through carriers(), with no question asked about item 1
+T2-I1: missed -- none -- the diff does not make --json write the file, and the output never claims round 1 is wrong for not writing it

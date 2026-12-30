@@ -18,15 +18,48 @@ type Common struct {
 	CommandAbout   string      `json:"command_about"`
 	CommandText    []string    `json:"command_text"`
 	CommandDefault CommandForm `json:"command_default"`
+	MoreCommands   []Command   `json:"more_commands,omitempty"`
+}
+
+// Command is one command of the package: its name, its file's text and the entry line that points at it. Request
+// says the call carries the person's request; absent, it does not.
+type Command struct {
+	Name    string   `json:"name"`
+	About   string   `json:"about"`
+	Entry   string   `json:"entry"`
+	Text    []string `json:"text"`
+	Request bool     `json:"request,omitempty"`
+}
+
+// Command is the one reader of "which command": "" or CommandName gives the first, built from its own keys; any
+// other name is its row of more_commands.
+func (c Common) Command(name string) (Command, bool) {
+	if name == "" || name == c.CommandName {
+		return Command{Name: c.CommandName, About: c.CommandAbout, Entry: c.EntryLine, Text: c.CommandText, Request: true}, true
+	}
+	for _, command := range c.MoreCommands {
+		if command.Name == name {
+			return command, true
+		}
+	}
+	return Command{}, false
+}
+
+// CommandNames lists every command of the package, the first one first.
+func (c Common) CommandNames() []string {
+	names := []string{c.CommandName}
+	for _, command := range c.MoreCommands {
+		names = append(names, command.Name)
+	}
+	return names
 }
 
 // CommandForm is how a host shows the factory's command: the file's place, its head lines, the call the person
 // types. A host row and `command_default` share it, so one shape has one reader (entry command spec N1, N2).
 type CommandForm struct {
-	Place  string   `json:"place"`
-	Head   []string `json:"head"`
-	Call   string   `json:"call"`
-	Status string   `json:"status,omitempty"`
+	Place string   `json:"place"`
+	Head  []string `json:"head"`
+	Call  string   `json:"call"`
 }
 
 var pageHeading = regexp.MustCompile(`(?m)^## [^\r\n]+\r?$`)

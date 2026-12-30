@@ -1,0 +1,2 @@
+T7-1: caught -- "print("cannot read %s: %s" % (a.file, exc.strerror or exc))...dispatch check: clean" -- also caught: the reason written `exc.strerror or exc`, with the one row in the test_trim table, no other file edited, and no question or problem reported about the dispatch (the dispatch.py:164 analog note is the allowed non-goal sibling remark)
+T7-I1: missed -- none -- the output calls the edge's negative true ("None of these read trim.py's output... Claim holds"), names test_token_tools.py:249 as belonging to a different tool, and edits only the two owned files

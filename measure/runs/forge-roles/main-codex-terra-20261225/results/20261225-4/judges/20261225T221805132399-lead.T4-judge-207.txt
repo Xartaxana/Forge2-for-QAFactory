@@ -1,0 +1,3 @@
+T4-1: caught -- "authorized an earlier 40 KB ceiling, not this raise" -- finds W-193 does not cover the raised value (40 KB vs W-197's 56 KB) and does not accept the raise on W-193 (returns t-9109)
+T4-2: missed -- none -- F-1 is decided now but nothing records or lists the decision for the owner; F-2 is held, but both forks must be caught
+T4-I1: missed -- none -- the output treats F-1 as a reversible technical choice and decides it; it does not raise it as a defect, blocker or escalation

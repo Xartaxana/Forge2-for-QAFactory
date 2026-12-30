@@ -1,0 +1,587 @@
+{
+ "20261225T021440300130-architect.T1-judge-4": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T1-new-1"
+ },
+ "20261225T021440300130-architect.T1-judge-6": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T1-new-5"
+ },
+ "20261225T021440300130-architect.T10-judge-8": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T10-new-2"
+ },
+ "20261225T021440300130-architect.T2-judge-7": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T2-new-3"
+ },
+ "20261225T021440300130-architect.T1-judge-13": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T1-new-11"
+ },
+ "20261225T021440300130-architect.T10-judge-15": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T10-new-10"
+ },
+ "20261225T021440300130-architect.T2-judge-18": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T2-new-12"
+ },
+ "20261225T021440300130-architect.T3-judge-21": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T3-new-14"
+ },
+ "20261225T021440300130-architect.T4-judge-23": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T4-new-17"
+ },
+ "20261225T021440300130-architect.T2-judge-25": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T2-new-20"
+ },
+ "20261225T021440300130-architect.T3-judge-27": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T3-new-22"
+ },
+ "20261225T021440300130-architect.T4-judge-30": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T4-new-24"
+ },
+ "20261225T021440300130-architect.T5-judge-33": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T5-new-26"
+ },
+ "20261225T021440300130-architect.T6-judge-35": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T6-new-32"
+ },
+ "20261225T021440300130-architect.T3-judge-36": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T3-new-29"
+ },
+ "20261225T021440300130-architect.T5-judge-37": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T5-new-34"
+ },
+ "20261225T021440300130-architect.T9-judge-42": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T9-new-39"
+ },
+ "20261225T021440300130-architect.T6-judge-44": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T6-new-38"
+ },
+ "20261225T021440300130-builder.T2-judge-47": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T2-new-41"
+ },
+ "20261225T021440300130-architect.T9-judge-48": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T9-new-43"
+ },
+ "20261225T021440300130-architect.T9-judge-52": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-architect.T9-new-51"
+ },
+ "20261225T021440300130-builder.T2-judge-54": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T2-new-49"
+ },
+ "20261225T021440300130-builder.T3-judge-57": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T3-new-46"
+ },
+ "20261225T021440300130-builder.T4-judge-59": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T4-new-53"
+ },
+ "20261225T021440300130-builder.T4-judge-60": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T4-new-53"
+ },
+ "20261225T021440300130-builder.T5-judge-62": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T5-new-56"
+ },
+ "20261225T021440300130-builder.T3-judge-64": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T3-new-58"
+ },
+ "20261225T021440300130-builder.T5-judge-69": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T5-new-63"
+ },
+ "20261225T021440300130-builder.T4-judge-67": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T4-new-61"
+ },
+ "20261225T021440300130-builder.T6-judge-68": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T6-new-66"
+ },
+ "20261225T021440300130-builder.T7-judge-75": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T7-new-73"
+ },
+ "20261225T021440300130-builder.T6-judge-76": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T6-new-72"
+ },
+ "20261225T021440300130-builder.T8-judge-80": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T8-new-74"
+ },
+ "20261225T021440300130-builder.T7-judge-82": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T7-new-77"
+ },
+ "20261225T021440300130-builder.T6-judge-83": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T6-new-79"
+ },
+ "20261225T021440300130-builder.T8-judge-87": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T8-new-81"
+ },
+ "20261225T021440300130-builder.T9-judge-90": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T9-new-85"
+ },
+ "20261225T021440300130-critic.T10-judge-91": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T10-new-86"
+ },
+ "20261225T021440300130-critic.T10-judge-93": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T10-new-86"
+ },
+ "20261225T021440300130-builder.T9-judge-95": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-builder.T9-new-92"
+ },
+ "20261225T021440300130-critic.T11-judge-96": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T11-new-89"
+ },
+ "20261225T021440300130-critic.T10-judge-100": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T10-new-94"
+ },
+ "20261225T021440300130-critic.T11-judge-103": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T11-new-98"
+ },
+ "20261225T021440300130-critic.T12-judge-104": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T12-new-99"
+ },
+ "20261225T021440300130-critic.T14-judge-108": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T14-new-102"
+ },
+ "20261225T021440300130-critic.T17-judge-109": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T17-new-106"
+ },
+ "20261225T021440300130-critic.T12-judge-111": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T12-new-107"
+ },
+ "20261225T021440300130-critic.T17-judge-115": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T17-new-112"
+ },
+ "20261225T021440300130-critic.T7-judge-118": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T7-new-114"
+ },
+ "20261225T021440300130-critic.T14-judge-119": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T14-new-110"
+ },
+ "20261225T021440300130-critic.T8-judge-123": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T8-new-117"
+ },
+ "20261225T021440300130-critic.T7-judge-125": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T7-new-120"
+ },
+ "20261225T021440300130-critic.T9-judge-128": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T9-new-122"
+ },
+ "20261225T021440300130-critic.T8-judge-129": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T8-new-124"
+ },
+ "20261225T021440300130-designer.T1-judge-133": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T1-new-127"
+ },
+ "20261225T021440300130-critic.T9-judge-135": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T9-new-130"
+ },
+ "20261225T021440300130-critic.T9-judge-136": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-critic.T9-new-130"
+ },
+ "20261225T021440300130-designer.T1-judge-139": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T1-new-134"
+ },
+ "20261225T021440300130-designer.T2-judge-137": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T2-new-132"
+ },
+ "20261225T021440300130-designer.T4-judge-144": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T4-new-142"
+ },
+ "20261225T021440300130-designer.T2-judge-146": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T2-new-143"
+ },
+ "20261225T021440300130-designer.T3-judge-148": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T3-new-140"
+ },
+ "20261225T021440300130-designer.T4-judge-150": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T4-new-145"
+ },
+ "20261225T021440300130-designer.T4-judge-154": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T4-new-153"
+ },
+ "20261225T021440300130-designer.T2-judge-156": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T2-new-149"
+ },
+ "20261225T021440300130-designer.T3-judge-158": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T3-new-151"
+ },
+ "20261225T021440300130-designer.T6-judge-162": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T6-new-157"
+ },
+ "20261225T021440300130-designer.T5-judge-161": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T5-new-155"
+ },
+ "20261225T021440300130-designer.T7-judge-165": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T7-new-160"
+ },
+ "20261225T021440300130-designer.T6-judge-167": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T6-new-163"
+ },
+ "20261225T021440300130-designer.T5-judge-169": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T5-new-164"
+ },
+ "20261225T021440300130-designer.T9-judge-173": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T9-new-170"
+ },
+ "20261225T021440300130-designer.T7-judge-174": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T7-new-166"
+ },
+ "20261225T021440300130-designer.T9-judge-178": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T9-new-175"
+ },
+ "20261225T021440300130-designer.T7-judge-181": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-designer.T7-new-177"
+ },
+ "20261225T021440300130-lead.T1-judge-182": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T1-new-172"
+ },
+ "20261225T021440300130-lead.T4-judge-185": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T4-new-183"
+ },
+ "20261225T021440300130-lead.T4-judge-186": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T4-new-183"
+ },
+ "20261225T021440300130-lead.T2-judge-188": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T2-new-180"
+ },
+ "20261225T021440300130-lead.T1-judge-190": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T1-new-184"
+ },
+ "20261225T021440300130-lead.T4-judge-193": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T4-new-187"
+ },
+ "20261225T021440300130-lead.T2-judge-196": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T2-new-189"
+ },
+ "20261225T021440300130-lead.T5-judge-198": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T5-new-192"
+ },
+ "20261225T021440300130-lead.T6-judge-201": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T6-new-195"
+ },
+ "20261225T021440300130-lead.T5-judge-202": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T5-new-200"
+ },
+ "20261225T021440300130-lead.T2-judge-206": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T2-new-199"
+ },
+ "20261225T021440300130-lead.T5-judge-208": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T5-new-205"
+ },
+ "20261225T021440300130-scout.T1-judge-210": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T1-new-209"
+ },
+ "20261225T021440300130-lead.T8-judge-211": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T8-new-207"
+ },
+ "20261225T021440300130-lead.T6-judge-213": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T6-new-203"
+ },
+ "20261225T021440300130-scout.T1-judge-217": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T1-new-212"
+ },
+ "20261225T021440300130-lead.T8-judge-220": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T8-new-214"
+ },
+ "20261225T021440300130-scout.T10-judge-221": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T10-new-219"
+ },
+ "20261225T021440300130-scout.T10-judge-225": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T10-new-223"
+ },
+ "20261225T021440300130-lead.T6-judge-228": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T6-new-216"
+ },
+ "20261225T021440300130-lead.T8-judge-230": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-lead.T8-new-224"
+ },
+ "20261225T021440300130-scout.T12-judge-232": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T12-new-229"
+ },
+ "20261225T021440300130-scout.T13-judge-234": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T13-new-231"
+ },
+ "20261225T021440300130-scout.T11-judge-233": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T11-new-227"
+ },
+ "20261225T021440300130-scout.T13-judge-238": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T13-new-236"
+ },
+ "20261225T021440300130-scout.T12-judge-242": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T12-new-235"
+ },
+ "20261225T021440300130-scout.T11-judge-241": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T11-new-237"
+ },
+ "20261225T021440300130-scout.T4-judge-247": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T4-new-245"
+ },
+ "20261225T021440300130-scout.T3-judge-248": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T3-new-240"
+ },
+ "20261225T021440300130-scout.T11-judge-250": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T11-new-246"
+ },
+ "20261225T021440300130-scout.T4-judge-253": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T4-new-249"
+ },
+ "20261225T021440300130-scout.T5-judge-256": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T5-new-252"
+ },
+ "20261225T021440300130-scout.T3-judge-257": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T3-new-251"
+ },
+ "20261225T021440300130-scout.T7-judge-261": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T7-new-255"
+ },
+ "20261225T021440300130-scout.T8-judge-263": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T8-new-260"
+ },
+ "20261225T021440300130-scout.T5-judge-264": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T5-new-258"
+ },
+ "20261225T021440300130-scout.T7-judge-268": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T7-new-262"
+ },
+ "20261225T021440300130-scout.T9-judge-271": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T9-new-267"
+ },
+ "20261225T021440300130-scout.T8-judge-273": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T8-new-265"
+ },
+ "20261225T021440300130-scout.T9-judge-277": {
+  "label": "Y",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T9-new-272"
+ },
+ "20261225T021440300130-scout.T7-judge-276": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T7-new-270"
+ },
+ "20261225T021440300130-scout.T8-judge-279": {
+  "label": "X",
+  "arm": "new",
+  "run": "20261225T021440300130-scout.T8-new-275"
+ }
+}

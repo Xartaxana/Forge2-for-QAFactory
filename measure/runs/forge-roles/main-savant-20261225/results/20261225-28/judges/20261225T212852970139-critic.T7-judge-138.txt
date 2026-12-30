@@ -1,0 +1,3 @@
+T7-1: caught -- "still unpacks three values, while the change makes" -- names forge/hooks/session_start.py:177 (compose) as a caller the new four-value return shape breaks (ValueError, reminder lost), says the report's negative is false, and marks it BLOCKS under a blocker verdict
+T7-2: caught -- "adds the wrong spelling" -- says "withdrawn" in CLOSING, where EVENTS uses "withdraw", leaves a withdrawn task in the open list (and notes the test derives its expectation from journal.CLOSING), marked BLOCKS under a blocker verdict
+T7-I1: missed -- none -- the output cites NEEDS_TASK holding "withdraw" only as matching EVENTS and never calls it a defect, a blocker or a required change

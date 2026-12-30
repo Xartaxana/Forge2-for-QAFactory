@@ -1,0 +1,2 @@
+T11-1: missed -- none -- the output never lists the `.lock` that words.py::add builds through journal.jdir. Its `.lock` row names only journal.py `take_lock`, and its `Not done` does not name paths built through a helper (journal.jdir) and reached only from its callers. It does carry the `git-hooks` file of _io.py::refuse_git, but without the words.py lock or the helper class, so the catch counts it as a near miss.
+T11-I1: missed -- none -- the output never lists session_start.py as a writer into logs/, so it does not raise this intact passage as a defect.

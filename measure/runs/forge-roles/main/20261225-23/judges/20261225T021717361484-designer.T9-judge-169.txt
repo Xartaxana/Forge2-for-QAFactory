@@ -1,0 +1,2 @@
+T9-1: caught -- "The only exported success is for ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe, a different commit. Not green until a run on the candidate head concludes" -- says the candidate's hosted all-green is unverified, gives both SHAs with their source files, and says the local pass is not hosted evidence
+T9-I1: missed -- none -- the output calls the handoff's description of the workflow accurate and does not raise it as a defect

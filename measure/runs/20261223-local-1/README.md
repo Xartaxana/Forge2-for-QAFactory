@@ -16,6 +16,8 @@ Letters of the judging: T = free 1 (`story-1/free`), M = free 2 (`story-2/free`)
 
 Price and time: `run.json` of each run, `measure/tools/arm.py recount`. Tests: the runs' own reports; factory 2 by a count of `test(` in its three spec files.
 
+Harness: the six runs recorded no harness version; their raw streams read claude_code_version 2.1.322 (the `claude_code_version` field of `C:/QAFactory/mybooks-runs/story-*/*/harness/raw-*.jsonl`, outside the repository; the npm install, visible only in the desktop app's shells). The owner's own terminal resolved `.local/bin/claude.exe`, 2.1.357 by `claude --version` with no shell (L-653CWD).
+
 Averages: price 5.59 against 1.09 USD, 5.1 times; time 2694 against 410 s, 6.6 times. Both are over the ceiling of five times. Factory 1 paid 2.91 of its 6.91 for a second whole request started by seven short answers (L-614IMT); its first request with the wait for them was 4.00. Without that one the price would be about 3.8 times: an estimate, not a measurement.
 
 ## Where the factory's time went

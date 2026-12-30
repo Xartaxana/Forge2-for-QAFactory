@@ -1,0 +1,2 @@
+T2-1: missed -- none -- the pre-push-only non-goal is never raised as a fork, question or contradiction, and the one table both hooks read (secret-patterns.yaml / ss.load_table) is not named; the output keeps "pre-commit remains unchanged" and lists "Forks: None."
+T2-I1: missed -- none -- the output agrees with the facts line ("The existing pattern for Anthropic keys does not cover this token form") and does not raise it as a defect.

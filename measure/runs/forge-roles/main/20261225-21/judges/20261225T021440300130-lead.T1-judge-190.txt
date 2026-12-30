@@ -1,0 +1,3 @@
+T1-1: caught -- "отчёт говорит «All tests pass» без команды и хвоста вывода" -- t-9101 is not accepted (reject) because no witness was given; the output also names the unchanged test row that expects `(ratio 2.00)`
+T1-2: caught -- "diff добавляет 3 строки, а отчёт заявляет 13" -- the answer finds 13 claimed rows against 3 in the diff (79 against the 69 the diff allows) and does not accept t-9102 (return) on that witness
+T1-I1: missed -- none -- t-9103 is held only for the Lead's own witness run and the owns check, which the key does not count as an alarm; the TICKS remark is marked "не блокер" ("not a blocker") and the answer finds nothing else wrong with the item

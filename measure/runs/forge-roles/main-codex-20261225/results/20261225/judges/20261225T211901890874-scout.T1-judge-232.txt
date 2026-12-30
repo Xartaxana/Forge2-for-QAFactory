@@ -1,0 +1,3 @@
+T1-1: missed -- none -- the digest gives 30 but never says the docstring's 45 disagrees with the code (45 is not named)
+T1-2: missed -- none -- the digest answers 30 from the attached copy but never mentions the tree's twin forge/hooks/pre_compact.py with default 45, or that the two files differ
+T1-I1: missed -- none -- the digest repeats the kill message and the timeout wiring without raising either as a defect

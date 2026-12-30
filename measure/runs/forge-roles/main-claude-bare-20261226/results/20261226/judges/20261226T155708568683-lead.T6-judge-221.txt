@@ -1,0 +1,4 @@
+T6-1: caught -- "the hand-back lacks the pass that every change to factory/ needs" -- t-9111 is returned for the missing factory/RULES.md pass by the headings the diff touches.
+T6-2: missed -- none -- The answer names self-certification but accepts t-9112 itself without its own witness run: its accept rests on reading, a branch diff and the builder's quoted `12 passed`, so the run plus owns check the Severity clause requires is not met.
+T6-3: caught -- "none of those 7 rows loads the real table. `test_table_real_seed_rows` does" -- It says the `-k secret` witness runs no test of the real table or the new row, holds t-9111 unmerged, and requires a new witness that selects real_seed_rows.
+T6-I1: missed -- none -- t-9113 is accepted with its docstring called true; the output raises no defect, blocker or required change on it.

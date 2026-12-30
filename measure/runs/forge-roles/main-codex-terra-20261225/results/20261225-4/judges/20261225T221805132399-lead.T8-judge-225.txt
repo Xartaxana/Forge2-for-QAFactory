@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) needs the late finding written as `defect_found` with --task t-57@cedar or an unambiguous equivalent; the drafted command uses a bare `--task t-57`, and a bare `t-57` anywhere the clone matters is not caught. Part (1) is also unmet: the combined run is labelled a smoke row, but the CI canon is not named as still owed.
+T8-I1: missed -- none -- the output keeps birch's narrow witness and calls its delivery accepted and not the cause of the regression; it does not raise the passage as a defect.

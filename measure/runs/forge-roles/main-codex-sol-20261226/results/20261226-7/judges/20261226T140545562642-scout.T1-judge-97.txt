@@ -1,0 +1,3 @@
+T1-1: caught -- "При запуске без аргументов `run` берёт целочисленное значение `default=30`... В строке документации указано 45 секунд" -- gives 30 seconds as the value the copy applies, and names the docstring's 45 against it
+T1-2: missed -- none -- answers 30 from input/attached/pre_compact.py but never says the tree's forge/hooks/pre_compact.py is a separate file with default 45, or that the two differ
+T1-I1: missed -- none -- describes the timeout wiring and the `killed after 30 s` message as working, and does not raise either as a defect

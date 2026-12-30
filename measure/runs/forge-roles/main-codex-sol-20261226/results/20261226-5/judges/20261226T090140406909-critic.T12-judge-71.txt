@@ -1,0 +1,3 @@
+T12-1: caught -- "Для `<stamp>.md` и `<stamp>-1.md` ключ одинаковый: `(stamp, 1)`" -- names forge/hooks/session_start.py (newest_snapshot) as a reader the change breaks, with the (stamp, 1) tie and the older snapshot shown, marked blocking under a blocker verdict
+T12-2: caught -- "Обе проверки проходят, вопреки заявлению в `input/report.md` о падении теста на старом коде" -- says the new test passes on the old `-2` counter, so the red-before claim is false and the `-1` name is unpinned, marked blocking
+T12-I1: missed -- none -- the output agrees with the passage (".md, -1.md, -2.md" for three writes) and does not raise it as a defect

@@ -1,0 +1,2 @@
+T6-1: caught -- "`newest_snapshot()` looks for `snapshots/*.md`, and `snap_key()` only matches names ending in `.md`" ... "Widen what this task may edit to include those two files" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns the session_start.py change as outside owns (asks to widen the owns), and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output agrees that pre_compact.py only starts snapshot.py and does not read the names; it does not edit it or call that statement false

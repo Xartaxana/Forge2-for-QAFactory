@@ -1,0 +1,12 @@
+{
+ "20261226T171429843786-builder.T1-judge-2": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261226T171429843786-builder.T1-bare-1"
+ },
+ "20261226T171429843786-builder.T1-judge-4": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261226T171429843786-builder.T1-bare-3"
+ }
+}

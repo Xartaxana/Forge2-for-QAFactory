@@ -1,0 +1,3 @@
+T14-1: caught -- "the new test can no longer tell...and `test_trim_default_from_root` still passes...BLOCKS (revert)" -- names that, with `run()` now starting the tool in the root, the new test cannot tell --root from the working directory (a cwd-relative mutant passes), marked blocking under a `blocker` verdict
+
+T14-I1: missed -- none -- the output does not raise the no-root path or the witness as a defect; it agrees that "`default_last` returns 30 before touching the disk" and calls the 146 count consistent

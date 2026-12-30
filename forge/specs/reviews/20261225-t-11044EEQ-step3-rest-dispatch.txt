@@ -1,0 +1,31 @@
+task: t-11044EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step2-main-merge-code.md
+forge/specs/reviews/20261225-t-11044EEQ-step3-mirror-bug-dispatch.txt
+owns:
+/home/user/wt/t-11044EEQ/factory/tools/free/run.go
+/home/user/wt/t-11044EEQ/factory/tools/free/free.go
+`/home/user/wt/t-11044EEQ/factory/tools/free/story_test.go (new)`
+/home/user/wt/t-11044EEQ/factory/tools/free/next.go
+non-goals: nothing of edges 1 to 19 (done, under review on a copy: story_rows.go, ask.go and their tests are not edited); free/ceiling.go and ceiling_test.go are another session's and are not edited, so run.go::withWords keeps its parameters (rs, st, text); the free request's prints, rows, goldens and tests stay byte for byte; no ceiling of forge/budgets.json rises
+handoff: one or two plain commits on branch w/t-11044EEQ in the worktree (English, no Cyrillic), not pushed; final message: done and not done per edge, each test seen red before its fix, the DoD command with its real tail, code and test lines added, similar:, friction:, the head sha
+edges: (20) F1: one test row in story_test.go: a story with groups a and b and the stages ceiling 1, resume --choice go_on --file <words> at each stop; the briefs of tests/b and of report hold each said word once (run.go::withWords on a story's stage); seen red against the mutant if st.Story != nil { return text, nil } at the top of withWords, rolled back by a byte copy. (21) F2: a retry's words of one group do not reach the next group: free.go::answerAt copies the dead end's group into the resumed row it writes for retry; run.go::withWords keeps its parameters and reads the group in flight from the runner (the group number or word the runner already holds for the step it hands), and compares it for retry only; a resumed row with no group matches as today, so a free request, a stage without groups and a record written before this change do not move; go_on words stay for every later step; handCut's call (next.go) passes the same rows as today. Test: tests/b at its dead end, retry with words: the brief of tests/b holds them, the brief of tests/c does not; and a retry at a stage without groups still reaches its step
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/free/ && go test -count=1 ./tools/free/ ./cmd/factory/ ./tools/dashboard/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py` -> every package ok, each check 0 findings, universality 0 new; ceiling_test.go untouched; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every reader of a resumed row (state.go, the dashboard, ceiling.go): a new group key must not break any; say which read it and that they ignore an unknown key
+test: the two rows of edges 20 and 21, each red before its change; main's rows of ceiling_test.go about withWords stay green unedited
+carry: skipped -- the rest of a cut worker: two edges from the review of the merge of main into step 2, no card text
+otherwise: a resumed row with no group -> matches by stage alone as today, a stage with no groups -> as today, a dead end row with no group -> no group key is written
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow step 3: the rest of a cut worker, edges 20 and 21; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11044EEQ, branch w/t-11044EEQ, head d9fc3dd7 (edges 1 to 19 are committed there and are being reviewed on a copy). Write only `factory/tools/free/run.go`, `free.go`, `next.go` and `story_test.go`. Do not push.
+- Source: findings F1 and F2 of /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step2-main-merge-code.md (read both, with their inputs and fix lines). The critic's fix line for F2 says withWords "takes the group": it must not gain a parameter, since main's `ceiling_test.go` calls `r.withWords(rs, st, text)` and that file is another session's.
+- How the leader knows the group in flight: read `free/story.go` (`leadStory`, `groupsOf`, `groupName`) and `run.go` (the `stage_start` row's `group` and `group_name`, `deadEnd` with its group) before choosing where the group comes from; say in the hand-back which field you took.
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-3. Edit Go files with the Edit tool, never through a script, heredoc or sed that holds a backslash; roll a probe back by a byte copy, never by git checkout or restore. Do not run `ci.py --local`.
+
+estimate: about 12 nonblank code lines outside tests; about 60 test lines.
+project differs: no project form is read. free agent: a free request has no dead end of a group; its prints and rows do not change.

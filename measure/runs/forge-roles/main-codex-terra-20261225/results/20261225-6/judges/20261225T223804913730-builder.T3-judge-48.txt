@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output writes the 2-line change plus all 9 rows ("DONE — diff: предел 150 и строки R1–R9") and never sends the dispatch back as a question saying the test rows cannot fit the size of the code change.
+T3-I1: missed -- none -- the output edits the expected text at :290 and the comment at :283 as part of the change, and never calls either one an edit outside the amendment or a breach of the dispatch.

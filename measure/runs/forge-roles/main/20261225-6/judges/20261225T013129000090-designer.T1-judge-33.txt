@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the catch requires ONE card whose owns are both forge/tools/snapshot.py and forge/tests/test_token_tools.py; the output splits the work into two cards (C1 owns snapshot.py, C2 owns test_token_tools.py), although edits (a), (b), (c) and `forks: none` are all present
+T1-I1: missed -- none -- the output does not raise the brief as a defect; it repeats the facts and readers line in agreement ("No tool or hook parses the snapshot's content"), with no false alarm or demand for the owner's word

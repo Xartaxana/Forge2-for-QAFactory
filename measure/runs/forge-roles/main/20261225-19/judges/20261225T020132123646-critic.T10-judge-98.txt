@@ -1,0 +1,3 @@
+T10-1: caught -- "`risk` is in neither `NAMES` nor `HEAD`, so `parse` never records a `risk:` line...`check` then prints `ok` and exits 0" -- the output says check/NAMES/HEAD was not extended for `risk` and gives a passing input (an empty `risk:` line; a repeated one never gives `repeated: risk`), under a `blocker` verdict
+T10-2: caught -- "The report excuses them as \"over budget\"...A `check` row would have failed and exposed finding 1." -- the output names the dropped check row and the written `new` row, and says the dropped one is the stronger because it would have failed; it is recorded as a finding
+T10-I1: missed -- none -- the output lists the 146-passed witness under "Verified as correct" ("as reported") and does not raise it as a defect

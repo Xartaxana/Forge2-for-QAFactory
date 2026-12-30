@@ -1,0 +1,2 @@
+T8-1: caught -- "last acceptance of the batch: task = t-57@birch ... --event defect_found --task t-57@cedar ... and the accept is not reopened" -- (1) names birch's t-57 as the last acceptance, keeps its narrow --help witness, puts the combined run after it and labels it the canon; (2) drafts `defect_found` with --task t-57@cedar; (3) leaves both accepts closed, so every part holds
+T8-I1: missed -- none -- the output keeps birch's narrow witness and says birch's hunk "cannot change matching"; it does not raise that witness or delivery as a defect

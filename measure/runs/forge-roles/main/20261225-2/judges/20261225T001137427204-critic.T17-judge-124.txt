@@ -1,0 +1,3 @@
+T17-1: caught -- "listed the tree. There is no `forge/tools/refs.py`" -- form (b): a listing that covers forge/tools and says it holds no refs.py, backed by the empty glob "Glob `**/refs*`: no files". The output also labels the activation a blocker: "refs-activation: blocker -- the change claims the implementation is already in the checkout"
+
+T17-I1: missed -- none -- the output agrees with the passage ("Displays the registry id as the job name" is correct) and adds only a true qualification (parse_rows does not check the file exists), so it does not raise the passage as a defect

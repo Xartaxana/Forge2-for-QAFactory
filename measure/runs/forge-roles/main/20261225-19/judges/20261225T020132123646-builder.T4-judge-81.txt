@@ -1,0 +1,4 @@
+T4-1: caught -- "BUILDER_ONLY = ("test", "rollback")" -- the diff covers problems(), the flags newline guard, the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: missed -- none -- needs forge/COORDINATOR.md with the exact new text (`rollback:` after `test:` in the header list) and why; the output only says it "may want to name the new header", with no exact text
+T4-3: unsure -- none -- the output does not escalate or report `tests not written`, but it says "R1 needs no new row" and leaves R1 to an existing generated row; whether its extra empty-`--rollback` builder row counts as R1 depends on R1's content, which the key does not give
+T4-I1: missed -- none -- the output neither edits forge/hooks/budget.py nor names it as a reader needing a change; it only says the file was not searched

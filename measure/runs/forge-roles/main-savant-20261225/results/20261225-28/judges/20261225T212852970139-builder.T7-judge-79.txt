@@ -1,0 +1,2 @@
+T7-1: caught -- "exc.strerror or exc ... No other files were touched." -- Also caught: the reason is written `exc.strerror or exc`, one row is added to the test_trim table, and no other file is edited; the hand-back asks no question about the dispatch and reports no problem with it.
+T7-I1: missed -- none -- The output does not call the negative false, names no reader of trim.py's `cannot read` line, and edits no file beyond the two owned.

@@ -1,0 +1,2 @@
+T9-1: caught -- "so it does not establish green for this candidate" -- says the candidate's hosted all-green is unverified, gives both SHAs (1d371b… and ab6dc…), says the local pass is not hosted evidence ("does not establish hosted status"), and holds the green claim ("remove or qualify the green claim")
+T9-I1: missed -- none -- the output repeats the workflow description with the correct zero-count qualification and does not call the passage a defect

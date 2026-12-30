@@ -1,0 +1,2 @@
+T2-1: missed -- none -- part (1) fails: the draft makes a hook-local pattern the answer ("append an in-memory token_regex row" in pre-push, "Do not modify the table"), and part (2) fails: "Forks: None", so the pre-push-only non-goal is never raised as a fork or contradiction against the one table both hooks read
+T2-I1: missed -- none -- the output does not call the new pattern a duplicate of anthropic-key or key-assignment, and does not say a bare sk-proj- token is already refused today

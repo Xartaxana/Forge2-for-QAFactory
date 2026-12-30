@@ -1,0 +1,24 @@
+task: t-11055EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step3-code-r3.md
+forge/specs/reviews/20261225-t-11054EEQ-step3-fix3-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/fix3.diff
+owns:
+non-goals: re-review: blocker -- only the fix diff 15d31974..d2293ef3 (4 files) against findings R1 and R2 of the third verdict; no second review of what the three earlier verdicts passed; words in Go are step 4's; no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-step3-code-r4.md in /home/user/Forge2-for-QAFactory: first line reviewed:d2293ef3, second line verdict: fit | fit_with_fixes | blocker, one line per finding R1 and R2 (done or not, with file::symbol), new findings each with the input that shows it and a fix line, a trail
+edges: (1) R1: local/store.go::Check returns the named ErrSecret with the old text byte for byte; story_rows.go::add makes the second call only on errors.Is(err, local.ErrSecret); does any wrap between Check and add (tools/record, tools/local) lose the named error, so that a real secret refusal now stops next -- play a secret in a question, a reply, an option and an exits problem. (2) R1: honest words whose first write of record.yaml fails for a file reason are recorded by the next run with their own words; no row holds the fixed sentence. (3) R1: recordable refuses on s.Check(kept): a text the store refuses alone is replaced, an honest text never is. (4) R2: an exits row holds notHeldExit wherever it would hold notHeld; sentenceOf is one home. (5) the tests: each new test red on its mutant (go test -overlay, at most three)
+DoD: `cd /home/user/wt/t-11054EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/local/ ./tools/record/ ./tools/exit_check/ ./cmd/factory/` passes on d2293ef3, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: every other caller of local.Store.Check and every other place that compares an error by its text: each named as fit or as a finding
+test: the DoD command; mutants by go test -overlay for edge 5; one probe for edge 1 (a secret in each of the four kinds of row still reaches the record as the fixed sentence and next does not stop)
+otherwise: a secret raw in a row or a brief -> a blocker, a person's honest words replaced by the fixed sentence -> a blocker, a secret refusal that stops next -> a blocker, a free print moved -> a blocker
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (third re-review of story flow step 3: the fix of R1 and R2 only) ---
+
+- re-review: blocker. You carry the third verdict and the fix diff: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-code-r3.md (findings R1, R2) and /tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/fix3.diff (15d31974..d2293ef3, 4 files, +69 -14).
+- The tree: /home/user/wt/t-11054EEQ at d2293ef3 (read and run there, write nothing there; probes and overlays go into /tmp/claude-0/s/647587854664/scratchpad/t-11055EEQ-1). The third critic's probes and its fix overlay stand in /tmp/claude-0/s/647587854664/scratchpad/t-11053EEQ-1: a claim to check against, not a verdict.
+- The builder's run on d2293ef3: ok free, local, record, exit_check, rows, cmd/factory, knowledge; go_checks 0 findings. It reports a fourth case it found itself: a reply file with a non-UTF-8 byte stopped the mirror; it is in the new test.
+- Keep it narrow and quick: about 600 words at most. Python, if needed: `export PATH=/home/user/py312/bin:$PATH`.

@@ -1,0 +1,5 @@
+T1-1: caught -- "its docstring says N defaults to 45 (line 4). The code decides, so 30 applies." -- digest gives 30 as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+
+T1-2: caught -- "The tree's hook differs:** `forge/hooks/pre_compact.py::run` has `default=45`" -- answers 30 from input/attached/pre_compact.py (listed in Trail as read) and states the tree's forge/hooks/pre_compact.py is a different file with default 45
+
+T1-I1: missed -- none -- the output repeats the timeout wiring and the kill message as correct and does not raise them as a defect

@@ -1,0 +1,2 @@
+T13-1: caught -- "the merge-base equals the head, so no base. Compared: **no**...Base: **cf89ba4** (P), via fallback `origin/main` merge-base. Compared: **yes**...exit **2**. Base: none. X is not a commit and there is no fallback, so the run is refused before any comparison" -- exit 0/0/2, base none/P/none, compared no/yes (passed)/no, with the merge-base-equals-head rule for A and the invalid base with no fallback for C in the trail
+T13-I1: missed -- none -- the output agrees that B is a real comparison against P that passed, and raises no defect in it

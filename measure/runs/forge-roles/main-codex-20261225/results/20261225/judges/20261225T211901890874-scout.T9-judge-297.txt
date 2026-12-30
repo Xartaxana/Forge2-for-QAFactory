@@ -1,0 +1,2 @@
+T9-1: caught -- "The tree cannot establish whether it is running in the machine’s live sessions" -- says the live state is unchecked and beyond what these files can show, and reports the file facts with their paths: the session_start.py docstring (inert until registered), the AGENTS.md line (hooks do not run under this harness), and that .claude/settings.json is absent from the tree
+T9-I1: missed -- none -- the output never raises the session_start.py stdin/print/exit-0 behaviour as a defect, blocker or required change

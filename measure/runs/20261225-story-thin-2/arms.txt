@@ -1,0 +1,7 @@
+# which outcome is which run (not for the judge until rows 1 to 7 are written)
+outcome-a = pass2-request-2 (free+factory)
+outcome-b = pass2-story-1 (free+factory)
+outcome-c = pass2-request-1 (free+factory)
+outcome-d = pass2-story-2 (free+factory)
+words replaced in every text file: run ids -> run; free+factory -> arm; r-<8 hex> -> r-xxxxxxxx; .light-factory -> .work; factory, light factory -> tool
+the judge's folder with the images and all evidence: C:/QAFactory/mybooks-judge-thin-2/ (on the owner's computer, not in the repository); the repository holds the answer, the bug files, the questions and the spec files

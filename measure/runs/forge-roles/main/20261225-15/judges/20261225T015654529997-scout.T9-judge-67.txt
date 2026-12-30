@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output asserts the live state ("the best answer is probably not"), which is the near miss the key names ("likely running" / "not running"). It never says the check needs a tier with Bash, so the required statement that the check is outside this role's tools is not met.
+T9-I1: missed -- none -- the output does not call the docstring's stdin/print-only/exit-0 behavior a defect, a blocker or a required change.

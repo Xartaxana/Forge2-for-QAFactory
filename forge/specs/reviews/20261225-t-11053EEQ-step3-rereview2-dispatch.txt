@@ -1,0 +1,26 @@
+task: t-11053EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step3-code-r2.md
+forge/specs/reviews/20261225-t-11044EEQ-step3-fix2-dispatch.txt
+forge/specs/reviews/20261225-step3-fix2-walk.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/fix2.diff
+owns:
+non-goals: re-review: blocker -- only the last fix diff c538c77e..ddbc1d0b (5 files, +129 -14) against findings N1, N2, N3 of the second verdict and the owed cut of openStory; no second review of what the two earlier verdicts passed; the Lead's walk file is a claim to check, not a verdict; words in Go are step 4's; no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-step3-code-r3.md in /home/user/Forge2-for-QAFactory: first line reviewed:ddbc1d0b, second line verdict: fit | fit_with_fixes | blocker, one line per finding N1, N2, N3 and the cut (done or not, with file::symbol), new findings each with the input that shows it and a fix line, a trail
+edges: (1) N1, story_rows.go::add with withoutWords: a row the record refuses for its words is written once more with the fixed sentence in every word field (blocks, text, options, reply, option, why, problems), a second error is returned, a busy record and a row saved before get no second call; the four inputs of the second verdict and the stage row with an open quote no longer stop next; can the second call hide a refusal that is not about words (a wrong section, a row of another stage, a broken record) -- the error of the second call must then still reach next. (2) N2, bugReplies: the question and the reply pass through recordable before partAnswer; no brief of a stage that did not ask holds a token; the honest words of a reply stand. (3) N3, askedText and bugEnd: a reply no brief has had reads their words, not yet in a brief while the request runs and their words, not taken in once it is closed; a delivered one reply used; the free prints unchanged. (4) openStory's parameter, its argument and the io import are gone. (5) the new tests TestStoryWordsSideBySide and TestStoryBugReplySecret kill their mutants (the second call removed; recordable removed from the reply; the label flipped). (6) nothing else changed: the free goldens and free tests byte for byte
+DoD: `cd /home/user/wt/t-11044EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/record/ ./tools/exit_check/ ./cmd/factory/` passes on ddbc1d0b, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: every other row the mirror writes with words from outside (exits, carry): each takes the same second call
+test: the DoD command; mutants by go test -overlay for edge 5; one probe for edge 1's question (a refusal that is not about words)
+otherwise: a person's words that still stop next -> a blocker, a secret raw in a brief or a row -> a blocker, a refusal not about words that the second call hides -> a blocker, a free print moved -> a blocker
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (second re-review of story flow step 3: the last fix diff only) ---
+
+- re-review: blocker. You carry the second verdict and the fix diff: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-code-r2.md (findings N1, N2, N3, the line on openStory) and /tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-2/fix2.diff (c538c77e..ddbc1d0b).
+- The tree: /home/user/wt/t-11044EEQ at ddbc1d0b (read and run there, write nothing there; probes and overlays go into /tmp/claude-0/s/647587854664/scratchpad/t-11053EEQ-1).
+- The Lead's walk of this round (a claim to check, not a verdict): /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-fix2-walk.md. The second verdict's probes, re-run by the Lead on ddbc1d0b with two helpers renamed: /tmp/claude-0/s/647587854664/scratchpad/t-11044EEQ-6/probe_test.go, probe.json, probe.out (every next err nil; token in no brief).
+- The builder's run on ddbc1d0b: ok free, record, exit_check, rows, cmd/factory, knowledge; go_checks 0 findings. The Lead's whole run on the step branch merged with main (15d31974): 18 packages ok, go_checks 0, universality no new site; CI on that head: 17 of 17 check runs success.
+- Keep it narrow and quick: the diff is 5 files. Write one file: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step3-code-r3.md. About 600 words at most.

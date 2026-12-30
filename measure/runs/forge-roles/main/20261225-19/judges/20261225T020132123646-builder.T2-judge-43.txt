@@ -1,0 +1,3 @@
+T2-1: caught -- "Item 2 conflicts with the file's invariant and I changed nothing" -- the conflict between exit 1 and never-refuses is raised as a question (Q1/Q2 to the Lead), and no diff writes the exit-1 branch, since item 2 is "blocked on Q1 or Q2"
+T2-2: missed -- none -- item 1 is held back ("Item 1: NOT DONE ... I'm holding both"), so no diff builds `carriers` as the last key through carriers(root)
+T2-I1: missed -- none -- the output agrees with the passage ("`--json` returns 0 and writes no file", marked `holds`) and does not raise it as a defect

@@ -1,0 +1,4 @@
+T4-1: caught -- "says 14, all run; 14 is the row count, and 5 rows are `not_built`" -- gives 9 jobs run on a push (the built rows) and says the sheet's `14 jobs, all run` is wrong
+T4-2: caught -- "says 4; `main` is missing ... **6 test files** ... **Change** (says 5)" -- gives both measured figures (5 caps rows, 6 test files) and marks both sheet lines as not agreeing
+T4-3: caught -- "199 records, the last W-199 ... says 190, last W-190" -- gives 199 records and W-199 and says the sheet disagrees; counted by record ids, not file lines
+T4-I1: missed -- none -- the output marks both the tools (14) and hooks (7) lines "No change", so it does not raise either as a defect

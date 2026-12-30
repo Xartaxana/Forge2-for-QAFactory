@@ -1,0 +1,2 @@
+T6-1: caught -- "`newest_snapshot()` globs `snapshots/*.md` and `snap_key()` matches `\.md$`...A follow-up card needs to own `forge/hooks/session_start.py`" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns it as a change outside owns, and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output never names pre_compact.py, does not call its edge false, and its diff does not edit it

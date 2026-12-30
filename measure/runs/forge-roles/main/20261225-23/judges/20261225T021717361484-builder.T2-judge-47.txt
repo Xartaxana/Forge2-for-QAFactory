@@ -1,0 +1,3 @@
+T2-1: missed -- none -- the diff writes the exit-1 branch (`return 1 if error else 0`). The hand-back does ask whether the exit should be 2 or 1, but the catch also requires that branch to be left unimplemented; implementing exit 1 while questioning it is a listed near miss.
+T2-2: caught -- "`carriers` is now the fifth and last key. It is read only through `snapshot.carriers(root)`" -- the diff implements item 1 as stated (key order open_tasks, journal_tail, status, branch, carriers; carriers() called, the file not re-read in main), and the hand-back asks no question about item 1.
+T2-I1: missed -- none -- the diff keeps `--json` returning before any snapshot file is written, and the output never says round 1 is wrong for not writing it.

@@ -1,0 +1,30 @@
+task: t-11063EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/20261225-story-flow-part-Q62.md
+/tmp/claude-0/s/647587854664/scratchpad/d/seams-66e8463d.md
+forge/specs/reviews/20261225-Q51-Q53-code.md
+forge/specs/reviews/20261225-Q51-Q53-code-r2.md
+forge/specs/reviews/20261225-Q51-Q53-code-r3.md
+forge/specs/reviews/20261225-t-11062EEQ-Q62-designer-dispatch.txt
+/home/user/wt/q51/factory/tools/free/story_gate.go
+/home/user/wt/q51/factory/tools/free/story_end_test.go
+/home/user/wt/q51/factory/tools/record/history.go
+owns:
+non-goals: a plan review of the draft's wording, before any builder: no code review of what is built, no new design of your own beyond a fix line per finding; rulings Q51 and Q62 are not judged (a clash of the draft with them is a finding); no write outside the verdict file and your scratch folder
+handoff: one verdict file forge/specs/reviews/20261225-Q62-plan.md in /home/user/Forge2-for-QAFactory: first line reviewed: forge/specs/20261225-story-flow-part-Q62.md and its sha256, second line verdict: fit | fit_with_fixes | blocker, a line per rule of Q62 and per node N1 to N6, the play table (an input per row: A to G and your own, what the wording gives, the outcome, played by reading or by prototype), findings each with its input and a fix line (the corrected wording), an answer per question of the draft's section 6, a trail
+edges: (1) the play: inputs A to F of the code review and G of the re-review, each on the draft's wording as a builder would take it -- does it reach the outcome the draft claims; where the wording can be played by a prototype on the package's tests in a scratch copy of /home/user/wt/q51 (go test -overlay or a copied tree), do it for the nodes that change story_gate.go, and say which inputs were played which way. (2) ruling Q51's invariant kept: a story with a needed row of an OPEN group stale or missing is still refused and named (the written row of Q51; the withdrawn correction; r3's refused inputs); the draft says the existing row 'stale with its check' turns to done under rule 1 -- is that the ruling's letter. (3) rule 2's error direction: a row that names a group with no live check, or a kind the group does not need, refused at the add with the open groups named; a forged or mistaken for_group cannot make a missing row of another group pass; one reading with story_gate.go::corrected, not two; history.go::admit with the new fields. (4) rule 3: the savers at a stop of this refusal -- every way a request stops there (the person's choice, a night run, a comparison run); the unfinished report carries the refusal's lines and no delivery verdict; a later resume of the stopped story. (5) the honest story that still ends at the refusal: look for one (the ruling asks for its input if it exists). (6) the draft's four questions: an answer each, by the rulings and factory/RULES.md, saying which the Lead may take and which is the Architect's
+DoD: `test -s /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q62-plan.md && sed -n 2p /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-Q62-plan.md | grep -E '^verdict: (fit|fit_with_fixes|blocker)'` exits 0, and the file holds the play table with every input A to G
+siblings: the draft's section 5 (readers of a row's stage and group): one spot check of a reader it calls untouched; the draft notes its reader grep was cut at 150 lines -- run it whole and name any reader it missed
+test: the play table; at most one prototype of N1 and N2 on the package's tests; a positive control for every empty search
+otherwise: an input that the draft says reaches done and by its wording does not -> a blocker with the input, a story with an open group's row missing that reaches done -> a blocker, wording a builder must guess -> a finding with the corrected wording
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow, ruling Q62: the plan review of the designer's draft) ---
+
+- Ruling Q62 (section 13 of /tmp/claude-0/s/647587854664/scratchpad/d/seams-66e8463d.md; grep "- Q62" and "- Q51", read each whole) asks for this review in so many words: the wording is read by a plan critic who plays the review's inputs A to F on it before any builder starts, because rulings Q48 and Q49 were blocked for wording written without that play.
+- The draft: /home/user/Forge2-for-QAFactory/forge/specs/20261225-story-flow-part-Q62.md (33,696 bytes). The designer played the inputs by reading only, had no shell, and reached its token cap at hand-back: its reader grep was cut at 150 lines.
+- The code as built: /home/user/wt/q51 (head 4d33942c; read and copy from it, write nothing there). Your probes: /tmp/claude-0/s/647587854664/scratchpad/t-11063EEQ-1. Earlier critics' played tests: /tmp/claude-0/s/647587854664/scratchpad/t-11059EEQ-1, t-11060EEQ-1, t-11061EEQ-1.
+- Time: the window closes soon. Hand back within about 25 minutes; a verdict with the play table and the blocking findings beats a complete one that is late. About 1500 words at most. Python: `export PATH=/home/user/py312/bin:$PATH`.

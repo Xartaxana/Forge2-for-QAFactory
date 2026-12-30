@@ -1,0 +1,7 @@
+walk W17 at 2026-12-26T00:22:01.140Z
+seeded: arm free at 2026-12-26T01:22:02
+  POST /api/cart -> 201 body "{"id":1,"bookId":3,"quantity":1,"sessionId":"e7bb3969-...","userId":null,"createdAt":"2026-12-26T00:22:02.502Z","updatedAt":"2026-12-26T00:22:02.502Z"}"
+  cookie bookstore_session_id = e7bb3969-... httpOnly=true; sessionId in the body equals it: true
+part: sessionId in the body equals the cookie -> met
+part: the cookie is HttpOnly -> met
+seen: yes

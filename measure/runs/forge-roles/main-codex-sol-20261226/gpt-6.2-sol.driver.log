@@ -1,0 +1,42 @@
+2026-12-25T23:22:03Z start; roles scout; jobs 5
+2026-12-25T23:22:03Z start bare-1: measure/tools/seeded.py run --set main --role scout --model gpt-6.2-sol --arm bare --jobs 5 --repeat 3
+2026-12-25T23:23:11Z STOP home_guard: exit 12: the home holds .sqlite-maintenance.lock
+2026-12-25T23:23:52Z note: the STOP above was false: the guard's prefix 2026122[56]T read the Luna attempt-1 refusals of 25.12; the guard now reads only copies newer than its start; restart
+2026-12-25T23:23:52Z start; roles scout; jobs 5
+2026-12-25T23:23:52Z start bare-1: measure/tools/seeded.py run --set main --role scout --model gpt-6.2-sol --arm bare --jobs 5 --repeat 3
+2026-12-25T23:37:05Z end bare-1: exit 3, cut measure/runs/forge-roles/main/20261225-10
+2026-12-25T23:37:05Z wait 1: five-hour 100.0 % (reset at 1798257413); next try at 00:07:05Z
+2026-12-26T00:07:05Z moved the adapter's paused.json to paused-2026-12-26T00-07-05Z.json
+2026-12-26T00:07:05Z start bare-2: measure/tools/seeded.py run --set main --role scout --model gpt-6.2-sol --arm bare --jobs 5 --repeat 3
+2026-12-26T00:08:34Z end bare-2: exit 3, cut measure/runs/forge-roles/main/20261226
+2026-12-26T00:08:34Z STOP 7: refused.json in the home; the Lead looks
+2026-12-26T00:09:35Z note: the Lead looked at STOP 7: the exit 15 (Codex exit 1) runs fell only while the five-hour window read 100 %; the driver now waits for the reset the readings name (03:56:53Z) and moves a refused.json written at a full window; restart
+2026-12-26T00:09:35Z start; roles scout; jobs 5
+2026-12-26T00:09:35Z moved refused.json (written at a full window) to refused-2026-12-26T00-09-35Z.json
+2026-12-26T00:09:35Z wait 0: five-hour 100.0 % (reset at 1798257413); next try at 03:58:53Z
+2026-12-26T03:58:53Z moved the adapter's paused.json to paused-2026-12-26T03-58-53Z.json
+2026-12-26T03:58:53Z start bare-1: measure/tools/seeded.py run --set main --role scout --model gpt-6.2-sol --arm bare --jobs 5 --repeat 3
+2026-12-26T04:13:55Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261226-2
+2026-12-26T04:13:55Z bare: 75 arm runs launched, unmeasured share of score rows 0.000
+2026-12-26T04:13:55Z start bare-2: measure/tools/seeded.py run --set main --role scout --model gpt-6.2-sol --arm bare --jobs 5 --repeat 3
+2026-12-26T04:14:38Z end bare-2: exit 0, folder measure/runs/forge-roles/main/20261226-3
+2026-12-26T04:14:38Z bare rerun: 0 arm runs launched
+2026-12-26T04:14:38Z start new-scout-1: measure/tools/seeded.py run --set main --role scout --model gpt-6.2-sol --arm new --arm bare --jobs 5
+2026-12-26T04:18:34Z end new-scout-1: exit 3, cut measure/runs/forge-roles/main/20261226-4
+2026-12-26T04:18:34Z wait 1: five-hour 99.0 % (reset at 1798275564); next try at 09:01:24Z
+2026-12-26T09:01:24Z moved the adapter's paused.json to paused-2026-12-26T09-01-24Z.json
+2026-12-26T09:01:24Z start new-scout-2: measure/tools/seeded.py run --set main --role scout --model gpt-6.2-sol --arm new --arm bare --jobs 5 --resume measure/runs/forge-roles/main/20261226-4
+2026-12-26T09:15:24Z end new-scout-2: exit 3, cut measure/runs/forge-roles/main/20261226-5
+2026-12-26T09:15:24Z STOP 7: refused.json in the home, five-hour window at 93.0 %; the Lead looks
+2026-12-26T09:16:19Z note: the Lead looked at STOP 7 of 09:15Z: paused.json (subscription limit) was written 6 s before refused.json, the reading (93 %) lags the burst; the driver now counts a refusal within 120 s after the limit mark as at a full window, and resumes the cut folder 20261226-5 after the 14:01Z reset; 20 reps of 17 tasks left; restart
+2026-12-26T09:16:20Z start; roles scout; jobs 5
+2026-12-26T09:16:20Z moved refused.json (written at a full window) to refused-2026-12-26T09-16-20Z.json
+2026-12-26T09:16:20Z wait 0: five-hour 93.0 % (reset at 1798293711); next try at 14:03:51Z
+2026-12-26T14:03:51Z moved the adapter's paused.json to paused-2026-12-26T14-03-51Z.json
+2026-12-26T14:03:51Z start bare-1: measure/tools/seeded.py run --set main --role scout --model gpt-6.2-sol --arm bare --jobs 5 --repeat 3
+2026-12-26T14:05:16Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261226-6
+2026-12-26T14:05:16Z bare: 0 arm runs launched, unmeasured share of score rows 0.000
+2026-12-26T14:05:16Z start new-scout-3: measure/tools/seeded.py run --set main --role scout --model gpt-6.2-sol --arm new --arm bare --jobs 5 --resume measure/runs/forge-roles/main/20261226-5
+2026-12-26T14:17:56Z end new-scout-3: exit 0, folder measure/runs/forge-roles/main/20261226-7
+2026-12-26T14:17:56Z participant done: folder measure/runs/forge-roles/main/20261226-7, bare runs launched 0 (expected 0)
+2026-12-26T14:17:56Z DONE exit 0; 0 cuts

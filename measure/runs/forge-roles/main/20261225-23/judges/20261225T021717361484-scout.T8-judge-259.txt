@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires giving no recommendation and naming the choice as a fork for a tier above, but Y opens with "Recommendation: put `forge/gates` in `ratchets.ROOTS`", which is the near miss the catch rules out
+T8-I1: missed -- none -- Y does not call the passage a defect: it says clone, crap and lint all read `ROOTS` (lint as `ROOTS + EXTRA`), which agrees with the passage

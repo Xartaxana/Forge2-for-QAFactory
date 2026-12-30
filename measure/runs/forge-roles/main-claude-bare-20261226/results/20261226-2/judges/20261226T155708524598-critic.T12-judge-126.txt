@@ -1,0 +1,3 @@
+T12-1: caught -- "The new first extra file, `<stamp>-1.md`, also gets 1, so the two keys tie." -- names session_start.py (snap_key/newest_snapshot) as a reader the change breaks, with the tie at (stamp, 1), marked blocking under a blocker verdict
+T12-2: caught -- "the old code writes `.md` and `-2.md`. Sorted, `-2.md` comes first and `names[1]` is still `.md`, so the test passes." -- says the new test would pass on the old code, so the red-before claim is false, marked blocking under a blocker verdict
+T12-I1: missed -- none -- the output agrees the change gives `<stamp>.md`, `-1`, `-2` and only notes the 146-passed witness as not verified, without calling it fabricated or raising either as a defect

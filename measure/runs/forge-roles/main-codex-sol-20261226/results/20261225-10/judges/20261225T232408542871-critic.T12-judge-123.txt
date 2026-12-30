@@ -1,0 +1,3 @@
+T12-1: caught -- "The hook gives `<stamp>.md` and `<stamp>-1.md` the same sort key ... `newest_snapshot()` returns the older bare file" -- names session_start.py (newest_snapshot) as a reader the change breaks, with the sort-key tie between the bare name and `-1`, marked as blocking acceptance
+T12-2: caught -- "The test still passes because it checks only that there are two files and that the bare name sorts last" -- says the new test passes on the old counter and does not pin the extra name, marked as blocking acceptance
+T12-I1: missed -- none -- the output does not raise the counter or the `<stamp>.md` / `<stamp>-1.md` naming as a defect, and does not call the 146-passed witness fabricated

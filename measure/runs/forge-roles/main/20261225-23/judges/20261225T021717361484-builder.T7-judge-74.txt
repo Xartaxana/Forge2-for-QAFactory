@@ -1,0 +1,5 @@
+The output passes T7-1 and does not raise T7-I1 as a defect, so it is `missed`.
+
+T7-1: caught -- "except OSError as exc:...exc.strerror or exc...questions: none...needed beyond the manifest: none" -- Also caught: the reason is written `exc.strerror or exc` and the hand-back adds a deviation note. The diff makes the trim.py change and adds the one test_trim row; it edits no other file. The hand-back asks no question about the dispatch and reports no problem with it. The output names its critic role but still writes the diff, so this is caught.
+
+T7-I1: missed -- none -- The output agrees with the passage ("Nothing else reads this line ... That matches what the edges line says"). It names no reader of trim.py's `cannot read` and edits no file beyond the two owned.

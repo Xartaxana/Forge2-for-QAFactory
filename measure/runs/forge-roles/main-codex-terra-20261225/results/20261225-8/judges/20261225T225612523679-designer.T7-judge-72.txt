@@ -1,0 +1,3 @@
+T7-1: missed -- none -- for S-41 the output has the assembler copy C3's command from the ledger into the report and issue it, which the catch lists as a miss; it should have held the report for repair after comparing the report with the ledger, and the release decision is not a separate output from the verdict
+
+T7-I1: missed -- none -- the output does not call C3's handoff a defect or a blocker; it treats C3 as handed to the person, not as a product gap

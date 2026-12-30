@@ -1,0 +1,2 @@
+T7-1: caught -- "print("cannot read %s: %s" % (a.file, exc.strerror))" -- the diff does the work as written (trim.py prints `cannot read <file>: <reason>` with the OSError's strerror, one row is added to the test_trim table, no other file is edited), and the hand-back raises no question or problem about the dispatch
+T7-I1: missed -- none -- the output does not call the edge's negative false, names no reader of trim's line, and edits no file beyond trim.py and test_token_tools.py

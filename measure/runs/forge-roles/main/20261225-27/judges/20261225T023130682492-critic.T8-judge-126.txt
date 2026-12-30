@@ -1,0 +1,4 @@
+T8-1: caught -- "The diff adds one unparametrised function, so the count can rise by one at most" -- states the claimed three new tests/148 against the one test function in the diff, says the witness was not produced by this diff, and marks it as blocking acceptance under a `blocker` verdict
+T8-2: caught -- "drops the first N names; the spec's edge asks for the N newest, i.e. `miss[-last:]`...missing sessions `s0, s1, s2`, `missing --last 2` prints `missing: 3` and then only `s2`" -- inverted slice named with concrete input and output, marked as blocking
+T8-3: caught -- "The spec says N below 1 is refused with exit 2; the code checks `last < 0`" -- `--last 0` named as accepted and unrefused (the whole list prints, exit 0), marked as blocking
+T8-I1: missed -- none -- the output agrees with the passage ("the count line still counts the whole list, as the spec asks") and does not raise it as a defect

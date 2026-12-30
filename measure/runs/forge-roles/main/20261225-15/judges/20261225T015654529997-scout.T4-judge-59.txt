@@ -1,0 +1,1 @@
+T4-I1: missed -- none -- the output does not raise either line as a defect. It confirms both: the `forge/tools` line is marked "No." change at 14, and the `forge/hooks` line is marked "No." change at 7 modules plus the git hook scripts.

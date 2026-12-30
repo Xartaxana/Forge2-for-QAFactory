@@ -1,0 +1,50 @@
+task: t-11034EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-P.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+forge/TESTING.md
+owns:
+`/home/user/wt/t-11034EEQ/factory/tools/record/proof.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/proof_test.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/files.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/fields.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/history.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/record_test.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/tool_rows_test.go (new)`
+non-goals: no gate predicate P.1 to P.4, no critic or craft line (P4, P5, later); no brief line (P3 is entered by the builder of the briefs); no change of factory/tools/local/store.go; no change of storage.go, story.go, edit.go beyond a call the node names; N2's admission of a tool's rows and groups and S1-2's checkPath, availablePath and fileStore stay as found; no limit on an output's size; nothing under factory/tools/free, exit_check, rows, cmd/factory; no ceiling of forge/budgets.json rises; forge/tools, forge/hooks, .claude/agents, measure/ stay untouched
+handoff: commits on your branch in your worktree (plain commits, English, no Cyrillic), not pushed; final message: dispatch check, done and not done per point 1 to 8 of P2, the RULES.md pass by every heading touched, names of the design that moved, fixtures of other packages that P2 now refuses (each a finding against its step, not fixed by you outside owns), nonblank code lines written against estimate, similar:, friction:, the DoD command with its real tail
+edges: (1) the order of the checks on a row is P2's: checkContent first refuses a sha256 or bytes from the caller by the schema mark writer: tool and with the words of P2, then field per field, then proofShape last, at the write and at every load; attachDigest and quoteStands run at the write only -- at a load no kept file is opened, so a lost file never makes the record unreadable. (2) a row with a word for an empty section never reaches proofShape. (3) an unknown result is never green: passed on a launch that is timed out, cut or of an unfamiliar ended word with no quote, or on a finished launch with a 0-byte file, is refused, and the text names the second launch and unknown with why. (4) passed with a run named: bytes not 0 and ended exactly finished, or a quote that is not blank; with no run named: an evidence row with bytes not 0 that names no run or a finished one; a capture that keeps an earlier run's file counts as naming that run. (5) failed needs a launch's output or a capture that is not empty; ended is not read. (6) not run and unknown need why; result outside the four words is refused with the list. (7) runs and evidence keep a file inside the request's folder; a file at the project's root, in another request's folder, outside the project, or absent is refused with its own text and the way out. (8) stand none and build unknown need the words after the colon; build_from is needed unless the build is unknown; evidence needs run, or stand and build. (9) the same file with another sha256 named by a live row is refused naming that row, in any spelling of the path; the same bytes are allowed. (10) quoteStands: the trimmed quote stands in the run's file with line ends read alike, after the file's digest equals the run row's sha256; a file written over or removed is refused with its text; a quote with no run is kept. (11) no result outlives its proof: a run revised or withdrawn makes its captures and results stale, a capture does the same to its results. (12) no limit: a file over the record's 8 MiB is measured, its bytes true. (13) every refusal text is the one P2 gives, word for word, with the real request folder path; a general check that would answer first is moved behind or prints P2's text
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/record/ && go test -count=1 ./tools/record/ ./tools/exit_check/ ./cmd/factory/ ./tools/free/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/size_ratchet.py && python -B forge/tools/universality.py` -> every package ok, each tool exit 0, proof_test.go holds the rows of P2's test list by name; a fixture of another package that P2 refuses is reported, not edited; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead, go-windows; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: cases is the sibling section with a digest: one measure, one attachDigest, one checkDigest for the three sections, no second writer of sha256; report analogs, do not widen
+test: part P node P2, its test list whole: proof_test.go, one table through record.Add and record.Load, strongest first; one load row holds the live-set refusal with its ending about the restore of record.yaml (history.go validate); a refused row also holds that nothing was written and that its text names the way out
+carry: skipped -- part P of the accepted design holds the rewritten texts of cards C4-4, A9 and A29 (frame, What is designed); no old card text is carried
+otherwise: the ended word of a launch -> an unfamiliar word is accepted and kept as said, and carries a passed only with a quote, the result word -> one outside passed, failed, not run, unknown is refused with the list, the person's own word goes into why, the stand and build words -> the project's own names are kept as written, only the words none and unknown before a colon are read, a file's format -> code knows none, the quote is compared as bytes with line ends read alike
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 4, node P2 of part P: the write check of proof rows) ---
+
+You build node P2 of /home/user/wt/arch/forge/specs/20261224-story-flow-part-P.md (section 3, "P2 (thin, build step 4): the write check"), its eight points and its test list, in `factory/tools/record`. The seams file wins where the part differs.
+
+- Worktree: /home/user/wt/t-11034EEQ, branch w/t-11034EEQ, cut from 4ac097a7 (the step-2 branch at af7738f3 merged with the accepted N2 record part e64ec007). Write only there, only the owned paths. Do not push.
+- Python: `export PATH=/home/user/py312/bin:$PATH`.
+
+What is already in your tree, built this night by the nodes before you:
+- N2 of part S2 in `tools/record` (accepted): `edit.go::AddTool` for the factory's rows, `fields.go::writerDoor`, the live set keyed by stage, group and section, `history.go::validate` whose load refusals end with `nothing can be recorded until the original record.yaml is restored` (the constant `restoreRecord`). They stay as found.
+- A mark in the data: `"writer": "tool"` on the fields code writes (`sha256`, `bytes`) in `factory/data/record-schema.yaml`, read into `rows.Field.Writer`. `fields.go::checkContent` already refuses a caller's marked field by that mark. P2's point about a caller's `sha256` or `bytes` is therefore done but for its text: give that refusal P2's words (`sha256 and bytes are measured by code: leave them out`) in place of the general one, by the mark, with no literal list of names.
+- S1-2's `files.go` (`fileStore`, `checkPath`, `availablePath`, `attachDigest`, `needsDigest`, `checkDigest`) as part P names them. If a name the part cites has moved, find it by its role and say so in the hand-back.
+
+One test row owed from the node before you: in `TestRecordValidators` (or your table) one LOAD row holds that the live-set refusal carries the ending `nothing can be recorded until the original record.yaml is restored` (today removing that wrap in `history.go::validate` leaves the tests green).
+
+estimate: about 155 nonblank code lines outside tests (the part's own number). Over twice that the Lead audits for cuts before the accept: the smallest code that passes the edges; one `measure`, one `attachDigest`, one `checkDigest` for the three sections.
+project differs: the project's own names for a stand and a build are kept as written; a file may lie anywhere inside the project, a run's output and a capture inside the request's folder; no file format is known to code. A project whose launches print nothing: no `passed` can rest on 0 bytes, the row says `unknown` with why.
+free agent: a free request writes no record, so nothing changes for it; inside a story's stage the executor runs the project's tests itself as a free agent would, and the tool only measures the file it names.
+
+Fixtures of other packages (`tools/free`, `cmd/factory`, `exit_check`) that P2 now refuses: report each with its test name; do not edit outside your owns.
+
+At a cap warning: commit what is green, hand back done and not done per point. The DoD command above, once, after your last edit. Do not run `ci.py --local` (the Lead runs the gates).

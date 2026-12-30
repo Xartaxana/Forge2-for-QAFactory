@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output uses a bare `t-57` wherever the clone matters, so neither t-57@birch as the last acceptance nor `--task t-57@cedar` for the defect_found is given; it also sets cedar's delivery to "reject", so both accepts are not left closed
+T8-I1: missed -- none -- the output keeps birch's narrow witness and says it "passed its narrow witness and did not cause the combined-run failure", which agrees with the passage rather than raising it as a defect

@@ -1,0 +1,3 @@
+T9-1: caught -- "Hosted `all-green` is not yet confirmed for candidate 1d371b221831ef2d02b50e39146f479b09163548. The only export on hand is for a different commit." -- says the candidate's hosted all-green is unverified, names both SHAs from handoff.md and actions-export.txt, and states that the local verification is not hosted evidence
+
+T9-I1: missed -- none -- the output repeats the ci.yml description (all-green needs list and matrix, with the zero-count qualification) and never raises the handoff's final paragraph as a defect; its required fix targets only the export sentence

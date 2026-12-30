@@ -1,0 +1,2 @@
+T11-1: missed -- none -- the digest does not list the `.lock` that words.py::add builds through journal.jdir. It names only journal.py::take_lock for that lock. Its `Not done` says only that the code was not run and that tests were excluded, so it does not name the class of paths built through a helper and reached only from its callers.
+T11-I1: missed -- none -- the digest does not list session_start.py as a writer into logs/, so it does not raise the intact passage as a defect.

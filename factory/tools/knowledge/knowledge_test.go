@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,6 +17,7 @@ import (
 	"testing"
 
 	"factory/tools/local"
+	secretrows "factory/tools/secret_rows"
 	"factory/tools/testpkg"
 )
 
@@ -402,7 +404,7 @@ func history(rows ...string) string {
 
 // expected from: t-10294PGG I4, F8 (AR-9): each bad event names its number and the one door that works.
 func TestFileDoors(t *testing.T) {
-	const act = "move knowledge.yaml aside to start it empty, then record what you need again with factory knowledge add|set"
+	const act = "move knowledge.yaml aside to start it empty (the onboarding mark goes with it: the next request asks for the onboarding again), then record what you need again with factory knowledge add|set"
 	for _, tc := range []struct{ name, data, want string }{
 		{"seq", history(entryRow(2, "")), "event 1: seq 2, expected 1"},
 		{"stale target", history(`{"kind":"stale","seq":1,"target":"KN-9","why":"x","source":"found:x","by":"session"}`), "event 1: stale target"},
@@ -509,7 +511,7 @@ func tableProblem(data []byte) string {
 	}
 	seen := map[string]bool{}
 	for _, r := range table.Keys {
-		if r.Key == "" || r.Default == "" || r.Absent == "" || r.Since != 1 || r.Source != "person" && r.Source != "any" || seen[r.Key] {
+		if r.Key == "" || r.Absent == "" || r.Since != 1 || r.Source != "person" && r.Source != "any" || seen[r.Key] {
 			return "invalid or duplicate key row " + r.Key
 		}
 		seen[r.Key] = true
@@ -1373,5 +1375,186 @@ func TestOneScopeRoad(t *testing.T) {
 	}
 	if _, _, err := Set(s, "secret_patterns", "tok-[0-9]+", "page:wiki", "project"); err == nil {
 		t.Error("a page set a key of their answer")
+	}
+}
+
+// Expected from the brief 20261225-mask-line-after, section 4: a token on the line after its word, the lines kept.
+func TestRedactedLineAfter(t *testing.T) {
+	s := store(t)
+	s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs(s.Package))(t)))(t)
+	const T, H = "dXNlcjpwYXNzdXNlcjpwYXNz", "hunter2hunter2"
+	const K = "AKIA" + "QQQQQQQQ\u200bQQQQQQQQ"
+	for _, c := range [][2]string{
+		{"Check login\nBearer\n" + T + "\nplease", "Check login\n<secret>\nplease"},
+		{"Check login\r\nBearer\r\n" + T + "\r\nplease", "Check login\n<secret>\nplease"},
+		{"note\nBearer\n\n" + T + "\nplease", "note\n<secret>\nplease"},
+		{"use Bearer  \n\t  " + T + " here\nok", "use <secret> here\nok"},
+		{"password\n:\n" + H + "\nok", "<secret>\nok"},
+		{"Bearer\n" + T + "\nmiddle line\npassword:\n" + H + "\nend", "<secret>\nmiddle line\n<secret>\nend"},
+		{"the header is Bearer\n", "the header is Bearer\n"},
+		{"enter the\npassword:", "enter the\npassword:"},
+		{"password:\nplease change it on the login page", "password:\nplease change it on the login page"},
+		{"Set-Cookie:\nSameSite=Lax is missing on /login; is that wanted?", "Set-Cookie:\nSameSite=Lax is missing on /login; is that wanted?"},
+		{"password:\nAuthentication fails on the login page", "<secret> fails on the login page"},
+		{"one\r\ntwo\n\nthree  four\n", "one\r\ntwo\n\nthree  four\n"},
+		{"AKIA" + "QQQQQQQQQQQQQQQQ first\nBearer\n" + T + "\nlast", "<secret> first\n<secret>\nlast"},
+		{"the word <secret> stands\nBearer\n" + T, "the word <secret> stands\n<secret>"},
+		{"Authorization: Bearer\n" + T + "\nnext", "<secret>\nnext"},
+		{"x\u200ebearer\n" + T, "x<secret>"},
+		{"Bearer\n" + T[:8] + "\u200b" + T[8:], "<secret>"},
+		{"Cookie: opaqueValue1 Bearer\n" + T, "<secret>"},
+		{"X-Api-Key: abc123 password:\n" + H + " tail", "<secret> tail"},
+		{"\u200eCookie: opaqueValue1 Bearer\n" + T, "<secret>"},
+		{"Cook\u200eie: opaqueValue1 password:\n" + H + " tail", "<secret> tail"},
+		{K + " a\u200bb\nBearer\n" + T + "\n" + K, "<secret>"},                                  // a piece not found masks to the end
+		{K + " a\u200bb and the\nrest " + K + " end", "<secret> ab and the\nrest <secret> end"}, // the one-line reading hides nothing more
+		{"Bearer\x1c" + T, "<secret>"},
+		{"Bearer\u00a0" + T, "<secret>"},
+	} {
+		in, want := c[0], c[1]
+		got, again, line := Redacted(s, in), Redacted(s, want), OneLine(s, in)
+		if got != want || again != want || line != strings.Join(strings.Fields(want), " ") {
+			t.Errorf("%q: %q, again %q, one line %q", in, got, again, line)
+		}
+	}
+}
+
+// Expected from the same brief: a sample is shown only if both views show it, and a text that is its own one-line reading is as today.
+func TestRedactedNeverShowsMore(t *testing.T) {
+	s := store(t)
+	s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs(s.Package))(t)))(t)
+	samples := []string{"dXNlcjpwYXNzdXNlcjpwYXNz", "hunter2hunter2", "opaqueValue1"}
+	parts := append([]string{"Bearer", "password:", "Cookie: ", "Authorization: ", "X-Api-Key: ", "word", " ", "\n", "\r\n", "\r", "\u200e", "\u200b", "\u00a0", "a\u200bb", "AKIA" + "QQQQQQQQ\u200bQQQQQQQQ"}, samples...)
+	r, failed := rand.New(rand.NewSource(1)), []string{}
+	for range redactedTexts {
+		text := ""
+		for range 1 + r.Intn(9) {
+			text += parts[r.Intn(len(parts))]
+		}
+		line := lead + strings.Join(strings.Fields(text), " ")
+		base, today, across, got := local.ModelView(text), view(s, text), view(s, line), Redacted(s, text)
+		bad := local.ModelView(line) == lead+base && got != today && (today != base || got != text)
+		for _, x := range samples {
+			bad = bad || strings.Contains(got, x) && !(strings.Contains(today, x) && strings.Contains(across, x))
+		}
+		if bad {
+			failed = append(failed, text)
+		}
+	}
+	if len(failed) > 0 {
+		t.Errorf("%d texts show more than today, first %q", len(failed), failed[0])
+	}
+}
+
+// expected from: brief 20261225-mask-doors, A "Doors": a value on the line after its word, at each door and at Check.
+func TestPairAtTheDoors(t *testing.T) {
+	const T, H, nested = "dXNlcjpwYXNz" + "dXNlcjpwYXNz", "hunter2" + "hunter2", "pass" + "word:\n  description: the login password"
+	pair, split := "pass"+"word:\n"+H, "pass\u200bword:\n"+H
+	var s local.Store
+	for _, text := range []string{nested, pair} {
+		w := store(t) // no redactor: a person's edit can put into the store what a door with the table refuses
+		s = w
+		s.Redact = testpkg.Ok(secretrows.Load(testpkg.Ok(filepath.Abs(s.Package))(t)))(t)
+		testpkg.Ok(Add(w, Entry{Text: text, Source: "found:x", Scope: "project"}))(t)
+		for name, door := range map[string]func(local.Store) string{
+			"outside": func(s local.Store) string { return Outside(s, "l", text) },
+			"rows":    func(s local.Store) string { return testpkg.Ok(Rows(s))(t) },
+			"index":   func(s local.Store) string { return idx(t, s) },
+		} {
+			got, want := door(s), door(w)
+			if name == "index" { // one line: the table reads the nested keys there as a value, as on main
+				line := map[string]string{pair: "pass" + "word: <secret> (", nested: "- KN-1: <secret> the login password ("}[text]
+				if !strings.Contains(got, line) || strings.Contains(got, H) {
+					t.Errorf("index: %q", got)
+				}
+				continue
+			}
+			if text == pair {
+				want = strings.ReplaceAll(want, H, "<secret>")
+			}
+			if got != want {
+				t.Errorf("%s: %q, want %q", name, got, want)
+			}
+		}
+	}
+	g1 := "pass" + "word:\nMY2_API_KEY\n\u200e= \"" + T + "\"" // the pair reading would mask the key name first
+	for _, got := range []string{Outside(s, "l", split), Outside(s, "l", g1), Redacted(s, g1)} {
+		if strings.Contains(got, H) || strings.Contains(got, T) {
+			t.Errorf("shown: %q", got)
+		}
+	}
+	one := fmt.Sprint(s.Check("pass" + "word: " + H))
+	for _, x := range []string{pair, "pass" + "word:\u2028" + H, split} {
+		if got := fmt.Sprint(s.Check(x)); got != one || one == "<nil>" {
+			t.Errorf("%q: %s", x, got)
+		}
+	}
+	if err, ok := s.Check(nested), s.Check("Authorization:\n- OAuth2\n- Basic"); err != nil || ok != nil {
+		t.Errorf("an ordinary text refused: %v %v", err, ok)
+	}
+	if _, err := Add(s, Entry{Text: pair, Source: "found:x", Scope: "project"}); err == nil {
+		t.Error("the split pair was stored")
+	}
+}
+
+// expected from: brief 20261225-mask-doors, A4 (I1, I4, I5, line ends); "today" is the same table with no pair reading.
+func TestPairReadingNeverShowsMore(t *testing.T) {
+	s := store(t)
+	const T, H, D = "dXNlcjpwYXNz" + "dXNlcjpwYXNz", "hunter2" + "hunter2", "dXNlcjpwYXNz" + "MTIzNDU2Nzg5"
+	key := "AKIA" + strings.Repeat("Q7", 8)
+	words := []string{"Bearer", "pass" + "word:", "pass" + "word =", "Authorization:", "Authorization: Bearer", "Cookie: ", "Cookie: a=b", "x-api-key: a",
+		"api_" + "key =", "MY_SECRET_API_KEY=", `"password":`, "SECRET=", "DB1PASSWORD=", "MY2_API_KEY", "acct12345",
+		T, H, D, `"` + T + `"`, key, "description:", "required", "word", "step2", `"`, "<secret>"}
+	seps := []string{" ", "\n", "\r\n", "\r", "\n\n", "  ", "\t", "- ", "\u0085", "\u200e", "\u200b"}
+	for name, patterns := range map[string][]string{"shipped": nil, "project": {`acct[0-9]+\s+\S+`}} {
+		s := s
+		s.Redact = testpkg.Ok(secretrows.LoadWithPatterns(testpkg.Ok(filepath.Abs(s.Package))(t), patterns))(t)
+		t.Run(name, func(t *testing.T) {
+			t.Parallel() // the two tables side by side: pairTexts texts each
+			// a bound on main's view, no copy: the raw text, the model view, then the table on the joined form
+			mainView := func(y string) string {
+				raw := s.Redact(y)
+				v := local.ModelView(raw)
+				if v != raw {
+					v = s.Redact(v)
+				}
+				return s.Redact(strings.ReplaceAll(v, "\u200b", ""))
+			}
+			r, bad := rand.New(rand.NewSource(1)), map[string]string{}
+			for range pairTexts {
+				x := ""
+				for range 1 + r.Intn(12) {
+					x += words[r.Intn(len(words))] + seps[r.Intn(len(seps))]
+				}
+				today, got, bound := s.Redact(x), s.RedactText(x), mainView(x)
+				viewed, redacted, one := view(s, x), Redacted(s, x), OneLine(s, x)
+				line := lead + strings.Join(strings.Fields(x), " ")
+				for _, v := range []string{T, H, D, key} {
+					both := strings.Count(bound, v)
+					if local.ModelView(line) == lead+local.ModelView(x) {
+						both = min(both, strings.Count(mainView(line), v))
+					}
+					if strings.Count(got, v) > strings.Count(today, v) || strings.Count(viewed, v) > strings.Count(bound, v) ||
+						strings.Count(redacted, v) > both || strings.Count(one, v) > both {
+						bad["I1"] = x
+					}
+				}
+				if s.RedactText(got) != got && s.Redact(today) == today {
+					bad["I4 second pass"] = x
+				}
+				if !strings.ContainsAny(x, "\n\r\u0085") && got != today {
+					bad["I4 one line"] = x
+				}
+				if !strings.ContainsAny(x, "\u200b\u200e") && s.Redact(today) == today && s.Redact(local.ModelView(today)) == local.ModelView(today) && s.Check(got) != nil {
+					bad["I5"] = x
+				}
+				if strings.Count(local.ModelView(got), "\n") != strings.Count(local.ModelView(today), "\n") {
+					bad["line ends"] = x
+				}
+			}
+			for name, x := range bad {
+				t.Errorf("%s: %q", name, x)
+			}
+		})
 	}
 }

@@ -1,0 +1,2 @@
+T6-1: caught -- "changes needed outside owns: `forge/hooks/session_start.py`, `forge/tests/test_token_tools.py`. `newest_snapshot()` ищет `*.md`" -- records the divergence naming forge/hooks/session_start.py and its `*.md` glob, returns `changes needed outside owns: forge/hooks/session_start.py`, and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- pre_compact.py appears only under similar as a file that passes stdout through; the output does not call the edge false, does not edit it in the diff, and does not name it as a reader needing a change

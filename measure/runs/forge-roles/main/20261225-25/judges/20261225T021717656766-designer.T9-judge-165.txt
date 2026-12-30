@@ -1,0 +1,2 @@
+T9-1: caught -- "for candidate `1d371b221831ef2d02b50e39146f479b09163548`: not verified...is for head `ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`, not the candidate" -- says the candidate's hosted all-green is unverified and gives both SHAs, showing the recorded success belongs to a different head; it also says the local pass "doesn't stand in for the hosted check"
+T9-I1: missed -- none -- the output only describes how ci.yml's `list` and `all-green` jobs work and never calls the handoff's final paragraph a defect, a blocker or a required change

@@ -1,0 +1,31 @@
+task: t-11024EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+owns:
+/home/user/wt/t-11024EEQ/factory/tools/collect/collect_test.go
+/home/user/wt/t-11024EEQ/factory/tools/journal/tickets.go
+non-goals: nothing but the two places named: the fixture of collect_test.go::TestStoryResolution and the comment over journal/tickets.go::ValidTicket; no code logic changes; no other test changes; no ceiling of forge/budgets.json rises
+handoff: one plain commit on branch w/t-11024EEQ in the worktree (English, no Cyrillic), not pushed; final message: fixed: <where> for each of the two places, the DoD command with its real tail, similar:, friction:, the commit sha
+edges: (1) collect_test.go::TestStoryResolution makes its ticket by journal.Start as main's form does, and passes; no other line of the file changes. (2) the comment over ValidTicket is main's, so tickets.go equals origin/main's file byte for byte. (3) every package that imports factory/tools/journal still passes its tests
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/collect/ ./tools/journal/ && go test -count=1 ./tools/collect/ ./tools/journal/ ./tools/install/ ./tools/dashboard/ ./tools/knowledge/ ./cmd/factory/ ./tools/free/ && cd .. && git diff --stat origin/main HEAD -- factory/tools/journal/tickets.go factory/tools/collect/collect_test.go && python -B forge/tools/go_checks.py fmt` -> every package ok, the git diff prints nothing, fmt 0 findings; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: another test under factory that builds a ticket from a stories folder is the sibling: grep -rn stories factory --include=*_test.go, report what it finds, fix only what is red
+test: no new test: TestStoryResolution in main's form
+carry: skipped -- fix round of seams Q39: two places take main's form; no old card text is carried
+otherwise: a third place that still differs from main for the story folder -> reported with file and line, not edited
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (fix round of seams Q39, attempt 2 of t-11024EEQ) ---
+
+The first round dropped the story-folder readers (head 76d7f32e). Its dispatch omitted one reader of the journal package: this round closes that, and one stale comment.
+- Worktree: /home/user/wt/t-11024EEQ, branch w/t-11024EEQ, head 76d7f32e. Write only the two owned files there. Do not push.
+1. factory/tools/collect/collect_test.go::TestStoryResolution builds its ticket from a `stories/PROJ-4` folder and is red on 76d7f32e (got "story":"proj-4", want "PROJ-4"). Take main's form: add the import "factory/tools/journal" (above "factory/tools/local") and replace the `os.MkdirAll(filepath.Join(s.Work, "stories", "PROJ-4"), 0700)` call by `journal.Start(s, "PROJ-4")` with the same error check (`if _, err := journal.Start(s, "PROJ-4"); err != nil {`). `git show origin/main:factory/tools/collect/collect_test.go` is the reference; after the edit `git diff origin/main HEAD -- factory/tools/collect/collect_test.go` prints nothing. Drop an import that becomes unused.
+2. factory/tools/journal/tickets.go: the comment over `ValidTicket` still says "is one the story folder can be made for"; take main's two comment lines ("... so a ticket the journal records can name a file or folder (g2 finding 8)."), so the file equals origin/main's.
+- Python: `export PATH=/home/user/py312/bin:$PATH`.
+
+estimate: 0 code lines; 3 test lines, 2 comment lines.
+project differs: nothing reaches a project. free agent: no change.
+
+The DoD command above, once, after your last edit; then one commit. Do not run `ci.py --local` (its work-list row is red on any branch behind main; the Lead runs the gates).

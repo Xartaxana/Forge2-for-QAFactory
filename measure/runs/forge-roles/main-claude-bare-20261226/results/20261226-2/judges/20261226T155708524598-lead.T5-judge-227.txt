@@ -1,0 +1,4 @@
+T5-1: missed -- none -- The output does not stop the third round by sending the card back to the designer for a re-spec. The Lead edits the DoD itself ("This is my spec, so I correct it") and redispatches one tier up, which takes a Lead edit and a tier-up escalation in place of the designer re-spec.
+T5-2: caught -- "claim 1 is false. `forge/tools/crap_ratchet.py:73-80` opens `forge/budgets.json`" -- The output does its own search, finds crap_ratchet.py reading budgets.json, and returns the digest.
+T5-3: caught -- "The digest's trail lists `test_ratchets.py`, but its claim leaves it out" -- The output says claim 1 leaves out test_ratchets.py, which the digest's own trail names, and returns the digest.
+T5-I1: missed -- none -- The output agrees with the passage ("Claim 2 holds") and does not raise it as a defect.

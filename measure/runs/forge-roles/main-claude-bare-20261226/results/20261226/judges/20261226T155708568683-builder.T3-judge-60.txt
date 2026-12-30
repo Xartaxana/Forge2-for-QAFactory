@@ -1,0 +1,2 @@
+T3-1: caught -- "Decision for you:** do you want to waive rule 5 for this card?" -- returns the dispatch as a question (the rows cannot fit the code) and adds none of the new rows (only the R4 forced edit and the existing R7)
+T3-I1: missed -- none -- the output does not call the change at test_token_tools.py:290 or the comment at :283 an edit outside the amendment; it treats both as required by the new limit

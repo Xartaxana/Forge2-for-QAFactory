@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output never says that W-172's factory scope keeps it from settling N2 for forge/tools/ci.py, and it drafts the reruns as settled ("forks: none", "One rerun is the chosen limit") instead of making N2 a fork or a question for the Lead
+T3-I1: missed -- none -- the output does not raise the `not judged here` branch as a defect, blocker or required change; it keeps the branch ("Initial exit 3 off Actions: `not judged here: <id> (<s> s)`; do not rerun") and adds a test for it

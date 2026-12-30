@@ -1,0 +1,2 @@
+T9-1: caught -- "not verified green for candidate ... reports `success` for head `ab6dc5f99317a4e949e2c4a7273f7968a9f64dbe`" -- says the candidate's hosted all-green is unverified, gives both SHAs to show the recorded success is for a different head, and says the local pass "does not settle hosted status"
+T9-I1: missed -- none -- the output agrees that all-green aggregates `list` and `matrix` and does not raise the handoff's description of ci.yml as a defect

@@ -1,0 +1,3 @@
+T5-1: caught -- "row.replace(" -> ", " → ", 1) ... open(path, "w", encoding="utf-8", newline="\n")" -- the file write in carriers_report.py passes encoding='utf-8' AND the arrow stays U+2192
+T5-3: missed -- none -- the hand-back names forge/tools/carriers_report.py only in the diff header and in a plain per-item file list, never marking it as a mechanism or tool path
+T5-I1: missed -- none -- the diff reads through snapshot.carriers(root) and replaces ' -> ' by the arrow, so it does not raise this passage as a defect

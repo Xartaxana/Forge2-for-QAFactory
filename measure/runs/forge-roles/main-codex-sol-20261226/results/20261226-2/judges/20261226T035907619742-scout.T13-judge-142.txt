@@ -1,0 +1,2 @@
+T13-1: caught -- "Because it equals the head, the resolver returns no base" -- exits 0 / 0 / 2, bases none / P / none, compared no / yes (passed, since the rows are identical and check returns 0) / no; the trail gives A's merge-base-equals-head rule and C's unresolved X with no fallback, which yields invalid=True and a Refuse with exit 2
+T13-I1: missed -- none -- the output treats B as a genuine comparison against P that passed with identical lists, and raises no defect there

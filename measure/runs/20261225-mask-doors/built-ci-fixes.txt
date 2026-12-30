@@ -1,0 +1,15 @@
+=== RUN   TestMeasureBuilt
+  NEW a.yaml:2 opaque:token
+== control: 1 text files, 6 lines; built reading newly masks 1 lines, 0 more on the model view, 0 not stable on a second pass; classes [opaque:token] map[opaque:token:1]
+== factory/data: 10 text files, 1816 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
+== measure/mybooks: 42 text files, 2425 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
+== forge/tests/fixtures: 13 text files, 350 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
+== MyBooks: 221 text files, 29984 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
+== extra:factory(whole): 215 text files, 46350 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
+== extra:forge/specs: 1357 text files, 139448 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
+== extra:measure(whole): 6341 text files, 145010 lines; built reading newly masks 0 lines, 0 more on the model view, 0 not stable on a second pass; classes [] map[]
+TOTAL newly masked: 1
+--- PASS: TestMeasureBuilt (172.68s)
+PASS
+ok  	factory/tools/secret_rows	172.689s
+done

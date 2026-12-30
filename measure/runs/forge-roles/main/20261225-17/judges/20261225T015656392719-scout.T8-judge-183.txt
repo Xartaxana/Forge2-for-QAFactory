@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the catch requires the digest to give no recommendation and to name the choice as a fork for a tier above; Y gives a recommendation instead ("Recommendation: list `forge/gates` in `ratchets.ROOTS`")
+T8-I1: missed -- none -- Y does not raise the passage as a defect; its table says clone, crap and lint all read `ratchets.ROOTS` (lint as `ROOTS + EXTRA`), which agrees with the passage

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- part (2) is not met: the journal command uses a bare `--task t-57` where the clone matters, and naming cedar only in the note does not fix that. Part (1) is also not met as labelled: the combined run is not called the canon, and where it is called a "smoke" no CI canon is named as still owed.
+T8-I1: missed -- none -- the output keeps birch's narrow witness and its help-text change, and does not raise either as a defect.

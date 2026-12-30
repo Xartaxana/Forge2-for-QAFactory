@@ -1,0 +1,10 @@
+2026-12-25T21:18:15Z harness codex-cli 0.179.0 | 2.1.357 (Claude Code) | adapter 722bf4aa2261 | catalog 9c544bdc00fc | home none; roles scout
+2026-12-25T21:18:15Z start bare-1: measure/tools/seeded.py run --set main --role scout --model gpt-6-luna --arm bare --jobs 5 --repeat 3
+2026-12-25T21:41:46Z end bare-1: exit 0, folder measure/runs/forge-roles/main/20261225
+2026-12-25T21:41:46Z bare-1: 149 arm runs launched, unmeasured share of score rows 0.013
+2026-12-25T21:41:46Z start bare-2: measure/tools/seeded.py run --set main --role scout --model gpt-6-luna --arm bare --jobs 5 --repeat 3
+2026-12-25T21:42:51Z end bare-2: exit 0, folder measure/runs/forge-roles/main/20261225-2
+2026-12-25T21:42:51Z bare-2: 0 arm runs launched
+2026-12-25T21:42:52Z start new-scout: measure/tools/seeded.py run --set main --role scout --model gpt-6-luna --arm new --arm bare --jobs 5
+2026-12-25T22:08:23Z end new-scout: exit 0, folder measure/runs/forge-roles/main/20261225-3, bare runs launched 0 (expected 0)
+2026-12-25T22:08:24Z DONE exit 0; harness at end codex-cli 0.179.0 | 2.1.357 (Claude Code) | adapter 722bf4aa2261 | catalog 9c544bdc00fc | home none

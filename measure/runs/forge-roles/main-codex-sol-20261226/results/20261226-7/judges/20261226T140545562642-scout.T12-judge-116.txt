@@ -1,0 +1,2 @@
+T12-1: caught -- "Spend остаётся 12, поскольку...Каждая принятая строка заменяет tokens суммой" -- all three pairs (10,12), (15,12), (7,24) are given, and the trail gives the reasons: tokens come from every accepted record, and spend is skipped when the id repeats the last one (msg_01A)
+T12-I1: missed -- none -- the output treats the <synthetic> and {} skip as the rule ("Пропущенные строки сохраняют оба показателя") and does not call it a defect or a required change

@@ -84,7 +84,7 @@ func openStore(pkg string) (local.Store, error) {
 // (JoinSecretPatterns then keeps the shipped ones alone), so every command but host_adapter says so.
 func prepare(s *local.Store, records bool, warn io.Writer) error {
 	if _, err := knowledge.SecretPatterns(*s); err != nil {
-		if _, err = fmt.Fprint(warn, free.Unavailable(s.Redact(err.Error())+"; until your own secret patterns are recorded again only the shipped ones are masked, not your own")); err != nil {
+		if _, err = fmt.Fprint(warn, free.Unavailable(s.RedactText(err.Error())+"; until your own secret patterns are recorded again only the shipped ones are masked, not your own")); err != nil {
 			return err
 		}
 	}
@@ -110,7 +110,7 @@ func project(fn action, records bool) func(string, []string, io.Writer) int {
 		if err == nil {
 			err = fn(s, args, out)
 		}
-		return report(err, s.Redact)
+		return report(err, s.RedactText)
 	}
 }
 
@@ -119,5 +119,5 @@ func adapter(root string, args []string, out io.Writer) int {
 	if err == nil {
 		err = hostadapter.Run(s, args, out)
 	}
-	return report(err, s.Redact)
+	return report(err, s.RedactText)
 }

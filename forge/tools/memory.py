@@ -1,13 +1,14 @@
 # card: L-97
 """The contents of past conversations and one word search over them and the registries (forge/specs/20261223-memory-find-spec.md):
-standard library only, no database, no model, no network (owner's word W-713VHO). A tool of the Lead and the Architect on this
-machine (W-290); no dispatch depends on it.
+standard library only, no database, no model, no network. A tool of the Lead and the Architect on this
+machine; no dispatch depends on it.
 
 memory.py [--root D] [--memory D] refresh
 memory.py contents [--since YYYY-MM-DD]
 memory.py find --ru "<term>; <term>" --en "<term>; <term>" [--since D] [--limit N]     (`none`: the explicit pass for a language)
 
-Every command refreshes first. Writes only <memory>/text/ (the texts are private, W-265: never inside a git work tree).
+Every command refreshes first. Writes only <memory>/text/ (the texts are private: never inside a git work tree).
+Outside the forge's home (key forge_home false) `find` with no archive at the default path searches the registries only.
 Exit: 0 done (a miss too), 2 refused (flags, folder).
 """
 import argparse
@@ -28,6 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(TOOLS))
 sys.path[:0] = [TOOLS, os.path.join(os.path.dirname(TOOLS), "hooks")]
 import band  # config_base: the one place of the host's folder (AR-13)
 import journal  # take_lock: the one OS lock
+import project  # the one reader of the project data file
 import words  # the one reader of the owner-words registry
 import worklist  # the one reader of the work list
 from hio import io as HIO  # the one rule for the main checkout
@@ -65,8 +67,12 @@ def lp(path):
     return "\\\\?\\" + path if os.name == "nt" and not path.startswith("\\\\") else path
 
 
+def default_dir(main):
+    return os.path.join(os.path.dirname(main), "memory-archive")
+
+
 def memory_dir(flag, main):
-    got = flag or os.environ.get("FORGE_MEMORY") or os.path.join(os.path.dirname(main), "memory-archive")
+    got = flag or os.environ.get("FORGE_MEMORY") or default_dir(main)
     if not os.path.isdir(got):
         raise Refuse("memory folder %s is absent: name it by --memory D, env FORGE_MEMORY, or make memory-archive beside the main checkout" % got)
     here = os.path.realpath(os.path.join(got, "text"))
@@ -75,6 +81,19 @@ def memory_dir(flag, main):
         if os.path.exists(os.path.join(here, ".git")):
             raise Refuse("memory folder %s lies inside the git work tree %s: the texts are private, move it out" % (got, here))
     return os.path.abspath(got)
+
+
+def kept_nowhere(a, main):
+    """The default archive's path when `find` may answer without it: nothing names a folder, nothing stands at that path
+    and this is not the forge's home (L-705ZSB: a new project has no archive); else None, and the data file is not opened."""
+    path = default_dir(main)
+    if a.cmd != "find" or a.memory or os.environ.get("FORGE_MEMORY") or os.path.lexists(path):
+        return None
+    try:
+        home = project.read(a.root, ("forge_home",), out=lambda line: print(line, file=sys.stderr))["forge_home"]
+    except project.Broken as exc:
+        raise Refuse(str(exc))
+    return None if home else path
 
 
 def rows(source):
@@ -378,15 +397,18 @@ def remake(memory, sid, sources, state):
 
 
 def orphans(memory, state):
-    """E7: {key: entry} of the texts no state entry names (a gone source after a broken state), read from the text itself.
-    The host is not in the text, so it is not guessed."""
-    known, got = {e["sid"] for e in state.values()}, {}
+    """E7: {key: entry} of the texts no state entry names (a gone source after a broken state), read from the text itself,
+    and read again when such a text's size or time changed. The host is not in the text, so it is not guessed."""
+    known, got = {e["sid"] for e in state.values() if not e["out"]}, {}  # a source left out made no text: the file is another's
     for name in os.listdir(os.path.join(memory, "text")):
         sid, ext = os.path.splitext(name)
-        if ext != ".txt" or sid in known:
+        made = state.get("text:" + sid)
+        if ext != ".txt" or sid in known and made is None:
             continue
         try:
             st = os.stat(lp(text_path(memory, sid)))
+            if made and (made["size"], made["mtime"]) == (st.st_size, st.st_mtime):
+                continue
             facts = facts_of([b[1:] for b in blocks_in(kept(text_path(memory, sid)) or "")])
         except (OSError, ValueError) as exc:
             print("memory: not read: %s: %s" % (text_path(memory, sid), exc), file=sys.stderr)
@@ -394,6 +416,16 @@ def orphans(memory, state):
         if facts:
             got["text:" + sid] = dict(facts, size=st.st_size, mtime=st.st_mtime, sid=sid, host="?", out=None)
     return got
+
+
+def foreign(memory, state):
+    """Whether the entries made from texts changed: a new or changed text is read, the entry of a text that is gone goes."""
+    gone = [k for k, e in state.items() if k.startswith("text:") and not os.path.lexists(lp(text_path(memory, e["sid"])))]
+    for key in gone:
+        del state[key]
+    found = orphans(memory, state)
+    state.update(found)
+    return bool(gone or found)
 
 
 def conversations(state):
@@ -424,9 +456,7 @@ def update(memory, parent, path):
             changed.add(entry["sid"])
     for sid in sorted(changed):
         remake(memory, sid, sources, state)
-    found = orphans(memory, state)
-    state.update(found)
-    if read or found or not os.path.exists(path):
+    if foreign(memory, state) or read or not os.path.exists(path):
         write_atomic(path, json.dumps({"form": FORM, "sources": state}, ensure_ascii=False))
         write_atomic(os.path.join(memory, "text", "contents.md"), "".join(x + "\n" for x in table(conversations(state), None)))
     return state, read
@@ -444,7 +474,7 @@ def refresh(memory, parent):
     if lock is None:
         print("memory: not refreshed (another run is at it, or the lock is held): searched what is there", file=sys.stderr)
         state, read = read_state(path), 0
-        state.update(orphans(memory, state))
+        foreign(memory, state)
     else:
         try:
             state, read = update(memory, parent, path)
@@ -454,8 +484,8 @@ def refresh(memory, parent):
 
 
 def short(sid, every):
-    """E8: the first 8 characters, longer where two sessions share them."""
-    n = 8
+    """E8: the first 8 characters, longer where two sessions share them; a prefix up to `_` is the same in every id: not counted."""
+    n = 8 + sid.find("_") + 1
     while n < len(sid) and any(o != sid and o.startswith(sid[:n]) for o in every):
         n += 1
     return sid[:n]
@@ -513,7 +543,7 @@ def terms_of(flags):
 
 
 def all_terms(ru, en):
-    """R6, W-715VHO: both languages, or `none` said for one."""
+    """R6: both languages, or `none` said for one."""
     passed = {name for name, flags in (("--ru", ru), ("--en", en)) if [f.strip().lower() for f in flags or []] == ["none"]}
     got = {name: [] if name in passed else terms_of(flags) for name, flags in (("--ru", ru), ("--en", en))}
     missing = [name for name in got if not got[name] and name not in passed]
@@ -567,7 +597,7 @@ def around(text, got, idf, width):
 
 
 def registries(root):
-    """(records with their superseding id, the `not judged` lines) of owner-words.yaml and worklist.yaml (E6)."""
+    """(records with their superseding id, the `not judged` lines) of owner-words.yaml, forge-words.yaml and worklist.yaml (E6)."""
     found, broken = [], []
     for name, read in (("owner-words.yaml", words.read_registry), ("worklist.yaml", worklist.read_store)):
         try:
@@ -668,13 +698,14 @@ def talk_lines(hit, idf, memory, convs, terms):
     return head
 
 
-def find(a, memory, convs):
+def find(a, memory, convs, absent=None):
     terms = a.terms
     records, record_idf, broken = record_hits(a.root, terms, a.since)
     talks, talk_idf = talk_hits(memory, convs, terms, a.since)
     caps = (a.limit, a.limit) if a.limit else LIMITS
     print("\n".join(["== records"] + broken + [record_line(h, record_idf, memory, convs) for h in records[:caps[0]]]))
-    print("\n".join(["== conversations"] + [x for h in talks[:caps[1]] for x in talk_lines(h, talk_idf, memory, convs, terms)]))
+    said = ["no conversations kept: %s is absent" % absent] if absent else []
+    print("\n".join(["== conversations"] + said + [x for h in talks[:caps[1]] for x in talk_lines(h, talk_idf, memory, convs, terms)]))
     hit = set().union(*(h[1] for h in records), *(h[2] for h in talks))
     miss = [t for t, _ in terms if t not in hit]
     if miss:
@@ -727,13 +758,17 @@ def main(argv=None):
         main_root, why = HIO.main_checkout(a.root)
         if main_root is None:
             raise Refuse("main checkout of %s not found: %s" % (a.root, why))
-        memory = memory_dir(a.memory, main_root)
-        convs, counts = refresh(memory, os.path.dirname(os.path.abspath(main_root)))
+        absent = kept_nowhere(a, main_root)
+        if absent:
+            memory, convs = absent, {}
+        else:
+            memory = memory_dir(a.memory, main_root)
+            convs, counts = refresh(memory, os.path.dirname(os.path.abspath(main_root)))
     except Refuse as exc:
         print("refused: %s" % exc)
         return 2
     if a.cmd == "find":
-        find(a, memory, convs)
+        find(a, memory, convs, absent)
     elif a.cmd == "contents":
         print("\n".join(table(convs, a.since)) or "no conversations")
     else:

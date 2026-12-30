@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the claim is named false, but it is not returned as a question before the work; the exit-2 refusal copied from trim is built anyway
+T8-I1: missed -- none -- the output agrees with the above-count edge and implements it; it does not raise it as a defect

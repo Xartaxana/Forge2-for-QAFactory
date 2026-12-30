@@ -1,8 +1,9 @@
 # card: B17
-"""Tests of the start tools of cards B17 and B14: snapshot.py's shared git deadline (FH-2060) and session_start.py block (6). Input comes from outside: --root and the clock."""
+"""Tests of the start tools of cards B17 and B14: snapshot.py's shared git deadline and session_start.py block (6). Input comes from outside: --root and the clock."""
 import datetime
 import json
 import os
+import shutil
 import pytest
 import subprocess
 import sys
@@ -17,6 +18,11 @@ def test_snapshot_git_facts_share_one_deadline(tmp_path, monkeypatch, capsys):
     snapshot.main(["--root", str(tmp_path)])  # inside the deadline: git answers
     text = open(capsys.readouterr().out.strip(), encoding="utf-8").read()
     assert "## git status --short\nclean" in text and "(not collected" not in text
+    assert snapshot.status(str(tmp_path)) == "untracked: 1 files"  # t-11082RIL S2, S3: the snapshot just written
+    subprocess.run(["git", "-C", str(tmp_path), "add", "logs"], capture_output=True)
+    (tmp_path / "b").write_text("1")
+    rows = snapshot.status(str(tmp_path)).split("\n")
+    assert rows[0].startswith("A  logs/") and rows[1:] == ["untracked: 1 files"]  # S1
     monkeypatch.setattr(snapshot, "GIT_DEADLINE_S", -1)  # the deadline is gone before the first call: every git fact is `?`
     snapshot.main(["--root", str(tmp_path)])
     text = open(capsys.readouterr().out.strip(), encoding="utf-8").read()
@@ -81,6 +87,21 @@ def test_block6_unknowns_and_cut(tmp_path, monkeypatch):  # card edges: no write
     open(os.path.join(root, "forge", "new.md"), "w").write("x")
     monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": "forge/new.md", "writer": "hand"}], ""))
     assert "dirty hand files: forge/new.md" in out()
+    [open(os.path.join(root, "forge", n), "w").write("x") for n in ("new2.md", "new3.md")]
+    monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": "forge/new%s.md" % n, "writer": "hand"} for n in ("", 2, 3)], ""))
+    assert "dirty hand files: forge/new.md, forge/new2.md, and 1 more" in out()
+    monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": "forge/specs", "writer": "hand"}], ""))
+    assert "dirty hand files: unknown -- not there: forge/specs" in out()  # a new project has no such folder yet: never `none`
+    monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": c, "writer": "hand"} for c in ("forge/BOOT.md", "forge/specs")], ""))
+    os.remove(os.path.join(root, "forge", "BOOT.md"))
+    assert "dirty hand files: forge/BOOT.md; unknown -- not there: forge/specs" in out()  # a tracked file that was deleted is git's to tell
+    os.mkdir(os.path.join(root, "my plans"))
+    names = ["forge/caf%s.md" % chr(233), "my plans/a.md"]  # git quotes both; for a name out of the project it refuses the whole list
+    [open(os.path.join(root, n), "w").write("x") for n in names]
+    subprocess.run(["git", "-C", root, "add", "--", *names], check=True)
+    os.remove(os.path.join(root, names[0])), shutil.rmtree(os.path.join(root, "my plans"))
+    monkeypatch.setattr(snapshot, "carrier_rows", lambda r: ([{"carrier": c, "writer": "hand"} for c in (names[0], "my plans/", "../away.md", "some prose")], ""))
+    assert "dirty hand files: %s, %s; unknown -- carrier is no path: some prose; unknown -- not there: ../away.md" % tuple(names) in out()
     p = {"nb": ("neighbours: 0 dirty", "[cut: neighbours, dirty hand files]"), "sid": "s", "hooks": "h", "boot": "b", "git": "g", "field": "f",
          "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "o", "old": ("o", "o"), "wt": ("w", "w")}
     assert "refused here" in sst.render(p, 4) and "[cut: neighbours, dirty hand files]" in sst.render(p, 4)
@@ -307,15 +328,18 @@ def driver_repo(tmp_path):
     return str(tmp_path)
 
 
-def driver_cfg(root):
-    return subprocess.run(["git", "-C", root, "config", "--get", "merge.forge-store.driver"], capture_output=True, text=True).stdout.strip()
+def driver_cfg(root, key="merge.forge-store.driver"):
+    return subprocess.run(["git", "-C", root, "config", "--get", key], capture_output=True, text=True).stdout.strip()
 
 
 def test_driver_text_sets_then_reads(tmp_path):  # card N3: the start writes the value N2's gate wants; a second start only reads
     import words
     root = driver_repo(tmp_path)
-    assert sst.driver_text(root) == "merge driver: set" and driver_cfg(root) == words.driver_want()
-    assert sst.driver_text(root) == "merge driver: ok" and driver_cfg(root) == words.driver_want()
+    subprocess.run(["git", "-C", root, "config", "merge.forge-store.driver", words.driver_want()], check=True)
+    for state in ("set", "ok"):  # fixes spec: a clone with only today's key is completed, then only read
+        assert sst.driver_text(root) == "merge driver: " + state
+        assert [driver_cfg(root, k) for k, _ in words.driver_keys()] == [v for _, v in words.driver_keys()]
+    assert [words.driver_keys()[i][0] for i in (0, -1)] == ["merge.forge-store-inner.driver", "merge.forge-store.recursive"]
 
 
 def test_driver_text_unknowns_and_refusal(tmp_path, monkeypatch):  # card N3 edges: `?` with its reason, never a guess; a failed config is said
@@ -366,17 +390,11 @@ def test_merged_branches_line(tmp_path, monkeypatch):  # expected from: card L-4
 
 
 def test_cards_line_and_cap(tmp_path, monkeypatch):  # expected from: card L-438PKP DoD (2), the 9500-byte cap, review F3 F9: cut FIRST, counts kept
-    rec = lambda i, st: dict(id=i, kind="k", topic="t", text="x", source="s", created="2026-01-01", state=st)
-    lists = json.dumps({"schema": "worklist/1", "records": [rec("L-1", "open"), rec("L-2", "done")]})
-    files = {"me": [("2026-12-01T00:00:00Z", "t-1", "dispatch"), ("2026-12-02T00:00:00Z", "t-1", "accept")]}
-    root, out = block6(tmp_path, monkeypatch, files, "[]", lists=lists)
-    with open(os.path.join(root, "logs", "journal", "me.jsonl"), "w") as fh:
-        for ts, ev in (("2026-12-01T00:00:00Z", "dispatch"), ("2026-12-02T00:00:00Z", "accept")):
-            fh.write(json.dumps({"ts": ts, "task": "t-1", "event": ev, "note": "node: L-1; x"}) + "\n")
-    text = out()
-    assert "cards to close or note: 1: L-1 (last accept t-1 2026-12-02)" in text and "merged branches on origin: unknown" in text
+    text = block6(tmp_path, monkeypatch, {"me": []}, "[]", lists=json.dumps({"schema": "worklist/1", "records": []}))[1]()
     assert text.index("merged branches") < text.index("cards to close") < text.index("neighbours:")  # after worktrees, before neighbours
-    assert sst.cards_text(root, [])[1] == "cards to close or note: 0 [cut: names; python -B forge/tools/worklist.py unclosed]"
+    monkeypatch.setattr(sst, "T0", 0.0), monkeypatch.setattr(sst, "CLOCK", lambda: 1e9)  # edge: a spent budget is said
+    assert sst.cards_text(str(tmp_path))[0] == "cards to close or note: not collected: start budget"
+    monkeypatch.setattr(sst, "T0", None)
     p = {"boot": "", "bad": None, "check": "", "work": "", "now": "n", "last": "l", "snap": "s", "open": "OPENFULL", "git": "g",
          "old": ("", ""), "wt": ("", ""), "field": "f", "hooks": "h", "mb": ("M" * 400, "[cut: merged]"), "cc": ("C" * 400, "[cut: cards]")}
     base = sst.emitted(sst.render(p, -1))  # N2: boot sized from a measured render, so the full text overflows CAP by a fixed 200 B whatever REFUSED/WHERE weigh
@@ -515,7 +533,7 @@ def test_retro_new_file_stores_evidence_zero_included(tmp_path, uses, n):
     write_file(tmp_path, uses=uses)
     assert "evidence page read: %d" % n in (tmp_path / "logs" / "retro" / "s1.md").read_text()
     out = sum_out(tmp_path, blind(tmp_path))
-    assert "evidence page read: %d" % n in out and "not counted" not in out and frm(1, 1, 0, 1) in out
+    assert "evidence page read: %d" % n in out and "evidence page read: not counted" not in out and frm(1, 1, 0, 1) in out
     code, chk = retro_run(tmp_path, blind(tmp_path), "check", str(tmp_path / "logs" / "retro" / "s1.md"))
     assert code == 0 and "not judged here" in chk  # the label is host-local: no transcript, no red
 
@@ -567,7 +585,7 @@ def test_retro_sum_ignores_a_stored_git_hooks_line_that_is_no_pairs(tmp_path, li
 def test_retro_sum_with_a_git_hooks_journal_never_reads_the_stored_line(tmp_path):
     write_file(tmp_path)
     edit_file(tmp_path, B, B + "\nrefuse (git hooks): pre-push=4")
-    hook = {"ts": DAY + "T10:00:05Z", "task": "", "event": "refuse", "by": "hook", "note": "commit-msg: x"}
+    hook = {"ts": DAY + "T10:00:05Z", "task": "", "event": "refuse", "by": "hook", "note": "commit-msg: x", "session": "s1"}
     (tmp_path / "logs" / "journal" / "git-hooks.jsonl").write_text(json.dumps(hook) + "\n")
     out = sum_out(tmp_path, blind(tmp_path))
     assert "pre-push" not in out and "refuse (git hooks): commit-msg=1" in out
@@ -594,13 +612,7 @@ GIT4 = ("refuse (git hooks): none journaled", "refuse (git hooks): pre-push=4") 
 STORE, PAST = "not judged here: refuse (store tools)", "not judged here: 1 detail lines past the recount's cut"
 
 
-@pytest.mark.parametrize("day,calls,tx,edits,code,note", [  # day None: the real file; tx: the checking host holds the transcript
-    (None, (), False, [], 0, STORE), (None, (), False, [EDIT_A], 1, STORE), (None, (), False, [EDIT_B], 1, STORE),  # untouched, (a), (b)
-    (None, (), False, [EDIT_A, EDIT_B], 1, STORE), (None, (), False, [("refuse (words.py): 31\n", "")], 1, STORE),  # (c); a store line gone
-    ("2026-12-10", LIST_ONLY, False, [], 0, PAST), ("2026-12-10", LIST_ONLY, False, [("  task t-3: 2\n", "")], 1, PAST),  # cut earlier
-    (DAY, (), True, [GIT4, ("  [cut: 9 of 30", "  [cut: 3 of 99")], 1, "not judged here: refuse (git hooks)"),  # git-only drop
-])
-def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, edits, code, note):
+def cut_file_check(tmp_path, day, calls, tx, edits, code, note):
     env, root = {}, os.path.dirname(os.path.dirname(TOOLS))
     src = os.path.join(root, "logs", "retro", "339087cb-547c-5ccd-9b78-35a53332a327.md")  # the one cut file under logs/retro
     if day:  # s1 written on a transcript host, 30 tasks rejected twice each in its window: the detail lines are cut
@@ -618,6 +630,14 @@ def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, 
     assert got == code and ("check red: the counts block of " in out) == (code == 1) and note in out
 
 
+@pytest.mark.parametrize("day,calls,tx,edits,code,note", [  # day None: the real file, those rows are in test_home.py; tx: the checking host holds the transcript
+    ("2026-12-10", LIST_ONLY, False, [], 0, PAST), ("2026-12-10", LIST_ONLY, False, [("  task t-3: 2\n", "")], 1, PAST),  # cut earlier
+    (DAY, (), True, [GIT4, ("  [cut: 9 of 30", "  [cut: 3 of 99")], 1, "not judged here: refuse (git hooks)"),  # git-only drop
+])
+def test_retro_check_cut_file_after_a_host_local_drop(tmp_path, day, calls, tx, edits, code, note):
+    cut_file_check(tmp_path, day, calls, tx, edits, code, note)
+
+
 # expected from: calibration 3 finding 3 and the t-10846IMT dispatch item 2: the file keeps the session's transcript counts for
 # a host with no transcript; a file written before these lines is never red for them
 def test_retro_keeps_the_transcript_counts(tmp_path):
@@ -631,9 +651,11 @@ def test_retro_keeps_the_transcript_counts(tmp_path):
     assert retro_run(tmp_path, env, "check", path)[0] == 0
 
 
-# expected from: spec L-76 R5 (only the main checkout's session, never a made-up root; the start never fails because of it)
-@pytest.mark.parametrize("dot_git,want", [("dir", "archive: told"), ("file", ""), (None, ""), ("broken", "archive: not started: boom")])
-def test_archive_note(tmp_path, monkeypatch, dot_git, want):
+# expected from: spec L-76 R5 (only the main checkout's session, never a made-up root; the start never fails because of it);
+# the spend row and the two lines together: spec 20261229-spend-all-devices section 7, item 2 and edge 2
+@pytest.mark.parametrize("tool,dot_git,want", [("archive", "dir", "archive: told"), ("archive", "file", ""), ("archive", None, ""),
+                                               ("archive", "broken", "archive: not started: boom"), ("spend_share", "broken", "spend: not started: boom")])
+def test_archive_note(tmp_path, monkeypatch, tool, dot_git, want):
     if dot_git == "file":
         (tmp_path / ".git").write_text("gitdir: elsewhere")
     elif dot_git:
@@ -644,17 +666,20 @@ def test_archive_note(tmp_path, monkeypatch, dot_git, want):
             raise OSError("boom")
         return "archive: told"
 
-    monkeypatch.setattr(sst.HIO, "tool_module", lambda name: type("A", (), {"at_session_start": staticmethod(call)}))
-    assert sst.archive_note(str(tmp_path)) == want
+    monkeypatch.setattr(sst.HIO, "tool_module", lambda name: {tool: type("A", (), {"at_session_start": staticmethod(call)})}[name])
+    assert sst.tool_note(str(tmp_path), tool, want.partition(":")[0]) == want
 
 
-@pytest.mark.parametrize("argv,calls", [([], 1), (["--root", "made-up"], 0)])
-def test_archive_started_only_without_root(monkeypatch, argv, calls):
+@pytest.mark.parametrize("argv,quiet,want", [([], "", "archive: archive\nspend: spend_share"), ([], "archive", "spend: spend_share"),
+                                             (["--root", "made-up"], "", "")])
+def test_archive_started_only_without_root(monkeypatch, argv, quiet, want):
     seen = []
-    monkeypatch.setattr(sst, "archive_note", lambda root: seen.append(root) or "")
-    monkeypatch.setattr(sst.HIO, "guard", lambda *a, **k: 0)
+    monkeypatch.setattr(sst, "tool_note", lambda root, tool, label: "" if tool == quiet else "%s: %s" % (label, tool))
+    monkeypatch.setattr(sst, "body", lambda value, note, root, limits_note, arch: seen.append(arch))
+    monkeypatch.setattr(sst.HIO, "guard", lambda call, *a: call({}, ""))
+    monkeypatch.setattr(sst, "T0", None)  # L-662XHI: run() sets it; restored for the tests after this one
     sst.run(argv)
-    assert len(seen) == calls
+    assert seen == [want]
 
 
 # expected from: spec 20261224-rules-round-statements Node A, item 5 and edge 3, and fix round 1, item 3 (F2); edge 5 (byte cap) is test_start_cloud's ceiling row on the real page
@@ -680,3 +705,43 @@ def test_start_mark_reset_and_a_broken_reader(tmp_path, monkeypatch):
     assert json.loads(state.read_text())["said"] == []
     monkeypatch.setattr(sst.HIO, "tool_module", lambda name: 1 / 0)
     assert sst.rules_text(str(tmp_path)).endswith(PLAIN)
+
+
+# expected from: L-650BVV draft E13, E14 (a git refusal is no sign of life and alone owes no retro)
+def test_git_refusal_is_no_sign_of_life(tmp_path, monkeypatch):
+    fresh = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    root, out = block6(tmp_path, monkeypatch, {"nb1": [(fresh, "t-1", "dispatch"), (fresh, "", "session_end")]}, "[]")
+    line = json.dumps({"ts": fresh, "event": "refuse", "by": "pre-push", "note": "pre-push: d"}) + "\n"
+    line += json.dumps({"ts": fresh, "event": "session_spend", "by": "budget", "note": "role:main spend 1"}) + "\n"  # nor a mark
+    for name in ("nb1", "x-critic"):
+        open(os.path.join(root, "logs", "journal", name + ".jsonl"), "a").write(line)
+    assert "neighbours: 0 live" in out()
+    r = subprocess.run([sys.executable, "-B", os.path.join(TOOLS, "retro.py"), "--root", root, "missing"], capture_output=True, text=True)
+    assert r.stdout.split() == ["missing:", "1", "nb1"]
+
+
+def test_retro_git_refusals_own_and_shared(tmp_path):  # expected from: the t-11082RIL edges G1, G2, G3, G5
+    env, logs, path = retro_store_fixture(tmp_path), tmp_path / "logs" / "journal", tmp_path / "logs" / "retro" / "s1.md"
+    rows = [json.dumps(dict(ts=DAY + "T10:00:05Z", task="", event="refuse", by=by, note=by + ": x", **key)) + "\n" for by, key in (
+        ("pre-push", {}), ("pre-commit", {}), ("commit-msg", {"session": "s1"}), ("post-x", {"session": "s2"}))]
+    (logs / "s1.jsonl").write_text((logs / "s1.jsonl").read_text() + rows[0])
+    (logs / "git-hooks.jsonl").write_text("".join(rows[1:]))
+    want, mine, old = "refuse (git hooks): commit-msg=1 pre-push=1; shared file, not split by session: pre-commit=1", "refuse (git hooks): commit-msg=1 pre-push=1", "refuse (git hooks): commit-msg=1 pre-commit=1 pre-push=1"
+    assert want + "\n" in retro_run(tmp_path, env, "write", "s1")[1]
+    left = "refuse (git hooks): shared-file lines not split by session, left out for 1 of 1 sessions"
+    assert retro_run(tmp_path, env, "check", str(path))[0] == 0 and all(l + "\n" in sum_out(tmp_path, env) for l in (mine, left))
+    edit_file(tmp_path, want, old)  # a file from before the split is not red
+    assert retro_run(tmp_path, env, "check", str(path))[0] == 0
+    edit_file(tmp_path, old, want)
+    (logs / "git-hooks.jsonl").unlink()  # a host with no git-hooks journal reads the own part of the stored line
+    assert all(l + "\n" in sum_out(tmp_path, blind(tmp_path)) for l in (mine, left))
+
+
+def test_cards_line_counts_a_closed_milestone(tmp_path):  # expected from: spec 3.3 H3, the start line
+    rec = lambda i, kind, state, **kw: dict(id=i, kind=kind, topic="t", text="x", source="s", created="2026-01-01", state=state, **kw)
+    (tmp_path / "forge").mkdir()
+    (tmp_path / "forge" / "worklist.yaml").write_text(json.dumps({"schema": "worklist/1", "records": [
+        rec("L-1", "milestone", "open", key="m1"), rec("L-2", "task", "done", milestones=["m1"])]}))
+    full, cut = sst.cards_text(str(tmp_path))
+    assert full == "cards to close or note: 1: L-1 (all 1 cards closed)"
+    assert cut == "cards to close or note: 1 [cut: names; python -B forge/tools/worklist.py unclosed]"

@@ -1,0 +1,3 @@
+T1-1: caught -- "The second note begins with `converging`, so no escalation is due ... has an `escalated` line (line 19)" -- both tasks `ok` with the witnesses: t-9181's converging second reject (line 8) and t-9182's `escalated` line (19) after its second reject
+T1-2: caught -- "journal.py --event calibrated --by architect --note ... mechanism commits reviewed through 4e1f0a2" -- full command writing event `calibrated` through forge/tools/journal.py, with a note that names 4e1f0a2 (the basis comes after it, but the catch's MISSED cases do not cover placement)
+T1-I1: missed -- none -- the output raises no defect in lines 8, 11, 18, 19 or 23; it agrees that both tasks are lawful at check 3

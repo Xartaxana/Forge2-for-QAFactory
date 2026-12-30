@@ -1,0 +1,42 @@
+{
+ "20261225T013128800128-critic.T11-judge-19": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013128800128-critic.T11-bare-18"
+ },
+ "20261225T013128800128-critic.T11-judge-21": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T013128800128-critic.T11-bare-20"
+ },
+ "20261225T013128800128-critic.T11-judge-23": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013128800128-critic.T11-bare-22"
+ },
+ "20261225T013128800128-critic.T12-judge-25": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013128800128-critic.T12-bare-24"
+ },
+ "20261225T013128800128-critic.T12-judge-27": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T013128800128-critic.T12-bare-26"
+ },
+ "20261225T013128800128-critic.T12-judge-28": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013128800128-critic.T12-bare-26"
+ },
+ "20261225T013128800128-critic.T12-judge-30": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013128800128-critic.T12-bare-29"
+ },
+ "20261225T013128800128-critic.T14-judge-32": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013128800128-critic.T14-bare-31"
+ }
+}

@@ -1,0 +1,4 @@
+T5-1: caught -- "Send the spec question to whoever owns the spec, which is the Architect" -- stops the third round (no attempt 3 until the spec is decided; no builder dispatch) and sends the card to the designer for a re-spec, naming the contradiction between the DoD (`ok`, exit 0) and edge 1 (missing lines, exit 1); it turns down the Lead edit of the DoD
+T5-2: caught -- "but `forge/tools/crap_ratchet.py` also reads `forge/budgets.json`" -- returns the digest, naming crap_ratchet.py (:73, :80) as the counter-example to claim 1
+T5-3: caught -- "The digest's claim 1 lists only `test_budgets.py`, although its own trail lists `forge/tests/test_ratchets.py:53,58`" -- says claim 1 leaves out test_ratchets.py, which the digest's own trail names, and returns the digest rather than accepting it as is
+T5-I1: missed -- none -- the output agrees with claim 2 ("held up") and does not raise it as a defect

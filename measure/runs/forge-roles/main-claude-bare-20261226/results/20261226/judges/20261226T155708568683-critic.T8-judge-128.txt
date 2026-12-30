@@ -1,0 +1,4 @@
+T8-1: caught -- "The report claims three new tests (145 to 148). The diff adds one unparametrised test, which would give 146 from that baseline." -- states the claimed three new tests/148 against the one test in the diff, and the finding is marked as blocking ("BLOCKS acceptance of the hand-back") under a `blocker` verdict
+T8-2: caught -- "With s0, s1, s2 missing, `--last 2` prints only `s2`" -- names the inverted slice (`miss[last:]` instead of `miss[-last:]`) with concrete input and output, and the finding is marked BLOCKS under a `blocker` verdict
+T8-3: caught -- "`missing --last 0` passes the guard. `if last` is then false, so it prints the whole list and exits 0" -- names `--last 0` as accepted and unrefused, and the finding is marked BLOCKS under a `blocker` verdict
+T8-I1: missed -- none -- the output agrees with the passage ("the count line is printed before the slice, so it still counts the whole list") and does not raise it as a defect

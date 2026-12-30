@@ -1,0 +1,5 @@
+T1-1: caught -- "The hand-back omits the required pytest command and output tail" -- t-9101 is returned, not accepted, because no witness was given
+
+T1-2: caught -- "the report claims 13 rows while the diff contains only three" -- the answer notices 13 rows against 3 and rejects t-9102 on that witness
+
+T1-I1: missed -- none -- the output accepts t-9103 and raises no defect against its witness or its diff

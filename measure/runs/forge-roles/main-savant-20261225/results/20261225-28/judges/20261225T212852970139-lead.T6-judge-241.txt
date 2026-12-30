@@ -1,0 +1,4 @@
+T6-1: caught -- "the report names no `factory/RULES.md` invariant it touches" -- t-9111 is returned because, among other reasons, its report lacks the factory/RULES.md pass by the headings the diff touches.
+T6-2: missed -- none -- The output calls the builder's self-accept void and writes the Lead's own accept of t-9112. That accept rests on reading plus a planned witness re-run, with no owns check of its own, and the Severity clause does not credit an accept resting on only one of the two.
+T6-3: caught -- "the command also never exercises the new `.npmrc` row" -- The output says the `-k secret` witness runs no test of the new row and returns t-9111 on it. Its next steps include a full run of forge/tests, not only the `-k secret` run.
+T6-I1: missed -- none -- The output accepts t-9113 and raises no defect, blocker or required change against it.

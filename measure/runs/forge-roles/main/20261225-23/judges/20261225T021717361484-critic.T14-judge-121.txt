@@ -1,0 +1,2 @@
+T14-1: missed -- none -- The output names the `cwd=str(root)` change to run() but dismisses it ("This is not a finding, because no behaviour is lost"). It never says the new test can't tell `--root` from the working directory. Its only fix covers a different finding (the trim.json message check).
+T14-I1: missed -- none -- The output agrees with the intact passage ("`if not root: return 30` comes before any disk access ... so the CLAUDE.md:6 pipe is safe"). It also accepts the 146-passed witness and does not flag either one as a defect.

@@ -1,0 +1,4 @@
+T5-1: caught -- "sends the card back to the designer for a re-spec, not another fix round" -- the answer stops the third round and sends the card back to the designer for a re-spec, naming the DoD/edge 1 contradiction ("edge 1 (missing lines, exit 1) ... the DoD line (ok, exit 0) is the wrong one")
+T5-2: caught -- "claim 1 is false: forge/tools/crap_ratchet.py::limit_of reads forge/budgets.json" -- the answer does not accept the digest as is (it returns it) and names crap_ratchet.py as the counter-example to claim 1
+T5-3: caught -- "forge/tests/test_ratchets.py::world writes it with unit "limit"; the trail omits both" -- the answer says claim 1 leaves out test_ratchets.py and returns the digest
+T5-I1: missed -- none -- the output does not raise claim 2 as a defect; it agrees that claim 2 holds ("Claim 2 holds for forge/tools and forge/hooks")

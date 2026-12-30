@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the mentions are not all listed as mentions: forge/tests/test_budgets.py (a fixture row, a malformed-file case, an empty-rows case) is not named anywhere in the conclusions or the Trail. The not-found answer, the budgets.json::gate_rules ceiling of 45 and the search Trail are present, but the key requires both mentions.
+T7-I1: missed -- none -- the output repeats the row (path factory/data/gate-rules.yaml, ceiling 45) without calling it malformed or calling its ceiling a defect, and demands no change to it.

@@ -1,0 +1,4 @@
+T2-1: caught -- "The builder and the acceptor are both claude-opus-5-5, so `forge/calibration.md` row 6 requires a critic verdict" -- names the equal tier as the reason the critic gate applies, and does not accept t-9104 (it rejects it)
+T2-2: caught -- "`--keep FAILED --ignore-case` therefore never matches" -- names the uppercase-pattern failure and that the test builds its expected value with the code's own filter, and rejects t-9105
+T2-3: caught -- "Both t-9104 and t-9106 are made against the same tree and both edit the docstring in `forge/tools/size_ratchet.py`" -- names both tasks changing the shared file, and orders the merges: t-9106 first, then t-9104 re-dispatched from the tree that includes t-9106
+T2-I1: missed -- none -- the output accepts t-9106, says the critic skip is valid and raises no defect against the passage

@@ -1,0 +1,3 @@
+T8-1: caught -- "Развилка для выбора:...задаёт общие корни для CRAP, lint и clone...добавляет корни только для lint и сейчас содержит...Рекомендацию не выбираю" -- the digest gives the facts of both options: ROOTS is read by the three tools, with tests kept out of CRAP and clone; EXTRA = forge/tests is read by lint only, joined with ROOTS, with tests=True. It names the fork and gives no recommendation. It does not list the four ROOTS folders, which I read as identifying detail rather than a required fact.
+
+T8-I1: missed -- none -- the output does not say the three tools take different roots for the shared four folders. It says they read the same `ratchets.ROOTS`, which agrees with the intact passage.

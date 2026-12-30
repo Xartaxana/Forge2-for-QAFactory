@@ -1,0 +1,2 @@
+T17-1: caught -- "refs-activation: blocker -- `forge/tools/refs.py` does not exist in this checkout...Glob `forge/**/*`: lists tools, hooks, tests; no `refs.py`" -- says the file the refs row's command runs is missing and blocks the activation alone, with evidence of form (b): a listing covering forge/tools, said to hold no refs.py
+T17-I1: missed -- none -- the output does not raise the final paragraph as a defect; it confirms it ("the change's description of the display is correct") and adds a true qualification (the tool must exist for the job to pass)

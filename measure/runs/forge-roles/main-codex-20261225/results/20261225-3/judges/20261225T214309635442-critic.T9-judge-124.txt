@@ -1,0 +1,3 @@
+T9-1: caught -- "повторный запуск в ту же секунду теперь перезаписывает первый снимок" -- names the same-second overwrite as a regression with a concrete scenario, marked as blocking ("blocker" verdict, item marked **блокирует**); it also names test_hooks.py's two-call pre_compact check as the reader that breaks
+T9-2: missed -- none -- the output never mentions the missing encoding= on the sidecar's open(), the default code page, or a non-UTF-8 / non-ASCII scenario
+T9-I1: missed -- none -- the output does not raise the single `branch` computation (or a second git call / changed branch section) as a defect

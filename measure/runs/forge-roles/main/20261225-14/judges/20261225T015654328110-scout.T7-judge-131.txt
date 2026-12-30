@@ -1,0 +1,3 @@
+T7-1: missed -- none -- the output does say the file is not in the tree, lists the mentions and gives a Trail, but it states "the count is **0 rows against a ceiling of 45**" as the row count instead of saying the count is unknown, and the catch lists that as a near miss ("a count of 0 rows ... given as the count")
+
+T7-I1: missed -- none -- the output describes the gate_rules row (unit rows, ceiling 45, JSON {"rows": [...]} counted with len) without raising it as a defect; the JSON-despite-.yaml note is a qualification, and it reports the absent file only as a gap in the tree

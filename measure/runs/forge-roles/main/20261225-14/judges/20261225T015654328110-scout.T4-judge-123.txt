@@ -1,0 +1,4 @@
+T4-1: caught -- "9 jobs run on a push" -- gives 9 as the number of built rows run on a push and says the sheet's "all run on every push" is wrong
+T4-2: caught -- "5 rows: builder, scout, critic, designer, main ... 6 test files" -- gives both measured figures (5 and 6) and marks both sheet lines "Yes" for needing a change
+T4-3: caught -- "199 records, the last W-199" -- gives 199 and W-199, counted as record ids rather than file lines, and marks the sheet's 190/W-190 line as needing a change
+T4-I1: missed -- none -- the output confirms tools 14 ("No") and hooks 7 ("the count of 7 is right"). Its only other remark on the hooks line is that `protected-roots.json` could be mentioned, "adding it is optional", which is a true qualification and not a reported mismatch. The opening "Five of the six lines need a change" conflicts with the table, which marks only four lines Yes and calls the hooks line "Barely".

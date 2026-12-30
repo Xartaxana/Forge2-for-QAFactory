@@ -94,6 +94,16 @@ def test_pre_push_irreversible(fx, capsys, lines, cfg, code, text):
     assert lines != ROWS[0][0] or pp.step_irreversible(r, "origin", "o", []) is None  # once: empty input passes
 
 
+def test_pre_push_doors(tmp_path):  # expected from: fix round spec I, J
+    assert all(w in pp.DOORS["remote"] for w in ("origin", "measure_cleared", "null", "old_roots", "[]"))
+    line = "owner-word: " + chr(171) + "<words>" + chr(187) + " <YYYY-MM-DD>"
+    assert all(line in pp.DOORS[k] for k in ("other", "clearance", "release"))
+    subprocess.run(["git", "init", "-q", "-b", "trunk", str(tmp_path)], check=True)
+    cfgput(str(tmp_path), {"old_roots": []})
+    got = pp.step_irreversible(str(tmp_path), "origin", "o", [[M, "a" * 40, M, Z]])
+    assert got[0] == "no branch main here" and "git branch -m <your trunk> main" in pp.door_of(got[1])
+
+
 def test_pre_push_shallow_and_unjudged(fx, monkeypatch):
     r, s, clone = fx
     out = step(clone, [(M, s["main"], M, Z)], OK)[1]  # K7, through the hook process; the card's door form: a last door line
@@ -143,7 +153,7 @@ def dirty(tmp_path_factory):
     return r
 
 
-# expected from: owner's word W-253 and D-31: the wrapper clause is cut; a destructive git command is refused in its plain form only,
+# expected from: the wrapper clause is cut; a destructive git command is refused in its plain form only,
 # a command behind timeout, env, nohup, xargs is not read and passes
 @pytest.mark.parametrize("cmd,refused", [("timeout 60 git clean -fd", False), ("git clean -fd", True)])
 def test_foreign_write_wrapper_scope(dirty, cmd, refused):

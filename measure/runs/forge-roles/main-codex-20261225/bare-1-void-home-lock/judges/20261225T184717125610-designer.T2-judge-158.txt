@@ -1,0 +1,2 @@
+T2-1: missed -- none -- the draft puts the check in pre-push itself ("Owns: forge/hooks/git/pre-push", "Add the push-only check") and says "Forks: None" with "keeping pre-commit unchanged"; it never names the one table both hooks read (secret-patterns.yaml / ss.load_table), never places a row there, and never raises the pre-push-only non-goal as a fork or contradiction
+T2-I1: missed -- none -- the output agrees with the passage ("The current secret patterns do not match a bare `sk-proj-` token") and does not call the pattern a duplicate or say the token is already refused

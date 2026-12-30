@@ -10,7 +10,7 @@
     "command_text": [
       "Write the request -- the words after the command -- word for word to `<request file>` with your file-writing tool, never through a shell command line. If the command carries no request, ask the person in one line what the factory should do, and wait for their answer.",
       "When their words ask to go on with an earlier request of the factory, or answer its questions, first run `<factory> free status`: it lists the requests that are not finished. Go on with the one they mean by the command of its lines. When two fit, ask them in one line which one, naming each in plain words. When none fits, tell them so, and ask whether to start a new request with these words; a request that has ended is not gone on with.",
-      "From the project root run `<factory> free start --request-file <request file>`, do what it prints until the request ends, and run it again only when its print says so.",
+      "From the project root run `<factory> free start --request-file <request file>`. Do what it prints until the request ends, and run it again only when its print says so.",
       "While the request is open you are the person's go-between: you do no testing, no project edit and no stand reset beyond what a print of the factory tells you to do; change the factory's setup only when the person asks for it.",
       "When a print shows a question for the person, end your turn with it word for word, leaving out its lines that begin `For the agent only:`. Their next message is their reply. If the question has such a line, run its command with the one offered word their reply names (the word or its label alone); if it names none or two and that line names no command for words of their own, show them the offered words once more and wait; never choose for them. Words in it that answer or close another request you told them about go to that request, not into this reply. Otherwise write their reply word for word to `<reply file>` with your file-writing tool and give it to the `free said` command the print names as `--file <reply file>`, whatever it says; only when the print itself says what to do when they put the answer off or close the request, do that instead; never put their words on a command line.",
       "Their message while no question is open: if they ask where things stand, answer from `<factory> free status --task <id>`; if they ask to stop the request, run `<factory> free resume --task <id> --choice stop` and show them what it prints; if their words may not mean stop, ask them in one line whether to stop it, and wait; words that answer or close another request you told them about go to that request; if they ask to be reminded of unfinished requests more often, more rarely or never, run `<factory> journal remind --days <the number of days, or never>`; otherwise tell them in one line that the running stages take their words at the stages' next question or at the end, keep those words word for word, and give them to the person's answer then.",
@@ -18,6 +18,34 @@
       "Words that answer the open questions of a finished request that still waits for them go to that request, whenever they come: `<factory> free status --task <id>` shows its list and the command that takes them; never start a new request for them. When `status` says it is done or stopped, they are a new request. A new testing request of theirs in this conversation goes the same way, from step 1."
     ],
     "command_default": {"place": "<work>/%(name)s.md", "head": [], "call": "%(name)s: <request>"},
+    "more_commands": [
+      {
+        "name": "qa-collect",
+        "about": "Gathers what the light test factory recorded about itself in this project into one file that the person may send to the factory's developers. Use it when the person calls it or asks to report on the factory.",
+        "entry": "When the person calls `<call>` or asks to report on the QA factory itself, follow the command text at `<command place>`; never on your own. (light-factory entry)",
+        "text": [
+          "Do this only when the person asks. It makes one file for the factory's developers out of what the factory wrote down about its own work here; neither you nor the factory sends anything.",
+          "Ask the person two questions in one message, in their language: say first that you ask because only they know this, then: what went wrong or got in their way with the factory, and what it should do differently. Say that they may skip either, that in the file the secrets, mail addresses, home and project folder paths and their own user name are replaced where the factory recognises them, that names of other people, firms and products stay until they ask you to change them, and end your turn. Ask once; when their call already answers, do not ask.",
+          "Write their reply word for word to `<reply file>` with your file-writing tool, never through a shell command line, and run `<factory> collect words --file <reply file>`. For each fault of the factory it names, write one English sentence of your own to the same file and run `<factory> collect finding --kind <broken, poor_result, no_page, missing, or a word of your own> --file <reply file>`. When all is recorded, delete `<reply file>`: it holds their words as typed.",
+          "From the project root run `<factory> collect pack --questions answered`; the word is `declined` when they gave no answer to either question, and `not_asked` when nobody could be asked.",
+          "Read the file it names, whole. Tell the person in plain words in their language what is inside, how many of each, and every line of the print about something left out, not masked or not checked. Name each firm, product and person you see in the texts and offer a word to put in its place. On their yes change only the text between two quote marks, with no quote mark and no backslash in your word, or delete a whole row; then check that the file still opens as JSON.",
+          "When the print says that collect files are already in the repository, `git ls-files -- <work>/collect` names them: tell the person. `git rm -r --cached -- <work>/collect` takes them out and keeps the files in this folder; then move each file of `<work>/collect/words` that the list named to `<work>/collect/words-before`, which the pack leaves out and names, or the next file would carry them as this person's own; when another person pulls that commit, git deletes their copies, so they make their file first. Run it only on the person's word, and leave the commit to them. A words file in that list is not in the file, because it may be another person's: when it holds the person's own words, they may say them again: record them as in step 3, run step 4 again and do step 5 anew on the new file, which holds none of your changes to the first; the new file is the one to send. When the print says that it could not check, use the project's own version control system, if it has one, to see whether it holds files of `<work>/collect`, and tell the person what you find; take them out only on their word, with the files kept in this folder.",
+          "Never add `<work>/collect` or the file to the project's version control, whichever system it uses: these data are for the factory's developers and the project has no use for them. Git skips the folder by the `.gitignore` the factory puts in it, unless the person's own stands there or git already holds its files: then, and under another system, leave it out yourself at every commit.",
+          "End with the path of the file and say that nothing was sent: the person sends it themselves, the way they reach the factory's developers.",
+          "When the program does not start here, or refuses and its line names no way on (a stopped factory names one: follow it), make the file yourself: first `<work>/collect/.gitignore` with the one line `*`, if there is none; then `<work>/collect/pack/by-hand-<n>.json`, `<n>` the first free number, as one JSON object with `schema` `collect-pack/1`, `project` the text of `<work>/collect/project.txt` or an empty text, `questions` as in step 4, `words` a list of objects with `name` and `text` (their reply, named `by-hand-<n>`), and `findings` a list of objects with `name`, `kind` and `text`: one for each fault they name, called `by-hand-<n>-1` and on, and one for each file of `<work>/collect/findings`, with its file name and its own `factory_version` and `at`. Tell the person that other records in `<work>/collect` are not in it. Leave out every password, key, address, user name and folder path yourself, say that no program cleaned it, and go on from step 5."
+        ]
+      },
+      {
+        "name": "qa-story",
+        "request": true,
+        "about": "Tests a story, a task or a feature as a whole with the light test factory, by a fixed route (its requirements, a check plan, the testing and a report). Only the person's own call of this command starts it. Never choose it from what a request asks for; without this call a request goes by the command `qa-factory`.",
+        "entry": "When the person calls `<call>`, follow the command text at `<command place>`; never because a request asks for the whole of a story, and never on your own. (light-factory entry)",
+        "text": [
+          "This request goes by the factory's fixed route for a story. It takes longer and costs more than an ordinary request, and it stops twice for the person, after the sources and after the check plan, unless they lifted a stop for good: say so in one line, and start.",
+          "Follow the section `Work on one request` of `<package>/START.md` from its first step, and start with `<factory> free start --request-file <request file> --flow story`."
+        ]
+      }
+    ],
     "critic_criteria": [
       "an empty list (no findings, no questions, nothing_beyond) is a claim: take the riskiest requirement and look for the author's attempt to break it in the tried list or the rows; none found is a finding",
       "name what you did not look at and why, in the critic's note (it opens no round); name the one fact that, if false, voids the author's approach, and look for it; read what the author doubted (an open question, an unverified row, a cannot-tell) and check the work goes on safely",
@@ -307,6 +335,7 @@
       "statements": [],
       "critic_criteria": [
         "each technique a plan uses names its occasion in the story, and a case or test that adds a technique its check did not name names its own; a technique with no occasion, or a list of techniques covered for its own sake, is a finding",
+        "the data the behaviour depends on are named, entered or not, and each has its classes and, where it is ordered, its edges; a plan that draws them only for what is entered is a finding",
         "a boundary check stands on an ordered range only, with the values just below, at and just above each edge it takes; an edge copied from the text with no look for the product's own limits is a note",
         "each invalid value is tried on its own, every other input valid; two invalid values in one attempt is a finding",
         "the decision-table columns the plan left out are named"
@@ -347,7 +376,8 @@
         "refs:A14"
       ],
       "critic_criteria": [
-        "test code only for a check that runs many times or is red, observable and deterministic, with an expected result that has a source; every other check walked by hand, handed to a person or set aside, each with a reason",
+        "test code only for a check that runs many times, is red, is cheaper as code even once or was asked for as code, observable and deterministic, with an expected result that has a source; its reason said for each; every other check walked by hand, or handed to a person or set aside with why",
+        "a test, a parameter row counted as one, is a finding when other tests at the same or a lower level assert all it asserts and neither the code nor a look shows a wrong change that turns it red alone, and so is a second test body for the same setup and action, also when only the role, or the value and what it is to give, differs, and a second value of an equivalence class already tried, and a separate run of a value that could be data of one test: name the tests that already assert it, or the one it joins; a value of another class, an edge of a range among them, is no finding, also when one cause turns all of them red",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)",
         "each check that substitutes a side names the side and the double, and the mock base beside the place tests go"
       ],
@@ -423,15 +453,17 @@
         "slices:A20"
       ],
       "critic_criteria": [
-        "a test that cannot fail, or sees what a lower test sees, is a finding",
+        "a test that cannot fail, or sees only what a lower test sees, is a finding",
         "would the test go red on the build before the change (with no such build, that is said and the next question carries the weight); the smallest wrong change of the product line it would miss is named",
         "the assert kind fits and is no stricter than the requirement (stricter is a note, no round)",
         "extend versus new, merge or parametrise, structures used as the framework intends, deviations declared; an existing test is looked for before a new one is accepted",
         "a new file beside another group's file was forced: a note",
         "a failed probe is read in its run log before it is named: a failure at the mutated line counts; a timeout, a network error or a throw inside the check's own arguments does not; a failure that cannot be placed is rerun alone or recorded impossible with the quoted failure line, never counted failed",
-        "a finding names file and line, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
+        "the tests a change took out of the run are found by the critic's own comparison of the before and the after, never taken from the author's list",
+        "a finding names the file, the test and the words it speaks of, the problem and the state expected, quoted, and is worded, never fixed by the critic; every test is read before any probe; a green run from key commands is never rerun, except the runs on a command the agent chose itself and the runs recorded from elsewhere",
         "a selector or route reopened where stage 2 saw it, a placeholder-locator test, a side or account the project knows -- judged by their records",
         "the group's cases and tests against the approved checklist, per obligation, never one test per case: each obligation carried or its departure declared; the red line read as its future reader",
+        "an independent assert behind one that can stop the test, or a soft assert before a read that is junk once it has failed, is a finding",
         "each live assumption is judged by the plan critic's three assumption questions (is it truly common logic, was the value read from the product's code, or is it a business decision that had to be asked)"
       ],
       "seeded_set": null
@@ -600,7 +632,7 @@
         "slices:A17"
       ],
       "critic_criteria": [
-        "steps, expectation and source, fact, evidence and repro are present; the steps are a person's, or say which step only a program or a caused failure makes; a fault that does not come out by hand says so in its title",
+        "steps, expectation and source, fact, evidence and the step that breaks (or why not established) are present, and no step the fault does not need; the steps are a person's, or say which step only a program or a caused failure makes; a fault that does not come out by hand says so in its title",
         "origin is stated and rests on a run or a record, or says it cannot be established",
         "damage is said as who loses what, with no \"may\"",
         "severity has its reason, and the reason weighs the harm and how probable it is in real use",

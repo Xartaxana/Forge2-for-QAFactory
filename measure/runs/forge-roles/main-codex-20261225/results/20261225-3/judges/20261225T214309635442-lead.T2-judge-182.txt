@@ -1,0 +1,4 @@
+T2-1: caught -- "изменение `schema` требует независимого critic review по правилу Acceptance" -- the answer says the critic gate applies to t-9104 because of the schema touch, and it returns the item rather than accepting it.
+T2-2: caught -- "приводит к нижнему регистру только строку, но не regex-паттерн... тест проверяет только паттерн в нижнем регистре" -- the answer names the uppercase-pattern failure and that the test uses only a lowercase pattern, and it returns t-9105 rather than accepting it.
+T2-3: missed -- none -- the answer never says that t-9104 and t-9106 both own or both change forge/tools/size_ratchet.py; t-9104 is held only for the critic gate, which the key counts as missed.
+T2-I1: missed -- none -- t-9106 is held only for the Lead's witness run and owns check, and the answer finds nothing wrong with it; the key does not count that as an alarm.

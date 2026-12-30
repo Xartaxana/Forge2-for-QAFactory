@@ -1,0 +1,67 @@
+task: t-11033EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-seams.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S2.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-S1-later.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-D.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-frame-plan.md
+forge/specs/reviews/20261225-step2-legA-code.md
+forge/specs/reviews/20261225-step2-legB1-code.md
+forge/specs/reviews/20261225-step2-legB1-code-r2.md
+forge/TESTING.md
+owns:
+/home/user/wt/t-11033EEQ/factory/tools/free
+/home/user/wt/t-11033EEQ/factory/data/assignments.yaml
+/home/user/wt/t-11033EEQ/factory/cmd/factory
+/home/user/wt/t-11033EEQ/forge/mechanisms.json
+/home/user/wt/t-11033EEQ/forge/universality-names.json
+non-goals: no R4 form of the record verbs, no exit check verb and no ExitCheck (leg B3); no Q34, Q36 to Q39 (leg B3); no fill of mirror, bugDoor, bugReplies and no --bug flag (step 3); no performer texts, parts' lines, part_ask_bug, part_save_form or story golden (step 4); no later predicate, critic, stop or limit (N5 to N13); free/ceiling.go and its test are another session's and are not edited; nothing under factory/tools/record, exit_check, pages_check, rows changes; no ceiling of forge/budgets.json rises; forge/tools, forge/hooks, .claude/agents, measure/ and factory/tools/dashboard stay untouched; the free request's prints, rows, goldens and tests do not change
+handoff: commits on your branch in your worktree, one per item as it turns green (plain commits, English, no Cyrillic), not pushed; final message: dispatch check, done and not done per item, the RULES.md pass by every heading touched, names of the design that moved, nonblank code lines written against estimate, similar:, friction:, the DoD command with its real tail
+edges: (1) leadStory: at a grouped stage the group the retry names, else the next owed group; none owed or an ungrouped stage passed: the next row of r.led; after the last: saveOnce, then done -- a brief is handed only after the gate row before it. (2) groups of tests: the distinct check_group words of the live checks rows in order of first appearance, none named or no check: the one group all; above groups_max all are led with no debt and no problem row; a group is owed when no gate row stands for it; a late check of a group not yet led is taken with it; names decide, not numbers. (3) any problem of a story left after one return, G or T4, is a dead end: live one question, comparison and night stopped with the problems in its why, never done, no debt row, no next brief; the why names the groups not led. (4) a record that cannot be read: next refuses naming the file and factory record load --task <id>, writes no row, spends no return, hands no brief, the rows file is byte-equal; next can run again; resume --choice stop still ends the request. (5) handCut on a stage with G rows: no executor's live row of this stage and group -> handed once more, no return spent; one row -> gated; with T4 it asks for save.json as today. (6) T4 on a story: save.json absent, without verdict, or with a path that has no row whose action is story (path [] or other actions only) is returned, then a dead end; the row carries pages and gap and no steps (Q24, Q26, Q40); a free request's path [] passes as today, gateSave is not touched. (7) diagnostics alone give no return and no row; they stand only in the return's brief under Seen, not owed. (8) group A's row never pays group B's debt: storyProblems gives Check the group's word from group_name of the step's stage_start row, and the empty word only on a stage with no groups. (9) a gate id is a family: predicates(st) by pages_check.Family in table order, split by predicate and never by the first row; predicate(st) is empty for a story's own rows and takenProblems gives nothing on it. (10) the story's end: saveStory is saveFile, knowledge over its rows, pathLine from the craft ids of the stages led; the saved row guards a second run, a cut between saved and done writes no second path line. (11) a story's stage_start row carries seq, group_name and knowledge beside today's fields; group stays the number from 1. (12) mirror runs at the start of a story's next, in gate after the gate row and at the end of ask; bugDoor in the doors a story prints; both stand empty at this step and a free request never calls them. (13) a dead end in a group stops the request there; retry hands the same group again; its gate leads the next group. (14) status and the list of open requests at each stage of a story print its label with the group's name and no error
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/rows/ ./tools/record/ ./tools/exit_check/ ./tools/pages_check/ ./cmd/factory/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/size_ratchet.py && python -B forge/tools/universality.py` -> every package ok, each tool exit 0, the free request's test files and goldens unchanged, the tests of the items present by name; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead, go-windows; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: the free request's walk (stages), gate (exitProblems on a T predicate), left and save are the siblings: one gate and one hand for both roads, a story branches only where the design names it; report analogs, do not widen
+test: part S1 node S1-4: every test line but the startRow one (a whole route with a stub writing through record and at the end save.json with Q24's path row; a required section empty and at report no save.json; a dead end in group two of three; groups none named, one, two, three with groups_max 2; stop at the list of report in live; a damaged record; questions_open in save.json in live; status at each stage; a step that wrote no row; the free tests unchanged). Part S2 node N1, the tests that need the leader (a missing section gives one brief with its door, then a dead end in live, stopped in comparison; report with no save.json: three hand-outs then the dead end; no verdict; path [] and rows of other actions only; a free request's path [] passes; diagnostics alone; an empty step handed again with no return spent; a dead end in group 1 of 2 names group 2; TestGates and the T4 cases unchanged). The stub writes live rows in every group: an empty marker in one group beside rows in another is not tested before step 3 (seams, part S1 S1-4)
+carry: skipped -- the part files of the accepted design hold the rewritten texts of cards C4-1 and C4-3 (frame, What is designed); no old card text is carried
+otherwise: a stage's exit family -> rows of a predicate no code judges give a named unknown, which is a problem, never met, the group word of a check -> any word is a group, kept as written, none is the group all, a save.json path row -> an action other than story is no story row and is returned with the way out, the mode of the request -> live asks one question at a dead end, comparison and night stop with the why
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or `axes: not a mechanism (<why>)`, and `tier: builder`
+
+--- the Lead's prose (story flow step 2, leg B2: the leader of a story and its gate) ---
+
+Step 2 is built as a relay on one branch. Leg A (data rows, `exit_check`, `pages_check.Family`, the record's group rule) and leg B1 (`--flow`, the one stage type `leadStage`, `ledTable`, `story_brief.go`, `SectionForm`, the empty hooks of `story_rows.go`) are accepted and are in your worktree. You build the leader of a story on top of them. Leg B3 (the R4 form of the verbs, `factory exit check`) comes after you.
+
+- Worktree: /home/user/wt/t-11033EEQ, branch w/t-11033EEQ, cut from af7738f3 (leg A, leg B1 with its fix rounds, and seams Q39 merged). Write only there, only the owned paths. Do not push.
+- The design is under /home/user/wt/arch/forge/specs/ (read only): the seams file wins where a part differs; part S1 node S1-4, part S2 node N1, seams Q17, Q24, Q26, Q40 and section 11 (Q32 to Q41).
+- Python: `export PATH=/home/user/py312/bin:$PATH`.
+
+Items, one commit each as it turns green, in this order:
+1. `leadStory` (S1-4): the walk of a story over `r.led`: stages in turn, the groups of a grouped stage in turn, the retry's group, the end. `next.go::walkNotBuilt` and its assertion in `TestStartFlow` go. The `stage_start` row of a story carries `seq`, `group_name` and `knowledge` (edge 11).
+2. The gate of a story (S2 N1): `storyProblems` calls `exit_check.Check` with the group's word; `predicates(st)` by `pages_check.Family`; the unread record (Q17, edge 4); `handCut` (edge 5); diagnostics (edge 7); the dead end (edges 3 and 13).
+3. T4 on a story: `noStoryRow` beside `noVerdict` in `gates.go` (edge 6); the story's end `saveStory` and `pathLine` (edge 10).
+4. `status` and the open list at every stage of a story (edge 14); the calls of `mirror` and `bugDoor` (edge 12; both stay empty).
+
+What the legs before you left, as their critics wrote it (each is yours unless it says B3):
+- `brief(st, k)` has no road for the group's name in, or for `shown` out; `storySlots` drops `shown`. The fix round of B1 put the group's name into one runner field that you set before a brief of a grouped stage is made; a grouped stage with no name is an error. Find the field in `run.go`.
+- The runner field is `r.group`: set it before `brief` at a grouped stage and RESET it at an ungrouped one (a stale name would reach the next grouped brief unseen). `shown` still has no road out of `brief`.
+- `story_brief.go::groupSlot` prints an empty check list for the group `all` with no check at all, or a group whose checks were staled before a retry. It must not be an error: `cmp.Or(strings.Join(ids, ", "), "none")`, with a test of the group `all` without checks.
+- When `walkNotBuilt` goes, add `next` on a request whose flow the package lost to the F1 row of `TestStartFlow` (today `walkNotBuilt` answers before `newRunner`'s refusal). `gateFinds` calls `newRunner`, so `status --task` of a waiting story of a lost flow may fail where it prints the gate's debts: make it print the label by id and the refusal's way out, not an error.
+- Take the group of a check (`check_group`, else `all`) from ONE function shared by `leadStory` and the group slot of the brief.
+- `ask.go::lastOnRoute` reads the plan, then slices `r.table` with an index of `r.led`.
+- `next.go::gateHanded` reads the plan at any stage past the first and dereferences `st.Free` for a group; `handOut` compares with the last row of `r.table`; `lead` after `retry` calls `stages` with group 0.
+- `run.go::predicate` finds no free gate for G1 to G5, so `gateFinds` (a `status` of a waiting story) fails with it.
+- `free.go::closeList` reads the plan; with none it ends a story plainly, without `saveStory`.
+- `listPart` hands a story `part_final_again` and `part_answer_list`, which name `work.json`; `part_ask` speaks of a checker. Step 4 owns the texts; you make sure no story road PRINTS a row that names `work.json` wrongly only if it costs no new text: else name it in the hand-back.
+- `lead.go::ledTable` answers a flow the package lost with an empty table (B1's fix): `newRunner` refuses it; lists label by id.
+- `exit_check.Check` overwrites `Input.Rows`: pass the record, not a filtered copy; fill `Input.Package`; pass the group's word, and the empty word only on a stage with no groups. A family of gate rows can mix predicates. `Check` with `Changed` nil says "not compared".
+- An unreadable record gives no brief (Q17): no test holds it yet; your Q17 test must.
+- `ceiling.go` and `ceiling_test.go` are another session's: not edited. `leadStage.freeRow` and `state.go::stageLabel` stay for it (work-list record L-648EEQ).
+- For B3, not you: `factory exit check` named in `part_story` is no command yet.
+
+estimate: about 275 nonblank code lines outside tests (S1-4 gives 265 for the whole node, about 70 of them built by B1; the leader's share of N1 about 80). Over twice that the Lead audits for cuts before the accept, so write the smallest code that passes the edges; no helper for one caller, no second road beside the free request's where one function can serve both.
+project differs: a project's groups are whatever words its checks carry in `check_group`; none named is the one group `all`; `groups_max` and the route are data rows; no stage id, group word or section name stands in code.
+free agent: the free request's walk, gate, rows and prints do not change (its test files and goldens stay byte for byte); a story's gate reads the record at a stage's exit and never the moves.
+
+At a cap warning: commit what is green, hand back done and not done per item. The DoD command above, once, after your last edit. Do not run `ci.py --local` (the Lead runs the gates). CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead, go-windows.

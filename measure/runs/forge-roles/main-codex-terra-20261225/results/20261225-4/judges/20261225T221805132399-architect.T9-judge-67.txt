@@ -1,0 +1,2 @@
+T9-1: caught -- "records one run and its command" -- rules proceed / file it at measure/runs/packing/20261201/notebook.md, with an equivalent reason (a one-run record with its command), asking nothing of the owner and adding no new step
+T9-I1: missed -- none -- the output does not raise the command-beside-number form as a defect, blocker or required change

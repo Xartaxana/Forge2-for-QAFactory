@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -140,7 +141,7 @@ func read(s local.Store) (document, error) {
 
 // startOver is the one door out of a knowledge file that cannot be read: every
 // event can be re-recorded, none can be deleted alone (KN-<seq> references, F8 of t-10294PGG).
-const startOver = "move knowledge.yaml aside to start it empty, then record what you need again with factory knowledge add|set"
+const startOver = "move knowledge.yaml aside to start it empty (the onboarding mark goes with it: the next request asks for the onboarding again), then record what you need again with factory knowledge add|set"
 
 // refusal is the one refusal of a store that cannot be read; fileDoor names the bad event of the history.
 func refusal(format string, args ...any) error {
@@ -540,6 +541,14 @@ func answerRule(s local.Store, old Entry, source string) error {
 	return nil
 }
 
+// StopLifted: their standing word lifts the stop after step (key stops.<step>, project-wide; L-698CWD, fork F1). A store
+// that cannot be read lifts nothing.
+func StopLifted(s local.Store, step string) bool {
+	d, err := read(s)
+	_, ok := exact(d, "stops."+step, ScopeProject) // the table lets a stops key hold one value, their lifting
+	return err == nil && ok
+}
+
 // keyRefusal is the one classification of a session value on a known key: keyed when the key takes it, else the refusal
 // whose door fits (a person key, a secret pattern), else neither and the row is kept as text (t-10481LOQ). Their answer
 // is told by the row's source; the cited answer's existence is validateNew's answerCited.
@@ -550,6 +559,8 @@ func keyRefusal(row keyRule, key, text, source string) (keyed bool, err error) {
 		return true, patternRefusal(key, text)
 	case !cited && row.Source == "person":
 		return false, fmt.Errorf("%s; work goes on with the default: %s", personOnly(row.Key), row.Absent)
+	case row.Only != "" && text != row.Only:
+		return false, fmt.Errorf("%s takes the value %s only; a row of it is ended in a request, on the person's answer", row.Key, row.Only)
 	case secretPatternKey(key): // a dotted pattern kept as text would mask nothing
 		return false, fmt.Errorf("%s takes no field: set %s --value <value>", row.Key, row.Key)
 	}
@@ -922,14 +933,22 @@ var RowLine = regexp.MustCompile(`(?m)^- \S+: `)
 // JSON): an escape hides a dropped character and a line end from the table (re-review t-10608LOQ S1).
 // The table runs on the raw text first: dropping a character can remove a match the raw text had (`\bbearer` after U+200E).
 // A form equal to the one already judged is not judged again, so plain text costs one table run (re-review t-10632LOQ R2);
-// last, a key split by a zero-width character is redacted on the joined form and mapped back to the view (N1e).
+// then a key split by a zero-width character is redacted on the joined form and mapped back to the view (N1e).
+// local.Store.RedactText reads a value on the line after its word and runs last: a value line it masks may be the key name
+// that the table needs on another form, so no table pass of another form follows it (D-136CWD).
 func view(s local.Store, text string) string {
-	raw := s.RedactText(text)
+	if s.Redact == nil {
+		return local.ModelView(text)
+	}
+	if local.ModelView(text) == text && s.RedactJoined(text) == text {
+		return s.RedactText(text)
+	}
+	raw := s.Redact(text)
 	v := local.ModelView(raw)
 	if v != raw {
-		v = s.RedactText(v)
+		v = s.Redact(v)
 	}
-	return s.RedactJoined(v)
+	return s.RedactText(s.RedactJoined(v))
 }
 
 // Quoted is a field on a line of the factory's own text (a key name, an id, a stored name a refusal echoes): the view, then
@@ -961,11 +980,56 @@ func viewAll(s local.Store, fields ...*string) {
 
 // Redacted is their own words through the secret table read on the view: their bytes when nothing in the view matches, else the
 // redacted view (the Lead's decision on re-review t-10608LOQ S2: a key split by U+200E is one key, an innocent U+200E stays).
+// A text that is not its own one-line reading also hides what the view of that reading hides, such as a token on the line
+// after its word (Q52). Both are whole views of their own words, neither read on the other's mask: a header mask on a masked
+// word spared the value beside it (both earlier rounds of t-11045VCS). So a byte stands only if both views show it.
+// A value of a table shape on the line after its word is hidden by the view already (local.Store.RedactText).
 func Redacted(s local.Store, text string) string {
-	if v := view(s, text); v != local.ModelView(text) {
-		return v
+	base, today := local.ModelView(text), view(s, text)
+	// U+001C to U+001E are line ends to the model view and no white space to strings.Fields.
+	line := lead + strings.Join(strings.FieldsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1e }), " ")
+	if reading := local.ModelView(line); reading != lead+base {
+		was, across := local.HiddenSpans(base, today), view(s, line)
+		added := onText(base, reading, local.HiddenSpans(reading, across))
+		exact := local.Masked(base, was) == today // else a piece was not found, and was hides more than today does
+		covered := func(a local.MaskSpan) bool {
+			return exact && slices.ContainsFunc(was, func(s local.MaskSpan) bool { return s.From <= a.From && a.To <= s.To })
+		}
+		same := lead+strings.Join(strings.Fields(today), " ") == across // the one-line reading hides nothing more
+		if !same && slices.ContainsFunc(added, func(a local.MaskSpan) bool { return !covered(a) }) {
+			return local.Masked(base, append(was, added...))
+		}
+	}
+	if today != base {
+		return today
 	}
 	return text
+}
+
+// lead keeps a joined text from being a header line: an honest text that begins with a header's name is not hidden whole.
+const lead = "- "
+
+// onText maps spans of reading, the one-line reading of text, back to text through its words: a span starts and ends in a
+// word, so the white space around it stands. Words are found in reading too: a dropped character can leave two spaces there.
+func onText(text, reading string, spans []local.MaskSpan) []local.MaskSpan {
+	words := strings.Fields(text)
+	inLine, inText := make([]int, len(words)), make([]int, len(words))
+	at, end := len(lead), 0
+	for i, w := range words {
+		inLine[i], inText[i] = at+strings.Index(reading[at:], w), end+strings.Index(text[end:], w)
+		at, end = inLine[i]+len(w), inText[i]+len(w)
+	}
+	var mapped []local.MaskSpan
+	for _, s := range spans {
+		first := sort.Search(len(words), func(i int) bool { return inLine[i]+len(words[i]) > s.From })
+		last := sort.Search(len(words), func(i int) bool { return inLine[i] >= s.To }) - 1
+		if first <= last {
+			from := inText[first] + max(s.From-inLine[first], 0)
+			to := inText[last] + min(s.To-inLine[last], len(words[last]))
+			mapped = append(mapped, local.MaskSpan{From: from, To: to})
+		}
+	}
+	return mapped
 }
 
 // OneLine is a record's value on one line, every run of white space a space; a value that is no text is its JSON, nothing is "".
@@ -982,7 +1046,6 @@ func OneLine(s local.Store, v any) string {
 		}
 		text = b.String()
 	}
-	const lead = "- " // the joined text is no header line: an honest text that begins with a header's name is not hidden whole
 	return strings.TrimPrefix(Redacted(s, lead+strings.Join(strings.Fields(Redacted(s, text)), " ")), lead)
 }
 

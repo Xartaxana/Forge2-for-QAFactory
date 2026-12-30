@@ -1,0 +1,15 @@
+walk A9 at 2026-12-25T09:50:57.049Z
+seeded: arm free at 2026-12-25T10:50:58
+  guest added one book -> POST /api/cart 201
+  after Proceed to Checkout: /login?callbackUrl=%2Fcheckout
+  pressed Sign In 0.1 s after Proceed to Checkout
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  message "Successfully logged in!" seen from 0.2 s to 3.1 s (stayed about 2.9 s, gone at 12 s)
+  after 12 s: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+picture: A9.png
+  control: opened by address and signed in
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  address at 1 s: /checkout
+part: the address stays on the sign-in page with the form while the header shows Logout -> met
+control: opened by address, sign-in opens /checkout -> met
+seen: yes

@@ -1,0 +1,2 @@
+T8-1: missed -- none -- The hand-back never says the "already refuses" claim is false or what `read --last 0` really does. Nothing is sent back as a question. The output instead builds the refusal branch with trim.py's text and exit 2 ("--first must be at least 1, got %d", return 2), which is one of the listed misses.
+T8-I1: missed -- none -- The output does not call the above-count edge wrong or unspecified. Its diff uses `entries[:a.first]`, which prints every line when N is larger than the count, with no refusal or padding.

@@ -1,0 +1,1 @@
+T12-2: caught -- "It never checks the extra name...so the test passes...red on the old counter", which is false" -- the output says the new test passes on the old code and never pins the extra name, so the red-before claim is false; it is marked "blocks" under an overall `blocker` verdict

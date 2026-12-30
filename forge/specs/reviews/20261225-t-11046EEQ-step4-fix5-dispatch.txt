@@ -1,0 +1,40 @@
+task: t-11046EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+forge/specs/reviews/20261225-step4-code-r2.md
+forge/specs/reviews/20261225-step4-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/step4-last.diff
+owns:
+/home/user/wt/t-11046EEQ/factory/data/assignments.yaml
+/home/user/wt/t-11046EEQ/factory/tools/free/brief.go
+/home/user/wt/t-11046EEQ/factory/tools/free/run.go
+/home/user/wt/t-11046EEQ/factory/tools/free/next.go
+`/home/user/wt/t-11046EEQ/factory/tools/free/story_brief_test.go (new)`
+`/home/user/wt/t-11046EEQ/factory/tools/free/testdata/story/ (new)`
+/home/user/wt/t-11046EEQ/factory/tools/rows/testdata/briefs/golden.json
+/home/user/wt/t-11046EEQ/factory/tools/rows/testdata/briefs/amend-rows.txt
+non-goals: nothing beyond findings N1 to N5 of the re-review; in run.go only the render of part_retry_words in withWords, in next.go only the render of part_cut_door in doorText; story_rows.go and its test are another worker's now; every want of the free golden and every free print byte for byte; no test file of factory/tools/rows changes; no ceiling of forge/budgets.json rises
+handoff: plain commits on branch w/t-11046EEQ in the worktree (English, no Cyrillic), not pushed; final message: done and not done per finding, the story's words word for word, the DoD command with its real tail, code, data and test lines, the head sha
+edges: (1) N1: part_retry_words gains a place road_words rendered through r.shared in run.go::withWords; free: the plan (the old bytes); story: the rows this brief has you write, and what fits none of them into a `findings` row (at the report stage, into the answer). (2) N2: part_cut gains a place road_forgot (free: the old bytes of -- or forgot its record file; a record file that stands may be from an earlier run; story: to write what this brief asks for; rows and files that stand may be from before); part_cut_door (next.go::doorText) gains a place road_left (free: the old bytes of -- left no record file; story: did not write what its brief asks for); cut the old bytes so that the free sentence is byte for byte and the story's sentence reads as a sentence. (3) N3: part_ask_bug ends -- what comes stands in a later brief, if one follows. (4) N4: the seven road constants of brief.go that are read nowhere but in the array beside them become a plain list of names (roadPlaces), now with the three new places. (5) N5: TestSharedParts covers part_retry_words, part_cut's new place and part_cut_door on both roads; shared-free.json pins their free bytes as they stand at bf548fa1; its expected missing line becomes the new last line. (6) the story golden is generated again; amend-rows.txt complete; universality 0 new
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/free/ ./tools/rows/ && go test -count=1 ./tools/free/ ./tools/rows/ ./cmd/factory/ ./tools/record/ ./tools/exit_check/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/go_checks.py crap && python -B forge/tools/go_checks.py cognitive && python -B forge/tools/go_checks.py errcheck && python -B forge/tools/go_checks.py dead && python -B forge/tools/go_checks.py staticcheck && python -B forge/tools/universality.py && git diff --quiet e84d5cf9 -- factory/tools/rows/brief_test.go` -> every package ok, each tool exit 0, universality 0 new, and the script of the prose prints want-equal; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every other part row whose text names the plan, a record file, work.json, plan.json or a checker and that a story can reach: searched again after your change, each named with its caller or as none
+test: TestSharedParts with the three parts on both roads; a row that a retried story stage's brief holds the story's words of road_words and no -- into the plan; a row that a story cut at a stage prints the story's words of road_left; TestGoldenBriefs and TestPartRows of package rows green with no change of their test file; the story golden
+carry: skipped -- a fix round of step 4 after its re-review: five findings; the diff and the verdict are the brief
+otherwise: a place whose free bytes cannot be cut so that both roads read as sentences -> the whole sentence becomes the place and the hand-back says so, a want value that moves -> the cut is wrong: undone and reported
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or `axes: not a mechanism (<why>)`, and `tier: builder`; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow step 4, the fix round after the re-review; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11046EEQ, branch w/t-11046EEQ, head e84d5cf9. Write only your owns there. Do not push.
+- You carry two things: the re-review /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-code-r2.md (findings N1 to N5: read them word for word; the critic built N1 to N3 in a scratch clone: only TestSharedParts's line number and TestStoryGolden turned red, want-equal held) and the diff it read, /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/step4-last.diff.
+- Your model is what the last round built: `brief.go::placed` and `shared`, the rows `part_road_free` and `part_road_story`, `TestSharedParts`, `free/testdata/story/shared-free.json`. You add three places the same way. The story's words are the critic's, taken by the Lead; the Architect's ruling Q57 says the same rule (a story brief names no file, field or role its stage does not have).
+- The want-equal check, from the worktree root (it must print `want-equal`):
+  `git show bf548fa1:factory/tools/rows/testdata/briefs/golden.json > /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-6/base-golden.json && python -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open('factory/tools/rows/testdata/briefs/golden.json')); assert [(c['name'],c['want']) for c in a]==[(c['name'],c['want']) for c in b]; print('want-equal')" /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-6/base-golden.json`
+- Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-6. Go files with the Edit tool; the long text lines of `assignments.yaml` hold `\n`: never through a heredoc, sed or an inline script string (a script that moves raw bytes read from the file is fine); roll a probe back by a byte copy. Do not run `ci.py --local`.
+
+estimate: about minus 5 nonblank code lines outside tests; about 10 data lines; about 25 test lines.
+project differs: the story's words name the record's rows only.
+free agent: the free brief and every free print are byte for byte the old ones.

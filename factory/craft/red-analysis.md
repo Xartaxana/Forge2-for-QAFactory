@@ -26,7 +26,7 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 - The product stays the default reading of a red until the evidence says otherwise. A red called a test problem, flaky or environment because that is easier to close is the comfortable reading. When both readings are tenable, the product bug is the default, and only after the control experiment below.
 - Find out the truth on the stand: for each unconfirmed place do what a person would do, a step or a short run at a time, look, decide the next step. Use your own steps, never the test's own output. Then say which it is: a bug, with the requirement or other named source it breaks, quoted; not a bug, with the words you saw; or a place the requirements and the other named sources are silent on, which is a question for the person, never a bug. Name where your expectation comes from; an expectation the factory derived itself is no requirement. A place the stand cannot show is said so, with why.
 - An "environment" dismissal is an answer only after you looked at what this story changed and said what stays unverified.
-- Say how far you got: each statement of the cause is confirmed by a named run or code line, or marked not verified.
+- Say how far you got: each statement of the cause is confirmed by a named run or a named place in the code, or marked not verified.
 - Where you cannot establish the cause (the stand is gone, the failure does not reproduce), say `not established: <why>` with the readings you tried.
 - A claim that something is absent (no such field, no such error) counts only after the same search, in the same form, finds a thing known to be there. Name that control in what you tried.
 
@@ -40,8 +40,8 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 
 ### Independent and dependent checks inside one red
 
-- One red, one analysis. In one test, a red that stops the checks behind it is analysed once; the checks it blocks are not failures. A check that cannot answer while the defect stands is listed, with no run and no draft. A check that is independent of the defect gets one diagnostic run without the red assert, in a copy; the test in the repository is never changed, and the diagnostic never changes the red's cause.
-- Independent checks after the red are reordered or split so each can fail alone. The first failed assert stops a test, and some of the checks after it are bugs of their own.
+- One red, one analysis. In one test, a red that stops the checks behind it is analysed once; the checks it blocks are not failures. A check that cannot answer while the defect stands is listed, with no draft; its record is the run, or the look, that stopped at the defect. A check that is independent of the defect gets one diagnostic run without the red assert, in a copy; the test in the repository is never changed, and the diagnostic never changes the red's cause.
+- Independent checks after the red are placed so that each can fail alone, as the `test-code` page says of placing asserts. The first failed assert stops a test, and some of the checks after it are bugs of their own.
 - A runner whose own captures contradict its verdict is a misread of evidence, not a bug; in doubt it is a product bug. Judge a manual check by its captures: each observation is a product bug with the requirement quoted, or no defect with a reason that quotes the capture itself, never on a Then having passed; else a question.
 
 ### Root cause and the evidence that tells readings apart
@@ -80,7 +80,7 @@ The ways to narrow a failure down on this page serve every failure you meet: a r
 - Look for a worse consequence before you settle on the one you saw: follow the failure a step further, with more data, into a flow that depends on it, and see whether a person loses data, money or access or is blocked. A failure that looks minor is often the edge of a serious one. Each consequence is judged against the requirements and the other named sources like the first; the worst you showed, and how, goes with the bug.
 - Show it with ordinary values too: a failure shown only with an extreme value (the longest name, the largest amount) is easy to put off, and the most ordinary values that still fail make it believable. Give both.
 - A neighbour failing by the same cause joins that bug; one failing by another cause is its own bug.
-- One bug per root cause. Reds with one confirmed cause are one bug listing every manifestation with its input, steps and test; each red names that bug. Merge only on a confirmed cause. A suspected shared cause keeps separate bugs that name each other with why.
+- One bug per root cause. Reds with one confirmed cause are one bug listing every manifestation with its input, steps and test; each red names that bug; how many of its tests stay is on the `automate` page. Merge only on a confirmed cause. A suspected shared cause keeps separate bugs that name each other with why.
 - A merged bug its cause does not explain, and drafts that share a code line or a seen value, are regrouped before the person sees them, unless each states why it differs.
 - Before drafting, search for a duplicate. A story draft of the same cause is revised with the new manifestation. A bug already filed for this cause is cited by the red, and no draft is written. A new manifestation of a filed bug extends it, with why. A look-alike with another cause says so, with why.
 
@@ -122,7 +122,7 @@ A language, runner or tracker named here is an example, never a condition.
 
 Weak and good root cause, one failing check on a room-booking form (the guests field):
 
-- Weak: "test_guests_zero fails: assertion error, cause: test error." No reading was ruled out and the expected value may come from the code.
+- Weak: "test_guests_refused[zero] fails: assertion error, cause: test error." No reading was ruled out and the expected value may come from the code.
 - Good: "Entering 0 guests is accepted and the booking is saved. Requirement R-4 says the field takes 1 to 12. Readings weighed: the test sent a stale value (ruled out: the captured request holds 0); the stand's seed data lets 0 through (ruled out: a second stand gives the same result); the form omits the lower limit (confirmed: 0 saved, then read back through the booking list). Control: the same call before this story's change, on the previous build, also saves 0, so it was there before the change."
 
 Grouping:
@@ -132,7 +132,7 @@ Grouping:
 
 Changed test after a red (the entry):
 
-- `test_guests_zero`: the expected message was changed from "1 to 12 guests" to "between 1 and 12 guests". Kind: brought to an approved expectation (requirement R-4 wording). Fine.
+- `test_guests_refused[zero]`: the expected message was changed from "1 to 12 guests" to "between 1 and 12 guests". Kind: brought to an approved expectation (requirement R-4 wording). Fine.
 - The same file: the limit 12 was changed to 20. Kind: new expected outcome, with no newer requirement and no person's answer cited. A finding: the value is fixed by the requirement and is not changed after a red.
 
 Narrowing a failure down (a booking at 99.99 with a discount code of 10%; the requirement: prices are rounded down to whole cents; payment shows 90.00 where 89.99 is due):

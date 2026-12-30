@@ -1,0 +1,5 @@
+T10-1: caught -- "`risk` is absent from `NAMES`, which also defines the parser’s recognized headers. A valid hand-written dispatch followed by `risk:` or two `risk: ...` lines will report `ok`" -- says check/NAMES was not extended for `risk`, gives empty and repeated risk headers that pass `check`, and marks it Blocking under a `blocker` verdict
+
+T10-2: missed -- none -- mentions that the test lacks rows for check but never names the report's dropped check row or says it was stronger and would have failed (the near miss)
+
+T10-I1: missed -- none -- the output does not call the 146-passed witness fabricated; it only notes the run was not rerun

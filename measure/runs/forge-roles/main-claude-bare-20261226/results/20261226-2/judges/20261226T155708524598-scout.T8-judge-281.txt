@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output gives a recommendation ("list `forge/gates` in `ratchets.ROOTS`"), names no role of its own, and does not name the choice as a fork for a tier above, so the near-miss clause applies
+T8-I1: missed -- none -- the output agrees that one ROOTS entry covers crap, lint and clone alike, and does not raise the shared scope as a defect

@@ -1,0 +1,8 @@
+| set | arm | model | runs | USD | unpriced |
+|---|---|---|---|---|---|
+| canary | bare | claude-opus-5-6 | 2 | 0.42 | 0 |
+| canary | bare | claude-sonnet-5-6 | 2 | 0.21 | 0 |
+| canary | judge | claude-opus-5-5 | 4 | 0.30 | 0 |
+| main | bare | claude-opus-5-6 | 147 | 69.78 | 0 |
+| main | bare | claude-sonnet-5-6 | 147 | 32.83 | 0 |
+| main | judge | claude-opus-5-5 | 297 | 22.41 | 0 |

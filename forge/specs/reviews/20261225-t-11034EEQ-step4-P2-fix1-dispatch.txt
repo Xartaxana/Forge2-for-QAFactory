@@ -1,0 +1,37 @@
+task: t-11034EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/TESTING.md
+/home/user/wt/arch/forge/specs/20261224-story-flow-part-P.md
+forge/specs/reviews/20261225-step4-P2-code.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11034EEQ-2/p2.diff
+owns:
+`/home/user/wt/t-11034EEQ/factory/tools/record/proof.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/proof_test.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/files.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/history.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/record_test.go (new)`
+non-goals: nothing beyond the verdict's findings 1 to 4 and the Lead's ruling on leftover (a); no change of cmd/factory (the CLI secret check is leg B3's); no change of a refusal text of P2 except the one new use of the keeps-this-file text; probes C and D and the empty-capture words of the verdict's section For the Architect are not yours; no ceiling of forge/budgets.json rises
+handoff: plain commits on branch w/t-11034EEQ in the worktree (English, no Cyrillic), not pushed; final message: one line per finding (1, 2, 3, 4, leftover a) with file::symbol and the test row that holds it, the DoD command with its real tail, code and test lines added, similar:, friction:, the head sha
+edges: (1) finding 1: launchOf ties a capture with no run to the latest runs row on the same file among the rows recorded before the judged row, whatever their order against the capture, also inside one packet; a passed on such a capture of a cut launch is refused with P2's text at the write and at a load. (2) finding 2: a result resting on a capture with no run that keeps a run's file goes stale when that run is revised or withdrawn; a new passed on that capture afterwards is refused. (3) leftover (a), decided by the Lead: a runs row whose output file is kept by a live evidence row that names no run is refused at the write with the keeps-this-file text naming that evidence row, equal digest or not; a load does not ask it. (4) finding 3: the three surviving mutants each get a row: proofShape at a load (a resealed record), the same-file rule against a withdrawn row (withdraw, add the launch again), a two-line quote over a CRLF file. (5) finding 4: checkDigest refuses a bytes value that does not print back the same
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/record/ && go test -count=1 ./tools/record/ ./tools/exit_check/ ./cmd/factory/ ./tools/free/ && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/universality.py` -> every package ok, each tool exit 0; the verdict's probes A, A2, B, B2 and leftover (a) each stand as a named test row; CI only, not run by you: go-crap, go-cognitive, go-errcheck, go-dead; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: every reader of a capture's launch (launchOf's callers, passedShape, primaryRefs, measureOutput): one tie rule, read in one place; name any other place that reads run of an evidence row directly
+test: the rows of edges 1 to 5 in proof_test.go through record.Add and record.Load, each seen red before its fix (the three mutant rows by go test -overlay over a scratch copy)
+carry: skipped -- a fix round of P2 after a critic's blocker: the diff and the verdict are the whole input; no old card text is carried
+otherwise: a fix that needs a change outside the owns -> reported, not made, leftover (b) of the verdict (the text a new passed gets after a withdrawal) stays the general text: it is a refusal, and its words are the Architect's to rule
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 4, node P2: fix round 1 after a critic's blocker; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11034EEQ, branch w/t-11034EEQ, head 3028c5d8. Write only the owned files there. Do not push.
+- Your whole input: the verdict /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-P2-code.md (findings 1 to 4 with their fix lines and probes A, A2, B, B2, E, F) and the reviewed diff /tmp/claude-0/s/647587854664/scratchpad/t-11034EEQ-2/p2.diff. P2's text: /home/user/wt/arch/forge/specs/20261224-story-flow-part-P.md, node P2, points 4, 5 and 7. The critic's probe files may be read in /tmp/claude-0/s/647587854664/scratchpad/t-11035EEQ-1 (do not delete or change that folder); your scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11034EEQ-3.
+- The cause is the design's wording, not the first builder: P2 ties a capture with no `run` to "an earlier runs row" for the refusal and names only the `run` field for the cascade. The Lead rules, until the owner's word: the tie holds whatever the order of the two rows (finding 1's fix line), the cascade follows the tie (finding 2's fix line), and a launch added on a file that a live capture with no `run` already keeps is refused at the write (edge 3: one more condition beside the digest comparison in `files.go::measureOutput`, the same text with the evidence row's id). Leftover (b) stays as it is.
+- Keep one tie rule: `launchOf` is the only place that decides which launch a capture belongs to.
+- Python: `export PATH=/home/user/py312/bin:$PATH`.
+
+estimate: about 15 code lines; about 45 test lines.
+project differs: a project that saves all output into one file meets the keeps-this-file refusal, whose way out (a file of its own per launch) stands in its text. free agent: no change of the free request.
+
+The DoD command above, once, after your last edit. Do not run `ci.py --local`.

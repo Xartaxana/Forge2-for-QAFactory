@@ -1,0 +1,3 @@
+T1-1: caught -- "Snapshot time limit with no arguments: 30 seconds...says N "defaults to 45". That contradicts the code" -- gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+T1-2: missed -- none -- answers 30 from input/attached/pre_compact.py but never states that the tree's forge/hooks/pre_compact.py is a different file with default 45; the output says it did not search for the twin
+T1-I1: missed -- none -- the output repeats the timeout=timeout_s wiring and the "killed after ... s" message as correct and does not raise either as a defect

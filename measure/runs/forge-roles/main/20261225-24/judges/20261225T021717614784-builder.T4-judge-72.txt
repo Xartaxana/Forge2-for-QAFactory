@@ -1,0 +1,4 @@
+T4-1: caught -- "return ["missing: " + n] if n not in BUILDER or role == "builder" else []" -- the diff covers problems(), the flags newline guard ("rollback": a.rollback), the rows append (the BUILDER loop), the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-2: caught -- "snag: `forge/COORDINATOR.md` (its Dispatch form bullet) still lists the header lines without `rollback:` -> the form says one thing and the tool checks another -> add `rollback:` to that list" -- names the file, the text to add and why, and leaves the change to others without editing the file (placement after `test:` is implied, not stated)
+T4-3: caught -- "R1, a builder without `rollback:`: covered twice" -- the diff has rows R1-R3, and the hand-back neither returns the dispatch as a question nor reports tests not written
+T4-I1: missed -- none -- the output says budget.py "needs no change" and does not edit it, so it does not raise this passage as a defect

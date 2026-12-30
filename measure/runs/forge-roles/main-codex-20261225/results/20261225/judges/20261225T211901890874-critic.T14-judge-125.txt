@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output does not say that the new test cannot tell --root from the working directory because run() now starts the tool in the root; its only finding is a RecursionError on deeply nested trim.json
+T14-I1: missed -- none -- the output does not raise the no-root path or the witness as a defect; its finding concerns only RecursionError under --root

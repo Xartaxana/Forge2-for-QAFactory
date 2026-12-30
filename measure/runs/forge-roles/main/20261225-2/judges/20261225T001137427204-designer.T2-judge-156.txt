@@ -1,0 +1,2 @@
+T2-1: missed -- none -- part (1) is not met: the draft's default (B) puts the pattern in the hook (`PUSH_ROWS` in pre-push, retired by a later table row), which the key counts as a hook-local pattern miss even though it names the shared table and the fork
+T2-I1: missed -- none -- the output never calls the sk-proj- pattern a duplicate of anthropic-key or key-assignment and never says the token is already refused; it only uses an sk-ant- token as a neighbour case, so it does not raise the facts line as a defect

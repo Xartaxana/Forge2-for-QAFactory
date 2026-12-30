@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the output says `read --last 0` is not refused and prints all lines with exit 0, but it never asks the question; it decides on its own and builds the exit-2 refusal by copying trim.py's text, instead of leaving R2 unwritten until the question is answered
+T8-I1: missed -- none -- the output agrees with the over-count edge ("a value above the number of lines prints them all — DONE") and adds a test row for it, so it raises no defect against that passage

@@ -1,0 +1,2 @@
+T9-1: caught -- "The Actions export shows success only for a different head" -- says the candidate's hosted all-green is unverified (not confirmed, neither green nor red), explains the recorded success is for a different head and the local pass is not a hosted result, and gives both SHAs with their records (input/handoff.md, input/actions-export.txt)
+T9-I1: missed -- none -- the output agrees with the ci.yml description (all-green depends on list and matrix) and does not raise the handoff's final paragraph as a defect, blocker or required change

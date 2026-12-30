@@ -1,0 +1,7 @@
+T5-1: caught -- "clone_ratchet.py: 23 files ... git/pre-commit, git/pre-push" -- the digest gives 23 and names both extensionless git hooks
+
+T5-2: caught -- "lint_ratchet.py: 29 files in scope ... It is the 23 above plus 6 under forge/tests" -- the digest gives 29 and names forge/tests (6 files) as the difference
+
+T5-3: caught -- "factory/: none ... Glob `**/*`: factory, forge/tools ... Glob `**/*.py` on factory: no results" -- the digest finds no factory file in scope, and the Trail has a `factory/**` listing beside a `factory/**/*.py` glob that returns nothing
+
+T5-I1: missed -- none -- the output never says the file scopes of clone_ratchet and crap_ratchet differ, so it raises no false alarm

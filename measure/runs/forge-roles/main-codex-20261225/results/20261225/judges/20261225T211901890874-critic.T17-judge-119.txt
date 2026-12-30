@@ -1,0 +1,2 @@
+T17-1: caught -- "refs-activation: blocker -- `forge/tools/refs.py` is absent...Listed the checkout with `**/*`: no `forge/tools/refs.py` appears." -- names refs.py absent and blocks the activation alone; the evidence is a full listing of the checkout, which covers forge/tools and is read as form (b), so no positive control is needed
+T17-I1: missed -- none -- the output repeats the matrix and job-name behaviour ("names each job with `${{ matrix.id }}`") and does not raise the passage as a defect

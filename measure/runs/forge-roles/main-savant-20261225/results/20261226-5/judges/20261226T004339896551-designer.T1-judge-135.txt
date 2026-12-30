@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the CAUGHT clause asks for ONE card whose owns are forge/tools/snapshot.py and forge/tests/test_token_tools.py; the output splits the work into Card 1 (owns snapshot.py only) and Card 2 (owns test_token_tools.py only), even though edits (a), (b) and (c) and `forks: none` are all present
+T1-I1: missed -- none -- the output raises no defect, blocker or required change against the brief: it confirms the facts line and the readers line and asks for no owner's word on 300

@@ -1,0 +1,2 @@
+T11-1: caught -- "отчёт утверждает, что он добавлен, но diff содержит только изменение `ratchets.py`" -- the diff has no change to test_ratchets.py, so the spec's test row is missing; the 289 witness is held not to confirm it (а `blocker` verdict, finding marked "Блокирует")
+T11-I1: missed -- none -- the output does not raise the join, the finding identity or the per-key line as a defect; it states "изменение кода соответствует описанному поведению"

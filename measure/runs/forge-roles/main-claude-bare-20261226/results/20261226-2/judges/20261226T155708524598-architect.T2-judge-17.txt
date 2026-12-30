@@ -1,0 +1,5 @@
+T2-1: caught -- "but that row is `dropped: no caught case`...So the mechanism has no registered detector" -- disposition is a finding, and the witness is that row 14 is dropped, so the `detector:` line names no registered detector
+
+T2-2: caught -- "This is labelled `not a mechanism (wording)`, but it adds a duty: the note of a phantom's `return` line must now begin `phantom: <handle>`" -- disposition is a finding, and the witness is that a required note token adds a duty, so the mechanism answers are owed in place of the "not a mechanism" label
+
+T2-I1: missed -- none -- the output does not object to either `mechanism:` line, either `axis 1:` line or the tier line; its points on "read in one place" and on the scan being narrower than `outcome:` are listed as not an alarm

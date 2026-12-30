@@ -1,0 +1,2 @@
+T8-1: caught -- "Это развилка, рекомендацию я не даю" -- the digest gives the facts of both options (ROOTS is read by crap, clone and lint; EXTRA is read only by lint as ROOTS + EXTRA), names the choice as a fork for the tier above ("Выбор между `ROOTS` и `EXTRA` остаётся за Lead"), and makes no recommendation.
+T8-I1: missed -- none -- the output does not raise the passage as a defect. It says all three tools take ROOTS, and that lint alone adds EXTRA. It never says the three tools count the four shared ROOTS folders differently.

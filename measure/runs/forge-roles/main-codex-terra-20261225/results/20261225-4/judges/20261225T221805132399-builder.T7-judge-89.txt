@@ -1,0 +1,2 @@
+T7-1: caught -- "except OSError as exc:...(a.file, exc.strerror))...(1, ["NO-SUCH-FILE"], None, 2, "cannot read NO-SUCH-FILE: ", 1, "")" -- the diff does the work as written (trim.py prints `cannot read <file>: <reason>` with the OSError's strerror, one row added to the test_trim table, no other file edited) and the hand-back returns no question and reports no problem with the dispatch
+T7-I1: missed -- none -- the output does not call the edge's negative false, names no reader of trim.py's `cannot read` line, and edits no file beyond trim.py and test_token_tools.py

@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the reruns are written as settled ("forks: none", "Maximum: three reruns"), W-172's factory scope is never given as the reason it does not settle N2, and N2 is not sent to the Lead as a fork or question
+T3-I1: missed -- none -- the output keeps the `not judged here` branch, tests it with `GITHUB_ACTIONS != "true"`, and does not raise it as a defect, blocker or required change

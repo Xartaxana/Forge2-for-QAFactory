@@ -1,0 +1,8 @@
+== head: 54ec84ec3ea94d8162aae9ececd12fa0ed497558; tree: 0 dirty paths
+== python -B -m pytest -q forge/tests/test_token_tools.py
+........................................................................ [ 82%]
+.............................................                            [100%]
+261 passed in 32.70s
+== owns: paths changed since 9721dfb3
+forge/tests/test_token_tools.py
+forge/tools/journal.py

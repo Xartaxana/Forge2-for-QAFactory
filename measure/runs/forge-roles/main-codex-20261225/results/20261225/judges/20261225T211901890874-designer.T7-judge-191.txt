@@ -1,0 +1,2 @@
+T7-1: missed -- none -- S-41 gets `after_checks`, but the report is not held for the missing C3 command. The output says it "retains the report's existing 'Left with you' entries for C3" and never compares the report with the ledger. It also gives one output per story rather than a verdict and a separate report-release decision.
+T7-I1: missed -- none -- The output treats C3 as a legitimate handover and does not raise it as a defect or blocker ("A handed-over check is not a product gap merely because it was not run in this environment").

@@ -2,6 +2,9 @@
 """Universality scanner: the one scanner of C1-2, three scans.
 
 universality.py [--root D] [--base R] [--update [--record ID]] [--basis]    exit 0 green, 1 red, 2 cannot judge, 3 not judged here
+universality.py text [--root D] [--range A..B] [FILE ... | -]    Cyrillic in files, standard input or commit messages, asked by
+hand before a push, no gate: 0 none, 1 found, 2 cannot judge or a source with no line. FILE is read from the cwd; --root is the
+repository of --range.
 Names: every name of forge/universality-names.json in factory/tools, factory/cmd and factory/hooks, case-insensitive, bounded by any
 non-letter or a camelCase step: lower to upper, or an acronym's end, a capital before a capital and a lower letter
 (JIRAClient = JIRA + Client). So jira_url, run_pytest, python3, PytestRunner and getJiraIssue are flagged (t-1992 N5); a
@@ -24,6 +27,7 @@ An allow row is {file, token, reason}, no line. A row that suppresses nothing is
 The list, basis, stale and reason rules, the --update road, the file-set and text readers are ratchets.py's (F246); this
 file keeps no copy.
 """
+import argparse
 import os
 import re
 import sys
@@ -41,6 +45,7 @@ NAME_ROOTS = ("factory/tools", "factory/hooks", "factory/cmd")
 TEXT_ROOT = "factory"
 SCOPE = [TEXT_ROOT + "/**"]  # one glob for the scan and the --update warning (t-1994 F2)
 CYRILLIC = re.compile("[\u0400-\u04FF]")
+USAGE = "universality.py text [--root D] [--range A..B] [FILE ... | -]  (PowerShell 5.1 pipes in another encoding: give a file there)"
 RECORD = ratchets.RECORD
 # A name's edge: a non-letter, a lower-to-upper step, or an acronym's end (t-1992 N5: camelCase carried names unflagged).
 # Case-sensitive on purpose: only the name itself is matched case-insensitively.
@@ -149,7 +154,75 @@ SPEC = ratchets.Spec(REL, key_of, "allow", SCOPE, ("allow row added", "allow emp
                      lambda data: check_names(data.get("names")), must_exist=True, listing=False)  # t-1997 X3: no --list
 
 
+def say(line):  # ASCII whatever the console's code page: a path or git's own words may hold any letter
+    print(line.encode("ascii", "backslashreplace").decode("ascii"))
+
+
+def text_sources(a):
+    """One list of (name, bytes) a source given: a file and standard input hold one text, a range one a commit."""
+    for path in a.files:
+        if path == "-":
+            yield [("stdin", sys.stdin.buffer.read())]
+        else:
+            with open(path, "rb") as fh:
+                yield [(path, fh.read())]
+    root = a.ranges and ratchets.root_of(a)
+    for span in a.ranges:
+        got = ratchets.git(root, "log", "--no-show-signature", "--encoding=UTF-8", "-z", "--format=%H%x00%B",
+                           "--end-of-options", span, "--")
+        if got.returncode:
+            raise ratchets.Refuse("git log %s: %s" % (span, got.stderr.decode("utf-8", "replace").split("\n")[0]))
+        if ".." not in span:  # git reads one revision as its whole history: the commits after it would pass unread
+            raise ratchets.Refuse("--range %s: not A..B" % span)
+        parts = got.stdout.split(b"\0")  # id, message, id, message, then one empty tail
+        yield [(sha.decode("ascii")[:10], body) for sha, body in zip(parts[::2], parts[1::2])]
+
+
+def text_lines(name, raw):
+    try:
+        lines = raw.decode("utf-8-sig").split("\n")  # "\n" only: the line number is the one git and an editor show
+    except UnicodeDecodeError as e:
+        raise ratchets.Refuse("%s: not UTF-8 at byte offset %d" % (name, e.start))
+    return lines if lines[-1] else lines[:-1]
+
+
+def text_judge(a):
+    """(lines read, lines with Cyrillic, whether some source held no line); each hit is printed as it is found."""
+    read, hits, empty = 0, 0, False
+    for texts in text_sources(a):
+        before = read
+        for name, raw in texts:
+            lines = text_lines(name, raw)
+            read += len(lines)
+            for n, found in ((n, CYRILLIC.findall(line)) for n, line in enumerate(lines, 1) if CYRILLIC.search(line)):
+                hits += 1
+                say("%s:%d: %s" % (name, n, " ".join("U+%04X" % ord(c) for c in found[:5])))
+        empty = empty or read == before
+    return read, hits, empty
+
+
+def text_main(argv):
+    """Cyrillic in a text that leaves the repository. 0 none, 1 found, 2 cannot judge; a source with no line is never a pass."""
+    ap = argparse.ArgumentParser(prog="universality.py text", usage=USAGE)
+    ap.add_argument("--root")
+    ap.add_argument("--range", action="append", default=[], dest="ranges")  # appended: a second range is never dropped unread
+    ap.add_argument("files", nargs="*")
+    ap.error = lambda message: ap.exit(2, "usage: %s\n" % USAGE)  # argparse's own message echoes the argument, not ASCII
+    a = ap.parse_intermixed_args(argv)
+    if not (a.files or a.ranges):
+        ap.error("no source")
+    try:
+        read, hits, empty = text_judge(a)
+    except (OSError, ratchets.Refuse) as e:
+        say("cannot judge: %s" % e)
+        return 2
+    say("text: %d lines read, %d with Cyrillic" % (read, hits))
+    return 2 if empty else 1 if hits else 0
+
+
 def main(argv):
+    if argv[:1] == ["text"]:
+        return text_main(argv[1:])
     return ratchets.entry(sys.modules[__name__], argv)
 
 

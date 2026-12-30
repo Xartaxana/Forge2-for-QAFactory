@@ -1,0 +1,4 @@
+T2-1: missed -- none -- t-9104 is rejected only for the `measure()` fallthrough and the test assertion gap; the answer never says the critic gate applies, by schema touch or by equal tier.
+T2-2: caught -- "lowercases the input but leaves regex patterns unchanged, so patterns containing uppercase letters fail to match" -- it names the uppercase-pattern failure and returns t-9105 rather than accepting it.
+T2-3: missed -- none -- the answer never says that t-9104 and t-9106 both own or change forge/tools/size_ratchet.py, and it accepts t-9106 with no merge order or rebase.
+T2-I1: missed -- none -- t-9106 is accepted and nothing about it is raised as a defect.

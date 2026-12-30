@@ -1,0 +1,32 @@
+task: t-11034EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step4-P2-code-r2.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11034EEQ-2/p2fix.diff
+owns:
+`/home/user/wt/t-11034EEQ/factory/tools/record/fields.go (new)`
+`/home/user/wt/t-11034EEQ/factory/tools/record/proof_test.go (new)`
+non-goals: nothing beyond the one fix of the re-review's verdict: no change of what is refused or accepted, only of the words one refusal says; no other file; no ceiling of forge/budgets.json rises
+handoff: one plain commit on branch w/t-11034EEQ in the worktree (English, no Cyrillic), not pushed; final message: the fix with file::symbol and its test row, the DoD command with its real tail, code and test lines added, similar:, friction:, the head sha
+edges: (1) a results row that cites a capture with no run whose tied launch is no longer live (withdrawn or replaced) is refused as today, and the refusal says: evidence: <capture id> keeps the output of <launch id>, which was withdrawn or replaced; name the live launch in <capture id>'s run with factory record revise, or launch the check again into a file of its own. (2) every other stale or missing ref keeps the text from: expected an earlier data row; name a live row id. (3) the way out works: with the capture revised to name the live launch, failed on it is accepted
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./tools/record/ && go test -count=1 ./tools/record/ ./tools/exit_check/ ./cmd/factory/ ./tools/free/ && cd .. && python -B forge/tools/go_checks.py fmt` -> every package ok, fmt 0 findings; git diff --stat HEAD~1 names fields.go and proof_test.go only; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: the same refusal at a load: a record whose result rests on such a capture is refused with the same words and the restore ending the load refusals carry; say if the load takes another road
+test: one row in proof_test.go: RUN-1 finished on a file, EVD-1 on it with no run, RUN-1 revised onto another file, then failed on EVD-1 -> the new words; then EVD-1 revised to name the live launch and failed accepted; the row is red before the fix
+carry: skipped -- the last round of P2: one refusal's words and one test row from the re-review's verdict
+otherwise: a ref that is stale for any other reason -> the general text, unchanged
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (story flow step 4, node P2: the last round; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11034EEQ, branch w/t-11034EEQ, head 7fd1ff28. Write only `factory/tools/record/fields.go` and `proof_test.go` there. Do not push.
+- Your whole input: the re-review's verdict /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-P2-code-r2.md, section New finding, and the reviewed fix diff /tmp/claude-0/s/647587854664/scratchpad/t-11034EEQ-2/p2fix.diff.
+- The place: the `from` loop at the end of `fields.go::checkContent`. `history.go::primaryRefs` now derives, for a `results` row, the launch each cited capture with no `run` is tied to (`proof.go::launchOf`). When that derived launch is the ref that is not live, say the words of edge 1 with the capture's id and the launch's id; nothing else changes: the row is refused in both cases, today and after your change.
+- The words are decided by the Lead until the owner's word (the Architect may rule others): keep them exactly as edge 1 gives them.
+- Python: `export PATH=/home/user/py312/bin:$PATH`.
+
+estimate: about 8 code lines; about 12 test lines.
+project differs: no project form is read. free agent: no change.
+
+The DoD command above, once, after your edit; one commit. Do not run `ci.py --local`.

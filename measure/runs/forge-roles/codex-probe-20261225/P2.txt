@@ -1,0 +1,37 @@
+P2 -- the switches' names. codex-cli 0.179.0. Commands: --help, exec --help, features list, login --help, debug --help, mcp add --help, app-server --help.
+Reference: https://developers.openai.com/codex/config-reference.md (redirects to https://learn.chatgpt.com/docs/config-file/config-reference.md), read 2026-12-25T00:47Z.
+
+-s values (exec --help): read-only, workspace-write, danger-full-access.
+-c (--help): "Deprecated. Override a legacy configuration key. Prefer a dedicated flag or set the key in config.toml." It works in 0.179.0.
+--strict-config checks -c keys: all SWITCHES + catalog + project_doc_max_bytes -> exit 0 (run s1); control: features.no_such_feature_probe=false and
+  no_such_key_probe=1 -> "Error: unknown configuration field ... for -c/--config", exit 1 (s2, s3).
+
+key | in the reference | features list (stage, default) | seen to act in a probe
+features.shell_tool | yes: "Enable command execution tools (stable; on by default)" | stable true | with unified_exec etc.: exec_command gone (P5)
+features.unified_exec | yes: "User opt-outs are ignored" | stable true |
+features.multi_agent | yes | deprecated true | collaboration namespace gone with multi_agent, multi_agent_v2 and --no-subagents together (P5)
+features.multi_agent_v2 | not found (grep of the .md for the key) | stable false |
+features.apps / features.plugins | yes / yes | stable true / true |
+features.image_generation | not found | stable true |
+features.view_image | yes | stable true | view_image gone (P5)
+features.goals | yes | stable true | goals namespace gone (P5)
+features.sleep_tool | not found | stable true | clock sleep gone (P5)
+features.tool_suggest | not found | stable true |
+tools.update_plan.enabled | not found | - |
+tools.experimental_request_user_input.enabled | not found | - | request_user_input gone (P5)
+skills.include_instructions | yes | - | skills block gone (P5)
+web_search="disabled" | yes: disabled|cached|indexed|live, default cached | - | web_search gone (P5)
+--no-subagents (flag, exec --help) | - | - |
+apply_patch: a key that turns it off: NOT FOUND (reference, --help, features list: apply_patch_* are `removed` or event streaming);
+  spec_plan.rs:1799 adds it when the model catalog's apply_patch_tool_type is set.
+code mode: a key that turns it off for a catalog model: NOT FOUND; core/src/tools/mod.rs requested_tool_mode takes the catalog's tool_mode first.
+features.code_mode.direct_only_tool_namespaces | yes: "Tool namespaces code mode can use only through direct tool calls" | acts (P5 q5)
+model_catalog_json | yes: "Optional path to a JSON model catalog loaded on startup" | acts (P5 q6, q7)
+model_reasoning_effort | yes: "low, medium, high, xhigh, max, or ultra" | per model: P9.txt
+project_doc_max_bytes | yes: "Maximum bytes read from AGENTS.md" (the reference does not say 0 turns it off: P6)
+mcp_servers.<id>.command / .args | yes / yes
+mcp_servers.<id>.tool_timeout_sec | yes: "Override the default 60s per-tool timeout for an MCP server"
+model_providers.<id>.{base_url, wire_api ("responses" only), requires_openai_auth, supports_websockets} | yes; a custom provider ran with no login (P4)
+a key taking a file of instructions | model_instructions_file: "Replacement for built-in instructions" (replaces the base text); developer_instructions is a string
+a key choosing the transport of a signed-in session | not found (grep websocket|transport: only model_providers.<id>.supports_websockets and managed
+  provider text); openai_base_url overrides the built-in provider's address -- never to be pointed at a probe: the sign-in token would follow (I7).

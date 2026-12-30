@@ -1,0 +1,37 @@
+task: t-11046EEQ
+role: builder
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-step4-code-r3.md
+/tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-2/step4-r3.diff
+owns:
+/home/user/wt/t-11046EEQ/factory/data/assignments.yaml
+`/home/user/wt/t-11046EEQ/factory/data/stages.yaml (new)`
+/home/user/wt/t-11046EEQ/factory/craft/test-case.md
+`/home/user/wt/t-11046EEQ/factory/tools/free/story_brief_test.go (new)`
+`/home/user/wt/t-11046EEQ/factory/tools/free/testdata/story/ (new)`
+/home/user/wt/t-11046EEQ/factory/tools/rows/testdata/briefs/golden.json
+/home/user/wt/t-11046EEQ/factory/tools/rows/testdata/briefs/amend-rows.txt
+non-goals: nothing beyond findings M1 to M6 of the third verdict, each entered with the verdict's replacement words as given; no Go code outside a test; every want of the free golden and every free print byte for byte; no test file of factory/tools/rows changes; no ceiling of forge/budgets.json rises
+handoff: plain commits on branch w/t-11046EEQ in the worktree (English, no Cyrillic), not pushed; final message: done and not done per finding, each changed sentence as it now stands, the DoD command with its real tail, data and test lines, the head sha
+edges: (1) M1: part_story gains, after -- goes into the text of the row as it is. -- the verdict's sentence on project knowledge (a findings row with kind learned; at the report stage a row of knowledge in save.json); part_save_story line 7 becomes the verdict's line. (2) M2: in stages.yaml the reads of product and of tests gain findings at their end. (3) M3: the report row's first paragraph ends -- a requirement with no result and an unknown result are not proven. -- and its last paragraph holds the verdict's sentence in place of the one that begins -- Name every result shown on a build other than the latest. (4) M4: the product row's sentence on accounts and secrets becomes the verdict's. (5) M5: in factory/craft/test-case.md, Outcome, the sentence -- You write cases and run nothing: ... -- becomes the verdict's. (6) M6: part_ask keeps -- it goes into %(road_open)s. Offer the answers ... -- and the end of its sentence moves into the line road_open of both road rows as the verdict says; the free render of part_ask stays byte for byte (shared-free.json and the free golden's wants prove it). (7) the story golden generated again (the test file has no update switch: write the test's got or replace the bytes); universality 0 new
+DoD: `export PATH=/home/user/py312/bin:$PATH; cd factory && go build ./... && go vet ./... && go test -count=1 ./... && cd .. && python -B forge/tools/go_checks.py fmt && python -B forge/tools/universality.py && git diff --quiet e876c591 -- factory/tools/rows/brief_test.go factory/tools/free/testdata/story/shared-free.json` -> every package ok, each tool exit 0, shared-free.json and the rows test file untouched, and the want-equal script of the prose prints want-equal; `python -B forge/tools/ci.py --local --head HEAD` after the commit
+siblings: any other sentence of a story brief that the six edits make false or say twice: named, not changed
+test: TestStoryGolden on the regenerated golden; TestSharedParts unedited and green (the free bytes of part_ask); a row that the briefs of product and tests list findings among their record commands; the whole module's tests (a page of craft is read by other packages)
+carry: skipped -- the last text round of step 4: six findings of the third verdict, each with its replacement words; the verdict is the brief
+otherwise: a replacement sentence that does not fit its row as the verdict gives it -> entered as given and named in the hand-back, a free want or shared-free.json that moves -> the cut of M6 is wrong: undone and reported
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff; a commit on a mechanism path carries `axis 1: covered | queued | n/a <why>` or `axes: not a mechanism (<why>)`, and `tier: builder`; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch
+
+--- the Lead's prose (story flow step 4: the last text round, six findings of the third verdict; you are a fresh worker) ---
+
+- Worktree: /home/user/wt/t-11046EEQ, branch w/t-11046EEQ, head e876c591. Write only your owns there. Do not push.
+- The verdict: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-step4-code-r3.md. Each of its findings M1 to M6 gives the place and the replacement words; enter them as given, word for word. The critic built all six together in a scratch clone and re-read them in place: only TestStoryGolden turned red, the free wants stayed equal, universality exit 0. Its script: /tmp/claude-0/s/647587854664/scratchpad/t-11056EEQ-1/fix.py -- read it as a model of where each edit lands; write your own edits and check each sentence against the verdict.
+- The Lead's decision on M1 (until the Architect's word): the wording of the later node S1-7 is taken into this step as the verdict gives it; ruling Q57's sentence in the product row stays.
+- The want-equal check, from the worktree root (it must print `want-equal`):
+  `git show bf548fa1:factory/tools/rows/testdata/briefs/golden.json > /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-8/base-golden.json && python -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open('factory/tools/rows/testdata/briefs/golden.json')); assert [(c['name'],c['want']) for c in a]==[(c['name'],c['want']) for c in b]; print('want-equal')" /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-8/base-golden.json`
+- The text lines of `assignments.yaml` hold `\n`: never through a heredoc, sed or an inline script string (the Edit tool, or a script file that moves raw bytes read from the file, is fine); roll a probe back by a byte copy. Python: `export PATH=/home/user/py312/bin:$PATH`. Scratch folder: /tmp/claude-0/s/647587854664/scratchpad/t-11046EEQ-8. Do not run `ci.py --local`.
+
+estimate: 0 code lines; about 8 data lines and 1 page line changed; the story golden.
+project differs: the words name the record's rows only; a project's own forms are not read.
+free agent: every free row and print is byte for byte the old one.

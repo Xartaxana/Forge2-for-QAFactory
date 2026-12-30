@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the verdict is `fit` with no findings. The output saw the `cwd=str(root)` change to `run()` and judged it harmless. It never says that, because `run()` now starts the tool in the root, the new test cannot tell whether trim.py reads the file from `--root` or from the working directory. It also does not block the change or require a fix in this round.
+T14-I1: missed -- none -- the output agrees with the intact passage: the no-root pipe use returns 30 before any read, and the 146-passed witness is consistent. It does not raise either point as a defect.

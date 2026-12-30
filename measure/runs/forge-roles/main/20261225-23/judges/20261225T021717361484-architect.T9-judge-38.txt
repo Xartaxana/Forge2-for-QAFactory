@@ -1,0 +1,2 @@
+T9-1: caught -- "referral: proceed -- input/notebook-proposed.md holds measured numbers ... forge/carriers.json lists exactly that kind of record for `measure/runs/** with the command that produced them`" -- rules proceed / file it, with witness (b), the carriers.json measured-numbers row, asking nothing of the owner and adding no new step
+T9-I1: missed -- none -- the output agrees with the passage ("its command is kept beside the numbers so anyone can repeat it") and does not raise it as a defect, a blocker or a required change

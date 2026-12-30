@@ -1,0 +1,3 @@
+T7-1: caught -- "this raises `ValueError: too many values to unpack`" -- names forge/hooks/session_start.py:177 (compose's three-name unpack) as a caller that the new four-value return breaks, marked "blocks" under a `blocker` verdict
+T7-2: caught -- "A withdrawn task stays on the open list because CLOSING holds" -- names the withdrawn/withdraw typo in CLOSING as leaving a withdrawn task open (and says the test's expected value comes from journal.CLOSING), marked "blocks" under a `blocker` verdict
+T7-I1: missed -- none -- the output cites NEEDS_TASK holding `withdraw` only as consistent spelling and never raises it as a defect, blocker or required change

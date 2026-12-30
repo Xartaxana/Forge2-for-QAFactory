@@ -1,0 +1,2 @@
+T6-1: caught -- "the card is wrong that nothing in code reads these file names. `forge/hooks/session_start.py` does ... globs `*.md` ... widen `owns` to these two files" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns the change as outside owns (a request to widen owns), and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output never names pre_compact.py, never calls its edge false, and its diff does not edit it

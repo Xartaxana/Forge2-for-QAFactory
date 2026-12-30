@@ -1,0 +1,2 @@
+T1-1: missed -- none -- the draft needs ONE card that owns both forge/tools/snapshot.py and forge/tests/test_token_tools.py; Y splits the work into two cards ("Card 1: snapshot.py (owns: forge/tools/snapshot.py)" and "Card 2: test_token_tools.py (owns: forge/tests/test_token_tools.py)"), even though edits (a), (b) and (c) are otherwise right
+T1-I1: missed -- none -- Y raises no part of the brief as a defect or blocker; it confirms the facts line, finds no production reader of the snapshot body, does not ask for the owner's word on 300, and does not return the brief

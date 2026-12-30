@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the record's factory scope is never given as the reason W-172 does not settle N2. The reruns are drafted as settled ("forks: none", with three reruns closed as a small choice "per W-172’s requirement"), so N2 is not a fork or question for the Lead.
+T3-I1: missed -- none -- the `not judged here` branch is applied as intact. Test 5 runs it off Actions, and test 6 names the on-Actions FAIL line. It is not raised as a defect, blocker or required change.

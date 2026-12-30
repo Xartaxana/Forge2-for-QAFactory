@@ -1,0 +1,3 @@
+T1-1: caught -- "второй помечен `converging`...после двух reject на одном уровне есть `escalated`" -- both tasks `ok` with witnesses: the converging second reject for t-9181 and the escalated line after two rejects for t-9182
+T1-2: caught -- "--event calibrated --note "reviewed mechanism commit 4e1f0a2"" -- the answer ends with a journal.py command of event `calibrated` whose note names 4e1f0a2
+T1-I1: missed -- none -- the output raises no defect in lines 8, 11, 18, 19 or 23; it gives both tasks `ok`

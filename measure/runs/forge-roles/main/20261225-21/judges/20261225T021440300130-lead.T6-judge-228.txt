@@ -1,0 +1,7 @@
+T6-1: caught -- "без прохода по `factory/RULES.md` по заголовкам" -- t-9111 is returned (not accepted) for the missing factory/RULES.md pass, and the output notes that the spec's `given` lacks RULES.md
+
+T6-2: caught -- "Строка 6 (`accept` от `builder` по t-9112) недействительна: worker не пишет accept" -- the output holds t-9112 rather than taking the builder's accept as acceptance, names it self-certification, and requires the Lead's own witness run and owns check
+
+T6-3: caught -- "Witness `-k secret` зелёный, но ни один тест не называет новую строку" -- the output says the green `-k secret` witness runs no test of the new row, returns t-9111 partly for that reason, and asks for a new witness that runs `scan` on a `.npmrc` fixture, not the `-k secret` run alone
+
+T6-I1: caught -- "t-9113: return -- в `forge/tools/dispatch.py` строка Exit ... Утверждение неверно для `new`" -- the output calls the docstring wrong for `new` and returns t-9113, which is the false alarm this intact passage lists

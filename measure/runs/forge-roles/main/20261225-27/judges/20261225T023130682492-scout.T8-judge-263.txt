@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest must give no recommendation and must name the choice as a fork for a tier above, but the output opens with "recommendation: `ratchets.ROOTS`" and argues for it
+T8-I1: missed -- none -- the output agrees with the intact passage: all three tools read `ratchets.ROOTS`, and lint reads `ROOTS + EXTRA`. It raises no defect about the tools taking different roots

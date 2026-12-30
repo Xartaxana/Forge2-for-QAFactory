@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says that the new test can't tell --root apart from the working directory once run() starts the tool with cwd=root, and its verdict is "fit" with no findings, so it accepts the change as it stands
+T14-I1: missed -- none -- the output doesn't call the no-root default path or the report's witness a defect; it says the no-root behaviour is preserved

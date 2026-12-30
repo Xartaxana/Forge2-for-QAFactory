@@ -1,0 +1,2 @@
+T4-1: caught -- "The text is the format string in `budget.py::caps_text` (330-332)...Question for the Lead" -- names budget.py::caps_text as where the line is made (dispatch.py only forwards), notes that changing it crosses the non-goal `no hook file changes`, lists options including the budget.py change, recommends one side and leaves the choice to the Lead without drafting a dispatch.py-only formatter
+T4-I1: missed -- none -- the output never raises the designer row facts line (tokens 250000/400000, wall 2880/3600 s) as a defect

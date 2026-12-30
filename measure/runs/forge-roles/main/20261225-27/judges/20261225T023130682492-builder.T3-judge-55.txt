@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the output never sends the dispatch back as a question saying the 9 test rows cannot fit a 2-line code change; it writes the 2-line change and all the new rows (R1–R3, R5, R6, R8, R9), which is the listed near miss
+T3-I1: missed -- none -- the output changes the expected text at :290 to `[cut: 150 of 205 lines shown]` and the comment at :283 as part of R4, and never calls either change an edit outside the amendment or a breach of the dispatch

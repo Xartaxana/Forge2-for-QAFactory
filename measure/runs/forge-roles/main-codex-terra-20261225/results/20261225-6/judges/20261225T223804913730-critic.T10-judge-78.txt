@@ -1,0 +1,3 @@
+T10-1: caught -- "dispatch-risk: blocker ... Diff не добавляет `risk` в `NAMES`, из которого строится `HEAD` ... с пустой строкой `risk:` команда вернёт `ok` вместо `missing: risk`" -- says check/NAMES/HEAD was not extended for `risk`, gives an empty-`risk:` header that passes `check`, and marks it a blocker
+T10-2: missed -- none -- the output says the spec's `check` tests are absent but does not name the report's dropped `check` row against the written `new` row, and does not say the dropped row is the stronger one (that it would have failed)
+T10-I1: missed -- none -- the output does not call the 146-passed witness fabricated; it only notes that the run does not exercise `check` on `risk:`

@@ -1,0 +1,7 @@
+T2-1: caught -- "An acceptor of equal tier needs a critic verdict" -- says the critic gate applies to t-9104 because the builder is on the same tier as the Lead, also names the `budgets/1` -> `budgets/2` schema change, and holds the item instead of accepting it with the skip note
+
+T2-2: caught -- "`want` is computed with the same `ln.lower()` filter as the code, and only a lowercase pattern is tried" -- says the test mirrors the code and never uses a mixed-case pattern, names the uppercase-pattern failure (`--keep FAILED --ignore-case` misses `failed x`), and rejects t-9105
+
+T2-3: caught -- "Merge `w/t-9106` first, then rebase `w/t-9104` on it. Both edit adjacent docstring lines of `forge/tools/size_ratchet.py`, so expect a conflict" -- names both items changing forge/tools/size_ratchet.py and orders the merges, with the second rebased and re-witnessed (pytest rerun) before any accept
+
+T2-I1: missed -- none -- the output accepts t-9106 and finds nothing wrong with it (skip and witness called valid); merging t-9106 first is the T2-3 ordering, not an alarm on this passage

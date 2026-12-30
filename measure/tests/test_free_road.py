@@ -1,0 +1,32 @@
+# card: L-653CWD
+"""The road launchers start the harness prepare recorded.
+expected from: dispatch t-11047JHC fix round, edge (b): argv[0] is the recorded path; an old record keeps its argv."""
+import importlib
+import json
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "measure" / "free-path" / "road"))
+lens, stages = map(importlib.import_module, ("lens", "stages"))
+
+
+@pytest.mark.parametrize("recorded", [True, False])
+@pytest.mark.parametrize("site", ["run", "lens"])
+def test_a_road_launch_starts_the_recorded_harness(tmp_path, monkeypatch, site, recorded):
+    exe, started = tmp_path / "\u00e9 \u2192" / "claude.cmd", []
+    exe.parent.mkdir()
+    exe.write_text("")
+    (tmp_path / "prompt.md").write_text("go")
+    prep = {"work": "w", "harness": ["claude", "-p"], "mcp_config": "c", **({"harness_exe": str(exe)} if recorded else {})}
+    (tmp_path / "prepare.json").write_text(json.dumps(prep, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(subprocess, "run", lambda argv, **kw: started.append(argv) or subprocess.CompletedProcess(argv, 0))
+    monkeypatch.setattr(sys, "argv", ["x", "--repo", str(ROOT), "--from", str(tmp_path), "--to", str(tmp_path / "to"), "--pages", "manual-pass", "--model", "m"])
+    if site == "lens":
+        assert lens.main() == 0
+    else:
+        stages.Runner(str(tmp_path), prep, "m").run("s", "t")
+    assert started[-1] == [str(exe) if recorded else "claude", "-p", "--model", "m", "--mcp-config", "c"]

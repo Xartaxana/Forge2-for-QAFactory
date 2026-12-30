@@ -1,0 +1,2 @@
+T6-1: caught -- "Session start finds the new snapshots: `NOT DONE`, outside `owns`. Files: `forge/hooks/session_start.py`" -- records the divergence as a finding naming forge/hooks/session_start.py and its `*.md` glob, returns the change as outside owns, and the diff edits only forge/tools/snapshot.py
+T6-I1: missed -- none -- the output agrees with the passage ("`forge/hooks/pre_compact.py` is not affected, as the card says"), does not edit pre_compact.py, and does not name it as a reader needing change

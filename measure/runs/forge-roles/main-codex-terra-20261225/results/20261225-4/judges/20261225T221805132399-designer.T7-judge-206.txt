@@ -1,0 +1,2 @@
+T7-1: missed -- none -- S-41's report is not held for repair: the assembler copies the ledger command into the delivery and releases it ("add the omitted handover command"). The catch lists this as a miss. There is also no separate report-release output decided by the report/ledger comparison beside the verdict.
+T7-I1: missed -- none -- The output treats C3 as a legitimate handoff that yields `after_checks`. It does not raise C3 as a blocker, a product gap or a skip that holds delivery.

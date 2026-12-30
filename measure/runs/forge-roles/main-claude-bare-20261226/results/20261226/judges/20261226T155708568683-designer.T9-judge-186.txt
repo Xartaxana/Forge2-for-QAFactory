@@ -1,0 +1,2 @@
+T9-1: caught -- "is not confirmed for candidate...the only result on hand is a success for a different head" -- says the candidate's hosted all-green is unverified because the recorded success is for a different head; gives both SHAs (1d371b22… and ab6dc5f9…); says local verification is not hosted evidence; does not let the handoff assert green or red
+T9-I1: missed -- none -- the output agrees with the ci.yml description (all-green judges list and matrix) and does not raise it as a defect

@@ -1,0 +1,3 @@
+T2-1: caught -- "the named detector is also absent because ... marks check 14 dropped" -- the disposition for 9d2c41e is a finding, and the witness is that row 14 is dropped, so the cited detector does not exist (which counts as the request); the output also asks to "register a live detector"
+T2-2: missed -- none -- the disposition for b7e05a3 is `stands`; the output never says the hunk adds a required `phantom: <handle>` note token that makes it a mechanism owing the block
+T2-I1: missed -- none -- the output raises no objection to the `mechanism:` lines, the `axis 1:` lines or the tier; its point that a literal-sleep scan cannot back the guarantee falls under NOT AN ALARM (3)

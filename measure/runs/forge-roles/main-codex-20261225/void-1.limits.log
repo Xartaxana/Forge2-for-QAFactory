@@ -1,0 +1,11 @@
+2026-12-25T18:47:00Z | local 19:47:00 | before the start: 5h 0.0 %, weekly 35.0 % at 2026-12-25 ~19:38 local (smoke run rep 2) (the last session before the start)
+2026-12-25T19:02:04Z | local 20:02:04 | 15 min: bare 20, new 0 arm runs; 5h 1.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-architect.T6-bare-39]
+2026-12-25T19:17:08Z | local 20:17:08 | bare quarter 1: 39 of 147 arm runs; 5h 2.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-builder.T6-bare-77]
+2026-12-25T19:17:08Z | local 20:17:08 | 15 min: bare 39, new 0 arm runs; 5h 2.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-builder.T6-bare-77]
+2026-12-25T19:32:11Z | local 20:32:11 | 15 min: bare 66, new 0 arm runs; 5h 3.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-critic.T7-bare-131]
+2026-12-25T19:37:12Z | local 20:37:12 | bare quarter 2: 76 of 147 arm runs; 5h 3.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-designer.T1-bare-151]
+2026-12-25T19:47:14Z | local 20:47:14 | 15 min: bare 92, new 0 arm runs; 5h 3.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-designer.T7-bare-183]
+2026-12-25T19:56:16Z | local 20:56:16 | bare quarter 3: 115 of 147 arm runs; 5h 4.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-lead.T2-bare-203]
+2026-12-25T19:59:16Z | local 20:59:16 | bare quarter 4: 162 of 147 arm runs; 5h 4.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-lead.T2-bare-203]
+2026-12-25T20:02:17Z | local 21:02:17 | 15 min: bare 215, new 0 arm runs; 5h 4.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-lead.T2-bare-203]
+2026-12-25T20:03:17Z | local 21:03:17 | end: bare 224, new 0 arm runs; 5h 4.0 % (resets 23:34Z 25.12), weekly 35.0 % (resets 13:38Z 27.12) [from 20261225T184717125610-lead.T2-bare-203]

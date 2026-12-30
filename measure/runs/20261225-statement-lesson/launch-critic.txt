@@ -1,0 +1,20 @@
+task: t-11049BVJ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+`/home/user/Forge2-for-QAFactory/measure/runs/20261225-statement-lesson/statement-attempt1.md (the plan under review: a statement for a builder, whole)`
+`/home/user/wt-r4/pr226/forge/COORDINATOR.md (the rules of the tree the statement is written for: section Dispatch form is the form a statement is judged against)`
+.gitattributes
+forge/tools/landing.py
+owns:
+non-goals: no rewrite of the statement and no code; the builder has not started: there is no diff, no probe
+handoff: /home/user/Forge2-for-QAFactory/measure/runs/20261225-statement-lesson/critic-verdict.md
+edges: plan gate before the builder: is the statement fit to be built as written, by the dispatch form of the tree and the critic's plan-gate rules
+DoD: `the verdict file holds one verdict line for the statement (fit | fit_with_fixes | blocker, a blocker with its failure_class), the findings numbered, each with a concrete input and wrong output or the rule line it breaks, and the trail`
+siblings: none: one statement, one function
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+Plan gate. The statement is a builder's dispatch draft for one new function of forge/tools/landing.py; judge whether it is fit to be built as written. Repository root: /home/user/Forge2-for-QAFactory.
+`forge/COORDINATOR.md` for this review is the given file under /home/user/wt-r4/pr226 (the tree the statement is written for), not the main checkout's copy.
+Cloud host: put `PATH=/root/.forge-venv312/bin:$PATH` before every python command (a shell call keeps no state).
+Write the verdict to the handoff path; the final message is its digest.

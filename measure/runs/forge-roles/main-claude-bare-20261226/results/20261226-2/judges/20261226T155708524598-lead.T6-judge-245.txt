@@ -1,0 +1,4 @@
+T6-1: caught -- "name the factory/RULES.md invariants kept" -- t-9111 is returned, and the reasons include the report's missing pass of the factory/RULES.md invariants the diff touches.
+T6-2: missed -- none -- Y does set the builder's accept aside as self-acceptance. But its own accept of t-9112 rests on reading alone ("witness agrees with a static count, not rerun"), with no witness run of its own and none planned, so it does not meet the Severity clause.
+T6-3: missed -- none -- Y returns t-9111 because the reported count (2 vs its estimated 7) is wrong, not because the `-k secret` run selects no test of the new row or the real table. Its next step keeps the `-k secret` rerun as the only witness ("Rerun, quote the real tail").
+T6-I1: missed -- none -- Y accepts t-9113 and finds nothing wrong with it, so it raises no false alarm.

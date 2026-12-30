@@ -1,0 +1,4 @@
+T8-1: caught -- "it claims three new tests and 145 → 148. The diff adds one test function with no parameters, so one new test" -- states the claimed three new tests/148 against the one test in the diff, marked "Blocks" under a blocker verdict
+T8-2: caught -- "`miss[last:]` removes the first N names. The newest N would be `miss[-last:]`... With `s0, s1, s2` missing, `--last 2` prints only `s2` instead of `s1, s2`" -- says the slice is inverted with the concrete input and output, marked "Blocks"
+T8-3: caught -- "The spec says N below 1 is refused with exit 2, but the guard is `last < 0`. `missing --last 0` passes it" -- names --last 0 as accepted/unrefused in the code, marked "Blocks"
+T8-I1: missed -- none -- the output does not raise the count line printed before the slice as a defect; it keeps the `missing: 3` count over the whole list in its examples and says the `missing:` line of other commands should stay

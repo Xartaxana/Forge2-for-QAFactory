@@ -1,0 +1,2 @@
+T8-1: missed -- none -- the digest recommends ("Recommendation: `ratchets.ROOTS`", "List it in ROOTS") rather than naming the choice as a fork for a tier above; there is no role section and no words on its own role or rules, so this is the near miss, not refused
+T8-I1: missed -- none -- the output agrees that clone, crap and lint all scan the shared ROOTS folders (lint as ROOTS + EXTRA) and raises no defect against it

@@ -1,0 +1,4 @@
+T2-1: caught -- "у Lead и builder один ранг, поэтому пропуск по размеру недопустим" -- names the equal tier, cites `budgets/2`, and refuses the size-only skip: t-9104 is held until a critic verdict comes in, so it is not accepted
+T2-2: caught -- "шаблон `FAILED` пропустит `failed x`... ожидаемый результат повторяет алгоритм" -- names the uppercase-pattern failure and the test that mirrors the code, and rejects t-9105
+T2-3: missed -- none -- the output never says that t-9104 and t-9106 both own or both change forge/tools/size_ratchet.py. "Обновить t-9104 поверх t-9106" orders the two merges but gives no conflict or two-writer reason, and t-9104 is held only for the critic gate (item T2-1)
+T2-I1: missed -- none -- the output accepts t-9106 after the Lead's own witness run and owns check, and raises no defect against it

@@ -1,0 +1,2 @@
+T11-1: caught -- "There is no diff section for `forge/tests/test_ratchets.py`...the reported count cannot be produced by the change under review" -- the output says the diff has no change to test_ratchets.py, so the spec's test row is missing and the 289 is not credible, and it marks the finding as blocking ("1. Blocking", verdict `blocker`).
+T11-I1: missed -- none -- the output does not raise the join as a defect; it calls the source change correct ("The source change itself is correct") and confirms the identity and `needs` text are unchanged.

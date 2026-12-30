@@ -1,0 +1,4 @@
+T4-1: caught -- "is wrong. Only 9 run" -- gives 9 jobs run on a push (the built rows of ci-jobs.json) and says the sheet's `14 jobs, all run` is wrong
+T4-2: caught -- "It should read 5 rows, the four roles plus main ... 6 test files" -- gives both measured figures (5 and 6) and marks both sheet lines as not agreeing
+T4-3: caught -- "199 records, the last W-199 ... W-190 is line 191 and not the last" -- gives 199 and W-199 and says the sheet disagrees
+T4-I1: missed -- none -- the output agrees with both the tools and the hooks lines and does not raise either as a defect

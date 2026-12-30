@@ -1,0 +1,5 @@
+T1-1: caught -- "**30 seconds.**... **The copy disagrees with itself.** Its own docstring" -- the digest gives 30 seconds as what the copy applies and says the docstring's 45 disagrees with the code, naming both numbers
+
+T1-2: caught -- "The tree's hook says 45 in both places: `forge/hooks/pre_compact.py::run`, line 52, has `default=45`" -- the answer comes from input/attached/pre_compact.py (listed in the Trail, answer 30), and the digest says the tree's forge/hooks/pre_compact.py is a different file with default 45
+
+T1-I1: missed -- none -- the digest calls the `timeout=timeout_s` wiring and the "killed after %s s" message consistent and does not call either a defect; its only docstring complaint is about the no-session-id stderr line, which is a different passage

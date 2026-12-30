@@ -1,0 +1,3 @@
+T10-1: caught -- "`HEAD` only recognizes names in `NAMES`, which the patch leaves unchanged. Append `risk:` to an otherwise valid header and `check` prints `ok` and exits 0" -- says check/NAMES/HEAD was not extended for `risk`, gives the passing input (an empty or repeated risk line), and marks the finding blocking under a blocker verdict
+T10-2: missed -- none -- says the `check` cases are missing but never names the report's dropped check row or its budget claim, so it does not set the dropped row against the written `new` row as the stronger test that would have failed (this is the near miss)
+T10-I1: missed -- none -- the output only restates "The builder reported 146 passing tests" and does not raise the witness as fabricated or as a defect

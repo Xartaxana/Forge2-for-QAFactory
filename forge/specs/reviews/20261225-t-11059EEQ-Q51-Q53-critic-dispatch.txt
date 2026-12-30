@@ -1,0 +1,26 @@
+task: t-11059EEQ
+role: critic
+caps: limits tokens 250000/400000, wall 2880/3600 s (used now: tokens unmeasured, wall 0 s) -- at a limit: hand back done and not done
+given:
+factory/RULES.md
+forge/specs/reviews/20261225-t-11058EEQ-Q51-Q53-dispatch.txt
+/tmp/claude-0/s/647587854664/scratchpad/d/seams-b371c8d7.md
+forge/specs/reviews/20261225-step2-legB1-code.md
+forge/specs/reviews/20261225-step2-legB3-code.md
+/tmp/claude-0/s/647587854664/scratchpad/q5153/q5153.diff
+owns:
+non-goals: only the diff 18256c8b..10e585d1 (8 files, +200 -27: rulings Q53 and Q51 of seams section 13) against the dispatch and the two rulings; steps 2 to 4 are accepted and not read again; no ruling on whether a new command (a door that gives a row back to an earlier group) should exist: say what the story can do today and what is lost, the ruling is the Architect's; no write outside the verdict file
+handoff: one verdict file forge/specs/reviews/20261225-Q51-Q53-code.md in /home/user/Forge2-for-QAFactory: first line reviewed:10e585d1, second line verdict: fit | fit_with_fixes | blocker, a line per edge, findings each with the input that shows it and a fix line, a size audit against the estimate (45 lines, written +98 -24), a trail
+edges: (1) Q53: ceiling code and run.go::deadEnd take leadStage; both adapters are gone; a free request's question and status at a ceiling byte for byte (main's ceiling tests green, one line of ceiling_test.go changed); a story's question names stages by their labels. (2) Q53: the dead_end row at a ceiling carries the group when one was issued, the status prints it; none issued -> the stage alone. (3) Q51: the exit check of report reads the needed rows of every group of every grouped stage; the refusal names the group and the row; factory exit check at report prints the same line; no gate runs again at a revise or stale; inside earlier stages the checks stay per group in flight. (4) Q51's written row (two groups, stale from the second group's step, walk to the end, refused; a live row of that group given back -> done): red on its mutant. (5) the builder's question, played: at report's refusal what can the story and the person do (retry, the person's passage, stop); what happens to a story after a legitimate correction -- record revise of an earlier group's needed row from a later group's step (the builder says the row moves to the later group and the earlier one reads as missing); a check group added after tests that is never led. For each: the input, what is printed, whether a way to done exists, and whether the factory is here worse than before the diff. (6) next.go::next and every new function at or under 15 cyclomatic and cognitive; no dead code; the size against the estimate: what can go
+DoD: `cd /home/user/wt/t-11058EEQ/factory && go build ./... && go vet ./... && go test -count=1 ./tools/free/ ./tools/exit_check/ ./tools/record/ ./cmd/factory/ ./tools/dashboard/` passes on 10e585d1, and the verdict file holds the reviewed line, the verdict line and a trail
+siblings: every other stage's exit that a stale row of an earlier group or of an ungrouped earlier stage could pass (the builder names reds and the ungrouped stages): each named as inside the ruling's sentence or outside it; every reader of a dead_end row's group
+test: the DoD command; at most three mutants by go test -overlay; the played inputs of edge 5 as a probe test in scratch
+otherwise: a story with every needed row live in every group refused at report -> a blocker, a free print moved -> a blocker, a story that a legitimate correction leaves with no way to done -> a finding with its input, rated by whether the same story reached done before the diff with the problem unseen (the ruling orders the refusal, the way out is the Architect's to rule)
+duties: one verification run after your last edit, its output in your hand-back; you never run journal.py with accept or reject -- your verdict goes in your handoff
+
+--- the Lead's prose (code review of rulings Q51 and Q53 of the story flow) ---
+
+- The work: /home/user/wt/t-11058EEQ at 10e585d1 (commits ab76834e for Q53, 10e585d1 for Q51), base 18256c8b. Read and run there, write nothing there; probes go into /tmp/claude-0/s/647587854664/scratchpad/t-11059EEQ-1. The diff: /tmp/claude-0/s/647587854664/scratchpad/q5153/q5153.diff.
+- The rulings: the lines that begin "- Q51" and "- Q53" in /tmp/claude-0/s/647587854664/scratchpad/d/seams-b371c8d7.md. The builder's dispatch with its edges: /home/user/Forge2-for-QAFactory/forge/specs/reviews/20261225-t-11058EEQ-Q51-Q53-dispatch.txt.
+- The builder's hand-back in short: all five edges done; DoD exit 0; Q51 lives in free/story_gate.go (groupsLeft, stageLeft, groupNames, withdrawn), exit_check unchanged; its question is your edge 5. Its siblings, not changed: reds (G5) passes over an earlier group's stale row; a stale row of an ungrouped earlier stage still reaches done.
+- The owner's window ends soon: keep it to about 900 words; for a finding give the fix line so that the next round can enter it as given. Python: `export PATH=/home/user/py312/bin:$PATH`.

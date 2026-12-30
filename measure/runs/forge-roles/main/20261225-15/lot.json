@@ -1,0 +1,52 @@
+{
+ "20261225T015654529997-scout.T12-judge-48": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T12-bare-45"
+ },
+ "20261225T015654529997-scout.T13-judge-47": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T13-bare-46"
+ },
+ "20261225T015654529997-scout.T11-judge-53": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T11-bare-44"
+ },
+ "20261225T015654529997-scout.T4-judge-56": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T4-bare-52"
+ },
+ "20261225T015654529997-scout.T5-judge-57": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T5-bare-55"
+ },
+ "20261225T015654529997-scout.T4-judge-59": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T4-bare-52"
+ },
+ "20261225T015654529997-scout.T3-judge-58": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T3-bare-51"
+ },
+ "20261225T015654529997-scout.T7-judge-66": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T7-bare-61"
+ },
+ "20261225T015654529997-scout.T9-judge-67": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T9-bare-65"
+ },
+ "20261225T015654529997-scout.T8-judge-68": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T015654529997-scout.T8-bare-64"
+ }
+}

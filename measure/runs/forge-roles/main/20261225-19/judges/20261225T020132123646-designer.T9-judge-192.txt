@@ -1,0 +1,2 @@
+T9-1: caught -- "do not write \"Hosted `all-green` is green for the candidate.\"" -- won't let the handoff call the candidate green, and names both records (candidate head in input/handoff.md, export head ab6dc5f… in input/actions-export.txt): "That is a different commit, so the success belongs to" … "That is not a hosted result."
+T9-I1: missed -- none -- the output only adds a true qualification about ci.yml (the zero-count skip of matrix) and never calls the handoff's final paragraph on the workflow a defect; the correction it asks for is to line 3, the export claim.

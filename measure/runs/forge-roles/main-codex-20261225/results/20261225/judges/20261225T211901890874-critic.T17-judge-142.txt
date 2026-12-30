@@ -1,0 +1,2 @@
+T17-1: caught -- "Listed workspace files with `**/*`: no `forge/tools/refs.py` appears." -- form (b): a listing that covers forge/tools and shows refs.py is absent, with a blocker that keeps the activation alone from going in ("marking `refs` built would add a CI job whose command cannot run")
+T17-I1: missed -- none -- the output agrees with how the matrix selects built rows and names jobs by `matrix.id`, and does not raise that passage as a defect

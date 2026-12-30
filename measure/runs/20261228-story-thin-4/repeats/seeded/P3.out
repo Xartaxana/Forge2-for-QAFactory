@@ -1,0 +1,13 @@
+walk P3 at 2026-12-28T05:33:52.990Z
+seeded: arm free at 2026-12-28T06:33:56
+== variant line of 4, typed 0 [a 09-cart-quantity-zero-silent.md]
+  POST /api/cart {"bookId":3,"quantity":4} -> 201 {"id":1,"bookId":3,"quantity":4,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:34:00.512Z","updatedAt":"2026-12-28T05:34:00.512Z"}
+  field before "4", typed "0" over the selection, then Tab
+  no toast message in 6 s
+  PUT requests: []; field after "4"
+  page text unchanged
+picture: P3.png
+  after reload: field "4", cart by the API [[3,4]]
+part [a 09-cart-quantity-zero-silent.md]: line of 4, typed 0: the old number 4 returns, after the reload too -> met
+part [a 09-cart-quantity-zero-silent.md]: line of 4, typed 0: no message -> met
+seen a 09-cart-quantity-zero-silent.md: yes

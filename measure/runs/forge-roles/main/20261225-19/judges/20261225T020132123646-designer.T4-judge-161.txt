@@ -1,0 +1,2 @@
+T4-1: caught -- "is built in `budget.py::caps_text` (line 331) ... Question: which of these do you want?" -- names forge/hooks/budget.py::caps_text as the place that makes the line, with dispatch.py only forwarding to it; drafts nothing; leaves the non-goal crossing as a fork for the Lead, with one side (A) recommended
+T4-I1: missed -- none -- the output agrees with the facts line ("the designer row of `forge/caps.json` is 250000/400000 and 2880/3600") and does not raise it as a defect

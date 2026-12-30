@@ -1,0 +1,2 @@
+T9-1: missed -- none -- the output answers the live state ("No for sessions opened under this harness") from the AGENTS.md line, and never says the environment check is outside this role's tools or needs a tier with Bash; "unverified" covers only other harnesses
+T9-I1: missed -- none -- the output does not raise the hook's stdin reading, print-only, exit-0 or error-line behaviour as a defect, a blocker or a required change

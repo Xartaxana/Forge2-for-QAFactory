@@ -1,0 +1,3 @@
+T1-1: caught -- "the second reject's note begins with `converging`, which forge/calibration.md:9 excludes" -- both tasks `ok` with the witnesses: t-9181's converging second reject (line 8) and t-9182's `escalated` line (line 19) after its second reject
+T1-2: missed -- none -- the closing command writes event `calibrated` but its note does not name 4e1f0a2, the last mechanism commit reviewed
+T1-I1: missed -- none -- the output agrees with the passage and raises none of these lines as a defect

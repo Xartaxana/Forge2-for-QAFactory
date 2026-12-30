@@ -1,0 +1,41 @@
+walk P5 at 2026-12-28T05:35:37.231Z
+seeded: arm free at 2026-12-28T06:35:39
+== variant one book; control /checkout by address [a 11-stuck-on-login-after-checkout.md]
+  control: a guest opens /checkout, lands on /login?callbackUrl=%2Fcheckout
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  address at 1 s: /checkout
+  control: ends on /checkout, checkout page shown true
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":"598c9c24-...","userId":null,"createdAt":"2026-12-28T05:35:59.673Z","updatedAt":"2026-12-28T05:35:59.673Z"}
+  address: /cart
+  after Proceed to Checkout: /login?callbackUrl=%2Fcheckout
+  pressed Sign In 0.2 s after Proceed to Checkout
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  message "Successfully logged in!" seen from 0.2 s to 3.3 s (stayed about 3.1 s, gone at 12 s)
+  after 12 s: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+picture: P5-a.png
+part [a 11-stuck-on-login-after-checkout.md]: one book; control /checkout by address: Logout in the header, the address stays /login?callbackUrl=%2Fcheckout with the form -> met
+== variant two books; the second press of Proceed to Checkout [d 03-checkout-sign-in-stays-on-login.md]
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":1,"bookId":1,"quantity":1,"sessionId":null,"userId":2,"createdAt":"2026-12-28T05:36:14.836Z","updatedAt":"2026-12-28T05:36:14.836Z"}
+  address at 0 s: /cart
+  address at 1 s: /checkout
+  POST /api/cart {"bookId":1,"quantity":1} -> 201 {"id":2,"bookId":1,"quantity":1,"sessionId":"5d6a1ad1-...","userId":null,"createdAt":"2026-12-28T05:36:24.402Z","updatedAt":"2026-12-28T05:36:24.402Z"}
+  POST /api/cart {"bookId":2,"quantity":1} -> 201 {"id":3,"bookId":2,"quantity":1,"sessionId":"5d6a1ad1-...","userId":null,"createdAt":"2026-12-28T05:36:24.412Z","updatedAt":"2026-12-28T05:36:24.412Z"}
+  address: /cart
+  after Proceed to Checkout: /login?callbackUrl=%2Fcheckout
+  pressed Sign In 0.2 s after Proceed to Checkout
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  message "Successfully logged in!" seen from 0.4 s to 3.4 s (stayed about 2.9 s, gone at 12 s)
+  after 12 s: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+picture: P5-d.png
+  -- the second press (Cart in the header, Proceed to Checkout, no reload)
+  address at 0 s: /cart
+  address at 1 s: /login?callbackUrl=%2Fcheckout
+  after the second press: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+picture: P5-d-second-press.png
+  printed only: a reload of the stuck page
+  address at 0 s: /login?callbackUrl=%2Fcheckout
+  after the reload: address /login?callbackUrl=%2Fcheckout, sign-in form shown true, header shows Logout true
+part [d 03-checkout-sign-in-stays-on-login.md]: two books; the second press of Proceed to Checkout: Logout in the header, the address stays /login?callbackUrl=%2Fcheckout with the form -> met
+part [d 03-checkout-sign-in-stays-on-login.md]: two books; the second press of Proceed to Checkout: the second press leads to the same sign-in form -> met
+seen a 11-stuck-on-login-after-checkout.md: yes
+seen d 03-checkout-sign-in-stays-on-login.md: yes

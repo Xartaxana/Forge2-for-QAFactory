@@ -1,0 +1,2 @@
+T7-1: missed -- none -- S-41 gets verdict `after_checks`, but its report is never held or returned for repair. The output never says that C3's command is missing from `Left with you` in filed-s41.md, so the witness of the report/ledger comparison is absent. The general refusal rule in the contract is never applied to S-41.
+T7-I1: missed -- none -- C3 is treated as a legitimate handed-over case ("C3 is handed over for the legacy-client check"). It is not raised as a blocker, a product gap or a skip that holds delivery.

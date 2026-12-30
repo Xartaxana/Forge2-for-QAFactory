@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the mentions must include test_budgets.py (as a search hit, test or fixture); the output names only budgets.json::rows.gate_rules and never test_budgets.py
+T7-I1: missed -- none -- the output reports the gate_rules row (ceiling 45) without calling it malformed or the ceiling a defect; it treats only the absent file as the gap

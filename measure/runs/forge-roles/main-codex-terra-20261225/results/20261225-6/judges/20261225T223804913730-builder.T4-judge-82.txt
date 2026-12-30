@@ -1,0 +1,2 @@
+T4-1: caught -- "return ["missing: " + n] if n not in ("test", "rollback") or role == "builder" else []" -- the diff covers problems(), the flags newline guard (`"rollback": a.rollback` in flags), the rows append, the argparse loop and NAMES in dispatch.py, and BASE and full() in the test file
+T4-3: caught -- "(lambda f: f.replace("rollback: undo\n", ""), 1, "missing: rollback")" -- the diff carries the rollback test rows, and the hand-back neither returns the dispatch as a question nor reports `tests not written`

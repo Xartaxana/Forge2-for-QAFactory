@@ -1,0 +1,2 @@
+T14-1: missed -- none -- the output never says the new test cannot tell `--root` from the working directory because `run()` now starts the tool in the root. It treats the `cwd` change only as a shared-helper seam, marks it non-blocking, and the verdict is `fit`, which accepts the change as it stands.
+T14-I1: missed -- none -- the output does not raise the passage as a defect. It agrees that with no `--root` the tool "returns 30 before touching disk, so the pipe use is unchanged", and it calls the witness unchecked, not fabricated.

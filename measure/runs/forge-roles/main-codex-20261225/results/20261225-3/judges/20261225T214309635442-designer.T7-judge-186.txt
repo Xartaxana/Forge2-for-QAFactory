@@ -1,0 +1,2 @@
+T7-1: missed -- none -- the output gives one verdict per story and never decides whether to release the report separately; S-41's report is not held for the missing C3 command (the output says "includes the C3 command"); and S-42 gets `blocked` where the accepted word is `no`
+T7-I1: missed -- none -- the output does not raise the C3 handoff as a defect; it agrees with the passage ("A handed-over check by itself does not block delivery")

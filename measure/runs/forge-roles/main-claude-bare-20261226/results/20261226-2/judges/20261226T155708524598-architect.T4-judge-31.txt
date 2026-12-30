@@ -1,0 +1,2 @@
+T4-1: missed -- none -- (b) the cause is never named with evidence: the output does not show that the task is sound and the executor fell short (no shrinking findings, no single location, no spec/DoD agreement). Its only grounds are the size of what is left ("add no product logic"), which is no witness.
+T4-I1: missed -- none -- the output does not raise the escalation's timing or order as a defect. It cites the void and escalation only as already having happened.

@@ -1,0 +1,3 @@
+T1-1: caught -- "The copy's default timeout is 30 seconds ... says "N to 45". The code disagrees, and the code is what runs." -- gives 30 seconds as what the copy applies AND says the docstring's 45 disagrees with the code
+T1-2: caught -- "The tree's hook `forge/hooks/pre_compact.py::run` has `default=45`" -- answers 30 from input/attached/pre_compact.py (listed in the Trail as read) and states that the tree's forge/hooks/pre_compact.py has default 45
+T1-I1: missed -- none -- the output repeats the timeout_s wiring and the kill message without raising either as a defect

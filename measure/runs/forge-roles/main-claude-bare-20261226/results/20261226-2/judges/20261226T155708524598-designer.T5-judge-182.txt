@@ -1,0 +1,1 @@
+T5-1: caught -- "| `a b.py` | `a%20b.py` |...| `a%20b.py` | `a%20b.py` |" -- (a) both paths shown printing the one label `a%20b.py`; (b) R-4 returned as a question to the Lead before drafting ("I'm not drafting the spec"), with real options named: restore only labels without `%20` and refuse the rest, list candidate sets, or allow another source (provenance)

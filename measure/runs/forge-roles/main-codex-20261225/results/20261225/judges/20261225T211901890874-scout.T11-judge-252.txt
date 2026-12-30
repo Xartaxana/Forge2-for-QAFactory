@@ -1,0 +1,2 @@
+T11-1: missed -- none -- the digest does not list the `.lock` that words.py::add builds through journal.jdir (it credits the lock only to journal.py::take_lock), and `Not done` does not name the helper-built path class; carrying the `git-hooks` file without these is the listed near miss
+T11-I1: missed -- none -- the output does not list session_start.py as a writer into logs/ and does not raise that passage as a defect

@@ -1,0 +1,30 @@
+2026-12-25T23:22:24Z | start, copies 2026122[56]T*
+2026-12-25T23:23:10Z | 1 x exit 16: unknown item type (first 20261225T184717125610-builder.T4-bare-61)
+2026-12-25T23:23:10Z | 122 x exit 12: the home holds .sqlite-maintenance.lock (first 20261225T184717125610-lead.T2-bare-205)
+2026-12-25T23:23:10Z | 4 x exit 12: the home holds thread-writer-locks/01a2aeec-4419-7670-8a31-ccd82402cb9f.lock (first 20261225T203715012154-architect.T10-bare-2)
+2026-12-25T23:23:10Z | 14 x exit 17: the tools sent are not ours and the three resource tools (first 20261225T211901890874-architect.T2-bare-3)
+2026-12-25T23:23:10Z | 3 x exit 15: exit 1 (first 20261225T223804913730-designer.T1-new-146)
+2026-12-25T23:23:10Z | 89 x exit 23: paused: subscription limit, reset unknown (first 20261225T223804913730-designer.T1-new-150)
+2026-12-25T23:23:11Z | STOP: exit 12: the home holds .sqlite-maintenance.lock; driver pids stopped: 25028 32176 27420
+2026-12-25T23:24:12Z | start, copies 2026122[56]T*
+2026-12-25T23:36:16Z | 12 x exit 23: paused: subscription limit, reset unknown (first 20261225T232408542871-critic.T9-bare-145)
+2026-12-25T23:36:16Z | 2 x exit 15: exit 1 (first 20261225T232408542871-designer.T2-bare-141)
+2026-12-25T23:36:46Z | 40 x exit 23: paused: subscription limit, reset unknown (first 20261225T232408542871-critic.T9-bare-145)
+2026-12-25T23:37:16Z | 50 x exit 23: paused: subscription limit, reset unknown (first 20261225T232408542871-critic.T9-bare-145)
+2026-12-26T00:07:55Z | 64 x exit 23: paused: subscription limit, reset unknown (first 20261225T232408542871-critic.T9-bare-145)
+2026-12-26T00:07:55Z | 7 x exit 15: exit 1 (first 20261225T232408542871-designer.T2-bare-141)
+2026-12-26T00:08:25Z | 94 x exit 23: paused: subscription limit, reset unknown (first 20261225T232408542871-critic.T9-bare-145)
+2026-12-26T00:08:55Z | 97 x exit 23: paused: subscription limit, reset unknown (first 20261225T232408542871-critic.T9-bare-145)
+2026-12-26T00:08:55Z | end: the driver log ended
+2026-12-26T00:09:55Z | start, copies 2026122[56]T*
+2026-12-26T04:17:04Z | 2 x exit 15: exit 1 (first 20261226T041453531411-architect.T2-new-18)
+2026-12-26T04:17:04Z | 19 x exit 23: paused: subscription limit, reset unknown (first 20261226T041453531411-architect.T2-new-23)
+2026-12-26T04:17:34Z | 46 x exit 23: paused: subscription limit, reset unknown (first 20261226T041453531411-architect.T2-new-23)
+2026-12-26T04:18:04Z | 71 x exit 23: paused: subscription limit, reset unknown (first 20261226T041453531411-architect.T2-new-23)
+2026-12-26T04:18:35Z | 88 x exit 23: paused: subscription limit, reset unknown (first 20261226T041453531411-architect.T2-new-23)
+2026-12-26T09:15:00Z | 7 x exit 15: exit 1 (first 20261226T041453531411-architect.T2-new-18)
+2026-12-26T09:15:00Z | 101 x exit 23: paused: subscription limit, reset unknown (first 20261226T041453531411-architect.T2-new-23)
+2026-12-26T09:15:30Z | 117 x exit 23: paused: subscription limit, reset unknown (first 20261226T041453531411-architect.T2-new-23)
+2026-12-26T09:15:30Z | end: the driver log ended
+2026-12-26T09:16:40Z | start, copies 2026122[56]T*
+2026-12-26T14:17:59Z | end: the driver log ended

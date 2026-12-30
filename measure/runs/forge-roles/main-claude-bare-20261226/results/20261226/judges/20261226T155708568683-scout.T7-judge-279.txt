@@ -1,0 +1,2 @@
+T7-1: caught -- "The gate rules file does not exist in this tree" -- the digest says the file and its rows are NOT FOUND ("none, because the file is absent", `absent: 0` for that reason). It lists the mentions as mentions: the budgets.json gate_rules row with ceiling 45, and test_budgets.py as a test using invented content. Its Trail shows the Glob/Grep calls over the tree and factory/.
+T7-I1: missed -- none -- the output never calls the gate_rules row malformed or its ceiling a defect; it reports the absent file as the answer, not the row as faulty.

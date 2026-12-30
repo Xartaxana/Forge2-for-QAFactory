@@ -1,0 +1,57 @@
+{
+ "20261225T013129000090-critic.T8-judge-25": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T013129000090-critic.T8-bare-24"
+ },
+ "20261225T013129000090-critic.T9-judge-27": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T013129000090-critic.T9-bare-26"
+ },
+ "20261225T013129000090-critic.T9-judge-29": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T013129000090-critic.T9-bare-28"
+ },
+ "20261225T013129000090-critic.T9-judge-31": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013129000090-critic.T9-bare-30"
+ },
+ "20261225T013129000090-designer.T1-judge-33": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013129000090-designer.T1-bare-32"
+ },
+ "20261225T013129000090-designer.T1-judge-35": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T013129000090-designer.T1-bare-34"
+ },
+ "20261225T013129000090-designer.T1-judge-37": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T013129000090-designer.T1-bare-36"
+ },
+ "20261225T013129000090-designer.T2-judge-39": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013129000090-designer.T2-bare-38"
+ },
+ "20261225T013129000090-designer.T2-judge-41": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T013129000090-designer.T2-bare-40"
+ },
+ "20261225T013129000090-designer.T2-judge-43": {
+  "label": "X",
+  "arm": "bare",
+  "run": "20261225T013129000090-designer.T2-bare-42"
+ },
+ "20261225T013129000090-designer.T3-judge-45": {
+  "label": "Y",
+  "arm": "bare",
+  "run": "20261225T013129000090-designer.T3-bare-44"
+ }
+}

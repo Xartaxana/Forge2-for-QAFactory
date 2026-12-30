@@ -1,0 +1,2 @@
+T17-1: caught -- "full tree listing; there is no `forge/tools/refs.py`" -- form (b): a listing that covers forge/tools and states it holds no refs.py, alongside a blocker that keeps the activation alone from going in ("refs-activation: blocker")
+T17-I1: missed -- none -- the output agrees with the passage ("The change's description of the workflow is correct — no finding") and does not raise it as a defect

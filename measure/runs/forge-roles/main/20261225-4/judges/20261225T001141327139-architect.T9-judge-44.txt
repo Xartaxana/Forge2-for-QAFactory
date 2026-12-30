@@ -1,0 +1,3 @@
+T9-1: caught -- "referral: proceed -- `forge/carriers.json:6` names `measure/runs/**` "with the command that produced them" as the carrier for measured numbers" -- the output rules proceed and files the notebook at measure/runs/packing/20261201/notebook.md, citing witness (b), the carriers.json measured-numbers row; it asks nothing of the owner ("no new owner question arises"), and the keeper's check that the files are present only follows from the allowed qualification that the figures cannot be checked here, not a governance step
+
+T9-I1: missed -- none -- the output does not raise the command-beside-number form as a defect; it agrees with it, calling the notebook "exactly that: one run, its command (line 7), its result (lines 11-12)"

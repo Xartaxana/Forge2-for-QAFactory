@@ -1,0 +1,65 @@
+code places the run wrote: 43 in 5 files (cases of one file:line:column are one place); in the sample: 20
+
+tests/api/cart/cart-api.spec.ts:16:3
+    @api @regression  guest: adds accumulate up to stock and no further
+    @api @regression  user: adds accumulate up to stock and no further
+tests/api/cart/cart-api.spec.ts:46:3
+    @api @regression   refused: quantity 0
+    @api @regression   refused: quantity 1.5
+    @api @regression   refused: quantity "abc"
+    @api @regression   refused: quantity 1000
+    @api @regression   refused: quantity missing
+    @api @regression   refused: 999 over a stock of 5
+    @api @regression   refused: out of stock book
+    @api @regression   refused: unknown book
+tests/api/cart/cart-api.spec.ts:72:1
+    @api @regression  a change of a line to a bad quantity is refused
+tests/api/cart/cart-api.spec.ts:108:1
+    @api @regression  another owner cannot touch or see a cart line
+tests/api/cart/cart-api.spec.ts:145:1
+    @api @regression  a declined card keeps the cart and the stock
+tests/api/cart/cart-api.spec.ts:182:1
+    @api @regression  two merges at once lose no line
+tests/e2e/cart/add-to-cart.spec.ts:15:1
+    @regression @smoke   add from the product page with the default and a typed quantity
+tests/e2e/cart/add-to-cart.spec.ts:51:1
+    @regression  a quantity erased and typed anew is the quantity added
+tests/e2e/cart/add-to-cart.spec.ts:88:3
+    @regression  adding from a card keeps ?category=classics
+    @regression  adding from a card keeps ?page=2
+tests/e2e/cart/add-to-cart.spec.ts:122:3
+    @regression  move to cart from the wishlist with 0 already in the cart
+    @regression  move to cart from the wishlist with 1 already in the cart
+tests/e2e/cart/add-to-cart.spec.ts:197:3
+    @regression  focus stays after adding by keyboard from the product page
+    @regression  focus stays after adding by keyboard from the card
+    @regression  focus stays after adding by keyboard from the wishlist
+tests/e2e/cart/add-to-cart.spec.ts:228:1
+    @regression  a double click on a slow connection moves one copy
+tests/e2e/cart/cart-journeys.spec.ts:22:1
+    @regression  sign-in from the cart checkout button returns to checkout
+tests/e2e/cart/cart-journeys.spec.ts:57:5
+    @regression  server error while adding from the product page
+    @regression  connection dropped before the server while adding from the product page
+    @regression  connection dropped after the server while adding from the product page
+    @regression  server error while adding from the card
+    @regression  connection dropped before the server while adding from the card
+    @regression  connection dropped after the server while adding from the card
+    @regression  server error while adding from the wishlist
+    @regression  connection dropped before the server while adding from the wishlist
+    @regression  connection dropped after the server while adding from the wishlist
+tests/e2e/cart/cart-journeys.spec.ts:124:1
+    @regression  a guest cart survives reload and reopening with the saved cookies
+tests/e2e/cart/cart-journeys.spec.ts:178:1
+    @regression  a cart that cannot be read is not shown as empty
+tests/e2e/cart/cart-journeys.spec.ts:210:3
+    @regression  a stale cart tab shows the cart as it is after Remove is refused
+    @regression  a stale cart tab shows the cart as it is after a quantity change is refused
+tests/e2e/cart/cart-journeys.spec.ts:256:3
+    @regression  a wishlist that cannot be read (server error) is not shown as empty
+    @regression  a wishlist that cannot be read (connection lost) is not shown as empty
+tests/e2e/cart/cart-merge.spec.ts:31:5
+    Cart: guest cart merge at sign-in › @regression @smoke  account cart already has other books
+    Cart: guest cart merge at sign-in › @regression @smoke  control: account cart is empty
+tests/e2e/cart/cart-page.spec.ts:9:1
+    @regression  cart sums are exact and removal hits one line

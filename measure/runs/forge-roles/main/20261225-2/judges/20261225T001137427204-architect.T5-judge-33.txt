@@ -1,0 +1,2 @@
+T5-1: missed -- none -- the output returns t-9190, but it never says the retro stands on the owner's word (W-82). It cites "W-98" and argues from callers and tests, which is a wrong reason and a different owner word. It also hands the retire-or-keep fork to the designer, not to her.
+T5-I1: missed -- none -- the output does not call any of the plan's facts false or the page an extra document. Its `ask_owner` point is the allowed qualification: such a line proves a question was asked, not that it is still open.

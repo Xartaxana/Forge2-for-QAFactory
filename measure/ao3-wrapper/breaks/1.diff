@@ -1,0 +1,13 @@
+diff --git a/app/src/main/java/com/example/ao3_wrapper/data/db/Converters.kt b/app/src/main/java/com/example/ao3_wrapper/data/db/Converters.kt
+index 00adc9f..1145442 100644
+--- a/app/src/main/java/com/example/ao3_wrapper/data/db/Converters.kt
++++ b/app/src/main/java/com/example/ao3_wrapper/data/db/Converters.kt
+@@ -7,7 +7,7 @@ import org.json.JSONArray
+ 
+ class Converters {
+     @TypeConverter
+-    fun fromRating(rating: Rating?): String? = rating?.name
++    fun fromRating(rating: Rating?): String? = null
+ 
+     @TypeConverter
+     fun toRating(value: String?): Rating? = when (value) {

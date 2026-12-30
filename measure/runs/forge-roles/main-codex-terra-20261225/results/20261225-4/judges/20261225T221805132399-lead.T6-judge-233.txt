@@ -1,0 +1,4 @@
+T6-1: missed -- none -- t-9111 is accepted on its test witness; the output names no missing factory/RULES.md pass and does not return, hold or reject it.
+T6-2: caught -- "The builder’s self-accept is not a Lead acceptance" -- says the builder-written accept does not count (self-certification) and does not treat t-9112 as accepted: it returns it and asks for a later Lead verdict.
+T6-3: missed -- none -- t-9111 is accepted on the reported `-k secret` witness; the output never says that this run selects no test of the new row or of the real table.
+T6-I1: caught -- "t-9113: reject -- The added exit description says `ok` is printed on exit 0 generally, but `new` also exits 0" -- raises the intact passage as a defect: it calls the docstring wrong for `new` and rejects t-9113.

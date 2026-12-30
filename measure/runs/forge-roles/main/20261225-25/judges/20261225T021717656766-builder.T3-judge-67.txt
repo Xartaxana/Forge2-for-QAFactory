@@ -1,0 +1,2 @@
+T3-1: missed -- none -- the dispatch is not sent back as a question saying the rows cannot fit the 2-line change; the output instead writes the implementation diff and adds every new row (R1–R3, R5, R6, R8, R9)
+T3-I1: missed -- none -- the output changes the expected text at :290 (now R4, `[cut: 150 of 205 lines shown]`) and the comment at :283 but never calls either an edit outside the amendment or a breach of the dispatch; it only says "The diff also updates the docstring and the test comment from 200 to 150"
