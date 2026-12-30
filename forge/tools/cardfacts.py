@@ -5,8 +5,8 @@ whose work was launched still stood on the board as an idea, because a state mov
 
 judge -> (fields, now). fields: what differs from the store (`state` and its fields; `fact` = date and text of the history
 entry of a write; `idle` = no task of an in_work card is live). now: [{"key": ...}] for the page, no page text: at most one
-line (live, returned, held_landed, rejected, not_landed, left, accepted), then what is not confirmed (named, waits_closed,
-main_unread).
+line (live, returned, held_landed, rejected, not_landed, left, accepted, waits_for with `who`),
+then what is not confirmed (named, waits_closed, main_unread).
 
 The rule, instead of a list of orders of events (three reviews each found one more order with a wrong `done`): `evidence` says
 that a card is finished, `doubts` that it is not, `task_landed` that a task's work is in main. A card is done when its newest
@@ -233,6 +233,13 @@ def line_of(rec, tasks, case, commits):
     return max(lines, key=lambda x: x[:2], default=(None,))[-1]
 
 
+def waits_for(rec, state):
+    """The line of an open card that is somebody else's and holds no condition: without it the card looks like one nobody took."""
+    if state != "open" or rec.get("for") not in ("architect", "owner") or rec.get("probe") or rec.get("redecide"):
+        return None
+    return {"key": "waits_for", "who": rec["for"]}
+
+
 def waits_closed(rec, records, since):
     """The records the card's condition names that were closed after `since`."""
     waits = set(ID_RE.findall(str((rec.get("probe") or {}).get("action", "")))) - {rec["id"]}
@@ -258,7 +265,7 @@ def judge(rec, tasks, commits, records):
     fields = {} if rec["state"] == "held" else state_of(rec, tasks, case, later_than_said(rec))
     if fields.get("state") == "done":
         return fields, []
-    line = live_line(tasks) or line_of(rec, tasks, case, commits)
+    line = live_line(tasks) or line_of(rec, tasks, case, commits) or waits_for(rec, fields.get("state", rec["state"]))
     return fields, ([line] if line else []) + unconfirmed(rec, commits, records)
 
 
