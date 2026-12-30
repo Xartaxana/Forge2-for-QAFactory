@@ -415,6 +415,7 @@ def test_crap_clause(tmp_path, role, path, want):
     args[2] = role
     got, out = run("dispatch.py", args, tmp_path)
     assert got == 0 and ("crap_ratchet.py --local --list, none above crap_limit" in out) == want
+    assert ("; CI adds coverage: a function at the limit" in out) == want  # expected from: spec 30.12.2026 F7
 
 
 SIGN = "; sign a commit with every attribution line your own session's host gave you (its system reminder), as it stands, and with none when it gave none; never copy one from the dispatch"
@@ -432,7 +433,7 @@ def test_duties_mech_and_signing_clause(tmp_path, role, path, want):
     line = next(r for r in out.splitlines() if r.startswith("duties: "))
     assert got == 0 and ("and `tier: builder`" in line) == want
     assert line.endswith(SIGN) == (role == "builder")  # D1, D2 of t-10996AQF
-    assert "crap_limit; a commit" in line or "crap_ratchet" not in line or not want
+    assert "in its own process; a commit" in line or "crap_ratchet" not in line or not want
 
 
 def test_new_issues_tagged_id(tmp_path):

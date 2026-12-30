@@ -1122,6 +1122,16 @@ def lookup(root, rid, full):
     return 0 if newer is None else 1
 
 
+def add_file(a):
+    try:
+        with (sys.stdin.buffer if a.file == "-" else open(a.file, "rb")) as fh:
+            raw = fh.read()
+    except OSError as e:
+        print("refused: cannot read %s: %s" % (a.file, e.strerror or e))
+        return 2
+    return add(a.root, raw, a.session)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", default=ROOT)
@@ -1136,13 +1146,10 @@ def main(argv=None):
     if a.cmd == "check":
         return check(a.root)
     if a.cmd == "add":
-        try:
-            with (sys.stdin.buffer if a.file == "-" else open(a.file, "rb")) as fh:
-                raw = fh.read()
-        except OSError as e:
-            print("refused: cannot read %s: %s" % (a.file, e.strerror or e))
-            return 2
-        return add(a.root, raw, a.session)
+        code = add_file(a)
+        if code == 2:  # every refusal of the CLI, once and last: the form was found one refusal at a time (retro 30.12.2026)
+            print("the whole form: python -B forge/tools/words.py add --help")
+        return code
     return lookup(a.root, a.id, a.cmd == "show")
 
 

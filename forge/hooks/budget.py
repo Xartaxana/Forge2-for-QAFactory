@@ -113,6 +113,8 @@ DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
 COORD = re.compile(r"(?:^|[\\/])forge[\\/]+COORDINATOR\.md$", re.I)  # the general page alone, not the project's
 REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
           "before a dispatch, accept or reject. This is a reminder, not a refusal")
+# the moves the reminder speaks of, read from the command's text alone: a mention costs one line, a miss gets what it got before
+ACT = re.compile(r"dispatch\.py|journal\.py|\bgit\b[^\n;&|]*\bcommit\b")
 NEW_RUN = re.compile(r"dispatch\.py\b[\s\S]*?\bnew\b")  # the cheap test: dispatch.py is loaded only past it
 FORM_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
 ASTRAY = ("model: this cloud session was started for a Lead's track (role: lead in its brief) and runs on %s, the Architect's "
@@ -397,15 +399,19 @@ def norm(p, cwd):
 
 
 def coordinator_line(st, payload):
-    """main only (wl-21): the reminder, once, at the first shell or Agent/Task call that comes before any Read of
-    forge/COORDINATOR.md, whatever the command says (a test of its text missed a journal call through a shell variable and a
-    dispatch from a script file); session_start.py clears both marks on compact and clear. A print, never a refusal."""
+    """main only (wl-21): until forge/COORDINATOR.md is Read, the reminder at every Agent/Task call, at every shell call whose
+    command names ACT, and once at the first other shell call (one print alone came before the wrong move, retro 30.12.2026);
+    session_start.py clears both marks on compact and clear. A print, never a refusal."""
     tool, ti = call_of(payload)
-    if "coord_read" in st["said"] or "coord_told" in st["said"]:
+    if "coord_read" in st["said"]:
         return []
     if tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
         st["said"].append("coord_read")
-    elif tool in SHELLS + DISPATCHERS:
+        return []
+    cmd = ti.get("command")
+    if tool in DISPATCHERS or tool in SHELLS and isinstance(cmd, str) and ACT.search(cmd):
+        return [REMIND]
+    if tool in SHELLS and "coord_told" not in st["said"]:
         st["said"].append("coord_told")
         return [REMIND]
     return []

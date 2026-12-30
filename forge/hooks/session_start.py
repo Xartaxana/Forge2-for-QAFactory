@@ -372,6 +372,8 @@ def old_text(root, now_s, wt):
     lead = "old processes: %d started from this tree, older than %d s" % (len(old), OLD_PROCESS_S)
     if not items:
         return lead + tail, lead + tail
+    # retro 30.12.2026: two processes lived for hours beside this count, which did not say what to do
+    tail += " -- parent gone: read its command, then stop it by pid or name it to the owner; a live parent: leave it"
     return lead + ": " + "; ".join(items[:ROWS_MAX]) + more + tail, "%s [cut: %d rows; ps -eo pid,ppid,etime,args]%s" % (lead, len(items), tail)
 
 
