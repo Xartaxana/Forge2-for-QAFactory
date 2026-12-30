@@ -49,6 +49,8 @@ import arm  # noqa: E402  (compare and the run row's form live with the launcher
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "forge", "tools"))
 import journal  # noqa: E402  (live reads the journal only through journal.load, S11-7)
 from retro import ROLE  # noqa: E402  (the dispatch note's role:<role>: one pattern, not a second copy, t-2096 Q6)
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(HERE)), "forge", "hooks"))
+from hio import io as HIO  # genv: the one environment for a git child
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 ARM = os.path.join(HERE, "arm.py")
@@ -232,9 +234,10 @@ def family_name(launch, text):
 
 
 def family_of(mid):
-    """The family of an id of Claude Code's grammar `<vendor>-<family>-<version>`, else `mid` itself. An id of another
-    grammar yields a token that is not the family asked, so a probe refuses it and never matches it falsely."""
-    return mid.split("-")[1] if "-" in mid else mid
+    """The family of an id of Claude Code's grammar `<vendor>-<family>-<version>`, the version opening with a digit, else
+    `mid` itself, which is no family: a probe refuses it (L-687VTL: `claude-opus` was once launched as an exact id)."""
+    parts = mid.split("-")
+    return parts[1] if len(parts) > 2 and re.match("[0-9]", parts[2]) else mid
 
 
 def check_shapes(doc):
@@ -400,7 +403,8 @@ def all_steps(root):
 # ---- the arm tree (draft Q1, I2)
 
 def git(repo, *args):
-    return subprocess.run(["git", "-C", repo] + list(args), capture_output=True)
+    # an inherited GIT_DIR or GIT_INDEX_FILE aims the command at the caller's repository
+    return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, env=HIO.genv())
 
 
 def fill(path, role):
@@ -525,10 +529,12 @@ def copy_task(task_dir, dest):
 
 
 def snapshot(dest):
-    """A fresh one-commit repo: the export carries no history (c2: history carries keys)."""
-    commit = ("-c", "user.name=seeded", "-c", "user.email=seeded@invalid", "-c", "commit.gpgsign=false", "commit", "-q",
+    """A fresh one-commit repo: the export carries no history (c2: history carries keys). Added with -f: a file of the
+    arm that an ignore rule covers is part of the tree."""
+    commit = ("-c", "user.name=seeded", "-c", "user.email=seeded@invalid", "-c", "commit.gpgsign=false",
+              "-c", "maintenance.auto=false", "-c", "gc.auto=0", "commit", "-q",
               "--no-verify", "--allow-empty", "-m", "arm tree")
-    for args in (("init", "-q"), ("add", "-A"), commit):
+    for args in (("init", "-q"), ("add", "-A", "-f"), commit):
         if git(dest, *args).returncode:
             raise Refuse("arm tree %s: git %s failed" % (dest, args[0]))
 
@@ -537,22 +543,27 @@ def drops(doc, row, role):
     return always(doc) + tuple(fill(p, role) for p in row["remove"])
 
 
-def build(doc, row, role, task_dir, dest):
-    """One throw-away arm tree; returns the fingerprint parts it fixes: tree (the export sha), task, rules_bundle (I1:
-    the overlay files and the drop list, L-125: another list is another tree under one export sha)."""
+def rules_of(doc, row, role):
+    """(the overlay files as they enter the tree, the drop list, rules_bundle: the digest of both, I1; L-125: another list is
+    another tree under one export sha). One value for every task of a step."""
     files, dropping = overlay(doc, row, role), drops(doc, row, role)
-    export(doc["export"], dest, dropping)
     role_path = fill(doc["host_paths"]["role"], role)
     if role_path in files:
         built = lead_role if role in row.get("role_from", {}) else None
         files[role_path] = built(files[role_path], row, role) if built else shape_role(files[role_path], row)
+    listed = ("\0drops", json.dumps(sorted(set(dropping))).encode("utf-8"))  # no path holds NUL: no file collides
+    return files, dropping, digest(sorted(files.items()) + [listed])
+
+
+def build(doc, row, role, task_dir, dest):
+    """One throw-away arm tree; returns the fingerprint parts it fixes: tree (the export sha), task, rules_bundle (rules_of)."""
+    files, dropping, rules = rules_of(doc, row, role)
+    export(doc["export"], dest, dropping)
     for rel, data in files.items():
         put_file(dest, rel, data)
     pairs = copy_task(task_dir, dest)
     snapshot(dest)
-    listed = ("\0drops", json.dumps(sorted(set(dropping))).encode("utf-8"))  # no path holds NUL: no file collides
-    return {"tree": doc["export"]["sha"], "rules_bundle": digest(sorted(files.items()) + [listed]),
-            "task": digest(pairs)}
+    return {"tree": doc["export"]["sha"], "rules_bundle": rules, "task": digest(pairs)}
 
 
 def inside_repo(path):
@@ -663,22 +674,69 @@ def fingerprint_ids(rows):
     return sorted({r.get("fingerprint", {}).get("model") or "none" for r in rows})
 
 
+def resumed_name(folder):
+    """The folder name in `folder`'s resumed.txt; None: it resumed none; "": the file names no result folder."""
+    here = os.path.join(folder, RESUMED)
+    if not os.path.lexists(here):
+        return None
+    try:
+        name = raw(here).decode("utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return name if DAY.fullmatch(name) else ""
+
+
+def resume_chain(base, folder):
+    """(the cut folder and every folder it resumed, by resumed.txt, to the first one; why a link is unreadable or None).
+    A name is a day folder of `base` or nothing is read."""
+    links = [folder]
+    while True:
+        name = resumed_name(links[-1])
+        if name is None:
+            return links, None
+        why = ("names no result folder" if not name
+               else "names %s: a loop" % name if name in [os.path.basename(f) for f in links]
+               else None if os.path.isfile(os.path.join(base, name, "runs.jsonl"))
+               else "names %s, which is gone or holds no runs.jsonl" % name)
+        if why:
+            return links, "holds an unreadable chain: %s/%s %s" % (os.path.basename(links[-1]), RESUMED, why)
+        links.append(os.path.join(base, name))
+
+
+def judge_why(base, folder, judge):
+    """Why the judges of the chain are not this step's, or None. The whole chain: a folder cut before a judge row of its
+    own still carries the runs of the one it resumed, and all were relaunched with no word (L-687VTL)."""
+    links, why = resume_chain(base, folder)
+    if why:
+        return why
+    judged = fingerprint_ids(r for f in links for r in read_jsonl(os.path.join(f, "runs.jsonl"))
+                             if r["arm"] == "judge" and r.get("fingerprint", {}).get("model"))
+    if not set(judged) - {judge}:
+        return None
+    door = ("; to resume, set launch.judge_model of arms.yaml to %s: --model does not touch the judge" % judged[0]
+            if len(judged) == 1 else "")  # two ids in one chain: no one judge_model takes them
+    return "another step's folder (its judges ran on %s, this step's judge: %s%s)" % (", ".join(judged), judge, door)
+
+
 def resume_why(base, folder, models, roles, judge):
     """Why the cut folder is not this step's to resume, or None. `models`: the one model of the step; `roles`: arm id -> the role
     built; `judge`: the step's judge id (a folder judged on another version would relaunch every judge with no word). A judge
     row with no fingerprint is not counted: its run is never reused anyway. An earlier resume is read from resumed.txt: a resumed folder may have given no new run to the one that resumed it."""
     own = os.path.basename(folder)
     for day in days_of(base):
-        if day != own and text_at(os.path.join(base, day, RESUMED)).strip() == own:
+        name = resumed_name(os.path.join(base, day)) if day != own else None
+        if name == own:
             return "already resumed in %s/%s" % (os.path.basename(base), day)
+        if name == "":
+            return "perhaps already resumed: %s/%s/%s names no result folder; restore it" % (os.path.basename(base), day, RESUMED)
     runs = read_jsonl(os.path.join(folder, "runs.jsonl"))
     armed = fingerprint_ids(r for r in runs if r["arm"] != "judge")
     if set(armed) - set(models) \
             or any(s.get("role") != roles.get(s["arm"]) for s in read_jsonl(os.path.join(folder, "scores.jsonl"))):
         return "another step's folder (its model or role differs; its runs: %s, this step: %s)" % (", ".join(armed), ", ".join(models))
-    judged = fingerprint_ids(r for r in runs if r["arm"] == "judge" and r.get("fingerprint", {}).get("model"))
-    if set(judged) - {judge}:
-        return "another step's folder (its judges ran on %s, this step's judge: %s)" % (", ".join(judged), judge)
+    why = judge_why(base, folder, judge)
+    if why:
+        return why
     if not any(r["arm"] == CANDIDATE for r in runs):
         return "holds no new run: a bare step is repeated without --resume (G12)"
     return None
@@ -697,6 +755,23 @@ def resume_runs(root, name, value, doc, role, model, arms):
     if why:
         raise Refuse("--resume %r: %s; without --resume every new run is launched" % (value, why))
     return tuple(r["run"] for r in read_jsonl(os.path.join(folder, "runs.jsonl"))), os.path.basename(folder)
+
+
+def check_drift(ex, value, row):
+    """--resume: when no finished new run has this step's harness, effort, launch, tree, rules and endpoint, all would be
+    launched again: refused before any launch. A mixed folder (the harness updated mid-step) and a task's own fields are
+    arm_rows' line. `row`: the step's new row."""
+    parts = {"tree": ex.doc["export"]["sha"], "task": "", "rules_bundle": rules_of(ex.doc, row, built_role(row, ex.role))[2]}
+    spec = spec_for(ex, row["model"], "resume", CANDIDATE, parts, "command")
+    harness = arm.harness_version(spec, ex.root)
+    if not harness:  # not a drift: every run would be unmeasured, and the folder spent
+        raise Refuse("--resume %r: launch.version_command gave no harness version, nothing was compared; run the same command again when it does" % value)
+    step = arm.fingerprint(spec, harness)
+    fields = [arm.compare(r["fingerprint"], step, ("task",)) for r in (ex.prior[0][rid] for rid in ex.resume)
+              if r["arm"] == CANDIDATE and r["status"] == "measured"]
+    if fields and None not in fields:
+        raise Refuse("--resume %r: its finished new runs have another %s than this step: all would be launched again; without --resume every new run is launched"
+                     % (value, " and ".join(sorted(set(fields)))))
 
 
 def limit_exit(launch, model):
@@ -997,7 +1072,12 @@ def probe_models(ex, fam, source):
         raise Limit("%s: the probe hit a limit (%s); no folder was claimed: run the same command again after the reset" % (where, status))
     # a family never equals a full id, so a good probe reads `unmeasured: model (` (arm.py::model_status)
     read = status == "measured" or status.startswith("unmeasured: model (")
-    models = arm.from_json(spec, text_at(os.path.join(out, "raw.txt")))[2] if read else {}
+    said = text_at(os.path.join(out, "raw.txt")) if read else ""
+    try:
+        arm.strict_loads(said)  # L-687VTL: the reader of from_json keeps the last of a doubled modelUsage
+        models = arm.from_json(spec, said)[2]
+    except (ValueError, RecursionError):
+        models = {}
     if not models:
         raise Refuse("%s: the probe failed (%s); nothing launched, evidence in %s" % (where, status[:200], out))
     return models, where
@@ -1078,7 +1158,7 @@ def run_check(argv, cwd):
     """A `judged_by: run` item: the key's command in the arm tree after the agent ran; non-zero = caught (C2-6); a
     command that cannot start is `unmeasured`, never missed."""
     try:
-        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL)
+        done = subprocess.run(argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, env=HIO.genv())  # a key may ask git
     except OSError:
         return "unmeasured"
     return "caught" if done.returncode else "missed"
@@ -1253,7 +1333,14 @@ def arm_rows(ex, task, row):
     built = fresh(ex, task, row)
     probe = call_arm(spec_for(ex, row["model"], built[0], row["id"], built[2], "command", built_role(row, ex.role)), built[1],
                      side(ex, "probe", built[0]), dry=True)
-    return reuse(ex, task, row, probe.get("fingerprint")) or run_once(ex, task, row, built)
+    kept = reuse(ex, task, row, probe.get("fingerprint"))
+    carried = {r["run"] for r in (ex.prior[0][rid] for rid in ex.resume) if row["id"] == CANDIDATE
+               and (r["arm"], r.get("task"), r["status"]) == (CANDIDATE, task, "measured")}
+    lost = carried - {s["run"] for s in kept}
+    if lost:  # a part of them too: the missing repetition is launched again
+        print("resume: %s: %d of %d finished new run(s) not taken (their fingerprint, key or judge head differs, a judge failed, or over the %d reused a task): what the step still needs is launched again"
+              % (task, len(lost), len(carried), RUNS))
+    return kept or run_once(ex, task, row, built)
 
 
 def repeated(ex, task, row, scores):
@@ -1473,6 +1560,8 @@ def run(a):
     ex.resume, ex.resumed = resume_runs(a.root, name, a.resume, doc, role, model, [r["id"] for r in rows])
     ex.limits = limit_exit(doc["launch"], model)
     ex.endpoint = endpoint_check(doc, model)  # a refusal here leaves no result folder
+    if ex.resumed:
+        check_drift(ex, a.resume, row_by_id(rows, CANDIDATE))
     ex.out = claim_dir(os.path.join(a.root, RUNS_REL, name), ex.stamp[:8])  # claimed by creating it, after every refusal
     ex.repeat = a.repeat
     put_file(ex.out, "residual.txt", doc["launch"]["residual"].encode("utf-8") + b"\n")  # score reads it here (R1)
