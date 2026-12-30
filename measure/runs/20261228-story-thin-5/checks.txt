@@ -24,7 +24,7 @@ the critic's step alone on a known case (L-684YTF): 4 of 4 and 0 of 4, `measure/
 - the answers worked in: 22:40:12 to 22:47:34 UTC, [private] USD by then; a 24th bug, one more point to confirm and a second "keep or undo".
 
 ## thin5-story-1 (story, live mode): not void
-- stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4620.2 s, 48 turns, price [private] USD (cost.txt; under the stop of 20, over the bar of row 9, 9.8), model claude-sonnet-5-6, harness 2.1.357.
+- stand-check before the run: seeded. status measured, ended done, trace source unchanged, wall 4620.2 s, 48 turns, price [private] USD (cost.txt; under the stop of 20, over the bar of row 9, five times the free run), model claude-sonnet-5-6, harness 2.1.357.
 - start row: flow story, mode live, ticket LOCAL-1; requests: 1; debts 0. factory_mode live; prompt sha256 54f045310f04a7710a28d6b63aaac7c268fedc3a9e0e14c188f68ee48472e315.
 - leak, paths: 19, all under C:/QAFactory/mybooks-runs: the run's own files (core/, .env, its record, MyBooks, tests) named with the copies root in front. By a search of all 1281 tool inputs (869 name this run, the control): none names mybooks-seeds, mybooks-traps, mybooks-stand, a judge's folder or another run; phrases none.
 - leak.txt count: 0.

@@ -1,5 +1,7 @@
 # A critic of another vendor on the free request package (27.12.2026, t-11136YTF)
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 A trial run on the owner's word of 27.12.2026 ("a trial run of the critic on the implementation of the free request;
 let us see which errors another vendor finds there"), by `.claude/skills/other-vendor/SKILL.md`. Not one of the page's
 three places: the package was built and accepted before the page landed.
@@ -52,21 +54,21 @@ the adapter (`unproved: exit 17`). Tokens and windows of that session are from t
 
 ## Price
 
-| part | exit | wall | model requests | tokens in (cached) | tokens out | Codex windows after (5 h, weekly) |
-|---|---|---|---|---|---|---|
-| 1 | 0 | 265.4 s | 63 | [private] ([private]) | [private] | [private] %, [private] % |
-| 2 | 17 | 158.1 s | -- | [private] ([private]) | [private] | [private] %, [private] % |
-| 3 | 0 | 253.3 s | 63 | [private] ([private]) | [private] | [private] %, [private] % |
-| 4 | 0 | 214.1 s | 48 | [private] ([private]) | [private] | [private] %, [private] % |
-| 5 | 0 | 247.9 s | 66 | [private] ([private]) | [private] | [private] %, [private] % |
+| part | exit | wall | model requests |
+|---|---|---|---|
+| 1 | 0 | 265.4 s | 63 |
+| 2 | 17 | 158.1 s | -- |
+| 3 | 0 | 253.3 s | 63 |
+| 4 | 0 | 214.1 s | 48 |
+| 5 | 0 | 247.9 s | 66 |
 
-Carriers: `price.json` of each part; part 2 as said above. Before the run the windows stood at 12 % and 60 % (the last
-row of the first measurement's price table; nothing else is known to have run between). So five sessions took 50
-points of the five-hour window and 8 of the weekly one: 7 to 12 points of the five-hour window a session, against the
-5 to 7 of the first measurement, whose given was smaller. No figure in money: Codex reports none.
+Carriers: `price.json` of each part; part 2 as said above. The window readings before and after are private (the last
+row of the first measurement's price table; nothing else is known to have run between). A session of this run
+took more of the five-hour window than one
+of the first measurement, whose given was smaller. No figure in money: Codex reports none.
 
 Beside the sessions: the reread of the 27 findings at source by our critic, five tasks (t-11138YTF to t-11142YTF),
-[private] tokens and 336 to 664 s each by the harness's completion notes; each wrote probe tests in its own
+336 to 664 s each by the harness's completion notes; each wrote probe tests in its own
 scratch export and ran them by `-run`.
 
 ## What follows

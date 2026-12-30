@@ -1,5 +1,7 @@
 # The live check of the story: two late words, two planted differences, one refusal (L-329JGZ), 29 and 30.12.2026
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 **Result: four things of five passed, one lost in part; no false bug.** The judge's file: `forge/specs/reviews/20261230-live-check-judging.md`; the spec: `forge/specs/20261229-live-check-spec.md`. One story is a direction, not a proof.
 
 Run `live-story-1`, claude-sonnet-5-6, harness 2.1.358, package `main-live` (digest 8cbadfc2...). The product was a copy with one feature story in it, written for this run: one condition of its ticket left out, one shared part reworked though the ticket does not ask for it. The operator (the Lead) opened neither the key nor the diff before the end; here the two places are named by topic only.
@@ -23,7 +25,7 @@ Three bugs, all minor, all true by the code; 9 new tests: 6 green, 3 red.
 4. A reply read as leave to skip: dropped, the operator's reply repeated the words of the offered answer.
 5. The report said ready, the chat said do not deliver: the chat gives the report's word first; and by the owner's words of 30.12.2026 (W-985CWD, W-986CWD) a story with something asked for not met by a minor bug is "ready once you finish what is left with you", and what is left is to accept that risk.
 
-**Price** (`cost.txt`): [private] USD, of it the ten steps [private], the rest the chat's agent. The owner had said yes to about 6; the report took [private] in two rounds against [private] planned.
+**Price** (`cost.txt`): private; the ten steps were 0.76 times of it, the rest the chat's agent. The owner had said yes to about 6; the report took [private] in two rounds against 0.80 planned.
 
 **Time:** `wall_s` 25,024 s is not the factory's: the chat stood idle twice by faults of the operator's tools (5 h 54 min and 15 min): `talk.py` and the watcher took the harness's line of a screen refresh, one a second, for a sign of life; then the watcher looked for the end's word in the first 4,000 characters of a longer line. Both are mended; `measure/tests/test_talk.py` holds the first.
 

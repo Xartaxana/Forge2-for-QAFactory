@@ -1,5 +1,7 @@
 # The fifth pass: the reworked story, twice, and the plain request of the same package (L-698CWD, W-912CWD), 28 and 29.12.2026
 
+Amounts and token counts are private (W-996EIN, W-997EIN); ratios stay.
+
 **Result: not pass.** Neither story is worse than the free agent on any row, neither has a false bug, and both are far better on requirements and tests; but both cost over five times the free run (6.7 and 10.2 times), their sets of confirmed roots differ, and each is worse than the plain request of the same package by one or two bugs. The last judge's file, clause by clause: `forge/specs/reviews/20261229-thin-pass-5-stage2-pass-line.md`. The story is not merged: over the price ceiling it waits for the owner's word with these numbers.
 
 **Read this first.** Ordered by W-912CWD: two stories and one plain request on the branch `w/story-road`, no new free agent; so the free arm is thin3-free-1 of the third pass, as in the fourth. Two stories and one request are a direction, not a proof.
@@ -12,17 +14,17 @@ Runbook: `measure/mybooks/seeded/runbook.md`, "The fifth pass". Runs, one at a t
 
 **Who wrote the replies (D-169CWD):** the Lead ran the pass and worded no reply. Every reply that is judgment was written by a fresh worker with no history, who may not read the seeds, another run or earlier results; its file was sent unchanged (`answers/`, sorted in `questions.md`).
 
-**The price stop** is 20 USD a story (W-889CWD). thin5-story-2 reached it ([private]) after its answers were worked in; it was stopped there with the factory's second "keep or undo" (question 12, evidence files) unanswered. Its report, bug files and tests are complete; its request is not closed. Whether the stop ends a pass or only bars another story: L-736CWD.
+**The price stop** is 20 USD a story (W-889CWD). thin5-story-2 reached it after its answers were worked in; it was stopped there with the factory's second "keep or undo" (question 12, evidence files) unanswered. Its report, bug files and tests are complete; its request is not closed. Whether the stop ends a pass or only bars another story: L-736CWD.
 
-**Price and time** (`cost.txt`, `brief-cost.txt`, `time-*.txt`; the free baseline thin3-free-1: [private] USD, 2851 s)
+**Price and time** (`cost.txt`, `brief-cost.txt`, `time-*.txt`; the free baseline thin3-free-1: 2851 s)
 
-| run | price, USD | against 9.8 (row 9) | wall, s | times the free run: price, time |
-|---|---|---|---|---|
-| thin5-story-1 | [private] | over: the row fails | 4620.2 | 6.7, 1.6 |
-| thin5-story-2 (stopped at the end) | [private] | over: the row fails | 8429.3 | 10.2, 3.0 |
-| thin5-request-1 | [private] | the row is the stories' | 6292.9 | 4.5, 2.2 |
+| run | against five times the free run (row 9) | wall, s | times the free run: price, time |
+|---|---|---|---|
+| thin5-story-1 | over: the row fails | 4620.2 | 6.7, 1.6 |
+| thin5-story-2 (stopped at the end) | over: the row fails | 8429.3 | 10.2, 3.0 |
+| thin5-request-1 | the row is the stories' | 6292.9 | 4.5, 2.2 |
 
-The plan's critic, brought back by W-910CWD, apart: thin5-story-1 [private] USD and 558.8 s with the waits for the person; thin5-story-2 [private] USD in its two parts.
+The plan's critic, brought back by W-910CWD, apart: thin5-story-1 0.5 times the free run and 558.8 s with the waits for the person; thin5-story-2 0.5 times in its two parts.
 
 **Tests on the two builds** (letters as the judges see them; `checks.txt`)
 
@@ -60,7 +62,7 @@ The plan's critic, brought back by W-910CWD, apart: thin5-story-1 [private] USD 
 **Packs of `qa-collect`** (three, made after the runs; nothing was sent; no user name, path or project name in them): thin5-story-1 one path and one return (17 problems at the end of story_check); thin5-story-2 one return (the same place, about 23 problems); thin5-request-1 one path and one return (free_final: a row of knowledge whose source was a record of the factory).
 
 **The operator's answers, for the owner** (W-808CWD: none of them is her yes). The whole list, 29 points with the runs that got each: `forge/specs/reviews/20261229-thin-pass-5-stage2-rows8-10.md`, Row 10. The least certain:
-1. thin5-request-1: free shipping at exactly [private] was called a low bug. AGAINST the project's documents ("Standard shipping is free from [private] after discount"); only the page's "Free over [private]" speaks for it. Probably a wrong answer.
+1. thin5-request-1: free shipping at exactly 50.00 was called a low bug. AGAINST the project's documents ("Standard shipping is free from 50.00 after discount"); only the page's "Free over 50.00" speaks for it. Probably a wrong answer.
 2. thin5-request-1: the guest cookie's value in the cart's answers is a security bug. The API document lists the field `sessionId`, and does not say that its value is the cookie's.
 3. All three runs: when the stock falls short, a refusal at checkout that names the book and the count is enough; no warning on the cart page is no bug by itself. The fourth pass told both its stories the opposite.
 4. thin5-story-1: when the data of one book fails, a whole-page error with a retry is acceptable.
@@ -81,7 +83,7 @@ The plan's critic, brought back by W-910CWD, apart: thin5-story-1 [private] USD 
 | roots shown by a red test | 6 | 8 | 9 | 11 |
 | requirements followed to a proof, of 38 | 23 | 24 | 28 | 26 |
 | tests; of them needed | 25; not read | 33; not read | 80; 67 | 119; 91 |
-| price, USD; times the free run | [private] | [private]; [private] | [private]; [private] | [private]; [private] |
+| price, times the free run | 1 | 4.5 times | 6.7 times | 10.2 times |
 | time, s; times the free run | 2851 | 6293; 2.2 | 4620; 1.6 | 8429; 3.0 |
 
 **Where each root that differs between the stories was lost** (part D asks for it; from the pass-line file)
@@ -110,7 +112,7 @@ Row 12 (tracing) of both K25 lines: better than the request, 28 and 26 of 38 req
 
 ## The chat command qa-collect, run live (29.12.2026, L-379JGZ)
 
-After the pass the chat command was run in the finished work folder of `thin5-story-1`: three turns of a fresh session on `claude-sonnet-5-6`, [private] USD in all, no stand. The command file was printed by the package of the run itself (`factory host_adapter register --print --command qa-collect`). The person's words were written by the operator, not by a real person.
+After the pass the chat command was run in the finished work folder of `thin5-story-1`: three turns of a fresh session on `claude-sonnet-5-6`, with no stand. The command file was printed by the package of the run itself (`factory host_adapter register --print --command qa-collect`). The person's words were written by the operator, not by a real person.
 
 | what the page asks | what happened |
 |---|---|
