@@ -1714,7 +1714,7 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "resume")  # only compact and clear forget
     assert not ask("ls")
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
-    assert not seen(call(root, tp, "Read", agent=None, file_path="x/forge/COORDINATOR.md")[1])  # read first: never reminded
+    assert "COORDINATOR.md" not in call(root, tp, "Read", agent=None, file_path="x/forge/COORDINATOR.md")[1]  # read first: never reminded
     assert not seen(call(root, tp, "Bash", agent=None, command=jr)[1])
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "clear")
     assert seen(call(root, tp, "Agent", agent=None, prompt="x")[1])  # a dispatch with no shell call
