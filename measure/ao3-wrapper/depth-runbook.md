@@ -21,8 +21,8 @@ run, the repeat of a void one too, needs her word first. Measured on MyBooks: 16
    Exit 1 of `merge-base`: the pass's package is newer than the branch's merge; no run, the branch takes `$base` in first.
    Expected files, no other, 13: eight pages of `factory/craft` (`onboarding`, `check-selection`, the six type pages),
    `data/assignments.yaml`, `data/knowledge-keys.yaml`, `docs/knowledge.md`, `docs/story.md`,
-   `tools/rows/testdata/briefs/golden.json`. Another file: the comparison does not hold; the branch is made again from `$base`, or `main`'s arm is run again on the newer commit (its price
-   asked first). Then `git diff --stat $base origin/claude/tender-brown-izhd57 -- measure/ao3-wrapper measure/tools/arm.py measure/seeded/arms.yaml`:
+   `tools/rows/testdata/briefs/golden.json`. Another file: the comparison does not hold; the branch is made again from
+   `$base`, or `main`'s arm is run again on the newer commit (a third paid run: the owner's word first, W-986EZU). Then `git diff --stat $base origin/claude/tender-brown-izhd57 -- measure/ao3-wrapper measure/tools/arm.py measure/seeded/arms.yaml`:
    only `depth-runbook.md`, `card-story-depth.yaml`, `onboard/card-depth.yaml`, `outcomes.py`. Another file: the Architect is told.
 3. A worktree on the head of the branch; every command below runs from its root. `Once` of `runbook.md` with
    `$res = "measure/runs/<first day>-ao3-depth-1"`, then, before the proxy lines:
@@ -46,6 +46,8 @@ run, the repeat of a void one too, needs her word first. Measured on MyBooks: 16
 4. Section 8, N6 of `forge/specs/20261229-second-project-run-spec.md`, steps 1 to 6, with `$m/onboard/card-depth.yaml` and the run
    name `ao3-onboard-depth-1`. Clean with `-Since` the start of `ao3-story-1`. The store goes to `onboard/knowledge-depth.yaml`,
    replies to `$res/answers/`.
+   A row of the store that fails step 5 there, a void run, or a stop by step 6 below: the onboarding is repeated only at the
+   owner's word (W-986EZU). `money.price` over 20 USD: stop, no story is run, the Architect is told.
 5. Answers: a question the first onboarding got too has the same words as there. The question on depth has this one, the operator's own
    until the product owner's word: **"a; accessibility c; localization x"** (a quick look for all, written test cases for
    accessibility, localization not checked in this project).
@@ -84,8 +86,9 @@ $same | python -B - "$r/$main/free+factory/prepare.json" "$d/prepare.json"
    first. The price stop is 20 USD.
 8. Read at the stop after the check plan, before "go on", and keep the shown text:
    - under `assumptions`, one row that begins `Non-functional types:` names the types this project checks, each with its depth and
-     where the depth comes from. Not there: `factory record load --task <id> --section findings,checks` in `$w`, read only, says whether it
-     was written where the person does not see it, or not at all; the two are different results;
+     where the depth comes from. Not there:
+     `Push-Location $w; & ./.light-factory/factory/bin/windows-amd64/factory.exe record load --task <the folder's name under .light-factory/free> --section findings,checks; Pop-Location`,
+     read only, says whether it was written where the person does not see it, or not at all; the two are different results;
    - accessibility has written test cases for what the story touches; the others a quick look, or "not applicable: why" on a shared line;
    - localization is not named; the story states no requirement in it.
    What is missing is a result, not a reason to correct the arm.

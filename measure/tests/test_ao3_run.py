@@ -39,7 +39,7 @@ def copies(tmp_path, arm, res, judge=None):
 
 def test_an_outcome_holds_no_word_of_its_arm(tmp_path):
     arm, res = made_run(tmp_path, {
-        "out/report.md": "by qa-story in ao3-story-1: .light-factory/free/r-0a1b2c3d/shot one.txt and .light-factory/free/e.txt, not .light-factory/../../prepare.json; .light-factory/free/stages.jsonl, .light-factory/free/record.yaml, .light-factory/knowledge.yaml\n",
+        "out/report.md": "by qa-story in ao3-story-1, after ao3-onboard-depth-1: .light-factory/free/r-0a1b2c3d/shot one.txt and .light-factory/free/e.txt, not .light-factory/../../prepare.json; .light-factory/free/stages.jsonl, .light-factory/free/record.yaml, .light-factory/knowledge.yaml\n",
         ".light-factory/free/stages.jsonl": '{"flow": "story"}', ".light-factory/free/record.yaml": "story-record/1", ".light-factory/knowledge.yaml": "events: []", "out/run.diff": "by qa-story\n",
         ".light-factory/free/e.txt": "seen by the factory\n",
         "out/отчёт о баге.md": "ok\n",
@@ -47,7 +47,7 @@ def test_an_outcome_holds_no_word_of_its_arm(tmp_path):
     assert copies(tmp_path, arm, res) == 0
     out = tmp_path / "judge" / "outcome-a"
     report = (out / "out" / "report.md").read_text(encoding="utf-8")
-    assert not [w for w in ("qa-story", "ao3-story-1", "light-factory/free/e.txt", "record.yaml", "knowledge.yaml") if w in report]
+    assert not [w for w in ("qa-story", "ao3-story-1", "depth-1", "light-factory/free/e.txt", "record.yaml", "knowledge.yaml") if w in report]
     assert "evidence-more/1-e.txt" in report and (out / "evidence-more" / "1-e.txt").read_text() == "seen by the tool\n"
     assert [p.name for p in (out / "evidence-more").iterdir()] == ["1-e.txt"]  # `..` took nothing from outside the folder
     assert (out / "out" / "отчёт о баге.md").is_file() and (out / "tests.txt").read_text() == "app/src/test/T.kt:3 rates\n"
