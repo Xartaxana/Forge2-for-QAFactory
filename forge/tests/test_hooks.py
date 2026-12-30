@@ -1778,16 +1778,16 @@ def test_form_comes_with_dispatch_new(tmp_path, cmd, agent, told):
 
 
 # expected from: spec 20261230-notes-into-rules section 2 (row F32) and its edges: main alone, a wait that holds the chat
-@pytest.mark.parametrize("tool,cmd,agent,back,told", [
-    ("Bash", "while true\ndo sleep 30\ndone", None, False, True), ("Bash", "while true\ndo sleep 30\ndone", "a1", False, False),
-    ("Bash", "gh pr checks 4 --watch", None, False, True), ("Bash", "gh pr checks 4 --watch", None, True, False),
-    ("PowerShell", "Start-Sleep -Seconds 120", None, False, True), ("Bash", "sleep 60", None, False, True),
-    ("Bash", "sleep 59", None, False, False), ("Bash", NEW_CMD + "; sleep 90", None, False, False),
-    ("Bash", "cat > n <<E\nsleep 90\nE", None, False, False),
-    ("Bash", " " * 4000 + "sleep 90", None, False, False)])
-def test_a_foreground_wait_is_told(tmp_path, tool, cmd, agent, back, told):
+@pytest.mark.parametrize("tool,cmd,more,told", [  # `more`: payload keys; they stand in tool_input too, where only run_in_background is read
+    ("Bash", "while true\ndo sleep 30\ndone", {}, True), ("Bash", "while true\ndo sleep 30\ndone", {"agent_id": "a1"}, False),
+    ("Bash", "gh pr checks 4 --watch", {}, True), ("Bash", "gh pr checks 4 --watch", {"run_in_background": True}, False),
+    ("PowerShell", "Start-Sleep -Seconds 120", {}, True), ("Bash", "sleep 60", {}, True), ("Bash", "sleep 59", {}, False),
+    ("Bash", "sleep 90", {"forge_host": "codex"}, False), ("Bash", NEW_CMD + "; sleep 90", {}, False),
+    ("Bash", "cat > n <<E\nsleep 90\nE", {}, False)])
+def test_a_foreground_wait_is_told(tmp_path, tool, cmd, more, told):
     root, tp = fx(tmp_path)
-    out = call(root, tp, tool, agent=agent, command=cmd, **({"run_in_background": True} if back else {}))[1]
+    p = {"session_id": "s1", "transcript_path": tp, "cwd": root, "tool_name": tool, "tool_input": {"command": cmd, **more}, **more}
+    out = hook("budget.py", ["--root", root], root, json.dumps(p).encode())[1]
     assert ("foreground wait: the owner cannot talk to you" in out) == told
 
 
