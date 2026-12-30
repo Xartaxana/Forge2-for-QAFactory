@@ -264,11 +264,35 @@ The owner remembers an instruction for running exams written for Codex because C
 
 Why: the owner's computer carries one heavy thing at a time, and an exam of Claude models needs only the repository and the `claude` command.
 Measured in one cloud session (measure/runs/forge-roles/cloud-trial-20261226.md): a nested `claude -p` works there under the session's own sign-in, `sonnet` and `opus`
-resolve to the ids served on the owner's computer, and Python, PyYAML, git and seeded.py are present. No exam step has run there yet.
+resolve to the ids served on the owner's computer, and Python, PyYAML, git and seeded.py are present. One task was checked there on 30.12.2026 (W-992EIN).
 
 1. Only Claude rows go to the cloud. Codex rows need the Codex desktop app and its sign-in on the owner's computer; the Savant row needs SAVANT_API_KEY, which only the owner may place anywhere.
 2. The usage is the same account's: the cloud frees the computer, never the limits. An exam still runs only by the owner's word.
-3. The first exam step there is the short one: `--set positive` on one role, then compare its run rows with a local step of the same commit (served id, `shapes`, the count of `unmeasured`).
-   Until that step is read, the trial's "not measured" list stands: the exam's own flags, `--jobs`, the sign-in after arm.py drops the GitHub tokens, an exact older id.
-4. The container is temporary: every result folder is committed and pushed to a branch before the session ends, and lands by the usual road. A step cut by a limit resumes only if its folder was pushed.
-5. The session's brief names the set, the role, the repetitions and `--jobs`, and says: no step beyond these, no key or address in any file, the trap scan before each push.
+3. **First the sign-in, then one task.** Below, `<path>` is the `PATH=` prefix that `forge/tools/cloud_start.sh` prints, and `<clean>` is
+   `env -u GH_TOKEN -u GITHUB_TOKEN -u CLOUDSDK_AUTH_ACCESS_TOKEN -u CLAUDE_CODE_MESSAGING_TOKEN -u CLAUDE_CODE_MESSAGING_SOCKET -u AWS_ACCESS_KEY_ID -u "AWS_SECRET_""ACCESS_KEY" FORGE_COPIES="$HOME/forge2-copies/seeded"`.
+   The first command of a cloud exam session, before any arm run, from the root of the clone:
+   `<path> <clean> python -B measure/tools/seeded.py judge --set cloud-check --task designer/T8 --answer measure/seeded/forge/designer/T8/task.md`.
+   An arm has the Read tool, so arm.py starts every session of an exam without these seven names, and `env -u` takes them from the programs that start it. The command
+   measures that the harness signs in without them. It passes with exit 0 and no `judge did not run` in its lines; the marks it prints mean nothing. Anything else (as a
+   rule `refused: model probe opus (...): the probe failed (...)`) stops the session: the hand-back gives the tool's words as printed, and nothing is tried again with the
+   variables put back.
+   What is left: the cloud session's own process still holds the names, and a sign-in variable stays in the examinee's. Whether an arm's Read opens another process's
+   environment was not measured. A read that succeeds leaves no trace: `denials` counts refused calls only, and the trap scan sees only the files it is given.
+   The first exam step of each such session is a check of one task, not the positive set: `run --set cloud-check --role designer --model opus --arm new --arm bare --repeat 2`.
+   A cloud host is no new model and no new harness, so by itself it calls for no run of `positive` (section 6 says when that set runs). Read the step's rows beside rows of
+   the owner's computer. Equal on one commit and one served id: `launch`, `effort`, `tree`, `rules_bundle` of the same arm and role, and `task` on the same task; `status`
+   measured and `agree` yes in every row (the harness's output fits `shapes`). Named with both values, a difference is no fault: `model`, `harness`, the judge's id. Counted:
+   `unmeasured` rows and rows with `denials` above 0. `positive` and `main` share no task: with no row of designer/T8 from the owner's computer on this commit, `task` is
+   left out and the result says so. A `bare` row whose id does not start with the folder's `finished.txt` stamp was reused and says nothing of this host; `new` is always launched.
+   Not tried on a cloud host as of 30.12.2026: `--resume`, `--jobs` above 2, an exact older id, the set `lead`, the drivers of Part B step 6.
+4. The container is temporary, and two things die with it. The result folders: each is committed and pushed to a branch before the session ends, and lands by the usual road; a step
+   cut by a limit resumes only if its folder was pushed. The answers (`<copies_root>/forge-roles/<set>/<stamp>/out/`): no result folder holds them, and every LOSS, denial and
+   outage is read from them (section 7). They are read in the same session, or the `out.txt` files that reading needs are carried out in the report folder after the trap scan;
+   `raw.txt` holds session ids and is never carried out.
+5. The session's brief names the set, the role, the repetitions and `--jobs`, and says: no step beyond these, no key or address in any file, the trap scan before each push. arms.yaml is
+   not edited there: FORGE_COPIES names the copies folder, an absolute path outside every repository. A step names its arms (`--arm`); the row `old` needs a repository a cloud
+   host does not have. `Start-Process` is absent, and the host stops a long background command, so a step starts detached, with its log and its exit code
+   (`<path>` and `<clean>` as in item 3; `;` and not `&&` after `mkdir`: with `&&` a shell that holds the tokens waits beside the step):
+   `mkdir -p "$HOME/exam"; <path> <clean> nohup setsid sh -c 'python -B measure/tools/seeded.py run <the step> > "$HOME/exam/<step>.log" 2>&1; echo "exit $?" >> "$HOME/exam/<step>.log"' > /dev/null 2>&1 < /dev/null &`
+   (not run on a cloud host in this form). The log's last line `exit <n>` ends the step; no such line and no live process: the step was stopped, and its folder never scores
+   (section 6, Finished or nothing). Read the log at intervals, never by a blocking wait.
