@@ -83,7 +83,7 @@ The page is rebuilt when you run one of the commands below, and in the backgroun
 
 The background build has 60 seconds. If it fails or runs longer, the earlier page stays, and `build-error.txt` in the dashboard folder says why, unless that folder itself cannot be used. That line also stands under Warnings on a page you build later. `factory dashboard page` does not clear it; a background build that succeeds does.
 
-`factory free status` for a request that is finished, stopped or at a dead end prints a `cost: see` line with the place of the page.
+`factory free status --task <id>` for a request that is finished, stopped or at a dead end prints a `cost: see` line with the place of the page.
 
 ## The commands
 
@@ -146,7 +146,7 @@ The folder is `.light-factory/dashboard/`. When the program creates it, it puts 
 ## What it does not do and does not guard
 
 - It is no bill. A subscription, a discount or a charge your provider makes outside the listed rates is not in the figure.
-- It does not guess a price. A model with no rate has no amount, and a total that includes it is marked incomplete.
+- It does not guess a price. A model with no rate has no amount. A total that includes it shows the priced part marked `incomplete`; when nothing in it has a price, it reads `unmeasured:` with the reasons.
 - Warnings names the gaps and does not say which lines they touch, and a long list is cut. A price gap of an archived request is not there: the weekly trends still count that request, and the week's own words, shown when you point at it, name the gap. Read the price and `Data` cells too.
 - It depends on the session files. If your host removes them, the figures of a request become `unmeasured`, apart from the finished weeks kept in `weeks.json`.
 - It does not judge the work. The verdicts, bugs and tests on the Testing tab are what the agents recorded.
