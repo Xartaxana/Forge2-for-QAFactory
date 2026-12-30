@@ -9,6 +9,8 @@ talk_share.py take <session_id>...   the text of a cloud session from the pages 
 All take --root D and --memory D.
 To take: `missing`; a light subagent calls list_events for one session, then with before_id = a page's `first` id, to `no more
 pages`, and answers `done` (a long one: several, each from the id `take` names; a page saved to a file is none: ask fewer); then `take`.
+A page can come in a raw form (JSON, its `first_id` is the next before_id) that cuts long messages: `take` reads it, and prefers
+the same place asked with a smaller limit. A cut message is taken as `[start only]`; what has no known kind is counted as not read.
 Take a session that has ended: a taken text is written once, no reading, no computer and no text of the session's own replaces
 or removes it. `missing` may name one that still runs: the app's note tells only that a turn ended. Not named: a session that went on
 after its `send` or its `take`, and one whose id stands neither in such a commit message nor in such a note (a turn can end without one).
@@ -24,6 +26,7 @@ import argparse
 import collections
 import contextlib
 import glob
+import json
 import lzma
 import os
 import re
@@ -84,9 +87,21 @@ PAGE = "The transcript below is verbatim content from another session"
 FOOT = re.compile(r"\[(more|no more) pages \u00b7 first (\S+) \u00b7 last \S+\]")
 EMPTY = "[no messages on this page]"
 ROW = re.compile(r"\[(.+?) (\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC(, start only)?\]")
-KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool call, start only": "assistant"}
-LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|turn stopped or failed|tool error)(, start only)?")
+KEPT = {"Claude": "assistant", "message to Claude": "user", "Claude or its tool call, start only": "assistant",
+        "Claude, start only": "assistant", "message to Claude, start only": "user"}
+LEFT = re.compile(r"(Claude calls \S+|tool output(?: or message to Claude)?|turn ended|turn stopped or failed|tool error"
+                  r"|raw events not read)(, start only)?")
 ESCAPED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])")  # the page shows `<tag>` as `<\tag>`; `<\w+>` is a message's own
+BRACKET = re.compile(r"^([ \t]*\[)\\(?=(?:Subagent|[Hh]arness)\b)", re.M)  # so is `[Subagent` that begins a line, `[harness` after an indent
+# the same tool gives a page with some events in a raw form (measured 30.12.2026): the preamble, a tag, a description, one JSON object
+# with the host's own tags as `<\tag>` and a line break in it, the closing tag. A long event is `cut`: the head of its JSON text, 900 to
+# 1,900 characters measured, less on a longer page
+RAW = re.compile(r'^( *)(\{"ccr":.*)\n *<\\/other-session\b[^\n]*\Z', re.S | re.M)
+CUT = re.compile(r'\{(?:"isSynthetic":true, *)?"message":\{"content":(?:\[\{"text":)?("(?:[^"\\]|\\u[0-9a-fA-F]{4}|\\[^u])*)')
+# there `<\n`, `<\t`, `<\u001b` are the JSON's own: of the ten tags the page marks (4,171 answers, 30.12.2026) two begin with t, none with b f n r u
+MARKED = re.compile(r"<\\(?=/?[A-Za-z][\w-]+[\s/>])(?!(?!tool_use_error)[bfnrtu]\w*[\s/>])")
+SPOKEN = {"assistant": "Claude", "user": "message to Claude"}
+UNREAD = "raw events not read"
 OFF = "not shared: talks are not switched on"
 STANDS = "its text stands here: a taken text is written once"
 NOT_OURS = "the branch forge-talks of %s holds other files: nothing was sent. Name another repository in %s"
@@ -475,14 +490,56 @@ def page_of(content):
     """What one answer of list_events shows, or {}: a refused or failed call has another form."""
     if isinstance(content, list):
         content = "\n".join(str(memory.obj(part).get("text", "")) for part in content)
-    lines = str(content).rstrip().split("\n")
+    content = str(content).rstrip()
+    lines = content.split("\n")
     foot = FOOT.fullmatch(lines[-1])
-    if not foot or not lines[0].startswith(PAGE):
+    if not lines[0].startswith(PAGE):
         return {}
+    if not foot:
+        return raw_page(content)
     body = lines[1:-1]
     while body and body[-1] in ("", EMPTY):  # a page with no message says it, then a blank line
         body.pop()
     return {"end": foot[1] == "no more", "first": foot[2], "body": body}
+
+
+def json_of(text):
+    """The value of a JSON text as the page shows it, without the page's backslash in `<\\tag>`; a message's own one is doubled there."""
+    return json.loads(MARKED.sub("<", text), strict=False)
+
+
+def raw_page(content):
+    """page_of for the raw form: {} when it cannot be read whole. `rows` are rows_of's; `raw` is the number of its events."""
+    found = RAW.search(content)
+    try:
+        ccr = json_of(re.sub("^" + found[1], "", found[2], flags=re.M))["ccr"]
+        rows = [row for event in ccr["data"] for row in raw_rows(event)]
+        if not isinstance(ccr["has_more"], bool) or ccr["has_more"] and not isinstance(ccr["first_id"], str):
+            return {}
+        return {"end": not ccr["has_more"], "first": ccr.get("first_id"), "body": [], "rows": rows, "raw": len(ccr["data"])}
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return {}
+
+
+def raw_rows(event):
+    """[[kind, stamp, lines]] of one raw event. What has no known kind is a row too: left out, and counted as not read."""
+    stamp = event["created_at"][:16]
+    if not memory.STAMP.fullmatch(stamp):
+        raise ValueError(stamp)
+    who = next((who for who in SPOKEN if who in event), "")
+    held = memory.obj(memory.obj(event.get(who)).get("internal_anthropic_catchall"))
+    start = CUT.match(str(held.get("cut")))
+    if start:  # only a message's text opens so; a tool call or its output that is cut is not read
+        return [[SPOKEN[who] + ", start only", stamp, [json.loads(start[1] + '"', strict=False)]]]
+    content = memory.obj(held.get("message")).get("content")
+    parts = content if isinstance(content, list) and content else [{"type": "text", "text": content}]
+    return [part_row(who, stamp, memory.obj(part)) for part in parts]
+
+
+def part_row(who, stamp, part):
+    if who and part.get("type") == "text" and isinstance(part.get("text"), str):
+        return [SPOKEN[who], stamp, [part["text"]]]
+    return [{"tool_use": "Claude calls tool", "tool_result": "tool output"}.get(part.get("type"), UNREAD), stamp, []]
 
 
 def pages_in(path, pages):
@@ -557,13 +614,20 @@ class Gap(Exception):
     """A page of the chain is missing; its argument is the before_id to call with, None for the first."""
 
 
+def worth(page, link):
+    """Of the answers to one call the greatest is read. The latest page is the last asked for: the session may have grown. Below
+    it a page does not change, so one in the page form stands before a raw one, and a short raw one before a long one, which cuts
+    more. A fork's copy of a call may lack the answer."""
+    return -page.get("raw", 0) if link else 0, page["when"], page["body"] is not None
+
+
 def chain(pages):
     """The pages from the latest call with no before_id down to `no more pages`, oldest first. When that call got no
     page (refused, saved to a file, no answer yet), an earlier one does not stand for it: the session may have grown."""
     got, link, seen = [], None, set()
     while not got or not got[-1]["end"]:
         found = [page for page in pages if page["before"] == link and (link is None or page["body"] is not None)]
-        page = max(found, key=lambda page: (page["when"], page["body"] is not None), default=None)  # a fork's copy may lack the answer
+        page = max(found, key=lambda page: worth(page, link), default=None)
         if page is None or page["body"] is None:
             raise Gap(link)
         got.append(page)
@@ -576,6 +640,8 @@ def chain(pages):
 
 def rows_of(page):
     """[[kind, stamp, lines]] of one page. Only a head at the margin opens a row; another line there puts the page in doubt."""
+    if "rows" in page:
+        return page["rows"]
     got = []
     for at, line in enumerate(page["body"], 2):  # line 1 of a page is its preamble
         head = ROW.fullmatch(line)
@@ -594,7 +660,10 @@ def text_of(pages):
     blocks, left = [], collections.Counter()
     for page in chain(pages):
         for kind, stamp, lines in rows_of(page):
-            said = ESCAPED.sub("<", "\n".join(lines)).replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
+            said = "\n".join(lines)
+            if "rows" not in page:
+                said = BRACKET.sub(r"\1", ESCAPED.sub("<", said))
+            said = said.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
             if kind not in KEPT:
                 left["calls" if " calls " in kind else LEFT.fullmatch(kind)[1]] += 1
                 continue
