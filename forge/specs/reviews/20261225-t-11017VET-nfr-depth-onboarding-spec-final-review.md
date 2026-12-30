@@ -46,7 +46,7 @@ The edits of N1 apply exactly and the tests are green. What blocks is meaning, a
 
 4. **BLOCKS. Two refutation lines fire without N1, and the comparison is not `main`.** Section 7 refutes N1 when "the story's wall time or cost ... [is] over the ceiling of `forge/BOOT.md` (five times the free agent)".
    - `measure/runs/20261223-local-1/README.md`: release 1.1.0 already stands at 5.1 times the price and 6.6 times the time.
-   - `measure/runs/20261223-release-1.2.0/README.md`, story-3: 6.46 USD and 2314 s, against the free averages of 1.09 USD and 410 s: about 5.9 and 5.6 times.
+   - `measure/runs/20261223-release-1.2.0/README.md`, story-3: 2314 s against the free average of 410 s: about 5.9 times the price and 5.6 times the time.
    - "the arm found on `main`'s package (the last LOCAL-1 run on 1.2.0 is the comparison)": 1.2.0 is not today's `main`, which has since gained the twelve pages and the emergency stop.
    - "that package's own two runs" do not exist: that README lists one full request (story-3, rc3) and says "one run is no average".
 

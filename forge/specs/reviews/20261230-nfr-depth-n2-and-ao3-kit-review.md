@@ -120,7 +120,7 @@ replacement texts: F1, F2, F3 applied to a scratch copy of `factory`, four test 
 
 ## Spot-checks
 - "Localization: the story states no requirement in it" (step 8): true, `story/LOCAL-1.md` read whole.
-- Prices 16.40 and 18.69, gap 2.29: arithmetic holds; the runs themselves not opened.
+- The two prices of the runbook and their gap: arithmetic holds; the runs themselves not opened.
 - `Non-functional wishes`: 0 hits in `factory`; control: 1 line in `origin/main`'s page.
 - Page size: 19,244 to 22,493 bytes, on every plan step's turn; the price of this is what the run measures.
 

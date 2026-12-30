@@ -6,8 +6,9 @@ answer (N2), still find what the factory of `main` finds on the same story, and 
 `runbook.md` (session ca8be048, agreed 30.12.2026) and changes nothing in it. PowerShell on the owner's Windows computer.
 
 **Allowed by the owner on 30.12.2026 (W-986EZU)**: one onboarding and one story, 20 USD at most each, after the pass. A third paid
-run, the repeat of a void one too, needs her word first. Measured on MyBooks: 16.40 and 18.69 USD for a story (sixth pass,
-29.12.2026). The onboarding's price is not measured; take that of `ao3-onboard-1`.
+run, the repeat of a void one too, needs her word first. The price of the onboarding is
+read from `ao3-onboard-1`. No amount or token count of a run stands in this repository (W-997EIN): in every text the price of a run
+is a multiple of `$main`'s; a stop somebody set, as the 20 USD, may stand.
 
 ## Before
 1. The pass is over and judged. Its `README.md` under `measure/runs/` names the commit and the digest of its package and its store.
@@ -101,9 +102,13 @@ $same | python -B - "$r/$main/free+factory/prepare.json" "$d/prepare.json"
 
    over `$main` and `ao3-story-depth-1`. Before the judge's dispatch: neither line prints `0 results` for a story that has tests, and
    `questions-asked.md` says `none` only for a run with no product question in `$res/questions.md`. Rows 9 and 10 of `$main` are read
-   from `cost.txt` and `trace-$main.txt` of `$pass`.
+   from `cost.txt` and `trace-$main.txt` of `$pass`; where `cost.txt` holds `[private]`, `python -B measure/tools/run_share.py fetch`
+   prints the folder with the whole file.
 10. A fresh critic who operated no run reads both with the brief, the truth file and the ten rows of the pass, side by side. The scores
     printed by the pass are not used and not shown to it. After its rows are written, it reads the plans for the lines of step 8.
+11. Last, before `$res` is committed and again after every later edit of it: the ratios are in `README.md`, then
+    `python -B measure/tools/run_share.py strip $res`; the commit only after exit 0. Exits 1 and 3: the paragraph "Last before the run
+    folder is committed" of `measure/mybooks/seeded/runbook.md`.
 
 ## What speaks against the change
 Any one of these: a bug of the truth table that `ao3-story-1` found and this story missed; a false bug it did not report; checks spent on
@@ -111,8 +116,8 @@ localization, or on a type the story does not touch; a depth called the person's
 begun because of a depth. A price or a time over that of `ao3-story-1` is shown with what the money went on: written cases for
 accessibility are the change's purpose, work on types the story does not touch is a loss.
 
-**One run a side is a direction and no proof.** On MyBooks two equal runs differed by 2.29 USD (16.40 and 18.69), so a smaller gap says
-nothing. The README says so, and says which answers were the operator's own. A bug missed once is a reason for one more run, at the
+**One run a side is a direction and no proof.** On MyBooks one of two equal runs cost 1.14 times the other (sixth pass, 29.12.2026), so a smaller
+gap says nothing. The README says so, and says which answers were the operator's own. A bug missed once is a reason for one more run, at the
 owner's word, before the change is refused.
 
 Not covered here, and still owed by section 7 of `forge/specs/20261224-nfr-depth-onboarding-spec.md`: the answer "do not know", the
