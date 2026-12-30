@@ -70,3 +70,14 @@ def test_answer_keeps_the_input_open(tmp_path):
     assert [(s["raw"], s["code"], s["session"]) for s in segs] == [("raw-0.jsonl", 0, "S"), ("raw-1.jsonl", 0, "S")]
     assert json.loads((arm_dir / "run.json").read_text())["end"] == segs[1]["end"]
     assert subprocess.run(argv, capture_output=True).returncode == 2  # the words of an earlier segment are not said twice
+
+
+def test_a_screen_tick_is_no_life(tmp_path, monkeypatch):
+    """The harness's own redraw line comes every second for hours after the last word; the input still closes at CAP (30.12.2026)."""
+    monkeypatch.syspath_prepend(os.path.dirname(TALK))
+    import talk
+    monkeypatch.setattr(talk, "CAP", 1)
+    (tmp_path / "say").mkdir()
+    tick = ("import sys, threading, time\nthreading.Thread(target=lambda: (sys.stdin.read(), __import__('os')._exit(3)), daemon=True).start()\n"
+            "for _ in range(100):\n    print('{\"type\":\"system\",\"subtype\":\"ui_invalidate\"}', flush=True)\n    time.sleep(0.1)\n")
+    assert talk.talk([sys.executable, "-c", tick], str(tmp_path), tmp_path / "say", tmp_path / "raw") == 3  # 0: it ran to its own end
