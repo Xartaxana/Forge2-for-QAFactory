@@ -106,6 +106,10 @@ requirement with no plan item or no check, a check that names no requirement or 
 changed while its criterion stayed old. Each is a finding; none blocks unrelated work. Links that agree prove neither
 coverage nor a passing run.
 
+A worker already running on the old statement: decide at once, do not wait for its review. If the delta undoes what it is
+writing, stop it now and take its hand-back as done and not done. If the delta only adds, let it finish and send the delta
+as the next round.
+
 ## Before a critic reads the work
 
 The critic gets the criteria, the exact reviewed commit (forge/COORDINATOR.md, Acceptance: `reviewed:<sha>`), the changed
