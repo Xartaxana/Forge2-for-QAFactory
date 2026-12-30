@@ -1614,13 +1614,16 @@ def test_role_file_effort_line_is_dropped():
     assert b"effort" not in out and b"model: " + MODEL.encode() in out
 
 
-def test_child_env_has_no_effort_override(monkeypatch):
-    monkeypatch.setenv("CLAUDE_CODE_EFFORT_LEVEL", "max")
-    monkeypatch.setenv("CLAUDE_EFFORT", "max")
-    show = [sys.executable, "-c", "import os;print(sorted(k for k in os.environ if 'EFFORT' in k.upper()))"]
-    for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max"}):  # a gateway row hands its own env (t-10826PUV F1, F2)
+def test_child_env_drops_effort_and_credentials(monkeypatch):
+    # expected from: row F31 (1); brief, Edges 2 and 3 (the seven names go, a sign-in variable stays)
+    names = (*arm.EFFORT_ENV, *arm.SECRETISH, *arm.SESSION_KEYS, "CLAUDE_CODE_OAUTH_TOKEN")
+    assert len(set(arm.SECRETISH + arm.SESSION_KEYS)) == 7
+    for name in names:
+        monkeypatch.setenv(name, "dummy")
+    show = [sys.executable, "-c", "import os,sys;print(sorted({k.upper() for k in os.environ} & set(sys.argv[1:])))", *names]
+    for env in (None, dict(os.environ), {**os.environ, "claude_effort": "max", "gh_token": "dummy"}):  # a gateway row hands its own env
         code, out = arm.run_cmd(show, ".", env)
-        assert code == 0 and out.strip() == "[]", out
+        assert code == 0 and out.strip() == "['CLAUDE_CODE_OAUTH_TOKEN']", out
 
 
 # ---- --resume (W-799CWD, spec G12)
