@@ -12,7 +12,7 @@ def new(root, capsys, role, path, dod="python -B x.py"):
     seeded(root)
     keyed(root, dispatch_module=REL)
     put(root, REL, b"from dispatch_go import duty, facts")  # the tool of this tree, so its coverage is counted
-    args = [*BASE, "--unknowns", "none -- t", "--owns", path + " (new)"]
+    args = [*BASE, "--unknowns", "none -- t", "--memory", "not searched: t", "--owns", path + " (new)"]
     args[2], args[args.index("--dod") + 1] = role, "`%s`" % dod
     assert dispatch.main(["--root", str(root)] + args) == 0
     return capsys.readouterr().out
