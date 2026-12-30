@@ -28,7 +28,7 @@ forge/CLOUD.md:
 
 forge/CLOUD.md, the line on the memory search (the card L-730SKE):
 - Open the private repository that `~/.forge/spend/setting.json` names with `add_repo`, then run `python -B forge/tools/talk_share.py find` in place of `memory.py find`; the `Память:` line holds what it found, and `not searched: cloud host` only when the branch was not read.
-- After a trip, on the owner's computer: `python -B forge/tools/talk_share.py missing`, then `take` (the tool's head says how; the card L-730SKE). (discipline; detector: `missing` names a session whose text never came)
+- After a trip, on the owner's computer: `python -B forge/tools/talk_share.py missing` (the sessions of origin/main's commit messages and those this project's transcripts here show as started from them), then `take` (the tool's head says how; the card L-730SKE). (discipline; detector: `missing` names a session whose text never came)
 
 ## Release
 
