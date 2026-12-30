@@ -1706,7 +1706,8 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     seen = lambda c: "reminder: forge/COORDINATOR.md" in c  # noqa: E731
     assert not seen("".join(call(root, tp, "Read", agent=None, file_path=p)[1] for p in ("x/forge/BOOT.md", "x/forge/project/COORDINATOR.md", "x/forge/specs/n9-coordinator.md")))
     assert not seen(call(root, tp, "Grep", agent=None)[1])
-    ask = lambda c: seen(call(root, tp, "Bash", agent=None, command=c)[1])  # noqa: E731
+    def ask(c):
+        return seen(call(root, tp, "Bash", agent=None, command=c)[1])
     # expected from: spec 30.12.2026 F4: the first other shell call once, every act each time, until the Read
     assert [ask(c) for c in ("$J x", "ls", 7, jr, jr, "git -C x commit", "cd y && git commit -m z")] == [True, False, False] + [True] * 4
     assert seen(call(root, tp, "Agent", agent=None)[1])
