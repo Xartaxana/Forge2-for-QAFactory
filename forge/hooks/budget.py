@@ -115,6 +115,8 @@ REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since
           "before a dispatch, accept or reject. This is a reminder, not a refusal")
 # the moves the reminder speaks of, read from the command's text alone: a mention costs one line, a miss gets what it got before
 ACT = re.compile(r"dispatch\.py|journal\.py|\bgit\b[^\n;&|]*\bcommit\b")
+# a shell command that prints the page is a read too: Codex has no Read tool
+PAGE_READ = re.compile(r"(?:^|[\n;&|]\s*)(?:cat|head|tail|sed\s+-n|type|gc|get-content)\b[^\n;&|<>]*\bforge[\\/]+COORDINATOR\.md\b", re.I)
 NEW_RUN = re.compile(r"dispatch\.py\b[\s\S]*?\bnew\b")  # the cheap test: dispatch.py is loaded only past it
 FORM_HEAD = "rule of this move -- forge/COORDINATOR.md, Dispatch form:"
 ASTRAY = ("model: this cloud session was started for a Lead's track (role: lead in its brief) and runs on %s, the Architect's "
@@ -399,16 +401,17 @@ def norm(p, cwd):
 
 
 def coordinator_line(st, payload):
-    """main only (wl-21): until forge/COORDINATOR.md is Read, the reminder at every Agent/Task call, at every shell call whose
-    command names ACT, and once at the first other shell call (one print alone came before the wrong move, retro 30.12.2026);
-    session_start.py clears both marks on compact and clear. A print, never a refusal."""
+    """main only (wl-21): until forge/COORDINATOR.md is read (the Read tool or a shell PAGE_READ), the reminder at every
+    Agent/Task call, at every shell call whose command names ACT, and once at the first other shell call (one print alone came
+    before the wrong move, retro 30.12.2026); session_start.py clears both marks on compact and clear. A print, never a refusal."""
     tool, ti = call_of(payload)
     if "coord_read" in st["said"]:
         return []
-    if tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip()):
+    cmd = ti.get("command")
+    if (tool == "Read" and COORD.search(str(ti.get("file_path", "")).strip())
+            or tool in SHELLS and isinstance(cmd, str) and PAGE_READ.search(cmd)):
         st["said"].append("coord_read")
         return []
-    cmd = ti.get("command")
     if tool in DISPATCHERS or tool in SHELLS and isinstance(cmd, str) and ACT.search(cmd):
         return [REMIND]
     if tool in SHELLS and "coord_told" not in st["said"]:

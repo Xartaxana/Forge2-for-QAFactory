@@ -1147,7 +1147,7 @@ def main(argv=None):
         return check(a.root)
     if a.cmd == "add":
         code = add_file(a)
-        if code == 2:  # every refusal of the CLI, once and last: the form was found one refusal at a time (retro 30.12.2026)
+        if code == 2:  # every refusal of add past argparse, once and last; a busy registry (1) is none: the form was found one refusal at a time (retro 30.12.2026)
             print("the whole form: python -B forge/tools/words.py add --help")
         return code
     return lookup(a.root, a.id, a.cmd == "show")

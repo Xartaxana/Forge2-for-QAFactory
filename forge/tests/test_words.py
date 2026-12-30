@@ -247,7 +247,7 @@ def test_add_date_not_come(tmp_path, monkeypatch, date, code):  # expected from:
     assert got == code and ("date 2026-11-30 has not come yet\n  - scope 'x'" in out) == bool(code), out
 
 
-def test_add_refusals(tmp_path):
+def test_add_refusals(tmp_path, monkeypatch):
     """expected from: t-2010 B3-2 (a non-canonical file is refused, bytes unchanged) and B3-5 (a missing input is exit 2)."""
     root = world(tmp_path, [rec(1)])
     path = os.path.join(root, words.REG)
@@ -264,6 +264,8 @@ def test_add_refusals(tmp_path):
     code, out = run(root, "add", os.path.join(root, "nope.json"))
     assert code == 2 and out.startswith("refused: cannot read ") and "nope.json" in out
     assert out.splitlines()[1:] == [FORM]
+    monkeypatch.setattr(words, "add", lambda *a: 1)  # a busy registry is no refusal: the form would mislead
+    assert run(root, "add", "-", stdin=b"{}") == (1, "")
 
 
 def test_add_input_and_resolve(tmp_path):

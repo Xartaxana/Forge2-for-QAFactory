@@ -1721,6 +1721,9 @@ def test_coordinator_reminder_once_and_reset(tmp_path):
     sst.reset_coordinator_mark(root, {"session_id": "s1"}, "compact")
     assert seen(call(root, tp, "Task", agent=None)[1])
     assert not seen(call(root, tp, "Bash", agent="a1", command=jr)[1])  # a worker is never reminded
+    # expected from: verdict 20261230-n1-batch-review.md finding 2: a mention or a write is no read, a shell print of the page is
+    assert ask("grep -n x forge/COORDINATOR.md; " + jr) and ask("cat a > forge/COORDINATOR.md; " + jr)
+    assert not ask("cd x && sed -n 1,149p forge/COORDINATOR.md") and not ask(jr)
 
 
 # expected from: spec 20261224-rules-round-statements "Node A, fix round 1", its edges paragraph
