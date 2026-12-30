@@ -1,4 +1,4 @@
-# ao3-wrapper measuring project (card C0-3). "past run" = experiments/ao3-wrapper/factory-vs-free-agent, 24.11.2026, not rechecked.
+# ao3-wrapper measuring project (card C0-3). "past run" = experiments/ao3-wrapper/factory-vs-free-agent, 24.11.2026, not rechecked. The free run; the factory runs: card-request.yaml, card-story.yaml.
 schema: project/1
 name: ao3-wrapper
 story: story/LOCAL-1.md

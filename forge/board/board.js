@@ -152,6 +152,7 @@ function card(t) {
   meta.append(node("span","key",t.id),priority(t));
   const tags=node("div","tagrow");
   tags.append(tag(t.e),node("span","",t.f.title));
+  if(t.idea) tags.append(node("span","tag",say("card.idea")));
   el.append(meta,node("strong","card-title",t.title),tags,...nowFace(t));
   if(t.milestones?.length) el.append(node("small","milestone-tags",milestoneNames(t)));
   if(t.condition) el.append(node("small","condition",conditionTitle(t)+": "+t.condition));

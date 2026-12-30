@@ -55,7 +55,8 @@ flowchart LR
 
 A session of this project that has no transcript on this computer and no saved count, a cloud session for example, is counted from the
 `tokens` of its [journal](journal.md). With the key `journal_tokens` of `forge/project/project.json` false, the journal
-gets no new token counts, and the page says so; counts written before still show.
+gets no new token counts; counts written before still show. New cloud sessions then come only through
+[your private repository](spend-devices.md), and with that not set up either, the page says that they are not counted.
 
 ## What is counted once
 

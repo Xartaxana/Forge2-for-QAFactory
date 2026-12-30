@@ -8,6 +8,7 @@ import glob
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -756,6 +757,7 @@ def test_append_after_a_missing_line_feed(tmp_path, before, rows):
 # t-2126: repetitions (W-200) and cleanup (W-203)
 def stubbed(world, monkeypatch, name):
     monkeypatch.setattr(seeded, "build", fake_build)
+    monkeypatch.setattr(seeded, "rules_of", lambda doc, row, role: ({}, (), row["id"] + row.get("body", "")))  # fake_build's rules
     monkeypatch.setattr(seeded, "call_arm", arm_in_process)
     monkeypatch.setattr(arm, "run_cmd", fake_cmd)
     return world[1], lay(world[0], world[1], name=name)
@@ -1768,7 +1770,9 @@ PROBES = [  # (--model, launch extra, reported, probe status (None: probed's), r
     ("opus", {"limit_exit": 23}, {}, "unmeasured: harness exit 23", None, 3,
      "cut by a limit before any launch: model probe opus (--model): the probe hit a limit (unmeasured: harness exit 23)"),
     (MODEL, {"judge_model": "sonnet"}, {"sonnet": ["claude-opus-5-6"]}, None, None, 2,
-     "model probe sonnet (arms.yaml launch judge_model): the harness reported no id of family sonnet")]
+     "model probe sonnet (arms.yaml launch judge_model): the harness reported no id of family sonnet"),
+    *(("opus", {}, {"opus": [i]}, None, None, 2, "no id of family opus (reported: %s)" % i) for i in ("claude-opus", "claude-opus-")),
+    ("opus", {}, {}, None, '{"result": "ok", "modelUsage": {}, "modelUsage": {"claude-opus-5-6": {}}}', 2, "the probe failed")]
 
 
 @pytest.mark.parametrize("model,extra,reported,status,text,code,fragment", PROBES)
@@ -1829,3 +1833,98 @@ def test_judge_subcommand_resolves_the_judge_family(world, monkeypatch):  # expe
     seeded.put_file(root, "answer.txt", b"blocker: off by one")
     assert seeded.main(["judge", "--set", "critic", "--task", "T1", "--root", root, "--answer", os.path.join(root, "answer.txt")]) == 0
     assert [(s["arm"], s["model"]) for s in probe.seen] == [("model", "opus"), ("judge", MODEL)]
+
+
+@pytest.mark.parametrize("judged", [True, False])  # expected from: L-687VTL, the probe of 26.12.2026; edges 1, 3, 4
+def test_resume_reads_the_judges_of_the_whole_chain(world, monkeypatch, capsys, judged):
+    name = "resume chain %d" % judged
+    root, a = cut_run(world, monkeypatch, name)
+    rows = seeded.read_jsonl(os.path.join(a, "runs.jsonl"))
+    for last, folder in ((a, a + "-2"), (a + "-2", a + "-3")):  # each resumed the one before, cut before its own judge
+        shutil.copytree(a, folder)
+        seeded.put_file(folder, "resumed.txt", os.path.basename(last).encode())
+    for folder in [a + "-2", a + "-3"] + ([] if judged else [a]):
+        seeded.put_file(folder, "runs.jsonl", "".join(json.dumps(r) + "\n" for r in rows if r["arm"] != "judge").encode())
+    lay(world[0], dict(world[1], launch=dict(world[1]["launch"], family_names=["opus"], judge_model="opus")), name=name)
+    monkeypatch.setattr(seeded, "call_arm", probed({"opus": ["claude-opus-5-6"]}))
+    capsys.readouterr()
+    code = seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", a + "-3"])
+    assert (code, len(folders(root))) == ((2, 3) if judged else (0, 4))
+    assert ("set launch.judge_model of arms.yaml to %s: --model does not" % MODEL in capsys.readouterr().out) == judged
+
+
+@pytest.mark.parametrize("link,said", [  # expected from: edge 2, an unreadable link is refused; None: its own name
+    (b"20000101", "gone"), (b"", "no result folder"), (b"\xff", "no result folder"), (b"../20000101", "no result folder"),
+    (None, "a loop")])
+def test_resume_refuses_an_unreadable_chain(world, monkeypatch, capsys, link, said):
+    root, cut = cut_run(world, monkeypatch, "chain link %d" % len(os.listdir(world[0])))
+    seeded.put_file(cut, "resumed.txt", os.path.basename(cut).encode() if link is None else link)
+    capsys.readouterr()
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut]) == 2
+    out = capsys.readouterr().out
+    assert "resumed.txt" in out and said in out and folders(root) == [cut]
+
+
+def test_git_children_drop_the_callers_git_variables(world, monkeypatch, tmp_path):  # expected from: edge 7
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "nowhere"))
+    repo = world[1]["export"]["repo"]
+    assert seeded.git(repo, "rev-parse", "HEAD").returncode == seeded.arm.git(["rev-parse", "HEAD"], repo)[0] == 0
+    assert seeded.arm.sh(["git", "rev-parse", "HEAD"], repo)[0] == 0 and seeded.run_check(["git", "rev-parse", "HEAD"], repo) == "missed"
+    assert seeded.arm.run_cmd(["git", "rev-parse", "HEAD"], repo)[0] == 0 and "GIT_DIR" in seeded.arm.arm_env(os.environ)[1]
+    assert "GIT_DIR" not in seeded.arm.child_env({"env": {}, "unset": []})[0]
+
+
+def test_snapshot_commits_an_ignored_file(tmp_path):  # expected from: edge 8
+    root = str(tmp_path)
+    seeded.put_file(root, ".gitignore", b"*.log\n")
+    seeded.put_file(root, "a.log", b"x")
+    seeded.snapshot(root)
+    assert seeded.git(root, "ls-files").stdout.split() == [b".gitignore", b"a.log"]
+    assert not seeded.git(root, "status", "--porcelain", "--ignored").stdout
+
+
+def test_a_dated_id_and_a_chain_of_two_judges(tmp_path):  # expected from: edges 5 and 4 (no one judge_model: no door)
+    assert seeded.family_of("claude-opus-5-6-20261001") == "opus"
+    rows = "".join(json.dumps({"arm": "judge", "fingerprint": {"model": m}}) + "\n" for m in ("a", "b"))
+    seeded.put_file(str(tmp_path), "runs.jsonl", rows.encode())
+    assert "judge_model" not in seeded.judge_why(str(tmp_path), str(tmp_path), "b")
+    seeded.put_file(str(tmp_path), "runs.jsonl", b'{"arm": "judge"}\n')  # a judge row with no id is not counted (F5)
+    assert seeded.judge_why(str(tmp_path), str(tmp_path), "b") is None
+
+
+@pytest.mark.parametrize("name,word,code,said", [  # expected from: L-687VTL's class, no carried run is launched again with no word
+    ("harness", None, 2, "have another harness than this step"), ("effort", None, 2, "have another effort than this step"),
+    ("rules", None, 2, "have another rules_bundle than this step"), ("version", None, 2, "gave no harness version"),
+    ("key", None, 0, "resume: critic/T1: 2 of 2 finished new run(s) not taken"), ("other", b"\xff", 2, "names no result folder; restore it")])
+def test_resume_says_what_it_would_launch_again(world, monkeypatch, capsys, name, word, code, said):
+    root, cut = cut_run(world, monkeypatch, "resume drift " + name)
+    launch = dict(world[1]["launch"], **({"effort": "high"} if name == "effort" else {}))
+    arms = [dict(r, body="Other rules.") if (r["id"], name) == ("new", "rules") else r for r in world[1]["arms"]]
+    lay(world[0], dict(world[1], launch=launch, arms=arms), key=dict(KEY, canary=KEY["canary"] + "x") if name == "key" else KEY, name="resume drift " + name)
+    if name in ("harness", "version"):
+        found = (0, "fixture 2") if name == "harness" else (1, "")
+        monkeypatch.setattr(arm, "run_cmd", lambda argv, cwd, env=None: found if "-c" in argv else fake_cmd(argv, cwd))
+    if word:
+        shutil.copytree(cut, cut + "-7")
+        seeded.put_file(cut + "-7", "resumed.txt", word)
+    capsys.readouterr()
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut]) == code
+    assert said in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("old", [0, 1])  # expected from: L-687VTL's class; a folder with one run of this step's harness is taken
+def test_resume_counts_the_runs_it_does_not_take(world, monkeypatch, capsys, old):
+    root, cut = cut_run(world, monkeypatch, "resume part %d" % old)
+    lay(world[0], dict(world[1], arms=[dict(r, model="claude-opus-5-6") for r in world[1]["arms"]]), name="resume part %d" % old)
+    shutil.copytree(os.path.join(root, seeded.SETS_REL, "critic", "T1"), os.path.join(root, seeded.SETS_REL, "critic", "T2"))  # no carried run
+    rows = seeded.read_jsonl(os.path.join(cut, "runs.jsonl"))
+    kept = [r["run"] for r in runs_of(cut)][old:]
+    for r in rows:
+        if r["arm"] == "new" and r["run"] not in kept:
+            r["fingerprint"]["harness"] = "fixture 0"
+    seeded.put_file(cut, "runs.jsonl", "".join(json.dumps(r) + "\n" for r in rows).encode())
+    capsys.readouterr()
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--model", MODEL, "--resume", cut]) == 0  # the step's model, not the rows'
+    out = capsys.readouterr().out
+    assert ("resume: critic/T1: 1 of 2 finished new run(s) not taken" in out) == bool(old) and "resume: critic/T2" not in out
+    assert len({r["run"] for r in runs_of(folders(root)[-1]) if r["task"] == "critic/T1"} - set(kept)) == old

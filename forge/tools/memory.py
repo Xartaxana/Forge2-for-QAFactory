@@ -397,15 +397,18 @@ def remake(memory, sid, sources, state):
 
 
 def orphans(memory, state):
-    """E7: {key: entry} of the texts no state entry names (a gone source after a broken state), read from the text itself.
-    The host is not in the text, so it is not guessed."""
-    known, got = {e["sid"] for e in state.values()}, {}
+    """E7: {key: entry} of the texts no state entry names (a gone source after a broken state), read from the text itself,
+    and read again when such a text's size or time changed. The host is not in the text, so it is not guessed."""
+    known, got = {e["sid"] for e in state.values() if not e["out"]}, {}  # a source left out made no text: the file is another's
     for name in os.listdir(os.path.join(memory, "text")):
         sid, ext = os.path.splitext(name)
-        if ext != ".txt" or sid in known:
+        made = state.get("text:" + sid)
+        if ext != ".txt" or sid in known and made is None:
             continue
         try:
             st = os.stat(lp(text_path(memory, sid)))
+            if made and (made["size"], made["mtime"]) == (st.st_size, st.st_mtime):
+                continue
             facts = facts_of([b[1:] for b in blocks_in(kept(text_path(memory, sid)) or "")])
         except (OSError, ValueError) as exc:
             print("memory: not read: %s: %s" % (text_path(memory, sid), exc), file=sys.stderr)
@@ -413,6 +416,16 @@ def orphans(memory, state):
         if facts:
             got["text:" + sid] = dict(facts, size=st.st_size, mtime=st.st_mtime, sid=sid, host="?", out=None)
     return got
+
+
+def foreign(memory, state):
+    """Whether the entries made from texts changed: a new or changed text is read, the entry of a text that is gone goes."""
+    gone = [k for k, e in state.items() if k.startswith("text:") and not os.path.lexists(lp(text_path(memory, e["sid"])))]
+    for key in gone:
+        del state[key]
+    found = orphans(memory, state)
+    state.update(found)
+    return bool(gone or found)
 
 
 def conversations(state):
@@ -443,9 +456,7 @@ def update(memory, parent, path):
             changed.add(entry["sid"])
     for sid in sorted(changed):
         remake(memory, sid, sources, state)
-    found = orphans(memory, state)
-    state.update(found)
-    if read or found or not os.path.exists(path):
+    if foreign(memory, state) or read or not os.path.exists(path):
         write_atomic(path, json.dumps({"form": FORM, "sources": state}, ensure_ascii=False))
         write_atomic(os.path.join(memory, "text", "contents.md"), "".join(x + "\n" for x in table(conversations(state), None)))
     return state, read
@@ -463,7 +474,7 @@ def refresh(memory, parent):
     if lock is None:
         print("memory: not refreshed (another run is at it, or the lock is held): searched what is there", file=sys.stderr)
         state, read = read_state(path), 0
-        state.update(orphans(memory, state))
+        foreign(memory, state)
     else:
         try:
             state, read = update(memory, parent, path)
@@ -473,8 +484,8 @@ def refresh(memory, parent):
 
 
 def short(sid, every):
-    """E8: the first 8 characters, longer where two sessions share them."""
-    n = 8
+    """E8: the first 8 characters, longer where two sessions share them; a prefix up to `_` is the same in every id: not counted."""
+    n = 8 + sid.find("_") + 1
     while n < len(sid) and any(o != sid and o.startswith(sid[:n]) for o in every):
         n += 1
     return sid[:n]
