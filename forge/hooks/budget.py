@@ -111,8 +111,8 @@ WAIT_LOOP = re.compile(r"\b(while|until)\b[^\n]*\bsleep\b")
 SLEEP_HEADS = ("sleep", "timeout", "start-sleep")
 DISPATCHERS = ("Agent", "Task")  # the tools that start a worker
 COORD = re.compile(r"(?:^|[\\/])forge[\\/]+COORDINATOR\.md$", re.I)  # the general page alone, not the project's
-REMIND = ("reminder: forge/COORDINATOR.md was not read in this session (or since the last compaction or clear); read it "
-          "before a dispatch, accept or reject. This is a reminder, not a refusal")
+REMIND = ("reminder: forge/COORDINATOR.md not read since the session's start, a compaction or a clear; read it "
+          "before a dispatch, accept or reject")
 # the moves the reminder speaks of, read from the command's text alone: a mention costs one line, a miss gets what it got before
 ACT = re.compile(r"dispatch\.py|journal\.py|\bgit\b[^\n;&|]*\bcommit\b")
 # a shell command that prints the page whole or from its first line is a read too: Codex has no Read tool; a peek, a count, a
