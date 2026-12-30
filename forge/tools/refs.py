@@ -2,7 +2,8 @@
 """References by key (B13; amended by B15, B16, B20): `check` reads the scanned rule texts for keys that must resolve exactly
 once (card ids, `plan <h>` keys, `L-<n>`), line references that must not exist, the card line of every code file, AGENTS.md
 as pointers only (B16 class 4) and the backticked paths of the rule files (B20 class 5). `cards` prints the cards no code file
-names yet, never red. `legacy <file> --base <ref>` prints the `refs.json` legacy row of an edited spec copy.
+names yet, never red. An `allow` row of refs.json names one file, or a glob of files (* ? [, `**` crosses folders, read
+over the tracked files); it allows its own token there and is stale when it meets no finding. `legacy <file> --base <ref>` prints the `refs.json` legacy row of an edited spec copy.
 Outside the forge's home (the key forge_home) `check` judges what the project has begun: see something_to_judge and owes_card.
 The base of `check` is read as every base job reads it: --base, else FORGE_BASE (ci.py), through ratchets.base_of.
 Exit: 0 green, 1 red, 2 cannot judge (refs.json, SOURCES.md, plan copy, a file's encoding, no card headings at home, work list, a
@@ -132,6 +133,21 @@ def strict(rel, raw):
 
 def allow_key(row):
     return (row["file"], row["token"])
+
+
+def allow_sites(root, rels, rows, found):
+    """[((file, token), message)] as ratchets.judge_list reads them against the allow rows: a finding a glob row covers counts
+    under the row's own (glob, token), and under its (file, token) too only when an exact row holds that, so neither row is
+    stale. A `file` naming a tracked file is that file alone, whatever signs it holds."""
+    exact = {allow_key(r) for r in rows}
+    globs = [(allow_key(r), set(matching(root, rels, [r["file"]]))) for r in rows
+             if set("*?[") & set(str(r["file"])) and r["file"] not in rels]
+    sites = []
+    for rel, tok, _kind, _line, msg in found:
+        covering = [key for key, files in globs if key[1] == tok and rel in files]
+        own = [(rel, tok)] if (rel, tok) in exact or not covering else []
+        sites += [(key, msg) for key in own + covering]
+    return sites
 
 
 def load_cfg(root):
@@ -553,7 +569,7 @@ def check(root, base=None):
         found, notes = found + p_red, notes + p_notes
     # B20: ONE rule for every allow list (ratchets.judge_list): a dead scanner is exit 2 before stale, then stale, then no reason
     msgs = []
-    sites = [((r, t), m) for r, t, _k, _n, m in found]
+    sites = allow_sites(root, rels, cfg["allow"], found)
     open_sites, _, _ = named_judge("allow", sites, cfg["allow"], len(scan), msgs)
     red += judged_reds(ctx, found, {s[0] for s in open_sites}, status, legacy)
     rows = [{"file": r["file"], "token": t, "reason": r.get("reason", "")} for r in cfg["legacy"] for t in r["tokens"]]
