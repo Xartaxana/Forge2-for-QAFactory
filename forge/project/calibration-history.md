@@ -27,17 +27,17 @@ Read with forge/calibration.md at every weekly reading, down to the readings; th
 
 ## Classes of entries (row B9)
 
-B9 classes (read through 2026-12-23; reading 1: forge/specs/reports/20261208-calibration-1.md, reading 2: forge/specs/reports/20261215-calibration-2.md, reading 3: forge/specs/reports/20261223-calibration-3.md):
+B9 classes (read through 2026-12-30; reading 1: forge/specs/reports/20261208-calibration-1.md, reading 2: forge/specs/reports/20261215-calibration-2.md, reading 3: forge/specs/reports/20261223-calibration-3.md, reading 4: forge/specs/reports/20261230-calibration-4.md; the classes of the window's retro entries stand, each with its decision, in forge/specs/20261228-retro-sweep-decisions.md and forge/specs/20261230-retro-sweep-decisions.md):
 - a skill names a thing by a name the spec does not use (1) -- fix: idea-goal says `variety walk` since reading 1
 - a store tool's refusal is not in the retro counts (1) -- already fixing: L-88
 - a superseded id reds `words.py check` wherever history cites it (1) -- already fixing: L-119, L-85
 - the sealed shared stores carry a live neighbour's records (2) -- fix: L-118, forge/COORDINATOR.md Parallel writers (4)
 - the dispatch hook prints `line NOT written` for a web-fetch agent (1) -- fixed: L-75
-- an ended session wrote no retro (4 of 6; reading 2: 7 sessions with no file) -- not fixing: the session-handoff skill already asks for it; counted again at reading 2
-- the one-call share of turns does not fall (2; reading 1: coordinator 93 %, builder 82 %, critic 96 %; reading 2: 90 %, 93 %, 96 %; one session each) -- not fixing: the measure cannot tell a dependent step from an independent one
+- an ended session wrote no retro (4 of 6; reading 2: 7 sessions with no file; reading 4: 2 of the window's 42 sessions, 12 in all) -- not fixing: the session-handoff skill already asks for it; counted again at reading 2
+- the one-call share of turns does not fall (2; reading 1: coordinator 93 %, builder 82 %, critic 96 %; reading 2: 90 %, 93 %, 96 %; one session each; reading 4, all local sessions of the window: coordinator 80 %, builder 71 %, critic 51 %, designer 21 %, scout 32 %) -- not fixing: the measure cannot tell a dependent step from an independent one; since 29.12.2026 the budget hook's one-call line is on trial (L-729ZSB), judged at 30 firings: 20 so far, 3 followed by a reply of several calls
 - a form refusal of a store tool reports one error per call, and `done` wants `--commit` (3 files) -- fix: L-458WAS
 - forge/COORDINATOR.md is read whole after each compaction (4 files) -- fix: L-459WAS
-- spec and draft rework rounds; 66 of 220 rejects are of cause spec (3 files and the reader's session) -- fix: L-460WAS
+- spec and draft rework rounds; 66 of 220 rejects are of cause spec (3 files and the reader's session) -- fix: L-460WAS (reading 4: 233 of 453, and row R2 says `worse` on spec rejects per builder accept, 0.59 against the line 0.39; the dear ones are statements silent on the order of events -- fix: rows F16 and F19 of the sweep of 30.12.2026; the exam of the designer and the Lead waits for the owner's word; counted again at reading 5)
 - a local gate run without the base judges less than CI (2 files) -- fix: L-461WAS
 - cross-repository and cloud reach is written nowhere a cloud session reads it (3 files) -- fix: L-462WAS
 - dispatch lines with no role (2 files; 132 of 977 lines) -- fix: L-463WAS
@@ -49,10 +49,19 @@ B9 classes (read through 2026-12-23; reading 1: forge/specs/reports/20261208-cal
 - an accept refused for a `--run` path in the `/c/` form (1 file) -- fix: L-584NRG
 - the secret scan timed out and refused a clean push (1 file) -- fix: L-583NRG
 - a merge with marker lines passed every gate (reading 3, forge/calibration.md) -- fix: L-583NRG
+- a critic's own patch closes a blocker with no other critic (reading 4: six of 36 sampled spec rejects, three Leads; 2 retro files) -- fix: D-177EIN and row F5 of the sweep of 30.12.2026
+- `escalating:` in a reject note with no `escalated` line after it (reading 4: four tasks of one Lead; 6 of 108 second rejects with no line next, reading 3: 27 of 73) -- fix: row F14 of that sweep
+- the form of a registry record is found by refusals (3 files: 24, 2 and 1 refusals of `words.py`) -- fix: row F1 of that sweep
+- a dispatch, an accept or a commit before the rule files are read again after a compaction (19 times in one session) -- fix: row F4 of that sweep, the reminder at the move it speaks of; a gate only if the leak outlives it
+- a designer's cap warning at nearly every launch (31 at 29 launches; median peak 275K against the warn of 250K) -- fix: row F6 of that sweep
+- a question asked through the app's window leaves no `ask_owner` line (2 files; dropped on 28.12.2026, taken back) -- fix: row F9 of that sweep
+- an idea the owner asked to look for is rated by its size (reading 4, PR1: three of three moved by her from P3 to P1) -- fix: row F15 of that sweep
+- a builder's hand-back without the claimed effect, its refuting check or what stays unproven, and a verdict silent on that check (reading 4, K15: 3 of 5) -- fix: row F19 of that sweep
+- a count of `calibration.py` or `retro.py` reads a word and not the fact (reading 4: 56 accepts counted with no critic, none real of 14 read; a role named in words split in two) -- fix: rows F17 and F18 of that sweep
 
 ## Readings
 
-Readings: 1 on 2026-12-08 (window 2026-11-27 .. 2026-12-08): check 34 median 1 of 39 dispatches; K6 20 of 201. Read on a cloud host: the transcript rows (4, 5, 18(e), 34, K5) cover one session of seven, K2 and B1 are not read; the rest is owed on the owner's computer (L-148). 2 on 2026-12-15 (window 2026-12-08 .. 2026-12-15, a cloud host again, transcript rows on one session of eight): check 34 median 11.5 of 12 dispatches; K6 33 of 349; row 8 23 of 83; K1 6 of 21; second rejects with no `escalated` next 15 of 44 tasks; K17 not counted for 5 of 5 sessions (the counter lands with PR 110). 3 on 2026-12-23 (window 2026-12-15 .. 2026-12-23, the owner's computer; transcript rows on the four local sessions of eight, a cloud session leaves no transcript here): check 34 median 12 of 86 dispatches in the largest local session; K6 62 of 352; row 8 3 of 83; K1 1 of 5; second rejects with no mark and no `escalated` 27 of 73 tasks; spec rejects 49 builder, 29 designer; K17 2 reads against 59 retried tasks; rows K2, K5 (transcript half), K8, K18, K19, PR1 not read (L-585NRG).
+Readings: 1 on 2026-12-08 (window 2026-11-27 .. 2026-12-08): check 34 median 1 of 39 dispatches; K6 20 of 201. Read on a cloud host: the transcript rows (4, 5, 18(e), 34, K5) cover one session of seven, K2 and B1 are not read; the rest is owed on the owner's computer (L-148). 2 on 2026-12-15 (window 2026-12-08 .. 2026-12-15, a cloud host again, transcript rows on one session of eight): check 34 median 11.5 of 12 dispatches; K6 33 of 349; row 8 23 of 83; K1 6 of 21; second rejects with no `escalated` next 15 of 44 tasks; K17 not counted for 5 of 5 sessions (the counter lands with PR 110). 3 on 2026-12-23 (window 2026-12-15 .. 2026-12-23, the owner's computer; transcript rows on the four local sessions of eight, a cloud session leaves no transcript here): check 34 median 12 of 86 dispatches in the largest local session; K6 62 of 352; row 8 3 of 83; K1 1 of 5; second rejects with no mark and no `escalated` 27 of 73 tasks; spec rejects 49 builder, 29 designer; K17 2 reads against 59 retried tasks; rows K2, K5 (transcript half), K8, K18, K19, PR1 not read (L-585NRG). 4 on 2026-12-30 (window 2026-12-23 .. 2026-12-30, the owner's computer, 42 sessions, 1,236 tasks, 2,490 commits; every row read but R1, whose tool did not finish, and K23, with no pack): check 34 median 5 of 1,102 dispatches; K6 118 of 664; row 8 16 of 760; K1 1 of 5; K15 3 of 5; second rejects with no `escalated` next 6 of 108; spec rejects 233 of 453 (builder 123, designer 40, critic 47); R2 `worse`, spec rejects per builder accept 0.59; K17 5 reads against 91 retried tasks; K20 38 of 130 with the memory line; K22 three places owed; K24: number 3 0, number 4 6 of 6, number 5 216, false sentences 11 on 5 pages of ten; K25 four stories at 6.7 to 10.2 times a request; K26 2 of 10; K27 6 of 18 since the tool.
 
 ## Checks dropped, not kept, or read in another row
 

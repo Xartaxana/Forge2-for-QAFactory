@@ -271,7 +271,7 @@ The runbook states: no build, test run or other session on this computer while a
    - Nothing one run saw goes into a reply to another. Each question is a line of `$res/questions.md` in the eight columns of the MyBooks passes, with both times.
    - Send: `python -B measure/tools/arm.py answer --prepared $d --answer-file <file>`.
 8. After the last turn: `after.ps1 -Run $run -Arm $arm -Res $res`. Read each printed line of outside writes, site and leaks, and write beside it what the transcript shows.
-9. `money.price` over 20 USD: the pass stops and the Architect is told (W-889CWD); it is a result.
+9. `money.price` of a story over 20 USD: no further story of the pass starts and the Architect is told (W-889CWD); the runs that are not a story go on; it is a result (the reading of 30.12.2026: forge/specs/reviews/20261230-architect-queue.md).
 10. Last line of the run in `checks.txt`: `void: <which line below>` or `not void`. A void run is made once more as `...-2`; a second void goes to the Architect. A second story is run only when the first is void.
 
 **A run is void when**

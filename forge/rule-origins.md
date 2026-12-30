@@ -213,7 +213,7 @@ carry: FR-2008, FR-2009, FR-2010, FR-2018, FR-2055, FR-2072, FR-2017, FR-2011, F
 carry: FR-254
 rows: fp:A16
 - "The old repository is frozen" (case: owner, "v novyj", old rule 254)
-- "A release copy equals the" (case: B-215 of the old plans/BACKLOG.md, 30.09.2026)
+- "A release copy equals the" (case: B-215 of the old plans/BACKLOG.md, 30.09.2026: a critic found that a copy over the release would keep the split-away test_story_run.py, which would time out in its selftest)
 
 ## forge/COORDINATOR.md::Dispatch form
 
