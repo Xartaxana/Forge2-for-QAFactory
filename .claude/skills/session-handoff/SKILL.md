@@ -39,6 +39,7 @@ start reads, the close-out verifies. The outcome is a short report against point
 
 ## 5. Background processes
 
+- The project's own steps at a close: forge/project/PAGES.md, where it exists.
 - A process tree of this session still running is stopped by pid after its command is checked, or named in the report with the reason it stays; a deliberate long run is started detached.
 - Before the close run `python -B forge/tools/archive.py` in the background and wait for its last line, an hour at most, then the report says it had not ended and the close goes on (a foreground command is cut at 2 minutes),
   so the last session is in the archive. `holds the lock`: wait and repeat. No archive folder: it refuses, skip.

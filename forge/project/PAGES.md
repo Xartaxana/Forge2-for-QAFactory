@@ -13,6 +13,8 @@ forge/TESTING.md, Layer-3 functions of the project's own tools (the same rule: o
 - `collect.hider.text` (L-379JGZ): one string by place form, name length and script, neighbours and labels; rows by those combinations.
 - `tlc.problems`: a run's kind by TLC's exit by the invariant it names by the steps each action made by the states left on the queue; rows by those combinations. (case: L-677NVY)
 - `replay.trace_problems`: a trace object by step kind, key set, the exit field, a stored name's reference, sessions per root and the base count; rows by those combinations. (case: L-677NVY)
+- `talk_share.mask`: a text by the source that matches it, its place among the block headers and the environment's values; rows by those combinations.
+- `talk_share.beats`: two versions of a text by form, number of messages and whether this machine has its source; rows by those combinations.
 
 ## First command
 
@@ -24,10 +26,18 @@ forge/CLOUD.md, the line on the local gates:
 forge/CLOUD.md:
 - The container's Go is go1.27.5, the factory's is go1.26.12 (`factory/go.mod`; measured 25.12.2026): put `GOTOOLCHAIN=go1.26.12` before `factory_build.py package`, in a worker's dispatch too (`dispatch.py new` prints it on a cloud host when the owns hold Go). Run `go_checks.py` without it: with it `go_checks.py dead` cannot judge (exit 2). (case: retro fc15f60e)
 
+forge/CLOUD.md, the line on the memory search (the card L-730SKE):
+- Open the private repository that `~/.forge/spend/setting.json` names with `add_repo`, then run `python -B forge/tools/talk_share.py find` in place of `memory.py find`; the `Память:` line holds what it found, and `not searched: cloud host` only when the branch was not read.
+
 ## Release
 
 forge/COORDINATOR.md, Release, of the forge itself:
 - A forge release: `forge_build.py build OUT --against CHECKOUT`, then the steps it prints. (discipline; no detector)
+
+## session-handoff, 5. Background processes
+
+.claude/skills/session-handoff/SKILL.md:
+- After the counts run `python -B forge/tools/talk_share.py send`, on a cloud host too (the card L-730SKE); its last line goes into the chat only, never into a tracked file.
 
 ## Main documents and who keeps them true
 

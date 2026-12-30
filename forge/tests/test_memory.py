@@ -342,3 +342,15 @@ def test_env_folder_and_broken_registry(world, tmp_path, monkeypatch):  # R1, E6
     code, out, _ = world("find", "--ru", "манифест", "--en", "manifesto")
     assert code == 0 and "== records\nnot judged: forge/owner-words.yaml" in out and "L-5" in out
     assert "terms: манифест; manifesto" in out and (other / "text" / "contents.md").is_file()
+
+
+def test_a_foreign_text_that_grew(world, monkeypatch):  # forge/specs/20261230-talk-texts-share-spec.md, the changes: orphans
+    text, row = world.mem / "text" / "far.txt", "### 1 2026-%s-01T10:11 user\nfig\n\n"
+    put(text, "form 3\n" + row % "10")
+    world("refresh")
+    real, opened = memory.kept, []
+    monkeypatch.setattr(memory, "kept", lambda path: opened.append(os.path.basename(path)) or real(path))
+    world("refresh")
+    assert "far.txt" not in opened  # unchanged: not read again
+    put(text, "form 3\n" + row % "10" + row % "12")
+    assert "2026-10-01..2026-12-01 | far |" in world("contents", "--since", "2026-11-30")[1]
