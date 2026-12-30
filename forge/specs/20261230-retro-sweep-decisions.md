@@ -30,6 +30,37 @@ Where a rule goes: as on 28.12.2026, a lesson goes where it is met (the text a t
 - The complexity clause: `code_owns` covers every `.py` under `forge/tools`, `forge/hooks`, `forge/board` and `measure/tools`, tests aside, so no path lacks it. Nothing to widen.
 - `crap`: 7 of the 16 are exit 3, not judged because the tests failed. The other 9 are a clause that says too little. It asks for a complexity not above 20 without coverage; CI adds coverage. 4 of the 9 runs fell on a complexity of exactly 20 with a few lines uncovered (`words.py::merge3`, `session_start.py::dirty_text`, `chat_gateway.py::read_stream`, `budget.py::evaluate`, `journal.py::write`), 5 on a function that no in-process test runs or half runs (complexity 5 to 17, coverage 0 to 50%). So the clause says what CI adds. Decided by the Lead inside the row's class.
 
+### Added by the weekly calibration of the same day (`forge/specs/reports/20261230-calibration-4.md`), all into N1
+
+| # | class | fix |
+|---|---|---|
+| F14 | `escalating:` with no `escalated` line, four tasks of one Lead | after a reject whose note begins `escalating:`, `journal.py` prints the owed line: `journal.py --event escalated --task <id> --note "<role>: <reason>"`; where it prints it already, the row is closed with the line quoted |
+| F15 | ideas taken from outside rated P3 by the agent and P1 by the owner, three of three (L-680YTF, L-682YTF, L-684YTF) | the questions `worklist.py` prints for a missing priority gain one clause: an idea the owner asked to look for is rated by what she asked it for, not by its size |
+| F16 | statements silent on the order of events are the dear spec rejects (t-11521ZSB, t-11466ZSB, t-11665ZSB) | the duties line `dispatch.py` prints for a critic whose task is a plan or a spec gains: `walk the order of events: what comes first, what if two come at once, what if one never comes` |
+| F17 | `calibration.py journal` counts an accept as having no critic when its note names the verdict by path (56 counted, none real of 14 read) | a path under the reviews folder in the note is critic input |
+| F18 | `retro.py sum` splits a role named in words: `(the builder binding)` gives the key `binding)` | the request line is split at the last `=` of each item, a model name in brackets stays whole |
+| F19 | row K15, three of five sampled: two builder hand-backs lack the claimed effect or what stays unproven (t-11665ZSB, t-11616CWD), one verdict gives no answer on the builder's check (t-11650CWD), and none of the five verdicts gives it in words | the duties line `dispatch.py` prints: for a builder it gains `hand back three lines: the effect you claim, the least check that could refute it, what it leaves unproven`; for a critic of a diff it gains `the Tests line says in words whether the builder's check would have shown the claimed effect failing` |
+
+### Added by the reading of the product pages of the same day (row K24 (b)), node N5
+
+| # | class | fix |
+|---|---|---|
+| F20 | eleven sentences of five product pages are false against the code, seven of them because a page does not know the story route (`measure/runs/20261230-docs-reading/README.md`, rows 1 to 11) | each row's sentence is put right by its column "what is true", by procedure C of `.claude/skills/product-docs/SKILL.md`; `docs/craft-pages.md` gains what a story does with pages (no planner, the table's pages, `added_pages`), said once and pointed to from its other sentences. Owns: `factory/README.md`, `factory/docs/craft-pages.md`, `factory/docs/dashboard.md`, `factory/docs/install.md`, `factory/docs/story.md`. One builder with `factory/RULES.md` in its given, one critic of the texts; the three sentences listed there as leaving a case out and worth a word (`docs/collect.md` on a name of three or four characters, `docs/knowledge.md` and `docs/craft-pages.md` on a dead end that waits) go in the same round |
+
+### Added by the rows of the calibration read last (`forge/specs/recon/20261230-calibration-4-records.md`)
+
+| # | class | fix | node |
+|---|---|---|---|
+| F21 | row K3: runs 51741878448 and 51741894122 (sha a27f4dd1b, branch `w/ci-speed-probe-d`) and 51744802536 (sha 6896cb0af, `w/ci-speed-probe-v`) are red, job `suite`, and the same shas are green in other runs; no fix and no record | read which test failed (`gh run view <id> --log-failed`, through `trim.py`); a test that fails under load is mended; a red the probe's own input made is written in `measure/runs/20261225-ci-go-speed/README.md` in one line | the Lead, a scout then a builder if a test is at fault |
+| F22 | row K13: the Codex worktrees `w/t-9292`, `w/t-9294`, `w/t-9295` of rejected tasks, named dead at reading 3, still stand | each diff is read, then the worktree and its branch are removed by rule (6) of Parallel writers; the merged branches and clean worktrees of the live Lead's tasks are left to its close | the Lead |
+| F23 | row K20: 92 of 130 new plans, specs and briefs carry no `Память:` line; the print of `dispatch.py new --role designer` asks for it and nothing shows its absence | `journal.py --event return` of a designer's task prints `memory line: present` or `memory line: absent in <file>` for the handed file; it reports and refuses nothing | N1, second batch |
+| F24 | row K22: no verdict of the other vendor, no skip line and no record for the product-docs piece (L-686DJU), `forge/specs/20261227-collect-phase4-spec.md` and `forge/specs/20261227-docs-line-dispatch-spec.md` | each gets its review by `.claude/skills/other-vendor/SKILL.md`, or its line `other-vendor: skipped` with the reason, written where the skill says | the Lead |
+| F25 | row K24 (c): 216 open places of `forge/specs/recon/20261227-docs-sweep-list.md` point at closed cards (L-579IMT 212, L-359JGZ 2, L-10 1, L-689TFE 1) | a scout reads the places of each closed card against today's texts; a place already put right gets its verdict and the commit, one still wrong gets a live card or is fixed with N5 | the Lead, a scout first |
+| F26 | row K26: L-605IMT says the emergency stop is decided there (built: L-582NRG, L-589NRG); L-366JGZ names the field `lower_layer`, removed by df0f884fd; L-607IMT puts the project's safety after 2.0.0 while its run (L-667CWD) stands in 2.0.0 | the three notes are rewritten through `worklist.py` to what stands today | the Lead, with the records of its close |
+| F27 | row R1: `measure/tools/seeded.py due` does not finish in 900 s on the owner's computer; `edits_since` asks git for the files of every commit of `<sha>..HEAD` | `edits_since` takes its commits from `git rev-list <sha>..HEAD -- <the units' files>`, so only commits that touch a unit's file are opened; the counts stay the same, shown by its test on a history with a commit that touches no unit | one builder, owns `measure/tools/seeded.py` and its test; a critic is not owed where the test names the equal counts |
+
+Row F10 (N4) gains a clause, sent as a delta after its plan critic returns: the closing check also names a run's README that lacks its `K18:`, `K19:` or, for a story with a request beside it, `K25:` line (the fourth pass left none).
+
 ### The three texts
 
 F11, `forge/CLOUD.md`, where it speaks of what a cloud session leaves:
