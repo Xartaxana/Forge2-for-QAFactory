@@ -1915,6 +1915,8 @@ def test_resume_says_what_it_would_launch_again(world, monkeypatch, capsys, name
 @pytest.mark.parametrize("old", [0, 1])  # expected from: L-687VTL's class; a folder with one run of this step's harness is taken
 def test_resume_counts_the_runs_it_does_not_take(world, monkeypatch, capsys, old):
     root, cut = cut_run(world, monkeypatch, "resume part %d" % old)
+    lay(world[0], dict(world[1], arms=[dict(r, model="claude-opus-5-6") for r in world[1]["arms"]]), name="resume part %d" % old)
+    shutil.copytree(os.path.join(root, seeded.SETS_REL, "critic", "T1"), os.path.join(root, seeded.SETS_REL, "critic", "T2"))  # no carried run
     rows = seeded.read_jsonl(os.path.join(cut, "runs.jsonl"))
     kept = [r["run"] for r in runs_of(cut)][old:]
     for r in rows:
@@ -1922,6 +1924,7 @@ def test_resume_counts_the_runs_it_does_not_take(world, monkeypatch, capsys, old
             r["fingerprint"]["harness"] = "fixture 0"
     seeded.put_file(cut, "runs.jsonl", "".join(json.dumps(r) + "\n" for r in rows).encode())
     capsys.readouterr()
-    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--resume", cut]) == 0
-    assert ("resume: critic/T1: 1 of 2 finished new run(s) not taken" in capsys.readouterr().out) == bool(old)
-    assert len({r["run"] for r in runs_of(folders(root)[-1])} - set(kept)) == old
+    assert seeded.main(["run", "--set", "critic", "--root", root, "--arm", "new", "--model", MODEL, "--resume", cut]) == 0  # the step's model, not the rows'
+    out = capsys.readouterr().out
+    assert ("resume: critic/T1: 1 of 2 finished new run(s) not taken" in out) == bool(old) and "resume: critic/T2" not in out
+    assert len({r["run"] for r in runs_of(folders(root)[-1]) if r["task"] == "critic/T1"} - set(kept)) == old
