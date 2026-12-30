@@ -1954,7 +1954,8 @@ def base_problems(head, base):
 
 LOOK_FIELDS = ("text", "title_ru", "note_ru", "question", "probe", "redecide", "state")
 LEFT_DOOR = ('door: python -B forge/tools/worklist.py set <card> --note "<what you checked>" (or its new state), '
-             "commit the store, run again")
+             "commit the store, run again; the tag that ends the W- id is its writer's session: not yours -> that session "
+             "settles it; yours -> look at the card, whatever its own tag")
 
 
 def flat(value):

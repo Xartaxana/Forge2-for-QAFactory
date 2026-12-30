@@ -1690,6 +1690,7 @@ def test_named_and_left_in_a_repo(box):  # expected from: the base_check rows of
     words_file(*edited, {"id": "W-9", "kind": "word", "words": ids[2]})  # uncommitted, as the untouched card is
     code, out = box("check", "--base", "HEAD")
     assert (code, g2 in out, out.count(wl.LEFT_DOOR)) == (1, True, 1), out
+    assert "the tag that ends the W- id is its writer's session: not yours" in out  # expected from: spec 30.12.2026 F2
     subprocess.run(g + ["rm", "-q", "--cached", "forge/owner-words.yaml"], check=True)
     subprocess.run(g + ["commit", "-q", "-m", "no words"], check=True)
     code, out = box("check", "--base", "HEAD")
