@@ -41,6 +41,8 @@ SRC1 = {"forge/specs/SOURCES.md": "| file | sha256 |\n|---|---|\n| c.md | %s |\n
 STUB = "# card: B1\nimport sys\n"
 listing = lambda version, **cfg: manifest_of(version, {"forge/refs.json": json.dumps(dict(CFG, **cfg))})
 NEW = copy(LR + "\n", [[LR]])
+AB = {"rules/a.md": "example.com:8080\n", "rules/b.md": "example.com:8080\n"}
+ANY = dict(ALLOW, file="rules/*.md")
 ROWS = [
     # L-56: the owner-words store is scanned, the record id is named; the carrier locator is exempt
     ({"forge/owner-words.yaml": WORDS % ("words", "see README" + ".md:12")}, {}, ["check"], 1, "W-1: words: line reference README.md:12"),
@@ -77,6 +79,16 @@ ROWS = [
     ({"rules/r.md": "B99 fine\n"}, {"allow": [ALLOW]}, ["check"], 1, "stale: rules/r.md::example.com:8080"),
     ({"rules/r.md": "example.com:8080\n"}, {"allow": [dict(ALLOW, reason="")]}, ["check"], 1, "row has no reason"),
     ({"rules/r.md": "example.com:8080\n"}, {"allow": [ALLOW]}, ["check"], 0, "green"),
+    # retro sweep 30.12 F8: a glob row allows its token in the files it matches, is stale with no finding, asks one reason
+    (AB, {"allow": [ANY]}, ["check"], 0, "green"),
+    (dict(AB, **{"rules/b.md": "x.org:90\n"}), {"allow": [ANY]}, ["check"], 1, "line reference x.org:90"),
+    (AB, {"allow": [ANY, dict(ANY, file="rules/z/**")]}, ["check"], 1, "stale: rules/z/**::example.com:8080\nrefs: red, 1 findings"),
+    ({"rules/a[1].md": AB["rules/a.md"], "rules/a1.md": AB["rules/a.md"]}, {"allow": [dict(ALLOW, file="rules/a[1].md")]}, ["check"], 1,
+     "rules/a1.md:1: line reference example.com:8080\nrefs: red, 1 findings"),
+    ({"m/a.mjs": "// x\n", "m/sub/b.mjs": "// x\n"}, {"allow": [{"file": "m/*.mjs", "token": "card line", "reason": "r"}]}, ["check"], 1,
+     "in the first 3 lines\nrefs: red, 1 findings"),
+    (AB, {"allow": [dict(ANY, reason="")]}, ["check"], 1, "row has no reason\nrefs: red, 1 findings"),
+    (AB, {"allow": [ANY, dict(ALLOW, file="rules/a.md")]}, ["check"], 0, "green"),
     # card K1, K2, K6 and edges: a key not found exactly once is red; a broken key is red
     ({"rules/r.md": "cites B99\n"}, {}, ["check"], 1, "rules/r.md:1: card id B99 has no heading; " + refs.HEAD_DOOR),  # door by constant (L-162JGZ)
     ({"rules/r.md": "B2\n", "forge/specs/t.md": "### B2 again\n"}, {}, ["check"], 1, "forge/specs/s.md, forge/specs/t.md"),
