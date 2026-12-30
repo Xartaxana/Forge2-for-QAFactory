@@ -75,8 +75,9 @@ GONE = ("tokens", "usage", "limits", "finding", "peak_context", "reset", "money"
 COUNTS = ("unpriced", "unpriced_arm")  # counts of runs that arm.MONEY matches
 COUNTED = re.compile(r"token|context|usage|percent|reset|cache|^(?:in|out|input|output|prompt|completion)$", re.I)  # a number under another such name: named, never guessed
 MARK = "[private]"
-DOOR = ("door: python -B measure/tools/run_share.py strip <folder>, before the folder's first commit; a branch whose earlier commit holds "
-        "the sums is rebuilt without that commit before the push: this check reads the last one alone")
+DOOR = ("door: python -B measure/tools/run_share.py strip <folder or file>; a file it still names: `send <file> --as <its path>` by the same tool, then "
+        "`[private]` by hand for each sum; a stop or a made-up number, no sum of a run: a row in STOPS or KEEP of run_share.py. This check reads the files "
+        "as they stand here, never the commits: commit the cut, and rebuild the branch so that none of its commits holds the sums, before the push")
 
 NUM = r"(?<![\w.,])\d+(?:[ \u00a0\u202f]\d{3}(?!\d))*(?:[.,]\d+)*"
 SIZE = r"(?:\s?(?:[kKMкМ](?![^\W\d_])|thousand|million|тыс\w*\.?|млн\.?|миллион\w*))?"
